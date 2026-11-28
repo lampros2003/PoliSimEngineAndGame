@@ -1350,13 +1350,15 @@ func _build_index() -> void:
 
 
 func _index_item(key: String, kind: String, n: Dictionary, also: Dictionary, node: String) -> Dictionary:
-	var words := PackedStringArray()
+	# Stage S19: the labels a player reads before the model's own names, so the search shows a
+	# match was found by "Basic rate of income tax" sooner than by "basic rate".
+	var words := PackedStringArray([str(n.get("long_label", ""))])
+	for lever in n.get("levers", PackedStringArray()):
+		words.append(str(entries.get(lever, {}).get("label", "")))
 	for lever in n.get("levers", PackedStringArray()):
 		words.append(str(lever).replace("_", " "))
-		words.append(str(entries.get(lever, {}).get("label", "")))
 	var name := str(n.get("name", ""))
 	words.append(name.replace("_", " "))
-	words.append(str(n.get("long_label", "")))
 	var other := PackedStringArray()
 	for k in [key, key.get_slice(":", 1), name, str(n.get("row", ""))]:
 		for w in also.get(k, []):
@@ -1441,7 +1443,7 @@ func search_for(words: String) -> Array:
 func show_key() -> void:
 	close_popup()
 	if _key_sheet == null:
-		_key_sheet = _new_sheet("The key", 760.0)
+		_key_sheet = _new_sheet("The key", KeyPage.PAGE + 64.0)  # stage S19: its entries three across
 		_key_sheet.name = "key_sheet"
 		var page := KeyPage.new()
 		page.name = "key_page"
@@ -2089,7 +2091,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Stage S18.3: the plate at the head of a sheet: the scenario's own for `name` (`[play.plates]`:
 ## a pictogram's name, or {icon, tone, beside}), else one of `icon` in `tone`.
 ## Stage S18.4: the acknowledgement the scenario's map of the country asks for (the file's
-## own `attribution`), for the foot of How to play; "" where there is no map.
+## own `attribution`), for the foot of the Keys sheet; "" where there is no map.
 func map_credit() -> String:
 	if politics == null or politics.place_map == null or not politics.place_map.visible or politics.place_map.source == "":
 		return ""

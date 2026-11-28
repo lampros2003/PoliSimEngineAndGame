@@ -141,9 +141,9 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	for d in drivers:
 		var name := Label.new()
 		name.text = str(d[0])
-		var row := _bar_row(name, 0.0)
-		_driver_rows.append(row)
-		_drivers.add_child(row)
+		var line := _bar_row(name, 0.0)
+		_driver_rows.append(line)
+		_drivers.add_child(line)
 	_nothing = _muted("Nothing yet")
 	_nothing.name = "nothing_moving"
 	moving.add_child(_nothing)
@@ -330,9 +330,9 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	drivers_listed.clear()
 	for place in pulling.size():
 		var i: int = pulling[place]
-		var row: HBoxContainer = _driver_rows[i]
-		_drivers.move_child(row, place)
-		var bar: Bar = row.get_child(1)
+		var line: HBoxContainer = _driver_rows[i]
+		_drivers.move_child(line, place)
+		var bar: Bar = line.get_child(1)
 		bar.fraction = values[i] / top
 		bar.tooltip_text = ("+" if values[i] > 0.0 else "−") + "%.2f" % absf(values[i])
 		bar.queue_redraw()

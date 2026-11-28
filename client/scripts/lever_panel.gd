@@ -679,12 +679,13 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 		if introducing:
 			shown = draft[name][1] if draft.has(name) else off_stored
 		# Stage S19: the setting in force is the tick on the slider's track (the step pressed, for
-		# levels); it is said in words only once the control has left it. A policy not in force
+		# levels); it is said in words only once the control has left it, and not at all where
+		# its own name says it ("Means-tested, as now" is on its step). A policy not in force
 		# says so once, in its heading.
 		var moved: bool = not introducing and value != null and shown != null and not is_equal_approx(float(shown), float(value))
 		var said: String = fmt.value(entry, value, false, false) if moved else ""
-		row["now"].text = "" if not moved else (said if said.to_lower().contains("as now") else "now " + said)
-		row["top"].visible = row["label"].text != "" or moved
+		row["now"].text = "" if not moved or said.to_lower().contains("as now") else "now " + said
+		row["top"].visible = row["label"].text != "" or row["now"].text != ""
 		var spin: Field = row["spin"]
 		var at: float = (float(shown) - _offset(entry)) * _scale(entry) if shown != null else 0.0
 		if spin != null and shown != null and not spin.has_focus():
@@ -822,7 +823,7 @@ func show_year(rows: Dictionary, shown: Array, working := false, heading := "") 
 		var size := absf(d) / maxf(absf(float(pair[1])), 0.02) if fmt.is_rate(item[2]) else absf(d) / base
 		var weight := pow(float(item[4]) if item.size() > 4 else 2.0, 2.0)
 		items.append({"item": item, "d": d, "rank": size * weight, "kind": str(item[3]) if item.size() > 3 else "",
-			"shown": absf(d) * fmt.factor(item[2]), "said": "", "fraction": 0.0})
+			"shown": absf(d) * fmt.factor(item[2]), "level": absf(float(pair[1])) * fmt.factor(item[2]), "said": "", "fraction": 0.0})
 	if items.is_empty():
 		_show_year_part(false)
 		return
@@ -861,15 +862,21 @@ func show_year(rows: Dictionary, shown: Array, working := false, heading := "") 
 ## Stage S19: the rows of one unit, largest first, each with its bar's length as a share of the
 ## largest and its change said to the same number of decimals as the others. A row whose
 ## change is too small to say at that precision is left out, unless it is `keep`.
+## The largest change fills its bar unless it is itself slight: less than a tenth of a point,
+## or than a thousandth of the largest figure it stands beside, never does (the one row of
+## its unit, "+0.01 pts", had a bar as long as any).
 func _scaled(rows: Array, keep: Variant = null) -> Array:
 	var top := 0.0
+	var level := 0.0
 	for it in rows:
 		top = maxf(top, it["shown"])
+		level = maxf(level, it["level"])
+	var full := maxf(top, 0.001 if not rows.is_empty() and fmt.is_rate(rows[0]["item"][2]) else level * 0.001)
 	var out := []
 	for it in rows:
 		it["said"] = _change_words(it["item"][2], it["d"], top)
 		var nought: bool = it["said"] == "no change"
-		it["fraction"] = 0.0 if nought or top <= 0.0 else it["shown"] / top * signf(it["d"])
+		it["fraction"] = 0.0 if nought or full <= 0.0 else it["shown"] / full * signf(it["d"])
 		if not nought or is_same(it, keep):
 			out.append(it)
 	out.sort_custom(func(a, b): return a["shown"] > b["shown"])

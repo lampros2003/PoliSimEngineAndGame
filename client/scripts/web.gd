@@ -26,6 +26,10 @@ extends Control
 ## (`better = "low"`), blue the rest; links green when good
 ## for what they reach, red when bad, blue when neither, with + or - at the arrowhead. The
 ## situations live on a strip of their own above the board (main.gd).
+##
+## Stage S19: every policy's and statistic's name belongs visibly to its own node: set beside
+## it where no other node is as near, else moved out and joined to it by a leader line
+## (_place_labels and class Names; tests/board_check.gd holds what "belongs" means).
 
 const Palette := preload("res://scripts/palette.gd")
 
@@ -54,6 +58,9 @@ const ARC_OFFSET := 3.0
 const ARC_WIDTH := 7.0
 ## Stage S14.4: approval that fills a group's arc: the arc is a gauge from nought to this.
 const APPROVAL_FULL := 0.6
+## Stage S19: how many places for names a layout tries, over all the beginnings of the rim,
+## before it keeps the best beginning found.
+const LAYOUT_WORK := 130000
 ## Stage S19: a policy's gauge, in pixels at a unit scale of 1: how far outside its disc the
 ## gauge's middle line runs, and its thickness.
 const GAUGE_OFFSET := 6.0
@@ -62,6 +69,8 @@ const GAUGE_WIDTH := 3.0
 var fmt: RefCounted
 ## key -> node: {key, kind ("policy", "indicator", "group", "flag", "centre"), label, icon,
 ## tier, area, levers, row, name (catalogue entry), better, doc, pos, r, label_rect, ...}
+## Stage S19: its name at rest is `lines` set in `label_rect`; `leader` is the line that joins
+## a name set away from its node to it (two points, from the node's edge to the name), or empty.
 var nodes := {}
 var order: PackedStringArray = []  # node keys in drawing order
 var areas: Array = []  # {name, icon, policies: [key], indicators: [key], from, to (polar angles)}
@@ -116,6 +125,7 @@ var _arcs: Array = []  # per area, the rim arc's points (in two pieces, either s
 var _arc_ends: Array = []  # for each piece, the end of the area's arc it holds: 0 the start, 1 the end
 var _guides: Array = []  # the rings' outlines, as points
 var _group_ring: Ring  # the groups' ring (the band's middle line), or null
+var _rim_ring: Ring  # stage S19: the ring the areas' names and arcs are set along
 var _group_band := 0.0  # its thickness in pixels
 var _families: Array = []  # glyphs of the families' names, as _rim's
 var _spokes: Array = []  # [rim point, middle-ring point] at each boundary between areas
@@ -131,6 +141,7 @@ var _pulses := {}  # key -> seconds since the pulse began
 var _animating := false  # stage S14.1: a layer moved last frame and wants one still frame after
 var _widths := {}  # stage S14.1: measured strings, "font/size/text" -> width
 var _label_faults := 0  # stage S19: the names the last layout left without a clear place
+var _label_work := 0  # and how many places it tried for them
 var _tween_links: Tween
 var _tween_dim: Tween
 ## Stage S13.6: how many times the set of links shown has been replaced (for the checks:
@@ -590,16 +601,26 @@ func layout() -> void:
 	# crowded top and bottom; a few beginnings are tried and the first kept that gives every
 	# node's name a clear place (stage S19: beside its own node or on a leader; else the one
 	# that leaves fewest without).
+	# Stage S19: a board too full for every name is not tried from every beginning: once
+	# LAYOUT_WORK places have been tried, the best beginning so far is kept (a second or two,
+	# where the search for a beginning that labelled every node used to take four).
 	var best := -1.0
 	var fewest := 1 << 30
+	var last := -1.0
+	var work := 0
 	for turn in START_TURNS:
 		_layout_from(turn)
 		if _label_faults == 0:
 			return
+		last = turn
+		work += _label_work
 		if _label_faults < fewest:
 			fewest = _label_faults
 			best = turn
-	_layout_from(best)
+		if work > LAYOUT_WORK:
+			break
+	if best != last:
+		_layout_from(best)
 
 
 ## The layout with the first area beginning `turn` of a half turn before the top.
@@ -660,6 +681,7 @@ func _layout_from(turn: float) -> void:
 	# overlapping (down to two thirds of their size).
 	_node_scale = clampf(outer.length() / total_share, 0.66, 1.0)
 	var rim := Ring.new(_c, outer.rx + RADIUS[3] * u + 16.0 * u, outer.ry + RADIUS[3] * u + 12.0 * u)
+	_rim_ring = rim
 	_arcs.clear()
 	_arc_ends.clear()
 	_rim.clear()
@@ -1040,6 +1062,8 @@ func _place_labels() -> void:
 		names.keep_r = _group_ring.rx + _group_band / 2.0 + (ARC_OFFSET + ARC_WIDTH + 3.0) * _unit
 	elif nodes.has("centre"):
 		names.keep_r = float(nodes["centre"]["r"]) + 4.0 * _unit
+	if _rim_ring != null:
+		names.rim = Vector2(_rim_ring.rx, _rim_ring.ry)
 	for g in _rim:
 		names.letters.append(_glyph_box(g).grow(3.0))
 	var texts: Array = []  # for each key, its name's lines on one line and on two
@@ -1078,9 +1102,9 @@ func _place_labels() -> void:
 		node["rest"] = true
 		node["leader"] = names.leader(i)
 		rects.append(node["label_rect"])
-		node["fault"] = names.cost[i]
 		if names.cost[i] >= Names.HARD:
 			_label_faults += 1
+	_label_work = names.tried
 	_place_group_labels(rects, font)
 
 
@@ -1098,18 +1122,33 @@ class Names:
 	const LED_FROM := 2
 	## What a place costs before anything is near it: by how far off its node it is ...
 	const OFF_COST := [0.0, 0.6, 8.0, 8.6, 9.4, 10.4, 11.6]
-	## ... a quarter turn from where the name is looked for, being neither over, under nor
-	## squarely beside its node, and standing on two lines.
+	## ... a quarter turn from where the name is looked for, and standing on two lines.
 	const TURN_COST := 1.0
-	const ASKEW_COST := 0.15
 	const TWO_LINE_COST := 0.3
-	## The most that crowding (other nodes close by, though not too close) adds to a place.
+	## What stands near a place adds to its cost, though it does not rule it out: the name askew
+	## of its node (neither over, under nor squarely beside it), another node close by, and
+	## another node nearer the name's middle than its own; never more, together, than SOFT_MOST,
+	## so that a clear place beside a node is always taken before one on a leader.
+	const SKEW_COST := 0.6
 	const CROWD_COST := 1.5
+	const MIDDLE_COST := 2.0
+	const SOFT_MOST := 5.0
+	## While a neighbour's name is not yet set, the place it would take first (against its node,
+	## where it is looked for, at its narrowest) is kept for it at this cost, so that the first
+	## names set do not take the only room the next ones have.
+	const KEPT_COST := 2.5
+	## A name on a leader costs this much more outside the rim: its leader would cross the
+	## area's arc.
+	const OUTSIDE_COST := 3.0
+	## The places tried, after which names without a clear place are left as they are (a board
+	## with room for every name takes a third as many at 1366x768, and fewer on a larger screen).
+	const WORK_MOST := 36000
 
 	var unit := 1.0
 	var board := Vector2.ZERO
 	var keep := Vector2.ZERO  # the middle of the group ring (or the centre), and how far from it names keep
 	var keep_r := 0.0
+	var rim := Vector2.ZERO  # half the width and the height of the rim's ring, about the same middle
 	var letters: Array = []  # the boxes of the rim's letters
 	var count := 0
 	var x := PackedFloat64Array()
@@ -1129,7 +1168,13 @@ class Names:
 	var level := PackedInt32Array()
 	var cost := PackedFloat64Array()
 	var far := PackedFloat64Array()  # how far from its node a name reaches
+	var far_most := PackedFloat64Array()  # the furthest it has reached, in any place it has had
+	var span_near := PackedFloat64Array()  # how far from its node a name beside it could reach
 	var led := PackedByteArray()
+	var home_x := PackedFloat64Array()  # the place kept for a name not yet set: its middle and its halves
+	var home_y := PackedFloat64Array()
+	var home_a := PackedFloat64Array()
+	var home_b := PackedFloat64Array()
 	var lx0 := PackedFloat64Array()  # a leader, from the node's edge to the name
 	var ly0 := PackedFloat64Array()
 	var lx1 := PackedFloat64Array()
@@ -1140,6 +1185,7 @@ class Names:
 	var _cos := PackedFloat64Array()
 	var _sin := PackedFloat64Array()
 	var _places: Array = []  # every place tried, cheapest first: [cost, level, turns from the preferred, form]
+	static var _all_places: Array = []
 	var _far_most := 0.0
 	var _reach_most := 0.0
 	var _turn_order := PackedInt32Array()  # the nodes, the most hemmed in first
@@ -1148,6 +1194,7 @@ class Names:
 	var _gather := false
 	var _blocked := false
 	var _hit := PackedInt32Array()
+	var tried := 0  # how many places have been costed
 	# The distances the rule holds names to, in pixels (each a little more than the check asks).
 	var _near_px := 0.0  # the furthest off its node a name stands without a leader
 	var _lead := 0.0  # how much further from a name every other node's edge is than its own
@@ -1181,23 +1228,34 @@ class Names:
 
 	func place() -> void:
 		_near_px = maxf(6.0, 8.0 * unit)
-		_lead = maxf(4.0, 4.0 * unit) + 1.0
-		_lead_mid = maxf(8.0, 8.0 * unit) + 1.0
-		_clear = 4.0
-		_side = maxf(8.0, text_px * 2.0 / 3.0) + 1.0
-		_row = 3.0
-		_stack = maxf(6.0, text_px * 0.5) + 1.0
+		_lead = maxf(4.0, 4.0 * unit) + 0.5
+		_lead_mid = maxf(8.0, 8.0 * unit) + 0.5
+		_clear = 3.5
+		_side = maxf(8.0, text_px * 2.0 / 3.0) + 0.5
+		_row = 2.5
+		_stack = maxf(6.0, text_px * 0.5) + 0.5
 		_soft = 16.0 * unit
 		for k in TURNS:
 			_cos.append(cos(TAU * k / TURNS))
 			_sin.append(sin(TAU * k / TURNS))
-		for l in OFF.size():
-			for k in range(-TURNS / 2 + 1, TURNS / 2 + 1):
-				for f in 2:
-					_places.append([OFF_COST[l] + TURN_COST * absf(k) / (TURNS / 4.0) + (ASKEW_COST if k % (TURNS / 4) != 0 else 0.0) + TWO_LINE_COST * f, l, k, f])
-		_places.sort_custom(func(p, q): return p[0] < q[0])
-		for held in [placed, form, level, led, cx, cy, ha, hb, cost, far, lx0, ly0, lx1, ly1]:
-			held.resize(count)  # filled with noughts
+		if _all_places.is_empty():  # the same for every board: worked out once
+			for l in OFF.size():
+				for k in range(-TURNS / 2 + 1, TURNS / 2 + 1):
+					for f in 2:
+						_all_places.append([OFF_COST[l] + TURN_COST * absf(k) / (TURNS / 4.0) + TWO_LINE_COST * f, l, k, f])
+			_all_places.sort_custom(func(p, q): return p[0] < q[0])
+		_places = _all_places
+		for held in [placed, form, level, led, cx, cy, ha, hb, cost, far, far_most, span_near, lx0, ly0, lx1, ly1, home_x, home_y, home_a, home_b]:
+			held.resize(count)
+			held.fill(0)
+		for i in count:
+			var narrow: Vector2 = halves[i][-1]
+			var at := _beside(prefer[i], narrow.x, narrow.y, reach[i] + touch[i])
+			home_x[i] = x[i] + at.x
+			home_y[i] = y[i] + at.y
+			home_a[i] = narrow.x
+			home_b[i] = narrow.y
+			_far_most = maxf(_far_most, at.length() + narrow.length())
 		# Each node's neighbours: those whose own names, or whose discs, a name of this node's
 		# could come near.
 		var span := PackedFloat64Array()
@@ -1206,20 +1264,21 @@ class Names:
 			for h in halves[i]:
 				most = maxf(most, (h as Vector2).x + (h as Vector2).y)
 			span.append(reach[i] + OFF[-1] * unit + 2.0 * most)
+			span_near[i] = reach[i] + OFF[LED_FROM - 1] * unit + 2.0 * most
 			_reach_most = maxf(_reach_most, reach[i])
 		for i in count:
-			var found: Array = []
+			var found: Array = []  # (how far, which), so that sorting them puts the nearest first
 			for j in count:
 				if j != i:
-					var d := Vector2(x[i], y[i]).distance_to(Vector2(x[j], y[j]))
+					var d := sqrt((x[i] - x[j]) * (x[i] - x[j]) + (y[i] - y[j]) * (y[i] - y[j]))
 					if d < span[i] + span[j] + _side:
-						found.append([d, j])
-			found.sort_custom(func(p, q): return p[0] < q[0])
+						found.append(Vector2(d, j))
+			found.sort()
 			var list := PackedInt32Array()
 			var dist := PackedFloat64Array()
 			for item in found:
-				list.append(item[1])
-				dist.append(item[0])
+				list.append(int((item as Vector2).y))
+				dist.append((item as Vector2).x)
 			_near.append(list)
 			_near_d.append(dist)
 			var mine: Array = []
@@ -1229,50 +1288,79 @@ class Names:
 					mine.append(box)
 			_letters.append(mine)
 		# Every name in turn, the most hemmed in first (those with room adapt to them), then
-		# again while its neighbours' move (or it has no clear place).
+		# again while its neighbours' move.
 		var room: Array = []
 		for i in count:
-			var free := INF
+			var free := 1e9
 			if not _near[i].is_empty():
 				free = _near_d[i][0] - reach[i] - reach[_near[i][0]]
-			room.append([free, i])
-		room.sort_custom(func(p, q): return p[0] < q[0] or (p[0] == q[0] and p[1] < q[1]))
+			room.append(Vector2(free, i))
+		room.sort()
 		for item in room:
-			_turn_order.append(item[1])
+			_turn_order.append(int((item as Vector2).y))
 		var moved := PackedByteArray()
 		moved.resize(count)
 		moved.fill(1)
-		for sweep in 6:
+		_settle(moved, 6)
+		# A name still without a clear place takes one from the names in its way, where they
+		# can find another; then a name on a leader takes a place beside its node the same way,
+		# where those in its way find places beside theirs. What moved lets its neighbours
+		# settle once more.
+		moved.fill(0)
+		var any := false
+		for ceiling in [HARD, OFF_COST[LED_FROM]]:
+			for i in _turn_order:
+				if cost[i] >= ceiling and tried < WORK_MOST:
+					var before := [cx.duplicate(), cy.duplicate()]
+					if _make_room(i, ceiling):
+						any = true
+						for j in count:
+							if cx[j] != before[0][j] or cy[j] != before[1][j]:
+								moved[j] = 1
+		if any:
+			_settle(moved, 3)
+
+
+	## Every name not yet set, or whose neighbours moved, is placed (again), the most hemmed in
+	## first, until none moves or `sweeps` are done.
+	func _settle(moved: PackedByteArray, sweeps: int) -> void:
+		for sweep in sweeps:
 			var now := PackedByteArray()
 			now.resize(count)
 			now.fill(0)
 			var any := false
 			for i in _turn_order:
-				var again := sweep == 0 or cost[i] >= HARD
+				# Again only where a name that moved could have stood, or stands, in its way.
+				var again := placed[i] == 0
 				if not again:
-					for j in _near[i]:
-						if moved[j] == 1 or now[j] == 1:
+					var list: PackedInt32Array = _near[i]
+					var dist: PackedFloat64Array = _near_d[i]
+					var mine := maxf(span_near[i], far[i]) + _side
+					for n in list.size():
+						if dist[n] > mine + _far_most:
+							break
+						var j := list[n]
+						if (moved[j] == 1 or now[j] == 1) and dist[n] <= mine + far_most[j]:
 							again = true
 							break
-				if again and _place(i):
+				if again and (placed[i] == 0 or tried < WORK_MOST) and _place(i) == 1:
 					now[i] = 1
 					any = true
 			moved = now
 			if not any:
 				break
-		# A name still without a clear place takes one from the names in its way, where they
-		# can find another.
-		for i in _turn_order:
-			if cost[i] >= HARD:
-				_make_room(i)
 
 
-	## For a name with no clear place: the cheapest place that only other names rule out, kept
-	## if each of those (three at most) then finds a clear place of its own. True when it did.
-	func _make_room(i: int) -> bool:
+	## For a name whose place costs `ceiling` or more (it has no clear place; or, it is on a
+	## leader): the cheapest place under that which only other names rule out, kept if each of
+	## those (three at most) then finds a place under `ceiling` of its own, and the names
+	## together are the better for it. True when it did.
+	func _make_room(i: int, ceiling: float) -> bool:
 		var forms: Array = halves[i]
 		var tries := 0
 		for p in _places:
+			if p[0] >= ceiling:
+				break
 			if p[3] >= forms.size():
 				continue
 			var half: Vector2 = forms[p[3]]
@@ -1287,22 +1375,29 @@ class Names:
 			placed[i] = 1
 			if _blocked or _hit.is_empty() or _hit.size() > 3:
 				continue
+			if tried >= WORK_MOST:
+				break
 			tries += 1
 			var held := [placed.duplicate(), cx.duplicate(), cy.duplicate(), ha.duplicate(), hb.duplicate(), form.duplicate(), level.duplicate(),
 				cost.duplicate(), far.duplicate(), led.duplicate(), lx0.duplicate(), ly0.duplicate(), lx1.duplicate(), ly1.duplicate()]
-			_put(i, p, at, p[0])
 			var in_way := _hit.duplicate()
+			var was := cost[i]
+			for j in in_way:
+				was += cost[j]
+			_put(i, p, at, p[0])
 			var fits := true
 			for j in in_way:
-				_place(j)
-				if cost[j] >= HARD:
+				if _place(j, ceiling) < 0:
 					fits = false
 					break
 			if fits:
 				placed[i] = 0
 				cost[i] = _cost(i, cx[i], cy[i], ha[i], hb[i], off, at, led[i] == 1, p[0], INF)
 				placed[i] = 1
-				if cost[i] < HARD:
+				var now := cost[i]
+				for j in in_way:
+					now += cost[j]
+				if cost[i] < ceiling and now < was:
 					return true
 			placed = held[0]
 			cx = held[1]
@@ -1318,7 +1413,7 @@ class Names:
 			ly0 = held[11]
 			lx1 = held[12]
 			ly1 = held[13]
-			if tries >= 12:
+			if tries >= 8:
 				break
 		return false
 
@@ -1334,6 +1429,7 @@ class Names:
 		level[i] = p[1]
 		cost[i] = what_it_costs
 		far[i] = at.length() + half.length()
+		far_most[i] = maxf(far_most[i], far[i])
 		_far_most = maxf(_far_most, far[i])
 		led[i] = 1 if p[1] >= LED_FROM else 0
 		if led[i] == 1:
@@ -1345,13 +1441,14 @@ class Names:
 		placed[i] = 1
 
 
-	## Finds the best place for a name among those of its neighbours that are set. True when
-	## it moved.
-	func _place(i: int) -> bool:
-		var was := placed[i] == 1
+	## Finds the best place for a name among those of its neighbours that are set, costing
+	## less than `limit`: 1 when it moved, 0 when it stays, -1 when there is no such place (it
+	## is left as it was).
+	func _place(i: int, limit := INF) -> int:
+		var was := placed[i]
 		var before := Vector3(cx[i], cy[i], ha[i])
 		placed[i] = 0
-		var best := INF
+		var best := limit
 		var best_at := Vector2.ZERO
 		var best_place: Array = []
 		var forms: Array = halves[i]
@@ -1369,8 +1466,11 @@ class Names:
 				best = c
 				best_at = at
 				best_place = p
+		if best_place.is_empty():
+			placed[i] = was
+			return -1
 		_put(i, best_place, best_at, best)
-		return not was or not before.is_equal_approx(Vector3(cx[i], cy[i], ha[i]))
+		return 1 if was == 0 or not before.is_equal_approx(Vector3(cx[i], cy[i], ha[i])) else 0
 
 
 	## Where the middle of a box of half-width `a` and half-height `b` stands, from a node's
@@ -1402,6 +1502,7 @@ class Names:
 	## What a place costs: `prior` and what stands near it. A place ruled out costs HARD or
 	## more. Gives up once over `limit` (a better place is known).
 	func _cost(i: int, px: float, py: float, a: float, b: float, off: float, at: Vector2, is_led: bool, prior: float, limit: float) -> float:
+		tried += 1
 		var c := prior
 		# The board's edge, the group ring and the rim's letters.
 		if px - a < 4.0 or py - b < 4.0 or px + a > board.x - 4.0 or py + b > board.y - 4.0:
@@ -1411,17 +1512,6 @@ class Names:
 			var ky := maxf(absf(keep.y - py) - b, 0.0)
 			if kx * kx + ky * ky < keep_r * keep_r:
 				c += 5.0 * HARD
-		for box in _letters[i]:
-			var r: Rect2 = box
-			if px + a > r.position.x and px - a < r.end.x and py + b > r.position.y and py - b < r.end.y:
-				c += 5.0 * HARD
-				break
-		if c >= limit:
-			return c
-		if c >= HARD:
-			_blocked = true
-		# How near its own node it reads: to the middles of its sides.
-		var own_mid := minf(sqrt(at.x * at.x + (absf(at.y) - b) * (absf(at.y) - b)), sqrt((absf(at.x) - a) * (absf(at.x) - a) + at.y * at.y)) - reach[i]
 		var lead_x0 := 0.0
 		var lead_y0 := 0.0
 		var lead_x1 := 0.0
@@ -1432,12 +1522,27 @@ class Names:
 			lead_y0 = ends[1]
 			lead_x1 = ends[2]
 			lead_y1 = ends[3]
+			if rim.x > 0.0 and pow((px - keep.x) / rim.x, 2.0) + pow((py - keep.y) / rim.y, 2.0) > 1.0:
+				c += OUTSIDE_COST
+		for box in _letters[i]:
+			var r: Rect2 = box
+			if (px + a > r.position.x and px - a < r.end.x and py + b > r.position.y and py - b < r.end.y) \
+					or (is_led and _segment_meets(lead_x0, lead_y0, lead_x1, lead_y1, r.position.x + r.size.x / 2.0, r.position.y + r.size.y / 2.0, r.size.x / 2.0, r.size.y / 2.0)):
+				c += 5.0 * HARD
+				break
+		if c >= limit:
+			return c
+		if c >= HARD:
+			_blocked = true
+		# How near its own node it reads: to the middles of its sides.
+		var own_mid := minf(sqrt(at.x * at.x + (absf(at.y) - b) * (absf(at.y) - b)), sqrt((absf(at.x) - a) * (absf(at.x) - a) + at.y * at.y)) - reach[i]
 		var list: PackedInt32Array = _near[i]
 		var dist: PackedFloat64Array = _near_d[i]
 		var out := at.length() + sqrt(a * a + b * b)  # how far from its node the name reaches
-		var node_cut := out + _reach_most + _soft + _lead_mid + off + maxf(a, b)
+		var node_cut := out + _reach_most + _soft + _lead_mid + maxf(off + maxf(a, b), at.length())
 		var name_cut := out + _far_most + _side
-		var crowd := 0.0
+		var own_middle := at.length() - reach[i]  # from its own node's edge to the name's middle
+		var crowd := 0.0 if is_led else SKEW_COST * minf(absf(at.x), absf(at.y)) / _soft
 		for n in list.size():
 			var d := dist[n]
 			if d > node_cut and d > name_cut:
@@ -1469,8 +1574,12 @@ class Names:
 					var over := mid - own_mid - _lead_mid
 					if over < 0.0:
 						c += HARD - over * 40.0
-					elif over < _soft:
-						crowd += CROWD_COST * (1.0 - over / _soft)
+					else:
+						if over < _soft:
+							crowd += CROWD_COST * (1.0 - over / _soft)
+						var nearer := own_middle + _lead_mid - (sqrt(dx * dx + dy * dy) - reach[j])
+						if nearer > 0.0:
+							crowd += MIDDLE_COST * minf(nearer / _soft, 1.0)
 				if is_led and _point_to_segment(x[j], y[j], lead_x0, lead_y0, lead_x1, lead_y1) < reach[j] + 3.0:
 					c += HARD
 				if _gather and c >= before + HARD:
@@ -1500,9 +1609,15 @@ class Names:
 						c += HARD
 				if _gather and c >= before + HARD:
 					_hit.append(j)
+			elif placed[j] == 0 and not is_led:
+				# A name not yet set: the place kept for it.
+				var across := absf(home_x[j] - px) - (home_a[j] + a)
+				var down := absf(home_y[j] - py) - (home_b[j] + b)
+				if across < _side and down < _stack and (across < 0.0 or down < 0.0):
+					crowd += KEPT_COST
 			if c >= limit:
 				return c
-		return c + minf(crowd, 2.0 * CROWD_COST)
+		return c + minf(crowd, SOFT_MOST)
 
 
 	static func _point_to_segment(px: float, py: float, x0: float, y0: float, x1: float, y1: float) -> float:
@@ -1569,7 +1684,9 @@ func _group_label(node: Dictionary, key: String, placed: Array, font: Font) -> A
 
 
 ## Which labels claim their room first: the largest nodes, indicators before policies of the
-## same size; the groups last, the longest arcs first.
+## same size; the groups last, the longest arcs first. Stage S19: among the policies and
+## statistics the most hemmed in go first (class Names), and this settles only those as hemmed
+## in as each other.
 func _label_rank(key: String) -> float:
 	var n: Dictionary = nodes[key]
 	if n["kind"] == "group":
@@ -1593,6 +1710,12 @@ func _clear(rect: Rect2, own: String, placed: Array) -> bool:
 			return false
 	for g in _rim:
 		if _glyph_box(g).intersects(rect.grow(2.0)):
+			return false
+	# Stage S19: nor on the leader of another node's name.
+	for key in nodes:
+		var leader: PackedVector2Array = nodes[key].get("leader", PackedVector2Array())
+		if key != own and leader.size() == 2 and Names._segment_meets(leader[0].x, leader[0].y, leader[1].x, leader[1].y,
+				rect.get_center().x, rect.get_center().y, rect.size.x / 2.0 + 2.0, rect.size.y / 2.0 + 2.0):
 			return false
 	return true
 
@@ -2326,7 +2449,8 @@ func _draw_base() -> void:
 				_base.draw_polyline(run, Color(Palette.INK, 0.55), 1.5, true)
 			var end := 0 if _arc_ends[k] == 0 else pts.size() - 1
 			var n := (pts[end] - _c).normalized()
-			_base.draw_line(pts[end] - n * 4.0, pts[end] + n * 4.0, Color(Palette.INK, 0.55), 1.5)
+			if not labels.any(func(r): return (r as Rect2).has_point(pts[end])):  # stage S19: no tick through a name
+				_base.draw_line(pts[end] - n * 4.0, pts[end] + n * 4.0, Color(Palette.INK, 0.55), 1.5)
 	var font := Palette.display_turned(600, 2)
 	for list in [_rim, _families]:
 		for g in list:

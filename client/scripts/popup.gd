@@ -50,6 +50,10 @@ class MoreBelow extends Control:
 		var bar := scroll.get_v_scroll_bar()
 		bar.value_changed.connect(func(_value: float) -> void: _read())
 		bar.changed.connect(_read)
+		# The scrolling part moved on its card (a heading above it grew): the sign moves with it.
+		scroll.item_rect_changed.connect(func() -> void:
+			if _below > 0.0 or _above > 0.0:
+				queue_redraw())
 
 	## For the checks: true while the sign that there is more below shows.
 	func showing() -> bool:

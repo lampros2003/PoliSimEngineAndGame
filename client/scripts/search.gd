@@ -45,7 +45,6 @@ var why := {}
 var listed := 0
 var _all := false
 var _scroll: ScrollContainer
-var _more: Button
 ## The list under the field (added to the screen by main.gd, over the board).
 var results: PanelContainer
 var _rows: VBoxContainer
@@ -108,9 +107,11 @@ func _gui_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_DOWN:
 			_choose(chosen + 1)
+			_show_chosen.call_deferred()
 			accept_event()
 		KEY_UP:
 			_choose(chosen - 1)
+			_show_chosen.call_deferred()
 			accept_event()
 		KEY_ESCAPE:
 			clear_search()
@@ -292,21 +293,20 @@ func _fill() -> void:
 	# The list's order is the arrows' order.
 	var rest: Array = found.slice(listed)
 	found = order + rest
-	_more = null
 	if not rest.is_empty():
 		# Stage S19: the rest are a press away (or the down arrow past the last row).
-		_more = Button.new()
-		_more.name = "more"
-		_more.theme_type_variation = "ReportLine"
-		_more.text = "%d more" % rest.size()
-		_more.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_more.focus_mode = Control.FOCUS_NONE
+		var more := Button.new()
+		more.name = "more"
+		more.theme_type_variation = "ReportLine"
+		more.text = "%d more" % rest.size()
+		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		more.focus_mode = Control.FOCUS_NONE
 		for state in ["font_color", "font_focus_color"]:
-			_more.add_theme_color_override(state, Palette.BLUE)
+			more.add_theme_color_override(state, Palette.BLUE)
 		for state in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-			_more.add_theme_color_override(state, Palette.LINK_HOVER)
-		_more.pressed.connect(show_all.call_deferred)  # not while the row pressed is the one replaced
-		_rows.add_child(_more)
+			more.add_theme_color_override(state, Palette.LINK_HOVER)
+		more.pressed.connect(show_all.call_deferred)  # not while the row pressed is the one replaced
+		_rows.add_child(more)
 	_mark()
 	_size_list()
 
@@ -349,8 +349,6 @@ func _row(item: Dictionary, _at: int) -> Button:
 	# Stage S19: what it was found by, where not by its name: in grey at the row's right.
 	var by := found_by(item)
 	if by != "":
-		var font := Palette.text(400)
-		var wide := ceilf(font.get_string_size(by, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x) + 2.0
 		var said := Label.new()
 		said.name = "why"
 		said.text = by
@@ -358,16 +356,13 @@ func _row(item: Dictionary, _at: int) -> Button:
 		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		said.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		said.anchor_left = 1.0
-		said.anchor_right = 1.0
-		said.anchor_bottom = 1.0
-		said.offset_left = -(8.0 + wide)
+		said.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		said.offset_right = -8.0
-		said.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		button.add_child(said)
-		# The row is as wide as its pictogram, its name and these words, with room between.
-		var name_wide := Palette.text(500).get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x
-		button.custom_minimum_size.x = maxf(280.0, ceilf(8.0 + 20.0 + 4.0 + name_wide + 24.0 + wide + 8.0))
+		# Once it is in the list (and so has the theme's type to measure by), the row is as wide
+		# as its pictogram, its name and these words, with room between.
+		button.ready.connect(func() -> void:
+			button.custom_minimum_size.x = maxf(280.0, button.get_minimum_size().x + 16.0 + said.get_minimum_size().x))
 	# Chosen by the pointer only when it moves over a row (a list drawn under a resting pointer
 	# must not move the choice away from the best match).
 	button.gui_input.connect(func(event: InputEvent) -> void:
@@ -388,11 +383,11 @@ func _choose(i: int) -> void:
 		i = found.find(last) + 1
 	chosen = clampi(i, 0, maxi(listed - 1, 0))
 	_mark()
-	_show_chosen.call_deferred()
 	pointed.emit(found[chosen])
 
 
-## The row chosen, scrolled into view (the whole list can be taller than its window).
+## The row the arrows chose, scrolled into view (the whole list can be taller than its
+## window). Not for the pointer's choice: a row scrolled to under it would bring the next.
 func _show_chosen() -> void:
 	for pair in _buttons:
 		if is_instance_valid(pair[0]) and found.find(pair[1]) == chosen and _scroll.is_ancestor_of(pair[0]):

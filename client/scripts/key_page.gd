@@ -2,52 +2,97 @@ extends VBoxContainer
 ## Stage S14.1: the key, one page: what each shape, colour and arc on the board means. Every
 ## sample is drawn by the board's own code (a small board in demo mode, web.gd, and the
 ## strip's pennants, strip.gd), so the key cannot drift from the board.
+## Stage S19: each sample stands beside its own two or three words (three samples stood in a
+## row beside three or four lines, to be paired by their order); and the two things it left
+## out: what a disc's size says, and what the colour of the badge on a statistic says.
 
 const Palette := preload("res://scripts/palette.gd")
 const Web := preload("res://scripts/web.gd")
 const Strip := preload("res://scripts/strip.gd")
 
-const SAMPLE := Vector2(250, 84)
+## Entries across the page, the gap between two, and the page's width (the sheet's body).
+const ACROSS := 3
+const GAP := 24.0
+const PAGE := 816.0
+## The gap between a sample and its words.
+const BESIDE := 12.0
 
 
 ## `board` gives the scenario's thresholds for approval.
 func build(board: Web) -> void:
-	add_theme_constant_override("separation", 12)
+	add_theme_constant_override("separation", 8)
+	_section("Policies", 92.0, [
+		[_policies([["income-tax", 18.0, {"fraction": 0.55}]]), "Arc: its setting"],
+		[_policies([["vat", 18.0, {"fraction": 0.4, "pending": 0.7, "waiting": 1}]]), "A change waiting"],
+		[_policies([["policy", 18.0, {"ghost": true}]]), "To be introduced"],
+		[_policies([["income-tax", 19.0, {"fraction": 0.55}], ["vat", 11.0, {"fraction": 0.4}]]), "Larger: matters more"],
+	])
+	_section("Statistics", 56.0, [
+		[_indicator("jobs", {"state": "better", "better": "high"}), "More is better"],
+		[_indicator("prices", {"state": "worse", "better": "low"}), "Less is better"],
+		[_indicator("gdp", {"state": "steady"}), "Neither"],
+		[_indicator("jobs", {"state": "better", "better": "high", "trend": 1}), "Rose last month: better"],
+		[_indicator("prices", {"state": "worse", "better": "low", "trend": 1}), "Rose: worse"],
+		[_indicator("gdp", {"state": "steady", "trend": -1}), "Fell: neither"],
+	])
+	var good := roundi(board.approval_good * 100.0)
+	var bad := roundi(board.approval_bad * 100.0)
+	_section("Groups of voters", 100.0, [
+		[_groups([["group-young", "good", board.approval_good + 0.08, 52.0]]), "Approval from %d%%" % good],
+		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 52.0]]), "%d%% to %d%%" % [bad, good]],
+		[_groups([["pensioner", "bad", board.approval_bad - 0.06, 52.0]]), "Under %d%%" % bad],
+		[_groups([["group-patriots", "none", -1.0, 52.0]]), "No figure"],
+		[_groups([["group-young", "good", Web.APPROVAL_FULL, 52.0]]), "Gauge full at %d%%" % roundi(Web.APPROVAL_FULL * 100.0)],
+		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 52.0],
+			["pensioner", "mixed", (board.approval_good + board.approval_bad) / 2.0, 36.0]]), "Longer: more of its family"],
+	])
+	_section("Links", 112.0, [
+		[_links([[1.0, "high", 0.5]]), "Good for what it reaches"],
+		[_links([[1.0, "low", 0.5]]), "Bad for it"],
+		[_links([[-1.0, "", 0.5]]), "Neither"],
+		[_links([[1.0, "", 0.15], [1.0, "", 0.9]]), "Thicker: stronger"],
+		[_sign(true), "It rises"],
+		[_sign(false), "It falls"],
+	])
+	_section("Situations", 108.0, [
+		[_flag("good", "Boom"), "Good"],
+		[_flag("bad", "Recession"), "Bad"],
+		[_flag("plain", "An answer"), "An answer of yours"],
+		[_flag("ask", "Decide"), "A question waiting"],
+	])
+
+
+## A section: its name over its entries, each a sample (in a box `wide` across, so the words
+## of a section start in line) beside its own words; a rule over every section but the first.
+func _section(heading: String, wide: float, entries: Array) -> void:
+	if get_child_count() > 0:
+		var rule := Control.new()
+		rule.custom_minimum_size = Vector2(0, 8)
+		rule.draw.connect(func() -> void: rule.draw_line(Vector2(0, 3.5), Vector2(rule.size.x, 3.5), Palette.RULE, 1.0))
+		add_child(rule)
+	add_child(Palette.caps(heading))
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 16)
-	Palette.rule_rows(grid)
+	grid.name = "key_" + heading.to_lower().replace(" ", "_")
+	grid.columns = ACROSS
+	grid.add_theme_constant_override("h_separation", int(GAP))
+	grid.add_theme_constant_override("v_separation", 8)
 	add_child(grid)
-	_row(grid, _policies(), "Policies", "Arc: where it stands in its range\nOchre mark: a change waiting\nDashed: waiting to be introduced")
-	_row(grid, _indicators(), "Statistics", "Green: more is better\nRed: less is better\nBlue: neither\nTriangle: last month's move")
-	_row(grid, _groups(board), "Groups of voters", "Arc: its share of its family\nOuter gauge: approval, full at %d%%\nGreen from %d%%, red under %d%%\nGrey: no figure" % [
-		roundi(Web.APPROVAL_FULL * 100.0), roundi(board.approval_good * 100.0), roundi(board.approval_bad * 100.0)])
-	_row(grid, _links(), "Links", "Green: good for what it reaches\nRed: bad for it\nBlue: neither\nThicker: stronger\n+ rises, − falls")
-	_row(grid, _flags(), "Situations", "Green: good\nRed: bad\nBlue: an answer of yours\nOchre: a question waiting")
-
-
-## "seven families", as many as the board has.
-static func _families_word(board: Web) -> String:
-	var seen := {}
-	for k in board.keys_of("group"):
-		seen[board.nodes[k]["family"]] = true
-	var words := ["no families", "one family", "two families", "three families", "four families", "five families", "six families", "seven families", "eight families", "nine families"]
-	return words[seen.size()] if seen.size() < words.size() else "%d families" % seen.size()
-
-
-func _row(grid: GridContainer, sample: Control, heading: String, words: String) -> void:
-	grid.add_child(sample)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	box.add_child(Palette.caps(heading))
-	var text := Label.new()
-	text.text = words
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size.x = 380.0
-	box.add_child(text)
-	grid.add_child(box)
+	var column := floorf((PAGE - GAP * (ACROSS - 1)) / ACROSS)
+	for entry in entries:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", int(BESIDE))
+		line.custom_minimum_size.x = column
+		var box := CenterContainer.new()
+		box.custom_minimum_size.x = wide
+		box.add_child(entry[0])
+		line.add_child(box)
+		var words := Label.new()
+		words.text = str(entry[1])
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.custom_minimum_size.x = column - wide - BESIDE
+		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(words)
+		grid.add_child(line)
 
 
 ## A node as the board holds one, at `pos` with radius `r`, with `extra` fields.
@@ -59,10 +104,10 @@ static func _node(key: String, kind: String, icon: String, pos: Vector2, r: floa
 	return n
 
 
-func _board(items: Array, height := SAMPLE.y) -> Web:
+func _board(items: Array, size: Vector2) -> Web:
 	var web := Web.new()
 	web.demo = true
-	web.custom_minimum_size = Vector2(SAMPLE.x, height)
+	web.custom_minimum_size = size
 	web.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Stage S17.1: a picture, not a board: the keyboard passes it by (the board takes the
 	# keyboard as it enters the tree, so this is said after that).
@@ -73,79 +118,84 @@ func _board(items: Array, height := SAMPLE.y) -> Web:
 	return web
 
 
-func _policies() -> Control:
-	return _board([
-		_node("a", "policy", "income-tax", Vector2(34, 42), 22.0, {"fraction": 0.55}),
-		_node("b", "policy", "vat", Vector2(98, 42), 22.0, {"fraction": 0.4, "pending": 0.7, "waiting": 1}),
-		_node("c", "policy", "policy", Vector2(162, 42), 22.0, {"ghost": true}),
-	])
+## Policies side by side, each [pictogram, radius, fields]: a disc with its gauge round it,
+## standing on one line with the first.
+func _policies(specs: Array) -> Control:
+	var items := []
+	var x := 0.0
+	for i in specs.size():
+		var r := float(specs[i][1])
+		var reach := r + 8.0  # the gauge, and the mark of a change on it
+		items.append(_node(str(i), "policy", str(specs[i][0]), Vector2(x + reach, 30.0 + float(specs[0][1]) - r), r, specs[i][2]))
+		x += reach * 2.0
+	return _board(items, Vector2(x, 60.0))
 
 
-func _indicators() -> Control:
-	return _board([
-		_node("a", "indicator", "gdp", Vector2(34, 42), 22.0, {"state": "steady"}),
-		_node("b", "indicator", "jobs", Vector2(98, 42), 22.0, {"state": "better", "trend": 1, "better": "high"}),
-		_node("c", "indicator", "prices", Vector2(162, 42), 22.0, {"state": "worse", "trend": 1, "better": "low"}),
-	])
+## A statistic: its ring, and the badge of last month's move where it has one.
+func _indicator(icon: String, fields: Dictionary) -> Control:
+	return _board([_node("a", "indicator", icon, Vector2(24, 30), 18.0, fields)], Vector2(52, 56))
 
 
-func _groups(board: Web) -> Control:
-	var web := _board([], 92.0)
+## Arcs of the groups' ring, each [pictogram, state, approval, length]: a group's piece of
+## the band with its gauge outside it.
+func _groups(specs: Array) -> Control:
+	var gap := 3.0
+	var total := gap * (specs.size() - 1)
+	for spec in specs:
+		total += float(spec[3])
+	var web := _board([], Vector2(total + 8.0, 60.0))
 	web._unit = 1.0
 	web._group_band = Web.RING_BAND
-	web._group_ring = Web.Ring.new(Vector2(SAMPLE.x / 2.0, 250.0), 230.0, 230.0)
+	web._group_ring = Web.Ring.new(Vector2((total + 8.0) / 2.0, 264.0), 230.0, 230.0)
 	var ring: Web.Ring = web._group_ring
 	var length := ring.length()
-	var specs := [["group-young", "good", board.approval_good + 0.08], ["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0],
-		["pensioner", "bad", board.approval_bad - 0.06], ["group-patriots", "none", -1.0]]
-	var f := -(4 * 52.0 + 3 * 4.0) / 2.0 / length
+	var f := -total / 2.0 / length
 	for i in specs.size():
-		var f1 := f + 52.0 / length
+		var f1 := f + float(specs[i][3]) / length
 		var n := _node(str(i), "group", specs[i][0], ring.at((f + f1) / 2.0), Web.RING_BAND * 0.45,
-			{"f0": f, "f1": f1, "seg_len": 52.0, "state": specs[i][1], "fraction": specs[i][2]})
+			{"f0": f, "f1": f1, "seg_len": float(specs[i][3]), "state": specs[i][1], "fraction": specs[i][2]})
 		web.nodes[n["key"]] = n
 		web.order.append(n["key"])
 		n["band_poly"] = web._band_polygon(f, f1, Web.RING_BAND / 2.0)
 		n["track"] = ring.path(f, f1, Web.RING_BAND / 2.0 + Web.ARC_OFFSET + Web.ARC_WIDTH / 2.0, 3.0)
-		f = f1 + 4.0 / length
+		f = f1 + gap / length
 	return web
 
 
-func _links() -> Control:
+## Links from a policy to a statistic, one under another, each [sign, the statistic's better
+## way ("high", "low" or ""), strength].
+func _links(specs: Array) -> Control:
 	var items := []
 	var links := []
-	var specs := [["better", 1.0, "high"], ["worse", -1.0, "high"], ["steady", 1.0, ""]]
 	for i in specs.size():
-		var y := 16.0 + i * 34.0
-		items.append(_node("p%d" % i, "policy", "policy", Vector2(20, y), 11.0, {"fraction": 0.5}))
-		items.append(_node("i%d" % i, "indicator", "gdp", Vector2(226, y), 11.0, {"better": specs[i][2]}))
-		links.append({"from": "p%d" % i, "to": "i%d" % i, "sign": specs[i][1], "strength": 0.3 + 0.3 * i, "measured": true})
-	var web := _board(items, 104.0)
+		var y := 18.0 + i * 28.0
+		items.append(_node("p%d" % i, "policy", "policy", Vector2(16, y), 10.0, {"fraction": 0.5}))
+		items.append(_node("i%d" % i, "indicator", "gdp", Vector2(98, y), 10.0, {"better": specs[i][1]}))
+		links.append({"from": "p%d" % i, "to": "i%d" % i, "sign": specs[i][0], "strength": specs[i][2], "measured": true})
+	var web := _board(items, Vector2(112, 36.0 + (specs.size() - 1) * 28.0))
 	web.ready.connect(func() -> void:
 		web._set_links(links)
 		for link in web._links:  # a gentle bow, so each stays in its own row
 			var a: Dictionary = web.nodes[link["from"]]
 			var b: Dictionary = web.nodes[link["to"]]
-			link["points"] = web._curve(a, b, (a["pos"] + b["pos"]) / 2.0 + Vector2(0, -9)))
+			link["points"] = web._curve(a, b, (a["pos"] + b["pos"]) / 2.0 + Vector2(0, -7)))
 	return web
 
 
-func _flags() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.custom_minimum_size = SAMPLE
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(box)
-	for pair in [[["good", "Boom"], ["bad", "Recession"]], [["plain", "An answer"], ["ask", "Decide"]]]:
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 8)
-		box.add_child(line)
-		for spec in pair:
-			var pennant := Strip.Pennant.new()
-			pennant.flag = {"key": spec[1], "text": spec[1], "tone": spec[0]}
-			pennant.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			line.add_child(pennant)
-	return row
+## The tag a link wears by its arrowhead: a plus where what it reaches rises, a minus where
+## it falls; drawn by the board's own code, in the ink of a link that is neither good nor bad.
+func _sign(rise: bool) -> Control:
+	var web := _board([], Vector2(24, 28))
+	web.draw.connect(func() -> void: web._sign_tag(web, web.size / 2.0, rise, Web.state_colour("steady")))
+	return web
+
+
+## A pennant of the strip, in a tone, with a word on it.
+func _flag(tone: String, word: String) -> Control:
+	var pennant := Strip.Pennant.new()
+	pennant.flag = {"key": word, "text": word, "tone": tone}
+	# A picture of one: it takes no press (a pennant sets itself to take them as it enters the tree).
+	pennant.ready.connect(func() -> void:
+		pennant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pennant.mouse_default_cursor_shape = Control.CURSOR_ARROW)
+	return pennant

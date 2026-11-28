@@ -24,7 +24,8 @@ extends SceneTree
 ## all at rest or none; no label on the rim's names. Stage S19: every name belongs visibly to
 ## its own node at 1366x768, 1440x900 and 1920x1080 (see `label_faults`): beside it, and no other
 ## node as near; or, moved away, joined to it by a leader line; clear of every other node and
-## name; never stacked with another node's name so that the two read as one name of two lines.
+## name; never stacked with another node's name so that the two read as one name of two lines;
+## and a leader the exception, for no more than one name in five.
 
 ## Stage S19: the sizes at which every name must belong visibly to its own node.
 const LABEL_SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080)]
@@ -142,7 +143,8 @@ func _initialize() -> void:
 			var missing := Array(board.order).filter(func(k): return not board.nodes[k]["kind"] in ["centre", "group"] and not board.nodes[k]["rest"])
 			return _fail("at %dx%d only %d of %d nodes are labelled at rest: not %s" % [view.x, view.y, labelled, labels, missing])
 		rested.append("%d of %d and %d groups at %dx%d" % [labelled, labels, groups_labelled, view.x, view.y])
-	# Stage S19: every name with its own node, at the sizes people play at.
+	# Stage S19: every name with its own node, at the sizes people play at; a leader is the
+	# exception (no more than one name in five is on one).
 	var named_at := []
 	for view in LABEL_SIZES:
 		board.size = view - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
@@ -150,7 +152,15 @@ func _initialize() -> void:
 		var wrong: Dictionary = label_faults(board)
 		if not wrong.is_empty():
 			return _fail("at %dx%d %d names do not belong visibly to their own nodes: %s" % [view.x, view.y, wrong.size(), "; ".join(fault_lines(wrong))])
-		named_at.append("%dx%d" % [view.x, view.y])
+		var names := 0
+		var led := 0
+		for key in board.order:
+			if board.nodes[key]["kind"] in ["policy", "indicator"]:
+				names += 1
+				led += 1 if (board.nodes[key].get("leader", PackedVector2Array()) as PackedVector2Array).size() == 2 else 0
+		if led * 5 > names:
+			return _fail("at %dx%d %d of %d names are on leaders" % [view.x, view.y, led, names])
+		named_at.append("%dx%d (%d on leaders)" % [view.x, view.y, led])
 	# Stage S15.1: a ring of thirty groups (the scenario's, its last family grown) still fits at
 	# 1366x768: every arc long enough for its pictogram, the families in order, the names all
 	# at rest or none, nothing overlapping.
