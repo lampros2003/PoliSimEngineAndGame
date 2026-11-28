@@ -1,7 +1,7 @@
 extends PanelContainer
 ## Who gains, who loses: a value broken down by a dimension (income decile, household
-## type, region, industry), this month, with each group's change on last month drawn as a
-## bar. The breakdowns are the scenario's `[play] breakdowns`; `breakdown_all` names the
+## type, region, industry), as it stands now, with each group's change on last month drawn as
+## a bar. The breakdowns are the scenario's `[play] breakdowns`; `breakdown_all` names the
 ## national value the households' breakdowns average to, shown as the last line, and
 ## `breakdown_totals` the national value of any other breakdown.
 
@@ -9,18 +9,28 @@ const Palette := preload("res://scripts/palette.gd")
 const Format := preload("res://scripts/format.gd")
 const Bar := preload("res://scripts/bar.gd")
 
+## Stage S19: what there is to show changed (see `worth_showing`).
+signal changed
+
 var fmt: RefCounted
+## Stage S19: which way is better for the statistic whose popup this is ("high", "low" or
+## ""): a change is green when it is good for it, red when bad, ink where neither can be said
+## (a fall in poverty was red, because it was a fall).
+var better := ""
+## Stage S19: true once there are rows: before the first month its popup leaves the section out.
+var worth_showing := false
 var _choice: OptionButton
 var _grid: GridContainer
-var _note: Label
 var _names: Array = []  # breakdown value names, parallel to the choice's items
 var _entries := {}
 var _all := ""  # row of the national value the households' breakdowns average to, or ""
+var _all_name := ""  # and its name in the catalogue
 var _totals := {}  # breakdown name -> its national value's catalogue entry
 var _total := {}  # the entry of the national value shown as the last line, or {}
 var _rows: Array = []  # {cells: [label, now, change, percent], bar}
+var _heads: Array = []  # the headings over the columns
 var _all_cells: Array = []
-var _all_bar: Control
+var _all_bar: Bar
 var _source: Array = []  # [cells_of, latest, previous] from the last refresh
 
 
@@ -30,22 +40,16 @@ func _init() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
-	box.add_child(top)
 	_choice = OptionButton.new()
 	_choice.name = "breakdown_choice"
+	_choice.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_choice.item_selected.connect(func(_i: int) -> void:
 		_clear()
 		if _source.size() == 3:
 			refresh(_source[0], _source[1], _source[2]))
-	top.add_child(_choice)
-	_note = Label.new()
-	_note.add_theme_color_override("font_color", Palette.MUTED)
-	_note.add_theme_font_size_override("font_size", Palette.SMALL)
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(420, 0)
-	box.add_child(_note)
+	box.add_child(_choice)
+	# Stage S19: no line of words over the table: it said again what stands under the headline
+	# figure. The columns' headings and the rows' names say what the table is of.
 	_grid = GridContainer.new()
 	_grid.columns = 5
 	_grid.add_theme_constant_override("h_separation", 16)
@@ -107,7 +111,8 @@ func build(play: Dictionary, entries: Dictionary, only: Array = []) -> void:
 		_choice.add_item(labels[i])
 		if _names[i] == keep:
 			_choice.select(i)
-	var all: Dictionary = entries.get(str(play.get("breakdown_all", "")), {})
+	_all_name = str(play.get("breakdown_all", ""))
+	var all: Dictionary = entries.get(_all_name, {})
 	_all = str(all.get("row", ""))
 	visible = not _names.is_empty()
 	_choice.visible = _names.size() > 1
@@ -134,31 +139,30 @@ func _clear() -> void:
 		_grid.remove_child(child)
 		child.queue_free()
 	_rows.clear()
+	_heads.clear()
 	_all_cells.clear()
-	_note.text = ""
+	_all_bar = null
 
 
-## The rows follow the cells: one per member of the value's dimension.
-func _build_rows(name: String, entry: Dictionary, labels: PackedStringArray) -> void:
+## The rows follow the cells: one per member of the value's dimension, and with `total` a
+## last one for the national value.
+func _build_rows(name: String, labels: PackedStringArray, total: bool) -> void:
 	_clear()
-	var label := str(entry.get("label", ""))
-	var comma := label.rfind(", ")
-	var head := label.substr(0, comma) if comma >= 0 else label
-	var rate := ""
-	if fmt.is_money(entry):
-		rate = ", at an annual rate" if fmt.per_year else ", a month"
 	_total = _totals.get(name, {})
-	if _total.is_empty():
-		_note.text = "%s%s. Each group's average over the simulated households in it; the bar is its change on last month." % [head, rate]
-	else:
-		var doc := str(entry.get("doc", ""))
-		_note.text = "%s%s. The bar is each group's change on last month." % [doc if doc != "" else head, rate]
-	for heading in ["", "This month", "Change", "", ""]:
-		_grid.add_child(_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
+	# Stage S19: a heading of a word over each column of figures ("This month" stood over
+	# figures at an annual rate, and nothing over the third column); _fit_columns names them.
+	for i in 5:
+		var head := _cell("", Palette.MUTED, false, Palette.SMALL)
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_heads.append(head)
+		_grid.add_child(head)
 	for member in labels:
 		_rows.append(_row(member, Palette.TEXT))
-	if not _total.is_empty() or _all != "":
-		var line := _row(str(_total.get("label", "All")) if not _total.is_empty() else "All households", Palette.ACCENT)
+	if total:
+		# Stage S19: the national line is told by its weight (it was in blue, the colour of a link,
+		# and is not one).
+		var line := _row(str(_total.get("label", "All")) if not _total.is_empty() else "All households", Palette.TEXT)
+		line["cells"][0].add_theme_font_override("font", Palette.text(600))
 		_all_cells = line["cells"]
 		_all_bar = line["bar"]
 
@@ -173,37 +177,95 @@ func _row(text: String, colour: Color) -> Dictionary:
 	return {"cells": cells, "bar": bar}
 
 
+## Stage S19: a column with nothing to show is not drawn: in the first month there is no month
+## to change from (a column of dashes, and a lone tick where each bar would be), and the
+## change of a rate as a share of itself (poverty "−1.00%") said nothing its points did not.
+## The cells stay in the table, empty and without width, so its rows keep their five places.
+func _fit_columns(change: bool, percent: bool) -> void:
+	var words := ["", "Now", "Change" if change else "", "%" if percent else "", ""]
+	for i in _heads.size():
+		_heads[i].text = words[i]
+		_heads[i].custom_minimum_size = Vector2(100 if words[i] != "" else 0, 0)
+	var lines := _rows.duplicate()
+	if not _all_cells.is_empty():
+		lines.append({"cells": _all_cells, "bar": _all_bar})
+	for line in lines:
+		line["cells"][2].custom_minimum_size = Vector2(100 if change else 0, 0)
+		line["cells"][3].custom_minimum_size = Vector2(100 if percent else 0, 0)
+		line["bar"].marked = change
+
+
+func _worth(any: bool) -> void:
+	if any != worth_showing:
+		worth_showing = any
+		changed.emit()
+
+
 ## `cells_of(name)` is the bridge's cells(); `latest` and `previous` read result rows.
 func refresh(cells_of: Callable, latest: Callable, previous: Callable) -> void:
 	_source = [cells_of, latest, previous]
 	var name := selected()
 	if name == "":
+		_worth(false)
 		return
 	var entry: Dictionary = _entries[name]
 	var data: Dictionary = cells_of.call(name)
 	var labels: PackedStringArray = data.get("labels", PackedStringArray())
 	var now: PackedFloat64Array = data.get("values", PackedFloat64Array())
 	if labels.is_empty() or now.size() != labels.size():
-		if _rows.is_empty():
-			_note.text = "Shown from the first month."
-		for line in _rows:
-			for c in (line["cells"] as Array).slice(1):
-				c.text = "–"
+		# Before the first month there is nothing to break down.
+		_clear()
+		_worth(false)
 		return
-	if _rows.size() != labels.size():
-		_build_rows(name, entry, labels)
 	var before: PackedFloat64Array = data.get("previous", PackedFloat64Array())
-	var shares := []
-	var widest := 0.005  # a bar's full width is at least a 0.5% change
+	# The national value, for the last line.
+	var total: Dictionary = _totals.get(name, {})
+	var total_row := str(total.get("row", "")) if not total.is_empty() else _all
+	var a: Variant = latest.call(total_row) if total_row != "" else null
+	var b: Variant = previous.call(total_row) if total_row != "" else null
+	# Stage S19: no last line where the national value is itself one of the groups ("Everyone
+	# 19.6%" over "People in poverty 19.6%"): the breakdown reads it, and a row shows it.
+	var with_total := total_row != ""
+	var total_name := str(total.get("name", "")) if not total.is_empty() else _all_name
+	if with_total and a != null and Array(entry.get("inputs", [])).has(total_name):
+		for v in now:
+			with_total = with_total and not is_equal_approx(v, float(a))
+	if _rows.size() != labels.size() or with_total == _all_cells.is_empty():
+		_build_rows(name, labels, with_total)
+	# A rate's bars are its changes in points; any other figure's, its changes as a share.
+	var rate: bool = fmt.is_rate(entry)
+	var lengths := []
+	var widest := 0.001 if rate else 0.005  # a bar's full width is at least 0.1 points, or a 0.5% change
+	var biggest := 0.0
+	var top := 0.0
 	for i in labels.size():
-		var share: Variant = null
-		if i < before.size() and before[i] != 0.0:
-			share = now[i] / before[i] - 1.0
-			widest = maxf(widest, absf(share))
-		shares.append(share)
+		var length: Variant = null
+		if i < before.size():
+			biggest = maxf(biggest, absf(now[i] - before[i]))
+			if rate:
+				length = now[i] - before[i]
+			elif before[i] != 0.0:
+				length = now[i] / before[i] - 1.0
+		if length != null:
+			widest = maxf(widest, absf(length))
+		lengths.append(length)
+		top = maxf(top, absf(now[i]))
+	var all_length: Variant = null
+	if with_total and a != null:
+		top = maxf(top, absf(float(a)))
+		if b != null:
+			biggest = maxf(biggest, absf(float(a) - float(b)))
+			if rate:
+				all_length = float(a) - float(b)
+			elif float(b) != 0.0:
+				all_length = float(a) / float(b) - 1.0
+	_fit_columns(not before.is_empty(), not before.is_empty() and not rate)
 	# Stage S17.1: one precision down a column of money: where any row is in whole pounds
 	# (£10,000 or more), every row is ("£9,725.42" stood over "£14,596").
+	# Stage S19: and one unit: a column in billions is in billions all the way down.
 	_whole = false
+	_now_unit = fmt.column(entry, top, false)
+	_change_unit = fmt.column(entry, biggest)
 	if fmt.is_money(entry):
 		var unit: float = fmt.factor(entry, false) / float(fmt.minor)
 		for v in now:
@@ -211,38 +273,44 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable) -> void:
 	for i in labels.size():
 		var line: Dictionary = _rows[i]
 		var was: Variant = before[i] if i < before.size() else null
-		_show(line["cells"], entry, now[i], was, shares[i])
-		line["bar"].fraction = 0.0 if shares[i] == null else shares[i] / widest
-		line["bar"].queue_redraw()
+		_show(line["cells"], line["bar"], entry, now[i], was, lengths[i], widest)
 	if _all_cells.size() == 4:
-		var row := str(_total.get("row", "")) if not _total.is_empty() else _all
-		var a: Variant = latest.call(row)
-		var b: Variant = previous.call(row)
-		var share: Variant = null
-		if a != null and b != null and float(b) != 0.0:
-			share = float(a) / float(b) - 1.0
-		_show(_all_cells, entry, a, b, share)
-		_all_bar.fraction = 0.0 if share == null else share / maxf(widest, absf(share))
-		_all_bar.queue_redraw()
+		_show(_all_cells, _all_bar, entry, a, b, all_length, maxf(widest, absf(all_length)) if all_length != null else widest)
+	_worth(true)
 
 
 var _whole := false
+var _now_unit := {}
+var _change_unit := {}
 
 
-func _show(cells: Array, entry: Dictionary, now: Variant, before: Variant, share: Variant) -> void:
+## One row: the figure now, its change on the month before in the column's unit, the change
+## as a share (not for a rate), and the bar, `length` of `widest`.
+func _show(cells: Array, bar: Bar, entry: Dictionary, now: Variant, before: Variant, length: Variant, widest: float) -> void:
+	var changes: bool = bar.marked
 	var shown: Variant = now
 	if _whole and now != null:
 		var unit: float = fmt.factor(entry, false) / float(fmt.minor)
 		shown = roundf(float(now) * unit) / unit
-	cells[1].text = fmt.value(entry, shown, false, false)
+	cells[1].text = fmt.amount_in(entry, shown, _now_unit, false)
+	bar.set_better(better)
+	bar.fraction = 0.0
+	cells[3].text = ""
 	if now == null or before == null:
-		cells[2].text = "–"
-		cells[3].text = ""
+		cells[2].text = "–" if changes else ""
 		cells[2].add_theme_color_override("font_color", Palette.MUTED)
 		return
-	cells[2].text = fmt.change(entry, float(now) - float(before))
-	cells[3].text = "" if share == null else ("+" if share >= 0.0 else Format.MINUS) + "%.2f%%" % (absf(share) * 100.0)
+	var move := float(now) - float(before)
+	var none: bool = fmt.too_small(entry, move, _change_unit)
+	cells[2].text = fmt.change_in(entry, move, _change_unit)
+	if not fmt.is_rate(entry) and length != null:
+		var share := "%.2f" % (absf(length) * 100.0)
+		cells[3].text = ("" if Format.is_nought(share) else ("+" if length > 0.0 else Format.MINUS)) + share + "%"
+	# Stage S19: green when the change is good for the popup's statistic, red when bad, ink
+	# where neither can be said; the side of the centre line the bar is on says which way.
 	var colour := Palette.MUTED
-	if share != null and absf(share) >= 0.00005:
-		colour = Palette.GOOD if share > 0.0 else Palette.BAD
+	if not none:
+		colour = Palette.TEXT if better == "" else (Palette.GOOD if (move > 0.0) == (better == "high") else Palette.BAD)
+		bar.fraction = 0.0 if length == null else float(length) / widest
 	cells[2].add_theme_color_override("font_color", colour)
+	bar.queue_redraw()

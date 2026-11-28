@@ -14,6 +14,11 @@ var steps := PackedInt64Array()
 var markers: Array = []  # {step, text}
 var hover := -1
 var _legend_boxes: Array = []  # [Rect2, row]
+## Stage S19: a history of one month is a dot in an empty frame. Until it has two points the
+## chart is not shown, and nor is what stands over it: `heading`, when the popup names it, or
+## else the small-capitals label just before the chart in its box (a policy's "History"). A
+## chart under no heading of its own (in a section that opens and shuts) is left as it is.
+var heading: Control
 
 const PAD_LEFT := 96.0
 ## Stage S17.1: the room the value labels have, PAD_LEFT or what the widest of them needs
@@ -29,12 +34,31 @@ func _ready() -> void:
 	# Stage S14.1: the size its popup gives it, or this.
 	if custom_minimum_size == Vector2.ZERO:
 		custom_minimum_size = Vector2(320, 220)
+	_show_when_worth()
 
 
 func set_data(new_steps: PackedInt64Array, new_markers: Array) -> void:
 	steps = new_steps
 	markers = new_markers
+	_show_when_worth()
 	queue_redraw()
+
+
+## True when there is a line to draw: two months or more.
+func worth_showing() -> bool:
+	return steps.size() >= 2
+
+
+func _show_when_worth() -> void:
+	var over := heading
+	if over == null and get_parent() != null and get_index() > 0:
+		var before := get_parent().get_child(get_index() - 1) as Label
+		if before != null and before.theme_type_variation == "Heading":
+			over = before
+	if over == null:
+		return
+	visible = worth_showing()
+	over.visible = visible
 
 
 func has_row(row: String) -> bool:
@@ -64,13 +88,21 @@ func _range() -> Vector2:
 		var pad := absf(lo) * 0.05 if lo != 0.0 else 1.0  # a flat line, a little room round it
 		return Vector2(lo - pad, hi + pad)
 	var span := hi - lo
-	var ticks := _nice_ticks(lo - span * 0.08, hi + span * 0.08)
-	if ticks.size() < 2:
-		return Vector2(lo - span * 0.08, hi + span * 0.08)
+	var r := Vector2(lo - span * 0.08, hi + span * 0.08)
 	# Stage S16.1: out to the gridlines either side of the data, so every line sits between two
 	# labelled values.
-	var step := ticks[1] - ticks[0]
-	return Vector2(floorf(lo / step) * step, ceilf(hi / step) * step)
+	# Stage S19: and again if the wider range takes wider steps (poverty's line ran from over its
+	# top gridline: the range ended at 19.85% and the marks, a tenth apart, at 19.8%).
+	for again in 3:
+		var ticks := _nice_ticks(r.x, r.y)
+		if ticks.size() < 2:
+			break
+		var step := ticks[1] - ticks[0]
+		var out := Vector2(floorf(lo / step + 1e-9) * step, ceilf(hi / step - 1e-9) * step)
+		if out.is_equal_approx(r):
+			break
+		r = out
+	return r
 
 
 static func _nice_ticks(lo: float, hi: float, wanted := 5) -> PackedFloat64Array:
@@ -100,14 +132,56 @@ func _y(v: float, rect: Rect2, r: Vector2) -> float:
 	return rect.end.y - rect.size.y * (v - r.x) / (r.y - r.x)
 
 
-## A rate to two places, always two (a trailing nought kept, so a scale's marks line up).
-func _percent2(v: float) -> String:
-	var words: String = fmt.percent(v, 2)
-	var body := words.trim_suffix("%")
-	var places := body.length() - body.find(".") - 1 if body.contains(".") else 0
-	if places == 0:
-		body += "."
-	return body + "0".repeat(maxi(0, 2 - places)) + "%"
+## Stage S19: the marks of the value axis, one for each gridline. All of them in one unit, the
+## largest's ("£0.5tn" under "£1.0tn", not "£500.00bn"), and to the fewest places that tell
+## them all apart and are true ("−£145bn", "54p", "19.6%", "20.25%", "£2.905tn": no row of
+## noughts, and no two gridlines with one mark between them). What the amount is of ("a
+## litre") is in the popup's title, not on every mark.
+func _marks(ticks: PackedFloat64Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	var pence := str(entry.get("show_as", "")) == "pence"
+	if fmt == null or entry.has("levels") or (entry.has("show_as") and not pence):
+		for t in ticks:
+			out.append(_label(t))
+		return out
+	var top := 0.0
+	for t in ticks:
+		top = maxf(top, absf(t))
+	var per := 1.0
+	var suffix := ""
+	var money: bool = fmt.is_money(entry) and not pence
+	if pence:
+		suffix = "p"
+	elif fmt.is_rate(entry):
+		per = 0.01
+		suffix = "%"
+	else:
+		if money:
+			per = float(fmt.minor)
+		# A number of people or of things is whole to a hundred million, as value() has it.
+		var whole_to := 1e8 if (fmt.is_count(entry) or entry.get("type", "") == "int") and not money else 1e6
+		for unit in [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]]:
+			if top / per >= maxf(float(unit[0]), whole_to):
+				per *= float(unit[0])
+				suffix = str(unit[1])
+				break
+	var places := 0
+	while places < 4:
+		var exact := true
+		for t in ticks:
+			var scaled: float = t / per * pow(10.0, places)
+			exact = exact and absf(scaled - roundf(scaled)) < 1e-6 * maxf(1.0, absf(scaled))
+		if exact:
+			break
+		places += 1
+	for t in ticks:
+		var body: String = fmt.grouped(absf(t) / per, places)
+		if fmt.is_nought(body):
+			out.append(fmt.with_symbol("0") if money else "0" + (suffix if suffix in ["%", "p"] else ""))
+			continue
+		body += suffix
+		out.append((fmt.MINUS if t < 0.0 else "") + (fmt.with_symbol(body) if money else body))
+	return out
 
 
 func _label(v: float) -> String:
@@ -123,18 +197,12 @@ func _draw() -> void:
 	var rect := _plot_rect()
 	_legend_boxes.clear()
 	if series.is_empty():
-		draw_string(font, Vector2(PAD_LEFT, size.y * 0.5), "Its history appears after the first month.",
+		draw_string(font, Vector2(PAD_LEFT, size.y * 0.5), "No history yet",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE, Palette.MUTED)
 		return
 	var r := _range()
 	# Grid and value labels.
 	var ticks := _nice_ticks(r.x, r.y)
-	# A rate whose gridlines are closer than a tenth of a point is marked to two places, so
-	# they do not all read the same (a gilt yield moving by hundredths).
-	# Stage S17.1: also when they are not whole tenths of a point (20.25% and 20.75% read 20.2%
-	# and 20.8%), and every mark to the same number of places (4.34%, 4.32%, 4.30%).
-	var gap: float = (ticks[1] - ticks[0]) * 100.0 if ticks.size() > 1 else 1.0
-	var fine: bool = fmt != null and fmt.is_rate(entry) and ticks.size() > 1 and (gap < 0.099 or not is_equal_approx(gap * 10.0, roundf(gap * 10.0)))
 	# Stage S17.1: the gridlines at both ends of the range are drawn and marked, so no line runs
 	# outside the marked values (the ends are whole steps: see _range).
 	if ticks.size() > 1:
@@ -145,10 +213,11 @@ func _draw() -> void:
 			ticks.append(r.y)
 	var marks := {}
 	var last_words := ""
-	for t in ticks:
-		var words: String = _percent2(t) if fine else _label(t)
+	var said := _marks(ticks)
+	for i in ticks.size():
+		var words := said[i]
 		# Stage S17.1: a mark that reads as the one below it is left off (£2.91tn twice).
-		marks[t] = "" if words == last_words else words
+		marks[ticks[i]] = "" if words == last_words else words
 		last_words = words
 		_pad_left = maxf(_pad_left, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x + 16.0)
 	rect = _plot_rect()
@@ -163,14 +232,39 @@ func _draw() -> void:
 	if r.x < 0.0 and r.y > 0.0:
 		var zero := _y(0.0, rect, r)
 		draw_line(Vector2(rect.position.x, zero), Vector2(rect.end.x, zero), Palette.MUTED, 1.0)
-	# Time axis: a label at the start of each year, or every quarter when short.
-	var every := 12 if steps.size() > 30 else 3
-	for i in steps.size():
-		var step := int(steps[i])
-		if fmt != null and (fmt.start_month + step) % every == 0:
+	# Time axis. Stage S19: the first month and the last are named under the two ends of the
+	# plot, each inside it (the one name there was sat under the value marks and read as one of
+	# them, and the line's end had no date); between them the start of each year, or of each
+	# quarter when short, where there is room.
+	if fmt != null and steps.size() > 0:
+		var base := rect.end.y + 20.0
+		var free := Vector2(rect.position.x, rect.end.x)  # the room left between the two ends' names
+		for i in ([0, steps.size() - 1] if steps.size() > 1 else [0]):
+			var words: String = fmt.month_name(int(steps[i]), true)
+			var width := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
 			var x := _x(i, rect)
 			draw_line(Vector2(x, rect.end.y), Vector2(x, rect.end.y + 4), Palette.MUTED, 1.0)
-			draw_string(font, Vector2(x - 40, rect.end.y + 20), fmt.month_name(step, true), HORIZONTAL_ALIGNMENT_CENTER, 80, small, Palette.MUTED)
+			if steps.size() == 1:
+				draw_string(font, Vector2(x - width * 0.5, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.MUTED)
+			elif i == 0:
+				draw_string(font, Vector2(x, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.MUTED)
+				free.x = x + width + 16.0
+			else:
+				draw_string(font, Vector2(x - width, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.MUTED)
+				free.y = x - width - 16.0
+		var every := 12 if steps.size() > 30 else 3
+		for i in range(1, steps.size() - 1):
+			var step := int(steps[i])
+			if (fmt.start_month + step) % every != 0:
+				continue
+			var words: String = fmt.month_name(step, true)
+			var width := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
+			var x := _x(i, rect)
+			if x - width * 0.5 < free.x or x + width * 0.5 > free.y:
+				continue
+			draw_line(Vector2(x, rect.end.y), Vector2(x, rect.end.y + 4), Palette.MUTED, 1.0)
+			draw_string(font, Vector2(x - width * 0.5, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.MUTED)
+			free.x = x + width * 0.5 + 16.0
 	# Policy changes.
 	for m in markers:
 		var index := steps.find(int(m["step"]))

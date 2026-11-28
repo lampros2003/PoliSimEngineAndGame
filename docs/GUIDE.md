@@ -22,7 +22,7 @@ played so that every figure has a value. (`PoliSim Valmora.bat` goes straight to
 
 On your first game a guide of up to five steps points at the centre of the board, a
 policy, an indicator, a group and **Next month**. Esc skips it. **Menu**, then **Show the
-guide again**, brings it back, and **Menu**, then **Help**, repeats the essentials.
+guide again**, brings it back, and **Menu**, then **Keys**, lists the keys.
 
 ## The board
 
@@ -400,7 +400,7 @@ The single-letter keys and Space do nothing while you are typing in a field.
 ## Settings
 
 **Menu** holds Save, Load, Reload model, **Amounts a year**, **Size of the screen**,
-**Sound**, **Volume**, Show the guide again, The key and Help.
+**Sound**, **Volume**, Show the guide again, The key and Keys.
 
 - **Size of the screen** is Automatic (chosen from the window's height) or 100% to 200%.
   The board is designed for windows from 1366 by 768 up.

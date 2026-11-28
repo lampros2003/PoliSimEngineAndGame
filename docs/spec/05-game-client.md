@@ -1,4 +1,4 @@
-# The game client (stages S2 to S18)
+# The game client (stages S2 to S19)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -110,11 +110,12 @@ change.
 
 **The menu.** Save, Load, Reload model; "Amounts a year" (a check item: flows at an annual
 rate or per step); "Size of the screen" (Automatic, 100%, 125%, 150%, 175%, 200%); Sound (a
-check item) and Volume (25%, 50%, 75%, 100%); "Show the guide again"; "The key"; Help. The
+check item) and Volume (25%, 50%, 75%, 100%); "Show the guide again"; "The key"; Keys. The
 screen size is `ui/scale` in `user://settings.cfg` (0 for automatic: the window's height
 over 960 pixels, rounded to a quarter and held between 1 and 2, applied as the window's
-content scale); sound and volume are kept there too. Help is a sheet with the essentials
-and the credits for icons, type and sounds.
+content scale); sound and volume are kept there too. Keys is a sheet with the keys
+and the credits for icons, type and sounds (until stage S19 it was Help, nine paragraphs on
+how to play).
 
 **The key** (`key_page.gd`, stage S14.1). A sheet, opened by "?", K or the menu: one row
 each for policies, indicators, groups of voters, links and situations, each with a sample
@@ -444,7 +445,7 @@ click outside when `closable`. Opening one closes the popup and any other sheet.
   out; "measuring…" while the table runs). The list scrolls when it is taller than the
   window leaves. Choosing a row closes the sheet and opens the policy's popup at that step.
   It is rebuilt each time it opens.
-- A question (a dilemma), election night, Help and the key are sheets too.
+- A question (a dilemma), election night, Keys and the key are sheets too.
 
 <a id="search"></a>**Search** (`search.gd`, stage S15.1). A field on the top bar. Its
 index, built once per model (and on reload), holds every policy, indicator and group on the
@@ -518,6 +519,53 @@ for good. A dilemma's lever is not a policy on the board (its catalogue entry ha
 false and `dilemma` set). `polisim play` asks a dilemma the same way, as numbered answers
 for `set <name> N`.
 
+## Show, don't tell (stage S19)
+
+The owner's standing rule (`docs/PLAN.md`, Decisions): the interface is understood by using
+it, not by reading about it. The client keeps to it in these ways, and where an older section
+of this page describes a note, a sentence or a wording that this stage removed, this section
+is the one that holds.
+
+- **No notes.** No card, fold or sheet carries a sentence that says how to use it or what a
+  thing is. A piece of muted text is a caption, a unit or a state. `tests/folds_check.gd`
+  fails on one over 72 characters that is not the model's own words. The model's own words (a
+  policy's or a statistic's description, a mod's, the basis of an estimate) are marked with
+  `Palette.content(label, whole)` and show their head, `Palette.lead(words)`: what they say up
+  to the first colon or full stop, the whole under the pointer.
+- **One colour rule in every popup** (`bar.gd`, `Bar.set_better`): green is good for the
+  statistic in the title, red bad, ink where neither can be said. The side of the centre line
+  a bar is on is its direction.
+- **One unit a column** (`format.gd`, `Format.column`, `change_in`, `amount_in`): a column of
+  money takes its unit from its largest row, with fixed decimals; percentage points have two
+  places. A policy's "In a year" puts the rows of one unit on one scale, in order of size,
+  the groups it moves before the figures it moves.
+- **Nothing drawn that has nothing to show**: a History chart until it has two points, "Why
+  it moved" until it has rows, a Change column until there is a month to compare with, the
+  Households of a group that is an estimate.
+- **Marks for what was a sentence.** A change waiting in a policy's popup: "→ 23.0%", the
+  capital coin and its cost, a tick or a cross and the vote ("428–222"), Undo; the words are
+  under the pointer. A tick on a slider's track is the value in force. Add policy's rows end
+  in a button carrying the coin and the price, disabled when it cannot be afforded.
+- **What scrolls says so** (`popup.gd`, `MoreBelow`, used by `sheet.gd` too): the last 40 px
+  fade under a small triangle while there is more below; nothing is drawn, and nothing
+  redrawn, for a card that does not scroll.
+- **Parliament** opens with figures under their names (Government, Seats, Approval, Turnout;
+  and since the election, spending per person served on health, education and policing, and
+  the path to net zero), not sentences; the rule on the House is "326 TO WIN"; the tables'
+  bars are headed by their scale. The same number is "Approval" wherever it appears.
+- **The month's report** is two columns: what happened in link blue where it opens something,
+  its outcome right-aligned in good, bad or ink.
+- **Search** shows beside a match the words it was found by when they are not its name.
+- **The key** is a legend: each sample beside its own few words. **Keys** (the menu) lists the
+  keys and the credits.
+- **The board's names** (`web.gd`, `Names` and `_place_labels`): every policy's and
+  statistic's name is placed by one rule, once when the board is laid out: sixteen places
+  round its node, on one line and on two, the cheapest that is clear of every other node and
+  name; where none is, the name moves out and a hairline joins it to its node.
+  `tests/board_check.gd` holds at 1366x768, 1440x900 and 1920x1080 that every name is against
+  its own node or on a leader, that no other node is as near to it, that two names never read
+  as one, and that no more than one name in five is on a leader.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -540,7 +588,7 @@ shown instead: Northern Ireland, where the governing party does not stand) is ha
 pointer on a place marks it out, names it under the key with its figure, and tints its row
 of "The country by place" when that section is open; the pointer on a row marks the place on
 the map; a press on a place opens the section. The file's `attribution` is shown at the foot
-of How to play.
+of the Keys sheet.
 
 The file is GeoJSON on a flat grid with north up, in any unit: polygons with a `code` (and a
 `name`), and lines with `a` and `b`, the codes either side (`b` empty on the coast). Only a

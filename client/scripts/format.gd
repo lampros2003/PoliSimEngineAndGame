@@ -266,3 +266,61 @@ func change(entry: Dictionary, delta: Variant) -> String:
 	if is_nought(size):
 		return "no change"
 	return ("+" if d > 0.0 else MINUS) + size + words
+
+
+## Stage S19: one unit down a column of figures. Each row of a column took its own ("+£2.51bn"
+## over "+£973.6m" over "−£321,463": the smallest looked the largest), and of two changes in
+## points one had a place fewer ("−0.2 pts" beside "−0.23 pts"). This is the unit the largest
+## figure of a column sets (`biggest`, as stored), for change_in() and amount_in(): {} for a
+## figure that needs none (a number of people, an age), which reads as it did.
+func column(entry: Dictionary, biggest: float, shown := true) -> Dictionary:
+	if entry.has("levels") or entry.has("show_as"):
+		return {}
+	if is_rate(entry):
+		return {"per": 0.01, "suffix": " pts", "decimals": 2}
+	if not is_money(entry):
+		return {}
+	var top := absf(biggest) * factor(entry, shown) / float(minor)
+	if top >= 1e12:
+		return {"per": 1e12, "suffix": "tn", "decimals": 2}
+	if top >= 1e9:
+		return {"per": 1e9, "suffix": "bn", "decimals": 2}
+	if top >= 1e6:
+		return {"per": 1e6, "suffix": "m", "decimals": 1}
+	return {"per": 1.0, "suffix": "", "decimals": 0 if top >= 1e4 else 2}
+
+
+## The size of a figure in a column's unit, unsigned: "£0.97bn", "0.20 pts".
+func _in_column(entry: Dictionary, size: float, unit: Dictionary) -> String:
+	var text := grouped(size / float(unit["per"]), int(unit["decimals"])) + str(unit["suffix"])
+	return text if is_rate(entry) else with_symbol(text)
+
+
+## A change in its column's unit (see column()), always signed: "+£0.97bn" under "+£2.51bn".
+## One too small for the column to show is "<£0.01bn", and none at all "no change".
+func change_in(entry: Dictionary, delta: Variant, unit: Dictionary, shown := true) -> String:
+	if delta == null or unit.is_empty():
+		return change(entry, delta)
+	var d := float(delta) * factor(entry, shown) / (1.0 if is_rate(entry) else float(minor))
+	if d == 0.0:
+		return "no change"
+	var size := _in_column(entry, absf(d), unit)
+	if is_nought(size):
+		return "<" + _in_column(entry, float(unit["per"]) * pow(10.0, -int(unit["decimals"])), unit)
+	return ("+" if d > 0.0 else MINUS) + size
+
+
+## True for a change that its column cannot show: none, or one under its last place.
+func too_small(entry: Dictionary, delta: Variant, unit: Dictionary, shown := true) -> bool:
+	var text := change_in(entry, delta, unit, shown)
+	return text == "no change" or text.begins_with("<") or text == "–"
+
+
+## An amount of money in its column's unit: "£0.81bn" under "£201.30bn". Anything else, and
+## a column in whole pounds, reads as value() has it.
+func amount_in(entry: Dictionary, v: Variant, unit: Dictionary, shown := true) -> String:
+	if v == null or unit.is_empty() or not is_money(entry) or float(unit["per"]) == 1.0:
+		return value(entry, v, shown, false)
+	var amount := float(v) * factor(entry, shown) / float(minor)
+	var size := _in_column(entry, absf(amount), unit)
+	return (MINUS if amount < 0.0 and not is_nought(size) else "") + size

@@ -7,6 +7,11 @@ extends PanelContainer
 ## by itself only when the months played have something to tell (main.gd decides), from the
 ## date on the top bar, which also opens it again. It stays until closed (Close, Esc, a line
 ## clicked, the next month), and takes no room from anything.
+##
+## Stage S19: two columns. A line's name is on the left, in the links' blue when it opens
+## something; what became of it (a signed figure, "passed", "began") is on the right, set to
+## the right-hand edge and in good or bad colour. Figures trailed their names at a ragged
+## place behind an arrow that said the sign again, and it was the name that was coloured.
 
 const Palette := preload("res://scripts/palette.gd")
 
@@ -15,13 +20,15 @@ const Palette := preload("res://scripts/palette.gd")
 signal line_pressed(key: String)
 
 const WIDTH := 460.0
+## The most room a line's right-hand column takes; longer words there wrap.
+const FIGURE_MOST := 190.0
 
 ## For the checks: the lines shown, as text.
 var lines_shown: PackedStringArray = []
 var title := ""
 ## Where it stands: below the top bar and the strip, under the date.
 var top_margin := 0.0
-var _sections: Array = []  # [heading, [{text, tone, key}], note]
+var _sections: Array = []  # [heading, [{text, tone, key, name, figure}], note]
 var _box: VBoxContainer
 var _head: Label
 var _tween: Tween
@@ -73,6 +80,8 @@ func _ready() -> void:
 
 ## Fills the report: `sections` is [[heading, [{text, tone ("good", "bad", "plain",
 ## "notice"), key}], note]], empty sections left out. It is not shown until reopen().
+## A line with a `name` is set in two columns: the name, and its `figure` in the tone's colour;
+## one without is its `text` alone.
 func set_report(heading: String, sections: Array) -> void:
 	title = heading
 	_sections = sections
@@ -150,33 +159,65 @@ func _build() -> void:
 			_box.add_child(note)
 	if not any:
 		var quiet := Label.new()
-		quiet.text = "A quiet month: nothing moved out of the ordinary."
+		quiet.text = "A quiet month."
 		quiet.theme_type_variation = "Muted"
 		_box.add_child(quiet)
-	var hint := Label.new()
-	hint.text = "Click a line to open it; click the date to see this again."
-	hint.theme_type_variation = "Muted"
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size = Vector2(WIDTH - 48.0, 34.0)
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_box.add_child(hint)
 
 
 func _line(item: Dictionary) -> Button:
+	var key := str(item.get("key", ""))
+	var figure := str(item.get("figure", "")) if item.has("name") else ""
+	var tone := str(item.get("tone", "plain"))
+	var wide := WIDTH - 48.0
 	var button := Button.new()
 	button.theme_type_variation = "ReportLine"
-	button.text = str(item["text"])
+	button.text = str(item.get("name", item["text"]))
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.custom_minimum_size.x = WIDTH - 48.0
-	var tone := str(item.get("tone", "plain"))
-	var colour: Color = {"good": Palette.GOOD, "bad": Palette.BAD, "notice": Palette.BAD}.get(tone, Palette.INK)
-	for key in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color", "font_disabled_color"]:
-		button.add_theme_color_override(key, colour)
-	var key := str(item.get("key", ""))
+	button.custom_minimum_size.x = wide
+	# A line that opens something is a link, and looks it; one that opens nothing is plain ink.
+	for state in ["font_color", "font_focus_color", "font_disabled_color"]:
+		button.add_theme_color_override(state, Palette.BLUE if key != "" else Palette.INK)
+	for state in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(state, Palette.LINK_HOVER if key != "" else Palette.INK)
 	button.disabled = key == ""
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if key != "" else Control.CURSOR_ARROW
 	button.pressed.connect(func() -> void:
 		dismiss()
 		line_pressed.emit(key))
+	if figure == "":
+		return button
+	# What became of it, at the right: its own width, or FIGURE_MOST and wrapped. The button's
+	# own words keep clear of it, by the room at their right.
+	var font := Palette.text(600)
+	var natural := ceilf(font.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x) + 2.0
+	var room := minf(natural, FIGURE_MOST)
+	var label := Label.new()
+	label.name = "figure"
+	label.text = figure
+	label.add_theme_font_override("font", font)
+	label.add_theme_color_override("font_color", {"good": Palette.GOOD, "bad": Palette.BAD, "notice": Palette.BAD}.get(tone, Palette.INK))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if natural > room:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.anchor_left = 1.0
+	label.anchor_right = 1.0
+	label.anchor_bottom = 1.0
+	label.offset_left = -(8.0 + room)
+	label.offset_right = -8.0
+	label.offset_top = 4.0
+	label.offset_bottom = -4.0
+	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	button.add_child(label)
+	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - room - 16.0, Palette.FONT_SIZE).y
+	var figured := font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_RIGHT, room, Palette.FONT_SIZE).y
+	# Beside a name of more lines than it has, the figure stands on the name's first line.
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if named > figured + 1.0 else VERTICAL_ALIGNMENT_CENTER
+	button.custom_minimum_size.y = ceilf(figured) + 8.0
+	button.ready.connect(func() -> void:
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var box := button.get_theme_stylebox(state).duplicate() as StyleBox
+			box.content_margin_right = 8.0 + room + 16.0
+			button.add_theme_stylebox_override(state, box))
 	return button

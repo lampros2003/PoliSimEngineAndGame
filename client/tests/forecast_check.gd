@@ -35,9 +35,10 @@ func _initialize() -> void:
 	# the rows shown.
 	if not year.get("Income tax", 0.0) > 0.0 or not year.get("Budget balance", 0.0) > 0.0:
 		return _fail("in a year: %s" % [card.year_shown])
-	var vote: String = card._rows["basic_rate"]["vote"].text
-	if not vote.begins_with("The Commons would pass this "):
-		return _fail("the vote reads: " + vote)
+	# Stage S19: the vote is a tick and its count ("428–222"); in words under the pointer.
+	var vote: String = card._rows["basic_rate"]["vote"].tooltip_text
+	if not vote.begins_with("The Commons would pass it, ") or not card._rows["basic_rate"]["vote"].text.contains("–"):
+		return _fail("the vote reads: %s (%s)" % [card._rows["basic_rate"]["vote"].text, vote])
 	# The effects table, asked for after the month, arrives off the worker.
 	for i in 3000:
 		if main.board.effects.has("basic_rate"):
@@ -82,11 +83,13 @@ func _initialize() -> void:
 	main.type_lever("basic_rate", 80.0)
 	main.type_lever("vat_rate", 50.0)
 	await _settle()
-	var refused: String = main.policy_card()._rows["vat_rate"]["vote"].text
+	# Stage S19: the cost in red with what is left ("41.0 · 6.0 left"); in words under the pointer.
+	var refused: String = main.policy_card()._rows["vat_rate"]["cost"].tooltip_text
+	var refused_shown: String = main.policy_card()._rows["vat_rate"]["cost"].text
 	while main.effects_running:  # quit only once the table's thread is done
 		await process_frame
-	if not refused.contains("Not enough political capital: needs "):
-		return _fail("the unaffordable bill reads: " + refused)
+	if not refused.contains(" political capital, more than the ") or not refused_shown.ends_with(" left"):
+		return _fail("the unaffordable bill reads: %s (%s)" % [refused_shown, refused])
 	print("forecast: a basic rate rise shows income tax up (%s) and the budget balance up (%s) in a year; %s; %d measured links; a value typed during an effects request kept and forecast; \"%s\"" % [
 		year["Income tax"], year["Budget balance"], vote, links.size(), refused])
 	quit(0)

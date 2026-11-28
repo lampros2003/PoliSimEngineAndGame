@@ -29,6 +29,72 @@ var _origin := Rect2()
 var _focus_before: Control
 
 
+## Stage S19: the sign that a card scrolls, for popups and sheets alike. It lies over a card
+## whose content is in a scroll container: while there is more below, the last of what shows
+## fades into the card stock under a small mark pointing down; at the end both are gone (and
+## what has gone off the top fades there the same way). It listens to the scroll bar and draws
+## only when what it shows has changed, so a card that does not scroll draws nothing: no frame
+## costs anything, and opening a card costs nothing more.
+class MoreBelow extends Control:
+	const FADE := 40.0  # the height of the foot's fade: a row and a half
+	const MARK := 16.0  # of that, the band the mark stands on
+	const HEAD := 16.0  # the height of the fade at the top
+	var _scroll: ScrollContainer
+	var _below := 0.0  # 0 to 1: how much of the foot's sign shows
+	var _above := 0.0
+
+	func watch(scroll: ScrollContainer) -> void:
+		_scroll = scroll
+		name = "more_below"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bar := scroll.get_v_scroll_bar()
+		bar.value_changed.connect(func(_value: float) -> void: _read())
+		bar.changed.connect(_read)
+		# The scrolling part moved on its card (a heading above it grew): the sign moves with it.
+		scroll.item_rect_changed.connect(func() -> void:
+			if _below > 0.0 or _above > 0.0:
+				queue_redraw())
+
+	## For the checks: true while the sign that there is more below shows.
+	func showing() -> bool:
+		return _below > 0.0
+
+	func _read() -> void:
+		var bar := _scroll.get_v_scroll_bar()
+		var rest := bar.max_value - bar.page - bar.value
+		var showed := _below > 0.0 or _above > 0.0
+		# Both come and go over the last few pixels of the way, so neither blinks.
+		_below = clampf(rest / FADE, 0.0, 1.0) if rest >= 1.0 else 0.0
+		_above = clampf(bar.value / HEAD, 0.0, 1.0) if bar.value >= 1.0 else 0.0
+		if showed or _below > 0.0 or _above > 0.0:
+			queue_redraw()
+
+	func _draw() -> void:
+		if _scroll == null or (_below <= 0.0 and _above <= 0.0):
+			return
+		# Where the scrolling part lies on this card, whatever the card's own scale as it opens.
+		var at: Vector2 = (get_global_transform().affine_inverse() * _scroll.get_global_transform()).origin
+		var bar := _scroll.get_v_scroll_bar()
+		var wide := _scroll.size.x - (bar.size.x if bar.visible else 0.0)  # the scroll bar itself stays clear
+		var clear := Color(Palette.CARD, 0.0)
+		if _above > 0.0:
+			var top := Color(Palette.CARD, _above)
+			draw_polygon([at, at + Vector2(wide, 0), at + Vector2(wide, HEAD), at + Vector2(0, HEAD)], [top, top, clear, clear])
+		if _below > 0.0:
+			# Card stock from nothing to nearly whole over the fade, whole under the mark itself.
+			var foot := Color(Palette.CARD, _below)
+			var most := Color(Palette.CARD, 0.9 * _below)
+			var end := at.y + _scroll.size.y
+			var left := at.x
+			var right := at.x + wide
+			draw_polygon([Vector2(left, end - FADE), Vector2(right, end - FADE), Vector2(right, end - MARK), Vector2(left, end - MARK)],
+				[clear, clear, most, most])
+			draw_polygon([Vector2(left, end - MARK), Vector2(right, end - MARK), Vector2(right, end), Vector2(left, end)], [most, most, foot, foot])
+			# The mark: a small ink triangle pointing down, in the middle of the foot.
+			var tip := Vector2(roundf((left + right) / 2.0), end - 4.0)
+			draw_colored_polygon([tip + Vector2(-9, -9), tip + Vector2(9, -9), tip], Color(Palette.INK, _below))
+
+
 ## Stage S17.1: Tab stays inside the popup while it is open.
 func _input(event: InputEvent) -> void:
 	if is_open():
@@ -87,6 +153,10 @@ func _ready() -> void:
 	_holder.add_theme_constant_override("margin_top", 4)
 	_holder.add_theme_constant_override("margin_bottom", 24)
 	_scroll.add_child(_holder)
+	# Stage S19: the sign that there is more below, over the card.
+	var more := MoreBelow.new()
+	card.add_child(more)
+	more.watch(_scroll)
 
 
 func is_open() -> bool:

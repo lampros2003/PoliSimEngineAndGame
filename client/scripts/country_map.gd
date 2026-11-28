@@ -42,7 +42,7 @@ var chosen := -1:
 			chosen = value
 			queue_redraw()
 ## What the figure is, for the key and the words under the pointer.
-var measure := "Backing the government"
+var measure := "Approval"  # stage S19: the one word for it, as on the top bar and in the tables beside
 
 var _regions := {}  # code -> {name, rings: [PackedVector2Array]}: in the file's units, north at the top; only rings that can be filled
 var _lines: Array = []  # {a, b, points}

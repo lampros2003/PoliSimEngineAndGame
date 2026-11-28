@@ -23,9 +23,12 @@ func _initialize() -> void:
 		return _fail("the capital reads: " + main.capital_text())
 	main.type_lever("basic_rate", 22.0)
 	await _settle()
-	var pending: String = main.policy_card().pending_text("basic_rate")
+	# Stage S19: the cost is a figure ("7.4") beside the capital's coin; what it leaves is told
+	# under the pointer (bill_said has the words) and by the top bar.
+	var pending: String = main.policy_card().bill_said("basic_rate")
 	var capital_now := float(main.game.latest("political_capital"))
-	if not pending.contains("costs 7.4 political capital, %.1f of %.1f left" % [capital_now - 7.4, capital_now]) or not main.capital_text().ends_with("7.4 for bills waiting"):
+	if not pending.contains("Costs 7.4 political capital, %.1f of %.1f left" % [capital_now - 7.4, capital_now]) or main.policy_card()._rows["basic_rate"]["cost"].text != "7.4" \
+			or not main.capital_text().ends_with("7.4 for bills waiting"):
 		return _fail("the cost reads: %s / %s" % [pending, main.capital_text()])
 	var change: Label = main._capital.get_meta("change")
 	if change.text != "bills waiting 7.4" or main._capital_short:

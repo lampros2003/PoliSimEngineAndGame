@@ -6,6 +6,7 @@ extends Control
 const Palette := preload("res://scripts/palette.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Focus := preload("res://scripts/focus.gd")
+const PopupCard := preload("res://scripts/popup.gd")  # stage S19: for its sign that a card scrolls
 
 signal closed
 
@@ -105,6 +106,10 @@ func _ready() -> void:
 	button_margin.add_child(_buttons)
 	button_margin.visible = false
 	column.add_child(button_margin)
+	# Stage S19: the sign that there is more below, as a popup has it.
+	var more := PopupCard.MoreBelow.new()
+	card.add_child(more)
+	more.watch(_scroll)
 	resized.connect(_place)
 
 

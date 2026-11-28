@@ -21,7 +21,14 @@ extends SceneTree
 ## its pictogram, at the three sizes; every policy and indicator labelled at rest at all three
 ## (the groups only where they fit); nothing in the ring; a drag and a wheel move no node; an
 ## indicator's colour follows its `better`. Stage S14.4: the group ring a circle, its names
-## all at rest or none; no label on the rim's names.
+## all at rest or none; no label on the rim's names. Stage S19: every name belongs visibly to
+## its own node at 1366x768, 1440x900 and 1920x1080 (see `label_faults`): beside it, and no other
+## node as near; or, moved away, joined to it by a leader line; clear of every other node and
+## name; never stacked with another node's name so that the two read as one name of two lines;
+## and a leader the exception, for no more than one name in five.
+
+## Stage S19: the sizes at which every name must belong visibly to its own node.
+const LABEL_SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080)]
 
 var main: Control
 
@@ -136,6 +143,24 @@ func _initialize() -> void:
 			var missing := Array(board.order).filter(func(k): return not board.nodes[k]["kind"] in ["centre", "group"] and not board.nodes[k]["rest"])
 			return _fail("at %dx%d only %d of %d nodes are labelled at rest: not %s" % [view.x, view.y, labelled, labels, missing])
 		rested.append("%d of %d and %d groups at %dx%d" % [labelled, labels, groups_labelled, view.x, view.y])
+	# Stage S19: every name with its own node, at the sizes people play at; a leader is the
+	# exception (no more than one name in five is on one).
+	var named_at := []
+	for view in LABEL_SIZES:
+		board.size = view - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+		board.layout()
+		var wrong: Dictionary = label_faults(board)
+		if not wrong.is_empty():
+			return _fail("at %dx%d %d names do not belong visibly to their own nodes: %s" % [view.x, view.y, wrong.size(), "; ".join(fault_lines(wrong))])
+		var names := 0
+		var led := 0
+		for key in board.order:
+			if board.nodes[key]["kind"] in ["policy", "indicator"]:
+				names += 1
+				led += 1 if (board.nodes[key].get("leader", PackedVector2Array()) as PackedVector2Array).size() == 2 else 0
+		if led * 5 > names:
+			return _fail("at %dx%d %d of %d names are on leaders" % [view.x, view.y, led, names])
+		named_at.append("%dx%d (%d on leaders)" % [view.x, view.y, led])
 	# Stage S15.1: a ring of thirty groups (the scenario's, its last family grown) still fits at
 	# 1366x768: every arc long enough for its pictogram, the families in order, the names all
 	# at rest or none, nothing overlapping.
@@ -195,8 +220,9 @@ func _initialize() -> void:
 		main.close_overlay()
 	main.type_lever("basic_rate", 21.0)
 	await _settle()
-	if not main.policy_card().pending_text("basic_rate").contains("costs") or not main.game.pending().has("basic_rate"):
-		return _fail("the change does not wait with its cost: " + main.policy_card().pending_text("basic_rate"))
+	# Stage S19: the cost is a figure beside the capital's coin; bill_said has it in words.
+	if not main.policy_card().bill_said("basic_rate").contains("Costs ") or not main.game.pending().has("basic_rate"):
+		return _fail("the change does not wait with its cost: %s / %s" % [main.policy_card().pending_text("basic_rate"), main.policy_card().bill_said("basic_rate")])
 	main.close_popup()
 	await _settle()
 	main.hover("policy:income_tax")
@@ -228,7 +254,7 @@ func _initialize() -> void:
 	await _settle()
 	if board.authored or board.keys_of("policy").size() != 2 or board.keys_of("indicator").is_empty() or not board.overlaps().is_empty() 			or not board.keys_of("group").is_empty():
 		return _fail("mini's automatic board: %d policies, %d indicators, %s" % [board.keys_of("policy").size(), board.keys_of("indicator").size(), board.overlaps()])
-	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; an automatic board for mini, its middle empty" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested)])
+	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; every name with its own node at %s; an automatic board for mini, its middle empty" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), ", ".join(named_at)])
 	quit(0)
 
 
@@ -259,3 +285,143 @@ func _settle() -> void:
 		await process_frame
 	for i in 4:
 		await process_frame
+
+
+# ---------------------------------------------------------------------------- stage S19: names
+
+## Stage S19: what is wrong with the names of the board's policies and statistics as they are
+## laid out now: key -> the faults of that node's name, as text. A name belongs visibly to its
+## own node when all of this holds, in pixels (`u` is the board's unit, 1 at about 1440x900):
+##  - it is shown at rest, clear of its own node (1 px) and no more than `near` from its edge
+##    (the larger of 6 px and 8u), or it is joined to its node by a leader line the board
+##    records (node["leader"], from the node's edge to the name's box);
+##  - every other node's edge is at least `lead` (the larger of 4 px and 4u) further from the
+##    name's box than its own node's edge is; and, since a name centred under one disc with
+##    its corner against another reads as the first one's, the same measured to the middles of
+##    the box's four sides (`_side_gap`), by twice as much;
+##  - a name on a leader is at least `near` from every other node's edge, and `near` and
+##    `lead` from it by the middles of its sides, so it cannot be taken for a name set beside one;
+##  - a leader is no longer than 48u and crosses no other node and no other name;
+##  - two names on the same rows are at least `side` apart (the larger of 8 px and two thirds
+##    of the text's height), so they do not read as one line;
+##  - two names one above the other are 2 px apart, and where one covers more than half the
+##    other's width, `stack` apart (the larger of 6 px and half the text's height): the gap
+##    between two names is then plainly wider than the gap between the lines of one.
+## A node's edge is what is drawn of it at rest (web.gd, node_reach: a policy's gauge counts).
+static func label_faults(board) -> Dictionary:
+	var out := {}
+	var u: float = board._unit
+	var near := maxf(6.0, 8.0 * u)
+	var lead := maxf(4.0, 4.0 * u)
+	var keys: Array = Array(board.order).filter(func(k): return board.nodes[k]["kind"] in ["policy", "indicator"])
+	var shown := []  # the keys whose names stand at rest, groups among them
+	for key in board.order:
+		var n: Dictionary = board.nodes[key]
+		if n["kind"] != "centre" and n.get("rest", false) and (n["label_rect"] as Rect2).size != Vector2.ZERO:
+			shown.append(key)
+	for key in keys:
+		var n: Dictionary = board.nodes[key]
+		if not shown.has(key):
+			_fault(out, key, "no name at rest")
+			continue
+		var rect: Rect2 = n["label_rect"]
+		var own := _gap(rect, n["pos"], board.node_reach(n))
+		var own_side := _side_gap(rect, n["pos"], board.node_reach(n))
+		var leader: PackedVector2Array = n.get("leader", PackedVector2Array())
+		var led := leader.size() == 2
+		if own < 1.0:
+			_fault(out, key, "touches its own node")
+		if led:
+			if absf(leader[0].distance_to(n["pos"]) - board.node_reach(n)) > 3.0 or _gap(rect, leader[1], 0.0) > 3.0:
+				_fault(out, key, "its leader does not run from its node to its name")
+			if leader[0].distance_to(leader[1]) > 48.0 * u:
+				_fault(out, key, "its leader is %.0f px long" % leader[0].distance_to(leader[1]))
+		elif own > near:
+			_fault(out, key, "%.0f px from its node, with no leader" % own)
+		for other in keys:
+			if other == key:
+				continue
+			var m: Dictionary = board.nodes[other]
+			var reach: float = board.node_reach(m)
+			var g := _gap(rect, m["pos"], reach)
+			if g < 3.0:
+				_fault(out, key, "touches %s" % other)
+			elif led and (g < near or _side_gap(rect, m["pos"], reach) < near + lead):
+				_fault(out, key, "on a leader, yet %.0f px from %s" % [g, other])
+			elif not led and g < own + lead:
+				_fault(out, key, "%.0f px from its own node, %.0f px from %s" % [own, g, other])
+			elif not led and _side_gap(rect, m["pos"], reach) < own_side + 2.0 * lead:
+				_fault(out, key, "its sides %.0f px from its own node, %.0f px from %s" % [own_side, _side_gap(rect, m["pos"], reach), other])
+			if led and Geometry2D.get_closest_point_to_segment(m["pos"], leader[0], leader[1]).distance_to(m["pos"]) < reach + 2.0:
+				_fault(out, key, "its leader crosses %s" % other)
+		if led:
+			for other in shown:
+				if other != key and _segment_in_rect(leader[0], leader[1], (board.nodes[other]["label_rect"] as Rect2).grow(1.0)):
+					_fault(out, key, "its leader crosses the name of %s" % other)
+	for i in shown.size():
+		var a: Rect2 = board.nodes[shown[i]]["label_rect"]
+		var a_px: float = board.node_label_size(board.nodes[shown[i]])
+		for j in range(i + 1, shown.size()):
+			var b: Rect2 = board.nodes[shown[j]]["label_rect"]
+			var px: float = maxf(a_px, board.node_label_size(board.nodes[shown[j]]))
+			var across := maxf(a.position.x - b.end.x, b.position.x - a.end.x)  # under nought: one over the other
+			var down := maxf(a.position.y - b.end.y, b.position.y - a.end.y)  # under nought: on the same rows
+			var wrong := ""
+			if across < 0.0 and down < 0.0:
+				wrong = "overlaps the name of %s"
+			elif down < 0.0:
+				if across < maxf(8.0, px * 2.0 / 3.0):
+					wrong = "%.0f px beside the name of %%s, on the same rows" % across
+			elif across < 0.0:
+				if down < 2.0:
+					wrong = "touches the name of %s"
+				elif -across > 0.5 * minf(a.size.x, b.size.x) and down < maxf(6.0, px * 0.5):
+					wrong = "stacked %.0f px from the name of %%s: they read as one name" % down
+			elif maxf(across, down) < 2.0:
+				wrong = "touches the name of %s"
+			if wrong != "":
+				_fault(out, shown[i], wrong % shown[j])
+				_fault(out, shown[j], wrong % shown[i])
+	return out
+
+
+## The faults of `label_faults` as lines of text, a node to a line.
+static func fault_lines(faults: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for key in faults:
+		lines.append("%s: %s" % [key, ", ".join(PackedStringArray(faults[key]))])
+	return lines
+
+
+static func _fault(out: Dictionary, key: String, words: String) -> void:
+	if not out.has(key):
+		out[key] = []
+	out[key].append(words)
+
+
+## The gap from a rectangle to a circle's edge (under nought: they overlap).
+static func _gap(rect: Rect2, c: Vector2, r: float) -> float:
+	var q := Vector2(clampf(c.x, rect.position.x, rect.end.x), clampf(c.y, rect.position.y, rect.end.y))
+	return q.distance_to(c) - r
+
+
+## The gap from the nearest of the middles of a rectangle's four sides to a circle's edge: as
+## the gap itself where the rectangle stands squarely over, under or beside the circle, and
+## wider the further askew it stands.
+static func _side_gap(rect: Rect2, c: Vector2, r: float) -> float:
+	var m := rect.get_center()
+	var least := INF
+	for at in [Vector2(m.x, rect.position.y), Vector2(m.x, rect.end.y), Vector2(rect.position.x, m.y), Vector2(rect.end.x, m.y)]:
+		least = minf(least, (at as Vector2).distance_to(c))
+	return least - r
+
+
+## True when a segment passes through a rectangle.
+static func _segment_in_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for k in 4:
+		if Geometry2D.segment_intersects_segment(a, b, corners[k], corners[(k + 1) % 4]) != null:
+			return true
+	return false

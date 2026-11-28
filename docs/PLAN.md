@@ -25,8 +25,16 @@ in `README.md`. Update the status column here as milestones close.
 | S16 After the third playtest | 2026-11-16 (`docs/S16-PLAN.md`, done): political capital and approval back on the top bar; a first polish pass (24 faults listed, 20 fixed); belief groups sized from published segments |
 | S17 The second polish pass | Asked for by the owner on 2026-11-16, done on 2026-11-22 (`docs/S17-PLAN.md`): contrast measured, one spacing scale, the keyboard inside popups and sheets, the top bar's order of giving way, every fold photographed at two sizes, a mod that adds what the model lacks; each with a check that keeps it fixed. Before it, two checks that failed now and then in CI were traced to their causes (a real fault in the bridge, and a speed budget that took no account of the machine) |
 | S18 The look, to the genre's standard | Asked for by the owner on 2026-11-28, done the same day (`docs/S18-PLAN.md`): every pictogram made at the size it is shown, so sharp at any size and scale; a plate (a poster-style picture from the open pictograms) at the head of every question, of election night and of the end of a term; the country as a map on the Parliament sheet, from the ONS's open boundaries; the game's own icon and opening picture, and the whole screen on F11; each with a check that keeps it fixed. Two faults found on the way were fixed: the search's button lying over Add policy after a sheet opened, and the month's report drawn over the sheets |
+| S19 Show, don't tell | Asked for by the owner on 2026-11-28, done the same day (`docs/S19-PLAN.md`): the explainer notes are gone and a check keeps them out; figures, headings, marks and states stand where sentences did; two reviewers given only the pictures and the rule found 38 faults, of which 29 are fixed, 4 partly and 5 left with their reasons, among them one colour rule in every popup, bars to one scale, every name on the board beside its own disc (held by a check at three window sizes), and a sign on anything that scrolls |
 
 ## Decisions this plan rests on
+
+**Standing rules of the owner's**, to be kept in every stage:
+
+| Rule | Said |
+|---|---|
+| **Show, don't tell.** The interface is to be understood by using it, not by reading about it: no explainer notes on things, no instructions under controls, no sentences where a figure, a label, a state or a shape would do. A thing that needs a note to be understood is to be redesigned, not annotated. What stays in words is content (the model's own descriptions, a question's choices, a consequence about to happen) and what is asked for (a tooltip, the key, the keys) | 2026-11-28: "show dont tell, you should not have explainer notes on everything always remember this, ui should be intuitive not patronisingly explained". Held by `client/tests/folds_check.gd` (no muted text over 72 characters on any card, the model's own words apart) |
+| **Open material before our own.** Use what is openly licensed and credited before making something from scratch | 2026-11-28 (`docs/S18-PLAN.md`) |
 
 Taken by the owner on 2026-11-14:
 
@@ -162,12 +170,14 @@ therefore the first item of S4, when households make "who gains and who loses" v
 
 ## What I need from the owner
 
-As it stands on 2026-11-28, after S18:
+As it stands on 2026-11-28, after S19:
 
 | When | What | Why |
 |---|---|---|
 | Now | Play the newest Windows build (the `PoliSim-windows` download on the latest CI run) at the window size you use, once with the keyboard (Tab through a popup, Esc out of it) and once on the whole screen (F11). Open Parliament and a question, and say what you think of the map and the plates | S17's checks measure contrast, spacing, fit and focus, and S18's that pictures are sharp and the map is right. How it looks and feels on a real screen is yours to say |
 | Now | Say whether you want more of S18's kind: a paper texture under the board, motion when a month turns, music. Each was looked at and left for you to ask for (`docs/S18-PLAN.md`, Decisions) | They are matters of taste, and a texture sits under text whose contrast S17 measured |
+| Now | Say what a statistic's ring should say. Today its colour is what kind of thing it is: red where less is better (unemployment, crime), green where more is. A reviewer shown the board cold read red as "in trouble", so on the first day half the country looks to be failing. The other way is for the ring to say how the statistic stands (an arc for where it is in its range, green or red for getting better or worse), as a policy's arc does | It is your S14 choice ("colours by what a thing is"), so it is yours to change; it is the reviewers' first finding on the board (`docs/S19-PLAN.md`) |
+| Now | Say whether the top bar's buttons should keep their words (Budget, Parliament) before the headline figures give way, and whether the board's centre should go on repeating the approval and capital that the top bar shows | Both are as you asked in S16 and S17; the same reviewer found the bare pictograms unclear and the repetition a waste of the largest type |
 | Now | Say whether each new game should have a seed of its own | Today every game of a scenario meets its chance events in the same months |
 | Now | Say whether the dilemmas' political costs are the right size, and whether the S11 effect curves feel right in play | Open since S9 and S11 |
 | Before any release | Open the licence pages in `docs/data/first-country-licences.md` (the Open Parliament Licence among them) and confirm them | I could only read search summaries of those pages |

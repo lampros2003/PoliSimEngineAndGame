@@ -9,6 +9,7 @@ const Palette := preload("res://scripts/palette.gd")
 const Chart := preload("res://scripts/chart.gd")
 const TracePanel := preload("res://scripts/trace_panel.gd")
 const BreakdownPanel := preload("res://scripts/breakdown_panel.gd")
+const Bar := preload("res://scripts/bar.gd")
 const LeverPanel := preload("res://scripts/lever_panel.gd")
 
 ## The player followed a cause: an entry's name, or a board key ("policy:...").
@@ -29,6 +30,12 @@ var _change: Label
 var _compare: OptionButton
 var _compare_rows: Array = []  # [row key, label]
 var _movers: VBoxContainer
+## Stage S19: the sections that are in the popup only while they have something to show.
+var _why: Control
+var _who: Control
+var _mover_bars: Array = []
+var _on := false  # a situation: whether it holds now
+var _set_off_caps: Label
 
 
 ## `node` is the board node shown, or {} for an entry off the board; `label` its label;
@@ -81,7 +88,14 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	lift.add_child(_change)
 	figures.add_child(lift)
 	if str(entry.get("doc", "")) != "":
-		add_child(_muted(LeverPanel._sentence(str(entry["doc"]))))
+		var said := Palette.content(_muted(Palette.lead(str(entry["doc"]))), str(entry["doc"]))
+		# Stage S19: a situation's description says what its name means, so it stands under the
+		# name, before whether it holds now (after "Not in force" and the statistic, "Output is
+		# falling" read as the news).
+		if situation:
+			titles.add_child(said)
+		else:
+			add_child(said)
 	if situation:
 		return
 	if row != "":
@@ -104,6 +118,8 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 		chart.fmt = fmt
 		chart.custom_minimum_size = Vector2(0, 150)
 		chart.entry = entry
+		# Stage S19: no chart, and no heading over it, until there are two months to join.
+		chart.heading = chart_head
 		chart.series_removed.connect(func(r: String) -> void:
 			if r != row and chart.series.size() > 1:
 				chart.series.resize(1)
@@ -111,39 +127,112 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 		add_child(chart)
 	# Stage S14.1: the sections under the history open one at a time, so the popup fits the
 	# screen without a scroll bar; why it moved is open first.
+	# Stage S19: a section is in the popup while it has something to show: "why it moved" from
+	# the second month (it stood open over "No history yet"), "who gains" from the first.
 	trace = TracePanel.new()
 	trace.fmt = fmt
 	trace.entries = entries
-	add_child(Palette.fold("Why it moved last month", trace, true))
+	trace.subject = label
+	_why = Palette.fold("Why it moved last month", trace, true)
+	_why.visible = false
+	add_child(_why)
+	trace.changed.connect(_show_why)
 	trace.follow.connect(func(n: String) -> void: follow.emit(n))
 	trace.chart.connect(func(r: String) -> void: compare_with(r, str(entries.get(_entry_of_row(entries, r), {}).get("label", r))))
 	if not breakdowns.is_empty():
 		breakdown = BreakdownPanel.new()
 		breakdown.fmt = fmt
-		var fold := Palette.fold("Who gains, who loses", breakdown)
-		add_child(fold)
+		_who = Palette.fold("Who gains, who loses", breakdown)
+		_who.visible = false
+		add_child(_who)
 		breakdown.build(play, entries, breakdowns)
-		(fold.get_meta("fold") as Callable).call(false)  # build shows the panel: shut again
+		(_who.get_meta("fold") as Callable).call(false)  # build shows the panel: shut again
+		breakdown.changed.connect(func() -> void: _who.visible = breakdown.worth_showing)
 	if not movers.is_empty():
 		_movers = VBoxContainer.new()
 		_movers.add_theme_constant_override("separation", 4)
 		add_child(Palette.fold("What moves it most", _movers))
-		for m in movers.slice(0, 6):
-			var button := Button.new()
-			button.theme_type_variation = "Link"
-			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var measured: bool = m[3]
-			var mark := ""
-			if measured:
-				mark = ("▲ " if float(m[2]) > 0.0 else "▼ ")
-			button.text = mark + str(m[1]) + ("" if measured else "  (through the model's formulas)")
-			var target := str(m[0])
-			button.pressed.connect(func() -> void: follow.emit(target))
-			_movers.add_child(button)
+		_list_movers(movers.slice(0, 6))
 	if _compare != null:
 		_compare.item_selected.connect(func(i: int) -> void:
 			if i > 0:
 				compare_with(str(_compare_rows[i - 1][0]), str(_compare_rows[i - 1][1])))
+
+
+## Stage S19: the policies that move it most, each a row as in "why it moved": its name, and
+## a bar for how strongly a rise in it moves the statistic, left of the centre line when it
+## lowers it and right when it raises it, the strongest first. They were a list of names
+## behind ▲ and ▼, the mark that also opens and shuts the sections, with nothing to say which
+## mattered most. A policy the model links but the game has not measured has no bar.
+func _list_movers(movers: Array) -> void:
+	var strongest := 0.0
+	for m in movers:
+		if m[3]:
+			strongest = maxf(strongest, absf(float(m[2])))
+	if strongest > 0.0:
+		var ends := HBoxContainer.new()
+		ends.name = "ends"
+		ends.add_theme_constant_override("separation", 12)
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(230, 0)
+		ends.add_child(gap)
+		for words in ["Lowers it", "Raises it"]:
+			var end := Palette.caps(words)
+			end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			end.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if words == "Lowers it" else HORIZONTAL_ALIGNMENT_RIGHT
+			ends.add_child(end)
+		_movers.add_child(ends)
+	for m in movers:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 12)
+		var button := Button.new()
+		button.theme_type_variation = "ReportLine"
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.text = str(m[1])
+		button.custom_minimum_size = Vector2(230, 0)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var target := str(m[0])
+		button.pressed.connect(func() -> void: follow.emit(target))
+		line.add_child(button)
+		if strongest > 0.0:
+			var bar := Bar.new()
+			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			# The weakest of them still shows which side it is on.
+			bar.fraction = signf(float(m[2])) * maxf(absf(float(m[2])) / strongest, 0.02) if m[3] else 0.0
+			bar.set_better(_better)
+			_mover_bars.append(bar)
+			line.add_child(bar)
+		_movers.add_child(line)
+
+
+## The section open now, other than "why it moved", or null.
+func _open_fold() -> Control:
+	for child in get_children():
+		if child != _why and child.has_meta("fold") and (child as Control).visible and (child.get_child(1) as Control).visible:
+			return child
+	return null
+
+
+## Stage S19: "why it moved" comes into the popup when it has rows, open unless the player
+## has opened another section meanwhile.
+func _show_why() -> void:
+	if trace.worth_showing and not _why.visible:
+		(_why.get_meta("fold") as Callable).call(_open_fold() == null)
+	_why.visible = trace.worth_showing
+
+
+## Stage S19: in the first month there is no "why it moved" to stand open, so the first
+## section there is does.
+func _open_first() -> void:
+	if _why == null or _why.visible or _open_fold() != null:
+		return
+	for child in get_children():
+		if child != _why and child.has_meta("fold") and (child as Control).visible:
+			(child.get_meta("fold") as Callable).call(true)
+			if is_inside_tree():
+				get_tree().call_group("popups", "relayout")
+			return
 
 
 static func _entry_of_row(entries: Dictionary, r: String) -> String:
@@ -181,7 +270,8 @@ func set_off_by(words: String, key: String) -> void:
 	var line := HBoxContainer.new()
 	line.name = "set_off_by"
 	line.add_theme_constant_override("separation", 8)
-	var caps := Palette.caps("Set off by")
+	var caps := Palette.caps(_set_off_words())
+	_set_off_caps = caps
 	caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(caps)
 	var link := Button.new()
@@ -223,6 +313,12 @@ func set_see_also(items: Array) -> void:
 	move_child(line, head.get_index() if head != null else mini(3, get_child_count() - 1))
 
 
+## Stage S19: what stands before a situation's statistic: it set the situation off only if the
+## situation holds ("Not in force" stood over "Set off by Growth −0.4%").
+func _set_off_words() -> String:
+	return "Set off by" if _on else "Depends on"
+
+
 ## For the checks: the labels "See also" lists.
 var see_also: Array = []
 
@@ -236,16 +332,34 @@ var since := ""
 
 ## Last month's value and change; `value_of` and `before_of` read result rows.
 func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
+	# Stage S19: one rule of colour through the popup: green is good for this statistic, red
+	# bad, ink where neither can be said. The rows of each section follow the headline.
+	_better = better
+	if trace != null:
+		trace.better = better
+	if breakdown != null:
+		breakdown.better = better
+	for bar in _mover_bars:
+		bar.set_better(better)
 	if row == "":
 		_figure.text = "–"
 		return
 	var now: Variant = value_of.call(row)
 	var was: Variant = before_of.call(row)
 	if situation:
-		_figure.text = "In force" if now == true else "Not in force"
+		# Stage S19: a situation holds now or does not ("in force" is said of laws), in the
+		# colour of its pennant when it does.
+		_on = now == true
+		_figure.text = "Now" if _on else "Not now"
 		_figure.add_theme_font_size_override("font_size", 34)
+		if _on:
+			_figure.add_theme_color_override("font_color", Palette.GOOD if str(entry.get("situation", "")) == "good" else Palette.BAD)
+		else:
+			_figure.remove_theme_color_override("font_color")
 		_change.text = since
 		_change.add_theme_color_override("font_color", Palette.MUTED)
+		if _set_off_caps != null:
+			_set_off_caps.text = _set_off_words().to_upper()
 		return
 	_figure.text = fmt.value(entry, now, true, false)
 	# Stage S13.6: before the first month has run there is no figure yet, and it says so.
@@ -281,8 +395,11 @@ func show_history(steps: PackedInt64Array, markers: Array, series_of: Callable) 
 	_series_of = series_of
 	_steps = steps
 	_markers = markers
+	if steps.size() < 2:
+		_open_first.call_deferred()
 
 
+var _better := ""
 var _series_of: Callable
 var _steps := PackedInt64Array()
 var _markers: Array = []

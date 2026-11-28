@@ -142,14 +142,16 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S18 are done, except what waits for the owner (the business decisions of S7,
+Stages S0 to S19 are done, except what waits for the owner (the business decisions of S7,
 the licence pages, and three questions from his play tests): `docs/PLAN.md` says where each
-stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S18-PLAN.md` hold
-their milestones. The last, S18 (2026-11-28), raised the look to the standard of the genre
+stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S19-PLAN.md` hold
+their milestones. The last, S19 (2026-11-28), took the explaining out of the interface: no
+notes on things, and figures, headings, marks and states where sentences were, after an
+independent reading of every screen. Before it, S18 raised the look to the standard of the genre
 with open material only: pictograms made sharp at every size, a poster-style plate at the
 head of every question and of election night, the country as a map from the Office for
 National Statistics' open boundaries, the game's own icon and opening picture, and the whole
-screen on F11. Before it, S17 (2026-11-22) was a second polish pass of the client, each
+screen on F11; and S17 (2026-11-22) was a second polish pass of the client, each
 item with a check that keeps it fixed: contrast measured to WCAG 2.1, one spacing scale, the
 keyboard kept inside an open popup or sheet, the top bar's order of giving way, and every
 fold of every popup fitted and measured at two window sizes. The tables below are the first

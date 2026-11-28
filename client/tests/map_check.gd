@@ -8,7 +8,7 @@ extends SceneTree
 ## land and its key inside the sheet; a point inside each place is found to be that place;
 ## each place is printed in the band of its own figure, and the one place with no figure is
 ## hatched. The pointer on a place marks it out on the map and, with the section open, in the
-## table; a press opens the section; the pointer off the land marks nothing. How to play
+## table; a press opens the section; the pointer off the land marks nothing. The Keys sheet
 ## carries the acknowledgement. A map that cannot be read leaves the table alone, and says why.
 
 const Contrast := preload("res://scripts/contrast.gd")
@@ -127,7 +127,7 @@ func _initialize() -> void:
 		main.close_overlay()
 		await _frames(8)
 	if not main.map_credit().contains(map.source):
-		return _fail("How to play does not carry the map's acknowledgement")
+		return _fail("the Keys sheet does not carry the map's acknowledgement")
 	# A map that cannot be read: the table alone, and why.
 	main.politics._build_map("../map/none.geojson", main.scenario_path.get_base_dir(), places)
 	if map.visible or map.error == "" or main.map_credit() != "":
@@ -137,7 +137,7 @@ func _initialize() -> void:
 		return _fail("the map did not come back: %s" % map.error)
 	while main.effects_running:
 		await process_frame
-	print("map: %d regions in %d places, every region in one place and every one filled; bands %s to 1 apart; on the Parliament sheet at 1366 by 768 and 1920 by 1080 the land and its key inside the sheet, a point in each place found there, each place in the band of its figure and %d hatched; the pointer marks a place on the map and in the table, a press opens the table, the pointer off the land marks none; the acknowledgement in How to play; a map not there leaves the table alone" % [
+	print("map: %d regions in %d places, every region in one place and every one filled; bands %s to 1 apart; on the Parliament sheet at 1366 by 768 and 1920 by 1080 the land and its key inside the sheet, a point in each place found there, each place in the band of its figure and %d hatched; the pointer marks a place on the map and in the table, a press opens the table, the pointer off the land marks none; the acknowledgement on the Keys sheet; a map not there leaves the table alone" % [
 		map.codes().size(), places.size(), ", ".join(steps), silent])
 	quit(0)
 
