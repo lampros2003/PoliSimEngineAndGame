@@ -341,6 +341,17 @@ static func make_theme() -> Theme:
 	theme.set_font("font", "Fold", display(600, 1))
 	theme.set_font_size("font_size", "Fold", CAPS)
 
+	# Stage S20: a tab, one of a row of sections of which one shows (Parliament's): tracked
+	# capitals as a fold's heading; the one chosen wears the chosen row's ochre tint, its ink
+	# edge along the foot where the row's is down its left, so it reads as chosen without colour.
+	theme.set_type_variation("Tab", "Button")
+	var tab_chosen := _flat(Color(OCHRE, 0.35), INK, 0, 12, 8)
+	tab_chosen.border_width_bottom = 3
+	_button_states(theme, "Tab", _empty(12, 8), _flat(Color(INK, 0.06), Color(0, 0, 0, 0), 0, 12, 8),
+		tab_chosen, _empty(12, 8), INK, INK, MUTED)
+	theme.set_font("font", "Tab", display(600, 1))
+	theme.set_font_size("font_size", "Tab", CAPS)
+
 	# Stage S13.5: a step of a level policy's control: card stock, the step chosen in ink.
 	theme.set_type_variation("Step", "Button")
 	# 4 px each side, so five steps across a popup each hold two words on one line.

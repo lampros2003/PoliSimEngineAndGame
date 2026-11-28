@@ -295,11 +295,14 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	_note_label.text = _note
 	_note_label.visible = silent
 	# Stage S13.6: before the first month has run there is no figure yet, and it says so.
-	_change.text = "no change on last month" if now != null else "awaiting the first month's figures"
+	# Stage S20: in the first month there is no month to change from, and nothing is said; a
+	# change is in the headline's own unit and places, as the tables have it ("+0.20 pts").
+	_change.text = "awaiting the first month's figures" if now == null else ("" if was == null else "no change on last month")
 	_change.add_theme_color_override("font_color", Palette.MUTED)
-	if not silent and now != null and was != null and fmt.change(entry, float(now) - float(was)) != "no change":
+	var said: String = fmt.figure_change(entry, now, float(now) - float(was)) if now != null and was != null else "no change"
+	if not silent and said != "no change":
 		var d := float(now) - float(was)
-		_change.text = ("▲ " if d > 0.0 else "▼ ") + fmt.change(entry, d) + " on last month"
+		_change.text = ("▲ " if d > 0.0 else "▼ ") + said + " on last month"
 		_change.add_theme_color_override("font_color", Palette.GOOD if d > 0.0 else Palette.BAD)
 	elif silent:
 		_change.text = ""
@@ -347,6 +350,27 @@ func show_history(steps: PackedInt64Array, series_of: Callable, national: Array)
 	if not national.is_empty():
 		chart.series.append({"row": national[0], "label": str(national[1]), "values": series_of.call(str(national[0])), "color": Palette.BRICK, "removable": false})
 	chart.set_data(steps, [])
+	# Stage S20: no History section until there are two months to join (it opened on a lone dot
+	# in an empty frame); the section that stands open in its place is the next one.
+	var fold := chart.get_parent() as Control
+	var worth := chart.worth_showing()
+	if fold.visible == worth:
+		return
+	fold.visible = worth
+	if worth:
+		return
+	(fold.get_meta("fold") as Callable).call(false)
+	var open := false
+	for child in get_children():
+		if child.has_meta("fold") and (child as Control).visible and (child.get_child(1) as Control).visible:
+			open = true
+	if not open:
+		for child in get_children():
+			if child != fold and child.has_meta("fold") and (child as Control).visible:
+				(child.get_meta("fold") as Callable).call(true)
+				break
+	if is_inside_tree():
+		get_tree().call_group("popups", "relayout")
 
 
 ## A hundred figures in four rows, the group's share of them in ink.

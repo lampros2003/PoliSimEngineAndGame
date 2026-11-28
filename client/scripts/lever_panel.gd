@@ -427,13 +427,16 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	chart.fmt = fmt
 	chart.custom_minimum_size = Vector2(0, 160)
 	_history.add_child(chart)
+	_history.visible = false  # stage S20: until show_history gives it two months
 
 
 ## Stage S14.1: "In a year" stands where the history was, once a control has moved.
+## Stage S20: and the history's box is out of the popup while its chart has nothing to show
+## (it kept an empty gap at the foot of the card in the first month).
 func _show_year_part(on: bool) -> void:
 	_year.visible = on
 	if _history != null:
-		_history.visible = not on
+		_history.visible = not on and chart.worth_showing()
 
 
 func _table() -> GridContainer:
@@ -902,29 +905,13 @@ func _unit_of(entry: Dictionary) -> String:
 ## of decimals for all the rows of a unit: points to two places ("−0.10 pts" among "−0.24
 ## pts"), money in the unit of the largest row beside it (`top`, as shown, in minor units:
 ## "+£0.05bn" under "+£1.51bn").
+## Stage S20: in the column's unit as Format.column sets it (this panel had a copy of its own);
+## a change too small for the column to show is "no change", and its row is left out.
 func _change_words(entry: Dictionary, d: float, top: float) -> String:
-	var said: String = fmt.change(entry, d)
-	if said == "no change" or entry.has("levels") or str(entry.get("show_as", "")) != "":
-		return said
-	var way := "+" if d > 0.0 else Format.MINUS
-	if fmt.is_money(entry):
-		var amount: float = absf(d) * fmt.factor(entry) / float(fmt.minor)
-		var most: float = maxf(top / float(fmt.minor), amount)
-		var size := ""
-		if most >= 1e12:
-			size = "%.2ftn" % (amount / 1e12)
-		elif most >= 1e9:
-			size = "%.2fbn" % (amount / 1e9)
-		elif most >= 1e6:
-			size = "%.1fm" % (amount / 1e6)
-		elif most >= 1e4:
-			size = Format.grouped(roundf(amount))
-		else:
-			size = Format.grouped(amount, 2)
-		return "no change" if Format.is_nought(size) else way + fmt.with_symbol(size)
-	if fmt.is_rate(entry):
-		return way + "%.2f pts" % absf(d * 100.0)
-	return said
+	var unit: Dictionary = fmt.column(entry, top / maxf(fmt.factor(entry), 1e-9))
+	if unit.is_empty():
+		return fmt.change(entry, d)
+	return "no change" if fmt.too_small(entry, d, unit) else fmt.change_in(entry, d, unit)
 
 
 ## The tables' rows: a name that opens its popup, a bar, the change. `blocks` are rows as
@@ -951,6 +938,9 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			name.tooltip_text = str(item[1])
 			var target := str(item[6]) if item.size() > 6 else str(item[2].get("name", ""))
+			# Stage S20: a group of voters is named after its own pictogram, as the board draws it.
+			if it["kind"] == "group":
+				with_pictogram(name, pictogram(self, target))
 			name.pressed.connect(func() -> void: follow.emit(target))
 			grid.add_child(name)
 			var bar := Bar.new()
@@ -960,15 +950,61 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			bar.fraction = it["fraction"]
 			# Sage for a change for the better, brick for the worse; ink where the scenario does not
 			# say which way is better (a tax's receipts, Bank Rate).
-			var better := str(item[5]) if item.size() > 5 else ""
-			bar.up_colour = Palette.INK if better == "" else (Palette.SAGE if better == "high" else Palette.BRICK)
-			bar.down_colour = Palette.INK if better == "" else (Palette.BRICK if better == "high" else Palette.SAGE)
+			bar.set_better(str(item[5]) if item.size() > 5 else "")
 			grid.add_child(bar)
 			var amount := Label.new()
 			amount.text = it["said"]
 			amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			amount.custom_minimum_size = Vector2(110, 0)
 			grid.add_child(amount)
+
+
+## Stage S20: where a card finds a board key's pictogram (a group of voters' on the board).
+## The screen may set `icon_of` (key -> Texture2D); until it does, the board is found among the
+## card's ancestors (main.gd has it as the child "board", whose nodes carry their "icon").
+var icon_of: Callable
+
+
+static func pictogram(card: Node, key: String) -> Texture2D:
+	if card == null or key == "":
+		return null
+	var told: Variant = card.get("icon_of")
+	if told is Callable and (told as Callable).is_valid():
+		return (told as Callable).call(key)
+	var nodes := _board_nodes(card)
+	return nodes[key].get("icon") if nodes.has(key) else null
+
+
+## Stage S20: the pictogram of the group of voters whose approval is the catalogue entry
+## `name` (a row of "why it moved"), or null for anything that is not a group's.
+static func group_pictogram(card: Node, name: String) -> Texture2D:
+	var nodes := _board_nodes(card)
+	for key in nodes:
+		if str(nodes[key].get("kind", "")) == "group" and str(nodes[key].get("name", "")) == name:
+			return pictogram(card, key)
+	return null
+
+
+## The board's nodes, found among `card`'s ancestors; {} when it is not on the screen.
+static func _board_nodes(card: Node) -> Dictionary:
+	var up := card.get_parent() if card != null else null
+	while up != null:
+		var board := up.get_node_or_null("board")
+		if board != null and board.get("nodes") is Dictionary:
+			return board.get("nodes")
+		up = up.get_parent()
+	return {}
+
+
+## Stage S20: a pictogram 16 px across, in ink, before a button's words (nothing without one).
+static func with_pictogram(button: Button, picture: Texture2D) -> void:
+	if picture == null:
+		return
+	button.icon = Palette.sized(picture, 16)
+	button.expand_icon = false
+	button.add_theme_constant_override("h_separation", 8)
+	for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color", "icon_disabled_color"]:
+		button.add_theme_color_override(state, Palette.INK)
 
 
 func hide_year() -> void:
@@ -993,6 +1029,7 @@ func show_history(steps: PackedInt64Array, values: PackedFloat64Array, markers: 
 	chart.entry = entry
 	chart.series = [{"row": _chart_lever, "label": str(entry.get("label", _chart_lever)), "values": values, "color": Palette.BLUE}]
 	chart.set_data(steps, markers)
+	_show_year_part(_year.visible)
 
 
 func chart_lever() -> String:

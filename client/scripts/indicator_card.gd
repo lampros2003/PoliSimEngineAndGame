@@ -186,7 +186,8 @@ func _list_movers(movers: Array) -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 12)
 		var button := Button.new()
-		button.theme_type_variation = "ReportLine"
+		# Stage S20: a link, as the same list on a group's popup is (in ink it read as a label).
+		button.theme_type_variation = "LinkRow"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.text = str(m[1])
 		button.custom_minimum_size = Vector2(230, 0)
@@ -363,12 +364,16 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 		return
 	_figure.text = fmt.value(entry, now, true, false)
 	# Stage S13.6: before the first month has run there is no figure yet, and it says so.
-	_change.text = AWAITING if now == null else "no change yet"
+	# Stage S20: in the first month, with no month to change from, nothing is said ("no change
+	# yet"); a change is in the headline figure's own unit and places ("352.7m ▼ −0.6m", where
+	# it was "▼ −562,277"; "−0.20 pts", as the tables under it).
+	_change.text = AWAITING if now == null else ""
 	_change.add_theme_color_override("font_color", Palette.MUTED)
 	if now != null and was != null and typeof(now) != TYPE_BOOL:
 		var d := float(now) - float(was)
-		if fmt.change(entry, d) != "no change":
-			_change.text = ("▲ " if d > 0.0 else "▼ ") + fmt.change(entry, d) + " on last month"
+		var said: String = fmt.figure_change(entry, now, d)
+		if said != "no change":
+			_change.text = ("▲ " if d > 0.0 else "▼ ") + said + " on last month"
 			if better != "":
 				_change.add_theme_color_override("font_color", Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD)
 			else:
@@ -381,13 +386,13 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 func show_history(steps: PackedInt64Array, markers: Array, series_of: Callable) -> void:
 	if chart == null:
 		return
-	var k: float = fmt.factor(entry)
 	var first := chart.series.is_empty()
 	if first:
 		chart.series = [{"row": row, "label": str(entry.get("label", row)), "values": PackedFloat64Array(), "color": Palette.BLUE}]
 	for s in chart.series:
 		var values: PackedFloat64Array = series_of.call(str(s["row"]).trim_prefix("-"))
 		var sign := -1.0 if str(s["row"]).begins_with("-") else 1.0
+		var k: float = fmt.factor(s.get("entry", entry))  # stage S20: each at the rate its own unit is shown
 		for i in values.size():
 			values[i] *= sign * k
 		s["values"] = values
@@ -407,14 +412,14 @@ var _entries := {}
 
 
 ## Adds one more series to the chart, in brick; a second comparison replaces the first.
+## Stage S20: one of another unit, or of another size, too (from "why it moved"): the chart
+## gives it a scale of its own on the right, in its colour (chart.split).
 func compare_with(r: String, label: String) -> void:
 	if chart == null or r == row:
 		return
 	var other: Dictionary = _entries.get(_entry_of_row(_entries, r.trim_prefix("-")), {})
-	if [other.get("shown_unit", ""), fmt.is_money(other), fmt.is_rate(other)] != [entry.get("shown_unit", ""), fmt.is_money(entry), fmt.is_rate(entry)]:
-		return  # one axis, one unit
 	if chart.series.size() > 1:
 		chart.series.resize(1)
-	chart.series.append({"row": r, "label": label, "values": PackedFloat64Array(), "color": Palette.BRICK})
+	chart.series.append({"row": r, "label": label, "values": PackedFloat64Array(), "color": Palette.BRICK, "entry": other})
 	if _series_of.is_valid():
 		show_history(_steps, _markers, _series_of)

@@ -215,7 +215,8 @@ func _show(build: Callable, origin: Rect2, grow: bool) -> void:
 			get_tree().process_frame.connect(_place.bind(false), CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
 
 
-## Beside what was clicked, on the side with more room, inside the window.
+## Across the window from what was clicked where there is room (stage S20), else beside it on
+## the side with more room; inside the window and under the top bar.
 func _place(grow: bool) -> void:
 	if content == null:
 		return
@@ -229,7 +230,16 @@ func _place(grow: bool) -> void:
 	card.reset_size()
 	var box := card.get_combined_minimum_size()
 	var x := 0.0
-	if _origin.get_center().x < view.x / 2.0:
+	var y := clampf(_origin.get_center().y - box.y / 2.0, top_margin + MARGIN, maxf(top_margin + MARGIN, view.y - MARGIN - box.y))
+	# Stage S20: opened from the board (or a sheet), on the far side of the window from what was
+	# pressed, so the node and the links the board draws from it stay in view (beside it, the
+	# card lay over them); beside it, as before, where the far side would still cover it, and
+	# for a figure on the top bar, which the card grows from (and with no origin, a point).
+	var left_side := _origin.get_center().x >= view.x / 2.0
+	var far := Rect2(Vector2(MARGIN if left_side else view.x - MARGIN - box.x, y), box)
+	if _origin.position.y >= top_margin and _origin.size.x > 1.0 and not far.intersects(_origin.grow(16.0)):
+		x = far.position.x
+	elif _origin.get_center().x < view.x / 2.0:
 		x = _origin.end.x + 28.0
 		if x + box.x > view.x - MARGIN:
 			x = view.x - MARGIN - box.x
@@ -237,7 +247,6 @@ func _place(grow: bool) -> void:
 		x = _origin.position.x - 28.0 - box.x
 		if x < MARGIN:
 			x = MARGIN
-	var y := clampf(_origin.get_center().y - box.y / 2.0, top_margin + MARGIN, maxf(top_margin + MARGIN, view.y - MARGIN - box.y))
 	card.position = Vector2(x, y)
 	card.size = box
 	if not grow:

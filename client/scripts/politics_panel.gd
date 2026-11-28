@@ -23,13 +23,10 @@ const BLOC_COLOURS := [Color("#b0412c"), Color("#1f4e79"), Color("#b58121"), Col
 const SEAT_ROWS := 10
 ## Stage S19: an approval bar's track runs from nought to this, said once at its column's head.
 const BAR_FULL := 0.5
-## Stage S19: what the issues' percentages measure, said over them (only the words under the
-## pointer said it): the scenario's own words where it gives them ([play.politics]
-## `issue_measure`, and `issue_measures` = { issue's label = words } for one measured
-## otherwise); else the UK model's, whose issues are the three services' real spending per
-## person served and the path to net zero over actual emissions.
-const ISSUE_MEASURE := "Spending per person served"
-const ISSUE_MEASURES := {"The environment": "Path to net zero"}
+## Stage S19: what the issues' percentages measure is said over them, in the scenario's own
+## words ([play.politics] `issue_measures` = { issue's label = words }, and `issue_measure`
+## for any it does not name). Stage S20: a scenario that gives none gets no heading (the UK's
+## words were constants here, keyed on its labels).
 
 ## A group's row was pressed: its board key, and where on screen.
 signal group_pressed(key: String, origin: Rect2)
@@ -52,6 +49,8 @@ var _rows: Array = []  # per bloc: {cells: [name, polls, change, seats, projecte
 var _seats := PackedFloat64Array()
 var _governing := PackedFloat64Array()
 var _groups_fold: Control
+## Stage S20: the row of tabs that chooses a section.
+var _tabs: HBoxContainer
 ## Stage S15.3: the four stances ([play.web] stances), each a scale; and the country by place
 ## ([play.web] places). For the checks: the stances shown, as {item, value, words, control}.
 var stance_rows: Array = []
@@ -120,14 +119,22 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("v_separation", 4)
 	Palette.rule_rows(_grid)
 	# Stage S14.1: the parties and the groups open one at a time, so the sheet fits the screen.
+	# Stage S20: as tabs in one row under the House, so every section's name is in view (as
+	# headings stacked one under another, three were below the window's edge at 1366x768).
+	_tabs = HBoxContainer.new()
+	_tabs.name = "tabs"
+	_tabs.add_theme_constant_override("separation", 4)
+	_tabs.draw.connect(func() -> void:
+		_tabs.draw_line(Vector2(0, _tabs.size.y - 0.5), Vector2(_tabs.size.x, _tabs.size.y - 0.5), Palette.LINE, 1.0))
+	box.add_child(_tabs)
 	var folds := VBoxContainer.new()
-	folds.add_theme_constant_override("separation", 8)
+	folds.add_theme_constant_override("separation", 0)
 	box.add_child(folds)
-	folds.add_child(Palette.fold("The parties", _grid))
+	folds.add_child(_section("The parties", _grid))
 	_stances = VBoxContainer.new()
 	_stances.name = "stances"
 	_stances.add_theme_constant_override("separation", 12)
-	_stances_fold = Palette.fold("Where the government stands", _stances, true)
+	_stances_fold = _section("Where the government stands", _stances)
 	_stances_fold.visible = false
 	folds.add_child(_stances_fold)
 	_groups = GridContainer.new()
@@ -136,7 +143,7 @@ func _ready() -> void:
 	_groups.add_theme_constant_override("h_separation", 16)
 	_groups.add_theme_constant_override("v_separation", 4)
 	Palette.rule_rows(_groups)
-	_groups_fold = Palette.fold("The country by group", _groups)
+	_groups_fold = _section("The country by group", _groups)
 	folds.add_child(_groups_fold)
 	_places = GridContainer.new()
 	_places.name = "places"
@@ -149,9 +156,47 @@ func _ready() -> void:
 		if event is InputEventMouseMotion:
 			_choose_place(_place_row_at((event as InputEventMouseMotion).position.y)))
 	_places.mouse_exited.connect(func() -> void: _choose_place(-1))
-	_places_fold = Palette.fold("The country by place", _places)
+	_places_fold = _section("The country by place", _places)
 	_places_fold.visible = false
 	folds.add_child(_places_fold)
+	_open_fold(_stances_fold)
+
+
+## Stage S20: one section of the sheet under its tab. The section is a box as a fold is
+## ("fold_" and its name; meta "fold", a callable that shows or hides it; its body second), so
+## what opens a fold opens it, and its tab shows while it does. Its first child is the button
+## that chooses it, kept out of sight: its tab in the row above is the one the player presses.
+func _section(title: String, body: Control) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.name = "fold_" + title.to_lower().replace(" ", "_").replace(",", "")
+	box.add_theme_constant_override("separation", 16)
+	var chooser := Button.new()
+	chooser.visible = false
+	chooser.pressed.connect(func() -> void: _open_fold(box))
+	box.add_child(chooser)
+	box.add_child(body)
+	var tab := Button.new()
+	tab.name = "tab_" + box.name.trim_prefix("fold_")
+	tab.text = title.to_upper()
+	tab.theme_type_variation = "Tab"
+	tab.toggle_mode = true
+	tab.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	tab.pressed.connect(func() -> void: _open_fold(box))
+	_tabs.add_child(tab)
+	box.visibility_changed.connect(func() -> void:
+		tab.visible = box.visible
+		# A section that goes leaves its place to the first that shows.
+		if not box.visible and body.visible:
+			for other in box.get_parent().get_children():
+				if other != box and (other as Control).visible and other.has_meta("fold"):
+					_open_fold(other)
+					break)
+	var show := func(on: bool) -> void:
+		body.visible = on
+		tab.set_pressed_no_signal(on)
+	show.call(false)
+	box.set_meta("fold", show)
+	return box
 
 
 func _cell(text: String, color := Palette.TEXT, right := true, size := Palette.FONT_SIZE) -> Label:
@@ -187,10 +232,9 @@ func build_groups(board: Control, web := {}, folder := "") -> void:
 	# Stage S15.3: the stances open first where there are any (the House above shows the
 	# parties); else the parties' table.
 	if web.get("stances", []).is_empty():
-		var parties: Node = _grid.get_parent()
-		if parties != null and parties.has_meta("fold"):
-			(parties.get_meta("fold") as Callable).call(true)
-		_stances_fold.get_meta("fold").call(false)
+		_open_fold(_grid.get_parent())
+	else:
+		_open_fold(_stances_fold)
 	_build_places(web.get("places", []))
 	_build_map(str(web.get("map", "")), folder, web.get("places", []))
 	_build_ring_groups(board)
@@ -459,11 +503,13 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		info["value"] = float(v) if v != null else 0.0
 		info["words"] = str(last_moved.get(str(info["item"].get("row", "")), ""))
 		(info["control"] as Control).queue_redraw()
+	var compare := false
 	for g in _group_rows + _place_rows:
 		var cells: Array = g["cells"]
 		var share: Variant = latest.call(g["share"]) if g["share"] != "" else null
 		var now: Variant = latest.call(g["row"])
 		var was: Variant = previous.call(g["row"])
+		compare = compare or was != null
 		cells[0].text = fmt.percent(float(share)) if share != null else "–"
 		var silent: bool = now != null and absf(float(now)) < 0.0005 and g["note"] != ""
 		cells[1].set_meta("approval", 0.0 if now == null or silent else float(now))
@@ -476,9 +522,13 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		cells[3].add_theme_color_override("font_color", Palette.MUTED)
 		if now != null and was != null and not silent:
 			var d := (float(now) - float(was)) * 100.0
-			cells[3].text = "0.0" if absf(d) < 0.05 else ("▲ +%.1f" % d if d > 0.0 else "▼ −%.1f" % absf(d))
+			# Stage S20: a signed figure in the good or bad colour, as the month's report says a change
+			# (an arrow before it said the sign again).
+			cells[3].text = "0.0" if absf(d) < 0.05 else ("+" if d > 0.0 else "−") + "%.1f" % absf(d)
 			if absf(d) >= 0.05:
 				cells[3].add_theme_color_override("font_color", Palette.GOOD if d > 0.0 else Palette.BAD)
+	_compare(_groups, 4, compare)
+	_compare(_places, 4, compare)
 	if place_map.visible:
 		for i in mini(_place_rows.size(), place_map.places.size()):
 			var now: Variant = latest.call(_place_rows[i]["row"])
@@ -486,6 +536,16 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 			place_map.places[i]["value"] = now
 			place_map.places[i]["silent"] = silent
 		place_map.queue_redraw()
+
+
+## Stage S20: shows a table's column of changes (`column` of its five), or leaves it out while
+## there is no month to compare with (it was a column of dashes in the first month), as the
+## Budget does. A row hidden keeps its change hidden.
+func _compare(grid: GridContainer, column: int, on: bool) -> void:
+	grid.columns = 5 if on else 4
+	var cells := grid.get_children()
+	for i in range(column, cells.size(), 5):
+		(cells[i] as Control).visible = on and (cells[i - column] as Control).visible
 
 
 func _ensure_rows(labels: PackedStringArray) -> void:
@@ -554,6 +614,8 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 		if i < before.size():
 			var d := (share - before[i]) * 100.0
 			cells[2].text = "0.0" if absf(d) < 0.05 else ("+" if d > 0.0 else "−") + "%.1f" % absf(d)
+			# Stage S20: a party's change is neither good nor bad: ink, and grey when nought.
+			cells[2].add_theme_color_override("font_color", Palette.MUTED if absf(d) < 0.05 else Palette.INK)
 		else:
 			cells[2].text = "–"
 		cells[3].text = "%d" % int(seat_count)
@@ -561,6 +623,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 		if in_government:
 			government.append(labels[i])
 			government_seats += seat_count
+	_compare(_grid, 2, not before.is_empty())
 	var majority := int(settings.get("majority", int(total / 2.0) + 1))
 	var support: Variant = latest.call(str(settings.get("support", "")))
 	var support_before: Variant = previous.call(str(settings.get("support", "")))
@@ -575,7 +638,8 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 		if support_before != null:
 			var d := (float(support) - float(support_before)) * 100.0
 			if absf(d) >= 0.05:
-				moved = ("▲ +%.1f" if d > 0.0 else "▼ −%.1f") % absf(d)
+				# Stage S20: no arrow, and in points, as the top bar says it.
+				moved = ("+" if d > 0.0 else "−") + "%.1f pts" % absf(d)
 				tone = Palette.GOOD if d > 0.0 else Palette.BAD
 		figures.append(["polls", "Approval", fmt.percent(float(support)), moved, tone, "The government's approval, and its change on last month in points"])
 	if turnout != null:
@@ -609,7 +673,7 @@ func _show_issues(cells_of: Callable) -> void:
 	_issues.add_child(since)
 	# Stage S19: each run of issues measured alike stands under the name of its measure, ruled
 	# off as a table's spanning head is (the percentages had no unit but in the tooltip).
-	var measures: Dictionary = settings.get("issue_measures", ISSUE_MEASURES) if settings.get("issue_measures", ISSUE_MEASURES) is Dictionary else ISSUE_MEASURES
+	var measures: Dictionary = settings.get("issue_measures", {}) if settings.get("issue_measures", {}) is Dictionary else {}
 	var measured := ""
 	var run: HBoxContainer = null
 	for i in labels.size():
@@ -621,16 +685,17 @@ func _show_issues(cells_of: Callable) -> void:
 			words = "%s%.1f%%" % ["" if absf(d) < 0.05 else ("+" if d > 0.0 else "−"), absf(d)]
 			if absf(d) >= 0.05:
 				tone = Palette.GOOD if d > 0.0 else Palette.BAD
-		var measure := str(measures.get(labels[i], settings.get("issue_measure", ISSUE_MEASURE)))
+		var measure := str(measures.get(labels[i], settings.get("issue_measure", "")))
 		if run == null or measure != measured:
 			measured = measure
 			var group := VBoxContainer.new()
 			group.add_theme_constant_override("separation", 4)
-			group.add_child(Palette.caps(measure))
-			var rule := Control.new()
-			rule.custom_minimum_size = Vector2(0, 1)
-			rule.draw.connect(func() -> void: rule.draw_line(Vector2(0, 0.5), Vector2(rule.size.x, 0.5), Palette.LINE, 1.0))
-			group.add_child(rule)
+			if measure != "":
+				group.add_child(Palette.caps(measure))
+				var rule := Control.new()
+				rule.custom_minimum_size = Vector2(0, 1)
+				rule.draw.connect(func() -> void: rule.draw_line(Vector2(0, 0.5), Vector2(rule.size.x, 0.5), Palette.LINE, 1.0))
+				group.add_child(rule)
 			run = HBoxContainer.new()
 			run.add_theme_constant_override("separation", 24)
 			group.add_child(run)

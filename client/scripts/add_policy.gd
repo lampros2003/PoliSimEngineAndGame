@@ -211,12 +211,29 @@ func _row(item: Dictionary) -> Button:
 		who.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		who.add_theme_font_size_override("normal_font_size", Palette.SMALL)
 		who.add_theme_font_size_override("bold_font_size", Palette.SMALL)
-		var parts := PackedStringArray()
-		if not cheer.is_empty():
-			parts.append("[color=#%s][b]Cheer:[/b] %s[/color]" % [Palette.GOOD.to_html(false), ", ".join(cheer)])
-		if not boo.is_empty():
-			parts.append("[color=#%s][b]Boo:[/b] %s[/color]" % [Palette.BAD.to_html(false), ", ".join(boo)])
-		who.text = "\n".join(parts)  # stage S15.3: each on a line of its own, never broken after its heading
+		# Stage S15.3: each on a line of its own, never broken after its heading. Stage S20: each
+		# group's own pictogram, small, before its name, in ink as the board's ring and
+		# Parliament's table wear it: the board shows the groups only as pictograms, and here the
+		# two teach each other.
+		var icons: Dictionary = item.get("icons", {})
+		for part in [["Cheer:", cheer, Palette.GOOD], ["Boo:", boo, Palette.BAD]]:
+			var names: Array = part[1]
+			if names.is_empty():
+				continue
+			if who.get_parsed_text() != "":
+				who.newline()
+			who.push_color(part[2])
+			who.push_bold()
+			who.add_text(str(part[0]))
+			who.pop()
+			for i in names.size():
+				who.add_text(" " if i == 0 else ", ")
+				var picture: Variant = icons.get(names[i])
+				if picture is Texture2D:
+					who.add_image(Palette.sized(picture, 16), 16, 16, Palette.INK, INLINE_ALIGNMENT_CENTER)
+					who.add_text("\u00a0")
+				who.add_text(str(names[i]))
+			who.pop()
 		words.add_child(who)
 	elif bool(item.get("pending", false)):
 		var wait := Label.new()

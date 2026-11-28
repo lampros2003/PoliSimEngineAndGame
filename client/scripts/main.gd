@@ -1070,9 +1070,13 @@ func _show_chip(key: String, count: bool) -> void:
 	if now != null and before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
 		var d := float(now) - float(before)
 		var better := _better(key)
-		change.text = "▲" if d > 0.0 else "▼"
+		# Stage S20: the approval says by how much, as a signed figure in the good or bad colour as
+		# the month's report and the popups say a change (an arrow beside it said the sign again);
+		# the others leave the figure out, so an arrow is all there is to say which way.
 		if key == _approval_key():  # stage S16.1: the approval says by how much
-			change.text += " " + fmt.change(entry, d)
+			change.text = fmt.change(entry, d)
+		else:
+			change.text = "▲" if d > 0.0 else "▼"
 		change.add_theme_color_override("font_color", Palette.INK if better == "" else (Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD))
 		chip["button"].tooltip_text = "%s\n%s on last month" % [str(entry.get("doc", "")), fmt.change(entry, d)]
 
@@ -1098,7 +1102,8 @@ func _show_capital() -> float:
 	var before: Variant = game.previous(str(entry.get("row", name)))
 	var text := "Political capital %.1f" % float(now)
 	if before != null and absf(float(now) - float(before)) >= 0.05:
-		text += " (%+.1f)" % (float(now) - float(before))
+		var moved := float(now) - float(before)
+		text += " (%s%.1f)" % ["+" if moved > 0.0 else Format.MINUS, absf(moved)]  # stage S20: a true minus
 	var waiting := 0.0
 	for cost in _costs.values():
 		waiting += float(cost)
@@ -1141,7 +1146,8 @@ func _show_centre(capital: float) -> void:
 	if now != null and before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
 		var d := float(now) - float(before)
 		var moved: String = fmt.change(entry, d)
-		centre["change"] = ("▲ " if d > 0.0 else "▼ ") + moved if moved != "no change" else "no change on last month"
+		# Stage S20: a signed figure in the good or bad colour, as on the top bar (no arrow).
+		centre["change"] = moved if moved != "no change" else "no change on last month"
 		centre["change_colour"] = (Palette.GOOD if d > 0.0 else Palette.BAD) if moved != "no change" else Palette.MUTED
 	elif now == null:
 		centre["change"] = "Awaiting the first month's figures"
@@ -1618,12 +1624,20 @@ func _add_item(key: String) -> Dictionary:
 		for g in board.keys_of("group"):
 			var row := str(board.nodes[g]["row"])
 			if table.has(row) and absf(float(table[row])) >= 0.0005:
-				moves.append([float(table[row]) * way, str(board.nodes[g]["label"])])
+				moves.append([float(table[row]) * way, str(board.nodes[g]["label"]), board.nodes[g].get("icon")])
 		moves.sort_custom(func(x, y): return x[0] > y[0])
-		item["cheer"] = moves.filter(func(m): return m[0] > 0.0).slice(0, 3).map(func(m): return m[1])
+		var up := moves.filter(func(m): return m[0] > 0.0).slice(0, 3)
+		item["cheer"] = up.map(func(m): return m[1])
 		var down := moves.filter(func(m): return m[0] < 0.0)
 		down.reverse()
-		item["boo"] = down.slice(0, 3).map(func(m): return m[1])
+		down = down.slice(0, 3)
+		item["boo"] = down.map(func(m): return m[1])
+		# Stage S20: each group's own pictogram, as the board's ring wears it, to stand before its name.
+		var icons := {}
+		for m in up + down:
+			if m[2] is Texture2D:
+				icons[m[1]] = m[2]
+		item["icons"] = icons
 	return item
 
 
@@ -1946,6 +1960,17 @@ func policy_card() -> LeverPanel:
 
 func indicator_card() -> IndicatorCard:
 	return popup.content as IndicatorCard if popup != null and popup.is_open() else null
+
+
+## Stage S20: after a month has run with a statistic's popup open, why it moved is asked for
+## again, for the new month (it was asked only as the popup opened, so the earlier month's
+## stayed, or none in the first months). What shows stays until the answer replaces it.
+func _explain_again() -> void:
+	var card := indicator_card()
+	if card == null or card.trace == null or card.name_shown == "":
+		return
+	if str(entries.get(card.name_shown, {}).get("kind", "")) in ["var", "flow", "state", "account"]:
+		game.request_explanation(card.name_shown)
 
 
 ## The "why it moved" panel of the popup open now, or null.
@@ -2849,6 +2874,7 @@ func _process(_delta: float) -> void:
 		_refresh(stepped)
 		if stepped:
 			_want_effects()
+			_explain_again()
 			# Stage S13.6: once the months asked for have all run, the report (or, after a new
 			# game's opening month, the guide on a first game).
 			if _opening:

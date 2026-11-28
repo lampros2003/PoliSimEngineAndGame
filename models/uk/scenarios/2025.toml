@@ -90,6 +90,10 @@ majority = 326
 # Stage S8.3: the issues voters weigh, now and at the last election.
 issues = "issue_measure"
 issues_at_election = "issue_at_election"
+# Stage S20: what each issue's change since the election measures, said over the issues
+# measured alike on the Parliament sheet: the three services' real spending per person
+# served, and the path to net zero over actual emissions.
+issue_measures = { "Health" = "Spending per person served", "Education" = "Spending per person served", "Policing" = "Spending per person served", "The environment" = "Path to net zero" }
 
 # Stage S13.2: the board, the game's one screen. Read by the client only; the engine
 # ignores it, so no model hash changes with the layout.

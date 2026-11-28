@@ -4,6 +4,7 @@ extends PanelContainer
 
 const Palette := preload("res://scripts/palette.gd")
 const Bar := preload("res://scripts/bar.gd")
+const LeverPanel := preload("res://scripts/lever_panel.gd")  # stage S20: its pictogram helpers
 
 signal follow(name: String)
 signal back
@@ -217,8 +218,17 @@ func show_explanation(e: Dictionary) -> void:
 		name_button.disabled = not line["follow"]
 		name_button.tooltip_text = line["tip"]
 		if line["follow"]:
+			# Stage S20: a row that opens its own causes is in the blue of a link (in ink it read
+			# as a label, beside "Other" and "Carried over", which open nothing).
+			name_button.add_theme_color_override("font_color", Palette.BLUE)
+			name_button.add_theme_color_override("font_hover_color", Palette.LINK_HOVER)
+			name_button.add_theme_color_override("font_focus_color", Palette.BLUE)
+			name_button.add_theme_color_override("font_pressed_color", Palette.LINK_HOVER)
 			var target: String = line["symbol"]
 			name_button.pressed.connect(func() -> void: follow.emit(target))
+		# Stage S20: a group of voters' approval is named after its pictogram, as on the board.
+		if line["symbol"] != "":
+			LeverPanel.with_pictogram(name_button, LeverPanel.group_pictogram(self, line["symbol"]))
 		row.add_child(name_button)
 		var bar := Bar.new()
 		bar.custom_minimum_size = Vector2(100, 18)
