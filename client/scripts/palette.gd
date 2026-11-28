@@ -547,17 +547,21 @@ static func unsharp(root: Control) -> PackedStringArray:
 
 
 ## Ink rules between the rows of a table laid out as a GridContainer.
+## Stage S19: the rows are counted as the grid lays them out, from the cells that show (a cell
+## hidden takes no place in it: a table that leaves columns out kept its rules by the old count).
 static func rule_rows(grid: GridContainer) -> void:
 	grid.sort_children.connect(grid.queue_redraw)
 	grid.draw.connect(func() -> void:
 		var gap := grid.get_theme_constant("v_separation")
-		var count := grid.get_child_count()
+		var cells: Array[Control] = []
+		for child in grid.get_children():
+			if child is Control and (child as Control).visible:
+				cells.append(child)
+		var count := cells.size()
 		for start in range(0, count, grid.columns):
 			var bottom := 0.0
 			for i in range(start, mini(start + grid.columns, count)):
-				var child := grid.get_child(i) as Control
-				if child != null and child.visible:
-					bottom = maxf(bottom, child.position.y + child.size.y)
+				bottom = maxf(bottom, cells[i].position.y + cells[i].size.y)
 			if bottom > 0.0 and start + grid.columns < count:
 				var y := floorf(bottom + gap / 2.0) + 0.5
 				grid.draw_line(Vector2(0, y), Vector2(grid.size.x, y), RULE, 1.0))

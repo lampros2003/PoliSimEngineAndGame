@@ -7,6 +7,9 @@ extends PanelContainer
 ## the Parliament sheet, with the House drawn as rows of seats, one dot each. Stage S13.4:
 ## the country by group, each group's share, approval and month's change; a row opens the
 ## group's popup.
+## Stage S19: one word for one number: the share of likely voters who back the government is
+## "Approval" here as on the top bar (it was "Polls" at the head of the sheet and "Backing the
+## government" in its tables and on its map).
 
 const Palette := preload("res://scripts/palette.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
@@ -18,6 +21,15 @@ const BLOC_COLOURS := [Color("#b0412c"), Color("#1f4e79"), Color("#b58121"), Col
 	Color("#9a8c2e"), Color("#2e5e44"), Color("#76609a"), Color("#878b92"), Color("#a3586f")]
 ## Seats per column of the House.
 const SEAT_ROWS := 10
+## Stage S19: an approval bar's track runs from nought to this, said once at its column's head.
+const BAR_FULL := 0.5
+## Stage S19: what the issues' percentages measure, said over them (only the words under the
+## pointer said it): the scenario's own words where it gives them ([play.politics]
+## `issue_measure`, and `issue_measures` = { issue's label = words } for one measured
+## otherwise); else the UK model's, whose issues are the three services' real spending per
+## person served and the path to net zero over actual emissions.
+const ISSUE_MEASURE := "Spending per person served"
+const ISSUE_MEASURES := {"The environment": "Path to net zero"}
 
 ## A group's row was pressed: its board key, and where on screen.
 signal group_pressed(key: String, origin: Rect2)
@@ -26,7 +38,8 @@ var fmt: RefCounted
 var settings := {}
 var _figures: HBoxContainer
 ## For the checks: the figures shown, by name ("government", "seats", "polls", "turnout"), as
-## the words on screen. The majority is marked on the House below.
+## the words on screen ("polls" is the government's approval). The seats it takes to win are
+## marked on the House below.
 var figures_shown := {}
 var _issues: HBoxContainer
 ## For the checks: what voters weigh beyond the economy, each against the last election, as
@@ -57,6 +70,8 @@ var group_info := {}
 var last_moved := {}
 var _groups: GridContainer
 var _group_rows: Array = []  # {key, row, share, note, cells: [share, bar, approval, change]}
+## Stage S19: the scale at the head of each table's column of bars.
+var _scales: Array[Control] = []
 
 
 func _ready() -> void:
@@ -190,8 +205,7 @@ func _build_ring_groups(board: Control) -> void:
 	_groups_fold.visible = not keys.is_empty()
 	if keys.is_empty():
 		return
-	for heading in ["", "Share of adults", "Backing the government", "", "Last month"]:
-		_groups.add_child(_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
+	_head_row(_groups)
 	group_info.clear()
 	for key in keys:
 		group_info[key.trim_prefix("group:")] = {"label": str(board.nodes[key]["label"]), "row": str(board.nodes[key]["row"]), "approval": ""}
@@ -203,6 +217,14 @@ func _build_ring_groups(board: Control) -> void:
 		name.theme_type_variation = "LinkRow"
 		name.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		name.custom_minimum_size = Vector2(190, 0)
+		# Stage S19: the group's own pictogram, as its arc of the board's ring wears it and in
+		# the board's ink: the ring's pictures and these names teach each other.
+		if node.get("icon") is Texture2D:
+			name.icon = Palette.sized(node["icon"], 18)
+			name.add_theme_constant_override("icon_max_width", 18)
+			name.add_theme_constant_override("h_separation", 8)
+			for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+				name.add_theme_color_override(state, Palette.INK)
 		name.pressed.connect(func() -> void: group_pressed.emit(key, name.get_global_rect()))
 		_groups.add_child(name)
 		var bar := Control.new()
@@ -216,6 +238,50 @@ func _build_ring_groups(board: Control) -> void:
 			"button": name, "cells": cells})
 
 
+## Stage S19: the head of a table of groups or places. Over the bars, their scale: the track's
+## two ends ("0" and "50%"; unmarked, a bar at 36% read as 72%) and the name of the tick that
+## crosses every bar. The figures beside the bars are headed "Approval"; the last column holds
+## changes and is headed so (it was "Last month").
+func _head_row(grid: GridContainer) -> void:
+	for scale in _scales.filter(func(c): return not is_instance_valid(c) or c.get_parent() == grid or c.get_parent() == null):
+		_scales.erase(scale)
+	for heading in ["", "Share of adults", "scale", "Approval", "Change"]:
+		if heading != "scale":
+			grid.add_child(_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
+			continue
+		var scale := Control.new()
+		scale.name = "scale"
+		scale.custom_minimum_size = Vector2(160, 18)
+		scale.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scale.draw.connect(func() -> void: _draw_scale(scale))
+		grid.add_child(scale)
+		_scales.append(scale)
+
+
+## The scale over a column of approval bars: nought at its left end, BAR_FULL at its right,
+## and the tick at the national figure, named.
+func _draw_scale(c: Control) -> void:
+	var font := Palette.display(600, 1)
+	var w := c.size.x
+	var base := c.size.y - 4.0
+	var full := "%d%%" % roundi(BAR_FULL * 100.0)
+	var full_w := font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
+	var nought_w := font.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
+	c.draw_string(font, Vector2(0, base), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
+	c.draw_string(font, Vector2(w - full_w, base), full, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
+	var national := float(c.get_meta("national", -1.0))
+	if national < 0.0:
+		return
+	var x := w * clampf(national / BAR_FULL, 0.0, 1.0)
+	c.draw_line(Vector2(x, c.size.y - 8.0), Vector2(x, c.size.y + 2.0), Palette.INK, 2.0)
+	var words := "national"
+	var words_w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
+	if x - 6.0 - words_w >= nought_w + 8.0:
+		c.draw_string(font, Vector2(x - 6.0 - words_w, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
+	elif x + 6.0 + words_w <= w - full_w - 8.0:
+		c.draw_string(font, Vector2(x + 6.0, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
+
+
 ## Stage S15.3: the stances: each a labelled scale, its ends named with their belief groups.
 func _build_stances(list: Array) -> void:
 	for child in _stances.get_children():
@@ -226,51 +292,63 @@ func _build_stances(list: Array) -> void:
 	for item in list:
 		var scale := Control.new()
 		scale.name = "stance_" + str(item.get("row", ""))
-		scale.custom_minimum_size = Vector2(0, 78)
+		scale.custom_minimum_size = Vector2(0, 76)
 		var info := {"item": item, "value": 0.0, "control": scale, "words": ""}
 		scale.draw.connect(func() -> void: _draw_stance(scale, info))
 		_stances.add_child(scale)
 		stance_rows.append(info)
 
 
-## Stage S15.3: one stance: its name, and what moved it last, above; a line with ticks and
-## nought in the middle; the marker where the government stands; each end's words and group.
+## Stage S15.3: one stance: a line with ticks and nought in the middle; the marker where the
+## government stands; each end's words and its belief group.
+## Stage S19: the ends' own words name the scale (a title over it said them again, in the
+## other order); each end is numbered between its words and its tick ("The market −3"), and
+## the middle under its own, so the marker's place has a scale; each group's figure is said to
+## be its approval (bare, it read as the group's share of the country); what moved the stance
+## last is under the scale.
 func _draw_stance(c: Control, info: Dictionary) -> void:
 	var item: Dictionary = info["item"]
 	var w := c.size.x
-	var head := Palette.display(600, 1)
 	var body := Palette.text(500)
 	var strong := Palette.text(600)
-	c.draw_string(head, Vector2(0, 14), str(item.get("label", "")).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.INK)
-	if str(info["words"]) != "":
-		c.draw_string(body, Vector2(0, 14), str(info["words"]), HORIZONTAL_ALIGNMENT_RIGHT, w, Palette.SMALL, Palette.MUTED)
 	var value := float(info["value"])
 	var span := maxf(3.0, ceilf(absf(value) * 1.2))
-	var x0 := 180.0
-	var x1 := w - 210.0
-	var y := 42.0
+	var x0 := 200.0
+	var x1 := w - 200.0
+	var y := 26.0
+	# Each end's number takes this much between the scale and the end's words.
+	var numbered := 36.0
 	c.draw_line(Vector2(x0, y), Vector2(x1, y), Palette.INK, 2.0)
 	for k in range(-int(span), int(span) + 1):
 		var x := lerpf(x0, x1, (float(k) + span) / (2.0 * span))
 		c.draw_line(Vector2(x, y - (7.0 if k == 0 else 4.0)), Vector2(x, y + (7.0 if k == 0 else 4.0)), Palette.INK if k == 0 else Color(Palette.INK, 0.5), 1.5 if k == 0 else 1.0)
+	c.draw_string(body, Vector2((x0 + x1) / 2.0 - 20.0, y + 21.0), "0", HORIZONTAL_ALIGNMENT_CENTER, 40.0, Palette.CAPS, Palette.MUTED)
+	c.draw_string(body, Vector2(x0 - numbered, y + 5.0), "−%d" % int(span), HORIZONTAL_ALIGNMENT_RIGHT, numbered - 8.0, Palette.CAPS, Palette.MUTED)
+	c.draw_string(body, Vector2(x1 + 8.0, y + 5.0), "+%d" % int(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, Palette.CAPS, Palette.MUTED)
 	var mx := lerpf(x0, x1, (clampf(value, -span, span) + span) / (2.0 * span))
 	var marker := PackedVector2Array([Vector2(mx, y - 3), Vector2(mx - 9, y - 18), Vector2(mx + 9, y - 18)])
 	c.draw_colored_polygon(marker, Palette.OCHRE)
 	marker.append(marker[0])
 	c.draw_polyline(marker, Palette.INK, 1.5, true)
+	# Where the marker stands, beside it (at nought the scale's own "0" says it).
+	if absf(value) >= 0.05:
+		var stands := ("+" if value > 0.0 else "−") + "%.1f" % absf(value)
+		var stands_w := strong.get_string_size(stands, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
+		var at := mx + 14.0 if mx + 14.0 + stands_w <= x1 - 8.0 else mx - 14.0 - stands_w
+		c.draw_string(strong, Vector2(at, y - 7.0), stands, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.INK)
 	for end in ["low", "high"]:
 		var words := str(item.get(end, ""))
 		var group := str(item.get(end + "_group", ""))
-		var who := ""
-		if group_info.has(group):
-			who = str(group_info[group]["label"]) + ("  " + str(group_info[group]["approval"]) if str(group_info[group]["approval"]) != "" else "")
-		var x := 0.0 if end == "low" else x1 + 14.0
-		var width := x0 - 14.0 if end == "low" else w - x
+		var x := 0.0 if end == "low" else x1 + numbered + 4.0
+		var width := x0 - numbered - 4.0 if end == "low" else w - x
 		var align := HORIZONTAL_ALIGNMENT_RIGHT if end == "low" else HORIZONTAL_ALIGNMENT_LEFT
 		c.draw_string(strong, Vector2(x, y + 5), words, align, width, Palette.SMALL, Palette.INK)
-		if who != "":
-			c.draw_string(body, Vector2(x, y + 24), who, align, width, Palette.SMALL, Palette.MUTED)
-	c.draw_string(body, Vector2(x0, y + 28), "0.0" if absf(value) < 0.05 else ("+" if value > 0.0 else "−") + "%.1f" % absf(value), HORIZONTAL_ALIGNMENT_CENTER, x1 - x0, Palette.SMALL, Palette.MUTED)
+		if group_info.has(group):
+			c.draw_string(body, Vector2(x, y + 24), str(group_info[group]["label"]), align, width, Palette.SMALL, Palette.MUTED)
+			if str(group_info[group]["approval"]) != "":
+				c.draw_string(body, Vector2(x, y + 42), "approval " + str(group_info[group]["approval"]), align, width, Palette.SMALL, Palette.MUTED)
+	if str(info["words"]) != "":
+		c.draw_string(body, Vector2(x0, y + 42), str(info["words"]), HORIZONTAL_ALIGNMENT_CENTER, x1 - x0, Palette.SMALL, Palette.MUTED)
 
 
 ## Stage S15.3: the regions, off the ring: a row each, as in the groups' table.
@@ -282,8 +360,7 @@ func _build_places(list: Array) -> void:
 	_places_fold.visible = not list.is_empty()
 	if list.is_empty():
 		return
-	for heading in ["", "Share of adults", "Backing the government", "", "Last month"]:
-		_places.add_child(_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
+	_head_row(_places)
 	for item in list:
 		var name := _cell(str(item.get("label", "")), Palette.TEXT, false)
 		name.custom_minimum_size = Vector2(190, 0)
@@ -355,20 +432,25 @@ func _draw_place_chosen() -> void:
 	_places.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), Palette.INK)
 
 
-## A group's approval as a bar from nought to a half, with a tick at the national rating.
+## A group's approval as a bar from nought to a half, with a tick at the national rating
+## (both said once, at the column's head: _draw_scale).
 func _draw_approval(bar: Control) -> void:
 	var v := float(bar.get_meta("approval", 0.0))
 	var national := float(bar.get_meta("national", -1.0))
 	var w := bar.size.x
 	bar.draw_rect(Rect2(0, 3, w, bar.size.y - 6), Color(Palette.RULE, 0.5))
-	bar.draw_rect(Rect2(0, 3, w * clampf(v / 0.5, 0.0, 1.0), bar.size.y - 6), Palette.BLUE)
+	bar.draw_rect(Rect2(0, 3, w * clampf(v / BAR_FULL, 0.0, 1.0), bar.size.y - 6), Palette.BLUE)
 	if national >= 0.0:
-		var x := w * clampf(national / 0.5, 0.0, 1.0)
+		var x := w * clampf(national / BAR_FULL, 0.0, 1.0)
 		bar.draw_line(Vector2(x, 0), Vector2(x, bar.size.y), Palette.INK, 2.0)
 
 
 func _show_groups(latest: Callable, previous: Callable) -> void:
 	var national: Variant = latest.call(str(settings.get("support", "")))
+	for scale in _scales:
+		if is_instance_valid(scale):
+			scale.set_meta("national", float(national) if national != null else -1.0)
+			scale.queue_redraw()
 	for key in group_info:
 		var a: Variant = latest.call(str(group_info[key]["row"]))
 		group_info[key]["approval"] = fmt.percent(float(a)) if a != null else ""
@@ -495,7 +577,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 			if absf(d) >= 0.05:
 				moved = ("▲ +%.1f" if d > 0.0 else "▼ −%.1f") % absf(d)
 				tone = Palette.GOOD if d > 0.0 else Palette.BAD
-		figures.append(["polls", "Polls", fmt.percent(float(support)), moved, tone, "The government's poll rating, and its change on last month in points"])
+		figures.append(["polls", "Approval", fmt.percent(float(support)), moved, tone, "The government's approval, and its change on last month in points"])
 	if turnout != null:
 		figures.append(["turnout", "Turnout", fmt.percent(float(turnout)), "", Palette.MUTED, "If an election were held now"])
 	_show_figures(figures)
@@ -523,8 +605,13 @@ func _show_issues(cells_of: Callable) -> void:
 		child.queue_free()
 	issues_shown.clear()
 	var since := Palette.caps("Since the\nelection")
-	since.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	since.size_flags_vertical = Control.SIZE_SHRINK_END
 	_issues.add_child(since)
+	# Stage S19: each run of issues measured alike stands under the name of its measure, ruled
+	# off as a table's spanning head is (the percentages had no unit but in the tooltip).
+	var measures: Dictionary = settings.get("issue_measures", ISSUE_MEASURES) if settings.get("issue_measures", ISSUE_MEASURES) is Dictionary else ISSUE_MEASURES
+	var measured := ""
+	var run: HBoxContainer = null
 	for i in labels.size():
 		var words := "–"
 		var tone := Palette.INK
@@ -534,9 +621,23 @@ func _show_issues(cells_of: Callable) -> void:
 			words = "%s%.1f%%" % ["" if absf(d) < 0.05 else ("+" if d > 0.0 else "−"), absf(d)]
 			if absf(d) >= 0.05:
 				tone = Palette.GOOD if d > 0.0 else Palette.BAD
-		_issues.add_child(_tile(labels[i], labels[i], words, "", Palette.MUTED, "", 16, tone))
+		var measure := str(measures.get(labels[i], settings.get("issue_measure", ISSUE_MEASURE)))
+		if run == null or measure != measured:
+			measured = measure
+			var group := VBoxContainer.new()
+			group.add_theme_constant_override("separation", 4)
+			group.add_child(Palette.caps(measure))
+			var rule := Control.new()
+			rule.custom_minimum_size = Vector2(0, 1)
+			rule.draw.connect(func() -> void: rule.draw_line(Vector2(0, 0.5), Vector2(rule.size.x, 0.5), Palette.LINE, 1.0))
+			group.add_child(rule)
+			run = HBoxContainer.new()
+			run.add_theme_constant_override("separation", 24)
+			group.add_child(run)
+			_issues.add_child(group)
+		run.add_child(_tile(labels[i], labels[i], words, "", Palette.MUTED, "", 16, tone))
 		issues_shown[labels[i]] = words
-	_issues.tooltip_text = "Health, education and policing: real spending per person served. The environment: the path to net zero over actual emissions. A fall costs the government votes, most among the age groups that care most."
+	_issues.tooltip_text = "A fall costs the government votes, most among the age groups that care most."
 
 
 ## Stage S19: the figures at the head of the sheet: each [key, name, figure, change, the
@@ -625,7 +726,9 @@ func _draw_bar() -> void:
 	var bottom := SEAT_ROWS * cell
 	_bar.draw_line(Vector2(x, -2.0), Vector2(x, bottom + 6.0), Palette.INK, 2.0)
 	var font := Palette.display(600, 1)
-	_bar.draw_string(font, Vector2(x + 6.0, bottom + 20.0), "MAJORITY: %d" % int(majority), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.INK)
+	# Stage S19: the rule is the seats it takes to win a vote, and says so ("MAJORITY: 326" read
+	# as the government's own majority, which is its seats past this rule).
+	_bar.draw_string(font, Vector2(x + 6.0, bottom + 20.0), "%d TO WIN" % int(majority), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.INK)
 
 ## Election night: the new House against the last one, as bbcode for a dialog.
 func election_report(cells_of: Callable, player_governs: bool) -> String:

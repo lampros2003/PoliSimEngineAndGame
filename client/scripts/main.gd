@@ -47,9 +47,9 @@ const HELP := """[table=2][cell][b]Space, Enter[/b]      [/cell][cell]Next month
 [cell][b]B[/b][/cell][cell]The Budget[/cell]
 [cell][b]P[/b][/cell][cell]Parliament[/cell]
 [cell][b]K[/b][/cell][cell]The key[/cell]
-[cell][b]Tab, Shift+Tab[/b][/cell][cell]The next control, the one before[/cell]
-[cell][b]Esc[/b][/cell][cell]Close what is on top[/cell]
-[cell][b]F11[/b][/cell][cell]The whole screen, or a window[/cell][/table]
+[cell][b]Tab, Shift+Tab[/b][/cell][cell]Move between controls[/cell]
+[cell][b]Esc[/b][/cell][cell]Close[/cell]
+[cell][b]F11[/b][/cell][cell]Full screen[/cell][/table]
 
 [color=#505a66]Pictograms from game-icons.net by Lorc, Delapouite and others, CC BY 3.0. Type: Jost and IBM Plex Sans, SIL Open Font License. Sounds: Kenney's Interface Sounds, CC0.[/color]"""
 
@@ -492,7 +492,7 @@ func _build_bar() -> void:
 	_add_button = add
 	add.name = "open_add_policy"
 	add.text = "Add policy"
-	add.icon = Palette.icon("policy", 20)
+	add.icon = Palette.sized(_plus(), 20)  # stage S19: a plus (it wore the cog, the usual sign for settings)
 	add.theme_type_variation = "Quiet"
 	add.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	add.tooltip_text = "The policies not in force, by area (A)"
@@ -635,6 +635,18 @@ func _fit_bar() -> void:
 	(row as Container).queue_sort()
 	_fitting = false
 	_place_results.call_deferred()
+
+
+## Stage S19: a plus, for Add policy: a heavy cross of the pictograms' weight, drawn here as
+## they are (white, from vectors 512 units across, so `Palette.sized` makes it sharp at any
+## size and the button's own ink tints it); client/icons has none.
+static var _plus_drawing: Texture2D
+
+
+static func _plus() -> Texture2D:
+	if _plus_drawing == null:
+		_plus_drawing = DPITexture.create_from_string("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"#fff\" d=\"M204 60h104v144h144v104H308v144H204V308H60V204h144z\"/></svg>")
+	return _plus_drawing
 
 
 ## Stage S17: the month a game was loaded in (-1: not loaded, or a month has run since).
@@ -1304,7 +1316,8 @@ func _board_key_of(value: String, by_name: Dictionary) -> String:
 
 
 ## Stage S15.1: the search index: everything on the board, the policies not in force and the
-## situations; each with the words it is found by.
+## situations; each with the words it is found by. Stage S19: its other words and its names
+## each on a line of their own, so the search can show the one a match was found by.
 func _build_index() -> void:
 	var items := []
 	var also := _also_words()
@@ -1326,13 +1339,13 @@ func _build_index() -> void:
 		var label := _key_label(row)
 		items.append({"key": "entry:" + str(entry["name"]), "kind": "shelf", "label": label, "row": row,
 			"icon": board.nodes[see]["icon"] if board.nodes.has(see) else Palette.icon("indicator"), "node": see if board.nodes.has(see) else "",
-			"words": [label, " ".join(also.get(row, [])), str(entry.get("label", "")) + " " + str(entry["name"]).replace("_", " "), str(entry.get("doc", ""))]})
+			"words": [label, "\n".join(also.get(row, [])), str(entry.get("label", "")) + "\n" + str(entry["name"]).replace("_", " "), str(entry.get("doc", ""))]})
 	for entry in situations:
 		var name := str(entry["name"])
 		var on_node: String = _situation_nodes.get(name, "")
 		items.append({"key": "situation:" + name, "kind": "situation", "label": str(entry.get("label", name)),
 			"icon": board.nodes[on_node]["icon"] if on_node != "" else Palette.icon("indicator"),
-			"node": _situation_nodes.get(name, ""), "words": [str(entry.get("label", name)), " ".join(also.get(name, [])), name.replace("_", " "), str(entry.get("doc", ""))]})
+			"node": _situation_nodes.get(name, ""), "words": [str(entry.get("label", name)), "\n".join(also.get(name, [])), name.replace("_", " "), str(entry.get("doc", ""))]})
 	search.set_index(items)
 
 
@@ -1349,7 +1362,7 @@ func _index_item(key: String, kind: String, n: Dictionary, also: Dictionary, nod
 		for w in also.get(k, []):
 			other.append(str(w))
 	return {"key": key, "kind": kind, "label": str(n["label"]), "icon": n["icon"], "node": node,
-		"words": [str(n["label"]), " ".join(other), " ".join(words), str(n.get("doc", ""))]}
+		"words": [str(n["label"]), "\n".join(other), "\n".join(words), str(n.get("doc", ""))]}
 
 
 ## Stage S15.1: `also = [...]` wherever a [play.web] entry gives it (an area's policies and
@@ -1574,15 +1587,21 @@ func _add_item(key: String) -> Dictionary:
 	var line := str(node.get("line", ""))
 	if line == "":
 		line = str(entries.get(lever, {}).get("doc", "")).get_slice(".", 0) + "."
+	# Stage S19: the price and the vote as figures (the sheet sets them on a button and beside
+	# a tick or a cross); the words, with what the capital would be left at, under the pointer.
+	var capital := _show_capital()
+	var waiting := 0.0
+	for c in _costs.values():
+		waiting += maxf(float(c), 0.0)
 	var item := {"key": key, "label": node["label"], "icon": node["icon"], "line": line,
-		"cost": _cost_words(cost)}
+		"price": cost, "affordable": cost < 0.0 or capital < 0.0 or capital - waiting - cost >= -1e-9,
+		"cost": _cost_words(cost).replace("\n", ", ")}
 	var preview: Dictionary = game.vote_preview(lever, _raw_value(raw))
 	if preview.get("bill", false):
-		item["passes"] = bool(preview.get("passes", true)) and bool(preview.get("affordable", true))
 		var votes := int(preview.get("votes_for", 0))
-		item["vote"] = ("Would pass, %d to %d" if preview.get("passes", false) else "Would be voted down, %d to %d") % [votes, int(preview.get("seats", 0)) - votes]
-		if not preview.get("affordable", true):
-			item["vote"] += "; not enough capital"
+		item["passes"] = bool(preview.get("passes", true))
+		item["votes"] = [votes, int(preview.get("seats", 0)) - votes]
+		item["affordable"] = bool(item["affordable"]) and bool(preview.get("affordable", true))
 	# Who would cheer and who would boo: the groups the effects table has it move most, read
 	# for the first step in (the table nudges up; a policy whose first step is down reads the
 	# other way).
@@ -1607,7 +1626,8 @@ func _add_item(key: String) -> Dictionary:
 
 
 ## Stage S16.1: a bill's cost on the Add policy sheet, with the capital it would leave:
-## "Costs 11.0 capital" over "56.7 of 67.7 left" (after the bills already waiting).
+## "Costs 11.0 capital" over "56.7 of 67.7 left" (after the bills already waiting). Stage S19:
+## said under the pointer; the row itself shows the price on its button.
 func _cost_words(cost: float) -> String:
 	if cost < 0.0:
 		return ""
@@ -1759,7 +1779,8 @@ func _group_index(node: Dictionary) -> int:
 
 
 ## Stage S15.3: for a belief group (an end of one of [play.web] `stances`), the stance its
-## "Where the government stands" reads and where the government stands on it; else "".
+## "Where the government stands" reads and where the government stands on it ("The state
+## against the market: 0.2 to the market, against them"); else "".
 func _stance_words(key: String) -> String:
 	var group := key.trim_prefix("group:")
 	for item in play.get("web", {}).get("stances", []):
@@ -1769,8 +1790,11 @@ func _stance_words(key: String) -> String:
 		var v: Variant = game.latest(str(item.get("row", "")))
 		var value := float(v) if v != null else 0.0
 		var toward := str(item.get("high" if value > 0.0 else "low", "")).to_lower()
-		var where := "where it stood in 2024" if absf(value) < 0.05 else "%.1f toward %s" % [absf(value), toward]
-		return "Where the government stands, for them: %s, %s (they want %s)." % [str(item.get("label", "")), where, str(item.get(end, "")).to_lower()]
+		# Stage S19: the scale, where the government stands on it, and whether that is the
+		# group's way: under 72 characters and no aside (it was a sentence of over a hundred).
+		if absf(value) < 0.05:
+			return "%s: as in 2024; they want %s" % [str(item.get("label", "")), str(item.get(end, "")).to_lower()]
+		return "%s: %.1f to %s, %s" % [str(item.get("label", "")), absf(value), toward, "their way" if (value > 0.0) == (end == "high") else "against them"]
 	return ""
 
 
@@ -2596,14 +2620,18 @@ func _build_report() -> void:
 		# A line opens the policy's popup while it is on the board, else its area's list.
 		if not board.nodes.has(key):
 			key = "add:" + key if key != "" and board.available.has(key) else ""
+		# Stage S19: each line also as the report sets it, in two columns: its name, and what
+		# became of it (`text` is the same words in one piece, as the checks read them).
 		if c.get("refused", false):
-			bills.append({"text": "%s: refused, it needed %.1f political capital" % [what, float(c["cost"])], "tone": "notice", "key": key})
+			bills.append(_report_line(what, "refused, it needed %.1f political capital" % float(c["cost"]), "notice", key, ": "))
 		elif not passed:
-			bills.append({"text": "%s: voted down, %d to %d" % [what, int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])], "tone": "notice", "key": key})
-		elif what.contains(" introduced") or what.ends_with(" repealed"):
-			bills.append({"text": what, "tone": "good" if what.contains(" introduced") else "plain", "key": key})
+			bills.append(_report_line(what, "voted down, %d to %d" % [int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])], "notice", key, ": "))
+		elif what.contains(" introduced at "):
+			bills.append(_report_line(what.get_slice(" introduced at ", 0), "introduced at " + what.get_slice(" introduced at ", 1), "good", key))
+		elif what.ends_with(" repealed"):
+			bills.append(_report_line(what.trim_suffix(" repealed"), "repealed", "plain", key))
 		else:
-			bills.append({"text": "%s: passed" % what, "tone": "plain", "key": key})
+			bills.append(_report_line(what, "passed", "plain", key, ": "))
 	if int(from["step"]) == 0 and bills.is_empty() and decisions.is_empty():
 		return  # the base month: nothing before it to compare with, and nothing put forward
 	var moves := []
@@ -2627,7 +2655,8 @@ func _build_report() -> void:
 		var better := str(node.get("better", ""))
 		var tone := "plain" if better == "" else ("good" if (d > 0.0) == (better == "high") else "bad")
 		var label := str(node["label"]) + (": approval" if node["kind"] == "group" else "")
-		moves.append([score, {"text": "%s  %s %s" % [label, "▲" if d > 0.0 else "▼", shown], "tone": tone, "key": key}])
+		# Stage S19: the figure's own sign says which way (an arrow before it said it twice).
+		moves.append([score, _report_line(label, shown, tone, key, "  ")])
 	moves.sort_custom(func(a, b): return a[0] > b[0])
 	var sits := []
 	var was_on: Dictionary = from["situations"]
@@ -2636,9 +2665,8 @@ func _build_report() -> void:
 		var now: bool = _situations_on.get(name, false)
 		if now == bool(was_on.get(name, false)):
 			continue
-		sits.append({"text": "%s %s" % [str(entry.get("label", name)), "began" if now else "is over"],
-			"tone": ("good" if str(entry["situation"]) == "good" else "bad") if now else "plain",
-			"key": "situation:" + name})
+		sits.append(_report_line(str(entry.get("label", name)), "began" if now else "is over",
+			("good" if str(entry["situation"]) == "good" else "bad") if now else "plain", "situation:" + name))
 	# Stage S14.1: an election in these months, which opens Parliament.
 	var elections := []
 	var settings: Dictionary = play.get("politics", {})
@@ -2662,6 +2690,12 @@ func _build_report() -> void:
 		Sound.play("month")
 		var said := top.slice(0, 2).map(func(m): return str(m["text"]).replace("  ", " "))
 		strip.show_line("%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"], false, 3.0)
+
+
+## Stage S19: a line of the month's report in two columns: `name` on the left, what became of
+## it (`figure`) on the right in `tone`'s colour; `text` is both in one piece, for the checks.
+static func _report_line(name: String, figure: String, tone: String, key: String, joined := " ") -> Dictionary:
+	return {"text": name + joined + figure, "name": name, "figure": figure, "tone": tone, "key": key}
 
 
 ## Stage S13.5: a bill in words: "Fuel duty to 62.95p a litre"; for a policy with an `off`

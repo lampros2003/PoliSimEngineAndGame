@@ -8,17 +8,40 @@ const Bar := preload("res://scripts/bar.gd")
 signal follow(name: String)
 signal back
 signal chart(row: String)
+## Stage S19: what there is to show changed (see `worth_showing`).
+signal changed
+
+## The width kept for "Compare" at the end of a row, so the figures before it line up.
+const COMPARE_WIDTH := 72.0
 
 var fmt: RefCounted
 var entries := {}  # name -> catalogue entry
 var trail: PackedStringArray = []
+## Stage S19: the statistic as its popup names it, for the head of the column of figures:
+## each is an input's effect on that statistic, not the input's own change ("Public sector
+## spending −£4.13bn" under Budget balance, in a month when spending rose).
+var subject := ""
+## Stage S19: which way is better for the statistic ("high", "low" or ""): a bar is sage when
+## its effect was good for it, brick when bad, ink where neither can be said (bar.gd).
+var better := "":
+	set(value):
+		better = value
+		for bar in _bars:
+			bar.set_better(value)
+## Stage S19: true when the panel has rows (or the engine's own word) to show: its popup
+## leaves the section out until then, where it stood open over "No history yet".
+var worth_showing := false
 
 var _title: Label
 var _crumbs: Label
 var _summary: Label
+var _columns: HBoxContainer
+var _effect_on: Label
+var _compare_gap: Control
 var _rows: VBoxContainer
 var _note: Label
 var _back: Button
+var _bars: Array = []
 
 
 ## Built at once (stage S13.2), so a popup can fill it before it is on screen.
@@ -51,7 +74,20 @@ func _init() -> void:
 	_summary = Label.new()
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.text = ""
+	_summary.visible = false
 	box.add_child(_summary)
+	# Stage S19: the head of the column of figures, ending where they end.
+	_columns = HBoxContainer.new()
+	_columns.add_theme_constant_override("separation", 12)
+	_columns.visible = false
+	box.add_child(_columns)
+	_effect_on = Palette.caps("")
+	_effect_on.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_effect_on.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_columns.add_child(_effect_on)
+	_compare_gap = Control.new()
+	_compare_gap.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
+	_columns.add_child(_compare_gap)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows.add_theme_constant_override("separation", 4)
@@ -60,6 +96,7 @@ func _init() -> void:
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.add_theme_color_override("font_color", Palette.MUTED)
 	_note.add_theme_font_size_override("font_size", Palette.SMALL)
+	_note.visible = false
 	box.add_child(_note)
 
 
@@ -81,24 +118,40 @@ func lag_part(symbol: String) -> Array:
 
 func show_waiting(name: String) -> void:
 	_title.text = label_of(name)
-	_summary.text = "Working it out…"
+	_say("Working it out…", false)
 
 
 func show_error(name: String, message: String) -> void:
 	_title.text = label_of(name)
 	_clear()
-	if message.contains("not enough history"):
-		_summary.text = "No history yet"
-	else:
-		_summary.text = message
 	_note.text = ""
+	_note.visible = false
+	# Stage S19: with no history yet there is nothing to show, and the section is left out.
+	if message.contains("not enough history"):
+		_say("No history yet", false)
+	else:
+		_say(message, true)
+
+
+## The one line in place of the rows: the engine's own message, or while waiting.
+func _say(words: String, worth: bool) -> void:
+	_summary.text = words
+	_summary.visible = worth and words != ""
+	_columns.visible = false
+	worth_showing = worth
+	changed.emit()
 
 
 func _clear() -> void:
 	for child in _rows.get_children():
 		child.queue_free()
+	_bars.clear()
 
 
+## Stage S19: the rows are the inputs that moved it, each with its effect on the statistic in
+## the column's one unit, largest first; what no one input explains is a last row, "Other",
+## when it is more than a rounding. The sentence that opened the panel repeated the headline,
+## and the lines under it named what had not moved: both are gone.
 func show_explanation(e: Dictionary) -> void:
 	var name: String = e["name"]
 	var entry: Dictionary = entries.get(name, {})
@@ -106,85 +159,100 @@ func show_explanation(e: Dictionary) -> void:
 	_crumbs.text = " › ".join(Array(trail).map(func(n): return label_of(n))) if trail.size() > 1 else ""
 	_crumbs.visible = _crumbs.text != ""
 	_title.text = label_of(name)
-	var month: String = fmt.month_name(int(e["step"]))
-	var total_note := ""
-	if str(e.get("entity", "")) != "":
-		total_note = " (all %ss together)" % e["entity"]
-	_summary.text = "%s%s: %s, from %s the month before (%s)." % [
-		month, total_note, fmt.value(entry, e["now"]), fmt.value(entry, e["before"], true, false), fmt.change(entry, e["change"])]
+	_summary.text = ""
+	_summary.visible = false
 	_clear()
+	var lines: Array = []  # {text, symbol, effect, tip, follow, row}
 	var biggest := 0.0
 	for part in e["parts"]:
-		if part["effect"] != null:
-			biggest = maxf(biggest, absf(float(part["effect"])))
-	if e["remainder"] != null:
-		biggest = maxf(biggest, absf(float(e["remainder"])))
-	var shown := 0
-	var unchanged := PackedStringArray()
-	for part in e["parts"]:
 		var effect: Variant = part["effect"]
-		var symbol: String = part["symbol"]
-		if effect != null and float(effect) == 0.0:
-			unchanged.append(part["label"] if symbol == "" else label_of(symbol))
+		# An input that did not move it is not listed; one whose effect could not be told apart
+		# is in "Other".
+		if effect == null or float(effect) == 0.0:
 			continue
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		var name_button := Button.new()
-		name_button.text = part["label"] if symbol == "" else label_of(symbol) + (" (last month)" if part["lagged"] else "")
+		var symbol: String = part["symbol"]
+		var line := {"effect": float(effect), "tip": "", "follow": false, "row": ""}
+		line["text"] = part["label"] if symbol == "" else label_of(symbol) + (" (last month)" if part["lagged"] else "")
 		# A lag's state is shown, and followed, as the value it holds from months back.
 		var lagged := lag_part(symbol)
 		if not lagged.is_empty():
 			var months: int = lagged[1] + (1 if part["lagged"] else 0)
-			name_button.text = "%s (%d month%s before)" % [label_of(lagged[0]), months, "" if months == 1 else "s"]
+			line["text"] = "%s (%d month%s before)" % [label_of(lagged[0]), months, "" if months == 1 else "s"]
 			symbol = lagged[0]
+		var input_entry: Dictionary = entries.get(symbol, {})
+		if symbol == name:
+			# Stage S19: a level that builds on itself (a waiting list, a debt) has its own earlier
+			# move among its inputs: what it would have done with everything else as the month
+			# before. Under the statistic's own name that read as the headline said twice.
+			line["text"] = "Carried over"
+		elif symbol != "":
+			line["follow"] = str(input_entry.get("kind", "")) in ["var", "flow", "state", "account"]
+			line["tip"] = "%s\nnow %s, before %s" % [str(input_entry.get("doc", "")), fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
+			line["row"] = str(input_entry.get("row", ""))
+		line["symbol"] = symbol
+		lines.append(line)
+		biggest = maxf(biggest, absf(line["effect"]))
+	var rest := float(e["remainder"])
+	var unit: Dictionary = fmt.column(entry, maxf(biggest, absf(rest)))
+	if absf(rest) > biggest * 0.005 and not fmt.too_small(entry, rest, unit):
+		lines.append({"text": "Other", "symbol": "", "effect": rest, "tip": "", "follow": false, "row": ""})
+		biggest = maxf(biggest, absf(rest))
+	var comparing := lines.any(func(l): return l["row"] != "")
+	var widest := 110.0
+	if is_inside_tree():
+		var font := get_theme_font("font", "Label")
+		for line in lines:
+			widest = maxf(widest, ceilf(font.get_string_size(fmt.change_in(entry, line["effect"], unit), HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "Label")).x))
+	for line in lines:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var name_button := Button.new()
+		name_button.text = line["text"]
 		name_button.theme_type_variation = "ReportLine"  # stage S13.6: tinted under the pointer
 		name_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Stage S14.5: a long name wraps onto a second line, never cut.
 		name_button.custom_minimum_size = Vector2(230, 0)
 		name_button.size_flags_horizontal = Control.SIZE_FILL
 		name_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var input_entry: Dictionary = entries.get(symbol, {})
-		var followable := symbol != "" and str(input_entry.get("kind", "")) in ["var", "flow", "state", "account"]
-		name_button.disabled = not followable
-		if symbol != "":
-			name_button.tooltip_text = "%s\nnow %s, before %s" % [str(input_entry.get("doc", "")), fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
-		if followable:
-			name_button.pressed.connect(func() -> void: follow.emit(symbol))
+		name_button.disabled = not line["follow"]
+		name_button.tooltip_text = line["tip"]
+		if line["follow"]:
+			var target: String = line["symbol"]
+			name_button.pressed.connect(func() -> void: follow.emit(target))
 		row.add_child(name_button)
 		var bar := Bar.new()
 		bar.custom_minimum_size = Vector2(100, 18)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# Stage S17.1: no bar beside "no change" (a move too small to show had a sliver of one).
-		var none: bool = effect == null or biggest == 0.0 or fmt.change(entry, effect) == fmt.change(entry, 0.0)
-		bar.fraction = 0.0 if none else float(effect) / biggest
+		bar.set_better(better)
+		# Stage S17.1: no bar beside a move too small to show (it had a sliver of one).
+		bar.fraction = 0.0 if fmt.too_small(entry, line["effect"], unit) else float(line["effect"]) / biggest
+		_bars.append(bar)
 		row.add_child(bar)
 		var amount := Label.new()
-		amount.custom_minimum_size = Vector2(110, 0)
+		amount.custom_minimum_size = Vector2(widest, 0)
 		amount.clip_text = true
 		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		amount.text = "not separable" if effect == null else fmt.change(entry, effect)
+		amount.text = fmt.change_in(entry, line["effect"], unit)
 		row.add_child(amount)
-		if symbol != "" and str(input_entry.get("row", "")) != "":
+		if line["row"] != "":
 			var plot := Button.new()
 			plot.text = "Compare"
 			plot.theme_type_variation = "Link"
-			var input_row: String = input_entry["row"]
+			plot.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
+			plot.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			var input_row: String = line["row"]
 			plot.pressed.connect(func() -> void: chart.emit(input_row))
 			row.add_child(plot)
+		elif comparing:
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
+			row.add_child(gap)
 		_rows.add_child(row)
-		shown += 1
-	if not unchanged.is_empty():
-		var quiet := Label.new()
-		quiet.text = "Unchanged last month: " + ", ".join(unchanged)
-		quiet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		quiet.add_theme_color_override("font_color", Palette.MUTED)
-		quiet.add_theme_font_size_override("font_size", Palette.SMALL)
-		_rows.add_child(quiet)
-	var notes := PackedStringArray()
-	if str(e.get("note", "")) != "":
-		notes.append("This is %s." % e["note"])
-	if shown > 0 or not unchanged.is_empty():
-		if not e["exact"]:
-			notes.append("Acting together: %s." % fmt.change(entry, e["remainder"]))
-	_note.text = "\n".join(notes)
+	_effect_on.text = ("Effect on " + (subject if subject != "" else label_of(name))).to_upper()
+	_compare_gap.visible = comparing
+	_columns.visible = not lines.is_empty()
+	_note.text = "This is %s." % e["note"] if str(e.get("note", "")) != "" else ""
+	_note.visible = _note.text != ""
+	worth_showing = not lines.is_empty() or _note.visible
+	changed.emit()

@@ -5,6 +5,13 @@ extends VBoxContainer
 ## what is moving it (the five drivers of its vote, as signed bars with plain names); the
 ## policies that move it most (each opens its popup); and eight of its households, drawn as
 ## figures, each opening to its account for the year.
+##
+## Stage S19: bars and figures in place of sentences. "What is moving them" lists only what is
+## pulling, the strongest first; the policies that matter are bars for and against, as the
+## drivers are; the share of the electorate is a figure beside its heading over the hundred
+## figures; an estimated group says where its estimate comes from there, and has no Households
+## section; a household's tile says its income's change as a mark and a figure, on rows that
+## line up from tile to tile.
 
 const Palette := preload("res://scripts/palette.gd")
 const Chart := preload("res://scripts/chart.gd")
@@ -25,18 +32,24 @@ var index := -1  # its place in the group dimension
 var chart: Chart
 ## For tests: what is shown.
 var approval_text := ""
-var drivers_shown: Array = []  # [plain name, value]
+var drivers_shown: Array = []  # every driver, [plain name, value], in the model's order
+var drivers_listed: Array = []  # stage S19: those on the card (not nought), the strongest first
+var movers_listed: Array = []  # stage S19: the policies on the card, [label, bar from -1 to 1]
+var share_text := ""  # stage S19: the figure beside "Share of the electorate"
 var records: Array = []  # the households shown
 var estimate := ""  # stage S13.5: where an estimated group's membership comes from
 var _note := ""
 var _figure: Label
 var _change: Label
 var _note_label: Label
-var _share_label: Label
+var _share_figure: Label
 var _people: Control
 var _share := 0.0
-var _drivers: GridContainer
-var _homes: GridContainer
+var _drivers: VBoxContainer
+var _driver_rows: Array = []  # a row to a driver, in the model's order
+var _ends: Control
+var _nothing: Label
+var _homes: GridContainer  # null for an estimated group
 var _homes_note: Label
 var _stance_note: Label
 ## For the checks: what the stance line says ("" for a group no stance moves).
@@ -118,38 +131,22 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	add_child(Palette.fold("History", chart, true))
 	var moving := VBoxContainer.new()
 	moving.add_theme_constant_override("separation", 8)
-	_drivers = GridContainer.new()
-	_drivers.columns = 3
-	_drivers.add_theme_constant_override("h_separation", 12)
-	_drivers.add_theme_constant_override("v_separation", 8)
+	# Stage S19: the two ends of the bars are named over them; a row to a driver, of which only
+	# those pulling are shown, the strongest first (refresh); none pulling, two words say so.
+	_ends = _ends_row()
+	moving.add_child(_ends)
+	_drivers = VBoxContainer.new()
+	_drivers.add_theme_constant_override("separation", 8)
 	moving.add_child(_drivers)
-	# Stage S19: the two ends of the bars are named over them (a sentence under them said so).
-	_drivers.add_child(Control.new())
-	var ends := Control.new()
-	ends.name = "ends"
-	ends.custom_minimum_size = Vector2(150, 16)
-	ends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ends.draw.connect(func() -> void:
-		var caps := Palette.display(600, 1)
-		ends.draw_string(caps, Vector2(0, 12), "◀  AGAINST", HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
-		ends.draw_string(caps, Vector2(0, 12), "FOR  ▶", HORIZONTAL_ALIGNMENT_RIGHT, ends.size.x, Palette.CAPS, Palette.MUTED))
-	_drivers.add_child(ends)
-	_drivers.add_child(Control.new())
 	for d in drivers:
 		var name := Label.new()
 		name.text = str(d[0])
-		name.custom_minimum_size = Vector2(240, 0)
-		_drivers.add_child(name)
-		var bar := Bar.new()
-		bar.custom_minimum_size = Vector2(150, 18)
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.up_colour = Palette.SAGE
-		bar.down_colour = Palette.BRICK
-		_drivers.add_child(bar)
-		var amount := Label.new()
-		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		amount.custom_minimum_size = Vector2(80, 0)
-		_drivers.add_child(amount)
+		var row := _bar_row(name, 0.0)
+		_driver_rows.append(row)
+		_drivers.add_child(row)
+	_nothing = _muted("Nothing yet")
+	_nothing.name = "nothing_moving"
+	moving.add_child(_nothing)
 	# Stage S15.3: for a belief group, which stance its "Where the government stands" reads.
 	_stance_note = _muted("")
 	_stance_note.name = "stance_note"
@@ -159,36 +156,54 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	add_child(Palette.fold("What is moving them", moving))
 	var share := VBoxContainer.new()
 	share.add_theme_constant_override("separation", 8)
-	_share_label = _muted("")
-	share.add_child(_share_label)
 	_people = Control.new()
 	_people.custom_minimum_size = Vector2(0, 4 * 26)
 	_people.draw.connect(_draw_people)
 	share.add_child(_people)
-	add_child(Palette.fold("Share of the electorate", share))
+	# Stage S13.5: a group estimated from published shares has no households of its own.
+	# Stage S19: it says so here, under its share, and has no Households section to open on
+	# that one line.
+	estimate = str(node.get("estimate", ""))
+	if estimate != "":
+		var from := _muted("An estimate, from %s." % estimate)
+		from.name = "estimate_note"
+		from.set_meta("content", true)  # the model's own account of the estimate
+		share.add_child(from)
+	var share_fold := Palette.fold("Share of the electorate", share)
+	add_child(share_fold)
+	_share_figure = _beside_heading(share_fold, "Share of the electorate")
 	if not movers.is_empty():
+		# Stage S19: a bar for or against, as the drivers have, its length the policy's weight
+		# with them (a sentence to a policy said only "wins them over" or "loses them").
 		var list := VBoxContainer.new()
-		list.add_theme_constant_override("separation", 4)
-		for m in movers.slice(0, 5):
+		list.add_theme_constant_override("separation", 8)
+		var shown: Array = movers.slice(0, 5)
+		var top := 0.0
+		for m in shown:
+			if m[3]:
+				top = maxf(top, absf(float(m[2])))
+		if top > 0.0:
+			list.add_child(_ends_row())
+		for m in shown:
 			var button := Button.new()
-			button.theme_type_variation = "Link"
+			button.theme_type_variation = "LinkRow"
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var measured: bool = m[3]
-			var up := float(m[2]) > 0.0
-			button.text = (("▲ %s: raising it wins them over" if up else "▼ %s: raising it loses them") % str(m[1])) if measured 				else "%s  (through the model's formulas)" % str(m[1])
+			button.text = str(m[1])
+			button.clip_text = true
+			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			button.tooltip_text = str(m[1])
 			var target := str(m[0])
 			button.pressed.connect(func() -> void: follow.emit(target))
-			list.add_child(button)
+			var measured: bool = m[3] and top > 0.0
+			var pull: float = float(m[2]) / top if measured else 0.0
+			list.add_child(_bar_row(button, pull, measured))
+			movers_listed.append([str(m[1]), pull])
 		add_child(Palette.fold("Policies that matter most to them", list))
+	if estimate != "":
+		return
 	var homes := VBoxContainer.new()
 	homes.add_theme_constant_override("separation", 8)
 	_homes_note = _muted("Finding some of their households…")
-	# Stage S13.5: a group estimated from published shares has no households of its own.
-	estimate = str(node.get("estimate", ""))
-	if estimate != "":
-		_homes_note.name = "estimate_note"
-		_homes_note.set_meta("content", true)  # the model's own account of the estimate
-		_homes_note.text = "An estimate, from %s." % estimate
 	homes.add_child(_homes_note)
 	_homes = GridContainer.new()
 	_homes.name = "households"
@@ -197,6 +212,62 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	_homes.add_theme_constant_override("v_separation", 12)
 	homes.add_child(_homes)
 	add_child(Palette.fold("Households", homes))
+
+
+## Stage S19: a row of the two bar tables (what is moving them, the policies that matter): a
+## name 240 px wide and a bar from the middle, sage to the right (for), brick to the left
+## (against); `with_bar` false leaves the name alone (a policy whose pull is not measured).
+func _bar_row(name: Control, fraction: float, with_bar := true) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	name.custom_minimum_size = Vector2(240, 0)
+	row.add_child(name)
+	if with_bar:
+		var bar := Bar.new()
+		bar.custom_minimum_size = Vector2(150, 18)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.up_colour = Palette.SAGE
+		bar.down_colour = Palette.BRICK
+		bar.fraction = fraction
+		row.add_child(bar)
+	return row
+
+
+## Stage S19: the names of the bars' two ends, over them: "◀ AGAINST" and "FOR ▶".
+func _ends_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(240, 0)
+	row.add_child(gap)
+	var ends := Control.new()
+	ends.name = "ends"
+	ends.custom_minimum_size = Vector2(150, 16)
+	ends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ends.draw.connect(func() -> void:
+		var caps := Palette.display(600, 1)
+		ends.draw_string(caps, Vector2(0, 12), "◀  AGAINST", HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
+		ends.draw_string(caps, Vector2(0, 12), "FOR  ▶", HORIZONTAL_ALIGNMENT_RIGHT, ends.size.x, Palette.CAPS, Palette.MUTED))
+	row.add_child(ends)
+	return row
+
+
+## Stage S19: a figure beside a fold's heading, where it is read with the section open or
+## shut (the heading is the fold's own button: the figure stands on it, after its words).
+func _beside_heading(fold: Control, title: String) -> Label:
+	var head: Button = fold.get_child(0)
+	var figure := Label.new()
+	figure.add_theme_font_override("font", Palette.display(600, 1))
+	figure.add_theme_font_size_override("font_size", Palette.FONT_SIZE)
+	figure.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var words := Palette.display(600, 1).get_string_size("▼   " + title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
+	for side in [SIDE_LEFT, SIDE_RIGHT]:
+		figure.set_anchor_and_offset(side, 0.0, ceilf(words) + 16.0)
+	figure.set_anchor_and_offset(SIDE_TOP, 0.0, 0.0)
+	figure.set_anchor_and_offset(SIDE_BOTTOM, 1.0, 0.0)
+	head.add_child(figure)
+	return figure
 
 
 ## The popup's width for this content.
@@ -234,8 +305,9 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 		_change.text = ""
 	var share: Variant = value_of.call(share_row) if share_row != "" else null
 	_share = float(share) if share != null else 0.0
-	_share_label.text = "%s of adults: %d in every hundred." % [fmt.percent(_share), int(roundf(_share * 100.0))] if share != null \
-		else "Awaiting the first month's figures."
+	# Stage S19: the share as a figure beside the heading; the hundred figures under it show it.
+	share_text = fmt.percent(_share) if share != null else "–"
+	_share_figure.text = share_text
 	_people.queue_redraw()
 	drivers_shown.clear()
 	var values := []
@@ -243,18 +315,30 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 		var cells: Dictionary = cells_of.call(str(d[1]))
 		var all: PackedFloat64Array = cells.get("values", PackedFloat64Array())
 		values.append(all[index] if index >= 0 and index < all.size() else 0.0)
+		drivers_shown.append([str(d[0]), float(values[-1])])
 	var top := 0.05  # a pull smaller than this never fills a bar
 	for v in values:
 		top = maxf(top, absf(v))
-	for i in values.size():
-		var bar: Bar = _drivers.get_child((i + 1) * 3 + 1)
-		# Stage S17.1: no bar beside "0.00", and a true minus sign.
-		var nought: bool = absf(values[i]) < 0.005
-		bar.fraction = 0.0 if nought else values[i] / top
+	# Stage S19: only the drivers that are pulling (a pull that would read "0.00" is none), the
+	# strongest first; the pull itself is told under the pointer (it has no unit to say it in).
+	var pulling := []
+	for i in mini(values.size(), _driver_rows.size()):
+		_driver_rows[i].visible = absf(values[i]) >= 0.005
+		if _driver_rows[i].visible:
+			pulling.append(i)
+	pulling.sort_custom(func(a, b): return absf(values[a]) > absf(values[b]))
+	drivers_listed.clear()
+	for place in pulling.size():
+		var i: int = pulling[place]
+		var row: HBoxContainer = _driver_rows[i]
+		_drivers.move_child(row, place)
+		var bar: Bar = row.get_child(1)
+		bar.fraction = values[i] / top
+		bar.tooltip_text = ("+" if values[i] > 0.0 else "−") + "%.2f" % absf(values[i])
 		bar.queue_redraw()
-		var amount: Label = _drivers.get_child((i + 1) * 3 + 2)
-		amount.text = "–" if now == null else ("0.00" if nought else ("+" if values[i] > 0.0 else "−") + "%.2f" % absf(values[i]))
-		drivers_shown.append([str(drivers[i][0]), float(values[i])])
+		drivers_listed.append([str(drivers[i][0]), float(values[i])])
+	_ends.visible = not pulling.is_empty()
+	_nothing.visible = pulling.is_empty()
 
 
 ## The approval's history, with the national rating (`national`, [row, label]) to compare.
@@ -284,30 +368,64 @@ var none_found := "No households found."
 
 func show_households(found: Array, house: Dictionary, words: Dictionary) -> void:
 	records = found
+	if _homes == null:
+		return  # stage S19: an estimated group has no Households section
 	for child in _homes.get_children():
 		child.queue_free()
 	_homes_note.text = none_found
 	_homes_note.visible = found.is_empty()
+	var tiles: Array[HouseholdTile] = []
 	for record in found:
 		var tile := HouseholdTile.new()
 		tile.fmt = fmt
 		tile.set_record(record, house, words)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # stage S19: four across the card, no wider gap at its right
 		tile.pressed.connect(func() -> void: household_opened.emit(record))
 		_homes.add_child(tile)
+		tiles.append(tile)
+	# Stage S19: every tile keeps the same rows, so they read across: two lines for the region
+	# or the kind only if one of these tiles needs two, a row for the change only if one has a
+	# change to say.
+	var room := (maxf(size.x, popup_width() - 48.0) - 3.0 * 12.0) / 4.0 - HouseholdTile.EDGES
+	var place_lines := 1
+	var kind_lines := 1
+	var any_change := false
+	for tile in tiles:
+		place_lines = maxi(place_lines, HouseholdTile.split(tile.place, Palette.text(600), room).size())
+		kind_lines = maxi(kind_lines, HouseholdTile.split(tile.kind, Palette.text(400), room).size())
+		any_change = any_change or tile.change_said != ""
+	for tile in tiles:
+		tile.set_rows(place_lines, kind_lines, any_change)
 
 
 ## A household as a tile: a figure per adult and a smaller one per child, its region and
 ## kind in words, its net income a year with the change on a year before, and how likely
 ## its adults are to back the government.
+## Stage S19: each fact has its own row at the same height on every tile (the region and the
+## kind two lines each, used or not), so the tiles read across as a table; the change in income
+## is a mark and a figure in the colour of a rise or a fall ("▼ 0.5%"), nothing when there is
+## none; the last row is the headline's own words ("11% back you").
 class HouseholdTile extends Button:
+	const LINE := 17.0  # from one line of words to the next
+	const GAP := 3.0  # more between one fact and the next
+	const EDGES := 17.0  # the tile's width that is not for words: its margins and its shadow
+	## The rows this tile keeps, as its neighbours do (set_rows).
+	var place_lines := 2
+	var kind_lines := 2
+	var change_row := true
 	var fmt: RefCounted
 	var adults := 1
 	var children := 0
-	var lines: Array = []  # [text, font, colour]
+	var place := ""
+	var kind := ""
+	var income := ""
+	var change := 0.0  # the income's change on a year before, as a fraction
+	var change_said := ""  # its size ("0.5%"), or "" for none to say
+	var backing := ""
 	var vote_note := ""
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(120, 236)  # stage S13.5: room for the vote on two lines
+		custom_minimum_size = Vector2(120, 208)
 		flat = true
 		focus_mode = Control.FOCUS_ALL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -315,25 +433,37 @@ class HouseholdTile extends Button:
 	func set_record(record: Dictionary, house: Dictionary, words: Dictionary) -> void:
 		adults = int(record.get(str(house.get("adults", "adults")), 1))
 		children = int(record.get(str(house.get("children", "children")), 0))
-		var place := GroupCardWords.word(record, str(house.get("region", "")), words)
-		var kind := GroupCardWords.word(record, str(house.get("type", "")), words)
+		place = GroupCardWords.word(record, str(house.get("region", "")), words)
+		kind = GroupCardWords.word(record, str(house.get("type", "")), words)
 		var net: float = float(record.get(str(house.get("net_income", "")), 0.0)) * fmt.steps_per_year
-		var change: Variant = record.get(str(house.get("change", "")))
+		income = GroupCardWords.whole(fmt, net) + " a year"
+		var told := PackedStringArray(["%s, %s" % [kind, place]])
+		var moved: Variant = record.get(str(house.get("change", "")))
+		if moved != null:
+			change = float(moved)
+			var by: String = fmt.percent(absf(change))
+			change_said = "" if fmt.is_nought(by) else by
+			if change_said != "":
+				told.append("Income %s %s on a year ago" % ["up" if change > 0.0 else "down", by])
 		var support: Variant = record.get(str(house.get("support", "")))
-		lines = [[place, Palette.text(600), Palette.INK], [kind, Palette.text(400), Palette.MUTED],
-			[GroupCardWords.whole(fmt, net) + " a year", Palette.text(600), Palette.INK]]
-		if change != null:
-			# Stage S13.6: the change in its income, in words.
-			var c := float(change)
-			var by: String = fmt.percent(absf(c))
-			var said := "income as a year ago" if fmt.is_nought(by) else "income %s %s on a year ago" % ["up" if c > 0.0 else "down", by]
-			lines.append([said, Palette.text(400), Palette.MUTED if fmt.is_nought(by) else (Palette.GOOD if c > 0.0 else Palette.BAD)])
 		if support != null:
 			# Stage S13.5: the chance an adult here votes for the government, counting those who
 			# would not vote, so it reads lower than the group's approval (of those who would).
-			lines.append(["%s likely to vote for you" % fmt.percent(float(support), 0), Palette.text(400), Palette.MUTED])
+			backing = "%s back you" % fmt.percent(float(support), 0)
 			vote_note = "Counting those who would not vote"
-		tooltip_text = "%s, %s" % [kind, place] + ("\n" + vote_note if vote_note != "" else "")
+			told.append(vote_note)
+		tooltip_text = "\n".join(told)
+
+	## How many lines the region and the kind have, and whether the change has a row: the same
+	## on every tile shown together. The tile is as tall as its rows.
+	func set_rows(for_place: int, for_kind: int, with_change: bool) -> void:
+		place_lines = for_place
+		kind_lines = for_kind
+		change_row = with_change
+		var facts := 4 + (1 if change_row else 0)
+		var lines := place_lines + kind_lines + facts - 2
+		custom_minimum_size.y = 76.0 + (lines - 1) * LINE + (facts - 1) * GAP + 18.0
+		queue_redraw()
 
 	func _draw() -> void:
 		var box := Rect2(Vector2.ZERO, size)
@@ -350,24 +480,44 @@ class HouseholdTile extends Button:
 			x += step
 		draw_line(Vector2(10, 56), Vector2(size.x - 13, 56), Palette.RULE, 1.0)
 		var y := 76.0
-		var room := size.x - 17.0
-		for line in lines:
-			var font: Font = line[1]
-			# A line too long for the tile goes on two, cut between words.
-			var parts := [str(line[0])]
-			if font.get_string_size(parts[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > room and parts[0].contains(" "):
-				var words: PackedStringArray = str(parts[0]).split(" ")
-				var cut: int = words.size() - 1
-				while cut > 1 and font.get_string_size(" ".join(words.slice(0, cut)), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > room:
-					cut -= 1
-				parts = [" ".join(words.slice(0, cut)), " ".join(words.slice(cut))]
-			for part in parts:
-				var px := 13
-				while font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room and px > 12:
-					px -= 1
-				draw_string(font, Vector2(8, y), part, HORIZONTAL_ALIGNMENT_LEFT, room, px, line[2])
-				y += 17.0
-			y += 3.0
+		_words(place, Palette.text(600), Palette.INK, y, place_lines)
+		y += place_lines * LINE + GAP
+		_words(kind, Palette.text(400), Palette.MUTED, y, kind_lines)
+		y += kind_lines * LINE + GAP
+		_words(income, Palette.text(600), Palette.INK, y, 1)
+		y += LINE + GAP
+		if change_said != "":
+			# A triangle up or down, drawn (the text face has none), and the size of the change.
+			var tone := Palette.GOOD if change > 0.0 else Palette.BAD
+			var tip := y - 9.0 if change > 0.0 else y
+			var foot := y if change > 0.0 else y - 9.0
+			draw_colored_polygon([Vector2(8, foot), Vector2(18, foot), Vector2(13, tip)], tone)
+			draw_string(Palette.text(600), Vector2(23, y), change_said, HORIZONTAL_ALIGNMENT_LEFT, size.x - 40.0, 13, tone)
+		if change_row:
+			y += LINE + GAP
+		_words(backing, Palette.text(400), Palette.MUTED, y, 1)
+
+	## Words too long for `room` on one line, cut in two between words; else as they are.
+	static func split(words: String, font: Font, room: float) -> PackedStringArray:
+		if font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= room or not words.contains(" "):
+			return PackedStringArray([words])
+		var each: PackedStringArray = words.split(" ")
+		var cut: int = each.size() - 1
+		while cut > 1 and font.get_string_size(" ".join(each.slice(0, cut)), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > room:
+			cut -= 1
+		return PackedStringArray([" ".join(each.slice(0, cut)), " ".join(each.slice(cut))])
+
+	## Words from `y` down, on at most `most` lines; a line still too long for the tile is set
+	## a size smaller, down to 12 px.
+	func _words(words: String, font: Font, colour: Color, y: float, most: int) -> void:
+		var room := size.x - EDGES
+		var parts := split(words, font, room) if most > 1 else PackedStringArray([words])
+		for part in parts:
+			var px := 13
+			while font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room and px > 12:
+				px -= 1
+			draw_string(font, Vector2(8, y), part, HORIZONTAL_ALIGNMENT_LEFT, room, px, colour)
+			y += LINE
 
 
 ## Words for a household's data columns, and its pictogram.

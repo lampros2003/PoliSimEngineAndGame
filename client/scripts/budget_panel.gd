@@ -2,8 +2,13 @@ extends PanelContainer
 ## The government's budget, generated from the model: every payment into the government
 ## sector is revenue, every payment out is spending. This month, last month and the change.
 ## Stage S13.2: the ledger of the Budget sheet; every line opens its popup.
+## Stage S19: the unit is the first column's heading ("£ a year"; a sentence over the sheet
+## said it, above a column headed "This month" that held a year's amounts); the changes are
+## all in one unit, to the same decimals, so the larger reads as the larger; and last month
+## and the change are left out until there is a month to compare with.
 
 const Palette := preload("res://scripts/palette.gd")
+const Format := preload("res://scripts/format.gd")
 
 ## A line was pressed: its entry's name, and where on screen, for the popup to grow from.
 signal line_pressed(name: String, origin: Rect2)
@@ -16,6 +21,9 @@ var _totals := {}  # "revenue" / "spending" / "balance" -> [this, last, change]
 var _sector := ""
 var _summary: Control
 var _sums := [0.0, 0.0]  # revenue and spending this month, for the bars
+## Stage S19: the cells of last month's column and the change's (headings, figures and the
+## blanks beside a section's name), shown once there is a month before this one.
+var _later: Array[Control] = []
 
 
 func _ready() -> void:
@@ -23,9 +31,10 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
+	# Said only when the model has no such sector.
 	_title = Label.new()
-	_title.text = "Budget"
 	_title.theme_type_variation = "Muted"
+	_title.visible = false
 	box.add_child(_title)
 	# Stage S13.2: revenue against spending as two printed bars, the gap between them named.
 	_summary = Control.new()
@@ -61,7 +70,10 @@ func _cell(text: String, color := Palette.TEXT, right := true, size := Palette.F
 func _section(title: String) -> void:
 	_grid.add_child(_cell(title, Palette.MUTED, false, Palette.SMALL))
 	for i in 3:
-		_grid.add_child(Control.new())
+		var blank := Control.new()
+		_grid.add_child(blank)
+		if i > 0:
+			_later.append(blank)
 
 
 func _line(name: String, entry: Dictionary, sign: int) -> void:
@@ -79,6 +91,7 @@ func _line(name: String, entry: Dictionary, sign: int) -> void:
 	var cells := [_cell("–"), _cell("–", Palette.MUTED), _cell("–")]
 	for c in cells:
 		_grid.add_child(c)
+	_later.append_array(cells.slice(1))
 	var row: String = entry.get("row", name)
 	_lines.append({"name": name, "row": row, "entry": entry, "cells": cells, "sign": sign, "button": label})
 
@@ -90,6 +103,7 @@ func _total(key: String, title: String) -> void:
 	var cells := [_cell("–"), _cell("–", Palette.MUTED), _cell("–")]
 	for c in cells:
 		_grid.add_child(c)
+	_later.append_array(cells.slice(1))
 	_totals[key] = cells
 
 
@@ -98,17 +112,23 @@ func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
 		child.queue_free()
 	_lines.clear()
 	_totals.clear()
+	_later.clear()
 	_sector = sector
 	var found := {}
 	for s in catalogue.get("sectors", []):
 		if s["name"] == sector:
 			found = s
+	_title.visible = found.is_empty()
 	if found.is_empty():
 		_title.text = "Budget (no sector named %s in this model)" % sector
 		return
-	_title.text = "The %s's money this month%s" % [str(found["label"]).to_lower(), ", at an annual rate" if fmt.per_year else ""]
-	for heading in ["", "This month", "Last month", "Change"]:
-		_grid.add_child(_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
+	# The unit, once, where the figures are: "£ a year" (or "a month", as the menu has it).
+	var unit := "%s a %s" % [fmt.symbol if fmt.symbol != "" else fmt.currency, "year" if fmt.per_year else fmt.step_unit]
+	for heading in ["", unit.strip_edges(), "Last month", "Change"]:
+		var head := _cell(heading, Palette.MUTED, heading != "", Palette.SMALL)
+		_grid.add_child(head)
+		if heading in ["Last month", "Change"]:
+			_later.append(head)
 	# Only payments count: not purchases or sales of assets (marked financial in the
 	# model), and nothing in an instrument other than the one payments use.
 	var instruments: PackedStringArray = catalogue.get("instruments", PackedStringArray())
@@ -132,6 +152,8 @@ func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
 func refresh(latest: Callable, previous: Callable) -> void:
 	var sums := {"revenue": [0, 0], "spending": [0, 0]}
 	var known := {"revenue": [true, true], "spending": [true, true]}
+	var changes := []  # [cell, entry, change in stored units], set in one unit below
+	var compare := false
 	for line in _lines:
 		var now: Variant = latest.call(line["row"])
 		var before: Variant = previous.call(line["row"])
@@ -139,7 +161,10 @@ func refresh(latest: Callable, previous: Callable) -> void:
 		var cells: Array = line["cells"]
 		cells[0].text = fmt.value(entry, now, true, false)
 		cells[1].text = fmt.value(entry, before, true, false)
-		cells[2].text = fmt.change(entry, int(now) - int(before)) if now != null and before != null else "–"
+		cells[2].text = "–"
+		if now != null and before != null:
+			changes.append([cells[2], entry, int(now) - int(before)])
+		compare = compare or before != null
 		cells[2].add_theme_color_override("font_color", _colour(now, before, line["sign"]))
 		var key := "revenue" if line["sign"] > 0 else "spending"
 		for i in 2:
@@ -150,28 +175,60 @@ func refresh(latest: Callable, previous: Callable) -> void:
 				sums[key][i] += int(v)
 	var money := {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
 	for key in ["revenue", "spending"]:
-		_show_total(key, sums[key], known[key], money, 1 if key == "revenue" else -1)
+		_show_total(key, sums[key], known[key], money, 1 if key == "revenue" else -1, changes)
 	_sums = [float(sums["revenue"][0]), float(sums["spending"][0])] if known["revenue"][0] and known["spending"][0] else [0.0, 0.0]
 	_summary.queue_redraw()
 	var balance := [sums["revenue"][0] - sums["spending"][0], sums["revenue"][1] - sums["spending"][1]]
 	var balance_known := [known["revenue"][0] and known["spending"][0], known["revenue"][1] and known["spending"][1]]
-	_show_total("balance", balance, balance_known, money, 1)
+	_show_total("balance", balance, balance_known, money, 1, changes)
 	var cells: Array = _totals.get("balance", [])
 	if cells.size() == 3 and balance_known[0]:
 		cells[0].add_theme_color_override("font_color", Palette.GOOD if balance[0] >= 0 else Palette.BAD)
+	_show_changes(changes)
+	_compare(compare)
 
 
-func _show_total(key: String, values: Array, known: Array, entry: Dictionary, sign: int) -> void:
+func _show_total(key: String, values: Array, known: Array, entry: Dictionary, sign: int, changes: Array) -> void:
 	var cells: Array = _totals.get(key, [])
 	if cells.size() != 3:
 		return
 	cells[0].text = fmt.value(entry, values[0], true, false) if known[0] else "–"
 	cells[1].text = fmt.value(entry, values[1], true, false) if known[1] else "–"
+	cells[2].text = "–"
 	if known[0] and known[1]:
-		cells[2].text = fmt.change(entry, values[0] - values[1])
+		changes.append([cells[2], entry, values[0] - values[1]])
 		cells[2].add_theme_color_override("font_color", _colour(values[0], values[1], sign))
-	else:
-		cells[2].text = "–"
+
+
+## Stage S19: the Change column in one unit and to the same decimals, the largest change's
+## ("+£7.17bn" over "+£0.53bn" over "+£0.14bn"; each in its own unit, "+£526.5m" read as more
+## than "+£7.17bn"). A change too small to show so is "no change", as everywhere.
+func _show_changes(changes: Array) -> void:
+	var amounts := []
+	var largest := 0.0
+	for c in changes:
+		var amount: float = float(c[2]) * fmt.factor(c[1]) / float(fmt.minor) if fmt.is_money(c[1]) else NAN
+		amounts.append(amount)
+		if not is_nan(amount):
+			largest = maxf(largest, absf(amount))
+	var unit: Array = [1e12, "tn", 2] if largest >= 1e12 else ([1e9, "bn", 2] if largest >= 1e9 else ([1e6, "m", 1] if largest >= 1e6 else [1.0, "", 0]))
+	for i in changes.size():
+		var cell: Label = changes[i][0]
+		if is_nan(amounts[i]):
+			cell.text = fmt.change(changes[i][1], changes[i][2])  # not money: as the model's unit has it
+			continue
+		var size: String = Format.grouped(absf(amounts[i]) / float(unit[0]), int(unit[2]))
+		cell.text = "no change" if Format.is_nought(size) else ("+" if amounts[i] > 0.0 else Format.MINUS) + fmt.with_symbol(size + str(unit[1]))
+		if Format.is_nought(size):
+			cell.add_theme_color_override("font_color", Palette.MUTED)
+
+
+## Stage S19: shows last month's column and the change's, or leaves both out (the first month
+## has nothing to compare with: they were two columns of dashes).
+func _compare(on: bool) -> void:
+	_grid.columns = 4 if on else 2
+	for c in _later:
+		c.visible = on
 
 
 func _draw_summary() -> void:

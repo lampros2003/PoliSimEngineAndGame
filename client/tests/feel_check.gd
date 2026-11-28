@@ -100,7 +100,8 @@ func _initialize() -> void:
 	# The capital pays for the first bill in line, and not then for the second.
 	var refused := Array(lines).filter(func(l): return l.contains(": refused, it needed"))
 	var passed := Array(lines).filter(func(l): return l.ends_with(": passed"))
-	var moves := Array(lines).filter(func(l): return l.contains("▲") or l.contains("▼"))
+	# Stage S19: a figure that moved is its name and its signed change (an arrow stood between).
+	var moves := Array(lines).filter(func(l): return l.contains("  +") or l.contains("  −"))
 	if not main.report.visible or refused.is_empty() or passed.is_empty() or moves.size() < 3:
 		return _fail("the month's report: %s" % [lines])
 	if main.notice_text().contains("refused") or main.notice_text().contains("political capital"):

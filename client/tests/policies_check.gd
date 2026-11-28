@@ -67,8 +67,9 @@ func _initialize() -> void:
 	var electric: float = year["Electric cars"]
 	if not card.year_heading.contains("£2,500 A CAR"):
 		return _fail("the year's heading: " + card.year_heading)
-	var vote: String = card._rows["ev_grant"]["vote"].text
-	if not vote.begins_with("The Commons would pass this"):
+	# Stage S19: the vote is a tick and its count; in words under the pointer.
+	var vote: String = card._rows["ev_grant"]["vote"].tooltip_text
+	if not vote.begins_with("The Commons would pass it"):
 		return _fail("the grant's vote: " + vote)
 	card.put_button.pressed.emit()
 	await _settle()
@@ -88,7 +89,7 @@ func _initialize() -> void:
 	# Repealing it: a bill with its cost and vote, then off the board.
 	main.open_node("policy:ev_grant")
 	await process_frame
-	var repeal_said: String = main.policy_card().repeal_note.text
+	var repeal_said: String = main.policy_card().repeal_marks.said()  # stage S19: figures on the card, these words under the pointer
 	if not repeal_said.contains("Costs ") or not repeal_said.contains("The Commons would"):
 		return _fail("the repeal reads: " + repeal_said)
 	main.close_popup()
@@ -119,8 +120,8 @@ func _initialize() -> void:
 	# A level policy in force today can be repealed (the Winter Fuel Payment, to None).
 	main.open_node("policy:winter_fuel_payment")
 	await process_frame
-	if not main.policy_card().repeal_note.text.contains("Costs ") or not main.policy_card().repeal_note.text.contains("The Commons would"):
-		return _fail("the Winter Fuel Payment's repeal reads: " + main.policy_card().repeal_note.text)
+	if not main.policy_card().repeal_marks.said().contains("Costs ") or not main.policy_card().repeal_marks.said().contains("The Commons would"):
+		return _fail("the Winter Fuel Payment's repeal reads: " + main.policy_card().repeal_marks.said())
 	main.close_popup()
 	await _settle()
 	# The drinking age, in years; raised, the young turn against.
