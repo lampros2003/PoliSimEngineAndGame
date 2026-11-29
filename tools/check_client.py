@@ -21,6 +21,12 @@ EXE = "polisim.exe" if sys.platform == "win32" else "polisim"
 
 
 def main() -> int:
+    # The checks' lines hold characters a Windows console's own encoding lacks (a true minus
+    # with a word joiner after it, since stage S21's "bills doing" line): say them in UTF-8,
+    # and never fail a run for a character that cannot be written.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--godot", required=True, help="Godot executable (the console one on Windows)")
     parser.add_argument("--runner", type=Path, default=ROOT / "target" / "release" / EXE)
