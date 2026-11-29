@@ -38,6 +38,12 @@ def main() -> int:
         print("\n".join(problems), file=sys.stderr)
         return 1
     print("spacing: every margin and gap in client/scripts on the scale, or its reason beside it")
+    # Stage S22: two rules of docs/DESIGN.md, read from the scripts' source.
+    problems = check_design()
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        return 1
+    print("design: no signed figure made by hand, and no blue but on a link, in client/scripts, or its reason beside it")
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         client_out, runner_out = folder / "client.csv", folder / "runner.csv"
@@ -268,6 +274,26 @@ def main() -> int:
         print("UK who gains, who loses: every group shown; a basic rate rise hits the upper deciles, not Scotland;"
               " jobs by industry start at 2024's")
         return 0
+
+
+def check_design() -> list[str]:
+    """Stage S22: two of the rules of docs/DESIGN.md that a reading of the source can hold.
+    Rule 5: every figure goes through format.gd, so a script that puts a sign on a number
+    itself is a fault unless its line says "by hand:" and why. Rule 11: blue text is a link,
+    so a script that sets blue on a control's words is a fault unless its line says "a link:"
+    and what it opens (palette.gd, where the Link styles are made, is not read)."""
+    scripts = ROOT / "client" / "scripts"
+    by_hand = re.compile(r'"%\+|"\+%|"[−-]%|\("\+" if |"\+" \+ |"−" \+ ')
+    blue = re.compile(r'font(_\w+)?_color"\s*,\s*Palette\.(BLUE|ACCENT)\b')
+    faults = []
+    for path in sorted(scripts.glob("*.gd")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            code = line.split("#", 1)[0]
+            if path.name != "format.gd" and by_hand.search(code) and "by hand:" not in line:
+                faults.append(f"{path.name}:{number}: a signed figure made by hand (docs/DESIGN.md, rule 5): {line.strip()[:90]}")
+            if path.name != "palette.gd" and blue.search(code) and "a link:" not in line:
+                faults.append(f"{path.name}:{number}: blue on what is not said to be a link (docs/DESIGN.md, rule 11): {line.strip()[:90]}")
+    return faults
 
 
 def check_spacing() -> list[str]:

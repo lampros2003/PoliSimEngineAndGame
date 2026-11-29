@@ -17,6 +17,10 @@ signal follow(name: String)
 
 ## Stage S13.6: what a figure reads before the first month has run.
 const AWAITING := "awaiting the first month's figures"
+## Stage S22: the pictogram of a Budget line's popup: the Budget's own, as the top bar's Budget
+## button and the board's budget balance carry it (client/icons/balance.svg). "money-stack" is
+## a question's (the pay claim's).
+const BUDGET_ICON := "balance"
 
 var fmt: RefCounted
 var name_shown := ""  # the catalogue entry shown
@@ -59,6 +63,10 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
 	add_child(head)
+	# Stage S22: a line of the Budget (money into or out of the government) is headed by the
+	# Budget's pictogram, chosen here by name: it had the crossed arrows a situation is headed by.
+	if fmt.money_side(entry) != "" and not situation:
+		icon = Palette.icon(BUDGET_ICON)
 	var badge := TextureRect.new()
 	badge.texture = Palette.sized(icon, 56)
 	badge.custom_minimum_size = Vector2(56, 56)
@@ -469,16 +477,17 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 	_change.text = AWAITING if now == null else ""
 	_change.add_theme_color_override("font_color", Palette.MUTED)
 	if now != null and was != null and typeof(now) != TYPE_BOOL:
+		# Stage S22: a change is its sign and its figure, in the good or bad colour, as the top bar,
+		# the report and the Budget have it ("▲ +£1.06bn" carried an arrow beside its sign); one
+		# that did not move is a muted nought in the figure's own form ("0.00 pts on last month",
+		# where "no change on last month" stood in words).
 		var d := float(now) - float(was)
 		var said: String = fmt.figure_change(entry, now, d)
 		if said != "no change":
-			_change.text = ("▲ " if d > 0.0 else "▼ ") + said + " on last month"
-			if better != "":
-				_change.add_theme_color_override("font_color", Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD)
-			else:
-				_change.add_theme_color_override("font_color", Palette.INK)
+			_change.text = said + " on last month"
+			_change.add_theme_color_override("font_color", Bar.tone(better, d))
 		else:
-			_change.text = "no change on last month"
+			_change.text = fmt.nought(entry, now) + " on last month"
 
 
 ## The history: this figure, and the one it is compared with.

@@ -334,6 +334,12 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 			nodes[key][field] = str(g.get(field, ""))
 		nodes[key]["share_value"] = -1.0
 	_add("centre", "centre", "Government", "vote", 3, "", PackedStringArray(), "", "", "")
+	# Stage S22: the government's approval is better higher in every scenario, whatever the
+	# scenario's table says of it (the hung parliament's said nothing, and its rise was in ink).
+	var politics: Dictionary = play.get("politics", {})
+	for row in [str(politics.get("support", "")), str(politics.get("own", ""))]:
+		if row != "" and nodes.has("indicator:" + row):
+			nodes["indicator:" + row]["better"] = "high"
 	selected = ""
 	hover = ""
 	if lever_of.is_valid():
@@ -468,17 +474,21 @@ func _automatic(entries: Dictionary, play: Dictionary, levers: Array, rows: Dict
 			var own: PackedStringArray = held[group]
 			var label := str(group) if own.size() > 1 else str(entries.get(own[0], {}).get("label", own[0]))
 			var key := "policy:" + own[0]
-			_add(key, "policy", label, "", 3 if own.size() >= 5 else 2, "Policy", own, "", own[0])
+			# Stage S22: the group's pictogram, else its one lever's (an automatic board was all gears).
+			var icon := pictogram_for(str(group)) if own.size() > 1 else lever_pictogram(entries.get(own[0], {}), str(group))
+			_add(key, "policy", label, icon, 3 if own.size() >= 5 else 2, "Policy", own, "", own[0])
 			area["policies"].append(key)
 	else:
 		for entry in levers:
 			var group := str(entry.get("group", "")) if str(entry.get("group", "")) != "" else "Policy"
 			if not by_name.has(group):
-				by_name[group] = {"name": group, "icon": "", "policies": [], "indicators": [], "unnamed": str(entry.get("group", "")) == ""}
+				by_name[group] = {"name": group, "icon": pictogram_for(group), "policies": [], "indicators": [], "unnamed": str(entry.get("group", "")) == ""}
 				areas.append(by_name[group])
 			var key := "policy:" + str(entry["name"])
 			# A small board labels every policy; a large one only on hover and zoom.
-			_add(key, "policy", str(entry.get("label", entry["name"])), "", 3 if levers.size() <= 12 else 2, group, PackedStringArray([entry["name"]]), "", str(entry["name"]))
+			# Stage S22: drawn with its lever's pictogram, else its group's (see lever_pictogram).
+			_add(key, "policy", str(entry.get("label", entry["name"])), lever_pictogram(entry, group), 3 if levers.size() <= 12 else 2, group,
+				PackedStringArray([entry["name"]]), "", str(entry["name"]))
 			by_name[group]["policies"].append(key)
 	var headline: Array = play.get("headline", [])
 	var keys: Array = []
@@ -507,14 +517,53 @@ func _automatic(entries: Dictionary, play: Dictionary, levers: Array, rows: Dict
 			home = {"name": "", "icon": "", "policies": [], "indicators": [], "unnamed": true}
 			areas.append(home)
 		var key: String = "indicator:" + k
-		_add(key, "indicator", label_of.call(k), "", 3 if headline.has(k) else 2, "", PackedStringArray(), k, name)
+		# Stage S22: a statistic's own pictogram where client/icons has one of its name, else the
+		# neutral mark (it wore the crossed arrows, which mark a situation).
+		var icon := pictogram_for(str(k).trim_prefix("-"))
+		if icon == "":
+			icon = pictogram_for(str(label_of.call(k)))
+		_add(key, "indicator", label_of.call(k), icon, 3 if headline.has(k) else 2, "", PackedStringArray(), k, name)
 		home["indicators"].append(key)
+
+
+## Stage S22: on an automatic board, a lever's pictogram: the one it names (`icon`, which the
+## bridge passes), else its group's (pictogram_for), else "" (the gear, a policy's own mark).
+static func lever_pictogram(entry: Dictionary, group: String) -> String:
+	var icon := str(entry.get("icon", ""))
+	if icon != "" and ResourceLoader.exists("res://icons/%s.svg" % icon):
+		return icon
+	return pictogram_for(group)
+
+
+## Stage S22: the pictogram in client/icons a name sensibly stands for, or "": the name as a
+## file ("Income tax" income-tax, "unemployment_rate" unemployment-rate), the same without a
+## plural ("Taxes" tax), or its first word ("Environment and energy" environment).
+static func pictogram_for(name: String) -> String:
+	var slug := name.strip_edges().to_lower().replace("_", " ").replace("(", "").replace(")", "")
+	var words := slug.split(" ", false)
+	if words.is_empty():
+		return ""
+	var tries := PackedStringArray(["-".join(words)])
+	for end in ["es", "s"]:
+		if tries[0].ends_with(end):
+			tries.append(tries[0].trim_suffix(end))
+	tries.append(words[0])
+	for end in ["es", "s"]:
+		if words[0].ends_with(end):
+			tries.append(words[0].trim_suffix(end))
+	for t in tries:
+		# Never a pictogram that marks another kind of thing (a situation, a policy, a group).
+		if t.length() >= 3 and not t in ["indicator", "policy", "group", "vote"] and ResourceLoader.exists("res://icons/%s.svg" % t):
+			return t
+	return ""
 
 
 func _add(key: String, kind: String, label: String, icon: String, tier: int, area: String, levers: PackedStringArray,
 		row: String, name: String, better := "") -> void:
 	var entry: Dictionary = _entries.get(name, {})
-	var fallback := {"policy": "policy", "indicator": "indicator", "group": "group", "centre": "vote"}
+	# Stage S22: a statistic with no pictogram of its own wears the neutral mark (Palette.icon of
+	# ""), never the crossed arrows that head a situation.
+	var fallback := {"policy": "policy", "indicator": "", "group": "group", "centre": "vote"}
 	nodes[key] = {"key": key, "kind": kind, "label": label, "tier": clampi(tier, 1, 3), "area": area, "levers": levers,
 		"row": row, "name": name, "better": better, "doc": str(entry.get("doc", "")),
 		"icon": Palette.icon(icon if icon != "" else fallback.get(kind, "policy")), "pos": Vector2.ZERO, "r": 10.0,

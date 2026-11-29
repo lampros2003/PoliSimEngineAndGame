@@ -1,4 +1,4 @@
-# The game client (stages S2 to S21)
+# The game client (stages S2 to S22)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -422,7 +422,7 @@ click outside when `closable`. Opening one closes the popup and any other sheet.
   intention and change, its seats, and its seats if an election were held now (blocs under
   half a percent with no seats are hidden); the government, its seats, rating and turnout;
   the month of the next general election; the issues voters weigh against the last election
-  (`issues`, `issues_at_election`); and "The country by group": each group's share,
+  (`issues`, `issues_at_election`); and "Approval by group" ("The country by group" until stage S22): each group's share,
   approval and change, a row opening the group's popup. Stage S15.3, in folds: **Where the
   government stands** (open first when `[play.web] stances` has any, else "The parties"):
   each stance a scale, its label in capitals above with what moved it last on the right
@@ -430,7 +430,7 @@ click outside when `closable`. Opening one closes the popup and any other sheet.
   formula reads, from the catalogue), a line with ticks and nought in the middle, a marker
   at the stance's value, and each end's words with its belief group and that group's
   approval, under a note that each scale counts the government's clear moves of policy
-  since 2024, net; and **The country by place**: a row for each of `[play.web] places`, with
+  since 2024, net; and **Approval by place** ("The country by place" until stage S22): a row for each of `[play.web] places`, with
   its share of adults, its backing for the government (or the `note` and a dash) and last
   month's change. In a month with an election a sheet gives the results (votes, seats,
   change) and the new government. When the player's bloc is out of government the game is
@@ -545,7 +545,7 @@ is the one that holds.
 - **One unit a column** (`format.gd`, `Format.column`, `change_in`, `amount_in`): a column of
   money takes its unit from its largest row, with fixed decimals; percentage points have two
   places. A policy's "In a year" puts the rows of one unit on one scale, in order of size,
-  the groups it moves before the figures it moves.
+  the groups it moves before the statistics it moves.
 - **Nothing drawn that has nothing to show**: a History chart until it has two points, "Why
   it moved" until it has rows, a Change column until there is a month to compare with, the
   Households of a group that is an estimate.
@@ -655,6 +655,25 @@ votes) is described where the bridge is. Where an older section says otherwise, 
 - **The interface's scale** is worked out again after full screen is restored at launch and
   after a resize, when it is set to Automatic.
 
+## One design (stage S22)
+
+After three stages in which many hands changed different screens at once, every screen was
+read side by side for one thing done two ways, and twenty were found and made one
+(`docs/S22-PLAN.md`). The rules that keep it so are in **`docs/DESIGN.md`**: twenty lines on
+words, figures, colour, controls, marks and structure. Read it before changing the client.
+Two of them are held by a reading of the scripts' source (`tools/check_client.py`,
+`check_design`): no script puts a sign on a number itself unless its line says "by hand:" and
+why (every figure goes through `format.gd`), and no script sets blue on a control's words
+unless its line says "a link:" and what it opens. Where an older section of this page shows
+an older form, the rules hold: a change is its sign and figure in the good or bad colour with
+no arrow; a group's, a place's and a household's support is "Approval"; a count is grouped
+digits and a measure carries its unit ("461m tonnes"); money is whole pounds below a million;
+"nothing" in a column is a muted nought in the column's form; election night is titled
+"Election night" whether won or lost, and its verdict is the government's ("Majority 32",
+"Out of office"); Parliament's tabs are The parties, Where the government stands, Approval
+by group and Approval by place; a chosen row, tab or menu item is the ochre tint with the ink
+edge; a fallback pictogram is a neutral ring, and the crossed arrows mark a situation only.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -675,7 +694,7 @@ table), an ink coast, a fine line between two places and none between two region
 hard shadow under the land, and a key beneath. A place whose figure is silent (its `note`
 shown instead: Northern Ireland, where the governing party does not stand) is hatched. The
 pointer on a place marks it out, names it under the key with its figure, and tints its row
-of "The country by place" when that section is open; the pointer on a row marks the place on
+of "Approval by place" when that section is open; the pointer on a row marks the place on
 the map; a press on a place opens the section. The file's `attribution` is shown at the foot
 of the Keyboard sheet.
 
@@ -741,7 +760,7 @@ noted; an item whose name the model lacks is skipped.
 | `situations` | Stage S15.1: a table from a situation's name to the row (or catalogue name) of the indicator it belongs to ([Situations](#situations)) | each situation's first input on the board |
 | `also` | Stage S15.1: a table from any name (a situation's, a policy's key, a row) to a list of other words search finds it by; `also = [...]` on a policy, an indicator or a group entry does the same for that item (by its key, row and levers). The UK gives none | none |
 | `stances` | Stage S15.3: Parliament's scales, a list of tables: `row` (a national value, nought at the start), `label`, `low` and `high` (the ends' words), and optionally `low_group` and `high_group` (the keys of the groups at each end, which the scales name with their approval and whose popups say they read this stance) | none: no scales |
-| `places` | Stage S15.3: Parliament's "The country by place", a list of tables: `label`, `row` (approval), `share`, and optionally `note` (said in place of an approval of nought). The UK lists the seven regions that left the ring | none |
+| `places` | Stage S15.3: Parliament's "Approval by place", a list of tables: `label`, `row` (approval), `share`, and optionally `note` (said in place of an approval of nought). The UK lists the seven regions that left the ring | none |
 | `map` | Stage S18.4: a map of the country, a path to a GeoJSON file from the scenario's own folder; each of `places` then carries `regions`, the codes of the map's regions it is made of ([The country as a map](#the-country-as-a-map-stage-s184)) | no map: the table alone |
 | `rings` | Stage S20: `"plain"` draws every statistic's ring in one ink and keeps green and red for the badge that says it rose or fell for the better or the worse; the key follows. Anything else, or nothing, colours a ring by what kind of thing the statistic is (green where more is better, red where less is, blue for neither), as since S14 | by kind |
 | `shelf` | Stage S15: statistics kept off the board but still reachable, a list of tables: `row`, and `see`, the statistic on the board that stands for it. Search lists them under "Not on the board" and Enter opens the indicator popup; the popup of `see` links to them under "See also". The UK shelves the nine statistics the S15.2 audit took off the board | none |

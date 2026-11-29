@@ -251,7 +251,7 @@ and the lines between and around the regions with `a` and `b`, the codes either 
 empty on the coast). The open tool [mapshaper](https://github.com/mbloch/mapshaper) writes
 both from any boundary file; `tools/uk/map.py` holds the whole command for the United
 Kingdom's, and `models/uk/map/README.md` what the result holds. Keep the publisher's
-acknowledgement in the file's `attribution`: the game shows it in How to play.
+acknowledgement in the file's `attribution`: the game shows it on the Keyboard sheet (the menu).
 
 **What the issues measure.** The Parliament sheet shows each issue voters weigh (the
 `issues` measure in `[play.politics]`) as its change since the last election. Issues measured

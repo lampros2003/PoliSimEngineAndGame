@@ -180,7 +180,7 @@ func _fit() -> void:
 		shown = 0
 		var used := 0.0
 		for i in pennants.size():
-			var more_wide := Pennant.width_of({"text": "+%d" % (pennants.size() - i - 1), "tone": "more"})
+			var more_wide := Pennant.width_of({"text": "+%d" % (pennants.size() - i - 1), "tone": "more"})  # by hand: a count of pennants, not a change
 			var next: float = used + (GAP if used > 0.0 else 0.0) + float(widths[i])
 			if next + GAP + more_wide > room:
 				break
@@ -196,7 +196,7 @@ func _fit() -> void:
 			hidden_flags.append(f)
 	_more.visible = not hidden_flags.is_empty()
 	if _more.visible:
-		_more.flag = {"key": "more", "text": "+%d" % hidden_flags.size(), "tone": "more"}
+		_more.flag = {"key": "more", "text": "+%d" % hidden_flags.size(), "tone": "more"}  # by hand: a count of pennants, not a change
 		_more.custom_minimum_size = Vector2(Pennant.width_of(_more.flag), 26.0)
 		_more.tooltip_text = "\n".join(hidden_flags.map(func(f: Dictionary) -> String: return str(f["text"])))
 		_more.queue_redraw()

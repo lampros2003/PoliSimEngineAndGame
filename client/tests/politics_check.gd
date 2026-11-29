@@ -54,7 +54,9 @@ func _initialize() -> void:
 			return _fail("Parliament shows %d stances and %d places" % [panel.stance_rows.size(), panel._place_rows.size()])
 		print("politics: the 2024 House, the government's poll rating, the July 2029 election and the issues shown; %d stances as scales; %d places" % [want_stances, panel._place_rows.size()])
 	else:
-		if main._dialog == null or not main._dialog.visible or not main._dialog.title.contains("lost office"):
+		# Stage S22: the sheet is "Election night" either way; its verdict says the office is lost.
+		var said: Array = main._dialog.find_children("verdict", "Label", true, false) if main._dialog != null else []
+		if main._dialog == null or not main._dialog.visible or main._dialog.title != "Election night" or said.is_empty() or said[0].text != "Out of office":
 			return _fail("election night was not announced")
 		if not main.lost or main.can_advance():
 			return _fail("the game did not stop when the player lost office")

@@ -182,7 +182,7 @@ func refresh(latest: Callable, previous: Callable, first := Callable(), done := 
 	if _month_heads.size() == 3 and done >= 1:
 		_month_heads[0].text = fmt.month_name(done - 1)
 		_month_heads[1].text = fmt.month_name(done - 2)
-		_month_heads[2].text = "Since " + fmt.month_name(0, true)
+		_month_heads[2].text = "Since " + fmt.month_name(0)  # stage S22: a heading names its month in full
 	for line in _lines:
 		var now: Variant = latest.call(line["row"])
 		var before: Variant = previous.call(line["row"])
@@ -250,25 +250,28 @@ func _show_total(key: String, values: Array, known: Array, entry: Dictionary, si
 
 ## Stage S19: the Change column in one unit and to the same decimals, the largest change's
 ## ("+£7.17bn" over "+£0.53bn" over "+£0.14bn"; each in its own unit, "+£526.5m" read as more
-## than "+£7.17bn"). A change too small to show so is "no change", as everywhere.
+## than "+£7.17bn"). Stage S22: by format.gd's rule for a column (`column`, `change_in`; this
+## sheet made its own), and a change too small to show so is the column's muted nought
+## ("£0.00bn"), not "no change" in words among figures.
 func _show_changes(changes: Array) -> void:
-	var amounts := []
-	var largest := 0.0
+	# The unit the largest change sets, as shown (a line's factor may differ from a total's).
+	var largest := -1.0
+	var unit := {}
 	for c in changes:
-		var amount: float = float(c[2]) * fmt.factor(c[1]) / float(fmt.minor) if fmt.is_money(c[1]) else NAN
-		amounts.append(amount)
-		if not is_nan(amount):
-			largest = maxf(largest, absf(amount))
-	var unit: Array = [1e12, "tn", 2] if largest >= 1e12 else ([1e9, "bn", 2] if largest >= 1e9 else ([1e6, "m", 1] if largest >= 1e6 else [1.0, "", 0]))
-	for i in changes.size():
-		var cell: Label = changes[i][0]
-		if is_nan(amounts[i]):
-			cell.text = fmt.change(changes[i][1], changes[i][2])  # not money: as the model's unit has it
+		var shown := absf(float(c[2]) * fmt.factor(c[1]))
+		if fmt.is_money(c[1]) and shown > largest:
+			largest = shown
+			unit = fmt.column(c[1], float(c[2]))
+	for c in changes:
+		var cell: Label = c[0]
+		if not fmt.is_money(c[1]) or unit.is_empty():
+			cell.text = fmt.change(c[1], c[2])  # not money: as the model's unit has it
 			continue
-		var size: String = Format.grouped(absf(amounts[i]) / float(unit[0]), int(unit[2]))
-		cell.text = "no change" if Format.is_nought(size) else ("+" if amounts[i] > 0.0 else Format.MINUS) + fmt.with_symbol(size + str(unit[1]))
-		if Format.is_nought(size):
+		if fmt.too_small(c[1], c[2], unit):
+			cell.text = fmt.nought_in(c[1], unit)
 			cell.add_theme_color_override("font_color", Palette.MUTED)
+		else:
+			cell.text = fmt.change_in(c[1], c[2], unit)
 
 
 ## Stage S19: shows last month's column and the change's, or leaves both out (the first month

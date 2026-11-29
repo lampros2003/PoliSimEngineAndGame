@@ -138,7 +138,7 @@ func _month() -> bool:
 	var lines: PackedStringArray = main.report.lines_shown
 	var said := {"passed": 0, "refused": 0}
 	for line in lines:
-		if line.contains(": refused, it needed"):
+		if line.contains(": refused, "):  # stage S22: "refused, 1.2 short"
 			said["refused"] += 1
 		elif line.ends_with(": passed") or line.contains(" introduced at ") or line.ends_with(" repealed"):
 			said["passed"] += 1
@@ -181,7 +181,7 @@ func _month() -> bool:
 	if election:
 		election_seats = int(main.game.latest("government_seats"))
 		var title := str(main._dialog.title) if main._dialog != null and is_instance_valid(main._dialog) else ""
-		if not title.begins_with("Election night") or main.lost != (title != "Election night"):
+		if title != "Election night":  # stage S22: the title either way; the verdict says who governs
 			return _bad("%s: the election's sheet reads %s" % [name, title])
 		if main.lost:
 			return _bad("the script's government lost the election, with %d seats" % election_seats)

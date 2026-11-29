@@ -51,6 +51,10 @@ func build(areas: Array, by_area: Dictionary) -> void:
 		button.theme_type_variation = "ReportLine"
 		button.toggle_mode = true
 		button.button_group = group
+		# Stage S22: the area chosen is drawn as every chosen item is (a menu's row, the search's
+		# match, Parliament's tab): the ochre tint with the ink edge, not a grey tint.
+		for state in ["pressed", "hover_pressed"]:
+			button.add_theme_stylebox_override(state, Palette.chosen_row(8, 4))
 		button.icon = a[1]
 		button.expand_icon = false
 		button.add_theme_constant_override("icon_max_width", 22)

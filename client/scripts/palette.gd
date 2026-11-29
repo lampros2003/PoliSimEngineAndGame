@@ -494,13 +494,27 @@ static func paper() -> ColorRect:
 
 
 ## An icon from client/icons by name (game-icons.net silhouettes, drawn white so a colour
-## can tint them); the generic cog for a name that has none. Stage S18.1: with `px`, made at
-## that many pixels across (see `sized`); without, the picture as its file has it, for a
-## caller that hands it on to be sized where it is drawn.
+## can tint them). Stage S18.1: with `px`, made at that many pixels across (see `sized`);
+## without, the picture as its file has it, for a caller that hands it on to be sized where it
+## is drawn. Stage S22: a name that has none gets the neutral mark (a plain ring), not another
+## kind's pictogram: the cog is a policy's, the crossed arrows a situation's ("policy" and
+## "indicator" ask for them by name).
 static func icon(name: String, px := 0) -> Texture2D:
 	var path := "res://icons/%s.svg" % name
-	var picture: Texture2D = load(path if name != "" and ResourceLoader.exists(path) else "res://icons/policy.svg")
+	var picture: Texture2D = load(path) if name != "" and ResourceLoader.exists(path) else neutral_mark()
 	return sized(picture, px) if px > 0 else picture
+
+
+## Stage S22: the mark for a thing with no pictogram of its own: a ring, drawn white as the
+## pictograms are, 512 units across as they are, so it is tinted and sized as they are.
+const NEUTRAL_MARK := "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><circle cx=\"256\" cy=\"256\" r=\"150\" fill=\"none\" stroke=\"#fff\" stroke-width=\"64\"/></svg>"
+static var _neutral: Texture2D = null
+
+
+static func neutral_mark() -> Texture2D:
+	if _neutral == null:
+		_neutral = DPITexture.create_from_string(NEUTRAL_MARK, 1.0)
+	return _neutral
 
 
 ## Stage S18.1: a pictogram at the size it is drawn. The files are vector drawings 512 units

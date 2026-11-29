@@ -28,10 +28,11 @@ in `README.md`. Update the status column here as milestones close.
 | S19 Show, don't tell | Asked for by the owner on 2026-11-28, done the same day (`docs/S19-PLAN.md`): the explainer notes are gone and a check keeps them out; figures, headings, marks and states stand where sentences did; two reviewers given only the pictures and the rule found 38 faults, of which 29 are fixed, 4 partly and 5 left with their reasons, among them one colour rule in every popup, bars to one scale, every name on the board beside its own disc (held by a check at three window sizes), and a sign on anything that scrolls |
 | S20 A second reading, and the first ten minutes | Asked for by the owner on 2026-11-28, done on 2026-11-29 (`docs/S20-PLAN.md`), the code written by subagents: what S19 left (Parliament's sections as tabs, one form for a change, a popup placed clear of its node's links, a compared series on its own scale, groups' pictograms beside their names); then a tour that plays the first ten minutes and photographs each step (`client/tests/tour.gd`), read by a reviewer who listed 25 faults, of which 20 are fixed, 2 to a stated limit, 1 built as an option for the owner and 2 left: among them a way on after a lost election, figures on the board at rest, a board that keeps still when a policy joins, and a top bar that keeps its figures |
 | S21 The rest of the game, and three things under the hood | Asked for by the owner on 2026-11-29, done the same day (`docs/S21-PLAN.md`), the code written by subagents: every open decision in one file and one page (`docs/DECISIONS.md`); households shown straight after a load, a situation's statistic drawn against its trigger, and the month's report saying what the bills did, each mended in the bridge with a test that fails without it; then a whole term, a hung parliament, a mod and the second country played and read, 25 faults listed, 21 fixed, 1 partly, 2 the owner's to decide and 1 left: among them a strip that keeps situations in view, an election night and an end of term that say how it went, and four statistics that had been shown a hundred times too large |
+| S22 One design | Done on 2026-11-29 under the owner's word to work as much as possible (`docs/S22-PLAN.md`): after three stages of many hands, every screen was read side by side for one thing done two ways; 20 were found and made one (a change, a nought, a count, money, a group's approval, what blue and a chosen row mean, how an election's verdict is said); the rules that keep it one design are twenty lines in `docs/DESIGN.md`, two of them held by a lint |
 
 ## Decisions this plan rests on
 
-**Standing rules of the owner's**, to be kept in every stage:
+**Standing rules of the owner's**, to be kept in every stage (and the twenty rules of one design that follow from them are in `docs/DESIGN.md`):
 
 | Rule | Said |
 |---|---|
@@ -176,7 +177,7 @@ therefore the first item of S4, when households make "who gains and who loses" v
 answer by clicking (its address is at the head of that file). The table below is the same
 list with the asks that are not decisions (play the build, say what confused).
 
-As it stands on 2026-11-29, after S21:
+As it stands on 2026-11-29, after S22:
 
 | When | What | Why |
 |---|---|---|

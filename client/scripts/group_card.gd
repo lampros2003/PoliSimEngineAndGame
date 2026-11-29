@@ -101,6 +101,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	titles.add_child(Palette.caps("Group of voters"))
 	var title := Label.new()
 	title.text = str(node["label"])
+	_title_text = title.text
 	title.theme_type_variation = "Title"
 	titles.add_child(title)
 	var figures := HBoxContainer.new()
@@ -119,7 +120,10 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	side.add_theme_constant_override("separation", 0)
 	figures.add_child(side)
 	# Stage S13.5: approval counts only those who would vote, as a poll does.
-	var backing := _muted("back the government")
+	# Stage S22: named by its one name, as Parliament's header and the top bar name it (it read
+	# "back the government" here, "back you" on a household and "Approval" on the board).
+	var backing := Palette.caps("Approval")
+	backing.name = "approval_word"
 	backing.tooltip_text = "Of those who would vote"
 	backing.mouse_filter = Control.MOUSE_FILTER_PASS
 	side.add_child(backing)
@@ -304,13 +308,15 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	# Stage S13.6: before the first month has run there is no figure yet, and it says so.
 	# Stage S20: in the first month there is no month to change from, and nothing is said; a
 	# change is in the headline's own unit and places, as the tables have it ("+0.20 pts").
-	_change.text = "awaiting the first month's figures" if now == null else ("" if was == null else "no change on last month")
+	# Stage S22: the sign and the figure in the good or bad colour, no arrow beside the sign; a
+	# month it did not move is a muted nought in the figure's own form ("0.00 pts on last month").
+	_change.text = "awaiting the first month's figures" if now == null else ("" if was == null else fmt.nought(entry, now) + " on last month")
 	_change.add_theme_color_override("font_color", Palette.MUTED)
 	var said: String = fmt.figure_change(entry, now, float(now) - float(was)) if now != null and was != null else "no change"
 	if not silent and said != "no change":
 		var d := float(now) - float(was)
-		_change.text = ("▲ " if d > 0.0 else "▼ ") + said + " on last month"
-		_change.add_theme_color_override("font_color", Palette.GOOD if d > 0.0 else Palette.BAD)
+		_change.text = said + " on last month"
+		_change.add_theme_color_override("font_color", Bar.tone("high", d))
 	elif silent:
 		_change.text = ""
 	var share: Variant = value_of.call(share_row) if share_row != "" else null
@@ -344,7 +350,7 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 		_drivers.move_child(line, place)
 		var bar: Bar = line.get_child(1)
 		bar.fraction = values[i] / top
-		bar.tooltip_text = ("+" if values[i] > 0.0 else "−") + "%.2f" % absf(values[i])
+		bar.tooltip_text = ("+" if values[i] > 0.0 else "−") + "%.2f" % absf(values[i])  # by hand: a pull on a vote has no unit
 		bar.queue_redraw()
 		drivers_listed.append([str(drivers[i][0]), float(values[i])])
 	_ends.visible = not pulling.is_empty()
@@ -355,14 +361,33 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 
 
 ## The approval's history, with the national rating (`national`, [row, label]) to compare.
+## Stage S22: the two lines are named for whose approval each is: the group's ("Pensioners")
+## and the nation's ("United Kingdom", the scenario's country, as the top bar names it), where
+## they were "Approval" and "The country".
 func show_history(steps: PackedInt64Array, series_of: Callable, national: Array) -> void:
-	chart.series = [{"row": row, "label": "Approval", "values": series_of.call(row), "color": Palette.BLUE}]
+	chart.series = [{"row": row, "label": _title_text, "values": series_of.call(row), "color": Palette.BLUE}]
 	if not national.is_empty():
-		chart.series.append({"row": national[0], "label": str(national[1]), "values": series_of.call(str(national[0])), "color": Palette.BRICK, "removable": false})
+		var nation := _country()
+		chart.series.append({"row": national[0], "label": nation if nation != "" else str(national[1]), "values": series_of.call(str(national[0])), "color": Palette.BRICK, "removable": false})
 	chart.set_data(steps, [])
 	# Stage S20: no History section until there are two months to join (it opened on a lone dot
 	# in an empty frame); the section that stands open in its place is the next one.
 	_show_fold(chart.get_parent() as Control, chart.worth_showing())
+
+
+## Stage S22: the nation's name, the scenario's `country` (found with the screen's `play` among
+## the card's ancestors); "" when the card is not on the screen.
+func _country() -> String:
+	var up := get_parent()
+	while up != null:
+		var play: Variant = up.get("play")
+		if play is Dictionary and str((play as Dictionary).get("country", "")) != "":
+			return str(play["country"])
+		up = up.get_parent()
+	return ""
+
+
+var _title_text := ""  # stage S22: the group's name, as its title has it
 
 
 ## Stage S20: a section in the popup only while it has something to show; when the one that
@@ -441,8 +466,8 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 ## its adults are to back the government.
 ## Stage S19: each fact has its own row at the same height on every tile (the region and the
 ## kind two lines each, used or not), so the tiles read across as a table; the change in income
-## is a mark and a figure in the colour of a rise or a fall ("▼ 0.5%"), nothing when there is
-## none; the last row is the headline's own words ("11% back you").
+## is a signed figure in the colour of a rise or a fall ("−0.5%"), nothing when there is
+## none; the last row is the headline's own word and figure ("Approval 11%").
 class HouseholdTile extends Button:
 	const LINE := 17.0  # from one line of words to the next
 	const GAP := 3.0  # more between one fact and the next
@@ -480,14 +505,16 @@ class HouseholdTile extends Button:
 		if moved != null:
 			change = float(moved)
 			var by: String = fmt.percent(absf(change))
-			change_said = "" if fmt.is_nought(by) else by
+			change_said = "" if fmt.is_nought(by) else ("+" if change > 0.0 else fmt.MINUS) + by  # by hand: the figure is format's, the sign set once beside it
 			if change_said != "":
 				told.append("Income %s %s on a year ago" % ["up" if change > 0.0 else "down", by])
 		var support: Variant = record.get(str(house.get("support", "")))
 		if support != null:
 			# Stage S13.5: the chance an adult here votes for the government, counting those who
 			# would not vote, so it reads lower than the group's approval (of those who would).
-			backing = "%s back you" % fmt.percent(float(support), 0)
+			# Stage S22: by the one name for backing the government, the headline's ("9% back you"
+			# was a fourth name for it).
+			backing = "Approval %s" % fmt.percent(float(support), 0)
 			vote_note = "Counting those who would not vote"
 			told.append(vote_note)
 		tooltip_text = "\n".join(told)
@@ -525,12 +552,10 @@ class HouseholdTile extends Button:
 		_words(income, Palette.text(600), Palette.INK, y, 1)
 		y += LINE + GAP
 		if change_said != "":
-			# A triangle up or down, drawn (the text face has none), and the size of the change.
+			# Stage S22: the change's sign and size in the colour of a rise or a fall, as every change
+			# is said ("+3.6%"; a drawn triangle stood where the sign should be).
 			var tone := Palette.GOOD if change > 0.0 else Palette.BAD
-			var tip := y - 9.0 if change > 0.0 else y
-			var foot := y if change > 0.0 else y - 9.0
-			draw_colored_polygon([Vector2(8, foot), Vector2(18, foot), Vector2(13, tip)], tone)
-			draw_string(Palette.text(600), Vector2(23, y), change_said, HORIZONTAL_ALIGNMENT_LEFT, size.x - 40.0, 13, tone)
+			draw_string(Palette.text(600), Vector2(8, y), change_said, HORIZONTAL_ALIGNMENT_LEFT, size.x - EDGES, 13, tone)
 		if change_row:
 			y += LINE + GAP
 		_words(backing, Palette.text(400), Palette.MUTED, y, 1)
@@ -585,7 +610,7 @@ class GroupCardWords:
 class HouseholdAccount extends VBoxContainer:
 	var lines: Array = []  # [label, signed amount in minor units a year]
 	var net := 0.0
-	var change_said := ""  # stage S21: the income's change as shown beside it ("▲ 3.6%"), or ""
+	var change_said := ""  # stage S21: the income's change as shown beside it ("+3.6%"), or ""
 
 	func build(record: Dictionary, house: Dictionary, entries: Dictionary, fmt: RefCounted, words: Dictionary) -> void:
 		add_theme_constant_override("separation", 12)
@@ -622,7 +647,7 @@ class HouseholdAccount extends VBoxContainer:
 		var monthly := float(record.get(str(house.get("net_income", "")), 0.0))
 		net = monthly * fmt.steps_per_year
 		_line(grid, "Net income", net, fmt, true)
-		# Stage S21: under the net income, its change on a year before as the tile says it ("▲ 3.6%",
+		# Stage S21: under the net income, its change on a year before as the tile says it ("+3.6%",
 		# in the colour of a rise or a fall), and the month's in whole pounds, as every other
 		# figure here ("£2,431 a month", where it was "£2,431.54").
 		var foot := HBoxContainer.new()
@@ -633,7 +658,7 @@ class HouseholdAccount extends VBoxContainer:
 		if moved != null:
 			var by: String = fmt.percent(absf(float(moved)))
 			if not fmt.is_nought(by):
-				change_said = ("▲ " if float(moved) > 0.0 else "▼ ") + by
+				change_said = ("+" if float(moved) > 0.0 else fmt.MINUS) + by  # stage S22: the sign, no arrow; by hand: the figure is format's, the sign set once beside it
 				var change := Label.new()
 				change.name = "income_change"
 				change.text = change_said

@@ -86,10 +86,12 @@ func _ready() -> void:
 ## one without is its `text` alone. Stage S20: a report of several months (`span`) is headed by
 ## its span alone ("Jul 2025 to Nov 2025" under "The month's report" said one month and showed
 ## five). A line of tone "ask" (a question that stopped the run) is in the question's ochre.
+## Stage S22: both wear a kicker, a span's in the plural ("The months' report" over "July 2025 to
+## November 2025"), so the two read as one sheet.
 func set_report(heading: String, sections: Array, span := false) -> void:
 	title = heading
 	_sections = sections
-	_kicker.visible = not span
+	_kicker.text = ("The months' report" if span else "The month's report").to_upper()
 	_build()
 
 

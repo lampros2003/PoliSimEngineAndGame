@@ -66,13 +66,15 @@ func _initialize() -> void:
 	if not vat_marks.short or not str(vat_marks.vote.text).ends_with(" short") or not main.policy_card().bill_said("vat_rate").contains("Refused before the vote"):
 		return _fail("no warning before the month: %s / %s" % [vat_marks.vote.text, main.policy_card().bill_said("vat_rate")])
 	var bar_change: Label = main._capital.get_meta("change")
-	if not main._capital_short or not bar_change.text.begins_with("→ −") or bar_change.get_theme_color("font_color") != main.Palette.BAD \
+	# Stage S22: what the bills lack, as the popup says it ("9.5 short"; it was "→ −9.5").
+	if not main._capital_short or not bar_change.text.ends_with(" short") or bar_change.get_theme_color("font_color") != main.Palette.BAD \
 			or not main._capital.tooltip_text.contains("more than there is"):
 		return _fail("two bills beyond the capital: the top bar reads %s" % bar_change.text)
 	main.advance(1)
 	await _settle()
 	# Stage S14.1: in the month's report, once.
-	if not main.report.visible or Array(main.report.lines_shown).filter(func(l): return str(l).contains(": refused, it needed")).size() != 1:
+	# Stage S22: "refused, 9.5 short", as the popup and the top bar said it before the month.
+	if not main.report.visible or Array(main.report.lines_shown).filter(func(l): return str(l).contains(": refused, ") and str(l).ends_with(" short")).size() != 1:
 		return _fail("the refusal was not announced: %s" % [main.report.lines_shown])
 	if main.game.latest("vat_rate") != 0.2 or main.game.latest("basic_rate") != 0.5:
 		return _fail("the rates are %s and %s" % [main.game.latest("basic_rate"), main.game.latest("vat_rate")])

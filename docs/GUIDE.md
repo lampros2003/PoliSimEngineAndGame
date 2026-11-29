@@ -263,7 +263,7 @@ work and places").
 
 The seven regions (Scotland, Wales, Northern Ireland, London, the North, the Midlands, the
 South) and the smokers left the ring in stage S15: they stay in the model, and the regions
-are in Parliament, under **The country by place**.
+are in Parliament, under **Approval by place**.
 
 **Where the government stands.** A belief group answers less to how its members are doing
 than to where the government stands. Four **stances** count the government's clear moves of

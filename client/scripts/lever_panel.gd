@@ -159,7 +159,7 @@ class Field extends LineEdit:
 			if is_equal_approx(snappedf(value, pow(10.0, -d)), value):
 				break
 		var body := "%d" % int(roundf(value)) if plain else Format.grouped(value, places)
-		text = ("+" if signed and value > 0.0 else "") + prefix + body + suffix
+		text = ("+" if signed and value > 0.0 else "") + prefix + body + suffix  # by hand: a field's own text, as it is typed
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and event.keycode in [KEY_UP, KEY_DOWN]:
@@ -471,7 +471,8 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	_year.add_child(_group_title)
 	_group_rows = _table()
 	_year.add_child(_group_rows)
-	_figure_title = Palette.caps("The figures it moves most")
+	# Stage S22: "statistics", the one name search, the key and a popup's kind give them.
+	_figure_title = Palette.caps("The statistics it moves most")
 	_figure_title.visible = false
 	_year.add_child(_figure_title)
 	_year_rows = _table()
@@ -997,6 +998,11 @@ func _scaled(rows: Array, keep: Variant = null) -> Array:
 	for it in rows:
 		it["said"] = _change_words(it["item"][2], it["d"], top)
 		var nought: bool = it["said"] == "no change"
+		if nought:
+			# Stage S22: a row kept with nothing to show (the budget balance) has a nought in its
+			# column's form, as a column says nothing ("no change" is for running words).
+			var unit: Dictionary = fmt.column(it["item"][2], top / maxf(fmt.factor(it["item"][2]), 1e-9))
+			it["nought"] = fmt.nought_in(it["item"][2], unit)
 		it["fraction"] = 0.0 if nought or full <= 0.0 else it["shown"] / full * signf(it["d"])
 		if not nought or is_same(it, keep):
 			out.append(it)
@@ -1073,9 +1079,12 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			bar.set_better(str(item[5]) if item.size() > 5 else "")
 			grid.add_child(bar)
 			var amount := Label.new()
-			amount.text = it["said"]
+			amount.text = str(it.get("nought", it["said"]))
 			amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			amount.custom_minimum_size = Vector2(110, 0)
+			# Stage S22: the figure in its bar's colour (GOOD, BAD or ink; muted with no bar): the
+			# verdict was in the bar alone, beside a figure in ink.
+			bar.figure = amount
 			grid.add_child(amount)
 
 

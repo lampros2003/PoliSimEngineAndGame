@@ -98,7 +98,7 @@ func _initialize() -> void:
 		return _fail("Enter did not run the month (%d steps)" % main.game.steps_done())
 	var lines: PackedStringArray = main.report.lines_shown.duplicate()
 	# The capital pays for the first bill in line, and not then for the second.
-	var refused := Array(lines).filter(func(l): return l.contains(": refused, it needed"))
+	var refused := Array(lines).filter(func(l): return l.contains(": refused, "))  # stage S22: "refused, 9.5 short"
 	var passed := Array(lines).filter(func(l): return l.ends_with(": passed"))
 	# Stage S19: a figure that moved is its name and its signed change (an arrow stood between).
 	var moves := Array(lines).filter(func(l): return l.contains("  +") or l.contains("  −"))

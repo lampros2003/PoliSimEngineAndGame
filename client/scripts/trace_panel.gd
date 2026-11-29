@@ -237,9 +237,9 @@ func show_explanation(e: Dictionary) -> void:
 		if line["follow"]:
 			# Stage S20: a row that opens its own causes is in the blue of a link (in ink it read
 			# as a label, beside "Other" and "Carried over", which open nothing).
-			name_button.add_theme_color_override("font_color", Palette.BLUE)
+			name_button.add_theme_color_override("font_color", Palette.BLUE)  # a link: the row opens its own causes
 			name_button.add_theme_color_override("font_hover_color", Palette.LINK_HOVER)
-			name_button.add_theme_color_override("font_focus_color", Palette.BLUE)
+			name_button.add_theme_color_override("font_focus_color", Palette.BLUE)  # a link: the row opens its own causes
 			name_button.add_theme_color_override("font_pressed_color", Palette.LINK_HOVER)
 			var target: String = line["symbol"]
 			name_button.pressed.connect(func() -> void: follow.emit(target))
@@ -261,6 +261,8 @@ func show_explanation(e: Dictionary) -> void:
 		amount.clip_text = true
 		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		amount.text = fmt.change_in(entry, line["effect"], unit)
+		# Stage S22: the figure in its bar's colour, and again when `better` comes (bar.gd).
+		bar.figure = amount
 		row.add_child(amount)
 		if line["row"] != "":
 			var plot := Button.new()

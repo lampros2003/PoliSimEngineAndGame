@@ -282,8 +282,9 @@ func _marks(ticks: PackedFloat64Array, e: Dictionary) -> PackedStringArray:
 	else:
 		if money:
 			per = float(fmt.minor)
-		# A number of people or of things is whole to a hundred million, as value() has it.
-		var whole_to := 1e8 if (fmt.is_count(e) or e.get("type", "") == "int") and not money else 1e6
+		# A number of people or of things is whole, as value() has it (stage S22: to a billion,
+		# Format.COUNT_WHOLE_TO, and a plain number with it).
+		var whole_to: float = fmt.COUNT_WHOLE_TO if (fmt.counted(e) or fmt.is_plain(e) or e.get("type", "") == "int") and not money else 1e6
 		var units := [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]]
 		for i in units.size():
 			if top / per >= maxf(float(units[i][0]), whole_to):
@@ -297,6 +298,11 @@ func _marks(ticks: PackedFloat64Array, e: Dictionary) -> PackedStringArray:
 				suffix = str(units[at][1])
 				break
 	var places := _places(ticks, per)
+	# Stage S22: a measure's short form carries its unit ("450m tonnes"): "m" alone stands only
+	# after money.
+	var noun: String = fmt.measure_noun(e)
+	if noun != "" and suffix in ["m", "bn", "tn"]:
+		suffix += " " + noun
 	for t in ticks:
 		var body: String = fmt.grouped(absf(t) / per, places)
 		if fmt.is_nought(body):

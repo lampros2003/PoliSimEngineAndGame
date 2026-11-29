@@ -3,7 +3,11 @@ extends Control
 
 const Palette := preload("res://scripts/palette.gd")
 
-var fraction := 0.0  # -1 to 1
+var fraction := 0.0:  # -1 to 1
+	set(value):
+		fraction = value
+		_tint()  # stage S22: its figure follows it
+		queue_redraw()
 ## Stage S13.2: the colours of a rise and a fall (good and bad unless set otherwise).
 var up_colour := Palette.GOOD
 var down_colour := Palette.BAD
@@ -27,7 +31,34 @@ func _ready() -> void:
 func set_better(better: String) -> void:
 	up_colour = Palette.INK if better == "" else (Palette.SAGE if better == "high" else Palette.BRICK)
 	down_colour = Palette.INK if better == "" else (Palette.BRICK if better == "high" else Palette.SAGE)
+	_tint()
 	queue_redraw()
+
+
+## Stage S22: the colour of a change's figure by the same rule as its bar: GOOD when the move
+## (`d`, signed) is for the better (`better` "high" or "low"), BAD when for the worse, INK where
+## neither can be said. A figure in ink beside a red bar read as no verdict at all.
+static func tone(better: String, d: float) -> Color:
+	if better == "" or d == 0.0:
+		return Palette.INK
+	return Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD
+
+
+## Stage S22: the figure a bar stands beside, coloured as the bar is (set_better, `fraction`):
+## the text shade of its fill (SAGE is read as GOOD, BRICK as BAD), ink where the bar is ink,
+## and muted where there is no bar (a move too small to show, "no change").
+var figure: Label:
+	set(value):
+		figure = value
+		_tint()
+
+
+func _tint() -> void:
+	if figure == null:
+		return
+	var fill := up_colour if fraction > 0.0 else down_colour
+	var colour := Palette.MUTED if fraction == 0.0 else (Palette.GOOD if fill == Palette.SAGE else (Palette.BAD if fill == Palette.BRICK else Palette.INK))
+	figure.add_theme_color_override("font_color", colour)
 
 
 func _draw() -> void:

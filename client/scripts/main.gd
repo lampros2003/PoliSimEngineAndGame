@@ -426,7 +426,7 @@ func _build_layout() -> void:
 			else:
 				close_popup()
 				report.reopen())
-	_date.mouse_entered.connect(func() -> void: _date.add_theme_color_override("font_color", Palette.BLUE))
+	_date.mouse_entered.connect(func() -> void: _date.add_theme_color_override("font_color", Palette.BLUE))  # a link: the date opens the month's report again
 	_date.mouse_exited.connect(func() -> void: _date.remove_theme_color_override("font_color"))
 	guide = Guide.new()
 	guide.top_clear = BAR_HEIGHT + 12.0
@@ -910,7 +910,9 @@ func guide_steps() -> Array:
 	var indicator: String = first.call("indicator")
 	if indicator != "":
 		# Stage S20: in a month where nothing has moved, "see why it moved" pointed at nothing.
-		steps.append({"title": "The country", "target": func() -> Rect2: return _node_rect(indicator),
+		# Stage S22: named for what it points at, the statistics ("The country" is the nation's
+		# own line on a group's chart, and nothing else).
+		steps.append({"title": "Statistics", "target": func() -> Rect2: return _node_rect(indicator),
 			"text": "What you are judged by.", "avoid": avoid})
 	var group: String = first.call("group")
 	if group != "":
@@ -1220,6 +1222,7 @@ func _show_capital() -> float:
 	# below nought, red, when they cannot all be paid for). "bills waiting 8.6" beside it read as a
 	# count of bills, and its width pushed a headline figure off the bar; the arrow's room is kept
 	# at rest (`_capital_room`), so nothing temporary takes a figure away.
+	# Stage S22: a shortfall is said as the policy's popup says it, "9.5 short" (it was "→ −9.5").
 	change.text = _leaves(float(now) - waiting) if waiting > 0.0 else ("full" if _capital_full() else "")
 	change.add_theme_color_override("font_color", Palette.BAD if short else Palette.PENDING)
 	value.add_theme_color_override("font_color", Palette.BAD if short else Palette.INK)
@@ -1253,9 +1256,17 @@ func _capital_full() -> bool:
 	return float(now) >= most - 1e-6
 
 
-## Stage S20: what the bills waiting leave of the capital, after an arrow: "→ 38.4", "→ −3.2".
+## Stage S20: what the bills waiting leave of the capital, after an arrow: "→ 38.4". Stage S22:
+## what they lack, where they cannot all be paid for, as the popup says it: "9.5 short".
 static func _leaves(left: float) -> String:
-	return "→ %s%.1f" % [Format.MINUS if left < -0.05 else "", absf(left)]
+	if left < -0.05:
+		return _short(-left)
+	return "→ %.1f" % maxf(left, 0.0)
+
+
+## Stage S22: a shortfall of political capital, one way wherever it is said: "9.5 short".
+static func _short(lack: float) -> String:
+	return "%.1f short" % lack
 
 
 ## Stage S20: the capital's arrow and what is left keep their room on the bar at rest, so the
@@ -1307,7 +1318,8 @@ func _show_centre(capital: float) -> void:
 		var waiting := 0.0
 		for cost in _costs.values():
 			waiting += float(cost)
-		centre["capital"] = "Capital %.1f%s" % [capital, (" " + _leaves(capital - waiting)) if waiting > 0.0 else (" full" if _capital_full() else "")]  # stage S20: as on the top bar
+		var leaves := _leaves(capital - waiting)
+		centre["capital"] = "Capital %.1f%s" % [capital, ((" · " if leaves.ends_with(" short") else " ") + leaves) if waiting > 0.0 else (" full" if _capital_full() else "")]  # stage S20: as on the top bar
 		centre["capital_colour"] = Palette.BAD if waiting > capital else (Palette.PENDING if waiting > 0.0 else Palette.INK)
 	board.centre = centre
 
@@ -1510,7 +1522,7 @@ func _build_index() -> void:
 		var see: String = "indicator:" + str(item.get("see", ""))
 		var label := _key_label(row)
 		items.append({"key": "entry:" + str(entry["name"]), "kind": "shelf", "label": label, "row": row,
-			"icon": board.nodes[see]["icon"] if board.nodes.has(see) else Palette.icon("indicator"), "node": see if board.nodes.has(see) else "",
+			"icon": board.nodes[see]["icon"] if board.nodes.has(see) else Palette.icon(""), "node": see if board.nodes.has(see) else "",
 			"words": [label, "\n".join(also.get(row, [])), str(entry.get("label", "")) + "\n" + str(entry["name"]).replace("_", " "), str(entry.get("doc", ""))]})
 	for entry in situations:
 		var name := str(entry["name"])
@@ -1680,7 +1692,10 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 	var found: Array = board.movers(key) if key != "" else board.movers_for(row_key, name)
 	for m in found:
 		movers.append([m[0], board.nodes[m[0]]["label"], m[1], m[2]])
-	var icon: Texture2D = node.get("icon", Palette.icon("indicator"))
+	# Stage S22: one pictogram, one kind of thing: a situation off the board wears the crossed
+	# arrows, a line of the Budget the Budget's own pictogram (it wore a situation's), anything
+	# else with no node the neutral mark.
+	var icon: Texture2D = node.get("icon", Palette.icon("indicator" if str(entry.get("situation", "")) != "" else ("balance" if fmt.money_side(entry) != "" else "")))
 	# Stage S15.5: a statistic off the board takes the pictogram of the one that stands for it.
 	for item in play.get("web", {}).get("shelf", []):
 		if node.is_empty() and str(item.get("row", "")) == row_key.trim_prefix("-") and board.nodes.has("indicator:" + str(item.get("see", ""))):
@@ -2600,8 +2615,10 @@ func _announce_term() -> void:
 	tiles.name = "term_figures"
 	tiles.add_theme_constant_override("separation", 32)
 	if politics.last_verdict.size() == 3 and _election_held_at >= 0:
+		# Stage S22: the government's verdict, as election night gave it ("Majority 4"), not the
+		# player's own party's seats in red while the player carries on governing.
 		tiles.add_child(_term_tile("The election, " + fmt.month_name(_election_held_at - 1), str(politics.last_verdict[1]),
-			Palette.GOOD if bool(politics.last_verdict[2]) else Palette.BAD, str(politics.last_verdict[0])))
+			politics.last_verdict[2], str(politics.last_verdict[0])))
 	var bills := 0
 	var down := 0
 	for c in game.changes():
@@ -2641,6 +2658,10 @@ func _announce_term() -> void:
 		var moved: String = fmt.change(entry, d)
 		var better := _better(key)
 		var tone := Palette.MUTED if moved == "no change" else (Palette.INK if better == "" else (Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD))
+		# Stage S22: nothing, in a column of figures, is a muted nought in the figure's own form.
+		if moved == "no change":
+			var unit: Dictionary = fmt.figure_unit(entry, now)
+			moved = fmt.nought_in(entry, unit) if not unit.is_empty() else "0"
 		grid.add_child(_term_cell(_key_label(key), Palette.INK, false))
 		grid.add_child(_term_cell(fmt.value(entry, first, true, false), Palette.INK))
 		grid.add_child(_term_cell(fmt.value(entry, now, true, false), Palette.INK))
@@ -2654,6 +2675,23 @@ func _announce_term() -> void:
 			load_game()).name = "load_save"
 
 
+## Stage S22: what a bill refused for want of political capital lacked: its cost less what the
+## month's bills that passed left of the capital at the end of the month before (the shortfall
+## the top bar and the popup gave before the month, "9.5 short"); 0 where that cannot be told.
+## The bridge does not give the order the bills were paid in, so every bill of its month that
+## passed counts.
+func _shortfall(refused: Dictionary) -> float:
+	var step := int(refused["step"])
+	var values: PackedFloat64Array = game.series(str(entries.get(str(catalogue.get("capital", "")), {}).get("row", catalogue.get("capital", ""))))
+	if step < 1 or step - 1 >= values.size() or is_nan(values[step - 1]) or float(refused.get("cost", -1.0)) <= 0.0:
+		return 0.0
+	var left := values[step - 1]
+	for c in game.changes():
+		if int(c["step"]) == step and c.get("passed", true) and not c.get("refused", false) and float(c.get("cost", -1.0)) > 0.0:
+			left -= float(c["cost"])
+	return float(refused["cost"]) - left
+
+
 ## Stage S21: a figure under its name in small capitals, for the end of the term.
 func _term_tile(heading: String, figure: String, tone: Color, tip := "") -> VBoxContainer:
 	var tile := VBoxContainer.new()
@@ -2663,7 +2701,9 @@ func _term_tile(heading: String, figure: String, tone: Color, tip := "") -> VBox
 	var label := Label.new()
 	label.text = figure
 	label.add_theme_font_override("font", Palette.display(500))
-	label.add_theme_font_size_override("font_size", 26)
+	# Stage S22: at the size a verdict is set everywhere (PoliticsPanel.VERDICT_SIZE), so the
+	# election's "Majority 4" reads here as on election night and at the head of Parliament.
+	label.add_theme_font_size_override("font_size", PoliticsPanel.VERDICT_SIZE)
 	label.add_theme_color_override("font_color", tone)
 	tile.add_child(label)
 	return tile
@@ -2714,11 +2754,13 @@ func _announce_election() -> void:
 	if lost:
 		# Stage S20: no word of a save that may not exist ("Load a save from the menu" on a game
 		# never saved, with Load disabled); the sheet carries the ways on.
-		strip.show_line("You lost the election: the game is over.", true, 0.0)
+		# Stage S22: "Out of office", as the centre and election night's verdict say it.
+		strip.show_line("Out of office", true, 0.0)
 	Sound.play("election")
 	# Stage S21: the result drawn as Parliament draws the House, under one figure that is the
 	# verdict (it was a table of text and "You remain in office").
-	_show_dialog("Election night" if not lost else "Election night: you have lost office", "",
+	# Stage S22: "Election night" either way; the verdict on the sheet carries the outcome.
+	_show_dialog("Election night", "",
 		plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue"))
 	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost))
 	# Stage S20: a lost election is not a dead end: a new game, and the save only where there is one.
@@ -2914,15 +2956,19 @@ func _build_report() -> void:
 		# Stage S19: each line also as the report sets it, in two columns: its name, and what
 		# became of it (`text` is the same words in one piece, as the checks read them).
 		if c.get("refused", false):
-			bills.append(_report_line(what, "refused, it needed %.1f political capital" % float(c["cost"]), "notice", key, ": "))
+			# Stage S22: what it lacked, as the popup and the top bar said it before the month.
+			var lack := _shortfall(c)
+			bills.append(_report_line(what, ("refused, " + _short(lack)) if lack > 0.0 else "refused, it needed %.1f political capital" % float(c["cost"]), "notice", key, ": "))
 		elif not passed:
 			bills.append(_report_line(what, "voted down, %d to %d" % [int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])], "notice", key, ": "))
 		elif what.contains(" introduced at "):
 			bills.append(_report_line(what.get_slice(" introduced at ", 0), "introduced at " + what.get_slice(" introduced at ", 1), "good", key))
+		# Stage S22: one outcome, one colour: a bill that passed is good news however it is worded
+		# ("introduced at £600 a car" was green, "passed" beside it in ink).
 		elif what.ends_with(" repealed"):
-			bills.append(_report_line(what.trim_suffix(" repealed"), "repealed", "plain", key))
+			bills.append(_report_line(what.trim_suffix(" repealed"), "repealed", "good", key))
 		else:
-			bills.append(_report_line(what, "passed", "plain", key, ": "))
+			bills.append(_report_line(what, "passed", "good", key, ": "))
 	if int(from["step"]) == 0 and bills.is_empty() and decisions.is_empty():
 		return  # the base month: nothing before it to compare with, and nothing put forward
 	var moves := []
@@ -2973,7 +3019,8 @@ func _build_report() -> void:
 			elections.append({"text": "The general election: the results", "tone": "plain", "key": "election"})
 			break
 	var last := game.steps_done() - 1
-	var heading := fmt.month_name(last) if months == 1 else "%s to %s" % [fmt.month_name(int(from["step"]), true), fmt.month_name(last, true)]
+	# Stage S22: a title names its months in full ("July 2025 to November 2025").
+	var heading := fmt.month_name(last) if months == 1 else "%s to %s" % [fmt.month_name(int(from["step"])), fmt.month_name(last)]
 	var top: Array = moves.slice(0, 4).map(func(m): return m[1])
 	# Stage S20: a run of months stopped short by a question ends with it, in its ochre, and the
 	# line opens it: the report of five months asked for as a year said nothing of why.
@@ -3157,7 +3204,7 @@ func _process(_delta: float) -> void:
 				if event["error"] != "":
 					_show_message("[b]Could not save[/b]: " + event["error"], true)
 				else:
-					_show_message("Game saved.")
+					_show_message("Game saved")  # stage S22: a strip's message is a label: no full stop
 			"loaded":
 				whole = true
 				_measured.clear()  # stage S14.4: a saved table's effects follow at once
@@ -3179,7 +3226,7 @@ func _process(_delta: float) -> void:
 						note += _migration_note(event)
 					# Stage S20: loading answers, with the month it took the game to ("Game saved."
 					# stayed on the strip after a load).
-					var said := "Game loaded: %s." % fmt.month_name(maxi(game.steps_done() - 1, 0))
+					var said := "Game loaded: %s" % fmt.month_name(maxi(game.steps_done() - 1, 0))
 					_loaded_this_game = true
 					_show_message(said + ("\n" + note if note != "" else ""))
 					_stepped_waiting = true
@@ -3192,9 +3239,9 @@ func _process(_delta: float) -> void:
 					failed = false
 					_model_changed()
 					var reset: PackedStringArray = event["reset"]
-					var note := "Model reloaded: changes take effect from next month."
+					var note := "Model reloaded: changes take effect from next month"
 					if not reset.is_empty():
-						note += " These started again from their initial values: " + ", ".join(reset)
+						note += "; started again from their initial values: " + ", ".join(reset)
 					_show_message(note)
 					_stepped_waiting = true
 	if _stepped_waiting and game.is_busy() and not whole:
