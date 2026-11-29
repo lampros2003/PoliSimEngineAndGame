@@ -22,7 +22,9 @@ use godot::prelude::*;
 use polisim_core::describe::Catalogue;
 use polisim_core::model::Kind;
 use polisim_core::session::{Change, Effect, Forecast, History, MIRRORED_CELLS, Outlook, Record};
-use polisim_core::{Chamber, Explanation, Link, Migration, Model, Num, RawValue, Session, Ty, Val, check_lever, pyfmt};
+use polisim_core::{
+    Chamber, Explanation, Levels, Link, Migration, Model, Num, RawValue, Session, Ty, Val, check_lever, pyfmt, triggers,
+};
 
 struct PoliSimExtension;
 
@@ -158,6 +160,9 @@ struct View {
     capital_prices: Option<(f64, f64)>,
     /// Stage S13.1: what a vote reads, so `vote_preview` never waits for the worker.
     chamber: Option<Chamber>,
+    /// Stage S21: each situation's value and thresholds, for those that are a threshold on
+    /// one value.
+    levels: BTreeMap<String, Levels>,
 }
 
 /// Sent when the model changes: on opening, loading and reloading.
@@ -173,6 +178,7 @@ struct MonthState {
     cells: BTreeMap<String, (Vec<f64>, Vec<f64>)>,
     capital_prices: Option<(f64, f64)>,
     chamber: Option<Chamber>,
+    levels: BTreeMap<String, Levels>,
 }
 
 /// Stage S14.3: the mirror's change after a request: always the small parts; what a month
@@ -197,7 +203,7 @@ impl View {
         if let Some(m) = u.month {
             let m = *m;
             (self.latest, self.previous, self.cells) = (m.latest, m.previous, m.cells);
-            (self.capital_prices, self.chamber) = (m.capital_prices, m.chamber);
+            (self.capital_prices, self.chamber, self.levels) = (m.capital_prices, m.chamber, m.levels);
         }
         if u.reset {
             self.history = u.history;
@@ -335,6 +341,12 @@ enum EventData {
         tag: String,
         result: Result<Vec<Record>, String>,
     },
+    /// Stage S21: the rows of the month that ended with `steps_done` months run, as they
+    /// would have been without the bills put in it.
+    WithoutBills {
+        steps_done: u64,
+        rows: Vec<(String, Val)>,
+    },
 }
 
 /// The whole mirror, for a new game.
@@ -365,13 +377,14 @@ fn month_state(session: &Session) -> MonthState {
             previous.insert(row.clone(), v);
         }
     }
-    MonthState {
-        latest,
-        previous,
-        cells,
-        capital_prices: session.capital_prices(),
-        chamber: session.simulation().chamber(),
-    }
+    // Stage S21: a tenth of a millisecond for the UK's 25 situations, so the month does not
+    // wait noticeably for it.
+    let sim = session.simulation();
+    let levels = triggers(sim.model())
+        .iter()
+        .filter_map(|t| sim.trigger_levels(t).ok().map(|l| (t.situation.clone(), l)))
+        .collect();
+    MonthState { latest, previous, cells, capital_prices: session.capital_prices(), chamber: sim.chamber(), levels }
 }
 
 /// Stage S7.1: a scenario file as the start screen lists it, if it has a `[play] title`.
@@ -433,7 +446,8 @@ fn worker(
     let language = session.language().to_string();
     let mut failed: Option<String> = None;
     let mut sent = Sent::of(&session);
-    let mut work = Work { replies: replies.clone(), generation, looks, table: None, send_saved: false };
+    let mut work =
+        Work { replies: replies.clone(), generation, looks, table: None, send_saved: false, without_bills: false };
     for request in requests {
         let mut reset = matches!(request, Request::Load(_) | Request::Reload);
         // Stage S10: a panic in the engine must not leave the game waiting for a thread that
@@ -465,6 +479,10 @@ fn worker(
         // Stage S14.3: a loaded game's saved effects table, after the `loaded` event.
         if std::mem::take(&mut work.send_saved) {
             work.saved_table(&session);
+        }
+        // Stage S21: after the month's update and event, so "Next month" never waits for it.
+        if std::mem::take(&mut work.without_bills) {
+            work.without_bills(&session);
         }
         outstanding.fetch_sub(1, Ordering::SeqCst);
     }
@@ -503,6 +521,7 @@ fn handle(
                         }
                     }
                 }
+                work.without_bills = done > 0 && error.is_none();
                 match error {
                     Some(message) => Some(EventData::Failed(message)),
                     None => Some(EventData::Stepped { count: done }),
@@ -583,6 +602,9 @@ struct Work {
     table: Option<(Vec<String>, u64)>,
     /// Stage S14.3: a game was just loaded: send its saved effects table, if it has one.
     send_saved: bool,
+    /// Stage S21: a month has just run: work out, on a thread of its own, what it would
+    /// have been without its bills.
+    without_bills: bool,
 }
 
 impl Work {
@@ -729,6 +751,30 @@ impl Work {
         spawned.err().map(|e| EventData::Failed(format!("cannot start the forecast thread: {e}")))
     }
 
+    /// Stage S21: the last month run again, from where it stood before it, without the
+    /// bills put in it, on a thread of its own (one month of the model, not counted by
+    /// `is_busy`); its rows go to the interface unless another month, a load or a reload
+    /// has come first. Nothing when no bill took effect in the month.
+    fn without_bills(&self, session: &Session) {
+        let Some(mut run) = session.last_month_without_bills() else { return };
+        let steps_done = session.steps_done();
+        let month = self.looks.month.load(Ordering::SeqCst);
+        let alive = Alive::start(&self.looks);
+        let (replies, looks) = (self.replies.clone(), Arc::clone(&self.looks));
+        let _ = std::thread::Builder::new().name("polisim-without-bills".to_string()).spawn(move || {
+            let _alive = alive;
+            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                run.advance()?;
+                run.row_values().map(|values| run.row_names().iter().cloned().zip(values).collect::<Vec<_>>())
+            }));
+            if let Ok(Ok(rows)) = ran
+                && looks.month.load(Ordering::SeqCst) == month
+            {
+                let _ = replies.send(Reply::Event(EventData::WithoutBills { steps_done, rows }));
+            }
+        });
+    }
+
     /// Stage S14.3: a save keeps the effects table when it is complete and of the game as
     /// it is now.
     fn keep_table(&self, session: &mut Session) {
@@ -828,7 +874,10 @@ fn kind_name(kind: Kind) -> &'static str {
     kind.name()
 }
 
-fn catalogue_dict(catalogue: &Catalogue) -> VarDictionary {
+fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> VarDictionary {
+    // Stage S21: a situation that is a threshold on one value says on which side it starts.
+    let sides: BTreeMap<String, bool> =
+        model.map(triggers).unwrap_or_default().into_iter().map(|t| (t.situation, t.above)).collect();
     let mut entries = VarArray::new();
     for e in &catalogue.entries {
         let mut d = VarDictionary::new();
@@ -866,6 +915,14 @@ fn catalogue_dict(catalogue: &Catalogue) -> VarDictionary {
         d.set("group", e.group.as_str());
         d.set("leaning", e.leaning.as_str());
         d.set("situation", e.situation.as_str());
+        d.set(
+            "trigger",
+            match sides.get(&e.name) {
+                Some(true) => "above",
+                Some(false) => "below",
+                None => "",
+            },
+        );
         d.set("dilemma", e.dilemma.as_str());
         d.set("lag", e.lag.as_str());
         d.set("dims", &strings(&e.dims));
@@ -1049,6 +1106,15 @@ fn event_dict(event: EventData) -> VarDictionary {
             }
             d.set("records", &records);
             d.set("error", result.err().unwrap_or_default().as_str());
+        }
+        EventData::WithoutBills { steps_done, rows } => {
+            d.set("kind", "without_bills");
+            d.set("steps_done", steps_done as i64);
+            let mut values = VarDictionary::new();
+            for (name, value) in rows {
+                values.set(name.as_str(), &val(value));
+            }
+            d.set("rows", &values);
         }
     }
     // Stage S13.1: the S13 client reads `type`; earlier clients read `kind`.
@@ -1553,7 +1619,8 @@ impl PoliSim {
     /// Everything the interface needs to know about the model: see `describe.rs`.
     #[func]
     fn catalogue(&self) -> VarDictionary {
-        self.catalogue.as_ref().map(catalogue_dict).unwrap_or_default()
+        let model = self.model.as_deref();
+        self.catalogue.as_ref().map(|c| catalogue_dict(c, model)).unwrap_or_default()
     }
 
     #[func]
@@ -1595,6 +1662,21 @@ impl PoliSim {
         d.set("previous", &PackedFloat64Array::from(before.as_slice()));
         d.set("dim", dim.unwrap_or_default().as_str());
         d.set("labels", &strings(labels.map(|x| x.labels.as_slice()).unwrap_or_default()));
+        d
+    }
+
+    /// Stage S21: a situation that is a threshold on one value (its catalogue entry's
+    /// `trigger` is "above" or "below"): `value`, the value now, and `start` and `end`, the
+    /// thresholds at which it starts and ends, after the last step, as the engine stores
+    /// them. Empty for any other situation or name.
+    #[func]
+    fn trigger(&self, name: GString) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        if let Some(l) = self.view.levels.get(&name.to_string()) {
+            d.set("value", l.value);
+            d.set("start", l.start);
+            d.set("end", l.end);
+        }
         d
     }
 

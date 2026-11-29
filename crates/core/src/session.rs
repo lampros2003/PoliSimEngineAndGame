@@ -8,7 +8,7 @@
 //! Session file, all integers little-endian, text as a `u16` length plus UTF-8:
 //!
 //! ```text
-//! "PSIMSESS"   format u32 (4)
+//! "PSIMSESS"   format u32 (6)
 //! mods         version 3: u32 count; each mod the player chose beyond the scenario's own,
 //!              as its folder (text)
 //! engine save  u64 length + bytes (see save.rs)
@@ -25,6 +25,8 @@
 //!              u32 lever count; per lever: lever text, step f64, then u8 0 and the changed
 //!              outlook, or u8 1, 2 or 3 (a model, formula or run error) and its text
 //! outlook      hash 32 bytes; one value per row name; then each cell, f64
+//! before       version 6: u8 0 (none) or 1, then u64 length + an engine save of the run
+//!              one step before (see save.rs), which loading steps once again
 //! ```
 //!
 //! A raw value is a tag (0 whole number, 1 real, 2 true/false, 3 text) and its bytes; a
@@ -50,8 +52,10 @@ const MAGIC: &[u8; 8] = b"PSIMSESS";
 /// 0: before S4.5; 1 adds dimensioned values' cells (a version 0 game loads without them);
 /// 2 adds each policy change's vote in the legislature (S5.4; older games count every
 /// change as passed). 3 adds the mods chosen; 4 each change's cost in political capital and whether
-/// it was refused (S12.4); 5 the effects table kept (S14.3; older games load without one).
-const SAVE_VERSION: u32 = 5;
+/// it was refused (S12.4); 5 the effects table kept (S14.3; older games load without one);
+/// 6 the run a month before the save (S21; older games load without the last month's
+/// per-record results until a month has run).
+const SAVE_VERSION: u32 = 6;
 
 /// A lever change that has taken effect.
 #[derive(Clone, Debug, PartialEq)]
@@ -786,6 +790,29 @@ impl Session {
         fork.forecast(None, &changes, months, &|| false).map(|f| f.expect("never stopped"))
     }
 
+    /// Stage S21: the game's last month, ready to run again from where it stood before it
+    /// without the bills put in it (every lever change of that month but a dilemma's
+    /// answer), when at least one of them took effect; `None` when none did, or the state
+    /// before the month is not kept (the first month of a loaded game of an older version).
+    /// Run with [`Simulation::advance`], its rows against the game's are what those bills
+    /// did in that month: the month's random draws are the same, so nothing else differs.
+    pub fn last_month_without_bills(&self) -> Option<Simulation> {
+        if self.broken {
+            return None;
+        }
+        let month = self.sim.steps_done().checked_sub(1)?;
+        let is_bill = |lever: &str| self.model.sym(lever).is_some_and(|d| !d.spec.contains_key("dilemma"));
+        let bills: Vec<&Change> = self.changes.iter().filter(|c| c.step == month && is_bill(&c.lever)).collect();
+        if !bills.iter().any(|c| c.passed && !c.refused) {
+            return None;
+        }
+        let mut run = self.sim.before_last_step()?;
+        let mut commands = run.commands();
+        commands.retain(|(step, lever, _)| !(*step == month && bills.iter().any(|c| &c.lever == lever)));
+        run.set_commands(commands);
+        Some(run)
+    }
+
     /// Stage S14.3: lever changes as a person types them, as they would be stored.
     pub fn checked(&self, changes: &[(String, Value)]) -> Result<Vec<(String, Val)>> {
         changes.iter().map(|(lever, raw)| self.sim.check_lever(lever, raw).map(|v| (lever.clone(), v))).collect()
@@ -956,6 +983,16 @@ impl Session {
             }
             None => out.push(0),
         }
+        // Version 6 (stage S21): the run as it stood a month earlier, so that a loaded game
+        // can run its last month again and have every value of it, not only the lasting ones.
+        match self.sim.save_before() {
+            Some(before) => {
+                out.push(1);
+                out.extend_from_slice(&(before.len() as u64).to_le_bytes());
+                out.extend_from_slice(&before);
+            }
+            None => out.push(0),
+        }
         out
     }
 
@@ -1072,8 +1109,27 @@ impl Session {
         if version >= 5 && r.take(1)?[0] == 1 {
             session.effects = Some(read_table(&mut r)?);
         }
+        let mut before = None;
+        if version >= 6 && r.take(1)?[0] == 1 {
+            let length = usize::try_from(r.u64()?).map_err(|_| damaged())?;
+            before = Some(r.take(length)?);
+        }
         if r.pos != bytes.len() {
             return Err(damaged());
+        }
+        // Stage S21: the last month run again from the state a month before, with the same
+        // commands, gives every value of that month (each household's results among them),
+        // which a save does not keep. It is used only when it ends in exactly the saved
+        // state; otherwise (an older save, other model files) the game goes on without them
+        // until a month has run, as before.
+        if let (None, Some(before)) = (&migration, before)
+            && let Ok(mut run) = Simulation::resume(Arc::clone(&model), before)
+        {
+            run.set_commands(session.sim.commands());
+            run.set_tracing(true);
+            if run.advance().is_ok() && run.state_hash() == session.sim.state_hash() {
+                session.sim = run;
+            }
         }
         if migration.is_some() {
             // An effects table of other model files says nothing about this one.

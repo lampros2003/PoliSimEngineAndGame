@@ -968,6 +968,31 @@ impl Simulation {
         }
     }
 
+    /// Stage S21: the run as it stood one step ago, written as [`Simulation::save`] writes
+    /// it, from the copy kept while tracing; `None` before the first step or without one.
+    /// Resumed and stepped once with the same commands, it gives this run again, with every
+    /// value of the last step (a save keeps only the lasting ones).
+    pub fn save_before(&self) -> Option<Vec<u8>> {
+        self.before_last_step().map(|run| run.save())
+    }
+
+    /// Stage S21: a copy of the run as it stood one step ago (as [`Simulation::fork`]
+    /// makes one: tracing off, no votes kept), from the copy kept while tracing; stepped
+    /// with the same commands it ends exactly where this run is. `None` before the first
+    /// step or without one.
+    pub fn before_last_step(&self) -> Option<Simulation> {
+        let before = self.step.checked_sub(1)?;
+        let copy = self.snapshots.iter().find(|s| s.steps_done == before)?;
+        let mut run = self.fork();
+        run.step = before;
+        run.scal.clone_from(&copy.scal);
+        run.cols.clone_from(&copy.cols);
+        // What `prev()` reads, and the weights, as they were at the end of that step.
+        run.remember();
+        run.sync_weights().ok()?;
+        Some(run)
+    }
+
     /// Stage S13.1: sets levers to these stored values at once, unvoted and uncharged, as a
     /// look ahead does with the changes it asks about. Each must be a value the lever can
     /// take (an error otherwise, with the levers before it already set).
@@ -1615,6 +1640,14 @@ impl Simulation {
             None => vm::eval_scalar(&compiled.prog, &cx).map(Computed::One).map_err(Error::Sim),
             Some(entity) => vm::eval_column(&compiled.prog, entity, &cx).map(Computed::Each).map_err(Error::Sim),
         }
+    }
+
+    /// Stage S21: a one-off formula of one real value in `unit` (a whole number is made
+    /// real), as [`Simulation::evaluate`] works it out.
+    pub(crate) fn evaluate_in(&self, src: &str, unit: &Unit) -> Result<Computed> {
+        let compiled = compile_formula(&self.model, src, None, &[], Ty::Real, unit, "evaluate")?;
+        let cx = EvalCtx { prev_scal: &self.scal, prev_cols: &self.cols, ..self.ctx() };
+        vm::eval_scalar(&compiled.prog, &cx).map(Computed::One).map_err(Error::Sim)
     }
 
     /// The same run on a changed model: the new model's formulas and parameters, with the

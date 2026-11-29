@@ -294,6 +294,83 @@ func set_off_by(words: String, key: String) -> void:
 	set_off_text = words
 
 
+## Stage S21: a situation that is a threshold on one value: the value as a mark on a short
+## line against the two thresholds (`levels` the bridge's `trigger()`: value, start, end, as
+## stored; `above` true when it starts above its start). Called again after each month.
+func set_trigger(levels: Dictionary, above: bool) -> void:
+	trigger_shown = levels.duplicate()
+	if _trigger == null:
+		_trigger = TriggerLine.new()
+		_trigger.name = "trigger_line"
+		var after := find_child("set_off_by", false, false)
+		add_child(_trigger)
+		move_child(_trigger, after.get_index() + 1 if after != null else mini(2, get_child_count() - 1))
+	_trigger.value = float(levels["value"])
+	_trigger.start = float(levels["start"])
+	_trigger.end = float(levels["end"])
+	_trigger.above = above
+	_trigger.mark = (Palette.GOOD if str(entry.get("situation", "")) == "good" else Palette.BAD) if _on else Palette.INK
+	_trigger.queue_redraw()
+
+
+var _trigger: TriggerLine
+## For the checks: what `set_trigger` was last given, or {}.
+var trigger_shown := {}
+
+
+## Stage S21: an ink line with a tick at each threshold, named by a word under it, and the
+## value now as a mark on it, in the situation's colour while it holds. Values grow to the
+## right; the line spans the thresholds and the value with a margin, so the mark is never
+## at its very end unless the value is far from both.
+class TriggerLine extends Control:
+	const Palette := preload("res://scripts/palette.gd")
+	const WIDE := 280.0
+	const LINE_Y := 20.0  # the line, between a word above it and one below
+	var value := 0.0
+	var start := 0.0
+	var end := 0.0
+	var above := true
+	var mark := Palette.INK
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(WIDE, 40)
+		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## Where a value stands along the line.
+	func x_of(v: float) -> float:
+		var lo := minf(value, minf(start, end))
+		var hi := maxf(value, maxf(start, end))
+		var span := hi - lo
+		if span <= 0.0:
+			span = maxf(absf(hi) * 0.2, 1e-9)
+		lo -= span * 0.15
+		hi += span * 0.15
+		return 8.0 + (v - lo) / (hi - lo) * (WIDE - 16.0)
+
+	func _draw() -> void:
+		var font: Font = Palette.text(500)
+		var px := 12
+		draw_line(Vector2(8, LINE_Y), Vector2(WIDE - 8.0, LINE_Y), Palette.INK, 2.0)
+		var ticks := [[start, "starts"]]
+		if end != start:
+			ticks.append([end, "ends"])
+		var placed := []
+		for i in ticks.size():
+			var x := x_of(float(ticks[i][0]))
+			draw_line(Vector2(x, LINE_Y - 6.0), Vector2(x, LINE_Y + 6.0), Palette.INK, 2.0)
+			var word := str(ticks[i][1])
+			var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			var left := clampf(x - w / 2.0, 0.0, WIDE - w)
+			# The second word goes above the line when it would run into the first below it.
+			var high: bool = i == 1 and not placed.is_empty() and absf(left - float(placed[0])) < w + 8.0
+			draw_string(font, Vector2(left, LINE_Y - 9.0 if high else LINE_Y + 19.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
+			placed.append(left)
+		var at := x_of(value)
+		draw_colored_polygon(PackedVector2Array([Vector2(at, LINE_Y - 7.0), Vector2(at + 6.0, LINE_Y),
+			Vector2(at, LINE_Y + 7.0), Vector2(at - 6.0, LINE_Y)]), mark)
+
+
 ## Stage S15.5: "See also": the statistics off the board this one stands for, each a link
 ## (`items` [[label, entry name]]).
 func set_see_also(items: Array) -> void:

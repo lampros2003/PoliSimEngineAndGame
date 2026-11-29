@@ -29,6 +29,7 @@ pub mod session;
 pub mod sim;
 pub mod syntax;
 pub mod text;
+pub mod trigger;
 pub mod units;
 pub mod vm;
 
@@ -48,6 +49,7 @@ pub use text::{Text, languages, load_text};
 pub use toml::Table as RawTable;
 /// A raw value as written in a model or scenario file, before it is given a type.
 pub use toml::Value as RawValue;
+pub use trigger::{Levels, Trigger, triggers};
 
 /// Engine version, recorded in save files.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

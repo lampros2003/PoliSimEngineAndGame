@@ -222,11 +222,35 @@ func _line(item: Dictionary) -> Button:
 	label.offset_bottom = -4.0
 	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	button.add_child(label)
+	# Stage S21: what the month's bills did to the figure ("your bills +2.10 pts"), small and
+	# muted under it; nothing in a month with no bill.
+	var aside := str(item.get("aside", ""))
+	var below := 0.0
+	if aside != "":
+		var small := Label.new()
+		small.name = "aside"
+		small.text = aside
+		small.theme_type_variation = "Muted"
+		small.add_theme_font_size_override("font_size", Palette.SMALL - 1)
+		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		small.anchor_left = 1.0
+		small.anchor_right = 1.0
+		small.anchor_top = 1.0
+		small.anchor_bottom = 1.0
+		small.offset_left = -(8.0 + FIGURE_MOST)
+		small.offset_right = -8.0
+		small.offset_top = -24.0
+		small.offset_bottom = -4.0
+		small.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		button.add_child(small)
+		below = 16.0
+		label.offset_bottom = -4.0 - below
 	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - room - 16.0, Palette.FONT_SIZE).y
 	var figured := font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_RIGHT, room, Palette.FONT_SIZE).y
 	# Beside a name of more lines than it has, the figure stands on the name's first line.
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if named > figured + 1.0 else VERTICAL_ALIGNMENT_CENTER
-	button.custom_minimum_size.y = ceilf(figured) + 8.0
+	button.custom_minimum_size.y = ceilf(figured) + 8.0 + below
 	button.ready.connect(func() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var box := button.get_theme_stylebox(state).duplicate() as StyleBox

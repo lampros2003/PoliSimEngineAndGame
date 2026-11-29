@@ -101,6 +101,41 @@ fn saved_game_continues_exactly() {
     assert!(Session::load(&baseline(), &bytes[..bytes.len() - 3]).is_err());
 }
 
+/// Stage S21: a loaded game has every per-record result of the month it was saved in (a
+/// household's disposable income, which no state keeps), as the game had before the save; a
+/// save of an older version still loads, and has them once a month has run.
+#[test]
+fn a_loaded_game_has_the_last_months_records() {
+    let columns = vec!["market_income".to_string(), "disposable_income".to_string()];
+    let mut first = Session::open(&baseline()).unwrap();
+    play(&mut first, 8);
+    first.set_lever("higher_rate", Value::Float(0.45)).unwrap();
+    let before = first.records("household", "", 5, &columns).unwrap();
+    assert_eq!(before.len(), 5);
+    let bytes = first.save();
+
+    let second = Session::load(&baseline(), &bytes).unwrap();
+    assert_eq!(second.records("household", "", 5, &columns).unwrap(), before);
+    assert_eq!(second.save(), bytes, "loading then saving gives the same file");
+
+    // The same game as version 5 wrote it: no run a month before, at the end of the file.
+    let mut older = bytes.clone();
+    older[8..12].copy_from_slice(&5u32.to_le_bytes());
+    let start = bytes.windows(8).rposition(|w| w == b"PSIMSAVE").unwrap();
+    assert!(start > 12, "the run a month before is in the save");
+    older.truncate(start - 9); // the flag and the length before it
+    let mut third = Session::load(&baseline(), &older).unwrap();
+    assert!(third.records("household", "", 5, &columns).is_err(), "an older save has no month's records");
+    third.step().unwrap();
+    let mut straight = Session::load(&baseline(), &bytes).unwrap();
+    straight.step().unwrap();
+    assert_eq!(
+        third.records("household", "", 5, &columns).unwrap(),
+        straight.records("household", "", 5, &columns).unwrap()
+    );
+    assert_eq!(third.history().hashes, straight.history().hashes);
+}
+
 #[test]
 fn catalogue_describes_the_budget() {
     let session = Session::open(&baseline()).unwrap();
@@ -221,4 +256,33 @@ fn catalogue_lists_each_values_inputs() {
     for flow in &account.inputs {
         assert_eq!(entry(flow).kind, Kind::Flow);
     }
+}
+
+/// Stage S21: the last month run again from where it stood before it gives the game again
+/// exactly; without the month's bills, the bills' lever is as it was and the results differ
+/// by what the bills did; a month with no bill gives nothing to run.
+#[test]
+fn the_last_month_without_its_bills() {
+    let mut session = Session::open(&baseline()).unwrap();
+    play(&mut session, 6);
+    assert!(session.last_month_without_bills().is_none(), "no bill in the sixth month");
+    let mut again = session.simulation().before_last_step().unwrap();
+    again.advance().unwrap();
+    assert_eq!(again.state_hash(), session.simulation().state_hash(), "the month run again is the month");
+    play(&mut session, 1); // the seventh month: a basic rate of 25%
+    assert_eq!(session.changes().last().map(|c| c.step), Some(6));
+    let mut without = session.last_month_without_bills().unwrap();
+    assert_eq!(without.steps_done(), 6);
+    without.advance().unwrap();
+    assert_eq!(without.scalar("basic_rate"), Some(Val::F(0.2)));
+    let rows: Vec<(String, Val)> = without.row_names().iter().cloned().zip(without.row_values().unwrap()).collect();
+    let tax = |rows: &[(String, Val)]| rows.iter().find(|(n, _)| n == "income_tax_total").map(|(_, v)| *v).unwrap();
+    let mut with = session.simulation().before_last_step().unwrap();
+    with.advance().unwrap();
+    let with_rows: Vec<(String, Val)> = with.row_names().iter().cloned().zip(with.row_values().unwrap()).collect();
+    assert_eq!(
+        with_rows.iter().map(|(n, v)| (n.clone(), *v)).collect::<Vec<_>>(),
+        session.history().names.iter().map(|n| (n.clone(), session.latest(n).unwrap())).collect::<Vec<_>>()
+    );
+    assert!(matches!((tax(&with_rows), tax(&rows)), (Val::I(a), Val::I(b)) if a > b), "a higher rate raised more");
 }

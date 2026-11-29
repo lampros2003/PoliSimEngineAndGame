@@ -183,7 +183,6 @@ func start(path: String, mods := PackedStringArray(), language := "") -> void:
 	failed = false
 	term_announced = false
 	_changes_seen = 0
-	_loaded_at = -1
 	_dilemma_asked = ""
 	report.title = ""
 	report.visible = false
@@ -680,8 +679,6 @@ static func _plus() -> Texture2D:
 	return _plus_drawing
 
 
-## Stage S17: the month a game was loaded in (-1: not loaded, or a month has run since).
-var _loaded_at := -1
 var _fitting := false
 var _add_button: Button
 var _chips_rule: Control
@@ -1366,6 +1363,19 @@ func open_situation(name: String) -> void:
 	if card != null and key != "":
 		var n: Dictionary = board.nodes[key]
 		card.set_off_by("%s %s" % [n["label"], n["value"]], key)
+	if card != null:
+		_show_trigger(card)
+
+
+## Stage S21: a situation that is a threshold on one value shows how near the value is to
+## setting it off or ending it; any other shows nothing more.
+func _show_trigger(card: IndicatorCard) -> void:
+	var side := str(entries.get(card.name_shown, {}).get("trigger", ""))
+	if side == "" or not game.has_method("trigger"):
+		return
+	var levels: Dictionary = game.call("trigger", card.name_shown)
+	if not levels.is_empty():
+		card.set_trigger(levels, side == "above")
 
 
 ## The board key of the node a situation belongs to, or "".
@@ -1998,6 +2008,8 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 	if ind != null:
 		var node: Dictionary = board.nodes.get("indicator:" + ind.row, {})
 		ind.refresh(latest_value, previous_value, str(node.get("better", "")))
+		if ind.situation:
+			_show_trigger(ind)
 		var markers := []
 		for c in game.changes():
 			if c.get("passed", true):
@@ -2779,7 +2791,10 @@ func _build_report() -> void:
 		var tone := "plain" if better == "" else ("good" if (d > 0.0) == (better == "high") else "bad")
 		var label := str(node["label"]) + (": approval" if node["kind"] == "group" else "")
 		# Stage S19: the figure's own sign says which way (an arrow before it said it twice).
-		moves.append([score, _report_line(label, shown, tone, key, "  ")])
+		var line := _report_line(label, shown, tone, key, "  ")
+		line["row"] = str(node["row"])  # stage S21: for what the month's bills did to it
+		line["entry"] = str(node["name"])
+		moves.append([score, line])
 	moves.sort_custom(func(a, b): return a[0] > b[0])
 	var sits := []
 	var was_on: Dictionary = from["situations"]
@@ -2810,7 +2825,16 @@ func _build_report() -> void:
 	var waiting := unanswered_dilemmas()
 	if months > 1 and not waiting.is_empty() and not lost:
 		stopped.append({"text": "Decide: " + str(waiting[0].get("label", waiting[0]["name"])), "tone": "ask", "key": "question"})
-	report.set_report(heading, [["Bills", bills], ["Situations", sits], ["Election", elections], ["Decisions", decisions], ["Moved most", top], ["Question", stopped]], months > 1)
+	var sections := [["Bills", bills], ["Situations", sits], ["Election", elections], ["Decisions", decisions], ["Moved most", top], ["Question", stopped]]
+	report.set_report(heading, sections, months > 1)
+	# Stage S21: a month in which a bill took effect: what the bills did to each figure that
+	# moved most comes from the bridge (the month run again without them, on a thread), and is
+	# set beside its figure when it arrives, perhaps already.
+	_doing = {}
+	bills_doing = {}
+	if months == 1 and _took_effect(int(from["changes"])):
+		_doing = {"steps_done": game.steps_done(), "heading": heading, "sections": sections, "moved": top}
+		_show_bills_doing(_without_bills)
 	# Stage S14.1: the report opens only when the months have something to tell; an ordinary
 	# month is one line under the date.
 	if not (bills.is_empty() and sits.is_empty() and elections.is_empty() and decisions.is_empty() and stopped.is_empty()):
@@ -2826,6 +2850,51 @@ func _build_report() -> void:
 
 ## Stage S19: a line of the month's report in two columns: `name` on the left, what became of
 ## it (`figure`) on the right in `tone`'s colour; `text` is both in one piece, for the checks.
+## Stage S21: the report waiting for what its month's bills did (steps done, heading, sections,
+## the moved lines), and the bridge's last "without_bills" event, whichever comes first.
+var _doing := {}
+var _without_bills := {}
+## For the checks: each moved line's label and the words for its bills' part.
+var bills_doing := {}
+
+
+## Stage S21: whether a bill put since the `from`-th change took effect (a question's answer
+## is not a bill).
+func _took_effect(from: int) -> bool:
+	var changes := game.changes()
+	for i in range(from, changes.size()):
+		var c: Dictionary = changes[i]
+		if c.get("passed", true) and not c.get("refused", false) and not dilemmas.any(func(d): return str(d["name"]) == str(c["lever"])):
+			return true
+	return false
+
+
+## Stage S21: beside each figure that moved most, the part of its move that is the bills'
+## doing: the figure now less the figure the month gives without them ("your bills +2.10
+## pts"); nothing for a line whose part rounds to nothing.
+func _show_bills_doing(event: Dictionary) -> void:
+	if event.is_empty() or _doing.is_empty():
+		return
+	var at := int(_doing["steps_done"])
+	if int(event.get("steps_done", -1)) != at or game.steps_done() != at or report.title != str(_doing["heading"]):
+		return
+	var rows: Dictionary = event.get("rows", {})
+	for item in _doing["moved"]:
+		var row := str(item["row"])
+		var without: Variant = _negated(row, rows.get(row.trim_prefix("-")))
+		var now: Variant = latest_value(row)
+		if without == null or now == null or typeof(now) == TYPE_BOOL:
+			continue
+		var said: String = fmt.change(entries.get(str(item["entry"]), {}), float(now) - float(without))
+		if said != "no change":
+			item["aside"] = "your bills " + said
+			bills_doing[str(item["name"])] = item["aside"]
+	report.set_report(str(_doing["heading"]), _doing["sections"], false)
+	if report.visible:
+		report.reset_size()
+	_doing = {}
+
+
 static func _report_line(name: String, figure: String, tone: String, key: String, joined := " ") -> Dictionary:
 	return {"text": name + joined + figure, "name": name, "figure": figure, "tone": tone, "key": key}
 
@@ -2914,13 +2983,14 @@ func _process(_delta: float) -> void:
 					popup.relayout()
 			"effects":
 				_take_effects(event)
+			"without_bills":
+				_without_bills = event
+				_show_bills_doing(event)
 			"records":
 				var group := group_card()
 				if group != null and str(event.get("tag", "")) == group.key:
-					# Stage S17: a saved game does not keep the households' own figures for the month it
-					# was saved in, so none come back until a month has run: said as it is.
-					if _loaded_at == game.steps_done():
-						group.none_found = "Their households show again once a month has run: a loaded game has none of this month's figures for them."
+					# Stage S21: a loaded game has its households at once (the save runs its last month
+					# again), so there is no apology for their absence.
 					group.show_households(event.get("records", []), play.get("web", {}).get("household", {}), _household_words())
 					popup.relayout()
 			"effects_done":
@@ -2940,7 +3010,6 @@ func _process(_delta: float) -> void:
 				else:
 					failed = false
 					_report_from = {}
-					_loaded_at = game.steps_done()
 					term_announced = game.steps_done() >= term
 					_changes_seen = game.changes().size()
 					lost = _player_lost()

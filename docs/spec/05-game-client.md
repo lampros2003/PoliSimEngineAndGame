@@ -386,7 +386,10 @@ pennant, its line in the report or search, never by a chart of noughts and ones:
 or "Not in force", "since <month>" while in force, its `doc`, and **Set off by**, the label
 and value now of the statistic it belongs to, a link to that statistic's popup. It grows
 from that statistic's node, which is lit; a situation with no node opens under the strip
-and has no "Set off by". It has no "Why it moved".
+and has no "Set off by". It has no "Why it moved". Stage S21: a situation that is a
+threshold on one value (the catalogue's `trigger`) draws, under that line, the value now as
+a mark on a short ink line against its two thresholds, each a tick named "starts" or
+"ends", the mark in the situation's colour while it holds; any other draws nothing more.
 
 **Group** (`group_card.gd`). The approval row's figure and change (a dash for a group whose
 `note` applies, with the note); its history against the national rating; its share of the
@@ -471,7 +474,11 @@ introduced at £2,500 a car" or "Electric car grant repealed", marked passed, vo
 down or refused; *Situations* that began or ended; *Election*, a general election in those
 months, whose line opens Parliament; *Decisions*, the answers given; and *Moved most*, up
 to four board indicators and groups, ranked by the change against the value's own mean
-monthly move before, tinted by `better`. Stage S14.1: it is a window 460 pixels wide over
+monthly move before, tinted by `better`. Stage S21: in a one-month report in which a bill
+took effect, each *Moved most* line also carries the bills' part of its move, "your bills
++2.10 pts" (the figure now less the figure the month gives without the bills, from the
+bridge's `without_bills` event; the report's `aside`), filled in when it arrives; nothing
+in a month with no bill, nor for a report of several months. Stage S14.1: it is a window 460 pixels wide over
 the board, at its top left under the date, never beside it, and the board keeps its size.
 It opens by itself only when there are bills, situations, an election or decisions to tell;
 otherwise the strip's line says "<month>: " and the two largest moves (or "a quiet month")
@@ -800,8 +807,13 @@ policy changes made (with their votes, from version 2), the full history of ever
 dimensioned values' cells included, in one file (`crates/core/src/session.rs` documents the
 layout). Version 1 added the cells; a version 0 file still loads, and its breakdowns by
 dimension fill from the next month. Version 5 (stage S14.3) adds the last complete effects
-table, which older saves load without. Loading continues exactly and brings the charts
-and the board's links back.
+table, which older saves load without. Version 6 (stage S21) adds the engine save of the
+run one month before, when the game keeps one: loading resumes it and runs that month
+again with the same commands, and when the result is exactly the saved state (by the state
+hash) it is the game, so every value of the month saved in is there, each household's
+results among them, and a group's Households show at once. An older save, or one loaded
+into other model files, goes on without them until a month has run. Loading continues
+exactly and brings the charts and the board's links back.
 
 Stage S7.0: a game saved with other model files (an older version of the model, or one the
 player has edited) still loads. The game carries on with the current model, carrying every
@@ -848,6 +860,18 @@ dimension: `values` and `previous` (the cells after the last step and the one be
 member order; `previous` is empty after the first step), `dim` and `labels`. Only values
 of one dimension of at most 64 members are mirrored, so the mirror stays small; others
 return an empty dictionary.
+
+Stage S21: a situation's catalogue entry has `trigger`, "above" or "below" when its start
+and end compare one value with a threshold on opposite sides (after any guard that does
+not read the value), the side it starts on; "" otherwise (`crates/core/src/trigger.rs`).
+`trigger(name)` gives that situation's `value`, `start` and `end` after the last month, as
+stored (worked out with the month's results, about a tenth of a millisecond for the UK's
+25). After a month in which a bill took effect, the worker hands the month, as it stood
+before it with its bills (every lever change but a question's answer) taken out, to a
+thread of its own, after the month's update and event; its rows come back as a
+`without_bills` event (`steps_done`, `rows`), unless another month, a load or a reload came
+first. The state before the month is the copy tracing keeps, so it is exact: the same
+month run again with its bills ends in the game's own state hash (tested).
 
 Values come back as the engine stores them (money in minor units). Lever settings go in
 as a person types them (money in major units, rates as fractions), and are checked
@@ -938,7 +962,8 @@ screen through the methods of `main.gd` listed after the table, as a player woul
 | `tests/scripted_run.gd` | 60 months through the bridge with lever changes: the same state hash as the runner on every step |
 | `tests/ui_run.gd` | The same through the interface's controls (typed values, button presses), with a save, an unchanged reload and a load along the way |
 | `tests/reload_run.gd` | A typo in a model file is reported and the game carries on; a real change takes effect the next month |
-| `tests/situations_check.gd` | Stage S7.3: in `2025.toml`, no situation after a quiet first month; then, with health spending cut by about a third, a recession: told once, in the month's report, which opens for it, and shown as a pennant on the strip with the month it began |
+| `tests/situations_check.gd` | Stage S7.3: in `2025.toml`, no situation after a quiet first month; then, with health spending cut by about a third, a recession: told once, in the month's report, which opens for it, and shown as a pennant on the strip with the month it began. Stage S21: the recession's popup draws output growth as a mark left of its start, which is left of its end, in the recession's red; strong growth's, not holding, in ink short of its start |
+| `tests/bills_doing_check.gd` | Stage S21: in `2025.toml`, a month with a third off health spending: each figure that moved most carries "your bills" and its part, which is the figure less the same figure in a second game that ran the month with no bill (whose every mirrored row equals the bridge's `without_bills` rows); a month with no bill carries nothing |
 | `tests/dilemma_check.gd` | Stage S9.1: Valmora with the dock strike mod: a year's run stops at the third month and asks; no month runs until answered; the answer shows as a pennant and raises the government's purchases by a fifth; then the same in French |
 | `tests/lag_check.gd` | Stage S10.5: Valmora with the year-on-year mod: the catalogue marks the lag and its twelve states; the board's search links the lag to output as one lagged input; after fourteen months the lag holds the second month's output; its popup's "why it moved" follows it to output's popup |
 | `tests/language_check.gd` | Stage S7.4: from the start screen, French is not offered for the UK; Valmora in French has a French Budget and policy popups, and so does a game saved and loaded |
@@ -951,7 +976,7 @@ screen through the methods of `main.gd` listed after the table, as a player woul
 | `tests/capital_check.gd` | Stage S12.5: after a month the capital shows (at the centre since S14.1); a basic rate of 22% costs 7.4; two big bills in one month leave the second refused, and the player is told |
 | `tests/board_check.gd` | Stage S13.2: every pictogram `[play.web]` names exists in `client/icons` (stage S15.3); the UK board is built from `[play.web]` with exact counts, all read from the scenario (its areas; the policies in force; those not in force kept off it, at least one, each area offering exactly its own; the indicators; the groups in the scenario's order and families); the board holds only centre, group, indicator and policy nodes (no `introduce` node); every lever is on the board or available to introduce. At 1366x768, 1920x1080 and 2560x1440 (the board's size being the window less the top bar and the strip): no two nodes and no labels shown at rest overlap, no node or label is off the board, no node or label but a group's own lies in the group ring or on the rim's area names, and the ring has no faults (an arc running into the next, shorter than its pictogram needs, or out of its family's order; `ring_problems()`); the ring is a circle; every policy and indicator is labelled at rest; the groups' names are at rest all or none. Stage S15.1: the ring grown to thirty groups (the scenario's, its last family filled with copies) at 1366x768 still has no overlap and no fault, its names all at rest or none. A drag and the wheel move no node; every indicator's colour follows its `better`; every node kind opens the right popup (the centre opens Parliament); a basic rate typed in Income tax's popup waits with its cost; pointing at a policy shows links, none passing under the centre; the Budget's lines open popups. Then `models/mini` gets an automatic board |
 | `tests/forecast_check.gd` | Stage S13.3: after a month a basic rate of 21% shows, under "In a year", income tax and the budget balance up, and the Commons vote line says it would pass; once the effects table has arrived, Income tax's links are measured and point the way the table has the rate move them; a VAT rise typed after an expensive income tax bill says there is not enough capital |
-| `tests/people_check.gd` | Stage S13.4: after three months a group's popup shows the model's approval and as many drivers as the scenario names; Northern Ireland shows a dash (only while it is on the ring; it left in S15.2); stage S15.3: the Socialists' popup lists "Where the government stands" among its drivers and names "The state against the market"; Sentencing set to Tougher shows, in "In a year", the Conservatives' approval up and the Liberals' down, and in the effects table the order stance up; eight households are shown for a group, each in it, and a household's account adds up to its net income; a basic rate of 21% lowers high incomes' approval by more than low incomes' in "In a year"; pointing at Income tax links the budget balance and unemployment, both up (green and red by what is good for each). Valmora, which has no groups, gets a board with an empty middle |
+| `tests/people_check.gd` | Stage S13.4: after three months a group's popup shows the model's approval and as many drivers as the scenario names; Northern Ireland shows a dash (only while it is on the ring; it left in S15.2); stage S15.3: the Socialists' popup lists "Where the government stands" among its drivers and names "The state against the market"; Sentencing set to Tougher shows, in "In a year", the Conservatives' approval up and the Liberals' down, and in the effects table the order stance up; eight households are shown for a group, each in it, and a household's account adds up to its net income; stage S21: saved and loaded at once, the group shows the same eight households with the same figures, and no note; a basic rate of 21% lowers high incomes' approval by more than low incomes' in "In a year"; pointing at Income tax links the budget balance and unemployment, both up (green and red by what is good for each). Valmora, which has no groups, gets a board with an empty middle |
 | `tests/policies_check.gd` | Stage S13.5: each area's list on the Add policy sheet (stage S15.1) holds exactly its policies not in force; the new indicators have figures; the electric car grant introduced at £2,500 shows the electric share up and the balance down, puts a ghost on the board and spends capital, is in force after the month and in the report, and leaves the board when repealed; a level policy offers its named levels and stores the level chosen; the drinking age reads in years and raising it lowers the young's approval in a year; a higher fuel duty shows motorists against and receipts up, and pointing at it links motorists; an unaffordable introduction is refused, its ghost goes and the report says why; an estimated group's popup says so and shows no households |
 | `tests/add_search_check.gd` | Stage S15.1: after a month, no "New policy" node on the board; A opens the Add policy sheet, and every area lists exactly its policies not in force (an area with none greyed); choosing one closes the sheet and opens its popup at its first step, ready to put to the Commons; put, it waits on the board as a ghost, and after the month it is in force (or the report says why not). "/" focuses search; "strong growth" finds the situation and lights the Growth node; "fuel" finds Fuel duty first and Enter opens it; Esc clears; a situation's pennant lights its node and opens it with "Set off by"; a situation in force flags its node |
 | `tests/full_term.gd` | Stage S13.6: all sixty months of the UK's term played through `main.gd`'s methods with nineteen decisions (taxes, spending, three introductions, level policies, a repeal), every question answered, each kind of popup and both sheets opened; no month fails; each bill's fate is what the report said, a third bill in one month is refused for capital, and capital adds up and never goes below zero; the report after every month (open for a month with bills, else its line under the date); the election comes in July 2029 and its result is announced; a game saved in month 24 and loaded gives the same state hashes to month 36 |

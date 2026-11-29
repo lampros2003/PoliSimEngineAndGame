@@ -55,6 +55,7 @@ func _initialize() -> void:
 	for record in card.records:
 		if record.get("household_in_young") != true:
 			return _fail("household %s is not among the young: %s" % [record.get("id"), record])
+	var shown_before: Array = card.records.duplicate(true)  # stage S21: for after a load, below
 	# A household's account adds up as shown.
 	var young_text: String = card.approval_text
 	card.household_opened.emit(card.records[0])
@@ -69,6 +70,35 @@ func _initialize() -> void:
 		return _fail("the account %s adds to %s, its net income %s" % [account.lines, total, account.net])
 	var net_text: String = main.fmt.money(account.net)
 	main.close_popup()
+	# Stage S21: saved and loaded straight away, the young's popup shows the same eight
+	# households with the same figures, before any month has run (the save runs its last
+	# month again), and no note about their absence.
+	var saved_to: String = main.save_path
+	main.save_path = ProjectSettings.globalize_path("user://people_check.psave")
+	main.save_game()
+	await _settle()
+	var save_size := FileAccess.get_file_as_bytes(main.save_path).size()
+	var load_started := Time.get_ticks_msec()
+	main.load_game()
+	await _settle()
+	var load_ms := Time.get_ticks_msec() - load_started
+	DirAccess.remove_absolute(main.save_path)
+	main.save_path = saved_to
+	if main.failed or main.game.steps_done() != 3:
+		return _fail("loading the save gave month %d" % main.game.steps_done())
+	main.open_node("group:young")
+	await process_frame
+	var loaded_card = main.group_card()
+	for i in 1200:
+		if loaded_card == null or not loaded_card.records.is_empty() or loaded_card._homes_note.text == loaded_card.none_found:
+			break
+		await process_frame
+	if loaded_card == null or loaded_card.records != shown_before or loaded_card._homes_note.visible:
+		return _fail("after a load the young show %d households (%s), before %d" % [
+			0 if loaded_card == null else loaded_card.records.size(),
+			"" if loaded_card == null else loaded_card._homes_note.text, shown_before.size()])
+	main.close_popup()
+	print("people: saved in month 3 (%d bytes) and loaded in %d ms, the same eight households at once" % [save_size, load_ms])
 	# Northern Ireland: no governing candidate, so a dash (stage S15.1: while the scenario has it
 	# on the ring; the regions are leaving it).
 	if board.nodes.has("group:northern_ireland"):
