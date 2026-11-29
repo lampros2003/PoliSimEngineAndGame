@@ -21,6 +21,8 @@ var _count: Label
 var _next: Button
 var _skip: Button
 var _target := Rect2()
+## Stage S20: the height at the top kept clear of a card (the top bar, which is drawn over it).
+var top_clear := 12.0
 
 
 func _ready() -> void:
@@ -105,28 +107,56 @@ func _show_step() -> void:
 	card.reset_size()
 	var box := card.get_combined_minimum_size()
 	var view := size
-	# The card on the side of its target with the most room, a little way off it.
-	var gap := 56.0
-	var room := {"right": view.x - _target.end.x, "left": _target.position.x, "below": view.y - _target.end.y, "above": _target.position.y}
-	var side := "right"
-	for s in room:
-		if room[s] - (box.x if s in ["right", "left"] else box.y) > room[side] - (box.x if side in ["right", "left"] else box.y):
-			side = s
-	var at := Vector2.ZERO
-	match side:
-		"right":
-			at = Vector2(_target.end.x + gap, _target.get_center().y - box.y / 2.0)
-		"left":
-			at = Vector2(_target.position.x - gap - box.x, _target.get_center().y - box.y / 2.0)
-		"below":
-			at = Vector2(_target.get_center().x - box.x / 2.0, _target.end.y + gap)
-		"above":
-			at = Vector2(_target.get_center().x - box.x / 2.0, _target.position.y - gap - box.y)
-	card.position = at.clamp(Vector2(12, 12), (view - box - Vector2(12, 12)).max(Vector2(12, 12)))
+	var avoid: Array = (step["avoid"] as Callable).call() if step.get("avoid") is Callable else []
+	card.position = _place_card(box, view, avoid)
 	card.size = box
 	queue_redraw()
 	if is_inside_tree():
 		_next.grab_focus.call_deferred()
+
+
+## Stage S20: where the card goes: beside its target, a little way off, and clear of what is
+## round it (`avoid`: rectangles on screen, a node and its name each). Tried on every side, at
+## a few distances and slid along the side; the place that covers least of what lies near the
+## target wins, the nearer place of two that cover alike. (It went on the side with the most
+## room, and at 1366x768 covered the policies beside the one it pointed at.)
+func _place_card(box: Vector2, view: Vector2, avoid: Array) -> Vector2:
+	var low := Vector2(12, top_clear)
+	var high := (view - box - Vector2(12, 12)).max(low)
+	var near: Array = []
+	for item in avoid:
+		var r: Rect2 = item
+		if r.encloses(_target) or _target.grow(8.0).encloses(r):
+			continue  # the target itself, or what it holds
+		if r.size.x > box.x * 1.5:
+			r = r.grow(-r.size.x * 0.12)  # a large round thing (the ring): its box's corners are empty
+		var far := r.get_center().distance_to(_target.get_center())
+		near.append([r, 4.0 if far < 320.0 else 1.0])
+	var best := Vector2.ZERO
+	var best_cost := INF
+	for side in ["right", "left", "below", "above"]:
+		for gap in [32.0, 56.0, 96.0, 144.0]:
+			for slide in [0.0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75]:
+				var at := Vector2.ZERO
+				match side:
+					"right":
+						at = Vector2(_target.end.x + gap, _target.get_center().y - box.y / 2.0 + slide * box.y)
+					"left":
+						at = Vector2(_target.position.x - gap - box.x, _target.get_center().y - box.y / 2.0 + slide * box.y)
+					"below":
+						at = Vector2(_target.get_center().x - box.x / 2.0 + slide * box.x, _target.end.y + gap)
+					"above":
+						at = Vector2(_target.get_center().x - box.x / 2.0 + slide * box.x, _target.position.y - gap - box.y)
+				at = at.clamp(low, high)
+				var c := Rect2(at, box)
+				var cost := c.intersection(_target).get_area() * 1000.0
+				for pair in near:
+					cost += (c.intersection(pair[0] as Rect2)).get_area() * float(pair[1])
+				cost += c.get_center().distance_to(_target.get_center()) * 24.0
+				if cost < best_cost:
+					best_cost = cost
+					best = at
+	return best
 
 
 func _draw() -> void:

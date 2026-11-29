@@ -25,10 +25,21 @@ extends SceneTree
 ## its own node at 1366x768, 1440x900 and 1920x1080 (see `label_faults`): beside it, and no other
 ## node as near; or, moved away, joined to it by a leader line; clear of every other node and
 ## name; never stacked with another node's name so that the two read as one name of two lines;
-## and a leader the exception, for no more than one name in five.
+## and a leader the exception, for no more than one name in five. Stage S20: the statistics of
+## the largest size show their figures under their names, as their popups' headlines say them,
+## inside the names' boxes, at the three sizes; a month changes them and moves no node; a
+## policy brought in (each in turn, at the three sizes) moves no more than MOVED_MOST other
+## nodes by more than MOVED_PX, every name still with its own node; and early_election.toml
+## (no [play.web]) gets an automatic board whose names keep the same rule at 1440x900.
 
 ## Stage S19: the sizes at which every name must belong visibly to its own node.
 const LABEL_SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080)]
+## Stage S20: a policy brought in moves no more than this many other nodes by more than this
+## many pixels.
+const MOVED_MOST := 5
+const MOVED_PX := 3.0
+
+const Palette := preload("res://scripts/palette.gd")
 
 var main: Control
 
@@ -161,6 +172,76 @@ func _initialize() -> void:
 		if led * 5 > names:
 			return _fail("at %dx%d %d of %d names are on leaders" % [view.x, view.y, led, names])
 		named_at.append("%dx%d (%d on leaders)" % [view.x, view.y, led])
+		# Stage S20: the largest statistics show their figures, in their names' boxes.
+		var figures_wrong := _figures_wrong(board)
+		if figures_wrong != "":
+			return _fail("at %dx%d %s" % [view.x, view.y, figures_wrong])
+	# Stage S20: the figures follow the month, and the board is not laid out again for it: no
+	# node moves, and only a name whose figure outgrew its room may.
+	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+	board.layout()
+	var was := {}
+	for key in board.order:
+		was[key] = [board.nodes[key]["pos"], board.nodes[key]["label_rect"], board.figure_of(key)]
+	main.advance(1)
+	await _settle()
+	var figures_then := _figures_wrong(board)
+	if figures_then != "":
+		return _fail("after a month: %s" % figures_then)
+	var figures_moved := 0
+	var names_moved := 0
+	for key in was:
+		if board.nodes[key]["pos"] != was[key][0]:
+			return _fail("%s moved when a month ran" % key)
+		if board.nodes[key]["label_rect"] != was[key][1]:
+			names_moved += 1
+		if board.figure_of(key) != was[key][2]:
+			figures_moved += 1
+	if figures_moved == 0:
+		return _fail("no figure on the board changed when a month ran")
+	# Stage S20: a policy brought in (its bill put to the Commons, so on the board as a ghost)
+	# leaves every other node where it was, or moves no more than MOVED_MOST of them by more
+	# than MOVED_PX, with every name still with its own node; each policy that can be brought
+	# in, one at a time, at the three sizes.
+	var moved_most := 0
+	var renamed_most := 0
+	var brought := 0
+	var pending_now: Dictionary = main.game.pending()
+	var lever_of := func(l: String) -> Variant: return main.game.latest(l)
+	for view in LABEL_SIZES:
+		board.size = view - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+		for key in board.available.keys():
+			board.layout()
+			var at := {}
+			for k in board.order:
+				at[k] = [board.nodes[k]["pos"], (board.nodes[k]["label_rect"] as Rect2).get_center()]
+			var lever: String = board.available[key]["levers"][0]
+			var pending: Dictionary = pending_now.duplicate()
+			pending[lever] = float(board.available[key]["off_stored"]) + 1.0
+			board.refresh(main.latest_value, main.previous_value, lever_of, main._start_of, pending)
+			if not board.nodes.has(key) or not board.nodes[key].get("ghost", false):
+				return _fail("%s put to the Commons is not on the board" % key)
+			var moved := []
+			var renamed := 0
+			for k in at:
+				if board.nodes.has(k) and (board.nodes[k]["pos"] as Vector2).distance_to(at[k][0]) > MOVED_PX:
+					moved.append(k)
+				if board.nodes.has(k) and (board.nodes[k]["label_rect"] as Rect2).get_center().distance_to(at[k][1]) > MOVED_PX:
+					renamed += 1
+			var wrong: Dictionary = label_faults(board)
+			var found: PackedStringArray = board.overlaps()
+			if not wrong.is_empty() or not found.is_empty():
+				return _fail("at %dx%d with %s brought in: %s %s" % [view.x, view.y, key, "; ".join(fault_lines(wrong)), ", ".join(found)])
+			if moved.size() > MOVED_MOST:
+				return _fail("at %dx%d bringing in %s moved %d other nodes: %s" % [view.x, view.y, key, moved.size(), moved])
+			moved_most = maxi(moved_most, moved.size())
+			renamed_most = maxi(renamed_most, renamed)
+			brought += 1
+			board.refresh(main.latest_value, main.previous_value, lever_of, main._start_of, pending_now)
+	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+	board.layout()
+	var kept_place := "a month ran with %d figures changed, no node moved and %d names placed again; %d policies brought in one at a time at three sizes, moving at most %d other nodes and %d names" % [
+		figures_moved, names_moved, brought, moved_most, renamed_most]
 	# Stage S15.1: a ring of thirty groups (the scenario's, its last family grown) still fits at
 	# 1366x768: every arc long enough for its pictogram, the families in order, the names all
 	# at rest or none, nothing overlapping.
@@ -254,7 +335,20 @@ func _initialize() -> void:
 	await _settle()
 	if board.authored or board.keys_of("policy").size() != 2 or board.keys_of("indicator").is_empty() or not board.overlaps().is_empty() 			or not board.keys_of("group").is_empty():
 		return _fail("mini's automatic board: %d policies, %d indicators, %s" % [board.keys_of("policy").size(), board.keys_of("indicator").size(), board.overlaps()])
-	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; every name with its own node at %s; an automatic board for mini, its middle empty" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), ", ".join(named_at)])
+	# Stage S20: the United Kingdom without its [play.web] (a test of elections) gets an
+	# automatic board whose names keep the designed board's rule at 1440x900.
+	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+	main.start(main.find_file("models/uk/scenarios/early_election.toml"))
+	await _settle()
+	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+	board.layout()
+	var auto_wrong: Dictionary = label_faults(board)
+	var auto_found: PackedStringArray = board.overlaps()
+	if board.authored or not auto_wrong.is_empty() or not auto_found.is_empty():
+		return _fail("early_election's automatic board at 1440x900: %s %s" % ["; ".join(fault_lines(auto_wrong)), ", ".join(auto_found)])
+	var auto_policies: int = board.keys_of("policy").size()
+	var auto_led := Array(board.keys_of("policy") + board.keys_of("indicator")).filter(func(k): return (board.nodes[k]["leader"] as PackedVector2Array).size() == 2).size()
+	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; every name with its own node at %s, the largest statistics with their figures; %s; an automatic board for mini, its middle empty; early_election's automatic board, %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), ", ".join(named_at), kept_place, auto_policies, auto_led])
 	quit(0)
 
 
@@ -285,6 +379,36 @@ func _settle() -> void:
 		await process_frame
 	for i in 4:
 		await process_frame
+
+
+# ---------------------------------------------------------------------------- stage S20: figures
+
+## Stage S20: what is wrong with the figures at rest, or "": the statistics of the largest size
+## the board gives (eight to twelve of them) each show the model's value under its name, as the
+## headline of its popup says it, inside its name's box; no other node shows one.
+func _figures_wrong(board) -> String:
+	var top := 0
+	for key in board.keys_of("indicator"):
+		top = maxi(top, int(board.nodes[key]["tier"]))
+	var want := Array(board.keys_of("indicator")).filter(func(k): return int(board.nodes[k]["tier"]) == top)
+	if want.size() < 8 or want.size() > 12:
+		return "%d statistics of the largest size" % want.size()
+	for key in board.order:
+		var n: Dictionary = board.nodes[key]
+		var shown: String = board.figure_of(key)
+		if not want.has(key):
+			if shown != "":
+				return "%s shows a figure, %s" % [key, shown]
+			continue
+		var model: String = main.fmt.value(main.entries[n["name"]], main.latest_value(str(n["row"])), true, false)
+		if shown != model:
+			return "%s shows %s at rest; the model has %s" % [key, shown, model]
+		var rect: Rect2 = n["label_rect"]
+		var px: int = board.figure_size(n)
+		var tall: float = (n["lines"] as PackedStringArray).size() * (board.node_label_size(n) + 2.0) + px + 2.0
+		if rect.size.x + 0.5 < board._text_w(Palette.text(500), shown, px) or rect.size.y + 0.5 < tall:
+			return "%s's figure %s is not inside its name's box" % [key, shown]
+	return ""
 
 
 # ---------------------------------------------------------------------------- stage S19: names

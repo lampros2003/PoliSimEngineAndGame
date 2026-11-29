@@ -31,7 +31,8 @@ func _initialize() -> void:
 			or not main.capital_text().ends_with("7.4 for bills waiting"):
 		return _fail("the cost reads: %s / %s" % [pending, main.capital_text()])
 	var change: Label = main._capital.get_meta("change")
-	if change.text != "bills waiting 7.4" or main._capital_short:
+	# Stage S20: what the bills leave, beside the capital: "47.0 → 39.6" (it was "bills waiting 7.4").
+	if change.text != "→ %.1f" % (capital_now - 7.4) or main._capital_short:
 		return _fail("the top bar's capital reads %s %s" % [main._capital.get_meta("value").text, change.text])
 	# Readable at two sizes with the popup open and with each sheet open.
 	for view in [Vector2(1366, 768), Vector2(1920, 1080)]:
@@ -62,7 +63,7 @@ func _initialize() -> void:
 	if not main.policy_card().capital_note.text.contains("more than there is: the bills that come last are refused"):
 		return _fail("no warning before the month: " + main.policy_card().capital_note.text)
 	var bar_change: Label = main._capital.get_meta("change")
-	if not main._capital_short or not bar_change.text.contains(" short") or bar_change.get_theme_color("font_color") != main.Palette.BAD \
+	if not main._capital_short or not bar_change.text.begins_with("→ −") or bar_change.get_theme_color("font_color") != main.Palette.BAD \
 			or not main._capital.tooltip_text.contains("more than there is"):
 		return _fail("two bills beyond the capital: the top bar reads %s" % bar_change.text)
 	main.advance(1)

@@ -15,6 +15,8 @@ var start_month := 0  # 0 = January
 var step_unit := "month"
 var steps_per_year := 12
 var per_year := false
+## Stage S20: the sector whose payments in and out are the Budget's lines.
+var government := "government"
 
 const STEPS_PER_YEAR := {"month": 12, "quarter": 4, "year": 1, "week": 52}
 
@@ -29,6 +31,40 @@ func configure(catalogue: Dictionary, play: Dictionary) -> void:
 	if start.size() == 2:
 		start_year = int(start[0])
 		start_month = clampi(int(start[1]) - 1, 0, 11)
+	government = str(play.get("government", "government"))
+
+
+## Stage S20: a payment into the government or out of it named as the money it is, by one rule
+## for every line of the Budget: "Income tax receipts", "Spending on public sector pay". Under
+## its own name ("Income tax") it read as the tax, and as the policy of that name, in its own
+## popup and in a policy's "In a year". A name that already says it is money paid ("Other
+## public receipts", "Carbon price paid by firms") stands as it is, as does anything else.
+func money_name(entry: Dictionary, label: String) -> String:
+	if str(entry.get("kind", "")) != "flow" or label == "":
+		return label
+	var words := " " + label.to_lower() + " "
+	if str(entry.get("to", "")) == government:
+		return label if words.contains(" receipts ") or words.contains(" paid ") else label + " receipts"
+	if str(entry.get("from", "")) == government:
+		if words.contains(" spending "):
+			return label
+		# The first letter in small, unless the word is all capitals ("VAT", "UK").
+		var second := label.substr(1, 1)
+		var first := label.left(1).to_lower() if second != "" and second == second.to_lower() else label.left(1)
+		return "Spending on " + first + label.substr(1)
+	return label
+
+
+## Stage S20: "Revenue" or "Spending" for a payment into or out of the government, as the
+## Budget's own sections say; "" for anything else.
+func money_side(entry: Dictionary) -> String:
+	if str(entry.get("kind", "")) != "flow":
+		return ""
+	if str(entry.get("to", "")) == government:
+		return "Revenue"
+	if str(entry.get("from", "")) == government:
+		return "Spending"
+	return ""
 
 
 ## The month a step covers: step 0 is the start month.
@@ -290,18 +326,49 @@ func column(entry: Dictionary, biggest: float, shown := true) -> Dictionary:
 	return {"per": 1.0, "suffix": "", "decimals": 0 if top >= 1e4 else 2}
 
 
+## Stage S20: the unit a headline figure is shown in (value() of `v`), for its change beside it:
+## "352.7m ▼ −0.6m", not "▼ −562,277"; "−£145.23bn ▲ +£3.33bn"; a rate's change in points to
+## two places, as the tables under it ("−0.20 pts"). {} for a figure in words of its own (a
+## level, an age, a year), whose change reads as change() has it.
+func figure_unit(entry: Dictionary, v: Variant, shown := true) -> Dictionary:
+	if v == null or typeof(v) == TYPE_BOOL or entry.has("levels") or entry.has("show_as"):
+		return {}
+	if is_rate(entry) or is_money(entry):
+		return column(entry, float(v), shown)
+	var f := absf(float(v) * factor(entry, shown))
+	if typeof(v) == TYPE_INT or (is_count(entry) and f < 1e8):
+		return {"per": 1.0, "suffix": "", "decimals": 0}
+	if f < 1e4:
+		return {"per": 1.0, "suffix": "", "decimals": 2}
+	for size in [[1e12, "tn", 2], [1e9, "bn", 2], [1e6, "m", 1]]:
+		if f >= float(size[0]):
+			return {"per": float(size[0]), "suffix": str(size[1]), "decimals": int(size[2])}
+	return {"per": 1.0, "suffix": "", "decimals": 0}
+
+
+## Stage S20: the change `d` of a headline figure `v`, in the figure's unit (figure_unit); one
+## too small to show there is in the unit its own size takes ("£2.91tn ▲ +£2.33bn", where
+## "+£0.00tn" would hide a move the chart under it shows); "no change" when even that is nought.
+func figure_change(entry: Dictionary, v: Variant, d: float, shown := true) -> String:
+	var unit := figure_unit(entry, v, shown)
+	if too_small(entry, d, unit, shown):
+		unit = figure_unit(entry, d, shown)
+	return "no change" if too_small(entry, d, unit, shown) else change_in(entry, d, unit, shown)
+
+
 ## The size of a figure in a column's unit, unsigned: "£0.97bn", "0.20 pts".
 func _in_column(entry: Dictionary, size: float, unit: Dictionary) -> String:
 	var text := grouped(size / float(unit["per"]), int(unit["decimals"])) + str(unit["suffix"])
-	return text if is_rate(entry) else with_symbol(text)
+	return with_symbol(text) if is_money(entry) else text
 
 
 ## A change in its column's unit (see column()), always signed: "+£0.97bn" under "+£2.51bn".
 ## One too small for the column to show is "<£0.01bn", and none at all "no change".
+## Stage S20: a plain number's too (figure_unit), which is neither money nor a rate.
 func change_in(entry: Dictionary, delta: Variant, unit: Dictionary, shown := true) -> String:
 	if delta == null or unit.is_empty():
 		return change(entry, delta)
-	var d := float(delta) * factor(entry, shown) / (1.0 if is_rate(entry) else float(minor))
+	var d := float(delta) * factor(entry, shown) / (float(minor) if is_money(entry) else 1.0)
 	if d == 0.0:
 		return "no change"
 	var size := _in_column(entry, absf(d), unit)

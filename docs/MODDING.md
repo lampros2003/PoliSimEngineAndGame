@@ -212,9 +212,9 @@ so on. A translation of a whole country is a mod too: a `mod.toml` with no files
 dilemma's words go in `[dilemma.<name>]`, with each answer's under `option.<answer>`, as
 `mods/dock_strike/text/fr.toml` shows.
 
-## A plate for a question, and a map of the country
+## A plate for a question, a map of the country, and what the issues measure
 
-These two are a scenario's, not a mod's: they sit in the scenario's `[play]` table, which the
+These are a scenario's, not a mod's: they sit in the scenario's `[play]` table, which the
 engine does not read (`docs/spec/05-game-client.md`).
 
 A question's sheet opens under a **plate**, a poster-style picture made from the game's
@@ -246,6 +246,18 @@ empty on the coast). The open tool [mapshaper](https://github.com/mbloch/mapshap
 both from any boundary file; `tools/uk/map.py` holds the whole command for the United
 Kingdom's, and `models/uk/map/README.md` what the result holds. Keep the publisher's
 acknowledgement in the file's `attribution`: the game shows it in How to play.
+
+**What the issues measure.** The Parliament sheet shows each issue voters weigh (the
+`issues` measure in `[play.politics]`) as its change since the last election. Issues measured
+alike stand together under the name of their measure, given by the issue's label:
+
+```toml
+[play.politics]
+issue_measures = { "Health" = "Spending per person served", "The environment" = "Path to net zero" }
+issue_measure = "Spending per person served"   # for any issue not named above
+```
+
+Give neither and the issues stand without a heading.
 
 ## Limits for now
 

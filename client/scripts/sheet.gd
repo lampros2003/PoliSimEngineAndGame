@@ -24,6 +24,12 @@ var _buttons: HBoxContainer
 var _tween: Tween
 ## Stage S17.1: what had the keyboard before the sheet opened; it gets it back.
 var _focus_before: Control
+## Stage S20: where the card's top stands while the sheet is open (-1 until it is first placed):
+## it stays there as the content changes height (Parliament's card moved up and down as its
+## tabs changed, and the tab under the pointer moved away), moving up only as far as it must
+## to stay on the screen.
+var _top := -1.0
+var _settling := 0  # placings still to come in which the card centres itself (the text settling)
 
 
 func _init(heading: String, card_width := 860.0) -> void:
@@ -150,6 +156,8 @@ func open() -> void:
 	visible = true
 	if not was_open and card != null:
 		_focus_before = Focus.enter(card)
+		_top = -1.0
+		_settling = 2
 	_place.call_deferred()
 	# Wrapped text settles its height a frame later: place the card again then.
 	_place_next_frame()
@@ -173,7 +181,14 @@ func _place() -> void:
 	card.reset_size()
 	var box := card.get_combined_minimum_size()
 	card.size = box
-	card.position = Vector2(roundf((view.x - box.x) / 2.0), roundf(top_margin + maxf(18.0, (view.y - top_margin - box.y) / 2.0)))
+	var highest := top_margin + 18.0
+	var y := roundf(top_margin + maxf(18.0, (view.y - top_margin - box.y) / 2.0))
+	if _settling > 0:
+		_settling -= 1
+	elif _top >= 0.0 and visible:
+		y = maxf(highest, minf(_top, view.y - 18.0 - box.y))
+	_top = y
+	card.position = Vector2(roundf((view.x - box.x) / 2.0), y)
 
 
 ## Places the card again a frame from now, once (stage S15.1: never twice for one frame).

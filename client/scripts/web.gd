@@ -65,6 +65,13 @@ const LAYOUT_WORK := 130000
 ## gauge's middle line runs, and its thickness.
 const GAUGE_OFFSET := 6.0
 const GAUGE_WIDTH := 3.0
+## Stage S20: an automatic board has a policy per lever up to this many levers, else a policy
+## per lever group.
+const AUTO_EACH_MOST := 30
+## Stage S20: a policy brought in that would move more than SQUEEZE_FROM nodes at their full
+## spacing lets the gaps near it close to this share of their room instead.
+const SQUEEZE := 0.8
+const SQUEEZE_FROM := 2
 
 var fmt: RefCounted
 ## key -> node: {key, kind ("policy", "indicator", "group", "flag", "centre"), label, icon,
@@ -99,6 +106,10 @@ var approval_good := 0.38
 ## Stage S15.3: the scenario's [play.web], for the screens that read presentation keys from it.
 var play_web := {}
 var approval_bad := 0.28
+## Stage S20: [play.web] `rings = "plain"`: every statistic's ring in one neutral ink, green and
+## red left to the badge of how it moved last month (for the owner to choose; by default the
+## ring says what kind of thing a statistic measures, as since stage S14.1).
+var rings_plain := false
 ## Stage S14.1: a board drawn for the key (main.gd): its nodes are set by hand, never laid out.
 var demo := false
 ## Stage S14.4: true while the effects table comes in (main.gd sets it): a node whose links are
@@ -142,6 +153,11 @@ var _animating := false  # stage S14.1: a layer moved last frame and wants one s
 var _widths := {}  # stage S14.1: measured strings, "font/size/text" -> width
 var _label_faults := 0  # stage S19: the names the last layout left without a clear place
 var _label_work := 0  # and how many places it tried for them
+var _outer_ring: Ring  # stage S20: the policies' ring, and the gap between two areas on it
+var _area_gap := 0.0
+var _inner_ring: Ring  # stage S20: the back row's ring, where the spokes between areas end
+var _ring_start := 0.0  # stage S20: how far round the outer ring the first area begins
+var _joined: Array = []  # stage S20: the policies that came onto the board since it was last laid out
 var _tween_links: Tween
 var _tween_dim: Tween
 ## Stage S13.6: how many times the set of links shown has been replaced (for the checks:
@@ -222,6 +238,7 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 	play_web = web
 	approval_good = float(web.get("approval_good", 0.38))
 	approval_bad = float(web.get("approval_bad", 0.28))
+	rings_plain = str(web.get("rings", "")) == "plain"
 	var player := {}
 	for entry in levers:
 		player[str(entry["name"])] = entry
@@ -378,6 +395,7 @@ func _sync(lever_of: Callable, pending: Dictionary) -> bool:
 				if available.has(key):
 					nodes[key] = available[key]
 					available.erase(key)
+					_joined.append(key)
 					changed = true
 			else:
 				spare.append(key)
@@ -411,17 +429,38 @@ func _sync(lever_of: Callable, pending: Dictionary) -> bool:
 ## A board for a scenario without [play.web]: an area per lever group (in the order the
 ## model names them), one policy per lever, and the headline and watch rows as indicators,
 ## each in the sector of the area whose levers reach it, or the emptiest.
+## Stage S20: a model with more levers than AUTO_EACH_MOST (the United Kingdom's has a hundred)
+## has a policy per lever group instead, holding the group's levers as Income tax holds its
+## seven on the designed board, named by the group (or by its lever, where it has one), larger
+## for a group of five or more, all in one area: a hundred discs a rim's length apart left no
+## room for their names, which overprinted one another.
 func _automatic(entries: Dictionary, play: Dictionary, levers: Array, rows: Dictionary, label_of: Callable) -> void:
 	var by_name := {}
-	for entry in levers:
-		var group := str(entry.get("group", "")) if str(entry.get("group", "")) != "" else "Policy"
-		if not by_name.has(group):
-			by_name[group] = {"name": group, "icon": "", "policies": [], "indicators": []}
-			areas.append(by_name[group])
-		var key := "policy:" + str(entry["name"])
-		# A small board labels every policy; a large one only on hover and zoom.
-		_add(key, "policy", str(entry.get("label", entry["name"])), "", 3 if levers.size() <= 12 else 2, group, PackedStringArray([entry["name"]]), "", str(entry["name"]))
-		by_name[group]["policies"].append(key)
+	if levers.size() > AUTO_EACH_MOST:
+		var area := {"name": "", "icon": "", "policies": [], "indicators": []}
+		areas.append(area)
+		var held := {}  # group -> its levers, in the model's order
+		for entry in levers:
+			var group := str(entry.get("group", "")) if str(entry.get("group", "")) != "" else "Policy"
+			if not held.has(group):
+				held[group] = PackedStringArray()
+			held[group].append(str(entry["name"]))
+		for group in held:
+			var own: PackedStringArray = held[group]
+			var label := str(group) if own.size() > 1 else str(entries.get(own[0], {}).get("label", own[0]))
+			var key := "policy:" + own[0]
+			_add(key, "policy", label, "", 3 if own.size() >= 5 else 2, "", own, "", own[0])
+			area["policies"].append(key)
+	else:
+		for entry in levers:
+			var group := str(entry.get("group", "")) if str(entry.get("group", "")) != "" else "Policy"
+			if not by_name.has(group):
+				by_name[group] = {"name": group, "icon": "", "policies": [], "indicators": []}
+				areas.append(by_name[group])
+			var key := "policy:" + str(entry["name"])
+			# A small board labels every policy; a large one only on hover and zoom.
+			_add(key, "policy", str(entry.get("label", entry["name"])), "", 3 if levers.size() <= 12 else 2, group, PackedStringArray([entry["name"]]), "", str(entry["name"]))
+			by_name[group]["policies"].append(key)
 	var headline: Array = play.get("headline", [])
 	var keys: Array = []
 	for k in headline + Array(play.get("watch", [])):
@@ -595,6 +634,7 @@ class Ring:
 
 ## Places every node for the board's current size: the board fills the room it is given.
 func layout() -> void:
+	_joined.clear()
 	if demo or nodes.is_empty() or size.x < 10.0 or size.y < 10.0:
 		return
 	# Stage S14.5: where round the rim the first area begins decides which areas sit at the
@@ -641,6 +681,9 @@ func _layout_from(turn: float) -> void:
 	# between areas. A few passes settle it, since an angle covers less of the middle ring
 	# at the top and bottom than at the sides.
 	var area_gap := 22.0 * u
+	_outer_ring = outer
+	_inner_ring = inner
+	_area_gap = area_gap
 	var p_need := []
 	var i_need := []
 	for a in areas:
@@ -658,6 +701,7 @@ func _layout_from(turn: float) -> void:
 		i_need.append(m)
 		a["rows"] = 1
 	var start := outer.fraction(TAU - PI * turn) if areas.size() > 2 else 0.0
+	_ring_start = start
 	var shares := _allocate(p_need, i_need, start, outer, middle)
 	var total_share := 0.0
 	for s in shares:
@@ -785,7 +829,8 @@ func _place_row(keys: Array, ring: Ring, f0: float, f1: float) -> void:
 	var n := keys.size()
 	for k in n:
 		var node: Dictionary = nodes[keys[k]]
-		node["pos"] = ring.at(f0 + (f1 - f0) * (float(k) + 0.5) / float(n))
+		node["ring_f"] = f0 + (f1 - f0) * (float(k) + 0.5) / float(n)  # stage S20: kept, for _fit_in
+		node["pos"] = ring.at(node["ring_f"])
 		node["r"] = RADIUS[node["tier"]] * _unit * _node_scale * clampf(0.75 + 0.2 * _unit, 0.9, 1.0)  # stage S14.1: a little smaller on a small screen
 
 
@@ -1043,17 +1088,25 @@ func _order_nodes() -> void:
 ## is dropped: one left in a place that was ruled out counts in `_label_faults`. Done when the
 ## board is laid out, never by the frame. Stage S14.4: then the groups, each just outside its
 ## arc: all of them when every one fits, else none (each shows its own when pointed at).
-func _place_labels() -> void:
+func _place_labels(keep := false) -> void:
+	var faults_before := _label_faults
 	_label_faults = 0
 	if size.x < 10.0 or size.y < 10.0:
 		return
 	var font := Palette.display(500)
+	# Stage S20: with `keep`, each name that was set stays where it stood if its node has not
+	# moved, its box is the same size and the place is still clear; only the others are placed.
+	var was := {}
 	for key in nodes:
-		nodes[key]["label_rect"] = Rect2()
-		nodes[key]["rest"] = false
-		nodes[key]["leader"] = PackedVector2Array()
+		var n: Dictionary = nodes[key]
+		if keep and n.get("rest", false) and n.has("name_place") and n["kind"] in ["policy", "indicator"]:
+			was[key] = n
+		n["label_rect"] = Rect2()
+		n["rest"] = false
+		n["leader"] = PackedVector2Array()
 	var keys: Array = Array(order).filter(func(k): return nodes[k]["kind"] in ["policy", "indicator"])
 	keys.sort_custom(func(a, b): return _label_rank(a) > _label_rank(b))
+	_mark_figured()
 	var names := Names.new()
 	names.unit = _unit
 	names.board = size
@@ -1083,6 +1136,14 @@ func _place_labels() -> void:
 		if split.size() == 2:
 			forms.append(split)
 			halves.append(Vector2(maxf(_text_w(font, split[0], size_px), _text_w(font, split[1], size_px)), line * 2.0) / 2.0)
+		# Stage S20: a figure under the name takes a row of the box, as wide as the room kept for it.
+		if node.get("figured", false):
+			var fpx := figure_size(node)
+			# The room kept stays while the figure fits it, so a held name keeps its box.
+			if not keep or _text_w(Palette.text(500), str(node["value"]), fpx) > float(node.get("figure_room", 0.0)):
+				node["figure_room"] = _figure_room(node)
+			for k in halves.size():
+				halves[k] = Vector2(maxf(halves[k].x, float(node["figure_room"]) / 2.0), halves[k].y + (fpx + 2.0) / 2.0)
 		texts.append(forms)
 		# Where its name is looked for first: a policy's towards the centre, a statistic's away
 		# from it; beside the node down the board's sides, over or under it elsewhere.
@@ -1093,19 +1154,72 @@ func _place_labels() -> void:
 			way = -way
 		var quarter := 0 if way.x > 0.5 else (2 if way.x < -0.5 else (1 if way.y > 0.0 else 3))
 		names.add(node["pos"], node_reach(node), (2.0 if node["kind"] == "policy" else 4.0) * _unit, quarter * (Names.TURNS / 4), halves, size_px)
+		if was.has(key):
+			var p: Array = node["name_place"]
+			if (node["name_pos"] as Vector2).is_equal_approx(node["pos"]) and int(p[3]) < halves.size() \
+					and (halves[int(p[3])] as Vector2).is_equal_approx(node["name_half"]):
+				names.hold(node["name_at"], p)
 	names.place()
 	var rects: Array = []
 	for i in keys.size():
 		var node: Dictionary = nodes[keys[i]]
-		node["label_rect"] = names.rect(i)
+		var rect := names.rect(i)
+		node["label_rect"] = rect
 		node["lines"] = texts[i][names.form[i]]
 		node["rest"] = true
 		node["leader"] = names.leader(i)
-		rects.append(node["label_rect"])
+		node["name_place"] = [names.prior[i], names.level[i], 0, names.form[i]]
+		node["name_at"] = rect.get_center() - (node["pos"] as Vector2)
+		node["name_pos"] = node["pos"]
+		node["name_half"] = rect.size / 2.0
+		# Stage S20: which side of its box the words stand against: the side by its node.
+		var c: Vector2 = node["pos"]
+		node["align"] = -1 if rect.position.x >= c.x - 1.0 else (1 if rect.end.x <= c.x + 1.0 else 0)
+		rects.append(rect)
 		if names.cost[i] >= Names.HARD:
 			_label_faults += 1
 	_label_work = names.tried
+	if keep and _label_faults > faults_before:
+		_place_labels(false)  # held names left one without a clear place: all are placed afresh
+		return
 	_place_group_labels(rects, font)
+
+
+## Stage S20: the statistics whose figure stands under their name at rest: those of the largest
+## size the board gives statistics, when there are no more than twelve of them.
+func _mark_figured() -> void:
+	var top := 0
+	var count := 0
+	for key in nodes:
+		if nodes[key]["kind"] == "indicator":
+			if int(nodes[key]["tier"]) > top:
+				top = int(nodes[key]["tier"])
+				count = 0
+			if int(nodes[key]["tier"]) == top:
+				count += 1
+	for key in nodes:
+		var n: Dictionary = nodes[key]
+		n["figured"] = n["kind"] == "indicator" and int(n["tier"]) == top and count <= 12 and fmt != null
+
+
+## Stage S20: the figure printed under a node's name at rest, or "" (for the checks).
+func figure_of(key: String) -> String:
+	var n: Dictionary = nodes.get(key, {})
+	return str(n["value"]) if n.get("figured", false) and n.get("rest", false) else ""
+
+
+## Stage S20: the size of a statistic's figure under its name.
+func figure_size(n: Dictionary) -> int:
+	return maxi(12, int(roundf(node_label_size(n) * 0.86)))
+
+
+## Stage S20: the width kept for a statistic's figure: its own and two figures more, and never
+## less than seven figures, so a figure that grows month by month seldom needs the names placed
+## again.
+func _figure_room(n: Dictionary) -> float:
+	var body := Palette.text(500)
+	var px := figure_size(n)
+	return ceilf(maxf(_text_w(body, str(n.get("value", "")), px) + _text_w(body, "00", px), _text_w(body, "0000000", px)))
 
 
 ## Stage S19: the placing of names (see _place_labels). The nodes are held as plain arrays of
@@ -1195,6 +1309,15 @@ class Names:
 	var _blocked := false
 	var _hit := PackedInt32Array()
 	var tried := 0  # how many places have been costed
+	# Stage S20: names kept where they stood when the board changed (a policy came or went, a
+	# figure outgrew its room): each held name's place, as `held_at` (its middle from its node's),
+	# the form and level it had and what that place cost before anything near it; a held name
+	# still clear there is `frozen` and stays; the rest are placed round it.
+	var held := PackedByteArray()
+	var held_at: Array = []
+	var held_place: Array = []
+	var frozen := PackedByteArray()
+	var prior := PackedFloat64Array()  # what each name's place costs before anything near it
 	# The distances the rule holds names to, in pixels (each a little more than the check asks).
 	var _near_px := 0.0  # the furthest off its node a name stands without a leader
 	var _lead := 0.0  # how much further from a name every other node's edge is than its own
@@ -1214,7 +1337,18 @@ class Names:
 		prefer.append(turn)
 		halves.append(forms)
 		text_px = maxf(text_px, float(size_px))
+		held.append(0)
+		held_at.append(Vector2.ZERO)
+		held_place.append([])
 		count += 1
+
+
+	## Stage S20: keeps the last name added where it stood: its middle `at` from its node's, in
+	## the place `p` of _places it had ([cost before anything near, level, turn, form]).
+	func hold(at: Vector2, p: Array) -> void:
+		held[count - 1] = 1
+		held_at[count - 1] = at
+		held_place[count - 1] = p
 
 
 	func rect(i: int) -> Rect2:
@@ -1245,9 +1379,9 @@ class Names:
 						_all_places.append([OFF_COST[l] + TURN_COST * absf(k) / (TURNS / 4.0) + TWO_LINE_COST * f, l, k, f])
 			_all_places.sort_custom(func(p, q): return p[0] < q[0])
 		_places = _all_places
-		for held in [placed, form, level, led, cx, cy, ha, hb, cost, far, far_most, span_near, lx0, ly0, lx1, ly1, home_x, home_y, home_a, home_b]:
-			held.resize(count)
-			held.fill(0)
+		for list in [placed, form, level, led, cx, cy, ha, hb, cost, far, far_most, span_near, lx0, ly0, lx1, ly1, home_x, home_y, home_a, home_b, frozen, prior]:
+			list.resize(count)
+			list.fill(0)
 		for i in count:
 			var narrow: Vector2 = halves[i][-1]
 			var at := _beside(prefer[i], narrow.x, narrow.y, reach[i] + touch[i])
@@ -1301,6 +1435,24 @@ class Names:
 		var moved := PackedByteArray()
 		moved.resize(count)
 		moved.fill(1)
+		# Stage S20: the names held where they stood: each stays (frozen) where it is still clear
+		# of everything round it, the new names and those that must move being placed round them.
+		if held.has(1):
+			for i in count:
+				if held[i] == 1 and int(held_place[i][3]) < (halves[i] as Array).size():
+					_put(i, held_place[i], held_at[i], float(held_place[i][0]))
+			for i in count:
+				if placed[i] == 0:
+					continue
+				var p: Array = held_place[i]
+				var off: float = touch[i] if p[1] == 0 else OFF[p[1]] * unit
+				placed[i] = 0
+				var c := _cost(i, cx[i], cy[i], ha[i], hb[i], off, held_at[i], p[1] >= LED_FROM, float(p[0]), INF)
+				if c < HARD:
+					placed[i] = 1
+					cost[i] = c
+					frozen[i] = 1
+					moved[i] = 0
 		_settle(moved, 6)
 		# A name still without a clear place takes one from the names in its way, where they
 		# can find another; then a name on a leader takes a place beside its node the same way,
@@ -1310,7 +1462,7 @@ class Names:
 		var any := false
 		for ceiling in [HARD, OFF_COST[LED_FROM]]:
 			for i in _turn_order:
-				if cost[i] >= ceiling and tried < WORK_MOST:
+				if cost[i] >= ceiling and tried < WORK_MOST and frozen[i] == 0:
 					var before := [cx.duplicate(), cy.duplicate()]
 					if _make_room(i, ceiling):
 						any = true
@@ -1330,6 +1482,8 @@ class Names:
 			now.fill(0)
 			var any := false
 			for i in _turn_order:
+				if frozen[i] == 1:
+					continue  # stage S20: held where it stood
 				# Again only where a name that moved could have stood, or stands, in its way.
 				var again := placed[i] == 0
 				if not again:
@@ -1375,11 +1529,14 @@ class Names:
 			placed[i] = 1
 			if _blocked or _hit.is_empty() or _hit.size() > 3:
 				continue
+			# Stage S20: a name held where it stood moves only to give another a clear place.
+			if ceiling < HARD and Array(_hit).any(func(j): return frozen[j] == 1):
+				continue
 			if tried >= WORK_MOST:
 				break
 			tries += 1
-			var held := [placed.duplicate(), cx.duplicate(), cy.duplicate(), ha.duplicate(), hb.duplicate(), form.duplicate(), level.duplicate(),
-				cost.duplicate(), far.duplicate(), led.duplicate(), lx0.duplicate(), ly0.duplicate(), lx1.duplicate(), ly1.duplicate()]
+			var kept := [placed.duplicate(), cx.duplicate(), cy.duplicate(), ha.duplicate(), hb.duplicate(), form.duplicate(), level.duplicate(),
+				cost.duplicate(), far.duplicate(), led.duplicate(), lx0.duplicate(), ly0.duplicate(), lx1.duplicate(), ly1.duplicate(), prior.duplicate()]
 			var in_way := _hit.duplicate()
 			var was := cost[i]
 			for j in in_way:
@@ -1398,21 +1555,24 @@ class Names:
 				for j in in_way:
 					now += cost[j]
 				if cost[i] < ceiling and now < was:
+					for j in in_way:
+						frozen[j] = 0
 					return true
-			placed = held[0]
-			cx = held[1]
-			cy = held[2]
-			ha = held[3]
-			hb = held[4]
-			form = held[5]
-			level = held[6]
-			cost = held[7]
-			far = held[8]
-			led = held[9]
-			lx0 = held[10]
-			ly0 = held[11]
-			lx1 = held[12]
-			ly1 = held[13]
+			placed = kept[0]
+			cx = kept[1]
+			cy = kept[2]
+			ha = kept[3]
+			hb = kept[4]
+			form = kept[5]
+			level = kept[6]
+			cost = kept[7]
+			far = kept[8]
+			led = kept[9]
+			lx0 = kept[10]
+			ly0 = kept[11]
+			lx1 = kept[12]
+			ly1 = kept[13]
+			prior = kept[14]
 			if tries >= 8:
 				break
 		return false
@@ -1428,6 +1588,7 @@ class Names:
 		form[i] = p[3]
 		level[i] = p[1]
 		cost[i] = what_it_costs
+		prior[i] = p[0]
 		far[i] = at.length() + half.length()
 		far_most[i] = maxf(far_most[i], far[i])
 		_far_most = maxf(_far_most, far[i])
@@ -2330,10 +2491,19 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 					regroup = true
 	if not _pulses.is_empty():
 		_wake()
+	# Stage S20: a figure under a name wider than the room kept for it has the names placed
+	# again, round those that need not move (never by the frame: once in a month at most).
+	var outgrown := false
+	for key in nodes:
+		var n: Dictionary = nodes[key]
+		if n.get("figured", false) and n.get("rest", false) and _text_w(Palette.text(500), str(n["value"]), figure_size(n)) > float(n.get("figure_room", 0.0)):
+			outgrown = true
 	if regroup:
 		layout()
 	elif relayout:
-		_relayout_smoothly()  # policies came onto the board or left it
+		_rearrange()  # policies came onto the board or left it (stage S20: the rest stay put)
+	elif outgrown:
+		_place_labels(true)
 	queue_layers()
 
 
@@ -2347,13 +2517,34 @@ static func indicator_state(better: String) -> String:
 ## Stage S13.6: lays the board out again with the nodes gliding to their new places (the
 ## groups take their sizes once their shares are first known), so nothing jumps.
 func _relayout_smoothly() -> void:
+	var before := _places_now()
+	layout()
+	_glide(before)
+
+
+## Stage S20: where every node stands now, its size and its name, for _glide and _restore
+## (and where each area begins, under "areas").
+const NAME_FIELDS := ["ring_f", "label_rect", "lines", "rest", "leader", "name_place", "name_at", "name_pos", "name_half", "align", "figure_room"]
+
+
+func _places_now() -> Dictionary:
 	var before := {}
 	for key in nodes:
-		before[key] = [nodes[key]["pos"], nodes[key]["r"]]
-	layout()
+		var n: Dictionary = nodes[key]
+		var kept := {}
+		for field in NAME_FIELDS:
+			if n.has(field):
+				kept[field] = n[field]
+		before[key] = [n["pos"], n["r"], kept]
+	before["areas"] = areas.map(func(a): return [a.get("from", 0.0), a.get("to", 0.0)])
+	return before
+
+
+## The nodes that moved since `before` glide from there to their new places.
+func _glide(before: Dictionary) -> void:
 	var after := {}
 	for key in nodes:
-		if before.has(key) and before[key][0] != Vector2.ZERO:
+		if before.has(key) and before[key][0] != Vector2.ZERO and (before[key][0] != nodes[key]["pos"] or before[key][1] != nodes[key]["r"]):
 			after[key] = [nodes[key]["pos"], nodes[key]["r"]]
 	if after.is_empty() or DisplayServer.get_name() == "headless":
 		return
@@ -2366,6 +2557,294 @@ func _relayout_smoothly() -> void:
 		if _link_key != "":
 			_tessellate()
 		queue_layers(), 0.0, 1.0, 0.3)
+
+
+## Stage S20: a policy came onto the board or left it (a bill to introduce it put to the
+## Commons, or one to repeal it passed). Every other node stays where it is: one that left
+## leaves a gap; one that came takes its place in its area's arc (_fit_in); and only the names
+## that must move are placed again. Where its area has no room, or a name would be left without
+## a clear place, the board is laid out afresh, as before stage S20.
+func _rearrange() -> void:
+	var joined := _joined.duplicate()
+	_joined.clear()
+	# More than one at once (rare: bills come one by one) is laid out afresh.
+	if _outer_ring == null or size.x < 10.0 or size.y < 10.0 or joined.size() > 1:
+		_relayout_smoothly()
+		return
+	var before := _places_now()
+	var faults := _label_faults
+	for choice in 3:
+		var fits := true
+		for key in joined:
+			if nodes.has(key) and not _fit_in(key, choice):
+				fits = false
+				break
+		if fits:
+			_order_nodes()
+			_place_labels(true)
+			if _label_faults <= faults:
+				for key in joined:
+					before.erase(key)  # it appears where it stands
+				if _link_key != "":
+					_tessellate()
+				_glide(before)
+				return
+		_restore(before)
+		_label_faults = faults
+	_relayout_smoothly()
+
+
+func _restore(before: Dictionary) -> void:
+	for key in before:
+		if nodes.has(key):
+			nodes[key]["pos"] = before[key][0]
+			nodes[key]["r"] = before[key][1]
+			for field in NAME_FIELDS:
+				nodes[key].erase(field)
+			nodes[key].merge(before[key][2], true)
+	var ends: Array = before["areas"]
+	var moved := false
+	for i in mini(ends.size(), areas.size()):
+		moved = moved or areas[i].get("from", 0.0) != ends[i][0] or areas[i].get("to", 0.0) != ends[i][1]
+		areas[i]["from"] = ends[i][0]
+		areas[i]["to"] = ends[i][1]
+	if moved:
+		_set_rim()
+	_order_nodes()
+
+
+## Stage S20: a policy's radius on the outer ring (as _place_row sets it).
+func _policy_r(node: Dictionary) -> float:
+	return RADIUS[node["tier"]] * _unit * _node_scale * clampf(0.75 + 0.2 * _unit, 0.9, 1.0)
+
+
+## Stage S20: the length of the outer ring a policy wants, as the layout allots it.
+func _need(node: Dictionary) -> float:
+	return ((2.0 * RADIUS[node["tier"]] + 32.0) + (26.0 if node["tier"] == 3 else 0.0)) * _unit * _node_scale
+
+
+## Stage S20: places a policy that has come onto the board on the outer ring, in its place in
+## its area's order, without moving the others where the gap between its neighbours holds it.
+## Where it does not, the room it lacks is taken from the nearest gaps round the ring that have
+## some to spare, either side, so that only the nodes between move, and by no more than that;
+## an area's end moves only when a node is pushed past it (its name along the rim is then set
+## again). `choice` takes the next way of making room when the first left a name without a
+## clear place. False when the ring has not the room (or no other way).
+func _fit_in(key: String, choice := 0) -> bool:
+	if areas.size() < 2:
+		return false
+	var ring := _outer_ring
+	var whole := ring.length()
+	var area_of := {}
+	for i in areas.size():
+		for k in areas[i]["policies"]:
+			area_of[k] = i
+	if not area_of.has(key):
+		return false
+	var node: Dictionary = nodes[key]
+	node["r"] = _policy_r(node)
+	# The others round the ring as they stand, from the first area's start (a newcomer may
+	# have taken a slot out of its area's order).
+	var p_of := {}
+	for k in area_of:
+		if nodes.has(k) and k != key:
+			p_of[k] = fposmod(float(nodes[k].get("ring_f", 0.0)) - _ring_start, 1.0) + _ring_start
+	var seq: Array = p_of.keys()
+	seq.sort_custom(func(a, b): return float(p_of[a]) < float(p_of[b]))
+	var count := seq.size()
+	if count < 2:
+		return false
+	var p: Array = seq.map(func(k): return p_of[k])
+	# Its own slot: after those of its area that come before it in the area's order, else
+	# before those that come after, else where its area falls round the ring.
+	var own_area: int = area_of[key]
+	var own: Array = areas[own_area]["policies"]
+	var mine := -1
+	for k in own.slice(0, own.find(key)):
+		if seq.has(k):
+			mine = maxi(mine, seq.find(k) + 1)
+	if mine < 0:
+		mine = count
+		for k in own.slice(own.find(key) + 1):
+			if seq.has(k):
+				mine = mini(mine, seq.find(k))
+		if mine == count:
+			for j in count:
+				if area_of[seq[j]] > own_area:
+					mine = j
+					break
+	var was: Array = p.duplicate()
+	var pad := _area_gap * 0.5 / whole
+	var sep := func(a: String, b: String) -> float:
+		return (_need(nodes[a]) + _need(nodes[b])) / 2.0 / whole + (2.0 * pad if area_of[a] != area_of[b] else 0.0)
+	# Gap g lies between seq[g] and seq[g + 1] (the last between the last and the first).
+	var length := func(g: int) -> float:
+		return (p[g + 1] - p[g]) if g < count - 1 else (p[0] + 1.0 - p[count - 1])
+	# Every slot of its area it could take (between two of its area's nodes, or at an end),
+	# and for each the fewest gaps either side whose slack together covers what it lacks there
+	# (the nodes between are those that move). Gaps may close below their full room (SQUEEZE
+	# of it, or down to their nodes' reach and a little) where that moves fewer nodes, each a
+	# little further. The slot that moves fewest is taken, its own place in the area's order
+	# first among equals.
+	var slots: Array = []
+	for j in count + 1:
+		var before_ok: bool = j > 0 and area_of[seq[j - 1]] == own_area
+		var after_ok: bool = j < count and area_of[seq[j]] == own_area
+		if j == mine or before_ok or after_ok:
+			slots.append(j)
+	var options: Array = []  # [nodes moved, squeeze, dl, dr, slot, lack, sep_l, sep_r]
+	for slot in slots:
+		var g0 := posmod(slot - 1, count)
+		var sep_l: float = sep.call(seq[g0], key)
+		var sep_r: float = sep.call(key, seq[(g0 + 1) % count])
+		var lack: float = sep_l + sep_r - length.call(g0)
+		if lack <= 1e-9:
+			options.append([0, 1.0, 0, 0, slot, lack, sep_l, sep_r])
+			continue
+		for squeeze in [1.0, SQUEEZE, 0.0]:
+			var sl: Array = [0.0]
+			var sr: Array = [0.0]
+			for d in count - 1:
+				sl.append(sl[-1] + _spare(seq, p, posmod(g0 - d - 1, count), squeeze, sep, whole))
+				sr.append(sr[-1] + _spare(seq, p, (g0 + d + 1) % count, squeeze, sep, whole))
+			for total in count:
+				var hit := -1
+				for dl in total + 1:
+					if float(sl[dl]) + float(sr[total - dl]) >= lack - 1e-12:
+						hit = dl
+						break
+				if hit >= 0:
+					if not options.any(func(o): return int(o[0]) == total and int(o[2]) == hit and int(o[4]) == slot):
+						options.append([total, squeeze, hit, total - hit, slot, lack, sep_l, sep_r])
+					break
+	# Gaps are closed below their full room only where that moves fewer nodes than full room
+	# would, by more than SQUEEZE_FROM.
+	var rank := func(o: Array) -> float:
+		var moves := float(o[0])
+		if float(o[1]) == 1.0:
+			moves -= SQUEEZE_FROM + 0.5  # full room, unless squeezing saves more than SQUEEZE_FROM
+		return moves * 100.0 + (1.0 - float(o[1])) * 10.0 + absi(int(o[4]) - mine) * 0.01
+	options.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
+	if choice >= options.size():
+		return false
+	var chosen: Array = options[choice]
+	mine = int(chosen[4])
+	var g0 := posmod(mine - 1, count)
+	var sep_l: float = chosen[6]
+	var sep_r: float = chosen[7]
+	var take_l: Array = []  # slack taken from the gap d + 1 to the left, and to the right
+	var take_r: Array = []
+	var left: float = chosen[5]
+	for d in int(chosen[2]):
+		take_l.append(minf(_spare(seq, p, posmod(g0 - d - 1, count), chosen[1], sep, whole), maxf(left, 0.0)))
+		left -= take_l[-1]
+	for d in int(chosen[3]):
+		take_r.append(minf(_spare(seq, p, (g0 + d + 1) % count, chosen[1], sep, whole), maxf(left, 0.0)))
+		left -= take_r[-1]
+	# A node moves by all that is taken beyond it.
+	var shift := 0.0
+	for d in range(take_l.size() - 1, -1, -1):
+		shift += float(take_l[d])
+		var j := posmod(g0 - d, count)
+		p[j] -= shift
+	shift = 0.0
+	for d in range(take_r.size() - 1, -1, -1):
+		shift += float(take_r[d])
+		var j := (g0 + 1 + d) % count
+		p[j] += shift
+	var left_at: float = p[g0]
+	var right_at: float = p[(g0 + 1) % count] + (1.0 if g0 == count - 1 else 0.0)
+	var mine_at := left_at + sep_l + maxf(right_at - left_at - sep_l - sep_r, 0.0) / 2.0
+	seq.insert(mine, key)
+	p.insert(mine, mine_at)
+	was.insert(mine, INF)
+	for j in seq.size():
+		nodes[seq[j]]["ring_f"] = fposmod(p[j], 1.0)
+		nodes[seq[j]]["pos"] = ring.at(p[j])
+	# An area's end moves only where a node now stands nearer it than it stood (or, for the
+	# newcomer, nearer than half its room and the gap between areas).
+	var moved_end := false
+	var near_to := func(v: float, end: float) -> float:  # a fraction unwrapped to within half a turn of `end`
+		return v - 1.0 if v > end + 0.5 else (v + 1.0 if v < end - 0.5 else v)
+	for i in areas.size():
+		var a: Dictionary = areas[i]
+		var b: Dictionary = areas[(i + 1) % areas.size()]
+		if not b.has("from"):
+			continue
+		var end := fposmod(ring.fraction(float(b["from"])) - _ring_start, 1.0) + _ring_start
+		var last := -1
+		var first := -1
+		for j in seq.size():
+			if area_of.get(seq[j], -1) == i or (seq[j] == key and (a["policies"] as Array).has(key)):
+				last = j
+			if first < 0 and (area_of.get(seq[j], -1) == (i + 1) % areas.size() or (seq[j] == key and (b["policies"] as Array).has(key))):
+				first = j
+		var push := 0.0
+		if last >= 0:
+			var room := _need(nodes[seq[last]]) / 2.0 / whole + pad
+			var near: float = near_to.call(p[last], end)
+			var allowed: float = minf(room, end - near_to.call(was[last], end)) if was[last] != INF else room
+			push = maxf(near + allowed - end, 0.0)
+		var pull := 0.0
+		if first >= 0:
+			var room := _need(nodes[seq[first]]) / 2.0 / whole + pad
+			var near: float = near_to.call(p[first], end)
+			var allowed: float = minf(room, near_to.call(was[first], end) - end) if was[first] != INF else room
+			pull = maxf(end - (near - allowed), 0.0)
+		if push > 1e-6 and pull > 1e-6:
+			return false
+		if push > 1e-6 or pull > 1e-6:
+			var angle := ring.angle(end + push - pull)
+			a["to"] = angle
+			b["from"] = angle
+			moved_end = true
+	# Nothing the nodes that moved now stand on (nearer another node's reach than they stood).
+	var old_at := {}
+	for j in seq.size():
+		if was[j] != INF:
+			old_at[seq[j]] = ring.at(float(was[j]))
+	for j in seq.size():
+		if absf(float(p[j]) - float(was[j])) < 1e-9:
+			continue
+		var k: String = seq[j]
+		var n: Dictionary = nodes[k]
+		for other in nodes:
+			var o: Dictionary = nodes[other]
+			if other == k or not o["kind"] in ["policy", "indicator"]:
+				continue
+			var d := (n["pos"] as Vector2).distance_to(o["pos"])
+			if d < node_reach(n) + node_reach(o) + 1.0 and (not old_at.has(k) or d < (old_at[k] as Vector2).distance_to(old_at.get(other, o["pos"])) - 0.5):
+				return false
+	if moved_end:
+		_set_rim()
+	return true
+
+
+## Stage S20: what a gap of the outer ring (between seq[g] and the next) can give up: its
+## length less its room (`sep`, a share `squeeze` of it), never closing to less than its two
+## nodes' reach and a few pixels.
+func _spare(seq: Array, p: Array, g: int, squeeze: float, sep: Callable, whole: float) -> float:
+	var count := seq.size()
+	var a: Dictionary = nodes[seq[g]]
+	var b: Dictionary = nodes[seq[(g + 1) % count]]
+	var length: float = (p[g + 1] - p[g]) if g < count - 1 else (p[0] + 1.0 - p[count - 1])
+	var least := maxf(squeeze * float(sep.call(seq[g], seq[(g + 1) % count])), (node_reach(a) + node_reach(b) + 6.0 * _unit) / whole)
+	return maxf(length - least, 0.0)
+
+
+## Stage S20: the areas' arcs and names along the rim, and the spokes between them, from where
+## each area begins and ends.
+func _set_rim() -> void:
+	_arcs.clear()
+	_arc_ends.clear()
+	_rim.clear()
+	_spokes.clear()
+	for a in areas:
+		var from := float(a["from"])
+		var polar_share := fposmod(float(a["to"]) - from, TAU)
+		if areas.size() > 1:
+			_spokes.append([_rim_ring.at(_rim_ring.fraction(from)), _inner_ring.at(_inner_ring.fraction(from))])
+		_rim_name(a, _rim_ring, from + polar_share * 0.5, polar_share)
 
 
 ## Where a setting sits in its range, 0 to 1, for the gauge. Spending lines have ranges far
@@ -2653,13 +3132,15 @@ func _selected_ring(c: Vector2, r: float, a: float) -> void:
 
 
 ## An indicator: a ring on paper, its pictogram inside. Stage S14.1: the ring is green for a
-## good thing, red for a bad thing, blue for the rest.
+## good thing, red for a bad thing, blue for the rest. Stage S20: or, with `rings_plain`, one
+## neutral ink for all.
 func _draw_indicator(n: Dictionary, a: float) -> void:
 	var c: Vector2 = n["pos"]
 	var r := _radius(n)
 	_node_layer.draw_circle(c, r, Color(Palette.PAPER.lerp(Palette.CARD, 0.6), a), true, -1.0, true)
 	var band := maxf(3.0, r * 0.22)
-	_node_layer.draw_arc(c, r - band / 2.0, 0, TAU, 48, Color(state_colour(str(n.get("state", "steady"))), a), band, true)
+	var ring := Palette.LINE if rings_plain else state_colour(str(n.get("state", "steady")))
+	_node_layer.draw_arc(c, r - band / 2.0, 0, TAU, 48, Color(ring, a), band, true)
 	if n["key"] == selected:
 		_selected_ring(c, r, a)
 	_icon(n["icon"], c, r * 0.5, Color(Palette.INK, a))
@@ -2815,22 +3296,36 @@ func _draw_label(n: Dictionary) -> void:
 		var from: Vector2 = n["pos"] + (leader[1] - n["pos"]).normalized() * (node_reach(n) + _unit)
 		_node_layer.draw_line(from, leader[1], Color(Palette.MUTED, a), maxf(1.0, 1.2 * _unit), true)
 	var lines: PackedStringArray = n.get("lines", PackedStringArray([n["label"]]))
-	var detail := ""
-	if key == focus and str(n.get("value", "")) != "":
-		detail = str(n["value"]) + (("  " + str(n["change"])) if str(n.get("change", "")) != "" else "")
+	var detail := tag_detail(n) if key == focus else ""
 	if key == focus and measuring and n["kind"] in ["policy", "indicator", "group"] and (_links.is_empty() or _links.any(func(l): return not l["measured"])):
 		detail += ("  ·  " if detail != "" else "") + "measuring its effects…"
 	# Stage S14.4: a group's name alone at rest; its approval and change when pointed at.
-	var figure := ""
-	var h := lines.size() * (size_px + 2.0) + (size_px + 2.0 if figure != "" else 0.0)
-	var y := centre_at.y - h / 2.0
+	# Stage S20: a statistic of the largest size has its figure under its name, small and in
+	# muted ink, in room kept for it in its name's box (the tag says it when pointed at). The
+	# words stand against the side of the box nearest the node, so the room kept for a wider
+	# figure never shows as a gap between a name and its node.
+	var figured: bool = n.get("figured", false) and str(n.get("value", "")) != ""
+	var fpx := figure_size(n)
+	var figure := str(n["value"]) if figured and key != focus else ""
+	var body := Palette.text(500)
+	var h := lines.size() * (size_px + 2.0)
+	var y := centre_at.y - (h + (fpx + 2.0 if figured else 0.0)) / 2.0
+	var block := 0.0
+	for line in lines:
+		block = maxf(block, _text_w(font, line, size_px))
+	if figured:
+		block = maxf(block, _text_w(body, str(n["value"]), fpx))
+	var align := int(n.get("align", 0))
+	if align < 0:
+		centre_at.x = rect.position.x + block / 2.0
+	elif align > 0:
+		centre_at.x = rect.end.x - block / 2.0
 	if key == focus:
 		# The focused node's label sits on a tag of card stock, with its value under it.
 		var w := 0.0
 		for line in lines:
 			w = maxf(w, _text_w(font, line, size_px))
 		var dsize := maxi(12, int(size_px * 0.95))
-		var body := Palette.text(500)
 		if detail != "":
 			w = maxf(w, _text_w(body, detail, dsize))
 		var box := Rect2(centre_at.x - w / 2.0 - 8.0, y - 5.0, w + 16.0, h + (dsize + 4.0 if detail != "" else 0.0) + 10.0)
@@ -2845,17 +3340,30 @@ func _draw_label(n: Dictionary) -> void:
 		if detail != "":
 			var dw := _text_w(body, detail, dsize)
 			_node_layer.draw_string(body, Vector2(centre_at.x - dw / 2.0, y + h + dsize * 0.95), detail, HORIZONTAL_ALIGNMENT_LEFT, -1, dsize, Palette.MUTED)
-	var texts: Array = Array(lines).map(func(line): return [line, font, Palette.INK])
+	var texts: Array = Array(lines).map(func(line): return [line, font, Palette.INK, size_px])
 	if figure != "":
-		texts.append([figure, Palette.text(600), Palette.INK])
+		texts.append([figure, body, Palette.MUTED, fpx])
 	for item in texts:
 		var f: Font = item[1]
-		var w := _text_w(f, item[0], size_px)
-		y += size_px + 2.0
-		var at := Vector2(centre_at.x - w / 2.0, y - size_px * 0.25)
+		var px: int = item[3]
+		var w := _text_w(f, item[0], px)
+		y += px + 2.0
+		var at := Vector2(centre_at.x - w / 2.0, y - px * 0.25)
 		if key != focus:
-			_node_layer.draw_string_outline(f, at, item[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 6, Color(Palette.PAPER, 0.9 * a))
-		_node_layer.draw_string(f, at, item[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(item[2], a))
+			_node_layer.draw_string_outline(f, at, item[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(Palette.PAPER, 0.9 * a))
+		_node_layer.draw_string(f, at, item[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(item[2], a))
+
+
+## The line under a node's name on its tag when pointed at: its figure and last month's change.
+## Stage S20: a group's figure says which of its two figures it is (Parliament's table gives a
+## group its share of adults and its approval; the arc, and so the tag, is the approval).
+static func tag_detail(n: Dictionary) -> String:
+	var value := str(n.get("value", ""))
+	if value == "":
+		return ""
+	if n["kind"] == "group":
+		value = "Approval " + value
+	return value + (("  " + str(n["change"])) if str(n.get("change", "")) != "" else "")
 
 
 func _draw_effects() -> void:

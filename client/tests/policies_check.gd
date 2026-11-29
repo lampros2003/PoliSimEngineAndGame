@@ -112,8 +112,12 @@ func _initialize() -> void:
 		return _fail("planning rules offer %s, at %s" % [names, card.field_text("planning_rules")])
 	card.find_child("level_planning_rules_3", true, false).pressed.emit()
 	await _settle()
-	if int(main.game.pending().get("planning_rules", -1)) != 3 or not main.policy_card().pending_text("planning_rules").begins_with("→ Liberal"):
-		return _fail("choosing Liberal waits as %s: %s" % [main.game.pending().get("planning_rules"), main.policy_card().pending_text("planning_rules")])
+	# Stage S20: the step pressed says the setting waiting; the line under it has its cost, not
+	# the setting again ("→ Liberal").
+	if int(main.game.pending().get("planning_rules", -1)) != 3 or main.policy_card().field_text("planning_rules") != "Liberal" \
+			or main.policy_card().pending_text("planning_rules") != "" or not main.policy_card().bill_said("planning_rules").contains("Costs "):
+		return _fail("choosing Liberal waits as %s: %s / %s / %s" % [main.game.pending().get("planning_rules"), main.policy_card().field_text("planning_rules"),
+			main.policy_card().pending_text("planning_rules"), main.policy_card().bill_said("planning_rules")])
 	main.game.cancel_lever("planning_rules")
 	main.close_popup()
 	await _settle()

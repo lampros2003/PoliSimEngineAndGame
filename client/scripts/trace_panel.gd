@@ -4,6 +4,7 @@ extends PanelContainer
 
 const Palette := preload("res://scripts/palette.gd")
 const Bar := preload("res://scripts/bar.gd")
+const LeverPanel := preload("res://scripts/lever_panel.gd")  # stage S20: its pictogram helpers
 
 signal follow(name: String)
 signal back
@@ -172,7 +173,8 @@ func show_explanation(e: Dictionary) -> void:
 			continue
 		var symbol: String = part["symbol"]
 		var line := {"effect": float(effect), "tip": "", "follow": false, "row": ""}
-		line["text"] = part["label"] if symbol == "" else label_of(symbol) + (" (last month)" if part["lagged"] else "")
+		# Stage S20: a line of the Budget by the money it is ("Income tax receipts"), as its popup is titled.
+		line["text"] = part["label"] if symbol == "" else fmt.money_name(entries.get(symbol, {}), label_of(symbol)) + (" (last month)" if part["lagged"] else "")
 		# A lag's state is shown, and followed, as the value it holds from months back.
 		var lagged := lag_part(symbol)
 		if not lagged.is_empty():
@@ -187,6 +189,12 @@ func show_explanation(e: Dictionary) -> void:
 			line["text"] = "Carried over"
 		elif symbol != "":
 			line["follow"] = str(input_entry.get("kind", "")) in ["var", "flow", "state", "account"]
+			# Stage S20: a policy's setting is named by what changed in it ("Basic rate 20.0% →
+			# 23.0%"): by its name alone a lever of one setting read as the policy, or as the very
+			# payment it moved ("Fuel duty" under fuel duty's receipts).
+			if str(input_entry.get("kind", "")) == "lever" and lagged.is_empty() and not part["lagged"] and part["now"] != null and part["before"] != null \
+					and not is_equal_approx(float(part["now"]), float(part["before"])):
+				line["text"] = "%s %s → %s" % [label_of(symbol), fmt.value(input_entry, part["before"], false, false), fmt.value(input_entry, part["now"], false, false)]
 			line["tip"] = "%s\nnow %s, before %s" % [str(input_entry.get("doc", "")), fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
 			line["row"] = str(input_entry.get("row", ""))
 		line["symbol"] = symbol
@@ -217,8 +225,17 @@ func show_explanation(e: Dictionary) -> void:
 		name_button.disabled = not line["follow"]
 		name_button.tooltip_text = line["tip"]
 		if line["follow"]:
+			# Stage S20: a row that opens its own causes is in the blue of a link (in ink it read
+			# as a label, beside "Other" and "Carried over", which open nothing).
+			name_button.add_theme_color_override("font_color", Palette.BLUE)
+			name_button.add_theme_color_override("font_hover_color", Palette.LINK_HOVER)
+			name_button.add_theme_color_override("font_focus_color", Palette.BLUE)
+			name_button.add_theme_color_override("font_pressed_color", Palette.LINK_HOVER)
 			var target: String = line["symbol"]
 			name_button.pressed.connect(func() -> void: follow.emit(target))
+		# Stage S20: a group of voters' approval is named after its pictogram, as on the board.
+		if line["symbol"] != "":
+			LeverPanel.with_pictogram(name_button, LeverPanel.group_pictogram(self, line["symbol"]))
 		row.add_child(name_button)
 		var bar := Bar.new()
 		bar.custom_minimum_size = Vector2(100, 18)

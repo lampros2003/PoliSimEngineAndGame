@@ -209,7 +209,7 @@ func _initialize() -> void:
 			return _fail("the guide's step %s points at %s" % [main.guide.step_title(), target])
 		titles.append(main.guide.step_title())
 		main.guide.next()
-	if titles.size() != 5:
+	if titles.size() != 4:  # stage S20: the step on the centre is gone
 		return _fail("the guide's steps: %s" % [titles])
 	main.show_guide(false)
 	_key(KEY_ESCAPE)
