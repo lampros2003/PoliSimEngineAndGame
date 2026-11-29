@@ -178,6 +178,13 @@ func start(path: String, mods := PackedStringArray(), language := "") -> void:
 	scenario_path = path
 	close_popup()
 	_report_from = {}
+	# Stage S20: a game started after another (Menu, New game) starts with none of its state.
+	lost = false
+	failed = false
+	term_announced = false
+	_changes_seen = 0
+	_loaded_at = -1
+	_dilemma_asked = ""
 	report.title = ""
 	report.visible = false
 	var error := game.open_game(scenario_path, mods, language)
@@ -200,6 +207,26 @@ func start(path: String, mods := PackedStringArray(), language := "") -> void:
 	if not notes.is_empty():
 		_show_message("[b]Mods[/b]: " + " ".join(notes))
 	_want_effects()
+
+
+## Stage S20: back to the start screen for a new game: Menu, New game, or election night's
+## New game once the government has lost office. Whatever is open is shut first.
+func new_game() -> void:
+	close_popup()
+	close_overlay()
+	if _key_sheet != null:
+		_key_sheet.close()
+	if _dialog != null and is_instance_valid(_dialog):
+		_dialog.close()
+	if dilemma_dialog != null and is_instance_valid(dilemma_dialog):
+		dilemma_dialog.queue_free()
+	if guide.visible:
+		guide.visible = false
+	report.dismiss()
+	report.visible = false
+	strip.hide_line()
+	started = false
+	_show_start_screen()
 
 
 ## The start screen's choice: a saved game continued, or a new game with its opening month.
@@ -358,6 +385,8 @@ func _build_layout() -> void:
 			open_add_policy(key.trim_prefix("add:"))
 		elif key == "election":
 			open_overlay("parliament")
+		elif key == "question":
+			ask_dilemma()  # stage S20: the question that stopped a run of months
 		else:
 			open_node(key))
 	add_child(report)
@@ -378,6 +407,7 @@ func _build_layout() -> void:
 	_date.mouse_entered.connect(func() -> void: _date.add_theme_color_override("font_color", Palette.BLUE))
 	_date.mouse_exited.connect(func() -> void: _date.remove_theme_color_override("font_color"))
 	guide = Guide.new()
+	guide.top_clear = BAR_HEIGHT + 12.0
 	guide.finished.connect(func() -> void:
 		if guide.remember:
 			_save_setting("guide", "seen", true))
@@ -404,7 +434,7 @@ func _build_layout() -> void:
 
 func _new_sheet(title: String, width: float) -> Sheet:
 	var sheet := Sheet.new(title, width)
-	sheet.top_margin = BAR_HEIGHT
+	sheet.top_margin = BAR_HEIGHT + STRIP_HEIGHT  # stage S20: clear of the strip, whose words it cut in half
 	sheet.visible = false
 	_sheets.add_child(sheet)
 	sheet.closed.connect(_update_input)
@@ -551,7 +581,8 @@ func _build_bar() -> void:
 	resized.connect(_fit_bar)
 	get_viewport().size_changed.connect(_fit_bar)
 	var menu := _menu.get_popup()
-	for item in [["Save", 0], ["Load", 1], ["Reload model", 2]]:
+	# Stage S20: a new game, back to the start screen (the way on after a lost election).
+	for item in [["New game", 11], ["Save", 0], ["Load", 1], ["Reload model", 2]]:
 		menu.add_item(item[0], item[1])
 	menu.add_separator()
 	menu.add_check_item("Amounts a year", 3)
@@ -574,16 +605,16 @@ func _build_bar() -> void:
 	menu.add_separator()
 	menu.add_item("Show the guide again", 9)
 	menu.add_item("The key", 4)
-	menu.add_item("Keys", 6)
+	menu.add_item("Keyboard", 6)  # stage S20: "Keys" beside "The key" read as the same thing
 	menu.id_pressed.connect(func(id: int) -> void:
-		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "guide", "fullscreen"][id]))
+		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "guide", "fullscreen", "new"][id]))
 	_update_menu()
 
 
 ## Stage S17.1: the top bar never overflows the window, and what gives way as the window
 ## narrows does so in a stated order, each step only when the one before was not enough:
 ## first the words on the Budget and Parliament buttons (their pictograms stay) and on "3
-## months" and "Year" ("+3", "+12"); then the search field, to the narrower of its widths and
+## months" and "Year" ("3 mo", "1 yr"); then the search field, to the narrower of its widths and
 ## then to its button (it opens to type in, and the figures give way to it while it is
 ## open); then the headline figures, one at a
 ## time, least important first: in the order of `[play] give_way`, then any it does not name
@@ -667,8 +698,9 @@ func bar_state() -> Dictionary:
 func _words(on: bool) -> void:
 	for button in _wide:
 		button.text = str(button.get_meta("words")) if on else ""
-	_advance[1].text = "3 months" if on else "+3"
-	_advance[2].text = "Year" if on else "+12"
+	# Stage S20: short, still a length of time ("+3" and "+12" read as scores).
+	_advance[1].text = "3 months" if on else "3 mo"
+	_advance[2].text = "Year" if on else "1 yr"
 
 
 ## The headline figures that may give way (every one but approval), least important first.
@@ -753,11 +785,14 @@ func _update_menu() -> void:
 	for i in volumes.item_count:
 		volumes.set_item_checked(i, is_equal_approx(volumes.get_item_id(i) / 100.0, Sound.volume))
 	menu.set_item_disabled(menu.get_item_index(9), not started)
+	menu.set_item_disabled(menu.get_item_index(11), not started or busy)
 
 
-## The menu's actions, by name: "save", "load", "reload", "per_year", "key", "help".
+## The menu's actions, by name: "new", "save", "load", "reload", "per_year", "key", "help".
 func menu_action(action: String) -> void:
 	match action:
+		"new":
+			new_game()
 		"save":
 			save_game()
 		"load":
@@ -769,7 +804,7 @@ func menu_action(action: String) -> void:
 		"key":
 			show_key()
 		"help":
-			_show_dialog("Keys", HELP + map_credit())
+			_show_dialog("Keyboard", HELP + map_credit())
 		"sound":
 			Sound.enabled = not Sound.enabled
 			Sound.save_settings()
@@ -844,23 +879,37 @@ func guide_steps() -> Array:
 			if int(board.nodes[k]["tier"]) == 3:
 				return k
 		return keys[0] if not keys.is_empty() else ""
-	steps.append({"title": "Your government", "target": func() -> Rect2: return _node_rect("centre"),
-		"text": "Approval, the months to the election, political capital."})
+	# Stage S20: no step on the centre: its words ("Approval, the months to the election,
+	# political capital") were the words printed on what it pointed at. Each step's card keeps
+	# clear of the nodes round its target (`avoid`), not only of the target.
+	var avoid := func() -> Array: return _guide_avoid()
 	var policy: String = first.call("policy")
 	if policy != "":
 		steps.append({"title": "Your policies", "target": func() -> Rect2: return _node_rect(policy),
-			"text": "Click one to change it."})
+			"text": "Click one to change it.", "avoid": avoid})
 	var indicator: String = first.call("indicator")
 	if indicator != "":
+		# Stage S20: in a month where nothing has moved, "see why it moved" pointed at nothing.
 		steps.append({"title": "The country", "target": func() -> Rect2: return _node_rect(indicator),
-			"text": "What you are judged by. Click one to see why it moved."})
+			"text": "What you are judged by.", "avoid": avoid})
 	var group: String = first.call("group")
 	if group != "":
+		# Stage S20: "The outer edge is how many back you" disagreed with the key.
 		steps.append({"title": "The people", "target": func() -> Rect2: return _ring_rect(),
-			"text": "The voters, by group. The outer edge is how many back you."})
+			"text": "Voters, by group.", "avoid": avoid})
 	steps.append({"title": "Next month", "target": func() -> Rect2: return _advance[0].get_global_rect(),
 		"text": "Or press Space."})
 	return steps
+
+
+## Stage S20: what a guide's card should keep clear of: every policy and statistic on the
+## board with its name, and the centre with the ring of groups.
+func _guide_avoid() -> Array:
+	var out := [_ring_rect()]
+	for k in board.order:
+		if str(board.nodes[k]["kind"]) in ["policy", "indicator"]:
+			out.append(_node_rect(k))
+	return out
 
 
 ## Rebuilds everything that depends on the model: after opening, loading or reloading.
@@ -927,6 +976,11 @@ func _key_label(key: String) -> String:
 	var support := str(play.get("politics", {}).get("support", ""))
 	if key == _approval_key() and labels.has(support):
 		return str(labels[support])  # stage S13.7: the own bloc's rating keeps the name "Approval"
+	# Stage S20: the government's own figure is "Approval" wherever it is named (the top bar and
+	# the centre call it that), not the model's "Government's poll rating" on the board and in
+	# the month's report of a scenario that gives it no label of its own.
+	if key != "" and (key == _approval_key() or key == support):
+		return "Approval"
 	return str(_key_entry(key).get("label", key))
 
 
@@ -989,6 +1043,10 @@ func _refresh(stepped := false) -> void:
 		modded.append(str(mod["name"]))
 	_country.tooltip_text = "" if modded.is_empty() else "With " + ", ".join(modded)
 	_country.text = str(play.get("country", game.scenario_name())).to_upper() + (" · WITH " + ", ".join(modded).to_upper() if not modded.is_empty() else "")
+	# Stage S20: the country's own name is never cut short (the date under it, shorter without
+	# "· 1/60", left "UNITED KINGD…"); only what the mods add to it is.
+	var plain := str(play.get("country", game.scenario_name())).to_upper()
+	_country.custom_minimum_size.x = ceilf(_country.get_theme_font("font").get_string_size(plain, HORIZONTAL_ALIGNMENT_LEFT, -1, _country.get_theme_font_size("font_size")).x) + 4.0
 	for key in _chip:
 		_show_chip(key, stepped)
 	_refresh_sheets()
@@ -1013,10 +1071,12 @@ func _refresh(stepped := false) -> void:
 	_fit_bar()  # stage S17.1: the figures' widths move with their values
 
 
-## The date on the top bar: the month shown and how far into the term.
+## The date on the top bar: the month shown. Stage S20: no "1/60" after it: the 60 is the
+## length of play, not of the parliament, and read against the centre's "Election in 54
+## months" it said the wrong thing; the months to the election are the centre's.
 func _show_date() -> void:
 	var done := game.steps_done()
-	_date.text = fmt.month_name(maxi(done - 1, 0)) + ("  ·  start" if done == 0 else "  ·  %d/%d" % [done, term])
+	_date.text = fmt.month_name(maxi(done - 1, 0)) + ("  ·  start" if done == 0 else "")
 
 
 ## Stage S15.3: what moved each stance last: the newest bill passed among the levers its
@@ -1114,18 +1174,34 @@ func _show_capital() -> float:
 	var change: Label = _capital.get_meta("change")
 	_capital.visible = true
 	value.text = "%.1f" % float(now)
-	# Stage S16.1: what the bills waiting will cost beside it; red, and saying so, when they
-	# cannot all be paid for.
+	# Stage S16.1: what the bills waiting will cost beside it; red when they cannot all be paid for.
 	var short := waiting > float(now) + 1e-9
-	# Stage S17.1: short, the shortfall alone (the tooltip and the policy's popup have the rest):
-	# both figures together pushed a headline figure off a 1920-pixel bar.
-	change.text = ("%.1f short" % (waiting - float(now)) if short else "bills waiting %.1f" % waiting) if waiting > 0.0 else ""
+	# Stage S20: what the bills waiting leave, as part of the capital's own figure ("47.0 → 38.4";
+	# below nought, red, when they cannot all be paid for). "bills waiting 8.6" beside it read as a
+	# count of bills, and its width pushed a headline figure off the bar; the arrow's room is kept
+	# at rest (`_capital_room`), so nothing temporary takes a figure away.
+	change.text = _leaves(float(now) - waiting) if waiting > 0.0 else ""
 	change.add_theme_color_override("font_color", Palette.BAD if short else Palette.PENDING)
 	value.add_theme_color_override("font_color", Palette.BAD if short else Palette.INK)
 	var why := "\nThe bills waiting cost %.1f more than there is: those that come last are refused." % (waiting - float(now)) if short else ""
+	_capital_room(change)
 	_capital.tooltip_text = "%s%s\n%s" % [text, why, str(entry.get("doc", ""))]
 	_capital_short = short
 	return float(now)
+
+
+## Stage S20: what the bills waiting leave of the capital, after an arrow: "→ 38.4", "→ −3.2".
+static func _leaves(left: float) -> String:
+	return "→ %s%.1f" % [Format.MINUS if left < -0.05 else "", absf(left)]
+
+
+## Stage S20: the capital's arrow and what is left keep their room on the bar at rest, so the
+## bar is laid out the same with bills waiting as without: none of the headline figures gives
+## way for them (only a shortfall with a minus, the widest, may need more).
+func _capital_room(change: Label) -> void:
+	var font := change.get_theme_font("font")
+	var px := change.get_theme_font_size("font_size")
+	change.custom_minimum_size.x = ceilf(font.get_string_size(_leaves(88.8), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 
 
 ## The centre of the board: the government's approval (the own bloc's or the poll rating named in
@@ -1154,12 +1230,16 @@ func _show_centre(capital: float) -> void:
 		centre["change_colour"] = Palette.MUTED
 	var months: Variant = game.latest(str(settings.get("months_to_election", "")))
 	if months != null:
-		centre["election"] = "Election in %d months" % int(months) if int(months) > 0 else "Election this month"
+		centre["election"] = "Election in %d month%s" % [int(months), "" if int(months) == 1 else "s"] if int(months) > 0 else "Election this month"
+	# Stage S20: once the election is lost, the centre says so (it went on reading "Election this
+	# month" under the sheet's verdict).
+	if lost:
+		centre["election"] = "Out of office"
 	if capital >= 0.0:
 		var waiting := 0.0
 		for cost in _costs.values():
 			waiting += float(cost)
-		centre["capital"] = "Capital %.1f%s" % [capital, (" · bills waiting %.1f" % waiting) if waiting > 0.0 else ""]
+		centre["capital"] = "Capital %.1f%s" % [capital, (" " + _leaves(capital - waiting)) if waiting > 0.0 else ""]  # stage S20: as on the top bar
 		centre["capital_colour"] = Palette.BAD if waiting > capital else (Palette.PENDING if waiting > 0.0 else Palette.INK)
 	board.centre = centre
 
@@ -1174,7 +1254,12 @@ func _set_controls(enabled: bool) -> void:
 		if not button.has_meta("tip"):
 			button.set_meta("tip", button.tooltip_text)
 		button.tooltip_text = "Answer the question put to you first" if waiting else str(button.get_meta("tip"))
-	_status.text = "working…" if busy else ""
+	var said := "working…" if busy else ""
+	if _status.text != said:
+		_status.text = said
+		# Stage S20: fitted again when "working…" comes and goes: a figure it pushed off the bar
+		# while the engine worked (on a forecast, say) stayed off once it had gone.
+		_fit_bar.call_deferred()
 	_update_menu()
 
 
@@ -1471,6 +1556,8 @@ func _node_content(key: String) -> Control:
 		# offers its repeal.
 		card.introducing = board.available.has(key)
 		card.off_stored = node.get("off_stored") if not node.get("ghost", false) else null
+		# Stage S20: the groups' pictograms from the board, told rather than searched for.
+		card.icon_of = func(k: String) -> Texture2D: return board.nodes[k].get("icon") as Texture2D if board.nodes.has(k) else null
 		var lever_entries := []
 		for lever in node["levers"]:
 			lever_entries.append(entries[lever])
@@ -2464,11 +2551,20 @@ func _announce_election() -> void:
 		return
 	lost = _player_lost()
 	if lost:
-		strip.show_line("You lost the election: the game is over. Load a save from the menu to play on.", true, 0.0)
+		# Stage S20: no word of a save that may not exist ("Load a save from the menu" on a game
+		# never saved, with Load disabled); the sheet carries the ways on.
+		strip.show_line("You lost the election: the game is over.", true, 0.0)
 	Sound.play("election")
 	_show_dialog("Election night" if not lost else "Election night: you have lost office",
 		politics.election_report(func(name: String) -> Dictionary: return game.cells(name), not lost),
 		plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue"))
+	# Stage S20: a lost election is not a dead end: a new game, and the save only where there is one.
+	if lost:
+		_dialog.add_action("New game", new_game, true).name = "new_game"
+		if FileAccess.file_exists(save_path):
+			_dialog.add_action("Load your save", func() -> void:
+				_dialog.close()
+				load_game()).name = "load_save"
 
 
 ## Stage S7.3 and S9.1: the flags under the centre: each situation in force with the month
@@ -2692,8 +2788,11 @@ func _build_report() -> void:
 		var now: bool = _situations_on.get(name, false)
 		if now == bool(was_on.get(name, false)):
 			continue
+		# Stage S20: a bad situation ending is good news, in the good colour, and a good one ending
+		# the bad ("Recession is over" was in ink while "Recession began" was red).
+		var good := str(entry["situation"]) == "good"
 		sits.append(_report_line(str(entry.get("label", name)), "began" if now else "is over",
-			("good" if str(entry["situation"]) == "good" else "bad") if now else "plain", "situation:" + name))
+			"good" if good == now else "bad", "situation:" + name))
 	# Stage S14.1: an election in these months, which opens Parliament.
 	var elections := []
 	var settings: Dictionary = play.get("politics", {})
@@ -2705,10 +2804,16 @@ func _build_report() -> void:
 	var last := game.steps_done() - 1
 	var heading := fmt.month_name(last) if months == 1 else "%s to %s" % [fmt.month_name(int(from["step"]), true), fmt.month_name(last, true)]
 	var top: Array = moves.slice(0, 4).map(func(m): return m[1])
-	report.set_report(heading, [["Bills", bills], ["Situations", sits], ["Election", elections], ["Decisions", decisions], ["Moved most", top]])
+	# Stage S20: a run of months stopped short by a question ends with it, in its ochre, and the
+	# line opens it: the report of five months asked for as a year said nothing of why.
+	var stopped := []
+	var waiting := unanswered_dilemmas()
+	if months > 1 and not waiting.is_empty() and not lost:
+		stopped.append({"text": "Decide: " + str(waiting[0].get("label", waiting[0]["name"])), "tone": "ask", "key": "question"})
+	report.set_report(heading, [["Bills", bills], ["Situations", sits], ["Election", elections], ["Decisions", decisions], ["Moved most", top], ["Question", stopped]], months > 1)
 	# Stage S14.1: the report opens only when the months have something to tell; an ordinary
 	# month is one line under the date.
-	if not (bills.is_empty() and sits.is_empty() and elections.is_empty() and decisions.is_empty()):
+	if not (bills.is_empty() and sits.is_empty() and elections.is_empty() and decisions.is_empty() and stopped.is_empty()):
 		report.reopen()
 		# A bill voted down or refused sounds a notice (the report's own lines say which).
 		var setback: bool = bills.any(func(b): return str(b["text"]).contains(": voted down") or str(b["text"]).contains(": refused"))
@@ -2847,8 +2952,10 @@ func _process(_delta: float) -> void:
 						note = "[b]Mods this game was played with are missing[/b] and were left out: %s.\n" % ", ".join(missing)
 					if event.get("migrated", false):
 						note += _migration_note(event)
-					if note != "":
-						_show_message(note)
+					# Stage S20: loading answers, with the month it took the game to ("Game saved."
+					# stayed on the strip after a load).
+					var said := "Game loaded: %s." % fmt.month_name(maxi(game.steps_done() - 1, 0))
+					_show_message(said + ("\n" + note if note != "" else ""))
 					_stepped_waiting = true
 			"reloaded":
 				whole = true

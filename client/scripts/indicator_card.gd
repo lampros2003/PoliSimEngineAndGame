@@ -50,6 +50,10 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	entry = the_entry
 	# Stage S15.1: a situation is in force or not: no chart of noughts and ones, no trace.
 	situation = str(entry.get("situation", "")) != ""
+	# Stage S20: a payment of the Budget's is named as the money it is ("Income tax receipts"):
+	# under the tax's own name it read as the policy, and "why it moved" listed the households'
+	# income tax under "Effect on income tax".
+	label = fmt.money_name(entry, label)
 	add_theme_constant_override("separation", 12)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
@@ -138,7 +142,9 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	add_child(_why)
 	trace.changed.connect(_show_why)
 	trace.follow.connect(func(n: String) -> void: follow.emit(n))
-	trace.chart.connect(func(r: String) -> void: compare_with(r, str(entries.get(_entry_of_row(entries, r), {}).get("label", r))))
+	trace.chart.connect(func(r: String) -> void:
+		var other: Dictionary = entries.get(_entry_of_row(entries, r), {})
+		compare_with(r, fmt.money_name(other, str(other.get("label", r)))))  # stage S20: as the row names it
 	if not breakdowns.is_empty():
 		breakdown = BreakdownPanel.new()
 		breakdown.fmt = fmt
@@ -248,7 +254,9 @@ func _kind_word() -> String:
 		return "Situation"
 	match str(entry.get("kind", "")):
 		"flow":
-			return "Payment"
+			# Stage S20: "Revenue" or "Spending", as the Budget's own sections say it.
+			var side: String = fmt.money_side(entry)
+			return side if side != "" else "Payment"
 		"lever":
 			return "Policy"
 		"account":

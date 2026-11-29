@@ -5,6 +5,9 @@ extends VBoxContainer
 ## Stage S19: each sample stands beside its own two or three words (three samples stood in a
 ## row beside three or four lines, to be paired by their order); and the two things it left
 ## out: what a disc's size says, and what the colour of the badge on a statistic says.
+## Stage S20: it follows the board's rings: by kind of statistic (the default), or, with
+## [play.web] `rings = "plain"`, one ink for every ring and the badge's colour alone saying
+## better or worse; built again when shown if the board has changed since.
 
 const Palette := preload("res://scripts/palette.gd")
 const Web := preload("res://scripts/web.gd")
@@ -18,8 +21,27 @@ const PAGE := 816.0
 const BESIDE := 12.0
 
 
-## `board` gives the scenario's thresholds for approval.
+var _web: Web  # the board the page was built for
+var _built := []  # what the page was built from: [plain rings, approval good, approval bad]
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_visible_in_tree() and _web != null and is_instance_valid(_web) \
+			and _built != _state(_web):
+		for child in get_children():
+			remove_child(child)
+			child.queue_free()
+		build(_web)
+
+
+static func _state(board: Web) -> Array:
+	return [board.rings_plain, board.approval_good, board.approval_bad]
+
+
+## `board` gives the scenario's thresholds for approval and its rings.
 func build(board: Web) -> void:
+	_web = board
+	_built = _state(board)
 	add_theme_constant_override("separation", 8)
 	_section("Policies", 92.0, [
 		[_policies([["income-tax", 18.0, {"fraction": 0.55}]]), "Arc: its setting"],
@@ -27,14 +49,24 @@ func build(board: Web) -> void:
 		[_policies([["policy", 18.0, {"ghost": true}]]), "To be introduced"],
 		[_policies([["income-tax", 19.0, {"fraction": 0.55}], ["vat", 11.0, {"fraction": 0.4}]]), "Larger: matters more"],
 	])
-	_section("Statistics", 56.0, [
-		[_indicator("jobs", {"state": "better", "better": "high"}), "More is better"],
-		[_indicator("prices", {"state": "worse", "better": "low"}), "Less is better"],
-		[_indicator("gdp", {"state": "steady"}), "Neither"],
-		[_indicator("jobs", {"state": "better", "better": "high", "trend": 1}), "Rose last month: better"],
-		[_indicator("prices", {"state": "worse", "better": "low", "trend": 1}), "Rose: worse"],
-		[_indicator("gdp", {"state": "steady", "trend": -1}), "Fell: neither"],
-	])
+	if board.rings_plain:
+		_section("Statistics", 56.0, [
+			[_indicator("jobs", {"state": "better", "better": "high", "trend": 1}), "Rose last month: better"],
+			[_indicator("prices", {"state": "worse", "better": "low", "trend": 1}), "Rose: worse"],
+			[_indicator("gdp", {"state": "steady", "trend": 1}), "Rose: neither"],
+			[_indicator("prices", {"state": "worse", "better": "low", "trend": -1}), "Fell: better"],
+			[_indicator("jobs", {"state": "better", "better": "high", "trend": -1}), "Fell: worse"],
+			[_indicator("gdp", {"state": "steady"}), "No change"],
+		])
+	else:
+		_section("Statistics", 56.0, [
+			[_indicator("jobs", {"state": "better", "better": "high"}), "More is better"],
+			[_indicator("prices", {"state": "worse", "better": "low"}), "Less is better"],
+			[_indicator("gdp", {"state": "steady"}), "Neither"],
+			[_indicator("jobs", {"state": "better", "better": "high", "trend": 1}), "Rose last month: better"],
+			[_indicator("prices", {"state": "worse", "better": "low", "trend": 1}), "Rose: worse"],
+			[_indicator("gdp", {"state": "steady", "trend": -1}), "Fell: neither"],
+		])
 	var good := roundi(board.approval_good * 100.0)
 	var bad := roundi(board.approval_bad * 100.0)
 	_section("Groups of voters", 100.0, [
@@ -107,6 +139,7 @@ static func _node(key: String, kind: String, icon: String, pos: Vector2, r: floa
 func _board(items: Array, size: Vector2) -> Web:
 	var web := Web.new()
 	web.demo = true
+	web.rings_plain = _web.rings_plain if _web != null else false
 	web.custom_minimum_size = size
 	web.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Stage S17.1: a picture, not a board: the keyboard passes it by (the board takes the

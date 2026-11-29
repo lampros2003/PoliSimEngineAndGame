@@ -583,7 +583,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	var months: Variant = latest.call(str(settings.get("months_to_election", "")))
 	if months != null:
 		var when: int = months_done - 1 + int(months)  # the month the election falls in
-		_election.text = "Next general election: %s, in %d months" % [fmt.month_name(when), int(months)] if int(months) > 0 \
+		_election.text = "Next general election: %s, in %d month%s" % [fmt.month_name(when), int(months), "" if int(months) == 1 else "s"] if int(months) > 0 \
 			else "A general election was held this month"
 	if labels.is_empty():
 		_show_figures([])
@@ -822,5 +822,5 @@ func election_report(cells_of: Callable, player_governs: bool) -> String:
 	if player_governs:
 		lines.append("\n[b]You remain in office.[/b]")
 	else:
-		lines.append("\n[b]Your government has lost office. The game is over[/b]: load your save to try again.")
+		lines.append("\n[b]Your government has lost office. The game is over.[/b]")  # stage S20: its ways on are the sheet's buttons
 	return "\n".join(lines)

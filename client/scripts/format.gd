@@ -15,6 +15,8 @@ var start_month := 0  # 0 = January
 var step_unit := "month"
 var steps_per_year := 12
 var per_year := false
+## Stage S20: the sector whose payments in and out are the Budget's lines.
+var government := "government"
 
 const STEPS_PER_YEAR := {"month": 12, "quarter": 4, "year": 1, "week": 52}
 
@@ -29,6 +31,40 @@ func configure(catalogue: Dictionary, play: Dictionary) -> void:
 	if start.size() == 2:
 		start_year = int(start[0])
 		start_month = clampi(int(start[1]) - 1, 0, 11)
+	government = str(play.get("government", "government"))
+
+
+## Stage S20: a payment into the government or out of it named as the money it is, by one rule
+## for every line of the Budget: "Income tax receipts", "Spending on public sector pay". Under
+## its own name ("Income tax") it read as the tax, and as the policy of that name, in its own
+## popup and in a policy's "In a year". A name that already says it is money paid ("Other
+## public receipts", "Carbon price paid by firms") stands as it is, as does anything else.
+func money_name(entry: Dictionary, label: String) -> String:
+	if str(entry.get("kind", "")) != "flow" or label == "":
+		return label
+	var words := " " + label.to_lower() + " "
+	if str(entry.get("to", "")) == government:
+		return label if words.contains(" receipts ") or words.contains(" paid ") else label + " receipts"
+	if str(entry.get("from", "")) == government:
+		if words.contains(" spending "):
+			return label
+		# The first letter in small, unless the word is all capitals ("VAT", "UK").
+		var second := label.substr(1, 1)
+		var first := label.left(1).to_lower() if second != "" and second == second.to_lower() else label.left(1)
+		return "Spending on " + first + label.substr(1)
+	return label
+
+
+## Stage S20: "Revenue" or "Spending" for a payment into or out of the government, as the
+## Budget's own sections say; "" for anything else.
+func money_side(entry: Dictionary) -> String:
+	if str(entry.get("kind", "")) != "flow":
+		return ""
+	if str(entry.get("to", "")) == government:
+		return "Revenue"
+	if str(entry.get("from", "")) == government:
+		return "Spending"
+	return ""
 
 
 ## The month a step covers: step 0 is the start month.

@@ -33,7 +33,8 @@ func _initialize() -> void:
 	# Stage S14.5: the budget balance up, where household income down was checked before: with
 	# Bank Rate and debt interest on the model, household income's move no longer ranks among
 	# the rows shown.
-	if not year.get("Income tax", 0.0) > 0.0 or not year.get("Budget balance", 0.0) > 0.0:
+	# Stage S20: the line of the Budget is named as the money it is ("Income tax receipts").
+	if not year.get("Income tax receipts", 0.0) > 0.0 or not year.get("Budget balance", 0.0) > 0.0:
 		return _fail("in a year: %s" % [card.year_shown])
 	# Stage S19: the vote is a tick and its count ("428–222"); in words under the pointer.
 	var vote: String = card._rows["basic_rate"]["vote"].tooltip_text
@@ -91,7 +92,7 @@ func _initialize() -> void:
 	if not refused.contains(" political capital, more than the ") or not refused_shown.ends_with(" left"):
 		return _fail("the unaffordable bill reads: %s (%s)" % [refused_shown, refused])
 	print("forecast: a basic rate rise shows income tax up (%s) and the budget balance up (%s) in a year; %s; %d measured links; a value typed during an effects request kept and forecast; \"%s\"" % [
-		year["Income tax"], year["Budget balance"], vote, links.size(), refused])
+		year.get("Income tax receipts"), year["Budget balance"], vote, links.size(), refused])
 	quit(0)
 
 

@@ -31,6 +31,7 @@ var top_margin := 0.0
 var _sections: Array = []  # [heading, [{text, tone, key, name, figure}], note]
 var _box: VBoxContainer
 var _head: Label
+var _kicker: Label  # "The month's report", over a single month's heading
 var _tween: Tween
 
 
@@ -53,7 +54,8 @@ func _ready() -> void:
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(titles)
-	titles.add_child(Palette.caps("The month's report"))
+	_kicker = Palette.caps("The month's report")
+	titles.add_child(_kicker)
 	_head = Label.new()
 	_head.theme_type_variation = "Title"
 	_head.add_theme_font_size_override("font_size", 24)
@@ -81,10 +83,13 @@ func _ready() -> void:
 ## Fills the report: `sections` is [[heading, [{text, tone ("good", "bad", "plain",
 ## "notice"), key}], note]], empty sections left out. It is not shown until reopen().
 ## A line with a `name` is set in two columns: the name, and its `figure` in the tone's colour;
-## one without is its `text` alone.
-func set_report(heading: String, sections: Array) -> void:
+## one without is its `text` alone. Stage S20: a report of several months (`span`) is headed by
+## its span alone ("Jul 2025 to Nov 2025" under "The month's report" said one month and showed
+## five). A line of tone "ask" (a question that stopped the run) is in the question's ochre.
+func set_report(heading: String, sections: Array, span := false) -> void:
 	title = heading
 	_sections = sections
+	_kicker.visible = not span
 	_build()
 
 
@@ -132,7 +137,10 @@ func _place() -> void:
 
 
 func _build() -> void:
+	# Stage S20: out of the box at once, not only queued to be freed: the card was sized with the
+	# last report's lines still in it, and stood taller than its own lines after a second report.
 	for child in _box.get_children():
+		_box.remove_child(child)
 		child.queue_free()
 	lines_shown.clear()
 	_head.text = title
@@ -168,6 +176,7 @@ func _line(item: Dictionary) -> Button:
 	var key := str(item.get("key", ""))
 	var figure := str(item.get("figure", "")) if item.has("name") else ""
 	var tone := str(item.get("tone", "plain"))
+	var ask := tone == "ask"
 	var wide := WIDTH - 48.0
 	var button := Button.new()
 	button.theme_type_variation = "ReportLine"
@@ -176,10 +185,13 @@ func _line(item: Dictionary) -> Button:
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size.x = wide
 	# A line that opens something is a link, and looks it; one that opens nothing is plain ink.
+	# Stage S20: a question waiting in the ochre of its pennant (the shade of it that reads as text).
 	for state in ["font_color", "font_focus_color", "font_disabled_color"]:
-		button.add_theme_color_override(state, Palette.BLUE if key != "" else Palette.INK)
+		button.add_theme_color_override(state, Palette.PENDING if ask else (Palette.BLUE if key != "" else Palette.INK))
 	for state in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		button.add_theme_color_override(state, Palette.LINK_HOVER if key != "" else Palette.INK)
+		button.add_theme_color_override(state, Palette.INK if ask else (Palette.LINK_HOVER if key != "" else Palette.INK))
+	if ask:
+		button.add_theme_font_override("font", Palette.text(600))
 	button.disabled = key == ""
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if key != "" else Control.CURSOR_ARROW
 	button.pressed.connect(func() -> void:

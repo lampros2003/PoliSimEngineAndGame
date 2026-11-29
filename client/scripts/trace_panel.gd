@@ -173,7 +173,8 @@ func show_explanation(e: Dictionary) -> void:
 			continue
 		var symbol: String = part["symbol"]
 		var line := {"effect": float(effect), "tip": "", "follow": false, "row": ""}
-		line["text"] = part["label"] if symbol == "" else label_of(symbol) + (" (last month)" if part["lagged"] else "")
+		# Stage S20: a line of the Budget by the money it is ("Income tax receipts"), as its popup is titled.
+		line["text"] = part["label"] if symbol == "" else fmt.money_name(entries.get(symbol, {}), label_of(symbol)) + (" (last month)" if part["lagged"] else "")
 		# A lag's state is shown, and followed, as the value it holds from months back.
 		var lagged := lag_part(symbol)
 		if not lagged.is_empty():
@@ -188,6 +189,12 @@ func show_explanation(e: Dictionary) -> void:
 			line["text"] = "Carried over"
 		elif symbol != "":
 			line["follow"] = str(input_entry.get("kind", "")) in ["var", "flow", "state", "account"]
+			# Stage S20: a policy's setting is named by what changed in it ("Basic rate 20.0% →
+			# 23.0%"): by its name alone a lever of one setting read as the policy, or as the very
+			# payment it moved ("Fuel duty" under fuel duty's receipts).
+			if str(input_entry.get("kind", "")) == "lever" and lagged.is_empty() and not part["lagged"] and part["now"] != null and part["before"] != null \
+					and not is_equal_approx(float(part["now"]), float(part["before"])):
+				line["text"] = "%s %s → %s" % [label_of(symbol), fmt.value(input_entry, part["before"], false, false), fmt.value(input_entry, part["now"], false, false)]
 			line["tip"] = "%s\nnow %s, before %s" % [str(input_entry.get("doc", "")), fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
 			line["row"] = str(input_entry.get("row", ""))
 		line["symbol"] = symbol

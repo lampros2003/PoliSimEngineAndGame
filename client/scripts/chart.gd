@@ -257,7 +257,7 @@ func _said_marks(ticks: PackedFloat64Array, e: Dictionary) -> Dictionary:
 
 ## Stage S19: the marks of the value axis, one for each gridline. All of them in one unit, the
 ## largest's ("£0.5tn" under "£1.0tn", not "£500.00bn"), and to the fewest places that tell
-## them all apart and are true ("−£145bn", "54p", "19.6%", "20.25%", "£2.905tn": no row of
+## them all apart and are true ("−£145bn", "54p", "19.6%", "20.25%", "£2,905bn": no row of
 ## noughts, and no two gridlines with one mark between them). What the amount is of ("a
 ## litre") is in the popup's title, not on every mark.
 func _marks(ticks: PackedFloat64Array, e: Dictionary) -> PackedStringArray:
@@ -284,11 +284,31 @@ func _marks(ticks: PackedFloat64Array, e: Dictionary) -> PackedStringArray:
 			per = float(fmt.minor)
 		# A number of people or of things is whole to a hundred million, as value() has it.
 		var whole_to := 1e8 if (fmt.is_count(e) or e.get("type", "") == "int") and not money else 1e6
-		for unit in [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]]:
-			if top / per >= maxf(float(unit[0]), whole_to):
-				per *= float(unit[0])
-				suffix = str(unit[1])
+		var units := [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]]
+		for i in units.size():
+			if top / per >= maxf(float(units[i][0]), whole_to):
+				# Stage S20: the next unit down where the largest's would take more than two places
+				# ("£1,122.5bn", not "£1.1225tn" over "£1.1300tn").
+				var at := i
+				while at + 1 < units.size() and _places(ticks, per * float(units[at][0])) > 2 \
+						and top / per >= maxf(float(units[at + 1][0]), whole_to):
+					at += 1
+				per *= float(units[at][0])
+				suffix = str(units[at][1])
 				break
+	var places := _places(ticks, per)
+	for t in ticks:
+		var body: String = fmt.grouped(absf(t) / per, places)
+		if fmt.is_nought(body):
+			out.append(fmt.with_symbol("0") if money else "0" + (suffix if suffix in ["%", "p"] else ""))
+			continue
+		body += suffix
+		out.append((fmt.MINUS if t < 0.0 else "") + (fmt.with_symbol(body) if money else body))
+	return out
+
+
+## The fewest places (up to 4) that say every tick exactly, in units of `per`.
+static func _places(ticks: PackedFloat64Array, per: float) -> int:
 	var places := 0
 	while places < 4:
 		var exact := true
@@ -298,14 +318,7 @@ func _marks(ticks: PackedFloat64Array, e: Dictionary) -> PackedStringArray:
 		if exact:
 			break
 		places += 1
-	for t in ticks:
-		var body: String = fmt.grouped(absf(t) / per, places)
-		if fmt.is_nought(body):
-			out.append(fmt.with_symbol("0") if money else "0" + (suffix if suffix in ["%", "p"] else ""))
-			continue
-		body += suffix
-		out.append((fmt.MINUS if t < 0.0 else "") + (fmt.with_symbol(body) if money else body))
-	return out
+	return places
 
 
 func _label(v: float, e: Dictionary) -> String:

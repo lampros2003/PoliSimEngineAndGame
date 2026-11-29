@@ -1,4 +1,4 @@
-# The game client (stages S2 to S19)
+# The game client (stages S2 to S20)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -556,7 +556,7 @@ is the one that holds.
 - **The month's report** is two columns: what happened in link blue where it opens something,
   its outcome right-aligned in good, bad or ink.
 - **Search** shows beside a match the words it was found by when they are not its name.
-- **The key** is a legend: each sample beside its own few words. **Keys** (the menu) lists the
+- **The key** is a legend: each sample beside its own few words. **Keyboard** (the menu; "Keys" until stage S20) lists the
   keys and the credits.
 - **The board's names** (`web.gd`, `Names` and `_place_labels`): every policy's and
   statistic's name is placed by one rule, once when the board is laid out: sixteen places
@@ -565,6 +565,52 @@ is the one that holds.
   `tests/board_check.gd` holds at 1366x768, 1440x900 and 1920x1080 that every name is against
   its own node or on a leader, that no other node is as near to it, that two names never read
   as one, and that no more than one name in five is on a leader.
+
+## A second reading (stage S20)
+
+What stage S20 changed, after what S19 left and a reading of the game in the order a player
+meets it (`docs/S20-PLAN.md`). Where an older section of this page says otherwise, this one
+holds.
+
+- **The top bar.** The date is the month alone (no count of months played). The capital's
+  figure carries what the bills waiting leave, "47.0 → 38.4" (the arrow and remainder in
+  ochre, red with a minus when they cost more than there is), in room kept at rest, so a
+  change waiting pushes no headline figure off. The short forms of the run buttons are
+  "3 mo" and "1 yr". A change is written one way everywhere: the signed figure in the good or
+  bad colour, with no arrow beside a sign.
+- **The board at rest** shows figures: the largest statistics (the highest size the scenario
+  gives, when twelve or fewer) carry their figure under their name, small and muted, in the
+  form the popup's headline uses. It is a row of the name's own box, with room kept, so a
+  month changes figures and moves nothing. The pointer on a group says "Approval" before its
+  figure.
+- **A policy joining** does not lay the board out again: it takes the slot in its area that
+  moves fewest other nodes, borrowing from the nearest gaps where its area is full, and only
+  the names that must move are placed again. `tests/board_check.gd` brings in each policy not
+  in force at three window sizes and holds that no more than five other nodes move.
+- **An automatic board** (a scenario with no `[play.web]`) of more than thirty levers has one
+  policy for each group of levers, and its names are placed by the same rule as a designed
+  board's.
+- **Parliament's sections are tabs** in one row under the House (`Tab` in `palette.gd`), the
+  chosen one marked; the Change column of its tables is left out until there is a month to
+  compare with; the issues' headings are the scenario's (`[play.politics] issue_measures`).
+- **Sheets** start below the strip, and a sheet's card keeps its top while its content
+  changes height. **A popup** opens on the far side of the window from the node it was opened
+  from, when it can stay clear of it, so the node and most of its links stay in view.
+- **The month's report**: a report of several months is headed by its span alone; a run that
+  a question stopped ends with that question, in its colour, which opens it; a bad situation
+  ending takes the good colour.
+- **A lost election** is not a dead end: its sheet offers New game (the start screen), and
+  Load only when a save exists; the centre reads "Out of office". The menu has New game.
+  Loading says "Game loaded" and the month.
+- **Popups**: a payment's popup is named as money by one rule (`Format`: "Income tax
+  receipts", "Spending on defence"); a description that only lists a policy's levels is left
+  off the card; a change waiting shows its cost, the vote and Undo, not its own setting again;
+  a compared series takes a scale of its own on the right when sharing would flatten either
+  line; a group's pictogram stands before its name wherever a group is named.
+- **The guide** has four steps of a few words, each card placed where it covers least.
+- **`tests/tour.gd`** (a tool for people, not a check) plays the first ten minutes and saves a
+  numbered picture of each step: `--shots=DIR`, `--w=`, `--h=`, and `--part=election` for the
+  run to election night.
 
 ## Plates (stage S18.3)
 
@@ -588,7 +634,7 @@ shown instead: Northern Ireland, where the governing party does not stand) is ha
 pointer on a place marks it out, names it under the key with its figure, and tints its row
 of "The country by place" when that section is open; the pointer on a row marks the place on
 the map; a press on a place opens the section. The file's `attribution` is shown at the foot
-of the Keys sheet.
+of the Keyboard sheet.
 
 The file is GeoJSON on a flat grid with north up, in any unit: polygons with a `code` (and a
 `name`), and lines with `a` and `b`, the codes either side (`b` empty on the coast). Only a
@@ -654,6 +700,7 @@ noted; an item whose name the model lacks is skipped.
 | `stances` | Stage S15.3: Parliament's scales, a list of tables: `row` (a national value, nought at the start), `label`, `low` and `high` (the ends' words), and optionally `low_group` and `high_group` (the keys of the groups at each end, which the scales name with their approval and whose popups say they read this stance) | none: no scales |
 | `places` | Stage S15.3: Parliament's "The country by place", a list of tables: `label`, `row` (approval), `share`, and optionally `note` (said in place of an approval of nought). The UK lists the seven regions that left the ring | none |
 | `map` | Stage S18.4: a map of the country, a path to a GeoJSON file from the scenario's own folder; each of `places` then carries `regions`, the codes of the map's regions it is made of ([The country as a map](#the-country-as-a-map-stage-s184)) | no map: the table alone |
+| `rings` | Stage S20: `"plain"` draws every statistic's ring in one ink and keeps green and red for the badge that says it rose or fell for the better or the worse; the key follows. Anything else, or nothing, colours a ring by what kind of thing the statistic is (green where more is better, red where less is, blue for neither), as since S14 | by kind |
 | `shelf` | Stage S15: statistics kept off the board but still reachable, a list of tables: `row`, and `see`, the statistic on the board that stands for it. Search lists them under "Not on the board" and Enter opens the indicator popup; the popup of `see` links to them under "See also". The UK shelves the nine statistics the S15.2 audit took off the board | none |
 | `balance` | The result row a policy's links always include when it moves it | `budget_balance` |
 | `group_share` | The value over the group dimension that gives each group's share, from which a group's place in the dimension is found | `group_share` |

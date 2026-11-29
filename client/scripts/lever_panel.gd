@@ -328,7 +328,15 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	_title_words = title.text
 	_alone = entries.size() == 1
 	if entries.size() == 1 and str(entries[0].get("doc", "")) != "":
-		add_child(Palette.content(_muted(Palette.lead(str(entries[0]["doc"]))), str(entries[0]["doc"])))
+		var doc := str(entries[0]["doc"])
+		# Stage S20: a policy of levels whose description is the list of its levels, numbered as
+		# the engine stores them ("none (0), ... (2)"), says what its steps already say, with the
+		# engine's codes besides: it stays under the pointer, on the title and the steps.
+		if lists_levels(entries[0], Palette.lead(doc)):
+			title.tooltip_text = doc
+			title.mouse_filter = Control.MOUSE_FILTER_PASS
+		else:
+			add_child(Palette.content(_muted(Palette.lead(doc)), doc))
 	_controls = VBoxContainer.new()
 	_controls.add_theme_constant_override("separation", 8)
 	add_child(_controls)
@@ -430,6 +438,23 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	_history.visible = false  # stage S20: until show_history gives it two months
 
 
+## Stage S20: true when `words` (a lever's description) gives one of the lever's levels by its
+## code as the engine stores it, "(1)" or "(0, as in 2024)": the scenarios' descriptions of
+## level policies number the levels only where they list them, so such words are the list of
+## what the steps say. Never true for a lever without levels.
+static func lists_levels(entry: Dictionary, words: String) -> bool:
+	var levels: Array = entry.get("levels", [])
+	if levels.is_empty():
+		return false
+	var lowest := int(float(entry.get("min", 0.0)))
+	var code := RegEx.create_from_string("\\((\\d+)[),]")
+	for found in code.search_all(words):
+		var k := int(found.get_string(1))
+		if k >= lowest and k < lowest + levels.size():
+			return true
+	return false
+
+
 ## Stage S14.1: "In a year" stands where the history was, once a control has moved.
 ## Stage S20: and the history's box is out of the popup while its chart has nothing to show
 ## (it kept an empty gap at the foot of the card in the first month).
@@ -498,6 +523,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 			var step := Button.new()
 			step.name = "level_%s_%d" % [name, i]
 			step.text = str(levels[i])
+			step.tooltip_text = str(entry.get("doc", ""))  # stage S20: what each level means, in full
 			step.theme_type_variation = "Step"
 			step.toggle_mode = true
 			step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -718,24 +744,30 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			repeal_button.get_parent().visible = not repeal
 		# Stage S19: the new setting, its cost and its vote as figures on one line (the vote from
 		# show_vote); what the other bills waiting leave to pay for this one decides the cost's colour.
+		# Stage S20: the new setting is not said again under the control that shows it ("→ 23.0%"
+		# under a field reading 23.0%, "→ Minimum service levels" under the step pressed): the
+		# line has the cost, the vote and Undo. Only a repeal is said, which no control shows.
 		var cost := -1.0
 		var others := waiting_total
+		var waiting := false
+		row["pending"].text = ""
 		if introducing:
-			row["pending"].text = "→ " + fmt.value(entry, draft[name][1], false, false) if draft.has(name) else ""
-			cost = draft_cost if draft.has(name) else -1.0
+			waiting = draft.has(name)
+			cost = draft_cost if waiting else -1.0
 			row["cancel"].visible = false
 		elif pending.has(name):
-			row["pending"].text = "→ " + ("repealed" if repeal else fmt.value(entry, pending[name], false, false))
+			waiting = true
+			row["pending"].text = "→ repealed" if repeal else ""
 			cost = float(costs.get(name, -1.0))
 			others -= maxf(cost, 0.0)
 			row["cancel"].visible = true
 		else:
-			row["pending"].text = ""
 			row["cancel"].visible = false
 			row["vote"].visible = false
+		row["pending"].visible = row["pending"].text != ""
 		(row["marks"] as BillMarks).show_cost(cost, capital - others if capital >= 0.0 else -1.0, capital)
 		# Stage S14.1: no empty line under a control with nothing waiting.
-		row["pending"].get_parent().visible = row["pending"].text != ""
+		row["pending"].get_parent().visible = waiting
 	# Stage S16.1: the capital there is, and what the bills waiting (and this one) would leave.
 	capital_note.visible = capital >= 0.0
 	if capital >= 0.0:
@@ -811,11 +843,15 @@ func show_year(rows: Dictionary, shown: Array, working := false, heading := "") 
 	_year_title.text = ("IN A YEAR, " + heading if heading != "" else "IN A YEAR, WITH THE CHANGE").to_upper()
 	year_heading = _year_title.text
 	var items := []
-	for item in shown:
-		var row := str(item[0]).trim_prefix("-")
+	for given in shown:
+		var row := str(given[0]).trim_prefix("-")
 		if not rows.has(row):
 			continue
 		var pair: Array = rows[row]
+		# Stage S20: a line of the Budget named as the money it is, as its own popup is titled
+		# ("Income tax receipts" under the policy Income tax, where it read as the policy itself).
+		var item: Array = given.duplicate()
+		item[1] = fmt.money_name(item[2], str(item[1]))
 		var d := float(pair[0]) - float(pair[1])
 		if str(item[0]).begins_with("-"):
 			d = -d
@@ -933,7 +969,9 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			name.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			# Stage S17.1: one width for the names in both tables (what it would do, who would
 			# cheer), so their bars start from one line; a longer name is cut short, whole in its tooltip.
-			name.custom_minimum_size = Vector2(230, 0)
+			# Stage S20: 300 px, for the Budget's lines named as money ("Spending on debt interest to
+			# UK holders") whole.
+			name.custom_minimum_size = Vector2(300, 0)
 			name.clip_text = true
 			name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			name.tooltip_text = str(item[1])
@@ -965,18 +1003,27 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 var icon_of: Callable
 
 
+## Stage S20: `icon_of`, where the card or a card it stands in has it set, is asked first; the
+## board found among the ancestors only when no one has set it.
 static func pictogram(card: Node, key: String) -> Texture2D:
 	if card == null or key == "":
 		return null
-	var told: Variant = card.get("icon_of")
-	if told is Callable and (told as Callable).is_valid():
-		return (told as Callable).call(key)
+	var up := card
+	while up != null:
+		var told: Variant = up.get("icon_of")
+		if told is Callable and (told as Callable).is_valid():
+			return (told as Callable).call(key)
+		up = up.get_parent()
+	# Stopgap: the search of the ancestors for the board can go once main.gd sets `icon_of`
+	# on every card that shows a group's pictogram (it sets it on a policy's popup now).
 	var nodes := _board_nodes(card)
 	return nodes[key].get("icon") if nodes.has(key) else null
 
 
 ## Stage S20: the pictogram of the group of voters whose approval is the catalogue entry
 ## `name` (a row of "why it moved"), or null for anything that is not a group's.
+## Stopgap: the group's key is found on the board among the ancestors; this can go to `icon_of`
+## too once main.gd sets it with the groups' entry names (as it sets it with board keys).
 static func group_pictogram(card: Node, name: String) -> Texture2D:
 	var nodes := _board_nodes(card)
 	for key in nodes:
@@ -986,6 +1033,7 @@ static func group_pictogram(card: Node, name: String) -> Texture2D:
 
 
 ## The board's nodes, found among `card`'s ancestors; {} when it is not on the screen.
+## Stopgap until main.gd sets `icon_of` (see pictogram): it can go then.
 static func _board_nodes(card: Node) -> Dictionary:
 	var up := card.get_parent() if card != null else null
 	while up != null:

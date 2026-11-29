@@ -250,7 +250,7 @@ func _advance(count: int) -> float:
 		while true:
 			await process_frame
 			var done: int = main.game.steps_done()
-			if not main.game.is_busy() and done > from and str(main._date.text).ends_with("%d/%d" % [done, main.term]):
+			if not main.game.is_busy() and done > from and str(main._date.text) == main.fmt.month_name(done - 1):  # stage S20: the date is the month alone
 				break
 			if Time.get_ticks_usec() - began > 60_000_000:
 				return 99999.0

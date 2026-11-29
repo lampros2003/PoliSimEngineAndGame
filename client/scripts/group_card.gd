@@ -52,6 +52,7 @@ var _nothing: Label
 var _homes: GridContainer  # null for an estimated group
 var _homes_note: Label
 var _stance_note: Label
+var _moving_fold: Control  # stage S20: "What is moving them", shown while something is
 ## For the checks: what the stance line says ("" for a group no stance moves).
 var stance_text := ""
 
@@ -65,6 +66,8 @@ func set_stance(words: String) -> void:
 		_stance_note.visible = words != ""
 		# A group of belief opens on what moves it: where the government stands.
 		var fold := find_child("fold_what_is_moving_them", false, false)
+		if words != "" and fold != null:
+			fold.visible = true  # stage S20: it has the stance to show
 		if first and fold != null and fold.has_meta("fold"):
 			for other in get_children():
 				if other != fold and other.has_meta("fold"):
@@ -153,7 +156,8 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	_stance_note.add_theme_color_override("font_color", Palette.INK)
 	_stance_note.visible = false
 	moving.add_child(_stance_note)
-	add_child(Palette.fold("What is moving them", moving))
+	_moving_fold = Palette.fold("What is moving them", moving)
+	add_child(_moving_fold)
 	var share := VBoxContainer.new()
 	share.add_theme_constant_override("separation", 8)
 	_people = Control.new()
@@ -342,6 +346,9 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 		drivers_listed.append([str(drivers[i][0]), float(values[i])])
 	_ends.visible = not pulling.is_empty()
 	_nothing.visible = pulling.is_empty()
+	# Stage S20: no "What is moving them" while nothing is (it stood open on "Nothing yet" in the
+	# first month); a group of belief always has where the government stands to show.
+	_show_fold(_moving_fold, not pulling.is_empty() or _stance_note.visible)
 
 
 ## The approval's history, with the national rating (`national`, [row, label]) to compare.
@@ -352,9 +359,13 @@ func show_history(steps: PackedInt64Array, series_of: Callable, national: Array)
 	chart.set_data(steps, [])
 	# Stage S20: no History section until there are two months to join (it opened on a lone dot
 	# in an empty frame); the section that stands open in its place is the next one.
-	var fold := chart.get_parent() as Control
-	var worth := chart.worth_showing()
-	if fold.visible == worth:
+	_show_fold(chart.get_parent() as Control, chart.worth_showing())
+
+
+## Stage S20: a section in the popup only while it has something to show; when the one that
+## stood open goes, the first other section there is opens in its place.
+func _show_fold(fold: Control, worth: bool) -> void:
+	if fold == null or fold.visible == worth:
 		return
 	fold.visible = worth
 	if worth:

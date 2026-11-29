@@ -117,6 +117,13 @@ the speed budget in `client/tests/perf_check.gd`):
 python tools/check_client.py --godot godot
 ```
 
+The first ten minutes of a game, played and photographed step by step for a person to read
+(stage S20; needs a display; add `--part=election` for the run to election night):
+
+```bash
+godot --rendering-driver opengl3 --resolution 1440x900 --path client --script res://tests/tour.gd -- --shots=tour --w=1440 --h=900
+```
+
 Every popup, fold and sheet photographed at 1366x768 and 1920x1080 for a person to read
 (stage S17; needs a display, so on a server run it under `xvfb-run`; about three minutes
 for some 110 pictures):
@@ -142,12 +149,15 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S19 are done, except what waits for the owner (the business decisions of S7,
+Stages S0 to S20 are done, except what waits for the owner (the business decisions of S7,
 the licence pages, and three questions from his play tests): `docs/PLAN.md` says where each
-stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S19-PLAN.md` hold
-their milestones. The last, S19 (2026-11-28), took the explaining out of the interface: no
+stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S20-PLAN.md` hold
+their milestones. The last, S20 (2026-11-29), finished what S19 left and then read the game in
+the order a player meets it: a tour plays the first ten minutes and photographs each step, and
+what its reader found is fixed (a way on after a lost election, figures on the board, a board
+that keeps still when a policy joins). Before it, S19 took the explaining out of the interface: no
 notes on things, and figures, headings, marks and states where sentences were, after an
-independent reading of every screen. Before it, S18 raised the look to the standard of the genre
+independent reading of every screen; and S18 raised the look to the standard of the genre
 with open material only: pictograms made sharp at every size, a poster-style plate at the
 head of every question and of election night, the country as a map from the Office for
 National Statistics' open boundaries, the game's own icon and opening picture, and the whole
