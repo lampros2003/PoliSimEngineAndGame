@@ -3,7 +3,8 @@
 
 [lever.dog_licence_fee]
 label = "Dog licence"
-group = "Dog licence"
+group = "Tax"        # stands on the board in the scenario's area of that name
+icon = "id-card"     # its pictogram on the board: a file in client/icons, without .svg
 type = "money"
 unit = "GBP/licence"
 default = 0.0

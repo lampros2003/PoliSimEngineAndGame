@@ -22,3 +22,43 @@ watch = ["gdp", "unemployment_rate", "gov_balance", "consumption_total", "hh_mon
 
 [play.labels]
 "-gov_money" = "Public debt"
+
+# Stage S21: the board, as for the United Kingdom (docs/spec/05-game-client.md, "The scenario's
+# [play.web] table"): Valmora's six policies and six statistics in three areas, each with its
+# pictogram from client/icons. The policies take the model's own names (and so its French).
+[play.web]
+balance = "gov_balance"
+
+[[play.web.areas]]
+name = "Economy"
+icon = "economy"
+policies = [
+  { key = "gov_purchases", icon = "government", size = 3, levers = ["gov_purchases"] },
+]
+indicators = [
+  { row = "gdp", icon = "gdp", size = 3, better = "high" },
+  { row = "unemployment_rate", icon = "unemployment", size = 3, better = "low" },
+  { row = "consumption_total", icon = "prices", size = 2 },
+  { row = "hh_money.total", icon = "bank", size = 2 },
+]
+
+[[play.web.areas]]
+name = "Tax"
+icon = "tax"
+policies = [
+  { key = "basic_rate", icon = "income-tax", size = 3, levers = ["basic_rate"] },
+  { key = "higher_rate", icon = "wealth-tax", size = 2, levers = ["higher_rate"] },
+  { key = "personal_allowance", icon = "net-income", size = 2, levers = ["personal_allowance"] },
+  { key = "vat_rate", icon = "vat", size = 3, levers = ["vat_rate"] },
+]
+indicators = [
+  { row = "gov_balance", icon = "balance", size = 3, better = "high" },
+  { row = "-gov_money", icon = "debt", size = 3, better = "low" },
+]
+
+[[play.web.areas]]
+name = "Welfare"
+icon = "welfare"
+policies = [
+  { key = "benefit_rate", icon = "jobseekers", size = 2, levers = ["benefit_rate"] },
+]

@@ -65,8 +65,9 @@ func _initialize() -> void:
 	if not year.get("Electric cars", 0.0) > 0.0 or not year.get("Budget balance", 0.0) < 0.0:
 		return _fail("introducing the grant, in a year: %s" % [card.year_shown])
 	var electric: float = year["Electric cars"]
-	if not card.year_heading.contains("£2,500 A CAR"):
-		return _fail("the year's heading: " + card.year_heading)
+	# Stage S21: one heading, "In a year"; the setting it is for is the one the field shows.
+	if card.year_heading != "IN A YEAR" or card.field_text("ev_grant") != "£2,500":
+		return _fail("the year's heading: %s, for %s" % [card.year_heading, card.field_text("ev_grant")])
 	# Stage S19: the vote is a tick and its count; in words under the pointer.
 	var vote: String = card._rows["ev_grant"]["vote"].tooltip_text
 	if not vote.begins_with("The Commons would pass it"):
@@ -139,7 +140,7 @@ func _initialize() -> void:
 	var groups := {}
 	for g in card.year_all_groups:
 		groups[g[0]] = g[1]
-	if not groups.get("The young", 0.0) < 0.0 or not card.year_heading.contains("21 YEARS"):
+	if not groups.get("The young", 0.0) < 0.0 or card.year_heading != "IN A YEAR" or card.field_text("drinking_age") != "21 years":
 		return _fail("a drinking age of 21, in a year: %s; %s (waiting %s; %s)" % [card.year_all_groups, card.year_heading, main.game.pending(), main.notice_text()])
 	var young: float = groups["The young"]
 	main.game.cancel_lever("drinking_age")

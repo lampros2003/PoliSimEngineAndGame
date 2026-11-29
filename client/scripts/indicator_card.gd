@@ -54,6 +54,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	# under the tax's own name it read as the policy, and "why it moved" listed the households'
 	# income tax under "Effect on income tax".
 	label = fmt.money_name(entry, label)
+	_label = label
 	add_theme_constant_override("separation", 12)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
@@ -78,6 +79,10 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	var figures := HBoxContainer.new()
 	figures.add_theme_constant_override("separation", 16)
 	add_child(figures)
+	# Stage S21: the pictogram, the title and the figure stay above the part of the popup that
+	# scrolls (the popup moves them out of this card: _after_head counts what is left here).
+	_head_parts = [head, figures]
+	set_meta("head", _head_parts)
 	_figure = Label.new()
 	_figure.theme_type_variation = "Figure"
 	_figure.add_theme_font_size_override("font_size", 44)
@@ -143,8 +148,10 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	trace.changed.connect(_show_why)
 	trace.follow.connect(func(n: String) -> void: follow.emit(n))
 	trace.chart.connect(func(r: String) -> void:
-		var other: Dictionary = entries.get(_entry_of_row(entries, r), {})
-		compare_with(r, fmt.money_name(other, str(other.get("label", r)))))  # stage S20: as the row names it
+		var other_name := _entry_of_row(entries, r)
+		var other: Dictionary = entries.get(other_name, {})
+		# Stage S20: as the row names it; stage S21: by the board's name for it, as the row has it.
+		compare_with(r, fmt.money_name(other, trace.label_of(other_name) if other.has("label") else r)))
 	if not breakdowns.is_empty():
 		breakdown = BreakdownPanel.new()
 		breakdown.fmt = fmt
@@ -290,7 +297,7 @@ func set_off_by(words: String, key: String) -> void:
 	link.pressed.connect(func() -> void: follow.emit(key))
 	line.add_child(link)
 	add_child(line)
-	move_child(line, 2)
+	move_child(line, _after_head())
 	set_off_text = words
 
 
@@ -304,7 +311,7 @@ func set_trigger(levels: Dictionary, above: bool) -> void:
 		_trigger.name = "trigger_line"
 		var after := find_child("set_off_by", false, false)
 		add_child(_trigger)
-		move_child(_trigger, after.get_index() + 1 if after != null else mini(2, get_child_count() - 1))
+		move_child(_trigger, after.get_index() + 1 if after != null else mini(_after_head(), get_child_count() - 1))
 	_trigger.value = float(levels["value"])
 	_trigger.start = float(levels["start"])
 	_trigger.end = float(levels["end"])
@@ -314,6 +321,13 @@ func set_trigger(levels: Dictionary, above: bool) -> void:
 
 
 var _trigger: TriggerLine
+var _head_parts: Array = []
+
+
+## Stage S21: where the card's body begins: after its head, while the head is still in the card
+## (the popup moves it above the part that scrolls).
+func _after_head() -> int:
+	return _head_parts.filter(func(part): return is_instance_valid(part) and part.get_parent() == self).size()
 ## For the checks: what `set_trigger` was last given, or {}.
 var trigger_shown := {}
 
@@ -473,7 +487,9 @@ func show_history(steps: PackedInt64Array, markers: Array, series_of: Callable) 
 		return
 	var first := chart.series.is_empty()
 	if first:
-		chart.series = [{"row": row, "label": str(entry.get("label", row)), "values": PackedFloat64Array(), "color": Palette.BLUE}]
+		# Stage S21: in the legend by the name the card was opened with, as its title ("GDP", where
+		# the model's "Output (GDP)" stood beside a title saying "GDP").
+		chart.series = [{"row": row, "label": _label if _label != "" else str(entry.get("label", row)), "values": PackedFloat64Array(), "color": Palette.BLUE}]
 	for s in chart.series:
 		var values: PackedFloat64Array = series_of.call(str(s["row"]).trim_prefix("-"))
 		var sign := -1.0 if str(s["row"]).begins_with("-") else 1.0
@@ -490,6 +506,7 @@ func show_history(steps: PackedInt64Array, markers: Array, series_of: Callable) 
 
 
 var _better := ""
+var _label := ""  # stage S21: the name the card was opened with (its title)
 var _series_of: Callable
 var _steps := PackedInt64Array()
 var _markers: Array = []

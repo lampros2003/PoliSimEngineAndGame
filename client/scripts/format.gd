@@ -194,10 +194,49 @@ func is_money(entry: Dictionary) -> bool:
 
 
 ## True for a dimensionless real, which reads best as a percentage. Stage S13.5: not for one
-## the scenario says reads otherwise (an age, a count, a multiple of 2024's rates).
+## the scenario says reads otherwise (an age, a count, a multiple of 2024's rates). Stage S21:
+## nor for a plain number (is_plain).
 static func is_rate(entry: Dictionary) -> bool:
 	return entry.get("type", "") == "real" and str(entry.get("unit", "")) == "1" and not entry.has("show_as") \
-		and not entry.has("levels")
+		and not entry.has("levels") and not entry.get("plain", false)
+
+
+## Stage S21: a value the model gives in no unit ("1") that is a number of its own and neither a
+## rate nor a share: an index or a score (business confidence 39, productivity 100, congestion 62
+## hours, air pollution 7.5 micrograms). As a rate it read "3900.0%", and its month's move "+101.5
+## pts", as percentage points of a share gone wrong. The model says only "1" for both kinds; a
+## share or rate is a fraction, so a statistic first seen beyond PLAIN_FROM (as stored) is taken to
+## be a plain number, and stays one (the entry is marked "plain", for every screen that shows it).
+## Levers are never judged so: the scale they are set on stays as it is.
+const PLAIN_FROM := 2.5
+
+
+static func is_plain(entry: Dictionary) -> bool:
+	return entry.get("plain", false)
+
+
+## Stage S21: marks `entry` plain when `v` (as stored) shows it to be one (see PLAIN_FROM).
+static func learn_plain(entry: Dictionary, v: Variant) -> void:
+	if v == null or typeof(v) == TYPE_BOOL or entry.get("plain", false) or str(entry.get("kind", "")) == "lever" \
+			or not is_rate(entry):
+		return
+	if absf(float(v)) > PLAIN_FROM:
+		entry["plain"] = true
+
+
+## Stage S21: the places a plain number is given to: none from a thousand, one from one (business
+## confidence "39.0", congestion "62.4"), two below ("0.21"), so a move of a fifth of a point is
+## not "0.0" and a reading of a hundred is not "100.00".
+static func plain_places(size: float) -> int:
+	return 0 if size >= 999.95 else (1 if size >= 0.995 else 2)
+
+
+## Stage S21: a change in points of a rate or a share, one rule for every screen: to one place from
+## a point up ("+28.0 pts", "−3.4 pts"), to two below it ("−0.07 pts"), where the second place is
+## all there is to the move. The top bar and the centre said "+28.04 pts" where Parliament said
+## "+28.0 pts". `points` is the size in points, unsigned.
+static func points_places(points: float) -> int:
+	return 1 if absf(points) >= 0.995 else 2
 
 
 ## Stage S13.5: how a value the scenario describes reads ([play.web] `levels`, `unit` as
@@ -234,6 +273,7 @@ func described(entry: Dictionary, v: Variant) -> String:
 func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scaled := false) -> String:
 	if v == null:
 		return "–"
+	learn_plain(entry, v)
 	var unit: String = entry.get("shown_unit" if shown else "unit", "1")
 	var text := described(entry, v)
 	if text != "":
@@ -254,6 +294,8 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 		var f := float(v)
 		if is_count(entry) and absf(f) < 1e8:
 			text = grouped(roundf(f))
+		elif is_plain(entry) and absf(f) < 1e6:
+			text = grouped(f, plain_places(absf(f)))  # stage S21: "39.0", not "39.00" (or "3900.0%")
 		else:
 			text = grouped(f, 2) if absf(f) < 1e4 else compact(f)
 	# Stage S13.5: an amount the scenario says is for something reads "£2,500 a car".
@@ -290,7 +332,10 @@ func change(entry: Dictionary, delta: Variant) -> String:
 	elif is_money(entry):
 		size = with_symbol(compact(absf(d) / float(minor)))
 	elif is_rate(entry):
-		size = String.num(absf(d) * 100.0, 2) + " pts"
+		# Stage S21: one rule for points (points_places), the places kept ("0.10", not "0.1").
+		size = grouped(absf(d) * 100.0, points_places(absf(d) * 100.0)) + " pts"
+	elif is_plain(entry) and absf(d) < 1e6:
+		size = grouped(absf(d), plain_places(absf(d)))  # stage S21: a plain number's move has no "pts"
 	elif typeof(delta) == TYPE_INT:
 		size = grouped(absf(d))
 	elif is_count(entry):
@@ -313,7 +358,8 @@ func column(entry: Dictionary, biggest: float, shown := true) -> Dictionary:
 	if entry.has("levels") or entry.has("show_as"):
 		return {}
 	if is_rate(entry):
-		return {"per": 0.01, "suffix": " pts", "decimals": 2}
+		# Stage S21: the places points_places gives the largest change of the column.
+		return {"per": 0.01, "suffix": " pts", "decimals": points_places(absf(biggest) * 100.0)}
 	if not is_money(entry):
 		return {}
 	var top := absf(biggest) * factor(entry, shown) / float(minor)
@@ -333,9 +379,12 @@ func column(entry: Dictionary, biggest: float, shown := true) -> Dictionary:
 func figure_unit(entry: Dictionary, v: Variant, shown := true) -> Dictionary:
 	if v == null or typeof(v) == TYPE_BOOL or entry.has("levels") or entry.has("show_as"):
 		return {}
+	learn_plain(entry, v)
 	if is_rate(entry) or is_money(entry):
 		return column(entry, float(v), shown)
 	var f := absf(float(v) * factor(entry, shown))
+	if is_plain(entry) and f < 1e6:
+		return {"per": 1.0, "suffix": "", "decimals": plain_places(f)}
 	if typeof(v) == TYPE_INT or (is_count(entry) and f < 1e8):
 		return {"per": 1.0, "suffix": "", "decimals": 0}
 	if f < 1e4:
@@ -349,8 +398,21 @@ func figure_unit(entry: Dictionary, v: Variant, shown := true) -> Dictionary:
 ## Stage S20: the change `d` of a headline figure `v`, in the figure's unit (figure_unit); one
 ## too small to show there is in the unit its own size takes ("£2.91tn ▲ +£2.33bn", where
 ## "+£0.00tn" would hide a move the chart under it shows); "no change" when even that is nought.
+## Stage S21: and one under a tenth of the figure's unit is said in the unit below ("£3.32tn ▲
+## +£12.4bn", where "+£0.01tn" rounded a move of £12bn away): in the change's own unit, to one
+## place for billions and trillions. A rate's change is in points by its own size (points_places).
 func figure_change(entry: Dictionary, v: Variant, d: float, shown := true) -> String:
 	var unit := figure_unit(entry, v, shown)
+	if is_rate(entry):
+		unit = column(entry, d, shown)
+	elif is_plain(entry) and not unit.is_empty() and float(unit["per"]) == 1.0:
+		unit = {"per": 1.0, "suffix": "", "decimals": plain_places(absf(d))}  # as change() says it
+	elif not unit.is_empty() and float(unit["per"]) > 1.0 and absf(d) * factor(entry, shown) / (float(minor) if is_money(entry) else 1.0) < 0.1 * float(unit["per"]):
+		var below := figure_unit(entry, d, shown)
+		if not below.is_empty() and float(below["per"]) < float(unit["per"]):
+			unit = below
+			if float(unit["per"]) >= 1e9:
+				unit["decimals"] = 1
 	if too_small(entry, d, unit, shown):
 		unit = figure_unit(entry, d, shown)
 	return "no change" if too_small(entry, d, unit, shown) else change_in(entry, d, unit, shown)

@@ -6,6 +6,10 @@ extends PanelContainer
 ## said it, above a column headed "This month" that held a year's amounts); the changes are
 ## all in one unit, to the same decimals, so the larger reads as the larger; and last month
 ## and the change are left out until there is a month to compare with.
+## Stage S21: the sense of a term: a column of the change since the game's first month, headed
+## by that month ("Since Jan 2025"), once it is not the month before; the figures' columns
+## headed by their months ("April 2029", "March 2029"); and a line that is nought in every
+## column left out (three lines of "£0 £0 no change" after four years).
 
 const Palette := preload("res://scripts/palette.gd")
 const Format := preload("res://scripts/format.gd")
@@ -24,6 +28,9 @@ var _sums := [0.0, 0.0]  # revenue and spending this month, for the bars
 ## Stage S19: the cells of last month's column and the change's (headings, figures and the
 ## blanks beside a section's name), shown once there is a month before this one.
 var _later: Array[Control] = []
+## Stage S21: the cells of the column since the first month; the headings that name months.
+var _since: Array[Control] = []
+var _month_heads: Array[Label] = []
 
 
 func _ready() -> void:
@@ -69,10 +76,12 @@ func _cell(text: String, color := Palette.TEXT, right := true, size := Palette.F
 ## from it by two spaces (which put them 3 px off the lines).
 func _section(title: String) -> void:
 	_grid.add_child(_cell(title, Palette.MUTED, false, Palette.SMALL))
-	for i in 3:
+	for i in 4:
 		var blank := Control.new()
 		_grid.add_child(blank)
-		if i > 0:
+		if i == 3:
+			_since.append(blank)
+		elif i > 0:
 			_later.append(blank)
 
 
@@ -88,10 +97,11 @@ func _line(name: String, entry: Dictionary, sign: int) -> void:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.pressed.connect(func() -> void: line_pressed.emit(name, label.get_global_rect()))
 	_grid.add_child(label)
-	var cells := [_cell("–"), _cell("–", Palette.MUTED), _cell("–")]
+	var cells := [_cell("–"), _cell("–", Palette.MUTED), _cell("–"), _cell("–")]
 	for c in cells:
 		_grid.add_child(c)
-	_later.append_array(cells.slice(1))
+	_later.append_array(cells.slice(1, 3))
+	_since.append(cells[3])
 	var row: String = entry.get("row", name)
 	_lines.append({"name": name, "row": row, "entry": entry, "cells": cells, "sign": sign, "button": label})
 
@@ -100,10 +110,11 @@ func _total(key: String, title: String) -> void:
 	total.name = "total_" + key
 	total.add_theme_font_override("font", Palette.text(600))
 	_grid.add_child(total)
-	var cells := [_cell("–"), _cell("–", Palette.MUTED), _cell("–")]
+	var cells := [_cell("–"), _cell("–", Palette.MUTED), _cell("–"), _cell("–")]
 	for c in cells:
 		_grid.add_child(c)
-	_later.append_array(cells.slice(1))
+	_later.append_array(cells.slice(1, 3))
+	_since.append(cells[3])
 	_totals[key] = cells
 
 
@@ -113,6 +124,8 @@ func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
 	_lines.clear()
 	_totals.clear()
 	_later.clear()
+	_since.clear()
+	_month_heads.clear()
 	_sector = sector
 	var found := {}
 	for s in catalogue.get("sectors", []):
@@ -124,11 +137,18 @@ func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
 		return
 	# The unit, once, where the figures are: "£ a year" (or "a month", as the menu has it).
 	var unit := "%s a %s" % [fmt.symbol if fmt.symbol != "" else fmt.currency, "year" if fmt.per_year else fmt.step_unit]
-	for heading in ["", unit.strip_edges(), "Last month", "Change"]:
-		var head := _cell(heading, Palette.MUTED, heading != "", Palette.SMALL)
+	# Stage S21: the unit over the names; each column of figures under its month (set as the
+	# months pass, in refresh).
+	for i in 5:
+		var heading: String = [unit.strip_edges(), "This month", "Last month", "Change", "Since"][i]
+		var head := _cell(heading, Palette.MUTED, i > 0, Palette.SMALL)
 		_grid.add_child(head)
-		if heading in ["Last month", "Change"]:
+		if i in [1, 2, 4]:
+			_month_heads.append(head)
+		if i in [2, 3]:
 			_later.append(head)
+		elif i == 4:
+			_since.append(head)
 	# Only payments count: not purchases or sales of assets (marked financial in the
 	# model), and nothing in an instrument other than the one payments use.
 	var instruments: PackedStringArray = catalogue.get("instruments", PackedStringArray())
@@ -149,55 +169,83 @@ func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
 	_total("balance", "Surplus or deficit")
 
 
-func refresh(latest: Callable, previous: Callable) -> void:
-	var sums := {"revenue": [0, 0], "spending": [0, 0]}
-	var known := {"revenue": [true, true], "spending": [true, true]}
+## `first` reads a row's value in the game's first month (null where it has none); `done` is
+## the months run, for the columns' months.
+func refresh(latest: Callable, previous: Callable, first := Callable(), done := 0) -> void:
+	var sums := {"revenue": [0, 0, 0], "spending": [0, 0, 0]}
+	var known := {"revenue": [true, true, true], "spending": [true, true, true]}
 	var changes := []  # [cell, entry, change in stored units], set in one unit below
+	var since := []  # the same, since the first month
 	var compare := false
+	# The column since the first month, once that month is not the month before.
+	var long := first.is_valid() and done >= 3
+	if _month_heads.size() == 3 and done >= 1:
+		_month_heads[0].text = fmt.month_name(done - 1)
+		_month_heads[1].text = fmt.month_name(done - 2)
+		_month_heads[2].text = "Since " + fmt.month_name(0, true)
 	for line in _lines:
 		var now: Variant = latest.call(line["row"])
 		var before: Variant = previous.call(line["row"])
+		var start: Variant = first.call(line["row"]) if long else null
 		var entry: Dictionary = line["entry"]
 		var cells: Array = line["cells"]
 		cells[0].text = fmt.value(entry, now, true, false)
 		cells[1].text = fmt.value(entry, before, true, false)
 		cells[2].text = "–"
+		cells[3].text = "–"
 		if now != null and before != null:
 			changes.append([cells[2], entry, int(now) - int(before)])
+		if now != null and start != null:
+			since.append([cells[3], entry, int(now) - int(start)])
 		compare = compare or before != null
 		cells[2].add_theme_color_override("font_color", _colour(now, before, line["sign"]))
+		cells[3].add_theme_color_override("font_color", _colour(now, start, line["sign"]))
+		# Stage S21: a line that is nought in every column says nothing: it is left out (it stays
+		# in `_lines`, so what the checks read of the first month is unchanged).
+		var silent := (now == null or int(now) == 0) and (before == null or int(before) == 0) and (start == null or int(start) == 0)
+		line["button"].visible = not silent
+		cells[0].visible = not silent
+		line["silent"] = silent
 		var key := "revenue" if line["sign"] > 0 else "spending"
-		for i in 2:
-			var v: Variant = now if i == 0 else before
+		for i in 3:
+			var v: Variant = [now, before, start][i]
 			if v == null:
 				known[key][i] = false
 			else:
 				sums[key][i] += int(v)
 	var money := {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
 	for key in ["revenue", "spending"]:
-		_show_total(key, sums[key], known[key], money, 1 if key == "revenue" else -1, changes)
+		_show_total(key, sums[key], known[key], money, 1 if key == "revenue" else -1, changes, since)
 	_sums = [float(sums["revenue"][0]), float(sums["spending"][0])] if known["revenue"][0] and known["spending"][0] else [0.0, 0.0]
 	_summary.queue_redraw()
-	var balance := [sums["revenue"][0] - sums["spending"][0], sums["revenue"][1] - sums["spending"][1]]
-	var balance_known := [known["revenue"][0] and known["spending"][0], known["revenue"][1] and known["spending"][1]]
-	_show_total("balance", balance, balance_known, money, 1, changes)
+	var balance := []
+	var balance_known := []
+	for i in 3:
+		balance.append(sums["revenue"][i] - sums["spending"][i])
+		balance_known.append(known["revenue"][i] and known["spending"][i])
+	_show_total("balance", balance, balance_known, money, 1, changes, since)
 	var cells: Array = _totals.get("balance", [])
-	if cells.size() == 3 and balance_known[0]:
+	if cells.size() == 4 and balance_known[0]:
 		cells[0].add_theme_color_override("font_color", Palette.GOOD if balance[0] >= 0 else Palette.BAD)
 	_show_changes(changes)
-	_compare(compare)
+	_show_changes(since)
+	_compare(compare, long)
 
 
-func _show_total(key: String, values: Array, known: Array, entry: Dictionary, sign: int, changes: Array) -> void:
+func _show_total(key: String, values: Array, known: Array, entry: Dictionary, sign: int, changes: Array, since: Array) -> void:
 	var cells: Array = _totals.get(key, [])
-	if cells.size() != 3:
+	if cells.size() != 4:
 		return
 	cells[0].text = fmt.value(entry, values[0], true, false) if known[0] else "–"
 	cells[1].text = fmt.value(entry, values[1], true, false) if known[1] else "–"
 	cells[2].text = "–"
+	cells[3].text = "–"
 	if known[0] and known[1]:
 		changes.append([cells[2], entry, values[0] - values[1]])
 		cells[2].add_theme_color_override("font_color", _colour(values[0], values[1], sign))
+	if known[0] and known[2]:
+		since.append([cells[3], entry, values[0] - values[2]])
+		cells[3].add_theme_color_override("font_color", _colour(values[0], values[2], sign))
 
 
 ## Stage S19: the Change column in one unit and to the same decimals, the largest change's
@@ -225,10 +273,18 @@ func _show_changes(changes: Array) -> void:
 
 ## Stage S19: shows last month's column and the change's, or leaves both out (the first month
 ## has nothing to compare with: they were two columns of dashes).
-func _compare(on: bool) -> void:
-	_grid.columns = 4 if on else 2
+func _compare(on: bool, long := false) -> void:
+	long = long and on
+	_grid.columns = (5 if long else 4) if on else 2
 	for c in _later:
 		c.visible = on
+	for c in _since:
+		c.visible = long
+	# A line left out leaves out all its cells.
+	for line in _lines:
+		if line.get("silent", false):
+			for c in line["cells"]:
+				c.visible = false
 
 
 func _draw_summary() -> void:

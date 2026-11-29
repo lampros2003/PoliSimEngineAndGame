@@ -51,7 +51,8 @@ makes raising it a bill the House of Commons votes on, as a move to the left:
 ```toml
 [lever.dog_licence_fee]
 label = "Dog licence"
-group = "Dog licence"
+group = "Tax"
+icon = "id-card"
 type = "money"
 unit = "GBP/licence"
 default = 0.0
@@ -59,6 +60,11 @@ range = [0, 200]
 leaning = "left"
 doc = "What a year's licence for one dog costs. Nought: no licence is needed"
 ```
+
+`group` names the area the policy stands in on the board: an area of that name if the scenario
+has one ("Tax" puts the dog licence among the taxes), else a new one at the end of the rim.
+`icon` names its pictogram, a file in `client/icons` without `.svg`; without one it takes its
+area's.
 
 **Parameters** for your judgements, with a `doc` that says where the number comes from:
 
@@ -126,7 +132,7 @@ month** lists what it is made of. The model's files are in
 ## 4. Try it
 
 Start the game, tick the mod on the start screen and choose New game. The title bar names
-the mods in play. Open the Dog licence policy (its area is at the end of the rim), set the fee to £50 and
+the mods in play. Open the Dog licence policy (it stands among the taxes), set the fee to £50 and
 advance a month: the Budget shows
 about £500m a year of dog licences, and after a year the government's poll rating is about
 a sixth of a point lower than it would have been (two thirds of a point at £200).

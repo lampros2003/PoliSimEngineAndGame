@@ -1,4 +1,4 @@
-# The game client (stages S2 to S20)
+# The game client (stages S2 to S21)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -619,6 +619,42 @@ holds.
   numbered picture of each step: `--shots=DIR`, `--w=`, `--h=`, and `--part=election` for the
   run to election night.
 
+## The rest of the game (stage S21)
+
+What stage S21 changed in the client after a whole term, a hung parliament, a mod and the
+second country were played and read (`docs/S21-PLAN.md`); the bridge's part (a save's month
+before, a situation's trigger, the month without its bills, a lever's `icon`, how each bloc
+votes) is described where the bridge is. Where an older section says otherwise, this holds.
+
+- **The strip** shows situations in force first, then questions waiting, then answers that
+  have a time limit; an answer with no end leaves after its first month. A row too wide ends
+  in a "+N" pennant that opens the rest as a list. A pennant is shown whole or not at all.
+- **Election night** opens with a verdict as a figure in the good or bad colour ("307 seats ·
+  19 short of 326"), then the House in seats (`politics_panel.gd`, `draw_house`, the one
+  Parliament draws), the government as its blocs' coloured squares, and the blocs' table.
+  After it the centre counts to the next election.
+- **The end of the term** names the election's verdict, the bills passed and voted down, each
+  headline figure first and last with its change in colour, and offers Carry on, New game,
+  and Load only when a save exists.
+- **A bill beyond the capital** says so in its own marks ("✕ 9.5 short"), worked out in the
+  order the engine votes. The pointer on a vote names the blocs against.
+- **Parliament**: a coalition is its blocs' coloured squares with seats and "majority N" or "N
+  short"; the sheet opens on The parties when an election is within six months.
+- **The Budget**'s columns are headed by their months, with a column of change since the
+  game began from the third month; a line that is nought throughout is left out.
+- **The top bar**: the date keeps the room of the term's longest month; a country's name is
+  never cut (mods are "+1", their names under the pointer); capital at its most says "full".
+- **Figures** (`format.gd`): a plain number (a statistic first seen above 2.5 whose unit is
+  "1") has no "%" and no "pts"; a change in points has one place from one point up and two
+  below; a headline's change smaller than a tenth of its unit is said in its own unit.
+- **Popups**: the head (pictogram, title, headline figure) stays above the part that scrolls;
+  "In a year" has one heading; a household's opened view shows the change its card shows.
+- **The board**: an area's whole name at every size (smaller down to 12 px, then on two
+  lines); names keep clear of situation flags; an automatic board names no area it made up;
+  a lever's `group` and `icon` place and picture a mod's policy.
+- **The interface's scale** is worked out again after full screen is restored at launch and
+  after a resize, when it is set to Automatic.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -850,7 +886,8 @@ without opening anything; `active_mods()` and `mod_notes()` describe the game in
 S7.0).
 
 Stage S5.4: the catalogue says whether the model has a `legislature`, and each lever's
-`leaning`; `changes()` gives each policy change's vote (`passed`, `votes_for`, `seats`).
+`leaning`, and (stage S21) its `icon`, the pictogram its lever's `icon` key names ("" for
+none), which the board draws a lever no policy places with; `changes()` gives each policy change's vote (`passed`, `votes_for`, `seats`).
 A policy's popup then says that changes are bills; a defeated bill is announced after
 the step and never marked on the chart.
 
@@ -896,7 +933,7 @@ Events from these calls carry both `kind` and `type` (the same value).
 | `request_effects_first(first, levers, months)` | Stage S14.3: as `request_effects`, starting with the levers of `first` that are also in `levers` (the policy under the pointer), then the rest in order |
 | `reach(from)` | Stage S14.3: at once, from the catalogue: every value a change in `from` reaches through the model's formulas, nearest first, as `{name, lagged}` (`lagged`: the route found passes a lag or `prev()`, so the change shows there a month or more later). Readers are found from each entry's `inputs` and then `lagged_inputs`, in catalogue order. Empty for an unknown name |
 | `path(from, to)` | Stage S14.3: at once: a shortest chain from `from` to `to`, both ends included, each reading the one before it, as `{name, lagged}` (`lagged`: the link into it is through a lag). Empty when `to` cannot be reached |
-| `vote_preview(lever, value)` | At once, from the mirror: `bill`, `votes_for`, `seats`, `passes` (the vote would carry), `cost` (-1 without political capital or when the change is no bill) and `affordable` (the capital less what the bills already waiting would spend before it, in the order they were made, covers the cost). Empty when the lever or value is not valid |
+| `vote_preview(lever, value)` | At once, from the mirror: `bill`, `votes_for`, `seats`, `passes` (the vote would carry), `cost` (-1 without political capital or when the change is no bill) and `affordable` (the capital less what the bills already waiting would spend before it, in the order they were made, covers the cost); stage S21: `blocs`, with a legislature, each bloc's `label` (its member's label in the legislature's dimension), `seats` and `aye` (whether it votes for it; none when the change is no bill), the ayes' seats summing to `votes_for`. Empty when the lever or value is not valid |
 | `request_records(entity, where_row, count, columns, tag)` | A `records` event: `tag`, `records` (each `id`, `weight` and the latest value of each of `columns`) and `error`. Up to `count` records for which `where_row` is true (a per-record true/false value, or a formula of the entity's values; "" for all), every k-th of those that match, so the same request gives the same records. Unknown names give an error naming them |
 
 **The step of the effects table.** A real lever, or a money lever, with a finite range

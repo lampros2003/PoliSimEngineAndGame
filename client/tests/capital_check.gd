@@ -60,8 +60,11 @@ func _initialize() -> void:
 	main.type_lever("basic_rate", 50.0)
 	main.type_lever("vat_rate", 35.0)
 	await _settle()
-	if not main.policy_card().capital_note.text.contains("more than there is: the bills that come last are refused"):
-		return _fail("no warning before the month: " + main.policy_card().capital_note.text)
+	# Stage S21: the bill that comes last, beyond the capital, says so by its own marks: a cross
+	# and what it lacks in its vote's place (the sentence under the controls went).
+	var vat_marks = main.policy_card()._rows["vat_rate"]["marks"]
+	if not vat_marks.short or not str(vat_marks.vote.text).ends_with(" short") or not main.policy_card().bill_said("vat_rate").contains("Refused before the vote"):
+		return _fail("no warning before the month: %s / %s" % [vat_marks.vote.text, main.policy_card().bill_said("vat_rate")])
 	var bar_change: Label = main._capital.get_meta("change")
 	if not main._capital_short or not bar_change.text.begins_with("→ −") or bar_change.get_theme_color("font_color") != main.Palette.BAD \
 			or not main._capital.tooltip_text.contains("more than there is"):

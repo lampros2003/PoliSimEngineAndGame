@@ -40,8 +40,15 @@ func _initialize() -> void:
 	# What the mod adds is not in the model without it.
 	if not main.board_levers().has("dog_licence_fee"):
 		return _fail("the mod's lever is not on the board")
-	if not main.title_text().contains("WITH A DOG LICENCE"):
-		return _fail("the title does not name the mod: %s" % main.title_text())
+	# Stage S21: drawn with the pictogram the mod names for its lever (`icon = "id-card"`).
+	var dog_key: String = main.board.holds("dog_licence_fee")
+	var dog_icon: Texture2D = main.board.nodes.get(dog_key, {}).get("icon")
+	if dog_icon == null or dog_icon.resource_path != "res://icons/id-card.svg":
+		return _fail("the dog licence's node %s is drawn with %s" % [dog_key, dog_icon.resource_path if dog_icon != null else "nothing"])
+	# Stage S21: the country's name is whole on the bar with the count of mods ("UNITED KINGDOM
+	# +1"); the mods' names are under the pointer (with them on the bar the name was cut).
+	if not main.title_text().begins_with("UNITED KINGDOM +1") or not main._country.tooltip_text.to_upper().contains("WITH A DOG LICENCE"):
+		return _fail("the title does not name the mod: %s / %s" % [main.title_text(), main._country.tooltip_text])
 	var refused: String = main.game.set_lever("dog_licence_fee", 50.0)
 	if refused != "":
 		return _fail(refused)

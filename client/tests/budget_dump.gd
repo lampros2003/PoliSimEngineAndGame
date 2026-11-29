@@ -47,7 +47,9 @@ func _initialize() -> void:
 	main.hover("")
 	for key in ["revenue", "spending", "balance"]:
 		var cells: Array = main.budget._totals.get(key, [])
-		if cells.size() == 3:
+		# Stage S21: the totals have a fourth cell, the change since the game began; the first is
+		# still the amount.
+		if cells.size() >= 3:
 			lines.append("%s,%s" % [key, cells[0].text])
 	var file := FileAccess.open(out_path, FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")

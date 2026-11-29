@@ -31,6 +31,10 @@ extends SceneTree
 ## policy brought in (each in turn, at the three sizes) moves no more than MOVED_MOST other
 ## nodes by more than MOVED_PX, every name still with its own node; and early_election.toml
 ## (no [play.web]) gets an automatic board whose names keep the same rule at 1440x900.
+## Stage S21: every area's whole name on the rim at every size (`_rim_wrong`: on one line or
+## two, 12 px or more, on the board and clear of every node); with flags on the largest
+## statistics no name stands under a flag; mini's automatic board names no area of its own on
+## the rim and heads no statistic "Policy".
 
 ## Stage S19: the sizes at which every name must belong visibly to its own node.
 const LABEL_SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080)]
@@ -135,6 +139,9 @@ func _initialize() -> void:
 		var found: PackedStringArray = board.overlaps()
 		if not found.is_empty():
 			return _fail("at %dx%d: %s" % [view.x, view.y, ", ".join(found)])
+		var rim_wrong := _rim_wrong(board)
+		if rim_wrong != "":
+			return _fail("at %dx%d %s" % [view.x, view.y, rim_wrong])
 		var labelled := 0
 		var labels := 0
 		var groups_labelled := 0
@@ -176,6 +183,9 @@ func _initialize() -> void:
 		var figures_wrong := _figures_wrong(board)
 		if figures_wrong != "":
 			return _fail("at %dx%d %s" % [view.x, view.y, figures_wrong])
+		var rim_then := _rim_wrong(board)
+		if rim_then != "":
+			return _fail("at %dx%d %s" % [view.x, view.y, rim_then])
 	# Stage S20: the figures follow the month, and the board is not laid out again for it: no
 	# node moves, and only a name whose figure outgrew its room may.
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
@@ -199,6 +209,28 @@ func _initialize() -> void:
 			figures_moved += 1
 	if figures_moved == 0:
 		return _fail("no figure on the board changed when a month ran")
+	# Stage S21: a situation's flag on a node is never under a name (one over Debt to GDP's figure
+	# overprinted it): with every statistic of the largest size flagged, two flags on the first,
+	# each name at rest stands clear of every flag and still with its own node.
+	var flags_were: Dictionary = board.node_flags
+	var flagged := {}
+	for key in board.keys_of("indicator"):
+		if board.nodes[key].get("figured", false):
+			flagged[key] = ["bad", "good"] if flagged.is_empty() else ["bad"]
+	board.node_flags = flagged
+	var under_flag := []
+	for key in board.order:
+		var n: Dictionary = board.nodes[key]
+		if n["kind"] == "centre" or not n.get("rest", false):
+			continue
+		for f in flagged:
+			for i in (flagged[f] as Array).size():
+				if (n["label_rect"] as Rect2).intersects(board.flag_box(board.nodes[f], i)):
+					under_flag.append("%s under a flag of %s" % [key, f])
+	var flag_faults: Dictionary = label_faults(board)
+	board.node_flags = flags_were
+	if not under_flag.is_empty() or not flag_faults.is_empty():
+		return _fail("with flags on the largest statistics at 1440x900: %s %s" % [", ".join(under_flag), "; ".join(fault_lines(flag_faults))])
 	# Stage S20: a policy brought in (its bill put to the Commons, so on the board as a ghost)
 	# leaves every other node where it was, or moves no more than MOVED_MOST of them by more
 	# than MOVED_PX, with every name still with its own node; each policy that can be brought
@@ -335,6 +367,21 @@ func _initialize() -> void:
 	await _settle()
 	if board.authored or board.keys_of("policy").size() != 2 or board.keys_of("indicator").is_empty() or not board.overlaps().is_empty() 			or not board.keys_of("group").is_empty():
 		return _fail("mini's automatic board: %d policies, %d indicators, %s" % [board.keys_of("policy").size(), board.keys_of("indicator").size(), board.overlaps()])
+	# Stage S21: what an automatic board makes itself is named for what it is: its levers have
+	# no group, so their area has no name on the rim (once "POLICY"); a statistic belongs to no
+	# area, so its popup is headed by its kind ("Statistic", "Account"), never "Policy".
+	var rim_named: Array = board.areas.filter(func(a): return not (a.get("rim_lines", PackedStringArray()) as PackedStringArray).is_empty())
+	if not rim_named.is_empty() or not board._rim.is_empty():
+		return _fail("mini's automatic board names its own area on the rim: %s" % [rim_named.map(func(a): return a["rim_lines"])])
+	for key in board.keys_of("indicator"):
+		if str(board.nodes[key]["area"]) != "":
+			return _fail("%s on mini's automatic board stands in the area %s" % [key, board.nodes[key]["area"]])
+	main.open_node(board.keys_of("indicator")[0])
+	await process_frame
+	var headed: Array = main.indicator_card().find_children("*", "Label", true, false).filter(func(l): return (l as Label).text == "POLICY")
+	main.close_popup()
+	if not headed.is_empty():
+		return _fail("a statistic on mini's automatic board is headed POLICY")
 	# Stage S20: the United Kingdom without its [play.web] (a test of elections) gets an
 	# automatic board whose names keep the designed board's rule at 1440x900.
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
@@ -379,6 +426,31 @@ func _settle() -> void:
 		await process_frame
 	for i in 4:
 		await process_frame
+
+
+# ---------------------------------------------------------------------------- stage S21: the rim
+
+## Stage S21: what is wrong with the areas' names on the rim, or "": each area's whole name is
+## set (on one line or two, the words in order: never a shorter word, as LAW for Law and order
+## once was in a larger window), in letters of 12 pixels or more, every letter on the board and
+## clear of every node.
+func _rim_wrong(board) -> String:
+	for a in board.areas:
+		var lines: PackedStringArray = a.get("rim_lines", PackedStringArray())
+		if " ".join(lines) != str(a["name"]).to_upper():
+			return "the area %s is named %s on the rim" % [a["name"], " / ".join(lines)]
+	var whole := Rect2(Vector2.ZERO, board.size)
+	for g in board._rim:
+		var box: Rect2 = board._glyph_box(g)
+		if int(g[4]) < 12:
+			return "a letter of an area's name on the rim is %d px" % int(g[4])
+		if not whole.encloses(box.grow(-2.0)):
+			return "the letter %s of an area's name is off the board" % g[0]
+		for key in board.order:
+			var n: Dictionary = board.nodes[key]
+			if board._rect_circle(box.grow(-2.0), n["pos"], board.node_reach(n)):
+				return "the letter %s of an area's name is on %s" % [g[0], key]
+	return ""
 
 
 # ---------------------------------------------------------------------------- stage S20: figures

@@ -96,12 +96,14 @@ pub struct Chamber {
 
 /// Stage S13.1: how a bill would fare: the seats for it and in all, its cost in political
 /// capital (`None` without capital), and whether that cost is within what is left.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Ballot {
     pub votes_for: i128,
     pub seats: i128,
     pub cost: Option<f64>,
     pub affordable: bool,
+    /// Stage S21: whether each bloc votes for it, in the blocs' order.
+    pub ayes: Vec<bool>,
 }
 
 impl Ballot {
@@ -113,7 +115,7 @@ impl Ballot {
 
 /// Stage S13.1: what the legislature would do with a change to a lever next step, if it
 /// were made now (see [`Simulation::vote_preview`]).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct VotePreview {
     /// The change is a bill: there is a legislature, the lever has a leaning, the value moves.
     pub bill: bool,
@@ -126,6 +128,9 @@ pub struct VotePreview {
     /// The capital now, less what the bills already waiting would spend before it, covers
     /// the cost (true without capital or when it is no bill).
     pub affordable: bool,
+    /// Stage S21: whether each bloc would vote for it, in the blocs' order (the members of
+    /// the legislature's dimension); empty when it is no bill.
+    pub ayes: Vec<bool>,
 }
 
 /// Stage S13.1: a lever change that would be a bill: the lever has a leaning.
@@ -165,12 +170,15 @@ impl Chamber {
         }
         let here = leader.map_or(0.0, |l| self.position[l]);
         let mut votes_for: i128 = 0;
+        let mut ayes = Vec::with_capacity(self.seats.len());
         for (b, (n, p)) in self.seats.iter().zip(&self.position).enumerate() {
-            if Some(b) == leader || (left && *p < here) || (!left && *p > here) {
+            let aye = Some(b) == leader || (left && *p < here) || (!left && *p > here);
+            if aye {
                 votes_for += *n as i128;
             }
+            ayes.push(aye);
         }
-        Some(Ballot { votes_for, seats: everyone, cost, affordable })
+        Some(Ballot { votes_for, seats: everyone, cost, affordable, ayes })
     }
 
     /// Stage S13.1: the vote a change of `lever` to `new` would get next step if it were
@@ -199,7 +207,7 @@ impl Chamber {
         }
         let ballot = model.sym(lever).zip(current(lever)).and_then(|(d, old)| self.ballot(d, new, old, spent));
         let Some(b) = ballot else {
-            return VotePreview { bill: false, votes_for: 0, seats: 0, passes: true, cost: None, affordable: true };
+            return VotePreview::none();
         };
         let whole = |n: i128| i64::try_from(n).unwrap_or(i64::MAX);
         VotePreview {
@@ -209,6 +217,22 @@ impl Chamber {
             passes: b.carried(),
             cost: b.cost,
             affordable: b.affordable,
+            ayes: b.ayes,
+        }
+    }
+}
+
+impl VotePreview {
+    /// Stage S21: no bill: nothing to vote on.
+    pub fn none() -> VotePreview {
+        VotePreview {
+            bill: false,
+            votes_for: 0,
+            seats: 0,
+            passes: true,
+            cost: None,
+            affordable: true,
+            ayes: Vec::new(),
         }
     }
 }
@@ -929,7 +953,7 @@ impl Simulation {
             .collect();
         Ok(match self.chamber() {
             Some(chamber) => chamber.preview(&self.model, name, new, |l| self.scalar(l), &waiting),
-            None => VotePreview { bill: false, votes_for: 0, seats: 0, passes: true, cost: None, affordable: true },
+            None => VotePreview::none(),
         })
     }
 

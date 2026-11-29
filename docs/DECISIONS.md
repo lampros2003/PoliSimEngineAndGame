@@ -1,6 +1,6 @@
 # Open decisions
 
-Everything that waits on the owner, in one place, as it stands on 2026-11-29 (after S20).
+Everything that waits on the owner, in one place, as it stands on 2026-11-29 (after S21).
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a
 record, and is acted on when he says so in the session).
@@ -40,6 +40,9 @@ nothing.
 |---|---|---|---|
 | 10 | **Outside testers.** Every playtest so far has been his own | Name one or two people; not yet | Not yet |
 | 11 | **GitHub's default branch.** Only he can change it (Settings, General, Default branch) | Switch to `main`; not yet | Not `main` |
+
+| 12 | **The second country on the start screen.** Valmora is the test country the client was first built on: it has no questions of its own, no situations and no end (`docs/S21-PLAN.md`) | Keep it offered as it is; offer it marked as a test country; or take it off the start screen until it has content | Offered |
+| 13 | **The French choice.** The model's words are translated; the interface's own words and the scenario's labels are not, so a French game is half English | Keep it offered; label it "the model's words only"; or hide it until the interface is translated | Offered |
 
 ## Asked in the session, not on the page
 

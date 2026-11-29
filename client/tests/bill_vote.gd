@@ -26,6 +26,15 @@ func _initialize() -> void:
 	if refused != "":
 		return _fail(refused)
 	await _settle()
+	# Stage S21: the popup says, under the pointer, which blocs vote against the bill that falls.
+	main.open_node(main.board.policy_of("basic_rate"))
+	await _settle()
+	var said: String = main.policy_card().bill_said("basic_rate") if main.policy_card() != null else ""
+	var preview: Dictionary = main.game.vote_preview("basic_rate", 0.21)
+	var noes: Array = preview.get("blocs", []).filter(func(b): return not b["aye"] and int(b["seats"]) > 0)
+	if noes.is_empty() or str(noes[0]["label"]) == "" or not said.contains("Against: ") or not said.contains(str(noes[0]["label"])):
+		return _fail("the popup of the bill that falls names no bloc against: %s (%s)" % [said, preview.get("blocs", [])])
+	main.close_popup()
 	main.advance(1)
 	await _settle()
 	var changes: Array = main.game.changes()
@@ -41,7 +50,7 @@ func _initialize() -> void:
 	await _settle()
 	if not main.policy_card().chart.markers.is_empty():
 		return _fail("the chart marks a change that never took effect")
-	print("bill vote: the basic rate rise was voted down 324 to 326, the rate kept, the player told")
+	print("bill vote: the basic rate rise was voted down 324 to 326, the rate kept, the player told; the popup said: %s" % said)
 	quit(0)
 
 

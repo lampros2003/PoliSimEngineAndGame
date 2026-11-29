@@ -101,8 +101,18 @@ func _init() -> void:
 	box.add_child(_note)
 
 
+## Stage S21: a statistic by the name the board gives it ("GDP", "The young"), where the board
+## shows it; else by the model's ("Output (GDP)" stood under a popup titled "GDP").
 func label_of(name: String) -> String:
-	return str(entries.get(name, {}).get("label", name))
+	if _board_names.is_empty():
+		for node in LeverPanel._board_nodes(self).values():
+			if str(node.get("kind", "")) in ["indicator", "group"] and str(node.get("name", "")) != "":
+				_board_names[str(node["name"])] = str(node.get("label", ""))
+	var shown := str(_board_names.get(name, ""))
+	return shown if shown != "" else str(entries.get(name, {}).get("label", name))
+
+
+var _board_names := {}  # entry name -> the board's label for it (filled once on the screen)
 
 
 ## Stage S10.5: for `x__k`, a state a lag `x` makes, what the lag follows and `k`: the

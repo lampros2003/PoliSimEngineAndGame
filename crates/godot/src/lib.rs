@@ -913,6 +913,7 @@ fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> VarDictionary
         d.set("financial", e.financial);
         d.set("player", e.player);
         d.set("group", e.group.as_str());
+        d.set("icon", e.icon.as_str());
         d.set("leaning", e.leaning.as_str());
         d.set("situation", e.situation.as_str());
         d.set(
@@ -1396,14 +1397,7 @@ impl PoliSim {
             Some(chamber) => {
                 chamber.preview(model, &name, new, |l| self.view.latest.get(l).copied(), &self.view.pending)
             }
-            None => polisim_core::VotePreview {
-                bill: false,
-                votes_for: 0,
-                seats: 0,
-                passes: true,
-                cost: None,
-                affordable: true,
-            },
+            None => polisim_core::VotePreview::none(),
         };
         d.set("bill", preview.bill);
         d.set("votes_for", preview.votes_for);
@@ -1411,6 +1405,23 @@ impl PoliSim {
         d.set("passes", preview.passes);
         d.set("cost", preview.cost.unwrap_or(-1.0));
         d.set("affordable", preview.affordable);
+        // Stage S21: each bloc, as the catalogue names the legislature's dimension's members,
+        // with its seats and whether it votes for the bill.
+        if let (Some(chamber), Some(legislature)) = (&self.view.chamber, model.legislature) {
+            let dim = model.symbols[legislature.seats].dims.first().map(|i| model.dims[*i].name.as_str());
+            let catalogue = self.catalogue.as_ref();
+            let labels =
+                catalogue.and_then(|c| c.dims.iter().find(|x| Some(x.name.as_str()) == dim)).map(|x| &x.labels);
+            let mut blocs = VarArray::new();
+            for (b, aye) in preview.ayes.iter().enumerate() {
+                let mut x = VarDictionary::new();
+                x.set("label", labels.and_then(|l| l.get(b)).map(String::as_str).unwrap_or_default());
+                x.set("seats", chamber.seats.get(b).copied().unwrap_or(0));
+                x.set("aye", *aye);
+                blocs.push(&x.to_variant());
+            }
+            d.set("blocs", &blocs);
+        }
         d
     }
 

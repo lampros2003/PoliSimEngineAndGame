@@ -49,8 +49,14 @@ var key := ""  # the board's policy key
 var levers: PackedStringArray = []
 ## Stage S14.1: unused; a policy's popup is always one column.
 var wide := false
-var capital_note: Label
 var chart: Chart
+## Stage S21: the bills waiting as the engine votes them, in order, [lever, cost]; the capital
+## there is; and whether each of this policy's would carry (from show_vote). A bill is paid
+## for from what the bills before it leave, so only those that come after the money runs out
+## are short (each was said to be short, whichever came first, once the total passed the capital).
+var _bills: Array = []
+var _capital := -1.0
+var _carries := {}
 var _rows := {}  # name -> {entry, spin, slider, now, pending, cancel, vote}
 var _units := {}  # name -> amount one unit of a money input stands for: 1, 1e6 or 1e9
 var _dragging := ""
@@ -165,14 +171,23 @@ class Field extends LineEdit:
 ## coin beside the cost in political capital (red, with what is left, when it cannot be paid
 ## for), and a tick or a cross beside the Commons vote, ayes first ("428–222"). The pointer is
 ## told each in words.
+## Stage S21: a bill the capital left does not pay for is refused before any vote, so its own
+## marks say so where the vote stood: a cross and what it lacks ("✕ 9.5 short"), in the bad
+## colour. (It read "41.0 · 31.5 left ✓ 428–222", a tick for a bill refused the next month.)
 class BillMarks extends HBoxContainer:
 	var cost: Label
 	var vote: Label
 	## True when the capital left does not pay for the bill.
 	var short := false
 	var passes := true
+	## Stage S21: what the capital left lacks to pay for the bill (while `short`).
+	var lack := 0.0
 	var _coin: TextureRect
 	var _mark: Control
+	var _known := false  # a vote has been shown (show_vote)
+	var _ayes := 0
+	var _noes := 0
+	var _against := ""  # stage S21: who votes against, when the preview says
 
 	func _init() -> void:
 		add_theme_constant_override("separation", 16)
@@ -199,8 +214,9 @@ class BillMarks extends HBoxContainer:
 		_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_mark.visible = false
 		_mark.draw.connect(func() -> void:
-			var tone := Palette.GOOD if passes else Palette.BAD
-			if passes:
+			var ticked := passes and not short
+			var tone := Palette.GOOD if ticked else Palette.BAD
+			if ticked:
 				_mark.draw_polyline(PackedVector2Array([Vector2(1.5, 7.5), Vector2(5.5, 11.5), Vector2(12.5, 2.5)]), tone, 2.2, true)
 			else:
 				_mark.draw_line(Vector2(2.5, 2.5), Vector2(11.5, 11.5), tone, 2.2, true)
@@ -222,31 +238,71 @@ class BillMarks extends HBoxContainer:
 	## The cost (none below nought: a model without political capital), with `left`, what the
 	## other bills waiting leave to pay it with, and `capital`, all there is (below nought: not known).
 	func show_cost(amount: float, left := -1.0, capital := -1.0) -> void:
+		var was_short := short
 		cost.get_parent().visible = amount >= 0.0
 		short = amount >= 0.0 and left >= 0.0 and amount > left + 1e-9
+		lack = amount - left if short else 0.0
 		if amount < 0.0:
+			if was_short:
+				vote.visible = false  # the shortfall stood where the vote does: it goes with the bill
 			return
-		cost.text = "%.1f" % amount + (" · %.1f left" % left if short else "")
+		# Stage S21: the cost alone; what it lacks stands in the vote's place (_paint).
+		cost.text = "%.1f" % amount
 		cost.tooltip_text = "Costs %.1f political capital" % amount + (", more than the %.1f left" % left if short \
 			else ("" if left < 0.0 or capital < 0.0 else ", %.1f of %.1f left" % [left - amount, capital]))
 		var tone := Palette.BAD if short else Palette.PENDING
 		cost.add_theme_color_override("font_color", tone)
 		_coin.self_modulate = tone
+		if short or was_short:
+			_paint()
 
 	## The vote, from the bridge's vote_preview; none for a change that is no bill (`bill` is
 	## what a preview that does not say is taken to be).
 	func show_vote(preview: Dictionary, bill := true) -> void:
-		if preview.is_empty() or not preview.get("bill", bill):
+		_known = not preview.is_empty() and preview.get("bill", bill)
+		if _known:
+			_ayes = int(preview.get("votes_for", 0))
+			_noes = int(preview.get("seats", 0)) - _ayes
+			passes = preview.get("passes", false)
+			_against = blocs_against(preview)
+		_paint()
+
+	## Stage S21: the vote's place: what the bill lacks in capital while it cannot be paid for
+	## (it is refused before any vote), else the vote; nothing when neither is known.
+	func _paint() -> void:
+		if short:
+			vote.text = "%.1f short" % lack
+			vote.tooltip_text = "Refused before the vote: %.1f political capital short" % lack
+			if _known:
+				vote.tooltip_text += ". The Commons would %s, %d to %d" % ["pass it" if passes else "vote it down", _ayes, _noes]
+			vote.add_theme_color_override("font_color", Palette.BAD)
+			vote.visible = true
+		elif _known:
+			vote.text = "%d–%d" % [_ayes, _noes]
+			vote.tooltip_text = ("The Commons would pass it, %d to %d" if passes else "The Commons would vote it down, %d to %d") % [_ayes, _noes]
+			var needed := (_ayes + _noes) / 2 + 1
+			if not passes and _ayes < needed:
+				# Stage S21: why it falls: how far short of a majority, and who votes against when the
+				# bridge says (its vote_preview gives no blocs yet: see blocs_against).
+				vote.tooltip_text += ", %d short of the %d it needs" % [needed - _ayes, needed]
+			if _against != "":
+				vote.tooltip_text += ". Against: " + _against
+			vote.add_theme_color_override("font_color", Palette.GOOD if passes else Palette.BAD)
+			vote.visible = true
+		else:
 			vote.visible = false
-			return
-		var ayes := int(preview.get("votes_for", 0))
-		var noes := int(preview.get("seats", 0)) - ayes
-		passes = preview.get("passes", false)
-		vote.text = "%d–%d" % [ayes, noes]
-		vote.tooltip_text = ("The Commons would pass it, %d to %d" if passes else "The Commons would vote it down, %d to %d") % [ayes, noes]
-		vote.add_theme_color_override("font_color", Palette.GOOD if passes else Palette.BAD)
-		vote.visible = true
 		_mark.queue_redraw()
+
+	## Stage S21: the blocs that vote against, largest first with their seats ("Liberal 73,
+	## Green 4"), from a preview's `blocs` ([{label, seats, aye}]) where the bridge gives them;
+	## "" where it does not (the bridge's vote_preview has only the totals).
+	static func blocs_against(preview: Dictionary) -> String:
+		var noes: Array = []
+		for bloc in preview.get("blocs", []):
+			if bloc is Dictionary and not bloc.get("aye", true) and int(bloc.get("seats", 0)) > 0:
+				noes.append(bloc)
+		noes.sort_custom(func(a, b): return int(a["seats"]) > int(b["seats"]))
+		return ", ".join(noes.map(func(b): return "%s %d" % [str(b.get("label", "")), int(b["seats"])]))
 
 	## For the checks: the cost and the vote in words, as the pointer is told them.
 	func said() -> String:
@@ -320,6 +376,8 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(titles)
+	# Stage S21: the pictogram and the title stay above the part of the popup that scrolls.
+	set_meta("head", [head])
 	titles.add_child(Palette.caps(str(node.get("area", "Policy")) + (" · not in force" if introducing else "")))
 	var title := Label.new()
 	title.text = str(node.get("long_label", node.get("label", "")))
@@ -395,11 +453,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		repeal_marks = BillMarks.new()
 		row.add_child(repeal_marks)
 		_controls.add_child(row)
-	capital_note = _muted("")
-	capital_note.name = "capital_note"
-	capital_note.visible = false
-	_controls.add_child(capital_note)
-	_year = VBoxContainer.new()
+	_year =VBoxContainer.new()
 	_year.name = "in_a_year"
 	_year.add_theme_constant_override("separation", 8)
 	_year.visible = false
@@ -697,9 +751,12 @@ func preset(name: String, raw: String) -> void:
 ## `costs`: each waiting change's cost in political capital (stage S12.5); `capital`: what
 ## there is to spend, or -1 for a model without it.
 func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.0) -> void:
-	var waiting_total := 0.0
-	for c in costs.values():
-		waiting_total += maxf(float(c), 0.0)
+	# Stage S21: the bills in the order they are voted (the changes waiting keep it).
+	_capital = capital
+	_bills.clear()
+	for name in pending:
+		if float(costs.get(name, -1.0)) >= 0.0:
+			_bills.append([str(name), float(costs[name])])
 	for name in _rows:
 		var row: Dictionary = _rows[name]
 		var entry: Dictionary = row["entry"]
@@ -747,39 +804,51 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 		# Stage S20: the new setting is not said again under the control that shows it ("→ 23.0%"
 		# under a field reading 23.0%, "→ Minimum service levels" under the step pressed): the
 		# line has the cost, the vote and Undo. Only a repeal is said, which no control shows.
-		var cost := -1.0
-		var others := waiting_total
 		var waiting := false
 		row["pending"].text = ""
 		if introducing:
 			waiting = draft.has(name)
-			cost = draft_cost if waiting else -1.0
 			row["cancel"].visible = false
 		elif pending.has(name):
 			waiting = true
 			row["pending"].text = "→ repealed" if repeal else ""
-			cost = float(costs.get(name, -1.0))
-			others -= maxf(cost, 0.0)
 			row["cancel"].visible = true
 		else:
 			row["cancel"].visible = false
 			row["vote"].visible = false
 		row["pending"].visible = row["pending"].text != ""
-		(row["marks"] as BillMarks).show_cost(cost, capital - others if capital >= 0.0 else -1.0, capital)
 		# Stage S14.1: no empty line under a control with nothing waiting.
 		row["pending"].get_parent().visible = waiting
-	# Stage S16.1: the capital there is, and what the bills waiting (and this one) would leave.
-	capital_note.visible = capital >= 0.0
-	if capital >= 0.0:
-		var spend := waiting_total + (maxf(draft_cost, 0.0) if introducing and not draft.is_empty() else 0.0)
-		var short := spend > capital + 1e-9
-		# Stage S19: said only when the bills waiting cost more than there is (the top bar has the
-		# capital itself, each bill's own line its cost).
-		var whose := "With this bill, the bills waiting cost" if introducing else "The bills waiting cost"
-		capital_note.visible = short
-		capital_note.text = ("%s %.1f, %.1f more than there is: the bills that come last are refused." % [whose, spend, spend - capital]) if short \
-			else "%s %.1f of %.1f political capital." % [whose, spend, capital]
-		capital_note.add_theme_color_override("font_color", Palette.BAD if short else Palette.MUTED)
+	# Stage S16.1: the capital there is, and what the bills before each leave to pay for it: its
+	# cost in red, and what it lacks in its vote's place, when that is not enough. Stage S21: the
+	# sentence under the controls ("The bills waiting cost 48.4, 9.5 more than there is: the bills
+	# that come last are refused") went: the marks of the bill that is refused say it.
+	_settle_costs()
+
+
+## Stage S21: what the bills before each of this policy's leave to pay for it, as the engine
+## votes them: in order, each paid for out of what is left if it carries and the capital left
+## covers it, the next from the rest. A policy being introduced comes after every bill waiting.
+## `_carries` says which of this policy's bills the Commons would pass; another policy's bill is
+## taken to (its vote is not known here), so what is left is never said to be more than it is.
+func _settle_costs() -> void:
+	var spent := 0.0
+	var left_for := {}
+	for bill in _bills:
+		var left := _capital - spent
+		left_for[bill[0]] = left
+		if float(bill[1]) <= left + 1e-9 and _carries.get(bill[0], true):
+			spent += float(bill[1])
+	for name in _rows:
+		var marks: BillMarks = _rows[name]["marks"]
+		if introducing:
+			var cost := draft_cost if draft.has(name) else -1.0
+			marks.show_cost(cost, _capital - spent if _capital >= 0.0 else -1.0, _capital)
+		elif left_for.has(name):
+			var cost: float = _bills.filter(func(b): return b[0] == name)[0][1]
+			marks.show_cost(cost, float(left_for[name]) if _capital >= 0.0 else -1.0, _capital)
+		else:
+			marks.show_cost(-1.0)
 
 
 ## The Commons vote a waiting change would get (the bridge's vote_preview), and whether the
@@ -790,8 +859,19 @@ func show_vote(name: String, preview: Dictionary, left := -1.0) -> void:
 	var marks: BillMarks = _rows[name]["marks"]
 	marks.show_vote(preview)
 	var cost := float(preview.get("cost", -1.0))
-	if preview.get("bill", true) and not preview.get("affordable", true) and cost >= 0.0:
-		marks.show_cost(cost, maxf(left, 0.0))
+	if introducing:
+		# The setting picked goes after every bill waiting, as the preview has it: the engine's
+		# word on whether it is paid for stands (`left` may count a bill that will be voted down).
+		if preview.get("bill", true) and cost >= 0.0:
+			var affordable: bool = preview.get("affordable", true)
+			marks.show_cost(cost, maxf(left, cost) if affordable else clampf(left, 0.0, cost - 0.05), _capital)
+		return
+	# Stage S21: a bill already waiting keeps its place in the order, where the preview puts it
+	# last: whether it is paid for is worked out in order (_settle_costs), with this vote.
+	var carries: bool = not preview.get("bill", true) or preview.get("passes", true)
+	if _carries.get(name, true) != carries:
+		_carries[name] = carries
+		_settle_costs()
 
 
 ## Stage S13.5: what repealing the policy would cost in political capital and the vote it
@@ -816,7 +896,7 @@ func show_repeal(cost: float, preview: Dictionary, left := -1.0) -> void:
 ## Stage S19: a bar's length is the change itself, on one scale for all the rows of a unit:
 ## the figures stand in blocks, one to a unit (money a year, points, people...), each in order
 ## of size, so a longer bar is a larger change wherever two can be compared.
-func show_year(rows: Dictionary, shown: Array, working := false, heading := "") -> void:
+func show_year(rows: Dictionary, shown: Array, working := false, _heading := "") -> void:
 	_show_year_part(true)
 	var parts := [_group_title, _group_rows, _figure_title, _year_rows]
 	if working:
@@ -824,7 +904,7 @@ func show_year(rows: Dictionary, shown: Array, working := false, heading := "") 
 		# new ones replace them; nothing jumps or goes blank while the engine works.
 		measuring = true
 		var any := _year_rows.get_child_count() > 0
-		_year_title.text = (year_heading if any and year_heading != "" else "IN A YEAR") + "  ·  MEASURING…"
+		_year_title.text = "IN A YEAR  ·  MEASURING…"
 		_year_note.visible = false  # stage S19: the heading says it is being measured
 		for part in parts:
 			part.modulate.a = 0.4
@@ -839,8 +919,10 @@ func show_year(rows: Dictionary, shown: Array, working := false, heading := "") 
 			child.queue_free()
 	_group_title.visible = false
 	_figure_title.visible = false
-	# Stage S13.5: the heading says the setting in the policy's own words ("at £2,500 a car").
-	_year_title.text = ("IN A YEAR, " + heading if heading != "" else "IN A YEAR, WITH THE CHANGE").to_upper()
+	# Stage S21: one heading, "In a year", whatever the change: the marks above it show what is
+	# waiting (it was "In a year, at 35.0%", "..., with the change" or "..., repealed"). The
+	# `heading` the screen passes is not used.
+	_year_title.text = "IN A YEAR"
 	year_heading = _year_title.text
 	var items := []
 	for given in shown:

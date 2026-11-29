@@ -21,6 +21,8 @@ extends SceneTree
 ## --part=other: a mod ticked on the start screen and its policy; Valmora; Valmora in French.
 ## --part=sizes: the board, a popup with a change waiting, Parliament and Add policy at the
 ## smallest window (1200x700) and at 2560x1440 (the screen must be at least that large).
+## Stage S21: the first part photographs each of Parliament's sections by its tab; the sizes part
+## gives each window the interface scale the game gives it (main.gd's _apply_scale, Automatic).
 ##
 ## Run with a display (on a server, under xvfb), and with no --scenario, so the start screen shows:
 ##   xvfb-run -a -s "-screen 0 2800x1600x24" $G --rendering-driver opengl3 --resolution 1440x900 \
@@ -251,12 +253,17 @@ func _first_minutes() -> void:
 	main._parliament_button.pressed.emit()
 	await _open()
 	await _shot("parliament-open", main.overlay_open() == "parliament")
+	# Stage S21: each section by its tab, as the later parts do (its folds gave way to tabs, and
+	# a section not chosen is hidden, so the folds in view were only the one open).
+	await _parliament_tabs("parliament-")
 	var mapped := false
-	for box in _fold_boxes(main._parliament_sheet):
-		await _unfold(box)
-		await _shot("parliament-" + str(box.name).trim_prefix("fold_"))
+	for tab in main._parliament_sheet.find_children("tab_*", "Button", true, false):
+		if mapped or not (tab as Button).is_visible_in_tree():
+			continue
+		(tab as Button).pressed.emit()
+		await _open()
 		var map = main.politics.place_map
-		if not mapped and map != null and map.is_visible_in_tree():
+		if map != null and map.is_visible_in_tree():
 			var at: Vector2 = map.point_in(0)
 			if at.x >= 0.0:
 				_pointer(map.get_global_transform() * at)
@@ -899,6 +906,11 @@ func _sizes() -> void:
 		if DisplayServer.get_name() != "headless":
 			DisplayServer.window_set_size(view)
 		root.size = view
+		await _frames(10)
+		# Stage S21: the interface's scale as the game sets it for a window of this height when
+		# the player has chosen none (main.gd's own rule: 1.5 for 1440 pixels), so the pictures
+		# show what that player sees; setting the window from here does not run it.
+		main._apply_scale(0.0)
 		await _frames(30)
 		await _settle()
 		var tag := "%dx%d" % [view.x, view.y]

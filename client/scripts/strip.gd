@@ -5,6 +5,9 @@ extends Control
 ## At its right, the situations in force and the questions and answers as pennants: green if
 ## good, red if bad, blue if neither, ochre for a question waiting. Pointing at one says since
 ## when; a click opens it.
+## Stage S21: the row never runs off the window: it keeps the order it is given (main puts
+## the situations first) and, when the pennants are wider than the room, ends in one pennant
+## "+5" that lists the rest. A pennant is shown whole or not at all.
 
 const Palette := preload("res://scripts/palette.gd")
 
@@ -13,6 +16,9 @@ signal flag_pressed(flag: Dictionary)
 signal line_pressed(full: String)
 
 const HEIGHT := 34.0
+## Stage S21: room kept on the left for the line under the date, whatever the row holds.
+const LINE_ROOM := 240.0
+const GAP := 12.0
 
 ## The flags shown: each {key, text, since, tone ("good", "bad", "plain", "ask"), doc, ...}.
 var flags: Array = []
@@ -22,6 +28,11 @@ var _line: Label
 var _row: HBoxContainer
 var _timer: Timer
 var _full := ""
+## Stage S21: the pennant that stands for the flags with no room, and the list it opens.
+var _more: Pennant
+var _list: PopupMenu
+## The flags in the list, in its order (for the checks and for a press on a row).
+var hidden_flags: Array = []
 
 
 func _ready() -> void:
@@ -45,7 +56,7 @@ func _ready() -> void:
 	add_child(_line)
 	_row = HBoxContainer.new()
 	_row.name = "flags"
-	_row.add_theme_constant_override("separation", 12)
+	_row.add_theme_constant_override("separation", int(GAP))
 	_row.alignment = BoxContainer.ALIGNMENT_END
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_row)
@@ -53,6 +64,12 @@ func _ready() -> void:
 	_timer.one_shot = true
 	_timer.timeout.connect(hide_line)
 	add_child(_timer)
+	_list = PopupMenu.new()
+	_list.name = "more_list"
+	_list.id_pressed.connect(func(id: int) -> void:
+		if id >= 0 and id < hidden_flags.size():
+			flag_pressed.emit(hidden_flags[id]))
+	add_child(_list)
 	resized.connect(_arrange)
 
 
@@ -95,6 +112,7 @@ func set_flags(list: Array) -> void:
 		return
 	flags = list
 	for child in _row.get_children():
+		_row.remove_child(child)
 		child.queue_free()
 	for f in list:
 		var pennant := Pennant.new()
@@ -104,7 +122,24 @@ func set_flags(list: Array) -> void:
 		var which: Dictionary = f
 		pennant.pressed.connect(func() -> void: flag_pressed.emit(which))
 		_row.add_child(pennant)
-	_arrange.call_deferred()
+	_more = Pennant.new()
+	_more.name = "flag_more"
+	_more.flag = {"key": "more", "text": "+0", "tone": "more"}
+	_more.pressed.connect(open_list)
+	_row.add_child(_more)
+	_arrange()
+
+
+## Stage S21: opens the list of the flags the row has no room for, under the "+N" pennant.
+func open_list() -> void:
+	if hidden_flags.is_empty() or _more == null:
+		return
+	var at := _more.get_global_rect()
+	_list.reset_size()
+	var wide := _list.get_contents_minimum_size().x
+	var view := get_viewport_rect().size
+	_list.position = Vector2i(roundi(clampf(at.end.x - wide, 8.0, view.x - wide - 8.0)), roundi(at.end.y + 4.0))
+	_list.popup()
 
 
 ## A flag's words and since when, or "".
@@ -116,11 +151,55 @@ func flag_text(key: String) -> String:
 
 
 func _arrange() -> void:
+	_fit()
 	var wide := _row.get_combined_minimum_size().x
 	_row.position = Vector2(size.x - 16.0 - wide, 4.0)
 	_row.size = Vector2(wide, size.y - 8.0)
 	_line.position = Vector2(18.0, 0.0)
 	_line.size = Vector2(maxf(size.x - wide - 60.0, 100.0), size.y)
+
+
+## Stage S21: shows the pennants in order while they fit, and the rest behind "+N". The room
+## is the strip's width less the line's; a pennant that would not fit whole is not shown.
+func _fit() -> void:
+	if _more == null:
+		return
+	var room := size.x - 16.0 - LINE_ROOM
+	var pennants: Array = []
+	for child in _row.get_children():
+		if child != _more and not child.is_queued_for_deletion():
+			pennants.append(child)
+	var widths: Array = []
+	var total := 0.0
+	for p in pennants:
+		var w := Pennant.width_of(p.flag)
+		widths.append(w)
+		total += w + (GAP if total > 0.0 else 0.0)
+	var shown := pennants.size()
+	if total > room:
+		shown = 0
+		var used := 0.0
+		for i in pennants.size():
+			var more_wide := Pennant.width_of({"text": "+%d" % (pennants.size() - i - 1), "tone": "more"})
+			var next: float = used + (GAP if used > 0.0 else 0.0) + float(widths[i])
+			if next + GAP + more_wide > room:
+				break
+			used = next
+			shown = i + 1
+	hidden_flags = []
+	_list.clear()
+	for i in pennants.size():
+		pennants[i].visible = i < shown
+		if i >= shown:
+			var f: Dictionary = pennants[i].flag
+			_list.add_icon_item(Pennant.swatch(str(f.get("tone", "plain"))), str(f["text"]) + str(f.get("since", "")), hidden_flags.size())
+			hidden_flags.append(f)
+	_more.visible = not hidden_flags.is_empty()
+	if _more.visible:
+		_more.flag = {"key": "more", "text": "+%d" % hidden_flags.size(), "tone": "more"}
+		_more.custom_minimum_size = Vector2(Pennant.width_of(_more.flag), 26.0)
+		_more.tooltip_text = "\n".join(hidden_flags.map(func(f: Dictionary) -> String: return str(f["text"])))
+		_more.queue_redraw()
 
 
 static func _plain(bbcode: String) -> String:
@@ -136,8 +215,7 @@ class Pennant extends Control:
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var font := Palette.text(600 if flag.get("tone", "") == "ask" else 500)
-		custom_minimum_size = Vector2(font.get_string_size(str(flag["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 34.0, 26.0)
+		custom_minimum_size = Vector2(width_of(flag), 26.0)
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
 
@@ -146,8 +224,20 @@ class Pennant extends Control:
 			accept_event()
 			pressed.emit()
 
+	## Stage S21: a pennant's width for its words, known before it is made.
+	static func width_of(f: Dictionary) -> float:
+		var font := Palette.text(600 if str(f.get("tone", "")) in ["ask", "more"] else 500)
+		return ceilf(font.get_string_size(str(f["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 34.0)
+
 	static func colour_of(tone: String) -> Color:
-		return {"good": Palette.BETTER, "bad": Palette.WORSE, "ask": Palette.ASK}.get(tone, Palette.STEADY)
+		return {"good": Palette.BETTER, "bad": Palette.WORSE, "ask": Palette.ASK, "more": Palette.CARD}.get(tone, Palette.STEADY)
+
+	## Stage S21: a pennant's colour as a square, for the list behind "+N".
+	static func swatch(tone: String) -> Texture2D:
+		var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+		image.fill(Palette.INK)
+		image.fill_rect(Rect2i(2, 2, 12, 12), colour_of(tone))
+		return ImageTexture.create_from_image(image)
 
 	func _draw() -> void:
 		var tone := str(flag.get("tone", "plain"))
@@ -163,6 +253,6 @@ class Pennant extends Control:
 		cloth.append(cloth[0])
 		var hot := get_global_rect().has_point(get_global_mouse_position())
 		draw_polyline(cloth, Palette.INK, 3.0 if hot else 1.5, true)
-		var font := Palette.text(600 if tone == "ask" else 500)
+		var font := Palette.text(600 if tone in ["ask", "more"] else 500)
 		draw_string(font, Vector2(10, rect.get_center().y + 14 * 0.36), str(flag["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
-			Palette.INK if tone == "ask" else Palette.CARD)
+			Palette.INK if tone in ["ask", "more"] else Palette.CARD)

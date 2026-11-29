@@ -76,7 +76,7 @@ func _initialize() -> void:
 		if not main.game.pending().has("drinking_age"):
 			return _fail("the drinking age typed was lost from the changes waiting: %s" % [main.game.pending()])
 		await process_frame
-	if card.year_shown.is_empty() or not card.year_heading.contains("21 YEARS"):
+	if card.year_shown.is_empty() or card.year_heading != "IN A YEAR" or card.field_text("drinking_age") != "21 years":
 		return _fail("a value typed during an effects request, in a year: %s; %s" % [card.year_shown, card.year_heading])
 	main.game.cancel_lever("drinking_age")
 	main.close_popup()
@@ -84,12 +84,13 @@ func _initialize() -> void:
 	main.type_lever("basic_rate", 80.0)
 	main.type_lever("vat_rate", 50.0)
 	await _settle()
-	# Stage S19: the cost in red with what is left ("41.0 · 6.0 left"); in words under the pointer.
+	# Stage S19: the cost in red; in words under the pointer. Stage S21: what it lacks in its
+	# vote's place ("9.5 short"), where "41.0 · 6.0 left" stood beside a tick.
 	var refused: String = main.policy_card()._rows["vat_rate"]["cost"].tooltip_text
-	var refused_shown: String = main.policy_card()._rows["vat_rate"]["cost"].text
+	var refused_shown: String = main.policy_card()._rows["vat_rate"]["vote"].text
 	while main.effects_running:  # quit only once the table's thread is done
 		await process_frame
-	if not refused.contains(" political capital, more than the ") or not refused_shown.ends_with(" left"):
+	if not refused.contains(" political capital, more than the ") or not refused_shown.ends_with(" short"):
 		return _fail("the unaffordable bill reads: %s (%s)" % [refused_shown, refused])
 	print("forecast: a basic rate rise shows income tax up (%s) and the budget balance up (%s) in a year; %s; %d measured links; a value typed during an effects request kept and forecast; \"%s\"" % [
 		year.get("Income tax receipts"), year["Budget balance"], vote, links.size(), refused])

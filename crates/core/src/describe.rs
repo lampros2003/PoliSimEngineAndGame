@@ -41,6 +41,9 @@ pub struct Entry {
     pub player: bool,
     /// The `group` key: where a policy panel lists it (empty for none).
     pub group: String,
+    /// The `icon` key: the pictogram a client may draw it with, by name (empty for none).
+    /// Presentation only: the engine never reads it.
+    pub icon: String,
     /// Format 1 (S5.4): "left" or "right" for a lever whose changes are bills, else "".
     pub leaning: String,
     /// Stage S7.3: "good" or "bad" for a situation, else "".
@@ -255,6 +258,7 @@ impl Catalogue {
                     && !d.spec.contains_key("dilemma")
                     && d.spec.get("player").and_then(|v| v.as_bool()).unwrap_or(true),
                 group: text("group").unwrap_or_default(),
+                icon: text("icon").unwrap_or_default(),
                 leaning: text("leaning").unwrap_or_default(),
                 situation: if d.kind == Kind::State { text("situation").unwrap_or_default() } else { String::new() },
                 dilemma: text("dilemma").unwrap_or_default(),

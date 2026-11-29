@@ -22,6 +22,12 @@ var top_margin := 0.0
 var _veil: ColorRect
 var _scroll: ScrollContainer
 var _holder: MarginContainer
+## Stage S21: the content's head (its pictogram, title and headline figure), fixed above the part
+## that scrolls: at 1366x768 a group's Households, opened, scrolled its name and its figure off the
+## top of the card. A content names its head with the meta "head" (the Controls, in order, from
+## its first children); the popup moves them here as it shows the content.
+var _head: MarginContainer
+var _head_box: VBoxContainer
 var _back: Button
 var _tween: Tween
 var _origin := Rect2()
@@ -142,6 +148,17 @@ func _ready() -> void:
 	close_button.theme_type_variation = "Link"
 	close_button.pressed.connect(close)
 	bar.add_child(close_button)
+	_head = MarginContainer.new()
+	_head.name = "popup_head"
+	for side in ["left", "right"]:
+		_head.add_theme_constant_override("margin_" + side, 24)  # as the content under it
+	_head.add_theme_constant_override("margin_top", 4)
+	_head.add_theme_constant_override("margin_bottom", 12)  # the 12 between a content's parts
+	_head.visible = false
+	column.add_child(_head)
+	_head_box = VBoxContainer.new()
+	_head_box.add_theme_constant_override("separation", 12)
+	_head.add_child(_head_box)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true  # stage S17.1: what the keyboard reaches is scrolled into view
@@ -199,10 +216,12 @@ func _show(build: Callable, origin: Rect2, grow: bool) -> void:
 	for child in _holder.get_children():
 		_holder.remove_child(child)
 		child.queue_free()
+	_clear_head()
 	content = null
 	content = build.call()
 	content.custom_minimum_size.x = _width() - 48.0
 	_holder.add_child(content)
+	_take_head(content)
 	stack.append([build, origin])
 	_origin = origin
 	_back.visible = stack.size() > 1
@@ -213,6 +232,28 @@ func _show(build: Callable, origin: Rect2, grow: bool) -> void:
 	get_tree().process_frame.connect(func() -> void:
 		if not get_tree().process_frame.is_connected(_place.bind(false)):
 			get_tree().process_frame.connect(_place.bind(false), CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
+
+
+## Stage S21: the content's head (meta "head") moved above the part that scrolls, as wide as
+## the content; nothing for a content without one.
+func _take_head(from: Control) -> void:
+	var parts: Array = from.get_meta("head", []) if from.has_meta("head") else []
+	for part in parts:
+		if part is Control and (part as Control).get_parent() == from:
+			from.remove_child(part)
+			_head_box.add_child(part)
+	_head_box.custom_minimum_size.x = _width() - 48.0
+	_head_box.add_theme_constant_override("separation", from.get_theme_constant("separation") if from is BoxContainer else 12)
+	_head.visible = _head_box.get_child_count() > 0
+	# The content's own top margin is the head's foot.
+	_holder.add_theme_constant_override("margin_top", 0 if _head.visible else 4)
+
+
+func _clear_head() -> void:
+	for child in _head_box.get_children():
+		_head_box.remove_child(child)
+		child.queue_free()
+	_head.visible = false
 
 
 ## Across the window from what was clicked where there is room (stage S20), else beside it on
@@ -226,6 +267,9 @@ func _place(grow: bool) -> void:
 	if content.has_method("fit_height"):
 		content.fit_height(room)
 	var tall := _holder.get_combined_minimum_size().y + 2.0  # stage S14.1: with its margins, so nothing scrolls that fits
+	# Stage S21: the head stands above the scrolling part, out of its room.
+	if _head.visible:
+		room = maxf(room - _head.get_combined_minimum_size().y, 120.0)
 	_scroll.custom_minimum_size = Vector2(_width(), minf(tall, room))
 	card.reset_size()
 	var box := card.get_combined_minimum_size()
@@ -287,6 +331,7 @@ func close() -> void:
 	_tween.chain().tween_callback(func() -> void:
 		if content == null:
 			visible = false
+			_clear_head()  # stage S21: the head went with its content
 		if gone != null:
 			gone.queue_free())
 	Focus.leave(card, _focus_before)

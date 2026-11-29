@@ -106,6 +106,9 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	var figures := HBoxContainer.new()
 	figures.add_theme_constant_override("separation", 16)
 	add_child(figures)
+	# Stage S21: the name and the figure stay above the part of the popup that scrolls (opening
+	# Households at 1366x768 scrolled them off the top).
+	set_meta("head", [head, figures])
 	_figure = Label.new()
 	_figure.name = "approval"
 	_figure.theme_type_variation = "Figure"
@@ -582,15 +585,18 @@ class GroupCardWords:
 class HouseholdAccount extends VBoxContainer:
 	var lines: Array = []  # [label, signed amount in minor units a year]
 	var net := 0.0
+	var change_said := ""  # stage S21: the income's change as shown beside it ("▲ 3.6%"), or ""
 
 	func build(record: Dictionary, house: Dictionary, entries: Dictionary, fmt: RefCounted, words: Dictionary) -> void:
 		add_theme_constant_override("separation", 12)
-		add_child(Palette.caps("A household's year"))
+		var kind := Palette.caps("A household's year")
+		add_child(kind)
 		var title := Label.new()
 		title.theme_type_variation = "Title"
 		title.text = GroupCardWords.word(record, str(house.get("type", "")), words)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		add_child(title)
+		set_meta("head", [kind, title])  # stage S21: above the part of the popup that scrolls
 		var place := Label.new()
 		place.theme_type_variation = "Muted"
 		var adults := int(record.get(str(house.get("adults", "adults")), 1))
@@ -616,12 +622,33 @@ class HouseholdAccount extends VBoxContainer:
 		var monthly := float(record.get(str(house.get("net_income", "")), 0.0))
 		net = monthly * fmt.steps_per_year
 		_line(grid, "Net income", net, fmt, true)
+		# Stage S21: under the net income, its change on a year before as the tile says it ("▲ 3.6%",
+		# in the colour of a rise or a fall), and the month's in whole pounds, as every other
+		# figure here ("£2,431 a month", where it was "£2,431.54").
+		var foot := HBoxContainer.new()
+		foot.add_theme_constant_override("separation", 12)
+		add_child(foot)
+		var moved: Variant = record.get(str(house.get("change", "")))
+		change_said = ""
+		if moved != null:
+			var by: String = fmt.percent(absf(float(moved)))
+			if not fmt.is_nought(by):
+				change_said = ("▲ " if float(moved) > 0.0 else "▼ ") + by
+				var change := Label.new()
+				change.name = "income_change"
+				change.text = change_said
+				change.tooltip_text = "Income %s %s on a year ago" % ["up" if float(moved) > 0.0 else "down", by]
+				change.mouse_filter = Control.MOUSE_FILTER_PASS
+				change.add_theme_font_override("font", Palette.text(600))
+				change.add_theme_color_override("font_color", Palette.GOOD if float(moved) > 0.0 else Palette.BAD)
+				foot.add_child(change)
 		var note := Label.new()
 		note.theme_type_variation = "Muted"
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size = Vector2(300, 0)
-		note.text = "%s a month, before housing costs" % fmt.money(monthly)
-		add_child(note)
+		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		note.text = "%s a month, before housing costs" % GroupCardWords.whole(fmt, monthly)
+		foot.add_child(note)
 
 	func _line(grid: GridContainer, label: String, amount: float, fmt: RefCounted, strong: bool) -> void:
 		var name := Label.new()

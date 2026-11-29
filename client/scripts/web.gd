@@ -121,7 +121,16 @@ var matches := {}
 ## Stage S15.1: a node lit by search or a situation: a ring round it, easy to find anywhere.
 var lit := ""
 ## Stage S15.1: situations on nodes: key -> [tone ("good", "bad", "plain")], a small flag each.
-var node_flags := {}
+## Stage S21: the names stand clear of the flags (a flag over Debt to GDP's figure overprinted
+## it), so a change in which nodes are flagged, a few times a term, places the names again round
+## those that need not move; never by the frame.
+var node_flags := {}:
+	set(value):
+		var was := _flag_counts(node_flags)
+		node_flags = value
+		if _flag_counts(node_flags) != was and not nodes.is_empty() and size.x >= 10.0 and size.y >= 10.0 and not demo:
+			_place_labels(true)
+			queue_layers()
 
 var _entries := {}
 var _consumers := {}
@@ -302,7 +311,13 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 				home = {"name": group, "icon": "", "policies": [], "indicators": [], "all": []}
 				areas.append(home)
 			var key := "policy:" + lever
-			_add(key, "policy", str(entry.get("label", lever)), "", 2, group, PackedStringArray([lever]), "", lever)
+			# Stage S21: drawn with the pictogram its lever names (`icon`, a file in client/icons),
+			# else its area's, so a mod's policy in Tax looks like the policies beside it; the
+			# generic gear only in an area of its own.
+			var icon := str(entry.get("icon", ""))
+			if icon == "" or not ResourceLoader.exists("res://icons/%s.svg" % icon):
+				icon = str(home.get("icon", ""))
+			_add(key, "policy", str(entry.get("label", lever)), icon, 2, group, PackedStringArray([lever]), "", lever)
 			home["policies"].append(key)
 			home["all"].append(key)
 	else:
@@ -436,8 +451,12 @@ func _sync(lever_of: Callable, pending: Dictionary) -> bool:
 ## room for their names, which overprinted one another.
 func _automatic(entries: Dictionary, play: Dictionary, levers: Array, rows: Dictionary, label_of: Callable) -> void:
 	var by_name := {}
+	# Stage S21: what the board makes itself is named for what it is: an area of levers with no
+	# group of the model's is not named on the rim (its policies' popups still say "Policy"), and
+	# a statistic belongs to no area (its popup says "Statistic", never the name of an area of
+	# policies over it).
 	if levers.size() > AUTO_EACH_MOST:
-		var area := {"name": "", "icon": "", "policies": [], "indicators": []}
+		var area := {"name": "", "icon": "", "policies": [], "indicators": [], "unnamed": true}
 		areas.append(area)
 		var held := {}  # group -> its levers, in the model's order
 		for entry in levers:
@@ -449,13 +468,13 @@ func _automatic(entries: Dictionary, play: Dictionary, levers: Array, rows: Dict
 			var own: PackedStringArray = held[group]
 			var label := str(group) if own.size() > 1 else str(entries.get(own[0], {}).get("label", own[0]))
 			var key := "policy:" + own[0]
-			_add(key, "policy", label, "", 3 if own.size() >= 5 else 2, "", own, "", own[0])
+			_add(key, "policy", label, "", 3 if own.size() >= 5 else 2, "Policy", own, "", own[0])
 			area["policies"].append(key)
 	else:
 		for entry in levers:
 			var group := str(entry.get("group", "")) if str(entry.get("group", "")) != "" else "Policy"
 			if not by_name.has(group):
-				by_name[group] = {"name": group, "icon": "", "policies": [], "indicators": []}
+				by_name[group] = {"name": group, "icon": "", "policies": [], "indicators": [], "unnamed": str(entry.get("group", "")) == ""}
 				areas.append(by_name[group])
 			var key := "policy:" + str(entry["name"])
 			# A small board labels every policy; a large one only on hover and zoom.
@@ -485,10 +504,10 @@ func _automatic(entries: Dictionary, play: Dictionary, levers: Array, rows: Dict
 				if a["indicators"].size() < home["indicators"].size():
 					home = a
 		if home.is_empty():
-			home = {"name": "", "icon": "", "policies": [], "indicators": []}
+			home = {"name": "", "icon": "", "policies": [], "indicators": [], "unnamed": true}
 			areas.append(home)
 		var key: String = "indicator:" + k
-		_add(key, "indicator", label_of.call(k), "", 3 if headline.has(k) else 2, home["name"], PackedStringArray(), k, name)
+		_add(key, "indicator", label_of.call(k), "", 3 if headline.has(k) else 2, "", PackedStringArray(), k, name)
 		home["indicators"].append(key)
 
 
@@ -1006,33 +1025,41 @@ func _outline(ring: Ring) -> PackedVector2Array:
 
 ## Sets an area's name along the rim, centred on its sector, upright everywhere: letters
 ## run clockwise over the top half and anticlockwise along the bottom.
+## Stage S21: always the area's whole name, as Add policy and the popups say it: at the rim's
+## size where it fits its arc, else smaller (never under 12 pixels), else on two lines, the
+## second set outside the first's (the rim's outer side has the room; inside are the policies).
+## Until stage S21 a name too long for its arc lost all after its "and" (LAW for Law and order),
+## so the same area had a shorter name in a larger window. An area the board named itself
+## (`unnamed`: an automatic board's levers with no group) has only its arc.
 func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 	var font := Palette.display_turned(600, 2)
-	var size_px := int(roundf(14.0 * _unit))
-	var text := str(a["name"]).to_upper()
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+	var size_px := maxi(12, int(roundf(14.0 * _unit)))
+	var text := "" if a.get("unnamed", false) else str(a["name"]).to_upper()
 	var f_mid := ring.fraction(middle)
 	var per := 1.0 / ring.length()
-	var room := _span(ring, middle - share * 0.5, middle + share * 0.5) * 0.92
-	if width * per > room:
-		# Stage S17.1: an area too narrow for its whole name is named by what comes before its
-		# "and" (ENVIRONMENT for Environment and energy, which had no name on the rim at any
-		# size); one too narrow even for that keeps only its arc.
-		var first := text.get_slice(" AND ", 0)
-		var first_width := font.get_string_size(first, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-		if first != text and first_width * per <= room:
-			text = first
-			width = first_width
+	var room := _span(ring, middle - share * 0.5, middle + share * 0.5) * 0.92 / per  # in pixels
+	var lines := PackedStringArray([text]) if text != "" else PackedStringArray()
+	var width := _text_w(font, text, size_px) if text != "" else 0.0
+	if width > room:
+		var smaller := int(floorf(size_px * room / width))
+		var split := wrap_label(text, font, size_px, 0.0)
+		if smaller >= 12 or split.size() < 2:
+			size_px = maxi(12, smaller)
 		else:
-			text = ""
-			width = 0.0
+			lines = split
+			var wide := maxf(_text_w(font, split[0], size_px), _text_w(font, split[1], size_px))
+			size_px = clampi(int(floorf(size_px * room / wide)), 12, size_px)
+		width = 0.0
+		for line in lines:
+			width = maxf(width, _text_w(font, line, size_px))
+	a["rim_lines"] = lines  # for the checks
 	var fa := ring.fraction(middle - share * 0.44)
 	var fb := ring.fraction(middle + share * 0.44)
 	if fb < fa:
 		fb += 1.0
 	# Stage S13.4: the arc breaks behind the name, so no letter is struck through.
 	var fm := f_mid if f_mid >= fa else f_mid + 1.0
-	var half := (width / 2.0 + 10.0 * _unit) * per if text != "" else 0.0
+	var half := (width / 2.0 + 10.0 * _unit) * per if not lines.is_empty() else 0.0
 	for piece in [[fa, fm - half, 0], [fm + half, fb, 1]]:
 		if piece[1] - piece[0] <= per:
 			continue
@@ -1041,7 +1068,17 @@ func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 			arc.append(ring.at(lerpf(piece[0], piece[1], i / 60.0)))
 		_arcs.append(arc)
 		_arc_ends.append(piece[2])  # which end of the area's arc gets a tick: 0 its start, 1 its end
-	_curved_text(text, ring, f_mid, INF, size_px, _rim)
+	if lines.size() == 2:
+		# Read top line first: over the top half the line further out is the upper one, along the
+		# bottom the one nearer the centre; so the first line is outside there, the second here.
+		var step := float(size_px) * 1.1
+		var top := cos(ring.angle(f_mid)) > -0.05
+		for k in 2:
+			var out := step if (k == 0) == top else 0.0
+			var line_ring := Ring.new(ring.c, ring.rx + out, ring.ry + out) if out > 0.0 else ring
+			_curved_text(lines[k], line_ring, line_ring.fraction(middle), INF, size_px, _rim)
+	elif lines.size() == 1:
+		_curved_text(lines[0], ring, f_mid, INF, size_px, _rim)
 
 
 ## Stage S14.1: letters set along a ring, centred at the fraction `f_mid` of the way round,
@@ -1119,6 +1156,10 @@ func _place_labels(keep := false) -> void:
 		names.rim = Vector2(_rim_ring.rx, _rim_ring.ry)
 	for g in _rim:
 		names.letters.append(_glyph_box(g).grow(3.0))
+	for key in node_flags:
+		if nodes.has(key):
+			for i in (node_flags[key] as Array).size():
+				names.letters.append(flag_box(nodes[key], i).grow(2.0))
 	var texts: Array = []  # for each key, its name's lines on one line and on two
 	for key in keys:
 		var node: Dictionary = nodes[key]
@@ -3029,10 +3070,9 @@ func _draw_nodes() -> void:
 
 ## Stage S15.1: a pennant per situation at a node's upper left, on a staff, in its tone.
 func _draw_node_flags(n: Dictionary, tones: Array, a: float) -> void:
-	var r: float = n["r"]
-	var s := maxf(7.0, r * 0.32) * clampf(_unit, 0.85, 1.6)
+	var s := _flag_size(n)
 	for i in tones.size():
-		var foot: Vector2 = n["pos"] + Vector2(-r * 0.62 - i * s * 1.3, -r * 0.62)
+		var foot := _flag_foot(n, i)
 		var top := foot + Vector2(0, -s * 2.0)
 		_node_layer.draw_line(foot, top, Color(Palette.INK, a), maxf(1.5, 1.4 * _unit))
 		var colour: Color = {"good": Palette.BETTER, "bad": Palette.WORSE}.get(str(tones[i]), Palette.STEADY)
@@ -3040,6 +3080,31 @@ func _draw_node_flags(n: Dictionary, tones: Array, a: float) -> void:
 		_node_layer.draw_colored_polygon(cloth, Color(colour, a))
 		cloth.append(top)
 		_node_layer.draw_polyline(cloth, Color(Palette.INK, a), maxf(1.0, _unit), true)
+
+
+## Stage S21: a node's flags: the size of one, where the i-th one's pole stands, and the box
+## it takes (its pole and its cloth), which the names keep clear of.
+func _flag_size(n: Dictionary) -> float:
+	return maxf(7.0, float(n["r"]) * 0.32) * clampf(_unit, 0.85, 1.6)
+
+
+func _flag_foot(n: Dictionary, i: int) -> Vector2:
+	var r: float = n["r"]
+	return n["pos"] + Vector2(-r * 0.62 - i * _flag_size(n) * 1.3, -r * 0.62)
+
+
+func flag_box(n: Dictionary, i: int) -> Rect2:
+	var s := _flag_size(n)
+	var foot := _flag_foot(n, i)
+	return Rect2(foot + Vector2(-s * 1.4, -s * 2.0), Vector2(s * 1.4 + 1.0, s * 2.0))
+
+
+## How many flags each flagged node has, to tell when that changes.
+static func _flag_counts(flags: Dictionary) -> Dictionary:
+	var out := {}
+	for key in flags:
+		out[key] = (flags[key] as Array).size()
+	return out
 
 
 ## Stage S15.1: search: dims every node but `keys` (empty with `on` false: nothing dimmed).
@@ -3230,8 +3295,18 @@ func _draw_centre(n: Dictionary) -> void:
 	]
 	# Stage S14.1: a line too wide for a small medallion even at 12 pixels goes on two.
 	var fitted: Array = []
-	for line in lines:
+	for k in lines.size():
+		var line: Array = lines[k]
 		var words := str(line[1])
+		# Stage S21: the figure is never broken ("Cr" over "38.96bn"): it is set smaller, to the
+		# medallion's width inside its inner ring, so the lines round it are spaced for that size.
+		if k == 1:
+			var across := 2.0 * (r - 14.0 * _unit) * 0.94
+			var wide := _text_w(line[0], words, int(line[2]))
+			if wide > across:
+				line = [line[0], words, maxi(12, int(line[2] * across / wide)), line[3]]
+			fitted.append(line)
+			continue
 		if words.contains(" ") and _text_w(line[0], words, maxi(12, int(line[2] * 0.85))) > r * 1.35:
 			# Stage S17.1: a line in two parts goes on two lines at its point, which goes ("Capital
 			# 47.0 ·" was left with it hanging).

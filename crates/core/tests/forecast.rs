@@ -155,6 +155,12 @@ fn a_vote_preview_agrees_with_a_defeated_bill() {
     let change = &session.changes()[0];
     assert!(!change.passed && !change.refused);
     assert_eq!((preview.votes_for, preview.seats), (283, 650));
+    // Stage S21: each bloc's vote; the ayes' seats are the votes for, and some vote against.
+    let seats = session.cells("seats").unwrap().to_vec();
+    assert_eq!(preview.ayes.len(), seats.len());
+    let ayes: f64 = preview.ayes.iter().zip(&seats).filter(|(aye, _)| **aye).map(|(_, n)| *n).sum();
+    assert_eq!(ayes as i64, preview.votes_for);
+    assert!(preview.ayes.contains(&false));
     assert_eq!((preview.votes_for, preview.seats, preview.cost), (change.votes_for, change.seats, change.cost));
 }
 
