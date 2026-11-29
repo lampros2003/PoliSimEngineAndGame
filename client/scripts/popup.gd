@@ -104,7 +104,19 @@ class MoreBelow extends Control:
 ## Stage S17.1: Tab stays inside the popup while it is open.
 func _input(event: InputEvent) -> void:
 	if is_open():
-		Focus.kept_inside(card, event)
+		if Focus.tooltip_away(get_viewport(), event) or Focus.kept_inside(card, event):
+			return
+		# Stage S24: Esc in a typed field closes the card at once, as Esc does everywhere on it
+		# (the first Esc only left the field, and the second closed it). What was typed and not
+		# entered goes with it: the field shows its setting again before the keyboard leaves it,
+		# so leaving does not put the typing to the Commons.
+		if event.is_action_pressed("ui_cancel"):
+			var owner := get_viewport().gui_get_focus_owner()
+			if owner is LineEdit and card.is_ancestor_of(owner):
+				if owner.has_method("apply") and owner.get("value") != null:
+					owner.apply(float(owner.get("value")), false)
+				close()
+				get_viewport().set_input_as_handled()
 
 
 func _ready() -> void:

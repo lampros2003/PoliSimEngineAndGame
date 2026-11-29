@@ -9,6 +9,9 @@ extends SceneTree
 ## Run without --scenario: it starts the first country on the start screen itself.
 ## Stage S23: and the colours of the blocs that country's House is drawn in, every pair apart
 ## for normal sight and under simulated protanopia and deuteranopia (scripts/contrast.gd).
+## Stage S24: and good told from bad by every sight: the green and red of text and of fills
+## held VERDICT_APART apart for normal sight, protanopia, deuteranopia and tritanopia, the
+## ochre of a change waiting clear of the red, and the four clear of ink (Contrast.verdict_pairs).
 
 const Contrast := preload("res://scripts/contrast.gd")
 
@@ -25,6 +28,13 @@ func _initialize() -> void:
 			_faults.append("%s: #%s on #%s is %.2f to 1, under %.1f" % [pair[0], (pair[1] as Color).to_html(false), (pair[2] as Color).to_html(false), got, pair[3]])
 		if got / float(pair[3]) < float(closest[1]):
 			closest = ["%s, %.2f against %.1f" % [pair[0], got, pair[3]], got / float(pair[3])]
+	# Stage S24: good and bad apart for every sight.
+	for line in Contrast.verdict_faults():
+		_faults.append("good and bad: " + line)
+	var verdict := PackedStringArray()
+	for row in Contrast.verdict_distances():
+		if float(row[5]) == Contrast.VERDICT_APART:
+			verdict.append("%.1f / %.1f / %.1f / %.1f" % [row[1], row[2], row[3], row[4]])
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _settle()
@@ -99,8 +109,9 @@ func _initialize() -> void:
 		print("contrast: %d faults" % _faults.size())
 		quit(1)
 		return
-	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and 3 to 1 for large text and marks (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand; the %d blocs' colours at least %.1f apart for normal sight, %.1f for a protanope, %.1f for a deuteranope (ΔE76; at least %.0f and %.0f)" % [
-		pairs.size(), closest[0], blocs.size(), nearest[0], nearest[1], nearest[2], Contrast.APART, Contrast.APART_RED_GREEN])
+	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and 3 to 1 for large text and marks (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand; the %d blocs' colours at least %.1f apart for normal sight, %.1f for a protanope, %.1f for a deuteranope (ΔE76; at least %.0f and %.0f); good and bad, text %s and fills %s apart for normal sight, a protanope, a deuteranope and a tritanope (at least %.0f), the waiting ochre and the four clear of red and ink by %.0f" % [
+		pairs.size(), closest[0], blocs.size(), nearest[0], nearest[1], nearest[2], Contrast.APART, Contrast.APART_RED_GREEN,
+		verdict[0], verdict[1], Contrast.VERDICT_APART, Contrast.CLEAR])
 	quit(0)
 
 

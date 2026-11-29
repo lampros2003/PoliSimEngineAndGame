@@ -34,6 +34,7 @@ const Search := preload("res://scripts/search.gd")
 const Strip := preload("res://scripts/strip.gd")
 const KeyPage := preload("res://scripts/key_page.gd")
 const Plate := preload("res://scripts/plate.gd")
+const Focus := preload("res://scripts/focus.gd")
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
@@ -41,14 +42,20 @@ const BAR_HEIGHT := 64.0
 const STRIP_HEIGHT := Strip.HEIGHT
 ## Stage S19: the keys, and the credits the open material asks for. (It was nine paragraphs
 ## on how to play: the board is to be understood by using it, and "?" is its key.)
+## Stage S24: R for the month's report, the size of the screen by Ctrl and plus, minus and
+## nought, and Enter or Space on a control that has the keyboard (it does that, not a month).
 const HELP := """[table=2][cell][b]Space, Enter[/b]      [/cell][cell]Next month[/cell]
 [cell][b]A[/b][/cell][cell]Add policy[/cell]
 [cell][b]/, Ctrl+F[/b][/cell][cell]Search[/cell]
 [cell][b]B[/b][/cell][cell]The Budget[/cell]
 [cell][b]P[/b][/cell][cell]Parliament[/cell]
 [cell][b]K[/b][/cell][cell]The key[/cell]
+[cell][b]R[/b][/cell][cell]The month's report[/cell]
 [cell][b]Tab, Shift+Tab[/b][/cell][cell]Move between controls[/cell]
+[cell][b]Enter, Space[/b][/cell][cell]Press the control with the ring[/cell]
 [cell][b]Esc[/b][/cell][cell]Close[/cell]
+[cell][b]Ctrl+Plus, Ctrl+Minus[/b]      [/cell][cell]Larger, smaller[/cell]
+[cell][b]Ctrl+0[/b][/cell][cell]Size of the screen: automatic[/cell]
 [cell][b]F11[/b][/cell][cell]Full screen[/cell][/table]
 
 [color=#505a66]Pictograms from game-icons.net by Lorc, Delapouite and others, CC BY 3.0. Type: Jost and IBM Plex Sans, SIL Open Font License. Sounds: Kenney's Interface Sounds, CC0.[/color]"""
@@ -103,7 +110,8 @@ var _parliament_sheet: Sheet
 var _dialog: Sheet
 var _sheets: Control
 var _bar: PanelContainer
-var _date: Label
+## Stage S24: the date is a button (it takes the keyboard and opens the month's report).
+var _date: Button
 var _country: Label
 var _chips: HBoxContainer
 var _chip := {}  # key -> {button, value, change, entry, shown}
@@ -127,6 +135,8 @@ var _forecast_timer: Timer
 var _hover_timer: Timer
 var _effects_timer: Timer
 var _scale_choice := 0.0  # 0 for automatic
+## Stage S24: the keys of one letter (B, P, A, K, R, /) are on (the Menu's "Letter keys").
+var letter_keys := true
 ## Stage S14.1: a month's events arrived and the screen is not yet refreshed for them (while
 ## a run of months goes on only the date follows them).
 var _stepped_waiting := false
@@ -152,15 +162,16 @@ func _ready() -> void:
 			get_tree().create_timer(0.25).timeout.connect(func() -> void: _apply_scale(0.0))
 	# Stage S21: and again when the player resizes or maximises the window. A scripted run (a
 	# check or the tour, whose SceneTree has a script) sets the window and its scale itself.
-	if DisplayServer.get_name() != "headless" and get_tree().get_script() == null:
-		var settle := Timer.new()
-		settle.one_shot = true
-		settle.wait_time = 0.25
-		settle.timeout.connect(func() -> void:
-			if _scale_choice <= 0.0:
-				_apply_scale(0.0))
-		add_child(settle)
-		get_window().size_changed.connect(settle.start)
+	# Stage S24: a factor chosen is held to what the window can hold, in every run.
+	var settle := Timer.new()
+	settle.one_shot = true
+	settle.wait_time = 0.25
+	settle.timeout.connect(_window_resized)
+	add_child(settle)
+	get_window().size_changed.connect(settle.start)
+	var kept_keys := ConfigFile.new()
+	if kept_keys.load(SETTINGS) == OK:
+		letter_keys = bool(kept_keys.get_value("ui", "letter_keys", true))
 	_build_layout()
 	game = PoliSim.new()
 	var given := _argument("scenario", "")
@@ -185,8 +196,23 @@ func _show_start_screen() -> void:
 	start_screen.chosen.connect(func(path: String, mods: PackedStringArray, resume: bool, language: String) -> void:
 		start_screen.queue_free()
 		start_screen = null
+		_behind_start_screen(false)
 		start_from_screen(path, mods, resume, language))
 	_set_controls(false)
+	_behind_start_screen(true)
+	start_screen.take_keyboard()
+
+
+## Stage S24: while the start screen is up, the game behind it takes no keyboard (Tab first
+## visited nine hidden controls of the bar and the board, with no ring to be seen).
+func _behind_start_screen(on: bool) -> void:
+	var how := Control.FOCUS_BEHAVIOR_DISABLED if on else Control.FOCUS_BEHAVIOR_INHERITED
+	for part in [board, strip, _bar, search.results]:
+		(part as Control).focus_behavior_recursive = how
+	if on:
+		var owner := get_viewport().gui_get_focus_owner()
+		if owner != null and not start_screen.is_ancestor_of(owner):
+			owner.release_focus()
 
 
 ## Opens a scenario with the mods chosen beyond its own, in a language from the model's
@@ -305,31 +331,86 @@ static func find_file(relative: String) -> String:
 
 ## The UI scale: the player's choice from the menu, or automatic from the window's height
 ## (a 1440-pixel-high screen gets 1.5), kept in user://settings.cfg.
+## Stage S24: a run without a display (the checks) starts at 1.0 whatever was kept, as it
+## always has; only the keys and the menu change it there.
 func _saved_scale() -> float:
 	var config := ConfigFile.new()
-	if config.load(SETTINGS) == OK:
+	if config.load(SETTINGS) == OK and DisplayServer.get_name() != "headless":
 		_scale_choice = float(config.get_value("ui", "scale", 0.0))
 	return _scale_choice
 
 
-func _apply_scale(choice: float) -> void:
+## Stage S24: the factors the size of the screen offers, and the least window the screen is
+## made for (the project's own least window: the top bar fits from 1,200 wide, and the sheets
+## and the board are laid out for 700 high). At 150% on 1366x768 the Menu fell off the right
+## of the window, where it could not be reached to undo it.
+const SCALES := [1.0, 1.25, 1.5, 1.75, 2.0]
+const LEAST_WINDOW := Vector2(1200.0, 700.0)
+## Stage S24: the factor applied now (the choice, or less where the window cannot hold it).
+var _scale_applied := 1.0
+
+
+## Stage S24: the largest factor the window can hold (at least 1).
+func scale_room() -> float:
+	var pixels := Vector2(get_window().size) if is_inside_tree() else LEAST_WINDOW
+	return maxf(minf(pixels.x / LEAST_WINDOW.x, pixels.y / LEAST_WINDOW.y), 1.0)
+
+
+## Stage S24: the factor applied for `choice` (0 for automatic): the largest offered that is
+## no more than the choice and that the window can hold.
+func _fitting_scale(choice: float) -> float:
+	var want := choice
+	if want <= 0.0:
+		want = clampf(snappedf(float(get_window().size.y) / 960.0, 0.25), 1.0, 2.0)
+	var room := scale_room()
+	var best := 1.0
+	for factor in SCALES:
+		if factor <= want + 0.001 and factor <= room + 0.001:
+			best = factor
+	return best
+
+
+## `live`: asked for by the player (the menu, Ctrl and plus), so applied without a display too.
+func _apply_scale(choice: float, live := false) -> void:
 	_scale_choice = choice
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" and not live:
 		return
-	var factor := choice
-	if factor <= 0.0:
-		var height := float(DisplayServer.window_get_size().y)
-		factor = clampf(snappedf(height / 960.0, 0.25), 1.0, 2.0)
-	get_window().content_scale_factor = factor
+	_scale_applied = _fitting_scale(choice)
+	get_window().content_scale_factor = _scale_applied
+	_update_menu()
 
 
 func set_ui_scale(choice: float) -> void:
-	_apply_scale(choice)
+	_apply_scale(choice, true)
 	var config := ConfigFile.new()
 	config.load(SETTINGS)
 	config.set_value("ui", "scale", choice)
 	config.save(SETTINGS)
 	_update_menu()
+
+
+## Stage S24: Ctrl and plus (`by` 1) or minus (-1): the next factor on offer the window can
+## hold, from the one applied; nothing past the last.
+func step_scale(by: int) -> void:
+	var room := scale_room()
+	var next := -1.0
+	for factor in SCALES:
+		if by > 0 and factor > _scale_applied + 0.001 and factor <= room + 0.001 and next < 0.0:
+			next = factor
+		elif by < 0 and factor < _scale_applied - 0.001:
+			next = factor
+	if next > 0.0:
+		set_ui_scale(next)
+
+
+## Stage S24: the window resized, or out of full screen: the factor kept is brought down if the
+## window cannot hold it, and back up to the choice if it can again. A scripted run on Automatic
+## keeps the scale it set itself (stage S21).
+func _window_resized() -> void:
+	if _scale_choice <= 0.0 and (DisplayServer.get_name() == "headless" or get_tree().get_script() != null):
+		_update_menu()
+		return
+	_apply_scale(_scale_choice, true)
 
 
 # ---------------------------------------------------------------------------- layout
@@ -412,18 +493,15 @@ func _build_layout() -> void:
 	# before the popup), so the report of a month with an election or a question lay over the
 	# left of election night's sheet or the question's (tests/plates_check.gd).
 	move_child(report, _sheets.get_index())
-	_date.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Stage S24: the date is a button, so it takes the keyboard (Tab, then Enter or Space); a
+	# click is taken as it is pressed, as before, and R does the same from anywhere.
 	_date.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_date.tooltip_text = "The month's report"
+	_date.tooltip_text = "The month's report (R)"
+	_date.pressed.connect(toggle_report)
 	_date.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			if report.visible:
-				report.dismiss()
-			else:
-				close_popup()
-				report.reopen())
-	_date.mouse_entered.connect(func() -> void: _date.add_theme_color_override("font_color", Palette.BLUE))  # a link: the date opens the month's report again
-	_date.mouse_exited.connect(func() -> void: _date.remove_theme_color_override("font_color"))
+			_date.accept_event()
+			toggle_report())
 	guide = Guide.new()
 	guide.top_clear = BAR_HEIGHT + 12.0
 	guide.finished.connect(func() -> void:
@@ -492,10 +570,26 @@ func _build_bar() -> void:
 	_country.clip_text = true
 	_country.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	where.add_child(_country)
-	_date = Label.new()
+	# Stage S24: a button drawn as the words alone (no box: the bar is fitted to the words), with
+	# the ring when it has the keyboard and the links' blue under the pointer, as the label had.
+	_date = Button.new()
 	_date.name = "date"
+	_date.focus_mode = Control.FOCUS_ALL
+	_date.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_date.add_theme_font_override("font", Palette.display(500))
 	_date.add_theme_font_size_override("font_size", 21)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		_date.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	# The house ring, its top edge drawn inside the line's own leading: the country's name stands
+	# close above (the two lines are closed up), and the ring ran through its letters.
+	var ring := Palette.focus_ring()
+	ring.expand_margin_top = -2.0
+	ring.expand_margin_left = 6.0  # clear of the first letter, which stands on the button's edge
+	_date.add_theme_stylebox_override("focus", ring)
+	for state in ["font_color", "font_focus_color", "font_pressed_color", "font_disabled_color"]:
+		_date.add_theme_color_override(state, Palette.INK)
+	for state in ["font_hover_color", "font_hover_pressed_color"]:
+		_date.add_theme_color_override(state, Palette.BLUE)  # a link: the date opens the month's report again
 	where.add_child(_date)
 	row.add_child(_rule())
 	# Stage S16.1: approval and political capital first on the bar and the last to give way:
@@ -592,6 +686,9 @@ func _build_bar() -> void:
 	_menu.tooltip_text = "Save, load, sound, the size of the screen, help"
 	_menu.flat = false
 	_menu.theme_type_variation = "Quiet"
+	# Stage S24: the Menu takes the keyboard, last in the bar's Tab order: Enter or Space opens
+	# it, the arrows move in it and its submenus, Esc shuts it and leaves the keyboard on it.
+	_menu.focus_mode = Control.FOCUS_ALL
 	_menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_menu)
 	_parliament_button = row.get_node("open_parliament")
@@ -607,8 +704,8 @@ func _build_bar() -> void:
 	var scales := PopupMenu.new()
 	scales.name = "scale"
 	scales.add_radio_check_item("Automatic", 100)
-	for s in [100, 125, 150, 175, 200]:
-		scales.add_radio_check_item("%d%%" % s, s + 1000)
+	for s in SCALES:
+		scales.add_radio_check_item("%d%%" % roundi(s * 100.0), roundi(s * 100.0) + 1000)
 	scales.id_pressed.connect(func(id: int) -> void: set_ui_scale(0.0 if id == 100 else (id - 1000) / 100.0))
 	menu.add_submenu_node_item("Size of the screen", scales, 5)
 	menu.add_check_item("Full screen    F11", 10)  # stage S18.2
@@ -624,8 +721,11 @@ func _build_bar() -> void:
 	menu.add_item("Show the guide again", 9)
 	menu.add_item("The key", 4)
 	menu.add_item("Keyboard", 6)  # stage S20: "Keys" beside "The key" read as the same thing
+	# Stage S24: the keys of one letter (B, P, A, K, R, /) can be turned off, for a player who
+	# speaks to the computer or presses keys by chance; Ctrl, Tab, Esc, Space and Enter stay.
+	menu.add_check_item("Letter keys", 12)
 	menu.id_pressed.connect(func(id: int) -> void:
-		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "guide", "fullscreen", "new"][id]))
+		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "guide", "fullscreen", "new", "letter_keys"][id]))
 	_update_menu()
 
 
@@ -791,10 +891,16 @@ func _update_menu() -> void:
 	menu.set_item_disabled(menu.get_item_index(1), busy or game == null or not FileAccess.file_exists(save_path))
 	menu.set_item_disabled(menu.get_item_index(2), busy or not started)
 	menu.set_item_checked(menu.get_item_index(3), fmt.per_year)
+	# Stage S24: the size chosen is the one applied (a factor the window cannot hold is brought
+	# down), and a factor the window cannot hold is shown and cannot be chosen.
 	var scales: PopupMenu = menu.get_node("scale")
+	var room := scale_room()
 	for i in scales.item_count:
 		var id := scales.get_item_id(i)
-		scales.set_item_checked(i, (id == 100 and _scale_choice <= 0.0) or (id >= 1000 and is_equal_approx((id - 1000) / 100.0, _scale_choice)))
+		var factor := (id - 1000) / 100.0
+		scales.set_item_checked(i, (id == 100 and _scale_choice <= 0.0) or (id >= 1000 and _scale_choice > 0.0 and is_equal_approx(factor, _scale_applied)))
+		scales.set_item_disabled(i, id >= 1000 and factor > room + 0.001)
+	menu.set_item_checked(menu.get_item_index(12), letter_keys)
 	menu.set_item_checked(menu.get_item_index(7), Sound.enabled)
 	menu.set_item_checked(menu.get_item_index(10), fullscreen)
 	var volumes: PopupMenu = menu.get_node("volume")
@@ -829,6 +935,10 @@ func menu_action(action: String) -> void:
 			show_guide()
 		"fullscreen":
 			set_fullscreen(not fullscreen)
+		"letter_keys":
+			letter_keys = not letter_keys
+			_save_setting("ui", "letter_keys", letter_keys)
+			_update_menu()
 
 
 ## Stage S18.2: the whole screen, or a window (F11, or the menu), kept with the
@@ -840,8 +950,8 @@ func set_fullscreen(on: bool) -> void:
 	fullscreen = on
 	if DisplayServer.get_name() != "headless":
 		get_window().mode = Window.MODE_FULLSCREEN if on else Window.MODE_WINDOWED
-		if _scale_choice <= 0.0:
-			get_tree().create_timer(0.25).timeout.connect(func() -> void: _apply_scale(0.0))
+		# Stage S24: a chosen factor too, held to the window it leaves full screen for.
+		get_tree().create_timer(0.25).timeout.connect(func() -> void: _apply_scale(_scale_choice))
 	_save_setting("ui", "fullscreen", on)
 	_update_menu()
 
@@ -1278,14 +1388,21 @@ func _show_centre(capital: float) -> void:
 
 func _set_controls(enabled: bool) -> void:
 	var busy := game != null and game.is_busy()
-	# Stage S9.1: no month runs while a dilemma waits for an answer.
+	# Stage S9.1: no month runs while a dilemma waits for an answer. Stage S24: and the month
+	# buttons bring the question back (they lay dead, disabled, once it was closed with Esc, and
+	# no key could bring it back): Next month says "Decide" in the room of its own words, so
+	# nothing on the bar moves, and stays the primary, ochre as the question's pennant is.
 	var waiting := not unanswered_dilemmas().is_empty()
+	if not _advance[0].has_meta("room"):
+		_advance[0].set_meta("room", true)
+		_advance[0].custom_minimum_size.x = _advance[0].get_combined_minimum_size().x
+	_advance[0].text = "Decide" if waiting else "Next month"
 	for button in _advance:
-		button.disabled = not enabled or busy or waiting
+		button.disabled = not enabled or busy
 		# Stage S14.1: its own tooltip comes back once the question is answered.
 		if not button.has_meta("tip"):
 			button.set_meta("tip", button.tooltip_text)
-		button.tooltip_text = "Answer the question put to you first" if waiting else str(button.get_meta("tip"))
+		button.tooltip_text = "Answer the question put to you" + (" (Space)" if button == _advance[0] else "") if waiting else str(button.get_meta("tip"))
 	var said := "working…" if busy else ""
 	if _status.text != said:
 		_status.text = said
@@ -2162,6 +2279,19 @@ func open_overlay(which: String) -> void:
 	_update_input()
 
 
+## Stage S24: the month's report opened again, or shut (the date, or R). A sheet it would lie
+## under is closed first (it opened unseen under the Budget).
+func toggle_report() -> void:
+	if report.visible:
+		report.dismiss()
+		return
+	if not report.has_report():
+		return
+	close_popup()
+	close_overlay()
+	report.reopen()
+
+
 func close_overlay() -> void:
 	for sheet in [_budget_sheet, _parliament_sheet]:
 		sheet.close()
@@ -2190,65 +2320,142 @@ func _update_input() -> void:
 		board.set_hover("")
 
 
+## Stage S24: Space and Enter run a month only when no control has the keyboard, the board
+## has it at rest, or a popup is open with nothing in it chosen; on a control that has it they
+## do that control's job and nothing more (a button acts as the key is let go, so the press
+## came here too and every action cost a month). Next month, holding the keyboard, runs it
+## itself. A control that took the keyboard from a click only (Godot hides its ring) does not
+## keep the key from the month: a player who clicked a button and then pressed Space wants the
+## month, as before. No month runs from the keys while a sheet is open.
+func _month_key_runs() -> bool:
+	for sheet in _sheets.get_children():
+		if (sheet as Control).visible:
+			return false
+	var owner := get_viewport().gui_get_focus_owner()
+	return owner == null or owner == board or owner == popup.card or not owner.has_focus(true)
+
+
+func _is_month_key(event: InputEvent) -> bool:
+	return event is InputEventKey and event.pressed and not event.echo and started \
+		and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] \
+		and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed)
+
+
+func _typing() -> bool:
+	var owner := get_viewport().gui_get_focus_owner()
+	return owner is LineEdit or owner is TextEdit
+
+
+func _input(event: InputEvent) -> void:
+	if guide != null and guide.visible:
+		return
+	# Stage S24: Esc while a tooltip shows puts the tooltip away and nothing else (it closed
+	# the card under it too).
+	if Focus.tooltip_away(get_viewport(), event):
+		return
+	# Stage S24: Space or Enter on a control that took the keyboard from a click: the month, and
+	# the control (whose ring is hidden) does not act as well. Taken here, before the control.
+	if _is_month_key(event) and not _typing():
+		var owner := get_viewport().gui_get_focus_owner()
+		if owner != null and owner != board and owner != popup.card and not owner.has_focus(true) and _month_key_runs():
+			owner.release_focus()
+			_month_key()
+			get_viewport().set_input_as_handled()
+
+
+## Next month from the keys: or the question waiting, put again (stage S24: it could not be
+## brought back by any key once closed with Esc).
+func _month_key() -> void:
+	if not _advance[0].disabled:
+		advance(1)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if guide != null and guide.visible:
 		return
-	# Stage S13.6: Space or Enter for next month (a focused field keeps its keys; not while
-	# a question waits); B the Budget, P Parliament, K the key.
-	if event is InputEventKey and event.pressed and event.keycode == KEY_F and event.ctrl_pressed and started:
-		search.grab_focus()
-		search.select_all()
-		get_viewport().set_input_as_handled()
-		return
-	if event is InputEventKey and event.pressed and not event.echo and started \
-			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) \
-			and not get_viewport().gui_get_focus_owner() is LineEdit:
+	if event is InputEventKey and event.pressed and event.ctrl_pressed and not (event.alt_pressed or event.meta_pressed):
 		var handled := true
 		match event.keycode:
-			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
-				if dilemma_title() == "" and can_advance():
-					advance(1)
-			KEY_B:
-				if overlay_open() == "budget":
-					close_overlay()
-				else:
-					open_overlay("budget")
-			KEY_P:
-				if overlay_open() == "parliament":
-					close_overlay()
-				else:
-					open_overlay("parliament")
-			KEY_A:
-				if add_sheet_open():
-					_add_sheet.close()
-				else:
-					open_add_policy()
-			KEY_SLASH:
-				search.grab_focus()
-				search.select_all()
-			KEY_K:
-				if _key_sheet != null and _key_sheet.visible:
-					_key_sheet.close()
-				else:
-					show_key()
-			KEY_F11:
-				set_fullscreen(not fullscreen)
+			KEY_F:
+				if started:
+					search.grab_focus()
+					search.select_all()
+			# Stage S24: the size of the screen, as in every program: Ctrl and plus, minus, nought.
+			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
+				step_scale(1)
+			KEY_MINUS, KEY_KP_SUBTRACT:
+				step_scale(-1)
+			KEY_0, KEY_KP_0:
+				set_ui_scale(0.0)
 			_:
 				handled = false
 		if handled:
 			get_viewport().set_input_as_handled()
 			return
+	# Stage S13.6: Space or Enter for next month (a focused field keeps its keys); B the Budget,
+	# P Parliament, K the key. Stage S24: R the month's report; the letters only while the
+	# Menu's "Letter keys" is on.
+	if event is InputEventKey and event.pressed and not event.echo and started \
+			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) \
+			and not _typing():
+		var handled := true
+		var letter: bool = event.keycode in [KEY_B, KEY_P, KEY_A, KEY_SLASH, KEY_K, KEY_R]
+		if letter and not letter_keys:
+			handled = false
+		else:
+			match event.keycode:
+				KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+					if _month_key_runs():
+						_month_key()
+					else:
+						handled = false  # the control with the keyboard has it
+				KEY_B:
+					if overlay_open() == "budget":
+						close_overlay()
+					else:
+						open_overlay("budget")
+				KEY_P:
+					if overlay_open() == "parliament":
+						close_overlay()
+					else:
+						open_overlay("parliament")
+				KEY_A:
+					if add_sheet_open():
+						_add_sheet.close()
+					else:
+						open_add_policy()
+				KEY_SLASH:
+					search.grab_focus()
+					search.select_all()
+				KEY_K:
+					if _key_sheet != null and _key_sheet.visible:
+						_key_sheet.close()
+					else:
+						show_key()
+				KEY_R:
+					toggle_report()
+				KEY_F11:
+					set_fullscreen(not fullscreen)
+				_:
+					handled = false
+		if handled:
+			get_viewport().set_input_as_handled()
+			return
+	# Stage S24: Esc shuts what is on top: a popup, then a sheet, then the report under them (it
+	# shut the report first, unseen under a question put after a run of months).
 	if event.is_action_pressed("ui_cancel"):
 		if popup.is_open():
 			close_popup()
-		elif report.visible:
-			report.dismiss()
 		else:
+			var shut := false
 			for i in range(_sheets.get_child_count() - 1, -1, -1):
 				var sheet: Sheet = _sheets.get_child(i)
 				if sheet.visible and sheet.closable:
 					sheet.close()
+					shut = true
 					break
+			if not shut and report.visible:
+				report.dismiss()
 		get_viewport().set_input_as_handled()
 
 
@@ -2310,9 +2517,10 @@ func advance(months: int) -> void:
 	_set_controls(true)
 
 
-## True when the month buttons can be pressed.
+## True when a month would run from the month buttons (stage S24: they can be pressed while a
+## question waits, and then put it again).
 func can_advance() -> bool:
-	return not _advance[0].disabled
+	return not _advance[0].disabled and unanswered_dilemmas().is_empty()
 
 
 func _lever_typed(name: String, raw: String) -> void:
@@ -2531,8 +2739,11 @@ func _migration_note(event: Dictionary) -> String:
 
 ## Stage S14.1: a notice, on the line under the date: gone after a few seconds, or, for a
 ## problem, when clicked (a longer one opens whole).
-func _show_message(bbcode: String, problem := false) -> void:
-	strip.show_line(bbcode, problem, 0.0 if problem else 6.0)
+## Stage S24: a notice stays until it is clicked or the next month runs, unless `stay` (in
+## seconds) says it may go: only a short word that a thing the player did was done ("Game
+## saved"), given time to be read (it went after 6 s, a problem's words or a load's note too).
+func _show_message(bbcode: String, problem := false, stay := 0.0) -> void:
+	strip.show_line(bbcode, problem, 0.0 if problem else stay)
 
 
 func notice_visible() -> bool:
@@ -3020,7 +3231,8 @@ func _build_report() -> void:
 	else:
 		Sound.play("month")
 		var said := top.slice(0, 2).map(func(m): return str(m["text"]).replace("  ", " "))
-		strip.show_line("%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"], false, 3.0)
+		# Stage S24: until the next month or a click (it went after 3 s, before it could be read).
+		strip.show_line("%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"], false, 0.0)
 
 
 ## Stage S19: a line of the month's report in two columns: `name` on the left, what became of
@@ -3178,7 +3390,7 @@ func _process(_delta: float) -> void:
 				if event["error"] != "":
 					_show_message("[b]Could not save[/b]: " + event["error"], true)
 				else:
-					_show_message("Game saved")  # stage S22: a strip's message is a label: no full stop
+					_show_message("Game saved", false, 10.0)  # stage S22: a strip's message is a label: no full stop
 			"loaded":
 				whole = true
 				_measured.clear()  # stage S14.4: a saved table's effects follow at once
@@ -3202,7 +3414,7 @@ func _process(_delta: float) -> void:
 					# Stage S20: loading answers, with the month it took the game to ("Game saved."
 					# stayed on the strip after a load).
 					var said := "Game loaded: %s" % fmt.month_name(maxi(game.steps_done() - 1, 0))
-					_show_message(said + ("\n" + note if note != "" else ""))
+					_show_message(said + ("\n" + note if note != "" else ""), false, 10.0 if note == "" else 0.0)
 					_stepped_waiting = true
 			"reloaded":
 				whole = true

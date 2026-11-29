@@ -7,6 +7,7 @@ extends PanelContainer
 
 const Palette := preload("res://scripts/palette.gd")
 const Plate := preload("res://scripts/plate.gd")
+const Focus := preload("res://scripts/focus.gd")
 ## Stage S18.3: the pictograms either side of the plate's roundel: the areas of government.
 const ICONS := ["economy", "tax", "welfare", "health", "education", "law", "transport", "environment", "housing", "trade"]
 
@@ -27,6 +28,23 @@ var _mod_box: VBoxContainer
 var _ticks := {}  # mod path -> CheckBox
 var _new: Button
 var _continue: Button
+## Stage S24: the card, which the keyboard does not leave while the screen is up.
+var _card: PanelContainer
+
+
+## Stage S24: Tab and Shift+Tab stay on the card (they went to the game behind it).
+func _input(event: InputEvent) -> void:
+	if visible and _card != null:
+		Focus.kept_inside(_card, event)
+
+
+## Stage S24: the keyboard starts on New game, the choice a player opening the game makes
+## (on the scenario's list when there is none to start).
+func take_keyboard() -> void:
+	if _new != null and not _new.disabled:
+		_new.grab_focus()
+	elif _choice != null:
+		_choice.grab_focus()
 
 
 func _ready() -> void:
@@ -36,6 +54,7 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	add_child(center)
 	var card := PanelContainer.new()
+	_card = card
 	card.add_theme_stylebox_override("panel", Palette.card(32, 10, 2))
 	card.custom_minimum_size = Vector2(700, 0)
 	center.add_child(card)

@@ -40,7 +40,8 @@ func _init(heading: String, card_width := 860.0) -> void:
 ## Stage S17.1: Tab stays inside the sheet while it is open.
 func _input(event: InputEvent) -> void:
 	if visible and card != null:
-		Focus.kept_inside(card, event)
+		if not Focus.tooltip_away(get_viewport(), event):  # stage S24: Esc on a tooltip puts it away only
+			Focus.kept_inside(card, event)
 
 
 func _ready() -> void:

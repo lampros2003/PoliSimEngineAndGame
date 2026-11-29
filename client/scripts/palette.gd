@@ -5,8 +5,9 @@ extends RefCounted
 ## Warm paper with grain, a few flat inks (navy for text and line work, blue, brick, ochre,
 ## sage), card stock a shade lighter than the paper with a firm ink edge and a hard offset
 ## shadow, rules in ink. Ochre is the one accent: "you can act here, a change is waiting".
-## Good and bad are sage and brick, always with a sign or arrow beside the colour. Titles,
-## node labels and big numerals in Jost; text and figures in IBM Plex Sans with tabular
+## Good and bad are a green and a red, always with a sign or arrow beside the colour (stage
+## S24: their own green and red, apart from the sage and brick of the print). Titles, node
+## labels and big numerals in Jost; text and figures in IBM Plex Sans with tabular
 ## figures. Icons are white silhouettes from game-icons.net, tinted when drawn.
 
 const PAPER := Color("#efe6d2")
@@ -37,8 +38,14 @@ const TEXT := INK
 const MUTED := Color("#505a66")
 const ACCENT := BLUE
 const PENDING := Color("#7b500a")  # ochre dark enough to read as text, and to ring what has the keyboard
-const GOOD := Color("#44603c")
-const BAD := Color("#9a3926")
+# Stage S24: good and bad told apart by readers who do not see red from green (one man in twelve).
+# For a protanope the old pair (#44603c, #9a3926) was one olive, 7.9 apart (CIELAB dE76; 20.3
+# for a deuteranope). Found by a search for the least shift from the old pair that holds them 25
+# apart for both (tests/contrast_check.gd; scratchpad s24/colour/text_minloss.py): a red a good
+# deal darker, a difference of lightness every sight has, and a green a touch bluer. The green
+# cannot be lighter: text in it stands on the paper's darkest corner at 4.7 to 1.
+const GOOD := Color("#445d4a")
+const BAD := Color("#710104")
 const SHADOW := Color("#1c2733")
 const SERIES := [BLUE, BRICK, Color("#b07a12"), SAGE]
 
@@ -48,8 +55,13 @@ const SERIES := [BLUE, BRICK, Color("#b07a12"), SAGE]
 # group's approval arc is green, mustard or red against the scenario's thresholds, grey
 # where there is no figure.
 const STEADY := BLUE
-const BETTER := Color("#4d7743")  # a shade deeper than sage, to hold its own beside blue (and carry a pennant's words)
-const WORSE := BRICK
+# Stage S24: the fills of good and bad (a statistic's ring, a group's gauge, a pennant, a link, a
+# bar), held 25 apart for a protanope and a deuteranope as GOOD and BAD are (the old #4d7743 and
+# brick were 10.2 and 17.9), and no nearer than before to blue, mustard, grey, ochre or ink for
+# any sight: a greener green and a deep red. WORSE was brick; brick and sage stay the print's inks
+# (a plate's field, spending in the Budget, a chart's second line), which say nothing good or bad.
+const BETTER := Color("#2c7849")  # card stock's words on it at 4.8 to 1 (a pennant's)
+const WORSE := Color("#89040b")
 const MIXED := Color("#c9a227")  # mustard: yellower than the ochre that means "act here"
 const NO_FIGURE := Color("#9b968a")
 const ASK := OCHRE

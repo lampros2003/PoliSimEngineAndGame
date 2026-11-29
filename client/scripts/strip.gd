@@ -2,6 +2,9 @@ extends Control
 ## Stage S14.1: the strip under the top bar, always there so it never moves the board. At
 ## its left, under the date, one line: a notice or an ordinary month's news, gone after a few
 ## seconds (a problem stays until clicked; a click on a longer one opens the whole of it).
+## Stage S24: the month's news stays until the next month or a click (it went after three
+## seconds, before it could be read); the pennants and a line that opens or can be put away
+## take the keyboard, wear the house ring, and act on Enter or Space as on a click.
 ## At its right, the situations in force and the questions and answers as pennants: green if
 ## good, red if bad, blue if neither, ochre for a question waiting. Pointing at one says since
 ## when; a click opens it.
@@ -48,11 +51,17 @@ func _ready() -> void:
 	_line.mouse_filter = Control.MOUSE_FILTER_STOP
 	_line.visible = false
 	_line.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+		if click or (event.is_action_pressed("ui_accept") and _line.has_focus()):
+			_line.accept_event()
 			var full := _full
 			hide_line()
 			if full.contains("\n"):
 				line_pressed.emit(full))
+	# Stage S24: the strip draws the line's ring (the label clips what it draws to itself).
+	_line.set_meta("focus_drawn", true)
+	_line.focus_entered.connect(queue_redraw)
+	_line.focus_exited.connect(queue_redraw)
 	add_child(_line)
 	_row = HBoxContainer.new()
 	_row.name = "flags"
@@ -80,6 +89,9 @@ func show_line(text: String, problem := false, stay := 4.0) -> void:
 	_full = plain
 	line_text = plain
 	_line.text = plain.get_slice("\n", 0) + ("  ›" if plain.contains("\n") else ("   ✕" if problem and stay <= 0.0 else ""))
+	# Stage S24: a line that opens the whole of itself, or that is put away by its cross, takes
+	# the keyboard; plain news does not (it goes with the next month).
+	_line.focus_mode = Control.FOCUS_ALL if plain.contains("\n") or (problem and stay <= 0.0) else Control.FOCUS_NONE
 	_line.tooltip_text = plain if plain.contains("\n") else ("Click to dismiss" if problem and stay <= 0.0 else "")
 	_line.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_line.add_theme_color_override("font_color", Palette.BAD if problem else Palette.INK)
@@ -97,6 +109,8 @@ func show_line(text: String, problem := false, stay := 4.0) -> void:
 
 func hide_line() -> void:
 	_timer.stop()
+	if _line.has_focus():
+		_line.release_focus()
 	_line.visible = false
 	line_text = ""
 	_full = ""
@@ -111,6 +125,11 @@ func set_flags(list: Array) -> void:
 	if list == flags:
 		return
 	flags = list
+	# Stage S24: the keyboard stays on the pennant it was on, if it is still flown.
+	var held := ""
+	var owner := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if owner is Pennant and _row.is_ancestor_of(owner):
+		held = str(owner.name)
 	for child in _row.get_children():
 		_row.remove_child(child)
 		child.queue_free()
@@ -128,6 +147,10 @@ func set_flags(list: Array) -> void:
 	_more.pressed.connect(open_list)
 	_row.add_child(_more)
 	_arrange()
+	if held != "":
+		var again := _row.get_node_or_null(held) as Control
+		if again != null and again.visible:
+			again.grab_focus()
 
 
 ## Stage S21: opens the list of the flags the row has no room for, under the "+N" pennant.
@@ -150,8 +173,18 @@ func flag_text(key: String) -> String:
 	return ""
 
 
+## Stage S24: the ring round the line while it has the keyboard, round its words.
+func _draw() -> void:
+	if _line.visible and _line.has_focus(true):
+		var face := _line.get_theme_font("font")
+		var wide := minf(face.get_string_size(_line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _line.get_theme_font_size("font_size")).x, _line.size.x)
+		var high := face.get_height(_line.get_theme_font_size("font_size"))
+		draw_style_box(Palette.focus_ring(), Rect2(_line.position + Vector2(0.0, (_line.size.y - high) / 2.0), Vector2(wide, high)))
+
+
 func _arrange() -> void:
 	_fit()
+	queue_redraw()
 	var wide := _row.get_combined_minimum_size().x
 	_row.position = Vector2(size.x - 16.0 - wide, 4.0)
 	_row.size = Vector2(wide, size.y - 8.0)
@@ -218,9 +251,15 @@ class Pennant extends Control:
 		custom_minimum_size = Vector2(width_of(flag), 26.0)
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
+		# Stage S24: a pennant takes the keyboard and wears the house ring (it was pointer only).
+		focus_mode = Control.FOCUS_ALL
+		set_meta("focus_drawn", true)
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
 
 	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+		if click or event.is_action_pressed("ui_accept"):
 			accept_event()
 			pressed.emit()
 
@@ -256,3 +295,6 @@ class Pennant extends Control:
 		var font := Palette.text(600 if tone in ["ask", "more"] else 500)
 		draw_string(font, Vector2(10, rect.get_center().y + 14 * 0.36), str(flag["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
 			Palette.INK if tone in ["ask", "more"] else Palette.CARD)
+		# Stage S24: the house ring while it has the keyboard (not after a click, as a button).
+		if has_focus(true):
+			draw_style_box(Palette.focus_ring(), Rect2(Vector2.ZERO, size))

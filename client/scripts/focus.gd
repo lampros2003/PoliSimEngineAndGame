@@ -58,11 +58,29 @@ static func kept_inside(root: Control, event: InputEvent) -> bool:
 	return true
 
 
+## Stage S24: Esc while a tooltip shows puts the tooltip away and does nothing else: true when
+## it did (Esc closed the card under the tooltip too). A tooltip is the one embedded PopupPanel
+## (the game's own lists are PopupMenus). Asked first in every `_input` that takes Esc.
+static func tooltip_away(viewport: Viewport, event: InputEvent) -> bool:
+	if not event.is_action_pressed("ui_cancel"):
+		return false
+	for window in viewport.get_embedded_subwindows():
+		if window is PopupPanel and window.visible:
+			window.hide()
+			viewport.set_input_as_handled()
+			return true
+	return false
+
+
 ## Takes the keyboard into `card` as it opens, and returns what had it (or null).
 static func enter(card: Control) -> Control:
 	var before := card.get_viewport().gui_get_focus_owner()
 	if before != null and (before == card or card.is_ancestor_of(before)):
 		before = null
+	# Stage S24: whether it had the keyboard from a click only (its ring hidden), so it gets it
+	# back the same way: given back with its ring, a button clicked kept Space from the month.
+	if before != null:
+		before.set_meta("focus_hidden", not before.has_focus(true))
 	card.focus_mode = Control.FOCUS_ALL
 	card.grab_focus()
 	return before
@@ -74,7 +92,7 @@ static func leave(card: Control, before: Control) -> void:
 	if now != null and now != card and not card.is_ancestor_of(now):
 		return  # the keyboard has already gone elsewhere
 	if before != null and is_instance_valid(before) and before.is_inside_tree() and before.is_visible_in_tree() and before.focus_mode != Control.FOCUS_NONE:
-		before.grab_focus()
+		before.grab_focus(bool(before.get_meta("focus_hidden", false)))
 	elif now != null:
 		now.release_focus()
 

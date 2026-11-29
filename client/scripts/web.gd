@@ -3253,12 +3253,30 @@ func _draw_indicator(n: Dictionary, a: float) -> void:
 	var r := _radius(n)
 	_node_layer.draw_circle(c, r, Color(Palette.PAPER.lerp(Palette.CARD, 0.6), a), true, -1.0, true)
 	var band := maxf(3.0, r * 0.22)
-	var ring := Palette.LINE if rings_plain else state_colour(str(n.get("state", "steady")))
-	_node_layer.draw_arc(c, r - band / 2.0, 0, TAU, 48, Color(ring, a), band, true)
+	var state := str(n.get("state", "steady"))
+	var ring := Palette.LINE if rings_plain else state_colour(state)
+	if not rings_plain and state == "worse":
+		# Stage S24: a statistic of which less is better (a bad thing: crime, poverty) wears its
+		# ring broken, so that it is told from one of which more is better by shape as well as
+		# by red and green, which one man in twelve sees poorly. The plain rings say no kind.
+		_broken_ring(c, r - band / 2.0, band, Color(ring, a))
+	else:
+		_node_layer.draw_arc(c, r - band / 2.0, 0, TAU, 48, Color(ring, a), band, true)
 	if n["key"] == selected:
 		_selected_ring(c, r, a)
 	_icon(n["icon"], c, r * 0.5, Color(Palette.INK, a))
 	_badge(n, c, r, a)
+
+
+## Stage S24: a ring drawn as dashes with short gaps between them, each dash about five times
+## as long as the band is broad, never fewer than six, the first centred at the top.
+func _broken_ring(c: Vector2, radius: float, band: float, colour: Color) -> void:
+	var count := clampi(roundi(TAU * radius / maxf(band * 5.0, 10.0)), 6, 16)
+	var step := TAU / count
+	var gap := minf(maxf(2.0, band * 0.55) / maxf(radius, 1.0), step * 0.3)
+	for i in count:
+		var mid := -PI / 2.0 + step * i
+		_node_layer.draw_arc(c, radius, mid - (step - gap) / 2.0, mid + (step - gap) / 2.0, 8, colour, band, true)
 
 
 ## Stage S14.1: a group as its arc of the ring: card stock edged in ink with a hard shadow,
@@ -3292,7 +3310,10 @@ func _draw_group(n: Dictionary, a: float) -> void:
 	var width := ARC_WIDTH * _unit
 	# Stage S17.1: what is filled is keyed in ink: mustard is 1.5 to 1 against its track and
 	# 2 to 1 against the paper, so how far a gauge has filled could not be told without it.
-	var key_line := width + 2.0 * maxf(1.0, _unit)
+	# Stage S24: an edge of a pixel and a half each side, not one: one pixel, softened at the
+	# arc's curve, hardly showed, and mustard and grey are under 3 to 1 on the paper (against
+	# the ink they are 6 and 5 to 1; tests/contrast_check.gd holds both).
+	var key_line := width + 2.0 * maxf(1.5, 1.5 * _unit)
 	if state == "none":
 		_node_layer.draw_polyline(track, Color(Palette.INK, a), key_line, true)
 		_node_layer.draw_polyline(track, Color(Palette.NO_FIGURE, a), width, true)
@@ -3308,20 +3329,31 @@ func _draw_group(n: Dictionary, a: float) -> void:
 
 ## A node's rise or fall last month: a solid triangle on a small round badge at its upper
 ## right, green or red where the board says which way is better, ink where it does not.
+## Stage S24: a move for the worse is a hollow badge, a ring of red round a red triangle on card
+## stock, so that it is told from one for the better (solid) by shape as well as colour. The
+## triangle says which way it moved; the shape, as the colour, whether that is good.
 func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 	var trend: int = n["trend"]
 	if trend == 0:
 		return
 	var better := str(n["better"])
 	var tone := Palette.INK
+	var worse := false
 	if better != "":
-		tone = Palette.GOOD if (trend > 0) == (better == "high") else Palette.BAD
+		worse = (trend > 0) != (better == "high")
+		tone = Palette.BAD if worse else Palette.GOOD
 	var m := c + Vector2(r * 0.74, -r * 0.74)
 	var s := maxf(6.0, r * 0.3)
-	_node_layer.draw_circle(m, s, Color(tone, a), true, -1.0, true)
 	var up := trend > 0
 	var tri := PackedVector2Array([m + Vector2(0, -s * 0.55 if up else s * 0.55), m + Vector2(-s * 0.5, s * 0.35 if up else -s * 0.35),
 		m + Vector2(s * 0.5, s * 0.35 if up else -s * 0.35)])
+	if worse:
+		var edge := maxf(1.5, s * 0.24)
+		_node_layer.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
+		_node_layer.draw_arc(m, s - edge / 2.0, 0, TAU, 32, Color(tone, a), edge, true)
+		_node_layer.draw_colored_polygon(tri, Color(tone, a))
+		return
+	_node_layer.draw_circle(m, s, Color(tone, a), true, -1.0, true)
 	_node_layer.draw_colored_polygon(tri, Color(Palette.CARD, a))
 
 

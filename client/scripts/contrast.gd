@@ -202,10 +202,19 @@ static func pairs() -> Array:
 		["a policy's gauge", Palette.BLUE, dark, LARGE],
 		["a change waiting, marked on a policy's gauge", Palette.PENDING, dark, LARGE],
 		["a rise or a fall on a statistic's badge, good", Palette.CARD, Palette.GOOD, LARGE],
-		["a rise or a fall on a statistic's badge, bad", Palette.CARD, Palette.BAD, LARGE],
+		# Stage S24: a move for the worse is a hollow badge: its ring and triangle on card stock.
+		["a rise or a fall on a statistic's badge, bad (hollow)", Palette.BAD, Palette.CARD, LARGE],
 		["a rise or a fall on a statistic's badge, neither", Palette.CARD, Palette.INK, LARGE],
-		["a bar for a good change", Palette.SAGE, Palette.CARD, LARGE],
-		["a bar for a bad change, and spending", Palette.BRICK, Palette.CARD, LARGE],
+		["a bar for a good change", Palette.BETTER, Palette.CARD, LARGE],
+		["a bar for a bad change", Palette.WORSE, Palette.CARD, LARGE],
+		["spending in the Budget, a chart's second line", Palette.BRICK, Palette.CARD, LARGE],
+		# Stage S24 (the audit's finding 14): a group's gauge. Green and red stand on the paper at
+		# 3 to 1; mustard and grey cannot (2 to 1) and stay light, apart from the dark green and
+		# red, so each is edged in ink (web.gd `_draw_group`) and held against that edge.
+		["a group's gauge, good, on the paper", Palette.BETTER, dark, LARGE],
+		["a group's gauge, bad, on the paper", Palette.WORSE, dark, LARGE],
+		["a group's gauge, mixed, against the ink edge round it", Palette.MIXED, Palette.INK, LARGE],
+		["a group's gauge, no figure, against the ink edge round it", Palette.NO_FIGURE, Palette.INK, LARGE],
 		["the edge of the row chosen in a list", Palette.INK, Palette.CARD, LARGE],
 	]
 	# The inks text is set in, on every ground a control may stand on.
@@ -238,6 +247,8 @@ static func pairs() -> Array:
 const PROTANOPIA := [Vector3(0.152286, 1.052583, -0.204868), Vector3(0.114503, 0.786281, 0.099216), Vector3(-0.003882, -0.048116, 1.051998)]
 ## The same, deuteranopia.
 const DEUTERANOPIA := [Vector3(0.367322, 0.860646, -0.227968), Vector3(0.280085, 0.672501, 0.047413), Vector3(-0.011820, 0.042940, 0.968881)]
+## Stage S24: the same, tritanopia (blue and yellow seen poorly; rare, about one in ten thousand).
+const TRITANOPIA := [Vector3(1.255528, -0.076749, -0.178779), Vector3(-0.078411, 0.930809, 0.147602), Vector3(0.004733, 0.691367, 0.303900)]
 ## The least ΔE76 between two blocs' colours for normal sight. About 2.3 is just noticeable
 ## between two large patches (Mahy, Van Eycken and Oosterlinck 1994); a seat is a dot of 6 to
 ## 8 px, and marks that small need several times that (Stone, Szafir and Setlur, "An
@@ -254,12 +265,12 @@ const BLOCS_HELD := 8
 
 
 ## A colour as linear RGB, as one with the sight given ("normal", "protanopia",
-## "deuteranopia") sees it.
+## "deuteranopia", "tritanopia") sees it.
 static func seen(colour: Color, sight := "normal") -> Vector3:
 	var rgb := Vector3(_linear(colour.r), _linear(colour.g), _linear(colour.b))
 	if sight == "normal":
 		return rgb
-	var m: Array = PROTANOPIA if sight == "protanopia" else DEUTERANOPIA
+	var m: Array = {"protanopia": PROTANOPIA, "tritanopia": TRITANOPIA}.get(sight, DEUTERANOPIA)
 	return Vector3((m[0] as Vector3).dot(rgb), (m[1] as Vector3).dot(rgb), (m[2] as Vector3).dot(rgb)).clamp(Vector3.ZERO, Vector3.ONE)
 
 
@@ -302,4 +313,57 @@ static func bloc_faults(count: int, labels := PackedStringArray(), colours: Arra
 		if d[2] < APART or d[3] < APART_RED_GREEN or d[4] < APART_RED_GREEN:
 			out.append("%s (#%s) and %s (#%s) are %.1f apart for normal sight (at least %.0f), %.1f for a protanope and %.1f for a deuteranope (at least %.0f)" % [
 				name.call(d[0]), (colours[d[0]] as Color).to_html(false), name.call(d[1]), (colours[d[1]] as Color).to_html(false), d[2], APART, d[3], d[4], APART_RED_GREEN])
+	return out
+
+
+# Stage S24: good told from bad by everyone (the audit's finding 5). The green and red a change's
+# figure and the badge are set in (GOOD, BAD), and the green and red that fill a statistic's ring,
+# a group's gauge, a pennant, a link and a bar (BETTER, WORSE), were one olive for a protanope:
+# 7.9 and 10.2 apart (CIELAB dE76), 20.3 and 17.9 for a deuteranope. They are held as far apart
+# as the colours the stage found by search reach, for normal sight and the three kinds of colour
+# blindness: VERDICT_APART is the least the blocs' colours keep for normal sight, which a reviewer
+# found the least that small marks are told apart by (APART), now asked of every sight. The
+# ochre of a change waiting is held clear of the red (the two met at 7.4 for a deuteranope), and
+# all four clear of ink, so that red never reads as the ink the words around it are set in.
+const VERDICT_APART := 25.0
+## The least dE76 between the waiting ochre and the red, and between ink and the greens and reds:
+## over six times the just noticeable difference, the floor the search kept every colour of text
+## from ink, muted and blue.
+const CLEAR := 15.0
+const SIGHTS := ["normal", "protanopia", "deuteranopia", "tritanopia"]
+const READERS := ["normal sight", "a protanope", "a deuteranope", "a tritanope"]
+
+
+## Every pair the verdict rests on: [what, a, b, least dE76 for every sight].
+static func verdict_pairs() -> Array:
+	return [
+		["a change's figure and the badge: good and bad (GOOD, BAD)", Palette.GOOD, Palette.BAD, VERDICT_APART],
+		["a ring, a gauge, a pennant, a link and a bar: good and bad (BETTER, WORSE)", Palette.BETTER, Palette.WORSE, VERDICT_APART],
+		["a change waiting (PENDING) and bad (BAD)", Palette.PENDING, Palette.BAD, CLEAR],
+		["good (GOOD) and ink", Palette.GOOD, Palette.INK, CLEAR],
+		["bad (BAD) and ink", Palette.BAD, Palette.INK, CLEAR],
+		["a good fill (BETTER) and ink", Palette.BETTER, Palette.INK, CLEAR],
+		["a bad fill (WORSE) and ink", Palette.WORSE, Palette.INK, CLEAR],
+	]
+
+
+## [what, normal, protanopia, deuteranopia, tritanopia, least] for each verdict pair.
+static func verdict_distances() -> Array:
+	var out := []
+	for pair in verdict_pairs():
+		var row: Array = [pair[0]]
+		for sight in SIGHTS:
+			row.append(difference(pair[1], pair[2], sight))
+		row.append(pair[3])
+		out.append(row)
+	return out
+
+
+## The verdict pairs too near for some sight, as lines of words.
+static func verdict_faults() -> PackedStringArray:
+	var out := PackedStringArray()
+	for row in verdict_distances():
+		for k in SIGHTS.size():
+			if float(row[1 + k]) < float(row[5]):
+				out.append("%s: %.1f apart for %s, under %.0f" % [row[0], row[1 + k], READERS[k], row[5]])
 	return out

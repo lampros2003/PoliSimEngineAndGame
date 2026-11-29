@@ -189,10 +189,11 @@ func _y(v: float, rect: Rect2, r: Vector2) -> float:
 
 ## Stage S20: a series' colour for words and figures: the shade of it that reads on card stock
 ## (brick and sage are for fills; their text is the deeper red and green of the palette).
+## Stage S24: so are the fills of good and bad, BETTER and WORSE.
 static func _ink_of(colour: Color) -> Color:
-	if colour == Palette.BRICK:
+	if colour == Palette.BRICK or colour == Palette.WORSE:
 		return Palette.BAD
-	if colour == Palette.SAGE:
+	if colour == Palette.SAGE or colour == Palette.BETTER:
 		return Palette.GOOD
 	return colour
 

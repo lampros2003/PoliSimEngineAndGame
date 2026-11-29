@@ -230,7 +230,9 @@ def main() -> int:
         # Stage S18 (docs/S18-PLAN.md): the country as a map on the Parliament sheet; the
         # game's icon and opening picture, the pictograms' credits and the plates.
         # Stage S21: and what a month's bills did, apart from what was coming anyway.
-        for script in ("res://tests/map_check.gd", "res://tests/plates_check.gd", "res://tests/bills_doing_check.gd"):
+        # Stage S24: and the game played with the keyboard alone (docs/S24-PLAN.md).
+        for script in ("res://tests/map_check.gd", "res://tests/plates_check.gd", "res://tests/bills_doing_check.gd",
+                       "res://tests/keyboard_check.gd"):
             run = subprocess.run(
                 [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", script,
                  "--", "--scenario=models/uk/scenarios/2025.toml"],

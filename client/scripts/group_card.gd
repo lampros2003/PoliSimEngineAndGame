@@ -226,7 +226,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 
 
 ## Stage S19: a row of the two bar tables (what is moving them, the policies that matter): a
-## name 240 px wide and a bar from the middle, sage to the right (for), brick to the left
+## name 240 px wide and a bar from the middle, green to the right (for), red to the left
 ## (against); `with_bar` false leaves the name alone (a policy whose pull is not measured).
 func _bar_row(name: Control, fraction: float, with_bar := true) -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -237,8 +237,8 @@ func _bar_row(name: Control, fraction: float, with_bar := true) -> HBoxContainer
 		var bar := Bar.new()
 		bar.custom_minimum_size = Vector2(150, 18)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.up_colour = Palette.SAGE
-		bar.down_colour = Palette.BRICK
+		bar.up_colour = Palette.BETTER  # stage S24: the fills of good and bad, told apart by every sight
+		bar.down_colour = Palette.WORSE
 		bar.fraction = fraction
 		row.add_child(bar)
 	return row
