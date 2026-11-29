@@ -171,6 +171,10 @@ therefore the first item of S4, when households make "who gains and who loses" v
 
 ## What I need from the owner
 
+**The open decisions are kept in one place: `docs/DECISIONS.md`**, which is also a page he can
+answer by clicking (its address is at the head of that file). The table below is the same
+list with the asks that are not decisions (play the build, say what confused).
+
 As it stands on 2026-11-29, after S20:
 
 | When | What | Why |

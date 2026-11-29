@@ -149,7 +149,8 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S20 are done, except what waits for the owner (the business decisions of S7,
+Stages S0 to S20 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
+open decision: the business decisions of S7,
 the licence pages, and three questions from his play tests): `docs/PLAN.md` says where each
 stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S20-PLAN.md` hold
 their milestones. The last, S20 (2026-11-29), finished what S19 left and then read the game in
