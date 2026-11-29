@@ -1,4 +1,4 @@
-# The game client (stages S2 to S22)
+# The game client (stages S2 to S23)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -644,8 +644,8 @@ votes) is described where the bridge is. Where an older section says otherwise, 
   game began from the third month; a line that is nought throughout is left out.
 - **The top bar**: the date keeps the room of the term's longest month; a country's name is
   never cut (mods are "+1", their names under the pointer); capital at its most says "full".
-- **Figures** (`format.gd`): a plain number (a statistic first seen above 2.5 whose unit is
-  "1") has no "%" and no "pts"; a change in points has one place from one point up and two
+- **Figures** (`format.gd`): a plain number (since stage S23 one the model marks `plain`; in
+  S21 a statistic first seen above 2.5 whose unit is "1") has no "%" and no "pts"; a change in points has one place from one point up and two
   below; a headline's change smaller than a tenth of its unit is said in its own unit.
 - **Popups**: the head (pictogram, title, headline figure) stays above the part that scrolls;
   "In a year" has one heading; a household's opened view shows the change its card shows.
@@ -673,6 +673,43 @@ digits and a measure carries its unit ("461m tonnes"); money is whole pounds bel
 "Out of office"); Parliament's tabs are The parties, Where the government stands, Approval
 by group and Approval by place; a chosen row, tab or menu item is the ochre tint with the ink
 edge; a fallback pictogram is a neutral ring, and the crossed arrows mark a situation only.
+
+## What two stages left (stage S23)
+
+`docs/S23-PLAN.md` has the whole list. What a reader of this page needs:
+
+- **A plain number** is one the model marks (`plain = true`, or `plain = "hours"`: the model
+  format's page, "Plain numbers"); the bridge passes `plain` and `measure` on every entry and
+  `Format.is_plain` reads them. It has two places below ten, one from ten and none from a
+  thousand (`plain_places`); beside its figure its change keeps the figure's places, and
+  takes one more rather than read "0.0" (`plain_change_places`). The measure is said where a
+  figure's unit words already are ("Why it moved": "now 62.0 hours").
+- **Figures made where they are shown** are down to three lines (a field's own text, a count
+  of hidden pennants). `Format.signed(v, places)` writes seats and the steps of a stance
+  ("+139", "−203", "0"); `Format.percent_change(fraction, places)` a per cent change.
+- **A save** (version 7) holds the last election: the month the House's seats or government
+  changed, and those cells before and after (`last_election()` on the bridge). On a load
+  `main.gd` `_restore_election` rebuilds the verdict from them, so the end of a term is the
+  same sheet after a load. The bills were in a save all along.
+- **A report of several months** carries the bills' part as a month's does: the bridge keeps
+  a copy of the game before a run of more than one month and, on a thread, runs the months
+  again without the bills put in them (`without_bills`).
+- **The blocs' colours** (`PoliticsPanel.BLOC_COLOURS`) are Paul Tol's "muted" scheme, each
+  hue kept and darkened to 3 to 1 on card stock. `contrast.gd` holds every pair a scenario
+  uses at least 25 apart (CIELAB ΔE76) for normal sight and 10 for protanopia and
+  deuteranopia, simulated with the matrices of Machado, Oliveira and Fernandes (2009).
+- **The House** (`draw_house`, on Parliament's sheet and election night) has the words of
+  the majority line over it, a gap between the government and the rest, and each bloc's
+  seats on one line under its band, left out where the band is too narrow.
+- **Election night** is handed its plate (`election_night(cells, won, plate)`) and sets it as
+  a square beside the verdicts, the House beside the table: no scroll at 1366x768.
+- **A vote's "Against"** names the blocs voting against where the bill falls or the ayes lead
+  by under a tenth of the House.
+- **A policy's history** is drawn once the setting has changed, and as steps (`stepped` on a
+  chart's series): a setting changes on a day.
+- **Every scenario of a country can take one board**: `[play] from = "2025.toml"` (the table
+  of `[play]` keys below). The UK's three scenarios of elections and votes do.
+- **The guide's words** are in `guide.gd` (`begin_on`).
 
 ## Plates (stage S18.3)
 
@@ -724,6 +761,7 @@ Presentation settings. The engine ignores them and they never affect a run.
 
 | Key | Meaning | Default |
 |---|---|---|
+| `from` | Stage S23: a scenario file in the same folder whose `[play]` this one takes, its own entries laid over it (tables merged key by key, anything else replaced whole); the engine follows it and the client never sees it ([format 1](06-model-format-1.md#scenarios-play-from-stage-s23)) | none |
 | `title`, `summary` | Stage S7.1: the scenario's name and a sentence about it on the start screen, which lists only scenarios with a `title` | not listed |
 | `country` | Name shown in the title bar and the top bar | the scenario's file name |
 | `currency_symbol` | Shown before money, with a space only if it ends in a letter (`£12.4bn`, `Cr 12.4bn`) | the model's currency code |
@@ -867,7 +905,11 @@ run one month before, when the game keeps one: loading resumes it and runs that 
 again with the same commands, and when the result is exactly the saved state (by the state
 hash) it is the game, so every value of the month saved in is there, each household's
 results among them, and a group's Households show at once. An older save, or one loaded
-into other model files, goes on without them until a month has run. Loading continues
+into other model files, goes on without them until a month has run. Version 7 (stage S23)
+adds the last election: the month it was held in (as the steps done after it) and the
+legislature's seats and who governs as that month left them and as they were before it, so
+that a loaded game's end of term gives the election's verdict as election night gave it; an
+older save has none until its next election. Loading continues
 exactly and brings the charts and the board's links back.
 
 Stage S7.0: a game saved with other model files (an older version of the model, or one the
@@ -995,7 +1037,7 @@ With **political capital** (format 1, stage S12.4) the catalogue gives `capital`
 `bill_cost(lever, value)` applies the engine's formula to the lever's current value (-1
 when the change would be no bill), and `changes()` gives each change's `cost` (-1 for none)
 and `refused`; saved games keep both (from session file version 4; the current version is
-5, which adds the effects table). The client shows the capital at the centre of the board
+7: see Saved games). The client shows the capital at the centre of the board
 only (stage S14.1); shows each waiting change's cost in its popup; and reports a bill
 refused for want of capital in the month's report.
 

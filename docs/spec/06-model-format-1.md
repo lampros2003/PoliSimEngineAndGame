@@ -530,6 +530,33 @@ dilemma would make (its own six, and each `T_before_d`) that the model already h
 and answers checked are in `conformance/dilemma_cases.toml`.
 The section is accepted in format 0 models too.
 
+## Plain numbers (stage S23)
+
+A `var` or `state` of type `real` in the unit `"1"` is a share or a rate unless it says
+otherwise: a client shows it as a percentage (0.043 is "4.3%") and its change in points.
+`plain = true` says it is a number of its own (an index, a score); `plain = "hours"` says so
+and names what it is measured in, which a client puts after the figure. `plain = false` is
+the same as leaving it out. Presentation only: the engine never computes with it and the
+unit stays `"1"` for the unit checks. The catalogue gives an entry's `plain` (true or false)
+and `measure` (the words, or ""). A lag of a plain value and the
+value a dilemma's effect leaves carry it. It is refused on a lever, a param, a flow, an
+account, a whole number, a true/false value or a value with a unit, and when it is neither
+true/false nor text that is not blank.
+
+## Scenarios: `[play] from` (stage S23)
+
+A scenario's `[play]` table is for a game client and is not part of the run. With `from =
+"<file>"` in it, it is that scenario file's `[play]` with this file's own entries laid over
+it: a table is merged key by key, this file's value winning, and every other value (an array
+among them) is replaced whole. `from` names a file in the same folder (a file name, with no
+`/` or `\`), so that a path inside the taken table, relative to its scenario's folder, holds
+unchanged. The named file must have a `[play]` table and must not itself have `from`: a
+chain, a loop and a file that names itself are refused, as are a missing file and a `from`
+that is not such a file name, each with an error naming the scenario. `from` is not in the
+table the client is given. Only `[play]` is taken: `[scenario]`, `[params]`, `[levers]` and
+`[[command]]` are always the file's own. A client that lists scenario files lists one by its
+own `title` and `summary`.
+
 ## Load-time checks
 
 Format 0's, plus: a dimension used but not declared; `dims` on an element that cannot

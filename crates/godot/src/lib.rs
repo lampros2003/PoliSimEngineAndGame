@@ -403,8 +403,11 @@ fn month_state(session: &Session) -> MonthState {
 /// Stage S7.1: a scenario file as the start screen lists it, if it has a `[play] title`.
 fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     let doc: polisim_core::RawTable = std::fs::read_to_string(path).ok()?.parse().ok()?;
-    let play = doc.get("play")?.as_table()?;
-    let title = play.get("title")?.as_str()?;
+    // Stage S23: listed by its own title and summary (taken with `[play] from` they would
+    // describe the other scenario); the rest as the game is given it, `from` followed.
+    let own = doc.get("play")?.as_table()?;
+    let title = own.get("title")?.as_str()?;
+    let play = polisim_core::scenario_play(path).ok()?;
     let model = doc.get("scenario")?.as_table()?.get("model")?.as_str()?;
     let manifest = path.parent()?.join(model).join("model.toml");
     let head: polisim_core::RawTable = std::fs::read_to_string(manifest).ok()?.parse().ok()?;
@@ -414,7 +417,7 @@ fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     d.set("title", title);
     d.set("country", play.get("country").and_then(|c| c.as_str()).unwrap_or(title));
     d.set("start", play.get("start").and_then(|c| c.as_str()).unwrap_or(""));
-    d.set("summary", play.get("summary").and_then(|c| c.as_str()).unwrap_or(""));
+    d.set("summary", own.get("summary").and_then(|c| c.as_str()).unwrap_or(""));
     d.set("model", id);
     // Stage S7.4: the languages the model has text in, without loading it.
     let mut languages = VarArray::new();

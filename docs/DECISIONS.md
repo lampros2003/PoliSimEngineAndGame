@@ -1,6 +1,6 @@
 # Open decisions
 
-Everything that waits on the owner, in one place, as it stands on 2026-11-29 (after S21).
+Everything that waits on the owner, in one place, as it stands on 2026-11-29 (after S23; nothing was added or settled in S22 or S23).
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a
 record, and is acted on when he says so in the session).

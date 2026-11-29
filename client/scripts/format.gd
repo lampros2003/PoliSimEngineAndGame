@@ -228,9 +228,28 @@ func factor(entry: Dictionary, shown := true) -> float:
 
 
 static func percent(fraction: float, decimals := 1) -> String:
-	var text := String.num(absf(fraction) * 100.0, decimals)
+	# Stage S23: its places kept (grouped): String.num dropped the second ("3.4%" for "3.40%").
+	var text := grouped(absf(fraction) * 100.0, decimals)
 	# Stage S17.1: a true minus sign, as money has ("Growth -0.4%" had a hyphen).
 	return (MINUS if fraction < 0.0 and not is_nought(text) else "") + text + "%"
+
+
+## Stage S23: a change of a fraction, as a per cent, always signed: "+1.2%", "−0.4%" (Parliament's
+## issues since the election, a share's change in a breakdown, a household's income on a year
+## before). One too small to show at `decimals` places is its nought, unsigned ("0.0%"), as
+## percent() has it; a caller that says nothing for it asks is_nought().
+static func percent_change(fraction: float, decimals := 1) -> String:
+	var text := percent(fraction, decimals)
+	return text if fraction < 0.0 or is_nought(text) else "+" + text
+
+
+## Stage S23: a signed number with no unit, to `places` places: steps along a stance ("+1.5"), a
+## pull on a vote ("−0.31"), the ends of a scale ("+3"), a change in seats ("+139", "−203"; whole
+## seats are a count, count_text). Nought is unsigned, in the same form ("0", "0.0"): in a column
+## it is shown muted (docs/DESIGN.md, rule 8).
+static func signed(v: float, places := 0) -> String:
+	var text := grouped(v, places)
+	return text if v < 0.0 or is_nought(text) else "+" + text
 
 
 ## Describes the part of a unit that is not the currency: " a month", " per household".
@@ -285,11 +304,29 @@ static func is_plain(entry: Dictionary) -> bool:
 	return entry.get("plain", false)
 
 
-## Stage S21: the places a plain number is given to: none from a thousand, one from one (business
-## confidence "39.0", congestion "62.4"), two below ("0.21"), so a move of a fifth of a point is
-## not "0.0" and a reading of a hundred is not "100.00".
+## Stage S21: the places a plain number is given to, so a reading of a hundred is not "100.00".
+## Stage S23: to three figures that mean something: two places below ten ("1.03", "7.50"), one
+## from ten to a thousand (business confidence "39.0", "100.0"), none from a thousand. An index
+## near one kept one place from one (alcohol use "0.98" became "1.0", and "Price level 1.0" hid a
+## rise of three per cent).
 static func plain_places(size: float) -> int:
-	return 0 if size >= 999.95 else (1 if size >= 0.995 else 2)
+	return 0 if size >= 999.95 else (1 if size >= 9.995 else 2)
+
+
+## Stage S23: the places of a plain number's change `d`. Beside its figure `v` (a headline and its
+## move, the board's figure under a node), the figure's places ("39.0 +1.5", "1.03 +0.03"), and
+## one more where those would say "0.0" of a move the next place shows (as points_places gives a
+## change of points under one its second place). On its own (the report's "Moved most", a column
+## of causes), as points are: one place from one, two below ("+1.5", "+0.66"); none from a
+## thousand.
+static func plain_change_places(d: float, v: Variant = null) -> int:
+	var size := absf(d)
+	if v == null:
+		return 0 if size >= 999.95 else points_places(size)
+	var places := plain_places(absf(float(v)))
+	if size > 0.0 and is_nought(grouped(size, places)):
+		places += 1
+	return places
 
 
 ## Stage S21: a change in points of a rate or a share, one rule for every screen: to one place from
@@ -376,8 +413,9 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 	return text + (unit_words(unit) if with_unit else "")
 
 
-## A change, always signed.
-func change(entry: Dictionary, delta: Variant) -> String:
+## A change, always signed. Stage S23: `beside` is the figure it is shown beside, where it is
+## shown with one (a plain number's change then keeps the figure's places: plain_change_places).
+func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String:
 	if delta == null:
 		return "–"
 	var d := float(delta) * factor(entry)
@@ -407,7 +445,9 @@ func change(entry: Dictionary, delta: Variant) -> String:
 		# Stage S21: one rule for points (points_places), the places kept ("0.10", not "0.1").
 		size = grouped(absf(d) * 100.0, points_places(absf(d) * 100.0)) + " pts"
 	elif is_plain(entry) and absf(d) < 1e6:
-		size = grouped(absf(d), plain_places(absf(d)))  # stage S21: a plain number's move has no "pts"
+		# Stage S21: a plain number's move has no "pts". Stage S23: its places, plain_change_places.
+		var figure: Variant = null if beside == null or typeof(beside) == TYPE_BOOL else float(beside) * factor(entry)
+		size = grouped(absf(d), plain_change_places(d, figure))
 	elif typeof(delta) == TYPE_INT or counted(entry):
 		size = count_text(absf(d))  # stage S22: a count's change whole and grouped, as the count
 	elif is_plain(entry):
@@ -483,7 +523,9 @@ func figure_change(entry: Dictionary, v: Variant, d: float, shown := true) -> St
 	if is_rate(entry):
 		unit = column(entry, d, shown)
 	elif is_plain(entry) and not unit.is_empty() and float(unit["per"]) == 1.0:
-		unit = {"per": 1.0, "suffix": "", "decimals": plain_places(absf(d))}  # as change() says it
+		# Stage S23: in the figure's places, or one more where those would hide the move.
+		var k := factor(entry, shown)
+		unit = {"per": 1.0, "suffix": "", "decimals": plain_change_places(d * k, float(v) * k)}
 	elif not unit.is_empty() and float(unit["per"]) > 1.0 and absf(d) * factor(entry, shown) / (float(minor) if is_money(entry) else 1.0) < 0.1 * float(unit["per"]):
 		var below := figure_unit(entry, d, shown)
 		if not below.is_empty() and float(below["per"]) < float(unit["per"]):

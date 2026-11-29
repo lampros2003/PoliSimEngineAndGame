@@ -13,6 +13,7 @@ extends PanelContainer
 
 const Palette := preload("res://scripts/palette.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
+const Format := preload("res://scripts/format.gd")
 
 ## One colour per bloc, in the dimension's order.
 ## Stage S17.1: each at least 3 to 1 against card stock (the gold, the yellow and the grey were
@@ -44,6 +45,10 @@ const BLOC_COLOURS := [Color("#c25e6f"), Color("#332288"), Color("#978a38"), Col
 	Color("#4a91b1"), Color("#74274b"), Color("#9c368c"), Color("#2c2c2c"), Color("#8d8d27")]
 ## Seats per column of the House.
 const SEAT_ROWS := 10
+## Stage S23: the room over the House for the rule's words ("326 TO WIN"), and the room its words
+## take in all, over the seats and on the one line under them (draw_house's `under`).
+const HOUSE_OVER := 18.0
+const HOUSE_WORDS := 40.0
 ## Stage S19: an approval bar's track runs from nought to this, said once at its column's head.
 const BAR_FULL := 0.5
 ## Stage S19: what the issues' percentages measure is said over them, in the scenario's own
@@ -144,7 +149,7 @@ func _ready() -> void:
 	_issues.visible = false
 	box.add_child(_issues)
 	_bar = Control.new()
-	_bar.custom_minimum_size = Vector2(600, 150)
+	_bar.custom_minimum_size = Vector2(600, 164)  # stage S23: 14 more for the rule's words over the House
 	_bar.draw.connect(_draw_bar)
 	box.add_child(_bar)
 	_grid = GridContainer.new()
@@ -404,8 +409,8 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 		var x := lerpf(x0, x1, (float(k) + span) / (2.0 * span))
 		c.draw_line(Vector2(x, y - (7.0 if k == 0 else 4.0)), Vector2(x, y + (7.0 if k == 0 else 4.0)), Palette.INK if k == 0 else Color(Palette.INK, 0.5), 1.5 if k == 0 else 1.0)
 	c.draw_string(body, Vector2((x0 + x1) / 2.0 - 20.0, y + 21.0), "0", HORIZONTAL_ALIGNMENT_CENTER, 40.0, Palette.CAPS, Palette.MUTED)
-	c.draw_string(body, Vector2(x0 - numbered, y + 5.0), "−%d" % int(span), HORIZONTAL_ALIGNMENT_RIGHT, numbered - 8.0, Palette.CAPS, Palette.MUTED)  # by hand: the ends of a scale, in whole steps
-	c.draw_string(body, Vector2(x1 + 8.0, y + 5.0), "+%d" % int(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, Palette.CAPS, Palette.MUTED)  # by hand: the ends of a scale, in whole steps
+	c.draw_string(body, Vector2(x0 - numbered, y + 5.0), Format.signed(-span), HORIZONTAL_ALIGNMENT_RIGHT, numbered - 8.0, Palette.CAPS, Palette.MUTED)
+	c.draw_string(body, Vector2(x1 + 8.0, y + 5.0), Format.signed(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, Palette.CAPS, Palette.MUTED)
 	var mx := lerpf(x0, x1, (clampf(value, -span, span) + span) / (2.0 * span))
 	var marker := PackedVector2Array([Vector2(mx, y - 3), Vector2(mx - 9, y - 18), Vector2(mx + 9, y - 18)])
 	c.draw_colored_polygon(marker, Palette.OCHRE)
@@ -413,7 +418,7 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	c.draw_polyline(marker, Palette.INK, 1.5, true)
 	# Where the marker stands, beside it (at nought the scale's own "0" says it).
 	if absf(value) >= 0.05:
-		var stands := ("+" if value > 0.0 else "−") + "%.1f" % absf(value)  # by hand: steps along a stance, which have no unit
+		var stands := Format.signed(value, 1)  # stage S23: steps along a stance have no unit
 		var stands_w := strong.get_string_size(stands, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
 		var at := mx + 14.0 if mx + 14.0 + stands_w <= x1 - 8.0 else mx - 14.0 - stands_w
 		c.draw_string(strong, Vector2(at, y - 7.0), stands, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.INK)
@@ -757,10 +762,10 @@ func _show_issues(cells_of: Callable) -> void:
 		var words := "–"
 		var tone := Palette.INK
 		if before[i] > 0.0:
-			var d := (values[i] / before[i] - 1.0) * 100.0
-			# Stage S17.1: no signed noughts ("Health −0.0%").
-			words = "%s%.1f%%" % ["" if absf(d) < 0.05 else ("+" if d > 0.0 else "−"), absf(d)]  # by hand: a per cent change since the election, for which format has no rule yet
-			if absf(d) >= 0.05:
+			var d := values[i] / before[i] - 1.0
+			# Stage S17.1: no signed noughts ("Health −0.0%"). Stage S23: by format.gd's rule.
+			words = Format.percent_change(d)
+			if not Format.is_nought(words):
 				tone = Palette.GOOD if d > 0.0 else Palette.BAD
 		var measure := str(measures.get(labels[i], settings.get("issue_measure", "")))
 		if run == null or measure != measured:
@@ -887,7 +892,12 @@ func _draw_bar() -> void:
 ## Whose seats are whose is not told by colour alone: the government's seats stand first and
 ## an empty column parts them from the rest, and a bloc whose band is wide enough has its seats
 ## under it, the figure the tables give beside its name.
-static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedFloat64Array, majority: float, rows := SEAT_ROWS, under := 26.0) -> void:
+## Stage S23: `under` is the room the House's words take, over the seats and under them. The
+## rule's words stand over the House at the rule's head, where they never meet the blocs' seats
+## under it (at election night's width some of those fell to a second line, "260  74  326 TO
+## WIN" over "208  39"); the seats are on one line, and a bloc's left out where its band is too
+## narrow for them or a neighbour's stand there first.
+static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedFloat64Array, majority: float, rows := SEAT_ROWS, under := HOUSE_WORDS) -> void:
 	var total := 0.0
 	var held := 0  # the governing blocs' seats
 	for i in seats.size():
@@ -907,6 +917,7 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 	var columns := first_other + ceili((total - held) / rows)
 	var cell := minf(c.size.x / columns, (c.size.y - under) / rows)
 	var r := cell * 0.38
+	var top := HOUSE_OVER  # the rule's words over the seats
 	var seat := 0
 	var bands := []  # [bloc, left, right]
 	for i in order:
@@ -916,7 +927,7 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 		var from := _seat_column(seat, held, rows, first_other)
 		for k in n:
 			var at := seat if seat < held else seat - held
-			var p := Vector2((_seat_column(seat, held, rows, first_other) + 0.5) * cell, (at % rows + 0.5) * cell)
+			var p := Vector2((_seat_column(seat, held, rows, first_other) + 0.5) * cell, top + (at % rows + 0.5) * cell)
 			c.draw_circle(p, r, BLOC_COLOURS[i % BLOC_COLOURS.size()], true, -1.0, true)
 			seat += 1
 		bands.append([i, from * cell, (_seat_column(seat - 1, held, rows, first_other) + 1) * cell])
@@ -924,34 +935,27 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 		majority = floorf(total / 2.0) + 1.0
 	# The rule stands after the column that holds the seat which wins.
 	var x := (_seat_column(clampi(int(majority) - 1, 0, int(total) - 1), held, rows, first_other) + 1) * cell
-	var bottom := rows * cell
-	c.draw_line(Vector2(x, -2.0), Vector2(x, bottom + 6.0), Palette.INK, 2.0)
+	var bottom := top + rows * cell
+	c.draw_line(Vector2(x, top - 4.0), Vector2(x, bottom + 4.0), Palette.INK, 2.0)
 	var font := Palette.display(600, 1)
 	# Stage S19: the rule is the seats it takes to win a vote, and says so ("MAJORITY: 326" read
-	# as the government's own majority, which is its seats past this rule).
-	var to_win := "%d TO WIN" % int(majority)
+	# as the government's own majority, which is its seats past this rule). Stage S23: over its
+	# head, centred on it, and kept inside the control at either end.
+	var to_win := "%s TO WIN" % Format.count_text(majority)
 	var to_win_w := font.get_string_size(to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
-	# Stage S23: kept inside the House where the rule stands near its right end.
-	var said_at := x + 6.0 if x + 6.0 + to_win_w <= c.size.x else x - 6.0 - to_win_w
-	c.draw_string(font, Vector2(said_at, bottom + 20.0), to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.INK)
-	# A bloc's seats under its band, on the rule's line, or a line lower where the House has
-	# room for one (`under`) and the rule's words stand in the way.
-	var lines := [[Vector2(said_at - 8.0, said_at + to_win_w + 8.0)], []]
+	var said_at := clampf(x - to_win_w / 2.0, 0.0, maxf(0.0, c.size.x - to_win_w))
+	c.draw_string(font, Vector2(said_at, top - 8.0), to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.INK)
+	var taken := []  # the stretches of the line under the House already said
 	var figures := Palette.text(500)
 	for band in bands:
-		var words := "%d" % int(seats[band[0]])  # by hand: whole seats
+		var words := Format.count_text(seats[band[0]])  # stage S23: whole seats, a count
 		var w := figures.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
 		var mid := (float(band[1]) + float(band[2])) / 2.0
 		var span := Vector2(mid - w / 2.0, mid + w / 2.0)
-		if float(band[2]) - float(band[1]) < w + 4.0:
+		if float(band[2]) - float(band[1]) < w + 4.0 or taken.any(func(t: Vector2) -> bool: return span.x < t.y and span.y > t.x):
 			continue
-		for line in (2 if c.size.y >= bottom + 42.0 else 1):
-			var taken: Array = lines[line]
-			if taken.any(func(t: Vector2) -> bool: return span.x < t.y and span.y > t.x):
-				continue
-			c.draw_string(figures, Vector2(span.x, bottom + 20.0 + 18.0 * line), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
-			taken.append(Vector2(span.x - 8.0, span.y + 8.0))
-			break
+		c.draw_string(figures, Vector2(span.x, bottom + 17.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
+		taken.append(Vector2(span.x - 8.0, span.y + 8.0))
 
 
 ## Stage S23: the column the seats of the blocs out of government begin in: after the
@@ -966,7 +970,7 @@ static func _seat_column(seat: int, held: int, rows: int, first_other: int) -> i
 
 
 ## Stage S23: the rows of seats to a column that give the largest seats in a box of `area`.
-static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: PackedFloat64Array, under := 26.0) -> int:
+static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: PackedFloat64Array, under := HOUSE_WORDS) -> int:
 	var total := 0
 	var held := 0
 	for i in seats.size():
@@ -1046,7 +1050,9 @@ static func _largest(flags: PackedFloat64Array, seats: PackedFloat64Array) -> in
 ## Stage S22: the verdict is the government's, which says whether the player governs ("Majority
 ## 4", or "Out of office"); the player's own party's seats and their change are a second figure
 ## beside it (its "307 seats · 19 short of 326" in red stood over a coalition's majority).
-func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
+## Stage S23: `plate`, the sheet's plate, stands beside the verdicts; with none (a verdict
+## rebuilt after a load) the place stays out of sight.
+func election_night(cells_of: Callable, player_governs: bool, plate: Control = null) -> VBoxContainer:
 	var seats: Dictionary = cells_of.call(str(settings.get("seats", "")))
 	var governing: Dictionary = cells_of.call(str(settings.get("governing", "")))
 	var intention: Dictionary = cells_of.call(str(settings.get("intention", "")))
@@ -1102,7 +1108,7 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 		line.add_child(figure)
 		if change != 0:
 			var moved := Label.new()
-			moved.text = ("+%d" % change) if change > 0 else ("−%d" % -change)  # by hand: whole seats
+			moved.text = Format.signed(change)
 			moved.tooltip_text = "Seats won or lost"
 			moved.add_theme_font_override("font", Palette.text(600))
 			moved.add_theme_font_size_override("font_size", Palette.SMALL)
@@ -1112,16 +1118,20 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 		party.add_child(line)
 		head.add_child(party)
 	# Stage S23: the sheet in two bands, so it fits a window of 1366x768 without a scroll (at
-	# 1440x900 the table scrolled under the plate): the plate beside the verdicts, and the House
-	# beside the table. The plate main.gd puts at the head of the sheet is brought into its
-	# place here, as a square (see _take_plate).
+	# 1440x900 the table scrolled under the plate): the plate beside the verdicts, as a square,
+	# and the House beside the table.
 	var top := HBoxContainer.new()
 	top.name = "top"
 	top.add_theme_constant_override("separation", 24)
 	box.add_child(top)
 	var plate_slot := MarginContainer.new()
 	plate_slot.name = "plate_slot"
-	plate_slot.visible = false
+	plate_slot.visible = plate != null
+	if plate != null:
+		plate.custom_minimum_size = Vector2(PLATE_SIDE, PLATE_SIDE)
+		plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		plate.size_flags_vertical = Control.SIZE_FILL
+		plate_slot.add_child(plate)
 	top.add_child(plate_slot)
 	var verdicts := VBoxContainer.new()
 	verdicts.add_theme_constant_override("separation", 12)
@@ -1144,7 +1154,6 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 		whole.add_child(verdict_figure(str(said[0]), Palette.INK))
 		standing.add_child(whole)
 	verdicts.add_child(standing)
-	box.ready.connect(_take_plate.bind(box, plate_slot), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 	var bottom := HBoxContainer.new()
 	bottom.name = "bottom"
 	bottom.add_theme_constant_override("separation", 24)
@@ -1189,7 +1198,7 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 		var change := n - was
 		# The player's own party's change is good or bad; another's is ink, and grey when nought.
 		var change_tone := Palette.MUTED if change == 0 else (Palette.INK if i != own else (Palette.GOOD if change > 0 else Palette.BAD))
-		grid.add_child(_cell(("+%d" % change) if change > 0 else ("−%d" % -change if change < 0 else "0"), change_tone))  # by hand: whole seats
+		grid.add_child(_cell(Format.signed(change), change_tone))
 	# Stage S23: the table's columns of figures as narrow as their words, so the House beside it
 	# keeps its seats large; the names as wide as the longest.
 	for cell in grid.get_children():
@@ -1197,25 +1206,3 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 			(cell as Label).custom_minimum_size = Vector2(RESULT_COLUMN, 0)
 	bottom.add_child(grid)
 	return box
-
-
-## Stage S23: brings the plate the screen set at the head of election night's sheet (the
-## sibling before `box`, named "plate") into `slot`, beside the verdicts, as a square as high as
-## they are. Where there is none, the slot stays out of sight. main.gd could hand the plate to
-## election_night itself and this would go.
-func _take_plate(box: Control, slot: MarginContainer) -> void:
-	var parent := box.get_parent()
-	if parent == null or not is_instance_valid(slot):
-		return
-	for sibling in parent.get_children():
-		if sibling != box and sibling.name == "plate" and sibling is Control:
-			var plate := sibling as Control
-			parent.remove_child(plate)
-			plate.custom_minimum_size = Vector2(PLATE_SIDE, PLATE_SIDE)
-			plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			plate.size_flags_vertical = Control.SIZE_FILL
-			slot.add_child(plate)
-			slot.visible = true
-			if is_inside_tree():
-				get_tree().call_group("popups", "relayout")
-			return

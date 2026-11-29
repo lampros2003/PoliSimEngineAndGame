@@ -882,52 +882,8 @@ func show_guide(remember := true) -> void:
 	close_overlay()
 	report.dismiss()
 	guide.remember = remember
-	guide.begin(guide_steps())
-
-
-## The guide's steps, each pointing at something on the board now; a step whose target
-## the model lacks (no groups, say) is left out.
-func guide_steps() -> Array:
-	var steps := []
-	var first := func(kind: String) -> String:
-		var keys := board.keys_of(kind)
-		for k in keys:
-			if int(board.nodes[k]["tier"]) == 3:
-				return k
-		return keys[0] if not keys.is_empty() else ""
-	# Stage S20: no step on the centre: its words ("Approval, the months to the election,
-	# political capital") were the words printed on what it pointed at. Each step's card keeps
-	# clear of the nodes round its target (`avoid`), not only of the target.
-	var avoid := func() -> Array: return _guide_avoid()
-	var policy: String = first.call("policy")
-	if policy != "":
-		steps.append({"title": "Your policies", "target": func() -> Rect2: return _node_rect(policy),
-			"text": "Click one to change it.", "avoid": avoid})
-	var indicator: String = first.call("indicator")
-	if indicator != "":
-		# Stage S20: in a month where nothing has moved, "see why it moved" pointed at nothing.
-		# Stage S22: named for what it points at, the statistics ("The country" is the nation's
-		# own line on a group's chart, and nothing else).
-		steps.append({"title": "Statistics", "target": func() -> Rect2: return _node_rect(indicator),
-			"text": "What you are judged by.", "avoid": avoid})
-	var group: String = first.call("group")
-	if group != "":
-		# Stage S20: "The outer edge is how many back you" disagreed with the key.
-		steps.append({"title": "The people", "target": func() -> Rect2: return _ring_rect(),
-			"text": "Voters, by group.", "avoid": avoid})
-	steps.append({"title": "Next month", "target": func() -> Rect2: return _advance[0].get_global_rect(),
-		"text": "Or press Space."})
-	return steps
-
-
-## Stage S20: what a guide's card should keep clear of: every policy and statistic on the
-## board with its name, and the centre with the ring of groups.
-func _guide_avoid() -> Array:
-	var out := [_ring_rect()]
-	for k in board.order:
-		if str(board.nodes[k]["kind"]) in ["policy", "indicator"]:
-			out.append(_node_rect(k))
-	return out
+	# Stage S23: the guide's steps, their words and what each points at are the guide's own.
+	guide.begin_on(board, _node_rect, _ring_rect, _advance[0])
 
 
 ## Rebuilds everything that depends on the model: after opening, loading or reloading.
@@ -2650,7 +2606,8 @@ func _announce_term() -> void:
 			first = int(first)
 			now = int(now)
 		var d := float(now) - float(first)
-		var moved: String = fmt.change(entry, d)
+		# Stage S23: with the figure it stands beside, so a plain number's change has its places.
+		var moved: String = fmt.change(entry, d, now)
 		var better := _better(key)
 		var tone := Palette.MUTED if moved == "no change" else (Palette.INK if better == "" else (Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD))
 		# Stage S22: nothing, in a column of figures, is a muted nought in the figure's own form.
@@ -2755,9 +2712,11 @@ func _announce_election() -> void:
 	# Stage S21: the result drawn as Parliament draws the House, under one figure that is the
 	# verdict (it was a table of text and "You remain in office").
 	# Stage S22: "Election night" either way; the verdict on the sheet carries the outcome.
-	_show_dialog("Election night", "",
-		plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue"))
-	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost))
+	# Stage S23: the plate is handed to election night, which sets it beside the verdicts (it
+	# stood at the head of the sheet, and the panel reached for it there).
+	_show_dialog("Election night", "")
+	var plate := plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue")
+	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost, plate))
 	# Stage S20: a lost election is not a dead end: a new game, and the save only where there is one.
 	if lost:
 		_dialog.add_action("New game", new_game, true).name = "new_game"

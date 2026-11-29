@@ -149,12 +149,16 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S22 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
+Stages S0 to S23 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
 open decision: the business decisions of S7,
 the licence pages, and three questions from his play tests): `docs/PLAN.md` says where each
-stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S22-PLAN.md` hold
-their milestones. The last, S22 (2026-11-29), read every screen side by side and made one
-design of what many hands had changed (`docs/DESIGN.md` has its twenty rules). Before it, S21 mended three faults under the hood (households
+stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S23-PLAN.md` hold
+their milestones. The last, S23 (2026-11-29), cleared what the two stages before it had left:
+the model now says which of its numbers are plain, a save keeps the last election, a report of
+several months says what the bills did, the blocs' colours can be told apart by readers who do
+not see red from green, and every UK scenario takes the one board. Before it, S22 read every
+screen side by side and made one design of what many hands had changed (`docs/DESIGN.md` has
+its twenty rules). Before it, S21 mended three faults under the hood (households
 after a load, a situation's trigger, what a month's bills did) and read the rest of the game:
 a whole term, a hung parliament, a mod and the second country. Before it, S20 finished what
 S19 left and then read the game in

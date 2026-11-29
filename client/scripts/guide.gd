@@ -64,6 +64,57 @@ func _ready() -> void:
 	resized.connect(_show_step)
 
 
+## Stage S23: the guide on `board`: its steps, each pointing at something on it now (a step
+## whose target the model lacks, no groups say, is left out). `node_rect` gives a node's
+## rectangle on screen with its name, `ring_rect` the ring of groups, and `next_button` is the
+## button that runs the next month. (The steps and their words were main.gd's.)
+func begin_on(board: Control, node_rect: Callable, ring_rect: Callable, next_button: Control) -> void:
+	begin(_steps_on(board, node_rect, ring_rect, next_button))
+
+
+func _steps_on(board: Control, node_rect: Callable, ring_rect: Callable, next_button: Control) -> Array:
+	var steps := []
+	var first := func(kind: String) -> String:
+		var keys: PackedStringArray = board.keys_of(kind)
+		for k in keys:
+			if int(board.nodes[k]["tier"]) == 3:
+				return k
+		return keys[0] if not keys.is_empty() else ""
+	# Stage S20: no step on the centre: its words ("Approval, the months to the election,
+	# political capital") were the words printed on what it pointed at. Each step's card keeps
+	# clear of the nodes round its target (`avoid`), not only of the target.
+	var avoid := func() -> Array: return _avoid(board, node_rect, ring_rect)
+	var policy: String = first.call("policy")
+	if policy != "":
+		steps.append({"title": "Your policies", "target": func() -> Rect2: return node_rect.call(policy),
+			"text": "Click one to change it.", "avoid": avoid})
+	var indicator: String = first.call("indicator")
+	if indicator != "":
+		# Stage S20: in a month where nothing has moved, "see why it moved" pointed at nothing.
+		# Stage S22: named for what it points at, the statistics ("The country" is the nation's
+		# own line on a group's chart, and nothing else).
+		steps.append({"title": "Statistics", "target": func() -> Rect2: return node_rect.call(indicator),
+			"text": "What you are judged by.", "avoid": avoid})
+	var group: String = first.call("group")
+	if group != "":
+		# Stage S20: "The outer edge is how many back you" disagreed with the key.
+		steps.append({"title": "The people", "target": func() -> Rect2: return ring_rect.call(),
+			"text": "Voters, by group.", "avoid": avoid})
+	steps.append({"title": "Next month", "target": func() -> Rect2: return next_button.get_global_rect(),
+		"text": "Or press Space."})
+	return steps
+
+
+## Stage S20: what a guide's card should keep clear of: every policy and statistic on the
+## board with its name, and the centre with the ring of groups.
+func _avoid(board: Control, node_rect: Callable, ring_rect: Callable) -> Array:
+	var out := [ring_rect.call()]
+	for k in board.order:
+		if str(board.nodes[k]["kind"]) in ["policy", "indicator"]:
+			out.append(node_rect.call(k))
+	return out
+
+
 func begin(the_steps: Array) -> void:
 	steps = the_steps
 	index = 0

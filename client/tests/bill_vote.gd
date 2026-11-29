@@ -17,6 +17,16 @@ func _initialize() -> void:
 	await _settle()
 	if main.failed or not main.catalogue.get("legislature", false):
 		return _fail("the game did not start with a legislature")
+	# Stage S23: the scenario takes the 2025 scenario's board ([play] from = "2025.toml"): its
+	# areas, and its short names on the board and the top bar ("GDP", not "Output (GDP)").
+	var areas: Array = main.board.areas.map(func(a): return str(a["name"]))
+	if not main.board.authored or areas != ["Economy", "Tax", "Welfare", "Health", "Education", "Law and order", "Transport", "Environment and energy", "Housing", "Foreign and trade"]:
+		return _fail("the hung parliament's board is not the 2025 board: authored %s, areas %s" % [main.board.authored, areas])
+	var named: Array = Array(main.board.order).filter(func(k): return str(main.board.nodes[k]["label"]) in ["GDP", "Output (GDP)"]).map(func(k): return str(main.board.nodes[k]["label"]))
+	var chip: Control = main._chip.get("gdp", {}).get("button")
+	var on_bar: Array = [] if chip == null else chip.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+	if named != ["GDP"] or not "GDP" in on_bar:
+		return _fail("the hung parliament says GDP as %s on the board and %s on the top bar" % [named, on_bar])
 	main.open_node(main.board.policy_of("basic_rate"))
 	if main.policy_card() == null:
 		return _fail("the policy's popup did not open")

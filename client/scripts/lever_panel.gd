@@ -1177,7 +1177,8 @@ func show_history(steps: PackedInt64Array, values: PackedFloat64Array, markers: 
 	for i in values.size():
 		values[i] *= k
 	chart.entry = entry
-	chart.series = [{"row": _chart_lever, "label": str(entry.get("label", _chart_lever)), "values": values, "color": Palette.BLUE}]
+	# Stage S23: a setting changes on a day, so its history is drawn as steps (chart.gd).
+	chart.series = [{"row": _chart_lever, "label": str(entry.get("label", _chart_lever)), "values": values, "color": Palette.BLUE, "stepped": true}]
 	chart.set_data(steps, markers)
 	history_changed = not markers.is_empty()
 	for v in values:

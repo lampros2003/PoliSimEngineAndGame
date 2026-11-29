@@ -17,7 +17,11 @@ fn serve(path: PathBuf, input: &str) -> (Option<i32>, Vec<String>) {
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
-    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    // Stage S23: a server that stops at once (a model that cannot load) may close its input
+    // before it is written, so a broken pipe here is no fault; what it said is checked below.
+    if let Err(e) = child.stdin.take().unwrap().write_all(input.as_bytes()) {
+        assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "{e}");
+    }
     let out = child.wait_with_output().unwrap();
     (out.status.code(), String::from_utf8(out.stdout).unwrap().lines().map(str::to_string).collect())
 }

@@ -29,7 +29,8 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 7. **Points carry "pts"**, with the places `Format.points_places` gives: one from one point
    up, two below. **Money is whole pounds below a million**, and bn or tn to two places above;
    a column of money is in one unit, taken from its largest row. **A count is grouped
-   digits.** A plain number has no "%" and no "pts".
+   digits.** A plain number (the model marks it) has no "%" and no "pts", and three figures
+   that mean something: two places below ten, one from ten, none from a thousand.
 8. **"Nothing" in a column is a muted nought in the column's own form.** "no change" stands
    only in running words. A dash means not yet known.
 9. **Nothing is drawn that has nothing to show**: no chart of one point, no column of dashes,
@@ -58,8 +59,9 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 ## Marks
 
 17. **Each mark means one thing.** A tick: it passes. A cross: it does not. The coin:
-    political capital. A square of colour: a bloc. A pictogram: one kind of thing, and a
-    fallback is the area's own, never another kind's.
+    political capital. A square of colour: a bloc, told from every other bloc's by readers
+    who do not see red from green too (held: `contrast_check.gd`). A pictogram: one kind of
+    thing, and a fallback is the area's own, never another kind's.
 
 ## Structure
 

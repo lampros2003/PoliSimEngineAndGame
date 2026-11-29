@@ -29,6 +29,7 @@ in `README.md`. Update the status column here as milestones close.
 | S20 A second reading, and the first ten minutes | Asked for by the owner on 2026-11-28, done on 2026-11-29 (`docs/S20-PLAN.md`), the code written by subagents: what S19 left (Parliament's sections as tabs, one form for a change, a popup placed clear of its node's links, a compared series on its own scale, groups' pictograms beside their names); then a tour that plays the first ten minutes and photographs each step (`client/tests/tour.gd`), read by a reviewer who listed 25 faults, of which 20 are fixed, 2 to a stated limit, 1 built as an option for the owner and 2 left: among them a way on after a lost election, figures on the board at rest, a board that keeps still when a policy joins, and a top bar that keeps its figures |
 | S21 The rest of the game, and three things under the hood | Asked for by the owner on 2026-11-29, done the same day (`docs/S21-PLAN.md`), the code written by subagents: every open decision in one file and one page (`docs/DECISIONS.md`); households shown straight after a load, a situation's statistic drawn against its trigger, and the month's report saying what the bills did, each mended in the bridge with a test that fails without it; then a whole term, a hung parliament, a mod and the second country played and read, 25 faults listed, 21 fixed, 1 partly, 2 the owner's to decide and 1 left: among them a strip that keeps situations in view, an election night and an end of term that say how it went, and four statistics that had been shown a hundred times too large |
 | S22 One design | Done on 2026-11-29 under the owner's word to work as much as possible (`docs/S22-PLAN.md`): after three stages of many hands, every screen was read side by side for one thing done two ways; 20 were found and made one (a change, a nought, a count, money, a group's approval, what blue and a chosen row mean, how an election's verdict is said); the rules that keep it one design are twenty lines in `docs/DESIGN.md`, two of them held by a lint |
+| S23 What two stages left | Done on 2026-11-29 (`docs/S23-PLAN.md`): the lists "Seen and left" of S21 and S22, cleared. The model says which of its numbers are plain (55 in the UK; the client's guess is gone, and a test fails on one unmarked); a save holds the last election, so the end of a term is whole after a load; a report of several months says what the bills did; the blocs' colours are an open scheme held apart for readers who do not see red from green; election night fits small windows; every UK scenario a player meets takes the one board (`[play] from`); the last figures made by hand go through `format.gd` |
 
 ## Decisions this plan rests on
 
@@ -177,7 +178,7 @@ therefore the first item of S4, when households make "who gains and who loses" v
 answer by clicking (its address is at the head of that file). The table below is the same
 list with the asks that are not decisions (play the build, say what confused).
 
-As it stands on 2026-11-29, after S22:
+As it stands on 2026-11-29, after S23:
 
 | When | What | Why |
 |---|---|---|

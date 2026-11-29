@@ -350,7 +350,7 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 		_drivers.move_child(line, place)
 		var bar: Bar = line.get_child(1)
 		bar.fraction = values[i] / top
-		bar.tooltip_text = ("+" if values[i] > 0.0 else "−") + "%.2f" % absf(values[i])  # by hand: a pull on a vote has no unit
+		bar.tooltip_text = fmt.signed(values[i], 2)  # stage S23: a pull on a vote has no unit
 		bar.queue_redraw()
 		drivers_listed.append([str(drivers[i][0]), float(values[i])])
 	_ends.visible = not pulling.is_empty()
@@ -505,7 +505,7 @@ class HouseholdTile extends Button:
 		if moved != null:
 			change = float(moved)
 			var by: String = fmt.percent(absf(change))
-			change_said = "" if fmt.is_nought(by) else ("+" if change > 0.0 else fmt.MINUS) + by  # by hand: the figure is format's, the sign set once beside it
+			change_said = "" if fmt.is_nought(by) else fmt.percent_change(change)  # stage S23: format's rule
 			if change_said != "":
 				told.append("Income %s %s on a year ago" % ["up" if change > 0.0 else "down", by])
 		var support: Variant = record.get(str(house.get("support", "")))
@@ -658,7 +658,7 @@ class HouseholdAccount extends VBoxContainer:
 		if moved != null:
 			var by: String = fmt.percent(absf(float(moved)))
 			if not fmt.is_nought(by):
-				change_said = ("+" if float(moved) > 0.0 else fmt.MINUS) + by  # stage S22: the sign, no arrow; by hand: the figure is format's, the sign set once beside it
+				change_said = fmt.percent_change(float(moved))  # stage S22: the sign, no arrow; stage S23: format's rule
 				var change := Label.new()
 				change.name = "income_change"
 				change.text = change_said

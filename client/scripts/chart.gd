@@ -14,7 +14,7 @@ signal series_removed(row: String)
 
 var fmt: RefCounted  # format.gd
 var entry := {}  # catalogue entry that sets the unit of the axis
-var series: Array = []  # {row, label, values: PackedFloat64Array (already scaled for display), color, entry (stage S20: its own unit, if not `entry`'s)}
+var series: Array = []  # {row, label, values: PackedFloat64Array (already scaled for display), color, entry (stage S20: its own unit, if not `entry`'s), stepped (stage S23: a policy's setting, drawn as steps)}
 var steps := PackedInt64Array()
 var markers: Array = []  # {step, text}
 var hover := -1
@@ -429,9 +429,15 @@ func _draw() -> void:
 		var on := r2 if two and n == 1 else r
 		var points := PackedVector2Array()
 		var values: PackedFloat64Array = s["values"]
+		# Stage S23: a policy's setting is a step: it holds until the month it changes, then stands
+		# at the new one (a rate that went from 20% to 21% in a day was a slope across a month).
+		var stepped: bool = s.get("stepped", false)
 		for i in mini(values.size(), steps.size()):
 			if is_finite(values[i]):
-				points.append(Vector2(_x(i, rect), _y(values[i], rect, on)))
+				var p := Vector2(_x(i, rect), _y(values[i], rect, on))
+				if stepped and points.size() > 0 and not is_equal_approx(points[-1].y, p.y):
+					points.append(Vector2(p.x, points[-1].y))
+				points.append(p)
 			elif points.size() > 0:
 				_polyline(points, s["color"])
 				points = PackedVector2Array()

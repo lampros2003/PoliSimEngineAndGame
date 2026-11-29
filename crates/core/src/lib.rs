@@ -38,7 +38,7 @@ pub use error::{Error, Result};
 pub use explain::{Explanation, Num, Part};
 pub use model::{
     DilemmaInfo, DilemmaOption, ModInfo, Model, Scenario, load_model, load_model_with_mods, load_scenario,
-    load_scenario_with_mods, read_mod,
+    load_scenario_with_mods, read_mod, scenario_play,
 };
 pub use program::{Col, Ty, Val};
 pub use save::Migration;

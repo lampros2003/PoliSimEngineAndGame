@@ -2557,7 +2557,7 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 				var scale := maxf(absf(float(was)), 1e-9)
 				var notable := absf(d) * 100.0 >= 0.1 if fmt != null and fmt.is_rate(entry) else absf(d) / scale >= 0.005
 				n["trend"] = 0 if d == 0.0 else (1 if d > 0.0 else -1)
-				n["change"] = fmt.change(entry, d) if fmt != null else ""
+				n["change"] = fmt.change(entry, d, now) if fmt != null else ""  # stage S23: beside its figure, in its places
 				if pulse and notable:
 					_pulses[key] = 0.0
 			if n["kind"] == "indicator":

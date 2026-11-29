@@ -286,6 +286,26 @@ issue_measure = "Spending per person served"   # for any issue not named above
 
 Give neither and the issues stand without a heading.
 
+## One board for every scenario of a country
+
+A country's board, its short names, plates and map are written once, in the scenario the
+start screen offers. Another scenario of the same country (a test of an election, say)
+takes them with `from` and writes only what is its own:
+
+```toml
+[play]
+from = "2025.toml"       # a scenario in the same folder
+term = 24                # this scenario's own; the rest is 2025.toml's [play]
+```
+
+The other file's `[play]` is laid under this one's: tables are merged key by key, this
+file's value winning, and anything else, a list among them (`headline`, the board's
+`[[play.web.areas]]`), is replaced whole. The file must be in the same folder, so that the
+paths in its `[play]` (the map's `"../map/regions.geojson"`) mean the same here, and must not
+itself take from another; a missing file, a chain or a loop stops the scenario loading with
+an error that names it. The start screen still lists a scenario by its own `title` and
+`summary`, never by those it takes. `models/uk/scenarios/hung_parliament.toml` is one.
+
 ## Limits for now
 
 A mod cannot bring data files, add households or other record sets, add sectors, or remove

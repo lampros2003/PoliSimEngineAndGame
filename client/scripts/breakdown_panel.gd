@@ -307,8 +307,8 @@ func _show(cells: Array, bar: Bar, entry: Dictionary, now: Variant, before: Vari
 		# Stage S22: nothing in a column is a muted nought in the column's own form ("0.00 pts").
 		cells[2].text = fmt.nought_in(entry, _change_unit) if not _change_unit.is_empty() else fmt.nought(entry, now)
 	if not fmt.is_rate(entry) and length != null:
-		var share := "%.2f" % (absf(length) * 100.0)
-		cells[3].text = ("" if Format.is_nought(share) else ("+" if length > 0.0 else Format.MINUS)) + share + "%"  # by hand: a share's change in per cent, the sign from the side its bar is on
+		# Stage S23: a share's change in per cent by format's rule, the sign from the side its bar is on.
+		cells[3].text = Format.percent_change(float(length), 2)
 	# Stage S19: green when the change is good for the popup's statistic, red when bad, ink
 	# where neither can be said; the side of the centre line the bar is on says which way.
 	var colour := Palette.MUTED

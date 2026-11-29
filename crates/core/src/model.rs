@@ -2500,6 +2500,7 @@ pub fn load_scenario_with_mods(path: &Path, extra_mods: &[PathBuf]) -> Result<Sc
         Some(_) => return model_err("[scenario] mods must be a list of folders"),
     };
     mods.extend(extra_mods.iter().cloned());
+    let play = play_of(path, &doc)?;
     Ok(Scenario {
         name: path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
         model: load_model_with_mods(&base.join(model_path), &mods)?,
@@ -2509,15 +2510,67 @@ pub fn load_scenario_with_mods(path: &Path, extra_mods: &[PathBuf]) -> Result<Sc
         params: pairs("params"),
         levers: pairs("levers"),
         commands,
-        watch: match doc.get("play").and_then(|p| p.get("watch")) {
+        watch: match play.get("watch") {
             Some(Value::Array(items)) => items.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
             _ => Vec::new(),
         },
-        play: match doc.get("play") {
-            Some(Value::Table(table)) => table.clone(),
-            _ => Toml::new(),
-        },
+        play,
     })
+}
+
+/// Stage S23: a scenario file's `[play]` as a game client is given it, for a client that lists
+/// scenario files without loading them: `from` followed, as `load_scenario` follows it.
+pub fn scenario_play(path: &Path) -> Result<Toml> {
+    let text =
+        std::fs::read_to_string(path).map_err(|e| Error::Model(format!("cannot read {}: {e}", path.display())))?;
+    let doc = text.parse::<Toml>().map_err(|e| Error::Model(format!("{}: {e}", path.display())))?;
+    play_of(path, &doc)
+}
+
+/// Stage S23: the scenario's `[play]`. With `from = "<file>"` (a scenario in the same folder,
+/// so that the paths in its `[play]`, which are from that folder, hold here too) it is that
+/// file's `[play]` with this one's laid over it: tables merged key by key, this file's value
+/// winning, anything else (an array among them) replaced whole. The taken file may not itself
+/// take from another, so there is no chain and no loop. `from` is not passed on.
+fn play_of(path: &Path, doc: &Toml) -> Result<Toml> {
+    let mut own = match doc.get("play") {
+        Some(Value::Table(table)) => table.clone(),
+        _ => return Ok(Toml::new()),
+    };
+    let Some(from) = own.remove("from") else {
+        return Ok(own);
+    };
+    let what = format!("{}: [play] from", path.display());
+    let Some(name) = from.as_str().filter(|n| !n.is_empty() && !n.contains(['/', '\\'])) else {
+        return model_err(format!("{what} must be the file name of a scenario in the same folder"));
+    };
+    let file = path.parent().unwrap_or(Path::new(".")).join(name);
+    if file.file_name() == path.file_name() {
+        return model_err(format!("{what} names the scenario itself"));
+    }
+    let text = std::fs::read_to_string(&file).map_err(|e| Error::Model(format!("{what}: cannot read {name}: {e}")))?;
+    let taken = text.parse::<Toml>().map_err(|e| Error::Model(format!("{what}: {name}: {e}")))?;
+    let Some(Value::Table(base)) = taken.get("play") else {
+        return model_err(format!("{what}: {name} has no [play] table"));
+    };
+    if base.contains_key("from") {
+        return model_err(format!("{what}: {name} takes its own [play] from another file; take from that one"));
+    }
+    let mut play = base.clone();
+    merge_play(&mut play, own);
+    Ok(play)
+}
+
+/// Lays `over` on `into`, table by table; any other value replaces.
+fn merge_play(into: &mut Toml, over: Toml) {
+    for (key, value) in over {
+        match (into.get_mut(&key), value) {
+            (Some(Value::Table(existing)), Value::Table(more)) => merge_play(existing, more),
+            (_, value) => {
+                into.insert(key, value);
+            }
+        }
+    }
 }
 
 #[cfg(test)]

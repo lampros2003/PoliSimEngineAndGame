@@ -29,8 +29,10 @@ extends SceneTree
 ## the largest size show their figures under their names, as their popups' headlines say them,
 ## inside the names' boxes, at the three sizes; a month changes them and moves no node; a
 ## policy brought in (each in turn, at the three sizes) moves no more than MOVED_MOST other
-## nodes by more than MOVED_PX, every name still with its own node; and early_election.toml
-## (no [play.web]) gets an automatic board whose names keep the same rule at 1440x900.
+## nodes by more than MOVED_PX, every name still with its own node; and the United Kingdom
+## without a [play.web] gets an automatic board whose names keep the same rule at 1440x900
+## (stage S23: dog_licence.toml, no [play] at all; early_election.toml, which this used, now
+## takes the 2025 board).
 ## Stage S21: every area's whole name on the rim at every size (`_rim_wrong`: on one line or
 ## two, 12 px or more, on the board and clear of every node); with flags on the largest
 ## statistics no name stands under a flag; mini's automatic board names no area of its own on
@@ -382,20 +384,21 @@ func _initialize() -> void:
 	main.close_popup()
 	if not headed.is_empty():
 		return _fail("a statistic on mini's automatic board is headed POLICY")
-	# Stage S20: the United Kingdom without its [play.web] (a test of elections) gets an
-	# automatic board whose names keep the designed board's rule at 1440x900.
+	# Stage S20: the United Kingdom without its [play.web] gets an automatic board whose names
+	# keep the designed board's rule at 1440x900. Stage S23: on dog_licence.toml (the example
+	# mod's test, with no [play]): early_election.toml takes the 2025 board now.
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
-	main.start(main.find_file("models/uk/scenarios/early_election.toml"))
+	main.start(main.find_file("models/uk/scenarios/dog_licence.toml"))
 	await _settle()
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
 	board.layout()
 	var auto_wrong: Dictionary = label_faults(board)
 	var auto_found: PackedStringArray = board.overlaps()
 	if board.authored or not auto_wrong.is_empty() or not auto_found.is_empty():
-		return _fail("early_election's automatic board at 1440x900: %s %s" % ["; ".join(fault_lines(auto_wrong)), ", ".join(auto_found)])
+		return _fail("the UK's automatic board (dog_licence.toml) at 1440x900: %s %s" % ["; ".join(fault_lines(auto_wrong)), ", ".join(auto_found)])
 	var auto_policies: int = board.keys_of("policy").size()
 	var auto_led := Array(board.keys_of("policy") + board.keys_of("indicator")).filter(func(k): return (board.nodes[k]["leader"] as PackedVector2Array).size() == 2).size()
-	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; every name with its own node at %s, the largest statistics with their figures; %s; an automatic board for mini, its middle empty; early_election's automatic board, %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), ", ".join(named_at), kept_place, auto_policies, auto_led])
+	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; every name with its own node at %s, the largest statistics with their figures; %s; an automatic board for mini, its middle empty; the UK's automatic board (dog_licence.toml), %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), ", ".join(named_at), kept_place, auto_policies, auto_led])
 	quit(0)
 
 
