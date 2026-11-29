@@ -123,6 +123,9 @@ class Field extends LineEdit:
 	func _ready() -> void:
 		text_submitted.connect(func(_t: String) -> void: _read())
 		focus_exited.connect(_read)
+		# Stage S25: taking the keyboard, the whole value is chosen, so what is typed replaces it
+		# ("21" typed after Tab read "2120.1%", and Enter set 100.0%).
+		select_all_on_focus = true
 		_show()
 
 	## Sets the value; `notify` sends value_changed when it changed.
@@ -192,8 +195,9 @@ class BillMarks extends HBoxContainer:
 	var _ayes := 0
 	var _noes := 0
 	var _against := ""  # stage S21: who votes against, when the preview says
-	## Stage S24: what the capital leaves ("39.6 of 47.0 left") and who votes against, shown.
-	var left_label: Label
+	## Stage S24: who votes against, shown. Stage S25: on a line of its own under the row, which
+	## the row's maker places (`against` is not in the row); what the capital leaves is the top
+	## bar's ("50.7 → 44.5", while a bill waits) and is no longer said in the row.
 	var against: Label
 
 	func _init() -> void:
@@ -212,15 +216,8 @@ class BillMarks extends HBoxContainer:
 		price.add_child(_coin)
 		cost = _figure()
 		price.add_child(cost)
-		# Stage S24: what is left of the capital once the bills before it and this one are paid
-		# for, beside the cost ("39.6 of 47.0 left"): it was said only under the pointer.
-		left_label = Label.new()
-		left_label.name = "left"
-		left_label.theme_type_variation = "Muted"
-		left_label.add_theme_font_size_override("font_size", Palette.SMALL)
-		left_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		left_label.visible = false
-		add_child(left_label)  # its own place beside the cost, as far from it as the vote is
+		# Stage S25: "39.6 of 47.0 left" (stage S24) is gone from the row: the top bar's capital
+		# says it while a bill waits ("47.0 → 39.6"), and the row was cut short for want of room.
 		var count := HBoxContainer.new()
 		count.add_theme_constant_override("separation", 4)
 		add_child(count)
@@ -247,18 +244,17 @@ class BillMarks extends HBoxContainer:
 				against.visible = false)
 		count.add_child(vote)
 		# Stage S24: who votes against a bill that falls or passes narrowly, on the card (it was
-		# said only under the pointer, which a keyboard or a touch screen never brings).
+		# said only under the pointer, which a keyboard or a touch screen never brings). Stage S25:
+		# on a line of its own under the row, whole, wrapped where it must be (in the row it was
+		# cut to "Against: Centre-right …"). The blocs' names and seats are the model's own words.
 		against = Label.new()
 		against.name = "against"
 		against.theme_type_variation = "Muted"
 		against.add_theme_font_size_override("font_size", Palette.SMALL)
 		against.visible = false
-		# Cut short where the row has no room: the whole list is the vote's description and tooltip.
-		against.clip_text = true
-		against.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		against.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		against.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		against.custom_minimum_size.x = 80.0
-		add_child(against)
+		against.set_meta("content", true)
 
 	func _figure() -> Label:
 		var label := Label.new()
@@ -275,7 +271,6 @@ class BillMarks extends HBoxContainer:
 		short = amount >= 0.0 and left >= 0.0 and amount > left + 1e-9
 		lack = amount - left if short else 0.0
 		if amount < 0.0:
-			left_label.visible = false
 			if was_short:
 				vote.visible = false  # the shortfall stood where the vote does: it goes with the bill
 			return
@@ -283,8 +278,6 @@ class BillMarks extends HBoxContainer:
 		cost.text = "%.1f" % amount
 		Focus.tip(cost, "Costs %.1f political capital" % amount + (", more than the %.1f left" % left if short \
 			else ("" if left < 0.0 or capital < 0.0 else ", %.1f of %.1f left" % [left - amount, capital])))
-		left_label.visible = cost.get_parent().visible and not short and left >= 0.0 and capital >= 0.0
-		left_label.text = "%.1f of %.1f left" % [left - amount, capital] if left_label.visible else ""
 		var tone := Palette.BAD if short else Palette.PENDING
 		cost.add_theme_color_override("font_color", tone)
 		_coin.self_modulate = tone
@@ -505,9 +498,9 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		repeal_button.pressed.connect(func() -> void: repeal_pressed.emit(first))
 		row.add_child(repeal_button)
 		repeal_marks = BillMarks.new()
-		repeal_marks.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # stage S24: room for who votes against
 		row.add_child(repeal_marks)
 		_controls.add_child(row)
+		_controls.add_child(repeal_marks.against)  # stage S25: on a line of its own, under the row
 	_year =VBoxContainer.new()
 	_year.name = "in_a_year"
 	_year.add_theme_constant_override("separation", 8)
@@ -757,7 +750,6 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	pending.add_theme_font_size_override("font_size", Palette.SMALL)
 	bottom.add_child(pending)
 	var marks := BillMarks.new()
-	marks.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # stage S24: room for who votes against
 	bottom.add_child(marks)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -769,6 +761,7 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	cancel.visible = false
 	cancel.pressed.connect(func() -> void: lever_cancelled.emit(name))
 	bottom.add_child(cancel)
+	box.add_child(marks.against)  # stage S25: who votes against, on a line of its own under the row
 	_holder.add_child(box)
 	_rows[name] = {"entry": entry, "spin": spin, "slider": slider, "steps": steps, "top": top, "label": top.get_child(0), "now": now,
 		"pending": pending, "cancel": cancel, "marks": marks, "cost": marks.cost, "vote": marks.vote}

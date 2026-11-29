@@ -299,7 +299,7 @@ func _show(cells: Array, bar: Bar, entry: Dictionary, now: Variant, before: Vari
 	cells[3].text = ""
 	if now == null or before == null:
 		cells[2].text = "–" if changes else ""
-		cells[2].add_theme_color_override("font_color", Palette.MUTED)
+		Palette.verdict(cells[2], "nothing")
 		return
 	var move := float(now) - float(before)
 	var none: bool = fmt.too_small(entry, move, _change_unit)
@@ -312,9 +312,10 @@ func _show(cells: Array, bar: Bar, entry: Dictionary, now: Variant, before: Vari
 		cells[3].text = Format.percent_change(float(length), 2)
 	# Stage S19: green when the change is good for the popup's statistic, red when bad, ink
 	# where neither can be said; the side of the centre line the bar is on says which way.
-	var colour := Palette.MUTED
+	# Stage S25: with the sign that is not colour, by the bar's own rule (Palette.verdict, Bar.verdict).
+	var tone := "nothing"
 	if not none:
-		colour = Palette.TEXT if better == "" else (Palette.GOOD if (move > 0.0) == (better == "high") else Palette.BAD)
+		tone = Bar.verdict(better, move)
 		bar.fraction = 0.0 if length == null else float(length) / widest
-	cells[2].add_theme_color_override("font_color", colour)
+	Palette.verdict(cells[2], tone)
 	bar.queue_redraw()

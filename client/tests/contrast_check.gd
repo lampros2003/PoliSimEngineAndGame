@@ -12,6 +12,9 @@ extends SceneTree
 ## Stage S24: and good told from bad by every sight: the green and red of text and of fills
 ## held VERDICT_APART apart for normal sight, protanopia, deuteranopia and tritanopia, the
 ## ochre of a change waiting clear of the red, and the four clear of ink (Contrast.verdict_pairs).
+## Stage S25: and good, bad and neither told apart without colour (Contrast.sign_faults): each
+## verdict's mark (a dot, a ring, none) set with its colour by Palette.verdict, and a bar for
+## the worse drawn hollow, not as a bar for neither is.
 
 const Contrast := preload("res://scripts/contrast.gd")
 
@@ -31,6 +34,11 @@ func _initialize() -> void:
 	# Stage S24: good and bad apart for every sight.
 	for line in Contrast.verdict_faults():
 		_faults.append("good and bad: " + line)
+	# Stage S25: and good, bad and neither told apart without colour: a mark for each verdict
+	# set with its colour by one helper, a hollow bar for the worse.
+	var signs := Contrast.sign_faults()
+	for line in signs:
+		_faults.append("the sign of a verdict: " + line)
 	var verdict := PackedStringArray()
 	for row in Contrast.verdict_distances():
 		if float(row[5]) == Contrast.VERDICT_APART:
@@ -109,7 +117,7 @@ func _initialize() -> void:
 		print("contrast: %d faults" % _faults.size())
 		quit(1)
 		return
-	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and 3 to 1 for large text and marks (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand; the %d blocs' colours at least %.1f apart for normal sight, %.1f for a protanope, %.1f for a deuteranope (ΔE76; at least %.0f and %.0f); good and bad, text %s and fills %s apart for normal sight, a protanope, a deuteranope and a tritanope (at least %.0f), the waiting ochre and the four clear of red and ink by %.0f" % [
+	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and 3 to 1 for large text and marks (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand; the %d blocs' colours at least %.1f apart for normal sight, %.1f for a protanope, %.1f for a deuteranope (ΔE76; at least %.0f and %.0f); good and bad, text %s and fills %s apart for normal sight, a protanope, a deuteranope and a tritanope (at least %.0f), the waiting ochre and the four clear of red and ink by %.0f; good, bad and neither each with its own sign (a dot, a ring, none; a hollow bar for the worse)" % [
 		pairs.size(), closest[0], blocs.size(), nearest[0], nearest[1], nearest[2], Contrast.APART, Contrast.APART_RED_GREEN,
 		verdict[0], verdict[1], Contrast.VERDICT_APART, Contrast.CLEAR])
 	quit(0)

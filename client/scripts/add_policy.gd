@@ -221,7 +221,7 @@ func _row(item: Dictionary) -> Button:
 		# Parliament's table wear it: the board shows the groups only as pictograms, and here the
 		# two teach each other.
 		var icons: Dictionary = item.get("icons", {})
-		for part in [["Cheer:", cheer, Palette.GOOD], ["Boo:", boo, Palette.BAD]]:
+		for part in [["Cheer:", cheer, Palette.GOOD], ["Boo:", boo, Palette.BAD]]:  # said without colour: the words Cheer and Boo
 			var names: Array = part[1]
 			if names.is_empty():
 				continue
@@ -329,7 +329,7 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 ## Stage S19: the Commons' vote on the smallest step in: a tick or a cross, and the count
 ## ("633–17"), in the colour of each.
 func _vote(ayes: int, noes: int, passes: bool) -> HBoxContainer:
-	var tone := Palette.GOOD if passes else Palette.BAD
+	var tone := Palette.GOOD if passes else Palette.BAD  # said without colour: the tick or the cross before the count
 	var vote := HBoxContainer.new()
 	vote.name = "vote"
 	vote.add_theme_constant_override("separation", 4)

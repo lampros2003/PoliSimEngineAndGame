@@ -46,6 +46,9 @@ const PENDING := Color("#7b500a")  # ochre dark enough to read as text, and to r
 # cannot be lighter: text in it stands on the paper's darkest corner at 4.7 to 1.
 const GOOD := Color("#445d4a")
 const BAD := Color("#710104")
+# Stage S25: a verdict's text colour by its word, set only through `verdict` (a label) and
+# `draw_verdict` (words drawn on a canvas), which set the sign that is not colour with it.
+const VERDICT_INK := {"good": GOOD, "bad": BAD, "neither": INK, "nothing": MUTED, "waiting": PENDING}
 const SHADOW := Color("#1c2733")
 const SERIES := [BLUE, BRICK, Color("#b07a12"), SAGE]
 
@@ -652,6 +655,113 @@ static func content(label: Control, whole := "") -> Control:
 		label.tooltip_text = whole
 		label.mouse_filter = Control.MOUSE_FILTER_PASS
 	return label
+
+
+## Stage S25: good, bad and neither told apart without colour. For a reader who does not see
+## red from green the deep red of BAD is the ink the words around it are set in (L* 15 against
+## 16 as a protanope sees them) and the green of GOOD is the muted grey of a caption (L* 38
+## against 38): within the lightness text may have on the paper there is room for ink and one
+## other level, not three. So a change's figure wears the badge's own shapes at text size
+## before its sign: a solid dot for the better, a hollow ring for the worse (rule 17: hollow is
+## for the worse), nothing for neither. One rule, set here with the colour, for every figure
+## that says good or bad; a script never sets GOOD or BAD as a font colour itself.
+##
+## `tone`: "good", "bad", "neither" (ink), "nothing" (a muted nought) or "waiting" (the ochre of
+## a change waiting); anything else is "neither". The mark stands before the label's first
+## letter: a label set to the left keeps room for it at its left edge (whatever its tone, so a
+## column of figures starts in one line), and one set to the right or the middle needs that
+## room beside its words (MARK_ROOM; a column's width or the gap before it). Call it after the
+## label's alignment is set. Returns the label.
+static func verdict(label: Label, tone: String) -> Label:
+	tone = tone if VERDICT_INK.has(tone) else "neither"
+	label.add_theme_color_override("font_color", VERDICT_INK[tone])
+	var was := str(label.get_meta("verdict", ""))
+	label.set_meta("verdict", tone)
+	if not label.has_meta("verdict_drawn"):
+		label.set_meta("verdict_drawn", true)
+		if label.horizontal_alignment in [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_FILL]:
+			var size_px := label.get_theme_font_size("font_size") if label.has_theme_font_size_override("font_size") else FONT_SIZE
+			var room: StyleBox = label.get_theme_stylebox("normal").duplicate() if label.has_theme_stylebox_override("normal") else StyleBoxEmpty.new()
+			room.content_margin_left = maxf(room.content_margin_left, 0.0) + mark_room(size_px)
+			label.add_theme_stylebox_override("normal", room)
+		label.draw.connect(func() -> void: _mark_label(label))
+	if was != tone:
+		label.queue_redraw()
+	return label
+
+
+## Stage S25: the verdict a label was given by `verdict` ("" when none): for the checks.
+static func verdict_of(label: Control) -> String:
+	return str(label.get_meta("verdict", "")) if label != null else ""
+
+
+## Stage S25: the room a verdict's mark takes before words of `size_px`: the mark and the gap
+## after it (12 px for text of 12 to 18 px, on the scale).
+static func mark_room(size_px: int) -> float:
+	return maxf(12.0, ceilf(mark_radius(size_px) * 2.0 + mark_gap(size_px)))
+
+
+static func mark_radius(size_px: int) -> float:
+	return maxf(3.0, size_px * 0.24)
+
+
+static func mark_gap(size_px: int) -> float:
+	return maxf(4.0, roundf(size_px * 0.25))
+
+
+## Stage S25: the mark itself, centred at `centre`, for words of `size_px`: a solid dot for
+## "good", a hollow ring for "bad", nothing for anything else. In the verdict's own ink, which
+## stands on card stock and the paper at 4.5 to 1.
+static func draw_mark(canvas: CanvasItem, centre: Vector2, size_px: int, tone: String) -> void:
+	var r := mark_radius(size_px)
+	var kind := mark_kind(tone)
+	if kind == "dot":
+		canvas.draw_circle(centre, r, GOOD, true, -1.0, true)
+	elif kind == "ring":
+		var edge := maxf(1.5, r * 0.42)
+		canvas.draw_arc(centre, r - edge / 2.0, 0.0, TAU, 24, BAD, edge, true)
+
+
+## Stage S25: the mark a verdict wears: "dot" (the better), "ring" (the worse) or "" (neither,
+## nothing, a change waiting). For the drawing and the checks (tests/contrast_check.gd).
+static func mark_kind(tone: String) -> String:
+	return {"good": "dot", "bad": "ring"}.get(tone, "")
+
+
+## Stage S25: words drawn on a canvas in a verdict's colour with its mark before them, as
+## `verdict` sets a label: `at` is where `draw_string` would put the words (their baseline),
+## and the mark stands before the words' first letter, wherever `align` puts it in `width`.
+## A caller drawing words to the left leaves `mark_room` before them.
+static func draw_verdict(canvas: CanvasItem, font: Font, at: Vector2, words: String, align := HORIZONTAL_ALIGNMENT_LEFT,
+		width := -1.0, size_px := FONT_SIZE, tone := "neither") -> void:
+	tone = tone if VERDICT_INK.has(tone) else "neither"
+	canvas.draw_string(font, at, words, align, width, size_px, VERDICT_INK[tone])
+	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+	var x := at.x
+	if width > 0.0 and align == HORIZONTAL_ALIGNMENT_RIGHT:
+		x = at.x + width - wide
+	elif width > 0.0 and align == HORIZONTAL_ALIGNMENT_CENTER:
+		x = at.x + (width - wide) / 2.0
+	draw_mark(canvas, Vector2(x - mark_gap(size_px) - mark_radius(size_px), _mark_y(font, at.y, size_px)), size_px, tone)
+
+
+## The height of a mark's centre for words on `baseline`: the middle of the figures (their
+## height is the capitals').
+static func _mark_y(_font: Font, baseline: float, size_px: int) -> float:
+	return baseline - size_px * 0.35
+
+
+static func _mark_label(label: Label) -> void:
+	var tone := str(label.get_meta("verdict", ""))
+	if mark_kind(tone) == "" or label.text.strip_edges() == "" or label.get_total_character_count() == 0:
+		return
+	var first := label.get_character_bounds(0)
+	if first.size.y <= 0.0:
+		return
+	var size_px := label.get_theme_font_size("font_size")
+	var font := label.get_theme_font("font")
+	var baseline := first.position.y + font.get_ascent(size_px)
+	draw_mark(label, Vector2(first.position.x - mark_gap(size_px) - mark_radius(size_px), _mark_y(font, baseline, size_px)), size_px, tone)
 
 
 ## A tracked-capitals label for a small heading.

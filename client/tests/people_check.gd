@@ -1,7 +1,7 @@
 extends SceneTree
 ## Stage S13.4: the people, through the real bridge (models/uk/scenarios/2025.toml). After
 ## three months: a group's popup shows the approval the model has for it, and the drivers
-## shown are the model's; Northern Ireland shows a dash, not a percentage; eight households
+## shown are the model's; Northern Ireland shows "none" in Parliament's places (stage S25: it was a dash), not a percentage; eight households
 ## are shown for a group, each in it (its flag asked for as a column); a household's account
 ## adds up to its net income; a basic rate of 21% shows, in "In a year", high incomes'
 ## approval falling by more than low incomes'; pointing at Income tax shows the budget
@@ -108,6 +108,18 @@ func _initialize() -> void:
 		if ni.approval_text != "–" or str(board.nodes["group:northern_ireland"]["value"]) != "–":
 			return _fail("Northern Ireland shows %s (board %s)" % [ni.approval_text, board.nodes["group:northern_ireland"]["value"]])
 		main.close_popup()
+	# Stage S25: in Parliament's Approval by place, Northern Ireland (no governing candidate) says
+	# "none" in its cell, as the map does: a dash means not yet known (rule 8); no sentence under
+	# the table explains it.
+	var ni_said := "not in Parliament's places"
+	main.open_overlay("parliament")
+	await process_frame
+	for row in main.politics.get("_place_rows"):
+		if str(row["label"]) == "Northern Ireland":
+			ni_said = str(row["cells"][2].text)
+	main.close_overlay()
+	if ni_said != "none" or main.politics.find_child("notes", true, false) != null:
+		return _fail("Northern Ireland's approval in Parliament reads '%s' (a note under the table: %s)" % [ni_said, main.politics.find_child("notes", true, false) != null])
 	# Stage S15.3: a belief group's popup says which stance moves it, among its drivers.
 	var stance_said := "no belief groups"
 	if board.nodes.has("group:socialists"):
@@ -194,7 +206,7 @@ func _initialize() -> void:
 	await _settle()
 	if not board.keys_of("group").is_empty() or not board.overlaps().is_empty() or main.failed:
 		return _fail("valmora's board: %d groups, %s" % [board.keys_of("group").size(), board.overlaps()])
-	print("people: the young back the government at %s, as the model has it, its six drivers the model's; Northern Ireland shows a dash; eight of the young's households, all young, one's account adding up (%s); a 21%% basic rate costs high incomes %.2f pts and low incomes %.2f; Income tax links the budget balance and unemployment up, and %d groups; %s; the Socialists: %s; valmora's board has no groups" % [
+	print("people: the young back the government at %s, as the model has it, its six drivers the model's; Northern Ireland's approval in Parliament says none; eight of the young's households, all young, one's account adding up (%s); a 21%% basic rate costs high incomes %.2f pts and low incomes %.2f; Income tax links the budget balance and unemployment up, and %d groups; %s; the Socialists: %s; valmora's board has no groups" % [
 		young_text, net_text, groups["High incomes"] * 100.0, groups.get("Low incomes", 0.0) * 100.0, group_links.size(), order, stance_said])
 	quit(0)
 

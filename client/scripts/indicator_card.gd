@@ -326,7 +326,8 @@ func set_trigger(levels: Dictionary, above: bool) -> void:
 	_trigger.start = float(levels["start"])
 	_trigger.end = float(levels["end"])
 	_trigger.above = above
-	_trigger.mark = (Palette.GOOD if str(entry.get("situation", "")) == "good" else Palette.BAD) if _on else Palette.INK
+	# Stage S25: a mark on a line, not text; beside it "Now" wears the verdict's mark.
+	_trigger.mark = (Palette.GOOD if str(entry.get("situation", "")) == "good" else Palette.BAD) if _on else Palette.INK  # said without colour: "Now" and its mark
 	_trigger.queue_redraw()
 
 
@@ -462,12 +463,10 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 		_on = now == true
 		_figure.text = "Now" if _on else "Not now"
 		_figure.add_theme_font_size_override("font_size", 34)
-		if _on:
-			_figure.add_theme_color_override("font_color", Palette.GOOD if str(entry.get("situation", "")) == "good" else Palette.BAD)
-		else:
-			_figure.remove_theme_color_override("font_color")
+		# Stage S25: with the verdict's mark before it (Palette.verdict), as every good or bad figure.
+		Palette.verdict(_figure, ("good" if str(entry.get("situation", "")) == "good" else "bad") if _on else "neither")
 		_change.text = since
-		_change.add_theme_color_override("font_color", Palette.MUTED)
+		Palette.verdict(_change, "nothing")
 		if _set_off_caps != null:
 			_set_off_caps.text = _set_off_words().to_upper()
 		return
@@ -477,7 +476,7 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 	# yet"); a change is in the headline figure's own unit and places ("352.7m ▼ −0.6m", where
 	# it was "▼ −562,277"; "−0.20 pts", as the tables under it).
 	_change.text = AWAITING if now == null else ""
-	_change.add_theme_color_override("font_color", Palette.MUTED)
+	Palette.verdict(_change, "nothing")
 	if now != null and was != null and typeof(now) != TYPE_BOOL:
 		# Stage S22: a change is its sign and its figure, in the good or bad colour, as the top bar,
 		# the report and the Budget have it ("▲ +£1.06bn" carried an arrow beside its sign); one
@@ -487,7 +486,7 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 		var said: String = fmt.figure_change(entry, now, d)
 		if said != "no change":
 			_change.text = said + " on last month"
-			_change.add_theme_color_override("font_color", Bar.tone(better, d))
+			Palette.verdict(_change, Bar.verdict(better, d))  # stage S25: with its mark
 		else:
 			_change.text = fmt.nought(entry, now) + " on last month"
 

@@ -117,7 +117,12 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		KEY_ESCAPE:
 			clear_search()
-			release_focus()
+			# Stage S25: the keyboard goes where a card closed by a key leaves it (Next month, with its
+			# ring), not nowhere.
+			if Focus.home.is_valid():
+				Focus.home.call()
+			if has_focus():
+				release_focus()
 			accept_event()
 
 

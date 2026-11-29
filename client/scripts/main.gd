@@ -44,7 +44,8 @@ const STRIP_HEIGHT := Strip.HEIGHT
 ## on how to play: the board is to be understood by using it, and "?" is its key.)
 ## Stage S24: R for the month's report, the size of the screen by Ctrl and plus, minus and
 ## nought, and Enter or Space on a control that has the keyboard (it does that, not a month).
-const HELP := """[table=2][cell][b]Space, Enter[/b]      [/cell][cell]Next month[/cell]
+## Stage S25: Space runs a month; Enter never does (it presses what has the keyboard).
+const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 [cell][b]A[/b][/cell][cell]Add policy[/cell]
 [cell][b]/, Ctrl+F[/b][/cell][cell]Search[/cell]
 [cell][b]B[/b][/cell][cell]The Budget[/cell]
@@ -174,6 +175,7 @@ func _ready() -> void:
 		letter_keys = bool(kept_keys.get_value("ui", "letter_keys", true))
 	# Stage S24: a control a key gives the keyboard shows its tooltip (focus.gd), from the first made.
 	Focus.watch(get_tree())
+	Focus.home = _keyboard_home  # stage S25: never nowhere after a card closed by a key
 	_build_layout()
 	game = PoliSim.new()
 	var given := _argument("scenario", "")
@@ -228,6 +230,8 @@ func start(path: String, mods := PackedStringArray(), language := "") -> void:
 	failed = false
 	term_announced = false
 	_election_held_at = -1
+	_saved_at = 0  # stage S25
+	_leave_when_saved = false
 	politics.last_verdict = []
 	_changes_seen = 0
 	_dilemma_asked = ""
@@ -379,7 +383,20 @@ func _apply_scale(choice: float, live := false) -> void:
 		return
 	_scale_applied = _fitting_scale(choice)
 	get_window().content_scale_factor = _scale_applied
+	_scale_menus()
 	_update_menu()
+
+
+## Stage S25: the Menu, its submenus and the strip's "+N" list grow with the screen. A PopupMenu
+## is a window of its own, which does not take the game window's content scale: its words stayed
+## 15 px at every size. Each is given the same factor.
+func _scale_menus() -> void:
+	if _menu == null:
+		return
+	var menu := _menu.get_popup()
+	for each in [menu, menu.get_node("scale"), menu.get_node("volume"), strip.get("_list")]:
+		if each is Window:
+			(each as Window).content_scale_factor = _scale_applied
 
 
 func set_ui_scale(choice: float) -> void:
@@ -491,6 +508,7 @@ func _build_layout() -> void:
 		else:
 			open_node(key))
 	add_child(report)
+	report.visibility_changed.connect(_report_shut)  # stage S25
 	# Under the popups and the sheets. Stage S18: it stood above the sheets (they are added
 	# before the popup), so the report of a month with an election or a question lay over the
 	# left of election night's sheet or the question's (tests/plates_check.gd).
@@ -508,7 +526,11 @@ func _build_layout() -> void:
 	guide.top_clear = BAR_HEIGHT + 12.0
 	guide.finished.connect(func() -> void:
 		if guide.remember:
-			_save_setting("guide", "seen", true))
+			_save_setting("guide", "seen", true)
+		# Stage S25: ended by a key, the keyboard is on Next month, where the guide's last step
+		# pointed, with its ring (it was left on the guide's hidden button: nowhere).
+		if Focus.keys_last:
+			_keyboard_home())
 	add_child(guide)
 	# Stage S16.1: the top bar over popups and sheets (their veils start under it), so the
 	# capital and approval on it stay readable whatever is open; the guide stays over all.
@@ -527,7 +549,15 @@ func _build_layout() -> void:
 	# Every button and slider shows the pointing hand, wherever it is made.
 	get_tree().node_added.connect(func(node: Node) -> void:
 		if (node is BaseButton and not (node as BaseButton).disabled) or node is Slider:
-			(node as Control).mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND)
+			(node as Control).mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		# Stage S25: a row of Add policy under the pointer shows what it would leave of the capital.
+		if node is Button and add_list != null and is_instance_valid(add_list) and add_list.is_ancestor_of(node):
+			(node as Control).mouse_entered.connect(_preview_add.bind(node))
+			(node as Control).mouse_exited.connect(_preview_add.bind(null)))
+	# Stage S25: and one under the keyboard.
+	get_viewport().gui_focus_changed.connect(func(control: Control) -> void:
+		if add_sheet_open() or _add_preview > 0.0:
+			_preview_add(control))
 
 
 func _new_sheet(title: String, width: float) -> Sheet:
@@ -702,8 +732,9 @@ func _build_bar() -> void:
 	resized.connect(_fit_bar)
 	get_viewport().size_changed.connect(_fit_bar)
 	var menu := _menu.get_popup()
-	# Stage S20: a new game, back to the start screen (the way on after a lost election).
-	for item in [["New game", 11], ["Save", 0], ["Load", 1], ["Reload model", 2]]:
+	# Stage S25: the Menu opens on Save, its first item (the keyboard goes to the first: it opened
+	# on New game, and Enter, Enter left the game).
+	for item in [["Save", 0], ["Load", 1], ["Reload model", 2]]:
 		menu.add_item(item[0], item[1])
 	menu.add_separator()
 	menu.add_check_item("Amounts a year", 3)
@@ -713,6 +744,7 @@ func _build_bar() -> void:
 	for s in SCALES:
 		scales.add_radio_check_item("%d%%" % roundi(s * 100.0), roundi(s * 100.0) + 1000)
 	scales.id_pressed.connect(func(id: int) -> void: set_ui_scale(0.0 if id == 100 else (id - 1000) / 100.0))
+
 	menu.add_submenu_node_item("Size of the screen", scales, 5)
 	menu.add_check_item("Full screen    F11", 10)  # stage S18.2
 	# Stage S13.6: sound on or off and its volume, kept with the screen size.
@@ -730,6 +762,10 @@ func _build_bar() -> void:
 	# Stage S24: the keys of one letter (B, P, A, K, R, /) can be turned off, for a player who
 	# speaks to the computer or presses keys by chance; Ctrl, Tab, Esc, Space and Enter stay.
 	menu.add_check_item("Letter keys", 12)
+	# Stage S20: a new game, back to the start screen (the way on after a lost election). Stage
+	# S25: last, after a rule, and it asks first while the game has months not saved.
+	menu.add_separator()
+	menu.add_item("New game", 11)
 	menu.id_pressed.connect(func(id: int) -> void:
 		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "guide", "fullscreen", "new", "letter_keys"][id]))
 	_update_menu()
@@ -900,12 +936,22 @@ func _update_menu() -> void:
 	# Stage S24: the size chosen is the one applied (a factor the window cannot hold is brought
 	# down), and a factor the window cannot hold is shown and cannot be chosen.
 	var scales: PopupMenu = menu.get_node("scale")
+	# Stage S25: one kind of mark for every item: a size the window cannot hold is greyed with the
+	# same box as the rest (the theme gave a greyed radio item a round dot of its own). Taken from
+	# the game's theme once the list stands under it.
+	if scales.is_inside_tree() and not scales.has_theme_icon_override("radio_unchecked_disabled"):
+		for state in ["radio_checked", "radio_unchecked"]:
+			scales.add_theme_icon_override(state + "_disabled", scales.get_theme_icon(state))
 	var room := scale_room()
 	for i in scales.item_count:
 		var id := scales.get_item_id(i)
 		var factor := (id - 1000) / 100.0
 		scales.set_item_checked(i, (id == 100 and _scale_choice <= 0.0) or (id >= 1000 and _scale_choice > 0.0 and is_equal_approx(factor, _scale_applied)))
 		scales.set_item_disabled(i, id >= 1000 and factor > room + 0.001)
+		# Stage S25: Automatic says what it picked ("Automatic, 125%"), so the one mark is on the
+		# size in force and no second item disagrees with it (125% stood unchecked beside it).
+		if id == 100:
+			scales.set_item_text(i, "Automatic" + (", %d%%" % roundi(_scale_applied * 100.0) if _scale_choice <= 0.0 else ""))
 	menu.set_item_checked(menu.get_item_index(12), letter_keys)
 	menu.set_item_checked(menu.get_item_index(7), Sound.enabled)
 	menu.set_item_checked(menu.get_item_index(10), fullscreen)
@@ -916,11 +962,57 @@ func _update_menu() -> void:
 	menu.set_item_disabled(menu.get_item_index(11), not started or busy)
 
 
+## Stage S25: the months run since the game was last saved or loaded (or began: its opening
+## month is not the player's).
+var _saved_at := 0
+## Stage S25: the game is left for the start screen once the save asked for is written.
+var _leave_when_saved := false
+## Stage S25: the small sheet that asks before a game with months not saved is left.
+var leave_sheet: Sheet
+
+
+## Stage S25: true while the game has months not saved: run since it was last saved or loaded
+## (a game over, lost or stopped, has nothing left to save for).
+func unsaved() -> bool:
+	return started and not lost and not failed and game.steps_done() > _saved_at
+
+
+## Stage S25: the Menu's New game. Leaving a game is never one stray key: with months not saved
+## it asks first, on a small sheet with three plain buttons (Save and leave, Leave, Stay; Esc and
+## Close are Stay); with none, it goes to the start screen at once.
+func leave_game() -> void:
+	if not unsaved():
+		new_game()
+		return
+	if leave_sheet != null and is_instance_valid(leave_sheet):
+		leave_sheet.queue_free()
+	close_popup()
+	var sheet := _new_sheet("New game", 560.0)
+	sheet.name = "leave_sheet"
+	leave_sheet = sheet
+	var months := game.steps_done() - _saved_at
+	var state := Label.new()
+	state.text = "%d %s not saved" % [months, "month" if months == 1 else "months"]
+	state.theme_type_variation = "Muted"
+	sheet.body.add_child(state)
+	sheet.add_action("Save and leave", func() -> void:
+		sheet.close()
+		_leave_when_saved = true
+		save_game(), true).name = "save_and_leave"
+	sheet.add_action("Leave", func() -> void:
+		sheet.close()
+		new_game()).name = "leave"
+	sheet.add_action("Stay", sheet.close).name = "stay"
+	sheet.closed.connect(func() -> void: sheet.queue_free.call_deferred())
+	sheet.open()
+	_update_input()
+
+
 ## The menu's actions, by name: "new", "save", "load", "reload", "per_year", "key", "help".
 func menu_action(action: String) -> void:
 	match action:
 		"new":
-			new_game()
+			leave_game()
 		"save":
 			save_game()
 		"load":
@@ -1307,14 +1399,17 @@ func _show_capital() -> float:
 	value.text = "%.1f" % float(now)
 	# Stage S16.1: what the bills waiting will cost beside it; red when they cannot all be paid for.
 	var short := waiting > float(now) + 1e-9
+	# Stage S25: with a row of Add policy under the keyboard or the pointer, what its price would
+	# leave too, in the same form ("50.7 → 39.7"): it was said only in the row's tooltip.
+	var shown_short := waiting + _add_preview > float(now) + 1e-9
 	# Stage S20: what the bills waiting leave, as part of the capital's own figure ("47.0 → 38.4";
 	# below nought, red, when they cannot all be paid for). "bills waiting 8.6" beside it read as a
 	# count of bills, and its width pushed a headline figure off the bar; the arrow's room is kept
 	# at rest (`_capital_room`), so nothing temporary takes a figure away.
 	# Stage S22: a shortfall is said as the policy's popup says it, "9.5 short" (it was "→ −9.5").
-	change.text = _leaves(float(now) - waiting) if waiting > 0.0 else ("full" if _capital_full() else "")
-	change.add_theme_color_override("font_color", Palette.BAD if short else Palette.PENDING)
-	value.add_theme_color_override("font_color", Palette.BAD if short else Palette.INK)
+	change.text = _leaves(float(now) - waiting - _add_preview) if waiting + _add_preview > 0.0 else ("full" if _capital_full() else "")
+	change.add_theme_color_override("font_color", Palette.BAD if shown_short else Palette.PENDING)
+	value.add_theme_color_override("font_color", Palette.BAD if shown_short else Palette.INK)
 	var why := "\nThe bills waiting cost %.1f more than there is: those that come last are refused." % (waiting - float(now)) if short else ""
 	_capital_room(change)
 	Focus.tip(_capital, "%s%s\n%s" % [text, why, str(entry.get("doc", ""))])
@@ -1435,11 +1530,15 @@ func _set_controls(enabled: bool) -> void:
 	_advance[0].text = "Decide" if waiting else "Next month"
 	_advance[0].accessibility_name = "Decide the question" if waiting else "Next month"  # stage S24
 	for button in _advance:
-		button.disabled = not enabled or busy
+		# Stage S25: while a question waits only Next month ("Decide") can be pressed; "3 months" and
+		# "Year" are drawn disabled and take no keyboard (they acted as Decide under their own words).
+		var asking := waiting and button != _advance[0]
+		button.disabled = not enabled or busy or asking
+		button.focus_mode = Control.FOCUS_NONE if asking else Control.FOCUS_ALL
 		# Stage S14.1: its own tooltip comes back once the question is answered.
 		if not button.has_meta("tip"):
 			button.set_meta("tip", button.tooltip_text)
-		Focus.tip(button, "Answer the question put to you" + (" (Space)" if button == _advance[0] else "") if waiting else str(button.get_meta("tip")))
+		Focus.tip(button, "Answer the question put to you (Space)" if waiting and button == _advance[0] else str(button.get_meta("tip")))
 	var said := "working…" if busy else ""
 	if _status.text != said:
 		_status.text = said
@@ -1529,6 +1628,26 @@ func _open_flag(flag: Dictionary) -> void:
 		ask_dilemma()
 	elif str(flag.get("name", "")) != "":
 		open_situation(str(flag["name"]))
+	elif str(flag.get("dilemma", "")) != "":
+		_show_answer(str(flag["dilemma"]), int(flag.get("answer", 0)), str(flag["text"]))
+
+
+## Stage S25: an answer's pennant (on the strip, or in the "+N" list) opens the question and the
+## answer given, in the model's words: it opened nothing, by the pointer or the keys.
+func _show_answer(name: String, answer: int, said: String) -> void:
+	for d in dilemmas:
+		if str(d["name"]) != name:
+			continue
+		var options: Array = d.get("options", [])
+		var lines := PackedStringArray()
+		if str(d.get("doc", "")) != "":
+			lines.append(str(d["doc"]) + ".")
+		if answer >= 1 and answer <= options.size():
+			var option: Dictionary = options[answer - 1]
+			lines.append("[b]%s[/b]%s" % [said.get_slice(": ", 1) if said.contains(": ") else str(option.get("label", "")),
+				(": " + str(option["doc"]) + ".") if str(option.get("doc", "")) != "" else ""])
+		_show_dialog(str(d.get("label", name)), "\n\n".join(lines), plate_for(name, "podium", "ochre"))
+		return
 
 
 ## Stage S15.1: a situation: its node lit, and its explanation beside the node, with what set
@@ -1709,7 +1828,9 @@ func _place_results() -> void:
 func _open_result(result: Dictionary) -> void:
 	var key := str(result["key"])
 	search.results.visible = false
-	search.release_focus()
+	# Stage S25: the field keeps the keyboard until the card takes it, so the card gives it back
+	# there as it closes (it was let go first, and after the card the keyboard was nowhere, where
+	# Enter ran a month).
 	match str(result["kind"]):
 		"situation":
 			open_situation(key.trim_prefix("situation:"))
@@ -1848,6 +1969,7 @@ func open_add_policy(key := "") -> void:
 		_add_sheet.queue_free()
 	_add_sheet = _new_sheet("Add policy", 900.0)
 	_add_sheet.name = "add_policy_sheet"
+	_add_sheet.closed.connect(_preview_add.bind(null))  # stage S25
 	add_list = AddPolicy.new()
 	add_list.name = "add_policy"
 	_add_sheet.body.add_child(add_list)
@@ -1859,6 +1981,10 @@ func open_add_policy(key := "") -> void:
 		for k in board.available_in(str(a["name"])):
 			list.append(_add_item(k))
 		by_area[str(a["name"])] = list
+	_add_prices.clear()
+	for list in by_area.values():
+		for item in list:
+			_add_prices[str(item["key"])] = float(item.get("price", -1.0))
 	add_list.build(areas, by_area)
 	add_list.fit(get_viewport_rect().size.y - BAR_HEIGHT - 260.0)
 	add_list.chosen.connect(func(k: String) -> void:
@@ -1928,6 +2054,24 @@ func _add_item(key: String) -> Dictionary:
 				icons[m[1]] = m[2]
 		item["icons"] = icons
 	return item
+
+
+## Stage S25: the price of the Add policy row under the keyboard or the pointer (0 for none), shown
+## on the top bar's capital as what it would leave; and each row's price, by its policy.
+var _add_preview := 0.0
+var _add_prices := {}
+
+
+func _preview_add(row: Control) -> void:
+	var price := 0.0
+	if row != null and is_instance_valid(row) and add_sheet_open() and add_list != null:
+		var key: Variant = add_list.rows.find_key(row)
+		if key != null:
+			price = maxf(float(_add_prices.get(str(key), 0.0)), 0.0)
+	if not is_equal_approx(price, _add_preview):
+		_add_preview = price
+		if started:
+			_show_capital()
 
 
 ## Stage S16.1: a bill's cost on the Add policy sheet, with the capital it would leave:
@@ -2357,7 +2501,7 @@ func _update_input() -> void:
 		board.set_hover("")
 
 
-## Stage S24: Space and Enter run a month only when no control has the keyboard, the board
+## Stage S24: Space (stage S25: Space alone) runs a month only when no control has the keyboard, the board
 ## has it at rest, or a popup is open with nothing in it chosen; on a control that has it they
 ## do that control's job and nothing more (a button acts as the key is let go, so the press
 ## came here too and every action cost a month). Next month, holding the keyboard, runs it
@@ -2372,9 +2516,12 @@ func _month_key_runs() -> bool:
 	return owner == null or owner == board or owner == popup.card or not owner.has_focus(true)
 
 
+## Stage S25: Space runs a month; Enter never does. Enter presses what holds the keyboard (Next
+## month too, when it holds it) and does nothing when nothing does: one key that both pressed
+## things and spent a month kept costing months by accident (docs/S25-PLAN.md).
 func _is_month_key(event: InputEvent) -> bool:
 	return event is InputEventKey and event.pressed and not event.echo and started \
-		and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] \
+		and event.keycode == KEY_SPACE \
 		and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed)
 
 
@@ -2391,6 +2538,8 @@ func _input(event: InputEvent) -> void:
 	# the card under it too).
 	if Focus.tooltip_away(get_viewport(), event):
 		return
+	if _screen_tab(event):
+		return
 	# Stage S24: Space or Enter on a control that took the keyboard from a click: the month, and
 	# the control (whose ring is hidden) does not act as well. Taken here, before the control.
 	if _is_month_key(event) and not _typing():
@@ -2399,6 +2548,57 @@ func _input(event: InputEvent) -> void:
 			owner.release_focus()
 			_month_key()
 			get_viewport().set_input_as_handled()
+
+
+## Stage S25: where the keyboard goes when a card closed by a key cannot give it back to what
+## opened it, and when the guide ends by a key: Next month, with its ring (while a question
+## waits it reads "Decide" and puts the question again). Space and Enter on it do what it says,
+## as the player sees. Where it cannot take it (the engine at work), the board, lit by the keys.
+func _keyboard_home() -> void:
+	if not started or start_screen != null or (guide != null and guide.visible):
+		return
+	var next: Button = _advance[0]
+	if next.is_visible_in_tree() and not next.disabled:
+		next.grab_focus()
+	elif board.is_visible_in_tree():
+		board.take_keyboard()
+
+
+## Stage S25: the Tab order follows the screen, as it is read: the top bar in its order (the
+## date where it stands, at its left), then the strip (its line, its pennants), then the month's
+## report where it is open, then the board. Godot's own order is the tree's, in which the board
+## comes first and the bar last (the bar is added after the popups so that it is drawn over
+## them), so with no card open Tab and Shift+Tab are taken here and stepped through this list;
+## a card that is open keeps them (Focus.kept_inside).
+func screen_order() -> Array:
+	var list := Focus.order(_bar) + Focus.order(strip)
+	if report.visible:
+		list += Focus.order(report)
+	if Focus.reachable(board):
+		list.append(board)
+	return list
+
+
+func _screen_tab(event: InputEvent) -> bool:
+	if not (event is InputEventKey and event.pressed) or not started or start_screen != null or popup.is_open():
+		return false
+	for sheet in _sheets.get_children():
+		if (sheet as Control).visible:
+			return false
+	var by := 0
+	if event.is_action_pressed("ui_focus_prev", true):  # Shift+Tab also matches "next": asked first
+		by = -1
+	elif event.is_action_pressed("ui_focus_next", true):
+		by = 1
+	if by == 0:
+		return false
+	var list := screen_order()
+	var owner := get_viewport().gui_get_focus_owner()
+	if owner != null and not list.has(owner):
+		return false  # somewhere this order does not know (the guide's card): Godot's own
+	Focus.step_in(list, get_viewport(), by)
+	get_viewport().set_input_as_handled()
+	return true
 
 
 ## Next month from the keys: or the question waiting, put again (stage S24: it could not be
@@ -2430,7 +2630,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if handled:
 			get_viewport().set_input_as_handled()
 			return
-	# Stage S13.6: Space or Enter for next month (a focused field keeps its keys); B the Budget,
+	# Stage S13.6: Space for next month (a focused field keeps its keys; stage S25: Enter no longer); B the Budget,
 	# P Parliament, K the key. Stage S24: R the month's report; the letters only while the
 	# Menu's "Letter keys" is on.
 	if event is InputEventKey and event.pressed and not event.echo and started \
@@ -2442,11 +2642,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			handled = false
 		else:
 			match event.keycode:
-				KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+				KEY_SPACE:
 					if _month_key_runs():
 						_month_key()
 					else:
 						handled = false  # the control with the keyboard has it
+				KEY_ENTER, KEY_KP_ENTER:
+					handled = false  # stage S25: never the month (nothing took it: nothing happens)
 				KEY_B:
 					if overlay_open() == "budget":
 						close_overlay()
@@ -2549,6 +2751,7 @@ func advance(months: int) -> void:
 	# Stage S14.1: the engine is asked at once; the popup and the report close while it works.
 	_snapshot_for_report()
 	game.advance(months)
+	_month_news = ""  # stage S25: the next month's news is its own
 	close_popup()
 	report.dismiss()
 	strip.hide_line()
@@ -2981,6 +3184,8 @@ func _announce_election() -> void:
 ## until its next election.
 func _restore_election() -> void:
 	_election_held_at = -1
+	_saved_at = 0  # stage S25
+	_leave_when_saved = false
 	politics.last_verdict = []
 	var held: Dictionary = game.last_election()
 	if held.is_empty() or play.get("politics", {}).is_empty():
@@ -3016,15 +3221,18 @@ func _flags() -> Array:
 			out.append({"key": "dilemma_" + name, "text": "Decide: " + label, "tone": "ask", "doc": str(d.get("doc", ""))})
 			continue
 		var text := ""
+		var chosen := 0
 		if pending.has(name):
 			var k := int(pending[name])
 			if k >= 1 and k <= options.size():
+				chosen = k
 				text = "%s: %s · from next month" % [label, str(options[k - 1].get("label", ""))]
 		else:
 			var choice: Variant = game.latest(name + "_choice")
 			var age: Variant = game.latest(name + "_age")
 			if choice != null and int(choice) >= 1 and int(choice) <= options.size() and age != null:
 				var option: Dictionary = options[int(choice) - 1]
+				chosen = int(choice)
 				var months := int(option.get("months", 0))
 				# The answer's month is the step `age` months before the last one run.
 				var last := game.steps_done() - 1 - int(age) + months - 1
@@ -3034,7 +3242,7 @@ func _flags() -> Array:
 				elif last >= game.steps_done():
 					text = "%s: %s · until %s" % [label, str(option.get("label", "")), fmt.month_name(last)]
 		if text != "":
-			answers.append({"key": "dilemma_" + name, "text": text, "tone": "plain", "doc": str(d.get("doc", ""))})
+			answers.append({"key": "dilemma_" + name, "text": text, "tone": "plain", "doc": str(d.get("doc", "")), "dilemma": name, "answer": chosen})
 	out.append_array(answers)
 	return out
 
@@ -3262,16 +3470,35 @@ func _build_report() -> void:
 		_show_bills_doing(_without_bills)
 	# Stage S14.1: the report opens only when the months have something to tell; an ordinary
 	# month is one line under the date.
+	var said := top.slice(0, 2).map(func(m): return str(m["text"]).replace("  ", " "))
+	var news := "%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"]
 	if not (bills.is_empty() and sits.is_empty() and elections.is_empty() and decisions.is_empty() and stopped.is_empty()):
+		# Stage S25: the month's news goes on the line once the report is closed (the line was
+		# empty after a month whose report opened): `_month_news` waits for it.
+		_month_news = news
 		report.reopen()
 		# A bill voted down or refused sounds a notice (the report's own lines say which).
 		var setback: bool = bills.any(func(b): return str(b["text"]).contains(": voted down") or str(b["text"]).contains(": refused"))
 		Sound.play("notice" if setback else "month")
 	else:
+		_month_news = ""
 		Sound.play("month")
-		var said := top.slice(0, 2).map(func(m): return str(m["text"]).replace("  ", " "))
 		# Stage S24: until the next month or a click (it went after 3 s, before it could be read).
-		strip.show_line("%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"], false, 0.0)
+		strip.show_line(news, false, 0.0)
+
+
+## Stage S25: the month's news for the line, kept while the month's report is open ("" for none).
+var _month_news := ""
+
+
+## Stage S25: the report closed: the month's news on the line, unless the line has something else.
+func _report_shut() -> void:
+	if report.visible or _month_news == "":
+		return
+	var news := _month_news
+	_month_news = ""
+	if not strip.line_visible():
+		strip.show_line(news, false, 0.0)
 
 
 ## Stage S19: a line of the month's report in two columns: `name` on the left, what became of
@@ -3429,7 +3656,12 @@ func _process(_delta: float) -> void:
 				if event["error"] != "":
 					_show_message("[b]Could not save[/b]: " + event["error"], true)
 				else:
+					_saved_at = game.steps_done()  # stage S25
 					_show_message("Game saved", false, 10.0)  # stage S22: a strip's message is a label: no full stop
+				if _leave_when_saved:
+					_leave_when_saved = false
+					if event["error"] == "":
+						new_game()  # stage S25: Save and leave, once the save is written
 			"loaded":
 				whole = true
 				_measured.clear()  # stage S14.4: a saved table's effects follow at once
@@ -3437,6 +3669,7 @@ func _process(_delta: float) -> void:
 					_show_message("[b]Could not load[/b]: " + event["error"], true)
 				else:
 					failed = false
+					_saved_at = game.steps_done()  # stage S25: nothing to save yet
 					_report_from = {}
 					term_announced = game.steps_done() >= term
 					_changes_seen = game.changes().size()
@@ -3484,6 +3717,7 @@ func _process(_delta: float) -> void:
 			# game's opening month, the guide on a first game).
 			if _opening:
 				_opening = false
+				_saved_at = game.steps_done()  # stage S25: the opening month is not the player's to save
 				_report_from = {}
 				if should_guide(true, DisplayServer.get_name() == "headless", guide_seen()):
 					show_guide.call_deferred()

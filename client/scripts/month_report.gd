@@ -14,6 +14,7 @@ extends PanelContainer
 ## place behind an arrow that said the sign again, and it was the name that was coloured.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 
 ## A line was pressed: a board key ("policy:...", "indicator:...", "group:...") or
 ## "entry:<name>" for a value off the board.
@@ -81,6 +82,15 @@ func _ready() -> void:
 	_box.custom_minimum_size.x = WIDTH - 48.0
 	margin.add_child(_box)
 	get_viewport().size_changed.connect(_place)
+
+
+## Stage S25: an arrow on a line of the report stays on the report (Up on its first line lit
+## the board behind it). Tab goes on as before: the report is no modal card.
+func _input(event: InputEvent) -> void:
+	if visible and event is InputEventKey:
+		var owner := get_viewport().gui_get_focus_owner()
+		if owner != null and is_ancestor_of(owner):
+			Focus.kept_inside(self, event, false)
 
 
 ## Fills the report: `sections` is [[heading, [{text, tone ("good", "bad", "plain",

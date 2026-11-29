@@ -367,3 +367,67 @@ static func verdict_faults() -> PackedStringArray:
 			if float(row[1 + k]) < float(row[5]):
 				out.append("%s: %.1f apart for %s, under %.0f" % [row[0], row[1 + k], READERS[k], row[5]])
 	return out
+
+
+# Stage S25: good, bad and neither told apart without colour (the second reading's B5). For a
+# protanope BAD is the ink around it (L* 15 against 16) and GOOD the muted grey (38 against 38):
+# colour cannot carry three verdicts in small text. So a verdict wears a sign that is not
+# colour, set with its colour in one place (Palette.verdict, Palette.draw_verdict), and a bar
+# for the worse is hollow (bar.gd). What a script can hold of that is held here.
+const Bar := preload("res://scripts/bar.gd")
+
+
+## Every way the sign could be lost, as lines of words: a verdict whose mark is wrong or not
+## told from another's, a label the helper does not mark or colour as its verdict says, a
+## left-set label without the mark's room, a bar for the worse not drawn as one for neither.
+static func sign_faults() -> PackedStringArray:
+	var out := PackedStringArray()
+	var want := {"good": "dot", "bad": "ring", "neither": "", "nothing": "", "waiting": ""}
+	for tone in want:
+		if Palette.mark_kind(tone) != want[tone]:
+			out.append("a verdict \"%s\" wears the mark \"%s\", not \"%s\"" % [tone, Palette.mark_kind(tone), want[tone]])
+		var label := Label.new()
+		label.text = "+0.40 pts"
+		Palette.verdict(label, tone)
+		if Palette.verdict_of(label) != tone:
+			out.append("Palette.verdict did not record \"%s\" on its label" % tone)
+		if label.get_theme_color("font_color") != Palette.VERDICT_INK[tone]:
+			out.append("Palette.verdict set \"%s\" in #%s" % [tone, label.get_theme_color("font_color").to_html(false)])
+		if label.get_theme_stylebox("normal").content_margin_left < Palette.mark_room(Palette.FONT_SIZE):
+			out.append("a label set to the left as \"%s\" keeps no room for the mark" % tone)
+		# The same label, given another verdict, changes its mark and colour with it.
+		Palette.verdict(label, "bad" if tone != "bad" else "good")
+		if Palette.verdict_of(label) == tone:
+			out.append("a label's verdict did not change from \"%s\"" % tone)
+		label.free()
+	# Three verdicts, three signs: every pair differs in mark or, where both have none, in
+	# lightness as every sight sees it (ink against muted).
+	var tones := ["good", "bad", "neither"]
+	for i in tones.size():
+		for j in range(i + 1, tones.size()):
+			if Palette.mark_kind(tones[i]) == Palette.mark_kind(tones[j]):
+				out.append("\"%s\" and \"%s\" wear one mark" % [tones[i], tones[j]])
+	# The mark carries meaning: 3 to 1 on card stock and the paper.
+	for tone in ["good", "bad"]:
+		for under in [Palette.CARD, paper_darkest()]:
+			if ratio(Palette.VERDICT_INK[tone], under) + 0.005 < LARGE:
+				out.append("the mark of \"%s\" is %.2f to 1 on #%s" % [tone, ratio(Palette.VERDICT_INK[tone], under), under.to_html(false)])
+	# Bars: for the worse hollow, for the better and for neither solid, both ways round.
+	for spec in [["high", 0.5, false], ["high", -0.5, true], ["low", 0.5, true], ["low", -0.5, false], ["", 0.5, false], ["", -0.5, false]]:
+		var bar := Bar.new()
+		bar.set_better(spec[0])
+		bar.fraction = spec[1]
+		var figure := Label.new()
+		figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		figure.text = "0.5"
+		bar.figure = figure
+		var said := "for the better" if not spec[2] and spec[0] != "" else ("for the worse" if spec[2] else "neither")
+		if bar.hollow() != spec[2]:
+			out.append("a bar %s (better \"%s\", %+.1f) is drawn %s" % [said, spec[0], spec[1], "hollow" if bar.hollow() else "solid"])
+		var tone := Palette.verdict_of(figure)
+		var expected := "bad" if spec[2] else ("good" if spec[0] != "" else "neither")
+		if tone != expected:
+			out.append("the figure of a bar %s is \"%s\", not \"%s\"" % [said, tone, expected])
+		figure.free()
+		bar.free()
+	return out

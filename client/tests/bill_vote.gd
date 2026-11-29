@@ -63,6 +63,21 @@ func _initialize() -> void:
 	var noes: Array = preview.get("blocs", []).filter(func(b): return not b["aye"] and int(b["seats"]) > 0)
 	if noes.is_empty() or str(noes[0]["label"]) == "" or not said.contains("Against: ") or not said.contains(str(noes[0]["label"])):
 		return _fail("the popup of the bill that falls names no bloc against: %s (%s)" % [said, preview.get("blocs", [])])
+	# Stage S25: on the card, who votes against is a line of its own under the vote's row, whole
+	# (wrapped, never cut short), and the row no longer says what the capital leaves (the top bar
+	# says "x → y" while a bill waits: capital_check holds that).
+	var marks: Control = main.policy_card()._rows["basic_rate"]["marks"]
+	var against: Label = marks.against
+	var largest := noes.duplicate()
+	largest.sort_custom(func(a, b): return int(a["seats"]) > int(b["seats"]))
+	var whole: String = "Against: " + ", ".join(largest.map(func(b): return "%s %d" % [str(b["label"]), int(b["seats"])]))
+	if not against.is_visible_in_tree() or against.text != whole or marks.is_ancestor_of(against) or against.clip_text \
+			or against.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING or against.get_visible_line_count() < against.get_line_count():
+		return _fail("who votes against on the card: shown %s, '%s' (want '%s'), in the row %s, cut %s" % [against.is_visible_in_tree(), against.text, whole, marks.is_ancestor_of(against), against.clip_text])
+	var against_said := against.text
+	var row_words: Array = marks.find_children("*", "Label", true, false).filter(func(l): return (l as Label).is_visible_in_tree()).map(func(l): return (l as Label).text)
+	if row_words.any(func(w): return str(w).ends_with(" left")):
+		return _fail("the vote's row still says what the capital leaves: %s" % [row_words])
 	main.close_popup()
 	main.advance(1)
 	await _settle()
@@ -79,7 +94,7 @@ func _initialize() -> void:
 	await _settle()
 	if not main.policy_card().chart.markers.is_empty():
 		return _fail("the chart marks a change that never took effect")
-	print("bill vote: the basic rate rise was voted down 324 to 326, the rate kept, the player told; the popup said: %s" % said)
+	print("bill vote: the basic rate rise was voted down 324 to 326, the rate kept, the player told; the popup said: %s; on the card, a line of its own: %s" % [said, against_said])
 	quit(0)
 
 

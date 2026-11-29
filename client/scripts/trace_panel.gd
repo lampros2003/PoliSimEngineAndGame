@@ -221,7 +221,9 @@ func show_explanation(e: Dictionary) -> void:
 	if is_inside_tree():
 		var font := get_theme_font("font", "Label")
 		for line in lines:
-			widest = maxf(widest, ceilf(font.get_string_size(fmt.change_in(entry, line["effect"], unit), HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "Label")).x))
+			# Stage S25: and the room of the verdict's mark before it (Palette.verdict), inside the column.
+			widest = maxf(widest, ceilf(font.get_string_size(fmt.change_in(entry, line["effect"], unit), HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "Label")).x)
+				+ Palette.mark_room(get_theme_font_size("font_size", "Label")))
 	for line in lines:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)

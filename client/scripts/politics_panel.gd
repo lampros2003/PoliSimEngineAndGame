@@ -185,7 +185,7 @@ func _ready() -> void:
 	Palette.rule_rows(_groups)
 	# Stage S22: "The country" is the nation's own line on a chart, and nothing else; these
 	# tables are each group's and each place's approval.
-	_groups_fold = _section("Approval by group", _with_notes(_groups))
+	_groups_fold = _section("Approval by group", _groups)
 	folds.add_child(_groups_fold)
 	_places = GridContainer.new()
 	_places.name = "places"
@@ -198,7 +198,7 @@ func _ready() -> void:
 		if event is InputEventMouseMotion:
 			_choose_place(_place_row_at((event as InputEventMouseMotion).position.y)))
 	_places.mouse_exited.connect(func() -> void: _choose_place(-1))
-	_places_fold = _section("Approval by place", _with_notes(_places))
+	_places_fold = _section("Approval by place", _places)
 	_places_fold.visible = false
 	folds.add_child(_places_fold)
 	_open_fold(_stances_fold)
@@ -581,7 +581,11 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		cells[1].set_meta("national", float(national) if national != null else -1.0)
 		Focus.tip(cells[1], g["note"] if silent else "")
 		cells[1].queue_redraw()
-		cells[2].text = "–" if now == null or silent else fmt.percent(float(now))
+		# Stage S25: a row with no figure says "none" in its cell, as the map does (a dash means not
+		# yet known, rule 8); its note, the model's words, stays its tooltip, and the sentence under
+		# the table that explained the dash (stage S24) is gone.
+		cells[2].text = "–" if now == null else ("none" if silent else fmt.percent(float(now)))
+		cells[2].add_theme_color_override("font_color", Palette.MUTED if silent else Palette.TEXT)
 		Focus.tip(cells[2], g["note"] if silent else "")
 		cells[3].text = "–"
 		cells[3].add_theme_color_override("font_color", Palette.MUTED)
@@ -596,17 +600,6 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 				cells[3].add_theme_color_override("font_color", Palette.GOOD if d > 0.0 else Palette.BAD)
 	_compare(_groups, 4, compare)
 	_compare(_places, 4, compare)
-	# Stage S24: why a row has no figure, under its table in the model's own words (it was said
-	# only under the pointer, on the dash).
-	for pair in [[_groups, _group_rows], [_places, _place_rows]]:
-		var said := PackedStringArray()
-		for g in pair[1]:
-			var now: Variant = latest.call(g["row"])
-			if now != null and absf(float(now)) < 0.0005 and str(g["note"]) != "" and not said.has(str(g["note"])):
-				said.append(str(g["note"]))
-		var note: Label = (pair[0] as Control).get_meta("notes")
-		note.text = "\n".join(said)
-		note.visible = not said.is_empty()
 	if place_map.visible:
 		for i in mini(_place_rows.size(), place_map.places.size()):
 			var now: Variant = latest.call(_place_rows[i]["row"])
@@ -614,24 +607,6 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 			place_map.places[i]["value"] = now
 			place_map.places[i]["silent"] = silent
 		place_map.queue_redraw()
-
-
-## Stage S24: a table with a line under it for the notes of the rows that have no figure (the
-## model's own words); the box stands in the table's place as its section's body.
-func _with_notes(table: GridContainer) -> VBoxContainer:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	box.add_child(table)
-	var note := Label.new()
-	note.name = "notes"
-	note.theme_type_variation = "Muted"
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(300, 0)
-	note.visible = false
-	note.set_meta("content", true)  # the scenario's own note on the row
-	box.add_child(note)
-	table.set_meta("notes", note)
-	return box
 
 
 ## Stage S20: shows a table's column of changes (`column` of its five), or leaves it out while

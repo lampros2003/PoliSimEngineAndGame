@@ -203,6 +203,26 @@ func with_symbol(amount_text: String) -> String:
 const MINUS := "\u2212\u2060"
 
 
+## Stage S25: words as a screen reader is given them: without the word joiner that keeps a
+## minus on its figure's line (U+2060), which a reader may spell out or stop at.
+static func spoken(words: String) -> String:
+	return words.replace("\u2060", "")
+
+
+## Stage S25: a change as a screen reader says it: "+0.07 pts" is "up 0.07 points", "−£1.2bn"
+## "down £1.2bn", a nought ("£0.00bn", "0.00 pts") or "no change" is "no change". (main.gd
+## has the same rule for the top bar's chips, `spoken_change`, which can call this one.)
+static func spoken_change(said: String) -> String:
+	said = spoken(said.strip_edges())
+	if said == "" or said == "no change" or is_nought(said):
+		return "no change"
+	var up := not said.begins_with("\u2212") and not said.begins_with("-")
+	var size := said.trim_prefix("+").trim_prefix("\u2212").trim_prefix("-")
+	if size.ends_with(" pts"):
+		size = size.trim_suffix(" pts") + " points"
+	return ("up " if up else "down ") + size
+
+
 func money(minor_units: float, pence := false) -> String:
 	var amount := minor_units / float(minor)
 	var size := money_compact(absf(amount), pence)  # stage S22: whole pounds below a million

@@ -12,6 +12,8 @@ extends VBoxContainer
 const Palette := preload("res://scripts/palette.gd")
 const Web := preload("res://scripts/web.gd")
 const Strip := preload("res://scripts/strip.gd")
+const Bar := preload("res://scripts/bar.gd")
+const Format := preload("res://scripts/format.gd")
 
 ## Entries across the page, the gap between two, and the page's width (the sheet's body).
 const ACROSS := 3
@@ -67,6 +69,14 @@ func build(board: Web) -> void:
 			[_indicator("prices", {"state": "worse", "better": "low", "trend": 1}), "Rose: worse"],
 			[_indicator("gdp", {"state": "steady", "trend": -1}), "Fell: neither"],
 		])
+	# Stage S25: a change's figure and its bar, as the popups, the report and the Budget show
+	# them: a dot and a solid bar for the better, a ring and a hollow bar for the worse, ink and
+	# nothing for neither, so that a reader who does not see red from green reads all three.
+	_section("Changes", 150.0, [
+		[_change(0.8, "high", "+0.4 pts"), "Better"],
+		[_change(-0.8, "high", Format.MINUS + "0.6 pts"), "Worse"],
+		[_change(0.5, "", "+0.2 pts"), "Neither"],
+	])
 	var good := roundi(board.approval_good * 100.0)
 	var bad := roundi(board.approval_bad * 100.0)
 	_section("Groups of voters", 100.0, [
@@ -221,6 +231,26 @@ func _sign(rise: bool) -> Control:
 	var web := _board([], Vector2(24, 28))
 	web.draw.connect(func() -> void: web._sign_tag(web, web.size / 2.0, rise, Web.state_colour("steady")))
 	return web
+
+
+## Stage S25: a change as a table shows it: its bar (bar.gd, by `better`) and its figure, which
+## the bar sets in its verdict's colour with its mark (Palette.verdict).
+func _change(fraction: float, better: String, figure: String) -> Control:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 4)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar := Bar.new()
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.ready.connect(func() -> void: bar.custom_minimum_size = Vector2(64, 18))
+	bar.set_better(better)
+	bar.fraction = fraction
+	line.add_child(bar)
+	var words := Label.new()
+	words.text = figure
+	words.add_theme_font_override("font", Palette.text(600))
+	bar.figure = words
+	line.add_child(words)
+	return line
 
 
 ## A pennant of the strip, in a tone, with a word on it.

@@ -312,12 +312,12 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	# Stage S22: the sign and the figure in the good or bad colour, no arrow beside the sign; a
 	# month it did not move is a muted nought in the figure's own form ("0.00 pts on last month").
 	_change.text = "awaiting the first month's figures" if now == null else ("" if was == null else fmt.nought(entry, now) + " on last month")
-	_change.add_theme_color_override("font_color", Palette.MUTED)
+	Palette.verdict(_change, "nothing")
 	var said: String = fmt.figure_change(entry, now, float(now) - float(was)) if now != null and was != null else "no change"
 	if not silent and said != "no change":
 		var d := float(now) - float(was)
 		_change.text = said + " on last month"
-		_change.add_theme_color_override("font_color", Bar.tone("high", d))
+		Palette.verdict(_change, Bar.verdict("high", d))  # stage S25: with its mark
 	elif silent:
 		_change.text = ""
 	var share: Variant = value_of.call(share_row) if share_row != "" else null
@@ -562,8 +562,10 @@ class HouseholdTile extends Button:
 		if change_said != "":
 			# Stage S22: the change's sign and size in the colour of a rise or a fall, as every change
 			# is said ("+3.6%"; a drawn triangle stood where the sign should be).
-			var tone := Palette.GOOD if change > 0.0 else Palette.BAD
-			draw_string(Palette.text(600), Vector2(8, y), change_said, HORIZONTAL_ALIGNMENT_LEFT, size.x - EDGES, 13, tone)
+			# Stage S25: with its mark before it (Palette.draw_verdict), the words moved past its room.
+			var room := Palette.mark_room(13)
+			Palette.draw_verdict(self, Palette.text(600), Vector2(8 + room, y), change_said, HORIZONTAL_ALIGNMENT_LEFT, size.x - EDGES - room, 13,
+				"good" if change > 0.0 else "bad")
 		if change_row:
 			y += LINE + GAP
 		_words(backing, Palette.text(400), Palette.MUTED, y, 1)
@@ -673,7 +675,7 @@ class HouseholdAccount extends VBoxContainer:
 				Focus.tip(change, "Income %s %s on a year ago" % ["up" if float(moved) > 0.0 else "down", by])
 				change.mouse_filter = Control.MOUSE_FILTER_PASS
 				change.add_theme_font_override("font", Palette.text(600))
-				change.add_theme_color_override("font_color", Palette.GOOD if float(moved) > 0.0 else Palette.BAD)
+				Palette.verdict(change, "good" if float(moved) > 0.0 else "bad")  # stage S25: with its mark
 				foot.add_child(change)
 		var note := Label.new()
 		note.theme_type_variation = "Muted"

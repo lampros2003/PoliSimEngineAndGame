@@ -199,8 +199,8 @@ func refresh(latest: Callable, previous: Callable, first := Callable(), done := 
 		if now != null and start != null:
 			since.append([cells[3], entry, int(now) - int(start)])
 		compare = compare or before != null
-		cells[2].add_theme_color_override("font_color", _colour(now, before, line["sign"]))
-		cells[3].add_theme_color_override("font_color", _colour(now, start, line["sign"]))
+		Palette.verdict(cells[2], _tone(now, before, line["sign"]))
+		Palette.verdict(cells[3], _tone(now, start, line["sign"]))
 		# Stage S21: a line that is nought in every column says nothing: it is left out (it stays
 		# in `_lines`, so what the checks read of the first month is unchanged).
 		var silent := (now == null or int(now) == 0) and (before == null or int(before) == 0) and (start == null or int(start) == 0)
@@ -227,10 +227,27 @@ func refresh(latest: Callable, previous: Callable, first := Callable(), done := 
 	_show_total("balance", balance, balance_known, money, 1, changes, since)
 	var cells: Array = _totals.get("balance", [])
 	if cells.size() == 4 and balance_known[0]:
-		cells[0].add_theme_color_override("font_color", Palette.GOOD if balance[0] >= 0 else Palette.BAD)
+		Palette.verdict(cells[0], "good" if balance[0] >= 0 else "bad")
 	_show_changes(changes)
 	_show_changes(since)
 	_compare(compare, long)
+	_name_lines(compare)
+
+
+## Stage S25: a line's name for a screen reader carries its figures, as the eye reads the row:
+## "Income tax, £310.94bn, up £0.87bn on January 2025" (it was the words alone). Spoken, so
+## with no word joiner in it (Format.spoken).
+func _name_lines(compare: bool) -> void:
+	for line in _lines:
+		var cells: Array = line["cells"]
+		var words := PackedStringArray([str(line["button"].text)])
+		if str(cells[0].text) != "–":
+			words.append(str(cells[0].text))
+		if compare and str(cells[2].text) != "–" and _month_heads.size() == 3:
+			words.append("%s on %s" % [Format.spoken_change(str(cells[2].text)), _month_heads[1].text])
+		var said := Format.spoken(", ".join(words))
+		if line["button"].accessibility_name != said:
+			line["button"].accessibility_name = said
 
 
 func _show_total(key: String, values: Array, known: Array, entry: Dictionary, sign: int, changes: Array, since: Array) -> void:
@@ -241,12 +258,14 @@ func _show_total(key: String, values: Array, known: Array, entry: Dictionary, si
 	cells[1].text = fmt.value(entry, values[1], true, false) if known[1] else "–"
 	cells[2].text = "–"
 	cells[3].text = "–"
+	Palette.verdict(cells[2], "neither")  # stage S25: a dash wears no verdict left from a month before
+	Palette.verdict(cells[3], "neither")
 	if known[0] and known[1]:
 		changes.append([cells[2], entry, values[0] - values[1]])
-		cells[2].add_theme_color_override("font_color", _colour(values[0], values[1], sign))
+		Palette.verdict(cells[2], _tone(values[0], values[1], sign))
 	if known[0] and known[2]:
 		since.append([cells[3], entry, values[0] - values[2]])
-		cells[3].add_theme_color_override("font_color", _colour(values[0], values[2], sign))
+		Palette.verdict(cells[3], _tone(values[0], values[2], sign))
 
 
 ## Stage S19: the Change column in one unit and to the same decimals, the largest change's
@@ -270,7 +289,7 @@ func _show_changes(changes: Array) -> void:
 			continue
 		if fmt.too_small(c[1], c[2], unit):
 			cell.text = fmt.nought_in(c[1], unit)
-			cell.add_theme_color_override("font_color", Palette.MUTED)
+			Palette.verdict(cell, "nothing")
 		else:
 			cell.text = fmt.change_in(c[1], c[2], unit)
 
@@ -314,11 +333,14 @@ func _draw_summary() -> void:
 	_summary.draw_line(Vector2(x, 2.0), Vector2(x, 92.0), Palette.INK, 1.5)
 	_summary.draw_line(Vector2(x2, 2.0), Vector2(x2, 92.0), Palette.INK, 1.5)
 	var words: String = ("SURPLUS " if gap >= 0.0 else "DEFICIT ") + fmt.value(money, int(absf(gap)), true, false)
-	_summary.draw_string(caps, Vector2(x2 + 16.0, 98.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.GOOD if gap >= 0.0 else Palette.BAD)
+	# Stage S25: with the verdict's mark before it, in the room after the bar's end line.
+	Palette.draw_verdict(_summary, caps, Vector2(x2 + 16.0 + Palette.mark_room(Palette.CAPS), 98.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS,
+		"good" if gap >= 0.0 else "bad")
 
 
 ## Green when the budget improves (more revenue, less spending), red when it worsens.
-static func _colour(now: Variant, before: Variant, sign: int) -> Color:
+## Stage S25: as a verdict's word, for Palette.verdict, which sets its mark with its colour.
+static func _tone(now: Variant, before: Variant, sign: int) -> String:
 	if now == null or before == null or int(now) == int(before):
-		return Palette.MUTED
-	return Palette.GOOD if (int(now) - int(before)) * sign > 0 else Palette.BAD
+		return "nothing"
+	return "good" if (int(now) - int(before)) * sign > 0 else "bad"

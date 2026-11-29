@@ -152,6 +152,9 @@ func add_text(bbcode: String) -> RichTextLabel:
 	text.fit_content = true
 	text.scroll_active = false
 	text.selection_enabled = true
+	# Stage S25: words take no Tab stop (a question's took the one before its answers: the first
+	# answer was the third Tab); the pointer can still select them.
+	text.focus_mode = Control.FOCUS_NONE
 	text.text = bbcode
 	text.custom_minimum_size = Vector2(width - 64.0, 0)
 	body.add_child(text)

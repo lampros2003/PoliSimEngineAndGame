@@ -204,10 +204,11 @@ func _y(v: float, rect: Rect2, r: Vector2) -> float:
 ## (brick and sage are for fills; their text is the deeper red and green of the palette).
 ## Stage S24: so are the fills of good and bad, BETTER and WORSE.
 static func _ink_of(colour: Color) -> Color:
+	# Stage S25: a scale's figures in its line's ink say which line they measure, not good or bad.
 	if colour == Palette.BRICK or colour == Palette.WORSE:
-		return Palette.BAD
+		return Palette.BAD  # not a verdict: the text shade of the second line's brick
 	if colour == Palette.SAGE or colour == Palette.BETTER:
-		return Palette.GOOD
+		return Palette.GOOD  # not a verdict: the text shade of a sage line
 	return colour
 
 

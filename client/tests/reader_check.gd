@@ -8,7 +8,9 @@ extends SceneTree
 ## keyboard with no speakable name (words of its own or an accessibility_name: a list, a field,
 ## a slider and a control of no words of its own need the name); a fold not named open or shut; a control with a tooltip whose
 ## words are not also its description; a control with a tooltip that a Tab gives the keyboard
-## and that does not show the tooltip beside it (not over it); a card or sheet opened with no
+## and that does not show the tooltip beside it (not over it; stage S25: nor over the next stop
+## of the Tab order, and not at all where it only says the control's own words); a name with an
+## invisible character in it (the word joiner of a minus); a card or sheet opened with no
 ## name; a strip line, a report heading, a question's title or election night's verdict that is
 ## not read out (accessibility_live); a headline chip whose name does not carry the figure it
 ## shows, and its change on last month, after a month has run; the House without its summary.
@@ -191,7 +193,7 @@ func _walk_bar() -> String:
 		seen.append(now)
 		if not (main.get("_bar").is_ancestor_of(now) or main.strip.is_ancestor_of(now)):
 			continue  # the board and what else the game has: walked elsewhere
-		var problem := _stop("the top bar", now)
+		var problem: String = await _stop("the top bar", now)
 		if problem != "":
 			return problem
 	_walked.append("the top bar and the strip (%d)" % seen.size())
@@ -239,7 +241,7 @@ func _walk_open(what: String, card: Control, named: bool) -> String:
 		var now := root.gui_get_focus_owner()
 		if now != list[k]:
 			return "%s: Tab %d is on %s, not %s" % [what, k + 1, _who(now), _who(list[k])]
-		var problem := _stop(what, now)
+		var problem: String = await _stop(what, now)
 		if problem != "":
 			return problem
 	_walked.append("%s (%d)" % [what, list.size()])
@@ -257,16 +259,32 @@ func _stop(what: String, control: Control) -> String:
 		var open := (control.get_parent().get_child(1) as Control).visible
 		if not control.accessibility_name.ends_with(", expanded" if open else ", collapsed"):
 			return "%s: the fold %s is %s and named '%s'" % [what, _who(control), "open" if open else "shut", control.accessibility_name]
+	for said in [str(control.accessibility_name), str(control.accessibility_description)]:
+		if said != Focus.plain(said):
+			return "%s: %s is named with an invisible character: '%s'" % [what, _who(control), said.c_escape()]
 	var words := control.tooltip_text.strip_edges()
 	if words == "":
+		return ""
+	# Stage S25: a tooltip that only says the control's own words again is not shown.
+	if Focus.repeats(control):
+		if Focus.showing_for() == control:
+			return "%s: %s shows a tooltip that says its own words again ('%s')" % [what, _who(control), words.left(40)]
 		return ""
 	if Focus.showing_for() != control or Focus.tip_words() != control.tooltip_text:
 		return "%s: %s has the keyboard and its tooltip does not show ('%s'; showing for %s: '%s')" % [what, _who(control), words.left(40), _who(Focus.showing_for()), Focus.tip_words().left(40)]
 	var tip: PopupPanel = Focus._tip
 	var at := control.get_global_transform_with_canvas()
 	var rect := Rect2(at.origin, control.size * at.get_scale())
+	await _frames(2)  # stage S25: it follows its control (a row scrolled clear of the fade)
+	rect = Rect2(control.get_global_transform_with_canvas().origin, control.size * control.get_global_transform_with_canvas().get_scale())
 	if Rect2(Vector2(tip.position), Vector2(tip.size)).grow(-1.0).intersects(rect):
 		return "%s: %s's tooltip lies over it (%s over %s)" % [what, _who(control), Rect2(Vector2(tip.position), Vector2(tip.size)), rect]
+	# Stage S25: nor over the next stop of the Tab order, where the keyboard goes next.
+	var next: Control = Focus.tip_next()
+	if next != null and next.is_visible_in_tree():
+		var there := Rect2(next.get_global_transform_with_canvas().origin, next.size * next.get_global_transform_with_canvas().get_scale())
+		if Rect2(Vector2(tip.position), Vector2(tip.size)).grow(-1.0).intersects(there):
+			return "%s: %s's tooltip lies over the next stop, %s (%s over %s)" % [what, _who(control), _who(next), Rect2(Vector2(tip.position), Vector2(tip.size)), there]
 	_tips += 1
 	return ""
 
@@ -277,7 +295,7 @@ func _names(root_node: Node, what: String) -> String:
 		var c := node as Control
 		if _other_hands(c) or c.tooltip_text == "":
 			continue
-		if c.accessibility_description != c.tooltip_text:
+		if c.accessibility_description != Focus.plain(c.tooltip_text):  # stage S25: without invisible characters
 			return "%s: %s has the tooltip '%s' and the description '%s'" % [what, _who(c), c.tooltip_text.left(50), c.accessibility_description.left(50)]
 		_named += 1
 	return ""

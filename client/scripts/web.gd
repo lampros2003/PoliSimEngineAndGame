@@ -32,6 +32,7 @@ extends Control
 ## (_place_labels and class Names; tests/board_check.gd holds what "belongs" means).
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")  # stage S25: whether a key brought the keyboard
 
 signal node_pressed(key: String)
 signal hover_changed(key: String)
@@ -2185,6 +2186,12 @@ func _notification(what: int) -> void:
 		# the arrows were on is lit again as they left it.
 		if by_key and key_lit != "" and nodes.has(key_lit) and has_focus(true):
 			set_hover(key_lit)
+		elif Focus.by_key_now() and has_focus(true):
+			# Stage S25: brought to the board by a key (Tab, an arrow, a card closed by a key), the
+			# board shows where the keyboard is at once: the node last lit (or opened), else the
+			# centre, with its ring; the first arrow then moves from it. (It took a Tab stop and
+			# drew nothing.)
+			light_by_key.call_deferred(_first_lit())
 		if _node_layer != null:
 			_node_layer.queue_redraw()
 		_speak()
@@ -2239,6 +2246,20 @@ func _key_input(event: InputEventKey) -> void:
 		_set_by_key(false)
 		set_hover("")
 		accept_event()
+
+
+## Stage S25: the node the keyboard starts from: the one last lit by the keys, else the one
+## whose popup was last open, else the centre.
+func _first_lit() -> String:
+	if nodes.has(key_lit):
+		return key_lit
+	return _last_opened if nodes.has(_last_opened) else "centre"
+
+
+## Stage S25: the keyboard to the board by the keys, a node lit with its ring (main.gd's
+## Focus.home where Next month cannot take it).
+func take_keyboard() -> void:
+	light_by_key(_first_lit())
 
 
 ## Stage S24: lights `key` as the pointer does (its links, its name, its tag), with the
@@ -2301,7 +2322,7 @@ func _speak() -> void:
 	if _summary == "":
 		return
 	var key := key_lit if by_key and nodes.has(key_lit) else ""
-	var said := _summary if key == "" else spoken(key)
+	var said := Focus.plain(_summary if key == "" else spoken(key))  # stage S25: no invisible characters
 	if accessibility_name != said:
 		accessibility_name = said
 	var about := "" if key == "" else _summary
@@ -3504,10 +3525,16 @@ func _draw_indicator(n: Dictionary, a: float) -> void:
 
 ## Stage S24: a ring drawn as dashes with short gaps between them, each dash about five times
 ## as long as the band is broad, never fewer than six, the first centred at the top.
+## Stage S25: gaps at least one and a half times the band, measured on its inner edge where
+## they are narrowest, and fewer, longer dashes (about three gaps long, five at the least): at
+## 1366x768 six gaps of 2 px in a band of 3 read as a texture, not as a ring broken.
 func _broken_ring(c: Vector2, radius: float, band: float, colour: Color) -> void:
-	var count := clampi(roundi(TAU * radius / maxf(band * 5.0, 10.0)), 6, 16)
+	var inner := maxf(radius - band / 2.0, 1.0)
+	var gap_px := maxf(band * 1.5, 4.5)
+	var gap := gap_px / inner
+	var count := clampi(roundi(TAU * radius / (gap_px * 4.0)), 5, 12)
 	var step := TAU / count
-	var gap := minf(maxf(2.0, band * 0.55) / maxf(radius, 1.0), step * 0.3)
+	gap = minf(gap, step * 0.45)
 	for i in count:
 		var mid := -PI / 2.0 + step * i
 		_node_layer.draw_arc(c, radius, mid - (step - gap) / 2.0, mid + (step - gap) / 2.0, 8, colour, band, true)
@@ -3721,6 +3748,7 @@ func _draw_label(n: Dictionary) -> void:
 		var box := Rect2(centre_at.x - w / 2.0 - 8.0, y - 5.0, w + 16.0, h + (dsize + 4.0 if detail != "" else 0.0) + 10.0)
 		# Kept on the board.
 		box.position = box.position.clamp(Vector2(4, 4), (size - box.size - Vector2(4, 4)).max(Vector2(4, 4)))
+		box = _tag_clear(box, n)  # stage S25
 		var shift := box.position - Vector2(centre_at.x - w / 2.0 - 8.0, y - 5.0)
 		centre_at += shift
 		y += shift.y
@@ -3754,6 +3782,36 @@ static func tag_detail(n: Dictionary) -> String:
 	if n["kind"] == "group":
 		value = "Approval " + value
 	return value + (("  " + str(n["change"])) if str(n.get("change", "")) != "" else "")
+
+
+## Stage S25: a lit node's tag (its name over its figure) never lies over the node and the ring
+## round it, for the pointer and the keys alike: the tag is taller than the name it stands for,
+## and at 1366x768 Income tax's covered its own node and half the keyboard's ring. It moves
+## away from the node, the way its name lies from it, until it is clear (else the first way
+## round that is), and stays on the board. A group's tag stands off its ring already.
+func _tag_clear(box: Rect2, n: Dictionary) -> Rect2:
+	if not n["kind"] in ["policy", "indicator"]:
+		return box
+	var at: Vector2 = n["pos"]
+	var reach := node_reach(n) + (GAUGE_WIDTH + 4.0) * _unit + maxf(2.5, 3.0 * _unit) + 2.0
+	var low := Vector2(4, 4)
+	var high := (size - box.size - Vector2(4, 4)).max(low)
+	var away: Vector2 = box.get_center() - at
+	away = away.normalized() if away.length() > 0.5 else Vector2.UP
+	for dir in [away, Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var moved := box
+		for i in 60:
+			if not _covers(moved, at, reach):
+				return moved
+			moved.position = (moved.position + (dir as Vector2) * 3.0).clamp(low, high)
+		if not _covers(moved, at, reach):
+			return moved
+	return box
+
+
+static func _covers(box: Rect2, at: Vector2, reach: float) -> bool:
+	var near := Vector2(clampf(at.x, box.position.x, box.end.x), clampf(at.y, box.position.y, box.end.y))
+	return near.distance_to(at) < reach
 
 
 func _draw_effects() -> void:

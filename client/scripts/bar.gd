@@ -42,10 +42,13 @@ func set_better(better: String) -> void:
 ## Stage S22: the colour of a change's figure by the same rule as its bar: GOOD when the move
 ## (`d`, signed) is for the better (`better` "high" or "low"), BAD when for the worse, INK where
 ## neither can be said. A figure in ink beside a red bar read as no verdict at all.
-static func tone(better: String, d: float) -> Color:
+## Stage S25: given as the verdict's word, which Palette.verdict sets with its mark (the colour
+## alone, `tone`, is gone: a figure in red read as ink to one man in twelve): "good", "bad" or
+## "neither".
+static func verdict(better: String, d: float) -> String:
 	if better == "" or d == 0.0:
-		return Palette.INK
-	return Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD
+		return "neither"
+	return "good" if (d > 0.0) == (better == "high") else "bad"
 
 
 ## Stage S22: the figure a bar stands beside, coloured as the bar is (set_better, `fraction`):
@@ -63,8 +66,8 @@ func _tint() -> void:
 	if figure == null:
 		return
 	var fill := up_colour if fraction > 0.0 else down_colour
-	var colour := Palette.MUTED if fraction == 0.0 else (Palette.GOOD if fill == Palette.BETTER else (Palette.BAD if fill == Palette.WORSE else Palette.INK))
-	figure.add_theme_color_override("font_color", colour)
+	# Stage S25: with the sign that is not colour (Palette.verdict), as the bar is hollow or solid.
+	Palette.verdict(figure, "nothing" if fraction == 0.0 else ("good" if fill == Palette.BETTER else ("bad" if fill == Palette.WORSE else "neither")))
 
 
 func _draw() -> void:
@@ -78,7 +81,23 @@ func _draw() -> void:
 		return
 	var color := up_colour if fraction > 0.0 else down_colour
 	var x := mid if fraction > 0.0 else mid - width
-	draw_rect(Rect2(x, 3, width, size.y - 6), color)
+	if hollow():
+		# Stage S25: a bar for the worse is hollow (rule 17), an edge of its red on the card; for
+		# the better and for neither it is solid. A deep red bar was the neutral ink bar to a
+		# reader who does not see red from green (L* 15 against 16).
+		draw_rect(Rect2(x + EDGE / 2.0, 3.0 + EDGE / 2.0, maxf(width - EDGE, 0.5), size.y - 6.0 - EDGE), color, false, EDGE)
+	else:
+		draw_rect(Rect2(x, 3, width, size.y - 6), color)
+
+
+## Stage S25: the edge of a hollow bar.
+const EDGE := 2.0
+
+
+## Stage S25: whether the bar as it stands is drawn hollow: it is for the worse (its fill is
+## WORSE). For the checks as for the drawing.
+func hollow() -> bool:
+	return fraction != 0.0 and (up_colour if fraction > 0.0 else down_colour) == Palette.WORSE
 
 
 ## Stage S24: what a screen reader is given for a bar: its figure, which way it went and

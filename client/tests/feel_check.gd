@@ -14,7 +14,9 @@ extends SceneTree
 ## size it leaves alone, and the date opens it again; K opens the key, drawn by the board's own
 ## code; Esc closes the report. Stage S14.4: a loaded game has its links on the first hover,
 ## from the table saved with it, and asks for no other; the report never covers the centre and
-## is gone the moment the next month is asked for.
+## is gone the moment the next month is asked for. Stage S25: Enter runs no month, Space does;
+## the month's news is on the line once its report is closed; the line keeps its first figure whole
+## when the pennants are more than the room.
 
 const Format := preload("res://scripts/format.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -101,10 +103,17 @@ func _initialize() -> void:
 	main.type_lever("basic_rate", 23.0)
 	main.close_popup()
 	await _settle()
+	# Stage S25: Space runs a month; Enter never does (it pressed things and ran months by accident).
+	if root.gui_get_focus_owner() != null:
+		root.gui_get_focus_owner().release_focus()
 	_key(KEY_ENTER)
 	await _settle()
+	if main.game.steps_done() != 1:
+		return _fail("Enter with nothing holding the keyboard ran a month (%d steps)" % main.game.steps_done())
+	_key(KEY_SPACE)
+	await _settle()
 	if main.game.steps_done() != 2:
-		return _fail("Enter did not run the month (%d steps)" % main.game.steps_done())
+		return _fail("Space did not run the month (%d steps)" % main.game.steps_done())
 	var lines: PackedStringArray = main.report.lines_shown.duplicate()
 	# The capital pays for the first bill in line, and not then for the second.
 	var refused := Array(lines).filter(func(l): return l.contains(": refused, "))  # stage S22: "refused, 9.5 short"
@@ -122,6 +131,27 @@ func _initialize() -> void:
 	await _settle()
 	if board.size != board_size or board.nodes["centre"]["pos"] != spot:
 		return _fail("the board changed with the report: %s to %s" % [board_size, board.size])
+	# Stage S25: in a month whose report opened, the line has the month's news once it is closed
+	# (it was empty then).
+	if not main.notice_text().begins_with(main.report.title + ": "):
+		return _fail("the report of %s closed, the line reads '%s'" % [main.report.title, main.notice_text()])
+	# Stage S25: the strip never cuts its line short of its first figure: with more pennants than
+	# room, one more goes behind "+N" first.
+	var strip: Control = main.strip
+	var kept_flags: Array = strip.flags
+	var many := []
+	for i in 9:
+		many.append({"key": "probe_%d" % i, "text": "Emissions above the path %d" % i, "since": "", "tone": "bad", "doc": ""})
+	strip.set_flags(many)
+	strip.show_line("April 2029: Business confidence +0.16, Business investment +£1.47bn", false, 0.0)
+	await process_frame
+	await process_frame
+	var line: Label = strip.get("_line")
+	var first_wide: float = line.get_theme_font("font").get_string_size("April 2029: Business confidence +0.16", HORIZONTAL_ALIGNMENT_LEFT, -1, line.get_theme_font_size("font_size")).x
+	if line.size.x < first_wide or strip.hidden_flags.is_empty():
+		return _fail("the strip with nine pennants keeps %.0f px for its line, its first figure needs %.0f (%d behind +N)" % [line.size.x, first_wide, strip.hidden_flags.size()])
+	strip.hide_line()
+	strip.set_flags(kept_flags)
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true

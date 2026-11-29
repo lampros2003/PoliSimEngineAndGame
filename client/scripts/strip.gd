@@ -93,6 +93,7 @@ func show_line(text: String, problem := false, stay := 4.0) -> void:
 	_full = plain
 	line_text = plain
 	_line.text = plain.get_slice("\n", 0) + ("  ›" if plain.contains("\n") else ("   ✕" if problem and stay <= 0.0 else ""))
+	_line.accessibility_name = Focus.plain(plain.get_slice("\n", 0))  # stage S25: no invisible characters said
 	# Stage S24: a line that opens the whole of itself, or that is put away by its cross, takes
 	# the keyboard; plain news does not (it goes with the next month).
 	_line.focus_mode = Control.FOCUS_ALL if plain.contains("\n") or (problem and stay <= 0.0) else Control.FOCUS_NONE
@@ -118,6 +119,7 @@ func hide_line() -> void:
 	_line.visible = false
 	line_text = ""
 	_full = ""
+	_arrange()  # stage S25: the pennants the line's first figure kept behind "+N" come back
 
 
 func line_visible() -> bool:
@@ -141,7 +143,7 @@ func set_flags(list: Array) -> void:
 		var pennant := Pennant.new()
 		pennant.flag = f
 		pennant.name = "flag_" + str(f["key"])
-		pennant.accessibility_name = Pennant.spoken(f)  # stage S24: a pennant's words, for a screen reader
+		pennant.accessibility_name = Focus.plain(Pennant.spoken(f))  # stage S24: a pennant's words, for a screen reader
 		Focus.tip(pennant, str(f["text"]) + str(f.get("since", "")) + ("\n" + str(f["doc"]) if str(f.get("doc", "")) != "" else ""))
 		var which: Dictionary = f
 		pennant.pressed.connect(func() -> void: flag_pressed.emit(which))
@@ -202,7 +204,9 @@ func _arrange() -> void:
 func _fit() -> void:
 	if _more == null:
 		return
-	var room := size.x - 16.0 - LINE_ROOM
+	# Stage S25: the line keeps room for its first figure whole ("April 2029: Business confidence
+	# −3.2"): one more pennant goes behind "+N" first (late in a game it was cut to a month and a name).
+	var room := size.x - 16.0 - maxf(LINE_ROOM, _line_need())
 	var pennants: Array = []
 	for child in _row.get_children():
 		if child != _more and not child.is_queued_for_deletion():
@@ -239,6 +243,17 @@ func _fit() -> void:
 		Focus.tip(_more, "\n".join(hidden_flags.map(func(f: Dictionary) -> String: return str(f["text"]))))
 		_more.accessibility_name = "%d more: %s" % [hidden_flags.size(), ", ".join(hidden_flags.map(func(f: Dictionary) -> String: return str(f["text"])))]
 		_more.queue_redraw()
+
+
+## Stage S25: the room the line needs for its words as far as their first figure (to the first
+## comma, or the whole line), with the room `_arrange` keeps round it; nothing with no line.
+func _line_need() -> float:
+	if not _line.visible or _line.text == "":
+		return 0.0
+	var first := _line.text.get_slice(", ", 0)
+	var face := _line.get_theme_font("font")
+	var px := _line.get_theme_font_size("font_size")
+	return ceilf(face.get_string_size(first + " …", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 44.0
 
 
 static func _plain(bbcode: String) -> String:

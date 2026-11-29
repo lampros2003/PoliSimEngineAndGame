@@ -19,6 +19,13 @@ extends SceneTree
 ## reader, opened by Enter with no month, back lit after Esc; Esc puts the light out and Space
 ## runs a month again); a statistic's chart takes the keyboard and Left, Home and End step its
 ## month read out; Parliament's map takes it and the arrows mark its places out with their rows.
+## Stage S25: Enter never runs a month (Space does); the Tab order follows the screen (the top bar
+## from the date, then the strip, then the board), and Tab onto the board lights a node with its
+## ring at once; the arrows never leave an open sheet; Tab to the basic rate's field, "21" and
+## Enter put 21%, not 100%; the Menu opens on Save, so Enter, Enter saves and never ends the game;
+## New game with months not saved asks first, and Esc stays; a question's first answer is the
+## second Tab (after Close), "3 months" and "Year" are disabled while it waits, and Esc on it
+## leaves the keyboard somewhere.
 ## The player's settings file is put back as it was.
 
 const Focus := preload("res://scripts/focus.gd")
@@ -79,6 +86,14 @@ func _initialize() -> void:
 	if main.game.steps_done() != months + 1:
 		return _fail("Space with nothing holding the keyboard ran %d months" % (main.game.steps_done() - months))
 	await _answer()
+	# Stage S25: Enter never runs a month: with nothing holding the keyboard it does nothing.
+	main.report.dismiss()
+	_release()
+	months = main.game.steps_done()
+	await _key(KEY_ENTER)
+	await _settle()
+	if main.game.steps_done() != months:
+		return _fail("Enter with nothing holding the keyboard ran %d months" % (main.game.steps_done() - months))
 	# R opens the report again (shut first if the month opened it); the date by the keyboard too.
 	if main.report.visible:
 		await _key(KEY_ESCAPE)
@@ -198,10 +213,15 @@ func _initialize() -> void:
 	await _frames(4)
 	if not menu.visible:
 		return _fail("Enter on the Menu did not open it")
-	if not await _arrow_to(menu, menu.get_item_index(0)):
-		return _fail("the arrows never reach Save in the Menu (on %d)" % menu.get_focused_item())
+	# Stage S25: it opens on Save (it opened on New game, and Enter, Enter ended the game).
+	if menu.get_focused_item() != menu.get_item_index(0):
+		return _fail("the Menu opened by Enter is on '%s', not Save" % menu.get_item_text(menu.get_focused_item()))
+	if menu.get_item_index(11) != menu.item_count - 1 or not menu.is_item_separator(menu.item_count - 2):
+		return _fail("New game is not the Menu's last item after a rule")
 	await _key(KEY_ENTER)
 	await _settle()
+	if not main.started or main.start_screen != null:
+		return _fail("Enter, Enter on the Menu ended the game")
 	var until := Time.get_ticks_msec() + 20000
 	while not FileAccess.file_exists(main.save_path) and Time.get_ticks_msec() < until:
 		await process_frame
@@ -230,6 +250,36 @@ func _initialize() -> void:
 	if menu.visible or root.gui_get_focus_owner() != menu_button:
 		return _fail("Esc in the Menu: open %s, the keyboard on %s" % [menu.visible, _who()])
 	_said.append("the Menu is reached by Tab, opened by Enter and Space, Save by the arrows writes the save, its submenus open by the right arrow and Esc comes back to it")
+	# Stage S25: New game, with a month not saved, asks first; Esc is Stay.
+	_release()
+	await _key(KEY_SPACE)
+	await _settle()
+	await _answer()
+	if not main.unsaved():
+		return _fail("a month run since the save is not counted as not saved")
+	if not await _tab_to(menu_button):
+		return _fail("Tab never reaches the Menu (to leave the game)")
+	await _key(KEY_ENTER)
+	await _frames(4)
+	if not await _arrow_to(menu, menu.get_item_index(11)):
+		return _fail("the arrows never reach New game")
+	months = main.game.steps_done()
+	await _key(KEY_ENTER)
+	await _frames(6)
+	var asking: Control = main.leave_sheet
+	if not main.started or main.start_screen != null or asking == null or not is_instance_valid(asking) or not asking.visible:
+		return _fail("New game with a month not saved did not ask (started %s)" % main.started)
+	var answers: Array = asking.find_children("*", "Button", true, false).filter(func(b): return b.get_parent() == asking.get("_buttons")).map(func(b): return b.text)
+	if answers != ["Save and leave", "Leave", "Stay"]:
+		return _fail("leaving the game offers %s" % [answers])
+	await _key(KEY_ESCAPE)
+	await _frames(6)
+	if is_instance_valid(asking) and asking.visible or not main.started or main.start_screen != null or main.game.steps_done() != months:
+		return _fail("Esc on leaving the game: sheet open %s, started %s" % [is_instance_valid(asking) and asking.visible, main.started])
+	_said.append("the Menu opens on Save and New game is last, after a rule: Enter, Enter saves; New game with a month not saved asks (%s), Esc stays" % ", ".join(answers))
+	var screen_problem: String = await _screen_by_tab()
+	if screen_problem != "":
+		return _fail(screen_problem)
 	# 5. A question: closed with Esc, back with Space, with Next month, and from its pennant.
 	var asked := false
 	for run in 4:
@@ -246,10 +296,27 @@ func _initialize() -> void:
 	if main.dilemma_title() == "":
 		main.ask_dilemma()
 		await _frames(4)
-	await _key(KEY_ESCAPE)
+	# Stage S25: the question's words take no Tab stop: Close, then the first answer.
+	var sheet: Control = main.dilemma_dialog
+	await _key(KEY_TAB)
+	await _key(KEY_TAB)
+	var first_answer := root.gui_get_focus_owner()
+	var first_label := str(main.unanswered_dilemmas()[0]["options"][0].get("label", main.unanswered_dilemmas()[0]["options"][0]["name"]))
+	if not (first_answer is Button) or not sheet.is_ancestor_of(first_answer) or (first_answer as Button).text != first_label:
+		return _fail("the second Tab on a question is on %s, not its first answer '%s'" % [_who(), first_label])
+	# "3 months" and "Year" cannot run while it waits: drawn disabled, no Tab stop.
+	for button in [main._advance[1], main._advance[2]]:
+		if not button.disabled or button.focus_mode != Control.FOCUS_NONE:
+			return _fail("with a question waiting, '%s' is disabled %s, takes the keyboard %s" % [button.text, button.disabled, button.focus_mode != Control.FOCUS_NONE])
+	await _key(KEY_ESCAPE)  # the tooltip, if one shows
+	await _frames(2)
+	if main.dilemma_title() != "":
+		await _key(KEY_ESCAPE)
 	await _frames(6)
 	if main.dilemma_title() != "":
 		return _fail("Esc did not close the question")
+	if root.gui_get_focus_owner() == null:
+		return _fail("Esc on a question left the keyboard nowhere")
 	var next: Button = main._advance[0]
 	if next.disabled or next.text != "Decide":
 		return _fail("with a question waiting, Next month is disabled %s and says '%s'" % [next.disabled, next.text])
@@ -287,6 +354,8 @@ func _initialize() -> void:
 	await _answer()
 	if main.dilemma_title() != "" or next.text != "Next month":
 		return _fail("answered, the question stays (%s) or Next month says '%s'" % [main.dilemma_title(), next.text])
+	if main._advance[1].disabled or main._advance[2].disabled:
+		return _fail("answered, '3 months' or 'Year' stays disabled")
 	_said.append("a question closed with Esc comes back with Space, with Next month (\"Decide\") and from its pennant, which takes the keyboard")
 	# 6. The size of the screen by Ctrl and plus: only what the window can hold.
 	await _ctrl(KEY_EQUAL)
@@ -395,6 +464,10 @@ func _board_by_keys() -> String:
 	_release()
 	board.grab_focus()
 	await _frames(2)
+	# Stage S25: Tab now lights the board as it passes (the Tabs to the Menu above went through it):
+	# Esc puts the light out, and the board is at rest as this part starts from.
+	if board.by_key:
+		await _key(KEY_ESCAPE)
 	if board.by_key or board.key_ring_shown():
 		return "the board at rest: lit by the keys %s, its ring drawn %s" % [board.by_key, board.key_ring_shown()]
 	if Contrast.ratio(Palette.FOCUS, Contrast.paper_darkest()) < Contrast.LARGE:
@@ -581,6 +654,97 @@ func _map_by_keys() -> String:
 	if main.overlay_open() != "":
 		return "the second Esc on the map did not close Parliament"
 	_said.append("the map is Tab %d of Parliament, ringed; the arrows mark its %d places out with their rows; Esc puts the mark out" % [at + 1, map.places.size()])
+	return ""
+
+
+## Stage S25: the Tab order follows the screen: from nothing the first Tab is the date, then the
+## rest of the top bar, the strip, and the board last (each stop's place on the screen: bar,
+## strip, board, never back); Tab onto the board lights a node with its ring at once, and the
+## first arrow moves from it. The arrows never leave an open sheet (The Budget's Close, each of
+## the four). Tab to the basic rate's field in Income tax's popup, "21" and Enter: 21%. "" or
+## what is wrong.
+func _screen_by_tab() -> String:
+	main.report.dismiss()
+	main.close_popup()
+	main.close_overlay()
+	_release()
+	var zones := PackedStringArray()
+	var last := 0
+	var board: Control = main.board
+	for i in 60:
+		await _key(KEY_TAB)
+		var at := root.gui_get_focus_owner()
+		if at == null:
+			return "Tab %d from nothing is on nothing" % (i + 1)
+		if i == 0 and at != main.get("_date"):
+			return "the first Tab from nothing is on %s, not the date" % _who()
+		var zone := 2 if at == board else (0 if at.get_global_rect().position.y < main.BAR_HEIGHT else 1)
+		if zone < last:
+			return "the Tab order goes back up the screen at stop %d (%s), after %s" % [i + 1, _who(), zones]
+		if zones.is_empty() or zones[-1] != ["bar", "strip", "board"][zone]:
+			zones.append(["bar", "strip", "board"][zone])
+		last = zone
+		if at == board:
+			break
+	if root.gui_get_focus_owner() != board:
+		return "Tab never reaches the board"
+	await _frames(2)
+	if not board.key_ring_shown() or not board.nodes.has(board.key_lit):
+		return "Tab onto the board: nothing lit (lit '%s', its ring drawn %s)" % [board.key_lit, board.key_ring_shown()]
+	var lit: String = board.key_lit
+	await _key(KEY_LEFT)
+	await _key(KEY_DOWN)
+	if board.key_lit == lit:
+		return "the first arrows after Tab onto the board did not move from %s" % lit
+	await _key(KEY_ESCAPE)
+	# The arrows on a sheet's Close stay on the sheet.
+	await _key(KEY_B)
+	await _opened()
+	var card: Control = main._budget_sheet.card
+	await _key(KEY_TAB)
+	var close := root.gui_get_focus_owner()
+	for arrow in ARROWS:
+		await _key(arrow[0])
+		var at := root.gui_get_focus_owner()
+		if at == null or not card.is_ancestor_of(at):
+			return "%s on The Budget's Close left the sheet for %s" % [OS.get_keycode_string(arrow[0]), _who()]
+		if close != null:
+			close.grab_focus()
+	await _key(KEY_ESCAPE)
+	await _frames(4)
+	# A setting typed: the field's text is chosen whole as Tab gives it the keyboard.
+	main.open_node("policy:income_tax")
+	await _opened()
+	var field: Control = main.popup.card.find_child("lever_basic_rate", true, false)
+	var tabs := 0
+	while root.gui_get_focus_owner() != field and tabs < 20:
+		await _key(KEY_TAB)
+		tabs += 1
+	if root.gui_get_focus_owner() != field:
+		return "Tab never reaches the basic rate's field"
+	for ch in "21":
+		var event := InputEventKey.new()
+		event.keycode = OS.find_keycode_from_string(ch)
+		event.physical_keycode = event.keycode
+		event.unicode = ch.unicode_at(0)
+		event.pressed = true
+		root.push_input(event)
+		await process_frame
+	await _key(KEY_ENTER)
+	await _settle()
+	var typed: String = main.policy_card().field_text("basic_rate")
+	var waiting: Variant = main.game.pending().get("basic_rate")
+	if typed != "21.0%" or waiting == null or not (is_equal_approx(float(waiting), 0.21) or is_equal_approx(float(waiting), 21.0)):
+		return "Tab to the basic rate's field, 21 and Enter: the field reads '%s', the bill waiting %s" % [typed, waiting]
+	main.game.cancel_lever("basic_rate")
+	await _settle()
+	main.close_popup()
+	await _frames(6)
+	# The board left at rest, as the next part starts from it: Esc on it puts its light out.
+	if board.by_key:
+		board.grab_focus()
+		await _key(KEY_ESCAPE)
+	_said.append("Tab from nothing goes %s, from the date; Tab onto the board lights '%s' with its ring and the arrows move from it; the arrows stay on The Budget; Tab to the basic rate's field, 21, Enter: 21.0%%" % [" then ".join(zones), lit])
 	return ""
 
 
