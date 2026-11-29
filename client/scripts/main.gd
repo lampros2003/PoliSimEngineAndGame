@@ -63,6 +63,9 @@ var term := 60
 var scenario_path := ""
 var save_path := ""
 var term_announced := false
+## Stage S21: true once a save has been loaded into this game: the bridge's list of changes
+## then holds only what came after the load, so the end of the term does not count bills.
+var _loaded_this_game := false
 ## Stage S21: the month whose election night has been shown (-1 for none).
 var _election_held_at := -1
 var _changes_seen := 0  # policy changes already looked at for defeated bills
@@ -199,6 +202,7 @@ func start(path: String, mods := PackedStringArray(), language := "") -> void:
 	lost = false
 	failed = false
 	term_announced = false
+	_loaded_this_game = false
 	_election_held_at = -1
 	politics.last_verdict = []
 	_changes_seen = 0
@@ -2607,9 +2611,12 @@ func _announce_term() -> void:
 			bills += 1
 		elif not c.get("refused", false):
 			down += 1
-	tiles.add_child(_term_tile("Bills passed", "%d" % bills, Palette.INK))
-	if down > 0:
-		tiles.add_child(_term_tile("Voted down", "%d" % down, Palette.INK))
+	# After a load the count would be of the bills since the load alone: better none than a
+	# wrong one ("Bills passed 0" at the end of a term of twenty).
+	if not _loaded_this_game:
+		tiles.add_child(_term_tile("Bills passed", "%d" % bills, Palette.INK))
+		if down > 0:
+			tiles.add_child(_term_tile("Voted down", "%d" % down, Palette.INK))
 	_dialog.body.add_child(tiles)
 	var grid := GridContainer.new()
 	grid.name = "term_table"
@@ -3173,6 +3180,7 @@ func _process(_delta: float) -> void:
 					# Stage S20: loading answers, with the month it took the game to ("Game saved."
 					# stayed on the strip after a load).
 					var said := "Game loaded: %s." % fmt.month_name(maxi(game.steps_done() - 1, 0))
+					_loaded_this_game = true
 					_show_message(said + ("\n" + note if note != "" else ""))
 					_stepped_waiting = true
 			"reloaded":
