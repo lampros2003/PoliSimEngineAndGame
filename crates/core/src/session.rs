@@ -8,7 +8,7 @@
 //! Session file, all integers little-endian, text as a `u16` length plus UTF-8:
 //!
 //! ```text
-//! "PSIMSESS"   format u32 (6)
+//! "PSIMSESS"   format u32 (7)
 //! mods         version 3: u32 count; each mod the player chose beyond the scenario's own,
 //!              as its folder (text)
 //! engine save  u64 length + bytes (see save.rs)
@@ -27,6 +27,8 @@
 //! outlook      hash 32 bytes; one value per row name; then each cell, f64
 //! before       version 6: u8 0 (none) or 1, then u64 length + an engine save of the run
 //!              one step before (see save.rs), which loading steps once again
+//! election     version 7: u8 0 (none) or 1, then: steps done after it u64; u32 count; each
+//!              name text, then the cells after it and before it, each u64 length, f64 each
 //! ```
 //!
 //! A raw value is a tag (0 whole number, 1 real, 2 true/false, 3 text) and its bytes; a
@@ -54,8 +56,19 @@ const MAGIC: &[u8; 8] = b"PSIMSESS";
 /// change as passed). 3 adds the mods chosen; 4 each change's cost in political capital and whether
 /// it was refused (S12.4); 5 the effects table kept (S14.3; older games load without one);
 /// 6 the run a month before the save (S21; older games load without the last month's
-/// per-record results until a month has run).
-const SAVE_VERSION: u32 = 6;
+/// per-record results until a month has run); 7 the legislature as the last election left it
+/// (S23; older games load without it).
+const SAVE_VERSION: u32 = 7;
+
+/// Stage S23: the last election, for what the end of a term says of it after a load: the
+/// month it was held in (as steps done after it) and the legislature's seats and who governs,
+/// as cells after that month and before it. An election is a month in which either changed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Election {
+    pub steps_done: u64,
+    /// The legislature's `seats` and `governing` values, by name: (after, before).
+    pub cells: BTreeMap<String, (Vec<f64>, Vec<f64>)>,
+}
 
 /// A lever change that has taken effect.
 #[derive(Clone, Debug, PartialEq)]
@@ -483,6 +496,8 @@ pub struct Session {
     /// Stage S14.3: an effects table of the game as it is now (months, effects), kept in
     /// its save; anything that changes the game drops it.
     effects: Option<(u64, Vec<Effect>)>,
+    /// Stage S23: the last election of this game, kept in its save.
+    election: Option<Election>,
 }
 
 impl Session {
@@ -525,6 +540,7 @@ impl Session {
             language: String::new(),
             play_written: Toml::new(),
             effects: None,
+            election: None,
         };
         session.play_written = session.scenario.play.clone();
         // Lever settings are known before any step.
@@ -694,6 +710,7 @@ impl Session {
             }
         }
         self.latest = named.into_iter().collect();
+        self.note_election();
         // Remove duplicates of one lever in one step: the last one is what applied.
         let mut seen: Vec<String> = Vec::new();
         for (lever, value) in applying.into_iter().rev() {
@@ -706,6 +723,29 @@ impl Session {
             }
         }
         Ok(())
+    }
+
+    /// Stage S23: after a step, keeps it as the last election when it changed the legislature's
+    /// seats or who governs (the cells of a step and the one before it are both known).
+    fn note_election(&mut self) {
+        let Some(l) = self.model.legislature else { return };
+        let mut cells = BTreeMap::new();
+        for id in [l.seats, l.governing] {
+            let name = &self.model.symbols[id].name;
+            let (Some(after), Some(before)) = (self.latest_cells.get(name), self.previous_cells.get(name)) else {
+                return;
+            };
+            cells.insert(name.clone(), (after.clone(), before.clone()));
+        }
+        if cells.values().any(|(after, before)| after != before) {
+            self.election = Some(Election { steps_done: self.sim.steps_done(), cells });
+        }
+    }
+
+    /// Stage S23: the last election of this game (see [`Election`]), if one was held since the
+    /// game began; `None` too in a game saved before version 7 until its next election.
+    pub fn last_election(&self) -> Option<&Election> {
+        self.election.as_ref()
     }
 
     /// Schedules a lever change for the next step. Returns the value as it will be stored.
@@ -800,15 +840,37 @@ impl Session {
         if self.broken {
             return None;
         }
-        let month = self.sim.steps_done().checked_sub(1)?;
+        self.months_without_bills(self.sim.before_last_step()?)
+    }
+
+    /// Stage S23: a copy of the game as it stands now (as [`Simulation::fork`] makes one), to
+    /// keep before a run of several months for [`Session::months_without_bills`]; `None` after
+    /// a step failed part-way.
+    pub fn copy_of_run(&self) -> Option<Simulation> {
+        (!self.broken).then(|| self.sim.fork())
+    }
+
+    /// Stage S23: the months since `before` (a copy of this game from an earlier month, from
+    /// [`Session::copy_of_run`] or [`Simulation::before_last_step`]), ready to run again from
+    /// it without the bills put in them (every lever change of those months but a dilemma's
+    /// answer), with every other command the same, answers among them; `None` when no bill
+    /// took effect in them, or `before` is not earlier than the game. Run with
+    /// [`Simulation::advance`] as many times as there are months, its rows against the game's
+    /// are what those bills did: with the same commands it ends exactly where the game is.
+    pub fn months_without_bills(&self, before: Simulation) -> Option<Simulation> {
+        let (from, to) = (before.steps_done(), self.sim.steps_done());
+        if self.broken || from >= to {
+            return None;
+        }
         let is_bill = |lever: &str| self.model.sym(lever).is_some_and(|d| !d.spec.contains_key("dilemma"));
-        let bills: Vec<&Change> = self.changes.iter().filter(|c| c.step == month && is_bill(&c.lever)).collect();
+        let bills: Vec<&Change> =
+            self.changes.iter().filter(|c| (from..to).contains(&c.step) && is_bill(&c.lever)).collect();
         if !bills.iter().any(|c| c.passed && !c.refused) {
             return None;
         }
-        let mut run = self.sim.before_last_step()?;
-        let mut commands = run.commands();
-        commands.retain(|(step, lever, _)| !(*step == month && bills.iter().any(|c| &c.lever == lever)));
+        let mut run = before;
+        let mut commands = self.sim.commands();
+        commands.retain(|(step, lever, _)| !bills.iter().any(|c| c.step == *step && &c.lever == lever));
         run.set_commands(commands);
         Some(run)
     }
@@ -993,6 +1055,24 @@ impl Session {
             }
             None => out.push(0),
         }
+        // Version 7 (stage S23): the last election, for the end of the term after a load.
+        match &self.election {
+            Some(election) => {
+                out.push(1);
+                out.extend_from_slice(&election.steps_done.to_le_bytes());
+                out.extend_from_slice(&(election.cells.len() as u32).to_le_bytes());
+                for (name, (after, before)) in &election.cells {
+                    put_text(&mut out, name);
+                    for cells in [after, before] {
+                        out.extend_from_slice(&(cells.len() as u64).to_le_bytes());
+                        for v in cells {
+                            out.extend_from_slice(&v.to_bits().to_le_bytes());
+                        }
+                    }
+                }
+            }
+            None => out.push(0),
+        }
         out
     }
 
@@ -1114,6 +1194,26 @@ impl Session {
             let length = usize::try_from(r.u64()?).map_err(|_| damaged())?;
             before = Some(r.take(length)?);
         }
+        if version >= 7 && r.take(1)?[0] == 1 {
+            let steps_done = r.u64()?;
+            let mut cells = BTreeMap::new();
+            for _ in 0..r.u32()? {
+                let name = r.text()?;
+                let mut pair = [Vec::new(), Vec::new()];
+                for side in &mut pair {
+                    let count = usize::try_from(r.u64()?).map_err(|_| damaged())?;
+                    if count > bytes.len() {
+                        return Err(damaged());
+                    }
+                    for _ in 0..count {
+                        side.push(f64::from_bits(r.u64()?));
+                    }
+                }
+                let [after, before] = pair;
+                cells.insert(name, (after, before));
+            }
+            session.election = Some(Election { steps_done, cells });
+        }
         if r.pos != bytes.len() {
             return Err(damaged());
         }
@@ -1140,6 +1240,12 @@ impl Session {
             session.previous.retain(|name, _| known(name));
             session.latest_cells.retain(|name, _| known(name));
             session.previous_cells.retain(|name, _| known(name));
+            // Stage S23: the last election as it was, if the model still names its values.
+            if let Some(election) = &session.election
+                && !election.cells.keys().all(known)
+            {
+                session.election = None;
+            }
             for entry in session.catalogue.entries.iter().filter(|e| e.kind == Kind::Lever) {
                 if let Some(value) = session.sim.scalar(&entry.name) {
                     session.latest.insert(entry.name.clone(), value);

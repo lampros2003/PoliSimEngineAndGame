@@ -21,9 +21,10 @@ use std::thread::JoinHandle;
 use godot::prelude::*;
 use polisim_core::describe::Catalogue;
 use polisim_core::model::Kind;
-use polisim_core::session::{Change, Effect, Forecast, History, MIRRORED_CELLS, Outlook, Record};
+use polisim_core::session::{Change, Effect, Election, Forecast, History, MIRRORED_CELLS, Outlook, Record};
 use polisim_core::{
-    Chamber, Explanation, Levels, Link, Migration, Model, Num, RawValue, Session, Ty, Val, check_lever, pyfmt, triggers,
+    Chamber, Error, Explanation, Levels, Link, Migration, Model, Num, RawValue, Session, Simulation, Ty, Val,
+    check_lever, pyfmt, triggers,
 };
 
 struct PoliSimExtension;
@@ -163,6 +164,8 @@ struct View {
     /// Stage S21: each situation's value and thresholds, for those that are a threshold on
     /// one value.
     levels: BTreeMap<String, Levels>,
+    /// Stage S23: the game's last election, which a save keeps.
+    election: Option<Election>,
 }
 
 /// Sent when the model changes: on opening, loading and reloading.
@@ -179,6 +182,7 @@ struct MonthState {
     capital_prices: Option<(f64, f64)>,
     chamber: Option<Chamber>,
     levels: BTreeMap<String, Levels>,
+    election: Option<Election>,
 }
 
 /// Stage S14.3: the mirror's change after a request: always the small parts; what a month
@@ -204,6 +208,7 @@ impl View {
             let m = *m;
             (self.latest, self.previous, self.cells) = (m.latest, m.previous, m.cells);
             (self.capital_prices, self.chamber, self.levels) = (m.capital_prices, m.chamber, m.levels);
+            self.election = m.election;
         }
         if u.reset {
             self.history = u.history;
@@ -384,7 +389,15 @@ fn month_state(session: &Session) -> MonthState {
         .iter()
         .filter_map(|t| sim.trigger_levels(t).ok().map(|l| (t.situation.clone(), l)))
         .collect();
-    MonthState { latest, previous, cells, capital_prices: session.capital_prices(), chamber: sim.chamber(), levels }
+    MonthState {
+        latest,
+        previous,
+        cells,
+        capital_prices: session.capital_prices(),
+        chamber: sim.chamber(),
+        levels,
+        election: session.last_election().cloned(),
+    }
 }
 
 /// Stage S7.1: a scenario file as the start screen lists it, if it has a `[play] title`.
@@ -446,8 +459,15 @@ fn worker(
     let language = session.language().to_string();
     let mut failed: Option<String> = None;
     let mut sent = Sent::of(&session);
-    let mut work =
-        Work { replies: replies.clone(), generation, looks, table: None, send_saved: false, without_bills: false };
+    let mut work = Work {
+        replies: replies.clone(),
+        generation,
+        looks,
+        table: None,
+        send_saved: false,
+        without_bills: false,
+        before_run: None,
+    };
     for request in requests {
         let mut reset = matches!(request, Request::Load(_) | Request::Reload);
         // Stage S10: a panic in the engine must not leave the game waiting for a thread that
@@ -503,6 +523,9 @@ fn handle(
                 work.new_month();
                 let mut done = 0;
                 let mut error = None;
+                // Stage S23: before a run of several months, the game as it stands, to run the
+                // months again without their bills (a month alone has its copy in the engine).
+                work.before_run = if count > 1 { session.copy_of_run() } else { None };
                 if let Some(message) = failed.as_ref() {
                     error = Some(message.clone());
                 } else {
@@ -522,6 +545,9 @@ fn handle(
                     }
                 }
                 work.without_bills = done > 0 && error.is_none();
+                if !work.without_bills {
+                    work.before_run = None;
+                }
                 match error {
                     Some(message) => Some(EventData::Failed(message)),
                     None => Some(EventData::Stepped { count: done }),
@@ -605,6 +631,8 @@ struct Work {
     /// Stage S21: a month has just run: work out, on a thread of its own, what it would
     /// have been without its bills.
     without_bills: bool,
+    /// Stage S23: the game before the run of several months just asked for, if it was one.
+    before_run: Option<Simulation>,
 }
 
 impl Work {
@@ -755,8 +783,17 @@ impl Work {
     /// bills put in it, on a thread of its own (one month of the model, not counted by
     /// `is_busy`); its rows go to the interface unless another month, a load or a reload
     /// has come first. Nothing when no bill took effect in the month.
-    fn without_bills(&self, session: &Session) {
-        let Some(mut run) = session.last_month_without_bills() else { return };
+    /// Stage S23: and of a run of several months, from the copy kept before it: the months run
+    /// again with the same commands but the bills, on the same thread, about 75 ms a month.
+    fn without_bills(&mut self, session: &Session) {
+        let ran = match self.before_run.take() {
+            Some(before) => {
+                let months = session.steps_done().saturating_sub(before.steps_done());
+                session.months_without_bills(before).map(|run| (run, months))
+            }
+            None => session.last_month_without_bills().map(|run| (run, 1)),
+        };
+        let Some((mut run, months)) = ran else { return };
         let steps_done = session.steps_done();
         let month = self.looks.month.load(Ordering::SeqCst);
         let alive = Alive::start(&self.looks);
@@ -764,7 +801,13 @@ impl Work {
         let _ = std::thread::Builder::new().name("polisim-without-bills".to_string()).spawn(move || {
             let _alive = alive;
             let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                run.advance()?;
+                for _ in 0..months {
+                    // Another month run, a load or a reload: the answer would be stale.
+                    if looks.month.load(Ordering::SeqCst) != month {
+                        return Err(Error::Sim("stale".to_string()));
+                    }
+                    run.advance()?;
+                }
                 run.row_values().map(|values| run.row_names().iter().cloned().zip(values).collect::<Vec<_>>())
             }));
             if let Ok(Ok(rows)) = ran
@@ -926,6 +969,9 @@ fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> VarDictionary
         );
         d.set("dilemma", e.dilemma.as_str());
         d.set("lag", e.lag.as_str());
+        // Stage S23: the model says which values in no unit are plain numbers, not shares.
+        d.set("plain", e.plain);
+        d.set("measure", e.measure.as_str());
         d.set("dims", &strings(&e.dims));
         d.set("inputs", &strings(&e.inputs));
         d.set("lagged_inputs", &strings(&e.lagged_inputs));
@@ -1673,6 +1719,31 @@ impl PoliSim {
         d.set("previous", &PackedFloat64Array::from(before.as_slice()));
         d.set("dim", dim.unwrap_or_default().as_str());
         d.set("labels", &strings(labels.map(|x| x.labels.as_slice()).unwrap_or_default()));
+        d
+    }
+
+    /// Stage S23: the game's last election, which a save keeps: `steps_done`, the months done
+    /// after it, and `cells`, the legislature's seats and who governs by name, each as
+    /// `cells()` gives a value (`values` after the election, `previous` before it, `labels`).
+    /// Empty when there has been none (or in a game saved before stage S23, until its next).
+    #[func]
+    fn last_election(&self) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let Some(election) = &self.view.election else { return d };
+        let catalogue = self.catalogue.as_ref();
+        let mut cells = VarDictionary::new();
+        for (name, (after, before)) in &election.cells {
+            let mut c = VarDictionary::new();
+            let dim = catalogue.and_then(|c| c.entry(name)).and_then(|e| e.dims.first().cloned()).unwrap_or_default();
+            let labels = catalogue.and_then(|c| c.dims.iter().find(|x| x.name == dim));
+            c.set("values", &PackedFloat64Array::from(after.as_slice()));
+            c.set("previous", &PackedFloat64Array::from(before.as_slice()));
+            c.set("dim", dim.as_str());
+            c.set("labels", &strings(labels.map(|x| x.labels.as_slice()).unwrap_or_default()));
+            cells.set(name.as_str(), &c);
+        }
+        d.set("steps_done", election.steps_done as i64);
+        d.set("cells", &cells);
         d
     }
 

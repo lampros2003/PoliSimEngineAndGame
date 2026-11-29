@@ -7,6 +7,8 @@ extends SceneTree
 ## under it at rest, after months have moved the figures, with bills waiting that cost more
 ## than there is, and with a problem announced; the search's matches; the first-game guide.
 ## Run without --scenario: it starts the first country on the start screen itself.
+## Stage S23: and the colours of the blocs that country's House is drawn in, every pair apart
+## for normal sight and under simulated protanopia and deuteranopia (scripts/contrast.gd).
 
 const Contrast := preload("res://scripts/contrast.gd")
 
@@ -38,6 +40,17 @@ func _initialize() -> void:
 	await _settle()
 	if not main.started:
 		return _fail("the game did not start: %s" % main.notice_text())
+	# Stage S23: every pair of the colours the country's blocs use (at least the first eight) is
+	# apart for normal sight and for a reader who does not see red from green (Contrast.APART).
+	var blocs: PackedStringArray = main.game.cells(str(main.play.get("politics", {}).get("intention", ""))).get("labels", PackedStringArray())
+	if blocs.is_empty():
+		return _fail("the first country has no blocs to colour")
+	for line in Contrast.bloc_faults(blocs.size(), blocs):
+		_faults.append("the blocs' colours: " + line)
+	var nearest := [99.0, 99.0, 99.0]
+	for d in Contrast.bloc_distances(blocs.size()):
+		for k in 3:
+			nearest[k] = minf(nearest[k], d[2 + k])
 	await _walk("the top bar at the start", main._bar)
 	for month in 3:
 		for d in main.unanswered_dilemmas():
@@ -86,7 +99,8 @@ func _initialize() -> void:
 		print("contrast: %d faults" % _faults.size())
 		quit(1)
 		return
-	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and 3 to 1 for large text and marks (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand" % [pairs.size(), closest[0]])
+	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and 3 to 1 for large text and marks (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand; the %d blocs' colours at least %.1f apart for normal sight, %.1f for a protanope, %.1f for a deuteranope (ΔE76; at least %.0f and %.0f)" % [
+		pairs.size(), closest[0], blocs.size(), nearest[0], nearest[1], nearest[2], Contrast.APART, Contrast.APART_RED_GREEN])
 	quit(0)
 
 

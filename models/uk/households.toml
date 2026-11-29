@@ -160,6 +160,7 @@ value = 350975.915680092
 label = "Household pay relative to the base month"
 type = "real"
 unit = "1"
+plain = true
 phase = "income"
 expr = "private_pay_per_worker / pay_base"
 
@@ -168,6 +169,7 @@ label = "State Pension relative to 2024"
 doc = "Stage S14.5: the benefits bill (mostly the State Pension) against its 2024 setting; the households' State Pensions move with it"
 type = "real"
 unit = "1"
+plain = true
 phase = "income"
 expr = "benefits_bill / state_pension_base"
 

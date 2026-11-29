@@ -27,6 +27,7 @@ label = "Political capital"
 doc = "What the government can spend on bills: each costs 5, and up to 60 more the further it moves a policy. It is earned each month, more when the government's party is popular and in the first year of a parliament, up to 100"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 initial = 40.0
 next = "clamp(political_capital - capital_spent + capital_earned, 0.0, capital_most)"
@@ -35,6 +36,7 @@ next = "clamp(political_capital - capital_spent + capital_earned, 0.0, capital_m
 label = "Political capital earned this month"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "capital_monthly + capital_from_support * clamp((own_support - 0.20) / 0.20, 0.0, 1.0) + select(months_since_election <= 12, capital_new_parliament, 0.0)"
 

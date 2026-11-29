@@ -85,6 +85,9 @@ var _controls: VBoxContainer
 var _holder: VBoxContainer  # where the next lever's row goes: the main controls or "More"
 var _more: VBoxContainer
 var _history: VBoxContainer
+## Stage S23: the history has a change in it: the line moves, or a change of the player's is
+## marked (a policy never changed drew a flat line, which showed nothing).
+var history_changed := false
 var _year: VBoxContainer
 var _year_title: Label
 var _year_note: Label
@@ -285,13 +288,21 @@ class BillMarks extends HBoxContainer:
 				# Stage S21: why it falls: how far short of a majority, and who votes against when the
 				# bridge says (its vote_preview gives no blocs yet: see blocs_against).
 				vote.tooltip_text += ", %d short of the %d it needs" % [needed - _ayes, needed]
-			if _against != "":
+			# Stage S23: who votes against only where it matters: a bill that falls, or one that
+			# passes narrowly (see `narrow`); on one that passes easily the list told nothing.
+			if _against != "" and (not passes or narrow(_ayes, _noes)):
 				vote.tooltip_text += ". Against: " + _against
 			vote.add_theme_color_override("font_color", Palette.GOOD if passes else Palette.BAD)
 			vote.visible = true
 		else:
 			vote.visible = false
 		_mark.queue_redraw()
+
+	## Stage S23: a vote won by fewer than a tenth of the House (the ayes' lead over the noes
+	## under 65 of 650 seats): a twentieth of the members changing sides would lose it, so who
+	## votes against is worth knowing.
+	static func narrow(ayes: int, noes: int) -> bool:
+		return ayes - noes < (ayes + noes) / 10.0
 
 	## Stage S21: the blocs that vote against, largest first with their seats ("Liberal 73,
 	## Green 4"), from a preview's `blocs` ([{label, seats, aye}]) where the bridge gives them;
@@ -516,7 +527,7 @@ static func lists_levels(entry: Dictionary, words: String) -> bool:
 func _show_year_part(on: bool) -> void:
 	_year.visible = on
 	if _history != null:
-		_history.visible = not on and chart.worth_showing()
+		_history.visible = not on and chart.worth_showing() and history_changed
 
 
 func _table() -> GridContainer:
@@ -1168,6 +1179,11 @@ func show_history(steps: PackedInt64Array, values: PackedFloat64Array, markers: 
 	chart.entry = entry
 	chart.series = [{"row": _chart_lever, "label": str(entry.get("label", _chart_lever)), "values": values, "color": Palette.BLUE}]
 	chart.set_data(steps, markers)
+	history_changed = not markers.is_empty()
+	for v in values:
+		if not is_nan(v) and not is_nan(values[0]) and absf(v - values[0]) > 1e-9 * maxf(1.0, absf(values[0])):
+			history_changed = true
+			break
 	_show_year_part(_year.visible)
 
 

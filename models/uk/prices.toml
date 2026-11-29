@@ -46,6 +46,7 @@ high = 0.75
 doc = "What VAT adds to the price of what households buy: one plus the VAT rate times the share of spending it falls on"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "1.0 + vat_rate * vat_base_share"
 
@@ -53,6 +54,7 @@ expr = "1.0 + vat_rate * vat_base_share"
 doc = "The VAT factor in the first month"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "select(prev(vat_factor_first) > 0.0, prev(vat_factor_first), vat_factor)"
 initial = 0.0
@@ -86,6 +88,7 @@ label = "Consumer prices (first month = 1)"
 doc = "The price of what households buy: the deflator, with what taxes on spending add"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 initial = 1.0
 next = "price_index * (1.0 + inflation) * (1.0 + tax_wedge)"

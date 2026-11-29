@@ -17,8 +17,31 @@ const CountryMap := preload("res://scripts/country_map.gd")
 ## One colour per bloc, in the dimension's order.
 ## Stage S17.1: each at least 3 to 1 against card stock (the gold, the yellow and the grey were
 ## under it), so a bloc's seats can be told from the sheet they are printed on.
-const BLOC_COLOURS := [Color("#b0412c"), Color("#1f4e79"), Color("#b58121"), Color("#3d8a8f"), Color("#5f7f55"),
-	Color("#9a8c2e"), Color("#2e5e44"), Color("#76609a"), Color("#878b92"), Color("#a3586f")]
+## Stage S23: the colours of Paul Tol's "muted" qualitative scheme (sronpersonalpages.nl/~pault,
+## free to use; made to be told apart by readers who do not see red from green), each kept to
+## its hue and moved in lightness only as far as it must be: to 3 to 1 on card stock, and so
+## that every pair of the nine the UK's blocs use stays apart for normal sight and under
+## protanopia and deuteranopia (scripts/contrast.gd `bloc_faults`, which states the distances).
+## The old set had the Liberal and Scottish nationalist blocs a gold and a mustard (18.7 apart
+## for normal sight, 4.2 for a protanope), and the brick and sage that mean bad and good.
+## By bloc, as Tol names his colours and what was done to each:
+##   Centre-left           rose    #CC6677, darkened to #C25E6F
+##   Centre-right          indigo  #332288, as given
+##   Liberal               sand    #DDCC77, darkened to #978A38 (Tol's light sand is 1.6 to 1)
+##   Populist right        teal    #44AA99, darkened to #2F9888
+##   Green                 green   #117733, as given (a blue-green, not the game's good green)
+##   Scottish nationalist  cyan    #88CCEE, darkened to #4A91B1
+##   Welsh nationalist     wine    #882255, darkened to #74274B
+##   Northern Ireland      purple  #AA4499, darkened to #9C368C
+##   Others                pale grey #DDDDDD, darkened to #2C2C2C
+##   (a tenth bloc)        olive   #999933, darkened to #8D8D27
+## Tol lists them indigo, cyan, teal, green, olive, sand, rose, wine, purple, and sets no order
+## for them; here each goes to the bloc it suits: the blocs that most often govern (the first
+## two) take colours far from good, bad and ochre (rose and wine are not brick and the game's
+## red, nor Tol's green its sage), and the two yellows of the old set are now a sand and a
+## blue. Tol's olive, which at 3 to 1 is sand again, is the tenth, which no scenario's bloc uses.
+const BLOC_COLOURS := [Color("#c25e6f"), Color("#332288"), Color("#978a38"), Color("#2f9888"), Color("#117733"),
+	Color("#4a91b1"), Color("#74274b"), Color("#9c368c"), Color("#2c2c2c"), Color("#8d8d27")]
 ## Seats per column of the House.
 const SEAT_ROWS := 10
 ## Stage S19: an approval bar's track runs from nought to this, said once at its column's head.
@@ -78,6 +101,10 @@ var last_verdict: Array = []
 ## Stage S22: the size a government's verdict ("Majority 4") is set at wherever it stands: at
 ## the head of Parliament, on election night and at the end of the term, as their figures.
 const VERDICT_SIZE := 22
+## Stage S23: election night's plate, a square beside the verdicts; and the width of each of the
+## columns of figures in its table of results.
+const PLATE_SIDE := 120.0
+const RESULT_COLUMN := 56.0
 
 
 func _ready() -> void:
@@ -856,10 +883,17 @@ func _draw_bar() -> void:
 
 ## Stage S21: the House drawn on any control (Parliament's head and election night's), so the
 ## two are one drawing. `majority` is the seats it takes to win (0: half the House and one).
-static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedFloat64Array, majority: float) -> void:
+## Stage S23: `rows` of seats to a column (election night's House is a block beside its table).
+## Whose seats are whose is not told by colour alone: the government's seats stand first and
+## an empty column parts them from the rest, and a bloc whose band is wide enough has its seats
+## under it, the figure the tables give beside its name.
+static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedFloat64Array, majority: float, rows := SEAT_ROWS, under := 26.0) -> void:
 	var total := 0.0
-	for s in seats:
-		total += s
+	var held := 0  # the governing blocs' seats
+	for i in seats.size():
+		total += seats[i]
+		if i < governing.size() and governing[i] > 0.5:
+			held += int(seats[i])
 	if total <= 0.0:
 		return
 	var order := []
@@ -869,24 +903,85 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 	for i in seats.size():
 		if not (i < governing.size() and governing[i] > 0.5):
 			order.append(i)
-	var columns := ceili(total / SEAT_ROWS)
-	var cell := minf(c.size.x / columns, (c.size.y - 26.0) / SEAT_ROWS)
+	var first_other := house_first_other(held, int(total), rows)
+	var columns := first_other + ceili((total - held) / rows)
+	var cell := minf(c.size.x / columns, (c.size.y - under) / rows)
 	var r := cell * 0.38
 	var seat := 0
+	var bands := []  # [bloc, left, right]
 	for i in order:
-		for k in int(seats[i]):
-			var p := Vector2((seat / SEAT_ROWS + 0.5) * cell, (seat % SEAT_ROWS + 0.5) * cell)
+		var n := int(seats[i])
+		if n <= 0:
+			continue
+		var from := _seat_column(seat, held, rows, first_other)
+		for k in n:
+			var at := seat if seat < held else seat - held
+			var p := Vector2((_seat_column(seat, held, rows, first_other) + 0.5) * cell, (at % rows + 0.5) * cell)
 			c.draw_circle(p, r, BLOC_COLOURS[i % BLOC_COLOURS.size()], true, -1.0, true)
 			seat += 1
+		bands.append([i, from * cell, (_seat_column(seat - 1, held, rows, first_other) + 1) * cell])
 	if majority <= 0.0:
 		majority = floorf(total / 2.0) + 1.0
-	var x := ceilf((majority - 1.0) / SEAT_ROWS) * cell
-	var bottom := SEAT_ROWS * cell
+	# The rule stands after the column that holds the seat which wins.
+	var x := (_seat_column(clampi(int(majority) - 1, 0, int(total) - 1), held, rows, first_other) + 1) * cell
+	var bottom := rows * cell
 	c.draw_line(Vector2(x, -2.0), Vector2(x, bottom + 6.0), Palette.INK, 2.0)
 	var font := Palette.display(600, 1)
 	# Stage S19: the rule is the seats it takes to win a vote, and says so ("MAJORITY: 326" read
 	# as the government's own majority, which is its seats past this rule).
-	c.draw_string(font, Vector2(x + 6.0, bottom + 20.0), "%d TO WIN" % int(majority), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.INK)
+	var to_win := "%d TO WIN" % int(majority)
+	var to_win_w := font.get_string_size(to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
+	# Stage S23: kept inside the House where the rule stands near its right end.
+	var said_at := x + 6.0 if x + 6.0 + to_win_w <= c.size.x else x - 6.0 - to_win_w
+	c.draw_string(font, Vector2(said_at, bottom + 20.0), to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.INK)
+	# A bloc's seats under its band, on the rule's line, or a line lower where the House has
+	# room for one (`under`) and the rule's words stand in the way.
+	var lines := [[Vector2(said_at - 8.0, said_at + to_win_w + 8.0)], []]
+	var figures := Palette.text(500)
+	for band in bands:
+		var words := "%d" % int(seats[band[0]])  # by hand: whole seats
+		var w := figures.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
+		var mid := (float(band[1]) + float(band[2])) / 2.0
+		var span := Vector2(mid - w / 2.0, mid + w / 2.0)
+		if float(band[2]) - float(band[1]) < w + 4.0:
+			continue
+		for line in (2 if c.size.y >= bottom + 42.0 else 1):
+			var taken: Array = lines[line]
+			if taken.any(func(t: Vector2) -> bool: return span.x < t.y and span.y > t.x):
+				continue
+			c.draw_string(figures, Vector2(span.x, bottom + 20.0 + 18.0 * line), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
+			taken.append(Vector2(span.x - 8.0, span.y + 8.0))
+			break
+
+
+## Stage S23: the column the seats of the blocs out of government begin in: after the
+## government's, and one empty column, where there are both.
+static func house_first_other(held: int, total: int, rows: int) -> int:
+	return ceili(float(held) / rows) + (1 if held > 0 and held < total else 0)
+
+
+## Stage S23: the column that holds seat `seat` (counted from nought, the government's first).
+static func _seat_column(seat: int, held: int, rows: int, first_other: int) -> int:
+	return seat / rows if seat < held else first_other + (seat - held) / rows
+
+
+## Stage S23: the rows of seats to a column that give the largest seats in a box of `area`.
+static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: PackedFloat64Array, under := 26.0) -> int:
+	var total := 0
+	var held := 0
+	for i in seats.size():
+		total += int(seats[i])
+		if i < governing.size() and governing[i] > 0.5:
+			held += int(seats[i])
+	var best := SEAT_ROWS
+	var best_cell := 0.0
+	for rows in range(SEAT_ROWS, 61):
+		var columns := house_first_other(held, total, rows) + ceili(float(total - held) / rows)
+		var cell := minf(area.x / maxi(columns, 1), (area.y - under) / rows)
+		if cell > best_cell:
+			best_cell = cell
+			best = rows
+	return best
 
 
 ## Stage S21: a government as its blocs: each a square in its colour and its seats, the
@@ -979,7 +1074,7 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 			government_seats += int(now[i]) if i < now.size() else 0
 	var box := VBoxContainer.new()
 	box.name = "election_night"
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 16)
 	var head := HBoxContainer.new()
 	head.name = "verdicts"
 	head.add_theme_constant_override("separation", 32)
@@ -1016,14 +1111,28 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 			line.add_child(moved)
 		party.add_child(line)
 		head.add_child(party)
-	box.add_child(head)
-	var house := Control.new()
-	house.name = "house"
-	house.custom_minimum_size = Vector2(0, 130)
-	house.draw.connect(func() -> void: draw_house(house, now, gov, float(majority)))
-	box.add_child(house)
-	var standing := HBoxContainer.new()
-	standing.add_theme_constant_override("separation", 32)
+	# Stage S23: the sheet in two bands, so it fits a window of 1366x768 without a scroll (at
+	# 1440x900 the table scrolled under the plate): the plate beside the verdicts, and the House
+	# beside the table. The plate main.gd puts at the head of the sheet is brought into its
+	# place here, as a square (see _take_plate).
+	var top := HBoxContainer.new()
+	top.name = "top"
+	top.add_theme_constant_override("separation", 24)
+	box.add_child(top)
+	var plate_slot := MarginContainer.new()
+	plate_slot.name = "plate_slot"
+	plate_slot.visible = false
+	top.add_child(plate_slot)
+	var verdicts := VBoxContainer.new()
+	verdicts.add_theme_constant_override("separation", 12)
+	verdicts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	verdicts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(verdicts)
+	verdicts.add_child(head)
+	var standing := HFlowContainer.new()
+	standing.name = "standing"
+	standing.add_theme_constant_override("h_separation", 32)
+	standing.add_theme_constant_override("v_separation", 12)
 	var government := VBoxContainer.new()
 	government.add_child(Palette.caps("Government" if player_governs else "The new government"))
 	government.add_child(blocs_row(labels, now, in_government))
@@ -1034,15 +1143,31 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 		whole.add_child(Palette.caps("Together"))
 		whole.add_child(verdict_figure(str(said[0]), Palette.INK))
 		standing.add_child(whole)
-	box.add_child(standing)
+	verdicts.add_child(standing)
+	box.ready.connect(_take_plate.bind(box, plate_slot), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	var bottom := HBoxContainer.new()
+	bottom.name = "bottom"
+	bottom.add_theme_constant_override("separation", 24)
+	box.add_child(bottom)
+	var house := Control.new()
+	house.name = "house"
+	house.custom_minimum_size = Vector2(160, 200)
+	house.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	house.draw.connect(func() -> void: draw_house(house, now, gov, float(majority), house_rows(house.size, now, gov, 44.0), 44.0))
+	house.resized.connect(house.queue_redraw)
+	bottom.add_child(house)
 	var grid := GridContainer.new()
 	grid.name = "results"
 	grid.columns = 4
+	grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 4)
 	Palette.rule_rows(grid)
 	for heading in ["", "Votes", "Seats", "Change"]:
-		grid.add_child(_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
+		var said_over := _cell(heading, Palette.MUTED, heading != "", Palette.SMALL)
+		if heading != "":
+			said_over.custom_minimum_size = Vector2(RESULT_COLUMN, 0)
+		grid.add_child(said_over)
 	for i in labels.size():
 		var n := int(now[i]) if i < now.size() else 0
 		var was := int(before[i]) if i < before.size() else n
@@ -1057,7 +1182,6 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 		swatch.add_child(dot)
 		var name := _cell(labels[i], Palette.TEXT, false)
 		_in_government(name, i in in_government)
-		name.custom_minimum_size = Vector2(190, 0)
 		swatch.add_child(name)
 		grid.add_child(swatch)
 		grid.add_child(_cell(fmt.percent(votes[i]) if i < votes.size() else "–"))
@@ -1066,5 +1190,32 @@ func election_night(cells_of: Callable, player_governs: bool) -> VBoxContainer:
 		# The player's own party's change is good or bad; another's is ink, and grey when nought.
 		var change_tone := Palette.MUTED if change == 0 else (Palette.INK if i != own else (Palette.GOOD if change > 0 else Palette.BAD))
 		grid.add_child(_cell(("+%d" % change) if change > 0 else ("−%d" % -change if change < 0 else "0"), change_tone))  # by hand: whole seats
-	box.add_child(grid)
+	# Stage S23: the table's columns of figures as narrow as their words, so the House beside it
+	# keeps its seats large; the names as wide as the longest.
+	for cell in grid.get_children():
+		if cell is Label and (cell as Label).horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+			(cell as Label).custom_minimum_size = Vector2(RESULT_COLUMN, 0)
+	bottom.add_child(grid)
 	return box
+
+
+## Stage S23: brings the plate the screen set at the head of election night's sheet (the
+## sibling before `box`, named "plate") into `slot`, beside the verdicts, as a square as high as
+## they are. Where there is none, the slot stays out of sight. main.gd could hand the plate to
+## election_night itself and this would go.
+func _take_plate(box: Control, slot: MarginContainer) -> void:
+	var parent := box.get_parent()
+	if parent == null or not is_instance_valid(slot):
+		return
+	for sibling in parent.get_children():
+		if sibling != box and sibling.name == "plate" and sibling is Control:
+			var plate := sibling as Control
+			parent.remove_child(plate)
+			plate.custom_minimum_size = Vector2(PLATE_SIDE, PLATE_SIDE)
+			plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			plate.size_flags_vertical = Control.SIZE_FILL
+			slot.add_child(plate)
+			slot.visible = true
+			if is_inside_tree():
+				get_tree().call_group("popups", "relayout")
+			return

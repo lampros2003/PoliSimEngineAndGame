@@ -8,7 +8,9 @@ extends SceneTree
 ## never negative; the month's report after every month (stage S14.1: open over the board
 ## for a month with bills, else its one line under the date); the election in July
 ## 2029 with its result announced; and a game saved in month 24 and loaded plays months 24 to
-## 36 again to the same state hashes and headline figures.
+## 36 again to the same state hashes and headline figures. Stage S23: a game saved in month 59,
+## loaded at the end of the term and played to its end again, closes on the same end of term:
+## the election's verdict and the bills passed and voted down, as before the save.
 
 ## Decisions by the month they are made in (months run so far): ["type", lever, value in the
 ## lever's own terms], ["scale", lever, factor] (a money lever times factor), ["introduce",
@@ -41,6 +43,7 @@ const ANSWERS := {"pay_claim": 2, "defence_summit": 2, "prisons_full": 2, "energ
 const SAVE_AT := 24
 const COMPARE_AT := 36
 const ELECTION := "July 2029"
+const TERM_SAVE_AT := 59
 
 var main: Control
 var save_file := ""
@@ -49,6 +52,7 @@ var questions := 0
 var bills := {"passed": 0, "refused": 0}
 var refused := PackedStringArray()
 var election_seats := 0
+var term_file := ""
 
 
 func _initialize() -> void:
@@ -58,12 +62,20 @@ func _initialize() -> void:
 	if main.failed or main.game.steps_done() != 0:
 		return _fail("the game did not start")
 	save_file = ProjectSettings.globalize_path("user://full_term_check.psave")
+	term_file = ProjectSettings.globalize_path("user://full_term_end_check.psave")
 	main.save_path = save_file
 	var hashes_through := PackedStringArray()
 	var headline_through := {}
 	var replayed := false
 	while main.game.steps_done() < main.term:
 		var month: int = main.game.steps_done()
+		if month == TERM_SAVE_AT and not FileAccess.file_exists(term_file):
+			main.save_path = term_file
+			main.save_game()
+			await _settle()
+			main.save_path = save_file
+			if not FileAccess.file_exists(term_file):
+				return _fail("no save in month %d" % month)
 		if month == SAVE_AT and not replayed:
 			main.save_game()
 			await _settle()
@@ -95,9 +107,31 @@ func _initialize() -> void:
 	var elections := Array(main.game.series("election_now")).filter(func(v): return v >= 0.5).size()
 	if elections != 1 or main.term_announced != true or not str(main._dialog.title).begins_with("End of term"):
 		return _fail("after the term: %d elections, term announced %s" % [elections, main.term_announced])
+	# Stage S23: the end of the term after a load is the same end of term.
+	var whole := _term_figures()
+	if whole.size() < 2 or not whole[0].begins_with("THE ELECTION, " + ELECTION.to_upper()) or not whole[1].begins_with("BILLS PASSED"):
+		return _fail("the end of the term: %s" % [whole])
+	main._dialog.close()
+	# As a game opened afresh has it: no election night seen, so the verdict comes from the save.
+	main._election_held_at = -1
+	main.politics.last_verdict = []
+	main.save_path = term_file
+	main.load_game()
+	await _settle()
+	main.save_path = save_file
+	if main.game.steps_done() != TERM_SAVE_AT or main.failed or main.term_announced:
+		return _fail("the save of month %d loaded at month %d" % [TERM_SAVE_AT, main.game.steps_done()])
+	seen = main.game.changes().size()
+	if not await _month():
+		return
+	var loaded := _term_figures()
+	if loaded != whole or not str(main._dialog.title).begins_with("End of term"):
+		return _fail("the end of the term after a load: %s, before the save %s" % [loaded, whole])
+	DirAccess.remove_absolute(term_file)
 	DirAccess.remove_absolute(save_file)
-	print("full term: 60 months, %d bills passed and %d refused as announced (months %d to %d twice; refused: %s), %d questions answered, the election in %s won with %d seats, capital %.1f at the end; saved in month %d and loaded, month %d identical" % [
-		bills["passed"], bills["refused"], SAVE_AT, COMPARE_AT, ", ".join(refused), questions, ELECTION, election_seats, _capital(), SAVE_AT, COMPARE_AT])
+	print("full term: 60 months, %d bills passed and %d refused as announced (months %d to %d twice; refused: %s), %d questions answered, the election in %s won with %d seats, capital %.1f at the end; saved in month %d and loaded, month %d identical; saved in month %d and loaded, the same end of term (%s)" % [
+		bills["passed"], bills["refused"], SAVE_AT, COMPARE_AT, ", ".join(refused), questions, ELECTION, election_seats, _capital(), SAVE_AT, COMPARE_AT,
+		TERM_SAVE_AT, " · ".join(whole)])
 	quit(0)
 
 
@@ -271,9 +305,24 @@ func _headline() -> Dictionary:
 	return out
 
 
+## Stage S23: the end of the term's figures, each its heading and figure ("BILLS PASSED 24").
+func _term_figures() -> PackedStringArray:
+	var out := PackedStringArray()
+	var tiles: Node = main._dialog.body.find_child("term_figures", true, false) if main._dialog != null and is_instance_valid(main._dialog) else null
+	if tiles == null:
+		return out
+	for tile in tiles.get_children():
+		var words := PackedStringArray()
+		for label in tile.find_children("*", "Label", true, false):
+			words.append(label.text)
+		out.append(" ".join(words))
+	return out
+
+
 func _fail(message: String) -> void:
 	push_error(message)
 	DirAccess.remove_absolute(save_file)
+	DirAccess.remove_absolute(term_file)
 	quit(1)
 
 

@@ -118,6 +118,7 @@ label = "Lenders' confidence, on the government's standing"
 doc = "A small gain while borrowing is well below its level at the start (the situation lenders_confidence); nil otherwise"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "select(lenders_confidence, lenders_confidence_standing, 0.0)"
 
@@ -351,5 +352,6 @@ label = "Business investment, for the cost of borrowing"
 doc = "1 at the base month's cost of borrowing; 4% lower for each point it has run higher, within a half and one and a half"
 type = "real"
 unit = "1"
+plain = true
 phase = "spending"
 expr = "select(borrowing_cost_at_start < -0.5 or borrowing_cost_smoothed < -0.5, 1.0, clamp(1.0 - investment_rate_effect * (borrowing_cost_smoothed - borrowing_cost_at_start), 0.5, 1.5))"

@@ -76,6 +76,27 @@ unit = "licence/month"
 value = 833333.33
 ```
 
+A **var** or **state** of type `real` in the unit `"1"` is shown as a percentage: a share or a
+rate, stored as a fraction (0.043 is "4.3%", and its month's move is in points). One that is a
+number of its own (an index, a score, a count of things kept as a real, hours of congestion)
+says so with `plain`: `plain = true`, or what it is measured in, in words (`plain = "hours"`),
+which the game puts after the figure where it gives a figure's unit ("now 62.0 hours"). The unit stays `"1"`, so the unit checks are as before, and the
+engine never reads it. Without it a business barometer of 39 would read "3900.0%". A lag of a
+plain value, and the value a dilemma's effect leaves, are plain too. `plain` on a lever, on a
+whole number, or on a value with a unit is refused:
+
+```toml
+[state.dog_licence_queue]
+label = "Dog licence queue"
+doc = "Hours an owner waits at the post office for a licence"
+type = "real"
+unit = "1"
+plain = "hours"
+phase = "spending"
+initial = 0.5
+next = "dog_licence_queue"
+```
+
 A **flow**: money moving from one sector to another each month. It appears on the Budget
 sheet by itself, because the budget is built from the flows into and out of the
 government:

@@ -76,6 +76,15 @@ func _initialize() -> void:
 			return _fail("%s: a tiny change reads %s" % [name, fmt.change(entry, -1e-9)])
 	if Format.percent(-0.00001) != "0.0%" and Format.percent(-0.00001) != "0%":
 		return _fail("a tiny negative share reads %s" % Format.percent(-0.00001))
+	# Stage S23: the model says which values in no unit are plain numbers. Business confidence
+	# (39 in 2024) reads "39.0" and moves in its own points, never "3900.0%" or "+150.0 pts", and
+	# from the model's mark, before any value of it is seen: no guess from its size is left, so
+	# a share the model leaves a share reads as one at any size.
+	var confidence: Dictionary = main.entries.get("business_confidence", {})
+	var unemployment: Dictionary = main.entries.get("unemployment_rate", {})
+	var plain_said := [fmt.value(confidence, 39.0, true, false), fmt.change(confidence, 1.5), fmt.value(unemployment, 3.0, true, false)]
+	if not confidence.get("plain", false) or unemployment.get("plain", true) or plain_said != ["39.0", "+1.5", "300.0%"]:
+		return _fail("plain numbers: business confidence %s (marked %s), unemployment %s" % [plain_said, confidence.get("plain"), unemployment.get("plain")])
 	# The guide: wanted on a first game from the start screen only.
 	if not main.should_guide(true, false, false) or main.should_guide(false, false, false) or main.should_guide(true, true, false) \
 			or main.should_guide(true, false, true):

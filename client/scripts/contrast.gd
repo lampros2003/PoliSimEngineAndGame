@@ -226,3 +226,80 @@ static func pairs() -> Array:
 	for under in grounds:
 		out.append(["the ring round what has the keyboard, on %s" % under, Palette.FOCUS, grounds[under], LARGE])
 	return out
+
+
+# Stage S23: the blocs' colours told apart, by everyone. Two blocs' seats stand side by side in
+# the House, so every pair of the colours a scenario's blocs use must be apart for normal sight
+# and for the two common kinds of colour blindness (about one man in twelve sees red and green
+# poorly). Sight without red or green is simulated as Machado, Oliveira and Fernandes have it
+# ("A physiologically-based model for simulation of color vision deficiency", IEEE TVCG 15(6),
+# 2009), severity 1.0, applied to linear RGB; the difference is CIE 1976 ΔE in CIELAB (D65).
+## Machado, Oliveira and Fernandes (2009), table at severity 1.0: protanopia, by row.
+const PROTANOPIA := [Vector3(0.152286, 1.052583, -0.204868), Vector3(0.114503, 0.786281, 0.099216), Vector3(-0.003882, -0.048116, 1.051998)]
+## The same, deuteranopia.
+const DEUTERANOPIA := [Vector3(0.367322, 0.860646, -0.227968), Vector3(0.280085, 0.672501, 0.047413), Vector3(-0.011820, 0.042940, 0.968881)]
+## The least ΔE76 between two blocs' colours for normal sight. About 2.3 is just noticeable
+## between two large patches (Mahy, Van Eycken and Oosterlinck 1994); a seat is a dot of 6 to
+## 8 px, and marks that small need several times that (Stone, Szafir and Setlur, "An
+## engineering model for color difference as a function of size", 2014). The old Liberal and
+## Scottish nationalist colours were 18.7 apart, and a reviewer could not tell their seats apart.
+const APART := 25.0
+## The least ΔE76 for a protanope or a deuteranope: over four times the just noticeable
+## difference. Nine colours all 3 to 1 on card stock leave little room in lightness, which is
+## what a reader without red and green tells colours by: the nine above keep 12, and the old
+## Liberal and Scottish nationalist pair was 4.2.
+const APART_RED_GREEN := 10.0
+## Every scenario is held to at least this many blocs' colours, whatever it uses.
+const BLOCS_HELD := 8
+
+
+## A colour as linear RGB, as one with the sight given ("normal", "protanopia",
+## "deuteranopia") sees it.
+static func seen(colour: Color, sight := "normal") -> Vector3:
+	var rgb := Vector3(_linear(colour.r), _linear(colour.g), _linear(colour.b))
+	if sight == "normal":
+		return rgb
+	var m: Array = PROTANOPIA if sight == "protanopia" else DEUTERANOPIA
+	return Vector3((m[0] as Vector3).dot(rgb), (m[1] as Vector3).dot(rgb), (m[2] as Vector3).dot(rgb)).clamp(Vector3.ZERO, Vector3.ONE)
+
+
+## Linear sRGB to CIELAB (D65 white).
+static func lab(rgb: Vector3) -> Vector3:
+	var x := (0.4124564 * rgb.x + 0.3575761 * rgb.y + 0.1804375 * rgb.z) / 0.95047
+	var y := 0.2126729 * rgb.x + 0.7151522 * rgb.y + 0.0721750 * rgb.z
+	var z := (0.0193339 * rgb.x + 0.1191920 * rgb.y + 0.9503041 * rgb.z) / 1.08883
+	var f := func(t: float) -> float: return pow(t, 1.0 / 3.0) if t > 216.0 / 24389.0 else (24389.0 / 27.0 * t + 16.0) / 116.0
+	var fx: float = f.call(x)
+	var fy: float = f.call(y)
+	var fz: float = f.call(z)
+	return Vector3(116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz))
+
+
+## ΔE76 between two colours as one with `sight` sees them.
+static func difference(a: Color, b: Color, sight := "normal") -> float:
+	return lab(seen(a, sight)).distance_to(lab(seen(b, sight)))
+
+
+## Every pair of the first `count` of `colours` (at least BLOCS_HELD): [i, j, normal, protanopia,
+## deuteranopia].
+static func bloc_distances(count: int, colours: Array = PoliticsPanel.BLOC_COLOURS) -> Array:
+	var out := []
+	var n := mini(maxi(count, BLOCS_HELD), colours.size())
+	for i in n:
+		for j in range(i + 1, n):
+			out.append([i, j, difference(colours[i], colours[j]), difference(colours[i], colours[j], "protanopia"),
+				difference(colours[i], colours[j], "deuteranopia")])
+	return out
+
+
+## The pairs of blocs' colours too near to be told apart, by name where `labels` gives them.
+static func bloc_faults(count: int, labels := PackedStringArray(), colours: Array = PoliticsPanel.BLOC_COLOURS) -> PackedStringArray:
+	var out := PackedStringArray()
+	if count > colours.size():
+		out.append("%d blocs and %d colours: two blocs would share one" % [count, colours.size()])
+	var name := func(i: int) -> String: return labels[i] if i < labels.size() else "bloc %d" % (i + 1)
+	for d in bloc_distances(count, colours):
+		if d[2] < APART or d[3] < APART_RED_GREEN or d[4] < APART_RED_GREEN:
+			out.append("%s (#%s) and %s (#%s) are %.1f apart for normal sight (at least %.0f), %.1f for a protanope and %.1f for a deuteranope (at least %.0f)" % [
+				name.call(d[0]), (colours[d[0]] as Color).to_html(false), name.call(d[1]), (colours[d[1]] as Color).to_html(false), d[2], APART, d[3], d[4], APART_RED_GREEN])
+	return out

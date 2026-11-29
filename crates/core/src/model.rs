@@ -837,6 +837,18 @@ impl Loader {
         if self.sym_index.contains_key(name) || self.taken.iter().any(|t| t == name) {
             return model_err(format!("the name {name:?} is used twice"));
         }
+        // Stage S23: `plain` says a value in no unit is a number of its own (an index, a score,
+        // hours of congestion), not a share or a rate; as text it names what it is measured in.
+        // Presentation only: the engine never reads it, and the unit stays "1".
+        if let Some(plain) = decl.spec.get("plain") {
+            let what = format!("{} {name}", decl.kind.name());
+            if !(plain.is_bool() || plain.as_str().is_some_and(|s| !s.trim().is_empty())) {
+                return model_err(format!("{what}: 'plain' must be true, false or what the number is measured in"));
+            }
+            if !matches!(decl.kind, Kind::Var | Kind::State) || decl.ty != Ty::Real || decl.unit != Unit::one() {
+                return model_err(format!("{what}: 'plain' is for a var or state of type real in the unit \"1\""));
+            }
+        }
         self.sym_index.insert(decl.name.clone(), self.symbols.len());
         self.symbols.push(decl);
         Ok(self.symbols.len() - 1)
@@ -1839,7 +1851,8 @@ fn expand_lags(merged: &mut [Toml]) -> Result<()> {
             let carrier = carrier(merged, "flow", &element, "", &name, &what)?;
             ["type", "unit"].iter().filter_map(|k| carrier.get(*k).map(|v| (k.to_string(), v.clone()))).collect()
         } else {
-            ["type", "unit", "dims", "entity"]
+            // Stage S23: a lag of a plain number is one too.
+            ["type", "unit", "dims", "entity", "plain"]
                 .iter()
                 .filter_map(|k| element.get(*k).map(|v| (k.to_string(), v.clone())))
                 .collect::<Toml>()
@@ -1935,7 +1948,8 @@ fn carrier(merged: &[Toml], kind: &str, element: &Toml, formula: &str, dilemma: 
         out.insert("type".to_string(), Value::String("money".to_string()));
         out.insert("unit".to_string(), Value::String(format!("{unit}/{step}")));
     } else {
-        for key in ["type", "unit", "dims", "entity"] {
+        // Stage S23: and whether it is a plain number, which the value it carries is.
+        for key in ["type", "unit", "dims", "entity", "plain"] {
             if let Some(v) = element.get(key) {
                 out.insert(key.to_string(), v.clone());
             }

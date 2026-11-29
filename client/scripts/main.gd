@@ -63,9 +63,6 @@ var term := 60
 var scenario_path := ""
 var save_path := ""
 var term_announced := false
-## Stage S21: true once a save has been loaded into this game: the bridge's list of changes
-## then holds only what came after the load, so the end of the term does not count bills.
-var _loaded_this_game := false
 ## Stage S21: the month whose election night has been shown (-1 for none).
 var _election_held_at := -1
 var _changes_seen := 0  # policy changes already looked at for defeated bills
@@ -202,7 +199,6 @@ func start(path: String, mods := PackedStringArray(), language := "") -> void:
 	lost = false
 	failed = false
 	term_announced = false
-	_loaded_this_game = false
 	_election_held_at = -1
 	politics.last_verdict = []
 	_changes_seen = 0
@@ -2628,12 +2624,11 @@ func _announce_term() -> void:
 			bills += 1
 		elif not c.get("refused", false):
 			down += 1
-	# After a load the count would be of the bills since the load alone: better none than a
-	# wrong one ("Bills passed 0" at the end of a term of twenty).
-	if not _loaded_this_game:
-		tiles.add_child(_term_tile("Bills passed", "%d" % bills, Palette.INK))
-		if down > 0:
-			tiles.add_child(_term_tile("Voted down", "%d" % down, Palette.INK))
+	# Stage S23: a save keeps every change, so a loaded game counts the whole term too (S21 left
+	# the count out after a load).
+	tiles.add_child(_term_tile("Bills passed", "%d" % bills, Palette.INK))
+	if down > 0:
+		tiles.add_child(_term_tile("Voted down", "%d" % down, Palette.INK))
 	_dialog.body.add_child(tiles)
 	var grid := GridContainer.new()
 	grid.name = "term_table"
@@ -2770,6 +2765,22 @@ func _announce_election() -> void:
 			_dialog.add_action("Load your save", func() -> void:
 				_dialog.close()
 				load_game()).name = "load_save"
+
+
+## Stage S23: after a load, the last election as election night gave it, from the save (the
+## bridge's `last_election`: the House after it and before it), for the end of the term: its
+## month, and the verdict computed as that night computed it. A game saved before S23 has none
+## until its next election.
+func _restore_election() -> void:
+	_election_held_at = -1
+	politics.last_verdict = []
+	var held: Dictionary = game.last_election()
+	if held.is_empty() or play.get("politics", {}).is_empty():
+		return
+	var kept: Dictionary = held.get("cells", {})
+	var night: Control = politics.election_night(func(name: String) -> Dictionary: return kept.get(name, game.cells(name)), not lost)
+	night.free()
+	_election_held_at = int(held["steps_done"])
 
 
 ## Stage S7.3 and S9.1: the flags under the centre: each situation in force with the month
@@ -3035,8 +3046,10 @@ func _build_report() -> void:
 	# set beside its figure when it arrives, perhaps already.
 	_doing = {}
 	bills_doing = {}
-	if months == 1 and _took_effect(int(from["changes"])):
-		_doing = {"steps_done": game.steps_done(), "heading": heading, "sections": sections, "moved": top}
+	# Stage S23: a run of several months too: the bridge runs the months again without the bills
+	# that took effect in them, from the game as it stood before the run.
+	if _took_effect(int(from["changes"])):
+		_doing = {"steps_done": game.steps_done(), "heading": heading, "sections": sections, "moved": top, "span": months > 1}
 		_show_bills_doing(_without_bills)
 	# Stage S14.1: the report opens only when the months have something to tell; an ordinary
 	# month is one line under the date.
@@ -3054,7 +3067,8 @@ func _build_report() -> void:
 ## Stage S19: a line of the month's report in two columns: `name` on the left, what became of
 ## it (`figure`) on the right in `tone`'s colour; `text` is both in one piece, for the checks.
 ## Stage S21: the report waiting for what its month's bills did (steps done, heading, sections,
-## the moved lines), and the bridge's last "without_bills" event, whichever comes first.
+## the moved lines; stage S23: and whether it is of several months), and the bridge's last
+## "without_bills" event, whichever comes first.
 var _doing := {}
 var _without_bills := {}
 ## For the checks: each moved line's label and the words for its bills' part.
@@ -3073,7 +3087,8 @@ func _took_effect(from: int) -> bool:
 
 
 ## Stage S21: beside each figure that moved most, the part of its move that is the bills'
-## doing: the figure now less the figure the month gives without them ("your bills +2.10
+## doing (stage S23: of the month, or of the months of a longer run): the figure now less the
+## figure the months give without them ("your bills +2.10
 ## pts"); nothing for a line whose part rounds to nothing.
 func _show_bills_doing(event: Dictionary) -> void:
 	if event.is_empty() or _doing.is_empty():
@@ -3092,7 +3107,7 @@ func _show_bills_doing(event: Dictionary) -> void:
 		if said != "no change":
 			item["aside"] = "your bills " + said
 			bills_doing[str(item["name"])] = item["aside"]
-	report.set_report(str(_doing["heading"]), _doing["sections"], false)
+	report.set_report(str(_doing["heading"]), _doing["sections"], bool(_doing.get("span", false)))
 	if report.visible:
 		report.reset_size()
 	_doing = {}
@@ -3217,6 +3232,7 @@ func _process(_delta: float) -> void:
 					_changes_seen = game.changes().size()
 					lost = _player_lost()
 					_model_changed()
+					_restore_election()
 					ask_dilemma.call_deferred()
 					var note := ""
 					var missing: PackedStringArray = event.get("missing_mods", PackedStringArray())
@@ -3227,7 +3243,6 @@ func _process(_delta: float) -> void:
 					# Stage S20: loading answers, with the month it took the game to ("Game saved."
 					# stayed on the strip after a load).
 					var said := "Game loaded: %s" % fmt.month_name(maxi(game.steps_done() - 1, 0))
-					_loaded_this_game = true
 					_show_message(said + ("\n" + note if note != "" else ""))
 					_stepped_waiting = true
 			"reloaded":

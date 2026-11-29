@@ -5,6 +5,8 @@ extends SceneTree
 ## a third, and checks that the House of Commons voted it down 324 to 326: the rate kept its
 ## value, the change is recorded as defeated with its vote, the player is told, and the
 ## chart marks nothing. Stage S13.2: through the basic rate's popup on the board.
+## Stage S23: first a cut in the basic rate, which passes easily, whose popup names no bloc
+## against it; then the rise, which falls, whose popup does.
 
 var main: Control
 
@@ -22,6 +24,23 @@ func _initialize() -> void:
 	await _settle()
 	if main.lost:
 		return _fail("the player lost office at the election")
+	# Stage S23: a bill that passes easily (a cut, which the Liberals' votes carry) does not name
+	# the blocs against it under the pointer: only one that falls or passes narrowly does.
+	var easy: Dictionary = main.game.vote_preview("basic_rate", 0.19)
+	var easy_noes: Array = easy.get("blocs", []).filter(func(b): return not b["aye"] and int(b["seats"]) > 0)
+	if not easy.get("passes", false) or easy_noes.is_empty() or int(easy["votes_for"]) * 2 - int(easy["seats"]) < int(easy["seats"]) / 10:
+		return _fail("a cut in the basic rate is not a bill that passes easily with blocs against it: %s" % [easy])
+	var cut: String = main.game.set_lever("basic_rate", 0.19)
+	if cut != "":
+		return _fail(cut)
+	await _settle()
+	main.open_node(main.board.policy_of("basic_rate"))
+	await _settle()
+	var easy_said: String = main.policy_card().bill_said("basic_rate") if main.policy_card() != null else ""
+	if not easy_said.contains("would pass it") or easy_said.contains("Against"):
+		return _fail("the popup of a bill that passes %d to %d says: %s" % [int(easy["votes_for"]), int(easy["seats"]) - int(easy["votes_for"]), easy_said])
+	main.close_popup()
+	await _settle()
 	var refused: String = main.game.set_lever("basic_rate", 0.21)
 	if refused != "":
 		return _fail(refused)

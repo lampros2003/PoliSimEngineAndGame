@@ -277,24 +277,12 @@ static func is_rate(entry: Dictionary) -> bool:
 ## Stage S21: a value the model gives in no unit ("1") that is a number of its own and neither a
 ## rate nor a share: an index or a score (business confidence 39, productivity 100, congestion 62
 ## hours, air pollution 7.5 micrograms). As a rate it read "3900.0%", and its month's move "+101.5
-## pts", as percentage points of a share gone wrong. The model says only "1" for both kinds; a
-## share or rate is a fraction, so a statistic first seen beyond PLAIN_FROM (as stored) is taken to
-## be a plain number, and stays one (the entry is marked "plain", for every screen that shows it).
-## Levers are never judged so: the scale they are set on stays as it is.
-const PLAIN_FROM := 2.5
-
-
+## pts", as percentage points of a share gone wrong. Stage S23: the model says which (its `plain`
+## key, passed by the bridge as the entry's "plain"); the guess from a statistic's first value
+## (anything beyond 2.5 as stored) is gone, as it missed an index that starts at 1. Levers are
+## never plain: the scale they are set on stays as it is.
 static func is_plain(entry: Dictionary) -> bool:
 	return entry.get("plain", false)
-
-
-## Stage S21: marks `entry` plain when `v` (as stored) shows it to be one (see PLAIN_FROM).
-static func learn_plain(entry: Dictionary, v: Variant) -> void:
-	if v == null or typeof(v) == TYPE_BOOL or entry.get("plain", false) or str(entry.get("kind", "")) == "lever" \
-			or not is_rate(entry):
-		return
-	if absf(float(v)) > PLAIN_FROM:
-		entry["plain"] = true
 
 
 ## Stage S21: the places a plain number is given to: none from a thousand, one from one (business
@@ -346,7 +334,6 @@ func described(entry: Dictionary, v: Variant) -> String:
 func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scaled := false) -> String:
 	if v == null:
 		return "–"
-	learn_plain(entry, v)
 	var unit: String = entry.get("shown_unit" if shown else "unit", "1")
 	var text := described(entry, v)
 	if text != "":
@@ -373,6 +360,12 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 			text = count_text(f)
 		elif is_plain(entry):
 			text = grouped(f, plain_places(absf(f))) if absf(f) < 1e6 else count_text(f)  # stage S21: "39.0", not "39.00"
+			# Stage S23: what the model says it is measured in stands where a figure's unit words
+			# stand ("now 62.0 hours"); a figure on its own, a column or an axis has none, as a
+			# figure in any other unit has none there ("62.0" over "Hours a driver loses...").
+			var measure := str(entry.get("measure", ""))
+			if with_unit and measure != "" and str(entry.get("per", "")) == "":
+				return text + " " + measure
 		elif noun != "" and absf(f) >= 1e6:
 			return measure_short(f) + (unit_words(unit) if with_unit else " " + noun)
 		else:
@@ -461,7 +454,6 @@ func column(entry: Dictionary, biggest: float, shown := true) -> Dictionary:
 func figure_unit(entry: Dictionary, v: Variant, shown := true) -> Dictionary:
 	if v == null or typeof(v) == TYPE_BOOL or entry.has("levels") or entry.has("show_as"):
 		return {}
-	learn_plain(entry, v)
 	if is_rate(entry) or is_money(entry):
 		return column(entry, float(v), shown)
 	var f := absf(float(v) * factor(entry, shown))

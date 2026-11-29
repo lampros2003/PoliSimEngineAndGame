@@ -547,6 +547,7 @@ label = "Stance: The state against the market"
 doc = "Clear moves of policy since 2024, net, positive toward the state, negative toward the market"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "1.0 * (basic_rate - stance_base_basic_rate) / stance_step_basic_rate + 0.5 * (higher_rate - stance_base_higher_rate) / stance_step_higher_rate + 0.5 * (additional_rate - stance_base_additional_rate) / stance_step_additional_rate + 0.7 * (ni_main_rate - stance_base_ni_main_rate) / stance_step_ni_main_rate + 1.0 * (corporation_tax_rate - stance_base_corporation_tax_rate) / stance_step_corporation_tax_rate + 0.5 * (vat_rate - stance_base_vat_rate) / stance_step_vat_rate + 1.0 * (spending_health - stance_base_spending_health) / stance_step_spending_health + 1.0 * (spending_education - stance_base_spending_education) / stance_step_spending_education + 0.5 * (spending_social_care - stance_base_spending_social_care) / stance_step_spending_social_care + 0.3 * (spending_general - stance_base_spending_general) / stance_step_spending_general + 0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + 0.3 * (spending_transport - stance_base_spending_transport) / stance_step_spending_transport + 0.2 * (spending_culture - stance_base_spending_culture) / stance_step_spending_culture + 1.0 * (public_investment_bill - stance_base_public_investment_bill) / stance_step_public_investment_bill + 0.3 * (subsidies_bill - stance_base_subsidies_bill) / stance_step_subsidies_bill + 1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + 0.7 * (uc_single - stance_base_uc_single) / stance_step_uc_single + 0.3 * (child_benefit_eldest - stance_base_child_benefit_eldest) / stance_step_child_benefit_eldest + 1.0 * (social_housing - stance_base_social_housing) / stance_step_social_housing + 1.0 * (rent_controls - stance_base_rent_controls) / stance_step_rent_controls + 0.5 * (free_school_meals - stance_base_free_school_meals) / stance_step_free_school_meals + -0.5 * (tuition_fee_cap - stance_base_tuition_fee_cap) / stance_step_tuition_fee_cap + -0.3 * (prescription_charge - stance_base_prescription_charge) / stance_step_prescription_charge + 0.5 * (winter_fuel_payment - stance_base_winter_fuel_payment) / stance_step_winter_fuel_payment + -0.3 * (planning_rules - stance_base_planning_rules) / stance_step_planning_rules + 1.5 * (net_wealth_tax - stance_base_net_wealth_tax) / stance_step_net_wealth_tax + 1.5 * (rail_ownership - stance_base_rail_ownership) / stance_step_rail_ownership + 0.3 * (rd_grants - stance_base_rd_grants) / stance_step_rd_grants + 0.5 * (energy_bill_help - stance_base_energy_bill_help) / stance_step_energy_bill_help + 0.7 * (free_childcare - stance_base_free_childcare) / stance_step_free_childcare + 0.3 * (farm_support - stance_base_farm_support) / stance_step_farm_support + 0.7 * (public_pay_settlement - stance_base_public_pay_settlement) / stance_step_public_pay_settlement + -1.0 * (trade_union_law - stance_base_trade_union_law) / stance_step_trade_union_law + -0.5 * (strike_limits - stance_base_strike_limits) / stance_step_strike_limits"
 
@@ -555,6 +556,7 @@ label = "Stance: Liberty against order"
 doc = "Clear moves of policy since 2024, net, positive toward order, negative toward liberty"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "0.5 * (trade_union_law - stance_base_trade_union_law) / stance_step_trade_union_law + 0.7 * (strike_limits - stance_base_strike_limits) / stance_step_strike_limits + 1.0 * (sentencing - stance_base_sentencing) / stance_step_sentencing + 0.5 * (drinking_age - stance_base_drinking_age) / stance_step_drinking_age + -1.0 * (cannabis_law - stance_base_cannabis_law) / stance_step_cannabis_law + 0.7 * (spending_public_order - stance_base_spending_public_order) / stance_step_spending_public_order + 0.5 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold + 1.5 * (identity_cards - stance_base_identity_cards) / stance_step_identity_cards"
 
@@ -563,6 +565,7 @@ label = "Stance: Green"
 doc = "Clear moves of policy since 2024, net, positive greener, negative less green"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + 1.0 * (carbon_price - stance_base_carbon_price) / stance_step_carbon_price + 0.5 * (fuel_duty - stance_base_fuel_duty) / stance_step_fuel_duty + -1.0 * (petrol_ban_year - stance_base_petrol_ban_year) / stance_step_petrol_ban_year + 0.5 * (ev_grant - stance_base_ev_grant) / stance_step_ev_grant + 0.7 * (insulation_programme - stance_base_insulation_programme) / stance_step_insulation_programme + -0.3 * (bus_fare_cap - stance_base_bus_fare_cap) / stance_step_bus_fare_cap + 1.0 * (onshore_wind - stance_base_onshore_wind) / stance_step_onshore_wind + 0.7 * (congestion_charge - stance_base_congestion_charge) / stance_step_congestion_charge"
 
@@ -571,6 +574,7 @@ label = "Stance: The nation"
 doc = "Clear moves of policy since 2024, net, positive toward the nation, negative toward the world"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "0.3 * (farm_support - stance_base_farm_support) / stance_step_farm_support + 0.7 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold + 0.5 * (identity_cards - stance_base_identity_cards) / stance_step_identity_cards + 0.4 * (trade_barrier_eu - stance_base_trade_barrier_eu) / stance_step_trade_barrier_eu + 0.4 * (trade_barrier_united_states - stance_base_trade_barrier_united_states) / stance_step_trade_barrier_united_states + 0.4 * (trade_barrier_china - stance_base_trade_barrier_china) / stance_step_trade_barrier_china + 0.4 * (trade_barrier_rest_of_world - stance_base_trade_barrier_rest_of_world) / stance_step_trade_barrier_rest_of_world + -0.7 * (transfers_abroad_bill - stance_base_transfers_abroad_bill) / stance_step_transfers_abroad_bill + 0.7 * (spending_defence - stance_base_spending_defence) / stance_step_spending_defence"
 

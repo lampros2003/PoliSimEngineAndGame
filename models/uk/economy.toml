@@ -61,6 +61,7 @@ expr = "round((benefits_bill + benefit_per_unemployed * unemployed) * trend_inde
 label = "Firms' payout relative to 2024"
 type = "real"
 unit = "1"
+plain = true
 phase = "income"
 doc = "Firms pay out more when their cash is above its usual share of sales, less when below"
 expr = "clamp(1.0 + payout_sensitivity * (firm_money / (cash_target_months * prev(private_demand)) - 1.0), 0.25, 1.75)"

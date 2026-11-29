@@ -88,6 +88,7 @@ next = "select(unemployment_at_start < -0.5, unemployment_rate, unemployment_at_
 label = "Temporary accommodation its drivers point to"
 type = "real"
 unit = "1"
+plain = "households"
 phase = "accounts"
 expr = "max(temporary_accommodation_2024 * (1.0 - homeless_rent_controls * rent_controls - homeless_homes_effect * (homes_policy_level - 1.0) + select(poverty_at_start < -0.5 or unemployment_at_start < -0.5, 0.0, homeless_poverty_effect * (working_age_poverty_rate - poverty_at_start) + homeless_unemployment_effect * (unemployment_rate - unemployment_at_start)) + homeless_mortgage_effect * (mortgage_rate - mortgage_rate_2024) + homeless_rent_effect * (real_rents - 1.0)) - homeless_social_share * social_homes_total / home_unit, 0.0)"
 
@@ -102,6 +103,7 @@ label = "Homeless households"
 doc = "Households in temporary accommodation in England: 126,040 on 30 September 2024. Fewer with rent controls, more homes built and a social housing programme; more with poverty, unemployment and dearer mortgages"
 type = "real"
 unit = "1"
+plain = "households"
 phase = "accounts"
 initial = 126040.0
 next = "homelessness + (homelessness_target - homelessness) / homeless_adjust_months"
@@ -148,6 +150,7 @@ value = 60.0
 doc = "Business and public investment against their trend, school attainment and healthy life, weighted: the part of productivity's target that policy moves"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "productivity_rd_effect * research_development / research_development_2024 + productivity_business_effect * business_investment / (business_investment_2024 * trend_index) + productivity_public_effect * public_investment / (public_investment_2024 * trend_index) + productivity_school_effect * school_attainment + productivity_health_effect * healthy_life_expectancy"
 
@@ -167,6 +170,7 @@ value = 11849333333
 doc = "The drivers in the base month; -1 until known"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 initial = -1.0
 next = "select(productivity_drivers_at_start < -0.5, productivity_drivers, productivity_drivers_at_start)"
@@ -175,6 +179,7 @@ next = "select(productivity_drivers_at_start < -0.5, productivity_drivers, produ
 doc = "Productivity its drivers point to, against 2024 = 100"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "select(productivity_drivers_at_start < -0.5, 100.0, 100.0 * (1.0 + productivity_drivers - productivity_drivers_at_start))"
 
@@ -183,6 +188,7 @@ label = "Productivity"
 doc = "Output per job against 2024 = 100, beyond its trend: higher with more business and public investment, better schools and longer healthy lives, over about five years. Pay and exports follow it"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 initial = 100.0
 next = "productivity + (productivity_target - productivity) / productivity_adjust_months"
@@ -403,6 +409,7 @@ next = "select(months_elapsed == 0, rents, rents * (1.0 + rent_growth / 12.0))"
 doc = "Rents against 2024's at consumer prices"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "rents / rents_2024 / consumer_price_index"
 
@@ -459,6 +466,7 @@ value = 600000.0
 [var.strike_days_target]
 type = "real"
 unit = "1"
+plain = "days"
 phase = "accounts"
 expr = "strike_days_2024 * exp(-20.0 * (public_real_pay - 1.0)) * (1.0 + 0.4 * (1 - trade_union_law)) * (1.0 - 0.3 * strike_limits) * (1.0 + 0.1 * rail_ownership) * max(1.0 - 5.0 * select(unemployment_at_start < 0.0, 0.0, unemployment_rate - unemployment_at_start), 0.3)"
 
@@ -467,6 +475,7 @@ label = "Days lost to strikes"
 doc = "Working days lost to strikes a year: about 0.6 million in 2024. Many more when public pay falls behind prices (a 5% squeeze nearly triples them, as in 2022-23), with stronger unions and fewer with limits on strikes (judgements); over about six months"
 type = "real"
 unit = "1"
+plain = "days"
 phase = "accounts"
 initial = 600000.0
 next = "strike_days + (strike_days_target - strike_days) / 6.0"
@@ -482,6 +491,7 @@ value = 39.0
 [var.business_confidence_target]
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "business_confidence_2024 - 100.0 * (corporation_tax_rate - 0.25) - 300.0 * select(borrowing_cost_at_start < -0.5 or borrowing_cost_smoothed < -0.5, 0.0, borrowing_cost_smoothed - borrowing_cost_at_start) + 200.0 * (output_growth - 0.015) - 20.0 * (trade_barrier_eu + trade_barrier_united_states + trade_barrier_china + trade_barrier_rest_of_world) - 3.0 * (strike_days / strike_days_2024 - 1.0)"
 
@@ -490,6 +500,7 @@ label = "Business confidence"
 doc = "The Lloyds Business Barometer: 39% in December 2024. Down with corporation tax (a point for each point), dearer borrowing, trade barriers and strikes, up with growth, over about six months (judgements). Business investment follows it a little"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 initial = 39.0
 next = "select(months_elapsed == 0, business_confidence, business_confidence + (business_confidence_target - business_confidence) / 6.0)"
@@ -498,6 +509,7 @@ next = "select(months_elapsed == 0, business_confidence, business_confidence + (
 doc = "Business investment, for confidence: 0.2% for each point of the barometer against 2024's (a judgement)"
 type = "real"
 unit = "1"
+plain = true
 phase = "spending"
 expr = "clamp(1.0 + 0.002 * (business_confidence - business_confidence_2024), 0.8, 1.2)"
 
@@ -544,6 +556,7 @@ value = 62.0
 [var.congestion_target]
 type = "real"
 unit = "1"
+plain = "hours"
 phase = "accounts"
 expr = "congestion_2024 * select(real_gdp_at_start < 0.0, 1.0, pow(real_gdp / real_gdp_at_start, 1.5)) * (1.0 - 0.35 * min(0.02 * congestion_charge_pounds, 0.67)) * (1.0 - 0.03 * rail_ownership) * (1.0 + 0.02 * (bus_fare_cap / bus_fare_cap_2024 - 1.0)) * (1.0 - 0.1 * (spending_transport / spending_transport_2024 - 1.0))"
 
@@ -557,6 +570,7 @@ label = "Congestion"
 doc = "Hours a driver loses to congestion a year: 62 in 2024. Up with traffic (output to the power 1.5), down with congestion charging (a third of the trips it puts off are in the worst traffic), public rail, cheaper buses and more on roads and railways, over about six months (judgements)"
 type = "real"
 unit = "1"
+plain = "hours"
 phase = "accounts"
 initial = 62.0
 next = "congestion + (congestion_target - congestion) / 6.0"
@@ -572,6 +586,7 @@ label = "Air pollution"
 doc = "Fine particles in the air people breathe, micrograms a cubic metre: about 7.5 in 2024. Two fifths follow households' emissions, two fifths traffic congestion, a fifth neither (judgements). Healthy life falls 0.05 years for each microgram"
 type = "real"
 unit = "1"
+plain = "micrograms a cubic metre"
 phase = "accounts"
 expr = "air_pollution_2024 * (0.2 + 0.4 * select(household_emissions_at_start < 0.0, 1.0, household_emissions / household_emissions_at_start) + 0.4 * congestion / congestion_2024)"
 
