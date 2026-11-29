@@ -10,6 +10,7 @@ extends HBoxContainer
 ## Commons' vote as its count with a tick or a cross. They were three lines of words.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 
 signal chosen(key: String)
 
@@ -63,7 +64,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 		button.text = "%s   %d" % [name, count] if count > 0 else name
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.disabled = count == 0
-		button.tooltip_text = "%d %s to add" % [count, "policy" if count == 1 else "policies"] if count > 0 else "Every policy of this area is in force"
+		Focus.tip(button, "%d %s to add" % [count, "policy" if count == 1 else "policies"] if count > 0 else "Every policy of this area is in force")
 		button.pressed.connect(func() -> void: show_area(name))
 		_areas.add_child(button)
 		_area_buttons[name] = button
@@ -256,7 +257,13 @@ func _row(item: Dictionary) -> Button:
 	if votes.size() == 2:
 		side.add_child(_vote(int(votes[0]), int(votes[1]), bool(item.get("passes", true))))
 		said.append(("The Commons would pass it, %d to %d" if item.get("passes", true) else "The Commons would vote it down, %d to %d") % [int(votes[0]), int(votes[1])])
-	button.tooltip_text = "\n".join(said)
+	Focus.tip(button, "\n".join(said))
+	# Stage S24: the row is a button of pictures and labels: a screen reader is told its words.
+	var spoken := PackedStringArray([str(item["label"]), str(item["line"])])
+	for part in [["Cheer", cheer], ["Boo", boo]]:
+		if not (part[1] as Array).is_empty():
+			spoken.append("%s: %s" % [part[0], ", ".join(part[1])])
+	button.accessibility_name = ". ".join(spoken)
 	# A rule under every row but the last, as in the sheets' tables.
 	button.draw.connect(func() -> void:
 		if button.get_index() < button.get_parent().get_child_count() - 1:

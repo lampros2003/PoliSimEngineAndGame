@@ -12,6 +12,7 @@ extends PanelContainer
 ## government" in its tables and on its map).
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
 const Format := preload("res://scripts/format.gd")
 
@@ -184,7 +185,7 @@ func _ready() -> void:
 	Palette.rule_rows(_groups)
 	# Stage S22: "The country" is the nation's own line on a chart, and nothing else; these
 	# tables are each group's and each place's approval.
-	_groups_fold = _section("Approval by group", _groups)
+	_groups_fold = _section("Approval by group", _with_notes(_groups))
 	folds.add_child(_groups_fold)
 	_places = GridContainer.new()
 	_places.name = "places"
@@ -197,7 +198,7 @@ func _ready() -> void:
 		if event is InputEventMouseMotion:
 			_choose_place(_place_row_at((event as InputEventMouseMotion).position.y)))
 	_places.mouse_exited.connect(func() -> void: _choose_place(-1))
-	_places_fold = _section("Approval by place", _places)
+	_places_fold = _section("Approval by place", _with_notes(_places))
 	_places_fold.visible = false
 	folds.add_child(_places_fold)
 	_open_fold(_stances_fold)
@@ -235,6 +236,7 @@ func _section(title: String, body: Control) -> VBoxContainer:
 	var show := func(on: bool) -> void:
 		body.visible = on
 		tab.set_pressed_no_signal(on)
+		tab.accessibility_name = title + (", chosen" if on else "")  # stage S24: its words and its state, for a reader
 	show.call(false)
 	box.set_meta("fold", show)
 	return box
@@ -577,10 +579,10 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		var silent: bool = now != null and absf(float(now)) < 0.0005 and g["note"] != ""
 		cells[1].set_meta("approval", 0.0 if now == null or silent else float(now))
 		cells[1].set_meta("national", float(national) if national != null else -1.0)
-		cells[1].tooltip_text = g["note"] if silent else ""
+		Focus.tip(cells[1], g["note"] if silent else "")
 		cells[1].queue_redraw()
 		cells[2].text = "–" if now == null or silent else fmt.percent(float(now))
-		cells[2].tooltip_text = g["note"] if silent else ""
+		Focus.tip(cells[2], g["note"] if silent else "")
 		cells[3].text = "–"
 		cells[3].add_theme_color_override("font_color", Palette.MUTED)
 		if now != null and was != null and not silent:
@@ -594,6 +596,17 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 				cells[3].add_theme_color_override("font_color", Palette.GOOD if d > 0.0 else Palette.BAD)
 	_compare(_groups, 4, compare)
 	_compare(_places, 4, compare)
+	# Stage S24: why a row has no figure, under its table in the model's own words (it was said
+	# only under the pointer, on the dash).
+	for pair in [[_groups, _group_rows], [_places, _place_rows]]:
+		var said := PackedStringArray()
+		for g in pair[1]:
+			var now: Variant = latest.call(g["row"])
+			if now != null and absf(float(now)) < 0.0005 and str(g["note"]) != "" and not said.has(str(g["note"])):
+				said.append(str(g["note"]))
+		var note: Label = (pair[0] as Control).get_meta("notes")
+		note.text = "\n".join(said)
+		note.visible = not said.is_empty()
 	if place_map.visible:
 		for i in mini(_place_rows.size(), place_map.places.size()):
 			var now: Variant = latest.call(_place_rows[i]["row"])
@@ -601,6 +614,24 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 			place_map.places[i]["value"] = now
 			place_map.places[i]["silent"] = silent
 		place_map.queue_redraw()
+
+
+## Stage S24: a table with a line under it for the notes of the rows that have no figure (the
+## model's own words); the box stands in the table's place as its section's body.
+func _with_notes(table: GridContainer) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.add_child(table)
+	var note := Label.new()
+	note.name = "notes"
+	note.theme_type_variation = "Muted"
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(300, 0)
+	note.visible = false
+	note.set_meta("content", true)  # the scenario's own note on the row
+	box.add_child(note)
+	table.set_meta("notes", note)
+	return box
 
 
 ## Stage S20: shows a table's column of changes (`column` of its five), or leaves it out while
@@ -731,6 +762,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	_show_groups(latest, previous)
 	_bar.set_meta("majority", majority)
 	_bar.queue_redraw()
+	_bar.accessibility_name = house_said(labels, _seats, _governing, majority)
 
 
 ## Stage S8.3: "What voters weigh, against the last election: Health −8%, ...", from the
@@ -784,7 +816,7 @@ func _show_issues(cells_of: Callable) -> void:
 			_issues.add_child(group)
 		run.add_child(_tile(labels[i], labels[i], words, "", Palette.MUTED, "", 16, tone))
 		issues_shown[labels[i]] = words
-	_issues.tooltip_text = "A fall costs the government votes, most among the age groups that care most."
+	Focus.tip(_issues, "A fall costs the government votes, most among the age groups that care most.")
 
 
 ## Stage S19: the figures at the head of the sheet: each [key, name, figure, change, the
@@ -807,7 +839,7 @@ func _show_figures(list: Array, labels := PackedStringArray(), government_at: Ar
 			line.add_child(said)
 		if str(item[0]) == "government":
 			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tile.tooltip_text = str(item[2])
+			Focus.tip(tile, str(item[2]))
 			# Stage S21: a government of more than one bloc is its blocs' squares and seats (the
 			# names under the pointer), not a list of names cut with an ellipsis; one bloc keeps
 			# its name.
@@ -841,7 +873,7 @@ static func in_points(format: RefCounted, d: float, unit: Dictionary) -> String:
 static func _in_government(name: Label, governs: bool) -> void:
 	name.add_theme_color_override("font_color", Palette.TEXT)
 	name.add_theme_font_override("font", Palette.text(700 if governs else 400))
-	name.tooltip_text = "In government" if governs else ""
+	Focus.tip(name, "In government" if governs else "")
 	name.mouse_filter = Control.MOUSE_FILTER_STOP if governs else Control.MOUSE_FILTER_IGNORE
 
 
@@ -850,7 +882,7 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 	var tile := VBoxContainer.new()
 	tile.name = key
 	tile.add_theme_constant_override("separation", 0)
-	tile.tooltip_text = tip
+	Focus.tip(tile, tip)
 	tile.add_child(Palette.caps(heading))
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
@@ -958,6 +990,38 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 		taken.append(Vector2(span.x - 8.0, span.y + 8.0))
 
 
+## Stage S24: the House in one sentence, for a screen reader (it is a drawing): "Government 397
+## of 650 seats, majority 144: Centre-left 294, Liberal 73; others: Right 150, ...", the
+## government's blocs first, each part largest first.
+static func house_said(labels: PackedStringArray, seats: PackedFloat64Array, governing: PackedFloat64Array, majority: int) -> String:
+	var total := 0
+	var held := 0
+	var ours: Array = []
+	var theirs: Array = []
+	for i in mini(labels.size(), seats.size()):
+		total += int(seats[i])
+		if int(seats[i]) <= 0:
+			continue
+		if i < governing.size() and governing[i] > 0.5:
+			held += int(seats[i])
+			ours.append(i)
+		else:
+			theirs.append(i)
+	if total <= 0:
+		return "The House of Commons"
+	var by_size := func(a: int, b: int) -> bool: return seats[a] > seats[b]
+	ours.sort_custom(by_size)
+	theirs.sort_custom(by_size)
+	var said := verdict(held, total, majority)
+	var named := func(list: Array) -> String: return ", ".join(list.map(func(i: int) -> String: return "%s %d" % [labels[i], int(seats[i])]))
+	var words := "Government %d of %d seats, %s" % [held, total, str(said[0]).to_lower() if bool(said[1]) else "%d short of %d" % [majority - held, majority]]
+	if not ours.is_empty():
+		words += ": " + named.call(ours)
+	if not theirs.is_empty():
+		words += "; others: " + named.call(theirs)
+	return words
+
+
 ## Stage S23: the column the seats of the blocs out of government begin in: after the
 ## government's, and one empty column, where there are both.
 static func house_first_other(held: int, total: int, rows: int) -> int:
@@ -998,7 +1062,7 @@ static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, whic
 		var bloc := HBoxContainer.new()
 		bloc.add_theme_constant_override("separation", 8)
 		bloc.mouse_filter = Control.MOUSE_FILTER_STOP
-		bloc.tooltip_text = labels[i] if i < labels.size() else ""
+		Focus.tip(bloc, labels[i] if i < labels.size() else "")
 		var square := ColorRect.new()
 		square.color = BLOC_COLOURS[i % BLOC_COLOURS.size()]
 		square.custom_minimum_size = Vector2(roundf(size * 0.64), roundf(size * 0.64))
@@ -1090,7 +1154,9 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	last_verdict = [_listed(names), words, tone]
 	var outcome := VBoxContainer.new()
 	outcome.add_child(Palette.caps("Your government"))
-	outcome.add_child(verdict_figure(words, tone))
+	var verdict_said := verdict_figure(words, tone)
+	verdict_said.accessibility_live = AccessibilityServer.LIVE_POLITE  # stage S24: election night's verdict is read out
+	outcome.add_child(verdict_said)
 	head.add_child(outcome)
 	if own >= 0:
 		var mine := int(now[own]) if own < now.size() else 0
@@ -1109,7 +1175,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		if change != 0:
 			var moved := Label.new()
 			moved.text = Format.signed(change)
-			moved.tooltip_text = "Seats won or lost"
+			Focus.tip(moved, "Seats won or lost")
 			moved.add_theme_font_override("font", Palette.text(600))
 			moved.add_theme_font_size_override("font_size", Palette.SMALL)
 			moved.add_theme_color_override("font_color", Palette.GOOD if change > 0 else Palette.BAD)
@@ -1164,6 +1230,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	house.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	house.draw.connect(func() -> void: draw_house(house, now, gov, float(majority), house_rows(house.size, now, gov, 44.0), 44.0))
 	house.resized.connect(house.queue_redraw)
+	house.accessibility_name = house_said(labels, now, gov, majority)  # stage S24: the drawing in words
 	bottom.add_child(house)
 	var grid := GridContainer.new()
 	grid.name = "results"

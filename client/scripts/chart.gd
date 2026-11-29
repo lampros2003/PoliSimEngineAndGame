@@ -18,6 +18,10 @@ var series: Array = []  # {row, label, values: PackedFloat64Array (already scale
 var steps := PackedInt64Array()
 var markers: Array = []  # {step, text}
 var hover := -1
+## Stage S24: true while the month read out was chosen by the keys (it stays when the pointer
+## leaves); the ring the chart wears then (Palette.focus_ring, as every control's).
+var _keyed := false
+var _ring := Palette.focus_ring()
 var _legend_boxes: Array = []  # [Rect2, row]
 ## Stage S19: a history of one month is a dot in an empty frame. Until it has two points the
 ## chart is not shown, and nor is what stands over it: `heading`, when the popup names it, or
@@ -38,6 +42,13 @@ const PAD_BOTTOM := 34.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# Stage S24: a chart takes the keyboard in its card's order: Left and Right step the month
+	# read out, Home and End go to the first and the last, as the pointer reads them. Its ring
+	# is the house ring, drawn by _draw while it holds the keyboard by the keys.
+	focus_mode = Control.FOCUS_ALL
+	set_meta("focus_drawn", true)
+	focus_entered.connect(_focus_moved.bind(true))
+	focus_exited.connect(_focus_moved.bind(false))
 	# Stage S14.1: the size its popup gives it, or this.
 	if custom_minimum_size == Vector2.ZERO:
 		custom_minimum_size = Vector2(320, 220)
@@ -47,6 +58,8 @@ func _ready() -> void:
 func set_data(new_steps: PackedInt64Array, new_markers: Array) -> void:
 	steps = new_steps
 	markers = new_markers
+	if hover >= steps.size():
+		hover = steps.size() - 1 if _keyed else -1
 	_show_when_worth()
 	queue_redraw()
 
@@ -337,6 +350,9 @@ func _label(v: float, e: Dictionary) -> String:
 func _draw() -> void:
 	var font := get_theme_default_font()
 	var small := Palette.SMALL
+	_speak()
+	if has_focus(true):
+		draw_style_box(_ring, Rect2(Vector2.ZERO, size))
 	_pad_left = PAD_LEFT
 	_pad_right = PAD_RIGHT
 	var rect := _plot_rect()
@@ -489,6 +505,7 @@ func _gui_input(event: InputEvent) -> void:
 		var rect := _plot_rect()
 		var previous := hover
 		hover = -1
+		_keyed = false
 		if steps.size() > 0 and rect.grow(8).has_point(event.position):
 			var t := clampf((event.position.x - rect.position.x) / rect.size.x, 0.0, 1.0)
 			hover = int(roundf(t * float(steps.size() - 1)))
@@ -499,9 +516,83 @@ func _gui_input(event: InputEvent) -> void:
 			if box[0].has_point(event.position):
 				series_removed.emit(box[1])
 				return
+	elif event is InputEventKey and (event as InputEventKey).pressed and steps.size() > 0:
+		var key := event as InputEventKey
+		if key.ctrl_pressed or key.alt_pressed or key.meta_pressed or key.shift_pressed:
+			return
+		var at := hover if hover >= 0 else steps.size() - 1
+		if key.is_action_pressed("ui_left", true):
+			at = at - 1 if hover >= 0 else at
+		elif key.is_action_pressed("ui_right", true):
+			at = at + 1 if hover >= 0 else at
+		elif key.keycode == KEY_HOME:
+			at = 0
+		elif key.keycode == KEY_END:
+			at = steps.size() - 1
+		else:
+			return
+		read_month(clampi(at, 0, steps.size() - 1))
+		accept_event()
+
+
+## Stage S24: the month `index` read out (the line down it, each figure, the policy changes
+## that month), as under the pointer; for the keys, and for the checks.
+func read_month(index: int) -> void:
+	_keyed = true
+	if index != hover:
+		hover = index
+		queue_redraw()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT and hover != -1:
+	if what == NOTIFICATION_MOUSE_EXIT and hover != -1 and not _keyed:
 		hover = -1
 		queue_redraw()
+
+
+## Stage S24: the keyboard came (by the keys: the ring shows, the last month is read out) or
+## went (the read-out goes with it).
+func _focus_moved(entered: bool) -> void:
+	if entered and has_focus(true) and hover < 0 and steps.size() > 0:
+		read_month(steps.size() - 1)
+	elif not entered and _keyed:
+		_keyed = false
+		hover = -1
+	queue_redraw()
+
+
+## Stage S24: what a screen reader is given: the chart's name says what it shows and how far
+## ("Unemployment, January 2025 to May 2028: 4.3% to 4.7%", a line each), and its description
+## the month read out, with each figure. Set as it is drawn, so only when it changes.
+func _speak() -> void:
+	var said := ""
+	if fmt != null and steps.size() > 0 and not series.is_empty():
+		var lines := PackedStringArray()
+		for s in series:
+			var values: PackedFloat64Array = s["values"]
+			var first := -1
+			var last := -1
+			for i in mini(values.size(), steps.size()):
+				if is_finite(values[i]):
+					first = i if first < 0 else first
+					last = i
+			if first >= 0:
+				lines.append("%s: %s to %s" % [s["label"], _label(values[first], _entry_of(s)), _label(values[last], _entry_of(s))])
+		said = "%s to %s. %s" % [fmt.month_name(int(steps[0])), fmt.month_name(int(steps[-1])), "; ".join(lines)]
+		if series.size() == 1 and not lines.is_empty():
+			said = "%s, %s to %s: %s" % [series[0]["label"], fmt.month_name(int(steps[0])), fmt.month_name(int(steps[-1])), lines[0].substr(str(series[0]["label"]).length() + 2)]
+	if accessibility_name != said:
+		accessibility_name = said
+	var month := ""
+	if hover >= 0 and hover < steps.size() and fmt != null:
+		var parts := PackedStringArray([fmt.month_name(int(steps[hover]))])
+		for s in series:
+			var values: PackedFloat64Array = s["values"]
+			if hover < values.size() and is_finite(values[hover]):
+				parts.append("%s %s" % [s["label"], _label(values[hover], _entry_of(s))])
+		for m in markers:
+			if int(m["step"]) == int(steps[hover]):
+				parts.append(str(m["text"]))
+		month = ", ".join(parts)
+	if accessibility_description != month:
+		accessibility_description = month

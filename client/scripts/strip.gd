@@ -13,6 +13,7 @@ extends Control
 ## "+5" that lists the rest. A pennant is shown whole or not at all.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 
 signal flag_pressed(flag: Dictionary)
 ## The line was clicked while it holds more than it shows.
@@ -50,6 +51,9 @@ func _ready() -> void:
 	_line.clip_text = true
 	_line.mouse_filter = Control.MOUSE_FILTER_STOP
 	_line.visible = false
+	# Stage S24: what the line says (the month's news, a notice) is read out by a screen reader
+	# when it comes, without taking the keyboard from where it is.
+	_line.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_line.gui_input.connect(func(event: InputEvent) -> void:
 		var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 		if click or (event.is_action_pressed("ui_accept") and _line.has_focus()):
@@ -92,7 +96,7 @@ func show_line(text: String, problem := false, stay := 4.0) -> void:
 	# Stage S24: a line that opens the whole of itself, or that is put away by its cross, takes
 	# the keyboard; plain news does not (it goes with the next month).
 	_line.focus_mode = Control.FOCUS_ALL if plain.contains("\n") or (problem and stay <= 0.0) else Control.FOCUS_NONE
-	_line.tooltip_text = plain if plain.contains("\n") else ("Click to dismiss" if problem and stay <= 0.0 else "")
+	Focus.tip(_line, plain if plain.contains("\n") else ("Click to dismiss" if problem and stay <= 0.0 else ""))
 	_line.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_line.add_theme_color_override("font_color", Palette.BAD if problem else Palette.INK)
 	_line.add_theme_font_override("font", Palette.text(600 if problem else 500))
@@ -137,7 +141,8 @@ func set_flags(list: Array) -> void:
 		var pennant := Pennant.new()
 		pennant.flag = f
 		pennant.name = "flag_" + str(f["key"])
-		pennant.tooltip_text = str(f["text"]) + str(f.get("since", "")) + ("\n" + str(f["doc"]) if str(f.get("doc", "")) != "" else "")
+		pennant.accessibility_name = Pennant.spoken(f)  # stage S24: a pennant's words, for a screen reader
+		Focus.tip(pennant, str(f["text"]) + str(f.get("since", "")) + ("\n" + str(f["doc"]) if str(f.get("doc", "")) != "" else ""))
 		var which: Dictionary = f
 		pennant.pressed.connect(func() -> void: flag_pressed.emit(which))
 		_row.add_child(pennant)
@@ -231,7 +236,8 @@ func _fit() -> void:
 	if _more.visible:
 		_more.flag = {"key": "more", "text": "+%d" % hidden_flags.size(), "tone": "more"}  # by hand: a count of pennants, not a change
 		_more.custom_minimum_size = Vector2(Pennant.width_of(_more.flag), 26.0)
-		_more.tooltip_text = "\n".join(hidden_flags.map(func(f: Dictionary) -> String: return str(f["text"])))
+		Focus.tip(_more, "\n".join(hidden_flags.map(func(f: Dictionary) -> String: return str(f["text"]))))
+		_more.accessibility_name = "%d more: %s" % [hidden_flags.size(), ", ".join(hidden_flags.map(func(f: Dictionary) -> String: return str(f["text"])))]
 		_more.queue_redraw()
 
 
@@ -262,6 +268,10 @@ class Pennant extends Control:
 		if click or event.is_action_pressed("ui_accept"):
 			accept_event()
 			pressed.emit()
+
+	## Stage S24: a pennant as a screen reader says it: its words and since when.
+	static func spoken(f: Dictionary) -> String:
+		return str(f["text"]) + str(f.get("since", ""))
 
 	## Stage S21: a pennant's width for its words, known before it is made.
 	static func width_of(f: Dictionary) -> float:

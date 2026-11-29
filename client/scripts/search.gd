@@ -11,6 +11,7 @@ extends LineEdit
 ## beyond that the last row opens the rest; each heading names its rows.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 
 ## The query changed: the matches, best first, each {key, kind, label, icon, node}.
 signal searched(found: Array)
@@ -67,7 +68,8 @@ func _ready() -> void:
 	focus_exited.connect(_fit)
 	add_theme_color_override("font_placeholder_color", Color(Palette.INK, 0.7))  # stage S17.1: 4.5 to 1 on the field
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tooltip_text = "Find a policy, a statistic, a group or a situation (/ or Ctrl+F)"
+	Focus.tip(self, "Find a policy, a statistic, a group or a situation (/ or Ctrl+F)")
+	accessibility_name = "Search"  # stage S24: a reader is told what the field is for
 	results = PanelContainer.new()
 	results.name = "search_results"
 	results.add_theme_stylebox_override("panel", Palette.card(8, 5, 2))

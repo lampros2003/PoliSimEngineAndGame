@@ -3,6 +3,7 @@ extends PanelContainer
 ## the player follow any input to its own causes.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 const Bar := preload("res://scripts/bar.gd")
 const LeverPanel := preload("res://scripts/lever_panel.gd")  # stage S20: its pictogram helpers
 
@@ -233,7 +234,8 @@ func show_explanation(e: Dictionary) -> void:
 		name_button.size_flags_horizontal = Control.SIZE_FILL
 		name_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_button.disabled = not line["follow"]
-		name_button.tooltip_text = line["tip"]
+		Focus.tip(name_button, line["tip"])
+		name_button.accessibility_name = "%s, %s" % [line["text"], fmt.change_in(entry, line["effect"], unit)]  # stage S24: with its figure
 		if line["follow"]:
 			# Stage S20: a row that opens its own causes is in the blue of a link (in ink it read
 			# as a label, beside "Other" and "Carried over", which open nothing).
@@ -267,6 +269,7 @@ func show_explanation(e: Dictionary) -> void:
 		if line["row"] != "":
 			var plot := Button.new()
 			plot.text = "Compare"
+			plot.accessibility_name = "Compare with %s" % line["text"]  # stage S24: which, to a reader hearing one of many
 			plot.theme_type_variation = "Link"
 			plot.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
 			plot.alignment = HORIZONTAL_ALIGNMENT_RIGHT

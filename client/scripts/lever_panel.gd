@@ -24,6 +24,7 @@ extends VBoxContainer
 ## those of one unit together on one scale and in order of size.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 const Chart := preload("res://scripts/chart.gd")
 const Bar := preload("res://scripts/bar.gd")
 const Format := preload("res://scripts/format.gd")
@@ -191,6 +192,9 @@ class BillMarks extends HBoxContainer:
 	var _ayes := 0
 	var _noes := 0
 	var _against := ""  # stage S21: who votes against, when the preview says
+	## Stage S24: what the capital leaves ("39.6 of 47.0 left") and who votes against, shown.
+	var left_label: Label
+	var against: Label
 
 	func _init() -> void:
 		add_theme_constant_override("separation", 16)
@@ -208,6 +212,15 @@ class BillMarks extends HBoxContainer:
 		price.add_child(_coin)
 		cost = _figure()
 		price.add_child(cost)
+		# Stage S24: what is left of the capital once the bills before it and this one are paid
+		# for, beside the cost ("39.6 of 47.0 left"): it was said only under the pointer.
+		left_label = Label.new()
+		left_label.name = "left"
+		left_label.theme_type_variation = "Muted"
+		left_label.add_theme_font_size_override("font_size", Palette.SMALL)
+		left_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		left_label.visible = false
+		add_child(left_label)  # its own place beside the cost, as far from it as the vote is
 		var count := HBoxContainer.new()
 		count.add_theme_constant_override("separation", 4)
 		add_child(count)
@@ -228,8 +241,24 @@ class BillMarks extends HBoxContainer:
 		vote = _figure()
 		vote.visible = false
 		# The screen hides the vote by its figure: the mark goes with it.
-		vote.visibility_changed.connect(func() -> void: _mark.visible = vote.visible)
+		vote.visibility_changed.connect(func() -> void:
+			_mark.visible = vote.visible
+			if not vote.visible and against != null:
+				against.visible = false)
 		count.add_child(vote)
+		# Stage S24: who votes against a bill that falls or passes narrowly, on the card (it was
+		# said only under the pointer, which a keyboard or a touch screen never brings).
+		against = Label.new()
+		against.name = "against"
+		against.theme_type_variation = "Muted"
+		against.add_theme_font_size_override("font_size", Palette.SMALL)
+		against.visible = false
+		# Cut short where the row has no room: the whole list is the vote's description and tooltip.
+		against.clip_text = true
+		against.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		against.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		against.custom_minimum_size.x = 80.0
+		add_child(against)
 
 	func _figure() -> Label:
 		var label := Label.new()
@@ -246,13 +275,16 @@ class BillMarks extends HBoxContainer:
 		short = amount >= 0.0 and left >= 0.0 and amount > left + 1e-9
 		lack = amount - left if short else 0.0
 		if amount < 0.0:
+			left_label.visible = false
 			if was_short:
 				vote.visible = false  # the shortfall stood where the vote does: it goes with the bill
 			return
 		# Stage S21: the cost alone; what it lacks stands in the vote's place (_paint).
 		cost.text = "%.1f" % amount
-		cost.tooltip_text = "Costs %.1f political capital" % amount + (", more than the %.1f left" % left if short \
-			else ("" if left < 0.0 or capital < 0.0 else ", %.1f of %.1f left" % [left - amount, capital]))
+		Focus.tip(cost, "Costs %.1f political capital" % amount + (", more than the %.1f left" % left if short \
+			else ("" if left < 0.0 or capital < 0.0 else ", %.1f of %.1f left" % [left - amount, capital])))
+		left_label.visible = cost.get_parent().visible and not short and left >= 0.0 and capital >= 0.0
+		left_label.text = "%.1f of %.1f left" % [left - amount, capital] if left_label.visible else ""
 		var tone := Palette.BAD if short else Palette.PENDING
 		cost.add_theme_color_override("font_color", tone)
 		_coin.self_modulate = tone
@@ -273,25 +305,32 @@ class BillMarks extends HBoxContainer:
 	## Stage S21: the vote's place: what the bill lacks in capital while it cannot be paid for
 	## (it is refused before any vote), else the vote; nothing when neither is known.
 	func _paint() -> void:
+		against.visible = false
 		if short:
 			vote.text = "%.1f short" % lack
-			vote.tooltip_text = "Refused before the vote: %.1f political capital short" % lack
+			var told := "Refused before the vote: %.1f political capital short" % lack
 			if _known:
-				vote.tooltip_text += ". The Commons would %s, %d to %d" % ["pass it" if passes else "vote it down", _ayes, _noes]
+				told += ". The Commons would %s, %d to %d" % ["pass it" if passes else "vote it down", _ayes, _noes]
+			Focus.tip(vote, told)
 			vote.add_theme_color_override("font_color", Palette.BAD)
 			vote.visible = true
 		elif _known:
 			vote.text = "%d–%d" % [_ayes, _noes]
-			vote.tooltip_text = ("The Commons would pass it, %d to %d" if passes else "The Commons would vote it down, %d to %d") % [_ayes, _noes]
+			var told := ("The Commons would pass it, %d to %d" if passes else "The Commons would vote it down, %d to %d") % [_ayes, _noes]
 			var needed := (_ayes + _noes) / 2 + 1
 			if not passes and _ayes < needed:
 				# Stage S21: why it falls: how far short of a majority, and who votes against when the
 				# bridge says (its vote_preview gives no blocs yet: see blocs_against).
-				vote.tooltip_text += ", %d short of the %d it needs" % [needed - _ayes, needed]
+				told += ", %d short of the %d it needs" % [needed - _ayes, needed]
+				# Stage S24: on the card, as Parliament says a government's shortfall ("19 short of 326").
+				vote.text += "  ·  %d short of %d" % [needed - _ayes, needed]
 			# Stage S23: who votes against only where it matters: a bill that falls, or one that
 			# passes narrowly (see `narrow`); on one that passes easily the list told nothing.
 			if _against != "" and (not passes or narrow(_ayes, _noes)):
-				vote.tooltip_text += ". Against: " + _against
+				told += ". Against: " + _against
+				against.text = "Against: " + _against
+				against.visible = true
+			Focus.tip(vote, told)
 			vote.add_theme_color_override("font_color", Palette.GOOD if passes else Palette.BAD)
 			vote.visible = true
 		else:
@@ -402,10 +441,12 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		# the engine stores them ("none (0), ... (2)"), says what its steps already say, with the
 		# engine's codes besides: it stays under the pointer, on the title and the steps.
 		if lists_levels(entries[0], Palette.lead(doc)):
-			title.tooltip_text = doc
+			Focus.tip(title, doc)
 			title.mouse_filter = Control.MOUSE_FILTER_PASS
 		else:
-			add_child(Palette.content(_muted(Palette.lead(doc)), doc))
+			var lead := Palette.content(_muted(Palette.lead(doc)), doc)
+			lead.accessibility_description = lead.tooltip_text  # stage S24: the whole, to a reader as to the pointer
+			add_child(lead)
 	_controls = VBoxContainer.new()
 	_controls.add_theme_constant_override("separation", 8)
 	add_child(_controls)
@@ -424,6 +465,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var words := "More: %s" % ", ".join(rest.map(func(e): return str(e.get("label", e["name"])).to_lower()))
 		more.text = "▶  " + (words if words.length() <= 70 else "%d more settings" % rest.size())
+		more.accessibility_name = more.text.trim_prefix("▶  ") + ", collapsed"  # stage S24: its state in words
 		_controls.add_child(more)
 		_more = VBoxContainer.new()
 		_more.name = "more_controls"
@@ -434,6 +476,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		more.pressed.connect(func() -> void:
 			_more.visible = not _more.visible
 			more.text = ("▼  " if _more.visible else "▶  ") + shown_words  # the folds' own triangles
+			more.accessibility_name = shown_words + (", expanded" if _more.visible else ", collapsed")
 			more_toggled.emit())
 		for entry in rest:
 			_holder = _more
@@ -462,6 +505,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		repeal_button.pressed.connect(func() -> void: repeal_pressed.emit(first))
 		row.add_child(repeal_button)
 		repeal_marks = BillMarks.new()
+		repeal_marks.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # stage S24: room for who votes against
 		row.add_child(repeal_marks)
 		_controls.add_child(row)
 	_year =VBoxContainer.new()
@@ -567,7 +611,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	var label := Label.new()
 	# Stage S19: a policy of one setting does not say its name twice ("Fuel duty" under "Fuel duty").
 	label.text = "" if _alone and str(entry["label"]).to_lower() == _title_words.to_lower() else str(entry["label"])
-	label.tooltip_text = str(entry.get("doc", ""))
+	Focus.tip(label, str(entry.get("doc", "")))
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	label.add_theme_font_override("font", Palette.text(600))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -589,7 +633,8 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 			var step := Button.new()
 			step.name = "level_%s_%d" % [name, i]
 			step.text = str(levels[i])
-			step.tooltip_text = str(entry.get("doc", ""))  # stage S20: what each level means, in full
+			Focus.tip(step, str(entry.get("doc", "")))  # stage S20: what each level means, in full
+			step.accessibility_name = "%s: %s" % [str(entry["label"]), str(levels[i])]  # stage S24: the setting's name too
 			step.theme_type_variation = "Step"
 			step.toggle_mode = true
 			step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -606,6 +651,9 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	var slider := HSlider.new()
 	Palette.ring_when_focused(slider)  # stage S17.1
 	slider.name = "slider_" + name
+	# Stage S24: the setting's description beside the slider too, as it is beside its label and
+	# its field, so the keyboard is shown it on the first control of the row it reaches.
+	Focus.tip(slider, str(entry.get("doc", "")))
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.custom_minimum_size = Vector2(200, 24)
@@ -650,7 +698,12 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		spin.money_unit = unit
 	else:
 		spin.step = 1.0
-	spin.tooltip_text = str(entry.get("doc", ""))
+	Focus.tip(spin, str(entry.get("doc", "")))
+	# Stage S24: a screen reader names the field and the slider by their setting, the slider with
+	# its value as the field says it (the label beside them is not theirs to a reader).
+	spin.accessibility_name = str(entry["label"])
+	slider.accessibility_name = str(entry["label"])
+	spin.value_changed.connect(func(_v: float) -> void: _name_slider(slider, entry, spin))
 	spin.value_changed.connect(func(value: float) -> void: _typed(name, value))
 	controls.add_child(spin)
 	# The slider spans the lever's range, or nought to twice where it began when the range
@@ -663,7 +716,8 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	slider.step = spin.step
 	slider.value_changed.connect(func(value: float) -> void:
 		Sound.play("change")
-		spin.apply(value, _dragging != name))
+		spin.apply(value, _dragging != name)
+		_name_slider(slider, entry, spin))
 	slider.drag_started.connect(func() -> void: _dragging = name)
 	slider.drag_ended.connect(func(changed: bool) -> void:
 		_dragging = ""
@@ -684,6 +738,11 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	_finish_row(name, entry, box, spin, slider, [])
 
 
+## Stage S24: a slider's name for a screen reader: its setting and the value its field shows.
+static func _name_slider(slider: HSlider, entry: Dictionary, spin: Field) -> void:
+	slider.accessibility_name = "%s, %s" % [str(entry["label"]), spin.text]
+
+
 ## The rest of a lever's row: the change waiting, what it costs and the vote it would get, on
 ## one line with Undo.
 func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Field, slider: HSlider, steps: Array) -> void:
@@ -698,9 +757,11 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	pending.add_theme_font_size_override("font_size", Palette.SMALL)
 	bottom.add_child(pending)
 	var marks := BillMarks.new()
+	marks.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # stage S24: room for who votes against
 	bottom.add_child(marks)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.size_flags_stretch_ratio = 0.0
 	bottom.add_child(gap)
 	var cancel := Button.new()
 	cancel.text = "Undo"
@@ -790,6 +851,8 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			spin.apply(at, false)
 		if spin != null and shown != null and _dragging != name:
 			row["slider"].set_value_no_signal(at)
+		if spin != null:
+			_name_slider(row["slider"], entry, spin)
 		if row["slider"] != null:
 			var slider: HSlider = row["slider"]
 			# A policy not in force has no setting to mark (a meta set to null is taken away).
@@ -1073,7 +1136,7 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			name.custom_minimum_size = Vector2(300, 0)
 			name.clip_text = true
 			name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			name.tooltip_text = str(item[1])
+			Focus.tip(name, str(item[1]))
 			var target := str(item[6]) if item.size() > 6 else str(item[2].get("name", ""))
 			# Stage S20: a group of voters is named after its own pictogram, as the board draws it.
 			if it["kind"] == "group":

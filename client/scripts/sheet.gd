@@ -77,6 +77,7 @@ func _ready() -> void:
 	head.add_child(_title)
 	_close = Button.new()
 	_close.text = "Close  ✕"
+	_close.accessibility_name = "Close"  # stage S24: not "Close multiplication sign"
 	_close.theme_type_variation = "Link"
 	_close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_close.pressed.connect(close)
@@ -124,6 +125,13 @@ func set_closable(on: bool) -> void:
 	closable = on
 	if _close != null:
 		_close.visible = on
+
+
+## Stage S24: the title is read out by a screen reader when the sheet comes without the player's
+## hand (a question put after a month has run).
+func announce() -> void:
+	if _title != null:
+		_title.accessibility_live = AccessibilityServer.LIVE_POLITE
 
 
 ## Adds a button under the body (the answers to a question).

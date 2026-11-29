@@ -42,6 +42,7 @@ func _init() -> void:
 	add_child(box)
 	_choice = OptionButton.new()
 	_choice.name = "breakdown_choice"
+	_choice.accessibility_name = "Broken down by"  # stage S24: a list is named by what it chooses
 	_choice.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_choice.item_selected.connect(func(_i: int) -> void:
 		_clear()

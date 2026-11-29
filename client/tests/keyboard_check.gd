@@ -14,9 +14,16 @@ extends SceneTree
 ## window cannot hold (none at 1366x768; to 150% and no further at 1920x1080), a factor kept is
 ## brought down when the window narrows, Ctrl and nought is Automatic again. With the Menu's
 ## "Letter keys" turned off by the keyboard, B does nothing and Ctrl+F still searches.
+## Stage S24, round two: the board by the arrows (every node reached from every other at two
+## sizes; a statistic, a voter group, the centre and a policy lit, ringed, named for a screen
+## reader, opened by Enter with no month, back lit after Esc; Esc puts the light out and Space
+## runs a month again); a statistic's chart takes the keyboard and Left, Home and End step its
+## month read out; Parliament's map takes it and the arrows mark its places out with their rows.
 ## The player's settings file is put back as it was.
 
 const Focus := preload("res://scripts/focus.gd")
+const Contrast := preload("res://scripts/contrast.gd")
+const Palette := preload("res://scripts/palette.gd")
 
 var main: Control
 var _settings: PackedByteArray
@@ -344,11 +351,237 @@ func _initialize() -> void:
 		return _fail("Letter keys on again: B did not open The Budget")
 	await _key(KEY_ESCAPE)
 	_said.append("with Letter keys off B and R do nothing and Ctrl+F searches")
+	# 8. The board by the keyboard (stage S24, round two).
+	var problem: String = await _board_by_keys()
+	if problem != "":
+		return _fail(problem)
+	# 9. A chart's read-out by the keyboard, in a statistic's popup.
+	problem = await _chart_by_keys()
+	if problem != "":
+		return _fail(problem)
+	# 10. The map in Parliament by the keyboard.
+	problem = await _map_by_keys()
+	if problem != "":
+		return _fail(problem)
 	_tidy()
 	while main.effects_running:
 		await process_frame
 	print("keyboard: %s" % "; ".join(_said))
 	quit(0)
+
+
+const ARROWS := [[KEY_LEFT, Vector2.LEFT], [KEY_RIGHT, Vector2.RIGHT], [KEY_UP, Vector2.UP], [KEY_DOWN, Vector2.DOWN]]
+
+
+## Stage S24: the board by the arrows. At 1366x768 and 1920x1080 every node is reached from the
+## centre and the centre from every node (so each from every other). From the board at rest
+## the arrows reach a policy, a statistic, a voter group and the centre, each lit as the
+## pointer lights it, ringed, and named for a screen reader; Enter opens its popup (the centre:
+## Parliament) and runs no month; Esc closes it with the keyboard back on the board and the
+## same node lit. Esc puts the light out, and Space then runs a month. "" or what is wrong.
+func _board_by_keys() -> String:
+	main.report.dismiss()
+	main.close_popup()
+	main.close_overlay()
+	var board: Control = main.board
+	for at in [Vector2i(1366, 768), Vector2i(1920, 1080)]:
+		root.size = at
+		await _resized()
+		var stranded := _stranded(board)
+		if stranded != "":
+			return "the board at %s by the arrows: %s" % [at, stranded]
+	root.size = Vector2i(1366, 768)
+	await _resized()
+	_release()
+	board.grab_focus()
+	await _frames(2)
+	if board.by_key or board.key_ring_shown():
+		return "the board at rest: lit by the keys %s, its ring drawn %s" % [board.by_key, board.key_ring_shown()]
+	if Contrast.ratio(Palette.FOCUS, Contrast.paper_darkest()) < Contrast.LARGE:
+		return "the board's keyboard ring is %.2f to 1 on the paper" % Contrast.ratio(Palette.FOCUS, Contrast.paper_darkest())
+	var start: String = board._last_opened if board.nodes.has(board._last_opened) else "centre"
+	await _key(KEY_RIGHT)
+	if not board.by_key or board.key_lit != start or board.hover != start:
+		return "the first arrow on the board lit '%s' (by the keys %s), not '%s'" % [board.key_lit, board.by_key, start]
+	var reached := PackedStringArray()
+	for target in ["indicator:unemployment_rate", "group:pensioner", "centre", "policy:income_tax"]:
+		if not board.nodes.has(target):
+			return "the board has no %s" % target
+		var path := _path(board, board.key_lit, target)
+		if path.is_empty() and board.key_lit != target:
+			return "no way by the arrows from %s to %s" % [board.key_lit, target]
+		for code in path:
+			await _key(code)
+		await _frames(2)
+		if board.key_lit != target or board.hover != target:
+			return "the arrows to %s lit '%s', the pointer's light on '%s'" % [target, board.key_lit, board.hover]
+		if not board.has_focus(true) or not Focus.ringed(board) or not board.key_ring_shown():
+			return "%s lit by the arrows: the board holds the keyboard %s, its ring drawn %s" % [target, board.has_focus(true), board.key_ring_shown()]
+		var n: Dictionary = board.nodes[target]
+		var name := "Government" if target == "centre" else str(n.get("long_label", n["label"]))
+		if not str(board.accessibility_name).begins_with(name) or not str(board.accessibility_description).begins_with("The board: "):
+			return "%s lit by the arrows: a screen reader is told '%s' / '%s'" % [target, board.accessibility_name, board.accessibility_description]
+		var months: int = main.game.steps_done()
+		await _key(KEY_ENTER)
+		await _opened()
+		var opened: bool = main.overlay_open() == "parliament" if target == "centre" else (main.popup.is_open() and board.selected == target)
+		if not opened or main.game.steps_done() != months:
+			return "Enter on %s lit by the arrows: opened %s (sheet '%s'), %d months ran" % [target, opened, main.overlay_open(), main.game.steps_done() - months]
+		await _key(KEY_ESCAPE)
+		await _frames(6)
+		if main.popup.is_open() or main.overlay_open() != "":
+			return "Esc on %s's card did not close it" % target
+		if root.gui_get_focus_owner() != board or board.key_lit != target or board.hover != target or not board.key_ring_shown():
+			return "%s's card closed: the keyboard is on %s, the board lights '%s' (pointer's '%s')" % [target, _who(), board.key_lit, board.hover]
+		reached.append("%s (%d keys)" % [target, path.size()])
+	await _key(KEY_ESCAPE)
+	await _frames(2)
+	if board.key_lit != "" or board.hover != "" or board.by_key or main.overlay_open() != "" or main.popup.is_open():
+		return "Esc on the board: still lit '%s' (pointer's '%s'), sheet '%s'" % [board.key_lit, board.hover, main.overlay_open()]
+	var before: int = main.game.steps_done()
+	await _key(KEY_SPACE)
+	await _settle()
+	if main.game.steps_done() != before + 1:
+		return "Space on the board with nothing lit ran %d months" % (main.game.steps_done() - before)
+	await _answer()
+	if not str(board.accessibility_name).begins_with("The board: "):
+		return "the board at rest is named '%s' for a screen reader" % board.accessibility_name
+	_said.append("every node of the board is reached by the arrows from every other (1366x768, 1920x1080); from rest they light %s, each ringed and named, Enter opens it with no month, Esc brings the keyboard back to it lit; Esc puts it out and Space runs a month" % ", ".join(reached))
+	return ""
+
+
+## The nodes the arrows leave stranded: not reached from the centre, or never back to it.
+func _stranded(board: Control) -> String:
+	var ahead := {}
+	var behind := {}
+	for key in board.order:
+		for arrow in ARROWS:
+			var next: String = board.step_from(key, arrow[1])
+			if next == "":
+				continue
+			ahead.get_or_add(key, []).append(next)
+			behind.get_or_add(next, []).append(key)
+	var from_centre := _reached(ahead, "centre")
+	var to_centre := _reached(behind, "centre")
+	var out := PackedStringArray()
+	for key in board.order:
+		if not from_centre.has(key):
+			out.append("%s not reached from the centre" % key)
+		if not to_centre.has(key):
+			out.append("no way back to the centre from %s" % key)
+	return "; ".join(out)
+
+
+static func _reached(graph: Dictionary, start: String) -> Dictionary:
+	var seen := {start: true}
+	var queue: Array = [start]
+	while not queue.is_empty():
+		var key: String = queue.pop_front()
+		for next in graph.get(key, []):
+			if not seen.has(next):
+				seen[next] = true
+				queue.append(next)
+	return seen
+
+
+## The arrow keys, fewest first, from node `from` to node `to` by the board's own rule.
+func _path(board: Control, from: String, to: String) -> Array:
+	var came := {from: []}
+	var queue: Array = [from]
+	while not queue.is_empty():
+		var key: String = queue.pop_front()
+		if key == to:
+			return came[key]
+		for arrow in ARROWS:
+			var next: String = board.step_from(key, arrow[1])
+			if next != "" and not came.has(next):
+				came[next] = (came[key] as Array) + [arrow[0]]
+				queue.append(next)
+	return []
+
+
+## Stage S24: a chart in a statistic's popup takes the keyboard in the card's Tab order, wears
+## the ring, reads out the last month; Left, Home and End change the month read out (and what a
+## screen reader is told); no month runs. "" or what is wrong.
+func _chart_by_keys() -> String:
+	main.open_node("indicator:unemployment_rate")
+	await _opened()
+	var card: Control = main.indicator_card()
+	var chart: Control = card.chart if card != null else null
+	if chart == null or not chart.is_visible_in_tree():
+		return "Unemployment's popup shows no chart"
+	var stops: Array = Focus.order(main.popup.card)
+	var at := stops.find(chart)
+	if at < 0:
+		return "Unemployment's chart is not in its card's Tab order"
+	for i in at + 1:
+		await _key(KEY_TAB)
+	if root.gui_get_focus_owner() != chart or not Focus.ringed(chart) or not chart.has_focus(true):
+		return "Tab %d in Unemployment's popup is on %s, not its chart (ringed %s)" % [at + 1, _who(), Focus.ringed(chart)]
+	var last: int = chart.steps.size() - 1
+	var months: int = main.game.steps_done()
+	if chart.hover != last or str(chart.accessibility_description) == "" or not str(chart.accessibility_name).contains(" to "):
+		return "the chart took the keyboard: month %d read out of %d, told '%s' / '%s'" % [chart.hover, last, chart.accessibility_name, chart.accessibility_description]
+	var told := str(chart.accessibility_description)
+	await _key(KEY_LEFT)
+	await _frames(2)
+	if chart.hover != last - 1 or str(chart.accessibility_description) == told:
+		return "Left on the chart: month %d read out (of %d), told '%s'" % [chart.hover, last, chart.accessibility_description]
+	await _key(KEY_HOME)
+	var first: int = chart.hover
+	await _key(KEY_END)
+	await _key(KEY_ENTER)
+	await _frames(4)
+	if first != 0 or chart.hover != last or main.game.steps_done() != months or not main.popup.is_open():
+		return "Home and End on the chart read %d and %d (of %d); Enter ran %d months" % [first, chart.hover, last, main.game.steps_done() - months]
+	await _key(KEY_ESCAPE)
+	await _frames(6)
+	_said.append("a statistic's chart is Tab %d of its popup, ringed, reads the last month out, Left, Home and End step it (\"%s\")" % [at + 1, told])
+	return ""
+
+
+## Stage S24: the map in Parliament takes the keyboard in the sheet's order; the arrows mark its
+## places out in the table's order, with their row in the table and their figure; Esc puts the
+## mark out, and the next Esc closes the sheet. "" or what is wrong.
+func _map_by_keys() -> String:
+	main.open_overlay("parliament")
+	await _opened()
+	var map: Control = main.politics.place_map
+	if map == null or not map.is_visible_in_tree():
+		return "Parliament shows no map"
+	var stops: Array = Focus.order(main._parliament_sheet.card)
+	var at := stops.find(map)
+	if at < 0:
+		return "the map is not in Parliament's Tab order"
+	for i in at + 1:
+		await _key(KEY_TAB)
+	if root.gui_get_focus_owner() != map or not Focus.ringed(map) or not map.has_focus(true):
+		return "Tab %d in Parliament is on %s, not the map" % [at + 1, _who()]
+	if not str(map.accessibility_name).begins_with("Approval by place: "):
+		return "the map is named '%s' for a screen reader" % map.accessibility_name
+	var months: int = main.game.steps_done()
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	await _frames(2)
+	var place: Dictionary = map.places[1] if map.places.size() > 1 else {}
+	if map.chosen != 1 or main.politics.place_chosen != 1 or not str(map.accessibility_description).begins_with(str(place.get("label", "?"))):
+		return "Down twice on the map: place %d marked, the table's row %d, told '%s'" % [map.chosen, main.politics.place_chosen, map.accessibility_description]
+	await _key(KEY_END)
+	var end: int = map.chosen
+	await _key(KEY_ENTER)
+	await _frames(4)
+	if end != map.places.size() - 1 or map.chosen != end or main.game.steps_done() != months or main.overlay_open() != "parliament":
+		return "End and Enter on the map: place %d of %d, %d months ran, sheet '%s'" % [map.chosen, map.places.size(), main.game.steps_done() - months, main.overlay_open()]
+	await _key(KEY_ESCAPE)
+	await _frames(4)
+	if map.chosen != -1 or main.overlay_open() != "parliament":
+		return "Esc on the map: place %d still marked, sheet '%s'" % [map.chosen, main.overlay_open()]
+	await _key(KEY_ESCAPE)
+	await _frames(6)
+	if main.overlay_open() != "":
+		return "the second Esc on the map did not close Parliament"
+	_said.append("the map is Tab %d of Parliament, ringed; the arrows mark its %d places out with their rows; Esc puts the mark out" % [at + 1, map.places.size()])
+	return ""
 
 
 ## Moves the keyboard with Tab, from nothing, until `target` has it; false if it never does.

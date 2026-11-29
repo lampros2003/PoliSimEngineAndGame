@@ -12,6 +12,7 @@ extends PanelContainer
 ## column left out (three lines of "£0 £0 no change" after four years).
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 const Format := preload("res://scripts/format.gd")
 
 ## A line was pressed: its entry's name, and where on screen, for the popup to grow from.
@@ -89,7 +90,7 @@ func _line(name: String, entry: Dictionary, sign: int) -> void:
 	var label := Button.new()
 	label.name = "line_" + name
 	label.text = str(entry.get("label", name))
-	label.tooltip_text = str(entry.get("doc", ""))
+	Focus.tip(label, str(entry.get("doc", "")))
 	label.theme_type_variation = "LinkRow"
 	label.add_theme_font_size_override("font_size", Palette.FONT_SIZE)
 	label.alignment = HORIZONTAL_ALIGNMENT_LEFT

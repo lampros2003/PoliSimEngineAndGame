@@ -1,4 +1,4 @@
-# The game client (stages S2 to S23)
+# The game client (stages S2 to S24)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -711,6 +711,43 @@ edge; a fallback pictogram is a neutral ring, and the crossed arrows mark a situ
   of `[play]` keys below). The UK's three scenarios of elections and votes do.
 - **The guide's words** are in `guide.gd` (`begin_on`).
 
+## Everyone can play it (stage S24)
+
+An audit against WCAG 2.2 and the Game Accessibility Guidelines found fifteen ways a player
+was shut out or hindered (`docs/S24-PLAN.md`); `docs/DESIGN.md` rules 21 to 25 keep them
+out. What a reader of this page needs:
+
+- **Keys** (`main.gd` `_input`/`_unhandled_input`, `focus.gd`). Space and Enter act on the
+  control that holds the keyboard; they run a month only when nothing holds it, when the
+  board holds it with no node lit, or on Next month. `Focus.enter`/`leave` hand the keyboard
+  to a card and back, hidden if it came by a click. While a question waits Next month reads
+  "Decide" and reopens it. The Menu, the date (it reopens the report, as R does), the
+  strip's pennants and its line take the keyboard. Ctrl with +, − and 0 change the size of
+  the screen; "Letter keys" in the Menu turns B, P, A, K, R and / off. Esc closes what is
+  on top (a tooltip first, then the popup, the sheet, the report).
+- **The board by keys** (`web.gd`). The arrows step to the nearest node within 45° of their
+  direction (a step aside counts double; failing that, the nearest on that side), Home goes
+  to the centre, Enter or Space opens the lit node, Esc puts it out. The lit node is drawn
+  as under the pointer, with a ring only while the keyboard came by a key. The map's places
+  (`country_map.gd`) and a chart's months (`chart.gd`) step with the arrows too.
+- **The size of the screen** (`set_ui_scale`): only factors that keep the logical window at
+  least 1200 by 700 are offered or applied; a kept factor comes down when the window does.
+- **Colour** (`palette.gd`). GOOD and BAD (text) and BETTER and WORSE (fills: rings, gauges,
+  pennants, links, bars) are at least 25 apart for ordinary sight, protanopia, deuteranopia
+  and tritanopia (`contrast.gd` `verdict_faults`). BRICK and SAGE are the print's inks only.
+  A ring where less is better is broken (`_broken_ring`); a badge for the worse is hollow.
+- **Under the pointer** (`focus.gd`). `Focus.tip(control, words)` sets a tooltip and the
+  same words as the control's description; `Focus.watch` shows a control's tooltip beside it
+  when Tab or an arrow gives it the keyboard. A vote's shortfall and the blocs against, and
+  what a bill leaves of the capital, are on the policy's card.
+- **A screen reader** (Godot's AccessKit, on by itself when a reader runs). Every control
+  that takes the keyboard has `accessibility_name`; a chip's is its label, figure and
+  change; a card is named by its title when it opens; the board, a chart, the map, a bar and
+  the House have a summary; the strip's line, the report's heading, a question's title and
+  election night's verdict are live regions. Not done: the board's nodes as elements, tables
+  read by row, a test with a real reader.
+- **The strip's line** stays until the next month or a press.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -1044,7 +1081,7 @@ refused for want of capital in the month's report.
 ## How the client is tested
 
 `tools/check_client.py` first reads the scripts' source for the spacing scale (below), then
-runs twenty-seven scripts in twenty-nine sessions in Godot without a
+runs twenty-nine scripts in thirty-one sessions in Godot without a
 display (it needs the bridge copied into `client/bin` by `tools/build_client.py`, after
 `cargo build --release --workspace` has compiled it, and the release runner). The first two
 compare state hashes with the command-line runner's; the others check what the screen shows

@@ -55,6 +55,7 @@ func _ready() -> void:
 	add_child(center)
 	var card := PanelContainer.new()
 	_card = card
+	card.accessibility_name = "PoliSim: a new game"  # stage S24: where a screen reader is
 	card.add_theme_stylebox_override("panel", Palette.card(32, 10, 2))
 	card.custom_minimum_size = Vector2(700, 0)
 	center.add_child(card)
@@ -80,6 +81,7 @@ func _ready() -> void:
 	box.add_child(_muted("Country", true, true))
 	_choice = OptionButton.new()
 	_choice.name = "scenario_choice"
+	_choice.accessibility_name = "Country"  # stage S24: a list is named by what it chooses, as its heading says
 	_choice.item_selected.connect(func(_i: int) -> void: _show_choice())
 	box.add_child(_choice)
 	_summary = Label.new()
@@ -89,6 +91,7 @@ func _ready() -> void:
 	box.add_child(_language_title)
 	_language = OptionButton.new()
 	_language.name = "language_choice"
+	_language.accessibility_name = "Language"  # stage S24
 	box.add_child(_language)
 	box.add_child(_muted("Mods", true, true))
 	_mod_box = VBoxContainer.new()
@@ -212,7 +215,7 @@ func _show_choice() -> void:
 		var tick_box := CheckBox.new()
 		var version := str(mod.get("version", ""))
 		tick_box.text = str(mod["name"]) + ((" " + version) if version != "" else "")
-		tick_box.tooltip_text = str(mod.get("description", ""))
+		Focus.tip(tick_box, str(mod.get("description", "")))
 		_mod_box.add_child(tick_box)
 		_ticks[str(mod["path"])] = tick_box
 		if str(mod.get("description", "")) != "":

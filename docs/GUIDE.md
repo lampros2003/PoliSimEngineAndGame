@@ -385,29 +385,51 @@ come in the same months each time.
 
 | Key | Does |
 |---|---|
-| Space or Enter | Next month (not while a question waits, and not in a field you are typing in) |
+| Space or Enter | Next month, when nothing has the keyboard; on a control that has it, they press that control. While a question waits they bring it back |
+| Arrow keys (on the board) | Light the nearest policy, statistic or group of voters that way; Enter opens it, Esc puts it out, Home goes to the centre |
+| Arrow keys (on a chart, on the map) | Step through the months, or the places |
+| R | Open or close the month's report (the date on the top bar does the same) |
+| Ctrl and +, Ctrl and −, Ctrl and 0 | The size of the screen: larger, smaller, Automatic |
 | B, P | Open or close the Budget, Parliament |
 | A | Open or close the Add policy sheet |
 | / or Ctrl+F | Go to search |
 | Up, Down, Enter, Esc (in search) | Move through the matches, open the chosen one, clear the search |
 | K | Open or close the key |
 | F11 | The whole screen, or back to a window (also Menu, Full screen); the game remembers which |
-| Tab, Shift+Tab | Inside a popup or a sheet: to the next control, or the one before; the one that has the keyboard wears a dark ochre ring. Space or Enter presses it |
+| Tab, Shift+Tab | To the next control, or the one before, on the top bar, the strip, a popup or a sheet; the one that has the keyboard wears a dark ochre ring and shows what the pointer would show. Space or Enter presses it |
 | Esc | Close what is on top: the popup, then the month's report, then the sheet; skip the guide. The keyboard goes back to where it was |
 
-The single-letter keys and Space do nothing while you are typing in a field.
+The single-letter keys and Space do nothing while you are typing in a field, and the letters
+can be turned off altogether (Menu, Letter keys).
 
 ## Settings
 
 **Menu** holds Save, Load, Reload model, **Amounts a year**, **Size of the screen**,
 **Sound**, **Volume**, Show the guide again, The key, Keyboard and New game.
 
-- **Size of the screen** is Automatic (chosen from the window's height) or 100% to 200%.
-  The board is designed for windows from 1366 by 768 up.
+- **Size of the screen** is Automatic (chosen from the window's height) or 100% to 200%,
+  as far as the window can hold: a size it cannot hold is greyed. The board is designed for
+  windows from 1366 by 768 up.
+- **Letter keys** turns the single-letter keys (B, P, A, K, R, /) on or off.
 - **Sound** switches the interface's few sounds on or off, and **Volume** sets them at 25%
   to 100%.
 
 Both are kept between games.
+
+## Playing without a mouse, without colour, or with a screen reader
+
+- **Keys alone**: the whole game can be played from the keyboard (the table above).
+- **Colour**: nothing is told by red against green alone. Good and bad differ in lightness
+  as well as hue, a statistic where less is better has a broken ring, and a move for the
+  worse a hollow badge. The colours of the blocs were chosen to be told apart by readers who
+  do not see red from green.
+- **Larger**: Menu, Size of the screen, or Ctrl and +. On a small window the size cannot
+  grow past what fits; that is a known limit.
+- **A screen reader** hears the name of every control, each card as it opens, the month's
+  news, a question and an election's result. The board's own nodes are reached with the
+  arrow keys and named as they light. This has been checked by script, not yet with a
+  reader.
+- **Sound** carries nothing the screen does not show.
 
 ## Things to try
 

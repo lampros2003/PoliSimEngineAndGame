@@ -172,6 +172,8 @@ func _ready() -> void:
 	var kept_keys := ConfigFile.new()
 	if kept_keys.load(SETTINGS) == OK:
 		letter_keys = bool(kept_keys.get_value("ui", "letter_keys", true))
+	# Stage S24: a control a key gives the keyboard shows its tooltip (focus.gd), from the first made.
+	Focus.watch(get_tree())
 	_build_layout()
 	game = PoliSim.new()
 	var given := _argument("scenario", "")
@@ -496,7 +498,7 @@ func _build_layout() -> void:
 	# Stage S24: the date is a button, so it takes the keyboard (Tab, then Enter or Space); a
 	# click is taken as it is pressed, as before, and R does the same from anywhere.
 	_date.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_date.tooltip_text = "The month's report (R)"
+	Focus.tip(_date, "The month's report (R)")
 	_date.pressed.connect(toggle_report)
 	_date.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -637,7 +639,8 @@ func _build_bar() -> void:
 	add.icon = Palette.sized(_plus(), 20)  # stage S19: a plus (it wore the cog, the usual sign for settings)
 	add.theme_type_variation = "Quiet"
 	add.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	add.tooltip_text = "The policies not in force, by area (A)"
+	Focus.tip(add, "The policies not in force, by area (A)")
+	add.accessibility_name = "Add policy"  # stage S24: its words go on a narrow window, its name stays
 	add.pressed.connect(func() -> void: open_add_policy())
 	row.add_child(add)
 	row.add_child(_rule())
@@ -651,7 +654,8 @@ func _build_bar() -> void:
 		button.name = "advance_%d" % spec[1]
 		button.theme_type_variation = "Primary" if spec[1] == 1 else "Quiet"
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		button.tooltip_text = "Run the next %s" % ["month (Space)", "three months", "twelve months"][[1, 3, 12].find(spec[1])]
+		Focus.tip(button, "Run the next %s" % ["month (Space)", "three months", "twelve months"][[1, 3, 12].find(spec[1])])
+		button.accessibility_name = ["Next month", "3 months", "Year"][[1, 3, 12].find(spec[1])]  # stage S24: "3 mo" is not said
 		var count: int = spec[1]
 		button.pressed.connect(func() -> void: advance(count))
 		row.add_child(button)
@@ -666,8 +670,9 @@ func _build_bar() -> void:
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var which: String = spec[2]
 		button.pressed.connect(func() -> void: open_overlay(which))
-		button.tooltip_text = "%s (%s)" % ["The Budget" if spec[2] == "budget" else spec[0], "B" if spec[2] == "budget" else "P"]
+		Focus.tip(button, "%s (%s)" % ["The Budget" if spec[2] == "budget" else spec[0], "B" if spec[2] == "budget" else "P"])
 		button.set_meta("words", spec[0])
+		button.accessibility_name = "The Budget" if spec[2] == "budget" else spec[0]  # stage S24: its pictogram alone on a narrow window
 		row.add_child(button)
 		_wide.append(button)
 	# Stage S14.1: the key to the board.
@@ -677,13 +682,14 @@ func _build_bar() -> void:
 	key.theme_type_variation = "Quiet"
 	key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	key.custom_minimum_size.x = 34
-	key.tooltip_text = "The key: what every shape and colour on the board means (K)"
+	Focus.tip(key, "The key: what every shape and colour on the board means (K)")
+	key.accessibility_name = "The key"  # stage S24: "?" is not its name
 	key.pressed.connect(show_key)
 	row.add_child(key)
 	_menu = MenuButton.new()
 	_menu.name = "menu"
 	_menu.text = "Menu"
-	_menu.tooltip_text = "Save, load, sound, the size of the screen, help"
+	Focus.tip(_menu, "Save, load, sound, the size of the screen, help")
 	_menu.flat = false
 	_menu.theme_type_variation = "Quiet"
 	# Stage S24: the Menu takes the keyboard, last in the bar's Tab order: Enter or Space opens
@@ -1082,7 +1088,7 @@ func _build_headline() -> void:
 		var chip := _chip_button("Approval" if key == _approval_key() else _key_label(key))
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		chip.name = "chip_" + key
-		chip.tooltip_text = str(entry.get("doc", ""))
+		Focus.tip(chip, str(entry.get("doc", "")))
 		var row_key: String = key
 		chip.pressed.connect(func() -> void: open_indicator(str(entry["name"]), row_key, chip.get_global_rect()))
 		# Stage S16.1: the approval stands with the capital, first on the bar.
@@ -1130,7 +1136,7 @@ func _refresh(stepped := false) -> void:
 	# whole text measured in its own face, capitals and spacing. (Stage S20 kept the name's
 	# width but went on adding " · WITH ..." after it, so the ellipsis took the name's last
 	# letter: "UNITED KINGDO…".)
-	_country.tooltip_text = "" if modded.is_empty() else "With " + ", ".join(modded)
+	Focus.tip(_country, "" if modded.is_empty() else "With " + ", ".join(modded))
 	_country.text = str(play.get("country", game.scenario_name())).to_upper() + (" +%d" % modded.size() if not modded.is_empty() else "")
 	var face := _country.get_theme_font("font")
 	_country.custom_minimum_size.x = ceilf(face.get_string_size(_country.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _country.get_theme_font_size("font_size")).x) + 4.0
@@ -1228,7 +1234,7 @@ func _show_chip(key: String, count: bool) -> void:
 	else:
 		value.text = fmt.value(entry, now, true, false)
 	change.text = ""
-	chip["button"].tooltip_text = str(entry.get("doc", "")) if now != null else "%s\nAwaiting the first month's figures" % str(entry.get("doc", ""))
+	Focus.tip(chip["button"], str(entry.get("doc", "")) if now != null else "%s\nAwaiting the first month's figures" % str(entry.get("doc", "")))
 	if now != null and before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
 		var d := float(now) - float(before)
 		var better := _better(key)
@@ -1240,7 +1246,28 @@ func _show_chip(key: String, count: bool) -> void:
 		else:
 			change.text = "▲" if d > 0.0 else "▼"
 		change.add_theme_color_override("font_color", Palette.INK if better == "" else (Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD))
-		chip["button"].tooltip_text = "%s\n%s on last month" % [str(entry.get("doc", "")), fmt.change(entry, d)]
+		Focus.tip(chip["button"], "%s\n%s on last month" % [str(entry.get("doc", "")), fmt.change(entry, d)])
+	# Stage S24: a screen reader is told the chip as the eye reads it, with the change the arrow
+	# stands for: "Approval 33.6%, down 0.07 points on last month" (the figure as it ends, not as
+	# it counts up to it).
+	var spoken := "%s %s" % ["Approval" if key == _approval_key() else _key_label(key), fmt.value(entry, now, true, false)]
+	if now == null:
+		spoken += ", awaiting the first month's figures"
+	elif before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
+		spoken += ", %s on last month" % spoken_change(fmt.change(entry, float(now) - float(before)))
+	chip["button"].accessibility_name = spoken
+
+
+## Stage S24: a change as a screen reader says it: "+0.07 pts" is "up 0.07 points", "−£1.2bn"
+## "down £1.2bn" (the sign read aloud is "minus", and "pts" letter by letter).
+static func spoken_change(said: String) -> String:
+	if said == "" or said == "no change":
+		return "no change"
+	var up := not said.begins_with(Format.MINUS) and not said.begins_with("-")
+	var size := said.trim_prefix("+").trim_prefix(Format.MINUS).trim_prefix("-")
+	if size.ends_with(" pts"):
+		size = size.trim_suffix(" pts") + " points"
+	return ("up " if up else "down ") + size
 
 
 ## "high" or "low" when the board says which way a row is better, "" otherwise.
@@ -1290,7 +1317,16 @@ func _show_capital() -> float:
 	value.add_theme_color_override("font_color", Palette.BAD if short else Palette.INK)
 	var why := "\nThe bills waiting cost %.1f more than there is: those that come last are refused." % (waiting - float(now)) if short else ""
 	_capital_room(change)
-	_capital.tooltip_text = "%s%s\n%s" % [text, why, str(entry.get("doc", ""))]
+	Focus.tip(_capital, "%s%s\n%s" % [text, why, str(entry.get("doc", ""))])
+	# Stage S24: its name for a screen reader, the figure and what the bills waiting leave.
+	var spoken := "Political capital %.1f" % float(now)
+	if before != null and absf(float(now) - float(before)) >= 0.05:
+		spoken += ", %s on last month" % spoken_change(Format.signed(float(now) - float(before), 1))
+	if waiting > 0.0:
+		spoken += ", %.1f for bills waiting, " % waiting + (_short(waiting - float(now)) if short else "%.1f left" % (float(now) - waiting))
+	elif _capital_full():
+		spoken += ", full"
+	_capital.accessibility_name = spoken
 	_capital_short = short
 	return float(now)
 
@@ -1397,12 +1433,13 @@ func _set_controls(enabled: bool) -> void:
 		_advance[0].set_meta("room", true)
 		_advance[0].custom_minimum_size.x = _advance[0].get_combined_minimum_size().x
 	_advance[0].text = "Decide" if waiting else "Next month"
+	_advance[0].accessibility_name = "Decide the question" if waiting else "Next month"  # stage S24
 	for button in _advance:
 		button.disabled = not enabled or busy
 		# Stage S14.1: its own tooltip comes back once the question is answered.
 		if not button.has_meta("tip"):
 			button.set_meta("tip", button.tooltip_text)
-		button.tooltip_text = "Answer the question put to you" + (" (Space)" if button == _advance[0] else "") if waiting else str(button.get_meta("tip"))
+		Focus.tip(button, "Answer the question put to you" + (" (Space)" if button == _advance[0] else "") if waiting else str(button.get_meta("tip")))
 	var said := "working…" if busy else ""
 	if _status.text != said:
 		_status.text = said
@@ -2347,6 +2384,7 @@ func _typing() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	Focus.note_key(event)  # stage S24: a key that moves the keyboard brings the tooltip with it
 	if guide != null and guide.visible:
 		return
 	# Stage S24: Esc while a tooltip shows puts the tooltip away and nothing else (it closed
@@ -2859,7 +2897,7 @@ func _shortfall(refused: Dictionary) -> float:
 func _term_tile(heading: String, figure: String, tone: Color, tip := "") -> VBoxContainer:
 	var tile := VBoxContainer.new()
 	tile.add_theme_constant_override("separation", 0)
-	tile.tooltip_text = tip
+	Focus.tip(tile, tip)
 	tile.add_child(Palette.caps(heading))
 	var label := Label.new()
 	label.text = figure
@@ -3030,6 +3068,7 @@ func ask_dilemma() -> void:
 	_dilemma_asked = name
 	var sheet := _new_sheet(str(d.get("label", name)), 720.0)
 	sheet.name = "dilemma_dialog"
+	sheet.announce()  # stage S24: a question put is read out
 	dilemma_dialog = sheet
 	sheet.body.add_child(plate_for(name, "podium", "ochre"))  # stage S18.3
 	sheet.body.add_child(Palette.caps("A question for the government"))

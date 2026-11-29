@@ -14,6 +14,7 @@ extends VBoxContainer
 ## line up from tile to tile.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 const Chart := preload("res://scripts/chart.gd")
 const Bar := preload("res://scripts/bar.gd")
 
@@ -124,7 +125,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	# "back the government" here, "back you" on a household and "Approval" on the board).
 	var backing := Palette.caps("Approval")
 	backing.name = "approval_word"
-	backing.tooltip_text = "Of those who would vote"
+	Focus.tip(backing, "Of those who would vote")
 	backing.mouse_filter = Control.MOUSE_FILTER_PASS
 	side.add_child(backing)
 	_change = Label.new()
@@ -202,7 +203,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 			button.text = str(m[1])
 			button.clip_text = true
 			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			button.tooltip_text = str(m[1])
+			Focus.tip(button, str(m[1]))
 			var target := str(m[0])
 			button.pressed.connect(func() -> void: follow.emit(target))
 			var measured: bool = m[3] and top > 0.0
@@ -350,7 +351,7 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 		_drivers.move_child(line, place)
 		var bar: Bar = line.get_child(1)
 		bar.fraction = values[i] / top
-		bar.tooltip_text = fmt.signed(values[i], 2)  # stage S23: a pull on a vote has no unit
+		Focus.tip(bar, fmt.signed(values[i], 2))  # stage S23: a pull on a vote has no unit
 		bar.queue_redraw()
 		drivers_listed.append([str(drivers[i][0]), float(values[i])])
 	_ends.visible = not pulling.is_empty()
@@ -517,7 +518,14 @@ class HouseholdTile extends Button:
 			backing = "Approval %s" % fmt.percent(float(support), 0)
 			vote_note = "Counting those who would not vote"
 			told.append(vote_note)
-		tooltip_text = "\n".join(told)
+		Focus.tip(self, "\n".join(told))
+		# Stage S24: a tile of drawn words: a screen reader is told them, as the eye reads them.
+		var spoken := PackedStringArray([kind, place, income])
+		if change_said != "":
+			spoken.append("income %s on a year ago" % change_said)
+		if backing != "":
+			spoken.append(backing)
+		accessibility_name = ", ".join(spoken)
 
 	## How many lines the region and the kind have, and whether the change has a row: the same
 	## on every tile shown together. The tile is as tall as its rows.
@@ -662,7 +670,7 @@ class HouseholdAccount extends VBoxContainer:
 				var change := Label.new()
 				change.name = "income_change"
 				change.text = change_said
-				change.tooltip_text = "Income %s %s on a year ago" % ["up" if float(moved) > 0.0 else "down", by]
+				Focus.tip(change, "Income %s %s on a year ago" % ["up" if float(moved) > 0.0 else "down", by])
 				change.mouse_filter = Control.MOUSE_FILTER_PASS
 				change.add_theme_font_override("font", Palette.text(600))
 				change.add_theme_color_override("font_color", Palette.GOOD if float(moved) > 0.0 else Palette.BAD)

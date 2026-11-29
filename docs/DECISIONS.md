@@ -1,6 +1,6 @@
 # Open decisions
 
-Everything that waits on the owner, in one place, as it stands on 2026-11-29 (after S23; nothing was added or settled in S22 or S23).
+Everything that waits on the owner, in one place, as it stands on 2026-11-29 (after S24, which added the fourteenth).
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a
 record, and is acted on when he says so in the session).
@@ -19,6 +19,7 @@ nothing.
 | 3 | **Whether the board's centre repeats the top bar.** Approval and political capital stand in both | Centre: approval and the election only; or both in both | Both (S16) | Approval and the election only: the largest type on the screen is spent on a figure the bar already shows |
 | 4 | **Whether every new game plays out differently.** Today each game of a scenario meets its chance events in the same months | A new seed each game; a seed typed on the start screen; or the same every time | The same every time | A new seed each game, kept in the save. The checks pass their own fixed seed, so nothing recorded moves |
 | 5 | **More finish.** Looked at in S18 and left for him to ask for | Motion when a month turns; a paper texture under the board; music or ambient sound; none | None | Motion, lightly. A texture would sit under text whose contrast S17 measured against flat paper |
+| 14 | **The new green and red.** S24 measured the green for good and the red for bad at 60 apart for ordinary sight and 8 for a reader who does not see red (about one man in twelve does not tell red from green), and moved them as little as brings that to 25: a deeper red, a slightly bluer green; a statistic where less is better has a broken ring, a move for the worse a hollow badge (`docs/S24-PLAN.md`; pictures on the page) | Keep the new; the old green with the new red (23 apart); or the old colours (8 apart; the broken ring and hollow badge would stay) | The new colours | Keep the new: it is the least change that a check can hold for every sight |
 
 ## After he has played
 

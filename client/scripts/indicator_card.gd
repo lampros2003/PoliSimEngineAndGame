@@ -106,6 +106,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	figures.add_child(lift)
 	if str(entry.get("doc", "")) != "":
 		var said := Palette.content(_muted(Palette.lead(str(entry["doc"]))), str(entry["doc"]))
+		said.accessibility_description = said.tooltip_text  # stage S24: the whole, to a reader as to the pointer
 		# Stage S19: a situation's description says what its name means, so it stands under the
 		# name, before whether it holds now (after "Not in force" and the statistic, "Output is
 		# falling" read as the news).
@@ -124,6 +125,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 		chart_head.add_child(spacer)
 		_compare = OptionButton.new()
 		_compare.name = "compare"
+		_compare.accessibility_name = "Compare with"  # stage S24: a list is named by what it chooses
 		_compare.add_item("Compare with…")
 		_compare_rows = compare
 		for c in compare:

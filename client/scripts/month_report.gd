@@ -59,10 +59,13 @@ func _ready() -> void:
 	_head = Label.new()
 	_head.theme_type_variation = "Title"
 	_head.add_theme_font_size_override("font_size", 24)
+	# Stage S24: a screen reader reads the heading out when a month's report comes.
+	_head.accessibility_live = AccessibilityServer.LIVE_POLITE
 	titles.add_child(_head)
 	var close := Button.new()
 	close.name = "close"
 	close.text = "Close  ✕"
+	close.accessibility_name = "Close"  # stage S24: not "Close multiplication sign"
 	close.theme_type_variation = "Link"
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(dismiss)
@@ -146,6 +149,7 @@ func _build() -> void:
 		child.queue_free()
 	lines_shown.clear()
 	_head.text = title
+	accessibility_name = "%s, %s" % ["The months' report" if _kicker.text.begins_with("THE MONTHS'") else "The month's report", title]  # stage S24: where a reader is
 	var any := false
 	for section in _sections:
 		var items: Array = section[1]
@@ -227,6 +231,8 @@ func _line(item: Dictionary) -> Button:
 	# Stage S21: what the month's bills did to the figure ("your bills +2.10 pts"), small and
 	# muted under it; nothing in a month with no bill.
 	var aside := str(item.get("aside", ""))
+	# Stage S24: the figure at the right is the line's own to a screen reader (it read the name alone).
+	button.accessibility_name = "%s, %s%s" % [button.text, figure, (", " + aside) if aside != "" else ""]
 	var below := 0.0
 	if aside != "":
 		var small := Label.new()

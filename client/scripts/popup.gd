@@ -148,6 +148,7 @@ func _ready() -> void:
 	_back = Button.new()
 	_back.name = "back"
 	_back.text = "‹ Back"
+	_back.accessibility_name = "Back"  # stage S24: the words alone, for a screen reader
 	_back.theme_type_variation = "Link"
 	_back.pressed.connect(back)
 	bar.add_child(_back)
@@ -157,6 +158,7 @@ func _ready() -> void:
 	var close_button := Button.new()
 	close_button.name = "close"
 	close_button.text = "Close  ✕"
+	close_button.accessibility_name = "Close"  # stage S24: not "Close multiplication sign"
 	close_button.theme_type_variation = "Link"
 	close_button.pressed.connect(close)
 	bar.add_child(close_button)

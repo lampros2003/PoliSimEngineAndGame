@@ -44,8 +44,10 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 11. **Blue text is a link and nothing else** (held: a lint reads the scripts for blue set on
     anything but a link).
 12. **Ochre is what is waiting or chosen**: a change waiting, a question, the chosen row or tab.
-13. **Text is never set in a fill colour.** Brick, sage and ochre are for fills; their text
-    shades are BAD, GOOD and PENDING (held: `contrast_check.gd`).
+13. **Text is never set in a fill colour.** BETTER, WORSE and ochre are for fills (a ring, a
+    gauge, a pennant, a bar); their text shades are GOOD, BAD and PENDING. Brick and sage are
+    the print's inks (a plate, a chart's second line), never a verdict (held:
+    `contrast_check.gd`).
 
 ## Controls
 
@@ -58,7 +60,8 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 
 ## Marks
 
-17. **Each mark means one thing.** A tick: it passes. A cross: it does not. The coin:
+17. **Each mark means one thing.** A tick: it passes. A cross: it does not. Hollow or broken:
+    for the worse (a hollow badge, a broken ring where less is better). The coin:
     political capital. A square of colour: a bloc, told from every other bloc's by readers
     who do not see red from green too (held: `contrast_check.gd`). A pictogram: one kind of
     thing, and a fallback is the area's own, never another kind's.
@@ -71,3 +74,26 @@ reviews a change. They were written in stage S22 from an audit of every screen s
     automatic board, a mod's policy and the second country are held to these rules too.
 20. **Space is from the scale** 4, 8, 12, 16, 24, 32 (held: a lint reads the scripts), and no
     text is under 12 px (held: `folds_check.gd`).
+
+## Everyone
+
+These five came from stage S24's audit against WCAG 2.2 and the Game Accessibility
+Guidelines (`docs/S24-PLAN.md`).
+
+21. **Whatever the pointer does, keys do.** Space and Enter act on what holds the keyboard,
+    and run a month only when nothing does. What holds the keyboard wears the ring; Esc
+    closes what is on top and gives the keyboard back (held: `keyboard_check.gd`,
+    `focus_check.gd`).
+22. **Nothing a decision needs is said only under the pointer.** A figure or a state goes on
+    the card. A tooltip is set with `Focus.tip`, so it also shows beside its control when a
+    key gives it the keyboard, and is its description for a screen reader (held:
+    `reader_check.gd`).
+23. **Good and bad are told apart by every sight**: 25 apart (CIELAB) for ordinary sight,
+    protanopia, deuteranopia and tritanopia, and a second sign wherever the verdict drives
+    play (held: `contrast_check.gd`). A new colour that carries a meaning is measured the
+    same way before it is used.
+24. **Every control has a name that can be spoken**, and what changes without the player's
+    hand is announced: the strip's line, the report, a question, an election's verdict (held:
+    `reader_check.gd`).
+25. **The window is never scaled past what it can hold**, and nothing the player must read
+    leaves by itself before the next month (held: `keyboard_check.gd`).

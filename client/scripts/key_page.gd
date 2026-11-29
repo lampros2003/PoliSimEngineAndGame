@@ -230,5 +230,9 @@ func _flag(tone: String, word: String) -> Control:
 	# A picture of one: it takes no press (a pennant sets itself to take them as it enters the tree).
 	pennant.ready.connect(func() -> void:
 		pennant.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pennant.mouse_default_cursor_shape = Control.CURSOR_ARROW)
+		pennant.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		# Stage S24: nor the keyboard (a pennant on the strip takes it; this picture of one took
+		# a Tab stop that did nothing), and a screen reader is told its word.
+		pennant.focus_mode = Control.FOCUS_NONE)
+	pennant.accessibility_name = word
 	return pennant

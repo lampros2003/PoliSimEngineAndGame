@@ -32,6 +32,7 @@ func _ready() -> void:
 ## Stage S24: the board's green and red (BETTER, WORSE), not sage and brick: those two were one
 ## olive for a reader who does not see red from green (14.8 apart for a protanope).
 func set_better(better: String) -> void:
+	_better = better
 	up_colour = Palette.INK if better == "" else (Palette.BETTER if better == "high" else Palette.WORSE)
 	down_colour = Palette.INK if better == "" else (Palette.WORSE if better == "high" else Palette.BETTER)
 	_tint()
@@ -50,6 +51,8 @@ static func tone(better: String, d: float) -> Color:
 ## Stage S22: the figure a bar stands beside, coloured as the bar is (set_better, `fraction`):
 ## the text shade of its fill (BETTER is read as GOOD, WORSE as BAD), ink where the bar is ink,
 ## and muted where there is no bar (a move too small to show, "no change").
+## Stage S24: the `better` set_better was given, for what a screen reader is told.
+var _better := ""
 var figure: Label:
 	set(value):
 		figure = value
@@ -65,6 +68,7 @@ func _tint() -> void:
 
 
 func _draw() -> void:
+	_speak()
 	if not marked:
 		return
 	var mid := size.x * 0.5
@@ -75,3 +79,25 @@ func _draw() -> void:
 	var color := up_colour if fraction > 0.0 else down_colour
 	var x := mid if fraction > 0.0 else mid - width
 	draw_rect(Rect2(x, 3, width, size.y - 6), color)
+
+
+## Stage S24: what a screen reader is given for a bar: its figure, which way it went and
+## whether that is for the better ("+0.3 pts, up, for the better"), and as its description
+## which way is good. Set as it is drawn, so only when it changes.
+func _speak() -> void:
+	var words := PackedStringArray()
+	if figure != null and figure.text != "":
+		words.append(figure.text)
+	if marked:
+		if fraction == 0.0:
+			words.append("no change")
+		else:
+			words.append("up" if fraction > 0.0 else "down")
+			if _better != "":
+				words.append("for the better" if (fraction > 0.0) == (_better == "high") else "for the worse")
+	var said := ", ".join(words)
+	if accessibility_name != said:
+		accessibility_name = said
+	var about: String = {"high": "more is better", "low": "less is better"}.get(_better, "")
+	if accessibility_description != about:
+		accessibility_description = about

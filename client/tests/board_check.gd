@@ -181,6 +181,12 @@ func _initialize() -> void:
 		if led * 5 > names:
 			return _fail("at %dx%d %d of %d names are on leaders" % [view.x, view.y, led, names])
 		named_at.append("%dx%d (%d on leaders)" % [view.x, view.y, led])
+		# Stage S24: no two discs' hit circles (each disc and the 4 px round it that node_at takes)
+		# over one another, so each target is whole (WCAG 2.5.8; 1440x900 set Fuel duty's and
+		# Transport's 4 px over each other).
+		var crowded := _hits_crowded(board)
+		if crowded != "":
+			return _fail("at %dx%d %s" % [view.x, view.y, crowded])
 		# Stage S20: the largest statistics show their figures, in their names' boxes.
 		var figures_wrong := _figures_wrong(board)
 		if figures_wrong != "":
@@ -624,3 +630,16 @@ static func _segment_in_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
 		if Geometry2D.segment_intersects_segment(a, b, corners[k], corners[(k + 1) % 4]) != null:
 			return true
 	return false
+
+
+## Stage S24: the first two policies or statistics whose hit circles overlap, or "".
+func _hits_crowded(board: Control) -> String:
+	var keys: Array = Array(board.order).filter(func(k): return board.nodes[k]["kind"] in ["policy", "indicator"])
+	for i in keys.size():
+		var a: Dictionary = board.nodes[keys[i]]
+		for j in range(i + 1, keys.size()):
+			var b: Dictionary = board.nodes[keys[j]]
+			var gap: float = (a["pos"] as Vector2).distance_to(b["pos"]) - float(a["r"]) - float(b["r"]) - 8.0
+			if gap < 0.0:
+				return "the hit circles of %s and %s overlap by %.1f px" % [keys[i], keys[j], -gap]
+	return ""

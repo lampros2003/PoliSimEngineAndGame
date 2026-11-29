@@ -36,6 +36,9 @@ func _init() -> void:
 	custom_minimum_size = Vector2(0, HEIGHT)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Stage S24: a picture that says nothing the sheet's title and words do not: decoration, with no
+	# name, so a screen reader passes over it (Godot gives an unnamed plain control no role to say).
+	set_meta("decoration", true)
 	resized.connect(queue_redraw)
 
 

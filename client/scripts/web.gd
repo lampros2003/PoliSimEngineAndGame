@@ -95,7 +95,10 @@ var budget_row := "budget_balance"
 var _scales := {}  # row -> the most any lever moves it in the effects table
 ## True when the board came from [play.web]; false for an automatic one.
 var authored := false
-var centre := {}  # approval, months, capital texts for the centre medallion
+var centre := {}:  # approval, months, capital texts for the centre medallion
+	set(value):
+		centre = value
+		_speak()  # stage S24: what a screen reader is told of the centre, when the arrows are on it
 var hover := ""
 var selected := ""
 ## While a popup or sheet is open the board takes no input.
@@ -176,6 +179,14 @@ var link_sets := 0
 var _link_fade := 1.0
 var _leave: Timer
 const LEAVE_GRACE := 0.15
+## Stage S24: the board by the keyboard. `key_lit` is the node the arrows are on ("" for none);
+## `by_key` is true while the keys, not the pointer, put it there (only then is its ring drawn,
+## and only then do Enter, Space and Esc act on it). `_last_opened` is the node whose popup was
+## last open, where the first arrow starts.
+var key_lit := ""
+var by_key := false
+var _last_opened := ""
+var _summary := ""  # "The board: N policies, M statistics, K voter groups", for a screen reader
 var _base: Control
 var _link_layer: Control
 var _node_layer: Control
@@ -186,6 +197,8 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
+	# Stage S24: the board draws its own focus ring, round the node the arrows are on (_draw_nodes).
+	set_meta("focus_drawn", true)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for layer in ["base", "links", "nodes", "effects"]:
 		var c := Control.new()
@@ -791,7 +804,15 @@ func _layout_from(turn: float) -> void:
 		shares[i] *= total_share / weighted_total
 	# Stage S13.6: a board with more nodes than its rings hold draws them smaller, never
 	# overlapping (down to two thirds of their size).
-	_node_scale = clampf(outer.length() / total_share, 0.66, 1.0)
+	var fits := outer.length() / total_share
+	_node_scale = clampf(fits, 0.66, 1.0)
+	# Stage S24: a rim far shorter than its policies need (1440x900: 0.46 of it, where the other
+	# sizes played at have 0.62 to 0.66) set two discs 3 px apart and their hit circles over one
+	# another (Fuel duty and Transport): there the discs are smaller still, never so small that
+	# the least of them takes under 24 px with its margin (node_at).
+	if fits < 0.55:
+		var least := 8.0 / (RADIUS[1] * u * clampf(0.75 + 0.2 * u, 0.9, 1.0))
+		_node_scale = clampf(0.66 * fits / 0.62, minf(least, 0.66), 0.66)
 	var rim := Ring.new(_c, outer.rx + RADIUS[3] * u + 16.0 * u, outer.ry + RADIUS[3] * u + 12.0 * u)
 	_rim_ring = rim
 	_arcs.clear()
@@ -1155,10 +1176,18 @@ func _curved_text(text: String, ring: Ring, f_mid: float, room: float, size_px: 
 
 func _order_nodes() -> void:
 	order = PackedStringArray()
+	var counts := {}
 	for kind in ["centre", "group", "indicator", "policy"]:
 		for key in nodes:
 			if nodes[key]["kind"] == kind:
 				order.append(key)
+				counts[kind] = int(counts.get(kind, 0)) + 1
+	# Stage S24: what the board is, for a screen reader, said again only when its nodes change.
+	_summary = "The board: %s, %s, %s" % [_count(counts.get("policy", 0), "policy", "policies"),
+		_count(counts.get("indicator", 0), "statistic", "statistics"), _count(counts.get("group", 0), "voter group", "voter groups")]
+	if key_lit != "" and not nodes.has(key_lit):
+		key_lit = ""
+	_speak()
 
 
 ## Stage S19: a name for every policy and statistic, each set where it belongs visibly to its
@@ -2128,12 +2157,22 @@ func _on_arc(n: Dictionary, point: Vector2) -> bool:
 func _gui_input(event: InputEvent) -> void:
 	if not input_enabled or demo:
 		return
-	if event is InputEventMouseMotion:
-		_point(node_at(event.position))
+	if event is InputEventKey:
+		_key_input(event as InputEventKey)
+	elif event is InputEventMouseMotion:
+		var key := node_at(event.position)
+		if key != "" and key != hover and by_key:
+			# Stage S24: the pointer takes over from the keys: the arrows go on from where it is.
+			key_lit = key
+			_set_by_key(false)
+		_point(key)
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var key := node_at(event.position)
+			if by_key:
+				_set_by_key(false)  # stage S24: after a click no ring is drawn: the pointer has it
 			if key != "":
+				key_lit = key
 				node_pressed.emit(key)
 		accept_event()
 
@@ -2141,6 +2180,161 @@ func _gui_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_EXIT:
 		set_hover("")
+	elif what == NOTIFICATION_FOCUS_ENTER:
+		# Stage S24: the keyboard back on the board by the keys (a popup closed, or Tab): the node
+		# the arrows were on is lit again as they left it.
+		if by_key and key_lit != "" and nodes.has(key_lit) and has_focus(true):
+			set_hover(key_lit)
+		if _node_layer != null:
+			_node_layer.queue_redraw()
+		_speak()
+	elif what == NOTIFICATION_FOCUS_EXIT:
+		if by_key and hover == key_lit and hover != "":
+			set_hover("")
+		if _node_layer != null:
+			_node_layer.queue_redraw()
+
+
+# ---------------------------------------------------------------------------- keyboard
+
+## Stage S24: the board by the keyboard. The arrows step from the node they are on to the
+## nearest node in that direction on the screen (step_from); with none lit, the first arrow
+## lights the node last opened, or the centre; Home goes to the centre. Enter or Space opens
+## what a click on it opens; Esc puts the light out. With nothing lit, Space and Enter are left
+## for the month (main.gd) and Esc for whatever is open; Tab leaves the board as before.
+func _key_input(event: InputEventKey) -> void:
+	if not event.pressed:
+		return
+	var mods := event.ctrl_pressed or event.alt_pressed or event.meta_pressed
+	var dir := Vector2.ZERO
+	if not mods and not event.shift_pressed:
+		if event.is_action_pressed("ui_left", true):
+			dir = Vector2.LEFT
+		elif event.is_action_pressed("ui_right", true):
+			dir = Vector2.RIGHT
+		elif event.is_action_pressed("ui_up", true):
+			dir = Vector2.UP
+		elif event.is_action_pressed("ui_down", true):
+			dir = Vector2.DOWN
+	if dir != Vector2.ZERO:
+		if not by_key or not nodes.has(key_lit):
+			# Nothing lit by the keys: the first arrow lights the node the pointer or a popup
+			# last had, or the centre, and goes nowhere yet.
+			light_by_key(key_lit if nodes.has(key_lit) else (_last_opened if nodes.has(_last_opened) else "centre"))
+		else:
+			var next := step_from(key_lit, dir)
+			if next != "":
+				light_by_key(next)
+		accept_event()
+	elif event.keycode == KEY_HOME and not mods:
+		light_by_key("centre")
+		accept_event()
+	elif event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not mods:
+		if by_key and nodes.has(key_lit):
+			accept_event()  # never the month as well
+			if not event.echo:
+				node_pressed.emit(key_lit)
+	elif event.keycode == KEY_ESCAPE and by_key and key_lit != "":
+		key_lit = ""
+		_set_by_key(false)
+		set_hover("")
+		accept_event()
+
+
+## Stage S24: lights `key` as the pointer does (its links, its name, its tag), with the
+## keyboard's ring round it.
+func light_by_key(key: String) -> void:
+	if not nodes.has(key):
+		return
+	key_lit = key
+	if not has_focus(true):
+		grab_focus()  # shown, not hidden: the board now holds the keyboard by the keys
+	_set_by_key(true)
+	set_hover(key)
+	_speak()
+
+
+func _set_by_key(on: bool) -> void:
+	if by_key == on:
+		return
+	by_key = on
+	if _node_layer != null:
+		_node_layer.queue_redraw()
+	_speak()
+
+
+## Stage S24: the node the arrow `dir` (a unit vector on the screen) goes to from `from`, or ""
+## at the board's edge. A node lies in that direction when it is within 45 degrees of it, so
+## each node round another lies in one direction only, as on a grid; of those, the nearest,
+## a step aside counting as two along. Where none is within 45 degrees, the nearest anywhere on
+## that side. The arrows are the screen's directions everywhere, the rings included: round the
+## ring of voter groups (and the rings of statistics and policies) Left and Right walk its top
+## and bottom, Up and Down its sides.
+func step_from(from: String, dir: Vector2) -> String:
+	if not nodes.has(from):
+		return ""
+	var at: Vector2 = nodes[from]["pos"]
+	for cone in [true, false]:
+		var best := ""
+		var best_score := INF
+		for key in order:
+			if key == from:
+				continue
+			var v: Vector2 = (nodes[key]["pos"] as Vector2) - at
+			var along := v.dot(dir)
+			var aside := absf(v.cross(dir))
+			if along < 1.0 or (cone and aside > along):
+				continue
+			var score := along + 2.0 * aside
+			if score < best_score:
+				best = key
+				best_score = score
+		if best != "":
+			return best
+	return ""
+
+
+## Stage S24: what a screen reader is given for the board. Its name says what it holds or,
+## while the arrows are on a node, that node (its name, kind, figure and change), so that is
+## what is announced as they move; the board's summary is then its description.
+func _speak() -> void:
+	if _summary == "":
+		return
+	var key := key_lit if by_key and nodes.has(key_lit) else ""
+	var said := _summary if key == "" else spoken(key)
+	if accessibility_name != said:
+		accessibility_name = said
+	var about := "" if key == "" else _summary
+	if accessibility_description != about:
+		accessibility_description = about
+
+
+## Stage S24: a node in words, as its tag shows it ("Unemployment, statistic: 4.3%  +0.1 pts").
+func spoken(key: String) -> String:
+	var n: Dictionary = nodes.get(key, {})
+	if n.is_empty():
+		return ""
+	if n["kind"] == "centre":
+		var words := PackedStringArray()
+		for field in ["figure", "change", "election", "capital"]:
+			if str(centre.get(field, "")) != "":
+				words.append(str(centre[field]))
+		return "Government, approval: " + ", ".join(words)
+	var kind: String = {"policy": "policy", "indicator": "statistic", "group": "voter group"}.get(str(n["kind"]), "")
+	var out := "%s, %s" % [str(n.get("long_label", n["label"])), kind]
+	var detail := tag_detail(n)
+	if detail != "":
+		out += ": " + detail
+	if int(n.get("waiting", 0)) > 0 and not n.get("ghost", false):
+		out += ", a change waiting"
+	var flags: int = (node_flags.get(key, []) as Array).size()
+	if flags > 0:
+		out += ", " + _count(flags, "situation", "situations")
+	return out
+
+
+static func _count(n: int, one: String, many: String) -> String:
+	return "%d %s" % [n, one if n == 1 else many]
 
 
 ## Stage S13.6: the pointer over `key` ("" over nothing): a new node is taken at once, but
@@ -2172,6 +2366,8 @@ func set_hover(key: String) -> void:
 ## Keeps a node's links shown while its popup is open ("" to let go).
 func select(key: String) -> void:
 	selected = key
+	if key != "":
+		_last_opened = key  # stage S24: where the first arrow starts
 	_focus_changed()
 
 
@@ -2594,6 +2790,7 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 		_rearrange()  # policies came onto the board or left it (stage S20: the rest stay put)
 	elif outgrown:
 		_place_labels(true)
+	_speak()  # stage S24: the lit node's figure, for a screen reader, as it now stands
 	queue_layers()
 
 
@@ -3113,8 +3310,45 @@ func _draw_nodes() -> void:
 		if nodes.has(key):
 			_draw_node_flags(nodes[key], node_flags[key], _alpha(key))
 	# Labels after every node, so no disc covers one.
+	# Stage S24: the keyboard's ring, under the names: drawn over them it struck through the
+	# figure of a tag set over its own node (Fuel duty's at 1366x768), which names it as well.
+	_draw_key_ring()
 	for key in order:
 		_draw_label(nodes[key])
+
+
+## Stage S24: the keyboard's ring, round the node the arrows are on while the board holds the
+## keyboard by the keys (never after a click): the house focus colour (Palette.FOCUS, as every
+## control's ring), at least 2 px, outside the node's gauge, badge-side clear; round a voter
+## group, its arc and its approval together.
+func _draw_key_ring() -> void:
+	if not key_ring_shown():
+		return
+	var n: Dictionary = nodes[key_lit]
+	var width := maxf(2.5, 3.0 * _unit)
+	if n["kind"] == "group" and _group_ring != null and n.has("f0"):
+		var length := _group_ring.length()
+		var past := 1.5 * _unit / length  # into the gap between two arcs, not over the next
+		var f0 := float(n["f0"]) - past
+		var f1 := float(n["f1"]) + past
+		var outside := _group_ring.path(f0, f1, ring_reach() + 3.0 * _unit, 4.0)
+		var inside := _group_ring.path(f0, f1, -_group_band / 2.0 - 3.0 * _unit, 4.0)
+		inside.reverse()
+		var edge := outside + inside
+		edge.append(outside[0])
+		_node_layer.draw_polyline(edge, Palette.FOCUS, width, true)
+		return
+	var reach: float = n["r"] + 5.0 * _unit
+	if n["kind"] == "centre":
+		reach = n["r"] + 8.0 * _unit  # clear of the medallion's shadow, short of the families' names
+	elif n["kind"] == "policy":
+		reach = n["r"] + (GAUGE_OFFSET + GAUGE_WIDTH + 4.0) * _unit
+	_node_layer.draw_arc(n["pos"], reach + width / 2.0, 0, TAU, 64, Palette.FOCUS, width, true)
+
+
+## Stage S24: true while the keyboard's ring is drawn (for _draw_key_ring and the checks).
+func key_ring_shown() -> bool:
+	return by_key and nodes.has(key_lit) and has_focus(true)
 
 
 ## Stage S15.1: a pennant per situation at a node's upper left, on a staff, in its tone.

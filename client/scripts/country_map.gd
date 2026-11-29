@@ -51,6 +51,10 @@ var _laid_for := Vector2(-1, -1)
 var _rings := {}  # code -> [PackedVector2Array] on the control
 var _paths: Array = []  # {a, b, points} on the control
 var _land := Rect2()
+## Stage S24: true while the place marked out was chosen by the keys; the ring the map wears
+## while it holds the keyboard by them (Palette.focus_ring, as every control's).
+var by_key := false
+var _ring := Palette.focus_ring()
 
 
 func _init() -> void:
@@ -58,9 +62,24 @@ func _init() -> void:
 	custom_minimum_size = LEAST
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	mouse_exited.connect(func() -> void:
-		if chosen != -1:
+		if chosen != -1 and not by_key:
 			chosen = -1
 			place_entered.emit(-1))
+	# Stage S24: the map takes the keyboard. The arrows step its places in the order of the table
+	# beside it (Down and Right the next, Up and Left the one before; Home and End the first and
+	# the last), each marked out as under the pointer, its row in the table with it and its
+	# figure in the line beneath the key; Enter or Space does what a click does. A place too small
+	# for the pointer (London) is reached as easily as any.
+	focus_mode = Control.FOCUS_ALL
+	set_meta("focus_drawn", true)
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(func() -> void:
+		if by_key:
+			by_key = false
+			if chosen != -1:
+				chosen = -1
+				place_entered.emit(-1)
+		queue_redraw())
 
 
 ## The tint of band `i`: card stock with more and more of the blue ink, the last the ink itself.
@@ -244,8 +263,11 @@ func _placed(points: PackedVector2Array, origin: Vector2, scale: float) -> Packe
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if event is InputEventKey:
+		_key_input(event as InputEventKey)
+	elif event is InputEventMouseMotion:
 		var at := place_at((event as InputEventMouseMotion).position)
+		by_key = false
 		if at != chosen:
 			chosen = at
 			place_entered.emit(at)
@@ -254,6 +276,66 @@ func _gui_input(event: InputEvent) -> void:
 		if at >= 0:
 			place_pressed.emit(at)
 			accept_event()
+
+
+func _key_input(event: InputEventKey) -> void:
+	if not event.pressed or places.is_empty() or event.ctrl_pressed or event.alt_pressed or event.meta_pressed or event.shift_pressed:
+		return
+	var at := chosen if by_key else -1
+	if event.is_action_pressed("ui_down", true) or event.is_action_pressed("ui_right", true):
+		at = 0 if at < 0 else mini(at + 1, places.size() - 1)
+	elif event.is_action_pressed("ui_up", true) or event.is_action_pressed("ui_left", true):
+		at = 0 if at < 0 else maxi(at - 1, 0)
+	elif event.keycode == KEY_HOME:
+		at = 0
+	elif event.keycode == KEY_END:
+		at = places.size() - 1
+	elif event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		if by_key and chosen >= 0:
+			accept_event()
+			if not event.echo:
+				place_pressed.emit(chosen)
+		return
+	elif event.keycode == KEY_ESCAPE and by_key and chosen >= 0:
+		choose_by_key(-1)
+		accept_event()
+		return
+	else:
+		return
+	choose_by_key(at)
+	accept_event()
+
+
+## Stage S24: marks place `index` out by the keys (-1 for none), as the pointer does.
+func choose_by_key(index: int) -> void:
+	by_key = index >= 0
+	if index != chosen:
+		chosen = index
+		place_entered.emit(index)
+	queue_redraw()
+
+
+## Stage S24: what a screen reader is given: the map's name, each place and its figure in one
+## sentence (the table beside says the same, row by row), and while a place is marked out by
+## the keys, that place as the description. Set as it is drawn, so only when it changes.
+func _speak() -> void:
+	var parts := PackedStringArray()
+	for place in places:
+		parts.append("%s %s" % [str(place.get("label", "")), _figure_of(place)])
+	var said := "%s by place: %s" % [measure, ", ".join(parts)] if not parts.is_empty() else ""
+	if accessibility_name != said:
+		accessibility_name = said
+	var about := ""
+	if by_key and chosen >= 0 and chosen < places.size():
+		about = "%s %s" % [str(places[chosen].get("label", "")), _figure_of(places[chosen])]
+	if accessibility_description != about:
+		accessibility_description = about
+
+
+static func _figure_of(place: Dictionary) -> String:
+	if bool(place.get("silent", false)):
+		return "none"
+	return Format.percent(float(place["value"])) if place.get("value") != null else "–"
 
 
 ## The line beneath the key names the place under the pointer and its figure; only a place
@@ -267,6 +349,9 @@ func _draw() -> void:
 	if _regions.is_empty():
 		return
 	_lay_out()
+	_speak()
+	if has_focus(true):
+		draw_style_box(_ring, Rect2(Vector2.ZERO, size))
 	# The land's hard shadow, then the land: each region in its place's tint.
 	draw_set_transform(Vector2(3, 3))
 	for code in _rings:
