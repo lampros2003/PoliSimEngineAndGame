@@ -87,14 +87,30 @@ func _initialize() -> void:
 	if absf(float(main.game.latest("basic_rate")) - 0.2) > 1e-12:
 		return _fail("the basic rate changed although the bill was defeated")
 	# Stage S14.1: told once, in the month's report, not also in a notice.
-	var told := Array(main.report.lines_shown).filter(func(l): return str(l).contains(": voted down, 324 to 326"))
+	# Stage S26: the count in its one form, Format.vote ("324–326"), as the card says it.
+	var told := Array(main.report.lines_shown).filter(func(l): return str(l).contains(": voted down, 324\u2013326"))
 	if not main.report.visible or told.size() != 1 or main.notice_text().contains("voted down"):
 		return _fail("the player was not told once: report %s %s, notice %s" % [main.report.visible, main.report.lines_shown, main.notice_text()])
+	# Stage S26: in the coalition the election made, "Approval" at Parliament's head is the top
+	# bar's (the player's party), and the governing parties' total is "Together", another figure;
+	# the player's party's change in the parties' table wears its verdict, as on the top bar.
+	main.open_overlay("parliament")  # refreshed while it is open
+	await _settle()
+	var figures: Dictionary = main.politics.figures_shown
+	var chip_value: String = main.fmt.percent(float(main.latest_value(main._approval_key())))  # the top bar's, as it ends
+	if not main.politics.coalition or str(figures.get("polls", "")) != chip_value or not figures.has("together") \
+			or str(figures["together"]) == str(figures["polls"]) or main.politics.approval_word() != "Together":
+		return _fail("the coalition's head reads %s beside the top bar's %s" % [figures, chip_value])
+	var own_change: Label = main.politics._rows[0]["cells"][2]
+	if main.Palette.verdict_of(own_change) not in ["good", "bad", "nothing"] or main.Palette.verdict_of(main.politics._rows[1]["cells"][2]) not in ["", "neither", "nothing"]:
+		return _fail("the parties' changes: the player's party's is '%s', another's '%s'" % [main.Palette.verdict_of(own_change), main.Palette.verdict_of(main.politics._rows[1]["cells"][2])])
+	main.close_overlay()
+	await _settle()
 	main.open_node(main.board.policy_of("basic_rate"))
 	await _settle()
 	if not main.policy_card().chart.markers.is_empty():
 		return _fail("the chart marks a change that never took effect")
-	print("bill vote: the basic rate rise was voted down 324 to 326, the rate kept, the player told; the popup said: %s; on the card, a line of its own: %s" % [said, against_said])
+	print("bill vote: the basic rate rise was voted down 324–326, the rate kept, the player told; the coalition's approval and its total named apart; the popup said: %s; on the card, a line of its own: %s" % [said, against_said])
 	quit(0)
 
 

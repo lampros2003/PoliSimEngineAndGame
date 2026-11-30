@@ -38,6 +38,12 @@ func _initialize() -> void:
 		if figures.get("government") != "Centre-left" or figures.get("seats") != "411 of 650" \
 				or not str(figures.get("polls", "")).ends_with("%") or not str(figures.get("turnout", "")).ends_with("%"):
 			return _fail("the figures read: %s" % [figures])
+		# Stage S26: "Approval" at the head is the top bar's own figure, and one party governing has
+		# no "Together"; the parties' column is headed "Approval" too.
+		var chip_value: String = main.fmt.percent(float(main.latest_value(main._approval_key())))  # the top bar's, as it ends
+		if str(figures.get("polls", "")) != chip_value or figures.has("together") or panel.coalition \
+				or (panel._grid.get_child(1) as Label).text != "Approval":
+			return _fail("the head's approval is not the top bar's (%s, %s), or a single party's government has a total: %s" % [figures.get("polls", ""), chip_value, figures])
 		if main.lost or not main.can_advance():
 			return _fail("the game stopped")
 		# Stage S8.3: the issues, nothing changed yet since the stand-in election (stage S17.1: a

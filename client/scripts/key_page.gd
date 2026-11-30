@@ -8,6 +8,9 @@ extends VBoxContainer
 ## Stage S20: it follows the board's rings: by kind of statistic (the default), or, with
 ## [play.web] `rings = "plain"`, one ink for every ring and the badge's colour alone saying
 ## better or worse; built again when shown if the board has changed since.
+## Stage S26: every mark as the board now draws it: the badge the top bar's arrow (solid, hollow,
+## ink), a ring whole and broken, a link for the better (dashes) and the worse (dots, its head
+## hollow), a gauge solid or hollow by its state, a situation's flag solid or hollow.
 
 const Palette := preload("res://scripts/palette.gd")
 const Web := preload("res://scripts/web.gd")
@@ -88,17 +91,21 @@ func build(board: Web) -> void:
 		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 52.0],
 			["pensioner", "mixed", (board.approval_good + board.approval_bad) / 2.0, 36.0]]), "Longer: more of its family"],
 	])
-	_section("Links", 112.0, [
+	# Stage S26: two to a row, so each link is long enough to show its dashes (for the better) or
+	# its dots (for the worse).
+	_section("Links", 200.0, [
 		[_links([[1.0, "high", 0.5]]), "Good for what it reaches"],
 		[_links([[1.0, "low", 0.5]]), "Bad for it"],
 		[_links([[-1.0, "", 0.5]]), "Neither"],
 		[_links([[1.0, "", 0.15], [1.0, "", 0.9]]), "Thicker: stronger"],
 		[_sign(true), "It rises"],
 		[_sign(false), "It falls"],
-	])
-	_section("Situations", 108.0, [
-		[_flag("good", "Boom"), "Good"],
-		[_flag("bad", "Recession"), "Bad"],
+	], 2)
+	# Stage S26: a situation as the board flags it on its statistic (solid for a good one, hollow
+	# for a bad one) beside its pennant on the strip, which says it in words.
+	_section("Situations", 160.0, [
+		[_situation("good", "Boom"), "Good"],
+		[_situation("bad", "Recession"), "Bad"],
 		[_flag("plain", "An answer"), "An answer of yours"],
 		[_flag("ask", "Decide"), "A question waiting"],
 	])
@@ -106,7 +113,8 @@ func build(board: Web) -> void:
 
 ## A section: its name over its entries, each a sample (in a box `wide` across, so the words
 ## of a section start in line) beside its own words; a rule over every section but the first.
-func _section(heading: String, wide: float, entries: Array) -> void:
+## Stage S26: `across` entries to a row (ACROSS unless a section's samples need the room).
+func _section(heading: String, wide: float, entries: Array, across := ACROSS) -> void:
 	if get_child_count() > 0:
 		var rule := Control.new()
 		rule.custom_minimum_size = Vector2(0, 8)
@@ -115,11 +123,11 @@ func _section(heading: String, wide: float, entries: Array) -> void:
 	add_child(Palette.caps(heading))
 	var grid := GridContainer.new()
 	grid.name = "key_" + heading.to_lower().replace(" ", "_")
-	grid.columns = ACROSS
+	grid.columns = across
 	grid.add_theme_constant_override("h_separation", int(GAP))
 	grid.add_theme_constant_override("v_separation", 8)
 	add_child(grid)
-	var column := floorf((PAGE - GAP * (ACROSS - 1)) / ACROSS)
+	var column := floorf((PAGE - GAP * (across - 1)) / across)
 	for entry in entries:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", int(BESIDE))
@@ -205,6 +213,10 @@ func _groups(specs: Array) -> Control:
 	return web
 
 
+## Stage S26: where a sample link's statistic stands: far enough for six periods of its dashes.
+const LINK_LONG := 184.0
+
+
 ## Links from a policy to a statistic, one under another, each [sign, the statistic's better
 ## way ("high", "low" or ""), strength].
 func _links(specs: Array) -> Control:
@@ -213,9 +225,9 @@ func _links(specs: Array) -> Control:
 	for i in specs.size():
 		var y := 18.0 + i * 28.0
 		items.append(_node("p%d" % i, "policy", "policy", Vector2(16, y), 10.0, {"fraction": 0.5}))
-		items.append(_node("i%d" % i, "indicator", "gdp", Vector2(98, y), 10.0, {"better": specs[i][1]}))
+		items.append(_node("i%d" % i, "indicator", "gdp", Vector2(LINK_LONG, y), 10.0, {"better": specs[i][1]}))
 		links.append({"from": "p%d" % i, "to": "i%d" % i, "sign": specs[i][0], "strength": specs[i][2], "measured": true})
-	var web := _board(items, Vector2(112, 36.0 + (specs.size() - 1) * 28.0))
+	var web := _board(items, Vector2(LINK_LONG + 14.0, 36.0 + (specs.size() - 1) * 28.0))
 	web.ready.connect(func() -> void:
 		web._set_links(links)
 		for link in web._links:  # a gentle bow, so each stays in its own row
@@ -250,6 +262,21 @@ func _change(fraction: float, better: String, figure: String) -> Control:
 	words.add_theme_font_override("font", Palette.text(600))
 	bar.figure = words
 	line.add_child(words)
+	return line
+
+
+## Stage S26: a situation in a tone, as the board flags it on a statistic (drawn by the board's
+## own code) and as the strip's pennant names it.
+func _situation(tone: String, word: String) -> Control:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var web := _board([_node("a", "indicator", "gdp", Vector2(30, 30), 18.0, {"state": "steady"})], Vector2(52, 56))
+	web.node_flags = {"a": [tone]}
+	line.add_child(web)
+	var pennant := _flag(tone, word)
+	pennant.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(pennant)
 	return line
 
 

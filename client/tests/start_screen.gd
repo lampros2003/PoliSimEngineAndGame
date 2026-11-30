@@ -47,7 +47,9 @@ func _initialize() -> void:
 		return _fail("the dog licence's node %s is drawn with %s" % [dog_key, dog_icon.resource_path if dog_icon != null else "nothing"])
 	# Stage S21: the country's name is whole on the bar with the count of mods ("UNITED KINGDOM
 	# +1"); the mods' names are under the pointer (with them on the bar the name was cut).
-	if not main.title_text().begins_with("UNITED KINGDOM +1") or not main._country.tooltip_text.to_upper().contains("WITH A DOG LICENCE"):
+	# Stage S26: the count in words, "UNITED KINGDOM · 1 MOD" ("+1" read as a change), and whole.
+	if not main.title_text().begins_with("UNITED KINGDOM · 1 MOD ·") or not main._country.tooltip_text.to_upper().contains("WITH A DOG LICENCE") \
+			or main._country.size.x + 0.5 < main._country.custom_minimum_size.x:
 		return _fail("the title does not name the mod: %s / %s" % [main.title_text(), main._country.tooltip_text])
 	var refused: String = main.game.set_lever("dog_licence_fee", 50.0)
 	if refused != "":

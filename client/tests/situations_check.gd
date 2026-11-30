@@ -50,7 +50,7 @@ func _initialize() -> void:
 		var x_start: float = line.x_of(line.start)
 		var x_end: float = line.x_of(line.end)
 		if name == "recession":
-			if not on or line.above or not (x_value < x_start and x_start < x_end) or line.mark != main.Palette.BAD:
+			if not on or line.above or not (x_value < x_start and x_start < x_end) or line.mark != main.Palette.WORSE:  # stage S26: a drawn mark takes its fill (BAD is the text shade)
 				return _fail("the recession's line: mark %s, start %s, end %s, colour %s" % [x_value, x_start, x_end, line.mark])
 		else:
 			if on or not line.above or not (x_value < x_end and x_end < x_start) or line.mark != main.Palette.INK:

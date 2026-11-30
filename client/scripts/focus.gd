@@ -183,6 +183,9 @@ static func by_key_now() -> bool:
 ## Stage S25: where the keyboard goes when a card closed by a key cannot give it back to what
 ## opened it (gone, hidden, or nothing had it): main.gd sets it (Next month, with its ring).
 static var home := Callable()
+## Stage S26: the screen's Tab order where no card is open (main.gd `screen_order`), for the
+## next stop a tooltip keeps clear of.
+static var screen_order := Callable()
 
 
 ## Stage S25: `words` as a screen reader is to be given them: without the invisible characters
@@ -192,6 +195,9 @@ static var home := Callable()
 static func plain(words: String) -> String:
 	for invisible in ["\u2060", "\u200b", "\ufeff", "\u00ad"]:
 		words = words.replace(invisible, "")
+	# Stage S26: a vote's count (Format.vote, "324–326") as it is said: "324 to 326".
+	if words.contains("\u2013"):
+		words = RegEx.create_from_string("(\\d)\u2013(\\d)").sub(words, "$1 to $2", true)
 	return words
 
 
@@ -396,7 +402,15 @@ static func _changed(_value: Variant, control: Control) -> void:
 ## Stage S25: the next stop of the Tab order after `control` within what holds it (the card
 ## open, or the screen), which its tooltip must not cover.
 static func _next_stop(control: Control) -> Control:
-	var list := order(_scope(control))
+	var scope := _scope(control)
+	var list := order(scope)
+	# Stage S26: on the screen (no card open), the order Tab follows there (main.gd screen_order:
+	# the bar, the strip, the report, the board), not the tree's, in which the board came after
+	# the Menu where the strip's first pennant does.
+	if not scope.has_meta("focus_card") and screen_order.is_valid():
+		var stops: Array = screen_order.call()
+		if stops.has(control):
+			list = stops
 	var at := list.find(control)
 	if at < 0 or list.size() < 2:
 		return null
@@ -426,7 +440,8 @@ static func _rect_of(control: Control) -> Rect2:
 ## left of the row (the card) the same way; otherwise below it, or above it where the next stop
 ## of the Tab order lies below (a list of rows: the row before is covered, never the next); and
 ## never over its own control or the next stop. Where no place keeps clear of both, below, or
-## above where the window has no room below.
+## above where the window has no room below. Stage S26: on the top bar and the strip, under the
+## strip, clear of both rows, aligned with its control (see "tip_band" below).
 static func _place_tip() -> void:
 	var control := _tip_for
 	var view := control.get_viewport()
@@ -463,6 +478,23 @@ static func _place_tip() -> void:
 	var above := Rect2(Vector2(x, own.position.y - 4.0 - box.y), box)
 	var next_below := next_rect.size != Vector2.ZERO and next_rect.get_center().y > own.end.y
 	var tries := [right, left, above, below] if next_below else [right, left, below, above]
+	# Stage S26: on the top bar and the strip (the nodes in the group "tip_band") there is no room
+	# beside: a control's neighbours are the next stops, and below a control of the bar is the strip.
+	# The tip goes under the lowest of them, clear of both rows, its left edge under its control's;
+	# past the next stop where that lies below (the month's report). The Menu's tip covered the
+	# "Decide:" pennant, a pennant's the Budget balance, Decide's the pennant.
+	var band_bottom := -1.0
+	for band in control.get_tree().get_nodes_in_group("tip_band"):
+		if band is Control and (band as Control).is_visible_in_tree() and (band as Control).is_ancestor_of(control):
+			for other in control.get_tree().get_nodes_in_group("tip_band"):
+				if other is Control and (other as Control).is_visible_in_tree():
+					band_bottom = maxf(band_bottom, _rect_of(other as Control).end.y)
+	if band_bottom >= 0.0:
+		var under := Rect2(Vector2(x, band_bottom + 4.0), box)
+		for k in keep:
+			if (k as Rect2).intersects(under):
+				under.position.y = (k as Rect2).end.y + 4.0
+		tries = [under]
 	var chosen := Rect2()
 	for t in tries:
 		var r: Rect2 = t

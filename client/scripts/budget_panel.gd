@@ -230,6 +230,8 @@ func refresh(latest: Callable, previous: Callable, first := Callable(), done := 
 		Palette.verdict(cells[0], "good" if balance[0] >= 0 else "bad")
 	_show_changes(changes)
 	_show_changes(since)
+	_show_amounts(0, latest, previous)
+	_show_amounts(1, latest, previous)
 	_compare(compare, long)
 	_name_lines(compare)
 
@@ -256,6 +258,8 @@ func _show_total(key: String, values: Array, known: Array, entry: Dictionary, si
 		return
 	cells[0].text = fmt.value(entry, values[0], true, false) if known[0] else "–"
 	cells[1].text = fmt.value(entry, values[1], true, false) if known[1] else "–"
+	for i in 2:
+		cells[i].set_meta("amount", values[i] if known[i] else "")  # stage S26: for its column's unit (_show_amounts)
 	cells[2].text = "–"
 	cells[3].text = "–"
 	Palette.verdict(cells[2], "neither")  # stage S25: a dash wears no verdict left from a month before
@@ -292,6 +296,36 @@ func _show_changes(changes: Array) -> void:
 			Palette.verdict(cell, "nothing")
 		else:
 			cell.text = fmt.change_in(c[1], c[2], unit)
+
+
+## Stage S26: an amount column (`column` 0, this month, or 1, the month before) in one unit, the
+## one its largest line takes (format.gd `column`, `amount_in`), as the Change columns are:
+## Valmora's read "Cr 548.3m" under "Cr 12.38bn", each row in its own unit. The totals under the
+## lines are said in the lines' unit too ("£1,234.56bn", where they were "£1.23tn" over "£310.94bn"),
+## so a total reads as the sum of the figures over it.
+func _show_amounts(column: int, latest: Callable, previous: Callable) -> void:
+	var cells := []  # [cell, entry, value as stored]
+	for line in _lines:
+		var v: Variant = (latest if column == 0 else previous).call(line["row"])
+		if v != null and not bool(line.get("silent", false)):
+			cells.append([line["cells"][column], line["entry"], v])
+	var largest := -1.0
+	var unit := {}
+	for c in cells:
+		var shown := absf(float(c[2]) * fmt.factor(c[1]))
+		if fmt.is_money(c[1]) and shown > largest:
+			largest = shown
+			unit = fmt.column(c[1], float(c[2]))
+	var money := {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
+	for key in ["revenue", "spending", "balance"]:
+		var total: Array = _totals.get(key, [])
+		if total.size() == 4 and str(total[column].get_meta("amount", "")) != "":
+			cells.append([total[column], money, total[column].get_meta("amount")])
+	if unit.is_empty():
+		return
+	for c in cells:
+		if fmt.is_money(c[1]):
+			(c[0] as Label).text = fmt.amount_in(c[1], c[2], unit)
 
 
 ## Stage S19: shows last month's column and the change's, or leaves both out (the first month

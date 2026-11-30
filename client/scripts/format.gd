@@ -272,6 +272,24 @@ static func signed(v: float, places := 0) -> String:
 	return text if v < 0.0 or is_nought(text) else "+" + text
 
 
+## Stage S26: a vote's count, ayes first, in its one form: "324–326" (an en dash), wherever it is
+## said: a policy's card, Add policy, the report's line for a bill, a tooltip, the checks (the
+## card said "324–326" and the report "324 to 326"). Focus.plain gives a reader "324 to 326".
+static func vote(ayes: int, noes: int) -> String:
+	return "%d–%d" % [ayes, noes]
+
+
+## Stage S26: the same count in words, for a name a screen reader speaks: "324 to 326".
+static func vote_spoken(ayes: int, noes: int) -> String:
+	return "%d to %d" % [ayes, noes]
+
+
+## Stage S26: a shortfall of political capital, in its one form wherever it is said, on a card,
+## in Add policy, on the top bar and the centre: "9.5 short" (it was main.gd's alone).
+static func short(lack: float) -> String:
+	return "%.1f short" % lack
+
+
 ## Describes the part of a unit that is not the currency: " a month", " per household".
 func unit_words(unit: String) -> String:
 	var parts := unit.split("/")

@@ -70,6 +70,21 @@ func _initialize() -> void:
 	if not main._capital_short or not bar_change.text.ends_with(" short") or bar_change.get_theme_color("font_color") != main.Palette.BAD \
 			or not main._capital.tooltip_text.contains("more than there is"):
 		return _fail("two bills beyond the capital: the top bar reads %s" % bar_change.text)
+	# Stage S26: Add policy says a bill the capital cannot pay as its card does: a cross and what it
+	# lacks in the vote's place ("✕ 23.0 short"), never the vote's tick; the card's cost is ink.
+	if vat_marks.cost.get_theme_color("font_color") != main.Palette.INK:
+		return _fail("the card's cost is not in ink")
+	main.close_popup()
+	main.open_add_policy()
+	await _settle()
+	var votes: Array = main.add_list.find_children("vote", "HBoxContainer", true, false)
+	var said := PackedStringArray()
+	for vote in votes:
+		said.append(str((vote.get_child(1) as Label).text))
+	if votes.is_empty() or Array(said).any(func(w): return not str(w).ends_with(" short")):
+		return _fail("Add policy, with no capital to spare, reads %s" % [said])
+	main._add_sheet.close()
+	await _settle()
 	main.advance(1)
 	await _settle()
 	# Stage S14.1: in the month's report, once.

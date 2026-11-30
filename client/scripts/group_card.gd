@@ -17,6 +17,9 @@ const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
 const Chart := preload("res://scripts/chart.gd")
 const Bar := preload("res://scripts/bar.gd")
+const PoliticsPanel := preload("res://scripts/politics_panel.gd")  # stage S26: hang_mark, the rule for a row of tiles
+## Stage S26: the period of a household's change in income, after its figure ("−0.5% in a year").
+const IN_A_YEAR := " in a year"
 
 ## A board key to open ("policy:..."), or a household record to show.
 signal follow(target: String)
@@ -42,6 +45,11 @@ var estimate := ""  # stage S13.5: where an estimated group's membership comes f
 var _note := ""
 var _figure: Label
 var _change: Label
+## Stage S26: the word for the group's backing of the government: "Approval" where the player's
+## party governs alone, "Together" in a coalition (the governing parties' share, as Parliament's
+## head names it); set by the screen (PoliticsPanel.approval_word) before refresh.
+var word := "Approval"
+var _word_label: Label
 var _note_label: Label
 var _share_figure: Label
 var _people: Control
@@ -125,6 +133,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	# "back the government" here, "back you" on a household and "Approval" on the board).
 	var backing := Palette.caps("Approval")
 	backing.name = "approval_word"
+	_word_label = backing  # stage S26: kept, as the popup moves the card's head out of the card
 	Focus.tip(backing, "Of those who would vote")
 	backing.mouse_filter = Control.MOUSE_FILTER_PASS
 	side.add_child(backing)
@@ -313,6 +322,10 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	# month it did not move is a muted nought in the figure's own form ("0.00 pts on last month").
 	_change.text = "awaiting the first month's figures" if now == null else ("" if was == null else fmt.nought(entry, now) + " on last month")
 	Palette.verdict(_change, "nothing")
+	if not _change.has_meta("mark_hangs"):
+		PoliticsPanel.hang_mark(_change)  # stage S26: flush under its heading, the mark in the gap before it
+	if _word_label != null and _word_label.text != word.to_upper():
+		_word_label.text = word.to_upper()
 	var said: String = fmt.figure_change(entry, now, float(now) - float(was)) if now != null and was != null else "no change"
 	if not silent and said != "no change":
 		var d := float(now) - float(was)
@@ -442,6 +455,7 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 	for record in found:
 		var tile := HouseholdTile.new()
 		tile.fmt = fmt
+		tile.word = word
 		tile.set_record(record, house, words)
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # stage S19: four across the card, no wider gap at its right
 		tile.pressed.connect(func() -> void: household_opened.emit(record))
@@ -457,7 +471,7 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 	for tile in tiles:
 		place_lines = maxi(place_lines, HouseholdTile.split(tile.place, Palette.text(600), room).size())
 		kind_lines = maxi(kind_lines, HouseholdTile.split(tile.kind, Palette.text(400), room).size())
-		any_change = any_change or tile.change_said != ""
+		any_change = any_change or tile.change_said != ""  # stage S26: a nought is said too, muted
 	for tile in tiles:
 		tile.set_rows(place_lines, kind_lines, any_change)
 
@@ -484,8 +498,9 @@ class HouseholdTile extends Button:
 	var kind := ""
 	var income := ""
 	var change := 0.0  # the income's change on a year before, as a fraction
-	var change_said := ""  # its size ("0.5%"), or "" for none to say
+	var change_said := ""  # its size and period ("−0.5% in a year"; stage S26: "0.0% in a year", muted), or "" for none
 	var backing := ""
+	var word := "Approval"  # stage S26: the card's word for the backing (GroupCard.word)
 	var vote_note := ""
 
 	func _init() -> void:
@@ -506,8 +521,13 @@ class HouseholdTile extends Button:
 		if moved != null:
 			change = float(moved)
 			var by: String = fmt.percent(absf(change))
-			change_said = "" if fmt.is_nought(by) else fmt.percent_change(change)  # stage S23: format's rule
-			if change_said != "":
+			# Stage S26: with its period, in a few words: the card's head says "on last month", and
+			# this is on a year ago. A change that rounds to nought is a muted nought, so every
+			# tile's line stands at the same height (the line was dropped).
+			change_said = fmt.percent_change(change) + IN_A_YEAR  # stage S23: format's rule
+			if fmt.is_nought(by):
+				change = 0.0
+			else:
 				told.append("Income %s %s on a year ago" % ["up" if change > 0.0 else "down", by])
 		var support: Variant = record.get(str(house.get("support", "")))
 		if support != null:
@@ -515,14 +535,14 @@ class HouseholdTile extends Button:
 			# would not vote, so it reads lower than the group's approval (of those who would).
 			# Stage S22: by the one name for backing the government, the headline's ("9% back you"
 			# was a fourth name for it).
-			backing = "Approval %s" % fmt.percent(float(support), 0)
+			backing = "%s %s" % [word, fmt.percent(float(support), 0)]  # stage S26: the card's word
 			vote_note = "Counting those who would not vote"
 			told.append(vote_note)
 		Focus.tip(self, "\n".join(told))
 		# Stage S24: a tile of drawn words: a screen reader is told them, as the eye reads them.
 		var spoken := PackedStringArray([kind, place, income])
 		if change_said != "":
-			spoken.append("income %s on a year ago" % change_said)
+			spoken.append("income " + (fmt.spoken_change(change_said.trim_suffix(IN_A_YEAR)) + IN_A_YEAR if change != 0.0 else "unchanged" + IN_A_YEAR))
 		if backing != "":
 			spoken.append(backing)
 		accessibility_name = ", ".join(spoken)
@@ -563,9 +583,11 @@ class HouseholdTile extends Button:
 			# Stage S22: the change's sign and size in the colour of a rise or a fall, as every change
 			# is said ("+3.6%"; a drawn triangle stood where the sign should be).
 			# Stage S25: with its mark before it (Palette.draw_verdict), the words moved past its room.
+			# Stage S26: inside a box the mark keeps its room (the tile's edge is too near to hang it);
+			# a nought is muted and has no mark, at the same place as a change's words.
 			var room := Palette.mark_room(13)
 			Palette.draw_verdict(self, Palette.text(600), Vector2(8 + room, y), change_said, HORIZONTAL_ALIGNMENT_LEFT, size.x - EDGES - room, 13,
-				"good" if change > 0.0 else "bad")
+				"nothing" if change == 0.0 else ("good" if change > 0.0 else "bad"))
 		if change_row:
 			y += LINE + GAP
 		_words(backing, Palette.text(400), Palette.MUTED, y, 1)
@@ -667,16 +689,19 @@ class HouseholdAccount extends VBoxContainer:
 		change_said = ""
 		if moved != null:
 			var by: String = fmt.percent(absf(float(moved)))
-			if not fmt.is_nought(by):
-				change_said = fmt.percent_change(float(moved))  # stage S22: the sign, no arrow; stage S23: format's rule
-				var change := Label.new()
-				change.name = "income_change"
-				change.text = change_said
+			# Stage S26: with its period, as the tile says it ("−0.5% in a year"); a nought is muted.
+			change_said = fmt.percent_change(float(moved)) + IN_A_YEAR  # stage S22: the sign, no arrow; stage S23: format's rule
+			var change := Label.new()
+			change.name = "income_change"
+			change.text = change_said
+			change.add_theme_font_override("font", Palette.text(600))
+			if fmt.is_nought(by):
+				Palette.verdict(change, "nothing")
+			else:
 				Focus.tip(change, "Income %s %s on a year ago" % ["up" if float(moved) > 0.0 else "down", by])
 				change.mouse_filter = Control.MOUSE_FILTER_PASS
-				change.add_theme_font_override("font", Palette.text(600))
 				Palette.verdict(change, "good" if float(moved) > 0.0 else "bad")  # stage S25: with its mark
-				foot.add_child(change)
+			foot.add_child(change)
 		var note := Label.new()
 		note.theme_type_variation = "Muted"
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

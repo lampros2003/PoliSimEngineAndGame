@@ -108,7 +108,9 @@ func _ready() -> void:
 	buttons.add_child(_new)
 	_continue = Button.new()
 	_continue.name = "continue_game"
-	_continue.text = "Continue saved game"
+	# Stage S26: "Load", the one name for loading the save, as the Menu, the end of the term and a
+	# lost election's sheet say it (it was "Continue saved game" here and "Load your save" there).
+	_continue.text = "Load"
 	_continue.pressed.connect(func() -> void: chosen.emit(selected_path(), PackedStringArray(), true, selected_language()))
 	buttons.add_child(_continue)
 

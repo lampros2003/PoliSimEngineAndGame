@@ -69,8 +69,20 @@ const STEADY := BLUE
 # brick were 10.2 and 17.9), and no nearer than before to blue, mustard, grey, ochre or ink for
 # any sight: a greener green and a deep red. WORSE was brick; brick and sage stay the print's inks
 # (a plate's field, spending in the Budget, a chart's second line), which say nothing good or bad.
-const BETTER := Color("#2c7849")  # card stock's words on it at 4.8 to 1 (a pennant's)
-const WORSE := Color("#89040b")
+# Stage S26: one green and one red. With every verdict a fill carries also told by a sign that is
+# not colour (a hollow bar, the hollow arrow on the top bar and on a statistic's badge, a broken
+# ring where less is better, a link's dotted line, a hollow gauge, a hollow flag: tests/
+# contrast_check.gd holds each from the drawing code), the fills go back to the pair the owner
+# approved (docs/S26-PLAN.md, "One green and one red"): S24's #2c7849 and #89040b beside the text
+# pair read as two greens and two reds (the audit's finding 4). WORSE is the print's brick again,
+# as it was before S24: one red, its text shade BAD. The pair is 10.2 apart for a protanope and
+# 17.9 for a deuteranope, which the signs, not the colours, now carry.
+const BETTER := Color("#4d7743")  # card stock's words on it at 4.7 to 1 (a pennant's)
+const WORSE := BRICK  # card stock's words on it at 5.2 to 1
+# Stage S26: a mark drawn for a verdict (the dot or ring before a figure, an arrow, a badge, a
+# trigger's mark) is a fill, in the hue family of its figure (rule 13): this is its colour by the
+# verdict's word, ink where there is none.
+const VERDICT_FILL := {"good": BETTER, "bad": WORSE}
 const MIXED := Color("#c9a227")  # mustard: yellower than the ochre that means "act here"
 const NO_FIGURE := Color("#9b968a")
 const ASK := OCHRE
@@ -716,16 +728,23 @@ static func mark_gap(size_px: int) -> float:
 
 
 ## Stage S25: the mark itself, centred at `centre`, for words of `size_px`: a solid dot for
-## "good", a hollow ring for "bad", nothing for anything else. In the verdict's own ink, which
-## stands on card stock and the paper at 4.5 to 1.
+## "good", a hollow ring for "bad", nothing for anything else.
+## Stage S26: in the verdict's fill (`mark_fill`), not its text shade: a drawn mark is a fill, in
+## the hue family of its figure (rule 13). Both stand on card stock and the paper at 3 to 1.
 static func draw_mark(canvas: CanvasItem, centre: Vector2, size_px: int, tone: String) -> void:
 	var r := mark_radius(size_px)
 	var kind := mark_kind(tone)
 	if kind == "dot":
-		canvas.draw_circle(centre, r, GOOD, true, -1.0, true)
+		canvas.draw_circle(centre, r, mark_fill(tone), true, -1.0, true)
 	elif kind == "ring":
 		var edge := maxf(1.5, r * 0.42)
-		canvas.draw_arc(centre, r - edge / 2.0, 0.0, TAU, 24, BAD, edge, true)
+		canvas.draw_arc(centre, r - edge / 2.0, 0.0, TAU, 24, mark_fill(tone), edge, true)
+
+
+## Stage S26: the colour a verdict's drawn mark takes (a dot, a ring, an arrow, a badge): the fill
+## of its kind, BETTER or WORSE, and ink for neither. For the drawing and the checks.
+static func mark_fill(tone: String) -> Color:
+	return VERDICT_FILL.get(tone, INK)
 
 
 ## Stage S25: the mark a verdict wears: "dot" (the better), "ring" (the worse) or "" (neither,
@@ -771,7 +790,8 @@ static func _mark_label(label: Label) -> void:
 
 
 ## Stage S25: a change said by an arrow alone (a headline chip on the top bar, which has no room
-## for the figure), carrying its verdict as the board's badge does (web.gd `_badge`): a solid
+## for the figure), carrying its verdict as the board's badge does (web.gd `_badge`, stage S26: the
+## same arrow, drawn by `draw_arrow`): a solid
 ## triangle for the better, a hollow one (its outline) for the worse, a solid one in ink for
 ## neither, pointing the way the figure moved (`way` 1 up, −1 down, 0 none drawn). Drawn, not a
 ## glyph (the faces have no ▲ ▼: they came from a fallback font), so no dot or ring stands beside
@@ -809,8 +829,13 @@ static func arrow_room(size_px: int) -> float:  # the arrow and a pixel either s
 	return ceilf(size_px * 0.9)
 
 
+## Stage S26: the outline of a hollow arrow.
+static func arrow_edge(size_px: float) -> float:
+	return maxf(1.5, size_px * 0.125)
+
+
 ## Stage S25: the arrow's three corners, in a box `wide` across whose middle is `centre`.
-static func arrow_points(centre: Vector2, size_px: int, way: int) -> PackedVector2Array:
+static func arrow_points(centre: Vector2, size_px: float, way: int) -> PackedVector2Array:
 	var half := size_px * 0.4  # a touch larger than the glyph was, so the hollow one reads as hollow
 	var tall := size_px * 0.7
 	var tip := centre + Vector2(0, -tall / 2.0 * way)
@@ -819,13 +844,18 @@ static func arrow_points(centre: Vector2, size_px: int, way: int) -> PackedVecto
 
 
 ## Stage S25: the arrow drawn on `canvas` at `centre`, solid or hollow by `tone`.
-static func draw_arrow(canvas: CanvasItem, centre: Vector2, size_px: int, way: int, tone: String) -> void:
+## Stage S26: the one arrow for a move on its own, on the top bar and on a statistic's badge on the
+## board alike (web.gd `_badge`), so that hollow means the worse in both (the audit's finding 3);
+## in the fill of its kind (`mark_fill`), at `alpha` where the board dims it. The outline is an
+## eighth of the size thick (at least 1.5 px), so the hollow one reads as hollow at the board's
+## smallest badge.
+static func draw_arrow(canvas: CanvasItem, centre: Vector2, size_px: float, way: int, tone: String, alpha := 1.0) -> void:
 	if way == 0:
 		return
-	var ink: Color = VERDICT_INK.get(tone, INK)
+	var ink := Color(mark_fill(tone), alpha)
 	var points := arrow_points(centre, size_px, way)
 	if arrow_kind(tone) == "hollow":
-		var edge := maxf(1.5, size_px * 0.11)
+		var edge := arrow_edge(size_px)
 		# The outline drawn inside the solid one's corners, so both stand in one box.
 		var inner := PackedVector2Array()
 		var middle := (points[0] + points[1] + points[2]) / 3.0

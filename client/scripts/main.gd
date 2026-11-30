@@ -46,21 +46,29 @@ const STRIP_HEIGHT := Strip.HEIGHT
 ## Stage S24: R for the month's report, the size of the screen by Ctrl and plus, minus and
 ## nought, and Enter or Space on a control that has the keyboard (it does that, not a month).
 ## Stage S25: Space runs a month; Enter never does (it presses what has the keyboard).
+## Stage S26: the keys as they are now: the arrows and Home (on the board, a chart, the map and in
+## menus) were missing, and the credits stood under the keys (they are a sheet of their own,
+## CREDITS, from the Menu).
 const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
-[cell][b]A[/b][/cell][cell]Add policy[/cell]
-[cell][b]/, Ctrl+F[/b][/cell][cell]Search[/cell]
+[cell][b]Enter[/b][/cell][cell]Press the control with the ring[/cell]
+[cell][b]Arrows[/b][/cell][cell]From figure to figure on the board, month to month on a chart, place to place on the map, item to item in a menu[/cell]
+[cell][b]Home[/b][/cell][cell]The centre of the board; a chart's first month; the map's first place[/cell]
+[cell][b]Tab, Shift+Tab[/b][/cell][cell]Move between controls[/cell]
+[cell][b]Esc[/b][/cell][cell]Close[/cell]
+[cell][b]R[/b][/cell][cell]The month's report[/cell]
 [cell][b]B[/b][/cell][cell]The Budget[/cell]
 [cell][b]P[/b][/cell][cell]Parliament[/cell]
+[cell][b]A[/b][/cell][cell]Add policy[/cell]
 [cell][b]K[/b][/cell][cell]The key[/cell]
-[cell][b]R[/b][/cell][cell]The month's report[/cell]
-[cell][b]Tab, Shift+Tab[/b][/cell][cell]Move between controls[/cell]
-[cell][b]Enter, Space[/b][/cell][cell]Press the control with the ring[/cell]
-[cell][b]Esc[/b][/cell][cell]Close[/cell]
+[cell][b]/, Ctrl+F[/b][/cell][cell]Search[/cell]
 [cell][b]Ctrl+Plus, Ctrl+Minus[/b]      [/cell][cell]Larger, smaller[/cell]
 [cell][b]Ctrl+0[/b][/cell][cell]Size of the screen: automatic[/cell]
-[cell][b]F11[/b][/cell][cell]Full screen[/cell][/table]
+[cell][b]F11[/b][/cell][cell]Full screen[/cell][/table]"""
 
-[color=#505a66]Pictograms from game-icons.net by Lorc, Delapouite and others, CC BY 3.0. Type: Jost and IBM Plex Sans, SIL Open Font License. Sounds: Kenney's Interface Sounds, CC0.[/color]"""
+## Stage S26: what the game is made with, on a sheet of its own (it stood under the keys).
+const CREDITS := """[table=2][cell][b]Pictograms[/b]      [/cell][cell]game-icons.net, by Lorc, Delapouite and others, CC BY 3.0[/cell]
+[cell][b]Type[/b][/cell][cell]Jost and IBM Plex Sans, SIL Open Font License[/cell]
+[cell][b]Sounds[/b][/cell][cell]Kenney's Interface Sounds, CC0[/cell]%s[/table]"""
 
 var game: PoliSim
 var fmt := Format.new()
@@ -177,6 +185,9 @@ func _ready() -> void:
 	# Stage S24: a control a key gives the keyboard shows its tooltip (focus.gd), from the first made.
 	Focus.watch(get_tree())
 	Focus.home = _keyboard_home  # stage S25: never nowhere after a card closed by a key
+	# Stage S26: the next stop a tooltip keeps clear of, in the screen's Tab order; the board, a
+	# surface the size of the window whose ring is on the node the arrows light, is not one.
+	Focus.screen_order = _tip_stops
 	_build_layout()
 	game = PoliSim.new()
 	var given := _argument("scenario", "")
@@ -453,6 +464,9 @@ func _build_layout() -> void:
 	strip.line_pressed.connect(func(full: String) -> void: _show_dialog("Notice", full))
 	add_child(strip)
 	_build_bar()
+	# Stage S26: a keyboard tooltip on the bar or the strip goes under the strip (Focus._place_tip).
+	strip.add_to_group("tip_band")
+	_bar.add_to_group("tip_band")
 	add_child(search.results)
 	_sheets = Control.new()
 	_sheets.name = "sheets"
@@ -747,7 +761,7 @@ func _build_bar() -> void:
 	scales.id_pressed.connect(func(id: int) -> void: set_ui_scale(0.0 if id == 100 else (id - 1000) / 100.0))
 
 	menu.add_submenu_node_item("Size of the screen", scales, 5)
-	menu.add_check_item("Full screen    F11", 10)  # stage S18.2
+	menu.add_check_item("Full screen", 10)  # stage S18.2
 	# Stage S13.6: sound on or off and its volume, kept with the screen size.
 	menu.add_check_item("Sound", 7)
 	var volumes := PopupMenu.new()
@@ -760,6 +774,7 @@ func _build_bar() -> void:
 	menu.add_item("Show the guide again", 9)
 	menu.add_item("The key", 4)
 	menu.add_item("Keyboard", 6)  # stage S20: "Keys" beside "The key" read as the same thing
+	menu.add_item("Credits", 13)  # stage S26: what the game is made with, a sheet of its own
 	# Stage S24: the keys of one letter (B, P, A, K, R, /) can be turned off, for a player who
 	# speaks to the computer or presses keys by chance; Ctrl, Tab, Esc, Space and Enter stay.
 	menu.add_check_item("Letter keys", 12)
@@ -768,7 +783,16 @@ func _build_bar() -> void:
 	menu.add_separator()
 	menu.add_item("New game", 11)
 	menu.id_pressed.connect(func(id: int) -> void:
-		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "guide", "fullscreen", "new", "letter_keys"][id]))
+		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "guide", "fullscreen", "new", "letter_keys", "credits"][id]))
+	# Stage S26: every item that has a key shows it the same way, at its right in the muted ink
+	# (the menu's accelerator column): The key, K; Full screen, F11; Automatic, Ctrl+0. Only "Full
+	# screen    F11" showed its key, in its words. The Menu acts on none of them itself while it is
+	# shut: the keys are the screen's (_unhandled_input), and Letter keys can turn K off.
+	_menu.set_disable_shortcuts(true)
+	for list in [menu, scales, volumes]:
+		list.add_theme_color_override("font_accelerator_color", Palette.MUTED)
+	menu.set_item_accelerator(menu.get_item_index(10), KEY_F11)
+	scales.set_item_accelerator(scales.get_item_index(100), KEY_MASK_CTRL | KEY_0)
 	_update_menu()
 
 
@@ -954,6 +978,7 @@ func _update_menu() -> void:
 		if id == 100:
 			scales.set_item_text(i, "Automatic" + (", %d%%" % roundi(_scale_applied * 100.0) if _scale_choice <= 0.0 else ""))
 	menu.set_item_checked(menu.get_item_index(12), letter_keys)
+	menu.set_item_accelerator(menu.get_item_index(4), KEY_K if letter_keys else KEY_NONE)  # stage S26: its key while it works
 	menu.set_item_checked(menu.get_item_index(7), Sound.enabled)
 	menu.set_item_checked(menu.get_item_index(10), fullscreen)
 	var volumes: PopupMenu = menu.get_node("volume")
@@ -1025,7 +1050,9 @@ func menu_action(action: String) -> void:
 		"key":
 			show_key()
 		"help":
-			_show_dialog("Keyboard", HELP + map_credit())
+			_show_dialog("Keyboard", HELP)
+		"credits":
+			_show_dialog("Credits", CREDITS % map_credit())  # stage S26: a sheet of its own
 		"sound":
 			Sound.enabled = not Sound.enabled
 			Sound.save_settings()
@@ -1162,8 +1189,13 @@ func _key_label(key: String) -> String:
 	# Stage S20: the government's own figure is "Approval" wherever it is named (the top bar and
 	# the centre call it that), not the model's "Government's poll rating" on the board and in
 	# the month's report of a scenario that gives it no label of its own.
-	if key != "" and (key == _approval_key() or key == support):
+	if key != "" and key == _approval_key():
 		return "Approval"
+	# Stage S26: the governing parties' rating, where it is not the approval: by the word
+	# Parliament's head gives it in a coalition ("Together"); "Approval" when one party governs,
+	# whose figure it then is.
+	if key != "" and key == support:
+		return politics.approval_word() if politics != null else "Approval"
 	return str(_key_entry(key).get("label", key))
 
 
@@ -1230,7 +1262,9 @@ func _refresh(stepped := false) -> void:
 	# width but went on adding " · WITH ..." after it, so the ellipsis took the name's last
 	# letter: "UNITED KINGDO…".)
 	Focus.tip(_country, "" if modded.is_empty() else "With " + ", ".join(modded))
-	_country.text = str(play.get("country", game.scenario_name())).to_upper() + (" +%d" % modded.size() if not modded.is_empty() else "")
+	# Stage S26: the count in words ("UNITED KINGDOM · 1 MOD"): "+1" read as a change.
+	_country.text = str(play.get("country", game.scenario_name())).to_upper() + \
+		(" · %d MOD%s" % [modded.size(), "" if modded.size() == 1 else "S"] if not modded.is_empty() else "")
 	var face := _country.get_theme_font("font")
 	_country.custom_minimum_size.x = ceilf(face.get_string_size(_country.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _country.get_theme_font_size("font_size")).x) + 4.0
 	for key in _chip:
@@ -1417,7 +1451,8 @@ func _show_capital() -> float:
 	change.text = _leaves(float(now) - waiting - _add_preview) if waiting + _add_preview > 0.0 else ("full" if _capital_full() else "")
 	# Stage S25: the shortfall wears the verdict's ring (Palette.verdict); the capital's own figure
 	# stays ink, so one chip has one ring, on the words that say what is wrong ("9.5 short").
-	Palette.verdict(change, "bad" if shown_short else "waiting")
+	# Stage S26: "full" is a state, in ink as at the centre; ochre is only for what bills waiting leave.
+	Palette.verdict(change, "bad" if shown_short else ("waiting" if waiting + _add_preview > 0.0 else "neither"))
 	value.add_theme_color_override("font_color", Palette.INK)
 	var why := "\nThe bills waiting cost %.1f more than there is: those that come last are refused." % (waiting - float(now)) if short else ""
 	_capital_room(change)
@@ -1468,7 +1503,7 @@ static func _leaves(left: float) -> String:
 
 ## Stage S22: a shortfall of political capital, one way wherever it is said: "9.5 short".
 static func _short(lack: float) -> String:
-	return "%.1f short" % lack
+	return Format.short(lack)  # stage S26: format.gd's, as the card and Add policy say it
 
 
 ## Stage S20: the capital's arrow and what is left keep their room on the bar at rest, so the
@@ -1645,19 +1680,46 @@ func _open_flag(flag: Dictionary) -> void:
 
 ## Stage S25: an answer's pennant (on the strip, or in the "+N" list) opens the question and the
 ## answer given, in the model's words: it opened nothing, by the pointer or the keys.
+## Stage S26: built as the question was asked (ask_dilemma): its kind, its title, the question's
+## words; then, where the answers stood, the answer given as its state ("Your answer", the answer,
+## and "from next month" or "until March 2026"), and its words. Its plate is the print's blue,
+## not the ochre of a question waiting to be answered (it read as the question with its answers
+## gone).
 func _show_answer(name: String, answer: int, said: String) -> void:
 	for d in dilemmas:
 		if str(d["name"]) != name:
 			continue
 		var options: Array = d.get("options", [])
-		var lines := PackedStringArray()
+		_show_dialog(str(d.get("label", name)), "", plate_for(name, "podium", "blue"))
+		_dialog.body.add_child(Palette.caps("A question for the government"))
 		if str(d.get("doc", "")) != "":
-			lines.append(str(d["doc"]) + ".")
+			_dialog.add_text(str(d["doc"]) + ".")
 		if answer >= 1 and answer <= options.size():
 			var option: Dictionary = options[answer - 1]
-			lines.append("[b]%s[/b]%s" % [said.get_slice(": ", 1) if said.contains(": ") else str(option.get("label", "")),
-				(": " + str(option["doc"]) + ".") if str(option.get("doc", "")) != "" else ""])
-		_show_dialog(str(d.get("label", name)), "\n\n".join(lines), plate_for(name, "podium", "ochre"))
+			var state := VBoxContainer.new()
+			state.name = "answer"
+			state.add_theme_constant_override("separation", 0)
+			state.add_child(Palette.caps("Your answer"))
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 12)
+			state.add_child(line)
+			var given := Label.new()
+			given.text = str(option.get("label", option.get("name", "")))
+			given.add_theme_font_override("font", Palette.display(500))
+			given.add_theme_font_size_override("font_size", PoliticsPanel.VERDICT_SIZE)
+			given.add_theme_color_override("font_color", Palette.INK)
+			line.add_child(given)
+			# The pennant's words after the answer: "from next month", "until March 2026".
+			var when := said.get_slice(" · ", 1) if said.contains(" · ") else ""
+			if when != "":
+				var held := Label.new()
+				held.text = when
+				held.theme_type_variation = "Muted"
+				held.size_flags_vertical = Control.SIZE_SHRINK_END
+				line.add_child(held)
+			_dialog.body.add_child(state)
+			if str(option.get("doc", "")) != "":
+				_dialog.add_text(str(option["doc"]) + ".")
 		return
 
 
@@ -2030,12 +2092,18 @@ func _add_item(key: String) -> Dictionary:
 	var item := {"key": key, "label": node["label"], "icon": node["icon"], "line": line,
 		"price": cost, "affordable": cost < 0.0 or capital < 0.0 or capital - waiting - cost >= -1e-9,
 		"cost": _cost_words(cost).replace("\n", ", ")}
+	# Stage S26: what the capital lacks to pay for it, as the policy's card says it in the vote's
+	# place ("✕ 35.0 short"; Add policy showed the vote's tick under a greyed price).
+	if cost >= 0.0 and capital >= 0.0 and not bool(item["affordable"]):
+		item["short"] = cost - clampf(capital - waiting, 0.0, cost - 0.05)
 	var preview: Dictionary = game.vote_preview(lever, _raw_value(raw))
 	if preview.get("bill", false):
 		var votes := int(preview.get("votes_for", 0))
 		item["passes"] = bool(preview.get("passes", true))
 		item["votes"] = [votes, int(preview.get("seats", 0)) - votes]
 		item["affordable"] = bool(item["affordable"]) and bool(preview.get("affordable", true))
+		if cost >= 0.0 and capital >= 0.0 and not bool(item["affordable"]) and not item.has("short"):
+			item["short"] = cost - clampf(capital - waiting, 0.0, cost - 0.05)  # stage S26: as above
 	# Who would cheer and who would boo: the groups the effects table has it move most, read
 	# for the first step in (the table nudges up; a policy whose first step is down reads the
 	# other way).
@@ -2207,6 +2275,7 @@ func _group_content(key: String) -> Control:
 	var movers := []
 	for m in board.movers(key):
 		movers.append([m[0], board.nodes[m[0]]["label"], m[1], m[2]])
+	card.word = politics.approval_word()  # stage S26: "Together" in a coalition
 	card.build(node, entries.get(node["name"], {}), _group_drivers(), movers)
 	card.set_stance(_stance_words(key))
 	card.follow.connect(func(target: String) -> void: _follow(target))
@@ -2345,6 +2414,7 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 					card.show_vote(lever, game.call("vote_preview", lever, typed), capital - _waiting_except(lever))
 	var group := group_card()
 	if group != null:
+		group.word = politics.approval_word()  # stage S26: "Together" in a coalition
 		group.refresh(func(r: String) -> Variant: return game.latest(r), func(r: String) -> Variant: return game.previous(r),
 			func(name: String) -> Dictionary: return game.cells(name), _group_drivers())
 		group.set_stance(_stance_words(group.key))
@@ -2590,6 +2660,12 @@ func screen_order() -> Array:
 	return list
 
 
+## Stage S26: the screen's Tab order without the board, for Focus's next stop (a bound method,
+## not a lambda: a static Callable to a lambda outlived its script at exit).
+func _tip_stops() -> Array:
+	return screen_order().filter(func(c: Control) -> bool: return c != board)
+
+
 func _screen_tab(event: InputEvent) -> bool:
 	if not (event is InputEventKey and event.pressed) or not started or start_screen != null or popup.is_open():
 		return false
@@ -2713,11 +2789,12 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Stage S18.3: the plate at the head of a sheet: the scenario's own for `name` (`[play.plates]`:
 ## a pictogram's name, or {icon, tone, beside}), else one of `icon` in `tone`.
 ## Stage S18.4: the acknowledgement the scenario's map of the country asks for (the file's
-## own `attribution`), for the foot of the Keys sheet; "" where there is no map.
+## own `attribution`), for the Credits sheet; "" where there is no map.
+## Stage S26: a row of the Credits sheet ("The map", and its words).
 func map_credit() -> String:
 	if politics == null or politics.place_map == null or not politics.place_map.visible or politics.place_map.source == "":
 		return ""
-	return "\n[color=#505a66]The map of the country. %s[/color]" % politics.place_map.source
+	return "\n[cell][b]The map[/b][/cell][cell]%s[/cell]" % politics.place_map.source
 
 
 func plate_for(name: String, icon: String, tone: String) -> Control:
@@ -3086,7 +3163,7 @@ func _announce_term() -> void:
 	_dialog.add_action("Carry on", _dialog.close, true).name = "carry_on"
 	_dialog.add_action("New game", new_game).name = "new_game"
 	if FileAccess.file_exists(save_path):
-		_dialog.add_action("Load your save", func() -> void:
+		_dialog.add_action("Load", func() -> void:  # stage S26: the Menu's one name for it
 			_dialog.close()
 			load_game()).name = "load_save"
 
@@ -3193,7 +3270,7 @@ func _announce_election() -> void:
 	if lost:
 		_dialog.add_action("New game", new_game, true).name = "new_game"
 		if FileAccess.file_exists(save_path):
-			_dialog.add_action("Load your save", func() -> void:
+			_dialog.add_action("Load", func() -> void:  # stage S26: the Menu's one name for it
 				_dialog.close()
 				load_game()).name = "load_save"
 
@@ -3408,7 +3485,7 @@ func _build_report() -> void:
 			var lack := _shortfall(c)
 			bills.append(_report_line(what, ("refused, " + _short(lack)) if lack > 0.0 else "refused, it needed %.1f political capital" % float(c["cost"]), "notice", key, ": "))
 		elif not passed:
-			bills.append(_report_line(what, "voted down, %d to %d" % [int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])], "notice", key, ": "))
+			bills.append(_report_line(what, "voted down, " + Format.vote(int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])), "notice", key, ": "))
 		elif what.contains(" introduced at "):
 			bills.append(_report_line(what.get_slice(" introduced at ", 0), "introduced at " + what.get_slice(" introduced at ", 1), "good", key))
 		# Stage S22: one outcome, one colour: a bill that passed is good news however it is worded
@@ -3439,7 +3516,9 @@ func _build_report() -> void:
 		var score := absf(d) / maxf(usual * sqrt(float(months)), maxf(least, 1e-12))
 		var better := str(node.get("better", ""))
 		var tone := "plain" if better == "" else ("good" if (d > 0.0) == (better == "high") else "bad")
-		var label := str(node["label"]) + (": approval" if node["kind"] == "group" else "")
+		# Stage S26: a group's backing of the government by its one word: "approval", or in a
+		# coalition "together" (the governing parties' share, as Parliament's head says it).
+		var label := str(node["label"]) + (": " + politics.approval_word().to_lower() if node["kind"] == "group" else "")
 		# Stage S19: the figure's own sign says which way (an arrow before it said it twice).
 		var line := _report_line(label, shown, tone, key, "  ")
 		line["row"] = str(node["row"])  # stage S21: for what the month's bills did to it

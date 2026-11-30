@@ -281,9 +281,11 @@ class BillMarks extends HBoxContainer:
 		# Stage S25: in the verdict's ink, the coin with it, but without a mark of its own: a cost too
 		# high is said beside it by the cross and "28.1 short" in the vote's place (_paint), and a
 		# ring here as well marked one shortfall twice in one row.
-		var tone: Color = Palette.VERDICT_INK["bad" if short else "waiting"]
-		cost.add_theme_color_override("font_color", tone)
-		_coin.self_modulate = tone
+		# Stage S26: a price is not a verdict: the cost in ink with the coin as it is everywhere else
+		# (in ink); the shortfall beside it ("✕ 35.0 short", in the vote's place) is the verdict.
+		# It was red or ochre, the coin tinted with it.
+		cost.add_theme_color_override("font_color", Palette.INK)
+		_coin.self_modulate = Palette.INK
 		if short or was_short:
 			_paint()
 
@@ -303,16 +305,17 @@ class BillMarks extends HBoxContainer:
 	func _paint() -> void:
 		against.visible = false
 		if short:
-			vote.text = "%.1f short" % lack
+			vote.text = Format.short(lack)  # stage S26: the one form, as Add policy and the top bar say it
 			var told := "Refused before the vote: %.1f political capital short" % lack
 			if _known:
-				told += ". The Commons would %s, %d to %d" % ["pass it" if passes else "vote it down", _ayes, _noes]
+				told += ". The Commons would %s, %s" % ["pass it" if passes else "vote it down", Format.vote(_ayes, _noes)]
 			Focus.tip(vote, told)
 			vote.add_theme_color_override("font_color", Palette.BAD)  # said without colour: the tick or the cross before it
 			vote.visible = true
 		elif _known:
-			vote.text = "%d–%d" % [_ayes, _noes]
-			var told := ("The Commons would pass it, %d to %d" if passes else "The Commons would vote it down, %d to %d") % [_ayes, _noes]
+			# Stage S26: the count in its one form (Format.vote), on the card and in its words alike.
+			vote.text = Format.vote(_ayes, _noes)
+			var told := ("The Commons would pass it, %s" if passes else "The Commons would vote it down, %s") % Format.vote(_ayes, _noes)
 			var needed := (_ayes + _noes) / 2 + 1
 			if not passes and _ayes < needed:
 				# Stage S21: why it falls: how far short of a majority, and who votes against when the

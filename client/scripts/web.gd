@@ -3258,21 +3258,60 @@ func _draw_links() -> void:
 		var width := (1.5 + 4.0 * float(link["strength"])) * _unit
 		# A faint full line under dashes; while pointed at, the dashes run, faster for a
 		# stronger link (stage S14.1: still while a popup holds them).
-		_link_layer.draw_polyline(pts, Color(colour, 0.28 * _link_fade), width, true)
-		_dashes(pts, colour, width, 14.0 * _unit, 9.0 * _unit, _flow * (30.0 + 50.0 * float(link["strength"])) * _unit if flowing else 0.0)
+		# Stage S26: the dashes by the link's tone (`link_dash`): long with short gaps for the
+		# better, short with long gaps for the worse (broken, as rule 17 has it), between for
+		# neither; one period for all, so a link costs the same to draw whatever its tone.
+		var tone := str(link.get("tone", "plain"))
+		var dash := link_dash(tone)
+		# Under the dots of a link for the worse the faint line is fainter, so its gaps read as gaps.
+		_link_layer.draw_polyline(pts, Color(colour, (0.16 if tone == "worse" else 0.28) * _link_fade), width, true)
+		_dashes(pts, colour, width, dash.x * _unit, dash.y * _unit, _flow * (30.0 + 50.0 * float(link["strength"])) * _unit if flowing else 0.0)
 		if _draw_in >= 1.0 and pts.size() >= 3:
 			var tip := pts[pts.size() - 1]
 			var dir := (tip - pts[pts.size() - 3]).normalized()
-			_arrowhead(_link_layer, tip, dir, width, colour)
+			_arrowhead(_link_layer, tip, dir, width, colour, link_head_hollow(tone))
 			if link["measured"]:
 				_sign_tag(_link_layer, tip - dir * (8.0 + width * 1.4 + 11.0 * _unit), float(link["sign"]) >= 0.0, colour, _link_fade)
 
 
 ## The head of a link's arrow at `tip`, pointing along `dir`.
-func _arrowhead(canvas: CanvasItem, tip: Vector2, dir: Vector2, width: float, colour: Color) -> void:
+## Stage S26: hollow (its outline) on a link for the worse, as every mark for the worse is.
+func _arrowhead(canvas: CanvasItem, tip: Vector2, dir: Vector2, width: float, colour: Color, hollow := false) -> void:
 	var side := dir.orthogonal()
 	var head := 8.0 + width * 1.4
-	canvas.draw_colored_polygon(PackedVector2Array([tip, tip - dir * head + side * head * 0.55, tip - dir * head - side * head * 0.55]), colour)
+	var points := PackedVector2Array([tip, tip - dir * head + side * head * 0.55, tip - dir * head - side * head * 0.55])
+	if not hollow:
+		canvas.draw_colored_polygon(points, colour)
+		return
+	var edge := maxf(1.5, 2.0 * _unit)
+	var middle := (points[0] + points[1] + points[2]) / 3.0
+	var inner := PackedVector2Array()
+	for point in points:
+		inner.append(point + (middle - point).normalized() * edge * 0.9)
+	canvas.draw_colored_polygon(inner, Color(Palette.CARD, colour.a))
+	inner.append(inner[0])
+	canvas.draw_polyline(inner, colour, edge, true)
+
+
+## Stage S26: a link's dashes by its tone, [dash, gap] at a unit of 1: for the better long dashes
+## and short gaps (it reads as a line), for the worse short dashes and long gaps (it reads as
+## dots: broken, as every mark for the worse), between for neither and for a link not yet
+## measured. One period (23) for all, as before, so the dashes drawn a frame are as many.
+const LINK_PERIOD := 23.0
+
+
+static func link_dash(tone: String) -> Vector2:
+	match tone:
+		"better":
+			return Vector2(18.0, LINK_PERIOD - 18.0)
+		"worse":
+			return Vector2(7.0, LINK_PERIOD - 7.0)
+	return Vector2(14.0, LINK_PERIOD - 14.0)
+
+
+## Stage S26: whether a link's arrowhead is drawn hollow: for the worse.
+static func link_head_hollow(tone: String) -> bool:
+	return tone == "worse"
 
 
 ## Stage S14.1: which way a link moves what it reaches, as a glyph by its arrowhead: a small
@@ -3381,9 +3420,21 @@ func _draw_node_flags(n: Dictionary, tones: Array, a: float) -> void:
 		_node_layer.draw_line(foot, top, Color(Palette.INK, a), maxf(1.5, 1.4 * _unit))
 		var colour: Color = {"good": Palette.BETTER, "bad": Palette.WORSE}.get(str(tones[i]), Palette.STEADY)
 		var cloth := PackedVector2Array([top, top + Vector2(-s * 1.4, s * 0.1), top + Vector2(-s * 1.0, s * 0.5), top + Vector2(-s * 1.4, s * 0.9), top + Vector2(0, s)])
+		if flag_hollow(str(tones[i])):
+			# Stage S26: a bad situation's flag is hollow, card stock edged in its red (rule 17), as
+			# the strip's pennant, which says it in words, cannot be: its words stand on its fill.
+			_node_layer.draw_colored_polygon(cloth, Color(Palette.CARD, a))
+			cloth.append(top)
+			_node_layer.draw_polyline(cloth, Color(colour, a), maxf(2.0, 1.8 * _unit), true)
+			continue
 		_node_layer.draw_colored_polygon(cloth, Color(colour, a))
 		cloth.append(top)
 		_node_layer.draw_polyline(cloth, Color(Palette.INK, a), maxf(1.0, _unit), true)
+
+
+## Stage S26: whether a situation's flag on the board is drawn hollow: a bad situation.
+static func flag_hollow(tone: String) -> bool:
+	return tone == "bad"
 
 
 ## Stage S21: a node's flags: the size of one, where the i-th one's pole stands, and the box
@@ -3510,7 +3561,7 @@ func _draw_indicator(n: Dictionary, a: float) -> void:
 	var band := maxf(3.0, r * 0.22)
 	var state := str(n.get("state", "steady"))
 	var ring := Palette.LINE if rings_plain else state_colour(state)
-	if not rings_plain and state == "worse":
+	if ring_broken(state, rings_plain):
 		# Stage S24: a statistic of which less is better (a bad thing: crime, poverty) wears its
 		# ring broken, so that it is told from one of which more is better by shape as well as
 		# by red and green, which one man in twelve sees poorly. The plain rings say no kind.
@@ -3521,6 +3572,12 @@ func _draw_indicator(n: Dictionary, a: float) -> void:
 		_selected_ring(c, r, a)
 	_icon(n["icon"], c, r * 0.5, Color(Palette.INK, a))
 	_badge(n, c, r, a)
+
+
+## Stage S26: whether a statistic's ring is drawn broken: where less is better (its state
+## "worse", by its `better`), unless the rings are plain. For the drawing and the checks.
+static func ring_broken(state: String, plain := false) -> bool:
+	return not plain and state == "worse"
 
 
 ## Stage S24: a ring drawn as dashes with short gaps between them, each dash about five times
@@ -3584,8 +3641,56 @@ func _draw_group(n: Dictionary, a: float) -> void:
 	var f := clampf(float(n["fraction"]) / APPROVAL_FULL, 0.0, 1.0)
 	if f > 0.0:
 		var upto := maxi(2, int(roundf((track.size() - 1) * f)) + 1)
-		_node_layer.draw_polyline(track.slice(0, upto), Color(Palette.INK, a), key_line, true)
-		_node_layer.draw_polyline(track.slice(0, upto), Color(state_colour(state), a), width, true)
+		var filled := track.slice(0, upto)
+		if gauge_hollow(state):
+			# Stage S26: approval under the scenario's floor is drawn hollow (rule 17: hollow is for
+			# the worse; the audit's finding 21: good, mixed and bad were one solid shape in three
+			# colours): an edge of its red, as broad as the ink edge round a solid one, with card
+			# stock inside. Red stands on the paper at 3 to 1 by itself, so it needs no ink edge.
+			_node_layer.draw_polyline(filled, Color(state_colour(state), a), key_line, true)
+			# The card inside stops short of both ends, so the red closes round it (an edge open at
+			# its ends read as stripes, not as a hollow gauge).
+			var inside := _trimmed(filled, gauge_edge(width))
+			if inside.size() >= 2:
+				_node_layer.draw_polyline(inside, Color(Palette.CARD, a), maxf(1.5, key_line - 2.0 * gauge_edge(width)), true)
+		else:
+			_node_layer.draw_polyline(filled, Color(Palette.INK, a), key_line, true)
+			_node_layer.draw_polyline(filled, Color(state_colour(state), a), width, true)
+
+
+## Stage S26: a line with `cut` px taken off each end (empty when it is shorter than that).
+static func _trimmed(line: PackedVector2Array, cut: float) -> PackedVector2Array:
+	var total := 0.0
+	for i in line.size() - 1:
+		total += line[i].distance_to(line[i + 1])
+	if total <= 2.0 * cut + 1.0:
+		return PackedVector2Array()
+	var out := PackedVector2Array()
+	var walked := 0.0
+	for i in line.size() - 1:
+		var a := line[i]
+		var b := line[i + 1]
+		var step := a.distance_to(b)
+		var t0 := clampf((cut - walked) / step, 0.0, 1.0) if step > 0.0 else 0.0
+		var t1 := clampf((total - cut - walked) / step, 0.0, 1.0) if step > 0.0 else 0.0
+		if t1 > t0:
+			if out.is_empty():
+				out.append(a.lerp(b, t0))
+			out.append(a.lerp(b, t1))
+		walked += step
+	return out
+
+
+## Stage S26: whether a group's gauge is drawn hollow: its approval is under the floor ("bad").
+## For the drawing and the checks (contrast.gd `sign_faults`).
+static func gauge_hollow(state: String) -> bool:
+	return state == "bad"
+
+
+## Stage S26: the red edge of a hollow gauge, for a gauge `width` across: a third of it each side
+## and at least 2.5 px, so the card inside is a third.
+static func gauge_edge(width: float) -> float:
+	return maxf(2.5, width / 3.0 + 1.0)
 
 
 ## A node's rise or fall last month: a solid triangle on a small round badge at its upper
@@ -3593,29 +3698,38 @@ func _draw_group(n: Dictionary, a: float) -> void:
 ## Stage S24: a move for the worse is a hollow badge, a ring of red round a red triangle on card
 ## stock, so that it is told from one for the better (solid) by shape as well as colour. The
 ## triangle says which way it moved; the shape, as the colour, whether that is good.
+## Stage S26: the badge is the top bar's arrow (Palette.draw_arrow), so one mark means one thing in
+## both places (the audit's finding 3: the solid badge had its triangle knocked out in paper and
+## read as the hollow arrow, "worse", on every move for the better): a solid triangle for the
+## better, its outline for the worse, a solid ink one for neither, in the fill of its kind (rule
+## 13), on a small disc of card stock that keeps it clear of the ring it sits on. With `rings =
+## "plain"` it is drawn the same: it carries the verdict there alone.
 func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 	var trend: int = n["trend"]
 	if trend == 0:
 		return
-	var better := str(n["better"])
-	var tone := Palette.INK
-	var worse := false
-	if better != "":
-		worse = (trend > 0) != (better == "high")
-		tone = Palette.BAD if worse else Palette.GOOD  # said without colour: the badge, solid or hollow
 	var m := c + Vector2(r * 0.74, -r * 0.74)
-	var s := maxf(6.0, r * 0.3)
-	var up := trend > 0
-	var tri := PackedVector2Array([m + Vector2(0, -s * 0.55 if up else s * 0.55), m + Vector2(-s * 0.5, s * 0.35 if up else -s * 0.35),
-		m + Vector2(s * 0.5, s * 0.35 if up else -s * 0.35)])
-	if worse:
-		var edge := maxf(1.5, s * 0.24)
-		_node_layer.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
-		_node_layer.draw_arc(m, s - edge / 2.0, 0, TAU, 32, Color(tone, a), edge, true)
-		_node_layer.draw_colored_polygon(tri, Color(tone, a))
-		return
-	_node_layer.draw_circle(m, s, Color(tone, a), true, -1.0, true)
-	_node_layer.draw_colored_polygon(tri, Color(Palette.CARD, a))
+	var s := badge_radius(r)
+	_node_layer.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
+	# Moved a little the way it points, so the triangle, heavier at its base, sits in the middle
+	# of the disc.
+	Palette.draw_arrow(_node_layer, m - Vector2(0, s * 0.08 * trend), s * BADGE_ARROW, trend, badge_tone(str(n["better"]), trend), a)
+
+
+## Stage S26: the badge's disc, and the arrow's size in it (its corners stay inside the disc).
+const BADGE_ARROW := 1.7
+
+
+static func badge_radius(r: float) -> float:
+	return maxf(7.0, r * 0.32)
+
+
+## Stage S26: the verdict a statistic's badge carries: "good", "bad" or "neither" (no way is better,
+## or it did not move). For the drawing and the checks (contrast.gd `sign_faults`).
+static func badge_tone(better: String, trend: int) -> String:
+	if better == "" or trend == 0:
+		return "neither"
+	return "bad" if (trend > 0) != (better == "high") else "good"
 
 
 func _draw_centre(n: Dictionary) -> void:

@@ -11,6 +11,7 @@ extends HBoxContainer
 
 const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
+const Format := preload("res://scripts/format.gd")
 
 signal chosen(key: String)
 
@@ -254,9 +255,14 @@ func _row(item: Dictionary) -> Button:
 	side.add_child(_price(item, button))
 	var said := PackedStringArray([str(item.get("cost", ""))] if str(item.get("cost", "")) != "" else [])
 	var votes: Array = item.get("votes", [])
-	if votes.size() == 2:
+	# Stage S26: a bill the capital cannot pay is refused before the vote: a cross and what it lacks
+	# stand in the vote's place, as on its card ("✕ 35.0 short"; a tick and the count stood here).
+	if item.has("short"):
+		side.add_child(_vote(0, 0, false, Format.short(float(item["short"]))))
+		said.append("Refused before the vote: %.1f political capital short" % float(item["short"]))
+	elif votes.size() == 2:
 		side.add_child(_vote(int(votes[0]), int(votes[1]), bool(item.get("passes", true))))
-		said.append(("The Commons would pass it, %d to %d" if item.get("passes", true) else "The Commons would vote it down, %d to %d") % [int(votes[0]), int(votes[1])])
+		said.append(("The Commons would pass it, %s" if item.get("passes", true) else "The Commons would vote it down, %s") % Format.vote(int(votes[0]), int(votes[1])))
 	Focus.tip(button, "\n".join(said))
 	# Stage S24: the row is a button of pictures and labels: a screen reader is told its words.
 	var spoken := PackedStringArray([str(item["label"]), str(item["line"])])
@@ -327,8 +333,9 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 
 
 ## Stage S19: the Commons' vote on the smallest step in: a tick or a cross, and the count
-## ("633–17"), in the colour of each.
-func _vote(ayes: int, noes: int, passes: bool) -> HBoxContainer:
+## ("633–17", Format.vote), in the colour of each. Stage S26: or, given `words`, a cross and
+## those words (a shortfall, "35.0 short").
+func _vote(ayes: int, noes: int, passes: bool, words := "") -> HBoxContainer:
 	var tone := Palette.GOOD if passes else Palette.BAD  # said without colour: the tick or the cross before the count
 	var vote := HBoxContainer.new()
 	vote.name = "vote"
@@ -347,7 +354,7 @@ func _vote(ayes: int, noes: int, passes: bool) -> HBoxContainer:
 			mark.draw_line(Vector2(11.5, 2.5), Vector2(2.5, 11.5), tone, 2.2, true))
 	vote.add_child(mark)
 	var count := Label.new()
-	count.text = "%d–%d" % [ayes, noes]
+	count.text = words if words != "" else Format.vote(ayes, noes)
 	count.add_theme_font_override("font", Palette.text(600))
 	count.add_theme_font_size_override("font_size", Palette.SMALL)
 	count.add_theme_color_override("font_color", tone)

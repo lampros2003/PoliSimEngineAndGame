@@ -19,6 +19,13 @@ extends SceneTree
 ## for every sight (the mark tells good from bad): bad text is held 12 L* lighter than ink, and
 ## good text 15 from muted, for normal sight, protanopia and deuteranopia; a change waiting is
 ## told from bad by the ring (Contrast.sign_faults). The fills stay 25 apart for every sight.
+## Stage S26: the fills are held 25 apart no more (docs/S26-PLAN.md, "One green and one red": with
+## every verdict a fill carries also told by a sign, the fills go back to the pair the owner
+## approved, one green and one red). Held instead: every such sign, from the drawing code
+## (Contrast.sign_faults: a bar, the arrow, the badge that is the same arrow, a ring broken or
+## whole, a link's dashes and head, a gauge, a flag), the marks in their fills, and the floors kept
+## (3 to 1 for marks and fills on their grounds, 4.5 to 1 for words on a fill, Contrast.pairs). How
+## far apart the fills are is said, not held.
 
 const Contrast := preload("res://scripts/contrast.gd")
 
@@ -43,12 +50,10 @@ func _initialize() -> void:
 	var signs := Contrast.sign_faults()
 	for line in signs:
 		_faults.append("the sign of a verdict: " + line)
-	var fills := ""
+	var fills := "%.1f / %.1f / %.1f / %.1f" % Contrast.fill_distances()
 	var good_muted := ""
 	for row in Contrast.verdict_distances():
-		if float(row[5]) == Contrast.VERDICT_APART:
-			fills = "%.1f / %.1f / %.1f / %.1f" % [row[1], row[2], row[3], row[4]]
-		elif str(row[0]).begins_with("good text"):
+		if str(row[0]).begins_with("good text"):
 			good_muted = "%.1f / %.1f / %.1f" % [row[1], row[2], row[3]]
 	var lightness := PackedStringArray()
 	for row in Contrast.bad_lightness():
@@ -127,9 +132,9 @@ func _initialize() -> void:
 		print("contrast: %d faults" % _faults.size())
 		quit(1)
 		return
-	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and 3 to 1 for large text and marks (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand; the %d blocs' colours at least %.1f apart for normal sight, %.1f for a protanope, %.1f for a deuteranope (ΔE76; at least %.0f and %.0f); good and bad fills %s apart for normal sight, a protanope, a deuteranope and a tritanope (at least %.0f); bad text at L* %s for normal sight, a protanope and a deuteranope (at least %.0f lighter), good text %s from muted (at least %.0f), the four clear of ink by %.0f; good, bad, neither and waiting each with its own sign (a dot, a ring, none, none in ochre; a hollow bar and a hollow arrow for the worse, a solid arrow for the better, an ink one for neither)" % [
+	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and words on a fill and 3 to 1 for large text, marks and fills (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand; the %d blocs' colours at least %.1f apart for normal sight, %.1f for a protanope, %.1f for a deuteranope (ΔE76; at least %.0f and %.0f); every verdict a fill carries has its sign, read from the drawing code (a dot, a ring, none, none in ochre before a figure; a solid bar and a hollow one; the arrow solid, hollow or ink on the top bar and as a statistic's badge; a ring whole or broken by which way is better; a link in dashes or dots, its head solid or hollow; a gauge solid or hollow; a flag solid or hollow), each mark in the fill of its kind; one green and one red (BETTER #%s, WORSE #%s), %s apart for normal sight, a protanope, a deuteranope and a tritanope, said, not held; bad text at L* %s for normal sight, a protanope and a deuteranope (at least %.0f lighter), good text %s from muted (at least %.0f), the four clear of ink by %.0f" % [
 		pairs.size(), closest[0], blocs.size(), nearest[0], nearest[1], nearest[2], Contrast.APART, Contrast.APART_RED_GREEN,
-		fills, Contrast.VERDICT_APART, " / ".join(lightness), Contrast.BAD_LIGHTER, good_muted, Contrast.CLEAR, Contrast.CLEAR])
+		Contrast.Palette.BETTER.to_html(false), Contrast.Palette.WORSE.to_html(false), fills, " / ".join(lightness), Contrast.BAD_LIGHTER, good_muted, Contrast.CLEAR, Contrast.CLEAR])
 	quit(0)
 
 

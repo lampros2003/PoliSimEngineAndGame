@@ -15,6 +15,7 @@ const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
 const Format := preload("res://scripts/format.gd")
+const Bar := preload("res://scripts/bar.gd")  # stage S26: a change's verdict, as the top bar's
 
 ## One colour per bloc, in the dimension's order.
 ## Stage S17.1: each at least 3 to 1 against card stock (the gold, the yellow and the grey were
@@ -104,6 +105,8 @@ var _scales: Array[Control] = []
 ## or not], for the end of the term; empty before one. Stage S22: the government's verdict
 ## (the parties in it, "Majority 4" or "Out of office", its colour), as election night says it.
 var last_verdict: Array = []
+## Stage S26: true while more than one party governs: their total is "Together", not "Approval".
+var coalition := false
 ## Stage S22: the size a government's verdict ("Majority 4") is set at wherever it stands: at
 ## the head of Parliament, on election night and at the end of the term, as their figures.
 const VERDICT_SIZE := 22
@@ -236,7 +239,7 @@ func _section(title: String, body: Control) -> VBoxContainer:
 	var show := func(on: bool) -> void:
 		body.visible = on
 		tab.set_pressed_no_signal(on)
-		tab.accessibility_name = title + (", chosen" if on else "")  # stage S24: its words and its state, for a reader
+		tab.accessibility_name = str(tab.get_meta("title", title)) + (", chosen" if on else "")  # stage S24: its words and its state, for a reader
 	show.call(false)
 	box.set_meta("fold", show)
 	return box
@@ -627,7 +630,10 @@ func _compare(grid: GridContainer, column: int, on: bool) -> void:
 func _ensure_rows(labels: PackedStringArray) -> void:
 	if _rows.size() == labels.size():
 		return
-	for heading in ["", "Polls", "Change", "Seats", "If held now"]:
+	# Stage S26: a party's share in the polls is its approval: the player's party's figure here is
+	# the top bar's "Approval", under the same word (it stood under "Polls" here and "Approval" at
+	# the head of the sheet).
+	for heading in ["", "Approval", "Change", "Seats", "If held now"]:
 		_grid.add_child(_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
 	for i in labels.size():
 		var swatch := HBoxContainer.new()
@@ -680,6 +686,15 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	for i in mini(now.size(), before.size()):
 		biggest = maxf(biggest, absf(now[i] - before[i]))
 	var unit: Dictionary = fmt.column(_rate(), biggest)
+	# Stage S26: the player's own party, whose share is the top bar's "Approval" ([play.politics]
+	# `own`): its change is good or bad, as on the top bar; another party's is ink.
+	var own_now: Variant = latest.call(str(settings.get("own", ""))) if str(settings.get("own", "")) != "" else null
+	var own_at := -1
+	if own_now != null:
+		for i in now.size():
+			if absf(now[i] - float(own_now)) < 1e-9:
+				own_at = i
+				break
 	for i in labels.size():
 		var line: Dictionary = _rows[i]
 		var cells: Array = line["cells"]
@@ -697,7 +712,13 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 			# Stage S20: a party's change is neither good nor bad: ink, and grey when nought.
 			# Stage S22: in points by format.gd's rule, as the top bar says a change in approval.
 			cells[2].text = in_points(fmt, d, unit)
-			cells[2].add_theme_color_override("font_color", Palette.MUTED if fmt.too_small(_rate(), d, unit) else Palette.INK)
+			var nought: bool = fmt.too_small(_rate(), d, unit)
+			if i == own_at:
+				Palette.verdict(cells[2], "nothing" if nought else Bar.verdict("high", d))  # stage S26: as the top bar
+			elif cells[2].has_meta("verdict"):
+				Palette.verdict(cells[2], "nothing" if nought else "neither")
+			else:
+				cells[2].add_theme_color_override("font_color", Palette.MUTED if nought else Palette.INK)
 		else:
 			cells[2].text = "–"
 		cells[3].text = "%d" % int(seat_count)
@@ -710,6 +731,11 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	var majority := int(settings.get("majority", int(total / 2.0) + 1))
 	var support: Variant = latest.call(str(settings.get("support", "")))
 	var support_before: Variant = previous.call(str(settings.get("support", "")))
+	# Stage S26: "Approval" is the player's own party's share, as on the top bar and at the board's
+	# centre (political capital is earned on it); the governing parties' total, where the
+	# government is more than one party, is "Together", as election night says a coalition's seats.
+	coalition = government_at.size() > 1
+	var own_before: Variant = previous.call(str(settings.get("own", ""))) if own_now != null else null
 	var turnout: Variant = latest.call(str(settings.get("turnout", "")))
 	var figures := [
 		["government", "Government", _listed(government) if not government.is_empty() else "None", "", "nothing", ""],
@@ -723,18 +749,16 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 		figures[1][3] = str(said[0]) if bool(said[1]) else "%d short of %d" % [majority - int(government_seats), majority]
 		figures[1][4] = "good" if bool(said[1]) else "bad"  # stage S25: a verdict's word
 		figures[1].append(VERDICT_SIZE)
-	if support != null:
-		var moved := ""
-		var tone := "nothing"
-		if support_before != null:
-			var d := float(support) - float(support_before)
-			# Stage S20: no arrow, and in points, as the top bar says it.
-			# Stage S22: by format.gd itself, so this figure reads as the top bar's does.
-			var said: String = fmt.change(_rate(), d)
-			if said != "no change":
-				moved = said
-				tone = "good" if d > 0.0 else "bad"  # stage S25: a verdict's word
-		figures.append(["polls", "Approval", fmt.percent(float(support)), moved, tone, "The government's approval, and its change on last month in points"])
+	var approval: Variant = own_now if own_now != null else support
+	if approval != null:
+		var moved := _moved(approval, own_before if own_now != null else support_before)
+		figures.append(["polls", "Approval", fmt.percent(float(approval)), moved[0], moved[1], "Your party's share in the polls, and its change on last month"])
+	# Rule 9: none for one party, nor where the total is the party's own figure (in an election's
+	# month the rating is still the government's before it).
+	if support != null and own_now != null and coalition and absf(float(support) - float(own_now)) > 1e-9:
+		var moved := _moved(support, support_before)
+		figures.append(["together", "Together", fmt.percent(float(support)), moved[0], moved[1], "The governing parties' share in the polls together, and its change on last month"])
+	_name_government()
 	if turnout != null:
 		figures.append(["turnout", "Turnout", fmt.percent(float(turnout)), "", "nothing", "If an election were held now"])
 	_show_figures(figures, labels, government_at)
@@ -743,6 +767,46 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	_bar.set_meta("majority", majority)
 	_bar.queue_redraw()
 	_bar.accessibility_name = house_said(labels, _seats, _governing, majority)
+
+
+## Stage S26: a share's change on last month as the top bar says it: [the signed figure in points
+## ("" when it does not move), its verdict's word].
+func _moved(now: Variant, before: Variant) -> Array:
+	if before == null:
+		return ["", "nothing"]
+	var d := float(now) - float(before)
+	# Stage S20: no arrow, and in points, as the top bar says it.
+	# Stage S22: by format.gd itself, so this figure reads as the top bar's does.
+	var said: String = fmt.change(_rate(), d)
+	if said == "no change":
+		return ["", "nothing"]
+	return [said, Bar.verdict("high", d)]  # stage S25: a verdict's word
+
+
+## Stage S26: whose share the tables of groups and places hold: the government's, which is the
+## player's party's "Approval" when it governs alone and the governing parties' "Together" in a
+## coalition; the tabs, the columns' heads and the map's name say which.
+func approval_word() -> String:
+	return "Together" if coalition else "Approval"
+
+
+func _name_government() -> void:
+	var word := approval_word()
+	for pair in [[_groups_fold, "by group"], [_places_fold, "by place"]]:
+		var fold: Control = pair[0]
+		if fold == null:
+			continue
+		var tab := _tabs.get_node_or_null("tab_" + fold.name.trim_prefix("fold_")) as Button
+		if tab != null:
+			tab.text = ("%s %s" % [word, pair[1]]).to_upper()
+			tab.set_meta("title", "%s %s" % [word, pair[1]])
+			tab.accessibility_name = str(tab.get_meta("title")) + (", chosen" if tab.button_pressed else "")
+	for grid in [_groups, _places]:
+		if grid != null and grid.get_child_count() > 3 and grid.get_child(3) is Label:
+			(grid.get_child(3) as Label).text = word
+	if place_map != null and place_map.measure != word:
+		place_map.measure = word
+		place_map.queue_redraw()
 
 
 ## Stage S8.3: "What voters weigh, against the last election: Health −8%, ...", from the
@@ -777,8 +841,10 @@ func _show_issues(cells_of: Callable) -> void:
 			var d := values[i] / before[i] - 1.0
 			# Stage S17.1: no signed noughts ("Health −0.0%"). Stage S23: by format.gd's rule.
 			words = Format.percent_change(d)
-			if not Format.is_nought(words):
-				tone = "good" if d > 0.0 else "bad"  # stage S25: a verdict's word
+			# Stage S26: a nought is a muted nought (rule 8); it was ink.
+			tone = "nothing" if Format.is_nought(words) else ("good" if d > 0.0 else "bad")  # stage S25: a verdict's word
+		else:
+			tone = "nothing"
 		var measure := str(measures.get(labels[i], settings.get("issue_measure", "")))
 		if run == null or measure != measured:
 			measured = measure
@@ -816,6 +882,9 @@ func _show_figures(list: Array, labels := PackedStringArray(), government_at: Ar
 			small.queue_free()
 			var said := verdict_figure(str(item[3]), str(item[4]))
 			said.size_flags_vertical = Control.SIZE_SHRINK_END
+			# Stage S26: its mark hangs before it (hang_mark), in the gap after the figure.
+			if said.has_meta("mark_hangs"):
+				line.add_theme_constant_override("separation", 8 + int(Palette.mark_room(VERDICT_SIZE)))
 			line.add_child(said)
 		if str(item[0]) == "government":
 			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -874,11 +943,15 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 	figure.add_theme_font_override("font", Palette.display(500))
 	figure.add_theme_font_size_override("font_size", size)
 	# Stage S25: a figure that says no verdict (the government, the seats, the approval) stays flush
-	# under its heading; one that may (an issue's change) keeps the mark's room whatever it says.
+	# under its heading. Stage S26: so does one that may (an issue's change): in a row of tiles every
+	# figure stands flush under its heading, and a verdict's mark hangs into the gap before it
+	# (`hang_mark`), as the top bar's change has its mark in the gap after the figure (it kept
+	# 12 px of room, so a nought or a dash stood in from its heading and a marked figure did not).
 	if tone == "":
 		figure.add_theme_color_override("font_color", Palette.INK)
 	else:
 		Palette.verdict(figure, tone)
+		hang_mark(figure)
 	line.add_child(figure)
 	tile.set_meta("figure", figure)
 	if moved != "":
@@ -890,6 +963,17 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 		change.size_flags_vertical = Control.SIZE_SHRINK_END
 		line.add_child(change)
 	return tile
+
+
+## Stage S26: the rule for a row of tiles (a heading over a figure): the figure stands flush under
+## its heading, and a verdict's mark, set by Palette.verdict, hangs into the gap before it rather
+## than keeping its room inside the label. Call it after the label's first Palette.verdict; the
+## gap before the tile (24 px or more in every row of tiles) holds the mark (12 px).
+static func hang_mark(label: Label) -> void:
+	var room: StyleBox = label.get_theme_stylebox("normal").duplicate()
+	room.content_margin_left = 0.0
+	label.add_theme_stylebox_override("normal", room)
+	label.set_meta("mark_hangs", true)
 
 
 ## "A", "A and B", "A, B and C".
@@ -1088,6 +1172,7 @@ static func verdict_figure(words: String, tone: String) -> Label:
 		figure.add_theme_color_override("font_color", Palette.INK)  # another's standing: flush under its heading
 	else:
 		Palette.verdict(figure, tone)
+		hang_mark(figure)  # stage S26: flush under its heading too, its mark in the gap before it
 	return figure
 
 

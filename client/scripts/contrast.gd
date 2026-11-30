@@ -201,18 +201,25 @@ static func pairs() -> Array:
 		["a group's approval gauge: the ink that keys what is filled", Palette.INK, dark, LARGE],
 		["a policy's gauge", Palette.BLUE, dark, LARGE],
 		["a change waiting, marked on a policy's gauge", Palette.PENDING, dark, LARGE],
-		["a rise or a fall on a statistic's badge, good", Palette.CARD, Palette.GOOD, LARGE],
-		# Stage S24: a move for the worse is a hollow badge: its ring and triangle on card stock.
-		["a rise or a fall on a statistic's badge, bad (hollow)", Palette.BAD, Palette.CARD, LARGE],
-		["a rise or a fall on a statistic's badge, neither", Palette.CARD, Palette.INK, LARGE],
+		# Stage S26: a statistic's badge is the top bar's arrow on a disc of card stock: solid in
+		# BETTER, the outline in WORSE, solid in ink (it was card on a disc of GOOD, and BAD on card).
+		["a rise or a fall on a statistic's badge, good (the solid arrow on its disc)", Palette.mark_fill("good"), Palette.CARD, LARGE],
+		["a rise or a fall on a statistic's badge, bad (the arrow's outline on its disc)", Palette.mark_fill("bad"), Palette.CARD, LARGE],
+		["a rise or a fall on a statistic's badge, neither", Palette.mark_fill("neither"), Palette.CARD, LARGE],
 		["a bar for a good change", Palette.BETTER, Palette.CARD, LARGE],
-		["a bar for a bad change", Palette.WORSE, Palette.CARD, LARGE],
+		["a bar for a bad change (its hollow edge)", Palette.WORSE, Palette.CARD, LARGE],
+		# Stage S26: what is drawn hollow for the worse, its red edge on what is round it and in it.
+		["a link's hollow arrowhead, bad: its red edge on its card", Palette.WORSE, Palette.CARD, LARGE],
+		["a situation's flag, bad (hollow): its red edge on the paper", Palette.WORSE, dark, LARGE],
+		["a situation's mark on its line, bad (hollow), on card stock", Palette.WORSE, Palette.CARD, LARGE],
 		["spending in the Budget, a chart's second line", Palette.BRICK, Palette.CARD, LARGE],
 		# Stage S24 (the audit's finding 14): a group's gauge. Green and red stand on the paper at
 		# 3 to 1; mustard and grey cannot (2 to 1) and stay light, apart from the dark green and
 		# red, so each is edged in ink (web.gd `_draw_group`) and held against that edge.
 		["a group's gauge, good, on the paper", Palette.BETTER, dark, LARGE],
-		["a group's gauge, bad, on the paper", Palette.WORSE, dark, LARGE],
+		# Stage S26: a bad gauge is hollow: its red edge on the paper and against the card inside.
+		["a group's gauge, bad (hollow): its red edge on the paper", Palette.WORSE, dark, LARGE],
+		["a group's gauge, bad (hollow): its red edge against the card inside", Palette.WORSE, Palette.CARD, LARGE],
 		["a group's gauge, mixed, against the ink edge round it", Palette.MIXED, Palette.INK, LARGE],
 		["a group's gauge, no figure, against the ink edge round it", Palette.NO_FIGURE, Palette.INK, LARGE],
 		["the edge of the row chosen in a list", Palette.INK, Palette.CARD, LARGE],
@@ -335,7 +342,15 @@ static func bloc_faults(count: int, labels := PackedStringArray(), colours: Arra
 # VERDICT_APART apart for every sight, and all four clear of ink. "A change waiting at least
 # CLEAR from bad" held only with S24's red (the approved pair meet at 7.4 for a deuteranope): a
 # bad figure has its ring and a waiting one none, which sign_faults holds from the helper.
-const VERDICT_APART := 25.0
+# Stage S26: the fills are held 25 apart no more. With every verdict a fill carries also told by
+# a sign that is not colour (sign_faults: a bar, an arrow, the badge that is now the same arrow, a
+# ring broken or whole, a link's dashes, a gauge, a flag), the fills go back to the pair the owner
+# approved (docs/S26-PLAN.md, "One green and one red"): S24's deeper pair, kept so that colour
+# alone told good from bad, beside the text pair read as two greens and two reds (the audit's
+# finding 4). What is held instead: each sign from the drawing code, and the kept floors (3 to 1
+# for marks and fills on their grounds, 4.5 to 1 for words on a fill: `pairs`), and every
+# colour clear of ink by CLEAR. How far apart the fills are is still measured (`fill_distances`),
+# for the summary, not held.
 ## The least dE76 between ink and the greens and reds, and between good and muted: over six times
 ## the just noticeable difference, the floor the S24 search kept every colour of text from ink,
 ## muted and blue.
@@ -355,13 +370,17 @@ const TEXT_SIGHTS := ["normal", "protanopia", "deuteranopia"]
 ## Every pair the verdict rests on: [what, a, b, least dE76, the sights it is held for].
 static func verdict_pairs() -> Array:
 	return [
-		["a ring, a gauge, a pennant, a link and a bar: good and bad (BETTER, WORSE)", Palette.BETTER, Palette.WORSE, VERDICT_APART, SIGHTS],
 		["good text (GOOD) and muted", Palette.GOOD, Palette.MUTED, CLEAR, TEXT_SIGHTS],
 		["good (GOOD) and ink", Palette.GOOD, Palette.INK, CLEAR, SIGHTS],
 		["bad (BAD) and ink", Palette.BAD, Palette.INK, CLEAR, SIGHTS],
 		["a good fill (BETTER) and ink", Palette.BETTER, Palette.INK, CLEAR, SIGHTS],
 		["a bad fill (WORSE) and ink", Palette.WORSE, Palette.INK, CLEAR, SIGHTS],
 	]
+
+
+## Stage S26: how far apart the fills of good and bad are for each of SIGHTS, measured, not held.
+static func fill_distances() -> Array:
+	return SIGHTS.map(func(sight): return difference(Palette.BETTER, Palette.WORSE, sight))
 
 
 ## [what, normal, protanopia, deuteranopia, tritanopia, least, sights held] for each verdict pair.
@@ -410,6 +429,7 @@ static func verdict_faults() -> PackedStringArray:
 # colour, set with its colour in one place (Palette.verdict, Palette.draw_verdict), and a bar
 # for the worse is hollow (bar.gd). What a script can hold of that is held here.
 const Bar := preload("res://scripts/bar.gd")
+const Web := preload("res://scripts/web.gd")  # stage S26: the board's signs, read from its drawing code
 
 
 ## Every way the sign could be lost, as lines of words: a verdict whose mark is wrong or not
@@ -453,14 +473,18 @@ static func sign_faults() -> PackedStringArray:
 	bad.free()
 	waiting.free()
 	# The mark carries meaning: 3 to 1 on card stock and the paper.
+	# Stage S26: in the fill of its kind (a drawn mark is a fill, rule 13), not the text shade.
 	for tone in ["good", "bad"]:
+		if Palette.mark_fill(tone) != {"good": Palette.BETTER, "bad": Palette.WORSE}[tone]:
+			out.append("the mark of \"%s\" is drawn in #%s, not its fill" % [tone, Palette.mark_fill(tone).to_html(false)])
 		for under in [Palette.CARD, paper_darkest()]:
-			if ratio(Palette.VERDICT_INK[tone], under) + 0.005 < LARGE:
-				out.append("the mark of \"%s\" is %.2f to 1 on #%s" % [tone, ratio(Palette.VERDICT_INK[tone], under), under.to_html(false)])
+			if ratio(Palette.mark_fill(tone), under) + 0.005 < LARGE:
+				out.append("the mark of \"%s\" is %.2f to 1 on #%s" % [tone, ratio(Palette.mark_fill(tone), under), under.to_html(false)])
 	# Stage S25: an arrow alone (a headline chip) carries the verdict as the board's badge does:
 	# solid for the better, hollow for the worse, solid in ink for neither; it points the way the
 	# figure moved, keeps one width in every state, and stands on the top bar at 3 to 1.
-	var arrows := {"good": ["solid", Palette.GOOD], "bad": ["hollow", Palette.BAD], "neither": ["solid", Palette.INK]}
+	# Stage S26: in the fill of its kind (BETTER, WORSE; ink for neither), as the badge is.
+	var arrows := {"good": ["solid", Palette.BETTER], "bad": ["hollow", Palette.WORSE], "neither": ["solid", Palette.INK]}
 	var widths := {}
 	for tone in arrows:
 		for way in [1, -1, 0]:
@@ -471,8 +495,8 @@ static func sign_faults() -> PackedStringArray:
 				out.append("Palette.verdict_arrow recorded \"%s\" %d for \"%s\" %d" % [Palette.verdict_of(arrow), Palette.arrow_of(arrow), tone, way])
 			if Palette.arrow_kind(tone) != arrows[tone][0]:
 				out.append("an arrow \"%s\" is drawn %s, not %s" % [tone, Palette.arrow_kind(tone), arrows[tone][0]])
-			if arrow.get_theme_color("font_color") != arrows[tone][1]:
-				out.append("an arrow \"%s\" is drawn in #%s" % [tone, arrow.get_theme_color("font_color").to_html(false)])
+			if Palette.mark_fill(Palette.verdict_of(arrow)) != arrows[tone][1]:
+				out.append("an arrow \"%s\" is drawn in #%s" % [tone, Palette.mark_fill(Palette.verdict_of(arrow)).to_html(false)])
 			if arrow.text != "":
 				out.append("an arrow \"%s\" is a glyph \"%s\", not drawn" % [tone, arrow.text])
 			widths[arrow.get_combined_minimum_size().x] = true
@@ -504,4 +528,55 @@ static func sign_faults() -> PackedStringArray:
 			out.append("the figure of a bar %s is \"%s\", not \"%s\"" % [said, tone, expected])
 		figure.free()
 		bar.free()
+	# Stage S26: every other verdict a fill carries on the board, with its sign, read from the
+	# drawing code (web.gd), by rule 17's one idea: hollow or broken for the worse, solid for the
+	# better.
+	# The badge is the top bar's arrow: its verdict by `better` and the move, drawn by
+	# Palette.draw_arrow, so solid for the better, hollow for the worse, ink for neither, in either
+	# kind of rings.
+	for spec in [["high", 1, "good"], ["high", -1, "bad"], ["low", 1, "bad"], ["low", -1, "good"], ["", 1, "neither"], ["", -1, "neither"]]:
+		var tone := Web.badge_tone(spec[0], spec[1])
+		if tone != spec[2]:
+			out.append("a badge for a move %+d where better is \"%s\" says \"%s\", not \"%s\"" % [spec[1], spec[0], tone, spec[2]])
+		if Palette.arrow_kind(tone) != arrows[spec[2]][0]:
+			out.append("a badge \"%s\" is drawn %s" % [tone, Palette.arrow_kind(tone)])
+	# The arrow's outline at the board's smallest badge (a disc of 7 px) is at least 1.5 px.
+	if Palette.arrow_edge(Web.badge_radius(0.0) * Web.BADGE_ARROW) < 1.5:
+		out.append("the hollow arrow on the smallest badge has an edge of %.1f px" % Palette.arrow_edge(Web.badge_radius(0.0) * Web.BADGE_ARROW))
+	# The arrow stands inside its disc of card at every size of node, so it never lies on the ring.
+	for r in [8.0, 14.0, 22.0, 40.0]:
+		var disc := Web.badge_radius(r)
+		for way in [1, -1]:
+			for point in Palette.arrow_points(Vector2(0, -disc * 0.08 * way), disc * Web.BADGE_ARROW, way):
+				if (point as Vector2).length() > disc - 0.5:
+					out.append("a badge's arrow on a node of %.0f px reaches past its disc" % r)
+	# A statistic's ring: whole where more is better, broken where less is better, whole for
+	# neither; with plain rings all whole (the badge alone says better or worse there).
+	for spec in [["better", false, false], ["worse", false, true], ["steady", false, false], ["worse", true, false]]:
+		if Web.ring_broken(spec[0], spec[1]) != spec[2]:
+			out.append("a ring \"%s\"%s is drawn %s" % [spec[0], " (plain)" if spec[1] else "", "broken" if spec[2] == false else "whole"])
+	# A link: dashes long for the better, short with long gaps (dots) for the worse, one period
+	# for every tone (so it costs no more to draw), and a hollow head for the worse alone.
+	var dashes := {}
+	for tone in ["better", "worse", "steady", "plain"]:
+		var d := Web.link_dash(tone)
+		dashes[d] = true
+		if absf(d.x + d.y - Web.LINK_PERIOD) > 0.01:
+			out.append("a link \"%s\" has a period of %.1f, not %.1f" % [tone, d.x + d.y, Web.LINK_PERIOD])
+		if Web.link_head_hollow(tone) != (tone == "worse"):
+			out.append("a link \"%s\" has a %s head" % [tone, "hollow" if Web.link_head_hollow(tone) else "solid"])
+	if Web.link_dash("better").x < 3.0 * Web.link_dash("better").y:
+		out.append("a link for the better is broken (%s)" % Web.link_dash("better"))
+	if Web.link_dash("worse").y < 2.0 * Web.link_dash("worse").x:
+		out.append("a link for the worse is not broken (%s)" % Web.link_dash("worse"))
+	if dashes.size() < 3:
+		out.append("better, worse and neither links share a pattern")
+	# A group's gauge: hollow under the floor, solid for good, mixed and no figure.
+	for state in ["good", "mixed", "bad", "none"]:
+		if Web.gauge_hollow(state) != (state == "bad"):
+			out.append("a gauge \"%s\" is drawn %s" % [state, "hollow" if Web.gauge_hollow(state) else "solid"])
+	# A situation's flag on the board: hollow for a bad one.
+	for tone in ["good", "bad", "plain"]:
+		if Web.flag_hollow(tone) != (tone == "bad"):
+			out.append("a situation's flag \"%s\" is drawn %s" % [tone, "hollow" if Web.flag_hollow(tone) else "solid"])
 	return out

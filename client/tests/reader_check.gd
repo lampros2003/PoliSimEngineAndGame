@@ -177,6 +177,17 @@ func _initialize() -> void:
 		problem = await _walk_open("a question", sheet.card, true)
 		if problem != "":
 			return _fail(problem)
+		# Stage S26: the bar and the strip again while the question waits (Decide, the "Decide:"
+		# pennant): no tip over its control or the next stop there either (the Menu's covered the
+		# pennant, the pennant's the Budget balance, Decide's the pennant).
+		sheet.close()
+		await _frames(4)
+		var walked := _walked.size()
+		problem = await _walk_bar()
+		if problem != "":
+			return _fail("while a question waits: " + problem)
+		if _walked.size() > walked:
+			_walked[_walked.size() - 1] += " with a question waiting"
 		for d in main.unanswered_dilemmas():
 			main.answer_dilemma(str(d["name"]), 1)
 		await _settle()

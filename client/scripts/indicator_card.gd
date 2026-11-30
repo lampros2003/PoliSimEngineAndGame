@@ -327,7 +327,8 @@ func set_trigger(levels: Dictionary, above: bool) -> void:
 	_trigger.end = float(levels["end"])
 	_trigger.above = above
 	# Stage S25: a mark on a line, not text; beside it "Now" wears the verdict's mark.
-	_trigger.mark = (Palette.GOOD if str(entry.get("situation", "")) == "good" else Palette.BAD) if _on else Palette.INK  # said without colour: "Now" and its mark
+	# Stage S26: in the fill of its kind (a drawn mark is a fill, rule 13), hollow for a bad one.
+	_trigger.mark = Palette.mark_fill(("good" if str(entry.get("situation", "")) == "good" else "bad") if _on else "neither")
 	_trigger.queue_redraw()
 
 
@@ -392,8 +393,15 @@ class TriggerLine extends Control:
 			draw_string(font, Vector2(left, LINE_Y - 9.0 if high else LINE_Y + 19.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
 			placed.append(left)
 		var at := x_of(value)
-		draw_colored_polygon(PackedVector2Array([Vector2(at, LINE_Y - 7.0), Vector2(at + 6.0, LINE_Y),
-			Vector2(at, LINE_Y + 7.0), Vector2(at - 6.0, LINE_Y)]), mark)
+		var diamond := PackedVector2Array([Vector2(at, LINE_Y - 7.0), Vector2(at + 6.0, LINE_Y),
+			Vector2(at, LINE_Y + 7.0), Vector2(at - 6.0, LINE_Y)])
+		if mark == Palette.WORSE:
+			# Stage S26: a bad situation's mark is hollow (rule 17): card stock edged in its red.
+			draw_colored_polygon(diamond, Palette.CARD)
+			diamond.append(diamond[0])
+			draw_polyline(diamond, mark, 2.5, true)
+		else:
+			draw_colored_polygon(diamond, mark)
 
 
 ## Stage S15.5: "See also": the statistics off the board this one stands for, each a link

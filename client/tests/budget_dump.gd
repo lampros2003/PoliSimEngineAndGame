@@ -40,7 +40,9 @@ func _initialize() -> void:
 	var lines := PackedStringArray(["label,text"])
 	for line in main.budget._lines:
 		var entry: Dictionary = line["entry"]
-		lines.append("%s,%s" % [str(entry.get("label", line["name"])), line["cells"][0].text])
+		# Stage S26: the text quoted, as a figure may now be grouped ("£1,123.45bn": the Budget's
+		# amount columns are in one unit, the totals in their lines' unit).
+		lines.append("%s,\"%s\"" % [str(entry.get("label", line["name"])), line["cells"][0].text])
 	# Stage S13.2: the NHS waiting list, as its node on the board shows it.
 	main.hover("indicator:waiting_list")
 	lines.append("headline waiting_list,\"%s\"" % main.board.nodes["indicator:waiting_list"]["value"])
@@ -50,7 +52,7 @@ func _initialize() -> void:
 		# Stage S21: the totals have a fourth cell, the change since the game began; the first is
 		# still the amount.
 		if cells.size() >= 3:
-			lines.append("%s,%s" % [key, cells[0].text])
+			lines.append("%s,\"%s\"" % [key, cells[0].text])
 	var file := FileAccess.open(out_path, FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")
 	file.close()
