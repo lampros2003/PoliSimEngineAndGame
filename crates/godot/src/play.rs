@@ -278,7 +278,16 @@ fn map_file(name: &str, places: &Places) -> Result<(), String> {
         }
     }
     let inside = |p: &Path| p.canonicalize().ok();
-    let (Some(root), Some(file)) = (inside(&places.model_root), inside(&resolved)) else {
+    let Some(root) = inside(&places.model_root) else {
+        return Err(format!("names {name}, which is not there"));
+    };
+    // Stage S29: by its words alone the path must stay inside the model's folder, whether or
+    // not such a file is there: so the note says "outside" on every system (on Windows no
+    // "/etc/passwd" exists, and the note had said "not there").
+    if !resolved.starts_with(&root) {
+        return Err(format!("names {name}, which is outside the model's folder"));
+    }
+    let Some(file) = inside(&resolved) else {
         return Err(format!("names {name}, which is not there"));
     };
     if !file.starts_with(&root) {
