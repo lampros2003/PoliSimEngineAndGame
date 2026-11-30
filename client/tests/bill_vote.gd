@@ -7,6 +7,10 @@ extends SceneTree
 ## chart marks nothing. Stage S13.2: through the basic rate's popup on the board.
 ## Stage S23: first a cut in the basic rate, which passes easily, whose popup names no bloc
 ## against it; then the rise, which falls, whose popup does.
+## Stage S27: a bill that falls costs nothing (the engine spends capital only on a bill that
+## passes): the rise, typed as a player types it, leaves the top bar's capital as it is (no "→"),
+## its price on the card is struck through, muted, and said to cost nothing; after the month its
+## report line carries a price of nought and the capital's account spends nothing on bills.
 
 var main: Control
 
@@ -51,10 +55,14 @@ func _initialize() -> void:
 		return _fail("the popup of a bill that passes %d to %d says: %s" % [int(easy["votes_for"]), int(easy["seats"]) - int(easy["votes_for"]), easy_said])
 	main.close_popup()
 	await _settle()
-	var refused: String = main.game.set_lever("basic_rate", 0.21)
-	if refused != "":
-		return _fail(refused)
+	main.type_lever("basic_rate", 21.0)
 	await _settle()
+	if not is_equal_approx(float(main.game.pending().get("basic_rate", 0.0)), 0.21):
+		return _fail("the rise was not put: %s" % [main.game.pending()])
+	# Stage S27: the capital owes nothing for a bill that falls.
+	var bar_change: Label = main._capital.get_meta("change")
+	if bar_change.text.begins_with("→") or main.capital_text().contains("for bills waiting") or str(main.board.centre.get("capital", "")).contains("→"):
+		return _fail("a bill that falls is charged: the top bar reads '%s', '%s', the centre '%s'" % [bar_change.text, main.capital_text(), main.board.centre.get("capital", "")])
 	# Stage S21: the popup says, under the pointer, which blocs vote against the bill that falls.
 	main.open_node(main.board.policy_of("basic_rate"))
 	await _settle()
@@ -75,6 +83,8 @@ func _initialize() -> void:
 			or against.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING or against.get_visible_line_count() < against.get_line_count():
 		return _fail("who votes against on the card: shown %s, '%s' (want '%s'), in the row %s, cut %s" % [against.is_visible_in_tree(), against.text, whole, marks.is_ancestor_of(against), against.clip_text])
 	var against_said := against.text
+	if not marks.falls or marks.cost.get_theme_color("font_color") != main.Palette.MUTED or not marks.cost.tooltip_text.begins_with("Costs nothing"):
+		return _fail("the card shows the price of a bill that falls as if it will be paid: falls %s, '%s'" % [marks.falls, marks.cost.tooltip_text])
 	var row_words: Array = marks.find_children("*", "Label", true, false).filter(func(l): return (l as Label).is_visible_in_tree()).map(func(l): return (l as Label).text)
 	if row_words.any(func(w): return str(w).ends_with(" left")):
 		return _fail("the vote's row still says what the capital leaves: %s" % [row_words])
@@ -91,6 +101,11 @@ func _initialize() -> void:
 	var told := Array(main.report.lines_shown).filter(func(l): return str(l).contains(": voted down, 324\u2013326"))
 	if not main.report.visible or told.size() != 1 or main.notice_text().contains("voted down"):
 		return _fail("the player was not told once: report %s %s, notice %s" % [main.report.visible, main.report.lines_shown, main.notice_text()])
+	# Stage S27: the bill's line costs nought, and the capital's account spends nothing on bills.
+	var bill_line: Array = main.report._sections[0][1]
+	var account: Array = main.report._sections[1][1] if str(main.report._sections[1][0]) == "Political capital" else []
+	if bill_line.is_empty() or float(bill_line[0].get("price", -1.0)) != 0.0 or account.is_empty() or str(account[0]["name"]).contains("bills"):
+		return _fail("the report charges a bill that fell: %s / %s" % [bill_line, account])
 	# Stage S26: in the coalition the election made, "Approval" at Parliament's head is the top
 	# bar's (the player's party), and the governing parties' total is "Coalition", another figure;
 	# the player's party's change in the parties' table wears its verdict, as on the top bar.

@@ -165,7 +165,14 @@ func _initialize() -> void:
 		rested.append("%d of %d and %d groups at %dx%d" % [labelled, labels, groups_labelled, view.x, view.y])
 	# Stage S19: every name with its own node, at the sizes people play at; a leader is the
 	# exception (no more than one name in five is on one).
+	# Stage S27: the effects table, so that the links are measured and wear their tones and tags.
+	var waited := Time.get_ticks_msec()
+	while main.effects_running or board.effects.is_empty():
+		await process_frame
+		if Time.get_ticks_msec() - waited > 150000:
+			return _fail("the effects table never arrived")
 	var named_at := []
+	var lit_said := []
 	for view in LABEL_SIZES:
 		board.size = view - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
 		board.layout()
@@ -194,6 +201,11 @@ func _initialize() -> void:
 		var rim_then := _rim_wrong(board)
 		if rim_then != "":
 			return _fail("at %dx%d %s" % [view.x, view.y, rim_then])
+		# Stage S27: what stands round a lit node is readable (S27.1, findings 10 and 12).
+		var lit_wrong := _lit_wrong(board)
+		if lit_wrong != "":
+			return _fail("at %dx%d %s" % [view.x, view.y, lit_wrong])
+		lit_said.append("%dx%d %s" % [view.x, view.y, _lit_said])
 	# Stage S20: the figures follow the month, and the board is not laid out again for it: no
 	# node moves, and only a name whose figure outgrew its room may.
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
@@ -404,8 +416,53 @@ func _initialize() -> void:
 		return _fail("the UK's automatic board (dog_licence.toml) at 1440x900: %s %s" % ["; ".join(fault_lines(auto_wrong)), ", ".join(auto_found)])
 	var auto_policies: int = board.keys_of("policy").size()
 	var auto_led := Array(board.keys_of("policy") + board.keys_of("indicator")).filter(func(k): return (board.nodes[k]["leader"] as PackedVector2Array).size() == 2).size()
-	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; every name with its own node at %s, the largest statistics with their figures; %s; an automatic board for mini, its middle empty; the UK's automatic board (dog_licence.toml), %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), ", ".join(named_at), kept_place, auto_policies, auto_led])
+	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; every name with its own node at %s, the largest statistics with their figures; round a lit node: %s; %s; an automatic board for mini, its middle empty; the UK's automatic board (dog_licence.toml), %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), ", ".join(named_at), "; ".join(lit_said), kept_place, auto_policies, auto_led])
 	quit(0)
+
+
+## Stage S27: what is wrong round the board's nodes as they are now laid out, or "": every
+## statistic's badge stands with its arrow clear of every name at rest and its disc clear of every
+## other node (`badge_clash`); and, with each policy, statistic and group pointed at in turn, no
+## two of the sign tags on its links overlap (S27.1, finding 12: "tiny and pile up on top of each
+## other"); and the tag of GDP and of Unemployment (the readers' pictures 02 and 12) covers none of
+## the names of the nodes its links run to. How many tags were shown, and how many tags of every
+## node pointed at lay on a lit neighbour's name (the rest had no room clear), go in `_lit_said`.
+var _lit_said := ""
+
+
+func _lit_wrong(board) -> String:
+	for key in board.keys_of("indicator"):
+		var clash: String = board.badge_clash(board.nodes[key])
+		if clash != "":
+			return "the badge of %s lies on %s" % [key, clash]
+	var tags := 0
+	var tagged_nodes := 0
+	var covering := []
+	for key in board.keys_of("policy") + board.keys_of("indicator") + board.keys_of("group"):
+		main.hover(key)
+		var boxes: Array = board.link_tag_boxes()
+		tags += boxes.size()
+		tagged_nodes += 1 if not boxes.is_empty() else 0
+		for i in boxes.size():
+			for j in range(i + 1, boxes.size()):
+				if (boxes[i] as Rect2).intersects(boxes[j]):
+					main.hover("")
+					return "pointing at %s two tags on its links overlap: %s and %s" % [key, boxes[i], boxes[j]]
+		var tag: Rect2 = board.tag_box()
+		var covered := []
+		for other in board.linked(key):
+			if other != key and board.nodes[other]["kind"] != "group" and tag.intersects(board.nodes[other]["label_rect"]):
+				covered.append(other)
+		if not covered.is_empty():
+			if key in ["indicator:gdp", "indicator:unemployment_rate"]:
+				main.hover("")
+				return "pointing at %s its tag lies on the names of %s" % [key, covered]
+			covering.append(key)
+	main.hover("")
+	if tags == 0:
+		return "no link wears a sign tag (none neither good nor bad was measured)"
+	_lit_said = "%d sign tags on the links of %d nodes, none over another; %d tags on a lit neighbour's name %s" % [tags, tagged_nodes, covering.size(), covering]
+	return ""
 
 
 func _button(at: Vector2, pressed: bool) -> InputEventMouseButton:

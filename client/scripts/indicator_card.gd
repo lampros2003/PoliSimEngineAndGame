@@ -519,7 +519,8 @@ func show_history(steps: PackedInt64Array, markers: Array, series_of: Callable) 
 	_series_of = series_of
 	_steps = steps
 	_markers = markers
-	if steps.size() < 2:
+	# Stage S27: by the chart's own rule (chart.gd worth_showing: three points), not two.
+	if not chart.worth_showing():
 		_open_first.call_deferred()
 
 
@@ -531,15 +532,17 @@ var _markers: Array = []
 var _entries := {}
 
 
-## Adds one more series to the chart, in brick; a second comparison replaces the first.
+## Adds one more series to the chart, a comparison; a second comparison replaces the first.
 ## Stage S20: one of another unit, or of another size, too (from "why it moved"): the chart
-## gives it a scale of its own on the right, in its colour (chart.split).
+## gives it a scale of its own on the right (chart.split).
+## Stage S27: drawn in the chart's comparison ink (chart.gd COMPARE), which carries no verdict;
+## it was brick, the red of the worse.
 func compare_with(r: String, label: String) -> void:
 	if chart == null or r == row:
 		return
 	var other: Dictionary = _entries.get(_entry_of_row(_entries, r.trim_prefix("-")), {})
 	if chart.series.size() > 1:
 		chart.series.resize(1)
-	chart.series.append({"row": r, "label": label, "values": PackedFloat64Array(), "color": Palette.BRICK, "entry": other})
+	chart.series.append({"row": r, "label": label, "values": PackedFloat64Array(), "color": chart.COMPARE, "entry": other})
 	if _series_of.is_valid():
 		show_history(_steps, _markers, _series_of)

@@ -15,6 +15,7 @@ extends PanelContainer
 
 const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
+const PopupCard := preload("res://scripts/popup.gd")  # stage S27: for its sign that a card scrolls
 
 ## A line was pressed: a board key ("policy:...", "indicator:...", "group:...") or
 ## "entry:<name>" for a value off the board.
@@ -34,6 +35,14 @@ var _box: VBoxContainer
 var _head: Label
 var _kicker: Label  # "The month's report", over a single month's heading
 var _tween: Tween
+## Stage S27: the lines scroll under the head when the report would pass the window's foot (a
+## month of several bills, each with its price, a situation, an election and capital's account
+## ran off a 1366x768 screen), with the house's sign that there is more below (popup.gd
+## MoreBelow, rule 16); the kicker, the heading and Close stay above what scrolls.
+var _scroll: ScrollContainer
+var _more: Control
+## The room kept under the report at the window's foot.
+const FOOT := 16.0
 
 
 func _ready() -> void:
@@ -71,16 +80,28 @@ func _ready() -> void:
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(dismiss)
 	bar.add_child(close)
+	_scroll = ScrollContainer.new()
+	_scroll.name = "lines"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true  # what the keyboard reaches is scrolled into view
+	column.add_child(_scroll)
 	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 24)
 	margin.add_theme_constant_override("margin_top", 8)
 	margin.add_theme_constant_override("margin_bottom", 16)
-	column.add_child(margin)
+	_scroll.add_child(margin)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 4)
 	_box.custom_minimum_size.x = WIDTH - 48.0
 	margin.add_child(_box)
+	# A line that wraps once laid out makes the lines taller than they were measured.
+	margin.minimum_size_changed.connect(func() -> void: _place.call_deferred())
+	var more := PopupCard.MoreBelow.new()
+	add_child(more)
+	more.watch(_scroll)
+	_more = more
 	get_viewport().size_changed.connect(_place)
 
 
@@ -101,11 +122,22 @@ func _input(event: InputEvent) -> void:
 ## five). A line of tone "ask" (a question that stopped the run) is in the question's ochre.
 ## Stage S22: both wear a kicker, a span's in the plural ("The months' report" over "July 2025 to
 ## November 2025"), so the two read as one sheet.
-func set_report(heading: String, sections: Array, span := false) -> void:
+## Stage S27: a run cut short says by how much in its kicker (`cut`, "5 of 12 months": "The months'
+## report · 5 of 12 months"); main puts what stopped it first in the report.
+func set_report(heading: String, sections: Array, span := false, cut := "") -> void:
 	title = heading
 	_sections = sections
-	_kicker.text = ("The months' report" if span else "The month's report").to_upper()
+	_cut = cut
+	_kicker.text = (("The months' report" if span else "The month's report") + ((" · " + cut) if cut != "" else "")).to_upper()
 	_build()
+
+
+## Stage S27: for the checks: how far short a run of months stopped ("5 of 12 months"), or "".
+var _cut := ""
+
+
+func cut_short() -> String:
+	return _cut
 
 
 ## Fills the report and opens it.
@@ -149,6 +181,21 @@ func _place() -> void:
 	if not visible:
 		return
 	position = Vector2(16.0, top_margin + 10.0)
+	# Stage S27: the lines as tall as they are, or as the window leaves under the head.
+	var lines: float = (_scroll.get_child(0) as Control).get_combined_minimum_size().y
+	var head: float = get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	var high := (get_parent() as Control).size.y if get_parent() is Control else get_viewport_rect().size.y  # the window main fills
+	var room := high - position.y - FOOT - head
+	var tall := maxf(minf(lines, room), 0.0)
+	if not is_equal_approx(_scroll.custom_minimum_size.y, tall):
+		_scroll.custom_minimum_size.y = tall
+	_scroll.custom_minimum_size.x = WIDTH
+	reset_size()
+
+
+## Stage S27: for the checks: true while the sign that the lines go on below shows.
+func more_below() -> bool:
+	return _more != null and bool(_more.call("showing"))
 
 
 func _build() -> void:
@@ -159,7 +206,7 @@ func _build() -> void:
 		child.queue_free()
 	lines_shown.clear()
 	_head.text = title
-	accessibility_name = "%s, %s" % ["The months' report" if _kicker.text.begins_with("THE MONTHS'") else "The month's report", title]  # stage S24: where a reader is
+	accessibility_name = "%s, %s%s" % ["The months' report" if _kicker.text.begins_with("THE MONTHS'") else "The month's report", title, (", " + _cut) if _cut != "" else ""]  # stage S24: where a reader is
 	var any := false
 	for section in _sections:
 		var items: Array = section[1]
@@ -186,6 +233,8 @@ func _build() -> void:
 		quiet.text = "A quiet month."
 		quiet.theme_type_variation = "Muted"
 		_box.add_child(quiet)
+	_scroll.scroll_vertical = 0
+	_place()
 
 
 func _line(item: Dictionary) -> Button:
@@ -231,7 +280,8 @@ func _line(item: Dictionary) -> Button:
 	keep.content_margin_left = mark
 	label.add_theme_stylebox_override("normal", keep)
 	# Stage S25: the colour with the verdict's mark (Palette.verdict), after the alignment.
-	Palette.verdict(label, {"good": "good", "bad": "bad", "notice": "bad"}.get(tone, "neither"))
+	# Stage S27: "nothing" for a nought in its column (an account's line that is nought), muted.
+	Palette.verdict(label, {"good": "good", "bad": "bad", "notice": "bad", "nothing": "nothing"}.get(tone, "neither"))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if natural > room:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -247,10 +297,42 @@ func _line(item: Dictionary) -> Button:
 	# Stage S21: what the month's bills did to the figure ("your bills +2.10 pts"), small and
 	# muted under it; nothing in a month with no bill.
 	var aside := str(item.get("aside", ""))
+	# Stage S27: a bill's line carries what it cost, the coin and its price under what became of it,
+	# in the aside's place ("🪙 8.6"; "🪙 0.0" for a bill voted down or refused, which costs nothing),
+	# so the month's bills add up to the capital's own account below them.
+	var priced := item.has("price")
+	if priced:
+		aside = "%.1f" % float(item["price"])
 	# Stage S24: the figure at the right is the line's own to a screen reader (it read the name alone).
-	button.accessibility_name = "%s, %s%s" % [button.text, figure, (", " + aside) if aside != "" else ""]
+	button.accessibility_name = "%s, %s%s" % [button.text, figure, (", " + (("cost %s political capital" % aside) if priced else aside)) if aside != "" else ""]
 	var below := 0.0
 	if aside != "":
+		var holder := HBoxContainer.new()
+		holder.name = "aside_line"
+		holder.alignment = BoxContainer.ALIGNMENT_END
+		holder.add_theme_constant_override("separation", 4)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.anchor_left = 1.0
+		holder.anchor_right = 1.0
+		holder.anchor_top = 1.0
+		holder.anchor_bottom = 1.0
+		holder.offset_left = -(8.0 + FIGURE_MOST)
+		holder.offset_right = -8.0
+		holder.offset_top = -24.0
+		holder.offset_bottom = -4.0
+		holder.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		button.add_child(holder)
+		if priced:
+			var coin := TextureRect.new()
+			coin.name = "coin"
+			coin.texture = Palette.icon("capital", 14)
+			coin.custom_minimum_size = Vector2(14, 14)
+			coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			coin.self_modulate = Palette.MUTED
+			coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder.add_child(coin)
 		var small := Label.new()
 		small.name = "aside"
 		small.text = aside
@@ -258,16 +340,7 @@ func _line(item: Dictionary) -> Button:
 		small.add_theme_font_size_override("font_size", Palette.SMALL - 1)
 		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		small.anchor_left = 1.0
-		small.anchor_right = 1.0
-		small.anchor_top = 1.0
-		small.anchor_bottom = 1.0
-		small.offset_left = -(8.0 + FIGURE_MOST)
-		small.offset_right = -8.0
-		small.offset_top = -24.0
-		small.offset_bottom = -4.0
-		small.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		button.add_child(small)
+		holder.add_child(small)
 		below = 16.0
 		label.offset_bottom = -4.0 - below
 	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - room - mark - 16.0, Palette.FONT_SIZE).y

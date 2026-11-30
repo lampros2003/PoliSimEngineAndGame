@@ -8,6 +8,7 @@ extends RefCounted
 
 const Palette := preload("res://scripts/palette.gd")
 const PoliticsPanel := preload("res://scripts/politics_panel.gd")
+const Chart := preload("res://scripts/chart.gd")  # stage S27: its comparison line's ink
 
 const TEXT := 4.5
 const LARGE := 3.0
@@ -237,6 +238,8 @@ static func pairs() -> Array:
 		out.append(["a statistic's ring and a link, %s" % state[0], state[1], dark, LARGE])
 	for i in Palette.SERIES.size():
 		out.append(["a chart's line %d" % (i + 1), Palette.SERIES[i], Palette.CARD, LARGE])
+	# Stage S27: a chart's comparison line, every line after the first (chart.gd COMPARE).
+	out.append(["a chart's comparison line", Chart.COMPARE, Palette.CARD, LARGE])
 	for i in PoliticsPanel.BLOC_COLOURS.size():
 		out.append(["bloc %d's seats" % (i + 1), PoliticsPanel.BLOC_COLOURS[i], Palette.CARD, LARGE])
 	for under in grounds:
@@ -266,7 +269,10 @@ const APART := 25.0
 ## difference. Nine colours all 3 to 1 on card stock leave little room in lightness, which is
 ## what a reader without red and green tells colours by: the nine above keep 12, and the old
 ## Liberal and Scottish nationalist pair was 4.2.
-const APART_RED_GREEN := 10.0
+## Stage S27: 20, from 10. A seat is a dot of 7 to 9 px, and at 10 (the third reading found three
+## pairs at 12 to 15) a protanope could not tell Liberal from Green, Centre-left from Populist
+## right, or Welsh nationalist from Others. With the colours chosen again the nine keep 21.
+const APART_RED_GREEN := 20.0
 ## Every scenario is held to at least this many blocs' colours, whatever it uses.
 const BLOCS_HELD := 8
 
@@ -484,7 +490,9 @@ static func sign_faults() -> PackedStringArray:
 	# solid for the better, hollow for the worse, solid in ink for neither; it points the way the
 	# figure moved, keeps one width in every state, and stands on the top bar at 3 to 1.
 	# Stage S26: in the fill of its kind (BETTER, WORSE; ink for neither), as the badge is.
-	var arrows := {"good": ["solid", Palette.BETTER], "bad": ["hollow", Palette.WORSE], "neither": ["solid", Palette.INK]}
+	# Stage S27: neither is a plain arrow (a stem and an open head) in ink, kind "line": the solid
+	# ink triangle it was told from the better one by colour alone.
+	var arrows := {"good": ["solid", Palette.BETTER], "bad": ["hollow", Palette.WORSE], "neither": ["line", Palette.INK]}
 	var widths := {}
 	for tone in arrows:
 		for way in [1, -1, 0]:
@@ -510,6 +518,13 @@ static func sign_faults() -> PackedStringArray:
 		out.append("an arrow's label takes %d widths across its states" % widths.size())
 	if Palette.arrow_kind("good") == Palette.arrow_kind("bad"):
 		out.append("arrows for the better and the worse are drawn alike")
+	# Stage S27: the three kinds all different, and the hollow arrow's hole open at the smallest
+	# badge (it was 1.3 px across there, and a colour-blind reader could not tell it from solid).
+	if Palette.arrow_kind("neither") in [Palette.arrow_kind("good"), Palette.arrow_kind("bad")]:
+		out.append("an arrow for neither is drawn as one for the better or the worse (%s)" % Palette.arrow_kind("neither"))
+	var smallest := Palette.arrow_hole(Web.badge_radius(0.0) * Web.BADGE_ARROW)
+	if smallest < 0.4:
+		out.append("the hollow arrow at the smallest badge has a hole %.2f of its inside, under 0.4" % smallest)
 	# Bars: for the worse hollow, for the better and for neither solid, both ways round.
 	for spec in [["high", 0.5, false], ["high", -0.5, true], ["low", 0.5, true], ["low", -0.5, false], ["", 0.5, false], ["", -0.5, false]]:
 		var bar := Bar.new()

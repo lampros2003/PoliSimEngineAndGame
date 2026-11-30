@@ -14,6 +14,10 @@ extends SceneTree
 ## With the field shut to its button, "/" opens it to type in (a figure gives way to it if
 ## it must) and Esc shuts it again. With bills waiting that cost more than there is (the
 ## widest the capital gets) the bar still fits at every width.
+## Stage S27: the bar is fitted at its fullest, so at 1366, 1440, 1600 and 1920 wide the set of
+## headline figures is the same in month one, in month two (the approval's change showing), with
+## a bill waiting, with the bills short, and with a question waiting ("Decide"): Unemployment
+## stood on the bar in January and left it in February.
 
 const WIDEST := 2560
 const ALL_FIGURES := 1920  # every headline figure shows at this width and wider
@@ -28,6 +32,9 @@ func _initialize() -> void:
 	await _settle()
 	root.size = Vector2i(WIDEST, 1440)
 	await _frames(6)
+	var steady := await _same_figures()
+	if steady != "":
+		return _fail(steady)
 	for month in 3:
 		for d in main.unanswered_dilemmas():
 			main.answer_dilemma(str(d["name"]), 1)
@@ -171,9 +178,70 @@ func _initialize() -> void:
 			return _fail("with the mod on at %d wide the count of mods came after the buttons' words, or came back: %s" % [width, state])
 		if not state["mods"] and mods_went == 0:
 			mods_went = width
-	print("top bar: at %d wide every headline figure, the search field and every button's words; narrowed to %d in the stated order and never out of it (%s), every headline figure still there at %d, the bar inside the window at every width, also with the capital short; approval and capital on it throughout; \"/\" opens the search's button (%d figure%s giving way to it at 1366) and Esc shuts it; no piece over another with a sheet opened and shut; all back at %d; with a mod on, its count the first to give way (at %d; the name alone at 1366, every figure kept)" % [
-		WIDEST, NARROWEST, ", ".join(steps), ALL_FIGURES, gave, "" if gave == 1 else "s", WIDEST, mods_went])
+	print("top bar: at %d wide every headline figure, the search field and every button's words; narrowed to %d in the stated order and never out of it (%s), every headline figure still there at %d, the bar inside the window at every width, also with the capital short; approval and capital on it throughout; \"/\" opens the search's button (%d figure%s giving way to it at 1366) and Esc shuts it; no piece over another with a sheet opened and shut; all back at %d; with a mod on, its count the first to give way (at %d; the name alone at 1366, every figure kept); the same figures in month one, month two, with a bill waiting, the bills short and a question waiting (%s)" % [
+		WIDEST, NARROWEST, ", ".join(steps), ALL_FIGURES, gave, "" if gave == 1 else "s", WIDEST, mods_went, "; ".join(_steady)])
 	quit(0)
+
+
+## Stage S27: the headline figures on the bar at each of four widths, in five states of the game,
+## the same in all; "" when they are, else what differed.
+func _same_figures() -> String:
+	var seen := {}
+	var states := ["month one", "month two", "a bill waiting", "the bills short", "a question waiting"]
+	for state in states:
+		match state:
+			"month one":
+				main.advance(1)
+			"month two":
+				main.advance(1)
+			"a bill waiting":
+				main.type_lever("basic_rate", 22.0)
+				main.close_popup()
+			"the bills short":
+				main.type_lever("basic_rate", 50.0)
+				main.type_lever("vat_rate", 35.0)
+				main.close_popup()
+			"a question waiting":
+				main.game.cancel_lever("basic_rate")
+				main.game.cancel_lever("vat_rate")
+				await _settle()
+				for i in 40:
+					if not main.unanswered_dilemmas().is_empty():
+						break
+					main.advance(1)
+					await _settle()
+				if main.unanswered_dilemmas().is_empty():
+					return "no question came in forty months"
+				if main.dilemma_dialog != null and is_instance_valid(main.dilemma_dialog):
+					main.dilemma_dialog.close()
+		await _settle()
+		main.report.dismiss()
+		if state == "the bills short" and not main._capital_short:
+			return "two large bills did not leave the capital short: costs %s, falls %s, capital %s, pending %s" % [main._costs, main._falls, main.game.latest("political_capital"), main.game.pending()]
+		if state == "a question waiting" and main._advance[0].text != "Decide":
+			return "Next month does not say Decide with a question waiting"
+		for width in [1366, 1440, 1600, 1920]:
+			await _width(width)
+			var shown := PackedStringArray()
+			for key in main._chip:
+				if (main._chip[key]["button"] as Control).is_visible_in_tree():
+					shown.append(str(key))
+			if not seen.has(width):
+				seen[width] = [state, shown]
+			elif seen[width][1] != shown:
+				return "at %d wide the headline figures are %s in %s and %s with %s" % [width, seen[width][1], seen[width][0], shown, state]
+	for d in main.unanswered_dilemmas():
+		main.answer_dilemma(str(d["name"]), 1)
+	await _settle()
+	_steady = seen.keys().map(func(w): return "%d: %s" % [w, ", ".join(seen[w][1])])
+	# The rest of the check plays from a new game, as before (its bills must still be short).
+	main.start(main.scenario_path)
+	await _settle()
+	await _width(WIDEST)
+	return ""
+
+
+var _steady: Array = []
 
 
 ## Two pieces of the bar that lie over one another, in words, or "": each piece that shows

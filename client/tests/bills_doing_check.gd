@@ -87,7 +87,7 @@ func _initialize() -> void:
 	var span_filled := Time.get_ticks_msec() - started
 	if main.bills_doing.is_empty():
 		return _fail("a run of three months: no figure carries what the bill did: %s" % [main.report.lines_shown])
-	if int(main._without_bills.get("steps_done", -1)) != 3 + ran or main.report._kicker.text != "THE MONTHS' REPORT":
+	if int(main._without_bills.get("steps_done", -1)) != 3 + ran or main.report._kicker.text != "THE MONTHS' REPORT" + ("" if ran == 3 else " · %d OF 3 MONTHS" % ran):  # stage S27: a run cut short says so
 		return _fail("a run of three months: the bills' part of month %s, under %s" % [main._without_bills.get("steps_done"), main.report._kicker.text])
 	# The same game with the health cut and no later bill.
 	var cut := PoliSim.new()

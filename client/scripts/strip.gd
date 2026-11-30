@@ -9,8 +9,12 @@ extends Control
 ## good, red if bad, blue if neither, ochre for a question waiting. Pointing at one says since
 ## when; a click opens it.
 ## Stage S21: the row never runs off the window: it keeps the order it is given (main puts
-## the situations first) and, when the pennants are wider than the room, ends in one pennant
+## the questions waiting first, stage S27) and, when the pennants are wider than the room, ends in one pennant
 ## "+5" that lists the rest. A pennant is shown whole or not at all.
+## Stage S27: an answer the player gave is a pennant of its own kind (tone "answer"): card stock
+## with an ink staff and ink words, never a colour of news nor the ochre of a question waiting
+## (it was the print's blue, and read as the game deciding). The count of the rest is "2 more", on
+## a tab without a notch that opens its list ("+2" read as a change, and was not understood).
 
 const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
@@ -24,7 +28,7 @@ const HEIGHT := 34.0
 const LINE_ROOM := 240.0
 const GAP := 12.0
 
-## The flags shown: each {key, text, since, tone ("good", "bad", "plain", "ask"), doc, ...}.
+## The flags shown: each {key, text, since, tone ("good", "bad", "plain", "ask", "answer"), doc, ...}.
 var flags: Array = []
 ## For the checks: the whole of the notice on the line, or "" when none is shown.
 var line_text := ""
@@ -150,7 +154,7 @@ func set_flags(list: Array) -> void:
 		_row.add_child(pennant)
 	_more = Pennant.new()
 	_more.name = "flag_more"
-	_more.flag = {"key": "more", "text": "+0", "tone": "more"}
+	_more.flag = {"key": "more", "text": more_words(0), "tone": "more"}
 	_more.pressed.connect(open_list)
 	_row.add_child(_more)
 	_arrange()
@@ -160,7 +164,7 @@ func set_flags(list: Array) -> void:
 			again.grab_focus()
 
 
-## Stage S21: opens the list of the flags the row has no room for, under the "+N" pennant.
+## Stage S21: opens the list of the flags the row has no room for, under the "2 more" tab.
 func open_list() -> void:
 	if hidden_flags.is_empty() or _more == null:
 		return
@@ -222,7 +226,7 @@ func _fit() -> void:
 		shown = 0
 		var used := 0.0
 		for i in pennants.size():
-			var more_wide := Pennant.width_of({"text": "+%d" % (pennants.size() - i - 1), "tone": "more"})  # by hand: a count of pennants, not a change
+			var more_wide := Pennant.width_of({"text": more_words(pennants.size() - i - 1), "tone": "more"})
 			var next: float = used + (GAP if used > 0.0 else 0.0) + float(widths[i])
 			if next + GAP + more_wide > room:
 				break
@@ -238,11 +242,16 @@ func _fit() -> void:
 			hidden_flags.append(f)
 	_more.visible = not hidden_flags.is_empty()
 	if _more.visible:
-		_more.flag = {"key": "more", "text": "+%d" % hidden_flags.size(), "tone": "more"}  # by hand: a count of pennants, not a change
+		_more.flag = {"key": "more", "text": more_words(hidden_flags.size()), "tone": "more"}
 		_more.custom_minimum_size = Vector2(Pennant.width_of(_more.flag), 26.0)
 		Focus.tip(_more, "\n".join(hidden_flags.map(func(f: Dictionary) -> String: return str(f["text"]))))
 		_more.accessibility_name = "%d more: %s" % [hidden_flags.size(), ", ".join(hidden_flags.map(func(f: Dictionary) -> String: return str(f["text"])))]
 		_more.queue_redraw()
+
+
+## Stage S27: the count of the pennants behind the tab, as a count ("2 more"), never as a change.
+static func more_words(n: int) -> String:
+	return "%d more" % n
 
 
 ## Stage S25: the room the line needs for its words as far as their first figure (to the first
@@ -288,13 +297,19 @@ class Pennant extends Control:
 	static func spoken(f: Dictionary) -> String:
 		return str(f["text"]) + str(f.get("since", ""))
 
-	## Stage S21: a pennant's width for its words, known before it is made.
+	## Stage S21: a pennant's width for its words, known before it is made. Stage S27: the tab of
+	## the rest keeps room for its chevron.
 	static func width_of(f: Dictionary) -> float:
 		var font := Palette.text(600 if str(f.get("tone", "")) in ["ask", "more"] else 500)
-		return ceilf(font.get_string_size(str(f["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 34.0)
+		return ceilf(font.get_string_size(str(f["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 34.0 + (8.0 if str(f.get("tone", "")) == "more" else 0.0))
 
 	static func colour_of(tone: String) -> Color:
-		return {"good": Palette.BETTER, "bad": Palette.WORSE, "ask": Palette.ASK, "more": Palette.CARD}.get(tone, Palette.STEADY)
+		return {"good": Palette.BETTER, "bad": Palette.WORSE, "ask": Palette.ASK, "more": Palette.CARD, "answer": Palette.CARD}.get(tone, Palette.STEADY)
+
+	## Stage S27: the words in ink on a light cloth (a question waiting, an answer given, the tab
+	## of the rest), in card on a dark one (a situation).
+	static func inked(tone: String) -> bool:
+		return tone in ["ask", "more", "answer"]
 
 	## Stage S21: a pennant's colour as a square, for the list behind "+N".
 	static func swatch(tone: String) -> Texture2D:
@@ -309,6 +324,10 @@ class Pennant extends Control:
 		var notch := rect.size.y * 0.3
 		var cloth := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.end.x - notch, rect.get_center().y),
 			Vector2(rect.end.x, rect.end.y), Vector2(rect.position.x, rect.end.y)])
+		# Stage S27: the tab of the rest is no pennant: a plain tab, square at its end, with a chevron
+		# that says it opens a list.
+		if tone == "more":
+			cloth = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
 		var shadow := PackedVector2Array()
 		for p in cloth:
 			shadow.append(p + Vector2(3, 3))
@@ -317,9 +336,16 @@ class Pennant extends Control:
 		cloth.append(cloth[0])
 		var hot := get_global_rect().has_point(get_global_mouse_position())
 		draw_polyline(cloth, Palette.INK, 3.0 if hot else 1.5, true)
+		# Stage S27: an answer given wears an ink staff down its hoist, the player's mark on a cloth of
+		# card stock: neither a colour of news nor the ochre of a question waiting.
+		if tone == "answer":
+			draw_rect(Rect2(rect.position, Vector2(4.0, rect.size.y)), Palette.INK)
 		var font := Palette.text(600 if tone in ["ask", "more"] else 500)
 		draw_string(font, Vector2(10, rect.get_center().y + 14 * 0.36), str(flag["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
-			Palette.INK if tone in ["ask", "more"] else Palette.CARD)
+			Palette.INK if inked(tone) else Palette.CARD)
+		if tone == "more":
+			var c := Vector2(rect.end.x - 12.0, rect.get_center().y)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -2), c + Vector2(4, -2), c + Vector2(0, 3)]), Palette.INK)
 		# Stage S24: the house ring while it has the keyboard (not after a click, as a button).
 		if has_focus(true):
 			draw_style_box(Palette.focus_ring(), Rect2(Vector2.ZERO, size))

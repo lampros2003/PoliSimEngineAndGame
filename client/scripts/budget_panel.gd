@@ -199,8 +199,12 @@ func refresh(latest: Callable, previous: Callable, first := Callable(), done := 
 		if now != null and start != null:
 			since.append([cells[3], entry, int(now) - int(start)])
 		compare = compare or before != null
-		Palette.verdict(cells[2], _tone(now, before, line["sign"]))
-		Palette.verdict(cells[3], _tone(now, start, line["sign"]))
+		# Stage S27: a line's change is an amount, in ink: the Budget's title is the balance, and
+		# only the balance moves for the better or the worse (rule 10). Every rise in spending wore
+		# the ring of the worse, "even investment" (the third reading), and every rise in revenue
+		# the dot of the better, which made this the busiest sheet in the game.
+		Palette.verdict(cells[2], _tone(now, before, 0))
+		Palette.verdict(cells[3], _tone(now, start, 0))
 		# Stage S21: a line that is nought in every column says nothing: it is left out (it stays
 		# in `_lines`, so what the checks read of the first month is unchanged).
 		var silent := (now == null or int(now) == 0) and (before == null or int(before) == 0) and (start == null or int(start) == 0)
@@ -215,8 +219,10 @@ func refresh(latest: Callable, previous: Callable, first := Callable(), done := 
 			else:
 				sums[key][i] += int(v)
 	var money := {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
+	# Stage S27: the totals as the lines: more revenue is not good of itself, nor more spending bad
+	# (a rise in both can leave the balance better or worse); the balance under them is the judge.
 	for key in ["revenue", "spending"]:
-		_show_total(key, sums[key], known[key], money, 1 if key == "revenue" else -1, changes, since)
+		_show_total(key, sums[key], known[key], money, 0, changes, since)
 	_sums = [float(sums["revenue"][0]), float(sums["spending"][0])] if known["revenue"][0] and known["spending"][0] else [0.0, 0.0]
 	_summary.queue_redraw()
 	var balance := []
@@ -344,6 +350,12 @@ func _compare(on: bool, long := false) -> void:
 				c.visible = false
 
 
+## Stage S27: the two bars in one ink, and the gap between their ends drawn as what it is: on
+## revenue's line, the stretch it falls short of spending, hollow in the red of the worse (a
+## deficit, rule 17), or the stretch it passes spending by, solid in the green of the better (a
+## surplus), with the figure under it. Two thin black lines stood at the shorter bar's end and
+## the longer's, read three ways by three readers (the last month, the gap, nothing at all);
+## and revenue in blue and spending in brick, the red of the worse, put a verdict on spending.
 func _draw_summary() -> void:
 	var top: float = maxf(_sums[0], _sums[1])
 	if top <= 0.0:
@@ -352,29 +364,44 @@ func _draw_summary() -> void:
 	var caps := Palette.display(600, 1)
 	var figure := Palette.display(500)
 	var width := _summary.size.x - 300.0
+	var gap: float = _sums[0] - _sums[1]
+	var tone := "good" if gap >= 0.0 else "bad"
+	var ends := [width * _sums[0] / top, width * _sums[1] / top]
+	var shorter: float = minf(ends[0], ends[1])
 	for i in 2:
 		var y := 8.0 + i * 46.0
-		var w: float = width * _sums[i] / top
-		var colour: Color = Palette.BLUE if i == 0 else Palette.BRICK
+		# Revenue's own bar stops at spending's end where it passes it: what is past is the surplus.
+		var w: float = ends[i] if i == 1 else shorter
 		_summary.draw_string(caps, Vector2(0, y + 24.0), ["REVENUE", "SPENDING"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
 		_summary.draw_rect(Rect2(100.0 + 4.0, y + 4.0, w, 30.0), Palette.SHADOW)
-		_summary.draw_rect(Rect2(100.0, y, w, 30.0), colour)
-		# Stage S13.4: each total in a column past both bars, so neither bar's end line crosses it.
+		_summary.draw_rect(Rect2(100.0, y, w, 30.0), Palette.LINE)
+		# Stage S13.4: each total in a column past both bars.
 		_summary.draw_string(figure, Vector2(116.0 + width, y + 24.0), fmt.value(money, int(_sums[i]), true, false), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.INK)
-	var gap: float = _sums[0] - _sums[1]
-	var x: float = 100.0 + width * minf(_sums[0], _sums[1]) / top
-	var x2: float = 100.0 + width * maxf(_sums[0], _sums[1]) / top
-	_summary.draw_line(Vector2(x, 2.0), Vector2(x, 92.0), Palette.INK, 1.5)
-	_summary.draw_line(Vector2(x2, 2.0), Vector2(x2, 92.0), Palette.INK, 1.5)
+	var stretch := absf(ends[0] - ends[1])
+	if stretch >= 1.0:
+		var at := Rect2(100.0 + shorter, 8.0, stretch, 30.0)
+		if gap >= 0.0:
+			_summary.draw_rect(Rect2(at.position + Vector2(4.0, 4.0), at.size), Palette.SHADOW)
+			_summary.draw_rect(at, Palette.mark_fill(tone))
+		else:
+			_summary.draw_rect(at.grow(-EDGE / 2.0), Palette.mark_fill(tone), false, EDGE)
 	var words: String = ("SURPLUS " if gap >= 0.0 else "DEFICIT ") + fmt.value(money, int(absf(gap)), true, false)
-	# Stage S25: with the verdict's mark before it, in the room after the bar's end line.
-	Palette.draw_verdict(_summary, caps, Vector2(x2 + 16.0 + Palette.mark_room(Palette.CAPS), 98.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS,
-		"good" if gap >= 0.0 else "bad")
+	# Stage S25: with the verdict's mark before it. Stage S27: under spending's bar, from the gap's
+	# start, so it stands by the stretch it names.
+	var x := 100.0 + shorter
+	Palette.draw_verdict(_summary, caps, Vector2(x + Palette.mark_room(Palette.CAPS), 98.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, tone)
+
+
+## Stage S27: the edge of the deficit's hollow stretch, as a hollow bar's (bar.gd EDGE).
+const EDGE := 2.0
 
 
 ## Green when the budget improves (more revenue, less spending), red when it worsens.
 ## Stage S25: as a verdict's word, for Palette.verdict, which sets its mark with its colour.
+## Stage S27: `sign` 0 for a change that is an amount and no verdict (a line, a total): ink.
 static func _tone(now: Variant, before: Variant, sign: int) -> String:
 	if now == null or before == null or int(now) == int(before):
 		return "nothing"
+	if sign == 0:
+		return "neither"
 	return "good" if (int(now) - int(before)) * sign > 0 else "bad"

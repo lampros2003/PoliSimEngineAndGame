@@ -40,12 +40,15 @@ reviews a change. They were written in stage S22 from an audit of every screen s
    that mean something: two places below ten, one from ten, none from a thousand.
 8. **"Nothing" in a column is a muted nought in the column's own form.** "no change" stands
    only in running words. A dash means not yet known.
-9. **Nothing is drawn that has nothing to show**: no chart of one point, no column of dashes,
-   no section that opens on an apology.
+9. **Nothing is drawn that has nothing to show**: no chart of fewer than three points, no
+   column of dashes, no section that opens on an apology, no line on the board that means
+   nothing.
 
 ## Colour
 
 10. **Green is good and red is bad, for the thing in the title**; ink is for what is neither.
+    An amount is not a verdict: in the Budget a line's change is ink, and the balance is the
+    judge.
     The colour goes on the figure wherever its bar or row is coloured, and it is never set
     without its mark: `Palette.verdict` and `Palette.draw_verdict` set the two together, and
     no script names GOOD or BAD itself (held: a lint reads the scripts). The government's
@@ -57,13 +60,16 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 13. **One green and one red.** BETTER, WORSE and ochre are for fills (a ring, a gauge, a
     pennant, a link, a bar); their text shades are GOOD, BAD and PENDING, and text is never
     set in a fill colour. A drawn mark (the dot or ring before a figure, an arrow, a badge, a
-    flag) is a fill, in the hue family of its figure. Brick is the red of the worse and also
-    the print's ink for a plate's field and a chart's second line; sage is the print's alone
-    (held: `contrast_check.gd`).
+    flag) is a fill, in the hue family of its figure. Brick is the red of the worse and the
+    print's ink for a plate's field; sage is the print's alone. A chart's first line is the
+    thing its card is about, in its own colour; every line after it is a comparison, thinner
+    and in the grey of a thinned rule with its scale muted, so that no second line reads as
+    a verdict (held: `contrast_check.gd`).
 
 ## Controls
 
-14. **A thing that can be pressed looks it, and a thing that cannot does not.** A primary
+14. **A thing that can be pressed looks it, says what it does, and a thing that cannot does
+    not.** A price alone is not a button: "Add" with its price is. A primary
     button, a plain button, a link, a row that opens, a tab, a pennant, a price button: each
     kind looks the same wherever it stands, and its disabled state is drawn.
 15. **Chosen is drawn one way**: the ochre tint with the ink edge (`Palette.chosen_row`, the
@@ -76,7 +82,8 @@ reviews a change. They were written in stage S22 from an audit of every screen s
     for. Hollow or broken: for the worse; solid: for the better; neither has no mark, or the
     arrow in ink. The whole mark is hollow, never a part of it: a ring before a figure (a dot
     for the better); a hollow bar; the arrow, on the top bar and as a statistic's badge (its
-    outline for the worse); a link in dots with a hollow head (dashes and a solid head for
+    outline for the worse, a plain arrow with a stem for neither), never so small that its
+    outline closes; a link in dots with a hollow head (dashes and a solid head for
     the better); a hollow gauge for a group under the floor; a hollow flag; a broken ring
     where less is better. The coin:
     political capital. A square of colour: a bloc, told from every other bloc's by readers
@@ -125,3 +132,11 @@ Guidelines (`docs/S24-PLAN.md`).
     `reader_check.gd`).
 25. **The window is never scaled past what it can hold**, and nothing the player must read
     leaves by itself before the next month (held: `keyboard_check.gd`).
+26. **What the screen shows at one width it shows all game**: the top bar keeps room for
+    every figure at its widest and chooses its figures once (held: `bar_check.gd`).
+27. **A thing the player did reads as the player's**: an answer given says "Your answer",
+    never the words of something about to happen to them. A figure that moves by the
+    player's hand and by the game's shows both parts (political capital: earned and spent).
+28. **Read cold.** After a stage that adds a mark or a form, the screens are put before
+    readers who have been told nothing, one of them through the simulation of colour
+    blindness; what two misread is a fault of the screen (`docs/S27-PLAN.md`).

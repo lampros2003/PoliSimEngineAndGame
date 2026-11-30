@@ -263,9 +263,14 @@ func _row(item: Dictionary) -> Button:
 	elif votes.size() == 2:
 		side.add_child(_vote(int(votes[0]), int(votes[1]), bool(item.get("passes", true))))
 		said.append(("The Commons would pass it, %s" if item.get("passes", true) else "The Commons would vote it down, %s") % Format.vote(int(votes[0]), int(votes[1])))
+		# Stage S27: a bill that falls costs nothing, as its struck price shows.
+		if not bool(item.get("passes", true)) and float(item.get("price", -1.0)) >= 0.0 and not said.is_empty():
+			said[0] = "Costs nothing if the Commons votes it down, as it would; %.1f political capital if it passed" % float(item["price"])
 	Focus.tip(button, "\n".join(said))
 	# Stage S24: the row is a button of pictures and labels: a screen reader is told its words.
 	var spoken := PackedStringArray([str(item["label"]), str(item["line"])])
+	# Stage S27: what its button says, the verb and the price.
+	spoken.append("Add" + (", %.1f political capital" % float(item["price"]) if float(item.get("price", -1.0)) >= 0.0 else ""))
 	for part in [["Cheer", cheer], ["Boo", boo]]:
 		if not (part[1] as Array).is_empty():
 			spoken.append("%s: %s" % [part[0], ", ".join(part[1])])
@@ -285,6 +290,9 @@ func _row(item: Dictionary) -> Button:
 ## shadow; lighter under the pointer, sunk when pressed): the coin and the price of the
 ## smallest step in. Greyed, flat and without its shadow when the capital cannot pay for it.
 ## The row itself takes the press, so a click anywhere on it does the same.
+## Stage S27: the button says what it does, its verb before the coin and the price ("Add  🪙 23.0"):
+## two readers guessed that the boxed price was the thing to press, and what it did. A bill the
+## Commons would vote down costs nothing, so its price is struck through, muted, as on its card.
 func _price(item: Dictionary, row: Button) -> PanelContainer:
 	var affordable: bool = item.get("affordable", true)
 	var price := float(item.get("price", -1.0))
@@ -312,6 +320,13 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(line)
 	var ink := Palette.INK if affordable else Palette.MUTED
+	var verb := Label.new()
+	verb.name = "verb"
+	verb.text = "Add"
+	verb.add_theme_font_override("font", Palette.display(600))
+	verb.add_theme_font_size_override("font_size", 17)
+	verb.add_theme_color_override("font_color", ink)
+	line.add_child(verb)
 	if price >= 0.0:
 		var coin := TextureRect.new()
 		coin.texture = Palette.icon("capital", 20)
@@ -324,10 +339,16 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 		line.add_child(coin)
 	var figure := Label.new()
 	figure.name = "figure"
-	figure.text = "%.1f" % price if price >= 0.0 else "Add"  # a model without political capital has no price
+	figure.text = "%.1f" % price if price >= 0.0 else ""  # a model without political capital has no price
+	figure.visible = price >= 0.0
 	figure.add_theme_font_override("font", Palette.display(600))
 	figure.add_theme_font_size_override("font_size", 17)
-	figure.add_theme_color_override("font_color", ink)
+	var falls := affordable and item.has("votes") and not bool(item.get("passes", true))
+	figure.add_theme_color_override("font_color", Palette.MUTED if falls else ink)
+	if falls:
+		figure.draw.connect(func() -> void:
+			var y := roundf(figure.size.y * 0.55) + 0.5
+			figure.draw_line(Vector2(-1.0, y), Vector2(figure.size.x + 1.0, y), Palette.MUTED, 1.5))
 	line.add_child(figure)
 	return chip
 

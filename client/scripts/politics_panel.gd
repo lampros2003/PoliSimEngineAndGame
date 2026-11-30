@@ -43,8 +43,24 @@ const Bar := preload("res://scripts/bar.gd")  # stage S26: a change's verdict, a
 ## two) take colours far from good, bad and ochre (rose and wine are not brick and the game's
 ## red, nor Tol's green its sage), and the two yellows of the old set are now a sand and a
 ## blue. Tol's olive, which at 3 to 1 is sand again, is the tenth, which no scenario's bloc uses.
-const BLOC_COLOURS := [Color("#c25e6f"), Color("#332288"), Color("#978a38"), Color("#2f9888"), Color("#117733"),
-	Color("#4a91b1"), Color("#74274b"), Color("#9c368c"), Color("#2c2c2c"), Color("#8d8d27")]
+## Stage S27: the same nine hues again, each at a new lightness and depth of colour, its hue
+## kept. The third reading's colour-blind reader could not tell Liberal's seats from Green's,
+## Centre-left's from Populist right's, or Welsh nationalist's from Others' (15.3, 12.1 and 13.6
+## apart for a protanope: enough for patches, not for dots a few pixels across). A search over
+## each hue's lightness and depth (scratchpad s27/lotZ/colour) holds every pair of the nine 21
+## apart for a protanope and a deuteranope and 25 for ordinary sight, each 3 to 1 on card stock,
+## and no nearer the game's green, red and ochre than before (Green, once 18.5 from the better's
+## green and 8.3 for a protanope, is now 23 for every sight). Nine colours dark enough for card
+## stock leave a reader without red and green two things to tell them by, lightness and blue
+## against yellow: with each hue kept the search found no better than 21, and more (25) asked
+## hues turned by up to ten degrees, which the scheme's own would not be. Now:
+##   Centre-left           rose    #BD445E      Scottish nationalist  cyan     #046989
+##   Centre-right          indigo  #6E50D4      Welsh nationalist     wine     #84044E
+##   Liberal               sand    #7D7106      Northern Ireland      purple   #DA5AC5
+##   Populist right        teal    #199D8B      Others                grey     #1B1B1B
+##   Green                 green   #004217      (a tenth bloc)        olive    #515210
+const BLOC_COLOURS := [Color("#bd445e"), Color("#6e50d4"), Color("#7d7106"), Color("#199d8b"), Color("#004217"),
+	Color("#046989"), Color("#84044e"), Color("#da5ac5"), Color("#1b1b1b"), Color("#515210")]
 ## Seats per column of the House.
 const SEAT_ROWS := 10
 ## Stage S23: the room over the House for the rule's words ("326 TO WIN"), and the room its words
@@ -1012,8 +1028,43 @@ static func _listed(names: PackedStringArray) -> String:
 
 ## The House of Commons as rows of seats, one dot per seat, the governing blocs first,
 ## filled column by column so each bloc reads as a band; a rule marks the majority.
+## Stage S27: as many rows to a column as fill the House's box best (house_rows), now that the
+## gaps between blocs take room of their own.
 func _draw_bar() -> void:
-	draw_house(_bar, _seats, _governing, float(_bar.get_meta("majority", 0.0)))
+	draw_house(_bar, _seats, _governing, float(_bar.get_meta("majority", 0.0)), house_rows(_bar.size, _seats, _governing))
+
+
+## Stage S27: the room, in seats' widths, between one bloc's seats and the next, and between the
+## government's and the rest's. A reader who does not see red from green could not tell
+## Liberal's seats from Green's, nor Centre-left's from Populist right's (the third reading's
+## C, docs/S27-PLAN.md): each bloc now starts a column of its own and stands apart from its
+## neighbour, so its band is a shape, matched to its row by the table's order and the count
+## under it, whatever its colour is to the reader.
+const BLOC_GAP := 0.6
+const GOVERNMENT_GAP := 1.6
+
+
+## Stage S27: where each bloc's seats stand, in seats' widths from the left: [bloc, first
+## column, columns, seats] in the House's order (the governing blocs first), and the width of
+## the whole.
+static func house_layout(seats: PackedFloat64Array, governing: PackedFloat64Array, rows: int) -> Dictionary:
+	var order := []
+	for ours in [true, false]:
+		for i in seats.size():
+			if (i < governing.size() and governing[i] > 0.5) == ours and int(seats[i]) > 0:
+				order.append(i)
+	var blocs := []
+	var x := 0.0
+	var was_ours := true
+	for i in order:
+		var ours: bool = i < governing.size() and governing[i] > 0.5
+		if not blocs.is_empty():
+			x += GOVERNMENT_GAP if was_ours and not ours else BLOC_GAP
+		var columns := ceili(float(int(seats[i])) / rows)
+		blocs.append([i, x, columns, int(seats[i])])
+		x += columns
+		was_ours = ours
+	return {"blocs": blocs, "width": x}
 
 
 ## Stage S21: the House drawn on any control (Parliament's head and election night's), so the
@@ -1027,44 +1078,37 @@ func _draw_bar() -> void:
 ## under it (at election night's width some of those fell to a second line, "260  74  326 TO
 ## WIN" over "208  39"); the seats are on one line, and a bloc's left out where its band is too
 ## narrow for them or a neighbour's stand there first.
+## Stage S27: each bloc in columns of its own, parted from the next by a gap (house_layout), so a
+## band is told from its neighbour by a shape, not by colour alone. A bloc's seats stand under
+## its band or, where a neighbour's are there first, over it (beside the rule's words, never on
+## them), centred on the band; only where neither line has room are they left to the table.
 static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedFloat64Array, majority: float, rows := SEAT_ROWS, under := HOUSE_WORDS) -> void:
 	var total := 0.0
-	var held := 0  # the governing blocs' seats
 	for i in seats.size():
 		total += seats[i]
-		if i < governing.size() and governing[i] > 0.5:
-			held += int(seats[i])
 	if total <= 0.0:
 		return
-	var order := []
-	for i in seats.size():
-		if i < governing.size() and governing[i] > 0.5:
-			order.append(i)
-	for i in seats.size():
-		if not (i < governing.size() and governing[i] > 0.5):
-			order.append(i)
-	var first_other := house_first_other(held, int(total), rows)
-	var columns := first_other + ceili((total - held) / rows)
-	var cell := minf(c.size.x / columns, (c.size.y - under) / rows)
+	var layout := house_layout(seats, governing, rows)
+	var cell := minf(c.size.x / maxf(float(layout["width"]), 1.0), (c.size.y - under) / rows)
 	var r := cell * 0.38
 	var top := HOUSE_OVER  # the rule's words over the seats
-	var seat := 0
 	var bands := []  # [bloc, left, right]
-	for i in order:
-		var n := int(seats[i])
-		if n <= 0:
-			continue
-		var from := _seat_column(seat, held, rows, first_other)
-		for k in n:
-			var at := seat if seat < held else seat - held
-			var p := Vector2((_seat_column(seat, held, rows, first_other) + 0.5) * cell, top + (at % rows + 0.5) * cell)
+	for b in layout["blocs"]:
+		var i: int = b[0]
+		for k in int(b[3]):
+			var p := Vector2((float(b[1]) + k / rows + 0.5) * cell, top + (k % rows + 0.5) * cell)
 			c.draw_circle(p, r, BLOC_COLOURS[i % BLOC_COLOURS.size()], true, -1.0, true)
-			seat += 1
-		bands.append([i, from * cell, (_seat_column(seat - 1, held, rows, first_other) + 1) * cell])
+		bands.append([i, float(b[1]) * cell, (float(b[1]) + float(b[2])) * cell])
 	if majority <= 0.0:
 		majority = floorf(total / 2.0) + 1.0
 	# The rule stands after the column that holds the seat which wins.
-	var x := (_seat_column(clampi(int(majority) - 1, 0, int(total) - 1), held, rows, first_other) + 1) * cell
+	var winning := clampi(int(majority) - 1, 0, int(total) - 1)
+	var x := 0.0
+	for b in layout["blocs"]:
+		if winning < int(b[3]):
+			x = (float(b[1]) + winning / rows + 1) * cell
+			break
+		winning -= int(b[3])
 	var bottom := top + rows * cell
 	c.draw_line(Vector2(x, top - 4.0), Vector2(x, bottom + 4.0), Palette.INK, 2.0)
 	var font := Palette.display(600, 1)
@@ -1075,17 +1119,21 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 	var to_win_w := font.get_string_size(to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
 	var said_at := clampf(x - to_win_w / 2.0, 0.0, maxf(0.0, c.size.x - to_win_w))
 	c.draw_string(font, Vector2(said_at, top - 8.0), to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.INK)
-	var taken := []  # the stretches of the line under the House already said
+	# The stretches of the line under the House, and of the line over it, already said.
+	var taken := [[], [Vector2(said_at - 8.0, said_at + to_win_w + 8.0)]]
 	var figures := Palette.text(500)
 	for band in bands:
 		var words := Format.count_text(seats[band[0]])  # stage S23: whole seats, a count
 		var w := figures.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
 		var mid := (float(band[1]) + float(band[2])) / 2.0
-		var span := Vector2(mid - w / 2.0, mid + w / 2.0)
-		if float(band[2]) - float(band[1]) < w + 4.0 or taken.any(func(t: Vector2) -> bool: return span.x < t.y and span.y > t.x):
-			continue
-		c.draw_string(figures, Vector2(span.x, bottom + 17.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
-		taken.append(Vector2(span.x - 8.0, span.y + 8.0))
+		var left := clampf(mid - w / 2.0, 0.0, maxf(0.0, c.size.x - w))
+		var span := Vector2(left, left + w)
+		for line in 2:
+			if (taken[line] as Array).any(func(t: Vector2) -> bool: return span.x < t.y and span.y > t.x):
+				continue
+			c.draw_string(figures, Vector2(span.x, bottom + 17.0 if line == 0 else top - 8.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
+			(taken[line] as Array).append(Vector2(span.x - 8.0, span.y + 8.0))
+			break
 
 
 ## Stage S24: the House in one sentence, for a screen reader (it is a drawing): "Government 397
@@ -1120,30 +1168,14 @@ static func house_said(labels: PackedStringArray, seats: PackedFloat64Array, gov
 	return words
 
 
-## Stage S23: the column the seats of the blocs out of government begin in: after the
-## government's, and one empty column, where there are both.
-static func house_first_other(held: int, total: int, rows: int) -> int:
-	return ceili(float(held) / rows) + (1 if held > 0 and held < total else 0)
-
-
-## Stage S23: the column that holds seat `seat` (counted from nought, the government's first).
-static func _seat_column(seat: int, held: int, rows: int, first_other: int) -> int:
-	return seat / rows if seat < held else first_other + (seat - held) / rows
-
-
 ## Stage S23: the rows of seats to a column that give the largest seats in a box of `area`.
 static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: PackedFloat64Array, under := HOUSE_WORDS) -> int:
-	var total := 0
-	var held := 0
-	for i in seats.size():
-		total += int(seats[i])
-		if i < governing.size() and governing[i] > 0.5:
-			held += int(seats[i])
 	var best := SEAT_ROWS
 	var best_cell := 0.0
 	for rows in range(SEAT_ROWS, 61):
-		var columns := house_first_other(held, total, rows) + ceili(float(total - held) / rows)
-		var cell := minf(area.x / maxi(columns, 1), (area.y - under) / rows)
+		# Stage S27: the House's width as house_layout sets it, gaps and all.
+		var columns: float = house_layout(seats, governing, rows)["width"]
+		var cell := minf(area.x / maxf(columns, 1.0), (area.y - under) / rows)
 		if cell > best_cell:
 			best_cell = cell
 			best = rows

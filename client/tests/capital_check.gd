@@ -7,6 +7,12 @@ extends SceneTree
 ## capital is on the top bar, readable (inside the window, over every popup's and sheet's veil)
 ## with a policy popup open and with each sheet open, at 1366x768 and 1920x1080; the popup says
 ## what a bill would leave; two bills that cost more than there is turn it red and say why.
+## Stage S27: after the month, the report shows where the capital came from and where it went:
+## each bill's price under its line (nought for the one refused), and the capital's own line,
+## "Earned +x, bills −y" beside "a → b", which adds up as shown (a + x − y = b), b the top bar's
+## figure and y the bills' prices summed. The capital's chip, pressed, opens the capital's own
+## card (a statistic's card with the coin), with the month's account and the game's.
+## Add policy's rows say what their button does: "Add", the coin and the price.
 
 var main: Control
 
@@ -93,7 +99,45 @@ func _initialize() -> void:
 		return _fail("the refusal was not announced: %s" % [main.report.lines_shown])
 	if main.game.latest("vat_rate") != 0.2 or main.game.latest("basic_rate") != 0.5:
 		return _fail("the rates are %s and %s" % [main.game.latest("basic_rate"), main.game.latest("vat_rate")])
-	print("capital: on the top bar beside approval, readable over a popup and every sheet at 1366x768 and 1920x1080; a bill's cost and what it leaves shown before it is made; bills beyond the capital red on the bar with the reason; a bill the government cannot pay for refused and announced")
+	# Stage S27: the capital's account in the report adds up to the top bar's figure.
+	var sections: Array = main.report._sections
+	var bills: Array = sections[0][1]
+	var paid := 0.0
+	for b in bills:
+		if not b.has("price"):
+			return _fail("a bill's line has no price: %s" % b)
+		if str(b["text"]).contains(": refused") and float(b["price"]) != 0.0:
+			return _fail("the refused bill is charged %s" % b["price"])
+		paid += float(b["price"])
+	if str(sections[1][0]) != "Political capital" or (sections[1][1] as Array).size() != 1:
+		return _fail("no capital account after a month with bills: %s" % [sections.map(func(x): return x[0])])
+	var line: Dictionary = sections[1][1][0]
+	var words := str(line["name"])
+	var ends := str(line["figure"]).split(" → ")
+	var earned := float(words.get_slice("Earned ", 1).get_slice(",", 0).replace("+", ""))
+	var spent := float(words.get_slice("bills ", 1).replace(main.Format.MINUS, ""))
+	if ends.size() != 2 or ends[1] != main._capital.get_meta("value").text or absf(float(ends[0]) + earned - spent - float(ends[1])) > 0.051 \
+			or absf(spent - paid) > 0.051 or earned <= 0.0:
+		return _fail("the capital's account does not add up: '%s' '%s', the top bar %s, the bills' prices %.1f" % [words, line["figure"], main._capital.get_meta("value").text, paid])
+	main.report.dismiss()
+	main._capital.pressed.emit()
+	await _settle()
+	var card = main.indicator_card()
+	if card == null or card.name_shown != str(main.catalogue["capital"]) or main.capital_account_shown.is_empty() \
+			or not Array(main.capital_account_shown[0][1]).has("Earned " + words.get_slice("Earned ", 1).get_slice(",", 0)):
+		return _fail("the capital's chip opened %s with the account %s" % [main.popup_kind(), main.capital_account_shown])
+	main.close_popup()
+	await _settle()
+	# Stage S27: Add policy's buttons say "Add" before the coin and the price.
+	main.open_add_policy()
+	await _settle()
+	for row in main.add_list.rows.values():
+		var verb: Label = (row as Control).find_child("verb", true, false)
+		var figure: Label = (row as Control).find_child("figure", true, false)
+		if verb == null or verb.text != "Add" or figure == null or not figure.text.is_valid_float():
+			return _fail("an Add policy row's button reads %s %s" % [verb.text if verb else "nothing", figure.text if figure else ""])
+	main._add_sheet.close()
+	print("capital: on the top bar beside approval, readable over a popup and every sheet at 1366x768 and 1920x1080; a bill's cost and what it leaves shown before it is made; bills beyond the capital red on the bar with the reason; a bill the government cannot pay for refused and announced; the month's account '%s %s' adds up to the top bar, each bill priced; the chip opens the capital's card; Add policy's buttons say Add" % [words, line["figure"]])
 	quit(0)
 
 

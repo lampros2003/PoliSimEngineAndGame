@@ -795,7 +795,8 @@ static func _mark_label(label: Label) -> void:
 ## triangle for the better, a hollow one (its outline) for the worse, a solid one in ink for
 ## neither, pointing the way the figure moved (`way` 1 up, −1 down, 0 none drawn). Drawn, not a
 ## glyph (the faces have no ▲ ▼: they came from a fallback font), so no dot or ring stands beside
-## it. The label keeps the arrow's room whatever it shows, so the chip keeps its width; its text
+## it. Stage S27: neither is a plain arrow (a stem and an open head), not a solid one in ink.
+## The label keeps the arrow's room whatever it shows, so the chip keeps its width; its text
 ## is empty (what it says is in the chip's spoken name). Returns the label.
 static func verdict_arrow(label: Label, tone: String, way: int) -> Label:
 	tone = tone if VERDICT_INK.has(tone) else "neither"
@@ -820,8 +821,11 @@ static func arrow_of(label: Control) -> int:
 
 
 ## Stage S25: how a verdict's arrow is drawn: "hollow" for the worse, "solid" otherwise.
+## Stage S27: "line" for neither, a plain arrow (a stem and an open head) in ink: the colour-blind
+## reader could not tell the solid ink arrow of neither from the solid green of the better (S27.1,
+## finding 10), so neither has a shape of its own, the arrow anyone draws for "it went up".
 static func arrow_kind(tone: String) -> String:
-	return "hollow" if tone == "bad" else "solid"
+	return {"good": "solid", "bad": "hollow"}.get(tone, "line")
 
 
 ## Stage S25: the room an arrow takes beside words of `size_px` (as the glyph it replaces took).
@@ -830,41 +834,82 @@ static func arrow_room(size_px: int) -> float:  # the arrow and a pixel either s
 
 
 ## Stage S26: the outline of a hollow arrow.
+## Stage S27: and the stroke of a plain one (for neither), a little heavier, since it has no fill.
 static func arrow_edge(size_px: float) -> float:
 	return maxf(1.5, size_px * 0.125)
 
 
+static func arrow_stroke(size_px: float) -> float:
+	return maxf(2.0, size_px * 0.15)
+
+
 ## Stage S25: the arrow's three corners, in a box `wide` across whose middle is `centre`.
+## Stage S27: broader and taller in its box (0.9 by 0.78 of the size, was 0.8 by 0.7): the hollow
+## one's hole is what tells it from the solid one, and in the old proportions at the board's
+## smallest badge the hole was a pixel across. It still fits the room `arrow_room` keeps.
 static func arrow_points(centre: Vector2, size_px: float, way: int) -> PackedVector2Array:
-	var half := size_px * 0.4  # a touch larger than the glyph was, so the hollow one reads as hollow
-	var tall := size_px * 0.7
+	var half := size_px * 0.45
+	var tall := size_px * 0.78
 	var tip := centre + Vector2(0, -tall / 2.0 * way)
 	var base := centre + Vector2(0, tall / 2.0 * way)
 	return PackedVector2Array([tip, base + Vector2(-half, 0), base + Vector2(half, 0)])
 
 
+## Stage S27: the hole of a hollow arrow, as the share of the whole arrow it spans (for the checks:
+## the triangle the outline leaves, about the triangle's own middle, its incentre).
+static func arrow_hole(size_px: float) -> float:
+	var points := arrow_points(Vector2.ZERO, size_px, 1)
+	return maxf(0.0, (_inradius(points) - arrow_edge(size_px)) / _inradius(points))
+
+
+static func _inradius(p: PackedVector2Array) -> float:
+	var a := p[1].distance_to(p[2])
+	var b := p[0].distance_to(p[2])
+	var c := p[0].distance_to(p[1])
+	var area := absf((p[1] - p[0]).cross(p[2] - p[0])) / 2.0
+	return 2.0 * area / (a + b + c)
+
+
+static func _incentre(p: PackedVector2Array) -> Vector2:
+	var a := p[1].distance_to(p[2])
+	var b := p[0].distance_to(p[2])
+	var c := p[0].distance_to(p[1])
+	return (p[0] * a + p[1] * b + p[2] * c) / (a + b + c)
+
+
 ## Stage S25: the arrow drawn on `canvas` at `centre`, solid or hollow by `tone`.
 ## Stage S26: the one arrow for a move on its own, on the top bar and on a statistic's badge on the
 ## board alike (web.gd `_badge`), so that hollow means the worse in both (the audit's finding 3);
-## in the fill of its kind (`mark_fill`), at `alpha` where the board dims it. The outline is an
-## eighth of the size thick (at least 1.5 px), so the hollow one reads as hollow at the board's
-## smallest badge.
+## in the fill of its kind (`mark_fill`), at `alpha` where the board dims it.
+## Stage S27: three shapes, each told from the others without colour: solid for the better; for
+## the worse the same triangle's outline, its outer edge on the solid one's, drawn as three bands
+## (no notch at the corners); for neither a plain arrow, a stem and an open head, in ink.
 static func draw_arrow(canvas: CanvasItem, centre: Vector2, size_px: float, way: int, tone: String, alpha := 1.0) -> void:
 	if way == 0:
 		return
 	var ink := Color(mark_fill(tone), alpha)
 	var points := arrow_points(centre, size_px, way)
-	if arrow_kind(tone) == "hollow":
-		var edge := arrow_edge(size_px)
-		# The outline drawn inside the solid one's corners, so both stand in one box.
-		var inner := PackedVector2Array()
-		var middle := (points[0] + points[1] + points[2]) / 3.0
-		for point in points:
-			inner.append(point + (middle - point).normalized() * edge * 0.9)
-		inner.append(inner[0])
-		canvas.draw_polyline(inner, ink, edge, true)
-	else:
-		canvas.draw_colored_polygon(points, ink)
+	match arrow_kind(tone):
+		"solid":
+			canvas.draw_colored_polygon(points, ink)
+		"hollow":
+			var middle := _incentre(points)
+			var inner := PackedVector2Array()
+			var keep := maxf(0.0, (_inradius(points) - arrow_edge(size_px)) / _inradius(points))
+			for point in points:
+				inner.append(middle + (point - middle) * keep)
+			for i in 3:
+				var j := (i + 1) % 3
+				canvas.draw_colored_polygon(PackedVector2Array([points[i], points[j], inner[j], inner[i]]), ink)
+		_:
+			var stroke := arrow_stroke(size_px)
+			var tip := points[0]
+			var tall := (points[1].y - points[0].y)  # signed: down the arrow, from its tip
+			var stem_foot := Vector2(tip.x, points[1].y)
+			# The head's arms reach half the arrow's height back and nearly its breadth across.
+			var arm := Vector2(size_px * 0.4, tall * 0.5)
+			canvas.draw_line(tip + Vector2(0, signf(tall) * stroke * 0.5), stem_foot, ink, stroke, true)
+			canvas.draw_polyline(PackedVector2Array([tip + Vector2(-arm.x, arm.y), tip, tip + Vector2(arm.x, arm.y)]), ink, stroke, true)
 
 
 static func _arrow_label(label: Label) -> void:

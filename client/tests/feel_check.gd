@@ -16,7 +16,8 @@ extends SceneTree
 ## from the table saved with it, and asks for no other; the report never covers the centre and
 ## is gone the moment the next month is asked for. Stage S25: Enter runs no month, Space does;
 ## the month's news is on the line once its report is closed; the line keeps its first figure whole
-## when the pennants are more than the room.
+## when the pennants are more than the room. Stage S27: a report of fifteen lines at 1366x768
+## stays inside the window, its lines scrolling under its head with the sign of more below.
 
 const Format := preload("res://scripts/format.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -164,6 +165,25 @@ func _initialize() -> void:
 	_key(KEY_ESCAPE)
 	if main.report.visible:
 		return _fail("Esc did not close the report")
+	# Stage S27: a report of fifteen lines at 1366x768 stays inside the window: its lines scroll
+	# under its head with the sign that there is more below (it ran off the foot of the screen).
+	var kept := [main.report.title, main.report.get("_sections"), main.report.cut_short()]
+	var many_lines := []
+	for i in 15:
+		many_lines.append({"text": "Line %d" % i, "name": "A statistic of the month %d" % (i + 1), "figure": "+0.%d pts" % i, "tone": "good", "key": "indicator:gdp", "aside": "your bills +0.%d pts" % i})
+		if i >= 8:  # a bill: its price under what became of it
+			many_lines[i]["price"] = 8.6
+	main.report.set_report("March 2026", [["What moved", many_lines.slice(0, 8), ""], ["Your bills", many_lines.slice(8, 15), ""]])
+	main.report.reopen()
+	await _settle()
+	var report_rect: Rect2 = main.report.get_rect()
+	if report_rect.end.y > main.size.y + 0.5 or not main.report.more_below():
+		return _fail("a report of fifteen lines at %s ends at %.0f, the sign of more below %s" % [main.size, report_rect.end.y, main.report.more_below()])
+	var report_head: Control = main.report.find_child("close", true, false)
+	if report_head == null or not report_head.is_visible_in_tree() or report_head.get_global_rect().end.y > main.report.find_child("lines", true, false).get_global_rect().position.y + 0.5:
+		return _fail("the long report's Close is not above its lines")
+	main.report.dismiss()
+	main.report.set_report(kept[0], kept[1], false, kept[2])
 	if not Sound.asked.has("bill") or not Sound.asked.has("notice"):
 		return _fail("sounds asked for: %s" % [Sound.asked])
 	# A node held under the pointer while the effects table arrives: one change at most.

@@ -15,7 +15,7 @@ shown (`Palette.icon(name, px)`), so a pictogram is sharp at 16 pixels and at 16
 | `alcohol-deaths.svg` | tombstone | lorc, available on https://game-icons.net, CC BY 3.0 |
 | `alcohol-duty.svg` | wine-bottle | delapouite, available on https://game-icons.net, CC BY 3.0 |
 | `attainment.svg` | open-book | lorc, available on https://game-icons.net, CC BY 3.0 |
-| `balance.svg` | weight-scale | delapouite, available on https://game-icons.net, CC BY 3.0 |
+| `balance.svg` | pie-chart (stage S27: the Budget, wherever it is named; it was weight-scale, which no reader could name) | delapouite, available on https://game-icons.net, CC BY 3.0 |
 | `bus-fare.svg` | ticket | delapouite, available on https://game-icons.net, CC BY 3.0 |
 | `cannabis.svg` | hemp | delapouite, available on https://game-icons.net, CC BY 3.0 |
 | `capital.svg` | crown-coin | lorc, available on https://game-icons.net, CC BY 3.0 |

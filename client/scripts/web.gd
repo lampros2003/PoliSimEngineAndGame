@@ -151,13 +151,12 @@ var _c := Vector2.ZERO
 var _rim: Array = []  # [glyph, position, angle, rect] for the area names along the rim
 var _arcs: Array = []  # per area, the rim arc's points (in two pieces, either side of its name)
 var _arc_ends: Array = []  # for each piece, the end of the area's arc it holds: 0 the start, 1 the end
-var _guides: Array = []  # the rings' outlines, as points
 var _group_ring: Ring  # the groups' ring (the band's middle line), or null
 var _rim_ring: Ring  # stage S19: the ring the areas' names and arcs are set along
 var _group_band := 0.0  # its thickness in pixels
 var _families: Array = []  # glyphs of the families' names, as _rim's
-var _spokes: Array = []  # [rim point, middle-ring point] at each boundary between areas
-var _links: Array = []  # {from, to, sign, strength, measured, points, tone}
+var _links: Array = []  # {from, to, sign, strength, measured, points, tone, tag_at}
+var _link_tags: Array = []  # stage S27: the sign tags' boxes on the links shown
 var _linked := {}  # stage S14.1: the keys the links shown touch
 var _link_key := ""
 var _draw_in := 1.0
@@ -823,7 +822,6 @@ func _layout_from(turn: float) -> void:
 	_arcs.clear()
 	_arc_ends.clear()
 	_rim.clear()
-	_spokes.clear()
 	var f := start
 	for i in areas.size():
 		var a: Dictionary = areas[i]
@@ -852,8 +850,6 @@ func _layout_from(turn: float) -> void:
 		else:
 			_place_row(a["indicators"], middle, m0 + mpad, m1 - mpad)
 		var polar_share := fposmod(to - from, TAU)
-		if areas.size() > 1:
-			_spokes.append([rim.at(rim.fraction(from)), inner.at(inner.fraction(from)).lerp(_c, 0.0)])
 		_rim_name(a, rim, from + polar_share * 0.5, polar_share)
 		f += share
 	# Interest groups on a ring round the centre; the centre itself. Stage S13.4: with groups
@@ -869,7 +865,6 @@ func _layout_from(turn: float) -> void:
 		centre_r = clampf(_group_ring.rx - _group_band / 2.0 - 30.0 * u, maxf(58.0 * u, 64.0), 120.0 * u)
 	nodes["centre"]["pos"] = _c
 	nodes["centre"]["r"] = centre_r
-	_guides = [_outline(outer), _outline(middle)]
 	_order_nodes()
 	_place_labels()
 	if _link_key != "":
@@ -1091,13 +1086,6 @@ func ring_problems() -> PackedStringArray:
 	return out
 
 
-func _outline(ring: Ring) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in 181:
-		points.append(ring.at(float(i) / 180.0))
-	return points
-
-
 ## Sets an area's name along the rim, centred on its sector, upright everywhere: letters
 ## run clockwise over the top half and anticlockwise along the bottom.
 ## Stage S21: always the area's whole name, as Add policy and the popups say it: at the rim's
@@ -1303,6 +1291,7 @@ func _place_labels(keep := false) -> void:
 		if names.cost[i] >= Names.HARD:
 			_label_faults += 1
 	_label_work = names.tried
+	_place_badges()
 	if keep and _label_faults > faults_before:
 		_place_labels(false)  # held names left one without a clear place: all are placed afresh
 		return
@@ -2703,6 +2692,7 @@ func _tessellate() -> void:
 			if bad == 0:
 				break
 		link["points"] = best
+	place_link_tags()  # stage S27
 
 
 ## Where a link meets a node: a group at the outer edge of its arc's middle; others at their centre.
@@ -3150,12 +3140,9 @@ func _set_rim() -> void:
 	_arcs.clear()
 	_arc_ends.clear()
 	_rim.clear()
-	_spokes.clear()
 	for a in areas:
 		var from := float(a["from"])
 		var polar_share := fposmod(float(a["to"]) - from, TAU)
-		if areas.size() > 1:
-			_spokes.append([_rim_ring.at(_rim_ring.fraction(from)), _inner_ring.at(_inner_ring.fraction(from))])
 		_rim_name(a, _rim_ring, from + polar_share * 0.5, polar_share)
 
 
@@ -3204,19 +3191,11 @@ static func state_colour(state: String) -> Color:
 	return Palette.STEADY
 
 
+## Stage S27: no faint dotted guides along the two rings, nor dotted spokes between the areas
+## (drawn since S13 "as on a printed chart"): no reader could say what they were (S27.1, finding
+## 18), and a dotted line is what the board draws for a link for the worse. The rim's arcs, with
+## their ticks and names, already part the areas.
 func _draw_base() -> void:
-	# Faint dotted guides for the two rings, as on a printed chart.
-	for points in _guides:
-		for i in range(0, points.size() - 1, 2):
-			_base.draw_line(points[i], points[i + 1], Color(Palette.INK, 0.13), 1.0)
-	# Dotted spokes between the areas, from the rim to the middle ring.
-	for spoke in _spokes:
-		var a: Vector2 = spoke[0]
-		var b: Vector2 = spoke[1]
-		var n := int(a.distance_to(b) / 9.0)
-		for k in n:
-			if k % 2 == 0:
-				_base.draw_line(a.lerp(b, float(k) / n), a.lerp(b, float(k + 1) / n), Color(Palette.INK, 0.16), 1.0)
 	# Each area's arc along the rim, with ticks at its ends; its name set along it. Stage
 	# S14.1: the arc breaks behind a label that crosses it, as it does behind the name.
 	var labels: Array = []
@@ -3274,8 +3253,8 @@ func _draw_links() -> void:
 			var tip := pts[pts.size() - 1]
 			var dir := (tip - pts[pts.size() - 3]).normalized()
 			_arrowhead(_link_layer, tip, dir, width, colour, link_head_hollow(tone))
-			if link["measured"]:
-				_sign_tag(_link_layer, tip - dir * (8.0 + width * 1.4 + 11.0 * _unit), float(link["sign"]) >= 0.0, colour, _link_fade)
+			if link.has("tag_at"):
+				_sign_tag(_link_layer, link["tag_at"], float(link["sign"]) >= 0.0, colour, _link_fade)
 
 
 ## The head of a link's arrow at `tip`, pointing along `dir`.
@@ -3321,14 +3300,106 @@ static func link_head_hollow(tone: String) -> bool:
 ## Stage S14.1: which way a link moves what it reaches, as a glyph by its arrowhead: a small
 ## square of card with a plus (it rises) or a minus (it falls), so colour says good or bad
 ## and never also the direction.
+## Stage S27: on a link that is neither good nor bad for what it reaches alone (`sign_tagged`),
+## back along its own link (`place_link_tags`), and never under 14 px: they were "tiny and pile up
+## on top of each other" where links arrive (S27.1, finding 12), and nobody was sure what they
+## meant.
 func _sign_tag(canvas: CanvasItem, at: Vector2, rise: bool, colour: Color, alpha := 1.0) -> void:
-	var s := 7.0 * _unit
+	var s := sign_half()
 	var tag := Rect2(at - Vector2(s, s), Vector2(s, s) * 2.0)
 	canvas.draw_rect(tag, Color(Palette.CARD, alpha))
-	canvas.draw_rect(tag, colour, false, 2.0 * _unit)
-	canvas.draw_line(at - Vector2(s * 0.55, 0), at + Vector2(s * 0.55, 0), colour, 2.2 * _unit)
+	canvas.draw_rect(tag, colour, false, maxf(1.5, 2.0 * _unit))
+	canvas.draw_line(at - Vector2(s * 0.55, 0), at + Vector2(s * 0.55, 0), colour, maxf(2.0, 2.2 * _unit))
 	if rise:
-		canvas.draw_line(at - Vector2(0, s * 0.55), at + Vector2(0, s * 0.55), colour, 2.2 * _unit)
+		canvas.draw_line(at - Vector2(0, s * 0.55), at + Vector2(0, s * 0.55), colour, maxf(2.0, 2.2 * _unit))
+
+
+## Stage S27: half a sign tag's side.
+func sign_half() -> float:
+	return maxf(7.0, 7.0 * _unit)
+
+
+## Stage S27: whether a link wears the tag of its sign: only a measured link that is neither good
+## nor bad for what it reaches (what it reaches has no better way). A link for the better or the
+## worse says so by its dashes and its head, and what it reaches says by its ring which way is
+## better, so "+" there was a second mark for one thing; the lit node's card says each figure
+## ("What moves it most": "Lowers it", "Raises it"). Where no way is better the tag is the one
+## thing that says which way the link moves it.
+static func sign_tagged(link: Dictionary) -> bool:
+	return bool(link.get("measured", false)) and str(link.get("tone", "")) == "steady" and float(link.get("sign", 0.0)) != 0.0
+
+
+## Stage S27: each tagged link's tag, back along its own link from the arrowhead, the strongest
+## link's nearest: the first place from TAG_BACK behind the arrowhead to half the link's length
+## where it lies a gap of TAG_APART clear of every tag already placed, and clear of every disc and
+## of the names of the nodes lit, else clear of the tags at least; a link with no such place shows
+## none. Where links arrive together the tags so stand apart, each on its own link. The links' tags as boxes, for the tag of the lit node and the
+## checks (`link_tag_boxes`).
+func place_link_tags() -> void:
+	_link_tags.clear()
+	var half := sign_half()
+	var names: Array = []
+	for key in _linked:
+		if nodes.has(key) and nodes[key]["kind"] != "group" and (nodes[key]["label_rect"] as Rect2).size != Vector2.ZERO:
+			names.append(nodes[key]["label_rect"])
+	var order_by := _links.duplicate()
+	order_by.sort_custom(func(a, b): return float(a["strength"]) > float(b["strength"]))
+	for link in order_by:
+		link.erase("tag_at")
+		if not sign_tagged(link):
+			continue
+		var pts: PackedVector2Array = link.get("points", PackedVector2Array())
+		if pts.size() < 3:
+			continue
+		var width := (1.5 + 4.0 * float(link["strength"])) * _unit
+		var head := 8.0 + width * 1.4
+		var total := 0.0
+		for i in pts.size() - 1:
+			total += pts[i].distance_to(pts[i + 1])
+		var fallback := Vector2.INF
+		var placed := Vector2.INF
+		var back := head + half + TAG_BACK * _unit
+		while back <= maxf(total * 0.5, head + half * 2.0 + TAG_BACK * _unit):
+			var at := _back_along(pts, back)
+			var box := Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0)
+			back += 3.0
+			if _link_tags.any(func(r): return (r as Rect2).grow(TAG_APART * _unit).intersects(box)):
+				continue
+			if fallback == Vector2.INF:
+				fallback = at
+			if nodes.values().any(func(m): return m["kind"] != "centre" and _rect_circle(box, m["pos"], float(m["r"]) + 2.0)):
+				continue
+			if names.any(func(r): return (r as Rect2).intersects(box)):
+				continue
+			placed = at
+			break
+		if placed == Vector2.INF:
+			placed = fallback
+		if placed != Vector2.INF:
+			link["tag_at"] = placed
+			_link_tags.append(Rect2(placed - Vector2(half, half), Vector2(half, half) * 2.0))
+
+
+## Stage S27: how far behind its arrowhead a sign tag stands at the least, and the gap it keeps from
+## another (at a unit of 1).
+const TAG_BACK := 16.0
+const TAG_APART := 8.0
+
+
+## Stage S27: the point `back` px back along a line from its last point.
+static func _back_along(pts: PackedVector2Array, back: float) -> Vector2:
+	var walked := 0.0
+	for i in range(pts.size() - 1, 0, -1):
+		var step := pts[i].distance_to(pts[i - 1])
+		if walked + step >= back and step > 0.0:
+			return pts[i].lerp(pts[i - 1], (back - walked) / step)
+		walked += step
+	return pts[0]
+
+
+## Stage S27: for the checks: the boxes of the sign tags on the links shown.
+func link_tag_boxes() -> Array:
+	return _link_tags.duplicate()
 
 
 func _dashes(pts: PackedVector2Array, colour: Color, width: float, dash: float, gap: float, phase: float) -> void:
@@ -3708,12 +3779,19 @@ static func gauge_edge(width: float) -> float:
 ## better, its outline for the worse, a solid ink one for neither, in the fill of its kind (rule
 ## 13), on a small disc of card stock that keeps it clear of the ring it sits on. With `rings =
 ## "plain"` it is drawn the same: it carries the verdict there alone.
+## Stage S27: the colour-blind reader could not tell the three apart on the board at their true size
+## (S27.1, finding 10: "about 6 pixels wide"): the disc had a radius of 7 px on every node
+## at 1366x768, 1440x900 and 1920x1080 alike, its arrow 9.5 by 8.3 px, and the hollow arrow's
+## 1.5 px outline left a hole a pixel or so across, so it read as solid. The disc is now at least
+## BADGE_LEAST, the arrow broader (Palette.arrow_points) and its outline 2 px, so the hole is half
+## the arrow; and neither is a plain arrow, not a solid one in ink (Palette.arrow_kind). The disc
+## stands a little further out on a small node, so it covers its ring's edge, not its pictogram.
 func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 	var trend: int = n["trend"]
 	if trend == 0:
 		return
-	var m := c + Vector2(r * 0.74, -r * 0.74)
 	var s := badge_radius(r)
+	var m := c + (n.get("badge_at", badge_offset(r)) as Vector2) * (r / maxf(float(n["r"]), 0.001))  # it lifts with its node
 	_node_layer.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
 	# Moved a little the way it points, so the triangle, heavier at its base, sits in the middle
 	# of the disc.
@@ -3721,11 +3799,90 @@ func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 
 
 ## Stage S26: the badge's disc, and the arrow's size in it (its corners stay inside the disc).
-const BADGE_ARROW := 1.7
+## Stage S27: 1.62, was 1.7: the broader arrow's corners stay inside the disc.
+const BADGE_ARROW := 1.62
+## Stage S27: the least radius of the badge's disc: its arrow is then 16 px, 14.6 by 12.6 px drawn,
+## and a hollow one's hole 7.6 by 6.6 px inside a 2 px outline, which reads as hollow at a glance.
+const BADGE_LEAST := 10.0
 
 
 static func badge_radius(r: float) -> float:
-	return maxf(7.0, r * 0.32)
+	return maxf(BADGE_LEAST, r * 0.32)
+
+
+## Stage S27: where the badge's disc stands from its node's middle: at the upper right, on the
+## ring's edge (half a disc's radius beyond it at the least, so a small node's pictogram shows).
+static func badge_offset(r: float) -> Vector2:
+	var out := maxf(r * 1.05, r + badge_radius(r) * 0.35)
+	return Vector2(1.0, -1.0) * out / sqrt(2.0)
+
+
+## Stage S27: the badge's disc on the board, [centre, radius], for a node that wears one (for the
+## checks: it stands clear of every name and every other node).
+func badge_disc(n: Dictionary) -> Array:
+	return [(n["pos"] as Vector2) + n.get("badge_at", badge_offset(float(n["r"]))), badge_radius(float(n["r"]))]
+
+
+## Stage S27: where each statistic's badge stands, once the names are placed: at the upper right
+## of its node where its arrow lies clear of every name and its disc of every other node; else
+## the first way round that is (never the upper left, where a situation's flag stands); else the
+## upper right. The badge is larger now, and at the upper right it stood on its own name's
+## letters (Gilt yield's, Bank Rate's at 1366x768). Kept for every statistic, since which of them
+## wear one changes by the month and the board is not laid out again for it. A name may still lie
+## on the edge of a badge's disc (drawn over it, edged in paper), not on its arrow.
+func _place_badges() -> void:
+	var names: Array = []
+	for key in order:
+		if nodes[key].get("rest", false):
+			names.append((nodes[key]["label_rect"] as Rect2).grow(1.0))
+	for key in order:
+		var n: Dictionary = nodes[key]
+		if n["kind"] != "indicator":
+			continue
+		n.erase("badge_at")
+		var r := float(n["r"])
+		var out := badge_offset(r).length()
+		for degrees in BADGE_WAYS:
+			n["badge_at"] = Vector2.RIGHT.rotated(deg_to_rad(degrees)) * out
+			var box := badge_arrow_box(n)
+			var disc := badge_disc(n)
+			if names.any(func(rect): return (rect as Rect2).intersects(box)):
+				continue
+			if Array(order).any(func(k): return k != key and nodes[k]["kind"] in ["policy", "indicator"] \
+					and (nodes[k]["pos"] as Vector2).distance_to(disc[0]) < float(nodes[k]["r"]) + float(disc[1])):
+				continue
+			if _ring_touches(Rect2((disc[0] as Vector2) - Vector2.ONE * float(disc[1]), Vector2.ONE * float(disc[1]) * 2.0)):
+				continue
+			break
+		if not n.has("badge_at") or badge_clash(n) != "":
+			n["badge_at"] = badge_offset(r)
+
+
+## Stage S27: the ways round a node its badge is tried, in degrees from the right, the upper
+## right first (the board's y runs down); the upper left is a situation's flag's.
+const BADGE_WAYS := [-45.0, -25.0, -65.0, -5.0, 15.0, 35.0, 55.0, 80.0, 105.0, 180.0, 160.0, 200.0]
+
+
+## Stage S27: what the badge of a statistic lies on ("" when nothing): a name at rest, by its
+## arrow, or another node, by its disc. For the drawing and the checks.
+func badge_clash(n: Dictionary) -> String:
+	var box := badge_arrow_box(n)
+	var disc := badge_disc(n)
+	for key in order:
+		var other: Dictionary = nodes[key]
+		if other.get("rest", false) and (other["label_rect"] as Rect2).grow(1.0).intersects(box):
+			return "the name of " + key
+		if key != n["key"] and other["kind"] in ["policy", "indicator"] and (other["pos"] as Vector2).distance_to(disc[0]) < float(other["r"]) + float(disc[1]):
+			return key
+	return ""
+
+
+## Stage S27: the box the badge's arrow takes, either way it points, with a pixel round it.
+func badge_arrow_box(n: Dictionary) -> Rect2:
+	var disc := badge_disc(n)
+	var arrow := float(disc[1]) * BADGE_ARROW
+	var half := Vector2(arrow * 0.45, arrow * 0.39 + float(disc[1]) * 0.08) + Vector2.ONE
+	return Rect2((disc[0] as Vector2) - half, half * 2.0)
 
 
 ## Stage S26: the verdict a statistic's badge carries: "good", "bad" or "neither" (no way is better,
@@ -3840,62 +3997,48 @@ func _draw_label(n: Dictionary) -> void:
 	if not shown:
 		return
 	var a := _alpha(key)
-	var font := Palette.display(500)
-	var size_px := node_label_size(n)
-	var rect: Rect2 = n["label_rect"]
-	var centre_at := rect.get_center()
 	# Stage S19: a name set away from its node is joined to it: a hairline in muted ink, from
 	# the node's edge (where it is now: a node may be gliding to a new place) to the name.
 	var leader: PackedVector2Array = n.get("leader", PackedVector2Array())
 	if leader.size() == 2:
 		var from: Vector2 = n["pos"] + (leader[1] - n["pos"]).normalized() * (node_reach(n) + _unit)
 		_node_layer.draw_line(from, leader[1], Color(Palette.MUTED, a), maxf(1.0, 1.2 * _unit), true)
-	var lines: PackedStringArray = n.get("lines", PackedStringArray([n["label"]]))
-	var detail := tag_detail(n) if key == focus else ""
-	if key == focus and measuring and n["kind"] in ["policy", "indicator", "group"] and (_links.is_empty() or _links.any(func(l): return not l["measured"])):
-		detail += ("  ·  " if detail != "" else "") + "measuring its effects…"
-	# Stage S14.4: a group's name alone at rest; its approval and change when pointed at.
-	# Stage S20: a statistic of the largest size has its figure under its name, small and in
-	# muted ink, in room kept for it in its name's box (the tag says it when pointed at). The
-	# words stand against the side of the box nearest the node, so the room kept for a wider
-	# figure never shows as a gap between a name and its node.
-	var figured: bool = n.get("figured", false) and str(n.get("value", "")) != ""
+	var frame := _label_frame(n, key == focus)
+	var lines: PackedStringArray = frame["lines"]
+	var body: Font = frame["body"]
+	var centre_at: Vector2 = frame["centre"]
+	var y: float = frame["y"]
+	var figure := str(n["value"]) if frame["figured"] and key != focus else ""
 	var fpx := figure_size(n)
-	var figure := str(n["value"]) if figured and key != focus else ""
-	var body := Palette.text(500)
-	var h := lines.size() * (size_px + 2.0)
-	var y := centre_at.y - (h + (fpx + 2.0 if figured else 0.0)) / 2.0
-	var block := 0.0
-	for line in lines:
-		block = maxf(block, _text_w(font, line, size_px))
-	if figured:
-		block = maxf(block, _text_w(body, str(n["value"]), fpx))
-	var align := int(n.get("align", 0))
-	if align < 0:
-		centre_at.x = rect.position.x + block / 2.0
-	elif align > 0:
-		centre_at.x = rect.end.x - block / 2.0
 	if key == focus:
 		# The focused node's label sits on a tag of card stock, with its value under it.
-		var w := 0.0
-		for line in lines:
-			w = maxf(w, _text_w(font, line, size_px))
-		var dsize := maxi(12, int(size_px * 0.95))
-		if detail != "":
-			w = maxf(w, _text_w(body, detail, dsize))
-		var box := Rect2(centre_at.x - w / 2.0 - 8.0, y - 5.0, w + 16.0, h + (dsize + 4.0 if detail != "" else 0.0) + 10.0)
-		# Kept on the board.
-		box.position = box.position.clamp(Vector2(4, 4), (size - box.size - Vector2(4, 4)).max(Vector2(4, 4)))
-		box = _tag_clear(box, n)  # stage S25
-		var shift := box.position - Vector2(centre_at.x - w / 2.0 - 8.0, y - 5.0)
-		centre_at += shift
-		y += shift.y
+		var box: Rect2 = frame["box"]
+		var h: float = frame["h"]
+		var dsize: int = frame["dsize"]
+		var tone: String = frame["tone"]
+		var after: String = frame["after"]
 		_node_layer.draw_rect(Rect2(box.position + Vector2(3, 3), box.size), Palette.SHADOW)
 		_node_layer.draw_rect(box, Palette.CARD)
 		_node_layer.draw_rect(box, Palette.INK, false, 1.5)
-		if detail != "":
-			var dw := _text_w(body, detail, dsize)
-			_node_layer.draw_string(body, Vector2(centre_at.x - dw / 2.0, y + h + dsize * 0.95), detail, HORIZONTAL_ALIGNMENT_LEFT, -1, dsize, Palette.MUTED)
+		if str(frame["detail"]) != "" or after != "":
+			# Stage S27: the figure in muted ink, then its change with its verdict's mark and colour
+			# (Palette.draw_verdict), as every other change in the game is: "Unemployment 4.7%
+			# +0.04 pts" had no mark, and the colour-blind reader could not tell it was bad.
+			var x: float = centre_at.x - float(frame["dw"]) / 2.0
+			var base_y := y + h + dsize * 0.95
+			var lead := tag_lead(n)
+			_node_layer.draw_string(body, Vector2(x, base_y), lead, HORIZONTAL_ALIGNMENT_LEFT, -1, dsize, Palette.MUTED)
+			x += _text_w(body, lead, dsize)
+			var change := str(n.get("change", "")) if lead != "" else ""
+			if change != "":
+				x += _text_w(body, "  ", dsize)
+				x += Palette.mark_room(dsize) if Palette.mark_kind(tone) != "" else 0.0
+				Palette.draw_verdict(_node_layer, body, Vector2(x, base_y), change, HORIZONTAL_ALIGNMENT_LEFT, -1, dsize, tone)
+				x += _text_w(body, change, dsize)
+			if after != "":
+				_node_layer.draw_string(body, Vector2(x, base_y), after, HORIZONTAL_ALIGNMENT_LEFT, -1, dsize, Palette.MUTED)
+	var font := Palette.display(500)
+	var size_px := node_label_size(n)
 	var texts: Array = Array(lines).map(func(line): return [line, font, Palette.INK, size_px])
 	if figure != "":
 		texts.append([figure, body, Palette.MUTED, fpx])
@@ -3910,16 +4053,108 @@ func _draw_label(n: Dictionary) -> void:
 		_node_layer.draw_string(f, at, item[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(item[2], a))
 
 
+## Stage S27: where a node's name and, when it is pointed at (`focused`), its tag stand: the name's
+## lines, the middle its words are set about and the top of the first line; with a tag, its box
+## (kept on the board, off its node and its lit neighbours' names: `_tag_clear`) and its line of
+## figures. One reckoning for the drawing and the checks (`tag_box`).
+func _label_frame(n: Dictionary, focused: bool) -> Dictionary:
+	var key: String = n["key"]
+	var font := Palette.display(500)
+	var body := Palette.text(500)
+	var size_px := node_label_size(n)
+	var rect: Rect2 = n["label_rect"]
+	var centre_at := rect.get_center()
+	var lines: PackedStringArray = n.get("lines", PackedStringArray([n["label"]]))
+	var detail := tag_detail(n) if focused else ""
+	var after := ""  # stage S27: words after the change, in muted ink
+	if focused and measuring and n["kind"] in ["policy", "indicator", "group"] and (_links.is_empty() or _links.any(func(l): return not l["measured"])):
+		after = ("  ·  " if detail != "" else "") + "measuring its effects…"
+	# Stage S14.4: a group's name alone at rest; its approval and change when pointed at.
+	# Stage S20: a statistic of the largest size has its figure under its name, small and in
+	# muted ink, in room kept for it in its name's box (the tag says it when pointed at). The
+	# words stand against the side of the box nearest the node, so the room kept for a wider
+	# figure never shows as a gap between a name and its node.
+	var figured: bool = n.get("figured", false) and str(n.get("value", "")) != ""
+	var fpx := figure_size(n)
+	var h := lines.size() * (size_px + 2.0)
+	var y := centre_at.y - (h + (fpx + 2.0 if figured else 0.0)) / 2.0
+	var block := 0.0
+	for line in lines:
+		block = maxf(block, _text_w(font, line, size_px))
+	if figured:
+		block = maxf(block, _text_w(body, str(n["value"]), fpx))
+	var align := int(n.get("align", 0))
+	if align < 0:
+		centre_at.x = rect.position.x + block / 2.0
+	elif align > 0:
+		centre_at.x = rect.end.x - block / 2.0
+	var out := {"lines": lines, "body": body, "figured": figured, "centre": centre_at, "y": y, "h": h, "detail": detail, "after": after}
+	if not focused:
+		return out
+	var w := 0.0
+	for line in lines:
+		w = maxf(w, _text_w(font, line, size_px))
+	var dsize := maxi(12, int(size_px * 0.95))
+	var tone := tag_tone(n)
+	var dw := _tag_line_w(body, n, dsize, tone) + (_text_w(body, after, dsize) if after != "" else 0.0)
+	if detail != "" or after != "":
+		w = maxf(w, dw)
+	var box := Rect2(centre_at.x - w / 2.0 - 8.0, y - 5.0, w + 16.0, h + (dsize + 4.0 if detail != "" or after != "" else 0.0) + 10.0)
+	# Kept on the board.
+	box.position = box.position.clamp(Vector2(4, 4), (size - box.size - Vector2(4, 4)).max(Vector2(4, 4)))
+	box = _tag_clear(box, n)  # stage S25; stage S27: and clear of the lit neighbours' names
+	var shift := box.position - Vector2(centre_at.x - w / 2.0 - 8.0, y - 5.0)
+	out["centre"] = centre_at + shift
+	out["y"] = y + shift.y
+	out.merge({"box": box, "dsize": dsize, "tone": tone, "dw": dw}, true)
+	return out
+
+
+## Stage S27: for the checks: the box of the tag of the node pointed at (an empty one when none).
+func tag_box() -> Rect2:
+	if hover == "" or not nodes.has(hover) or nodes[hover]["kind"] == "centre" or (nodes[hover]["label_rect"] as Rect2).size == Vector2.ZERO:
+		return Rect2()
+	return _label_frame(nodes[hover], true)["box"]
+
+
 ## The line under a node's name on its tag when pointed at: its figure and last month's change.
 ## Stage S20: a group's figure says which of its two figures it is (Parliament's table gives a
 ## group its share of adults and its approval; the arc, and so the tag, is the approval).
 static func tag_detail(n: Dictionary) -> String:
-	var value := str(n.get("value", ""))
+	var value := tag_lead(n)
 	if value == "":
 		return ""
-	if n["kind"] == "group":
-		value = group_word + " " + value  # stage S26: "Coalition" where more than one party governs
 	return value + (("  " + str(n["change"])) if str(n.get("change", "")) != "" else "")
+
+
+## Stage S27: the tag's figure, before its change.
+static func tag_lead(n: Dictionary) -> String:
+	var value := str(n.get("value", ""))
+	if value != "" and n["kind"] == "group":
+		value = group_word + " " + value  # stage S26: "Coalition" where more than one party governs
+	return value
+
+
+## Stage S27: the verdict the tag's change carries, as the badge's: "good", "bad" or "neither" for a
+## move, "nothing" (muted, no mark) when there is none ("awaiting the first month's figures").
+static func tag_tone(n: Dictionary) -> String:
+	var trend := int(n.get("trend", 0))
+	if trend == 0 or not n["kind"] in ["indicator", "group"]:
+		return "nothing"
+	return badge_tone(str(n.get("better", "")), trend)
+
+
+## Stage S27: the width of the tag's line of figures, its change's mark included.
+func _tag_line_w(font: Font, n: Dictionary, size_px: int, tone: String) -> float:
+	var lead := tag_lead(n)
+	if lead == "":
+		return 0.0
+	var change := str(n.get("change", ""))
+	var w := _text_w(font, lead, size_px)
+	if change != "":
+		w += _text_w(font, "  ", size_px) + _text_w(font, change, size_px)
+		w += Palette.mark_room(size_px) if Palette.mark_kind(tone) != "" else 0.0
+	return w
 
 
 ## Stage S25: a lit node's tag (its name over its figure) never lies over the node and the ring
@@ -3927,24 +4162,73 @@ static func tag_detail(n: Dictionary) -> String:
 ## and at 1366x768 Income tax's covered its own node and half the keyboard's ring. It moves
 ## away from the node, the way its name lies from it, until it is clear (else the first way
 ## round that is), and stays on the board. A group's tag stands off its ring already.
+## Stage S27: nor over the names of the nodes its links run to, which are the names the player is
+## reading at that moment ("GDP £2.90tn" lay over "Public investment": S27.1, finding 12), nor
+## their discs, nor the tags on its links. The nearest place clear of all of them, out to
+## TAG_ROOM from where its name lies, in sixteen ways round; where there is none, the place
+## that covers least of them (never its own node), the nearer the better.
 func _tag_clear(box: Rect2, n: Dictionary) -> Rect2:
-	if not n["kind"] in ["policy", "indicator"]:
+	var own: bool = n["kind"] in ["policy", "indicator"]
+	if not own and n["kind"] != "group":
 		return box
+	var memo := [str(n["key"]), box, _linked.keys(), size, _link_tags.size()]
+	if memo == _tag_memo:
+		return _tag_placed
 	var at: Vector2 = n["pos"]
 	var reach := node_reach(n) + (GAUGE_WIDTH + 4.0) * _unit + maxf(2.5, 3.0 * _unit) + 2.0
 	var low := Vector2(4, 4)
 	var high := (size - box.size - Vector2(4, 4)).max(low)
-	var away: Vector2 = box.get_center() - at
-	away = away.normalized() if away.length() > 0.5 else Vector2.UP
-	for dir in [away, Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		var moved := box
-		for i in 60:
-			if not _covers(moved, at, reach):
+	var names: Array = []  # what the tag keeps off, as boxes: the lit neighbours' names and tags
+	var discs: Array = []  # and their discs, [centre, radius]
+	for key in _linked:
+		if key == n["key"] or not nodes.has(key):
+			continue
+		var other: Dictionary = nodes[key]
+		discs.append([other["pos"], float(other["r"]) + 2.0 * _unit])
+		if other["kind"] != "group" and (other["label_rect"] as Rect2).size != Vector2.ZERO:
+			names.append((other["label_rect"] as Rect2).grow(2.0))
+	for tag in _link_tags:
+		names.append((tag as Rect2).grow(2.0))
+	var in_ring := _ring_touches(box)
+	var best := box
+	var least := INF
+	var step := 4.0
+	var rings := int(TAG_ROOM * maxf(_unit, 1.0) / step)
+	for k in rings + 1:
+		for i in (1 if k == 0 else 16):
+			var dir := Vector2.RIGHT.rotated(TAU * i / 16.0)
+			var moved := box
+			moved.position = (box.position + dir * step * k).clamp(low, high)
+			if own and _covers(moved, at, reach):
+				continue
+			if not own and _ring_touches(moved) and not in_ring:
+				continue
+			var cost := 0.0
+			for r in names:
+				var o := (r as Rect2).intersection(moved)
+				cost += o.get_area()
+			for d in discs:
+				if _covers(moved, d[0], d[1]):
+					cost += 0.5 * float(d[1]) * float(d[1])
+			if cost <= 0.0:
+				_tag_memo = memo
+				_tag_placed = moved
 				return moved
-			moved.position = (moved.position + (dir as Vector2) * 3.0).clamp(low, high)
-		if not _covers(moved, at, reach):
-			return moved
-	return box
+			cost += step * k * 0.5  # nearer is better, where nothing is clear
+			if cost < least:
+				least = cost
+				best = moved
+	if own and _covers(best, at, reach):
+		best = box
+	_tag_memo = memo
+	_tag_placed = best
+	return best
+
+
+## Stage S27: how far a lit node's tag may move from where its name lies (at a unit of 1).
+const TAG_ROOM := 120.0
+var _tag_memo := []
+var _tag_placed := Rect2()
 
 
 static func _covers(box: Rect2, at: Vector2, reach: float) -> bool:

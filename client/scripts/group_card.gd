@@ -382,7 +382,7 @@ func show_history(steps: PackedInt64Array, series_of: Callable, national: Array)
 	chart.series = [{"row": row, "label": _title_text, "values": series_of.call(row), "color": Palette.BLUE}]
 	if not national.is_empty():
 		var nation := _country()
-		chart.series.append({"row": national[0], "label": nation if nation != "" else str(national[1]), "values": series_of.call(str(national[0])), "color": Palette.BRICK, "removable": false})
+		chart.series.append({"row": national[0], "label": nation if nation != "" else str(national[1]), "values": series_of.call(str(national[0])), "color": Palette.MUTED, "removable": false})  # stage S27: a comparison, in no verdict's ink (chart.gd COMPARE)
 	chart.set_data(steps, [])
 	# Stage S20: no History section until there are two months to join (it opened on a lone dot
 	# in an empty frame); the section that stands open in its place is the next one.

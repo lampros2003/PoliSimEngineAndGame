@@ -1,4 +1,4 @@
-# The game client (stages S2 to S26)
+# The game client (stages S2 to S27)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -814,6 +814,56 @@ A second audit of every screen side by side, three stages after S22's
 - **The model's words** are edited for the player and held by `tests/test_words.py`; the
   UK model's generated files are changed in their sources under `tools/uk`, held by
   `tests/test_generated.py`.
+
+## Read cold (stage S27)
+
+Three readers who had been told nothing were shown seventeen pictures of a session; what
+they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, this holds:
+
+- **An answer given** (`main.gd` `answer_words`) reads "Your answer to <question>: <answer> ·
+  from <month>" (or "until <month>") on the strip, in the report ("Your answers"), on the
+  answered sheet and in the list of more. Its pennant has the tone "answer": card stock, an
+  ink edge and a staff. The strip's order is questions waiting, situations, answers; the tab
+  for the rest reads "2 more" (`Strip.more_words`).
+- **Political capital.** The report has its account in one line ("Earned +6.7, bills −31.6",
+  "47.0 → 22.1": earned is the capital after, less the capital before, plus what passed
+  bills spent) and each bill's price under its outcome. The capital's chip opens the
+  capital's own card (`open_capital()`: an `IndicatorCard` with the coin, its history, and
+  the account for last month and since the start). A bill that would be voted down costs
+  nothing (the engine spends only on a bill that passes): its price is struck through on
+  its card and in Add policy, and the bar previews no spending for it (`_falls`,
+  `_spending()`).
+- **The top bar** keeps room for every chip at its widest (`_reserve_room`) and so shows
+  the same figures all game at one width: beside the capital, approval alone at 1366 wide,
+  with the Budget balance at 1440, Unemployment too at 1600, all six at 1920.
+- **A run cut short** is headed "5 OF 12 MONTHS" and opens with "Stopped by a question".
+  Only an unanswered question (or a failure) stops a run.
+- **Add policy's button** reads "Add" with the coin and the price; a policy's card,
+  "Put to the Commons" with them.
+- **The Budget's pictogram** is a pie chart (`client/icons/balance.svg`).
+- **The board** (`web.gd`). A statistic's badge is 10 px in radius at every size
+  (`BADGE_LEAST`), the arrow's outline 2 px round a hole half its size; neither better nor
+  worse is a plain arrow with a stem (`arrow_kind` "line"); badges are placed clear of
+  every name (`_place_badges`). The tag under the pointer or the keys wears the verdict's
+  mark and takes the nearest place clear of its node, its lit neighbours' names and the
+  links' tags. A + or − tag stands only on a link that is neither good nor bad for what it
+  reaches, set back along its link (`place_link_tags`). The dotted guides and spokes at
+  rest are gone.
+- **The key** is in three columns, whole at 1366x768, and shows the coin, an answer's
+  pennant, the tagged links and the badge's three forms.
+- **The Budget.** A line's change is ink with no mark; the balance alone carries a verdict.
+  The two bars are grey and the gap between them is drawn as the deficit (hollow, in the
+  red of the worse) or the surplus (solid green).
+- **Charts** (`chart.gd`). The first series is the card's subject in its own colour; every
+  later one is a comparison in `Chart.COMPARE` (the grey of a thinned rule), thinner, its
+  scale muted. A history is drawn from three points (`FEWEST`); a level's scale spans at
+  least a tenth of the line's size.
+- **The House** (`house_layout`). Each bloc has columns of its own with a gap before the
+  next (a wider one between the government and the rest) and its count under or over its
+  band. The blocs' colours keep Tol's hues at a lightness that holds every pair 20 apart for
+  protanopia and deuteranopia (`Contrast.APART_RED_GREEN`).
+- **The month's report** scrolls, with the sign that it does, when it would pass the
+  window's bottom.
 
 ## Plates (stage S18.3)
 

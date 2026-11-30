@@ -65,8 +65,14 @@ func set_data(new_steps: PackedInt64Array, new_markers: Array) -> void:
 
 
 ## True when there is a line to draw: two months or more.
+## Stage S27: three. A line between two months says no more than the card's figure and its
+## change beside it, and all three readers of the third reading called one "barely worth
+## showing" (rule 9, which kept a chart of one point out, now keeps out one of two).
+const FEWEST := 3
+
+
 func worth_showing() -> bool:
-	return steps.size() >= 2
+	return steps.size() >= FEWEST
 
 
 func _show_when_worth() -> void:
@@ -134,6 +140,10 @@ func split() -> bool:
 	return unlike and flattened
 
 
+## Stage S27: the least span of a level's scale, as a share of its size.
+const LEVEL_ROOM := 0.1
+
+
 func _range(among: Array) -> Vector2:
 	var lo := INF
 	var hi := -INF
@@ -155,6 +165,22 @@ func _range(among: Array) -> Vector2:
 			step = maxf(step, 1.0)  # a whole number (an age) has a mark either side of it
 		var ends := Vector2(floorf(lo / step + 1e-9) * step, ceilf(hi / step - 1e-9) * step)
 		return ends if ends.y - ends.x > step * 0.5 else Vector2(ends.x - step, ends.y + step)
+	# Stage S27: a level's scale spans at least a tenth of its size (LEVEL_ROOM), centred on the
+	# line, so that a fall of 5% stands half the height and not the whole of it (all three readers
+	# of the third reading read the scale as exaggerating the fall). Not from nought, which would
+	# flatten every line; and not a rate's, whose points are its own measure (4.3% to 4.7% is the
+	# move that matters), nor a scale that crosses nought.
+	if not among.is_empty() and fmt != null and not fmt.is_rate(_entry_of(among[0])) and lo * hi > 0.0:
+		var need := maxf(absf(lo), absf(hi)) * LEVEL_ROOM
+		if hi - lo < need:
+			var mid := (lo + hi) / 2.0
+			var wide := Vector2(mid - need / 2.0, mid + need / 2.0)
+			if lo > 0.0 and wide.x < 0.0:
+				wide = Vector2(0.0, need)
+			elif hi < 0.0 and wide.y > 0.0:
+				wide = Vector2(-need, 0.0)
+			lo = wide.x
+			hi = wide.y
 	var span := hi - lo
 	var r := Vector2(lo - span * 0.08, hi + span * 0.08)
 	# Stage S16.1: out to the gridlines either side of the data, so every line sits between two
@@ -200,6 +226,23 @@ func _y(v: float, rect: Rect2, r: Vector2) -> float:
 	return rect.end.y - rect.size.y * (v - r.x) / (r.y - r.x)
 
 
+## Stage S27: the one rule for a chart's lines: the first is the thing the card is about, in its
+## own colour; every line after it is a comparison (the country beside a group, a statistic
+## chosen in "Compare with…"), in an ink that carries no verdict, thinner, whatever colour its
+## caller gave it. The country's line was brick, which since S26 is the red of the worse, and two
+## readers of three read it as bad (the third reading); its scale was in the red text shade.
+## Stage S27: the grey of an ink rule thinned (Palette.LINE, 3.5 to 1 on card stock), which reads
+## as the background the line of the card stands out from; its scale's figures in the muted ink.
+const COMPARE := Palette.LINE
+const LINE_WIDTH := 2.5
+const COMPARE_WIDTH := 1.5
+
+
+## Stage S27: the colour series `n` is drawn in.
+func colour_of(n: int) -> Color:
+	return series[n]["color"] if n == 0 else COMPARE
+
+
 ## Stage S20: a series' colour for words and figures: the shade of it that reads on card stock
 ## (brick and sage are for fills; their text is the deeper red and green of the palette).
 ## Stage S24: so are the fills of good and bad, BETTER and WORSE.
@@ -207,6 +250,8 @@ static func _ink_of(colour: Color) -> Color:
 	# Stage S25: a scale's figures in its line's ink say which line they measure, not good or bad.
 	if colour == Palette.BRICK or colour == Palette.WORSE:
 		return Palette.BAD  # not a verdict: the text shade of the second line's brick
+	if colour == COMPARE:
+		return Palette.MUTED  # stage S27: a comparison's scale, in the ink of a caption
 	if colour == Palette.SAGE or colour == Palette.BETTER:
 		return Palette.GOOD  # not a verdict: the text shade of a sage line
 	return colour
@@ -382,7 +427,7 @@ func _draw() -> void:
 	for t in ticks2:
 		_pad_right = maxf(_pad_right, font.get_string_size(str(marks2[t]), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x + 16.0)
 	rect = _plot_rect()
-	var left_ink: Color = _ink_of(series[0]["color"]) if two else Palette.MUTED
+	var left_ink: Color = _ink_of(colour_of(0)) if two else Palette.MUTED
 	for t in ticks:
 		if not _marked_at(entry, t):
 			continue
@@ -390,7 +435,7 @@ func _draw() -> void:
 		draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), Palette.RULE, 1.0)
 		if str(marks[t]) != "":
 			draw_string(font, Vector2(4, y + 5), str(marks[t]), HORIZONTAL_ALIGNMENT_RIGHT, _pad_left - 12, small, left_ink)
-	var right_ink: Color = _ink_of(series[1]["color"]) if two else Palette.MUTED
+	var right_ink: Color = _ink_of(colour_of(1)) if two else Palette.MUTED
 	for t in ticks2:
 		if not _marked_at(second, t):
 			continue
@@ -457,15 +502,17 @@ func _draw() -> void:
 					points.append(Vector2(p.x, points[-1].y))
 				points.append(p)
 			elif points.size() > 0:
-				_polyline(points, s["color"])
+				_polyline(points, colour_of(n), n)
 				points = PackedVector2Array()
-		_polyline(points, s["color"])
+		_polyline(points, colour_of(n), n)
 	# Legend, for two lines.
 	var x := _pad_left
-	for s in (series if series.size() > 1 else []):
+	for n in (series.size() if series.size() > 1 else 0):
+		var s: Dictionary = series[n]
 		var text: String = s["label"] + ("  ×" if series.size() > 1 and s != series[0] and s.get("removable", true) else "")
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
-		draw_rect(Rect2(x, 14, 12, 12), s["color"])
+		# Stage S27: a stretch of the line itself, its colour and its weight, where a square stood.
+		draw_line(Vector2(x, 20), Vector2(x + 12, 20), colour_of(n), LINE_WIDTH if n == 0 else COMPARE_WIDTH + 0.5)
 		draw_string(font, Vector2(x + 18, 25), text, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.TEXT)
 		_legend_boxes.append([Rect2(x, 8, width + 22, 24), s["row"]])
 		x += width + 40
@@ -479,7 +526,7 @@ func _draw() -> void:
 			var values: PackedFloat64Array = s["values"]
 			if hover < values.size() and is_finite(values[hover]):
 				lines.append("%s: %s" % [s["label"], _label(values[hover], _entry_of(s))])
-				draw_circle(Vector2(hx, _y(values[hover], rect, r2 if two and n == 1 else r)), 3.5, s["color"], true, -1.0, true)
+				draw_circle(Vector2(hx, _y(values[hover], rect, r2 if two and n == 1 else r)), 3.5, colour_of(n), true, -1.0, true)
 		for m in markers:
 			if int(m["step"]) == int(steps[hover]):
 				lines.append(m["text"])
@@ -494,11 +541,11 @@ func _draw() -> void:
 			draw_string(font, box.position + Vector2(8, 20 + 20 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.TEXT)
 
 
-func _polyline(points: PackedVector2Array, color: Color) -> void:
+func _polyline(points: PackedVector2Array, color: Color, n := 0) -> void:
 	if points.size() >= 2:
-		draw_polyline(points, color, 2.5, true)
+		draw_polyline(points, color, LINE_WIDTH if n == 0 else COMPARE_WIDTH, true)
 	elif points.size() == 1:
-		draw_circle(points[0], 4.0, color, true, -1.0, true)  # a first month's one point: a mark that can be seen
+		draw_circle(points[0], 4.0 if n == 0 else 3.0, color, true, -1.0, true)  # a first month's one point: a mark that can be seen
 
 
 func _gui_input(event: InputEvent) -> void:

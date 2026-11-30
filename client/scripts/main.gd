@@ -520,6 +520,12 @@ func _build_layout() -> void:
 			open_overlay("parliament")
 		elif key == "question":
 			ask_dilemma()  # stage S20: the question that stopped a run of months
+		elif key.begins_with("answer:"):
+			# Stage S27: an answer given opens its question's sheet in its answered state.
+			var parts := key.split(":")
+			_show_answer(parts[1], int(parts[2]), "")
+		elif key == "capital":
+			open_capital()  # stage S27: the capital's own account
 		else:
 			open_node(key))
 	add_child(report)
@@ -649,7 +655,9 @@ func _build_bar() -> void:
 	_capital = _chip_button("Political capital")
 	_capital.name = "capital"
 	_capital.visible = false
-	_capital.pressed.connect(func() -> void: open_overlay("parliament"))
+	# Stage S27: pressed, the capital opens its own card, as every other figure on the bar does
+	# (it opened Parliament): its history and why it moved, built as a statistic's card is.
+	_capital.pressed.connect(func() -> void: open_capital(_capital.get_global_rect()))
 	var line: HBoxContainer = _capital.get_meta("value").get_parent()
 	var coin := TextureRect.new()
 	coin.texture = Palette.icon("capital", 22)
@@ -691,6 +699,9 @@ func _build_bar() -> void:
 	row.add_child(_rule())
 	_status = Label.new()
 	_status.theme_type_variation = "Muted"
+	# Stage S27: no room of its own: what is spare (a figure gave way for it while the engine worked).
+	_status.clip_text = true
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_status)
 	for spec in [["Next month", 1], ["3 months", 3], ["Year", 12]]:
@@ -816,6 +827,7 @@ func _fit_bar() -> void:
 	var band := _bar.get_theme_stylebox("panel")
 	room -= band.get_margin(SIDE_LEFT) + band.get_margin(SIDE_RIGHT)
 	var fits := func() -> bool: return row.get_combined_minimum_size().x <= room
+	_reserve_room()
 	_words(true)
 	_add_button.text = "Add policy"
 	_chips_rule.visible = true  # counted in every fit, so hiding it at the end changes no decision
@@ -856,6 +868,45 @@ func _fit_bar() -> void:
 	(row as Container).queue_sort()
 	_fitting = false
 	_place_results.call_deferred()
+
+
+## Stage S27: the bar is fitted as it will be at its fullest, so the headline figures it shows
+## are chosen once for a width and nothing comes or goes as the game runs (Unemployment stood on
+## the bar in January and left it in February, when the approval's change first took room): each
+## figure keeps the room of its widest form (its digits all 8s, never less than it has kept
+## before), the approval's change the room of "−10.0 pts" or "−0.88 pts", the capital the room of
+## "100.0" and of its widest note ("→ 88.8", "88.8 short", "full"), and
+## the status line none: "working…" takes only the room the bar has spare, and is cut rather than
+## push a figure off. (The date keeps the longest month's room, Next month the
+## room of its own words when it says "Decide".)
+func _reserve_room() -> void:
+	for key in _chip:
+		var button: Control = _chip[key]["button"]
+		var value: Label = button.get_meta("value")
+		_keep_room(value, _widest_form(value.text))
+		if key == _approval_key():
+			var entry: Dictionary = _chip[key]["entry"]
+			var change: Label = button.get_meta("change")
+			var px := change.get_theme_font_size("font_size")
+			var widest := 0.0
+			for d in [-10.88, -0.888, -88.8]:
+				widest = maxf(widest, _text_width(change, fmt.change(entry, d)))
+			change.custom_minimum_size.x = maxf(change.custom_minimum_size.x, widest + Palette.mark_room(px))
+	if _capital != null:
+		_keep_room(_capital.get_meta("value"), "100.0")
+
+
+## Stage S27: a figure's widest form: its digits all 8s (the widest in the bar's face).
+static func _widest_form(text: String) -> String:
+	return RegEx.create_from_string("[0-9]").sub(text, "8", true)
+
+
+func _text_width(label: Label, text: String) -> float:
+	return ceilf(label.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x)
+
+
+func _keep_room(label: Label, text: String) -> void:
+	label.custom_minimum_size.x = maxf(label.custom_minimum_size.x, _text_width(label, text))
 
 
 ## Stage S19: a plus, for Add policy: a heavy cross of the pictograms' weight, drawn here as
@@ -1296,6 +1347,7 @@ func _refresh(stepped := false) -> void:
 	for name in _costs.keys():
 		if not pending.has(name):
 			_costs.erase(name)
+	_note_falls()  # stage S27
 	var capital := _show_capital()
 	_show_centre(capital)
 	board.refresh(latest_value, previous_value, func(l: String) -> Variant: return game.latest(l), _start_of, pending, stepped)
@@ -1448,9 +1500,9 @@ func _show_capital() -> float:
 	if before != null and absf(float(now) - float(before)) >= 0.05:
 		var moved := float(now) - float(before)
 		text += " (%s%.1f)" % ["+" if moved > 0.0 else Format.MINUS, absf(moved)]  # stage S20: a true minus
-	var waiting := 0.0
-	for cost in _costs.values():
-		waiting += float(cost)
+	# Stage S27: what the bills waiting will spend: a bill the Commons would vote down costs nothing
+	# (the engine spends capital only on a bill that passes), so it leaves the capital as it is.
+	var waiting := _spending()
 	if waiting > 0.0:
 		text += " · %.1f for bills waiting" % waiting
 	if waiting <= 0.0 and _capital_full():
@@ -1535,7 +1587,11 @@ func _capital_room(change: Label) -> void:
 	var font := change.get_theme_font("font")
 	var px := change.get_theme_font_size("font_size")
 	# Stage S25: with the room of the verdict's mark before it (Palette.verdict keeps it at its left).
-	change.custom_minimum_size.x = ceilf(font.get_string_size(_leaves(88.8), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + Palette.mark_room(px)
+	# Stage S27: the widest it is ever said: a shortfall ("88.8 short") is wider than what is left.
+	var widest := 0.0
+	for said in [_leaves(88.8), _short(88.8), "full"]:
+		widest = maxf(widest, font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	change.custom_minimum_size.x = ceilf(widest) + Palette.mark_room(px)
 
 
 ## The centre of the board: the government's approval (the own bloc's or the poll rating named in
@@ -1576,9 +1632,7 @@ func _show_centre(capital: float) -> void:
 	if lost:
 		centre["election"] = "Out of office"
 	if capital >= 0.0:
-		var waiting := 0.0
-		for cost in _costs.values():
-			waiting += float(cost)
+		var waiting := _spending()  # stage S27: a bill that would fall costs nothing
 		var leaves := _leaves(capital - waiting)
 		centre["capital"] = "Capital %.1f%s" % [capital, ((" · " if leaves.ends_with(" short") else " ") + leaves) if waiting > 0.0 else (" full" if _capital_full() else "")]  # stage S20: as on the top bar
 		centre["capital_tone"] = "bad" if waiting > capital else ("waiting" if waiting > 0.0 else "neither")  # stage S25: a verdict's word
@@ -1657,6 +1711,16 @@ func open_indicator(name: String, row_key := "", origin := Rect2()) -> void:
 	_after_open()
 
 
+## Stage S27: the political capital's card: a statistic's card for the capital (its figure and
+## change, its history, and "why it moved": what the month earned and what its bills spent, the
+## model's own account), opened under the top bar's chip.
+func open_capital(origin := Rect2()) -> void:
+	var name := str(catalogue.get("capital", ""))
+	if name == "" or not entries.has(name):
+		return
+	open_indicator(name, str(entries[name].get("row", name)), origin)
+
+
 func _after_open() -> void:
 	_update_input()
 	_refresh_popup(game.pending(), _show_capital())
@@ -1697,17 +1761,17 @@ func _open_flag(flag: Dictionary) -> void:
 	elif str(flag.get("name", "")) != "":
 		open_situation(str(flag["name"]))
 	elif str(flag.get("dilemma", "")) != "":
-		_show_answer(str(flag["dilemma"]), int(flag.get("answer", 0)), str(flag["text"]))
+		_show_answer(str(flag["dilemma"]), int(flag.get("answer", 0)), str(flag.get("when", "")))
 
 
 ## Stage S25: an answer's pennant (on the strip, or in the "+N" list) opens the question and the
 ## answer given, in the model's words: it opened nothing, by the pointer or the keys.
 ## Stage S26: built as the question was asked (ask_dilemma): its kind, its title, the question's
 ## words; then, where the answers stood, the answer given as its state ("Your answer", the answer,
-## and "from next month" or "until March 2026"), and its words. Its plate is the print's blue,
+## and "from December 2025" or "until March 2026"), and its words. Its plate is the print's blue,
 ## not the ochre of a question waiting to be answered (it read as the question with its answers
 ## gone).
-func _show_answer(name: String, answer: int, said: String) -> void:
+func _show_answer(name: String, answer: int, when: String) -> void:
 	for d in dilemmas:
 		if str(d["name"]) != name:
 			continue
@@ -1731,8 +1795,7 @@ func _show_answer(name: String, answer: int, said: String) -> void:
 			given.add_theme_font_size_override("font_size", PoliticsPanel.VERDICT_SIZE)
 			given.add_theme_color_override("font_color", Palette.INK)
 			line.add_child(given)
-			# The pennant's words after the answer: "from next month", "until March 2026".
-			var when := said.get_slice(" · ", 1) if said.contains(" · ") else ""
+			# The pennant's words after the answer: "from December 2025", "until March 2026".
 			if when != "":
 				var held := Label.new()
 				held.text = when
@@ -2022,7 +2085,14 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 	for item in play.get("web", {}).get("shelf", []):
 		if node.is_empty() and str(item.get("row", "")) == row_key.trim_prefix("-") and board.nodes.has("indicator:" + str(item.get("see", ""))):
 			icon = board.nodes["indicator:" + str(item["see"])]["icon"]
+	# Stage S27: the political capital wears the coin, its mark wherever it is named (rule 17).
+	var capital := name == str(catalogue.get("capital", "")) and name != ""
+	if capital:
+		icon = Palette.icon("capital")
 	card.build(name, row_key, entry, label, str(node.get("area", "")), icon, entries, play, _breakdowns_of(name), compare, movers)
+	if capital:
+		_capital_card(card)
+		return card
 	card.follow.connect(func(target: String) -> void: _follow(target))
 	# Stage S15.5: the statistics off the board that this one stands for.
 	var see_also := []
@@ -2037,6 +2107,57 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 	if str(entry.get("kind", "")) in ["var", "flow", "state", "account"]:
 		game.request_explanation(name)
 	return card
+
+
+## Stage S27: the capital's card has its own account under its history, in place of "why it
+## moved" (whose month-on-month parts, "Carried over", did not say what was earned and spent):
+## the last month's, line by line as a statement ("January 2025 47.0", "Earned +6.7", "Bills
+## −31.6", "February 2025 22.1"), and the game's so far ("Since January 2025": earned, bills).
+func _capital_card(card: IndicatorCard) -> void:
+	var at := card.chart.get_index() + 1 if card.chart != null else card.get_child_count()
+	var last := game.steps_done() - 1
+	var blocks := []
+	var month := _capital_ledger(last)
+	if not month.is_empty():
+		blocks.append([fmt.month_name(last), [[fmt.month_name(last - 1), "%.1f" % float(month[0]), "neither"],
+			_ledger_row("Earned", float(month[1])), _ledger_row("Bills", -float(month[2])), [fmt.month_name(last), "%.1f" % float(month[3]), "neither"]]])
+	var game_so_far := _capital_ledger(1)
+	if not game_so_far.is_empty() and last > 1:
+		blocks.append(["Since " + fmt.month_name(0), [_ledger_row("Earned", float(game_so_far[1])), _ledger_row("Bills", -float(game_so_far[2]))]])
+	for block in blocks:
+		var box := VBoxContainer.new()
+		box.name = "capital_account"
+		box.add_theme_constant_override("separation", 4)
+		box.add_child(Palette.caps(str(block[0])))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 16)
+		grid.add_theme_constant_override("v_separation", 4)
+		box.add_child(grid)
+		for row in block[1]:
+			var what := Label.new()
+			what.text = str(row[0])
+			what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			grid.add_child(what)
+			var figure := Label.new()
+			figure.text = str(row[1])
+			figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			figure.add_theme_font_override("font", Palette.text(600))
+			Palette.verdict(figure, str(row[2]))
+			grid.add_child(figure)
+		card.add_child(box)
+		card.move_child(box, at)
+		at += 1
+	capital_account_shown = blocks.map(func(b): return [str(b[0]), (b[1] as Array).map(func(r): return "%s %s" % [r[0], r[1]])])
+
+
+## For the checks: the capital card's account as shown, [[heading, ["Earned +6.7", ...]]].
+var capital_account_shown: Array = []
+
+
+static func _ledger_row(what: String, v: float) -> Array:
+	var said := Format.signed(v if absf(v) >= 0.05 else 0.0, 1)
+	return [what, said, "nothing" if Format.is_nought(said) else "neither"]
 
 
 ## The breakdowns shown in an entry's popup: those whose national line it is
@@ -2108,9 +2229,7 @@ func _add_item(key: String) -> Dictionary:
 	# Stage S19: the price and the vote as figures (the sheet sets them on a button and beside
 	# a tick or a cross); the words, with what the capital would be left at, under the pointer.
 	var capital := _show_capital()
-	var waiting := 0.0
-	for c in _costs.values():
-		waiting += maxf(float(c), 0.0)
+	var waiting := _spending()  # stage S27: a bill that would fall costs nothing
 	var item := {"key": key, "label": node["label"], "icon": node["icon"], "line": line,
 		"price": cost, "affordable": cost < 0.0 or capital < 0.0 or capital - waiting - cost >= -1e-9,
 		"cost": _cost_words(cost).replace("\n", ", ")}
@@ -2184,9 +2303,7 @@ func _cost_words(cost: float) -> String:
 	var capital := _show_capital()
 	if capital < 0.0:
 		return "Costs %.1f political capital" % cost
-	var waiting := 0.0
-	for c in _costs.values():
-		waiting += maxf(float(c), 0.0)
+	var waiting := _spending()  # stage S27: a bill that would fall costs nothing
 	var left := capital - waiting - cost
 	return "Costs %.1f capital\n%.1f of %.1f left" % [cost, left, capital] if left >= 0.0 else "Costs %.1f capital\n%.1f more than there is" % [cost, -left]
 
@@ -2463,9 +2580,35 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 
 ## The political capital the bills waiting would spend, leaving out one lever's.
 func _waiting_except(lever: String) -> float:
+	return _spending(lever)
+
+
+## Stage S27: the bills waiting that the Commons would vote down, by lever. They cost nothing:
+## the engine spends capital only on a bill that passes (crates/core/src/sim.rs, `passes`: "if
+## !passed { self.defeated += 1 } else if let Some(price) = ballot.cost { self.spent += price }"),
+## so the top bar did not owe "50.7 → 44.5" for a bill beside "✕ 324–326".
+var _falls := {}
+
+
+func _note_falls() -> void:
+	_falls.clear()
+	if game == null or not game.has_method("vote_preview"):
+		return
+	var pending: Dictionary = game.pending()
+	for name in _costs:
+		if pending.has(name):
+			var typed: Variant = float(pending[name]) / fmt.minor if entries.get(name, {}).get("money", false) else pending[name]
+			var preview: Dictionary = game.call("vote_preview", name, typed)
+			if preview.get("bill", true) and not preview.get("passes", true):
+				_falls[name] = true
+
+
+## Stage S27: what the bills waiting would spend of the capital (leaving out `except`'s): the
+## cost of each the Commons would pass; one it would vote down costs nothing.
+func _spending(except := "") -> float:
 	var total := 0.0
 	for name in _costs:
-		if name != lever:
+		if name != except and not _falls.has(name):
 			total += maxf(float(_costs[name]), 0.0)
 	return total
 
@@ -2859,7 +3002,7 @@ func advance(months: int) -> void:
 		ask_dilemma()
 		return
 	# Stage S14.1: the engine is asked at once; the popup and the report close while it works.
-	_snapshot_for_report()
+	_snapshot_for_report(months)
 	game.advance(months)
 	_month_news = ""  # stage S25: the next month's news is its own
 	close_popup()
@@ -3331,21 +3474,28 @@ func _flags() -> Array:
 	var waiting := unanswered_dilemmas()
 	# Stage S21: the strip's order is situations, then questions waiting, then answers; an
 	# answer with no end is shown in its first month only (the month's report keeps it).
+	# Stage S27: the questions waiting first, the answers given last: a crowded strip kept the
+	# situations and put the question that stops the months behind "+N"; the answers are the
+	# player's own, not news, and stand apart at the end, the first to go behind "N more".
 	var answers := []
+	var asks := []
 	for d in dilemmas:
 		var name := str(d["name"])
 		var label := str(d.get("label", name))
 		var options: Array = d.get("options", [])
 		if waiting.has(d):
-			out.append({"key": "dilemma_" + name, "text": "Decide: " + label, "tone": "ask", "doc": str(d.get("doc", ""))})
+			asks.append({"key": "dilemma_" + name, "text": "Decide: " + label, "tone": "ask", "doc": str(d.get("doc", ""))})
 			continue
 		var text := ""
 		var chosen := 0
+		var when := ""
 		if pending.has(name):
 			var k := int(pending[name])
 			if k >= 1 and k <= options.size():
 				chosen = k
-				text = "%s: %s · from next month" % [label, str(options[k - 1].get("label", ""))]
+				# Stage S27: the month it takes effect, by its name ("from next month" read as a warning).
+				when = "from " + fmt.month_name(game.steps_done())
+				text = answer_words(label, str(options[k - 1].get("label", "")), when)
 		else:
 			var choice: Variant = game.latest(name + "_choice")
 			var age: Variant = game.latest(name + "_age")
@@ -3357,13 +3507,22 @@ func _flags() -> Array:
 				var last := game.steps_done() - 1 - int(age) + months - 1
 				if months == 0:
 					if int(age) == 0:
-						text = "%s: %s" % [label, str(option.get("label", ""))]
+						text = answer_words(label, str(option.get("label", "")))
 				elif last >= game.steps_done():
-					text = "%s: %s · until %s" % [label, str(option.get("label", "")), fmt.month_name(last)]
+					when = "until " + fmt.month_name(last)
+					text = answer_words(label, str(option.get("label", "")), when)
 		if text != "":
-			answers.append({"key": "dilemma_" + name, "text": text, "tone": "plain", "doc": str(d.get("doc", "")), "dilemma": name, "answer": chosen})
-	out.append_array(answers)
-	return out
+			answers.append({"key": "dilemma_" + name, "text": text, "tone": "answer", "doc": str(d.get("doc", "")), "dilemma": name, "answer": chosen, "when": when})
+	return asks + out + answers
+
+
+## Stage S27: an answer the player gave, in one form wherever it is named (the strip's pennant
+## and its list, the month's report, the answered question's sheet): whose it is first, then the
+## question, the answer and when it takes effect or ends: "Your answer to Steelworks to close:
+## Subsidise it · from December 2025". ("Steelworks to close: Subsidise it · from next month"
+## was read by three readers as the game deciding for them, or a default about to be applied.)
+static func answer_words(question: String, answer: String, when := "") -> String:
+	return "Your answer to %s: %s%s" % [question, answer, (" · " + when) if when != "" else ""]
 
 
 ## Stage S9.1: the dilemmas open now with no answer given for next month, in model order.
@@ -3455,8 +3614,9 @@ func _note_situations() -> void:
 		_situations_on[str(entry["name"])] = game.latest(str(entry["row"])) == true
 
 
-## Stage S13.6: where the board stood before the months a report will cover.
-func _snapshot_for_report() -> void:
+## Stage S13.6: where the board stood before the months a report will cover. Stage S27: and
+## how many months were asked for (`asked`), so a run cut short says so.
+func _snapshot_for_report(asked := 1) -> void:
 	var values := {}
 	for key in Array(board.keys_of("indicator")) + Array(board.keys_of("group")):
 		values[key] = latest_value(str(board.nodes[key]["row"]))
@@ -3469,7 +3629,7 @@ func _snapshot_for_report() -> void:
 		for lever in board.available[key]["levers"]:
 			levers[lever] = game.latest(lever)
 	_report_from = {"step": game.steps_done(), "changes": game.changes().size(), "values": values,
-		"situations": _situations_on.duplicate(), "levers": levers}
+		"situations": _situations_on.duplicate(), "levers": levers, "asked": asked}
 
 
 ## Stage S13.6: the month's report: the bills put to the Commons, the figures that moved
@@ -3493,7 +3653,10 @@ func _build_report() -> void:
 			for d in dilemmas:
 				var options: Array = d.get("options", [])
 				if str(d["name"]) == lever and int(c["value"]) >= 1 and int(c["value"]) <= options.size():
-					decisions.append({"text": "%s: %s" % [str(d.get("label", lever)), str(options[int(c["value"]) - 1].get("label", ""))], "tone": "plain", "key": ""})
+					# Stage S27: under "Your answers", the question and the answer in two columns, as the
+					# pennant and the answered question's sheet name them; the line opens that sheet.
+					decisions.append(_report_line(str(d.get("label", lever)), str(options[int(c["value"]) - 1].get("label", "")), "plain",
+						"answer:%s:%d" % [lever, int(c["value"])], ": "))
 			continue
 		var was: Variant = from.get("levers", {}).get(lever, game.latest(lever)) if passed else game.latest(lever)
 		var what := _bill_words(lever, c["value"], was, passed and not c.get("refused", false))
@@ -3516,6 +3679,11 @@ func _build_report() -> void:
 			bills.append(_report_line(what.trim_suffix(" repealed"), "repealed", "good", key))
 		else:
 			bills.append(_report_line(what, "passed", "good", key, ": "))
+		# Stage S27: what the bill cost, under what became of it: its price if it passed, nought if it
+		# was voted down or refused (the engine spends capital only on a bill that passes:
+		# crates/core/src/sim.rs, `passes`).
+		if c.get("cost") != null and float(c["cost"]) >= 0.0:
+			bills[-1]["price"] = _spent_on(c)
 	if int(from["step"]) == 0 and bills.is_empty() and decisions.is_empty():
 		return  # the base month: nothing before it to compare with, and nothing put forward
 	var moves := []
@@ -3577,8 +3745,17 @@ func _build_report() -> void:
 	var waiting := unanswered_dilemmas()
 	if months > 1 and not waiting.is_empty() and not lost:
 		stopped.append({"text": "Decide: " + str(waiting[0].get("label", waiting[0]["name"])), "tone": "ask", "key": "question"})
-	var sections := [["Bills", bills], ["Situations", sits], ["Election", elections], ["Decisions", decisions], ["Moved most", top], ["Question", stopped]]
-	report.set_report(heading, sections, months > 1)
+	# Stage S27: a run cut short says so in its kicker ("5 of 12 months") and puts what stopped it
+	# first ("Stopped by a question"); only a question stops a run (the bridge runs every month
+	# asked for unless a question waits or the simulation fails, which says so on the strip).
+	var asked := int(from.get("asked", months))
+	var cut := "%d of %d months" % [months, asked] if months < asked else ""
+	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Election", elections],
+		["Your answers", decisions], ["Moved most", top], ["Question", stopped]]
+	if cut != "" and not stopped.is_empty():
+		sections.pop_back()
+		sections.push_front(["Stopped by a question", stopped])
+	report.set_report(heading, sections, months > 1, cut)
 	# Stage S21: a month in which a bill took effect: what the bills did to each figure that
 	# moved most comes from the bridge (the month run again without them, on a thread), and is
 	# set beside its figure when it arrives, perhaps already.
@@ -3587,7 +3764,7 @@ func _build_report() -> void:
 	# Stage S23: a run of several months too: the bridge runs the months again without the bills
 	# that took effect in them, from the game as it stood before the run.
 	if _took_effect(int(from["changes"])):
-		_doing = {"steps_done": game.steps_done(), "heading": heading, "sections": sections, "moved": top, "span": months > 1}
+		_doing = {"steps_done": game.steps_done(), "heading": heading, "sections": sections, "moved": top, "span": months > 1, "cut": cut}
 		_show_bills_doing(_without_bills)
 	# Stage S14.1: the report opens only when the months have something to tell; an ordinary
 	# month is one line under the date.
@@ -3665,10 +3842,65 @@ func _show_bills_doing(event: Dictionary) -> void:
 		if said != "no change":
 			item["aside"] = "your bills " + said
 			bills_doing[str(item["name"])] = item["aside"]
-	report.set_report(str(_doing["heading"]), _doing["sections"], bool(_doing.get("span", false)))
+	report.set_report(str(_doing["heading"]), _doing["sections"], bool(_doing.get("span", false)), str(_doing.get("cut", "")))
 	if report.visible:
 		report.reset_size()
 	_doing = {}
+
+
+## Stage S27: what a bill put to the Commons spent of the political capital: its cost if it
+## passed, nothing if it was voted down or refused, to the tenth shown.
+static func _spent_on(c: Dictionary) -> float:
+	if not c.get("passed", true) or c.get("refused", false) or c.get("cost") == null:
+		return 0.0
+	return snappedf(maxf(float(c["cost"]), 0.0), 0.1)
+
+
+## Stage S27: the political capital's account for the months from step `first` to the last run:
+## [what it stood at before them, as the top bar showed it (null before the first month), what was
+## earned, what the bills spent, what it stands at now], each to the tenth the top bar shows, so
+## they add up as shown. What was earned is the figure now less the figure before plus what the
+## bills spent (the model clamps the capital at its most, so it is what was kept); a bill spends
+## only if it passes (crates/core/src/sim.rs, `passes`). [] for a model without capital.
+func _capital_ledger(first: int) -> Array:
+	var name := str(catalogue.get("capital", ""))
+	if name == "" or game == null:
+		return []
+	var values: PackedFloat64Array = game.series(str(entries.get(name, {}).get("row", name)))
+	var last := game.steps_done() - 1
+	if values.size() <= last or last < first or first < 1 or is_nan(values[first - 1]) or is_nan(values[last]):
+		return []
+	var spent := 0.0
+	for c in game.changes():
+		if int(c["step"]) >= first and int(c["step"]) <= last:
+			spent += _spent_on(c)
+	var was := snappedf(values[first - 1], 0.1)
+	var now := snappedf(values[last], 0.1)
+	return [was, snappedf(now - was + spent, 0.1), snappedf(spent, 0.1), now]
+
+
+## Stage S27: the ledger's middle in words, as the report and the capital's card say it: "Earned
+## +6.7, bills −31.6" (either part alone when the other is nought).
+static func _earned_words(earned: float, spent: float) -> String:
+	var parts := PackedStringArray()
+	if not Format.is_nought(Format.signed(earned, 1)):
+		parts.append("earned " + Format.signed(earned, 1))
+	if spent > 0.0:
+		parts.append("bills " + Format.signed(-spent, 1))
+	var words := ", ".join(parts)
+	return words.left(1).to_upper() + words.substr(1)
+
+
+## Stage S27: the capital's own line in the month's report, wherever it moved or a bill spent it:
+## where it came from and where it went, beside the move itself, "Earned +6.7, bills −31.6" and
+## "47.0 → 22.1" (the top bar's arrow). The readers saw 47.0 less bills of 31.6 become 22.1 and
+## could not tell where 6.7 came from: how it is earned was only under the pointer. The line
+## opens the capital's card, which has the same account month by month and over the game.
+func _capital_account(from: Dictionary) -> Array:
+	var ledger := _capital_ledger(int(from["step"]))
+	if ledger.is_empty() or (float(ledger[2]) <= 0.0 and absf(float(ledger[3]) - float(ledger[0])) < 0.05):
+		return []
+	return [_report_line(_earned_words(float(ledger[1]), float(ledger[2])), "%.1f → %.1f" % [float(ledger[0]), float(ledger[3])], "plain", "capital", "  ")]
 
 
 static func _report_line(name: String, figure: String, tone: String, key: String, joined := " ") -> Dictionary:

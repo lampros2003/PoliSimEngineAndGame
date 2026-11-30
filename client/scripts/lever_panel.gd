@@ -189,6 +189,12 @@ class BillMarks extends HBoxContainer:
 	var passes := true
 	## Stage S21: what the capital left lacks to pay for the bill (while `short`).
 	var lack := 0.0
+	## Stage S27: true when the Commons would vote the bill down: it then costs nothing (the engine
+	## spends capital only on a bill that passes), and its price is struck through, muted, coin and
+	## all, beside the cross and the count: the readers asked whether a bill that falls still costs.
+	var falls := false
+	## Stage S27: the price is shown on the button that puts the bill, not in this row.
+	var price_elsewhere := false
 	var _coin: TextureRect
 	var _mark: Control
 	var _known := false  # a vote has been shown (show_vote)
@@ -216,6 +222,10 @@ class BillMarks extends HBoxContainer:
 		price.add_child(_coin)
 		cost = _figure()
 		price.add_child(cost)
+		cost.draw.connect(func() -> void:
+			if falls:
+				var y := roundf(cost.size.y * 0.55) + 0.5
+				cost.draw_line(Vector2(-1.0, y), Vector2(cost.size.x + 1.0, y), Palette.MUTED, 1.5))
 		# Stage S25: "39.6 of 47.0 left" (stage S24) is gone from the row: the top bar's capital
 		# says it while a bill waits ("47.0 → 39.6"), and the row was cut short for want of room.
 		var count := HBoxContainer.new()
@@ -267,7 +277,7 @@ class BillMarks extends HBoxContainer:
 	## other bills waiting leave to pay it with, and `capital`, all there is (below nought: not known).
 	func show_cost(amount: float, left := -1.0, capital := -1.0) -> void:
 		var was_short := short
-		cost.get_parent().visible = amount >= 0.0
+		cost.get_parent().visible = amount >= 0.0 and not price_elsewhere
 		short = amount >= 0.0 and left >= 0.0 and amount > left + 1e-9
 		lack = amount - left if short else 0.0
 		if amount < 0.0:
@@ -288,6 +298,23 @@ class BillMarks extends HBoxContainer:
 		_coin.self_modulate = Palette.INK
 		if short or was_short:
 			_paint()
+		_price_look()
+
+	## Stage S27: the price as it will be paid, or struck through, muted, when the bill would be
+	## voted down and so cost nothing.
+	func _price_look() -> void:
+		var was := falls
+		falls = _known and not passes and not short
+		if falls:
+			cost.add_theme_color_override("font_color", Palette.MUTED)
+			_coin.self_modulate = Palette.MUTED
+			Focus.tip(cost, "Costs nothing if the Commons votes it down, as it would; %s political capital if it passed" % cost.text)
+		elif was:
+			cost.add_theme_color_override("font_color", Palette.INK)
+			_coin.self_modulate = Palette.INK
+			Focus.tip(cost, "Costs %s political capital" % cost.text)
+		if falls != was:
+			cost.queue_redraw()
 
 	## The vote, from the bridge's vote_preview; none for a change that is no bill (`bill` is
 	## what a preview that does not say is taken to be).
@@ -335,6 +362,7 @@ class BillMarks extends HBoxContainer:
 		else:
 			vote.visible = false
 		_mark.queue_redraw()
+		_price_look()
 
 	## Stage S23: a vote won by fewer than a tenth of the House (the ayes' lead over the noes
 	## under 65 of 650 seats): a twentieth of the members changing sides would lose it, so who
@@ -356,7 +384,7 @@ class BillMarks extends HBoxContainer:
 	## For the checks: the cost and the vote in words, as the pointer is told them.
 	func said() -> String:
 		var words := PackedStringArray()
-		if cost.get_parent().visible:
+		if cost.get_parent().visible or (price_elsewhere and cost.text != ""):
 			words.append(cost.tooltip_text + ".")
 		if vote.visible:
 			words.append(vote.tooltip_text + ".")
@@ -493,6 +521,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 			if draft.has(first):
 				lever_changed.emit(first, str(draft[first][0])))
 		_controls.add_child(put_button)
+		_build_put_price()
 	elif off_stored != null and not levers.is_empty():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
@@ -545,6 +574,85 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	chart.custom_minimum_size = Vector2(0, 160)
 	_history.add_child(chart)
 	_history.visible = false  # stage S20: until show_history gives it two months
+
+
+## Stage S27: the bill's price on the button that puts it, after its verb, as Add policy's rows
+## have it ("Put to the Commons  🪙 23.0"): the price no longer stands apart above it in the
+## vote's row. Struck through, muted, when the Commons would vote the bill down (it then costs
+## nothing). The button's own ink, greyed with it while it cannot be pressed.
+var put_price: Label
+var _put_coin: TextureRect
+var _put_box: HBoxContainer
+
+
+func _build_put_price() -> void:
+	_put_box = HBoxContainer.new()
+	_put_box.name = "put_price"
+	_put_box.add_theme_constant_override("separation", 4)
+	_put_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put_box.visible = false
+	_put_coin = TextureRect.new()
+	_put_coin.texture = Palette.icon("capital", 18)
+	_put_coin.custom_minimum_size = Vector2(18, 18)
+	_put_coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_put_coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_put_coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_put_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put_box.add_child(_put_coin)
+	put_price = Label.new()
+	put_price.name = "price"
+	put_price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put_price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	put_price.draw.connect(func() -> void:
+		if put_price.has_meta("struck"):
+			var y := roundf(put_price.size.y * 0.55) + 0.5
+			put_price.draw_line(Vector2(-1.0, y), Vector2(put_price.size.x + 1.0, y), put_price.get_theme_color("font_color"), 1.5))
+	_put_box.add_child(put_price)
+	put_button.add_child(_put_box)
+	put_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# The price in the button's own face and ink, whatever its state.
+	put_button.draw.connect(func() -> void:
+		if put_price == null:
+			return
+		put_price.add_theme_font_override("font", put_button.get_theme_font("font"))
+		put_price.add_theme_font_size_override("font_size", put_button.get_theme_font_size("font_size"))
+		var ink := put_button.get_theme_color("font_disabled_color" if put_button.disabled else "font_color")
+		if put_price.has_meta("struck") and not put_button.disabled:
+			ink = Palette.MUTED
+		put_price.add_theme_color_override("font_color", ink)
+		_put_coin.self_modulate = ink)
+
+
+## Stage S27: sets the price on the button that puts the bill (none below nought), struck when
+## the bill would fall.
+func _show_put_price() -> void:
+	if put_button == null or _put_box == null:
+		return
+	var first := levers[0] if not levers.is_empty() else ""
+	var falls: bool = _rows.has(first) and (_rows[first]["marks"] as BillMarks).falls
+	var shown := draft_cost >= 0.0 and draft.has(first)
+	_put_box.visible = shown
+	put_price.text = "%.1f" % draft_cost if shown else ""
+	if falls:
+		put_price.set_meta("struck", true)
+	else:
+		put_price.remove_meta("struck")
+	var face := put_button.get_theme_font("font")
+	var px := put_button.get_theme_font_size("font_size")
+	var words := ceilf(face.get_string_size(put_button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var priced := ceilf(face.get_string_size(put_price.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 18.0 + 4.0 if shown else 0.0
+	var box := put_button.get_theme_stylebox("normal")
+	put_button.custom_minimum_size.x = words + (16.0 + priced if shown else 0.0) + box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT)
+	_put_box.anchor_left = 1.0
+	_put_box.anchor_right = 1.0
+	_put_box.anchor_top = 0.0
+	_put_box.anchor_bottom = 1.0
+	_put_box.offset_right = -box.get_margin(SIDE_RIGHT)
+	_put_box.offset_left = -box.get_margin(SIDE_RIGHT) - priced
+	_put_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	Focus.tip(put_button, ("Costs nothing if the Commons votes it down, as it would; %.1f political capital if it passed" if falls else "Costs %.1f political capital") % draft_cost if shown else "")
+	put_button.accessibility_name = put_button.text + (", %.1f political capital" % draft_cost if shown else "")
+	put_button.queue_redraw()
 
 
 ## Stage S20: true when `words` (a lever's description) gives one of the lever's levels by its
@@ -756,6 +864,7 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	pending.add_theme_font_size_override("font_size", Palette.SMALL)
 	bottom.add_child(pending)
 	var marks := BillMarks.new()
+	marks.price_elsewhere = introducing  # stage S27: on the button that puts the bill
 	bottom.add_child(marks)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -923,6 +1032,7 @@ func _settle_costs() -> void:
 			marks.show_cost(cost, float(left_for[name]) if _capital >= 0.0 else -1.0, _capital)
 		else:
 			marks.show_cost(-1.0)
+	_show_put_price()
 
 
 ## The Commons vote a waiting change would get (the bridge's vote_preview), and whether the
@@ -939,6 +1049,7 @@ func show_vote(name: String, preview: Dictionary, left := -1.0) -> void:
 		if preview.get("bill", true) and cost >= 0.0:
 			var affordable: bool = preview.get("affordable", true)
 			marks.show_cost(cost, maxf(left, cost) if affordable else clampf(left, 0.0, cost - 0.05), _capital)
+		_show_put_price()
 		return
 	# Stage S21: a bill already waiting keeps its place in the order, where the preview puts it
 	# last: whether it is paid for is worked out in order (_settle_costs), with this vote.

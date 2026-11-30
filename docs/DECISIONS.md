@@ -1,6 +1,6 @@
 # Open decisions
 
-Everything that waits on the owner, in one place, as it stands on 2026-11-30 (after S26; S24 added the fourteenth, and S25 and S26 rewrote it).
+Everything that waits on the owner, in one place, as it stands on 2026-11-30 (after S27; S24 added the fourteenth, S25 and S26 rewrote it, and S27 added what its cold readers said to the first two).
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a
 record, and is acted on when he says so in the session).
@@ -14,8 +14,8 @@ nothing.
 
 | # | Decision | Options | As now | Recommended, and why |
 |---|---|---|---|---|
-| 1 | **What the colour of a statistic's ring means.** Today red where less is better (unemployment, crime), green where more is. Three reviewers who saw the board cold each read red as "in trouble" | Plain rings with coloured rose/fell badges; or colour by kind | By kind (his S14 choice) | Plain. It is built and waiting: add `rings = "plain"` under `[play.web]` in `models/uk/scenarios/2025.toml` (`docs/S20-PLAN.md`) |
-| 2 | **A top bar short of room: words or figures first.** Below about 2,100 px wide Budget and Parliament are pictograms without words so that more headline figures fit | Words first; or figures first | Figures first (S17) | Words first: since S20 the board shows the main figures itself, and a reviewer found the bare pictograms unclear |
+| 1 | **What the colour of a statistic's ring means.** Today red where less is better (unemployment, crime), green where more is. Three reviewers who saw the board cold each read red as "in trouble", and so did the three cold readers of S27 (`docs/S27-PLAN.md`): six of six | Plain rings with coloured rose/fell badges; or colour by kind | By kind (his S14 choice) | Plain. It is built and waiting: add `rings = "plain"` under `[play.web]` in `models/uk/scenarios/2025.toml` (`docs/S20-PLAN.md`) |
+| 2 | **A top bar short of room: words or figures first.** Below about 2,100 px wide Budget and Parliament are pictograms without words so that more headline figures fit | Words first; or figures first | Figures first (S17). Since S27 the bar shows the same figures all game: beside the capital, approval alone at 1366 wide, the Budget balance too at 1440, all six at 1920 | Words first: since S20 the board shows the main figures itself, a reviewer found the bare pictograms unclear, and none of S27's three cold readers could name the Budget's (it has a clearer one since) |
 | 3 | **Whether the board's centre repeats the top bar.** Approval and political capital stand in both | Centre: approval and the election only; or both in both | Both (S16) | Approval and the election only: the largest type on the screen is spent on a figure the bar already shows |
 | 4 | **Whether every new game plays out differently.** Today each game of a scenario meets its chance events in the same months | A new seed each game; a seed typed on the start screen; or the same every time | The same every time | A new seed each game, kept in the save. The checks pass their own fixed seed, so nothing recorded moves |
 | 5 | **More finish.** Looked at in S18 and left for him to ask for | Motion when a month turns; a paper texture under the board; music or ambient sound; none | None | Motion, lightly. A texture would sit under text whose contrast S17 measured against flat paper |

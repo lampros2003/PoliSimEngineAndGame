@@ -65,6 +65,20 @@ func _initialize() -> void:
 		await _frames(6)
 		if Vector2i(root.get_visible_rect().size) != view:
 			return _fail("the window is %s, not %s" % [root.get_visible_rect().size, view])
+		# Stage S27: the larger window in month three, where a history has the three points a chart
+		# needs (chart.gd FEWEST), so the voter groups' "History" folds are measured there too.
+		if view != SIZES[0]:
+			while main.game.steps_done() < 3:
+				main.advance(1)
+				await _settle()
+				for d in main.unanswered_dilemmas():
+					main.answer_dilemma(str(d["name"]), 1)
+				await _settle()
+			main.report.dismiss()
+			until = Time.get_ticks_msec() + 180000
+			while main.effects_running and Time.get_ticks_msec() < until:
+				await process_frame
+			await _frames(6)
 		await _popups()
 		await _sheets()
 	while main.effects_running:
