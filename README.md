@@ -39,7 +39,7 @@ a mod.
 | `models/mini/` | A tiny model with different names, used to test that the client adapts to any model |
 | `models/cohort/`, `models/raking/` | Test models for format 1: a population by region, sex and age; weights raked to targets |
 | `conformance/` | Frozen fixtures the engine's Rust tests read: formulas with their results, shared cases, random whole models with their hashes |
-| `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), and `build_client.py` and `check_client.py` (copy the bridge into the client; run the client's scripted checks) |
+| `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (copy the bridge into the client; run the client's scripted checks) |
 | `bench/s0/` | Stage S0 micro-benchmarks and their recorded results |
 | `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S15-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
 | `docs/data/` | Licence status of the data sources for the first real country |
@@ -149,11 +149,13 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S28 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
+Stages S0 to S29 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
 open decision: the business decisions of S7,
 the licence pages, and three questions from his play tests): `docs/PLAN.md` says where each
-stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S28-PLAN.md` hold
-their milestones. The last, S28 (2026-11-30), read the game cold a second time and gave each
+stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S29-PLAN.md` hold
+their milestones. The last, S29 (2026-11-30), gave the player a size for text that works on a
+small screen, and threw some 1,500 broken files at the game: saves now carry a checksum, and a
+model or a mod reads nothing outside its own folder. Before it, S28 read the game cold a second time and gave each
 answer to a question its figures: what it would do, by the engine's own look ahead. Before it,
 S27 put the game before three readers who had been
 told nothing and changed what they misread. Before it, S26 read every screen side by side again and made

@@ -37,6 +37,7 @@ const Plate := preload("res://scripts/plate.gd")
 const Focus := preload("res://scripts/focus.gd")
 const Bar := preload("res://scripts/bar.gd")  # stage S25: a change's verdict, by the bar's rule
 const AnswerFigures := preload("res://scripts/answer_figures.gd")  # stage S28
+const Settings := preload("res://scripts/settings.gd")  # stage S29: every setting read one way
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
@@ -165,8 +166,7 @@ func _ready() -> void:
 	Sound.load_settings()
 	_apply_scale(_saved_scale())
 	_apply_text_size()  # stage S29: the size kept, as far as the window holds it
-	var kept := ConfigFile.new()
-	if kept.load(SETTINGS) == OK and bool(kept.get_value("ui", "fullscreen", false)) and DisplayServer.get_name() != "headless":
+	if Settings.read("ui", "fullscreen", false) and DisplayServer.get_name() != "headless":
 		fullscreen = true
 		get_window().mode = Window.MODE_FULLSCREEN
 		# Stage S21: the automatic scale is worked out again for the whole screen (it was worked out
@@ -182,9 +182,7 @@ func _ready() -> void:
 	settle.timeout.connect(_window_resized)
 	add_child(settle)
 	get_window().size_changed.connect(settle.start)
-	var kept_keys := ConfigFile.new()
-	if kept_keys.load(SETTINGS) == OK:
-		letter_keys = bool(kept_keys.get_value("ui", "letter_keys", true))
+	letter_keys = Settings.read("ui", "letter_keys", true)
 	# Stage S24: a control a key gives the keyboard shows its tooltip (focus.gd), from the first made.
 	Focus.watch(get_tree())
 	Focus.home = _keyboard_home  # stage S25: never nowhere after a card closed by a key
@@ -268,9 +266,23 @@ func start(path: String, mods := PackedStringArray(), language := "") -> void:
 	var country := str(play.get("country", game.scenario_name()))
 	if DisplayServer.get_name() != "headless":
 		get_window().title = "PoliSim — " + country
-	var notes: PackedStringArray = game.mod_notes()
-	if not notes.is_empty():
-		_show_message("[b]Mods[/b]: " + " ".join(notes))
+	# Stage S29: the bridge's notes are of two kinds: a mod's (two mods patching one thing) and the
+	# scenario's own [play] table (a key left out: "2025.toml: [play] ...; it is left out"). Each is
+	# said under its own heading; each note names the mod or the file it is about.
+	var mod_notes := PackedStringArray()
+	var scenario_notes := PackedStringArray()
+	for note in game.mod_notes():
+		if note.contains(": [play] "):
+			scenario_notes.append(note)
+		else:
+			mod_notes.append(note)
+	var said := PackedStringArray()
+	if not mod_notes.is_empty():
+		said.append("[b]Mods[/b]: " + " ".join(mod_notes))
+	if not scenario_notes.is_empty():
+		said.append("[b]The scenario[/b]: " + " ".join(scenario_notes))
+	if not said.is_empty():
+		_show_message("\n".join(said))
 	_want_effects()
 
 
@@ -355,9 +367,8 @@ static func find_file(relative: String) -> String:
 ## Stage S24: a run without a display (the checks) starts at 1.0 whatever was kept, as it
 ## always has; only the keys and the menu change it there.
 func _saved_scale() -> float:
-	var config := ConfigFile.new()
-	if config.load(SETTINGS) == OK and DisplayServer.get_name() != "headless":
-		_scale_choice = float(config.get_value("ui", "scale", 0.0))
+	if DisplayServer.get_name() != "headless":
+		_scale_choice = Settings.read("ui", "scale", 0.0, 0.0, 4.0)
 	return _scale_choice
 
 
@@ -447,9 +458,8 @@ var keep_text := false
 
 func _load_text_size() -> void:
 	_text_choice = 1.0
-	var config := ConfigFile.new()
-	if config.load(SETTINGS) == OK and (DisplayServer.get_name() != "headless" or keep_text):
-		_text_choice = float(config.get_value("ui", "text_size", 1.0))
+	if DisplayServer.get_name() != "headless" or keep_text:
+		_text_choice = Settings.read("ui", "text_size", 1.0, 1.0, 2.0)
 	# A static of the palette's, kept from a scene before this one: set here whatever it was.
 	Palette.text_scale = 1.0
 	_text_choice = _text_choice if Palette.TEXT_SIZES.any(func(f: float) -> bool: return is_equal_approx(f, _text_choice)) else 1.0
@@ -1292,8 +1302,7 @@ static func should_guide(from_start_screen: bool, headless: bool, seen: bool) ->
 
 
 func guide_seen() -> bool:
-	var config := ConfigFile.new()
-	return config.load(SETTINGS) == OK and bool(config.get_value("guide", "seen", false))
+	return Settings.read("guide", "seen", false)
 
 
 ## Shows the first-minutes guide; `remember` false leaves the "seen" setting alone.

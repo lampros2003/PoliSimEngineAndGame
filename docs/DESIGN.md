@@ -102,7 +102,10 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 19. **A scenario without a table of its own gets the same forms, not cruder ones**: an
     automatic board, a mod's policy and the second country are held to these rules too.
 20. **Space is from the scale** 4, 8, 12, 16, 24, 32 (held: a lint reads the scripts), and no
-    text is under 12 px (held: `folds_check.gd`).
+    text is under 12 px (held: `folds_check.gd`). **A size of type is asked for by what the
+    text is** (`Palette.type_size(kind)`, `Palette.set_type`), never in pixels, so the
+    player's size of text applies to it; a width that holds words is in ems (`Palette.em`)
+    (held: `text_check.gd` reads the scripts).
 
 ## Everyone
 
@@ -131,8 +134,11 @@ Guidelines (`docs/S24-PLAN.md`).
 24. **Every control has a name that can be spoken**, and what changes without the player's
     hand is announced: the strip's line, the report, a question, an election's verdict (held:
     `reader_check.gd`).
-25. **The window is never scaled past what it can hold**, and nothing the player must read
-    leaves by itself before the next month (held: `keyboard_check.gd`).
+25. **The window is never scaled past what it can hold, nor the text set larger than it can
+    hold** (a size it cannot hold is greyed), and what is read at length can be made larger
+    on any window the game runs in: cards, sheets, the report, tooltips (held:
+    `text_check.gd`). Nothing the player must read leaves by itself before the next month
+    (held: `keyboard_check.gd`).
 26. **What the screen shows at one width it shows all game**: the top bar keeps room for
     every figure at its widest and chooses its figures once (held: `bar_check.gd`).
 27. **A choice shows what it will do before it is made, in figures**: a bill its vote, its
@@ -144,3 +150,9 @@ Guidelines (`docs/S24-PLAN.md`).
 28. **Read cold.** After a stage that adds a mark or a form, the screens are put before
     readers who have been told nothing, one of them through the simulation of colour
     blindness; what two misread is a fault of the screen (`docs/S27-PLAN.md`).
+29. **Nothing a file can do.** A file the game reads (a save, a model, a scenario, a mod, a
+    language file, a map, the settings) that is damaged, mistaken or made elsewhere ends in
+    words that name the file and what is wrong, or is passed over with a note; never a
+    panic, a hang, a script error or a silent wrong figure. A model or a mod reads nothing
+    outside its own folder (held: `tools/break_files.py` by `tests/test_break_files.py`;
+    `crates/core/tests/broken_files.rs`).

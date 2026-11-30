@@ -13,6 +13,7 @@ const LEVEL := {"tick": 0.35, "change": 0.5, "open": 0.6, "close": 0.5}
 ## The least time between two plays of a sound, in milliseconds.
 const GAP := {"tick": 110, "change": 90}
 const SETTINGS := "user://settings.cfg"
+const Settings := preload("res://scripts/settings.gd")
 
 static var enabled := true
 static var volume := 0.5
@@ -23,10 +24,9 @@ static var _last := {}
 
 
 static func load_settings() -> void:
-	var config := ConfigFile.new()
-	if config.load(SETTINGS) == OK:
-		enabled = bool(config.get_value("sound", "on", true))
-		volume = clampf(float(config.get_value("sound", "volume", 0.5)), 0.0, 1.0)
+	# Stage S29: read as every setting is (settings.gd): a wrong value is the default.
+	enabled = Settings.read("sound", "on", true)
+	volume = Settings.read("sound", "volume", 0.5, 0.0, 1.0)
 
 
 static func save_settings() -> void:

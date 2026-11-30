@@ -132,12 +132,43 @@ func _initialize() -> void:
 	main.politics._build_map("../map/none.geojson", main.scenario_path.get_base_dir(), places)
 	if map.visible or map.error == "" or main.map_credit() != "":
 		return _fail("a map that is not there is shown, or nothing says why not: '%s'" % map.error)
+	# Stage S29: broken maps. Features that are not a list, and points that are not numbers in
+	# every shape: nothing can be drawn, so the table stands alone, as with no map, and the error
+	# says why; points that are not numbers in one region only: that region is a fault, left out,
+	# and the rest drawn. None of them a script error (the check's log is read for one).
+	var real_path: String = main.scenario_path.get_base_dir().path_join(str(web["map"])).simplify_path()
+	var real: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(real_path))
+	var all_words: Dictionary = real.duplicate(true)
+	for feature in all_words["features"]:
+		feature["geometry"]["coordinates"] = [[["north", "south"], ["east", "west"], ["up", "down"]]]
+	var one_bad: Dictionary = real.duplicate(true)
+	var bad_code := ""
+	for feature in one_bad["features"]:
+		if str(feature["geometry"].get("type", "")) in ["Polygon", "MultiPolygon"]:
+			feature["geometry"]["coordinates"] = [[["a", "b"], ["c", "d"], [{}, []], ["e", "f"]]]
+			bad_code = str(feature["properties"]["code"])
+			break
+	var cases := [["not a list", {"type": "FeatureCollection", "features": {"a": 1}}, false],
+		["no numbers", all_words, false], ["one region's points not numbers", one_bad, true]]
+	for case in cases:
+		var broken := ProjectSettings.globalize_path("user://broken_map.geojson")
+		var file := FileAccess.open(broken, FileAccess.WRITE)
+		file.store_string(JSON.stringify(case[1]))
+		file.close()
+		main.politics._build_map(broken, "", places)
+		var rows_shown: bool = main.politics._place_rows.all(func(r: Dictionary) -> bool: return (r["name"] as Control).visible)
+		if bool(case[2]):
+			if not map.visible or map.faults.is_empty() or not str(map.faults[0]).contains(bad_code):
+				return _fail("a map with %s: shown %s, faults %s" % [case[0], map.visible, map.faults])
+		elif map.visible or map.error == "" or not rows_shown:
+			return _fail("a map with %s is shown, or nothing says why not, or the table went: '%s'" % [case[0], map.error])
+		DirAccess.remove_absolute(broken)
 	main.politics._build_map(str(web["map"]), main.scenario_path.get_base_dir(), places)
 	if not map.visible:
 		return _fail("the map did not come back: %s" % map.error)
 	while main.effects_running:
 		await process_frame
-	print("map: %d regions in %d places, every region in one place and every one filled; bands %s to 1 apart; on the Parliament sheet at 1366 by 768 and 1920 by 1080 the land and its key inside the sheet, a point in each place found there, each place in the band of its figure and %d hatched; the pointer marks a place on the map and in the table, a press opens the table, the pointer off the land marks none; the acknowledgement on the Keys sheet; a map not there leaves the table alone" % [
+	print("map: %d regions in %d places, every region in one place and every one filled; bands %s to 1 apart; on the Parliament sheet at 1366 by 768 and 1920 by 1080 the land and its key inside the sheet, a point in each place found there, each place in the band of its figure and %d hatched; the pointer marks a place on the map and in the table, a press opens the table, the pointer off the land marks none; the acknowledgement on the Keys sheet; a map not there, one whose features are not a list or whose points are not numbers leaves the table alone, and a region whose points are not numbers is a fault, the rest drawn" % [
 		map.codes().size(), places.size(), ", ".join(steps), silent])
 	quit(0)
 

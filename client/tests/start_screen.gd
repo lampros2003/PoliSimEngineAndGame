@@ -8,9 +8,66 @@ extends SceneTree
 ## offered.
 
 var main: Control
+const Settings := preload("res://scripts/settings.gd")
+const Sound := preload("res://scripts/sound.gd")
+const Palette := preload("res://scripts/palette.gd")
+## Stage S29: every key the game keeps in user://settings.cfg, and its default.
+## (A number with the range the game reads it in.)
+const KEPT := [["ui", "fullscreen", false], ["ui", "letter_keys", true], ["ui", "scale", 0.0, 0.0, 4.0], ["ui", "text_size", 1.0, 1.0, 2.0],
+	["sound", "on", true], ["sound", "volume", 0.5, 0.0, 1.0], ["guide", "seen", false]]
+
+
+func _broken_settings() -> String:
+	var path := "user://settings.cfg"
+	var had := FileAccess.file_exists(path)
+	var kept := FileAccess.get_file_as_string(path) if had else ""
+	var out := ""
+	for wrong in ["\"yes\"", "[1, \"x\"]", "1e308", "-7", "{\"a\": 1}", "nan_not_a_value"]:
+		var text := ""
+		var section := ""
+		for k in KEPT:
+			if k[0] != section:
+				section = k[0]
+				text += "[%s]\n" % section
+			text += "%s=%s\n" % [k[1], wrong]
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(text)
+		file.close()
+		main = load("res://main.tscn").instantiate()
+		main.keep_text = true  # the kept size of text is read as a game with a display reads it
+		root.add_child(main)
+		await _settle()
+		var screen = main.start_screen
+		if screen == null or not screen.visible:
+			out = "with every setting %s the start screen is not shown" % wrong
+		for k in KEPT:
+			var got: Variant = Settings.read(k[0], k[1], k[2], k[3] if k.size() > 3 else -INF, k[4] if k.size() > 4 else INF)
+			if out == "" and (typeof(got) != typeof(k[2]) or got != k[2]):
+				out = "with %s.%s = %s the setting reads %s, not its default %s" % [k[0], k[1], wrong, got, k[2]]
+		if out == "" and (main.letter_keys != true or Sound.enabled != true or not is_equal_approx(Sound.volume, 0.5) or not is_equal_approx(main.text_size(), 1.0)):
+			out = "with every setting %s the game took %s, %s, %.2f, %.2f" % [wrong, main.letter_keys, Sound.enabled, Sound.volume, main.text_size()]
+		main.queue_free()
+		await process_frame
+		await process_frame
+		if out != "":
+			break
+	if had:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(kept)
+		file.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	Sound.load_settings()
+	return out
 
 
 func _initialize() -> void:
+	# Stage S29: no settings file, however wrong, stops the game: each key given a word, a list and
+	# an absurd number in turn, the scene started on it, the start screen shows and every setting
+	# is its default. The file is put back as it was.
+	var problem: String = await _broken_settings()
+	if problem != "":
+		return _fail(problem)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _settle()
@@ -65,7 +122,7 @@ func _initialize() -> void:
 		lines.append(str(line["entry"].get("label", line["name"])))
 	if not lines.has("Dog licences"):
 		return _fail("the budget has no dog licences line: %s" % [lines])
-	print("start screen: the UK and Valmora listed, the dog licence mod offered for the UK (and no wealth tax, which the model has), chosen, and in play (£%.0fm a year)" % (paid * 12.0 / 100.0 / 1e6))
+	print("start screen: shown, every setting its default, on settings files of every key a word, a list, a map, an absurd or a negative number and one that does not parse; the UK and Valmora listed, the dog licence mod offered for the UK (and no wealth tax, which the model has), chosen, and in play (£%.0fm a year)" % (paid * 12.0 / 100.0 / 1e6))
 	quit(0)
 
 

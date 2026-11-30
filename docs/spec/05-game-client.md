@@ -1,4 +1,4 @@
-# The game client (stages S2 to S28)
+# The game client (stages S2 to S29)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -886,6 +886,38 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   question" becomes the answer's words as the strip has them (`_report_answered`).
 - **`plain`** may stand on a lever and a param as well as a var and a state.
 
+## A size for text, and broken files (stage S29)
+
+- **Type** (`palette.gd`). `Palette.type_size(kind, grows := true)` is the one place a size
+  of type comes from: the kinds are body, caption, caps, aside, tick, tile, action, price,
+  row_name, lead, issue, subtitle, verdict, report_head, title, sheet_title, figure,
+  headline, display and tooltip, which grow with the player's size of text, and bar_figure,
+  bar_caption and pennant, which do not. `Palette.set_type(control, kind)` sets a control's
+  size and records its kind, so `Palette.retype(root)` can set it again when the size
+  changes; `Palette.size_theme(theme, grows)` does the theme's; `Palette.em(px)` is a length
+  that grows with the words. `text_check.gd` fails on a script that sets a size any other way.
+- **The setting** (`main.gd`): Menu, "Size of the text", 100%, 115%, 130%, 150%, kept as
+  `ui/text_size`. A size the window cannot hold (`TEXT_ROOM`: 1200, 1260 and 1366 wide) is
+  greyed, and a kept one is brought down when the window narrows. Open cards and sheets
+  are rebuilt in place when it changes. It composes with the size of the screen.
+- **What grows**: cards, sheets, the month's report, the strip's line, tooltips, the start
+  screen, the guide, and text drawn inside them. The board's own drawing, the top bar and
+  pennants do not. A card is 640 ems wide and a sheet its base width in ems, each up to the
+  window; a tooltip wraps at 560 ems and is never wider than the window.
+- **Settings** (`settings.gd`): `Settings.read(section, key, default, least, most)` gives the
+  default for a value of the wrong kind, out of range or not finite, and for a file that
+  does not parse.
+- **A map** with a malformed shape is drawn without it (a fault); one with nothing to draw
+  is hidden and "by place" shows its table alone.
+- **The bridge mends `[play]`** (`crates/godot/src/play.rs`): a value of the wrong kind, a
+  name the model lacks, a term that is not a sensible number, a map outside the model's
+  tree or not a map, is left out before the client sees it, with a note that names the file
+  and the key (shown at the start as the scenario's).
+- **Broken files**: `tools/break_files.py` (`--quick` for the 683 cases the behaviour tests
+  run) makes them by a fixed seed and requires the runner to refuse each in words. The
+  runner has `polisim game <scenario> [--mod DIR]… [--load FILE] [--steps N] [--save FILE]`,
+  which plays a saved game as the bridge does.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -1070,7 +1102,15 @@ error is shown. Reloading unchanged files gives exactly the run that was never r
 
 ## Saved games
 
-A saved game is the engine save (save format 1) plus the commands still to come, the
+Since stage S29 a saved game (version 8) ends in a SHA-256 of everything before it, checked
+before anything else is read, and the engine save inside it (format 2) does too: a file cut
+short or with one bit turned is refused ("the saved game is damaged or cut short"), where a
+turned bit in a parameter or in the history used to load without a word. A save from a
+newer game is refused in words that say so. Versions 7 and older (which have no checksum)
+still load. Every count read from a save is checked against the bytes left in the file
+before anything is allocated.
+
+A saved game is the engine save (save format 1, or 2 with its checksum) plus the commands still to come, the
 policy changes made (with their votes, from version 2), the full history of every result and the last two steps' values,
 dimensioned values' cells included, in one file (`crates/core/src/session.rs` documents the
 layout). Version 1 added the cells; a version 0 file still loads, and its breakdowns by
@@ -1212,7 +1252,7 @@ With **political capital** (format 1, stage S12.4) the catalogue gives `capital`
 `bill_cost(lever, value)` applies the engine's formula to the lever's current value (-1
 when the change would be no bill), and `changes()` gives each change's `cost` (-1 for none)
 and `refused`; saved games keep both (from session file version 4; the current version is
-7: see Saved games). The client shows the capital at the centre of the board
+8: see Saved games). The client shows the capital at the centre of the board
 only (stage S14.1); shows each waiting change's cost in its popup; and reports a bill
 refused for want of capital in the month's report.
 

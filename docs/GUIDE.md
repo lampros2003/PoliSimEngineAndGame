@@ -416,6 +416,9 @@ can be turned off altogether (Menu, Letter keys).
 - **Size of the screen** is Automatic (chosen from the window's height) or 100% to 200%,
   as far as the window can hold: a size it cannot hold is greyed. The board is designed for
   windows from 1366 by 768 up.
+- **Size of the text** makes what you read at length larger: cards, sheets, the month's
+  report, tooltips (100% to 150%). It works on a small screen too, where the size of the
+  screen cannot grow; the board's own names stay as they are.
 - **Letter keys** turns the single-letter keys (B, P, A, K, R, /) on or off.
 - **Sound** switches the interface's few sounds on or off, and **Volume** sets them at 25%
   to 100%.
@@ -430,8 +433,8 @@ Both are kept between games.
   is neither has no mark. A statistic where less is better has a broken ring, and a move for
   the worse a hollow badge. The colours of the blocs were chosen to be told apart by readers who
   do not see red from green.
-- **Larger**: Menu, Size of the screen, or Ctrl and +. On a small window the size cannot
-  grow past what fits; that is a known limit.
+- **Larger**: Menu, Size of the text, for cards, sheets and the report on any screen; and
+  Menu, Size of the screen (or Ctrl and +) for everything, where the window has room.
 - **A screen reader** hears the name of every control, each card as it opens, the month's
   news, a question and an election's result. The board's own nodes are reached with the
   arrow keys and named as they light. This has been checked by script, not yet with a

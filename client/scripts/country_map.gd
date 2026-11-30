@@ -113,13 +113,20 @@ func read(path: String) -> String:
 	source = str((parsed as Dictionary).get("attribution", ""))
 	var low := Vector2(INF, INF)
 	var high := Vector2(-INF, -INF)
+	# Stage S29: a shape that is not what GeoJSON says it is (a feature that is not an object, a
+	# point that is not two numbers) is a fault, left out, and the rest drawn; never a script error.
+	var n := 0
+	var said_faults: Array = []  # what _points finds (an Array: a packed one would be copied)
 	for feature in (parsed as Dictionary)["features"]:
+		n += 1
 		if not feature is Dictionary or not feature.get("geometry") is Dictionary:
+			faults.append("feature %d has no geometry" % n)
 			continue
 		var said: Dictionary = feature.get("properties", {}) if feature.get("properties") is Dictionary else {}
 		var kind := str(feature["geometry"].get("type", ""))
 		var coordinates: Variant = feature["geometry"].get("coordinates", [])
 		if not coordinates is Array:
+			faults.append("feature %d: its coordinates are not a list" % n)
 			continue
 		if kind == "Polygon" or kind == "MultiPolygon":
 			var code := str(said.get("code", ""))
@@ -129,8 +136,11 @@ func read(path: String) -> String:
 			# A polygon's first ring is its edge; any others are holes in it, which a map of
 			# regions that cover the land fills with another region, so they are passed over.
 			for polygon in ([coordinates] if kind == "Polygon" else coordinates):
+				if not polygon is Array or (polygon as Array).is_empty():
+					faults.append("%s: a polygon that is not a list of rings" % code)
+					continue
 				if polygon is Array and not (polygon as Array).is_empty():
-					var ring := _points(polygon[0])
+					var ring := _points(polygon[0], said_faults, code)
 					if ring.size() >= 2 and ring[0] == ring[-1]:
 						ring.remove_at(ring.size() - 1)
 					if ring.size() < 3:
@@ -144,29 +154,41 @@ func read(path: String) -> String:
 			_regions[code] = {"name": str(said.get("name", code)), "rings": rings}
 		elif kind == "LineString" or kind == "MultiLineString":
 			for line in ([coordinates] if kind == "LineString" else coordinates):
-				var points := _points(line)
+				var points := _points(line, said_faults, "line %d" % n)
 				if points.size() >= 2:
 					_lines.append({"a": str(said.get("a", "")), "b": str(said.get("b", "")), "points": points})
+	for line in said_faults:
+		faults.append(str(line))
 	for code in _regions:
 		for ring in _regions[code]["rings"]:
 			for p in ring:
 				low = low.min(p)
 				high = high.max(p)
-	if _regions.is_empty():
-		error = "%s has no polygon with a code" % path.get_file()
+	if _regions.is_empty() or _regions.values().all(func(r: Dictionary) -> bool: return (r["rings"] as Array).is_empty()):
+		error = "%s has no polygon with a code that can be drawn" % path.get_file()
+		_regions.clear()
 		return error
 	_bounds = Rect2(low, high - low)
 	queue_redraw()
 	return ""
 
 
-## A list of [x, y] as points, north turned to the top of the screen.
-static func _points(list: Variant) -> PackedVector2Array:
+## A list of [x, y] as points, north turned to the top of the screen. Stage S29: a point that is
+## not two finite numbers is left out and said in `faults` (once for its shape, `where`).
+static func _points(list: Variant, faults: Array = [], where := "") -> PackedVector2Array:
 	var out := PackedVector2Array()
-	if list is Array:
-		for pair in list:
-			if pair is Array and (pair as Array).size() >= 2:
-				out.append(Vector2(float(pair[0]), -float(pair[1])))
+	var bad := 0
+	if not list is Array:
+		faults.append("%s: its points are not a list" % where)
+		return out
+	for pair in list:
+		if pair is Array and (pair as Array).size() >= 2 and (pair[0] is float or pair[0] is int) and (pair[1] is float or pair[1] is int) \
+				and is_finite(float(pair[0])) and is_finite(float(pair[1])):
+			out.append(Vector2(float(pair[0]), -float(pair[1])))
+		else:
+			bad += 1
+	if bad > 0:
+		faults.append("%s: %d points that are not two numbers" % [where, bad])
 	return out
 
 
