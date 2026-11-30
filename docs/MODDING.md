@@ -158,6 +158,12 @@ To find what to patch, use the game itself: click an indicator, and **Why it mov
 month** lists what it is made of. The model's files are in
 `game/models/uk/`; `politics.toml` holds the voters.
 
+A mod patches those files from outside and never edits them. To change the UK model itself,
+note that most of its files are generated (each begins "GENERATED"): such a file is changed in
+its source under `tools/uk/` (a template in `tools/uk/template/`, or the script that writes it)
+and the script is run again, and `tests/test_generated.py` fails when a generated file and its
+source part (stage S26).
+
 ## 4. Try it
 
 Start the game, tick the mod on the start screen and choose New game. The title bar names

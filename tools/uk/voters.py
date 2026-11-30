@@ -184,11 +184,11 @@ HOUSEHOLD_FLAGS = {
 }
 # The drivers of a group's approval: each a term of the governing blocs' utility, by voter type.
 DRIVERS = [
-    ("income", "income", "vote_income_effect * voter_income_change"),
-    ("jobs", "jobs: unemployment in the region since the election", "voter_jobs"),
+    ("income", "their incomes", "vote_income_effect * voter_income_change"),
+    ("jobs", "jobs where they live", "voter_jobs"),
     ("prices_and_time", "prices and time in office", None),
-    ("services", "services and the climate", "voter_services"),
-    ("standing", "reactions to the government's decisions", "(government_standing - belief_standing)"),
+    ("services", "public services and the climate", "voter_services"),
+    ("standing", "the government's decisions", "(government_standing - belief_standing)"),
     # Stage S13.8: borrowing against the last election.
     ("finances", "the public finances", "voter_finances"),
     # Stage S15.2: where the government stands, for the belief groups, and what the new groups
@@ -495,7 +495,8 @@ expr = "{terms}"
         if cond == f"estimated_member_{key}":
             out += f'''
 [param.estimated_member_{key}]
-doc = "Stage S13.5: the share of each voter type's adults in the group '{key}', an estimate from published shares by income quintile and age band (models/uk/POLICIES.md, Groups)"
+# Stage S13.5; the sources are in models/uk/POLICIES.md, Groups.
+doc = "The share of each voter type's adults in the group '{key}', an estimate from published shares by income quintile and age band"
 type = "real"
 unit = "1"
 dims = ["voter_type"]
@@ -510,7 +511,8 @@ column = "{key}"
         member = here if k == len(GROUPS) - 1 else f"select(coord(group) == {k}, {here}, {member})"
     out += f'''
 [var.group_member]
-doc = "The share of each voter type's adults in each group: 1 or 0 by the type's region, age band, income quintile and work; from the households for parents, lone parents and the self-employed; estimated for motorists, home owners, renters, drinkers and smokers (stage S13.5)"
+# Stage S13.5.
+doc = "The share of each voter type's adults in each group: 1 or 0 by the type's region, age band, income quintile and work; from the households for parents, lone parents and the self-employed; estimated for motorists, home owners, renters, drinkers and smokers"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -542,7 +544,7 @@ expr = "group_voters / sum(voters, voter_type)"
 
 [var.group_approval]
 label = "Approval of the government, by group"
-doc = "The share of the group's likely voters (those who would vote) who would vote for a governing bloc"
+doc = "The share of the group's likely voters (those who would vote) who would vote for a governing party"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -553,14 +555,16 @@ expr = "sum(voters * group_member * governing_choice, voter_type) / sum(voters *
     for key, words, term in DRIVERS:
         if term is None:
             expr = f"fundamentals - {tenure}"
-            doc = ("Inflation since the last election and time in office, the same for every group; less the base "
-                   "month's time in office, which the intercepts were fitted with")
+            note = "Less the base month's time in office, which the intercepts were fitted with."
+            doc = "Inflation since the last election and time in office, the same for every group, against the first month"
         else:
             expr = f"sum(voters * group_member * {term}, voter_type) / group_voters"
-            doc = "The group's mean, weighted by adults, of this term of the governing blocs' utility"
+            note = "The group's mean, weighted by adults, of this term of the governing blocs' utility."
+            doc = "What this does to the group's approval of the government, on average over its adults"
         out += f'''
 [var.group_driver_{key}]
-label = "Approval drivers: {words}"
+label = "Weighing on approval: {words}"
+# {note}
 doc = "{doc}"
 type = "real"
 unit = "1"
@@ -589,7 +593,8 @@ expr = "group_share[group: {k}]"
     out += f'''
 [var.household_support]
 label = "Support for the government in the household"
-doc = "The mean, over the household's adults aged 18 and over, of their voter type's share choosing a governing bloc"
+# Their voter type's share choosing a governing bloc.
+doc = "The mean, over the household's adults aged 18 and over, of the share of voters like them choosing a governing party"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -678,7 +683,8 @@ members = [{ages}]
 labels = [{age_labels}]
 
 [dim.voter_type]
-doc = "Region by age band by household income quintile by in work: see politics/voter_types.csv"
+# The types are listed in politics/voter_types.csv.
+doc = "Region by age band by household income quintile by in work"
 range = [0, 599]
 
 [param.voter_age_of]
@@ -776,7 +782,8 @@ high = {a["tenure_effect"]["high"]!r}
 # base month and the fitted intercepts do not move. Nothing in the model itself; the 2025
 # scenario sets it (models/uk/scenarios/2025.toml, [params]).
 [param.vote_wear_effect]
-doc = "More on the governing blocs' utility per year in office beyond the first six months, set by a scenario (stage S13.7)"
+# Stage S13.7.
+doc = "More on the governing blocs' utility per year in office beyond the first six months, set by a scenario"
 type = "real"
 unit = "1"
 value = 0.0
@@ -809,7 +816,8 @@ next = "select(inflation_at_election < -0.5 or election_now, consumer_inflation_
 # ---- each household's change in real income, the pocketbook
 
 [var.real_net_income]
-doc = "Net income less the change in mortgage payments since the base month (stage S14.5, finances.toml), at consumer prices"
+# Stage S14.5; the mortgages are in finances.toml.
+doc = "Net income less the change in mortgage payments since the first month, at consumer prices"
 type = "real"
 unit = "GBP/month/household"
 phase = "politics"
@@ -839,7 +847,8 @@ initial = 0.0
 next = "select(income_at_election <= 0.0 or election_now, real_net_income, income_at_election)"
 
 [param.income_election_share]
-doc = "The share of the income term that compares real net income with the last election rather than with the past year (a judgement, stage S13.7)"
+# Stage S13.7.
+doc = "The share of the income term that compares real net income with the last election rather than with the past year (a judgement)"
 type = "real"
 unit = "1"
 value = 0.5
@@ -857,7 +866,7 @@ expr = "(1.0 - income_election_share) * select(income_memory > 0.0 and real_net_
 
 {slot_vars}
 [var.voters]
-label = "Adults aged 18 and over, by voter type"
+label = "Adults aged 18 and over, by kind of voter"
 type = "int"
 unit = "person"
 phase = "politics"
@@ -872,9 +881,10 @@ dims = ["voter_type"]
 expr = "safe_div({slots("income_change * " + adult)}, voters, 0.0)"
 
 [var.fundamentals]
-label = "Inflation and time in office, on the government's utility"
+label = "Inflation and time in office, on approval of the government"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "select(inflation_at_election < -0.5, 0.0, vote_inflation_effect * (consumer_inflation_annual - inflation_at_election)) + vote_tenure_effect * months_in_office / 12.0 + vote_wear_effect * max(months_in_office - {a["months_in_office"]}, 0) / 12.0"
 
@@ -938,7 +948,8 @@ high = {scale_high!r}
 
 [var.issue_measure]
 label = "The issues, by measure"
-doc = "Where each issue stands, 1 as at the start: the health, education and policing service levels (policing also over the policies' effect on crime, stage S13.5), and the path to net zero over actual emissions"
+# Policing over crime since stage S13.5.
+doc = "Where each issue stands, 1 as at the start: the health, education and policing service levels (policing also over the policies' effect on crime), and the path to net zero over actual emissions"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -955,8 +966,9 @@ initial = -1.0
 next = "select(issue_at_election < 0.0 or election_now, issue_measure, issue_at_election)"
 
 [var.government_standing]
-label = "Answers to dilemmas and policies, on the government's standing"
-doc = "What the government's answers to the questions put to it (stage S9.2) and its policies (policy_standing, stage S13.5) add to or take from its standing with each kind of voter; nothing until an answer or a policy that changes it is in force"
+label = "Answers to questions and policies, on the government's standing"
+# Answers since stage S9.2; policies (policy_standing) since stage S13.5.
+doc = "What the government's answers to the questions put to it, and its policies, add to or take from its standing with each kind of voter; nothing until an answer or a policy that changes it is in force"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -964,7 +976,8 @@ dims = ["voter_type"]
 expr = "0.0 * type_age + policy_standing + finances_standing + belief_standing"
 
 [var.voter_jobs]
-doc = "Unemployment in the voter type's region against its level at the last election, on the government's utility (stage S13.4: a driver of approval)"
+# Stage S13.4.
+doc = "Unemployment in the voter type's region against its level at the last election, on the government's utility: a driver of approval"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -972,7 +985,8 @@ dims = ["voter_type"]
 expr = "select(regional_unemployment_at_election[region: type_region] < 0.0, 0.0, vote_unemployment_effect * (regional_unemployment[region: type_region] - regional_unemployment_at_election[region: type_region]))"
 
 [var.voter_services]
-doc = "The issues the voter type weighs, services and the climate, against the last election, on the government's utility (stage S13.4: a driver of approval)"
+# Stage S13.4.
+doc = "The issues the voter type weighs, services and the climate, against the last election, on the government's utility: a driver of approval"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1019,7 +1033,8 @@ dims = ["voter_type"]
 expr = "0.5 + 0.5 * select(type_age == 4, 1.0, 0.0) + 0.5 * group_member[group: home_owners] + 0.5 * select(type_quintile == 4, 1.0, 0.0)"
 
 [var.voter_finances]
-doc = "Borrowing against the last election, on the government's utility (stage S13.8: a driver of approval)"
+# Stage S13.8.
+doc = "Borrowing against the last election, on the government's utility: a driver of approval"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1056,7 +1071,7 @@ dims = ["voter_type"]
 expr = "sum(weight_of_option, option)"
 
 [var.choice]
-label = "Share of each voter type choosing each option"
+label = "Share of each kind of voter choosing each party, or none"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1064,7 +1079,7 @@ dims = ["voter_type", "option"]
 expr = "weight_of_option / weight_of_type"
 
 [var.electorate_share]
-label = "Share of the electorate, by option"
+label = "Share of the electorate, by how they would vote"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1212,7 +1227,7 @@ initial = {{ data = "politics/seats.csv" }}
 next = "select(election_now, projected_seats, seats)"
 
 [state.seat_holder]
-label = "The bloc holding each seat"
+label = "The party holding each seat"
 type = "int"
 unit = "1"
 phase = "politics"
@@ -1232,6 +1247,7 @@ expr = "sum(select(projected_seats[bloc: coord(rival)] > projected_seats or proj
 [var.leader_position]
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "sum(select(largest_bloc, bloc_position, 0.0), bloc)"
 
@@ -1258,7 +1274,7 @@ phase = "politics"
 expr = "election_now and sum(select(would_govern != governing, 1, 0), bloc) > 0"
 
 [var.government_seats]
-label = "Seats of the governing blocs"
+label = "Seats of the governing parties"
 doc = "After this month's election, if there is one"
 type = "int"
 unit = "seat"
@@ -1266,7 +1282,7 @@ phase = "politics"
 expr = "sum(select(select(election_now, would_govern, governing), select(election_now, projected_seats, seats), 0), bloc)"
 
 [var.player_governs]
-label = "The player's bloc is in government"
+label = "Your party is in government"
 type = "bool"
 unit = "1"
 phase = "politics"
@@ -1274,7 +1290,9 @@ expr = "select(election_now, would_govern[bloc: centre_left], governing[bloc: ce
 
 [var.own_support]
 label = "Your party's poll rating"
-doc = "The player's bloc's share of voting intention, in government or not (stage S13.7): political capital is earned on it, so a coalition does not inflate it"
+# Your own party's, not the governing parties' together, so that a coalition does not inflate it
+# (stage S13.7).
+doc = "Your party's share of voting intention, in government or not. Political capital is earned on it"
 type = "real"
 unit = "1"
 phase = "politics"

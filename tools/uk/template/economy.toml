@@ -61,6 +61,7 @@ expr = "{{benefits_expr}}"
 label = "Firms' payout relative to {{base_year}}"
 type = "real"
 unit = "1"
+plain = true
 phase = "income"
 doc = "Firms pay out more when their cash is above its usual share of sales, less when below"
 expr = "clamp(1.0 + payout_sensitivity * (firm_money / (cash_target_months * prev(private_demand)) - 1.0), 0.25, 1.75)"
@@ -259,7 +260,8 @@ label = "Budget balance"
 type = "money"
 unit = "GBP/month"
 phase = "finance"
-doc = "Receipts less spending: public sector net borrowing with the sign reversed"
+# Public sector net borrowing with the sign reversed.
+doc = "Public sector receipts less spending: a surplus when positive, borrowing when negative"
 expr = "public_receipts - public_spending"
 
 [var.borrowing]
@@ -387,7 +389,8 @@ label = "Output (GDP)"
 type = "money"
 unit = "GBP/month"
 phase = "accounts"
-doc = "Gross domestic product at market prices, current prices"
+# At market prices, current prices.
+doc = "Gross domestic product: everything the economy produces, at today's prices"
 expr = "consumption + dwellings + business_investment + public_investment + procurement + public_pay + exports - imports + round(gdp_adjustment_share * private_demand)"
 
 [var.real_gdp]
@@ -406,6 +409,7 @@ expr = "private_employment + public_employment"
 
 [var.unemployment_rate]
 label = "Unemployment rate"
+doc = "The share of the labour force out of work and looking for it"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -447,6 +451,7 @@ expr = "0 - gilts_issued + times_step(gilt_sales_banks + gilt_sales_abroad - gil
 
 [var.debt_to_gdp]
 label = "Debt as a share of GDP"
+doc = "Public sector net debt as a share of a year's output"
 type = "real"
 unit = "1"
 phase = "accounts"

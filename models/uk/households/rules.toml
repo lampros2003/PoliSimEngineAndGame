@@ -19,7 +19,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 12570
 leaning = "right"
-doc = "Income tax personal allowance"
+doc = "The income a person may have each year before paying income tax"
 range = [0, 50000]
 
 [lever.allowance_taper_start]
@@ -39,7 +39,7 @@ type = "real"
 unit = "1"
 default = 0.2
 leaning = "left"
-doc = "Income tax basic rate, rest of the UK"
+doc = "Income tax on taxable income above the personal allowance, outside Scotland"
 capital_weight = 2
 range = [0, 1]
 
@@ -50,7 +50,7 @@ type = "real"
 unit = "1"
 default = 0.4
 leaning = "left"
-doc = "Income tax higher rate, rest of the UK"
+doc = "Income tax on taxable income above the higher-rate threshold, outside Scotland"
 range = [0, 1]
 
 [lever.additional_rate]
@@ -60,7 +60,7 @@ type = "real"
 unit = "1"
 default = 0.45
 leaning = "left"
-doc = "Income tax additional rate, rest of the UK"
+doc = "Income tax on taxable income above the additional-rate threshold, outside Scotland"
 range = [0, 1]
 
 [lever.higher_threshold]
@@ -353,7 +353,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 311.68
 leaning = "left"
-doc = "UC standard allowance, single under 25"
+doc = "Universal Credit standard allowance, single under 25"
 range = [0, 10000]
 
 [lever.uc_single]
@@ -363,7 +363,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 393.45
 leaning = "left"
-doc = "UC standard allowance, single 25 or over"
+doc = "Universal Credit standard allowance, single 25 or over"
 range = [0, 10000]
 
 [lever.uc_couple_young]
@@ -373,7 +373,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 489.23
 leaning = "left"
-doc = "UC standard allowance, couple both under 25"
+doc = "Universal Credit standard allowance, couple both under 25"
 range = [0, 10000]
 
 [lever.uc_couple]
@@ -383,7 +383,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 617.60
 leaning = "left"
-doc = "UC standard allowance, couple one or both 25 or over"
+doc = "Universal Credit standard allowance, couple one or both 25 or over"
 range = [0, 10000]
 
 [lever.uc_child]
@@ -393,7 +393,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 287.92
 leaning = "left"
-doc = "UC child element"
+doc = "Universal Credit child element"
 range = [0, 10000]
 
 [lever.uc_first_child_older]
@@ -403,7 +403,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 333.33
 leaning = "left"
-doc = "UC child element for a first child born before April 2017"
+doc = "Universal Credit child element for a first child born before April 2017"
 range = [0, 10000]
 
 [lever.uc_work_allowance]
@@ -413,7 +413,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 673.00
 leaning = "left"
-doc = "UC work allowance with children, no housing costs"
+doc = "Universal Credit work allowance with children, no housing costs"
 range = [0, 10000]
 
 [lever.uc_taper]
@@ -423,7 +423,7 @@ type = "real"
 unit = "1"
 default = 0.55
 leaning = "right"
-doc = "UC taper: entitlement lost per pound of net earnings above the work allowance"
+doc = "Universal Credit lost for each pound of net earnings above the work allowance"
 range = [0, 1]
 
 [lever.uc_child_limit]
@@ -433,7 +433,7 @@ type = "int"
 unit = "1"
 default = 2
 leaning = "left"
-doc = "Children who attract the UC child element (the two-child limit)"
+doc = "Children who attract the Universal Credit child element (the two-child limit)"
 range = [0, 20]
 
 [lever.state_pension_age]
@@ -443,7 +443,7 @@ type = "int"
 unit = "1"
 default = 66
 leaning = "right"
-doc = "State Pension age"
+doc = "The age from which people can draw the State Pension: 66 in 2024"
 range = [55, 75]
 
 [table.rest_of_uk_income_tax]
@@ -1064,4 +1064,6 @@ unit = "1"
 phase = "totals"
 dims = ["poverty_group"]
 expr = "select(coord(poverty_group) == 0, poverty_rate, select(coord(poverty_group) == 1, child_poverty_rate, select(coord(poverty_group) == 2, working_age_poverty_rate, pensioner_poverty_rate)))"
-doc = "Share of each group in households below 60% of the median equivalised income, before housing costs. The government's figures for 2023/24: everyone 17%, children 23%, working-age adults 15%, pensioners 19%; this model has no Pension Credit, housing or disability benefits, so it puts more pensioners below the line"
+# The government's figures; this model has no Pension Credit, housing or disability benefits, so
+# it puts more pensioners below the line.
+doc = "Share of each group in households below the poverty line, before housing costs: in 2023/24 17% of everyone, 23% of children, 15% of working-age adults and 19% of pensioners (more here, with no Pension Credit or housing benefits)"

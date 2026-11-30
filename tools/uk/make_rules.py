@@ -1,6 +1,7 @@
 """Write the UK's 2024-25 tax and benefit rules for the synthetic households (stage S4.2).
 
-    python tools/uk/make_rules.py          writes models/uk/households/model.toml and rules.toml
+    python tools/uk/make_rules.py            writes models/uk/households/model.toml and rules.toml
+    python tools/uk/make_rules.py --out DIR  the same, into DIR
 
 The households (built by tools/uk/households.py) become an entity, and these rules run on
 every one of them each month. Rates and thresholds are levers, so a player can change them;
@@ -444,17 +445,20 @@ unit = "GBP/month/person"
 value = {pay_base}
 
 [var.pay_uprating]
-label = "Household pay relative to the base month"
+label = "Household pay relative to the first month"
 type = "real"
 unit = "1"
+plain = true
 phase = "{rp}"
 expr = "private_pay_per_worker / pay_base"
 
 [var.state_pension_level]
 label = "State Pension relative to 2024"
-doc = "Stage S14.5: the benefits bill (mostly the State Pension) against its 2024 setting; the households' State Pensions move with it"
+# Stage S14.5.
+doc = "The benefits bill (mostly the State Pension) against its 2024 setting; the households' State Pensions move with it"
 type = "real"
 unit = "1"
+plain = true
 phase = "{rp}"
 expr = "benefits_bill / state_pension_base"
 '''
@@ -471,11 +475,11 @@ type = "int"
 unit = "1"
 value = 10
 '''
-    rules += lever("personal_allowance", 12570, y, "Income tax personal allowance", rng=(0, 50000))
+    rules += lever("personal_allowance", 12570, y, "The income a person may have each year before paying income tax", rng=(0, 50000))
     rules += lever("allowance_taper_start", 100000, y, "Income above which the personal allowance is withdrawn, £1 for every £2", rng=(0, 1000000))
-    for name, value, doc in (("basic_rate", 0.2, "Income tax basic rate, rest of the UK"),
-                             ("higher_rate", 0.4, "Income tax higher rate, rest of the UK"),
-                             ("additional_rate", 0.45, "Income tax additional rate, rest of the UK")):
+    for name, value, doc in (("basic_rate", 0.2, "Income tax on taxable income above the personal allowance, outside Scotland"),
+                             ("higher_rate", 0.4, "Income tax on taxable income above the higher-rate threshold, outside Scotland"),
+                             ("additional_rate", 0.45, "Income tax on taxable income above the additional-rate threshold, outside Scotland")):
         rules += lever(name, value, "1", doc, "real", (0, 1))
     rules += lever("higher_threshold", 37700, y, "Taxable income at which the higher rate starts", rng=(0, 1000000))
     rules += lever("additional_threshold", 125140, y, "Taxable income at which the additional rate starts", rng=(0, 10000000))
@@ -500,17 +504,17 @@ value = 10
     rules += lever("hicbc_start", 60000, y, "Income at which the High Income Child Benefit Charge starts", rng=(0, 1000000))
     rules += lever("hicbc_width", 20000, y, "Income over which the charge rises to the whole benefit", rng=(1, 1000000))
     m = "GBP/month/household"
-    for name, value, doc in (("uc_single_young", "311.68", "UC standard allowance, single under 25"),
-                             ("uc_single", "393.45", "UC standard allowance, single 25 or over"),
-                             ("uc_couple_young", "489.23", "UC standard allowance, couple both under 25"),
-                             ("uc_couple", "617.60", "UC standard allowance, couple one or both 25 or over"),
-                             ("uc_child", "287.92", "UC child element"),
-                             ("uc_first_child_older", "333.33", "UC child element for a first child born before April 2017"),
-                             ("uc_work_allowance", "673.00", "UC work allowance with children, no housing costs")):
+    for name, value, doc in (("uc_single_young", "311.68", "Universal Credit standard allowance, single under 25"),
+                             ("uc_single", "393.45", "Universal Credit standard allowance, single 25 or over"),
+                             ("uc_couple_young", "489.23", "Universal Credit standard allowance, couple both under 25"),
+                             ("uc_couple", "617.60", "Universal Credit standard allowance, couple one or both 25 or over"),
+                             ("uc_child", "287.92", "Universal Credit child element"),
+                             ("uc_first_child_older", "333.33", "Universal Credit child element for a first child born before April 2017"),
+                             ("uc_work_allowance", "673.00", "Universal Credit work allowance with children, no housing costs")):
         rules += lever(name, value, m, doc, rng=(0, 10000))
-    rules += lever("uc_taper", 0.55, "1", "UC taper: entitlement lost per pound of net earnings above the work allowance", "real", (0, 1))
-    rules += lever("uc_child_limit", 2, "1", "Children who attract the UC child element (the two-child limit)", "int", (0, 20))
-    rules += lever("state_pension_age", 66, "1", "State Pension age", "int", (55, 75))
+    rules += lever("uc_taper", 0.55, "1", "Universal Credit lost for each pound of net earnings above the work allowance", "real", (0, 1))
+    rules += lever("uc_child_limit", 2, "1", "Children who attract the Universal Credit child element (the two-child limit)", "int", (0, 20))
+    rules += lever("state_pension_age", 66, "1", "The age from which people can draw the State Pension: 66 in 2024", "int", (55, 75))
 
     rules += f'''
 [table.rest_of_uk_income_tax]
@@ -756,16 +760,23 @@ unit = "1"
 phase = "{tp}"
 dims = ["poverty_group"]
 expr = "select(coord(poverty_group) == 0, poverty_rate, select(coord(poverty_group) == 1, child_poverty_rate, select(coord(poverty_group) == 2, working_age_poverty_rate, pensioner_poverty_rate)))"
-doc = "Share of each group in households below 60% of the median equivalised income, before housing costs. The government's figures for 2023/24: everyone 17%, children 23%, working-age adults 15%, pensioners 19%; this model has no Pension Credit, housing or disability benefits, so it puts more pensioners below the line"
+# The government's figures; this model has no Pension Credit, housing or disability benefits, so
+# it puts more pensioners below the line.
+doc = "Share of each group in households below the poverty line, before housing costs: in 2023/24 17% of everyone, 23% of children, 15% of working-age adults and 19% of pensioners (more here, with no Pension Credit or housing benefits)"
 """
 
 
 def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    # Stage S26: --out writes elsewhere, so tests/test_generated.py can compare with what is committed.
+    parser.add_argument("--out", type=Path, default=OUT, help="folder to write into (default models/uk/households)")
+    out = parser.parse_args().out
     model, rules = build(False)
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "model.toml").write_text(model, encoding="utf-8", newline="\n")
-    (OUT / "rules.toml").write_text(rules, encoding="utf-8", newline="\n")
-    print(f"wrote {OUT.relative_to(ROOT)}/model.toml and rules.toml")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "model.toml").write_text(model, encoding="utf-8", newline="\n")
+    (out / "rules.toml").write_text(rules, encoding="utf-8", newline="\n")
+    print(f"wrote {out}/model.toml and rules.toml")
 
 
 if __name__ == "__main__":

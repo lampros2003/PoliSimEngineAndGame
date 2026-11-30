@@ -1,0 +1,175 @@
+"""The generators make the model that is committed (stage S26, docs/MODDING.md).
+
+Most of models/uk is written by the scripts in tools/uk from the templates in
+tools/uk/template and the committed inputs (models/uk/data, the households). A generated
+file is changed in its source, never by hand: these tests run each generator that works
+offline into a temporary folder and fail, naming the file and showing where it parts, when
+what it writes is not byte for byte the committed file. The generators that read downloads
+which are not in the repository (.cache/uk: pipeline.py extract, households.py,
+industries.py, population.py, elections.py, history.py, regions.py, map.py and the extract
+steps of jobs.py, emissions.py, nhs.py, trade.py and functions.py) are not run here, and
+screen.py takes about four minutes: each is named in the skipped test below.
+
+Linux only. The generators compute with the C library's exp and log (the population's
+rates, the voters' fit, the hindcast), whose last digits differ between platforms, so on
+another platform the files would part for no fault of the model; CI checks the hindcast on
+Linux alone for the same reason (.github/workflows/ci.yml).
+"""
+
+from __future__ import annotations
+
+import csv
+import difflib
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+UK = ROOT / "models" / "uk"
+TOOLS = ROOT / "tools" / "uk"
+
+# What each generator writes, relative to models/uk. calibrate.py also writes through
+# make_rules.py, voters.py, trade.py, functions.py, emissions.py, nhs.py, jobs.py and beliefs.py,
+# and copies two inputs (data/population.csv, households/households.csv) beside the model.
+CALIBRATE = [
+    "beliefs.toml", "calibration.toml", "capital.toml", "dilemmas.toml", "economy.toml", "emissions.toml",
+    "finances.toml", "functions.toml", "households.toml", "industries.toml", "labour.toml", "model.toml",
+    "nhs.toml", "policies.toml", "politics.toml", "population.toml", "prices.toml", "situations.toml",
+    "statistics.toml", "trade.toml",
+    "data/population.csv", "emissions/industries.csv",
+    "functions/health_weights.csv", "functions/products.csv", "functions/split.csv",
+    "households/age_bands.csv", "households/alignment.csv", "households/household_types.csv",
+    "households/households.csv", "households/workers_by_region.csv",
+    "industries/jobs.csv", "industries/leontief.csv", "industries/ratios.csv", "industries/shares.csv",
+    "politics/age_effects.csv", "politics/constituencies.csv", "politics/estimated_groups.csv",
+    "politics/governing.csv", "politics/intercepts.csv", "politics/issue_weights.csv", "politics/positions.csv",
+    "politics/quintiles.csv", "politics/regional_shares.csv", "politics/regional_unemployment.csv",
+    "politics/seat_shares.csv", "politics/seats.csv", "politics/voter_ages.csv", "politics/voter_types.csv",
+    "population/by_age.csv", "population/by_age_women.csv", "population/by_region.csv",
+    "trade/shares.csv",
+]
+MAKE_RULES = ["households/model.toml", "households/rules.toml"]  # the standalone households model
+PIPELINE_CHECK = ["data/CHECKS.md"]
+AUDIT = ["STATISTICS.md"]
+
+# The voters' regional intercepts are fitted by iterative scaling to 1e-12. The committed ones
+# were fitted before stage S14.5 spread the households' pensions, which moved voters between
+# income quintiles but not between regions and age bands, the only totals the fit reads: the fit
+# is the same, its last digits are not (the sums run over the types in another order). They are
+# held to the fit's own tolerance rather than byte for byte, and stay as committed until the
+# model is next recalibrated on purpose (calibrate.py into models/uk rewrites them; the four
+# UK golden runs' state hashes do not move, as checked in stage S26).
+TOLERANT = {"politics/intercepts.csv": 1e-12}
+
+
+def parting(name: str, made: Path, committed: Path, lines: int = 24) -> str:
+    """The first lines where the generated file and the committed one differ."""
+    if not committed.exists():
+        return f"{name}: the generator writes it, but it is not committed"
+    diff = list(difflib.unified_diff(committed.read_text(encoding="utf-8").splitlines(),
+                                     made.read_text(encoding="utf-8").splitlines(),
+                                     f"models/uk/{name} (committed)", f"{name} (generated)", n=1, lineterm=""))
+    shown = "\n".join(diff[:lines]) + ("\n..." if len(diff) > lines else "")
+    return (f"models/uk/{name} is not what its generator writes; change the generator or its template in "
+            f"tools/uk (not the generated file) until they agree:\n{shown}")
+
+
+def numbers_part(made: Path, committed: Path, tolerance: float) -> str:
+    """'' when two CSV tables have the same cells, numbers within `tolerance`."""
+    with open(made, newline="", encoding="utf-8") as a, open(committed, newline="", encoding="utf-8") as b:
+        ours, theirs = list(csv.reader(a)), list(csv.reader(b))
+    if len(ours) != len(theirs):
+        return f"{len(ours)} rows generated, {len(theirs)} committed"
+    for k, (x, y) in enumerate(zip(ours, theirs)):
+        if len(x) != len(y):
+            return f"row {k + 1}: {x} against {y}"
+        for p, q in zip(x, y):
+            try:
+                if abs(float(p) - float(q)) > tolerance:
+                    return f"row {k + 1}: {p} against {q}"
+            except ValueError:
+                if p != q:
+                    return f"row {k + 1}: {p!r} against {q!r}"
+    return ""
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "the generators use the platform's exp and log, whose last "
+                     "digits differ between platforms: checked on Linux only, as CI checks the hindcast")
+class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        out = Path(cls.folder.name)
+        cls.out = {"calibrate": out / "calibrate", "make_rules": out / "make_rules", "pipeline": out / "pipeline",
+                   "audit": out / "audit"}
+        # The generators run side by side: the audit, the slowest, takes about twenty seconds.
+        jobs = {
+            "calibrate": ["tools/uk/calibrate.py", "--out", str(cls.out["calibrate"])],
+            "make_rules": ["tools/uk/make_rules.py", "--out", str(cls.out["make_rules"] / "households")],
+            "pipeline": ["tools/uk/pipeline.py", "check", "--out", str(cls.out["pipeline"] / "data")],
+            "audit": ["tools/uk/audit.py", "--out", str(cls.out["audit"])],
+            "hindcast": ["tools/uk/hindcast.py", "--check"],
+        }
+        started = {name: subprocess.Popen([sys.executable, *args], cwd=ROOT, stdout=subprocess.PIPE,
+                                          stderr=subprocess.STDOUT, text=True) for name, args in jobs.items()}
+        cls.done = {}
+        for name, process in started.items():
+            output, _ = process.communicate(timeout=300)
+            cls.done[name] = (process.returncode, output)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def same(self, generator: str, names: list[str]):
+        code, output = self.done[generator]
+        self.assertEqual(code, 0, f"tools/uk/{generator}.py failed:\n{output[-2000:]}")
+        folder = self.out[generator]
+        written = sorted(str(p.relative_to(folder)).replace("\\", "/") for p in folder.rglob("*") if p.is_file())
+        self.assertEqual(written, sorted(names), f"tools/uk/{generator}.py writes other files than this test lists")
+        for name in names:
+            with self.subTest(file=name):
+                made, committed = folder / name, UK / name
+                if name in TOLERANT and committed.exists():
+                    part = numbers_part(made, committed, TOLERANT[name])
+                    self.assertEqual(part, "", f"models/uk/{name} is not what its generator writes, within "
+                                               f"{TOLERANT[name]:g}: {part}")
+                elif not committed.exists() or made.read_bytes() != committed.read_bytes():
+                    self.fail(parting(name, made, committed))
+
+    def test_calibrate_writes_the_uk_model(self):
+        self.same("calibrate", CALIBRATE)
+
+    def test_make_rules_writes_the_standalone_households_model(self):
+        self.same("make_rules", MAKE_RULES)
+
+    def test_the_pipeline_check_writes_its_report(self):
+        self.same("pipeline", PIPELINE_CHECK)
+
+    def test_the_audit_writes_the_statistics_report(self):
+        self.same("audit", AUDIT)
+
+    def test_the_hindcast_reproduces_its_results(self):
+        code, output = self.done["hindcast"]
+        self.assertEqual(code, 0, f"tools/uk/hindcast.py --check: {output[-2000:]}")
+
+    @unittest.skip("not run here: they read downloads that are not in the repository (.cache/uk, "
+                   "`python tools/uk/pipeline.py fetch`), or, screen.py, take about four minutes")
+    def test_the_generators_that_need_downloads_or_minutes(self):
+        """For the record. pipeline.py extract writes models/uk/data/*.csv and MANIFEST.toml from every
+        dataset in sources.toml; households.py writes households/households.csv and HOUSEHOLDS.md
+        (households2025, ashe3, ashe6); industries.py data/industries.csv, io_*.csv and INDUSTRIES.md
+        (iot2023); population.py data/population*.csv, life_table.csv and POPULATION.md (mye24,
+        lifetables); elections.py data/elections/ge2024.csv, census_pcon.csv and ELECTIONS.md;
+        history.py data/elections/history.csv and HISTORY.md; regions.py data/labour_regions.csv
+        (aps_regions); jobs.py data/industry_jobs.csv (workforce_jobs); emissions.py
+        data/emissions.csv (emissions_ghg); nhs.py data/nhs_rtt.csv (nhs_rtt); trade.py
+        data/trade_partners.csv (trade_partners); functions.py data/functions.csv (pesa2025_ch5);
+        map.py map/regions.geojson (the ITL1 boundaries, and mapshaper through npx). screen.py
+        writes SENSITIVITY.md from 323 runs of 60 months: `python tools/uk/screen.py --out DIR`."""
+
+
+if __name__ == "__main__":
+    unittest.main()

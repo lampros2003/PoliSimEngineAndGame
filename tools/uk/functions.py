@@ -227,7 +227,8 @@ unit = "GBP/month"
 default = {s}
 range = [0, {2 * s}]
 leaning = "left"
-doc = "{doc}, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "{doc}, in 2024 prices (HM Treasury, PESA 2025)"
 '''
         if name in BIG_LINES:
             levers += f"capital_weight = {BIG_LINES[name]}\n"
@@ -406,7 +407,8 @@ initial = 1.0
 
 [var.service_level_overall]
 label = "Service level, all public services"
-doc = "The functions' service levels, weighted by their spending in 2024"
+# The functions' service levels, weighted by their spending in 2024.
+doc = "Real spending per person served across the public services, against the first month, each service weighted by its spending in 2024"
 type = "real"
 unit = "1"
 phase = "accounts"

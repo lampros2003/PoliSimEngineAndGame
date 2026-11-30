@@ -1,4 +1,4 @@
-# The game client (stages S2 to S25)
+# The game client (stages S2 to S26)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -779,6 +779,41 @@ A reviewer who had not seen S24's fixes replayed them cold and found seventeen n
 - **Parliament**: a place or a group with no figure says "none".
 - **The size of the screen**: "Automatic, 125%" is the one item marked; the Menu's own text
   takes the scale.
+
+## One design again (stage S26)
+
+A second audit of every screen side by side, three stages after S22's
+(`docs/S26-PLAN.md`). Where an older section of this page differs, this one holds:
+
+- **Approval and the Coalition** (`politics_panel.gd` `approval_word()`, `COALITION`).
+  "Approval" is the player's own party's share (the model's `own` row) on the top bar, at
+  the centre and in Parliament's head and parties table. Where more than one party governs,
+  the governing parties together are the "Coalition": a tile beside Approval in the head,
+  the tabs "Coalition by group" and "Coalition by place", a group's card, gauge and tag
+  (`Web.group_word`), the report's lines, the key page, and election night's caption over a
+  coalition's seats. With one party governing every one of these says "Approval".
+- **One green and one red** (`palette.gd`). BETTER is #4d7743 and WORSE is the brick, as
+  before S24; GOOD and BAD are their text shades; a drawn mark takes the fill of its kind
+  (`Palette.mark_fill`). Every verdict a fill carries has a sign that is not colour, each
+  from one helper a check can read: a statistic's badge is the top bar's arrow
+  (`Palette.draw_arrow`: solid, its outline, or ink) on a disc of card stock; a link's
+  pattern is `Web.link_dash` (dashes for the better, dots for the worse, one period for
+  all) with a hollow head for the worse; a voter group's gauge is hollow under the floor
+  (`gauge_hollow`); a bad situation's flag is hollow; a ring is broken where less is better
+  (`Web.ring_broken`); a bar for the worse is hollow.
+- **Figures** (`format.gd`): `Format.vote(ayes, noes)` is "324–326" and `vote_spoken` "324
+  to 326"; `Format.short` is a shortfall ("35.0 short"); the Budget's amount columns are in
+  one unit a column, as its changes are.
+- **Rows of tiles** (a heading over a figure): every figure flush under its heading, a
+  verdict's mark hanging into the gap before it (`PoliticsPanel.hang_mark`).
+- **Sheets**: the answered question is the asked one in another state (kind, title, the
+  question's words, "YOUR ANSWER"); "Credits" is a sheet of its own from the Menu; the
+  Keyboard sheet lists every key; the Menu shows the key of each item that has one.
+- **The top bar** gives up the count of mods on its kicker ("UNITED KINGDOM · 1 MOD") first,
+  before any figure; a keyboard tooltip on the bar or the strip goes under the strip.
+- **The model's words** are edited for the player and held by `tests/test_words.py`; the
+  UK model's generated files are changed in their sources under `tools/uk`, held by
+  `tests/test_generated.py`.
 
 ## Plates (stage S18.3)
 

@@ -149,11 +149,13 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S25 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
+Stages S0 to S26 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
 open decision: the business decisions of S7,
 the licence pages, and three questions from his play tests): `docs/PLAN.md` says where each
-stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S25-PLAN.md` hold
-their milestones. The last, S25 (2026-11-29), had S24 read again by someone who did not make it
+stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S26-PLAN.md` hold
+their milestones. The last, S26 (2026-11-30), read every screen side by side again and made
+one design of three stages' changes: one figure called Approval, one green and one red with a
+mark on every verdict, the model's own words edited for the player. Before it, S25 had S24 read again by someone who did not make it
 and fixed the seventeen faults that reading found: a change for the better or the worse now
 carries a mark that is not colour. Before it, S24 asked who was shut out: the whole game now plays
 by keyboard, good and bad are told apart by readers who do not see red from green, nothing a

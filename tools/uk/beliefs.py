@@ -96,7 +96,7 @@ def write(out_dir: Path) -> str:
     for stance, (label, sense) in NAMES.items():
         out += [f"[var.stance_{stance}]", f'label = "Stance: {label}"',
                 f'doc = "Clear moves of policy since 2024, net, {sense}"', 'type = "real"', 'unit = "1"',
-                'phase = "politics"', f'expr = "{" + ".join(terms[stance])}"', ""]
+                'plain = true', 'phase = "politics"', f'expr = "{" + ".join(terms[stance])}"', ""]
     # Each group's membership over its share of all adults: above one where the group is
     # over-represented, so a stance pleases the types where its friends are many and its
     # opponents few, and the country as a whole hardly moves.
@@ -116,7 +116,12 @@ def write(out_dir: Path) -> str:
         'unit = "GBP/month"', "value = {{public_pay_2024}}", "",
         "[var.belief_standing]",
         'label = "Where the government stands"',
-        'doc = "Belief groups: belief_effect times the stances, by membership. Town and countryside, each by membership less its share of adults so the mean over the electorate is nil: fuel duty (countryside -0.004 a penny above 2024, towns +0.001), cheaper buses (towns +0.01 a pound off the cap), planning (each step liberal: towns +0.005, countryside -0.008), roads and railways (towns +0.05, countryside +0.02 a unit). Judgements, nil at the 2024 settings"',
+        '# In full: Belief groups: belief_effect times the stances, by membership. Town and countryside,',
+        '# each by membership less its share of adults so the mean over the electorate is nil: fuel duty',
+        '# (countryside -0.004 a penny above 2024, towns +0.001), cheaper buses (towns +0.01 a pound off',
+        '# the cap), planning (each step liberal: towns +0.005, countryside -0.008), roads and railways',
+        '# (towns +0.05, countryside +0.02 a unit). Judgements, nil at the 2024 settings',
+        'doc = "What the belief groups, town and countryside think of where the government stands, and of fuel duty, bus fares, planning and roads and railways (judgements, nil at the 2024 settings)"',
         'type = "real"', 'unit = "1"', 'phase = "politics"', 'dims = ["voter_type"]',
         'expr = "belief_effect * (' + belief + ')'
         ' + (0.001 * (group_member[group: town] - group_share[group: town]) - 0.004 * (group_member[group: countryside] - group_share[group: countryside])) * (fuel_duty - fuel_duty_2024) / fuel_penny'
@@ -124,8 +129,16 @@ def write(out_dir: Path) -> str:
         ' + (0.005 * (group_member[group: town] - group_share[group: town]) - 0.008 * (group_member[group: countryside] - group_share[group: countryside])) * (planning_rules - 2)'
         ' + (0.05 * (group_member[group: town] - group_share[group: town]) + 0.02 * (group_member[group: countryside] - group_share[group: countryside])) * (spending_transport / spending_transport_2024 - 1.0)"', "",
         "[var.voter_conditions]",
-        'label = "What the new groups of work and place feel of their conditions"',
-        'doc = "Public sector workers: public pay against prices (0.5 a unit) and the public pay bill, which sets their jobs (0.2 a unit); trade unionists 0.3 and 0.1; farmers: farm incomes (0.05 a unit); each times the membership of the group over its share of adults, so the types where it is over-represented feel it. Renters: real rents (-0.2 a unit); home owners: real house prices (+0.1 a unit); motorists: congestion (-0.05 a unit); low incomes and pensioners: energy bills (-0.1 a unit); everyone: strikes (-0.005 for each multiple of the 2024 level). Judgements, each against 2024 and so nil in the base month; a fundamental like jobs and prices, not a reaction to a decision"',
+        'label = "What groups of work and place feel of their conditions"',
+        '# In full: Public sector workers: public pay against prices (0.5 a unit) and the public pay bill,',
+        '# which sets their jobs (0.2 a unit); trade unionists 0.3 and 0.1; farmers: farm incomes (0.05 a',
+        '# unit); each times the membership of the group over its share of adults, so the types where it is',
+        '# over-represented feel it. Renters: real rents (-0.2 a unit); home owners: real house prices',
+        '# (+0.1 a unit); motorists: congestion (-0.05 a unit); low incomes and pensioners: energy bills',
+        '# (-0.1 a unit); everyone: strikes (-0.005 for each multiple of the 2024 level). Judgements, each',
+        '# against 2024 and so nil in the base month; a fundamental like jobs and prices, not a reaction to',
+        '# a decision',
+        'doc = "What groups of work and place feel of their own conditions: pay and jobs, farm incomes, rents, house prices, congestion, energy bills and strikes, each against 2024 (judgements)"',
         'type = "real"', 'unit = "1"', 'phase = "politics"', 'dims = ["voter_type"]',
         'expr = "group_member[group: public_sector] / group_share[group: public_sector] * (0.5 * (public_real_pay - 1.0)'
         ' + 0.2 * (public_pay_bill / public_pay_2024 - 1.0)) + group_member[group: trade_unionists] / group_share[group: trade_unionists] * (0.3 * (public_real_pay - 1.0)'

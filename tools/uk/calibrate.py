@@ -347,7 +347,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
             out.append(f'doc = "{doc}"')
         out.append("")
 
-    def lever(name, label, default, unit, rng, doc, kind="money", weight=None):
+    def lever(name, label, default, unit, rng, doc, kind="money", weight=None, note=""):
         # Amounts are set in base-year prices and uprated by the trend index, so the budget
         # line they feed is larger than the setting; the label says so.
         if kind == "money":
@@ -363,6 +363,8 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
             if weight is not None:  # stage S13.7: what a bill weighs in political capital
                 out.append(f"capital_weight = {weight}")
         out.append(f"range = [{rng[0]}, {rng[1]}]")
+        if note:  # Stage S26: a modeller's note goes in a comment, the doc is the player's
+            out.append(f"# {note}")
         out.append(f'doc = "{doc}"')
         out.append("")
 
@@ -385,8 +387,10 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
               f"What the public sector buys from firms, in {year} prices. {year}: £%.1fbn a year." % bn(v.procurement))
     other_benefits = monthly(v.benefits_other) - (round(base["benefits"] / 100) if people else 0)
     lever("benefits_bill", "Pensions and other benefits", other_benefits, "GBP/month", (0, other_benefits * 2),
-          f"Social benefits that do not depend on unemployment, mostly the state pension, in {year} prices"
-          + (" (Child Benefit and Universal Credit come from the households)." if people else "."), weight=3)
+          (f"Social benefits that do not depend on unemployment, mostly the State Pension, in {year} prices; Child "
+           "Benefit and Universal Credit are separate policies." if people else
+           f"Social benefits that do not depend on unemployment, mostly the state pension, in {year} prices."),
+          weight=3, note="Child Benefit and Universal Credit come from the households." if people else "")
     if people:  # stage S14.5: the households' State Pensions move with the bill (households.toml)
         param("state_pension_base", other_benefits, "GBP/month", "money",
               "The benefits bill's 2024 setting, against which the households' State Pensions move")
@@ -411,7 +415,8 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
               f"Employee and employer National Insurance as a share of pay. {year}: %.1f%%." % (v.nics_rate * 100),
               kind="real")
     lever("vat_rate", "VAT standard rate", r12(v.vat_rate), "1", (0, 0.5),
-          "The standard rate. About %.0f%% of household spending is taxed at it." % (v.vat_base_share * 100), kind="real", weight=2)
+          "The rate of VAT on most goods and services: about %.0f%% of household spending is taxed at it."
+          % (v.vat_base_share * 100), kind="real", weight=2)
     lever("corporation_tax_rate", "Corporation tax main rate", r12(v.ct_rate), "1", (0, 0.5),
           "Main rate of corporation tax on company profits.", kind="real", weight=2)
     lever("council_tax_bill", "Council tax", monthly(v.council), "GBP/month", (0, monthly(v.council) * 3),

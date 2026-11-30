@@ -151,6 +151,7 @@ label = "Emissions per pound, against 2024"
 doc = "Emissions per pound of output or spending, against 2024"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 initial = 1.0
 next = "emission_intensity * (1.0 - intensity_fall - carbon_price_response * carbon_price)"

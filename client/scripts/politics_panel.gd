@@ -354,13 +354,15 @@ func _head_row(grid: GridContainer) -> void:
 		_scales.append(scale)
 
 
-## The scale over a column of approval bars: nought at its left end, BAR_FULL at its right,
+## The scale over a column of approval bars: nought at its left end, BAR_FULL at its right (stage
+## S26: or the table's own top, meta "full", where a figure passes it),
 ## and the tick at the national figure, named.
 func _draw_scale(c: Control) -> void:
 	var font := Palette.display(600, 1)
 	var w := c.size.x
 	var base := c.size.y - 4.0
-	var full := "%d%%" % roundi(BAR_FULL * 100.0)
+	var top := float(c.get_meta("full", BAR_FULL))  # stage S26: as far as the table must reach
+	var full := "%d%%" % roundi(top * 100.0)
 	var full_w := font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
 	var nought_w := font.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
 	c.draw_string(font, Vector2(0, base), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
@@ -368,11 +370,14 @@ func _draw_scale(c: Control) -> void:
 	var national := float(c.get_meta("national", -1.0))
 	if national < 0.0:
 		return
-	var x := w * clampf(national / BAR_FULL, 0.0, 1.0)
+	var x := w * clampf(national / top, 0.0, 1.0)
 	c.draw_line(Vector2(x, c.size.y - 8.0), Vector2(x, c.size.y + 2.0), Palette.INK, 2.0)
 	var words := "national"
 	var words_w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
-	if x - 6.0 - words_w >= nought_w + 8.0:
+	# Stage S26: the tick's name on the side that has room, never over the end's figures ("0" and
+	# the scale's top): to the left of the tick where it ends short of the top's figure (it was
+	# drawn over "50%" when the coalition's figure lay at the end of the scale), else to the right.
+	if x - 6.0 - words_w >= nought_w + 8.0 and x - 6.0 <= w - full_w - 8.0:
 		c.draw_string(font, Vector2(x - 6.0 - words_w, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
 	elif x + 6.0 + words_w <= w - full_w - 8.0:
 		c.draw_string(font, Vector2(x + 6.0, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
@@ -536,21 +541,37 @@ func _draw_place_chosen() -> void:
 	_places.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), Palette.INK)
 
 
-## A group's approval as a bar from nought to a half, with a tick at the national rating
+## A group's approval as a bar from nought to a half (stage S26: or its table's top), with a tick at the national rating
 ## (both said once, at the column's head: _draw_scale).
 func _draw_approval(bar: Control) -> void:
 	var v := float(bar.get_meta("approval", 0.0))
 	var national := float(bar.get_meta("national", -1.0))
+	var top := float(bar.get_meta("full", BAR_FULL))  # stage S26: its table's scale
 	var w := bar.size.x
 	bar.draw_rect(Rect2(0, 3, w, bar.size.y - 6), Color(Palette.RULE, 0.5))
-	bar.draw_rect(Rect2(0, 3, w * clampf(v / BAR_FULL, 0.0, 1.0), bar.size.y - 6), Palette.BLUE)
+	bar.draw_rect(Rect2(0, 3, w * clampf(v / top, 0.0, 1.0), bar.size.y - 6), Palette.BLUE)
 	if national >= 0.0:
-		var x := w * clampf(national / BAR_FULL, 0.0, 1.0)
+		var x := w * clampf(national / top, 0.0, 1.0)
 		bar.draw_line(Vector2(x, 0), Vector2(x, bar.size.y), Palette.INK, 2.0)
 
 
 func _show_groups(latest: Callable, previous: Callable) -> void:
 	var national: Variant = latest.call(str(settings.get("support", "")))
+	# Stage S26: each table's scale reaches the largest figure it must show, the national tick or
+	# a row: half, as before, unless one passes it, then the next tenth above (a coalition's 55%
+	# lay at the end of the scale, and its tick's name over "50%").
+	for pair in [[_groups, _group_rows], [_places, _place_rows]]:
+		var most := float(national) if national != null else 0.0
+		for g in pair[1]:
+			var v: Variant = latest.call(g["row"])
+			if v != null:
+				most = maxf(most, float(v))
+		var top := BAR_FULL if most <= BAR_FULL + 1e-9 else ceilf(most * 10.0 - 1e-6) / 10.0
+		for g in pair[1]:
+			(g["cells"][1] as Control).set_meta("full", top)
+		for scale in _scales:
+			if is_instance_valid(scale) and scale.get_parent() == pair[0]:
+				scale.set_meta("full", top)
 	for scale in _scales:
 		if is_instance_valid(scale):
 			scale.set_meta("national", float(national) if national != null else -1.0)

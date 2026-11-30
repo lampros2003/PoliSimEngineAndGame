@@ -46,6 +46,7 @@ high = 0.75
 doc = "What VAT adds to the price of what households buy: one plus the VAT rate times the share of spending it falls on"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "1.0 + vat_rate * vat_base_share"
 
@@ -53,6 +54,7 @@ expr = "1.0 + vat_rate * vat_base_share"
 doc = "The VAT factor in the first month"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "select(prev(vat_factor_first) > 0.0, prev(vat_factor_first), vat_factor)"
 initial = 0.0
@@ -67,7 +69,8 @@ expr = "vat_pass_through * (vat_factor / vat_factor_first - 1.0) + cost_pass_thr
 
 [var.tax_wedge]
 label = "Taxes on spending, on shop prices"
-doc = "How much higher consumer prices are than the deflator because of taxes on spending, following their target over a few months"
+# Consumer prices against the deflator.
+doc = "How much taxes on spending add to shop prices, following where they are heading over a few months"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -83,9 +86,11 @@ expr = "(1.0 + tax_wedge) / (1.0 + prev(tax_wedge)) - 1.0"
 
 [state.consumer_price_index]
 label = "Consumer prices (first month = 1)"
-doc = "The price of what households buy: the deflator, with what taxes on spending add"
+# The deflator, with the tax wedge.
+doc = "The price of what households buy: the general price level, with what taxes on spending add"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 initial = 1.0
 next = "price_index * (1.0 + inflation) * (1.0 + tax_wedge)"
@@ -100,7 +105,8 @@ initial = 0.0
 
 [var.consumer_inflation_annual]
 label = "Consumer price inflation"
-doc = "How fast consumer prices are rising, a year: the deflator's inflation and what taxes on spending add, averaged over about a year"
+# The deflator's inflation and what taxes on spending add.
+doc = "How fast the prices of what households buy are rising a year, taxes on spending included, averaged over about a year"
 type = "real"
 unit = "1"
 phase = "accounts"

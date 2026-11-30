@@ -5,6 +5,7 @@
     python tools/uk/pipeline.py extract    write models/uk/data/ from the cached downloads
     python tools/uk/pipeline.py check      test the accounting identities and write CHECKS.md
     python tools/uk/pipeline.py all        all three
+    python tools/uk/pipeline.py check --out DIR    write CHECKS.md into DIR instead
 
 `extract` and `check` read only the cache, so with the same downloads they rebuild every
 committed file byte for byte. Values are copied as the publisher wrote them; the only
@@ -198,7 +199,7 @@ IDENTITIES = [
 ]
 
 
-def check() -> int:
+def check(out: Path = OUT) -> int:
     annual = table(OUT / "annual.csv")
     years = [y for y in sorted(annual) if int(y) >= 2000]
     lines = ["# Checks on the UK data", "",
@@ -223,19 +224,28 @@ def check() -> int:
     lines += [f"## Base year {BASE_YEAR}", "", "| Series | Value |", "|---|---:|"]
     for name in sorted(base):
         lines.append(f"| {name} | {base[name]:,} |")
-    (OUT / "CHECKS.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "CHECKS.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote CHECKS.md; {failed} identity(ies) do not close in {BASE_YEAR}")
     return 1 if failed else 0
 
 
 def main() -> int:
+    args = sys.argv[1:]
+    # Stage S26: `check --out DIR` writes CHECKS.md elsewhere (tests/test_generated.py compares it).
+    out = OUT
+    if "--out" in args:
+        at = args.index("--out")
+        out = Path(args[at + 1])
+        del args[at:at + 2]
+    sys.argv[1:] = args
     command = sys.argv[1] if len(sys.argv) > 1 else "all"
     if command in ("fetch", "all"):
         fetch(sys.argv[2:] if command == "fetch" else None)
     if command in ("extract", "all"):
         extract()
     if command in ("check", "all"):
-        return check()
+        return check(out)
     if command not in ("fetch", "extract", "check", "all"):
         print(__doc__)
         return 2

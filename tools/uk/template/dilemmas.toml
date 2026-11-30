@@ -216,7 +216,7 @@ start = "months_elapsed >= 17"
 [[dilemma.defence_summit.option]]
 name = "pledge"
 label = "Pledge more"
-doc = "1% more procurement for good, about £3.3bn a year; voters of 50 and over approve for a year"
+doc = "1% more in public purchases for good, about £3.3bn a year; voters of 50 and over approve for a year"
 effect = { procurement = "round({base} * 1.01)", government_standing = "{base} + select(defence_summit_age < 12 and type_age >= 3, 0.01, 0.0)" }
 
 [[dilemma.defence_summit.option]]
@@ -262,7 +262,7 @@ start = "months_elapsed >= 9 and rand(universities_chance) < 0.03"
 [[dilemma.universities.option]]
 name = "bail_out"
 label = "Give them emergency money"
-doc = "Procurement 0.2% higher, about £0.7bn a year, for two years"
+doc = "Public purchases 0.2% higher, about £0.7bn a year, for two years"
 effect = { procurement = "round({base} * select(universities_age < 24, 1.002, 1.0))" }
 
 [[dilemma.universities.option]]
@@ -308,7 +308,7 @@ start = "emissions_above_path and months_elapsed >= 18"
 [[dilemma.net_zero_warning.option]]
 name = "plan"
 label = "Adopt the committee's plan"
-doc = "Procurement 0.2% higher for good, about £0.7bn a year, and emissions per pound fall a further 1.2% a year; voters under 35 approve for a year"
+doc = "Public purchases 0.2% higher for good, about £0.7bn a year, and emissions per pound fall a further 1.2% a year; voters under 35 approve for a year"
 effect = { procurement = "round({base} * 1.002)", emission_intensity = "{base} * 0.999", government_standing = "{base} + select(net_zero_warning_age < 12 and type_age <= 1, 0.02, 0.0)" }
 
 [[dilemma.net_zero_warning.option]]
@@ -363,13 +363,13 @@ start = "months_elapsed >= 36 and rand(small_boats_chance) < 0.1"
 [[dilemma.small_boats.option]]
 name = "patrols"
 label = "More patrols and faster decisions"
-doc = "Procurement 0.2% higher, about £0.7bn a year, for two years; voters of 50 and over approve for a year"
+doc = "Public purchases 0.2% higher, about £0.7bn a year, for two years; voters of 50 and over approve for a year"
 effect = { procurement = "round({base} * select(small_boats_age < 24, 1.002, 1.0))", government_standing = "{base} + select(small_boats_age < 12 and type_age >= 3, 0.01, 0.0)" }
 
 [[dilemma.small_boats.option]]
 name = "offshore"
 label = "Process claims abroad"
-doc = "A deal with another country: procurement 0.3% higher, about £1bn a year, for two years; voters of 65 and over approve, voters under 35 do not"
+doc = "A deal with another country: public purchases 0.3% higher, about £1bn a year, for two years; voters of 65 and over approve, voters under 35 do not"
 months = 24
 effect = { procurement = "round({base} * 1.003)", government_standing = "{base} + select(type_age == 4, 0.02, 0.0) - select(type_age <= 1, 0.02, 0.0)" }
 
@@ -395,7 +395,7 @@ again_after = 36
 [[dilemma.gilt_crisis.option]]
 name = "budget"
 label = "An emergency budget"
-doc = "Cuts to plans for two years: procurement 4% and public investment 10% lower, about £20bn a year; lenders calm down, and voters resent the cuts while they last"
+doc = "Cuts to plans for two years: public purchases 4% and public investment 10% lower, about £20bn a year; lenders calm down, and voters resent the cuts while they last"
 months = 24
 effect = { procurement = "round({base} * 0.96)", public_investment = "round({base} * 0.9)", government_standing = "{base} - 0.03" }
 

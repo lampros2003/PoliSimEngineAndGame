@@ -159,6 +159,7 @@ high = {r["high"]!r}
 doc = "Real health spending against the first month, as the service has adjusted to it"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "service_level[function: health] * health_need / people_served_first[function: health]"
 

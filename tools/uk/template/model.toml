@@ -140,7 +140,8 @@ unit = "1"
 default = 0.0
 range = [-0.1, 0.2]
 player = false
-doc = "Added to gilt_yield, the annual rate on new gilts: where the market has it"
+# Added to gilt_yield.
+doc = "Added to the annual rate on new gilts: where the market has it"
 
 [lever.spending_shift]
 label = "Household spending out of income, change"
@@ -200,6 +201,7 @@ doc = "Added to this month's inflation: energy and import prices, which the mode
 label = "Price level ({{base_year}} = 1)"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 initial = 1.0
 next = "price_index * (1.0 + inflation)"
@@ -216,6 +218,7 @@ next = "private_pay_per_worker * (1.0 + inflation + productivity_growth + wage_c
 label = "Trend size of the economy ({{base_year}} = 1)"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 doc = "Grows at target inflation plus trend real growth; amounts set by policy are scaled by it"
 initial = 1.0
@@ -225,6 +228,7 @@ next = "trend_index * (1.0 + inflation_target + productivity_growth + labour_for
 label = "World demand (first month = 1)"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 initial = 1.0
 next = "world_index * (1.0 + world_growth)"
