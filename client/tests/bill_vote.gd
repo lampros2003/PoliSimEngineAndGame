@@ -92,14 +92,15 @@ func _initialize() -> void:
 	if not main.report.visible or told.size() != 1 or main.notice_text().contains("voted down"):
 		return _fail("the player was not told once: report %s %s, notice %s" % [main.report.visible, main.report.lines_shown, main.notice_text()])
 	# Stage S26: in the coalition the election made, "Approval" at Parliament's head is the top
-	# bar's (the player's party), and the governing parties' total is "Together", another figure;
+	# bar's (the player's party), and the governing parties' total is "Coalition", another figure;
 	# the player's party's change in the parties' table wears its verdict, as on the top bar.
 	main.open_overlay("parliament")  # refreshed while it is open
 	await _settle()
 	var figures: Dictionary = main.politics.figures_shown
 	var chip_value: String = main.fmt.percent(float(main.latest_value(main._approval_key())))  # the top bar's, as it ends
-	if not main.politics.coalition or str(figures.get("polls", "")) != chip_value or not figures.has("together") \
-			or str(figures["together"]) == str(figures["polls"]) or main.politics.approval_word() != "Together":
+	if not main.politics.coalition or str(figures.get("polls", "")) != chip_value or not figures.has("coalition") \
+			or str(figures["coalition"]) == str(figures["polls"]) or main.politics.approval_word() != "Coalition" \
+			or main.Web.group_word != "Coalition" or not main.board.tag_detail(main.board.nodes["group:young"]).begins_with("Coalition "):
 		return _fail("the coalition's head reads %s beside the top bar's %s" % [figures, chip_value])
 	var own_change: Label = main.politics._rows[0]["cells"][2]
 	if main.Palette.verdict_of(own_change) not in ["good", "bad", "nothing"] or main.Palette.verdict_of(main.politics._rows[1]["cells"][2]) not in ["", "neither", "nothing"]:

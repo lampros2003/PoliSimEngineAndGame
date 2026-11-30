@@ -64,7 +64,7 @@ end = "budget_balance < 0"
 
 [situation.no_majority]
 label = "No majority"
-doc = "The governing blocs hold fewer than the 326 seats needed to govern alone, so a bill can fail"
+doc = "The governing parties hold fewer than the 326 seats needed to govern alone, so a bill can fail"
 start = "government_seats < majority"
 
 # Stage S8.1: public services, from their service levels (functions.toml). The functions
@@ -181,7 +181,8 @@ end = "borrowing_gap > -0.005"
 # Stage S14.5: homelessness (statistics.toml).
 [situation.homelessness_rising]
 label = "Homelessness rising"
-doc = "More than 5% more households in temporary accommodation than on 30 September 2024 (126,040 in England); stage S14.5"
+# Stage S14.5.
+doc = "More than 5% more households in temporary accommodation than on 30 September 2024 (126,040 in England)"
 start = "homelessness > 1.05 * temporary_accommodation_2024"
 end = "homelessness < 1.03 * temporary_accommodation_2024"
 

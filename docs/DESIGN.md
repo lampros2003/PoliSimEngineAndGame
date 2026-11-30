@@ -9,10 +9,14 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 
 ## Words
 
-1. **One noun for one thing.** Approval (the government's, a group's, a place's, a
-   household's). Share of the electorate. Statistic. Policy. Bill. Question. Situation.
-   Political capital. Before adding a word for something, search the scripts for what it is
-   already called.
+1. **One noun for one thing.** Approval: the player's own party's share, and with one
+   party governing a group's, a place's and a household's too; where more than one party
+   governs, the governing parties' share and seats together are the Coalition's. Share of
+   the electorate. Statistic. Policy. Bill. Question. Situation. Political capital. Party.
+   Load. Before adding a word for something, search the scripts for what it is already
+   called. The model's own words (a name, a description, a question) are read by the player
+   and are held to this too: no stage tags, no modeller's words (held: `tests/test_words.py`).
+   A translation covers every label the player sees.
 2. **No explainer notes.** A piece of muted text on a card is a caption, a unit or a state,
    never a sentence on how to use the thing (held: no muted text over 72 characters that is
    not the model's own words).
@@ -23,13 +27,15 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 ## Figures
 
 5. **Every figure goes through `format.gd`.** No script formats a signed number by hand (held:
-   a lint reads the scripts for it).
+   a lint reads the scripts for it). A vote's count ("324–326") and a shortfall ("35.0
+   short") have one form each, made there. A count is not written as a change: "1 mod", not
+   "+1".
 6. **A change is its sign and its figure**, in the good or bad colour with its mark (a dot
    for the better, a ring for the worse: rule 17). Never an arrow beside a sign; an arrow
    alone only where no figure is shown.
 7. **Points carry "pts"**, with the places `Format.points_places` gives: one from one point
    up, two below. **Money is whole pounds below a million**, and bn or tn to two places above;
-   a column of money is in one unit, taken from its largest row. **A count is grouped
+   a column of money is in one unit, taken from its largest row, amounts and changes alike. **A count is grouped
    digits.** A plain number (the model marks it) has no "%" and no "pts", and three figures
    that mean something: two places below ten, one from ten, none from a thousand.
 8. **"Nothing" in a column is a muted nought in the column's own form.** "no change" stands
@@ -47,10 +53,13 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 11. **Blue text is a link and nothing else** (held: a lint reads the scripts for blue set on
     anything but a link).
 12. **Ochre is what is waiting or chosen**: a change waiting, a question, the chosen row or tab.
-13. **Text is never set in a fill colour.** BETTER, WORSE and ochre are for fills (a ring, a
-    gauge, a pennant, a bar); their text shades are GOOD, BAD and PENDING. Brick and sage are
-    the print's inks (a plate, a chart's second line), never a verdict (held:
-    `contrast_check.gd`).
+    Never a state: capital that is "full" is ink.
+13. **One green and one red.** BETTER, WORSE and ochre are for fills (a ring, a gauge, a
+    pennant, a link, a bar); their text shades are GOOD, BAD and PENDING, and text is never
+    set in a fill colour. A drawn mark (the dot or ring before a figure, an arrow, a badge, a
+    flag) is a fill, in the hue family of its figure. Brick is the red of the worse and also
+    the print's ink for a plate's field and a chart's second line; sage is the print's alone
+    (held: `contrast_check.gd`).
 
 ## Controls
 
@@ -63,10 +72,13 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 
 ## Marks
 
-17. **Each mark means one thing.** A tick: it passes. A cross: it does not. Hollow or broken:
-    for the worse (a ring before a figure, a hollow bar, a hollow badge, a broken ring where
-    less is better); solid: for the better (a dot before a figure, a solid bar, a solid
-    badge); neither has no mark. The coin:
+17. **Each mark means one thing.** A tick: it passes. A cross: it does not, or cannot be paid
+    for. Hollow or broken: for the worse; solid: for the better; neither has no mark, or the
+    arrow in ink. The whole mark is hollow, never a part of it: a ring before a figure (a dot
+    for the better); a hollow bar; the arrow, on the top bar and as a statistic's badge (its
+    outline for the worse); a link in dots with a hollow head (dashes and a solid head for
+    the better); a hollow gauge for a group under the floor; a hollow flag; a broken ring
+    where less is better. The coin:
     political capital. A square of colour: a bloc, told from every other bloc's by readers
     who do not see red from green too (held: `contrast_check.gd`). A pictogram: one kind of
     thing, and a fallback is the area's own, never another kind's.
@@ -74,7 +86,11 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 ## Structure
 
 18. **A card is built one way**: its pictogram and kind, its title, its headline figure with
-    its change, then its sections; its close button top right; its actions at its foot.
+    its change, then its sections; its close button top right; its actions at its foot. A
+    sheet likewise: its kind, its title, its body, its state, its actions at the foot (a
+    question asked and the same question answered are one sheet in two states). In a row of
+    tiles (a heading over a figure) every figure stands flush under its heading and a mark
+    hangs into the gap before it.
 19. **A scenario without a table of its own gets the same forms, not cruder ones**: an
     automatic board, a mod's policy and the second country are held to these rules too.
 20. **Space is from the scale** 4, 8, 12, 16, 24, 32 (held: a lint reads the scripts), and no
@@ -89,7 +105,8 @@ Guidelines (`docs/S24-PLAN.md`).
     on what holds the keyboard. What holds the keyboard wears the ring, the keyboard is never
     left nowhere after a key, and the arrows never leave an open card for what is behind it.
     Esc closes what is on top and gives the keyboard back. Tab follows the screen: the top
-    bar, the strip, the board. Nothing that ends a game takes one key (held:
+    bar, the strip, the board. The Keyboard sheet lists every key, and the Menu shows the
+    key of each item that has one. Nothing that ends a game takes one key (held:
     `keyboard_check.gd`, `focus_check.gd`).
 22. **Nothing a decision needs is said only under the pointer.** A figure or a state goes on
     the card. A tooltip is set with `Focus.tip`, so it also shows beside its control when a
@@ -97,11 +114,12 @@ Guidelines (`docs/S24-PLAN.md`).
     its own control or the next one, and is not shown where it only repeats the control's
     words (held: `reader_check.gd`).
 23. **Good, bad and neither are told apart by every sight**, by a mark that is not colour
-    wherever a verdict is shown (rule 17): colour cannot carry three verdicts in small text
-    within the lightness text may have. The fills of good and bad are also 25 apart (CIELAB)
-    for ordinary sight, protanopia, deuteranopia and tritanopia, and bad text is never as
-    dark as ink (held: `contrast_check.gd`). A new colour that carries a meaning is measured
-    the same way before it is used.
+    wherever a verdict is shown, a fill's verdict included (rule 17; held from the drawing
+    code by `contrast_check.gd`): colour cannot carry three verdicts in small text within
+    the lightness text may have. Colour carries one green and one red, the pair the owner
+    approved, at 3 to 1 for marks and fills on their grounds and 4.5 to 1 for words on a
+    fill; bad text is never as dark as ink. A new colour that carries a meaning is measured
+    for four kinds of sight before it is used.
 24. **Every control has a name that can be spoken**, and what changes without the player's
     hand is announced: the strip's line, the report, a question, an election's verdict (held:
     `reader_check.gd`).

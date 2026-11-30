@@ -107,6 +107,10 @@ var input_enabled := true
 ## Stage S14.1: approval from which a group's arc is green, and below which it is red
 ## ([play.web] approval_good, approval_bad).
 var approval_good := 0.38
+## Stage S26: the word for a group's figure (its backing of the government), set by the screen
+## from PoliticsPanel.approval_word(): "Approval", or "Coalition" where more than one party
+## governs. For a group's tag and its spoken name, and the key's rows.
+static var group_word := "Approval"
 ## Stage S15.3: the scenario's [play.web], for the screens that read presentation keys from it.
 var play_web := {}
 var approval_bad := 0.28
@@ -3914,7 +3918,7 @@ static func tag_detail(n: Dictionary) -> String:
 	if value == "":
 		return ""
 	if n["kind"] == "group":
-		value = "Approval " + value
+		value = group_word + " " + value  # stage S26: "Coalition" where more than one party governs
 	return value + (("  " + str(n["change"])) if str(n.get("change", "")) != "" else "")
 
 

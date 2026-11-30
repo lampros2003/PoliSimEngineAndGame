@@ -7,6 +7,10 @@ extends SceneTree
 ## search field to its button, then the figures one at a time in the order of `[play]
 ## give_way`, and last Add policy's words; approval and political capital never. At 1920
 ## wide every headline figure still shows. Widened again, everything comes back.
+## Stage S26: with a mod on, the kicker's count of mods ("UNITED KINGDOM · 1 MOD") is the first
+## to give way, before the buttons' words: at 1366x768 with the dog licence on, the name stands
+## alone and whole and every figure the bar holds without the mod is still there; at 1920x1080
+## every figure shows; at 2560 the count shows too.
 ## With the field shut to its button, "/" opens it to type in (a figure gives way to it if
 ## it must) and Esc shuts it again. With bills waiting that cost more than there is (the
 ## widest the capital gets) the bar still fits at every width.
@@ -131,8 +135,44 @@ func _initialize() -> void:
 		return _fail("widened to %d the bar has not come back: %s" % [WIDEST, state])
 	while main.effects_running:
 		await process_frame
-	print("top bar: at %d wide every headline figure, the search field and every button's words; narrowed to %d in the stated order and never out of it (%s), every headline figure still there at %d, the bar inside the window at every width, also with the capital short; approval and capital on it throughout; \"/\" opens the search's button (%d figure%s giving way to it at 1366) and Esc shuts it; no piece over another with a sheet opened and shut; all back at %d" % [
-		WIDEST, NARROWEST, ", ".join(steps), ALL_FIGURES, gave, "" if gave == 1 else "s", WIDEST])
+	# Stage S26: the count of mods gives way first. The same game with the dog licence on.
+	await _width(1366)
+	var without_mod: PackedStringArray = main.bar_state()["hidden"]
+	main.start(main.scenario_path, PackedStringArray([main.find_folder("mods/dog_licence")]))
+	await _settle()
+	for month in 3:
+		for d in main.unanswered_dilemmas():
+			main.answer_dilemma(str(d["name"]), 1)
+		await _settle()
+		main.advance(1)
+		await _settle()
+	main.report.dismiss()
+	await _width(WIDEST)
+	await _frames(4)
+	state = main.bar_state()
+	if not state["mods"] or not main._country.text.ends_with(" · 1 MOD") or not state["hidden"].is_empty():
+		return _fail("with the mod on at %d wide the bar reads '%s': %s" % [WIDEST, main._country.text, state])
+	await _width(1920)
+	await _frames(4)
+	if not main.bar_state()["hidden"].is_empty():
+		return _fail("with the mod on at 1920 wide a headline figure gave way: %s" % [main.bar_state()])
+	await _width(1366)
+	await _frames(4)
+	state = main.bar_state()
+	if state["mods"] or main._country.text != "UNITED KINGDOM" or Array(state["hidden"]) != Array(without_mod) \
+			or main._country.size.x + 0.5 < main._country.custom_minimum_size.x or not main.title_text().begins_with("UNITED KINGDOM · 1 MOD") \
+			or main._country.accessibility_name != "UNITED KINGDOM · 1 MOD":
+		return _fail("with the mod on at 1366 wide the kicker reads '%s' and the bar %s (without the mod: %s)" % [main._country.text, state, without_mod])
+	var mods_went := 0
+	for width in range(WIDEST, NARROWEST - 1, -10):
+		await _width(width)
+		state = main.bar_state()
+		if state["mods"] and (not state["words"] or mods_went > 0):
+			return _fail("with the mod on at %d wide the count of mods came after the buttons' words, or came back: %s" % [width, state])
+		if not state["mods"] and mods_went == 0:
+			mods_went = width
+	print("top bar: at %d wide every headline figure, the search field and every button's words; narrowed to %d in the stated order and never out of it (%s), every headline figure still there at %d, the bar inside the window at every width, also with the capital short; approval and capital on it throughout; \"/\" opens the search's button (%d figure%s giving way to it at 1366) and Esc shuts it; no piece over another with a sheet opened and shut; all back at %d; with a mod on, its count the first to give way (at %d; the name alone at 1366, every figure kept)" % [
+		WIDEST, NARROWEST, ", ".join(steps), ALL_FIGURES, gave, "" if gave == 1 else "s", WIDEST, mods_went])
 	quit(0)
 
 

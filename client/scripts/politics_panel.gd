@@ -105,7 +105,7 @@ var _scales: Array[Control] = []
 ## or not], for the end of the term; empty before one. Stage S22: the government's verdict
 ## (the parties in it, "Majority 4" or "Out of office", its colour), as election night says it.
 var last_verdict: Array = []
-## Stage S26: true while more than one party governs: their total is "Together", not "Approval".
+## Stage S26: true while more than one party governs: their total is "Coalition", not "Approval".
 var coalition := false
 ## Stage S22: the size a government's verdict ("Majority 4") is set at wherever it stands: at
 ## the head of Parliament, on election night and at the end of the term, as their figures.
@@ -733,7 +733,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	var support_before: Variant = previous.call(str(settings.get("support", "")))
 	# Stage S26: "Approval" is the player's own party's share, as on the top bar and at the board's
 	# centre (political capital is earned on it); the governing parties' total, where the
-	# government is more than one party, is "Together", as election night says a coalition's seats.
+	# government is more than one party, is "Coalition", as election night names a coalition's seats.
 	coalition = government_at.size() > 1
 	var own_before: Variant = previous.call(str(settings.get("own", ""))) if own_now != null else null
 	var turnout: Variant = latest.call(str(settings.get("turnout", "")))
@@ -757,7 +757,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	# month the rating is still the government's before it).
 	if support != null and own_now != null and coalition and absf(float(support) - float(own_now)) > 1e-9:
 		var moved := _moved(support, support_before)
-		figures.append(["together", "Together", fmt.percent(float(support)), moved[0], moved[1], "The governing parties' share in the polls together, and its change on last month"])
+		figures.append(["coalition", COALITION, fmt.percent(float(support)), moved[0], moved[1], "The governing parties' share in the polls, and its change on last month"])
 	_name_government()
 	if turnout != null:
 		figures.append(["turnout", "Turnout", fmt.percent(float(turnout)), "", "nothing", "If an election were held now"])
@@ -784,10 +784,16 @@ func _moved(now: Variant, before: Variant) -> Array:
 
 
 ## Stage S26: whose share the tables of groups and places hold: the government's, which is the
-## player's party's "Approval" when it governs alone and the governing parties' "Together" in a
-## coalition; the tabs, the columns' heads and the map's name say which.
+## player's party's "Approval" when it governs alone and the governing parties' "Coalition" when
+## more than one governs (a noun: "together" stood where a noun must); the tabs, the columns'
+## heads, the map's name, a group's card and tag, a household, the report's and the strip's lines
+## and the key's say which. The one place the word is made.
 func approval_word() -> String:
-	return "Together" if coalition else "Approval"
+	return COALITION if coalition else "Approval"
+
+
+## Stage S26: the one noun for the governing parties together, their share or their seats.
+const COALITION := "Coalition"
 
 
 func _name_government() -> void:
@@ -1293,7 +1299,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	# Another's government: its own standing, in ink (the player's is the verdict above).
 	if not player_governs and in_government.size() > 1:
 		var whole := VBoxContainer.new()
-		whole.add_child(Palette.caps("Together"))
+		whole.add_child(Palette.caps(COALITION))  # stage S26: the one noun, as Parliament's head says the share
 		whole.add_child(verdict_figure(str(said[0]), "neither"))
 		standing.add_child(whole)
 	verdicts.add_child(standing)

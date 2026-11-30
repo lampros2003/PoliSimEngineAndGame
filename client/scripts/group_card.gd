@@ -46,7 +46,7 @@ var _note := ""
 var _figure: Label
 var _change: Label
 ## Stage S26: the word for the group's backing of the government: "Approval" where the player's
-## party governs alone, "Together" in a coalition (the governing parties' share, as Parliament's
+## party governs alone, "Coalition" where more than one governs (the governing parties' share, as Parliament's
 ## head names it); set by the screen (PoliticsPanel.approval_word) before refresh.
 var word := "Approval"
 var _word_label: Label

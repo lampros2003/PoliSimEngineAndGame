@@ -40,7 +40,7 @@ func _notification(what: int) -> void:
 
 
 static func _state(board: Web) -> Array:
-	return [board.rings_plain, board.approval_good, board.approval_bad]
+	return [board.rings_plain, board.approval_good, board.approval_bad, Web.group_word]
 
 
 ## `board` gives the scenario's thresholds for approval and its rings.
@@ -83,7 +83,7 @@ func build(board: Web) -> void:
 	var good := roundi(board.approval_good * 100.0)
 	var bad := roundi(board.approval_bad * 100.0)
 	_section("Groups of voters", 100.0, [
-		[_groups([["group-young", "good", board.approval_good + 0.08, 52.0]]), "Approval from %d%%" % good],
+		[_groups([["group-young", "good", board.approval_good + 0.08, 52.0]]), "%s from %d%%" % [Web.group_word, good]],  # stage S26: the groups' word, "Coalition" in one
 		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 52.0]]), "%d%% to %d%%" % [bad, good]],
 		[_groups([["pensioner", "bad", board.approval_bad - 0.06, 52.0]]), "Under %d%%" % bad],
 		[_groups([["group-patriots", "none", -1.0, 52.0]]), "No figure"],

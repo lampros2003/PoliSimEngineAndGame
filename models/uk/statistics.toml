@@ -49,7 +49,8 @@ unit = "1"
 value = 3.0
 
 [param.homeless_rent_effect]
-doc = "Stage S15.2: temporary accommodation per unit of real rents against 2024's: rents a tenth higher in real terms, 3% more households (a judgement)"
+# Stage S15.2.
+doc = "Temporary accommodation per unit of real rents against 2024's: rents a tenth higher in real terms, 3% more households (a judgement)"
 type = "real"
 unit = "1"
 value = 0.3
@@ -85,7 +86,7 @@ initial = -1.0
 next = "select(unemployment_at_start < -0.5, unemployment_rate, unemployment_at_start)"
 
 [var.homelessness_target]
-label = "Temporary accommodation its drivers point to"
+label = "Temporary accommodation where it is heading"
 type = "real"
 unit = "1"
 plain = "households"
@@ -135,7 +136,8 @@ unit = "1/year"
 value = 0.01
 
 [param.productivity_rd_effect]
-doc = "Stage S15.2: productivity for each unit of research and development's share of output against 2024's: a fifth more, 1% in time (a judgement after the OECD's estimates of returns to R&D)"
+# Stage S15.2.
+doc = "Productivity for each unit of research and development's share of output against 2024's: a fifth more, 1% in time (a judgement after the OECD's estimates of returns to R&D)"
 type = "real"
 unit = "1"
 value = 0.05
@@ -155,7 +157,8 @@ phase = "accounts"
 expr = "productivity_rd_effect * research_development / research_development_2024 + productivity_business_effect * business_investment / (business_investment_2024 * trend_index) + productivity_public_effect * public_investment / (public_investment_2024 * trend_index) + productivity_school_effect * school_attainment + productivity_health_effect * healthy_life_expectancy"
 
 [param.business_investment_2024]
-doc = "Business investment in 2024, a month (an estimate: models/uk/README.md, Known weaknesses)"
+# See models/uk/README.md, Known weaknesses.
+doc = "Business investment in 2024, a month (an estimate)"
 type = "money"
 unit = "GBP/month"
 value = 23889147500
@@ -195,7 +198,8 @@ next = "productivity + (productivity_target - productivity) / productivity_adjus
 
 [var.productivity_change]
 label = "Productivity's growth this month"
-doc = "What private pay gains beyond prices and trend productivity this month (model.toml)"
+# As in model.toml.
+doc = "What private pay gains beyond prices and trend productivity this month"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -337,7 +341,8 @@ expr = "wsum(household, select(equivalised_income <= income_tenth_9, people * eq
 
 [var.gini_households]
 label = "Gini coefficient of the households' incomes"
-doc = "One less the area under the Lorenz curve, twice, by the trapezium rule at each tenth"
+# One less the area under the Lorenz curve, twice, by the trapezium rule at each tenth.
+doc = "How unequal the households' incomes are, from 0% (all equal) to 100% (one household has everything)"
 type = "real"
 unit = "1"
 phase = "income"
@@ -358,7 +363,9 @@ value = 0.35
 
 [var.inequality]
 label = "Inequality"
-doc = "The Gini coefficient of household income, 35% in 2023-24: the households' own, scaled to the published level, less the wealth tax's effect (the records hold no wealth: 0.3 points for each 1%, a judgement)"
+# The households' own, scaled to the published level, less the wealth tax's effect (the records
+# hold no wealth).
+doc = "The Gini coefficient of household income, 35% in 2023-24: the higher, the more unequal. A wealth tax lowers it (0.3 points for each 1%, a judgement)"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -368,7 +375,8 @@ expr = "select(gini_at_start < 0.0, gini_2024, gini_2024 * gini_households / gin
 
 [var.tax_burden]
 label = "Tax burden"
-doc = "Public sector current receipts as a share of output: 38.6% in 2024 (ONS, public sector finances; the model's base month)"
+# The model's base month.
+doc = "Public sector current receipts as a share of output: 38.6% in 2024 (ONS, public sector finances)"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -444,7 +452,8 @@ value = 1738
 
 [var.energy_bills]
 label = "Energy bills"
-doc = "A typical household's energy bill a year: £1,738 under Ofgem's cap for January 2025. Up with prices and the carbon price households pay; down with insulation, onshore wind (£15 a year for each £1bn a year of support, a judgement) and help with bills"
+# Onshore wind: £15 a year for each £1bn a year of support (a judgement).
+doc = "A typical household's energy bill a year: £1,738 under Ofgem's cap for January 2025. Up with prices and the carbon price households pay; down with insulation, onshore wind and help with bills"
 type = "real"
 unit = "GBP/year/household"
 phase = "accounts"
@@ -529,7 +538,9 @@ value = 22500000.0
 
 [var.farm_incomes]
 label = "Farm incomes"
-doc = "Total income from farming a year: £7.7bn in 2024. Up with farm support (80% of it reaches incomes); down with trade barriers (a tenth on all partners, 10%), the carbon price on half the farms' emissions and fuel duty (£20m a year a penny, a judgement)"
+# 80% of farm support reaches incomes; a tenth on all partners' barriers takes 10%; the carbon
+# price falls on half the farms' emissions; fuel duty costs £20m a year a penny (a judgement).
+doc = "Total income from farming a year: £7.7bn in 2024. Up with farm support, most of which reaches incomes; down with trade barriers, the carbon price and fuel duty (judgements)"
 type = "real"
 unit = "GBP/year"
 phase = "accounts"
@@ -567,7 +578,9 @@ value = 1629022136
 
 [state.congestion]
 label = "Congestion"
-doc = "Hours a driver loses to congestion a year: 62 in 2024. Up with traffic (output to the power 1.5), down with congestion charging (a third of the trips it puts off are in the worst traffic), public rail, cheaper buses and more on roads and railways, over about six months (judgements)"
+# Traffic goes with output to the power 1.5; a third of the trips congestion charging puts off are
+# in the worst traffic.
+doc = "Hours a driver loses to congestion a year: 62 in 2024. More with traffic; fewer with congestion charging, public rail, cheaper buses and more spent on roads and railways, over about six months (judgements)"
 type = "real"
 unit = "1"
 plain = "hours"
@@ -610,7 +623,8 @@ expr = "research_development_2024 * (1.0 / 3.0 + 2.0 / 3.0 * business_investment
 
 [var.trade_balance]
 label = "Trade balance"
-doc = "Exports less imports: -£21bn in 2024 (ONS, national accounts; the base month)"
+# The base month.
+doc = "Exports less imports: -£21bn in 2024 (ONS, national accounts)"
 type = "money"
 unit = "GBP/month"
 phase = "spending"

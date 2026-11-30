@@ -24,7 +24,7 @@
 
 [state.political_capital]
 label = "Political capital"
-doc = "What the government can spend on bills: each costs 5, and up to 60 more the further it moves a policy. It is earned each month, more when the government's party is popular and in the first year of a parliament, up to 100"
+doc = "What the government spends to pass bills: each costs 5, and up to 60 more the further it moves a policy. It is earned each month, more the higher your approval and in a parliament's first year, up to 100"
 type = "real"
 unit = "1"
 plain = true
@@ -42,7 +42,8 @@ expr = "capital_monthly + capital_from_support * clamp((own_support - 0.20) / 0.
 
 [lever.capital_spent]
 label = "Political capital spent on bills this month"
-doc = "Set by the engine: what the bills passed this month cost"
+# Set by the engine.
+doc = "What the bills passed this month cost"
 type = "real"
 unit = "1"
 default = 0.0

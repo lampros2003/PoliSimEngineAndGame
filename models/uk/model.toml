@@ -140,7 +140,8 @@ unit = "1"
 default = 0.0
 range = [-0.1, 0.2]
 player = false
-doc = "Added to gilt_yield, the annual rate on new gilts: where the market has it"
+# Added to gilt_yield.
+doc = "Added to the annual rate on new gilts: where the market has it"
 
 [lever.spending_shift]
 label = "Household spending out of income, change"

@@ -66,6 +66,14 @@ has one ("Tax" puts the dog licence among the taxes), else a new one at the end 
 `icon` names its pictogram, a file in `client/icons` without `.svg`; without one it takes its
 area's.
 
+**Words.** A `label` is the thing's name on screen, and its `doc` is read by the player: under a
+card's title (up to its first colon or full stop), as a tooltip and to a screen reader. Write
+both for the player, not for whoever reads the model next: what the thing is in the world, what
+moves it or what it moves, and where a figure comes from ("39% in December 2024", "a
+judgement"); a sentence or two, in the game's own words (a party, approval, a question), with no
+stage of the project, no file and no name from a formula. Your reasoning goes in a `# comment`
+above the entry. `tests/test_words.py` holds every model and mod to this.
+
 **Parameters** for your judgements, with a `doc` that says where the number comes from:
 
 ```toml

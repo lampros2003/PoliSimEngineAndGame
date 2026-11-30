@@ -40,7 +40,8 @@ value = 12.0
 
 [state.borrowing_smoothed]
 label = "Borrowing as a share of GDP, smoothed"
-doc = "Public sector net borrowing over output, averaged over about a year, so one month's bills or answers do not swing it; -1 until the first month"
+# -1 until the first month.
+doc = "Public sector net borrowing over output, averaged over about a year, so one month's bills or answers do not swing it"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -81,7 +82,8 @@ expr = "clamp(lender_premium_effect * borrowing_gap, 0.0 - lender_discount_most,
 
 [var.gilt_yield_now]
 label = "Gilt yield"
-doc = "The annual rate on newly issued gilts: the assumption, where the market has it, the lenders' premium and (stage S14.5) half of Bank Rate's move. The average rate on the debt follows it over the gilts' lives"
+# The assumption, the lenders' premium and (stage S14.5) half of Bank Rate's move.
+doc = "The annual rate the government pays on newly issued gilts: where the market has it, with the lenders' premium and half of any move in Bank Rate. The average rate on the debt follows it over the gilts' lives"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -108,14 +110,15 @@ expr = "curve(borrowing_gap, gilt_crisis_odds)"
 # ---- voters' reward when borrowing falls well below its starting level
 
 [param.lenders_confidence_standing]
-doc = "What the government's standing gains with every voter while lenders' confidence holds (situations.toml; a judgement)"
+# The situation is in situations.toml.
+doc = "What the government's standing gains with every voter while lenders' confidence holds (a judgement)"
 type = "real"
 unit = "1"
 value = 0.01
 
 [var.finances_standing]
 label = "Lenders' confidence, on the government's standing"
-doc = "A small gain while borrowing is well below its level at the start (the situation lenders_confidence); nil otherwise"
+doc = "A small gain while borrowing is well below its level at the start (the situation Lenders' confidence); nothing otherwise"
 type = "real"
 unit = "1"
 plain = true
@@ -236,7 +239,7 @@ value = 30.0
 
 [var.mortgage_rate_new]
 label = "Rate on new mortgages"
-doc = "2024's average rate, moved by Bank Rate and the gilt yield (with any lenders' premium) since the base month"
+doc = "2024's average rate, moved by Bank Rate and the gilt yield (with any lenders' premium) since the first month"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -255,21 +258,21 @@ next = "mortgage_rate + (mortgage_rate_new - mortgage_rate) / mortgage_fix_month
 # rates, paid one way when rates are higher and the other when they are lower.
 
 [flow.mortgage_interest_rise]
-label = "Mortgage interest above the base month's"
+label = "Mortgage interest above the first month's"
 from = "households"
 to = "banks"
 phase = "income"
 expr = "round(max(mortgage_rate - mortgage_rate_2024, 0.0) * mortgage_stock_2024 * trend_index / interest_months)"
 
 [flow.mortgage_interest_fall]
-label = "Mortgage interest below the base month's"
+label = "Mortgage interest below the first month's"
 from = "banks"
 to = "households"
 phase = "income"
 expr = "round(max(mortgage_rate_2024 - mortgage_rate, 0.0) * mortgage_stock_2024 * trend_index / interest_months)"
 
 [flow.firm_interest_rise]
-label = "Interest on firms' loans above the base month's"
+label = "Interest on firms' loans above the first month's"
 doc = "Most bank lending to firms is at floating rates over Bank Rate"
 from = "firms"
 to = "banks"
@@ -277,14 +280,14 @@ phase = "income"
 expr = "round(max(bank_rate - bank_rate_2024, 0.0) * bank_loans / interest_months)"
 
 [flow.firm_interest_fall]
-label = "Interest on firms' loans below the base month's"
+label = "Interest on firms' loans below the first month's"
 from = "banks"
 to = "firms"
 phase = "income"
 expr = "round(max(bank_rate_2024 - bank_rate, 0.0) * bank_loans / interest_months)"
 
 [var.reserves_interest]
-label = "Interest on the Bank's reserves, against the base month"
+label = "Interest on the Bank's reserves, against the first month"
 doc = "The debt bought with reserves pays Bank Rate, so Bank Rate reaches debt interest at once (part of debt interest to UK holders)"
 type = "money"
 unit = "GBP/month"
@@ -301,13 +304,14 @@ entity = "household"
 expr = "select(age1 < 25, 0.08, select(age1 < 35, 0.38, select(age1 < 50, 0.52, select(age1 < 65, 0.36, 0.05))))"
 
 [param.mortgage_per_income]
-doc = "A mortgage's balance per pound of its household's income in the base year, set so the households' mortgages add up to the stock outstanding (tools/uk/calibrate.py)"
+# Set by tools/uk/calibrate.py.
+doc = "A mortgage's balance per pound of its household's income in the base year, set so the households' mortgages add up to the stock outstanding"
 type = "real"
 unit = "1"
 value = 3.177073081097
 
 [var.mortgage_cost_change]
-label = "Mortgage payments against the base month"
+label = "Mortgage payments against the first month"
 doc = "A household's expected mortgage, by the age of its first adult and its income, times the change in the mortgage rate, a month: what voters feel of interest rates"
 type = "real"
 unit = "GBP/month/household"
@@ -349,7 +353,7 @@ next = "select(borrowing_cost_smoothed < -0.5, borrowing_cost_real, borrowing_co
 
 [var.investment_rate_factor]
 label = "Business investment, for the cost of borrowing"
-doc = "1 at the base month's cost of borrowing; 4% lower for each point it has run higher, within a half and one and a half"
+doc = "1 at the first month's cost of borrowing; 4% lower for each point it has run higher, within a half and one and a half"
 type = "real"
 unit = "1"
 plain = true

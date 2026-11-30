@@ -822,7 +822,12 @@ func _fit_bar() -> void:
 	search.set_compact(false, false)
 	for chip in _chips.get_children():
 		(chip as Control).visible = true
-	_bar_state = {"words": true, "search": true, "hidden": PackedStringArray(), "add_words": true}
+	_kicker(true)
+	_bar_state = {"mods": true, "words": true, "search": true, "hidden": PackedStringArray(), "add_words": true}
+	# Stage S26: first, the kicker's count of mods (a headline figure matters more).
+	if not fits.call() and _kicker_words[1] != "":
+		_kicker(false)
+		_bar_state["mods"] = false
 	if not fits.call():
 		_words(false)
 		_bar_state["words"] = false
@@ -866,12 +871,22 @@ static func _plus() -> Texture2D:
 
 
 var _fitting := false
+## Stage S26: the kicker: [the country's name, the mods' part (" · 1 MOD") or ""].
+var _kicker_words := ["", ""]
 var _add_button: Button
 var _chips_rule: Control
-var _bar_state := {"words": true, "search": true, "hidden": PackedStringArray(), "add_words": true}
+var _bar_state := {"mods": true, "words": true, "search": true, "hidden": PackedStringArray(), "add_words": true}
 
 
-## Stage S17.1: how the top bar stands: `words` (its buttons have theirs), `search` (the field
+## Stage S26: the kicker with its count of mods or without, as wide as its words (never cut).
+func _kicker(with_mods: bool) -> void:
+	_country.text = str(_kicker_words[0]) + (str(_kicker_words[1]) if with_mods else "")
+	var face := _country.get_theme_font("font")
+	_country.custom_minimum_size.x = ceilf(face.get_string_size(_country.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _country.get_theme_font_size("font_size")).x) + 4.0
+
+
+## Stage S17.1: how the top bar stands: `mods` (stage S26: the kicker has its count of mods),
+## `words` (its buttons have theirs), `search` (the field
 ## is open, not its button), `hidden` (the headline figures that gave way, in order),
 ## `add_words` (Add policy has its words).
 func bar_state() -> Dictionary:
@@ -1152,7 +1167,8 @@ func _model_changed() -> void:
 	dilemmas = catalogue.get("dilemmas", [])
 	_map_situations()
 	_build_index()
-	_country.text = str(play.get("country", game.scenario_name())).to_upper()
+	_kicker_words = [str(play.get("country", game.scenario_name())).to_upper(), ""]  # stage S26
+	_kicker(true)
 	_parliament_button.visible = not politics.settings.is_empty()
 
 
@@ -1192,7 +1208,7 @@ func _key_label(key: String) -> String:
 	if key != "" and key == _approval_key():
 		return "Approval"
 	# Stage S26: the governing parties' rating, where it is not the approval: by the word
-	# Parliament's head gives it in a coalition ("Together"); "Approval" when one party governs,
+	# Parliament's head gives it in a coalition ("Coalition"); "Approval" when one party governs,
 	# whose figure it then is.
 	if key != "" and key == support:
 		return politics.approval_word() if politics != null else "Approval"
@@ -1262,14 +1278,20 @@ func _refresh(stepped := false) -> void:
 	# width but went on adding " · WITH ..." after it, so the ellipsis took the name's last
 	# letter: "UNITED KINGDO…".)
 	Focus.tip(_country, "" if modded.is_empty() else "With " + ", ".join(modded))
-	# Stage S26: the count in words ("UNITED KINGDOM · 1 MOD"): "+1" read as a change.
-	_country.text = str(play.get("country", game.scenario_name())).to_upper() + \
-		(" · %d MOD%s" % [modded.size(), "" if modded.size() == 1 else "S"] if not modded.is_empty() else "")
-	var face := _country.get_theme_font("font")
-	_country.custom_minimum_size.x = ceilf(face.get_string_size(_country.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _country.get_theme_font_size("font_size")).x) + 4.0
+	# Stage S26: the count in words ("UNITED KINGDOM · 1 MOD"): "+1" read as a change. The mods'
+	# part is the first thing on the bar to give way (_fit_bar): the name alone, whole, where the
+	# bar is short of room; the mods stay in its tooltip and its spoken name.
+	var kicker := [str(play.get("country", game.scenario_name())).to_upper(),
+		(" · %d MOD%s" % [modded.size(), "" if modded.size() == 1 else "S"]) if not modded.is_empty() else ""]
+	if kicker != _kicker_words:
+		_kicker_words = kicker
+		_country.accessibility_name = "".join(kicker)
+		_kicker(true)
+		_fit_bar.call_deferred()
 	for key in _chip:
 		_show_chip(key, stepped)
 	_refresh_sheets()
+	Web.group_word = politics.approval_word()  # stage S26: the board's groups and the key say it too
 	var pending: Dictionary = game.pending()
 	for name in _costs.keys():
 		if not pending.has(name):
@@ -2275,7 +2297,7 @@ func _group_content(key: String) -> Control:
 	var movers := []
 	for m in board.movers(key):
 		movers.append([m[0], board.nodes[m[0]]["label"], m[1], m[2]])
-	card.word = politics.approval_word()  # stage S26: "Together" in a coalition
+	card.word = politics.approval_word()  # stage S26: "Coalition" when more than one party governs
 	card.build(node, entries.get(node["name"], {}), _group_drivers(), movers)
 	card.set_stance(_stance_words(key))
 	card.follow.connect(func(target: String) -> void: _follow(target))
@@ -2414,7 +2436,7 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 					card.show_vote(lever, game.call("vote_preview", lever, typed), capital - _waiting_except(lever))
 	var group := group_card()
 	if group != null:
-		group.word = politics.approval_word()  # stage S26: "Together" in a coalition
+		group.word = politics.approval_word()  # stage S26: "Coalition" when more than one party governs
 		group.refresh(func(r: String) -> Variant: return game.latest(r), func(r: String) -> Variant: return game.previous(r),
 			func(name: String) -> Dictionary: return game.cells(name), _group_drivers())
 		group.set_stance(_stance_words(group.key))
@@ -3088,7 +3110,7 @@ func capital_text() -> String:
 
 
 func title_text() -> String:
-	return _country.text + " · " + _date.text
+	return "".join(_kicker_words) + " · " + _date.text  # stage S26: with the mods, shown or given way
 
 
 func flag_text(key: String) -> String:
@@ -3517,7 +3539,7 @@ func _build_report() -> void:
 		var better := str(node.get("better", ""))
 		var tone := "plain" if better == "" else ("good" if (d > 0.0) == (better == "high") else "bad")
 		# Stage S26: a group's backing of the government by its one word: "approval", or in a
-		# coalition "together" (the governing parties' share, as Parliament's head says it).
+		# coalition "coalition" (the governing parties' share, as Parliament's head says it).
 		var label := str(node["label"]) + (": " + politics.approval_word().to_lower() if node["kind"] == "group" else "")
 		# Stage S19: the figure's own sign says which way (an arrow before it said it twice).
 		var line := _report_line(label, shown, tone, key, "  ")

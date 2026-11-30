@@ -11,7 +11,8 @@ default = 21686960921
 leaning = "left"
 capital_weight = 3
 range = [0, 43373921842]
-doc = "Social benefits that do not depend on unemployment, mostly the state pension, in 2024 prices (Child Benefit and Universal Credit come from the households)."
+# Child Benefit and Universal Credit come from the households.
+doc = "Social benefits that do not depend on unemployment, mostly the State Pension, in 2024 prices; Child Benefit and Universal Credit are separate policies."
 
 [param.state_pension_base]
 type = "money"
@@ -69,7 +70,7 @@ default = 0.2
 leaning = "left"
 capital_weight = 2
 range = [0, 0.5]
-doc = "The standard rate. About 64% of household spending is taxed at it."
+doc = "The rate of VAT on most goods and services: about 64% of household spending is taxed at it."
 
 [lever.corporation_tax_rate]
 label = "Corporation tax main rate"

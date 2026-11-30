@@ -40,7 +40,8 @@ unit = "GBP/month"
 default = 21654938439
 range = [0, 43309876878]
 leaning = "left"
-doc = "The NHS and other health services: their staff and what they buy, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "The NHS and other health services: their staff and what they buy, in 2024 prices (HM Treasury, PESA 2025)"
 capital_weight = 3
 
 [lever.spending_education]
@@ -51,7 +52,8 @@ unit = "GBP/month"
 default = 10895455885
 range = [0, 21790911770]
 leaning = "left"
-doc = "Schools, colleges, universities and the rest of education, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "Schools, colleges, universities and the rest of education, in 2024 prices (HM Treasury, PESA 2025)"
 capital_weight = 3
 
 [lever.spending_defence]
@@ -62,7 +64,8 @@ unit = "GBP/month"
 default = 3750511709
 range = [0, 7501023418]
 leaning = "left"
-doc = "The armed forces, their equipment and the rest of defence, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "The armed forces, their equipment and the rest of defence, in 2024 prices (HM Treasury, PESA 2025)"
 
 [lever.spending_public_order]
 label = "Police, courts and prisons"
@@ -72,7 +75,8 @@ unit = "GBP/month"
 default = 4533814685
 range = [0, 9067629370]
 leaning = "left"
-doc = "Public order and safety: the police, fire services, courts and prisons, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "Public order and safety: the police, fire services, courts and prisons, in 2024 prices (HM Treasury, PESA 2025)"
 capital_weight = 3
 
 [lever.spending_transport]
@@ -83,7 +87,8 @@ unit = "GBP/month"
 default = 1629022136
 range = [0, 3258044272]
 leaning = "left"
-doc = "Roads, railways and the rest of transport, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "Roads, railways and the rest of transport, in 2024 prices (HM Treasury, PESA 2025)"
 
 [lever.spending_social_care]
 label = "Social care"
@@ -93,7 +98,8 @@ unit = "GBP/month"
 default = 4549904660
 range = [0, 9099809320]
 leaning = "left"
-doc = "Adult and children's social care and the other services of social protection (not benefits, which are separate), in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "Adult and children's social care and the other services of social protection (not benefits, which are separate), in 2024 prices (HM Treasury, PESA 2025)"
 capital_weight = 3
 
 [lever.spending_environment_housing]
@@ -104,7 +110,8 @@ unit = "GBP/month"
 default = 1213728055
 range = [0, 2427456110]
 leaning = "left"
-doc = "Waste, pollution and nature; housing and local amenities, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "Waste, pollution and nature; housing and local amenities, in 2024 prices (HM Treasury, PESA 2025)"
 
 [lever.spending_culture]
 label = "Culture, sport and recreation"
@@ -114,7 +121,8 @@ unit = "GBP/month"
 default = 970001248
 range = [0, 1940002496]
 leaning = "left"
-doc = "Museums, libraries, sport, broadcasting and the arts, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "Museums, libraries, sport, broadcasting and the arts, in 2024 prices (HM Treasury, PESA 2025)"
 
 [lever.spending_general]
 label = "Government and the economy"
@@ -124,7 +132,8 @@ unit = "GBP/month"
 default = 2248539850
 range = [0, 4497079700]
 leaning = "left"
-doc = "Running government, foreign affairs, and support for business, science, jobs and farming, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "Running government, foreign affairs, and support for business, science, jobs and farming, in 2024 prices (HM Treasury, PESA 2025)"
 
 [var.public_pay_bill]
 label = "Public sector pay bill (2024 prices)"
@@ -252,7 +261,8 @@ initial = 1.0
 
 [var.service_level_overall]
 label = "Service level, all public services"
-doc = "The functions' service levels, weighted by their spending in 2024"
+# The functions' service levels, weighted by their spending in 2024.
+doc = "Real spending per person served across the public services, against the first month, each service weighted by its spending in 2024"
 type = "real"
 unit = "1"
 phase = "accounts"

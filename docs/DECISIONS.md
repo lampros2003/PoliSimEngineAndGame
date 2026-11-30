@@ -1,6 +1,6 @@
 # Open decisions
 
-Everything that waits on the owner, in one place, as it stands on 2026-11-30 (after S25; S24 added the fourteenth and S25 rewrote it).
+Everything that waits on the owner, in one place, as it stands on 2026-11-30 (after S26; S24 added the fourteenth, and S25 and S26 rewrote it).
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a
 record, and is acted on when he says so in the session).
@@ -19,7 +19,7 @@ nothing.
 | 3 | **Whether the board's centre repeats the top bar.** Approval and political capital stand in both | Centre: approval and the election only; or both in both | Both (S16) | Approval and the election only: the largest type on the screen is spent on a figure the bar already shows |
 | 4 | **Whether every new game plays out differently.** Today each game of a scenario meets its chance events in the same months | A new seed each game; a seed typed on the start screen; or the same every time | The same every time | A new seed each game, kept in the save. The checks pass their own fixed seed, so nothing recorded moves |
 | 5 | **More finish.** Looked at in S18 and left for him to ask for | Motion when a month turns; a paper texture under the board; music or ambient sound; none | None | Motion, lightly. A texture would sit under text whose contrast S17 measured against flat paper |
-| 14 | **Marks for better and worse, and a deeper red on rings and bars.** About one man in twelve does not see red from green; for him the game's green for good and red for bad were one olive. S24 and S25 gave a verdict a mark that is not colour (a dot before a figure for the better, a ring for the worse; a hollow bar; a broken ring where less is better; a hollow badge and arrow), put the figures' green and red back to the pair he approved, and left rings, bars and pennants a deeper red and a stronger green that such a reader can also tell apart (`docs/S25-PLAN.md`; pictures on the page) | Keep both; keep the marks and put rings and bars back to the red and green he approved (the dashed links between nodes would then be told apart by colour alone); or change the marks | Both kept | Keep both |
+| 14 | **Marks for better and worse.** About one man in twelve does not see red from green; for him the game's green for good and red for bad were one olive. S24 to S26 ended here: every colour is the one he approved, and a verdict also has a mark that is not colour, by one idea: hollow or broken is for the worse, solid for the better (a ring or a dot before a figure, a hollow bar, a hollow arrow, a broken ring where less is better, dots for a link that harms, a hollow gauge for a group that has turned). `docs/S26-PLAN.md`; pictures on the page | Keep the marks; keep them but fewer or quieter (which: the broken rings, the dots before figures, the hollow bars); or talk about it | The marks kept | Keep them: a check holds that every verdict has one |
 
 ## After he has played
 
