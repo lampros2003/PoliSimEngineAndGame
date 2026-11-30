@@ -260,16 +260,30 @@ func _initialize() -> void:
 	main.close_popup()
 	await _settle()
 	# The guide's steps point at real things.
-	main.show_guide(false)
+	# Stage S28: and each step's pointer ends inside the thing it names, at three sizes of window
+	# (at 1440x900 the people's pointer ended on Bank Rate, beside the ring), and a node's frame
+	# crosses no other node's name (it cut through National Insurance's).
 	var titles := PackedStringArray()
-	while main.guide.visible and titles.size() < 8:
-		var target: Rect2 = main.guide.target()
-		if target.size.x < 10.0 or not Rect2(Vector2.ZERO, main.size).grow(8.0).encloses(target):
-			return _fail("the guide's step %s points at %s" % [main.guide.step_title(), target])
-		titles.append(main.guide.step_title())
-		main.guide.next()
-	if titles.size() != 4:  # stage S20: the step on the centre is gone
-		return _fail("the guide's steps: %s" % [titles])
+	for window in [Vector2i(1366, 768), Vector2i(1440, 900), Vector2i(1920, 1080)]:
+		main.size = Vector2(window)
+		await _settle()
+		main.show_guide(false)
+		await _settle()
+		titles = PackedStringArray()
+		while main.guide.visible and titles.size() < 8:
+			var target: Rect2 = main.guide.target()
+			var title: String = main.guide.step_title()
+			if target.size.x < 10.0 or not Rect2(Vector2.ZERO, main.size).grow(8.0).encloses(target):
+				return _fail("the guide's step %s points at %s" % [title, target])
+			var where := _guide_thing(title, main.guide.pointer_tip(), target)
+			if where != "":
+				return _fail("at %dx%d the guide's step %s: %s" % [window.x, window.y, title, where])
+			titles.append(title)
+			main.guide.next()
+		if titles.size() != 5:  # stage S20: the step on the centre is gone; stage S28: the key's step
+			return _fail("the guide's steps: %s" % [titles])
+	main.size = Vector2(1366, 768)
+	await _settle()
 	main.show_guide(false)
 	_key(KEY_ESCAPE)
 	if main.guide.visible:
@@ -298,7 +312,7 @@ func _initialize() -> void:
 			return _fail("%s is blank after the opening month" % key)
 	if Sound.players() != 0:
 		return _fail("a sound player was made in a headless run")
-	print("feel: the awaiting state at step 0 everywhere; no negative noughts; the guide only on a first game, its %d steps on real things; Space ran a month whose report lists %d lines (%s); links held steady under the pointer (%d change); the report floats and is told once; B, P, Esc, K and a focused field behave; a start-screen game opens with its first month played; %d sounds asked for, none played headless" % [
+	print("feel: the awaiting state at step 0 everywhere; no negative noughts; the guide only on a first game, its %d steps on real things, each pointer on its thing at three sizes; Space ran a month whose report lists %d lines (%s); links held steady under the pointer (%d change); the report floats and is told once; B, P, Esc, K and a focused field behave; a start-screen game opens with its first month played; %d sounds asked for, none played headless" % [
 		titles.size(), lines.size(), " / ".join(lines.slice(0, 3)), changes, Sound.asked.size()])
 	while main.effects_running:
 		await process_frame
@@ -344,3 +358,45 @@ func _settle() -> void:
 		await process_frame
 	for i in 4:
 		await process_frame
+
+
+## Stage S28: "" when a guide step's pointer ends on the thing its title names (a policy's or a
+## statistic's disc or name, the ring of groups, the key's button, Next month) and, for a node, its
+## frame crosses no other node's name; else what is wrong.
+func _guide_thing(title: String, tip: Vector2, frame: Rect2) -> String:
+	var board: Control = main.board
+	match title:
+		"Your policies", "Statistics":
+			var kind := "policy" if title == "Your policies" else "indicator"
+			var on := ""
+			for key in board.keys_of(kind):
+				var node: Dictionary = board.nodes[key]
+				var label: Rect2 = node.get("label_rect", Rect2())
+				var centre: Vector2 = node["pos"] + board.position
+				if tip.distance_to(centre) <= float(node["r"]) or Rect2(label.position + board.position, label.size).has_point(tip):
+					on = key
+			if on == "":
+				return "its pointer ends at %s, on no %s" % [tip, kind]
+			for key in board.order:
+				var node: Dictionary = board.nodes[key]
+				if key == on or not str(node["kind"]) in ["policy", "indicator"]:
+					continue
+				var label: Rect2 = node.get("label_rect", Rect2())
+				if label.size != Vector2.ZERO and frame.intersection(Rect2(label.position + board.position, label.size)).get_area() > 4.0:
+					return "its frame round %s crosses the name of %s" % [on, key]
+		"The people":
+			var centre: Vector2 = board.position + board._c
+			var far := tip.distance_to(centre)
+			if far < board._group_ring.rx - board._group_band / 2.0 or far > board._group_ring.rx + board.ring_reach():
+				return "its pointer ends %.0f px from the centre, off the ring of groups (%.0f to %.0f)" % [
+					far, board._group_ring.rx - board._group_band / 2.0, board._group_ring.rx + board.ring_reach()]
+		"The key":
+			var key_button: Control = main.get_node("top_bar").find_child("open_key", true, false)
+			if not key_button.get_global_rect().has_point(tip):
+				return "its pointer ends at %s, off the key's button %s" % [tip, key_button.get_global_rect()]
+		"Next month":
+			if not main._advance[0].get_global_rect().has_point(tip):
+				return "its pointer ends at %s, off Next month %s" % [tip, main._advance[0].get_global_rect()]
+		_:
+			return "a step not known here"
+	return ""

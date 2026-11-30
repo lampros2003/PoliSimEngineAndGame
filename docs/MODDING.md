@@ -90,8 +90,10 @@ number of its own (an index, a score, a count of things kept as a real, hours of
 says so with `plain`: `plain = true`, or what it is measured in, in words (`plain = "hours"`),
 which the game puts after the figure where it gives a figure's unit ("now 62.0 hours"). The unit stays `"1"`, so the unit checks are as before, and the
 engine never reads it. Without it a business barometer of 39 would read "3900.0%". A lag of a
-plain value, and the value a dilemma's effect leaves, are plain too. `plain` on a lever, on a
-whole number, or on a value with a unit is refused:
+plain value, and the value a dilemma's effect leaves, are plain too. Stage S28: a **lever** or
+a **param** of type `real` in the unit `"1"` may be marked `plain` too (what bills spent in
+political capital, the capital's prices). `plain` on a flow, on a whole number, or on a value
+with a unit is refused:
 
 ```toml
 [state.dog_licence_queue]

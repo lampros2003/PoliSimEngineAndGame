@@ -36,6 +36,7 @@ const KeyPage := preload("res://scripts/key_page.gd")
 const Plate := preload("res://scripts/plate.gd")
 const Focus := preload("res://scripts/focus.gd")
 const Bar := preload("res://scripts/bar.gd")  # stage S25: a change's verdict, by the bar's rule
+const AnswerFigures := preload("res://scripts/answer_figures.gd")  # stage S28
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
@@ -1185,7 +1186,8 @@ func show_guide(remember := true) -> void:
 	report.dismiss()
 	guide.remember = remember
 	# Stage S23: the guide's steps, their words and what each points at are the guide's own.
-	guide.begin_on(board, _node_rect, _ring_rect, _advance[0])
+	# Stage S28: and the key's button, which a step points at.
+	guide.begin_on(board, _node_rect, _ring_rect, _advance[0], _bar.find_child("open_key", true, false))
 
 
 ## Rebuilds everything that depends on the model: after opening, loading or reloading.
@@ -1776,7 +1778,7 @@ func _show_answer(name: String, answer: int, when: String) -> void:
 		if str(d["name"]) != name:
 			continue
 		var options: Array = d.get("options", [])
-		_show_dialog(str(d.get("label", name)), "", plate_for(name, "podium", "blue"))
+		_show_dialog(str(d.get("label", name)), "", _question_plate(name, "blue"), question_width())
 		_dialog.body.add_child(Palette.caps("A question for the government"))
 		if str(d.get("doc", "")) != "":
 			_dialog.add_text(str(d["doc"]) + ".")
@@ -2967,10 +2969,10 @@ func plate_for(name: String, icon: String, tone: String) -> Control:
 	return Plate.from(plates.get(name), icon, tone)
 
 
-func _show_dialog(title: String, bbcode: String, plate: Control = null) -> void:
+func _show_dialog(title: String, bbcode: String, plate: Control = null, width := 720.0) -> void:
 	if _dialog != null and is_instance_valid(_dialog):
 		_dialog.queue_free()
-	_dialog = _new_sheet(title, 720.0)
+	_dialog = _new_sheet(title, width)
 	if plate != null:
 		_dialog.body.add_child(plate)
 	if bbcode != "":
@@ -3552,28 +3554,125 @@ func ask_dilemma() -> void:
 		dilemma_dialog.queue_free()
 	close_popup()
 	_dilemma_asked = name
-	var sheet := _new_sheet(str(d.get("label", name)), 720.0)
+	var sheet := _new_sheet(str(d.get("label", name)), question_width())
 	sheet.name = "dilemma_dialog"
 	sheet.announce()  # stage S24: a question put is read out
 	dilemma_dialog = sheet
-	sheet.body.add_child(plate_for(name, "podium", "ochre"))  # stage S18.3
+	sheet.body.add_child(_question_plate(name, "ochre"))  # stage S18.3
 	sheet.body.add_child(Palette.caps("A question for the government"))
-	var lines := PackedStringArray()
-	if str(d.get("doc", "")) != "":
-		lines.append(str(d["doc"]) + ".\n")
-	for option in d.get("options", []):
-		var line := "[b]%s[/b]" % str(option.get("label", option["name"]))
-		if str(option.get("doc", "")) != "":
-			line += ": " + str(option["doc"])
-		lines.append(line + ".\n")
-	sheet.add_text("\n".join(lines))
 	var options: Array = d.get("options", [])
+	var labels := PackedStringArray()
+	var docs := PackedStringArray()
+	for option in options:
+		labels.append(str(option.get("label", option["name"])))
+		docs.append(str(option.get("doc", "")))
+	# Stage S28: what each answer would do, in figures, worked out by the engine from the game as
+	# it stands, beside the answer's own words; the buttons work before the figures come.
+	answer_figures = null
+	if game.has_method("request_answers"):
+		if str(d.get("doc", "")) != "":
+			sheet.add_text(str(d["doc"]) + ".")
+		answer_figures = AnswerFigures.new()
+		answer_figures.setup(labels, docs, fmt, question_width() - 64.0, str(catalogue.get("capital", "")) != "")
+		sheet.body.add_child(answer_figures)
+		answer_figures.awaiting(_answer_rows()[0].slice(0, 2))
+	else:
+		var lines := PackedStringArray()
+		if str(d.get("doc", "")) != "":
+			lines.append(str(d["doc"]) + ".\n")
+		for i in options.size():
+			lines.append("[b]%s[/b]%s.\n" % [labels[i], (": " + docs[i]) if docs[i] != "" else ""])
+		sheet.add_text("\n".join(lines))
+	answer_buttons = []
 	for i in options.size():
 		var answer := i + 1
-		sheet.add_action(str(options[i].get("label", options[i]["name"])), func() -> void: answer_dilemma(name, answer), false)
+		answer_buttons.append(sheet.add_action(labels[i], func() -> void: answer_dilemma(name, answer), false))
+	if answer_figures != null:
+		var tag := _answers_tag(name)
+		if _answers_kept.get("tag", "") == tag:
+			_show_answer_figures(_answers_kept)
+		else:
+			game.request_answers(name, 12, tag)
 	sheet.open()
 	Sound.play("question")
 	_update_input()
+
+
+## Stage S28: a question's sheet is wider than the other dialogs (its answers' words stand beside
+## their figures), as wide on the screen as it may be up to 1040 px; asked and answered, it is one
+## sheet in two states, the same width (docs/DESIGN.md, rule 18).
+func question_width() -> float:
+	return clampf(get_viewport_rect().size.x - 2.0 * 160.0, 720.0, 1040.0)
+
+
+## Stage S28: the question's plate, as high as Plate.height_for gives for the window (thinner in a
+## short one, where its full height put the answers' figures under the fold); asked and answered alike.
+func _question_plate(name: String, tone: String) -> Control:
+	var plate := plate_for(name, "podium", tone)
+	plate.custom_minimum_size.y = Plate.height_for(get_viewport_rect().size.y)
+	return plate
+
+
+## Stage S28: the figures on the question's sheet (null without one), its answers' buttons, and
+## the last figures that came, kept for the sheet put again in the same month with the same
+## changes waiting.
+var answer_figures: Control
+var answer_buttons: Array = []
+var _answers_kept := {}
+
+
+## Stage S28: what a look at a question's answers is asked and known by: the question, the month
+## and the changes waiting (a bill put while the question waits is in the figures).
+func _answers_tag(name: String) -> String:
+	return "%s@%d:%s" % [name, game.steps_done(), str(game.pending())]
+
+
+## Stage S28: the rows the figures may show ([row, label, entry, kind, tier, better]) and how many
+## of the first are shown whatever (approval and the Budget balance); the rest are "In a year"'s,
+## the board's statistics, groups and Budget lines (named as the money they are), of which the
+## figures show the two the answers differ on most. The political capital is not among them: an
+## answer costs none, and what the capital does in the months ahead is what it earns by approval
+## (the table's first column) on top of what it would earn anyway.
+func _answer_rows() -> Array:
+	var first := []
+	var seen := {}
+	var approval := _approval_key()
+	if approval != "" and not _key_entry(approval).is_empty():
+		first.append([approval, _key_label(approval), _key_entry(approval), "indicator", 3, "high"])
+		seen[approval] = true
+	var year := _year_rows()
+	if not year.is_empty() and str(year[0][6] if year[0].size() > 6 else "") == "indicator:budget_balance":
+		first.append(year[0])
+		seen[str(year[0][0])] = true
+	var rest := []
+	for r in year:
+		if seen.has(str(r[0])) or seen.has(str(r[0]).trim_prefix("-")):
+			continue
+		var item: Array = r.duplicate()
+		if str(item[3]) == "budget":
+			item[1] = fmt.money_name(item[2], str(item[1]))
+		rest.append(item)
+	return [first, first.size(), rest]
+
+
+## Stage S28: the figures of an "answers" event on the question's sheet, when they are its own.
+func _show_answer_figures(event: Dictionary) -> void:
+	if answer_figures == null or not is_instance_valid(answer_figures) or str(event.get("tag", "")) != _answers_tag(_dilemma_asked):
+		return
+	_answers_kept = event
+	if str(event.get("error", "")) != "" or int(event.get("months", 0)) <= 0:
+		answer_figures.visible = false  # nothing to show: another question waits first, or it failed
+	else:
+		var parts := _answer_rows()
+		var ran := int(event["months"])
+		answer_figures.fill(event.get("rows", {}), parts[0] + parts[2], int(parts[1]), latest_value, ran, int(event.get("asked", 12)),
+			fmt.month_name(game.steps_done() + ran - 1))
+		for i in answer_buttons.size():
+			var button: Button = answer_buttons[i]
+			if is_instance_valid(button):
+				button.accessibility_description = Focus.plain(answer_figures.said_of(i))
+	if dilemma_dialog != null and is_instance_valid(dilemma_dialog):
+		dilemma_dialog.relayout()
 
 
 ## The title of the question on screen, or "" when none is.
@@ -3589,6 +3688,8 @@ func answer_dilemma(name: String, answer: int) -> void:
 	var refused := game.set_lever(name, answer)
 	if refused != "":
 		_show_message("[b]The answer was not taken[/b]: " + refused, true)
+	else:
+		_report_answered(name, answer)
 	if dilemma_dialog != null and is_instance_valid(dilemma_dialog):
 		dilemma_dialog.close()
 	_refresh()
@@ -3744,7 +3845,7 @@ func _build_report() -> void:
 	var stopped := []
 	var waiting := unanswered_dilemmas()
 	if months > 1 and not waiting.is_empty() and not lost:
-		stopped.append({"text": "Decide: " + str(waiting[0].get("label", waiting[0]["name"])), "tone": "ask", "key": "question"})
+		stopped.append({"text": "Decide: " + str(waiting[0].get("label", waiting[0]["name"])), "tone": "ask", "key": "question", "dilemma": str(waiting[0]["name"])})
 	# Stage S27: a run cut short says so in its kicker ("5 of 12 months") and puts what stopped it
 	# first ("Stopped by a question"); only a question stops a run (the bridge runs every month
 	# asked for unless a question waits or the simulation fails, which says so on the strip).
@@ -3756,6 +3857,7 @@ func _build_report() -> void:
 		sections.pop_back()
 		sections.push_front(["Stopped by a question", stopped])
 	report.set_report(heading, sections, months > 1, cut)
+	_report_args = [heading, sections, months > 1, cut]  # stage S28: for an answer given while it shows
 	# Stage S21: a month in which a bill took effect: what the bills did to each figure that
 	# moved most comes from the bridge (the month run again without them, on a thread), and is
 	# set beside its figure when it arrives, perhaps already.
@@ -3783,6 +3885,38 @@ func _build_report() -> void:
 		Sound.play("month")
 		# Stage S24: until the next month or a click (it went after 3 s, before it could be read).
 		strip.show_line(news, false, 0.0)
+
+
+## Stage S28: the last report's heading, sections, span and cut, as set_report was given them.
+var _report_args := []
+
+
+## Stage S28: a question answered while the report of the run it stopped still names it: the
+## report agrees with the strip at once. The line "Decide: Steelworks to close" under "Stopped by
+## a question" becomes the answer given, in place and in answer_words' form ("Your answer to
+## Steelworks to close: Subsidise it · from December 2025"), and opens the answered sheet; the
+## heading still says why the run was short. (Two cold readers read the stale "Decide:" beside
+## the strip's answer as the game choosing for them.)
+func _report_answered(name: String, answer: int) -> void:
+	if _report_args.is_empty() or not report.has_report():
+		return
+	var changed := false
+	for section in _report_args[1]:
+		for line in section[1]:
+			if line is Dictionary and str(line.get("dilemma", "")) == name and str(line.get("tone", "")) == "ask":
+				for d in dilemmas:
+					var options: Array = d.get("options", [])
+					if str(d["name"]) == name and answer >= 1 and answer <= options.size():
+						line["text"] = answer_words(str(d.get("label", name)), str(options[answer - 1].get("label", "")), "from " + fmt.month_name(game.steps_done()))
+						line["tone"] = "plain"
+						line["key"] = "answer:%s:%d" % [name, answer]
+						changed = true
+	if changed:
+		report.set_report(_report_args[0], _report_args[1], _report_args[2], _report_args[3])
+		if report.visible:
+			report.reset_size()
+		if not _doing.is_empty():
+			_show_bills_doing(_without_bills)
 
 
 ## Stage S25: the month's news for the line, kept while the month's report is open ("" for none).
@@ -3989,6 +4123,8 @@ func _process(_delta: float) -> void:
 							rows_ahead = swapped
 						card.show_year(rows_ahead, _year_rows(), false, _year_heading(card))
 					popup.relayout()
+			"answers":
+				_show_answer_figures(event)  # stage S28
 			"effects":
 				_take_effects(event)
 			"without_bills":

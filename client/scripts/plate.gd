@@ -10,6 +10,11 @@ extends Control
 const Palette := preload("res://scripts/palette.gd")
 
 const HEIGHT := 132.0
+## Stage S28: in a window less than SHORT_WINDOW high, a plate at the head of a question's sheet
+## (asked and answered alike) is SHORT_HEIGHT high: at its full height it put the answers' figures
+## under the fold at 1366x768. Election night and the end of a term keep the full height.
+const SHORT_HEIGHT := 72.0
+const SHORT_WINDOW := 900.0
 ## The tones a plate may be printed in, by name.
 const TONES := {"ochre": Palette.OCHRE, "blue": Palette.BLUE, "brick": Palette.BRICK, "sage": Palette.SAGE, "ink": Palette.INK}
 
@@ -29,6 +34,11 @@ static func from(spec: Variant, fallback_icon := "government", fallback_tone := 
 	plate.tone = TONES.get(str(said.get("tone", fallback_tone)), Palette.OCHRE)
 	plate.beside = PackedStringArray(said.get("beside", []))
 	return plate
+
+
+## Stage S28: a sheet's plate's height in a window `window_height` high (see SHORT_WINDOW).
+static func height_for(window_height: float) -> float:
+	return SHORT_HEIGHT if window_height < SHORT_WINDOW else HEIGHT
 
 
 func _init() -> void:

@@ -570,22 +570,40 @@ static func sign_faults() -> PackedStringArray:
 	for spec in [["better", false, false], ["worse", false, true], ["steady", false, false], ["worse", true, false]]:
 		if Web.ring_broken(spec[0], spec[1]) != spec[2]:
 			out.append("a ring \"%s\"%s is drawn %s" % [spec[0], " (plain)" if spec[1] else "", "broken" if spec[2] == false else "whole"])
-	# A link: dashes long for the better, short with long gaps (dots) for the worse, one period
-	# for every tone (so it costs no more to draw), and a hollow head for the worse alone.
-	var dashes := {}
+	# A link: a hollow head for the worse alone.
+	# Stage S28: and three forms that differ without colour: an unbroken line for the better,
+	# round dots well apart for the worse, dashes for neither and a link not yet measured. In S26
+	# the better was long dashes and the worse short ones over a faint line, and this held that
+	# pattern; a reader who does not see red from green could not tell the two apart (S28.1,
+	# finding 3), so it holds the forms now.
+	var forms := {}
 	for tone in ["better", "worse", "steady", "plain"]:
-		var d := Web.link_dash(tone)
-		dashes[d] = true
-		if absf(d.x + d.y - Web.LINK_PERIOD) > 0.01:
-			out.append("a link \"%s\" has a period of %.1f, not %.1f" % [tone, d.x + d.y, Web.LINK_PERIOD])
+		forms[Web.link_form(tone)] = true
 		if Web.link_head_hollow(tone) != (tone == "worse"):
 			out.append("a link \"%s\" has a %s head" % [tone, "hollow" if Web.link_head_hollow(tone) else "solid"])
-	if Web.link_dash("better").x < 3.0 * Web.link_dash("better").y:
-		out.append("a link for the better is broken (%s)" % Web.link_dash("better"))
-	if Web.link_dash("worse").y < 2.0 * Web.link_dash("worse").x:
-		out.append("a link for the worse is not broken (%s)" % Web.link_dash("worse"))
-	if dashes.size() < 3:
-		out.append("better, worse and neither links share a pattern")
+	if Web.link_form("better") != "line":
+		out.append("a link for the better is drawn as %s, not an unbroken line" % Web.link_form("better"))
+	if Web.link_form("worse") != "dots":
+		out.append("a link for the worse is drawn as %s, not dots" % Web.link_form("worse"))
+	if forms.size() < 3:
+		out.append("better, worse and neither links share a form")
+	var dash := Web.link_dash("steady")
+	if absf(dash.x + dash.y - Web.LINK_PERIOD) > 0.01 or dash.y <= 0.0:
+		out.append("a link for neither has dashes %s, not broken within a period of %.1f" % [dash, Web.LINK_PERIOD])
+	# At every link's width and every size of screen (the board's unit runs 0.72 to 2.2): each dot
+	# as wide as the link and at least 3.5 px, its gap at least two of its widths (else the dots
+	# run into a line), and never closer than the dashes' period (no more to draw); a hollow head's
+	# hole at least 2 px from its centre to its edge (a badge's hole under 2 px closed, S27).
+	for unit in [0.72, 1.0, 1.4, 2.2]:
+		for strength in [0.0, 0.5, 1.0]:
+			var width: float = (1.5 + 4.0 * strength) * unit
+			var dot := Web.link_dots(width, unit)
+			if dot.x * 2.0 < maxf(width, 3.5):
+				out.append("a dot of a link %.1f px wide is %.1f px across" % [width, dot.x * 2.0])
+			if dot.y - dot.x * 2.0 < dot.x * 4.0 - 0.01 or dot.y < Web.LINK_PERIOD * unit - 0.01:
+				out.append("the dots of a link %.1f px wide are %.1f px apart (%.1f across)" % [width, dot.y, dot.x * 2.0])
+			if Web.link_head_hole(width, unit) < 2.0:
+				out.append("a hollow head on a link %.1f px wide has a hole %.1f px from its centre" % [width, Web.link_head_hole(width, unit)])
 	# A group's gauge: hollow under the floor, solid for good, mixed and no figure.
 	for state in ["good", "mixed", "bad", "none"]:
 		if Web.gauge_hollow(state) != (state == "bad"):

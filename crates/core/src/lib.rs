@@ -42,7 +42,7 @@ pub use model::{
 };
 pub use program::{Col, Ty, Val};
 pub use save::Migration;
-pub use session::{Effect, Election, Forecast, Fork, Outlook, Record, Session};
+pub use session::{Answers, Effect, Election, Forecast, Fork, Outlook, Record, Session};
 pub use sim::{Ballot, Chamber, Computed, Row, RunConfig, Simulation, Vote, VotePreview, bill_cost, check_lever};
 pub use text::{Text, languages, load_text};
 /// A parsed TOML document, for clients that read scenario files themselves.

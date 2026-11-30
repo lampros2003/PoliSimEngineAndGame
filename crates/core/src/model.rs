@@ -840,13 +840,20 @@ impl Loader {
         // Stage S23: `plain` says a value in no unit is a number of its own (an index, a score,
         // hours of congestion), not a share or a rate; as text it names what it is measured in.
         // Presentation only: the engine never reads it, and the unit stays "1".
+        // Stage S28: on a param or a lever too (the political capital's: a trace that showed one
+        // read "0.0% → 3,160.0%").
         if let Some(plain) = decl.spec.get("plain") {
             let what = format!("{} {name}", decl.kind.name());
             if !(plain.is_bool() || plain.as_str().is_some_and(|s| !s.trim().is_empty())) {
                 return model_err(format!("{what}: 'plain' must be true, false or what the number is measured in"));
             }
-            if !matches!(decl.kind, Kind::Var | Kind::State) || decl.ty != Ty::Real || decl.unit != Unit::one() {
-                return model_err(format!("{what}: 'plain' is for a var or state of type real in the unit \"1\""));
+            if !matches!(decl.kind, Kind::Param | Kind::Lever | Kind::Var | Kind::State)
+                || decl.ty != Ty::Real
+                || decl.unit != Unit::one()
+            {
+                return model_err(format!(
+                    "{what}: 'plain' is for a param, lever, var or state of type real in the unit \"1\""
+                ));
             }
         }
         self.sym_index.insert(decl.name.clone(), self.symbols.len());

@@ -1,4 +1,4 @@
-# The game client (stages S2 to S27)
+# The game client (stages S2 to S28)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -864,6 +864,27 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   protanopia and deuteranopia (`Contrast.APART_RED_GREEN`).
 - **The month's report** scrolls, with the sign that it does, when it would pass the
   window's bottom.
+
+## A question's answers in figures (stage S28)
+
+- **The bridge**: `request_answers(dilemma, months, tag)` asks the engine
+  (`Session::answers`, `crates/core/src/session.rs`) what each answer to an open question
+  would do. Each answer is given on its own copy of the game (with the bills waiting taken
+  as passed, as every look ahead takes them); the copies run month by month and all stop at
+  the end of the month after which the game would put its next question, or after `months`.
+  It runs on a thread of its own; a month, a load or a reload makes it stale. The `answers`
+  event carries `months` (those run), `next` (the question that stopped it, or ""), and
+  `rows` (a row's name to one value an answer).
+- **The sheet** (`main.gd` `ask_dilemma`, `answer_figures.gd`): a row an answer (its label,
+  the model's words) and a column a figure: Approval, the Budget balance, and the two
+  statistics, groups or Budget lines the answers differ on most. Each figure is the change
+  from now to the month reached, with its mark; the heading is "IN A YEAR" when twelve
+  months ran and "BY <MONTH>" otherwise; "MEASURING…" with dashes until the figures come.
+  The buttons work at once. An answer is not a bill: it is not voted on and costs no
+  political capital, and the sheet says so where the model has capital.
+- **A report that named a question** follows its answer: "Decide: …" under "Stopped by a
+  question" becomes the answer's words as the strip has them (`_report_answered`).
+- **`plain`** may stand on a lever and a param as well as a var and a state.
 
 ## Plates (stage S18.3)
 

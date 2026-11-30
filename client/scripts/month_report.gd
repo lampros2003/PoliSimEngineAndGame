@@ -270,7 +270,13 @@ func _line(item: Dictionary) -> Button:
 	var natural := ceilf(font.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x) + 2.0
 	# Stage S25: and the room of the verdict's mark before it, so a mark never hangs into the name.
 	var mark := Palette.mark_room(Palette.FONT_SIZE)
-	var room := minf(natural, FIGURE_MOST)
+	# Stage S28: what will not fit the column on the name's line ("introduced at Minimum service
+	# levels") has a line of its own under the name, set to the same right-hand edge, with its price
+	# under it; wrapped beside the name it broke into two ragged lines with the price under them and
+	# the name floating at their middle (S28.1, finding 10). A short one ("passed", "voted down,
+	# 324–326") stays on the name's line, so the column of outcomes and prices keeps its edge.
+	var own_line := natural > FIGURE_MOST
+	var room := minf(natural, (wide - 16.0 - mark - 16.0) if own_line else FIGURE_MOST)
 	var label := Label.new()
 	label.name = "figure"
 	label.text = figure
@@ -343,14 +349,26 @@ func _line(item: Dictionary) -> Button:
 		holder.add_child(small)
 		below = 16.0
 		label.offset_bottom = -4.0 - below
-	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - room - mark - 16.0, Palette.FONT_SIZE).y
+	var beside := 0.0 if own_line else room + mark + 16.0  # the room the name leaves at its right
+	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - beside - 16.0, Palette.FONT_SIZE).y
 	var figured := font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_RIGHT, room, Palette.FONT_SIZE).y
-	# Beside a name of more lines than it has, the figure stands on the name's first line.
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if named > figured + 1.0 else VERTICAL_ALIGNMENT_CENTER
-	button.custom_minimum_size.y = ceilf(figured) + 8.0 + below
+	var under := 0.0  # stage S28: the room under the name for an outcome on its own line
+	if own_line:
+		label.anchor_bottom = 0.0
+		label.offset_top = 4.0 + ceilf(named) + 2.0
+		label.offset_bottom = label.offset_top + ceilf(figured)
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		under = ceilf(figured) + 2.0
+		button.custom_minimum_size.y = ceilf(named) + under + 8.0 + below
+	else:
+		# Beside a name of more lines than it has, the figure stands on the name's first line.
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if named > figured + 1.0 else VERTICAL_ALIGNMENT_CENTER
+		button.custom_minimum_size.y = ceilf(figured) + 8.0 + below
 	button.ready.connect(func() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var box := button.get_theme_stylebox(state).duplicate() as StyleBox
-			box.content_margin_right = 8.0 + room + mark + 16.0
+			box.content_margin_right = 8.0 + beside
+			if own_line:
+				box.content_margin_bottom += under + below  # the name keeps to its own line, at the top
 			button.add_theme_stylebox_override(state, box))
 	return button

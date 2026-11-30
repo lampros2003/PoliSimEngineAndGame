@@ -36,7 +36,8 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 7. **Points carry "pts"**, with the places `Format.points_places` gives: one from one point
    up, two below. **Money is whole pounds below a million**, and bn or tn to two places above;
    a column of money is in one unit, taken from its largest row, amounts and changes alike. **A count is grouped
-   digits.** A plain number (the model marks it) has no "%" and no "pts", and three figures
+   digits.** A plain number (the model marks it, on a statistic, a setting or a parameter
+   alike) has no "%" and no "pts", and three figures
    that mean something: two places below ten, one from ten, none from a thousand.
 8. **"Nothing" in a column is a muted nought in the column's own form.** "no change" stands
    only in running words. A dash means not yet known.
@@ -83,8 +84,8 @@ reviews a change. They were written in stage S22 from an audit of every screen s
     arrow in ink. The whole mark is hollow, never a part of it: a ring before a figure (a dot
     for the better); a hollow bar; the arrow, on the top bar and as a statistic's badge (its
     outline for the worse, a plain arrow with a stem for neither), never so small that its
-    outline closes; a link in dots with a hollow head (dashes and a solid head for
-    the better); a hollow gauge for a group under the floor; a hollow flag; a broken ring
+    outline closes; a link in round dots with a hollow head (an unbroken line and a solid
+    head for the better; dashes for neither); a hollow gauge for a group under the floor; a hollow flag; a broken ring
     where less is better. The coin:
     political capital. A square of colour: a bloc, told from every other bloc's by readers
     who do not see red from green too (held: `contrast_check.gd`). A pictogram: one kind of
@@ -134,7 +135,10 @@ Guidelines (`docs/S24-PLAN.md`).
     leaves by itself before the next month (held: `keyboard_check.gd`).
 26. **What the screen shows at one width it shows all game**: the top bar keeps room for
     every figure at its widest and chooses its figures once (held: `bar_check.gd`).
-27. **A thing the player did reads as the player's**: an answer given says "Your answer",
+27. **A choice shows what it will do before it is made, in figures**: a bill its vote, its
+    cost and what it moves in a year; an answer to a question what it does by the month the
+    game would next stop. A forecast never assumes a choice the player has not yet made.
+    **A thing the player did reads as the player's**: an answer given says "Your answer",
     never the words of something about to happen to them. A figure that moves by the
     player's hand and by the game's shows both parts (political capital: earned and spent).
 28. **Read cold.** After a stage that adds a mark or a form, the screens are put before

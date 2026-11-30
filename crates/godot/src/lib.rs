@@ -21,7 +21,7 @@ use std::thread::JoinHandle;
 use godot::prelude::*;
 use polisim_core::describe::Catalogue;
 use polisim_core::model::Kind;
-use polisim_core::session::{Change, Effect, Election, Forecast, History, MIRRORED_CELLS, Outlook, Record};
+use polisim_core::session::{Answers, Change, Effect, Election, Forecast, History, MIRRORED_CELLS, Outlook, Record};
 use polisim_core::{
     Chamber, Error, Explanation, Levels, Link, Migration, Model, Num, RawValue, Session, Simulation, Ty, Val,
     check_lever, pyfmt, triggers,
@@ -48,6 +48,8 @@ enum Request {
     Effects(Vec<String>, u64),
     /// Stage S13.1: entity, condition, count, columns, tag.
     Records(String, String, usize, Vec<String>, String),
+    /// Stage S28: a question open now, months, tag.
+    Answers(String, u64, String),
 }
 
 /// Stage S14.3: how many levers of the effects table are computed at a time: every core
@@ -68,6 +70,8 @@ struct Looks {
     state: AtomicU64,
     /// The newest forecast asked for; older ones stop.
     forecast: AtomicU64,
+    /// Stage S28: the newest look at a question's answers asked for; older ones stop.
+    answers: AtomicU64,
     /// Forecasts running: the effects table waits for them between months.
     forecasting: AtomicUsize,
     /// Threads looking ahead (forecasts and effects tables) that have not ended yet: a game
@@ -346,6 +350,13 @@ enum EventData {
         tag: String,
         result: Result<Vec<Record>, String>,
     },
+    /// Stage S28: what each answer to a question would do.
+    Answers {
+        tag: String,
+        dilemma: String,
+        asked: u64,
+        result: Result<Box<Answers>, String>,
+    },
     /// Stage S21: the rows of the month that ended with `steps_done` months run, as they
     /// would have been without the bills put in it.
     WithoutBills {
@@ -616,6 +627,7 @@ fn handle(
                 Some(EventData::Records { tag, result })
             }
             Request::Effects(levers, months) => work.effects(session, levers, months),
+            Request::Answers(dilemma, months, tag) => work.answers(session, dilemma, months, tag),
         }
     }
 }
@@ -780,6 +792,38 @@ impl Work {
             }
         });
         spawned.err().map(|e| EventData::Failed(format!("cannot start the forecast thread: {e}")))
+    }
+
+    /// Stage S28: what each answer to the question `dilemma` would do, on a thread of its own
+    /// (see `Fork::answers`): the newest request wins, and a month, a load or a reload stops it.
+    /// It counts as a forecast, so the effects table waits for it between months.
+    fn answers(&mut self, session: &Session, dilemma: String, months: u64, tag: String) -> Option<EventData> {
+        let looks = &self.looks;
+        let mine = looks.answers.fetch_add(1, Ordering::SeqCst) + 1;
+        let fork = match session.fork() {
+            Ok(fork) => fork,
+            Err(e) => return Some(EventData::Answers { tag, dilemma, asked: months, result: Err(e.to_string()) }),
+        };
+        let month = looks.month.load(Ordering::SeqCst);
+        let running = Running::start(looks);
+        let alive = Alive::start(looks);
+        let (replies, looks) = (self.replies.clone(), Arc::clone(looks));
+        let spawned = std::thread::Builder::new().name("polisim-answers".to_string()).spawn(move || {
+            let _running = running;
+            let _alive = alive;
+            let stale = || looks.answers.load(Ordering::SeqCst) != mine || looks.month.load(Ordering::SeqCst) != month;
+            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fork.answers(&dilemma, months, &stale)));
+            let result = match ran {
+                Ok(Ok(Some(answers))) => Ok(Box::new(answers)),
+                Ok(Ok(None)) => return,
+                Ok(Err(e)) => Err(e.to_string()),
+                Err(_) => Err("internal error in the engine while looking ahead".to_string()),
+            };
+            if !stale() {
+                let _ = replies.send(Reply::Event(EventData::Answers { tag, dilemma, asked: months, result }));
+            }
+        });
+        spawned.err().map(|e| EventData::Failed(format!("cannot start the answers thread: {e}")))
     }
 
     /// Stage S21: the last month run again, from where it stood before it, without the
@@ -1129,6 +1173,29 @@ fn event_dict(event: EventData) -> VarDictionary {
             d.set("tag", tag.as_str());
             d.set("months", months as i64);
             look_ahead(&mut d, result.as_deref().map_err(String::as_str));
+        }
+        EventData::Answers { tag, dilemma, asked, result } => {
+            // Stage S28: `rows`, each row name to one value per answer, in the answers' order.
+            d.set("kind", "answers");
+            d.set("tag", tag.as_str());
+            d.set("dilemma", dilemma.as_str());
+            d.set("asked", asked as i64);
+            let mut rows = VarDictionary::new();
+            if let Ok(answers) = &result {
+                d.set("months", answers.months as i64);
+                d.set("next", answers.next.as_str());
+                if let Some(first) = answers.outlooks.first() {
+                    for (i, (name, _)) in first.rows.iter().enumerate() {
+                        let values: VarArray = answers.outlooks.iter().map(|o| val(o.rows[i].1)).collect();
+                        rows.set(name.as_str(), &values);
+                    }
+                }
+            } else {
+                d.set("months", 0i64);
+                d.set("next", "");
+            }
+            d.set("rows", &rows);
+            d.set("error", result.as_ref().err().map(String::as_str).unwrap_or_default());
         }
         EventData::Effect { effect, .. } => {
             d.set("kind", "effects");
@@ -1484,6 +1551,16 @@ impl PoliSim {
             .map(|(k, v)| (k.to_string(), raw_from_variant(&v).unwrap_or_else(|| RawValue::String(v.to_string()))))
             .collect();
         self.send(Request::Forecast(changes, months.max(0) as u64, tag.to_string()))
+    }
+
+    /// Stage S28: what each answer to the question `dilemma`, open now, would do: an "answers"
+    /// event with this `tag`, `dilemma`, `asked` (`months`), `months` (the months run: fewer
+    /// where a question would stop the game first, 0 when another question waits now), `next`
+    /// (that question, "" when every month ran), `rows` (each result row to an array of one
+    /// value per answer, in order, as `latest()` gives them) and `error` ("" when it ran).
+    #[func]
+    fn request_answers(&mut self, dilemma: GString, months: i64, tag: GString) -> bool {
+        self.send(Request::Answers(dilemma.to_string(), months.max(0) as u64, tag.to_string()))
     }
 
     /// Stage S13.1: the effects table: one "effects" event per lever (each nudged one step,

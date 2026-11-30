@@ -14,6 +14,8 @@ extends VBoxContainer
 ## Stage S27: in three columns that fit the sheet at 1366x768; the badge's three arrows as the
 ## board now draws them (solid, hollow, plain); the sign tag on the links that are neither good nor
 ## bad, the only ones that wear it now; the coin; the pennants of a question waiting and answered.
+## Stage S28: the links as the board draws them now: an unbroken line with a solid head for the
+## better, round dots with a hollow head for the worse, dashes for neither (web.gd `link_form`).
 
 const Palette := preload("res://scripts/palette.gd")
 const Web := preload("res://scripts/web.gd")
@@ -126,7 +128,7 @@ func build(board: Web) -> void:
 			["pensioner", "mixed", (board.approval_good + board.approval_bad) / 2.0, 30.0]]), "Longer: more voters, within a family"],
 	])
 	# Stage S26: each link long enough to show its dashes (for the better) or its dots (for the
-	# worse). Stage S27: the sign tag only where the link is neither good nor bad (web.gd
+	# worse); stage S28: its line, its dots or its dashes (web.gd `link_form`). Stage S27: the sign tag only where the link is neither good nor bad (web.gd
 	# `sign_tagged`), so it is shown on those links, as the board draws it, in the card's words.
 	_section(2, "Links", LINK_LONG + 14.0, [
 		[_links([[1.0, "high", 0.5]]), "Good for what it reaches"],

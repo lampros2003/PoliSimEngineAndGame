@@ -65,6 +65,41 @@ class EveryShareIsAShare(unittest.TestCase):
         for name in ["unemployment_rate", "debt_to_gdp", "government_support", "service_level_overall"]:
             self.assertNotIn("plain", shown[name].spec, f"{name} is a share")
 
+    def test_no_lever_or_param_shown_left_a_share_leaves_the_range_of_a_share(self):
+        """Stage S28: a lever or a param in no unit is shown as a percentage too (a trace shows a
+        lever that moved; a param a modeller names with a label is one the player may be shown),
+        so one whose value, as set or as the game runs, is outside what a share can be must be
+        marked `plain`. A dilemma's answer and a policy shown in its own form (`levels`, `unit`)
+        are not shown so."""
+        for path, months in SCENARIOS:
+            with self.subTest(scenario=path):
+                scenario = load_scenario(ROOT / path)
+                model = scenario.model
+                play = tomllib.loads((ROOT / path).read_text(encoding="utf-8")).get("play", {})
+                own_forms = {lever for policy in play.get("policies", []) if "levels" in policy or "unit" in policy
+                             for lever in policy.get("levers", [])}
+                shown = {name: s for name, s in model.symbols.items()
+                         if s.kind in ("lever", "param") and s.type == "real" and s.unit == "1" and not s.entity
+                         and not s.dims and "dilemma" not in s.spec and name not in own_forms
+                         and (s.kind == "lever" or "label" in s.spec)}
+                rows = from_scenario(scenario).run(months)
+                for name, symbol in shown.items():
+                    if symbol.spec.get("plain", False):
+                        continue
+                    values = [symbol.spec.get("value", symbol.spec.get("default"))] + [row.get(name) for row in rows]
+                    for value in values:
+                        if isinstance(value, (int, float)) and not SHARE_LOW <= value <= SHARE_HIGH:
+                            self.fail(f"{path}: the {symbol.kind} {name} ({symbol.spec.get('label', 'no label')}) is "
+                                      f"{value:g}, which no share or rate can be: mark it `plain = true` in the model")
+
+    def test_the_uk_marks_its_capital_plain(self):
+        """Stage S28: what bills spent (a lever the engine sets) and the capital's params are
+        numbers of capital, not shares: a trace read "0.0% → 3,160.0%"."""
+        model = load_scenario(ROOT / "models/uk/scenarios/2025.toml").model
+        for name in ["political_capital", "capital_earned", "capital_spent", "capital_bill", "capital_swing",
+                     "capital_monthly", "capital_from_support", "capital_new_parliament", "capital_most"]:
+            self.assertIs(model.symbols[name].spec.get("plain"), True, name)
+
     def test_a_dilemmas_carrier_and_a_lag_are_plain_as_their_value_is(self):
         model = load_scenario(ROOT / "models/uk/scenarios/2025.toml").model
         self.assertIs(model.symbols["policy_migration_factor_before_small_boats"].spec.get("plain"), True)
@@ -90,8 +125,18 @@ class TheKey(unittest.TestCase):
         self.assertEqual(model.symbols["index_before"].spec["plain"], "points")
         self.assertEqual(model.symbols["index_before__1"].spec["plain"], "points")
 
+    def test_plain_is_read_on_a_lever_and_a_param(self):
+        """Stage S28: a lever and a param may be plain numbers too, and the catalogue says so."""
+        add = ('[lever.dial]\ntype = "real"\nunit = "1"\nplain = true\ndefault = 3.0\n'
+               '[param.score]\ntype = "real"\nunit = "1"\nplain = "points"\nvalue = 40.0')
+        with tempfile.TemporaryDirectory() as folder:
+            model = load_model(write(Path(folder), add))
+        self.assertIs(model.symbols["dial"].spec["plain"], True)
+        self.assertEqual(model.symbols["score"].spec["plain"], "points")
+
     def test_plain_is_refused_where_it_means_nothing(self):
-        for add in ['[lever.dial]\ntype = "real"\nunit = "1"\nplain = true\ndefault = 1.0',
+        for add in ['[lever.whole]\ntype = "int"\nunit = "1"\nplain = true\ndefault = 1',
+                    '[param.price]\ntype = "money"\nunit = "GBP/month"\nplain = true\nvalue = 1.0',
                     '[var.money_now]\ntype = "real"\nunit = "GBP"\nplain = true\nphase = "two"\nexpr = "0.0"',
                     '[var.counted]\ntype = "int"\nunit = "1"\nplain = true\nphase = "two"\nexpr = "count"',
                     '[var.unsaid]\ntype = "real"\nunit = "1"\nplain = ""\nphase = "two"\nexpr = "1.0"',

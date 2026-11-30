@@ -1,0 +1,205 @@
+extends VBoxContainer
+## Stage S28: a question's answers, each with what it would do, in figures, on the question's
+## sheet: a row an answer, its label and the model's words for it, then its figures; a column a
+## figure: approval and the Budget balance always, then the statistics, groups of voters or
+## Budget lines the answers differ on most. Each figure is the change from now to the month the
+## look ahead reached, with its verdict's mark (`Palette.verdict`), in one unit down its column.
+## The figures are the engine's own (the bridge's `request_answers`): each answer given and the
+## months run as the game would run them, stopping where the next question would stop the game,
+## so the heading names that month ("By September 2025"), or says "In a year". While they are
+## worked out the columns stand with dashes (not yet known) under "Measuring…", as a policy's
+## card does; the answers' buttons work all the while. Under the table, what an answer costs in
+## political capital: nothing (crates/core/src/sim.rs `passes`: a question's answer is no bill).
+
+const Palette := preload("res://scripts/palette.gd")
+const Bar := preload("res://scripts/bar.gd")
+const Format := preload("res://scripts/format.gd")
+
+## The width of a figure's column, and how many columns of figures there are at most: approval,
+## the Budget balance and the two the answers differ on most.
+const FIGURE_WIDTH := 112.0
+const COLUMNS_MOST := 4
+const GAP := 16
+
+var fmt: RefCounted
+## The answers' labels and words, in order.
+var answers: PackedStringArray = []
+var words: PackedStringArray = []
+## For the checks: what is shown, by column label, one text an answer ({} while measuring).
+var shown := {}
+## For the checks: the columns shown, as [row key, label, entry, texts].
+var shown_rows := []
+var heading_text := ""
+var measuring := true
+var months := 0
+var _grid: GridContainer
+var _width := 0.0
+
+
+func _init() -> void:
+	name = "answer_figures"
+	add_theme_constant_override("separation", 8)
+
+
+## `width`: the room the table has across; `capital`: the model has political capital.
+func setup(labels: PackedStringArray, docs: PackedStringArray, format: RefCounted, width: float, capital := true) -> void:
+	answers = labels
+	words = docs
+	fmt = format
+	_width = width
+	_grid = GridContainer.new()
+	_grid.name = "figures"
+	_grid.add_theme_constant_override("h_separation", GAP)
+	_grid.add_theme_constant_override("v_separation", 8)
+	add_child(_grid)
+	var cost := Label.new()
+	cost.name = "cost"
+	cost.text = "An answer costs no political capital"
+	cost.theme_type_variation = "Muted"
+	cost.visible = capital
+	add_child(cost)
+
+
+## The awaiting state: the answers with their words, and approval's and the balance's columns
+## with a dash for each figure.
+func awaiting(first: Array) -> void:
+	measuring = true
+	shown = {}
+	shown_rows = []
+	heading_text = "Measuring…"
+	var columns := []
+	for given in first:
+		var texts := PackedStringArray()
+		for i in answers.size():
+			texts.append("–")
+		columns.append({"given": given, "texts": texts, "d": []})
+	_lay_out(columns, true)
+
+
+## The figures arrived: `rows` row name to one value per answer (the bridge's "answers" event),
+## `candidates` the rows that may be shown ([row, label, entry, kind, tier, better]; the first
+## `always` of them are shown whatever), `now` gives a row's value now (by its key, "-" for a
+## negated row included), `month` the month reached, said in full.
+func fill(rows: Dictionary, candidates: Array, always: int, now: Callable, ran: int, asked: int, month: String) -> void:
+	measuring = false
+	months = ran
+	shown = {}
+	shown_rows = []
+	heading_text = "In a year" if ran >= 12 and ran == asked else "By " + month
+	var kept := []
+	var rest := []
+	for i in candidates.size():
+		var given: Array = candidates[i]
+		var key := str(given[0])
+		var row := key.trim_prefix("-")
+		var base: Variant = now.call(key)
+		if not rows.has(row) or base == null or typeof(base) == TYPE_BOOL:
+			continue
+		var values: Array = rows[row]
+		if values.size() != answers.size():
+			continue
+		var d := []
+		for v in values:
+			var after := -float(v) if key.begins_with("-") else float(v)
+			d.append(after - float(base))
+		var entry: Dictionary = given[2]
+		var texts := _texts(entry, d, base)
+		var item := {"given": given, "d": d, "texts": texts}
+		if i < always:
+			kept.append(item)
+			continue
+		# A column that says the same for every answer tells nothing of the choice.
+		if not Array(texts).any(func(t): return t != texts[0]):
+			continue
+		var spread := float(d.max()) - float(d.min())
+		var size := spread / maxf(absf(float(base)), 0.02) if fmt.is_rate(entry) else spread / maxf(absf(float(base)), 1e-9)
+		var tier := float(given[4]) if given.size() > 4 else 2.0
+		item["rank"] = size * tier * tier
+		rest.append(item)
+	rest.sort_custom(func(a, b): return a["rank"] > b["rank"])
+	var columns: Array = kept + rest.slice(0, maxi(COLUMNS_MOST - kept.size(), 0))
+	if columns.is_empty():
+		visible = false
+		return
+	for item in columns:
+		var given: Array = item["given"]
+		shown[str(given[1])] = item["texts"]
+		shown_rows.append([str(given[0]), str(given[1]), given[2], item["texts"]])
+	_lay_out(columns, false)
+
+
+## Each answer's change down a column, in one unit (the largest's), a nought muted in that form.
+func _texts(entry: Dictionary, d: Array, base: Variant) -> PackedStringArray:
+	var top := 0.0
+	for x in d:
+		top = maxf(top, absf(float(x)))
+	var unit: Dictionary = fmt.column(entry, top)
+	var out := PackedStringArray()
+	for x in d:
+		var said: String = fmt.change(entry, x, base) if unit.is_empty() else ("no change" if fmt.too_small(entry, x, unit) else fmt.change_in(entry, x, unit))
+		if said == "no change":
+			said = fmt.nought(entry, base) if unit.is_empty() else fmt.nought_in(entry, unit)
+		out.append(said)
+	return out
+
+
+func _lay_out(columns: Array, waiting: bool) -> void:
+	for child in _grid.get_children():
+		_grid.remove_child(child)
+		child.queue_free()
+	_grid.columns = 1 + columns.size()
+	# The answers' words keep one width whatever the figures, so nothing moves when they come.
+	var wide := _width - COLUMNS_MOST * (FIGURE_WIDTH + GAP)
+	var head := Palette.caps(heading_text)
+	head.name = "heading"
+	head.size_flags_vertical = Control.SIZE_SHRINK_END
+	head.custom_minimum_size = Vector2(wide, 0)
+	_grid.add_child(head)
+	for item in columns:
+		var title := Label.new()
+		title.text = str(item["given"][1])
+		title.add_theme_font_override("font", Palette.text(600))
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		title.custom_minimum_size = Vector2(FIGURE_WIDTH, 0)
+		title.size_flags_vertical = Control.SIZE_SHRINK_END
+		_grid.add_child(title)
+	for i in answers.size():
+		var said := RichTextLabel.new()
+		said.name = "answer_%d" % (i + 1)
+		said.bbcode_enabled = true
+		said.fit_content = true
+		said.scroll_active = false
+		said.focus_mode = Control.FOCUS_NONE
+		said.custom_minimum_size = Vector2(wide, 0)
+		said.text = "[b]%s[/b]%s" % [answers[i], (": " + words[i] + ".") if words[i] != "" else ""]
+		said.set_meta("content", true)  # the model's own words
+		_grid.add_child(said)
+		for item in columns:
+			var texts: PackedStringArray = item["texts"]
+			var figure := Label.new()
+			figure.text = texts[i]
+			figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			figure.custom_minimum_size = Vector2(FIGURE_WIDTH, 0)
+			figure.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			var d: Array = item["d"]
+			var given: Array = item["given"]
+			var better := str(given[5]) if given.size() > 5 else ""
+			var tone := "nothing" if waiting or Format.is_nought(texts[i]) else Bar.verdict(better, float(d[i]))
+			Palette.verdict(figure, tone)
+			# What a screen reader says of it: the answer, the figure and the change in words.
+			figure.accessibility_name = "%s, %s: %s" % [answers[i], str(given[1]), "not yet known" if waiting else Format.spoken_change(texts[i])]
+			if waiting:
+				figure.modulate.a = 0.6
+			_grid.add_child(figure)
+
+
+## What an answer would do, in words, for its button's description: "By September 2025:
+## Approval down 0.34 points, Budget balance down £8.28bn, ...", or "" before the figures come.
+func said_of(answer: int) -> String:
+	if measuring or answer < 0 or answer >= answers.size():
+		return ""
+	var parts := PackedStringArray()
+	for row in shown_rows:
+		parts.append("%s %s" % [str(row[1]), Format.spoken_change(str(row[3][answer]))])
+	return heading_text + ": " + ", ".join(parts)

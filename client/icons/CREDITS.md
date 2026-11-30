@@ -37,7 +37,7 @@ shown (`Palette.icon(name, px)`), so a pictogram is sharp at 16 pixels and at 16
 | `ev-share.svg` | car-battery | delapouite, available on https://game-icons.net, CC BY 3.0 |
 | `exports.svg` | cargo-ship | delapouite, available on https://game-icons.net, CC BY 3.0 |
 | `fuel-duty.svg` | gas-pump | delapouite, available on https://game-icons.net, CC BY 3.0 |
-| `gdp.svg` | growth | delapouite, available on https://game-icons.net, CC BY 3.0 |
+| `gdp.svg` | cardboard-box-closed (stage S28: what the economy produces; it was growth, an arrow pointing up, which readers took for a trend or for the badge) | delapouite, available on https://game-icons.net, CC BY 3.0 |
 | `government.svg` | capitol | lorc, available on https://game-icons.net, CC BY 3.0 |
 | `group-drinkers.svg` | beer-stein | lorc, available on https://game-icons.net, CC BY 3.0 |
 | `group-high-income.svg` | gold-stack | delapouite, available on https://game-icons.net, CC BY 3.0 |
@@ -131,7 +131,7 @@ above: white silhouettes on a 512 square), not from game-icons.net.
 |---|---|---|
 | `bank-rate.svg` | a bank front with a percent badge | original to PoliSim |
 | `mortgage-rate.svg` | a house with a percent badge | original to PoliSim |
-| `productivity.svg` | a cog with a rising arrow | original to PoliSim |
+| `productivity.svg` | stopwatch (stage S28: work done in a time; it was a cog with a rising arrow, which could be taken for the badge) | lorc, available on https://game-icons.net, CC BY 3.0 |
 | `homelessness.svg` | a figure under a bare roof line | original to PoliSim |
 | `group-socialists.svg` | a red rose | original to PoliSim |
 | `group-capitalists.svg` | a top hat | original to PoliSim |
@@ -146,7 +146,7 @@ above: white silhouettes on a 512 square), not from game-icons.net.
 | `group-countryside.svg` | hills and a tree | original to PoliSim |
 | `inequality.svg` | a tipped balance | original to PoliSim |
 | `rents.svg` | a key and a tag | original to PoliSim |
-| `house-prices.svg` | a house and a rising arrow | original to PoliSim |
+| `house-prices.svg` | a house and a price tag (stage S28: it was a house and a rising arrow, which could be taken for the badge) | original to PoliSim |
 | `energy-bills.svg` | a bulb and a bill | original to PoliSim |
 | `strikes.svg` | a picket placard | original to PoliSim |
 | `business-confidence.svg` | a briefcase with a gauge | original to PoliSim |

@@ -95,24 +95,50 @@ func _initialize() -> void:
 		return _fail("the question's sheet does not begin with its plate")
 	if plate.icon != str(plates[asked]["icon"]):
 		return _fail("%s is shown with the plate of %s" % [asked, plate.icon])
-	if plate.size.y < Plate.HEIGHT - 0.5 or plate.size.x < sheet.body.size.x - 1.0 or plate.size.x < 400.0:
-		return _fail("the plate is %s on a sheet %s wide" % [plate.size, sheet.body.size.x])
-	var card: Rect2 = sheet.card.get_global_rect()
-	if not card.encloses(plate.get_global_rect()):
-		return _fail("the plate (%s) is not inside its sheet (%s)" % [plate.get_global_rect(), card])
+	# Stage S28: as high as Plate.height_for gives for the window: the short height at 1366x768.
+	var problem := _plate_fits(sheet, plate, 768.0)
+	if problem != "":
+		return _fail(problem)
 	# Nothing of the month's report lies over a sheet: it is drawn before them.
 	if main.report.get_parent() != main._sheets.get_parent() or main.report.get_index() > main._sheets.get_index():
 		return _fail("the month's report is drawn over the sheets")
 	var soft := Palette.unsharp(sheet)
 	if not soft.is_empty():
 		return _fail("on the question's sheet: %s" % ", ".join(soft))
+	var short_size := plate.size
+	# Stage S28: and the full height in a window as tall as SHORT_WINDOW, the question put again.
+	sheet.close()
+	root.size = Vector2i(1440, int(Plate.SHORT_WINDOW))
+	await _frames(6)
+	main.ask_dilemma()
+	await _frames(30)
+	sheet = main.dilemma_dialog
+	plate = sheet.body.get_child(0) as Control
+	problem = _plate_fits(sheet, plate, Plate.SHORT_WINDOW)
+	if problem != "":
+		return _fail(problem)
+	if Plate.height_for(768.0) != Plate.SHORT_HEIGHT or Plate.height_for(Plate.SHORT_WINDOW) != Plate.HEIGHT:
+		return _fail("the rule gives %s at 768 and %s at %s" % [Plate.height_for(768.0), Plate.height_for(Plate.SHORT_WINDOW), Plate.SHORT_WINDOW])
+	var tall_size := plate.size
 	main.answer_dilemma(asked, 1)
 	await _settle()
 	while main.effects_running:
 		await process_frame
-	print("plates: %s; %d pictograms, each with its line in the credits; a plate for each of the model's %d questions, for election night won and lost and for the end of a term, every pictogram of theirs in client/icons; the plain plate for a question without one; %s put with its plate at the head of its sheet, %d by %d" % [
-		", ".join(sizes), pictograms, questions.size(), asked, int(plate.size.x), int(plate.size.y)])
+	print("plates: %s; %d pictograms, each with its line in the credits; a plate for each of the model's %d questions, for election night won and lost and for the end of a term, every pictogram of theirs in client/icons; the plain plate for a question without one; %s put with its plate at the head of its sheet, %d by %d in a window 768 high and %d by %d in one %d high" % [
+		", ".join(sizes), pictograms, questions.size(), asked, int(short_size.x), int(short_size.y), int(tall_size.x), int(tall_size.y), int(Plate.SHORT_WINDOW)])
 	quit(0)
+
+
+## Stage S28: the plate at the head of a question's sheet in a window `window_height` high: the
+## sheet's width across, and the height Plate.height_for gives that window; inside its sheet.
+func _plate_fits(sheet: Control, plate: Control, window_height: float) -> String:
+	var high := Plate.height_for(window_height)
+	if absf(plate.size.y - high) > 0.5 or plate.size.x < sheet.body.size.x - 1.0 or plate.size.x < 400.0:
+		return "the plate is %s on a sheet %s wide in a window %d high (it should be %s high)" % [plate.size, sheet.body.size.x, int(window_height), high]
+	var card: Rect2 = sheet.card.get_global_rect()
+	if not card.encloses(plate.get_global_rect()):
+		return "the plate (%s) is not inside its sheet (%s)" % [plate.get_global_rect(), card]
+	return ""
 
 
 func _frames(n: int) -> void:

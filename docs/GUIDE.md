@@ -368,11 +368,16 @@ refused) use the same line; a problem stays there, in red, until clicked.
 
 ### Questions put to you
 
-Sometimes the government must decide: a strike, a crisis. A dialog puts the question with
-two or more answers, each saying what it does. No month runs until you answer; you can
-close the dialog to look at the board first, and the ochre pennant **Decide** on the strip
-under the top bar (or the month buttons) asks again. Your answer takes effect the next
-month, for good or for the months it says, and shows as a pennant while it lasts. The UK has fifteen: the public sector
+Sometimes the government must decide: a strike, a crisis. A sheet puts the question with
+two or more answers. Each answer says what it does, and beside it are its figures: where it
+would leave approval, the Budget balance and the two things the answers differ on most, by
+the month the game would next stop to ask you something ("By September 2025"; "In a year"
+when nothing would stop it). They are the engine's own look ahead, and arrive a moment
+after the sheet; you can answer before they do. An answer costs no political capital. No
+month runs until you answer; you can close the sheet to look at the board first, and
+**Decide** (the ochre pennant on the strip, and the Next month button while a question
+waits) asks again. Your answer takes effect the next month, for good or for the months it
+says, and shows as a pennant, "Your answer to …", while it lasts. The UK has fifteen: the public sector
 pay round in July 2025, an NHS winter crisis once the waiting list breaks its record, the
 allies' defence summit, full prisons, a climate warning, and chances (a steelworks closing,
 a chip maker choosing a site, an energy price shock, floods, a failing water company or

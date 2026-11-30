@@ -3239,16 +3239,26 @@ func _draw_links() -> void:
 		var colour := state_colour(str(link.get("tone", "plain")))
 		colour.a *= _link_fade
 		var width := (1.5 + 4.0 * float(link["strength"])) * _unit
-		# A faint full line under dashes; while pointed at, the dashes run, faster for a
-		# stronger link (stage S14.1: still while a popup holds them).
-		# Stage S26: the dashes by the link's tone (`link_dash`): long with short gaps for the
-		# better, short with long gaps for the worse (broken, as rule 17 has it), between for
-		# neither; one period for all, so a link costs the same to draw whatever its tone.
 		var tone := str(link.get("tone", "plain"))
-		var dash := link_dash(tone)
-		# Under the dots of a link for the worse the faint line is fainter, so its gaps read as gaps.
-		_link_layer.draw_polyline(pts, Color(colour, (0.16 if tone == "worse" else 0.28) * _link_fade), width, true)
-		_dashes(pts, colour, width, dash.x * _unit, dash.y * _unit, _flow * (30.0 + 50.0 * float(link["strength"])) * _unit if flowing else 0.0)
+		# Stage S28: three forms, told apart without colour (`link_form`): for the better an
+		# unbroken line, for the worse round dots well apart with nothing under them, for neither
+		# (and a link not yet measured) dashes over a faint line, as before. In S26 the better was
+		# long dashes and the worse short ones over a faint line, and a reader who does not see red
+		# from green saw "dark dashes alternating with pale dashes" on both: "I cannot tell help
+		# from harm" (S28.1, finding 3). While pointed at, the dots and dashes run, faster for a
+		# stronger link; the line cannot, and its head says the way (stage S14.1: still while a
+		# popup holds them). No form costs more to draw than the dashes did.
+		var phase := _flow * (30.0 + 50.0 * float(link["strength"])) * _unit if flowing else 0.0
+		match link_form(tone):
+			"line":
+				_link_layer.draw_polyline(pts, colour, width, true)
+			"dots":
+				var dot := link_dots(width, _unit)
+				_dots(pts, colour, dot.x, dot.y, phase)
+			_:
+				var dash := link_dash(tone)
+				_link_layer.draw_polyline(pts, Color(colour, 0.28 * _link_fade), width, true)
+				_dashes(pts, colour, width, dash.x * _unit, dash.y * _unit, phase)
 		if _draw_in >= 1.0 and pts.size() >= 3:
 			var tip := pts[pts.size() - 1]
 			var dir := (tip - pts[pts.size() - 3]).normalized()
@@ -3259,36 +3269,97 @@ func _draw_links() -> void:
 
 ## The head of a link's arrow at `tip`, pointing along `dir`.
 ## Stage S26: hollow (its outline) on a link for the worse, as every mark for the worse is.
+## Stage S28: one size for both (`link_head`), large enough that the hollow head's hole stays open
+## at the thinnest link on the smallest screen (it was 10 px long there and its hole closed to a
+## speck: "only the arrowhead fill, a few pixels, differs"); the hole is the triangle drawn again
+## in card stock, inset by the edge from every side.
 func _arrowhead(canvas: CanvasItem, tip: Vector2, dir: Vector2, width: float, colour: Color, hollow := false) -> void:
 	var side := dir.orthogonal()
-	var head := 8.0 + width * 1.4
-	var points := PackedVector2Array([tip, tip - dir * head + side * head * 0.55, tip - dir * head - side * head * 0.55])
+	var head := link_head(width, _unit)
+	var points := PackedVector2Array([tip, tip - dir * head + side * head * HEAD_SPREAD, tip - dir * head - side * head * HEAD_SPREAD])
+	canvas.draw_colored_polygon(points, colour)
 	if not hollow:
-		canvas.draw_colored_polygon(points, colour)
 		return
-	var edge := maxf(1.5, 2.0 * _unit)
-	var middle := (points[0] + points[1] + points[2]) / 3.0
+	var inside := link_head_inset(head, link_head_edge(_unit))
+	var centre := _incentre(points)
 	var inner := PackedVector2Array()
 	for point in points:
-		inner.append(point + (middle - point).normalized() * edge * 0.9)
+		inner.append(centre + (point - centre) * inside)
 	canvas.draw_colored_polygon(inner, Color(Palette.CARD, colour.a))
 	inner.append(inner[0])
-	canvas.draw_polyline(inner, colour, edge, true)
+	canvas.draw_polyline(inner, Color(colour, colour.a * 0.5), 1.0, true)  # its inner edge smoothed
 
 
-## Stage S26: a link's dashes by its tone, [dash, gap] at a unit of 1: for the better long dashes
-## and short gaps (it reads as a line), for the worse short dashes and long gaps (it reads as
-## dots: broken, as every mark for the worse), between for neither and for a link not yet
-## measured. One period (23) for all, as before, so the dashes drawn a frame are as many.
+## Stage S28: the centre of the circle inside a triangle (the hole is the triangle shrunk about it,
+## so its edge is one width on every side).
+static func _incentre(p: PackedVector2Array) -> Vector2:
+	var a := p[1].distance_to(p[2])
+	var b := p[0].distance_to(p[2])
+	var c := p[0].distance_to(p[1])
+	return (p[0] * a + p[1] * b + p[2] * c) / (a + b + c)
+
+
+## Stage S28: a link's arrowhead: its length for a link `width` across at the board's `unit`, the
+## same for a solid head and a hollow one; its half-base is HEAD_SPREAD of its length.
+const HEAD_SPREAD := 0.55
+
+
+static func link_head(width: float, unit: float) -> float:
+	return maxf(maxf(8.0 + width * 1.4, 14.0 * unit), 12.0)
+
+
+## Stage S28: the outline of a hollow head.
+static func link_head_edge(unit: float) -> float:
+	return maxf(1.5, 2.0 * unit)
+
+
+## Stage S28: the radius of the circle inside a head `head` long (its base HEAD_SPREAD each side).
+static func _head_inradius(head: float) -> float:
+	var slant := sqrt(1.0 + HEAD_SPREAD * HEAD_SPREAD) * head
+	var area := HEAD_SPREAD * head * head
+	return area / (slant + HEAD_SPREAD * head)
+
+
+## Stage S28: how much the hole is the head, shrunk about its centre, for an edge `edge` wide.
+static func link_head_inset(head: float, edge: float) -> float:
+	var r := _head_inradius(head)
+	return clampf((r - edge) / r, 0.0, 1.0)
+
+
+## Stage S28: the radius of the circle that fits in a hollow head's hole, in px: what shows it is
+## hollow (contrast.gd holds it at 2 px or more at every link's width and every size of screen;
+## a badge's hole under 2 px closed, S27).
+static func link_head_hole(width: float, unit: float) -> float:
+	return _head_inradius(link_head(width, unit)) - link_head_edge(unit)
+
+
+## Stage S28: a link's form by its tone: "line" for the better, "dots" for the worse, "dashes" for
+## neither and for a link not yet measured (contrast.gd holds the three apart).
+static func link_form(tone: String) -> String:
+	match tone:
+		"better":
+			return "line"
+		"worse":
+			return "dots"
+	return "dashes"
+
+
+## Stage S28: the dots of a link for the worse, [radius, period] in px for a link `width` across
+## at the board's `unit`: round, wider than the link would be, and at least two of their own
+## widths apart, so they read as dots and not as a broken line; never closer than the dashes'
+## period, so a link of dots is no more to draw than one of dashes.
+static func link_dots(width: float, unit: float) -> Vector2:
+	var radius := maxf(maxf(width * 0.8, 2.4 * unit), 2.0)
+	return Vector2(radius, maxf(LINK_PERIOD * unit, radius * 6.0))
+
+
+## Stage S26: a link's dashes, [dash, gap] at a unit of 1, one period (23) for all.
+## Stage S28: only a link that is neither good nor bad (or not yet measured) is drawn in dashes now
+## (`link_form`); the better is a line, the worse dots.
 const LINK_PERIOD := 23.0
 
 
-static func link_dash(tone: String) -> Vector2:
-	match tone:
-		"better":
-			return Vector2(18.0, LINK_PERIOD - 18.0)
-		"worse":
-			return Vector2(7.0, LINK_PERIOD - 7.0)
+static func link_dash(_tone: String) -> Vector2:
 	return Vector2(14.0, LINK_PERIOD - 14.0)
 
 
@@ -3418,6 +3489,19 @@ func _dashes(pts: PackedVector2Array, colour: Color, width: float, dash: float, 
 				_link_layer.draw_line(a.lerp(b, t / length), a.lerp(b, stop / length), colour, width, true)
 			t = stop + 0.001
 		walked += length
+
+
+## Stage S28: round dots along a link, `period` apart from centre to centre, moved on by `phase`.
+func _dots(pts: PackedVector2Array, colour: Color, radius: float, period: float, phase: float) -> void:
+	var next := fposmod(phase, period)  # how far along the path the next dot stands
+	for i in pts.size() - 1:
+		var a := pts[i]
+		var b := pts[i + 1]
+		var length := a.distance_to(b)
+		while next <= length and length > 0.0:
+			_link_layer.draw_circle(a.lerp(b, next / length), radius, colour, true, -1.0, true)
+			next += period
+		next -= length
 
 
 func _draw_nodes() -> void:

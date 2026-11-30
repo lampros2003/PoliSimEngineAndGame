@@ -34,10 +34,11 @@ in `README.md`. Update the status column here as milestones close.
 | S25 A second reading of S24 | Done on 2026-11-29 (`docs/S25-PLAN.md`): a reviewer who had not seen S24's fixes replayed them cold. They held, but brought seventeen faults of their own, all now fixed: arrows left an open card for the board behind it, the Menu opened on New game (two Enters ended a game), a tooltip beside a focused control covered its neighbour, Enter still spent months by accident (Space alone runs a month now), and S24's deeper red read as ink to the very readers it was for. So a verdict now has a mark that is not colour (a dot for the better, a ring for the worse, a hollow bar), set with its colour by one helper and kept by a lint, and the text green and red are back to the pair the owner approved |
 | S26 One design again | Done on 2026-11-30 (`docs/S26-PLAN.md`), the owner having said to keep working overnight: every screen read side by side again, three stages after S22. 23 found: 19 made one, 1 partly, 3 left as taste. "Approval" is one figure (the player's party's) and a coalition's total is the Coalition's; hollow means the worse on every mark, the board's badge being the top bar's arrow; every verdict a fill carried by colour alone has its sign, and with that the game is back to one green and one red, the pair he approved; the model's own words are edited for the player (158 rewritten, stage tags gone) and held by a test; and the generators of the UK model, which two stages had bypassed, produce the committed files again, held by a test |
 | S27 Does it show? | Done on 2026-11-30 (`docs/S27-PLAN.md`): the owner's rule put to its only test. Three readers told nothing (a strategy player, a newspaper reader, a player who does not see red from green) were shown seventeen pictures of a session. They read the policy card, the marks, the report and the House rightly without help. They misread nineteen things: sixteen are fixed (an answer given read as the game deciding for them: now "Your answer to …"; capital moved unexplained: now its account is in the report and on a card of its own; a headline figure left the bar: the bar is now the same all game; nobody could name the Budget's pictogram: now a pie chart; the Budget judged every spending rise: now the balance alone is judged; the colour-blind reader could not read the board's badges or tell three pairs of parties apart: larger badges with an open outline, a higher floor for the blocs and gaps between them), and two are the owner's open decisions 1 and 2, with the readers' words now on his page |
+| S28 Read cold again; an answer's figures | Done on 2026-11-30 (`docs/S28-PLAN.md`). Two new cold readers confirmed what S27 changed ("Your answer", the capital's account, the deficit, Add, the House by its counts) and found ten things more: seven fixed (a link that harms is dots and one that helps a line, where the colour-blind reader could not tell them; the guide points at the right things and has a step for the key; a report follows its question's answer; GDP's pictogram is no longer an arrow). And the thing readers of both rounds asked for: each answer to a question now shows what it would do, in figures, by the engine's own look ahead to the month the game would next stop, held against the game played out by a test. The engine takes `plain` on a lever and a param |
 
 ## Decisions this plan rests on
 
-**Standing rules of the owner's**, to be kept in every stage (and the rules of one design that follow from them, twenty-eight now, are in `docs/DESIGN.md`):
+**Standing rules of the owner's**, to be kept in every stage (and the rules of one design that follow from them, twenty-eight, are in `docs/DESIGN.md`):
 
 | Rule | Said |
 |---|---|
@@ -182,7 +183,7 @@ therefore the first item of S4, when households make "who gains and who loses" v
 answer by clicking (its address is at the head of that file). The table below is the same
 list with the asks that are not decisions (play the build, say what confused).
 
-As it stands on 2026-11-30, after S27:
+As it stands on 2026-11-30, after S28:
 
 | When | What | Why |
 |---|---|---|

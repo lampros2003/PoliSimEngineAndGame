@@ -39,6 +39,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use rayon::prelude::*;
+
 use toml::{Table as Toml, Value};
 
 use crate::describe::{Catalogue, Link};
@@ -203,6 +205,22 @@ pub struct Forecast {
     pub changed: Outlook,
 }
 
+/// Stage S28: what each answer to a question open now would do, played as the game would play
+/// it: each answer given (with the changes waiting, as any look ahead applies them) and the
+/// months run, every answer on a copy of the game of its own, month by month together, until
+/// the months asked for have run or, after a month, a question is open that nobody has answered
+/// in any of them: there the game would stop and ask it, so the figures stop there too, the
+/// same month for every answer (a later question's answer is never assumed). `months` is how
+/// many ran: 0 when another question waits now, unanswered, besides this one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Answers {
+    pub months: u64,
+    /// The question that would stop the game after `months` ("" when every month asked for ran).
+    pub next: String,
+    /// One outlook per answer, in the order of the answers (none when `months` is 0).
+    pub outlooks: Vec<Outlook>,
+}
+
 /// Stage S13.1: one line of the effects table: a lever, the signed step it was moved by
 /// (stored units: money in minor units; a true/false lever 1 or -1), and the forecast, or
 /// why there is none.
@@ -307,6 +325,70 @@ impl Fork {
         Ok(Some(Forecast { months, as_is, changed }))
     }
 
+    /// Stage S28: [`Answers`] for the question `dilemma`, open now, from this fork; `None` once
+    /// `stop` says so (asked before each month).
+    pub fn answers(self, dilemma: &str, months: u64, stop: &(dyn Fn() -> bool + Sync)) -> Result<Option<Answers>> {
+        if months == 0 {
+            return sim_err("a look ahead needs at least one month");
+        }
+        let model = self.sim.model();
+        let Some(question) = model.dilemmas.iter().find(|d| d.name == dilemma) else {
+            return model_err(format!("{dilemma:?} is not a question"));
+        };
+        if self.sim.scalar(&format!("{dilemma}_open")) != Some(Val::B(true)) {
+            return sim_err(format!("dilemma {dilemma} is not open"));
+        }
+        let count = question.options.len() as i64;
+        let mut given = self.waiting.clone();
+        given.retain(|(l, _)| l != dilemma);
+        given.push((dilemma.to_string(), Val::I(1)));
+        // Another question waiting now, unanswered: the game runs no month until it is answered.
+        if let Some(other) = Fork::question_waiting(&self.sim, &given) {
+            return Ok(Some(Answers { months: 0, next: other, outlooks: Vec::new() }));
+        }
+        let mut branches = Vec::with_capacity(count as usize);
+        for k in 1..=count {
+            let mut sim = self.sim.fork();
+            *given.last_mut().expect("the answer") = (dilemma.to_string(), Val::I(k));
+            sim.put_levers(&given)?;
+            branches.push(sim);
+        }
+        let (mut ran, mut next) = (0, String::new());
+        while ran < months {
+            if ran > 0
+                && let Some(question) = branches.iter().find_map(|sim| Fork::question_waiting(sim, &[]))
+            {
+                next = question;
+                break;
+            }
+            if stop() {
+                return Ok(None);
+            }
+            branches
+                .par_iter_mut()
+                .map(|sim| sim.advance().and_then(|()| sim.row_values()).map(|_| ()))
+                .collect::<Result<()>>()?;
+            ran += 1;
+        }
+        let outlooks = branches.iter().map(Fork::outlook).collect::<Result<Vec<_>>>()?;
+        Ok(Some(Answers { months: ran, next, outlooks }))
+    }
+
+    /// Stage S28: the first question (in the model's order) open in `sim` with no answer for its
+    /// next step, among `given` (levers set at once) or its commands: one the game would stop for.
+    fn question_waiting(sim: &Simulation, given: &[(String, Val)]) -> Option<String> {
+        let next = sim.steps_done();
+        let commands = sim.commands();
+        sim.model()
+            .dilemmas
+            .iter()
+            .filter(|d| sim.scalar(&format!("{}_open", d.name)) == Some(Val::B(true)))
+            .find(|d| {
+                !given.iter().any(|(l, _)| *l == d.name) && !commands.iter().any(|(s, l, _)| *s == next && *l == d.name)
+            })
+            .map(|d| d.name.clone())
+    }
+
     fn go(
         mut sim: Simulation,
         waiting: &[(String, Val)],
@@ -332,6 +414,11 @@ impl Fork {
             // last month's state hash is made.
             sim.row_values()?;
         }
+        Fork::outlook(&sim).map(Some)
+    }
+
+    /// Where a look ahead ends: its rows, cells and state hash after its last month.
+    fn outlook(sim: &Simulation) -> Result<Outlook> {
         let model = sim.model();
         let cells = model
             .symbols
@@ -341,7 +428,7 @@ impl Fork {
             .filter_map(|d| sim.column(&d.name).map(|c| (d.name.clone(), reals(c))))
             .collect();
         let rows = sim.row_names().iter().cloned().zip(sim.row_values()?).collect();
-        Ok(Some(Outlook { hash: sim.state_hash(), rows, cells }))
+        Ok(Outlook { hash: sim.state_hash(), rows, cells })
     }
 
     /// One step up in a lever, from the value it has in the "as is" branch: for a real
@@ -828,6 +915,12 @@ impl Session {
         let fork = self.fork()?;
         let changes = self.checked(changes)?;
         fork.forecast(None, &changes, months, &|| false).map(|f| f.expect("never stopped"))
+    }
+
+    /// Stage S28: what each answer to the question `dilemma`, open now, would do (see
+    /// [`Answers`]): at most `months` ahead, fewer where a question would stop the game.
+    pub fn answers(&self, dilemma: &str, months: u64) -> Result<Answers> {
+        self.fork()?.answers(dilemma, months, &|| false).map(|a| a.expect("never stopped"))
     }
 
     /// Stage S21: the game's last month, ready to run again from where it stood before it

@@ -22,6 +22,9 @@
 # National Insurance rates, corporation tax); 1 elsewhere, and the real policies' own in
 # policies.toml.
 
+# Stage S28: every figure here is a number of capital, marked plain (shown without "%"), the
+# lever and the params as well as the capital and what is earned.
+
 [state.political_capital]
 label = "Political capital"
 doc = "What the government spends to pass bills: each costs 5, and up to 60 more the further it moves a policy. It is earned each month, more the higher your approval and in a parliament's first year, up to 100"
@@ -46,6 +49,7 @@ label = "Political capital spent on bills this month"
 doc = "What the bills passed this month cost"
 type = "real"
 unit = "1"
+plain = true
 default = 0.0
 player = false
 
@@ -53,30 +57,36 @@ player = false
 label = "Political capital any bill costs"
 type = "real"
 unit = "1"
+plain = true
 value = 5.0
 
 [param.capital_swing]
 label = "Political capital a bill costs for moving a policy across its whole range"
 type = "real"
 unit = "1"
+plain = true
 value = 60.0
 
 [param.capital_monthly]
 type = "real"
 unit = "1"
+plain = true
 value = 1.5
 
 [param.capital_from_support]
 type = "real"
 unit = "1"
+plain = true
 value = 5.0
 
 [param.capital_new_parliament]
 type = "real"
 unit = "1"
+plain = true
 value = 2.0
 
 [param.capital_most]
 type = "real"
 unit = "1"
+plain = true
 value = 100.0

@@ -539,7 +539,8 @@ and names what it is measured in, which a client puts after the figure. `plain =
 the same as leaving it out. Presentation only: the engine never computes with it and the
 unit stays `"1"` for the unit checks. The catalogue gives an entry's `plain` (true or false)
 and `measure` (the words, or ""). A lag of a plain value and the
-value a dilemma's effect leaves carry it. It is refused on a lever, a param, a flow, an
+value a dilemma's effect leaves carry it. Stage S28: a `lever` or `param` of type `real` in the
+unit `"1"` may carry it too, with the same meaning. It is refused on a flow, an
 account, a whole number, a true/false value or a value with a unit, and when it is neither
 true/false nor text that is not blank.
 
