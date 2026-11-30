@@ -100,6 +100,94 @@ const CAPS := 13  # tracked capitals for small labels
 const TITLE := 26
 const FIGURE := 34
 
+## Stage S29: every size of type in the game, by what the text is, at 100%. A script asks for a
+## size by its kind through `type_size` (a label's or a button's: `set_type`), never in pixels of
+## its own: tests/text_check.gd reads the scripts for it. What is read at length (cards, sheets,
+## the month's report, the strip's line, tooltips, the start screen) grows with the player's size
+## of text (`text_scale`, the Menu's "Size of the text"); the kinds in FIXED do not: the top bar
+## keeps room for every figure at its widest (rule 26), and a pennant is a flag on the strip, whose
+## height the board is laid out under. The board draws its own names at the size its layout gives
+## them (web.gd), which the window holds no more of.
+const TYPE := {
+	"body": FONT_SIZE,  # running words, a table's cell, a button's or a field's words
+	"caption": SMALL,  # a caption, a unit, a link, a step, a figure's change, a chart's axis
+	"caps": CAPS,  # small tracked capitals: a heading, a fold, a tab, a scale's ends, the House's counts
+	"aside": 13,  # the report's few words beside a line's coin
+	"tick": 12,  # a word at a tick of a drawn scale (a situation's thresholds)
+	"tile": 13,  # a household tile's words (12 at the least, where a line is long)
+	"tile_least": 12,
+	"action": 16,  # the primary button
+	"price": 17,  # Add policy: the verb and the price on a row's button
+	"row_name": 19,  # Add policy: a policy's name in its row
+	"issue": 16,  # Parliament: an issue's figure since the election
+	"lead": 20,  # Parliament: when the next election is
+	"subtitle": 22,  # a title inside a sheet (an area of Add policy) or the guide's step
+	"verdict": 22,  # a government's verdict ("Majority 4"), a tile's figure, a ledger's total
+	"report_head": 24,  # the month's report's heading
+	"title": TITLE,  # a card's title
+	"sheet_title": 32,  # a sheet's title
+	"figure": FIGURE,  # a figure that heads a card in words ("Now", "Not now")
+	"headline": 44,  # a card's headline figure
+	"display": 64,  # the game's name on the start screen
+	"tooltip": SMALL,  # a tooltip's words (they grow on the top bar too)
+	"bar_figure": 21,  # the top bar's figures and its date
+	"bar_caption": SMALL,  # a change under a figure on the top bar
+	"pennant": 14,  # a pennant's words on the strip
+}
+const FIXED := ["bar_figure", "bar_caption", "pennant"]
+## Stage S29: the sizes of text on offer, as factors of TYPE. 150% is the most that every card and
+## sheet holds at 1366x768 with the screen at 100% (tests/text_check.gd, folds_check --text).
+const TEXT_SIZES := [1.0, 1.15, 1.3, 1.5]
+## Stage S29: the size of text applied now (1 for 100%).
+static var text_scale := 1.0
+
+
+## Stage S29: the one place a size of type is given: the size of `kind` (a key of TYPE) in
+## pixels, grown by the player's size of text unless the kind is FIXED or `grows` is false (the
+## top bar's own theme). At 100% every kind is as it was set before, and none is under 12 px.
+static func type_size(kind: String, grows := true) -> int:
+	assert(TYPE.has(kind), "no kind of type called " + kind)
+	var px: int = TYPE.get(kind, FONT_SIZE)
+	if not grows or FIXED.has(kind):
+		return px
+	return roundi(px * text_scale)
+
+
+## Stage S29: a label's, a button's, a field's or a rich text's size set by its kind (`type_size`),
+## and kept on it (meta "type") so that `retype` sets it again when the size of text changes.
+## Returns the control.
+static func set_type(control: Control, kind: String) -> Control:
+	control.set_meta("type", kind)
+	var px := type_size(kind)
+	if control is RichTextLabel:
+		for key in ["normal_font_size", "bold_font_size", "italics_font_size", "bold_italics_font_size", "mono_font_size"]:
+			control.add_theme_font_size_override(key, px)
+	else:
+		control.add_theme_font_size_override("font_size", px)
+	return control
+
+
+## Stage S29: a label set at the size another control's words have now (a price on its button).
+static func same_type(control: Control, as_words_of: Control) -> void:
+	var px := as_words_of.get_theme_font_size("font_size")
+	if not control.has_theme_font_size_override("font_size") or control.get_theme_font_size("font_size") != px:
+		control.add_theme_font_size_override("font_size", px)
+
+
+## Stage S29: every size set by `set_type` under `root` set again at the size of text now.
+static func retype(root: Node) -> void:
+	for node in root.find_children("*", "Control", true, false):
+		if node.has_meta("type"):
+			set_type(node, str(node.get_meta("type")))
+	if root is Control and root.has_meta("type"):
+		set_type(root, str(root.get_meta("type")))
+
+
+## Stage S29: a length that grows with the text (a card's width, a column's, a drawn scale's room
+## for its words): `px` at 100%, in ems of the size of text. Whole pixels.
+static func em(px: float) -> float:
+	return roundf(px * text_scale)
+
 const TEXT_FILE := preload("res://fonts/IBMPlexSans.ttf")
 const DISPLAY_FILE := preload("res://fonts/Jost.ttf")
 ## Kept for the panels that name the old constants.
@@ -300,12 +388,23 @@ static func _triangle(size: int, up: bool, colour: Color) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-static func make_theme() -> Theme:
+## Stage S29: every size of type the theme gives, by its kind (`type_size`): grown by the size of
+## text, or not (`grows` false: the top bar's own theme). Called again when the size of text
+## changes: a theme changed in place lays out again everything under it.
+static func size_theme(theme: Theme, grows := true) -> void:
+	theme.default_font_size = type_size("body", grows)
+	for item in [["Primary", "action"], ["Quiet", "body"], ["Link", "caption"], ["Fold", "caps"], ["Tab", "caps"],
+			["Step", "caption"], ["Title", "title"], ["Figure", "figure"], ["Heading", "caps"], ["Muted", "caption"]]:
+		theme.set_font_size("font_size", item[0], type_size(item[1], grows))
+	theme.set_font_size("font_size", "TooltipLabel", type_size("tooltip"))  # a tooltip grows wherever it stands
+
+
+## Stage S29: `grows` false for the top bar's own theme, whose words keep their size.
+static func make_theme(grows := true) -> Theme:
 	var theme := Theme.new()
 	var body := text(400)
 	var strong := text(600)
 	theme.default_font = body
-	theme.default_font_size = FONT_SIZE
 	for type in ["Label", "LineEdit", "PopupMenu", "CheckBox", "TooltipLabel", "OptionButton"]:
 		theme.set_color("font_color", type, INK)
 	theme.set_color("default_color", "RichTextLabel", INK)
@@ -331,13 +430,11 @@ static func make_theme() -> Theme:
 	_button_states(theme, "Primary", _flat(OCHRE, INK, 2, 16, 8, 4), _flat(PRIMARY_HOVER, INK, 2, 16, 8, 4),
 		_flat(PRIMARY_PRESSED, INK, 2, 16, 8, 0), _flat(Color(OCHRE, 0.35), Color(INK, 0.35), 2, 16, 8, 0), INK, INK, Color(INK, 0.45))
 	theme.set_font("font", "Primary", display(600, 1))
-	theme.set_font_size("font_size", "Primary", 16)
 	# Quiet: secondary actions on the top bar, text with an ink edge only on hover.
 	theme.set_type_variation("Quiet", "Button")
 	_button_states(theme, "Quiet", _flat(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 2, 8, 8), _flat(Color(INK, 0.06), INK, 2, 8, 8),
 		_flat(Color(INK, 0.12), INK, 2, 8, 8), _flat(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 2, 8, 8), INK, INK, LINE)
 	theme.set_font("font", "Quiet", display(500, 1))
-	theme.set_font_size("font_size", "Quiet", 15)
 	theme.set_constant("h_separation", "Quiet", 8)
 	theme.set_constant("icon_max_width", "Quiet", 20)
 	# Link: an action inside a card ("Undo", "Back"): blue text.
@@ -349,7 +446,6 @@ static func make_theme() -> Theme:
 	underline.border_width_bottom = 1
 	_button_states(theme, "Link", _empty(0, 4), underline, underline, _empty(0, 4), BLUE, LINK_HOVER, LINE)
 	theme.set_font("font", "Link", text(600))
-	theme.set_font_size("font_size", "Link", SMALL)
 	# Stage S14.1: a link in a table's row, with no more room above and below than its text.
 	theme.set_type_variation("LinkRow", "Link")
 	var row_line := _flat(Color(0, 0, 0, 0), LINK_HOVER, 0, 0, 0)
@@ -372,7 +468,6 @@ static func make_theme() -> Theme:
 	fold_hover.expand_margin_right = 4
 	_button_states(theme, "Fold", _empty(0, 4), fold_hover, fold_hover, _empty(0, 4), INK, INK, MUTED)
 	theme.set_font("font", "Fold", display(600, 1))
-	theme.set_font_size("font_size", "Fold", CAPS)
 
 	# Stage S20: a tab, one of a row of sections of which one shows (Parliament's): tracked
 	# capitals as a fold's heading; the one chosen wears the chosen row's ochre tint, its ink
@@ -383,7 +478,6 @@ static func make_theme() -> Theme:
 	_button_states(theme, "Tab", _empty(12, 8), _flat(Color(INK, 0.06), Color(0, 0, 0, 0), 0, 12, 8),
 		tab_chosen, _empty(12, 8), INK, INK, MUTED)
 	theme.set_font("font", "Tab", display(600, 1))
-	theme.set_font_size("font_size", "Tab", CAPS)
 
 	# Stage S13.5: a step of a level policy's control: card stock, the step chosen in ink.
 	theme.set_type_variation("Step", "Button")
@@ -393,22 +487,17 @@ static func make_theme() -> Theme:
 	for key in ["font_pressed_color", "font_hover_pressed_color"]:
 		theme.set_color(key, "Step", CARD)
 	theme.set_font("font", "Step", text(500))
-	theme.set_font_size("font_size", "Step", SMALL)
 
 	# Text styles.
 	theme.set_type_variation("Title", "Label")
 	theme.set_font("font", "Title", display(500))
-	theme.set_font_size("font_size", "Title", TITLE)
 	theme.set_type_variation("Figure", "Label")
 	theme.set_font("font", "Figure", display(500))
-	theme.set_font_size("font_size", "Figure", FIGURE)
 	theme.set_type_variation("Heading", "Label")  # small tracked capitals over a section
 	theme.set_font("font", "Heading", display(600, 1))
-	theme.set_font_size("font_size", "Heading", CAPS)
 	theme.set_color("font_color", "Heading", MUTED)
 	theme.set_type_variation("Muted", "Label")
 	theme.set_color("font_color", "Muted", MUTED)
-	theme.set_font_size("font_size", "Muted", SMALL)
 
 	theme.set_stylebox("panel", "PanelContainer", _empty(0, 0))
 	theme.set_type_variation("Card", "PanelContainer")
@@ -450,7 +539,6 @@ static func make_theme() -> Theme:
 	theme.set_color("font_separator_color", "PopupMenu", MUTED)
 	theme.set_stylebox("panel", "TooltipPanel", _flat(INK, INK, 0, 12, 8))
 	theme.set_color("font_color", "TooltipLabel", CARD)
-	theme.set_font_size("font_size", "TooltipLabel", SMALL)
 	theme.set_icon("arrow", "OptionButton", _triangle(12, false, INK))
 	theme.set_constant("arrow_margin", "OptionButton", 12)  # stage S14.1: clear of the edge
 	for type in ["CheckBox", "PopupMenu"]:
@@ -486,6 +574,7 @@ static func make_theme() -> Theme:
 		theme.set_stylebox("grabber_pressed", type, grab_on)
 	# Spin boxes: the field only, with small ink arrows.
 	theme.set_icon("updown", "SpinBox", _updown())
+	size_theme(theme, grows)
 	return theme
 
 
@@ -698,7 +787,7 @@ static func verdict(label: Label, tone: String) -> Label:
 	if not label.has_meta("verdict_drawn"):
 		label.set_meta("verdict_drawn", true)
 		if label.horizontal_alignment in [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_FILL]:
-			var size_px := label.get_theme_font_size("font_size") if label.has_theme_font_size_override("font_size") else FONT_SIZE
+			var size_px := label.get_theme_font_size("font_size") if label.has_theme_font_size_override("font_size") else type_size("body")
 			var room: StyleBox = label.get_theme_stylebox("normal").duplicate() if label.has_theme_stylebox_override("normal") else StyleBoxEmpty.new()
 			room.content_margin_left = maxf(room.content_margin_left, 0.0) + mark_room(size_px)
 			label.add_theme_stylebox_override("normal", room)
@@ -758,8 +847,9 @@ static func mark_kind(tone: String) -> String:
 ## and the mark stands before the words' first letter, wherever `align` puts it in `width`.
 ## A caller drawing words to the left leaves `mark_room` before them.
 static func draw_verdict(canvas: CanvasItem, font: Font, at: Vector2, words: String, align := HORIZONTAL_ALIGNMENT_LEFT,
-		width := -1.0, size_px := FONT_SIZE, tone := "neither") -> void:
+		width := -1.0, size_px := -1, tone := "neither") -> void:
 	tone = tone if VERDICT_INK.has(tone) else "neither"
+	size_px = size_px if size_px > 0 else type_size("body")  # stage S29: the body's size, by default
 	canvas.draw_string(font, at, words, align, width, size_px, VERDICT_INK[tone])
 	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	var x := at.x
@@ -807,7 +897,7 @@ static func verdict_arrow(label: Label, tone: String, way: int) -> Label:
 	label.set_meta("arrow", signi(way))
 	if not label.has_meta("arrow_drawn"):
 		label.set_meta("arrow_drawn", true)
-		var size_px := label.get_theme_font_size("font_size") if label.has_theme_font_size_override("font_size") else FONT_SIZE
+		var size_px := label.get_theme_font_size("font_size") if label.has_theme_font_size_override("font_size") else type_size("body")
 		label.custom_minimum_size.x = maxf(label.custom_minimum_size.x, arrow_room(size_px))
 		label.draw.connect(func() -> void: _arrow_label(label))
 	if was != [tone, signi(way)]:

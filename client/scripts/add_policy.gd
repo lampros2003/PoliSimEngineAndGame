@@ -42,7 +42,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 	_areas = VBoxContainer.new()
 	_areas.name = "areas"
 	_areas.add_theme_constant_override("separation", 4)
-	_areas.custom_minimum_size.x = 230
+	_areas.custom_minimum_size.x = Palette.em(230)  # stage S29: columns in ems
 	add_child(_areas)
 	var group := ButtonGroup.new()
 	for a in areas:
@@ -76,7 +76,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 	add_child(right)
 	_title = Label.new()
 	_title.theme_type_variation = "Title"
-	_title.add_theme_font_size_override("font_size", 22)
+	Palette.set_type(_title, "subtitle")  # stage S29: sizes by kind
 	right.add_child(_title)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -110,7 +110,7 @@ var _room := 600.0
 
 func _fit_list() -> void:
 	var tall := maxf(_list.get_combined_minimum_size().y, _areas.get_combined_minimum_size().y - 90.0)
-	var want := Vector2(560, minf(tall + 4.0, _room))
+	var want := Vector2(Palette.em(560), minf(tall + 4.0, _room))
 	if want.is_equal_approx(_scroll.custom_minimum_size):
 		return
 	_scroll.custom_minimum_size = want
@@ -133,7 +133,7 @@ func show_area(name: String) -> void:
 		none.text = "All in force."
 		none.theme_type_variation = "Muted"
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		none.custom_minimum_size.x = 520
+		none.custom_minimum_size.x = Palette.em(520)
 		_list.add_child(none)
 	for item in list:
 		keys.append(str(item["key"]))
@@ -198,14 +198,14 @@ func _row(item: Dictionary) -> Button:
 	var name := Label.new()
 	name.text = str(item["label"])
 	name.add_theme_font_override("font", Palette.display(500))
-	name.add_theme_font_size_override("font_size", 19)
+	Palette.set_type(name, "row_name")
 	words.add_child(name)
 	var line := Label.new()
 	line.text = str(item["line"])
 	line.theme_type_variation = "Muted"
 	line.set_meta("content", true)  # the model's own line on the policy
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.custom_minimum_size.x = 240
+	line.custom_minimum_size.x = Palette.em(240)
 	words.add_child(line)
 	var cheer: Array = item.get("cheer", [])
 	var boo: Array = item.get("boo", [])
@@ -215,8 +215,7 @@ func _row(item: Dictionary) -> Button:
 		who.fit_content = true
 		who.scroll_active = false
 		who.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		who.add_theme_font_size_override("normal_font_size", Palette.SMALL)
-		who.add_theme_font_size_override("bold_font_size", Palette.SMALL)
+		Palette.set_type(who, "caption")
 		# Stage S15.3: each on a line of its own, never broken after its heading. Stage S20: each
 		# group's own pictogram, small, before its name, in ink as the board's ring and
 		# Parliament's table wear it: the board shows the groups only as pictograms, and here the
@@ -300,7 +299,7 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	chip.name = "price"
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.size_flags_horizontal = Control.SIZE_SHRINK_END
-	chip.custom_minimum_size.x = 96
+	chip.custom_minimum_size.x = Palette.em(96)
 	var states := {
 		"rest": Palette._flat(Palette.CARD, Palette.INK, 2, 12, 8, 3),
 		"hover": Palette._flat(Palette.HOVER, Palette.INK, 2, 12, 8, 3),
@@ -324,7 +323,7 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	verb.name = "verb"
 	verb.text = "Add"
 	verb.add_theme_font_override("font", Palette.display(600))
-	verb.add_theme_font_size_override("font_size", 17)
+	Palette.set_type(verb, "price")
 	verb.add_theme_color_override("font_color", ink)
 	line.add_child(verb)
 	if price >= 0.0:
@@ -342,7 +341,7 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	figure.text = "%.1f" % price if price >= 0.0 else ""  # a model without political capital has no price
 	figure.visible = price >= 0.0
 	figure.add_theme_font_override("font", Palette.display(600))
-	figure.add_theme_font_size_override("font_size", 17)
+	Palette.set_type(figure, "price")
 	var falls := affordable and item.has("votes") and not bool(item.get("passes", true))
 	figure.add_theme_color_override("font_color", Palette.MUTED if falls else ink)
 	if falls:
@@ -377,7 +376,7 @@ func _vote(ayes: int, noes: int, passes: bool, words := "") -> HBoxContainer:
 	var count := Label.new()
 	count.text = words if words != "" else Format.vote(ayes, noes)
 	count.add_theme_font_override("font", Palette.text(600))
-	count.add_theme_font_size_override("font_size", Palette.SMALL)
+	Palette.set_type(count, "caption")
 	count.add_theme_color_override("font_color", tone)
 	vote.add_child(count)
 	return vote

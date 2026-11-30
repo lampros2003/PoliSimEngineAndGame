@@ -260,7 +260,7 @@ class BillMarks extends HBoxContainer:
 		against = Label.new()
 		against.name = "against"
 		against.theme_type_variation = "Muted"
-		against.add_theme_font_size_override("font_size", Palette.SMALL)
+		Palette.set_type(against, "caption")  # stage S29: by its kind
 		against.visible = false
 		against.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		against.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -269,7 +269,7 @@ class BillMarks extends HBoxContainer:
 	func _figure() -> Label:
 		var label := Label.new()
 		label.add_theme_font_override("font", Palette.text(600))
-		label.add_theme_font_size_override("font_size", Palette.SMALL)
+		Palette.set_type(label, "caption")
 		label.mouse_filter = Control.MOUSE_FILTER_PASS  # for its words under the pointer
 		return label
 
@@ -571,7 +571,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	_history.add_child(Palette.caps("History" if levers.size() == 1 else "History: " + str(_rows[_chart_lever]["entry"].get("label", _chart_lever))))
 	chart = Chart.new()
 	chart.fmt = fmt
-	chart.custom_minimum_size = Vector2(0, 160)
+	chart.custom_minimum_size = Vector2(0, Palette.em(160))  # stage S29: taller with its words
 	_history.add_child(chart)
 	_history.visible = false  # stage S20: until show_history gives it two months
 
@@ -615,7 +615,7 @@ func _build_put_price() -> void:
 		if put_price == null:
 			return
 		put_price.add_theme_font_override("font", put_button.get_theme_font("font"))
-		put_price.add_theme_font_size_override("font_size", put_button.get_theme_font_size("font_size"))
+		Palette.same_type(put_price, put_button)
 		var ink := put_button.get_theme_color("font_disabled_color" if put_button.disabled else "font_color")
 		if put_price.has_meta("struck") and not put_button.disabled:
 			ink = Palette.MUTED
@@ -699,7 +699,7 @@ func _muted(words: String) -> Label:
 	label.text = words
 	label.theme_type_variation = "Muted"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(420, 0)
+	label.custom_minimum_size = Vector2(Palette.em(420), 0)  # stage S29: in ems
 	return label
 
 
@@ -766,7 +766,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	slider.custom_minimum_size = Vector2(200, 24)
 	controls.add_child(slider)
 	var spin := Field.new()
-	spin.custom_minimum_size = Vector2(150, 0)
+	spin.custom_minimum_size = Vector2(Palette.em(150), 0)
 	spin.name = "lever_" + name
 	spin.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var scale := _scale(entry)
@@ -861,7 +861,7 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	var pending := Label.new()
 	pending.add_theme_color_override("font_color", Palette.PENDING)
 	pending.add_theme_font_override("font", Palette.text(600))
-	pending.add_theme_font_size_override("font_size", Palette.SMALL)
+	Palette.set_type(pending, "caption")
 	bottom.add_child(pending)
 	var marks := BillMarks.new()
 	marks.price_elsewhere = introducing  # stage S27: on the button that puts the bill
@@ -1243,7 +1243,7 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			# cheer), so their bars start from one line; a longer name is cut short, whole in its tooltip.
 			# Stage S20: 300 px, for the Budget's lines named as money ("Spending on debt interest to
 			# UK holders") whole.
-			name.custom_minimum_size = Vector2(300, 0)
+			name.custom_minimum_size = Vector2(Palette.em(300), 0)  # stage S29: columns in ems
 			name.clip_text = true
 			name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			Focus.tip(name, str(item[1]))
@@ -1254,7 +1254,7 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			name.pressed.connect(func() -> void: follow.emit(target))
 			grid.add_child(name)
 			var bar := Bar.new()
-			bar.custom_minimum_size = Vector2(150, 18)
+			bar.custom_minimum_size = Vector2(Palette.em(150), 18)
 			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			# Stage S17.1: no bar beside "no change" (a move too small to show had a sliver of one).
 			bar.fraction = it["fraction"]
@@ -1265,7 +1265,7 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			var amount := Label.new()
 			amount.text = str(it.get("nought", it["said"]))
 			amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			amount.custom_minimum_size = Vector2(110, 0)
+			amount.custom_minimum_size = Vector2(Palette.em(110), 0)
 			# Stage S22: the figure in its bar's colour (GOOD, BAD or ink; muted with no bar): the
 			# verdict was in the bar alone, beside a figure in ink.
 			bar.figure = amount

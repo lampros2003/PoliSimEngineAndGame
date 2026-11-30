@@ -125,7 +125,7 @@ var last_verdict: Array = []
 var coalition := false
 ## Stage S22: the size a government's verdict ("Majority 4") is set at wherever it stands: at
 ## the head of Parliament, on election night and at the end of the term, as their figures.
-const VERDICT_SIZE := 22
+## Stage S29: its kind of type is "verdict" (Palette.TYPE).
 ## Stage S23: election night's plate, a square beside the verdicts; and the width of each of the
 ## columns of figures in its table of results.
 const PLATE_SIDE := 120.0
@@ -156,7 +156,7 @@ func _ready() -> void:
 	box.add_child(top)
 	_election = Label.new()
 	_election.add_theme_font_override("font", Palette.display(500))
-	_election.add_theme_font_size_override("font_size", 20)
+	Palette.set_type(_election, "lead")  # stage S29: sizes by kind
 	top.add_child(_election)
 	# Stage S19: the government's standing as figures, each under its name (it was a sentence).
 	_figures = HBoxContainer.new()
@@ -169,7 +169,7 @@ func _ready() -> void:
 	_issues.visible = false
 	box.add_child(_issues)
 	_bar = Control.new()
-	_bar.custom_minimum_size = Vector2(600, 164)  # stage S23: 14 more for the rule's words over the House
+	_bar.custom_minimum_size = Vector2(600, Palette.em(164))  # stage S23: 14 more for the rule's words over the House
 	_bar.draw.connect(_draw_bar)
 	box.add_child(_bar)
 	_grid = GridContainer.new()
@@ -263,17 +263,17 @@ func _section(title: String, body: Control) -> VBoxContainer:
 
 ## Stage S25: `color` is a colour, or a verdict's word ("good", "bad", "neither", "nothing"), which
 ## Palette.verdict sets with its mark after the alignment.
-func _cell(text: String, color: Variant = Palette.TEXT, right := true, size := Palette.FONT_SIZE) -> Label:
+func _cell(text: String, color: Variant = Palette.TEXT, right := true, kind := "body") -> Label:
 	var label := Label.new()
 	label.text = text
 	if color is Color:
 		label.add_theme_color_override("font_color", color)
-	label.add_theme_font_size_override("font_size", size)
-	if size == Palette.SMALL:
+	Palette.set_type(label, kind)  # stage S29: by its kind
+	if kind == "caption":
 		label.theme_type_variation = "Heading"
 	if right:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(90, 0)
+		label.custom_minimum_size = Vector2(Palette.em(90), 0)  # stage S29: columns in ems
 	else:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if color is String:
@@ -283,6 +283,7 @@ func _cell(text: String, color: Variant = Palette.TEXT, right := true, size := P
 
 ## Shows the panel when the scenario has a [play.politics] table.
 func build(play: Dictionary) -> void:
+	_bar.custom_minimum_size.y = Palette.em(164)  # stage S29: the House's words at the size of text now
 	settings = play.get("politics", {})
 	visible = not settings.is_empty()
 	for child in _grid.get_children():
@@ -327,7 +328,7 @@ func _build_ring_groups(board: Control) -> void:
 		name.text = str(node["label"])
 		name.theme_type_variation = "LinkRow"
 		name.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		name.custom_minimum_size = Vector2(190, 0)
+		name.custom_minimum_size = Vector2(Palette.em(190), 0)
 		# Stage S19: the group's own pictogram, as its arc of the board's ring wears it and in
 		# the board's ink: the ring's pictures and these names teach each other.
 		if node.get("icon") is Texture2D:
@@ -339,7 +340,7 @@ func _build_ring_groups(board: Control) -> void:
 		name.pressed.connect(func() -> void: group_pressed.emit(key, name.get_global_rect()))
 		_groups.add_child(name)
 		var bar := Control.new()
-		bar.custom_minimum_size = Vector2(160, 18)
+		bar.custom_minimum_size = Vector2(Palette.em(160), 18)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.draw.connect(func() -> void: _draw_approval(bar))
 		var cells := [_cell("–"), bar, _cell("–"), _cell("–", Palette.MUTED)]
@@ -359,11 +360,11 @@ func _head_row(grid: GridContainer) -> void:
 	# Stage S22: "Share of the electorate", as a group's popup names the same figure.
 	for heading in ["", "Share of the electorate", "scale", "Approval", "Change"]:
 		if heading != "scale":
-			grid.add_child(_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
+			grid.add_child(_cell(heading, Palette.MUTED, heading != "", "caption"))
 			continue
 		var scale := Control.new()
 		scale.name = "scale"
-		scale.custom_minimum_size = Vector2(160, 18)
+		scale.custom_minimum_size = Vector2(Palette.em(160), Palette.em(18))
 		scale.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scale.draw.connect(func() -> void: _draw_scale(scale))
 		grid.add_child(scale)
@@ -375,28 +376,29 @@ func _head_row(grid: GridContainer) -> void:
 ## and the tick at the national figure, named.
 func _draw_scale(c: Control) -> void:
 	var font := Palette.display(600, 1)
+	var px := Palette.type_size("caption")  # stage S29: read with the sheet, it grows with the text
 	var w := c.size.x
 	var base := c.size.y - 4.0
 	var top := float(c.get_meta("full", BAR_FULL))  # stage S26: as far as the table must reach
 	var full := "%d%%" % roundi(top * 100.0)
-	var full_w := font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
-	var nought_w := font.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
-	c.draw_string(font, Vector2(0, base), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
-	c.draw_string(font, Vector2(w - full_w, base), full, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
+	var full_w := font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var nought_w := font.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	c.draw_string(font, Vector2(0, base), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
+	c.draw_string(font, Vector2(w - full_w, base), full, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
 	var national := float(c.get_meta("national", -1.0))
 	if national < 0.0:
 		return
 	var x := w * clampf(national / top, 0.0, 1.0)
 	c.draw_line(Vector2(x, c.size.y - 8.0), Vector2(x, c.size.y + 2.0), Palette.INK, 2.0)
 	var words := "national"
-	var words_w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
+	var words_w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	# Stage S26: the tick's name on the side that has room, never over the end's figures ("0" and
 	# the scale's top): to the left of the tick where it ends short of the top's figure (it was
 	# drawn over "50%" when the coalition's figure lay at the end of the scale), else to the right.
 	if x - 6.0 - words_w >= nought_w + 8.0 and x - 6.0 <= w - full_w - 8.0:
-		c.draw_string(font, Vector2(x - 6.0 - words_w, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
+		c.draw_string(font, Vector2(x - 6.0 - words_w, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
 	elif x + 6.0 + words_w <= w - full_w - 8.0:
-		c.draw_string(font, Vector2(x + 6.0, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.MUTED)
+		c.draw_string(font, Vector2(x + 6.0, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
 
 
 ## Stage S15.3: the stances: each a labelled scale, its ends named with their belief groups.
@@ -409,7 +411,7 @@ func _build_stances(list: Array) -> void:
 	for item in list:
 		var scale := Control.new()
 		scale.name = "stance_" + str(item.get("row", ""))
-		scale.custom_minimum_size = Vector2(0, 76)
+		scale.custom_minimum_size = Vector2(0, Palette.em(76))
 		var info := {"item": item, "value": 0.0, "control": scale, "words": ""}
 		scale.draw.connect(func() -> void: _draw_stance(scale, info))
 		_stances.add_child(scale)
@@ -430,18 +432,22 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	var strong := Palette.text(600)
 	var value := float(info["value"])
 	var span := maxf(3.0, ceilf(absf(value) * 1.2))
-	var x0 := 200.0
-	var x1 := w - 200.0
-	var y := 26.0
+	# Stage S29: the ends' words, the figures and the lines under the scale grow with the text (k).
+	var em := Palette.text_scale
+	var caps_px := Palette.type_size("caps")
+	var px := Palette.type_size("caption")
+	var x0 := roundf(200.0 * em)
+	var x1 := w - roundf(200.0 * em)
+	var y := roundf(26.0 * em)
 	# Each end's number takes this much between the scale and the end's words.
-	var numbered := 36.0
+	var numbered := roundf(36.0 * em)
 	c.draw_line(Vector2(x0, y), Vector2(x1, y), Palette.INK, 2.0)
 	for k in range(-int(span), int(span) + 1):
 		var x := lerpf(x0, x1, (float(k) + span) / (2.0 * span))
 		c.draw_line(Vector2(x, y - (7.0 if k == 0 else 4.0)), Vector2(x, y + (7.0 if k == 0 else 4.0)), Palette.INK if k == 0 else Color(Palette.INK, 0.5), 1.5 if k == 0 else 1.0)
-	c.draw_string(body, Vector2((x0 + x1) / 2.0 - 20.0, y + 21.0), "0", HORIZONTAL_ALIGNMENT_CENTER, 40.0, Palette.CAPS, Palette.MUTED)
-	c.draw_string(body, Vector2(x0 - numbered, y + 5.0), Format.signed(-span), HORIZONTAL_ALIGNMENT_RIGHT, numbered - 8.0, Palette.CAPS, Palette.MUTED)
-	c.draw_string(body, Vector2(x1 + 8.0, y + 5.0), Format.signed(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, Palette.CAPS, Palette.MUTED)
+	c.draw_string(body, Vector2((x0 + x1) / 2.0 - 20.0, y + roundf(21.0 * em)), "0", HORIZONTAL_ALIGNMENT_CENTER, 40.0, caps_px, Palette.MUTED)
+	c.draw_string(body, Vector2(x0 - numbered, y + roundf(5.0 * em)), Format.signed(-span), HORIZONTAL_ALIGNMENT_RIGHT, numbered - 8.0, caps_px, Palette.MUTED)
+	c.draw_string(body, Vector2(x1 + 8.0, y + roundf(5.0 * em)), Format.signed(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, caps_px, Palette.MUTED)
 	var mx := lerpf(x0, x1, (clampf(value, -span, span) + span) / (2.0 * span))
 	var marker := PackedVector2Array([Vector2(mx, y - 3), Vector2(mx - 9, y - 18), Vector2(mx + 9, y - 18)])
 	c.draw_colored_polygon(marker, Palette.OCHRE)
@@ -450,22 +456,22 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	# Where the marker stands, beside it (at nought the scale's own "0" says it).
 	if absf(value) >= 0.05:
 		var stands := Format.signed(value, 1)  # stage S23: steps along a stance have no unit
-		var stands_w := strong.get_string_size(stands, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL).x
+		var stands_w := strong.get_string_size(stands, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var at := mx + 14.0 if mx + 14.0 + stands_w <= x1 - 8.0 else mx - 14.0 - stands_w
-		c.draw_string(strong, Vector2(at, y - 7.0), stands, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.SMALL, Palette.INK)
+		c.draw_string(strong, Vector2(at, y - 7.0), stands, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.INK)
 	for end in ["low", "high"]:
 		var words := str(item.get(end, ""))
 		var group := str(item.get(end + "_group", ""))
 		var x := 0.0 if end == "low" else x1 + numbered + 4.0
 		var width := x0 - numbered - 4.0 if end == "low" else w - x
 		var align := HORIZONTAL_ALIGNMENT_RIGHT if end == "low" else HORIZONTAL_ALIGNMENT_LEFT
-		c.draw_string(strong, Vector2(x, y + 5), words, align, width, Palette.SMALL, Palette.INK)
+		c.draw_string(strong, Vector2(x, y + roundf(5.0 * em)), words, align, width, px, Palette.INK)
 		if group_info.has(group):
-			c.draw_string(body, Vector2(x, y + 24), str(group_info[group]["label"]), align, width, Palette.SMALL, Palette.MUTED)
+			c.draw_string(body, Vector2(x, y + roundf(24.0 * em)), str(group_info[group]["label"]), align, width, px, Palette.MUTED)
 			if str(group_info[group]["approval"]) != "":
-				c.draw_string(body, Vector2(x, y + 42), "approval " + str(group_info[group]["approval"]), align, width, Palette.SMALL, Palette.MUTED)
+				c.draw_string(body, Vector2(x, y + roundf(42.0 * em)), "approval " + str(group_info[group]["approval"]), align, width, px, Palette.MUTED)
 	if str(info["words"]) != "":
-		c.draw_string(body, Vector2(x0, y + 42), str(info["words"]), HORIZONTAL_ALIGNMENT_CENTER, x1 - x0, Palette.SMALL, Palette.MUTED)
+		c.draw_string(body, Vector2(x0, y + roundf(42.0 * em)), str(info["words"]), HORIZONTAL_ALIGNMENT_CENTER, x1 - x0, px, Palette.MUTED)
 
 
 ## Stage S15.3: the regions, off the ring: a row each, as in the groups' table.
@@ -480,10 +486,10 @@ func _build_places(list: Array) -> void:
 	_head_row(_places)
 	for item in list:
 		var name := _cell(str(item.get("label", "")), Palette.TEXT, false)
-		name.custom_minimum_size = Vector2(190, 0)
+		name.custom_minimum_size = Vector2(Palette.em(190), 0)
 		_places.add_child(name)
 		var bar := Control.new()
-		bar.custom_minimum_size = Vector2(160, 18)
+		bar.custom_minimum_size = Vector2(Palette.em(160), 18)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.mouse_filter = Control.MOUSE_FILTER_PASS
 		bar.draw.connect(func() -> void: _draw_approval(bar))
@@ -671,7 +677,7 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 	# the top bar's "Approval", under the same word (it stood under "Polls" here and "Approval" at
 	# the head of the sheet).
 	for heading in ["", "Approval", "Change", "Seats", "If held now"]:
-		_grid.add_child(_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
+		_grid.add_child(_cell(heading, Palette.MUTED, heading != "", "caption"))
 	for i in labels.size():
 		var swatch := HBoxContainer.new()
 		swatch.add_theme_constant_override("separation", 8)
@@ -681,7 +687,7 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		swatch.add_child(dot)
 		var name := _cell(labels[i], Palette.TEXT, false)
-		name.custom_minimum_size = Vector2(190, 0)
+		name.custom_minimum_size = Vector2(Palette.em(190), 0)
 		swatch.add_child(name)
 		_grid.add_child(swatch)
 		var cells := [name, _cell("–"), _cell("–", Palette.MUTED), _cell("–"), _cell("–", Palette.MUTED)]
@@ -785,7 +791,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 		var said := verdict(int(government_seats), int(total), majority)
 		figures[1][3] = str(said[0]) if bool(said[1]) else "%d short of %d" % [majority - int(government_seats), majority]
 		figures[1][4] = "good" if bool(said[1]) else "bad"  # stage S25: a verdict's word
-		figures[1].append(VERDICT_SIZE)
+		figures[1].append("verdict")
 	var approval: Variant = own_now if own_now != null else support
 	if approval != null:
 		var moved := _moved(approval, own_before if own_now != null else support_before)
@@ -903,7 +909,7 @@ func _show_issues(cells_of: Callable) -> void:
 			run.add_theme_constant_override("separation", 24)
 			group.add_child(run)
 			_issues.add_child(group)
-		run.add_child(_tile(labels[i], labels[i], words, "", "nothing", "", 16, tone))
+		run.add_child(_tile(labels[i], labels[i], words, "", "nothing", "", "issue", tone))
 		issues_shown[labels[i]] = words
 	Focus.tip(_issues, "A fall costs the government votes, most among the age groups that care most.")
 
@@ -927,7 +933,7 @@ func _show_figures(list: Array, labels := PackedStringArray(), government_at: Ar
 			said.size_flags_vertical = Control.SIZE_SHRINK_END
 			# Stage S26: its mark hangs before it (hang_mark), in the gap after the figure.
 			if said.has_meta("mark_hangs"):
-				line.add_theme_constant_override("separation", 8 + int(Palette.mark_room(VERDICT_SIZE)))
+				line.add_theme_constant_override("separation", 8 + int(Palette.mark_room(Palette.type_size("verdict"))))
 			line.add_child(said)
 		if str(item[0]) == "government":
 			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -972,7 +978,7 @@ static func _in_government(name: Label, governs: bool) -> void:
 ## A figure under its name in small capitals, with its change beside it where it has one.
 ## Stage S25: `moved_tone` and `tone` are verdicts' words, set by Palette.verdict with their marks;
 ## no `tone` is a figure that says none, in ink.
-func _tile(key: String, heading: String, words: String, moved: String, moved_tone: String, tip: String, size := 22, tone := "") -> VBoxContainer:
+func _tile(key: String, heading: String, words: String, moved: String, moved_tone: String, tip: String, kind := "verdict", tone := "") -> VBoxContainer:
 	var tile := VBoxContainer.new()
 	tile.name = key
 	tile.add_theme_constant_override("separation", 0)
@@ -984,7 +990,7 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 	var figure := Label.new()
 	figure.text = words
 	figure.add_theme_font_override("font", Palette.display(500))
-	figure.add_theme_font_size_override("font_size", size)
+	Palette.set_type(figure, kind)
 	# Stage S25: a figure that says no verdict (the government, the seats, the approval) stays flush
 	# under its heading. Stage S26: so does one that may (an issue's change): in a row of tiles every
 	# figure stands flush under its heading, and a verdict's mark hangs into the gap before it
@@ -1001,7 +1007,7 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 		var change := Label.new()
 		change.text = moved
 		change.add_theme_font_override("font", Palette.text(600))
-		change.add_theme_font_size_override("font_size", Palette.SMALL)
+		Palette.set_type(change, "caption")
 		Palette.verdict(change, moved_tone)
 		change.size_flags_vertical = Control.SIZE_SHRINK_END
 		line.add_child(change)
@@ -1088,10 +1094,15 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 		total += seats[i]
 	if total <= 0.0:
 		return
+	# Stage S29: the House's counts are read with its sheet: they, and the room for them over and
+	# under the seats, grow with the text.
+	var em := Palette.text_scale
+	var caps_px := Palette.type_size("caps")
+	under = roundf(under * em)
 	var layout := house_layout(seats, governing, rows)
 	var cell := minf(c.size.x / maxf(float(layout["width"]), 1.0), (c.size.y - under) / rows)
 	var r := cell * 0.38
-	var top := HOUSE_OVER  # the rule's words over the seats
+	var top := roundf(HOUSE_OVER * em)  # the rule's words over the seats
 	var bands := []  # [bloc, left, right]
 	for b in layout["blocs"]:
 		var i: int = b[0]
@@ -1116,22 +1127,22 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 	# as the government's own majority, which is its seats past this rule). Stage S23: over its
 	# head, centred on it, and kept inside the control at either end.
 	var to_win := "%s TO WIN" % Format.count_text(majority)
-	var to_win_w := font.get_string_size(to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
+	var to_win_w := font.get_string_size(to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px).x
 	var said_at := clampf(x - to_win_w / 2.0, 0.0, maxf(0.0, c.size.x - to_win_w))
-	c.draw_string(font, Vector2(said_at, top - 8.0), to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.INK)
+	c.draw_string(font, Vector2(said_at, top - 8.0), to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.INK)
 	# The stretches of the line under the House, and of the line over it, already said.
 	var taken := [[], [Vector2(said_at - 8.0, said_at + to_win_w + 8.0)]]
 	var figures := Palette.text(500)
 	for band in bands:
 		var words := Format.count_text(seats[band[0]])  # stage S23: whole seats, a count
-		var w := figures.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
+		var w := figures.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px).x
 		var mid := (float(band[1]) + float(band[2])) / 2.0
 		var left := clampf(mid - w / 2.0, 0.0, maxf(0.0, c.size.x - w))
 		var span := Vector2(left, left + w)
 		for line in 2:
 			if (taken[line] as Array).any(func(t: Vector2) -> bool: return span.x < t.y and span.y > t.x):
 				continue
-			c.draw_string(figures, Vector2(span.x, bottom + 17.0 if line == 0 else top - 8.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
+			c.draw_string(figures, Vector2(span.x, bottom + roundf(17.0 * em) if line == 0 else top - 8.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.MUTED)
 			(taken[line] as Array).append(Vector2(span.x - 8.0, span.y + 8.0))
 			break
 
@@ -1172,6 +1183,7 @@ static func house_said(labels: PackedStringArray, seats: PackedFloat64Array, gov
 static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: PackedFloat64Array, under := HOUSE_WORDS) -> int:
 	var best := SEAT_ROWS
 	var best_cell := 0.0
+	under = roundf(under * Palette.text_scale)  # stage S29: as draw_house keeps it
 	for rows in range(SEAT_ROWS, 61):
 		# Stage S27: the House's width as house_layout sets it, gaps and all.
 		var columns: float = house_layout(seats, governing, rows)["width"]
@@ -1184,7 +1196,7 @@ static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: Pack
 
 ## Stage S21: a government as its blocs: each a square in its colour and its seats, the
 ## bloc's name under the pointer (a coalition's names, listed, were cut with an ellipsis).
-static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, which: Array, size := 22) -> HBoxContainer:
+static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, which: Array, kind := "verdict") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "blocs"
 	row.add_theme_constant_override("separation", 16)
@@ -1195,6 +1207,7 @@ static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, whic
 		Focus.tip(bloc, labels[i] if i < labels.size() else "")
 		var square := ColorRect.new()
 		square.color = BLOC_COLOURS[i % BLOC_COLOURS.size()]
+		var size := Palette.type_size(kind)
 		square.custom_minimum_size = Vector2(roundf(size * 0.64), roundf(size * 0.64))
 		square.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		square.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1202,7 +1215,7 @@ static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, whic
 		var figure := Label.new()
 		figure.text = "%d" % int(seats[i]) if i < seats.size() else "–"
 		figure.add_theme_font_override("font", Palette.display(500))
-		figure.add_theme_font_size_override("font_size", size)
+		Palette.set_type(figure, kind)
 		figure.mouse_filter = Control.MOUSE_FILTER_PASS
 		bloc.add_child(figure)
 		row.add_child(bloc)
@@ -1226,7 +1239,7 @@ static func verdict_figure(words: String, tone: String) -> Label:
 	figure.name = "verdict"
 	figure.text = words
 	figure.add_theme_font_override("font", Palette.display(500))
-	figure.add_theme_font_size_override("font_size", VERDICT_SIZE)
+	Palette.set_type(figure, "verdict")
 	if tone == "neither":
 		figure.add_theme_color_override("font_color", Palette.INK)  # another's standing: flush under its heading
 	else:
@@ -1305,7 +1318,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		var figure := Label.new()
 		figure.text = "%d seats" % mine
 		figure.add_theme_font_override("font", Palette.display(500))
-		figure.add_theme_font_size_override("font_size", VERDICT_SIZE)
+		Palette.set_type(figure, "verdict")
 		figure.add_theme_color_override("font_color", Palette.INK)
 		line.add_child(figure)
 		if change != 0:
@@ -1313,7 +1326,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 			moved.text = Format.signed(change)
 			Focus.tip(moved, "Seats won or lost")
 			moved.add_theme_font_override("font", Palette.text(600))
-			moved.add_theme_font_size_override("font_size", Palette.SMALL)
+			Palette.set_type(moved, "caption")
 			Palette.verdict(moved, "good" if change > 0 else "bad")  # stage S25: with its mark
 			moved.size_flags_vertical = Control.SIZE_SHRINK_END
 			line.add_child(moved)
@@ -1362,7 +1375,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	box.add_child(bottom)
 	var house := Control.new()
 	house.name = "house"
-	house.custom_minimum_size = Vector2(160, 200)
+	house.custom_minimum_size = Vector2(Palette.em(160), Palette.em(200))
 	house.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	house.draw.connect(func() -> void: draw_house(house, now, gov, float(majority), house_rows(house.size, now, gov, 44.0), 44.0))
 	house.resized.connect(house.queue_redraw)
@@ -1376,9 +1389,9 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	grid.add_theme_constant_override("v_separation", 4)
 	Palette.rule_rows(grid)
 	for heading in ["", "Votes", "Seats", "Change"]:
-		var said_over := _cell(heading, Palette.MUTED, heading != "", Palette.SMALL)
+		var said_over := _cell(heading, Palette.MUTED, heading != "", "caption")
 		if heading != "":
-			said_over.custom_minimum_size = Vector2(RESULT_COLUMN, 0)
+			said_over.custom_minimum_size = Vector2(Palette.em(RESULT_COLUMN), 0)
 		grid.add_child(said_over)
 	for i in labels.size():
 		var n := int(now[i]) if i < now.size() else 0
@@ -1407,6 +1420,6 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	# keeps its seats large; the names as wide as the longest.
 	for cell in grid.get_children():
 		if cell is Label and (cell as Label).horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
-			(cell as Label).custom_minimum_size = Vector2(RESULT_COLUMN, 0)
+			(cell as Label).custom_minimum_size = Vector2(Palette.em(RESULT_COLUMN), 0)
 	bottom.add_child(grid)
 	return box

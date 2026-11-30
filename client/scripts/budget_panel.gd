@@ -46,7 +46,7 @@ func _ready() -> void:
 	box.add_child(_title)
 	# Stage S13.2: revenue against spending as two printed bars, the gap between them named.
 	_summary = Control.new()
-	_summary.custom_minimum_size = Vector2(0, 104)
+	_summary.custom_minimum_size = Vector2(0, Palette.em(104))  # stage S29: grows with its words
 	_summary.draw.connect(_draw_summary)
 	box.add_child(_summary)
 	_grid = GridContainer.new()
@@ -57,16 +57,16 @@ func _ready() -> void:
 	box.add_child(_grid)
 
 
-func _cell(text: String, color := Palette.TEXT, right := true, size := Palette.FONT_SIZE) -> Label:
+func _cell(text: String, color := Palette.TEXT, right := true, kind := "body") -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_font_size_override("font_size", size)
-	if size == Palette.SMALL:
+	Palette.set_type(label, kind)  # stage S29: by its kind
+	if kind == "caption":
 		label.theme_type_variation = "Heading"
 	if right:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(130, 0)
+		label.custom_minimum_size = Vector2(Palette.em(130), 0)  # stage S29: a column in ems
 	else:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # the names take the room left, the figures to the right
 	return label
@@ -76,7 +76,7 @@ func _cell(text: String, color := Palette.TEXT, right := true, size := Palette.F
 ## by the layout: a link has no room at its sides now, and the totals are no longer set in
 ## from it by two spaces (which put them 3 px off the lines).
 func _section(title: String) -> void:
-	_grid.add_child(_cell(title, Palette.MUTED, false, Palette.SMALL))
+	_grid.add_child(_cell(title, Palette.MUTED, false, "caption"))
 	for i in 4:
 		var blank := Control.new()
 		_grid.add_child(blank)
@@ -92,9 +92,9 @@ func _line(name: String, entry: Dictionary, sign: int) -> void:
 	label.text = str(entry.get("label", name))
 	Focus.tip(label, str(entry.get("doc", "")))
 	label.theme_type_variation = "LinkRow"
-	label.add_theme_font_size_override("font_size", Palette.FONT_SIZE)
+	Palette.set_type(label, "body")  # stage S29: by its kind
 	label.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.custom_minimum_size = Vector2(260, 0)
+	label.custom_minimum_size = Vector2(Palette.em(260), 0)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.pressed.connect(func() -> void: line_pressed.emit(name, label.get_global_rect()))
 	_grid.add_child(label)
@@ -107,7 +107,7 @@ func _line(name: String, entry: Dictionary, sign: int) -> void:
 	_lines.append({"name": name, "row": row, "entry": entry, "cells": cells, "sign": sign, "button": label})
 
 func _total(key: String, title: String) -> void:
-	var total := _cell(title, Palette.TEXT, false, Palette.FONT_SIZE)
+	var total := _cell(title, Palette.TEXT, false, "body")
 	total.name = "total_" + key
 	total.add_theme_font_override("font", Palette.text(600))
 	_grid.add_child(total)
@@ -120,6 +120,7 @@ func _total(key: String, title: String) -> void:
 
 
 func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
+	_summary.custom_minimum_size = Vector2(0, Palette.em(104))  # stage S29: at the size of text now
 	for child in _grid.get_children():
 		child.queue_free()
 	_lines.clear()
@@ -142,7 +143,7 @@ func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
 	# months pass, in refresh).
 	for i in 5:
 		var heading: String = [unit.strip_edges(), "This month", "Last month", "Change", "Since"][i]
-		var head := _cell(heading, Palette.MUTED, i > 0, Palette.SMALL)
+		var head := _cell(heading, Palette.MUTED, i > 0, "caption")
 		_grid.add_child(head)
 		if i in [1, 2, 4]:
 			_month_heads.append(head)
@@ -363,23 +364,28 @@ func _draw_summary() -> void:
 	var money := {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
 	var caps := Palette.display(600, 1)
 	var figure := Palette.display(500)
-	var width := _summary.size.x - 300.0
+	# Stage S29: the bars' rows, their names' column and the totals' grow with the text (k).
+	var k := Palette.text_scale
+	var caps_px := Palette.type_size("caps")
+	var width := _summary.size.x - roundf(300.0 * k)
 	var gap: float = _sums[0] - _sums[1]
 	var tone := "good" if gap >= 0.0 else "bad"
 	var ends := [width * _sums[0] / top, width * _sums[1] / top]
 	var shorter: float = minf(ends[0], ends[1])
 	for i in 2:
-		var y := 8.0 + i * 46.0
+		var y := roundf((8.0 + i * 46.0) * k)
+		var bar_h := roundf(30.0 * k)
+		var names_w := roundf(100.0 * k)
 		# Revenue's own bar stops at spending's end where it passes it: what is past is the surplus.
 		var w: float = ends[i] if i == 1 else shorter
-		_summary.draw_string(caps, Vector2(0, y + 24.0), ["REVENUE", "SPENDING"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
-		_summary.draw_rect(Rect2(100.0 + 4.0, y + 4.0, w, 30.0), Palette.SHADOW)
-		_summary.draw_rect(Rect2(100.0, y, w, 30.0), Palette.LINE)
+		_summary.draw_string(caps, Vector2(0, y + roundf(24.0 * k)), ["REVENUE", "SPENDING"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.MUTED)
+		_summary.draw_rect(Rect2(names_w + 4.0, y + 4.0, w, bar_h), Palette.SHADOW)
+		_summary.draw_rect(Rect2(names_w, y, w, bar_h), Palette.LINE)
 		# Stage S13.4: each total in a column past both bars.
-		_summary.draw_string(figure, Vector2(116.0 + width, y + 24.0), fmt.value(money, int(_sums[i]), true, false), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.INK)
+		_summary.draw_string(figure, Vector2(roundf(116.0 * k) + width, y + roundf(24.0 * k)), fmt.value(money, int(_sums[i]), true, false), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("verdict"), Palette.INK)
 	var stretch := absf(ends[0] - ends[1])
 	if stretch >= 1.0:
-		var at := Rect2(100.0 + shorter, 8.0, stretch, 30.0)
+		var at := Rect2(roundf(100.0 * k) + shorter, roundf(8.0 * k), stretch, roundf(30.0 * k))
 		if gap >= 0.0:
 			_summary.draw_rect(Rect2(at.position + Vector2(4.0, 4.0), at.size), Palette.SHADOW)
 			_summary.draw_rect(at, Palette.mark_fill(tone))
@@ -388,8 +394,8 @@ func _draw_summary() -> void:
 	var words: String = ("SURPLUS " if gap >= 0.0 else "DEFICIT ") + fmt.value(money, int(absf(gap)), true, false)
 	# Stage S25: with the verdict's mark before it. Stage S27: under spending's bar, from the gap's
 	# start, so it stands by the stretch it names.
-	var x := 100.0 + shorter
-	Palette.draw_verdict(_summary, caps, Vector2(x + Palette.mark_room(Palette.CAPS), 98.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, tone)
+	var x := roundf(100.0 * k) + shorter
+	Palette.draw_verdict(_summary, caps, Vector2(x + Palette.mark_room(caps_px), roundf(98.0 * k)), words, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, tone)
 
 
 ## Stage S27: the edge of the deficit's hollow stretch, as a hollow bar's (bar.gd EDGE).

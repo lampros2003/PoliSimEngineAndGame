@@ -386,7 +386,8 @@ fn a_save_keeps_the_last_election() {
     let kept: usize = election.cells.iter().map(|(name, (a, b))| 2 + name.len() + 16 + 8 * (a.len() + b.len())).sum();
     let mut older = bytes.clone();
     older[8..12].copy_from_slice(&6u32.to_le_bytes());
-    older.truncate(bytes.len() - (1 + 8 + 4 + kept));
+    // Stage S29: and without the checksum of version 8 after it.
+    older.truncate(bytes.len() - 32 - (1 + 8 + 4 + kept));
     let old = Session::load(&early_election(), &older).unwrap();
     assert!(old.last_election().is_none(), "a version 6 save has no election");
     assert_eq!(old.history().hashes, session.history().hashes);

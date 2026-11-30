@@ -237,7 +237,7 @@ func _lay_out() -> void:
 	if _laid_for == size or _regions.is_empty():
 		return
 	_laid_for = size
-	var room := Vector2(maxf(size.x - 8.0, 16.0), maxf(size.y - KEY_HEIGHT - 8.0, 16.0))
+	var room := Vector2(maxf(size.x - 8.0, 16.0), maxf(size.y - Palette.em(KEY_HEIGHT) - 8.0, 16.0))  # stage S29: the key grows with the text
 	var scale := minf(room.x / maxf(_bounds.size.x, 1.0), room.y / maxf(_bounds.size.y, 1.0))
 	var drawn := _bounds.size * scale
 	# The land stands at the top of its room, the key close beneath it.
@@ -409,7 +409,11 @@ func _draw_key() -> void:
 	var body := Palette.text(500)
 	var strong := Palette.text(600)
 	var top := _land.end.y + 14.0
-	var box := Vector2(26, 10)
+	# Stage S29: the key is read with the card: its words grow with the text, and its bands widen
+	# with them so that the figures at their edges keep apart.
+	var caps_px := Palette.type_size("caps")
+	var under := Palette.em(15)
+	var box := Vector2(maxf(26.0, minf(Palette.em(26), floorf((size.x - 60.0) / (BANDS.size() + 1.0)) - 2.0)), 10)  # wider only as far as the map is
 	var x := 2.0
 	for i in BANDS.size():
 		var at := Rect2(Vector2(x + i * (box.x + 2.0), top), box)
@@ -420,7 +424,7 @@ func _draw_key() -> void:
 	for i in marks.size():
 		var words := "%d" % int(roundf(float(marks[i]) * 100.0)) + ("%" if i == marks.size() - 1 else "")
 		var centre := x + i * (box.x + 2.0) - 1.0
-		draw_string(body, Vector2(centre - 20.0, top + box.y + 15.0), words, HORIZONTAL_ALIGNMENT_CENTER, 40.0, Palette.CAPS, Palette.MUTED)
+		draw_string(body, Vector2(centre - 20.0, top + box.y + under), words, HORIZONTAL_ALIGNMENT_CENTER, 40.0, caps_px, Palette.MUTED)
 	var silent := false
 	for place in places:
 		silent = silent or bool(place.get("silent", false))
@@ -429,7 +433,7 @@ func _draw_key() -> void:
 		draw_rect(at, Palette.CARD)
 		_hatch(PackedVector2Array([at.position, Vector2(at.end.x, at.position.y), at.end, Vector2(at.position.x, at.end.y)]))
 		draw_rect(at, Palette.INK, false, 1.0)
-		draw_string(body, Vector2(at.position.x - 13.0, top + box.y + 15.0), "none", HORIZONTAL_ALIGNMENT_CENTER, 40.0, Palette.CAPS, Palette.MUTED)
+		draw_string(body, Vector2(at.position.x - 13.0, top + box.y + under), "none", HORIZONTAL_ALIGNMENT_CENTER, 40.0, caps_px, Palette.MUTED)
 	var line := measure
 	var ink := Palette.MUTED
 	if chosen >= 0 and chosen < places.size():
@@ -440,4 +444,4 @@ func _draw_key() -> void:
 		ink = Palette.INK
 		if bool(place.get("silent", false)):
 			line += "  none"
-	draw_string(strong if ink == Palette.INK else body, Vector2(x, top + KEY_HEIGHT - 8.0), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - x, Palette.SMALL, ink)
+	draw_string(strong if ink == Palette.INK else body, Vector2(x, top + Palette.em(KEY_HEIGHT) - 8.0), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - x, Palette.type_size("caption"), ink)

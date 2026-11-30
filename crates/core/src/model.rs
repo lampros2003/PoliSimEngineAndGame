@@ -306,6 +306,9 @@ pub struct Model {
     /// Stage S7.1: what loading the mods is worth telling the player (an element patched
     /// by two mods, for instance).
     pub mod_notes: Vec<String>,
+    /// Stage S29: the file each element is declared in, by "<section> <name>" (`lever
+    /// basic_rate`), for errors found after loading (a formula that does not compile).
+    pub origins: HashMap<String, String>,
     pub id: String,
     pub currency: String,
     /// Minor units per major unit (100 pence per pound).
@@ -395,6 +398,12 @@ impl Model {
 
     pub fn sym(&self, name: &str) -> Option<&Decl> {
         self.sym_index.get(name).map(|i| &self.symbols[*i])
+    }
+
+    /// Stage S29: `error` with the file of the element it is about before it, when it is about
+    /// one (a formula that does not compile, found when a run starts).
+    pub fn place(&self, error: Error) -> Error {
+        placed(error, &self.origins)
     }
 
     pub fn model_hash_hex(&self) -> String {
@@ -732,6 +741,7 @@ fn read_entity(root: &Path, name: &str, spec: &Toml) -> Result<(Entity, Vec<u8>,
     let (Some(data), Some(id), Some(weight)) = (text_of(spec, "data"), text_of(spec, "id"), weight) else {
         return model_err(format!("{what}: needs 'data', 'id' and 'weight'"));
     };
+    inside(data, &format!("{what}: data"))?;
     let path = root.join(data);
     let bytes =
         std::fs::read(&path).map_err(|e| Error::Model(format!("{what}: cannot read {}: {e}", path.display())))?;
@@ -798,6 +808,79 @@ fn read_entity(root: &Path, name: &str, spec: &Toml) -> Result<(Entity, Vec<u8>,
     Ok((entity, bytes, relative_name(data)))
 }
 
+/// Stage S29: the keys each kind of element takes (`HIDDEN_KEYS` are the loader's own, set on
+/// the elements it makes from a situation, a lag or a dilemma).
+const LEVER_KEYS: [&str; 14] = [
+    "label",
+    "doc",
+    "type",
+    "unit",
+    "default",
+    "range",
+    "group",
+    "leaning",
+    "capital_weight",
+    "player",
+    "plain",
+    "icon",
+    "dims",
+    "dilemma",
+];
+const VAR_KEYS: [&str; 14] = [
+    "label",
+    "doc",
+    "type",
+    "unit",
+    "phase",
+    "expr",
+    "dims",
+    "initial",
+    "entity",
+    "plain",
+    "range",
+    "situation",
+    "lag",
+    "dilemma",
+];
+const STATE_KEYS: [&str; 16] = [
+    "label",
+    "doc",
+    "type",
+    "unit",
+    "phase",
+    "initial",
+    "next",
+    "rake",
+    "dims",
+    "entity",
+    "plain",
+    "range",
+    "situation",
+    "lag",
+    "dilemma",
+    "icon",
+];
+const ACCOUNT_KEYS: [&str; 7] = ["label", "doc", "sector", "instrument", "initial", "range", "dims"];
+const COLUMN_KEYS: [&str; 4] = ["label", "doc", "type", "unit"];
+const FLOW_KEYS: [&str; 9] = ["label", "doc", "from", "to", "phase", "expr", "instrument", "financial", "dims"];
+const HIDDEN_KEYS: [&str; 3] = ["situation", "lag", "dilemma"];
+const PARAM_KEYS: [&str; 12] =
+    ["label", "doc", "type", "unit", "dims", "data", "column", "columns", "value", "range", "plain", "group"];
+
+/// Stage S29: a file a model or a mod names must be inside its own folder: a relative path
+/// that never steps up out of it. Before, `files = ["../../../../etc/passwd"]` (or an absolute
+/// path) had the game read any file the player can read, and show its first line in the error.
+fn inside(path: &str, what: &str) -> Result<()> {
+    let parts: Vec<&str> = path.split(['/', '\\']).collect();
+    let absolute = path.starts_with(['/', '\\']) || Path::new(path).is_absolute() || path.contains(':');
+    if path.is_empty() || absolute || parts.contains(&"..") {
+        return model_err(format!(
+            "{what}: {path:?} is not inside the folder (a file must be named from the folder, without \"..\")"
+        ));
+    }
+    Ok(())
+}
+
 /// A relative path as the model hash records it: forward slashes, no `.` components.
 /// Stage S7.1: whether an element's declaration reads a data file of its own.
 fn uses_data(spec: &Value) -> bool {
@@ -855,6 +938,52 @@ impl Loader {
                     "{what}: 'plain' is for a param, lever, var or state of type real in the unit \"1\""
                 ));
             }
+        }
+        // Stage S29: a key the loader does not know is a mistake (`arnge` for `range`, `lable`
+        // for `label`), which used to be passed over: the element loaded without its range or
+        // its label, and the game started without a word. A param's other keys name presets.
+        let known: &[&str] = match decl.kind {
+            Kind::Lever => &LEVER_KEYS,
+            Kind::Var => &VAR_KEYS,
+            Kind::State => &STATE_KEYS,
+            Kind::Account => &ACCOUNT_KEYS,
+            Kind::Column => &COLUMN_KEYS,
+            Kind::Flow => &FLOW_KEYS,
+            _ => &[],
+        };
+        // A param's preset is a number or a list of numbers; any other value under a key the
+        // loader does not know is a word misspelt (`laebl = "..."`).
+        let preset = |value: &Value| matches!(value, Value::Integer(_) | Value::Float(_) | Value::Array(_));
+        if decl.kind == Kind::Param
+            && let Some((key, _)) = decl.spec.iter().find(|(k, v)| !PARAM_KEYS.contains(&k.as_str()) && !preset(v))
+        {
+            return model_err(format!(
+                "param {name}: unknown key {key:?} (it takes {}, or a number for a preset)",
+                PARAM_KEYS.join(", ")
+            ));
+        }
+        // Words the player reads are text: a number or a table there was passed over, and an
+        // empty label left a card with no name.
+        for key in ["label", "doc", "group", "icon"] {
+            match decl.spec.get(key) {
+                None => {}
+                Some(Value::String(text)) if key != "label" || !text.trim().is_empty() => {}
+                Some(_) => {
+                    return model_err(format!(
+                        "{} {name}: '{key}' must be text in quotes, not empty",
+                        decl.kind.name()
+                    ));
+                }
+            }
+        }
+        if !known.is_empty()
+            && let Some(key) = decl.spec.keys().find(|k| !known.contains(&k.as_str()))
+        {
+            return model_err(format!(
+                "{} {name}: unknown key {key:?} (it takes {})",
+                decl.kind.name(),
+                known.iter().filter(|k| !HIDDEN_KEYS.contains(k)).copied().collect::<Vec<_>>().join(", ")
+            ));
         }
         self.sym_index.insert(decl.name.clone(), self.symbols.len());
         self.symbols.push(decl);
@@ -923,6 +1052,7 @@ impl Loader {
         what: &str,
     ) -> Result<Vec<(String, Vec<String>)>> {
         if !self.cell_files.contains_key(file) {
+            inside(file, &format!("{what}: data"))?;
             let path = self.root.join(file);
             let Ok(bytes) = std::fs::read(&path) else {
                 return model_err(format!("{what}: data file {file} not found"));
@@ -1050,6 +1180,18 @@ pub fn read_mod(dir: &Path) -> Result<(ModInfo, Vec<String>, Vec<u8>)> {
     if doc.len() != 1 {
         return model_err(format!("{}: only [mod] belongs here; elements go in the mod's files", file.display()));
     }
+    // Stage S29: a misspelt key (`fiels`) loaded the mod with none of its files, without a word.
+    const MOD_KEYS: [&str; 6] = ["id", "name", "version", "model", "description", "files"];
+    if let Some(key) = head.keys().find(|k| !MOD_KEYS.contains(&k.as_str())) {
+        return model_err(format!(
+            "{}: [mod] has the unknown key {key:?} (it takes {})",
+            file.display(),
+            MOD_KEYS.join(", ")
+        ));
+    }
+    if let Some((key, _)) = head.iter().find(|(k, v)| *k != "files" && !v.is_str()) {
+        return model_err(format!("{}: [mod] {key} must be text in quotes", file.display()));
+    }
     let id = text_of(head, "id").unwrap_or_default().to_string();
     let usable = id.chars().next().is_some_and(|c| c.is_ascii_lowercase())
         && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
@@ -1093,6 +1235,30 @@ pub fn load_model(path: &Path) -> Result<Model> {
 
 /// Stage S7.1: loads a model with mods applied in order (each a folder with `mod.toml`).
 pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> {
+    let mut origins = HashMap::new();
+    load_model_files(path, mod_dirs, &mut origins).map_err(|e| placed(e, &origins))
+}
+
+/// Stage S29: an error about an element ("lever basic_rate: ...") with the file it is declared
+/// in before it ("policies.toml: lever basic_rate: ..."), so that it can be found. `origins`
+/// holds each element's file by "<section> <name>".
+pub(crate) fn placed(error: Error, origins: &HashMap<String, String>) -> Error {
+    let message = error.message();
+    let head = message.split([':', ',']).next().unwrap_or_default();
+    let words: Vec<&str> = head.split_whitespace().take(2).collect();
+    let Some(file) = origins.get(head).or_else(|| origins.get(&words.join(" "))) else { return error };
+    if message.starts_with(file.as_str()) {
+        return error;
+    }
+    let message = format!("{file}: {message}");
+    match error {
+        Error::Model(_) => Error::Model(message),
+        Error::Formula(_) => Error::Formula(message),
+        Error::Sim(_) => Error::Sim(message),
+    }
+}
+
+fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<String, String>) -> Result<Model> {
     let manifest = if path.is_dir() { path.join("model.toml") } else { path.to_path_buf() };
     let root = manifest.parent().map(Path::to_path_buf).unwrap_or_default();
 
@@ -1110,25 +1276,45 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
     let manifest_name = manifest.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let first = read(&manifest, &manifest_name)?;
     let mut documents = vec![];
-    if let Some(Value::Array(files)) = first.get("model").and_then(|m| m.get("files")) {
-        for file in files {
-            let Some(file) = file.as_str() else { return model_err("model.files must be a list of file names") };
-            documents.push(read(&root.join(file), &relative_name(file))?);
+    let mut names = vec![manifest_name.clone()];
+    match first.get("model").and_then(|m| m.get("files")) {
+        None => {}
+        Some(Value::Array(files)) => {
+            for file in files {
+                let Some(file) = file.as_str() else { return model_err("model.files must be a list of file names") };
+                inside(file, "model.files")?;
+                documents.push(read(&root.join(file), &relative_name(file))?);
+                names.push(relative_name(file));
+            }
         }
+        // Stage S29: a single name used to be passed over, and the model loaded without it.
+        Some(_) => return model_err("model.files must be a list of file names"),
     }
     documents.insert(0, first);
 
     let mut merged: Vec<Toml> = SECTIONS.iter().map(|_| Toml::new()).collect();
     let section = |name: &str| SECTIONS.iter().position(|s| *s == name).unwrap();
-    for doc in documents {
+    for (doc, file) in documents.into_iter().zip(names) {
         for (name, content) in doc {
             let Some(index) = SECTIONS.iter().position(|s| *s == name) else {
-                return model_err(format!("unknown section [{name}]"));
+                return model_err(format!("{file}: unknown section [{name}]"));
             };
-            let Value::Table(content) = content else { return model_err(format!("[{name}] must be a table")) };
+            let Value::Table(content) = content else {
+                return model_err(format!("{file}: [{name}] must be a table"));
+            };
             for (key, spec) in content {
                 if index > 1 && merged[index].contains_key(&key) {
-                    return model_err(format!("{name}.{key} is declared twice"));
+                    let first = origins.get(&format!("{name} {key}")).cloned().unwrap_or_default();
+                    return model_err(format!("{file}: {name}.{key} is declared twice (first in {first})"));
+                }
+                if index > 1 {
+                    origins.insert(format!("{name} {key}"), file.clone());
+                    // An entity's columns are named on their own in errors.
+                    if let Some(Value::Table(columns)) = spec.get("columns") {
+                        for column in columns.keys() {
+                            origins.insert(format!("column {column}"), file.clone());
+                        }
+                    }
                 }
                 merged[index].insert(key, spec);
             }
@@ -1159,6 +1345,7 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
         let prefix = format!("{id}_");
         let mut patches: Vec<(String, String, Toml)> = Vec::new();
         for file in &files {
+            inside(file, &format!("mod {id}: files"))?;
             let path = dir.join(file);
             let bytes =
                 std::fs::read(&path).map_err(|e| Error::Model(format!("cannot read {}: {e}", path.display())))?;
@@ -1206,6 +1393,7 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
                     if merged[index].contains_key(&key) {
                         return model_err(format!("{what}: {name}.{key} is declared twice"));
                     }
+                    origins.insert(format!("{name} {key}"), format!("mod {id}, {}", relative_name(file)));
                     merged[index].insert(key, spec);
                 }
             }
@@ -1292,7 +1480,11 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
     let head = &merged[0];
     let format = match head.get("format").and_then(Value::as_integer) {
         Some(f @ (0 | 1)) => f,
-        _ => return model_err("this loader reads model formats 0 and 1"),
+        _ => {
+            return model_err(format!(
+                "{manifest_name}: [model] format must be 0 or 1 (a newer format needs a newer version of the game)"
+            ));
+        }
     };
     if format == 0 && !merged[section("dim")].is_empty() {
         return model_err("dimensions need format = 1");
@@ -1363,7 +1555,7 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
         text_of(head, "step"),
         head.get("phases"),
     ) else {
-        return model_err("[model] needs id, currency, minor_units, step and phases");
+        return model_err(format!("{manifest_name}: [model] needs id, currency, minor_units, step and phases"));
     };
     let phases: Vec<String> = phases.iter().filter_map(|p| p.as_str().map(str::to_string)).collect();
     let step_unit = Unit::parse(step).map_err(|e| Error::Model(format!("[model] step: {e}")))?;
@@ -1790,6 +1982,7 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
         root,
         mods,
         mod_notes,
+        origins: origins.clone(),
         id: id.to_string(),
         currency: currency.to_string(),
         minor,
@@ -2463,59 +2656,111 @@ pub fn load_scenario_with_mods(path: &Path, extra_mods: &[PathBuf]) -> Result<Sc
     let text =
         std::fs::read_to_string(path).map_err(|e| Error::Model(format!("cannot read {}: {e}", path.display())))?;
     let doc = text.parse::<Toml>().map_err(|e| Error::Model(format!("{}: {e}", path.display())))?;
+    // Stage S29: what is wrong with the scenario file itself is said with its name.
+    let here = |message: String| Error::Model(format!("{}: {message}", path.display()));
+    if let Some(section) = doc.keys().find(|k| !SCENARIO_SECTIONS.contains(&k.as_str())) {
+        return Err(here(format!(
+            "unknown section [{section}] (a scenario has [scenario], [params], [levers], [[command]] and [play])"
+        )));
+    }
     let Some(Value::Table(head)) = doc.get("scenario") else {
-        return model_err("scenario file needs a [scenario] table");
+        return Err(here("a scenario file needs a [scenario] table".to_string()));
     };
+    if let Some(key) = head.keys().find(|k| !["model", "seed", "steps", "preset", "mods"].contains(&k.as_str())) {
+        return Err(here(format!(
+            "[scenario] has the unknown key {key:?} (it takes model, seed, steps, preset and mods)"
+        )));
+    }
     let (Some(model_path), Some(seed), Some(steps)) = (
         text_of(head, "model"),
         head.get("seed").and_then(Value::as_integer),
         head.get("steps").and_then(Value::as_integer),
     ) else {
-        return model_err("[scenario] needs model, seed and steps");
+        return Err(here("[scenario] needs model (a folder, in quotes), seed and steps (whole numbers)".to_string()));
     };
-    let pairs = |key: &str| -> Vec<(String, Value)> {
+    // Stage S29: a negative count of months was run as none, without a word; a count beyond
+    // any game ran for ever.
+    if !(0..=MAX_STEPS).contains(&steps) {
+        return Err(here(format!("[scenario] steps must be a whole number of months from 0 to {MAX_STEPS}")));
+    }
+    let preset = match head.get("preset") {
+        None => "central",
+        Some(Value::String(preset)) => preset.as_str(),
+        Some(_) => return Err(here("[scenario] preset must be the name of a preset, in quotes".to_string())),
+    };
+    let pairs = |key: &str| -> Result<Vec<(String, Value)>> {
         match doc.get(key) {
-            Some(Value::Table(t)) => t.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-            _ => Vec::new(),
+            Some(Value::Table(t)) => Ok(t.iter().map(|(k, v)| (k.clone(), v.clone())).collect()),
+            None => Ok(Vec::new()),
+            Some(_) => Err(here(format!("[{key}] must be a table"))),
         }
     };
     let mut commands = Vec::new();
-    if let Some(Value::Array(items)) = doc.get("command") {
-        for item in items {
-            let item = table_of(item, "command")?;
-            let (Some(step), Some(Value::Table(set))) = (item.get("step").and_then(Value::as_integer), item.get("set"))
-            else {
-                return model_err("each [[command]] needs 'step' and 'set'");
-            };
-            if step < 0 {
-                continue; // can never be reached, so it is never applied
-            }
-            for (lever, value) in set {
-                commands.push((step as u64, lever.clone(), value.clone()));
+    match doc.get("command") {
+        None => {}
+        Some(Value::Array(items)) => {
+            for item in items {
+                let item = table_of(item, "command").map_err(|e| here(e.to_string()))?;
+                let (Some(step), Some(Value::Table(set))) =
+                    (item.get("step").and_then(Value::as_integer), item.get("set"))
+                else {
+                    return Err(here("each [[command]] needs 'step' and 'set'".to_string()));
+                };
+                if step < 0 {
+                    continue; // can never be reached, so it is never applied
+                }
+                for (lever, value) in set {
+                    commands.push((step as u64, lever.clone(), value.clone()));
+                }
             }
         }
+        Some(_) => return Err(here("[[command]] must be a list of tables, each with 'step' and 'set'".to_string())),
     }
     let base = path.parent().unwrap_or(Path::new("."));
     let mut mods: Vec<PathBuf> = match head.get("mods") {
         None => Vec::new(),
-        Some(Value::Array(list)) => {
-            list.iter()
-                .map(|m| m.as_str().map(|m| base.join(m)))
-                .collect::<Option<Vec<_>>>()
-                .ok_or_else(|| Error::Model("[scenario] mods must be a list of folders".to_string()))?
-        }
-        Some(_) => return model_err("[scenario] mods must be a list of folders"),
+        Some(Value::Array(list)) => list
+            .iter()
+            .map(|m| m.as_str().map(|m| base.join(m)))
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(|| here("[scenario] mods must be a list of folders".to_string()))?,
+        Some(_) => return Err(here("[scenario] mods must be a list of folders".to_string())),
     };
     mods.extend(extra_mods.iter().cloned());
     let play = play_of(path, &doc)?;
+    // Stage S29: the model is a folder; a file named here was read as a manifest, and any file
+    // (`model = "/etc/passwd"`) was read and its first line shown in the error.
+    let folder = base.join(model_path);
+    if folder.is_file() {
+        return Err(here(format!("[scenario] model {model_path:?} must be the model's folder, not a file")));
+    }
+    let model = load_model_with_mods(&folder, &mods)?;
+    let (params, levers) = (pairs("params")?, pairs("levers")?);
+    for (section, list, kind) in [("params", &params, Kind::Param), ("levers", &levers, Kind::Lever)] {
+        if let Some((name, _)) = list.iter().find(|(name, _)| !model.sym(name).is_some_and(|d| d.kind == kind)) {
+            return Err(here(format!("[{section}] {name}: the model has no {} of that name", kind.name())));
+        }
+    }
+    // Stage S29: a scheduled change to a lever the model does not have, or to a value the
+    // lever cannot take, used to be found only in the month it was due (or, in a game, passed
+    // over); it is refused with the scenario.
+    for (step, lever, value) in &commands {
+        let known = model.sym(lever).is_some_and(|d| d.kind == Kind::Lever);
+        if !known {
+            return Err(here(format!("[[command]] at step {step}: the model has no lever {lever:?}")));
+        }
+        if let Err(e) = crate::sim::check_lever(&model, lever, value) {
+            return Err(here(format!("[[command]] at step {step}: {e}")));
+        }
+    }
     Ok(Scenario {
         name: path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
-        model: load_model_with_mods(&base.join(model_path), &mods)?,
+        model,
         seed: seed as u64,
-        steps: steps.max(0) as u64,
-        preset: text_of(head, "preset").unwrap_or("central").to_string(),
-        params: pairs("params"),
-        levers: pairs("levers"),
+        steps: steps as u64,
+        preset: preset.to_string(),
+        params,
+        levers,
         commands,
         watch: match play.get("watch") {
             Some(Value::Array(items)) => items.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
@@ -2524,6 +2769,11 @@ pub fn load_scenario_with_mods(path: &Path, extra_mods: &[PathBuf]) -> Result<Sc
         play,
     })
 }
+
+/// Stage S29: the sections of a scenario file.
+const SCENARIO_SECTIONS: [&str; 5] = ["scenario", "params", "levers", "command", "play"];
+/// Stage S29: the most months a scenario may ask for (eight thousand years).
+const MAX_STEPS: i64 = 100_000;
 
 /// Stage S23: a scenario file's `[play]` as a game client is given it, for a client that lists
 /// scenario files without loading them: `from` followed, as `load_scenario` follows it.

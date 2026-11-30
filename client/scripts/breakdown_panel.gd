@@ -59,16 +59,16 @@ func _init() -> void:
 	box.add_child(_grid)
 
 
-func _cell(text: String, color := Palette.TEXT, right := true, size := Palette.FONT_SIZE) -> Label:
+func _cell(text: String, color := Palette.TEXT, right := true, kind := "body") -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_font_size_override("font_size", size)
-	if size == Palette.SMALL:
+	Palette.set_type(label, kind)  # stage S29: by its kind
+	if kind == "caption":
 		label.theme_type_variation = "Heading"
 	if right:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(100, 0)
+		label.custom_minimum_size = Vector2(Palette.em(100), 0)  # stage S29: columns in ems
 	return label
 
 
@@ -153,7 +153,7 @@ func _build_rows(name: String, labels: PackedStringArray, total: bool) -> void:
 	# Stage S19: a heading of a word over each column of figures ("This month" stood over
 	# figures at an annual rate, and nothing over the third column); _fit_columns names them.
 	for i in 5:
-		var head := _cell("", Palette.MUTED, false, Palette.SMALL)
+		var head := _cell("", Palette.MUTED, false, "caption")
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_heads.append(head)
 		_grid.add_child(head)
@@ -170,7 +170,7 @@ func _build_rows(name: String, labels: PackedStringArray, total: bool) -> void:
 
 func _row(text: String, colour: Color) -> Dictionary:
 	var cells := [_cell(text, colour, false), _cell("–"), _cell("–"), _cell("", Palette.MUTED)]
-	cells[0].custom_minimum_size = Vector2(190, 0)
+	cells[0].custom_minimum_size = Vector2(Palette.em(190), 0)
 	for c in cells:
 		_grid.add_child(c)
 	var bar := Bar.new()
@@ -186,13 +186,13 @@ func _fit_columns(change: bool, percent: bool) -> void:
 	var words := ["", "Now", "Change" if change else "", "%" if percent else "", ""]
 	for i in _heads.size():
 		_heads[i].text = words[i]
-		_heads[i].custom_minimum_size = Vector2(100 if words[i] != "" else 0, 0)
+		_heads[i].custom_minimum_size = Vector2(Palette.em(100) if words[i] != "" else 0.0, 0)
 	var lines := _rows.duplicate()
 	if not _all_cells.is_empty():
 		lines.append({"cells": _all_cells, "bar": _all_bar})
 	for line in lines:
-		line["cells"][2].custom_minimum_size = Vector2(100 if change else 0, 0)
-		line["cells"][3].custom_minimum_size = Vector2(100 if percent else 0, 0)
+		line["cells"][2].custom_minimum_size = Vector2(Palette.em(100) if change else 0.0, 0)
+		line["cells"][3].custom_minimum_size = Vector2(Palette.em(100) if percent else 0.0, 0)
 		line["bar"].marked = change
 
 

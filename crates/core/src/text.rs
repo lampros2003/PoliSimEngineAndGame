@@ -91,6 +91,14 @@ pub fn languages(model: &Model) -> Vec<(String, String)> {
 /// A language's text: the model's file, then each mod's, a later file's keys replacing an
 /// earlier's. `None` when no folder has the language.
 pub fn load_text(model: &Model, language: &str) -> Result<Option<Text>> {
+    // Stage S29: a language is a code (`fr`, `pt-BR`), never a path: one read from a damaged
+    // settings file (`../../x`) named a file outside the text folders.
+    let code = !language.is_empty()
+        && language.len() <= 32
+        && language.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !code {
+        return model_err(format!("{language:?} is not a language code (letters, digits and hyphens, as fr or pt-BR)"));
+    }
     let mut found = false;
     let mut out = Text { language: language.to_string(), name: language.to_string(), table: Toml::new() };
     for folder in folders(model) {

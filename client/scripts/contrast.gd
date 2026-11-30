@@ -454,7 +454,7 @@ static func sign_faults() -> PackedStringArray:
 			out.append("Palette.verdict did not record \"%s\" on its label" % tone)
 		if label.get_theme_color("font_color") != Palette.VERDICT_INK[tone]:
 			out.append("Palette.verdict set \"%s\" in #%s" % [tone, label.get_theme_color("font_color").to_html(false)])
-		if label.get_theme_stylebox("normal").content_margin_left < Palette.mark_room(Palette.FONT_SIZE):
+		if label.get_theme_stylebox("normal").content_margin_left < Palette.mark_room(Palette.type_size("body")):
 			out.append("a label set to the left as \"%s\" keeps no room for the mark" % tone)
 		# The same label, given another verdict, changes its mark and colour with it.
 		Palette.verdict(label, "bad" if tone != "bad" else "good")
@@ -497,7 +497,7 @@ static func sign_faults() -> PackedStringArray:
 	for tone in arrows:
 		for way in [1, -1, 0]:
 			var arrow := Label.new()
-			arrow.add_theme_font_size_override("font_size", Palette.SMALL)
+			Palette.set_type(arrow, "caption")  # stage S29
 			Palette.verdict_arrow(arrow, tone, way)
 			if Palette.verdict_of(arrow) != tone or Palette.arrow_of(arrow) != way:
 				out.append("Palette.verdict_arrow recorded \"%s\" %d for \"%s\" %d" % [Palette.verdict_of(arrow), Palette.arrow_of(arrow), tone, way])
@@ -508,7 +508,7 @@ static func sign_faults() -> PackedStringArray:
 			if arrow.text != "":
 				out.append("an arrow \"%s\" is a glyph \"%s\", not drawn" % [tone, arrow.text])
 			widths[arrow.get_combined_minimum_size().x] = true
-			var points := Palette.arrow_points(Vector2.ZERO, Palette.SMALL, way)
+			var points := Palette.arrow_points(Vector2.ZERO, Palette.type_size("caption"), way)
 			if way != 0 and signf(points[1].y - points[0].y) != signf(way):
 				out.append("an arrow for %s points the other way" % ("a rise" if way > 0 else "a fall"))
 			arrow.free()

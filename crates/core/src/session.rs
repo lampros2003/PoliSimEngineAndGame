@@ -29,7 +29,12 @@
 //!              one step before (see save.rs), which loading steps once again
 //! election     version 7: u8 0 (none) or 1, then: steps done after it u64; u32 count; each
 //!              name text, then the cells after it and before it, each u64 length, f64 each
+//! checksum     version 8 (stage S29): 32 bytes, SHA-256 of every byte before it
 //! ```
+//!
+//! Stage S29: a saved game's history, latest values and changes are shown as they are read,
+//! so a bit turned in one of them used to show a wrong figure without a word; the checksum
+//! refuses any change, and a file cut short anywhere.
 //!
 //! A raw value is a tag (0 whole number, 1 real, 2 true/false, 3 text) and its bytes; a
 //! value is a tag (0 whole number, 1 real, 2 true/false) and its bytes.
@@ -40,6 +45,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use rayon::prelude::*;
+use sha2::{Digest, Sha256};
 
 use toml::{Table as Toml, Value};
 
@@ -59,8 +65,8 @@ const MAGIC: &[u8; 8] = b"PSIMSESS";
 /// it was refused (S12.4); 5 the effects table kept (S14.3; older games load without one);
 /// 6 the run a month before the save (S21; older games load without the last month's
 /// per-record results until a month has run); 7 the legislature as the last election left it
-/// (S23; older games load without it).
-const SAVE_VERSION: u32 = 7;
+/// (S23; older games load without it); 8 a checksum of the file at its end (S29).
+const SAVE_VERSION: u32 = 8;
 
 /// Stage S23: the last election, for what the end of a term says of it after a load: the
 /// month it was held in (as steps done after it) and the legislature's seats and who governs,
@@ -1166,6 +1172,9 @@ impl Session {
             }
             None => out.push(0),
         }
+        // Version 8 (stage S29): the checksum.
+        let checksum: [u8; 32] = Sha256::digest(&out).into();
+        out.extend_from_slice(&checksum);
         out
     }
 
@@ -1173,14 +1182,31 @@ impl Session {
     /// model files have changed since the save, the game continues on the new model with
     /// what still fits (stage S7.0; [`Session::migration`] says what).
     pub fn load(path: &Path, bytes: &[u8]) -> Result<Session> {
-        let mut r = Reader { bytes, pos: 0 };
-        if r.take(8)? != MAGIC {
+        if bytes.len() < MAGIC.len() || &bytes[..MAGIC.len()] != MAGIC {
             return model_err("this is not a PoliSim saved game");
         }
-        let version = r.u32()?;
+        let version = Reader { bytes, pos: MAGIC.len() }.u32()?;
         if version > SAVE_VERSION {
-            return model_err("this saved game was made by a newer version");
+            return model_err(format!(
+                "this saved game was made by a newer version of the game (version {version}; this version reads \
+                 versions up to {SAVE_VERSION})"
+            ));
         }
+        // Stage S29: from version 8 the file ends in a checksum of the rest, checked before
+        // anything is read from it.
+        let bytes = if version >= 8 {
+            let Some(body) = bytes.len().checked_sub(32).filter(|n| *n >= MAGIC.len() + 4) else {
+                return model_err("the saved game is cut short");
+            };
+            let checksum: [u8; 32] = Sha256::digest(&bytes[..body]).into();
+            if checksum[..] != bytes[body..] {
+                return model_err("the saved game is damaged or cut short (its checksum does not match)");
+            }
+            &bytes[..body]
+        } else {
+            bytes
+        };
+        let mut r = Reader { bytes, pos: MAGIC.len() + 4 };
         let mut extra_mods = Vec::new();
         let mut missing_mods = Vec::new();
         for _ in 0..if version >= 3 { r.u32()? } else { 0 } {
@@ -1231,9 +1257,9 @@ impl Session {
             history.names.push(r.text()?);
         }
         let steps = r.u32()? as usize;
-        if steps > bytes.len() {
-            return Err(damaged());
-        }
+        // Stage S29: a count is held to what the rest of the file can hold before anything
+        // is allocated for it (each step takes 40 bytes, and 8 more for each name).
+        r.fits(steps, 40 + 8 * history.names.len())?;
         for _ in 0..steps {
             history.steps.push(r.u64()?);
             history.hashes.push(r.take(32)?.try_into().expect("32 bytes"));
@@ -1264,9 +1290,7 @@ impl Session {
             for _ in 0..r.u32()? {
                 let name = r.text()?;
                 let count = usize::try_from(r.u64()?).map_err(|_| damaged())?;
-                if count > bytes.len() {
-                    return Err(damaged());
-                }
+                r.fits(count, 8)?;
                 let mut cells = Vec::with_capacity(count);
                 for _ in 0..count {
                     cells.push(f64::from_bits(r.u64()?));
@@ -1295,9 +1319,7 @@ impl Session {
                 let mut pair = [Vec::new(), Vec::new()];
                 for side in &mut pair {
                     let count = usize::try_from(r.u64()?).map_err(|_| damaged())?;
-                    if count > bytes.len() {
-                        return Err(damaged());
-                    }
+                    r.fits(count, 8)?;
                     for _ in 0..count {
                         side.push(f64::from_bits(r.u64()?));
                     }
@@ -1429,9 +1451,7 @@ fn read_table(r: &mut Reader) -> Result<(u64, Vec<Effect>)> {
     for _ in 0..r.u32()? {
         let name = r.text()?;
         let count = usize::try_from(r.u64()?).map_err(|_| damaged())?;
-        if count > r.bytes.len() {
-            return Err(damaged());
-        }
+        r.fits(count, 8)?;
         cells.push((name, count));
     }
     let outlook = |r: &mut Reader| -> Result<Outlook> {
@@ -1515,6 +1535,14 @@ impl<'a> Reader<'a> {
         let slice = &self.bytes[self.pos..end];
         self.pos = end;
         Ok(slice)
+    }
+
+    /// Stage S29: whether `count` items of `size` bytes each fit in what is left of the file.
+    fn fits(&self, count: usize, size: usize) -> Result<()> {
+        match count.checked_mul(size) {
+            Some(n) if n <= self.bytes.len() - self.pos => Ok(()),
+            _ => Err(damaged()),
+        }
     }
 
     fn u32(&mut self) -> Result<u32> {

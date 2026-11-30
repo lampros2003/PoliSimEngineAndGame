@@ -494,6 +494,18 @@ impl Simulation {
         levers: Vec<(String, Value)>,
         commands: Vec<(u64, String, Value)>,
     ) -> Result<Simulation> {
+        // Stage S29: an error about an element names the file it is declared in.
+        let place = Arc::clone(&model);
+        Simulation::build_named(model, seed, params, levers, commands).map_err(|e| place.place(e))
+    }
+
+    fn build_named(
+        model: Arc<Model>,
+        seed: u64,
+        params: Params,
+        levers: Vec<(String, Value)>,
+        commands: Vec<(u64, String, Value)>,
+    ) -> Result<Simulation> {
         let count = model.symbols.len();
         let mut simulation = Simulation {
             model: Arc::clone(&model),

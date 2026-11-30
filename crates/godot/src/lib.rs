@@ -11,6 +11,8 @@
 //! Units: values read back are as the engine stores them (money in minor units, such as
 //! pence). Lever settings are written as a person types them (money in major units).
 
+mod play;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -588,7 +590,10 @@ fn handle(
             Request::Load(path) => {
                 let loaded = std::fs::read(&path)
                     .map_err(|e| format!("cannot read {}: {e}", path.display()))
-                    .and_then(|bytes| Session::load(session.scenario_path(), &bytes).map_err(|e| e.to_string()));
+                    // Stage S29: a refusal names the saved game's file.
+                    .and_then(|bytes| {
+                        Session::load(session.scenario_path(), &bytes).map_err(|e| format!("{}: {e}", path.display()))
+                    });
                 match loaded {
                     Ok(mut next) => {
                         if !language.is_empty() {
@@ -1280,6 +1285,9 @@ pub struct PoliSim {
     model: Option<Arc<Model>>,
     catalogue: Option<Catalogue>,
     play: VarDictionary,
+    /// Stage S29: what checking the scenario's `[play]` left out (play.rs), shown with the
+    /// mods' notes.
+    play_notes: Vec<String>,
     scenario_name: String,
     view: View,
     /// Lever changes shown in the mirror that the worker has yet to confirm.
@@ -1300,6 +1308,7 @@ impl IRefCounted for PoliSim {
             model: None,
             catalogue: None,
             play: VarDictionary::new(),
+            play_notes: Vec::new(),
             scenario_name: String::new(),
             view: View::default(),
             unseen: Unseen::default(),
@@ -1379,8 +1388,24 @@ impl PoliSim {
             return e.to_string().as_str().into();
         }
         self.scenario_name = session.scenario().name.clone();
+        // Stage S29: the `[play]` the client reads, in the language chosen, held to the shapes it
+        // reads (play.rs); what does not fit is left out and said.
+        let mut checked = session.scenario().play.clone();
+        let mut file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        if !language.is_empty() {
+            // A language's text file may replace `[play]` keys (docs/spec/08-text.md).
+            file = format!("{file} (or its text in {language})");
+        }
+        let model = session.model();
+        let known = |name: &str| play::known(model, name);
+        let places = play::Places {
+            scenario_dir: path.parent().map(PathBuf::from).unwrap_or_default(),
+            model_root: model.root.clone(),
+            known: &known,
+        };
+        self.play_notes = play::mend(&mut checked, &file, &places);
         let mut play = VarDictionary::new();
-        for (k, v) in &session.scenario().play {
+        for (k, v) in &checked {
             play.set(k.as_str(), &toml_to_variant(v));
         }
         self.play = play;
@@ -1739,7 +1764,9 @@ impl PoliSim {
     #[func]
     fn mod_notes(&self) -> PackedStringArray {
         let Some(model) = &self.model else { return PackedStringArray::new() };
-        strings(&model.mod_notes)
+        // Stage S29: and what checking the scenario's `[play]` left out.
+        let notes: Vec<String> = model.mod_notes.iter().chain(&self.play_notes).cloned().collect();
+        strings(&notes)
     }
 
     #[func]

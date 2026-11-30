@@ -214,6 +214,14 @@ func push(build: Callable) -> void:
 	Focus.enter(card)
 
 
+## Stage S29: the content shown now built again (the size of text changed), its Back kept.
+func rebuild() -> void:
+	if not is_open() or stack.is_empty():
+		return
+	var last: Array = stack.pop_back()
+	_show(last[0], last[1], false)
+
+
 func back() -> void:
 	if stack.size() < 2:
 		return
@@ -323,10 +331,11 @@ func _place(grow: bool) -> void:
 
 
 ## Stage S13.4: the card's width: the content's own (a policy's two columns), or WIDTH.
+## Stage S29: in ems: it grows with the size of text, to the window less its margins at most (a
+## card's words wrap and its columns are in ems too, so what fits at 100% fits at every size).
 func _width() -> float:
-	if content != null and content.has_method("popup_width"):
-		return minf(content.popup_width(), get_viewport_rect().size.x - 2.0 * MARGIN)
-	return WIDTH
+	var base: float = content.popup_width() if content != null and content.has_method("popup_width") else WIDTH
+	return minf(Palette.em(base), get_viewport_rect().size.x - 2.0 * MARGIN)
 
 
 func close() -> void:

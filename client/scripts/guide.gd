@@ -36,7 +36,7 @@ func _ready() -> void:
 	visible = false
 	card = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Palette.card(24, 6, 2))
-	card.custom_minimum_size.x = 380.0
+	card.custom_minimum_size.x = Palette.em(380.0)  # stage S29: in ems
 	add_child(card)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
@@ -45,11 +45,11 @@ func _ready() -> void:
 	box.add_child(_count)
 	_title = Label.new()
 	_title.theme_type_variation = "Title"
-	_title.add_theme_font_size_override("font_size", 22)
+	Palette.set_type(_title, "subtitle")  # stage S29: by its kind
 	box.add_child(_title)
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size.x = 340.0
+	_text.custom_minimum_size.x = Palette.em(340.0)
 	box.add_child(_text)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)

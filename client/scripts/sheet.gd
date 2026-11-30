@@ -15,7 +15,7 @@ var body: VBoxContainer
 var closable := true
 ## Space kept clear at the top of the window (the top bar).
 var top_margin := 0.0
-var width := 860.0
+var width := 860.0  # stage S29: at 100%; the card is `card_width()`, in ems
 var card: PanelContainer
 var _scroll: ScrollContainer
 var _title: Label
@@ -71,7 +71,7 @@ func _ready() -> void:
 	_title = Label.new()
 	_title.text = title
 	_title.theme_type_variation = "Title"
-	_title.add_theme_font_size_override("font_size", 32)
+	Palette.set_type(_title, "sheet_title")  # stage S29: by its kind
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head.add_child(_title)
@@ -103,7 +103,7 @@ func _ready() -> void:
 	_scroll.add_child(margin)
 	body = VBoxContainer.new()
 	body.add_theme_constant_override("separation", 16)
-	body.custom_minimum_size = Vector2(width - 64.0, 0)
+	body.custom_minimum_size = Vector2(card_width() - 64.0, 0)
 	margin.add_child(body)
 	_buttons = HBoxContainer.new()
 	_buttons.add_theme_constant_override("separation", 12)
@@ -156,9 +156,17 @@ func add_text(bbcode: String) -> RichTextLabel:
 	# answer was the third Tab); the pointer can still select them.
 	text.focus_mode = Control.FOCUS_NONE
 	text.text = bbcode
-	text.custom_minimum_size = Vector2(width - 64.0, 0)
+	text.custom_minimum_size = Vector2(card_width() - 64.0, 0)
+	text.set_meta("sheet_wide", true)  # stage S29: as wide as the body, whatever the size of text
 	body.add_child(text)
 	return text
+
+
+## Stage S29: the card's width: `width` in ems of the size of text, to the window less 16 px a
+## side at most. Its body, and the words added with add_text, are as wide less the margins.
+func card_width() -> float:
+	var view := get_viewport_rect().size.x if is_inside_tree() else 1e9
+	return minf(Palette.em(width), view - 32.0)
 
 
 func open() -> void:
@@ -189,7 +197,13 @@ func _place() -> void:
 	var head: float = _scroll.position.y if _scroll.position.y > 0.0 else 100.0
 	var foot: float = _buttons.get_parent().get_combined_minimum_size().y if _buttons.get_parent().visible else 0.0
 	var room: float = view.y - top_margin - 36.0 - head - foot
-	_scroll.custom_minimum_size = Vector2(width, minf(body.get_combined_minimum_size().y + 44.0, room))
+	var wide := card_width()
+	if not is_equal_approx(body.custom_minimum_size.x, wide - 64.0):
+		body.custom_minimum_size.x = wide - 64.0
+		for child in body.get_children():
+			if child.has_meta("sheet_wide"):
+				(child as Control).custom_minimum_size.x = wide - 64.0
+	_scroll.custom_minimum_size = Vector2(wide, minf(body.get_combined_minimum_size().y + 44.0, room))
 	card.reset_size()
 	var box := card.get_combined_minimum_size()
 	card.size = box

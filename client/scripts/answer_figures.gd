@@ -149,7 +149,8 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 		child.queue_free()
 	_grid.columns = 1 + columns.size()
 	# The answers' words keep one width whatever the figures, so nothing moves when they come.
-	var wide := _width - COLUMNS_MOST * (FIGURE_WIDTH + GAP)
+	var column := Palette.em(FIGURE_WIDTH)  # stage S29: a column in ems
+	var wide := _width - COLUMNS_MOST * (column + GAP)
 	var head := Palette.caps(heading_text)
 	head.name = "heading"
 	head.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -161,7 +162,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 		title.add_theme_font_override("font", Palette.text(600))
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		title.custom_minimum_size = Vector2(FIGURE_WIDTH, 0)
+		title.custom_minimum_size = Vector2(column, 0)
 		title.size_flags_vertical = Control.SIZE_SHRINK_END
 		_grid.add_child(title)
 	for i in answers.size():
@@ -180,7 +181,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 			var figure := Label.new()
 			figure.text = texts[i]
 			figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			figure.custom_minimum_size = Vector2(FIGURE_WIDTH, 0)
+			figure.custom_minimum_size = Vector2(column, 0)
 			figure.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			var d: Array = item["d"]
 			var given: Array = item["given"]

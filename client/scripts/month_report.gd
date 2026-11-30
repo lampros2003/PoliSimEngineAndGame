@@ -68,7 +68,7 @@ func _ready() -> void:
 	titles.add_child(_kicker)
 	_head = Label.new()
 	_head.theme_type_variation = "Title"
-	_head.add_theme_font_size_override("font_size", 24)
+	Palette.set_type(_head, "report_head")  # stage S29: by its kind
 	# Stage S24: a screen reader reads the heading out when a month's report comes.
 	_head.accessibility_live = AccessibilityServer.LIVE_POLITE
 	titles.add_child(_head)
@@ -94,7 +94,7 @@ func _ready() -> void:
 	_scroll.add_child(margin)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 4)
-	_box.custom_minimum_size.x = WIDTH - 48.0
+	_box.custom_minimum_size.x = Palette.em(WIDTH) - 48.0  # stage S29: in ems
 	margin.add_child(_box)
 	# A line that wraps once laid out makes the lines taller than they were measured.
 	margin.minimum_size_changed.connect(func() -> void: _place.call_deferred())
@@ -189,7 +189,7 @@ func _place() -> void:
 	var tall := maxf(minf(lines, room), 0.0)
 	if not is_equal_approx(_scroll.custom_minimum_size.y, tall):
 		_scroll.custom_minimum_size.y = tall
-	_scroll.custom_minimum_size.x = WIDTH
+	_scroll.custom_minimum_size.x = Palette.em(WIDTH)
 	reset_size()
 
 
@@ -205,6 +205,7 @@ func _build() -> void:
 		_box.remove_child(child)
 		child.queue_free()
 	lines_shown.clear()
+	_box.custom_minimum_size.x = Palette.em(WIDTH) - 48.0  # stage S29: at the size of text now
 	_head.text = title
 	accessibility_name = "%s, %s%s" % ["The months' report" if _kicker.text.begins_with("THE MONTHS'") else "The month's report", title, (", " + _cut) if _cut != "" else ""]  # stage S24: where a reader is
 	var any := false
@@ -215,7 +216,7 @@ func _build() -> void:
 		any = true
 		var caps := Palette.caps(str(section[0]))
 		if _box.get_child_count() > 0:
-			caps.custom_minimum_size.y = 30.0
+			caps.custom_minimum_size.y = Palette.em(30.0)  # stage S29: the gap before a section, in ems
 			caps.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		_box.add_child(caps)
 		for item in items:
@@ -226,7 +227,7 @@ func _build() -> void:
 			note.text = str(section[2])
 			note.theme_type_variation = "Muted"
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			note.custom_minimum_size.x = WIDTH - 48.0
+			note.custom_minimum_size.x = Palette.em(WIDTH) - 48.0
 			_box.add_child(note)
 	if not any:
 		var quiet := Label.new()
@@ -242,7 +243,7 @@ func _line(item: Dictionary) -> Button:
 	var figure := str(item.get("figure", "")) if item.has("name") else ""
 	var tone := str(item.get("tone", "plain"))
 	var ask := tone == "ask"
-	var wide := WIDTH - 48.0
+	var wide := Palette.em(WIDTH) - 48.0
 	var button := Button.new()
 	button.theme_type_variation = "ReportLine"
 	button.text = str(item.get("name", item["text"]))
@@ -267,9 +268,9 @@ func _line(item: Dictionary) -> Button:
 	# What became of it, at the right: its own width, or FIGURE_MOST and wrapped. The button's
 	# own words keep clear of it, by the room at their right.
 	var font := Palette.text(600)
-	var natural := ceilf(font.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x) + 2.0
+	var natural := ceilf(font.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("body")).x) + 2.0
 	# Stage S25: and the room of the verdict's mark before it, so a mark never hangs into the name.
-	var mark := Palette.mark_room(Palette.FONT_SIZE)
+	var mark := Palette.mark_room(Palette.type_size("body"))
 	# Stage S28: what will not fit the column on the name's line ("introduced at Minimum service
 	# levels") has a line of its own under the name, set to the same right-hand edge, with its price
 	# under it; wrapped beside the name it broke into two ragged lines with the price under them and
@@ -343,15 +344,15 @@ func _line(item: Dictionary) -> Button:
 		small.name = "aside"
 		small.text = aside
 		small.theme_type_variation = "Muted"
-		small.add_theme_font_size_override("font_size", Palette.SMALL - 1)
+		Palette.set_type(small, "aside")
 		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(small)
 		below = 16.0
 		label.offset_bottom = -4.0 - below
 	var beside := 0.0 if own_line else room + mark + 16.0  # the room the name leaves at its right
-	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - beside - 16.0, Palette.FONT_SIZE).y
-	var figured := font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_RIGHT, room, Palette.FONT_SIZE).y
+	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - beside - 16.0, Palette.type_size("body")).y
+	var figured := font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_RIGHT, room, Palette.type_size("body")).y
 	var under := 0.0  # stage S28: the room under the name for an outcome on its own line
 	if own_line:
 		label.anchor_bottom = 0.0

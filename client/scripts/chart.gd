@@ -51,7 +51,7 @@ func _ready() -> void:
 	focus_exited.connect(_focus_moved.bind(false))
 	# Stage S14.1: the size its popup gives it, or this.
 	if custom_minimum_size == Vector2.ZERO:
-		custom_minimum_size = Vector2(320, 220)
+		custom_minimum_size = Vector2(Palette.em(320), Palette.em(220))
 	_show_when_worth()
 
 
@@ -96,8 +96,9 @@ func has_row(row: String) -> bool:
 
 func _plot_rect() -> Rect2:
 	# Stage S14.1: one line needs no legend (the popup's title names it), so no room for one.
-	var top := PAD_TOP if series.size() > 1 else 14.0
-	return Rect2(_pad_left, top, maxf(10.0, size.x - _pad_left - _pad_right), maxf(10.0, size.y - top - PAD_BOTTOM))
+	# Stage S29: the room over the plot (the legend) and under it (the months) grows with the text.
+	var top := Palette.em(PAD_TOP if series.size() > 1 else 14.0)
+	return Rect2(_pad_left, top, maxf(10.0, size.x - _pad_left - _pad_right), maxf(10.0, size.y - top - Palette.em(PAD_BOTTOM)))
 
 
 ## Stage S20: the entry that sets a series' unit: its own, or the chart's.
@@ -395,17 +396,19 @@ func _label(v: float, e: Dictionary) -> String:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	var small := Palette.SMALL
+	# Stage S29: the axis, the legend and the read-out are read with the card: they grow with the text.
+	var small := Palette.type_size("caption")
+	var k := Palette.text_scale
 	_speak()
 	if has_focus(true):
 		draw_style_box(_ring, Rect2(Vector2.ZERO, size))
-	_pad_left = PAD_LEFT
+	_pad_left = Palette.em(PAD_LEFT)
 	_pad_right = PAD_RIGHT
 	var rect := _plot_rect()
 	_legend_boxes.clear()
 	if series.is_empty():
-		draw_string(font, Vector2(PAD_LEFT, size.y * 0.5), "No history yet",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE, Palette.MUTED)
+		draw_string(font, Vector2(_pad_left, size.y * 0.5), "No history yet",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("body"), Palette.MUTED)
 		return
 	# Stage S20: the first series' scale on the left, and a second's on the right when it takes
 	# one of its own (split); each scale's figures then in its line's colour.
@@ -434,7 +437,7 @@ func _draw() -> void:
 		var y := _y(t, rect, r)
 		draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), Palette.RULE, 1.0)
 		if str(marks[t]) != "":
-			draw_string(font, Vector2(4, y + 5), str(marks[t]), HORIZONTAL_ALIGNMENT_RIGHT, _pad_left - 12, small, left_ink)
+			draw_string(font, Vector2(4, y + roundf(5.0 * k)), str(marks[t]), HORIZONTAL_ALIGNMENT_RIGHT, _pad_left - 12, small, left_ink)
 	var right_ink: Color = _ink_of(colour_of(1)) if two else Palette.MUTED
 	for t in ticks2:
 		if not _marked_at(second, t):
@@ -442,7 +445,7 @@ func _draw() -> void:
 		var y := _y(t, rect, r2)
 		draw_line(Vector2(rect.end.x, y), Vector2(rect.end.x + 4, y), right_ink, 1.0)
 		if str(marks2[t]) != "":
-			draw_string(font, Vector2(rect.end.x + 8, y + 5), str(marks2[t]), HORIZONTAL_ALIGNMENT_LEFT, -1, small, right_ink)
+			draw_string(font, Vector2(rect.end.x + 8, y + roundf(5.0 * k)), str(marks2[t]), HORIZONTAL_ALIGNMENT_LEFT, -1, small, right_ink)
 	if r.x < 0.0 and r.y > 0.0:
 		var zero := _y(0.0, rect, r)
 		draw_line(Vector2(rect.position.x, zero), Vector2(rect.end.x, zero), Palette.MUTED, 1.0)
@@ -451,7 +454,7 @@ func _draw() -> void:
 	# them, and the line's end had no date); between them the start of each year, or of each
 	# quarter when short, where there is room.
 	if fmt != null and steps.size() > 0:
-		var base := rect.end.y + 20.0
+		var base := rect.end.y + roundf(20.0 * k)
 		var free := Vector2(rect.position.x, rect.end.x)  # the room left between the two ends' names
 		for i in ([0, steps.size() - 1] if steps.size() > 1 else [0]):
 			var words: String = fmt.month_name(int(steps[i]), true)
@@ -512,9 +515,10 @@ func _draw() -> void:
 		var text: String = s["label"] + ("  ×" if series.size() > 1 and s != series[0] and s.get("removable", true) else "")
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
 		# Stage S27: a stretch of the line itself, its colour and its weight, where a square stood.
-		draw_line(Vector2(x, 20), Vector2(x + 12, 20), colour_of(n), LINE_WIDTH if n == 0 else COMPARE_WIDTH + 0.5)
-		draw_string(font, Vector2(x + 18, 25), text, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.TEXT)
-		_legend_boxes.append([Rect2(x, 8, width + 22, 24), s["row"]])
+		var mid := roundf(20.0 * k)
+		draw_line(Vector2(x, mid), Vector2(x + 12, mid), colour_of(n), LINE_WIDTH if n == 0 else COMPARE_WIDTH + 0.5)
+		draw_string(font, Vector2(x + 18, mid + roundf(5.0 * k)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.TEXT)
+		_legend_boxes.append([Rect2(x, mid - 12.0, width + 22, roundf(24.0 * k)), s["row"]])
 		x += width + 40
 	# Hover read-out.
 	if hover >= 0 and hover < steps.size():
@@ -533,12 +537,13 @@ func _draw() -> void:
 		var box_w := 0.0
 		for line in lines:
 			box_w = maxf(box_w, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x)
-		var box := Rect2(hx + 10, rect.position.y + 6, box_w + 16, 20 * lines.size() + 8)
+		var step := roundf(20.0 * k)
+		var box := Rect2(hx + 10, rect.position.y + 6, box_w + 16, step * lines.size() + 8)
 		if box.end.x > size.x - 4:
 			box.position.x = hx - box.size.x - 10
 		draw_style_box(Palette.card(0, 3, 1), box)
 		for i in lines.size():
-			draw_string(font, box.position + Vector2(8, 20 + 20 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.TEXT)
+			draw_string(font, box.position + Vector2(8, step + step * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.TEXT)
 
 
 func _polyline(points: PackedVector2Array, color: Color, n := 0) -> void:

@@ -122,7 +122,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	_figure = Label.new()
 	_figure.name = "approval"
 	_figure.theme_type_variation = "Figure"
-	_figure.add_theme_font_size_override("font_size", 44)
+	Palette.set_type(_figure, "headline")  # stage S29: sizes by kind
 	figures.add_child(_figure)
 	var side := VBoxContainer.new()
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -147,7 +147,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	chart = Chart.new()
 	chart.fmt = fmt
 	chart.entry = entry
-	chart.custom_minimum_size = Vector2(0, 180)
+	chart.custom_minimum_size = Vector2(0, Palette.em(180))  # stage S29: taller with its words
 	add_child(Palette.fold("History", chart, true))
 	var moving := VBoxContainer.new()
 	moving.add_theme_constant_override("separation", 8)
@@ -241,11 +241,11 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 func _bar_row(name: Control, fraction: float, with_bar := true) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	name.custom_minimum_size = Vector2(240, 0)
+	name.custom_minimum_size = Vector2(Palette.em(240), 0)  # stage S29: a column in ems
 	row.add_child(name)
 	if with_bar:
 		var bar := Bar.new()
-		bar.custom_minimum_size = Vector2(150, 18)
+		bar.custom_minimum_size = Vector2(Palette.em(150), 18)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.up_colour = Palette.BETTER  # stage S24: the fills of good and bad, told apart by every sight
 		bar.down_colour = Palette.WORSE
@@ -259,16 +259,17 @@ func _ends_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(240, 0)
+	gap.custom_minimum_size = Vector2(Palette.em(240), 0)
 	row.add_child(gap)
 	var ends := Control.new()
 	ends.name = "ends"
-	ends.custom_minimum_size = Vector2(150, 16)
+	ends.custom_minimum_size = Vector2(Palette.em(150), Palette.em(16))
 	ends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ends.draw.connect(func() -> void:
 		var caps := Palette.display(600, 1)
-		ends.draw_string(caps, Vector2(0, 12), "◀  AGAINST", HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS, Palette.MUTED)
-		ends.draw_string(caps, Vector2(0, 12), "FOR  ▶", HORIZONTAL_ALIGNMENT_RIGHT, ends.size.x, Palette.CAPS, Palette.MUTED))
+		var px := Palette.type_size("caps")
+		ends.draw_string(caps, Vector2(0, Palette.em(12)), "◀  AGAINST", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
+		ends.draw_string(caps, Vector2(0, Palette.em(12)), "FOR  ▶", HORIZONTAL_ALIGNMENT_RIGHT, ends.size.x, px, Palette.MUTED))
 	row.add_child(ends)
 	return row
 
@@ -279,10 +280,10 @@ func _beside_heading(fold: Control, title: String) -> Label:
 	var head: Button = fold.get_child(0)
 	var figure := Label.new()
 	figure.add_theme_font_override("font", Palette.display(600, 1))
-	figure.add_theme_font_size_override("font_size", Palette.FONT_SIZE)
+	Palette.set_type(figure, "body")
 	figure.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var words := Palette.display(600, 1).get_string_size("▼   " + title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.CAPS).x
+	var words := Palette.display(600, 1).get_string_size("▼   " + title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("caps")).x
 	for side in [SIDE_LEFT, SIDE_RIGHT]:
 		figure.set_anchor_and_offset(side, 0.0, ceilf(words) + 16.0)
 	figure.set_anchor_and_offset(SIDE_TOP, 0.0, 0.0)
@@ -301,7 +302,7 @@ func _muted(words: String) -> Label:
 	label.text = words
 	label.theme_type_variation = "Muted"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(300, 0)
+	label.custom_minimum_size = Vector2(Palette.em(300), 0)
 	return label
 
 
@@ -464,7 +465,7 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 	# Stage S19: every tile keeps the same rows, so they read across: two lines for the region
 	# or the kind only if one of these tiles needs two, a row for the change only if one has a
 	# change to say.
-	var room := (maxf(size.x, popup_width() - 48.0) - 3.0 * 12.0) / 4.0 - HouseholdTile.EDGES
+	var room := (maxf(size.x, Palette.em(popup_width()) - 48.0) - 3.0 * 12.0) / 4.0 - HouseholdTile.EDGES
 	var place_lines := 1
 	var kind_lines := 1
 	var any_change := false
@@ -504,7 +505,7 @@ class HouseholdTile extends Button:
 	var vote_note := ""
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(120, 208)
+		custom_minimum_size = Vector2(Palette.em(120), 208)
 		flat = true
 		focus_mode = Control.FOCUS_ALL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -555,8 +556,19 @@ class HouseholdTile extends Button:
 		change_row = with_change
 		var facts := 4 + (1 if change_row else 0)
 		var lines := place_lines + kind_lines + facts - 2
-		custom_minimum_size.y = 76.0 + (lines - 1) * LINE + (facts - 1) * GAP + 18.0
+		custom_minimum_size.y = _first() + (lines - 1) * _line() + (facts - 1) * _gap() + roundf(18.0 * Palette.text_scale)
 		queue_redraw()
+
+	## Stage S29: the rows of words grow with the text; the people over them keep their size.
+	func _line() -> float:
+		return roundf(LINE * Palette.text_scale)
+
+	func _gap() -> float:
+		return roundf(GAP * Palette.text_scale)
+
+	## The first line of words' baseline, under the people's rule at 56.
+	func _first() -> float:
+		return 56.0 + roundf(20.0 * Palette.text_scale)
 
 	func _draw() -> void:
 		var box := Rect2(Vector2.ZERO, size)
@@ -572,33 +584,35 @@ class HouseholdTile extends Button:
 			GroupCardWords.person(self, Vector2(x, 54.0 - s * 3.45), s, Palette.INK)
 			x += step
 		draw_line(Vector2(10, 56), Vector2(size.x - 13, 56), Palette.RULE, 1.0)
-		var y := 76.0
+		var y := _first()
 		_words(place, Palette.text(600), Palette.INK, y, place_lines)
-		y += place_lines * LINE + GAP
+		y += place_lines * _line() + _gap()
 		_words(kind, Palette.text(400), Palette.MUTED, y, kind_lines)
-		y += kind_lines * LINE + GAP
+		y += kind_lines * _line() + _gap()
 		_words(income, Palette.text(600), Palette.INK, y, 1)
-		y += LINE + GAP
+		y += _line() + _gap()
 		if change_said != "":
 			# Stage S22: the change's sign and size in the colour of a rise or a fall, as every change
 			# is said ("+3.6%"; a drawn triangle stood where the sign should be).
 			# Stage S25: with its mark before it (Palette.draw_verdict), the words moved past its room.
 			# Stage S26: inside a box the mark keeps its room (the tile's edge is too near to hang it);
 			# a nought is muted and has no mark, at the same place as a change's words.
-			var room := Palette.mark_room(13)
-			Palette.draw_verdict(self, Palette.text(600), Vector2(8 + room, y), change_said, HORIZONTAL_ALIGNMENT_LEFT, size.x - EDGES - room, 13,
+			var px := Palette.type_size("tile")
+			var room := Palette.mark_room(px)
+			Palette.draw_verdict(self, Palette.text(600), Vector2(8 + room, y), change_said, HORIZONTAL_ALIGNMENT_LEFT, size.x - EDGES - room, px,
 				"nothing" if change == 0.0 else ("good" if change > 0.0 else "bad"))
 		if change_row:
-			y += LINE + GAP
+			y += _line() + _gap()
 		_words(backing, Palette.text(400), Palette.MUTED, y, 1)
 
 	## Words too long for `room` on one line, cut in two between words; else as they are.
 	static func split(words: String, font: Font, room: float) -> PackedStringArray:
-		if font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= room or not words.contains(" "):
+		var px := Palette.type_size("tile")
+		if font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= room or not words.contains(" "):
 			return PackedStringArray([words])
 		var each: PackedStringArray = words.split(" ")
 		var cut: int = each.size() - 1
-		while cut > 1 and font.get_string_size(" ".join(each.slice(0, cut)), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > room:
+		while cut > 1 and font.get_string_size(" ".join(each.slice(0, cut)), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
 			cut -= 1
 		return PackedStringArray([" ".join(each.slice(0, cut)), " ".join(each.slice(cut))])
 
@@ -608,11 +622,11 @@ class HouseholdTile extends Button:
 		var room := size.x - EDGES
 		var parts := split(words, font, room) if most > 1 else PackedStringArray([words])
 		for part in parts:
-			var px := 13
-			while font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room and px > 12:
+			var px := Palette.type_size("tile")
+			while font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room and px > Palette.type_size("tile_least"):
 				px -= 1
 			draw_string(font, Vector2(8, y), part, HORIZONTAL_ALIGNMENT_LEFT, room, px, colour)
-			y += LINE
+			y += _line()
 
 
 ## Words for a household's data columns, and its pictogram.
@@ -705,7 +719,7 @@ class HouseholdAccount extends VBoxContainer:
 		var note := Label.new()
 		note.theme_type_variation = "Muted"
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.custom_minimum_size = Vector2(300, 0)
+		note.custom_minimum_size = Vector2(Palette.em(300), 0)
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		note.text = "%s a month, before housing costs" % GroupCardWords.whole(fmt, monthly)
 		foot.add_child(note)
@@ -717,10 +731,10 @@ class HouseholdAccount extends VBoxContainer:
 		var value := Label.new()
 		value.text = GroupCardWords.whole(fmt, amount)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		value.custom_minimum_size = Vector2(160, 0)
+		value.custom_minimum_size = Vector2(Palette.em(160), 0)
 		if strong:
 			for l in [name, value]:
 				l.add_theme_font_override("font", Palette.display(500))
-				l.add_theme_font_size_override("font_size", 22)
+				Palette.set_type(l, "verdict")
 		grid.add_child(name)
 		grid.add_child(value)

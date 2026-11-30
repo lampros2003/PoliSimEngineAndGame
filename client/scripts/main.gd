@@ -160,9 +160,11 @@ func advance_queued() -> bool:
 
 
 func _ready() -> void:
+	_load_text_size()  # stage S29: before the theme, whose sizes it sets
 	theme = Palette.make_theme()
 	Sound.load_settings()
 	_apply_scale(_saved_scale())
+	_apply_text_size()  # stage S29: the size kept, as far as the window holds it
 	var kept := ConfigFile.new()
 	if kept.load(SETTINGS) == OK and bool(kept.get_value("ui", "fullscreen", false)) and DisplayServer.get_name() != "headless":
 		fullscreen = true
@@ -407,7 +409,7 @@ func _scale_menus() -> void:
 	if _menu == null:
 		return
 	var menu := _menu.get_popup()
-	for each in [menu, menu.get_node("scale"), menu.get_node("volume"), strip.get("_list")]:
+	for each in [menu, menu.get_node("scale"), menu.get_node("text_size"), menu.get_node("volume"), strip.get("_list")]:
 		if each is Window:
 			(each as Window).content_scale_factor = _scale_applied
 
@@ -418,7 +420,7 @@ func set_ui_scale(choice: float) -> void:
 	config.load(SETTINGS)
 	config.set_value("ui", "scale", choice)
 	config.save(SETTINGS)
-	_update_menu()
+	_apply_text_size()  # stage S29: a larger screen leaves less room for the text; this updates the menu
 
 
 ## Stage S24: Ctrl and plus (`by` 1) or minus (-1): the next factor on offer the window can
@@ -435,14 +437,109 @@ func step_scale(by: int) -> void:
 		set_ui_scale(next)
 
 
+## Stage S29: the size of the text the player chose (Palette.TEXT_SIZES), kept in user://settings.cfg
+## with the size of the screen. A run without a display (the checks) starts at 100% whatever was
+## kept, as the size of the screen does, unless it asks for the kept one (`keep_text`, set before
+## the scene enters the tree: tests/text_check.gd, which starts the scene again to see it kept).
+var _text_choice := 1.0
+var keep_text := false
+
+
+func _load_text_size() -> void:
+	_text_choice = 1.0
+	var config := ConfigFile.new()
+	if config.load(SETTINGS) == OK and (DisplayServer.get_name() != "headless" or keep_text):
+		_text_choice = float(config.get_value("ui", "text_size", 1.0))
+	# A static of the palette's, kept from a scene before this one: set here whatever it was.
+	Palette.text_scale = 1.0
+	_text_choice = _text_choice if Palette.TEXT_SIZES.any(func(f: float) -> bool: return is_equal_approx(f, _text_choice)) else 1.0
+
+
+## Stage S29: the largest size of text the window holds. Every card and sheet is laid out in ems
+## (Palette.em) to the window's width less its margins, but Parliament's row of tabs and its map
+## beside them do not wrap: the least window, as the size of the screen leaves it, each size is
+## offered from, measured (tests/text_check.gd holds 130% at 1260 across and 150% at 1366x768):
+## 115% on the least window the screen allows (1200 across), 130% from 1260, 150% from 1366.
+const TEXT_ROOM := {1.0: 0.0, 1.15: 1200.0, 1.3: 1260.0, 1.5: 1366.0}
+
+
+func text_size_room() -> float:
+	var across := get_viewport_rect().size.x if is_inside_tree() else LEAST_WINDOW.x
+	var best := 1.0
+	for f in Palette.TEXT_SIZES:
+		if float(TEXT_ROOM.get(f, INF)) <= across + 0.5:
+			best = f
+	return best
+
+
+## The size of the text applied now (its factor, 1 for 100%).
+func text_size() -> float:
+	return Palette.text_scale
+
+
+## Stage S29: the Menu's "Size of the text": kept (unless `keep` is false: a check that sets it for
+## its own walk), and applied at once.
+func set_text_size(choice: float, keep := true) -> void:
+	_text_choice = choice
+	if keep:
+		_save_setting("ui", "text_size", choice)
+	_apply_text_size()
+
+
+## Stage S29: the size chosen, or the largest the window holds below it, applied at once: the
+## theme's sizes changed in place (everything under it lays itself out again), every size set by
+## kind set again, and what was built at the old size built again (_text_changed).
+func _apply_text_size() -> void:
+	var room := text_size_room()
+	var want := 1.0
+	for f in Palette.TEXT_SIZES:
+		if f <= _text_choice + 0.001 and f <= room + 0.001:
+			want = f
+	if not is_equal_approx(want, Palette.text_scale):
+		Palette.text_scale = want
+		Palette.size_theme(theme)
+		if _bar != null:
+			Palette.size_theme(_bar.theme, false)  # its tooltips grow; its words do not
+		Palette.retype(self)
+		_text_changed()
+	_update_menu()
+
+
+## Stage S29: what is laid out once in pixels worked out from the size of text (a sheet's columns, a
+## card's content, the key, the report's lines) is built again at the new size; what is open stays
+## open, at the same place.
+func _text_changed() -> void:
+	if started:
+		budget.build(catalogue, entries, str(play.get("government", "government")))
+		politics.build(play)
+		politics.build_groups(board, play.get("web", {}), scenario_path.get_base_dir())
+		_refresh()
+	if _key_sheet != null and is_instance_valid(_key_sheet):
+		var was_open := _key_sheet.visible
+		_key_sheet.queue_free()
+		_key_sheet = null
+		if was_open:
+			show_key()
+	if add_sheet_open():
+		open_add_policy(add_list.area if add_list != null else "")
+	if popup != null:
+		popup.rebuild()
+	if report != null and report.visible:
+		report.call("_build")
+	if strip != null:
+		strip.call("_arrange")
+	get_tree().call_group("popups", "relayout")
+
+
 ## Stage S24: the window resized, or out of full screen: the factor kept is brought down if the
 ## window cannot hold it, and back up to the choice if it can again. A scripted run on Automatic
 ## keeps the scale it set itself (stage S21).
 func _window_resized() -> void:
 	if _scale_choice <= 0.0 and (DisplayServer.get_name() == "headless" or get_tree().get_script() != null):
-		_update_menu()
+		_apply_text_size()  # stage S29: the size of text, held to the window too
 		return
 	_apply_scale(_scale_choice, true)
+	_apply_text_size()
 
 
 # ---------------------------------------------------------------------------- layout
@@ -570,6 +667,8 @@ func _build_layout() -> void:
 			Sound.play("tick"))
 	# Every button and slider shows the pointing hand, wherever it is made.
 	get_tree().node_added.connect(func(node: Node) -> void:
+		if node is Label:
+			Focus.fit_tooltip(node)  # stage S29: the pointer's tooltip wraps, never wider than the window
 		if (node is BaseButton and not (node as BaseButton).disabled) or node is Slider:
 			(node as Control).mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		# Stage S25: a row of Add policy under the pointer shows what it would leave of the capital.
@@ -607,6 +706,9 @@ func _build_bar() -> void:
 	band.content_margin_top = 4
 	band.content_margin_bottom = 8
 	_bar.add_theme_stylebox_override("panel", band)
+	# Stage S29: the top bar's words keep their size whatever the size of text (it keeps room for
+	# every figure at its widest, rule 26): a theme of its own, the game's at 100%.
+	_bar.theme = Palette.make_theme(false)
 	add_child(_bar)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
@@ -631,7 +733,7 @@ func _build_bar() -> void:
 	_date.focus_mode = Control.FOCUS_ALL
 	_date.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_date.add_theme_font_override("font", Palette.display(500))
-	_date.add_theme_font_size_override("font_size", 21)
+	Palette.set_type(_date, "bar_figure")  # stage S29: the top bar keeps its size
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		_date.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	# The house ring, its top edge drawn inside the line's own leading: the country's name stands
@@ -773,6 +875,14 @@ func _build_bar() -> void:
 	scales.id_pressed.connect(func(id: int) -> void: set_ui_scale(0.0 if id == 100 else (id - 1000) / 100.0))
 
 	menu.add_submenu_node_item("Size of the screen", scales, 5)
+	# Stage S29: the size of the words on cards, sheets, the report, the strip's line and tooltips,
+	# apart from the board's (which the window holds no more of), kept with the screen's size.
+	var texts := PopupMenu.new()
+	texts.name = "text_size"
+	for f in Palette.TEXT_SIZES:
+		texts.add_radio_check_item("%d%%" % roundi(f * 100.0), roundi(f * 100.0))
+	texts.id_pressed.connect(func(id: int) -> void: set_text_size(id / 100.0))
+	menu.add_submenu_node_item("Size of the text", texts, 14)
 	menu.add_check_item("Full screen", 10)  # stage S18.2
 	# Stage S13.6: sound on or off and its volume, kept with the screen size.
 	menu.add_check_item("Sound", 7)
@@ -801,7 +911,7 @@ func _build_bar() -> void:
 	# screen    F11" showed its key, in its words. The Menu acts on none of them itself while it is
 	# shut: the keys are the screen's (_unhandled_input), and Letter keys can turn K off.
 	_menu.set_disable_shortcuts(true)
-	for list in [menu, scales, volumes]:
+	for list in [menu, scales, texts, volumes]:
 		list.add_theme_color_override("font_accelerator_color", Palette.MUTED)
 	menu.set_item_accelerator(menu.get_item_index(10), KEY_F11)
 	scales.set_item_accelerator(scales.get_item_index(100), KEY_MASK_CTRL | KEY_0)
@@ -997,13 +1107,13 @@ func _chip_button(caption: String) -> Button:
 	var value := Label.new()
 	value.name = "value"
 	value.add_theme_font_override("font", Palette.display(500))
-	value.add_theme_font_size_override("font_size", 21)
+	Palette.set_type(value, "bar_figure")
 	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(value)
 	var change := Label.new()
 	change.name = "change"
 	change.add_theme_font_override("font", Palette.text(600))
-	change.add_theme_font_size_override("font_size", Palette.SMALL)
+	Palette.set_type(change, "bar_caption")
 	change.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	change.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(change)
@@ -1044,6 +1154,15 @@ func _update_menu() -> void:
 		# size in force and no second item disagrees with it (125% stood unchecked beside it).
 		if id == 100:
 			scales.set_item_text(i, "Automatic" + (", %d%%" % roundi(_scale_applied * 100.0) if _scale_choice <= 0.0 else ""))
+	var texts: PopupMenu = menu.get_node("text_size")
+	if texts.is_inside_tree() and not texts.has_theme_icon_override("radio_unchecked_disabled"):
+		for state in ["radio_checked", "radio_unchecked"]:
+			texts.add_theme_icon_override(state + "_disabled", texts.get_theme_icon(state))
+	var text_room := text_size_room()
+	for i in texts.item_count:
+		var f := texts.get_item_id(i) / 100.0
+		texts.set_item_checked(i, is_equal_approx(f, Palette.text_scale))
+		texts.set_item_disabled(i, f > text_room + 0.001)
 	menu.set_item_checked(menu.get_item_index(12), letter_keys)
 	menu.set_item_accelerator(menu.get_item_index(4), KEY_K if letter_keys else KEY_NONE)  # stage S26: its key while it works
 	menu.set_item_checked(menu.get_item_index(7), Sound.enabled)
@@ -1794,7 +1913,7 @@ func _show_answer(name: String, answer: int, when: String) -> void:
 			var given := Label.new()
 			given.text = str(option.get("label", option.get("name", "")))
 			given.add_theme_font_override("font", Palette.display(500))
-			given.add_theme_font_size_override("font_size", PoliticsPanel.VERDICT_SIZE)
+			Palette.set_type(given, "verdict")
 			given.add_theme_color_override("font_color", Palette.INK)
 			line.add_child(given)
 			# The pennant's words after the answer: "from December 2025", "until March 2026".
@@ -3300,7 +3419,7 @@ func _announce_term() -> void:
 	grid.add_theme_constant_override("v_separation", 4)
 	Palette.rule_rows(grid)
 	for heading in ["", fmt.month_name(0), fmt.month_name(last), "Change"]:
-		grid.add_child(_term_cell(heading, Palette.MUTED, heading != "", Palette.SMALL))
+		grid.add_child(_term_cell(heading, Palette.MUTED, heading != "", "caption"))
 	for key in _headline_keys():
 		var entry := _key_entry(key)
 		var values := game.series(key.trim_prefix("-"))
@@ -3325,7 +3444,7 @@ func _announce_term() -> void:
 		grid.add_child(_term_cell(_key_label(key), Palette.INK, false))
 		grid.add_child(_term_cell(fmt.value(entry, first, true, false), Palette.INK))
 		grid.add_child(_term_cell(fmt.value(entry, now, true, false), Palette.INK))
-		grid.add_child(_term_cell(moved, Palette.INK, true, Palette.FONT_SIZE, tone))
+		grid.add_child(_term_cell(moved, Palette.INK, true, "body", tone))
 	_dialog.body.add_child(grid)
 	_dialog.add_action("Carry on", _dialog.close, true).name = "carry_on"
 	_dialog.add_action("New game", new_game).name = "new_game"
@@ -3362,9 +3481,9 @@ func _term_tile(heading: String, figure: String, tone: Variant, tip := "") -> VB
 	var label := Label.new()
 	label.text = figure
 	label.add_theme_font_override("font", Palette.display(500))
-	# Stage S22: at the size a verdict is set everywhere (PoliticsPanel.VERDICT_SIZE), so the
+	# Stage S22: at the size a verdict is set everywhere (the kind "verdict"), so the
 	# election's "Majority 4" reads here as on election night and at the head of Parliament.
-	label.add_theme_font_size_override("font_size", PoliticsPanel.VERDICT_SIZE)
+	Palette.set_type(label, "verdict")
 	if tone is String:
 		Palette.verdict(label, tone)
 	else:
@@ -3375,16 +3494,16 @@ func _term_tile(heading: String, figure: String, tone: Variant, tip := "") -> VB
 
 ## Stage S25: `verdict`, when given, is a verdict's word: the cell is set by Palette.verdict, its
 ## colour with its mark, after its alignment (the mark hangs in the column's gap).
-func _term_cell(text: String, tone: Color, right := true, size := Palette.FONT_SIZE, verdict := "") -> Label:
+func _term_cell(text: String, tone: Color, right := true, kind := "body", verdict := "") -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", tone)
-	label.add_theme_font_size_override("font_size", size)
-	if size == Palette.SMALL:
+	Palette.set_type(label, kind)  # stage S29: by its kind
+	if kind == "caption":
 		label.theme_type_variation = "Heading"
 	if right:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(120, 0)
+		label.custom_minimum_size = Vector2(Palette.em(120), 0)
 	else:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if verdict != "":
@@ -3573,7 +3692,7 @@ func ask_dilemma() -> void:
 		if str(d.get("doc", "")) != "":
 			sheet.add_text(str(d["doc"]) + ".")
 		answer_figures = AnswerFigures.new()
-		answer_figures.setup(labels, docs, fmt, question_width() - 64.0, str(catalogue.get("capital", "")) != "")
+		answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
 		sheet.body.add_child(answer_figures)
 		answer_figures.awaiting(_answer_rows()[0].slice(0, 2))
 	else:

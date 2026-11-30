@@ -8,6 +8,7 @@ extends RefCounted
 ## Stage S24: contrast.gd is loaded when a ring is measured, not with this script: it reads
 ## politics_panel.gd, which uses this script (a circle of preloads).
 const CONTRAST_PATH := "res://scripts/contrast.gd"
+const Palette := preload("res://scripts/palette.gd")  # stage S29: a tooltip's width, in ems
 
 
 ## True for a control the keyboard can be on now.
@@ -374,10 +375,11 @@ static func _show_tip(control: Control) -> void:
 	_tip_words.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_tip_words.custom_minimum_size = Vector2.ZERO
 	var inner := _tip_words.get_minimum_size()
-	if inner.x > TIP_WIDEST:
+	var widest := tip_widest(view.get_visible_rect().size.x)
+	if inner.x > widest:
 		_tip_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_tip_words.size = Vector2(TIP_WIDEST, 0.0)
-		inner = Vector2(TIP_WIDEST, _tip_words.get_minimum_size().y)
+		_tip_words.size = Vector2(widest, 0.0)
+		inner = Vector2(widest, _tip_words.get_minimum_size().y)
 		_tip_words.custom_minimum_size = inner
 	var frame := _tip.get_theme_stylebox("panel")
 	_tip.size = Vector2i((inner + (frame.get_minimum_size() if frame != null else Vector2.ZERO)).ceil())
@@ -525,6 +527,27 @@ static func _follow_tip() -> void:
 
 ## The widest a tooltip shown for the keyboard is before its words wrap.
 const TIP_WIDEST := 560.0
+
+
+## Stage S29: TIP_WIDEST in ems of the size of text, and never wider than the window (`view_x`
+## across) less 16 px a side, for the keyboard's tooltip and the pointer's alike.
+static func tip_widest(view_x: float) -> float:
+	return minf(Palette.em(TIP_WIDEST), view_x - 32.0)
+
+
+## Stage S29: the engine's own tooltip (the pointer's) wraps as the keyboard's does: its words, a
+## TooltipLabel just added to its panel, are given the widest a tooltip may be when they need
+## more. Called by main.gd for every node added to the tree.
+static func fit_tooltip(label: Label) -> void:
+	if label.theme_type_variation != "TooltipLabel" or label.get_parent() == _tip:
+		return
+	var tree := label.get_tree()
+	var widest := tip_widest(tree.root.get_visible_rect().size.x if tree != null else 1e9)  # the game's window, not the tooltip's own
+	if label.get_minimum_size().x <= widest:
+		return
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size = Vector2(widest, 0.0)
+	label.custom_minimum_size = Vector2(widest, label.get_minimum_size().y)
 
 
 ## What puts the tooltip away: the keyboard leaving, the control hidden or gone, pressed, its list

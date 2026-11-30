@@ -93,7 +93,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	set_meta("head", _head_parts)
 	_figure = Label.new()
 	_figure.theme_type_variation = "Figure"
-	_figure.add_theme_font_size_override("font_size", 44)
+	Palette.set_type(_figure, "headline")  # stage S29: sizes by kind
 	figures.add_child(_figure)
 	_change = Label.new()
 	_change.add_theme_font_override("font", Palette.text(600))
@@ -135,7 +135,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 		add_child(chart_head)
 		chart = Chart.new()
 		chart.fmt = fmt
-		chart.custom_minimum_size = Vector2(0, 150)
+		chart.custom_minimum_size = Vector2(0, Palette.em(150))  # stage S29: taller with its words
 		chart.entry = entry
 		# Stage S19: no chart, and no heading over it, until there are two months to join.
 		chart.heading = chart_head
@@ -197,7 +197,7 @@ func _list_movers(movers: Array) -> void:
 		ends.name = "ends"
 		ends.add_theme_constant_override("separation", 12)
 		var gap := Control.new()
-		gap.custom_minimum_size = Vector2(230, 0)
+		gap.custom_minimum_size = Vector2(Palette.em(230), 0)  # stage S29: a column in ems
 		ends.add_child(gap)
 		for words in ["Lowers it", "Raises it"]:
 			var end := Palette.caps(words)
@@ -213,7 +213,7 @@ func _list_movers(movers: Array) -> void:
 		button.theme_type_variation = "LinkRow"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.text = str(m[1])
-		button.custom_minimum_size = Vector2(230, 0)
+		button.custom_minimum_size = Vector2(Palette.em(230), 0)
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var target := str(m[0])
 		button.pressed.connect(func() -> void: follow.emit(target))
@@ -286,7 +286,7 @@ func _muted(words: String) -> Label:
 	label.text = words
 	label.theme_type_variation = "Muted"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(420, 0)
+	label.custom_minimum_size = Vector2(Palette.em(420), 0)
 	return label
 
 
@@ -303,7 +303,7 @@ func set_off_by(words: String, key: String) -> void:
 	var link := Button.new()
 	link.text = words
 	link.theme_type_variation = "Link"
-	link.add_theme_font_size_override("font_size", Palette.FONT_SIZE)
+	Palette.set_type(link, "body")
 	link.pressed.connect(func() -> void: follow.emit(key))
 	line.add_child(link)
 	add_child(line)
@@ -358,8 +358,11 @@ class TriggerLine extends Control:
 	var above := true
 	var mark := Palette.INK
 
+	## Stage S29: the line and its words grow with the text (k), as the card round it does.
+	var k := Palette.text_scale
+
 	func _init() -> void:
-		custom_minimum_size = Vector2(WIDE, 40)
+		custom_minimum_size = Vector2(roundf(WIDE * k), roundf(40.0 * k))
 		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -372,29 +375,31 @@ class TriggerLine extends Control:
 			span = maxf(absf(hi) * 0.2, 1e-9)
 		lo -= span * 0.15
 		hi += span * 0.15
-		return 8.0 + (v - lo) / (hi - lo) * (WIDE - 16.0)
+		return 8.0 + (v - lo) / (hi - lo) * (roundf(WIDE * k) - 16.0)
 
 	func _draw() -> void:
 		var font: Font = Palette.text(500)
-		var px := 12
-		draw_line(Vector2(8, LINE_Y), Vector2(WIDE - 8.0, LINE_Y), Palette.INK, 2.0)
+		var px := Palette.type_size("tick")
+		var wide := roundf(WIDE * k)
+		var line_y := roundf(LINE_Y * k)
+		draw_line(Vector2(8, line_y), Vector2(wide - 8.0, line_y), Palette.INK, 2.0)
 		var ticks := [[start, "starts"]]
 		if end != start:
 			ticks.append([end, "ends"])
 		var placed := []
 		for i in ticks.size():
 			var x := x_of(float(ticks[i][0]))
-			draw_line(Vector2(x, LINE_Y - 6.0), Vector2(x, LINE_Y + 6.0), Palette.INK, 2.0)
+			draw_line(Vector2(x, line_y - 6.0), Vector2(x, line_y + 6.0), Palette.INK, 2.0)
 			var word := str(ticks[i][1])
 			var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-			var left := clampf(x - w / 2.0, 0.0, WIDE - w)
+			var left := clampf(x - w / 2.0, 0.0, wide - w)
 			# The second word goes above the line when it would run into the first below it.
 			var high: bool = i == 1 and not placed.is_empty() and absf(left - float(placed[0])) < w + 8.0
-			draw_string(font, Vector2(left, LINE_Y - 9.0 if high else LINE_Y + 19.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
+			draw_string(font, Vector2(left, line_y - roundf(9.0 * k) if high else line_y + roundf(19.0 * k)), word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
 			placed.append(left)
 		var at := x_of(value)
-		var diamond := PackedVector2Array([Vector2(at, LINE_Y - 7.0), Vector2(at + 6.0, LINE_Y),
-			Vector2(at, LINE_Y + 7.0), Vector2(at - 6.0, LINE_Y)])
+		var diamond := PackedVector2Array([Vector2(at, line_y - 7.0), Vector2(at + 6.0, line_y),
+			Vector2(at, line_y + 7.0), Vector2(at - 6.0, line_y)])
 		if mark == Palette.WORSE:
 			# Stage S26: a bad situation's mark is hollow (rule 17): card stock edged in its red.
 			draw_colored_polygon(diamond, Palette.CARD)
@@ -421,7 +426,7 @@ func set_see_also(items: Array) -> void:
 		link.name = "see_" + str(item[1])
 		link.text = str(item[0])
 		link.theme_type_variation = "Link"
-		link.add_theme_font_size_override("font_size", Palette.FONT_SIZE)
+		Palette.set_type(link, "body")
 		var target := str(item[1])
 		link.pressed.connect(func() -> void: follow.emit(target))
 		line.add_child(link)
@@ -470,7 +475,7 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 		# colour of its pennant when it does.
 		_on = now == true
 		_figure.text = "Now" if _on else "Not now"
-		_figure.add_theme_font_size_override("font_size", 34)
+		Palette.set_type(_figure, "figure")
 		# Stage S25: with the verdict's mark before it (Palette.verdict), as every good or bad figure.
 		Palette.verdict(_figure, ("good" if str(entry.get("situation", "")) == "good" else "bad") if _on else "neither")
 		_change.text = since

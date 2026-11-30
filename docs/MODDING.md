@@ -322,6 +322,32 @@ itself take from another; a missing file, a chain or a loop stops the scenario l
 an error that names it. The start screen still lists a scenario by its own `title` and
 `summary`, never by those it takes. `models/uk/scenarios/hung_parliament.toml` is one.
 
+## Mistakes the game refuses
+
+Stage S29: the game reads every file a modder writes as it is, and says what is wrong with
+one, naming the file and the place, rather than starting without a part of it:
+
+- a key an element does not take (`arnge` for `range`, `lable` for `label`) is refused, as is
+  a `label`, `doc`, `group` or `icon` that is not text, or an empty `label`; so is a key
+  `mod.toml`'s `[mod]` does not take (`fiels`), or a `[mod]` value that is not text;
+- a file a model or a mod names (`files`, an entity's or a value's `data`) must be inside its
+  own folder: a path from the folder, without `..`, never an absolute path; a scenario's
+  `model` is the model's folder, never a file;
+- a scenario's `[scenario]` takes only `model`, `seed`, `steps` (0 to 100,000 months),
+  `preset` (text) and `mods`, and the file only `[scenario]`, `[params]`, `[levers]`,
+  `[[command]]` and `[play]`; a `[params]` or `[levers]` name the model does not have, or a
+  `[[command]]` that sets a lever the model does not have or to a value the lever cannot
+  take, stops the scenario loading;
+- in `[play]`, which the engine does not read, a value of the wrong kind (a text where a list
+  is read, `term` outside 1 to 1,200, a `start` that is not `YYYY-MM`, a `tone` that is not
+  one of the five), a name of a value the model does not have (in `headline`, `politics`,
+  `places`, `stances`, `shelf`), or a `map` outside the model's folder or not GeoJSON, is
+  left out when the game starts, and the player is told which key of which file. The game
+  then uses what it would without the key.
+
+`python3 tools/break_files.py` throws broken copies of the game's files at it, and lists any
+that end otherwise.
+
 ## Limits for now
 
 A mod cannot bring data files, add households or other record sets, add sectors, or remove

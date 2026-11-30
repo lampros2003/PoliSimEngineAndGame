@@ -49,7 +49,7 @@ func _ready() -> void:
 	_line = Label.new()
 	_line.name = "line"
 	_line.add_theme_font_override("font", Palette.text(500))
-	_line.add_theme_font_size_override("font_size", 15)
+	Palette.set_type(_line, "body")  # stage S29: the line grows with the text; the pennants keep theirs
 	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_line.clip_text = true
@@ -301,7 +301,7 @@ class Pennant extends Control:
 	## the rest keeps room for its chevron.
 	static func width_of(f: Dictionary) -> float:
 		var font := Palette.text(600 if str(f.get("tone", "")) in ["ask", "more"] else 500)
-		return ceilf(font.get_string_size(str(f["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 34.0 + (8.0 if str(f.get("tone", "")) == "more" else 0.0))
+		return ceilf(font.get_string_size(str(f["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("pennant")).x + 34.0 + (8.0 if str(f.get("tone", "")) == "more" else 0.0))
 
 	static func colour_of(tone: String) -> Color:
 		return {"good": Palette.BETTER, "bad": Palette.WORSE, "ask": Palette.ASK, "more": Palette.CARD, "answer": Palette.CARD}.get(tone, Palette.STEADY)
@@ -341,7 +341,7 @@ class Pennant extends Control:
 		if tone == "answer":
 			draw_rect(Rect2(rect.position, Vector2(4.0, rect.size.y)), Palette.INK)
 		var font := Palette.text(600 if tone in ["ask", "more"] else 500)
-		draw_string(font, Vector2(10, rect.get_center().y + 14 * 0.36), str(flag["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
+		draw_string(font, Vector2(10, rect.get_center().y + Palette.type_size("pennant") * 0.36), str(flag["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("pennant"),
 			Palette.INK if inked(tone) else Palette.CARD)
 		if tone == "more":
 			var c := Vector2(rect.end.x - 12.0, rect.get_center().y)

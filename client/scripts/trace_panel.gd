@@ -69,7 +69,7 @@ func _init() -> void:
 	head.visible = false
 	_crumbs = Label.new()
 	_crumbs.add_theme_color_override("font_color", Palette.MUTED)
-	_crumbs.add_theme_font_size_override("font_size", Palette.SMALL)
+	Palette.set_type(_crumbs, "caption")  # stage S29: by its kind
 	_crumbs.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_crumbs.visible = false
 	box.add_child(_crumbs)
@@ -88,7 +88,7 @@ func _init() -> void:
 	_effect_on.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_columns.add_child(_effect_on)
 	_compare_gap = Control.new()
-	_compare_gap.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
+	_compare_gap.custom_minimum_size = Vector2(Palette.em(COMPARE_WIDTH), 0)
 	_columns.add_child(_compare_gap)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -97,7 +97,7 @@ func _init() -> void:
 	_note = Label.new()
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.add_theme_color_override("font_color", Palette.MUTED)
-	_note.add_theme_font_size_override("font_size", Palette.SMALL)
+	Palette.set_type(_note, "caption")
 	_note.visible = false
 	box.add_child(_note)
 
@@ -232,7 +232,7 @@ func show_explanation(e: Dictionary) -> void:
 		name_button.theme_type_variation = "ReportLine"  # stage S13.6: tinted under the pointer
 		name_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Stage S14.5: a long name wraps onto a second line, never cut.
-		name_button.custom_minimum_size = Vector2(230, 0)
+		name_button.custom_minimum_size = Vector2(Palette.em(230), 0)  # stage S29: columns in ems
 		name_button.size_flags_horizontal = Control.SIZE_FILL
 		name_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_button.disabled = not line["follow"]
@@ -252,7 +252,7 @@ func show_explanation(e: Dictionary) -> void:
 			LeverPanel.with_pictogram(name_button, LeverPanel.group_pictogram(self, line["symbol"]))
 		row.add_child(name_button)
 		var bar := Bar.new()
-		bar.custom_minimum_size = Vector2(100, 18)
+		bar.custom_minimum_size = Vector2(Palette.em(100), 18)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.set_better(better)
@@ -273,14 +273,14 @@ func show_explanation(e: Dictionary) -> void:
 			plot.text = "Compare"
 			plot.accessibility_name = "Compare with %s" % line["text"]  # stage S24: which, to a reader hearing one of many
 			plot.theme_type_variation = "Link"
-			plot.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
+			plot.custom_minimum_size = Vector2(Palette.em(COMPARE_WIDTH), 0)
 			plot.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			var input_row: String = line["row"]
 			plot.pressed.connect(func() -> void: chart.emit(input_row))
 			row.add_child(plot)
 		elif comparing:
 			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
+			gap.custom_minimum_size = Vector2(Palette.em(COMPARE_WIDTH), 0)
 			row.add_child(gap)
 		_rows.add_child(row)
 	_effect_on.text = ("Effect on " + (subject if subject != "" else label_of(name))).to_upper()

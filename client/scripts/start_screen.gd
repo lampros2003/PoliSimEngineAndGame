@@ -30,6 +30,9 @@ var _new: Button
 var _continue: Button
 ## Stage S24: the card, which the keyboard does not leave while the screen is up.
 var _card: PanelContainer
+## Stage S29: the plate at the head, and its height where the window has room for it.
+var _plate: Control
+const PLATE := 148.0
 
 
 ## Stage S24: Tab and Shift+Tab stay on the card (they went to the game behind it).
@@ -57,7 +60,7 @@ func _ready() -> void:
 	_card = card
 	card.accessibility_name = "PoliSim: a new game"  # stage S24: where a screen reader is
 	card.add_theme_stylebox_override("panel", Palette.card(32, 10, 2))
-	card.custom_minimum_size = Vector2(700, 0)
+	card.custom_minimum_size = Vector2(Palette.em(700), 0)  # stage S29: in ems
 	center.add_child(card)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -65,12 +68,15 @@ func _ready() -> void:
 	# Stage S18.3: a plate at the head: the seat of government in the roundel, the areas of
 	# government either side of it, as on a public-information poster.
 	var plate := Plate.from({"icon": "parliament", "tone": "blue", "beside": ICONS}, "parliament", "blue")
-	plate.custom_minimum_size = Vector2(0, 148)
+	plate.custom_minimum_size = Vector2(0, PLATE)
 	box.add_child(plate)
+	_plate = plate
+	get_viewport().size_changed.connect(_fit_plate)
+	card.minimum_size_changed.connect(func() -> void: _fit_plate.call_deferred())
 	var title := Label.new()
 	title.text = "PoliSim"
 	title.add_theme_font_override("font", Palette.display(500))
-	title.add_theme_font_size_override("font_size", 64)
+	Palette.set_type(title, "display")  # stage S29: by its kind
 	box.add_child(title)
 	var rules := Control.new()
 	rules.custom_minimum_size = Vector2(0, 8)
@@ -115,13 +121,24 @@ func _ready() -> void:
 	buttons.add_child(_continue)
 
 
+## Stage S29: the card stays inside the window at every size of text: where its words leave too
+## little height, the plate at its head gives way first (to half its height at the least).
+func _fit_plate() -> void:
+	if _plate == null or not is_inside_tree():
+		return
+	var rest := _card.get_combined_minimum_size().y - _plate.custom_minimum_size.y  # the card but its plate
+	var want := clampf(floorf(get_viewport_rect().size.y - 32.0 - rest), PLATE / 2.0, PLATE)
+	if not is_equal_approx(want, _plate.custom_minimum_size.y):
+		_plate.custom_minimum_size.y = want
+
+
 func _muted(text: String, small := false, heading := false) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_color_override("font_color", Palette.MUTED)
 	if small:
-		label.add_theme_font_size_override("font_size", Palette.SMALL)
+		Palette.set_type(label, "caption")
 	if heading:
 		label.text = text.to_upper()
 		label.theme_type_variation = "Heading"
@@ -222,7 +239,7 @@ func _show_choice() -> void:
 		_ticks[str(mod["path"])] = tick_box
 		if str(mod.get("description", "")) != "":
 			var about := _muted(str(mod["description"]), true)
-			about.custom_minimum_size = Vector2(620, 0)
+			about.custom_minimum_size = Vector2(Palette.em(620), 0)
 			_mod_box.add_child(about)
 	if _ticks.is_empty():
 		_mod_box.add_child(_muted("None yet. A mod's folder goes in %s." % user_mods, true))

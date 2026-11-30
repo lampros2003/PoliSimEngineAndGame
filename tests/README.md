@@ -32,6 +32,16 @@ scripts that read downloads and `screen.py` (four minutes) are listed in its ski
 runs on Linux only: the generators use the platform's exp and log, whose last digits differ
 between platforms, which is also why CI checks the hindcast on Linux alone.
 
+Stage S29 added `test_break_files.py` (1 test, about 7 s): `tools/break_files.py --quick`
+makes about 680 broken files from a fixed seed (29), each from a recipe (kind of damage,
+file, place): saves cut short, with a bit turned, a count made huge or a newer version;
+model files, scenarios, mods, language files and data with keys removed or misspelt, values
+of the wrong kind, names that point at nothing and paths out of their folder. It runs
+`polisim run` or `polisim game` on each, under 2 GB of memory and 30 seconds, and fails,
+naming the recipe, on a panic, a hang, exit 0 on a file that must be refused, or a damaged
+save that loads without a word and plays on differently. `python3 tools/break_files.py`
+runs every case (about 1,500); `--keep DIR` keeps the files of any that end badly.
+
 ## Where the reference implementation's tests went
 
 Until stage S14.2 these tests ran on the Python reference implementation (`oracle/`), 196

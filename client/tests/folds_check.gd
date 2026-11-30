@@ -16,6 +16,8 @@ extends SceneTree
 ## content (the first one's stayed under it).
 ## Stage S19: and no explainer notes: no piece of muted text on any card is longer than
 ## LONGEST_NOTE characters, unless it is the model's own words (meta "content").
+## Stage S29: --text=1.3 walks the same states at that size of text (the Menu's "Size of the
+## text", not kept); without it, as before, at 100%. No text under 12 px holds at every size.
 
 const Contrast := preload("res://scripts/contrast.gd")
 
@@ -27,6 +29,7 @@ const LONGEST_NOTE := 72
 var main: Control
 var shots := ""
 var only := 0
+var text := 0.0  # stage S29: the size of text for the walk (0: as the game starts, 100%)
 var _faults := PackedStringArray()
 var _notes := {}  # a note already reported -> the state it was first seen in
 var _states := 0
@@ -39,12 +42,17 @@ func _initialize() -> void:
 			shots = arg.substr(8)
 		if arg.begins_with("--only="):
 			only = int(arg.substr(7))
+		if arg.begins_with("--text="):
+			text = float(arg.substr(7))
 	if shots != "":
 		DirAccess.make_dir_recursive_absolute(shots)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	root.content_scale_factor = 1.0  # as the game starts in its own window
 	await _settle()
+	if text > 0.0:
+		main.set_text_size(text, false)  # applied as far as the window holds it: held below, at each size
+		await _settle()
 	main.advance(1)
 	await _settle()
 	for d in main.unanswered_dilemmas():
@@ -63,6 +71,11 @@ func _initialize() -> void:
 		root.size = view
 		root.content_scale_factor = 1.0
 		await _frames(6)
+		if text > 0.0:
+			await create_timer(0.4).timeout  # the game's own wait after a resize (main.gd _window_resized)
+			await _frames(2)
+		if text > 0.0 and not is_equal_approx(main.text_size(), text):
+			return _fail("the size of text is %.2f at %dx%d, not %.2f" % [main.text_size(), view.x, view.y, text])
 		if Vector2i(root.get_visible_rect().size) != view:
 			return _fail("the window is %s, not %s" % [root.get_visible_rect().size, view])
 		# Stage S27: the larger window in month three, where a history has the three points a chart
@@ -89,9 +102,9 @@ func _initialize() -> void:
 		print("folds: %d faults in %d states" % [_faults.size(), _states])
 		quit(1)
 		return
-	print("folds: %d states at %s: every fold of a policy, a statistic, a group of voters and a situation, and every sheet, inside the window and under the top bar, nothing wider than its card, no label narrower than its words, no text under %d px%s" % [
+	print("folds: %d states at %s%s: every fold of a policy, a statistic, a group of voters and a situation, and every sheet, inside the window and under the top bar, nothing wider than its card, no label narrower than its words, no text under %d px%s" % [
 		_states, " and ".join(SIZES.filter(func(s): return only == 0 or s.x == only).map(func(s): return "%dx%d" % [s.x, s.y])),
-		SMALLEST_TEXT, "" if shots == "" else "; photographed to " + shots])
+		"" if text <= 0.0 else " with the text at %d%%" % roundi(text * 100.0), SMALLEST_TEXT, "" if shots == "" else "; photographed to " + shots])
 	quit(0)
 
 
