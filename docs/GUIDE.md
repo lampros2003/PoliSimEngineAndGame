@@ -385,7 +385,8 @@ come in the same months each time.
 
 | Key | Does |
 |---|---|
-| Space or Enter | Next month, when nothing has the keyboard; on a control that has it, they press that control. While a question waits they bring it back |
+| Space | Next month. While a question waits it brings the question back. On a control that has the keyboard, Space presses that control |
+| Enter | Presses what has the keyboard; it never runs a month |
 | Arrow keys (on the board) | Light the nearest policy, statistic or group of voters that way; Enter opens it, Esc puts it out, Home goes to the centre |
 | Arrow keys (on a chart, on the map) | Step through the months, or the places |
 | R | Open or close the month's report (the date on the top bar does the same) |
@@ -419,9 +420,10 @@ Both are kept between games.
 ## Playing without a mouse, without colour, or with a screen reader
 
 - **Keys alone**: the whole game can be played from the keyboard (the table above).
-- **Colour**: nothing is told by red against green alone. Good and bad differ in lightness
-  as well as hue, a statistic where less is better has a broken ring, and a move for the
-  worse a hollow badge. The colours of the blocs were chosen to be told apart by readers who
+- **Colour**: nothing is told by red against green alone. A change for the better has a
+  dot before its figure and a solid bar; one for the worse a ring and a hollow bar; one that
+  is neither has no mark. A statistic where less is better has a broken ring, and a move for
+  the worse a hollow badge. The colours of the blocs were chosen to be told apart by readers who
   do not see red from green.
 - **Larger**: Menu, Size of the screen, or Ctrl and +. On a small window the size cannot
   grow past what fits; that is a known limit.

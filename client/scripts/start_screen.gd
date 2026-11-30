@@ -209,7 +209,7 @@ func _show_choice() -> void:
 			continue
 		if str(mod.get("error", "")) != "":
 			var broken := _muted("%s cannot be used: %s" % [mod["name"], mod["error"]], true)
-			broken.add_theme_color_override("font_color", Palette.BAD)
+			broken.add_theme_color_override("font_color", Palette.BAD)  # not a verdict: an error, "cannot be used" in its words
 			_mod_box.add_child(broken)
 			continue
 		var tick_box := CheckBox.new()

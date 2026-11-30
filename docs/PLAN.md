@@ -31,6 +31,7 @@ in `README.md`. Update the status column here as milestones close.
 | S22 One design | Done on 2026-11-29 under the owner's word to work as much as possible (`docs/S22-PLAN.md`): after three stages of many hands, every screen was read side by side for one thing done two ways; 20 were found and made one (a change, a nought, a count, money, a group's approval, what blue and a chosen row mean, how an election's verdict is said); the rules that keep it one design are twenty lines in `docs/DESIGN.md`, two of them held by a lint |
 | S23 What two stages left | Done on 2026-11-29 (`docs/S23-PLAN.md`): the lists "Seen and left" of S21 and S22, cleared. The model says which of its numbers are plain (55 in the UK; the client's guess is gone, and a test fails on one unmarked); a save holds the last election, so the end of a term is whole after a load; a report of several months says what the bills did; the blocs' colours are an open scheme held apart for readers who do not see red from green; election night fits small windows; every UK scenario a player meets takes the one board (`[play] from`); the last figures made by hand go through `format.gd` |
 | S24 Everyone can play it | Done on 2026-11-29 (`docs/S24-PLAN.md`): an audit against WCAG 2.2 and the Game Accessibility Guidelines found 15 ways a player was shut out or hindered, three of them outright for anyone playing by keyboard (Enter on any button also ran a month; a question closed with Esc could not be reopened; the Menu could not be reached). 13 are fixed and 2 partly: the whole game plays by keys, the board, map and charts included; good and bad are 25 apart for readers who do not see red from green, where they were 8, with a second sign (the owner is shown the new colours: `docs/DECISIONS.md`, 14); nothing a decision needs is said only under the pointer; every control has a name for a screen reader; the screen is never scaled past what the window holds. Two new checks and five more rules in `docs/DESIGN.md` hold it |
+| S25 A second reading of S24 | Done on 2026-11-29 (`docs/S25-PLAN.md`): a reviewer who had not seen S24's fixes replayed them cold. They held, but brought seventeen faults of their own, all now fixed: arrows left an open card for the board behind it, the Menu opened on New game (two Enters ended a game), a tooltip beside a focused control covered its neighbour, Enter still spent months by accident (Space alone runs a month now), and S24's deeper red read as ink to the very readers it was for. So a verdict now has a mark that is not colour (a dot for the better, a ring for the worse, a hollow bar), set with its colour by one helper and kept by a lint, and the text green and red are back to the pair the owner approved |
 
 ## Decisions this plan rests on
 
@@ -179,7 +180,7 @@ therefore the first item of S4, when households make "who gains and who loses" v
 answer by clicking (its address is at the head of that file). The table below is the same
 list with the asks that are not decisions (play the build, say what confused).
 
-As it stands on 2026-11-29, after S24:
+As it stands on 2026-11-29, after S25:
 
 | When | What | Why |
 |---|---|---|

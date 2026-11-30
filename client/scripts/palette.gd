@@ -44,8 +44,14 @@ const PENDING := Color("#7b500a")  # ochre dark enough to read as text, and to r
 # apart for both (tests/contrast_check.gd; scratchpad s24/colour/text_minloss.py): a red a good
 # deal darker, a difference of lightness every sight has, and a green a touch bluer. The green
 # cannot be lighter: text in it stands on the paper's darkest corner at 4.7 to 1.
-const GOOD := Color("#445d4a")
-const BAD := Color("#710104")
+# Stage S25: the pair the owner approved, back (#445d4a and #710104 were S24's). The deep red made
+# bad read as ink for a protanope (L* 15 against 16: the second reading's B5); now a verdict wears
+# a sign that is not colour (`verdict`, `draw_verdict`), colour need not tell good from bad alone,
+# and contrast_check holds what the text pair must still do: bad lighter than ink and good apart
+# from muted for every sight but the rarest, and 4.5 to 1 on card stock and the paper. BETTER and
+# WORSE, the fills, stay as S24 set them.
+const GOOD := Color("#44603c")
+const BAD := Color("#9a3926")
 # Stage S25: a verdict's text colour by its word, set only through `verdict` (a label) and
 # `draw_verdict` (words drawn on a canvas), which set the sign that is not colour with it.
 const VERDICT_INK := {"good": GOOD, "bad": BAD, "neither": INK, "nothing": MUTED, "waiting": PENDING}
@@ -762,6 +768,85 @@ static func _mark_label(label: Label) -> void:
 	var font := label.get_theme_font("font")
 	var baseline := first.position.y + font.get_ascent(size_px)
 	draw_mark(label, Vector2(first.position.x - mark_gap(size_px) - mark_radius(size_px), _mark_y(font, baseline, size_px)), size_px, tone)
+
+
+## Stage S25: a change said by an arrow alone (a headline chip on the top bar, which has no room
+## for the figure), carrying its verdict as the board's badge does (web.gd `_badge`): a solid
+## triangle for the better, a hollow one (its outline) for the worse, a solid one in ink for
+## neither, pointing the way the figure moved (`way` 1 up, −1 down, 0 none drawn). Drawn, not a
+## glyph (the faces have no ▲ ▼: they came from a fallback font), so no dot or ring stands beside
+## it. The label keeps the arrow's room whatever it shows, so the chip keeps its width; its text
+## is empty (what it says is in the chip's spoken name). Returns the label.
+static func verdict_arrow(label: Label, tone: String, way: int) -> Label:
+	tone = tone if VERDICT_INK.has(tone) else "neither"
+	label.text = ""
+	label.add_theme_color_override("font_color", VERDICT_INK[tone])
+	var was: Array = [str(label.get_meta("verdict", "")), int(label.get_meta("arrow", 0))]
+	label.set_meta("verdict", tone)
+	label.set_meta("arrow", signi(way))
+	if not label.has_meta("arrow_drawn"):
+		label.set_meta("arrow_drawn", true)
+		var size_px := label.get_theme_font_size("font_size") if label.has_theme_font_size_override("font_size") else FONT_SIZE
+		label.custom_minimum_size.x = maxf(label.custom_minimum_size.x, arrow_room(size_px))
+		label.draw.connect(func() -> void: _arrow_label(label))
+	if was != [tone, signi(way)]:
+		label.queue_redraw()
+	return label
+
+
+## Stage S25: which way a label's drawn arrow points (1 up, −1 down, 0 none): for the checks.
+static func arrow_of(label: Control) -> int:
+	return int(label.get_meta("arrow", 0)) if label != null else 0
+
+
+## Stage S25: how a verdict's arrow is drawn: "hollow" for the worse, "solid" otherwise.
+static func arrow_kind(tone: String) -> String:
+	return "hollow" if tone == "bad" else "solid"
+
+
+## Stage S25: the room an arrow takes beside words of `size_px` (as the glyph it replaces took).
+static func arrow_room(size_px: int) -> float:  # the arrow and a pixel either side
+	return ceilf(size_px * 0.9)
+
+
+## Stage S25: the arrow's three corners, in a box `wide` across whose middle is `centre`.
+static func arrow_points(centre: Vector2, size_px: int, way: int) -> PackedVector2Array:
+	var half := size_px * 0.4  # a touch larger than the glyph was, so the hollow one reads as hollow
+	var tall := size_px * 0.7
+	var tip := centre + Vector2(0, -tall / 2.0 * way)
+	var base := centre + Vector2(0, tall / 2.0 * way)
+	return PackedVector2Array([tip, base + Vector2(-half, 0), base + Vector2(half, 0)])
+
+
+## Stage S25: the arrow drawn on `canvas` at `centre`, solid or hollow by `tone`.
+static func draw_arrow(canvas: CanvasItem, centre: Vector2, size_px: int, way: int, tone: String) -> void:
+	if way == 0:
+		return
+	var ink: Color = VERDICT_INK.get(tone, INK)
+	var points := arrow_points(centre, size_px, way)
+	if arrow_kind(tone) == "hollow":
+		var edge := maxf(1.5, size_px * 0.11)
+		# The outline drawn inside the solid one's corners, so both stand in one box.
+		var inner := PackedVector2Array()
+		var middle := (points[0] + points[1] + points[2]) / 3.0
+		for point in points:
+			inner.append(point + (middle - point).normalized() * edge * 0.9)
+		inner.append(inner[0])
+		canvas.draw_polyline(inner, ink, edge, true)
+	else:
+		canvas.draw_colored_polygon(points, ink)
+
+
+static func _arrow_label(label: Label) -> void:
+	var way := arrow_of(label)
+	if way == 0:
+		return
+	var size_px := label.get_theme_font_size("font_size")
+	var font := label.get_theme_font("font")
+	# On the baseline the words beside it stand on, as the glyph was: the middle of the figures.
+	var baseline := (label.size.y - font.get_height(size_px)) / 2.0 + font.get_ascent(size_px)
+	var centre := Vector2(arrow_room(size_px) / 2.0, _mark_y(font, baseline, size_px))
+	draw_arrow(label, centre, size_px, way, str(label.get_meta("verdict", "neither")))
 
 
 ## A tracked-capitals label for a small heading.

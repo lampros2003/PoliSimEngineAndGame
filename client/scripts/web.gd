@@ -3602,7 +3602,7 @@ func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 	var worse := false
 	if better != "":
 		worse = (trend > 0) != (better == "high")
-		tone = Palette.BAD if worse else Palette.GOOD
+		tone = Palette.BAD if worse else Palette.GOOD  # said without colour: the badge, solid or hollow
 	var m := c + Vector2(r * 0.74, -r * 0.74)
 	var s := maxf(6.0, r * 0.3)
 	var up := trend > 0
@@ -3631,10 +3631,13 @@ func _draw_centre(n: Dictionary) -> void:
 	var lines: Array = [
 		[caps, centre.get("title", "APPROVAL"), int(maxf(13.0, r * 0.12)), Palette.MUTED],
 		[display, centre.get("figure", "–"), int(r * 0.4), Palette.INK],
-		[body, centre.get("change", ""), int(maxf(14.0, r * 0.125)), centre.get("change_colour", Palette.MUTED)],
+		[body, centre.get("change", ""), int(maxf(14.0, r * 0.125)), str(centre.get("change_tone", "nothing"))],
 		[body, centre.get("election", ""), int(maxf(14.0, r * 0.125)), Palette.INK],
-		[body, centre.get("capital", ""), int(maxf(14.0, r * 0.125)), centre.get("capital_colour", Palette.INK)],
+		[body, centre.get("capital", ""), int(maxf(14.0, r * 0.125)), str(centre.get("capital_tone", "neither"))],
 	]
+	# Stage S25: a line's colour, or a verdict's word (the change, the capital), which is drawn with
+	# its mark before it (Palette.draw_verdict). A verdict's line set on two keeps the mark on the
+	# part that says it only, the other in the verdict's ink: one mark for one verdict.
 	# Stage S14.1: a line too wide for a small medallion even at 12 pixels goes on two.
 	var fitted: Array = []
 	for k in lines.size():
@@ -3654,7 +3657,8 @@ func _draw_centre(n: Dictionary) -> void:
 			# 47.0 ·" was left with it hanging).
 			var point := words.find(" · ")
 			if point >= 0:
-				fitted.append([line[0], words.left(point), line[2], line[3]])
+				# Stage S25: the mark on the part that says the verdict ("9.5 short"), after the point.
+				fitted.append([line[0], words.left(point), line[2], _ink(line[3])])
 				fitted.append([line[0], words.substr(point + 3), line[2], line[3]])
 				continue
 			var cut := -1  # the space nearest the middle
@@ -3662,7 +3666,7 @@ func _draw_centre(n: Dictionary) -> void:
 				if words[i] == " " and (cut < 0 or absi(i - words.length() / 2) < absi(cut - words.length() / 2)):
 					cut = i
 			fitted.append([line[0], words.left(cut), line[2], line[3]])
-			fitted.append([line[0], words.substr(cut + 1), line[2], line[3]])
+			fitted.append([line[0], words.substr(cut + 1), line[2], _ink(line[3])])
 		else:
 			fitted.append(line)
 	lines = fitted
@@ -3677,16 +3681,32 @@ func _draw_centre(n: Dictionary) -> void:
 			continue
 		var f: Font = line[0]
 		var size_px: int = line[2]
-		var w := _text_w(f, str(line[1]), size_px)
+		var tone := str(line[3]) if line[3] is String else ""
+		var w := _centre_w(f, str(line[1]), size_px, tone)
 		# Stage S13.4: a line too wide for the medallion is set smaller; stage S14.1: as wide
 		# as the medallion is where the line stands, and never under 12 pixels.
 		var dy := absf(y + size_px * 0.6 - c.y)
 		var room := 2.0 * sqrt(maxf(pow(r - 14.0 * _unit, 2.0) - dy * dy, 1.0))  # inside the inner ring, with a margin
 		if w > room:
 			size_px = maxi(12, int(size_px * room / w))
-			w = _text_w(f, str(line[1]), size_px)
+			w = _centre_w(f, str(line[1]), size_px, tone)
 		y += size_px * leading
-		_node_layer.draw_string(f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, line[3])
+		if tone != "":
+			# Stage S25: the mark and the words centred together, the mark before the words.
+			var mark := Palette.mark_room(size_px) if Palette.mark_kind(tone) != "" else 0.0
+			Palette.draw_verdict(_node_layer, f, Vector2(c.x - w / 2.0 + mark, y - size_px * 0.22), str(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, tone)
+		else:
+			_node_layer.draw_string(f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, line[3])
+
+
+## Stage S25: a centre line's width, with its verdict's mark where it wears one.
+func _centre_w(f: Font, words: String, size_px: int, tone: String) -> float:
+	return _text_w(f, words, size_px) + (Palette.mark_room(size_px) if Palette.mark_kind(tone) != "" else 0.0)
+
+
+## Stage S25: a centre line's colour: a verdict's ink for its word, without its mark.
+static func _ink(line_tone: Variant) -> Color:
+	return Palette.VERDICT_INK.get(line_tone, Palette.INK) if line_tone is String else line_tone
 
 
 func _draw_label(n: Dictionary) -> void:

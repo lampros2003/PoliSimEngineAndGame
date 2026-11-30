@@ -24,8 +24,9 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 
 5. **Every figure goes through `format.gd`.** No script formats a signed number by hand (held:
    a lint reads the scripts for it).
-6. **A change is its sign and its figure**, in the good or bad colour. Never an arrow beside a
-   sign; an arrow alone only where no figure is shown.
+6. **A change is its sign and its figure**, in the good or bad colour with its mark (a dot
+   for the better, a ring for the worse: rule 17). Never an arrow beside a sign; an arrow
+   alone only where no figure is shown.
 7. **Points carry "pts"**, with the places `Format.points_places` gives: one from one point
    up, two below. **Money is whole pounds below a million**, and bn or tn to two places above;
    a column of money is in one unit, taken from its largest row. **A count is grouped
@@ -39,7 +40,9 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 ## Colour
 
 10. **Green is good and red is bad, for the thing in the title**; ink is for what is neither.
-    The colour goes on the figure wherever its bar or row is coloured. The government's
+    The colour goes on the figure wherever its bar or row is coloured, and it is never set
+    without its mark: `Palette.verdict` and `Palette.draw_verdict` set the two together, and
+    no script names GOOD or BAD itself (held: a lint reads the scripts). The government's
     approval is good when it rises, in every scenario.
 11. **Blue text is a link and nothing else** (held: a lint reads the scripts for blue set on
     anything but a link).
@@ -61,7 +64,9 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 ## Marks
 
 17. **Each mark means one thing.** A tick: it passes. A cross: it does not. Hollow or broken:
-    for the worse (a hollow badge, a broken ring where less is better). The coin:
+    for the worse (a ring before a figure, a hollow bar, a hollow badge, a broken ring where
+    less is better); solid: for the better (a dot before a figure, a solid bar, a solid
+    badge); neither has no mark. The coin:
     political capital. A square of colour: a bloc, told from every other bloc's by readers
     who do not see red from green too (held: `contrast_check.gd`). A pictogram: one kind of
     thing, and a fallback is the area's own, never another kind's.
@@ -80,18 +85,23 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 These five came from stage S24's audit against WCAG 2.2 and the Game Accessibility
 Guidelines (`docs/S24-PLAN.md`).
 
-21. **Whatever the pointer does, keys do.** Space and Enter act on what holds the keyboard,
-    and run a month only when nothing does. What holds the keyboard wears the ring; Esc
-    closes what is on top and gives the keyboard back (held: `keyboard_check.gd`,
-    `focus_check.gd`).
+21. **Whatever the pointer does, keys do.** Space runs a month; Enter never does: Enter acts
+    on what holds the keyboard. What holds the keyboard wears the ring, the keyboard is never
+    left nowhere after a key, and the arrows never leave an open card for what is behind it.
+    Esc closes what is on top and gives the keyboard back. Tab follows the screen: the top
+    bar, the strip, the board. Nothing that ends a game takes one key (held:
+    `keyboard_check.gd`, `focus_check.gd`).
 22. **Nothing a decision needs is said only under the pointer.** A figure or a state goes on
     the card. A tooltip is set with `Focus.tip`, so it also shows beside its control when a
-    key gives it the keyboard, and is its description for a screen reader (held:
-    `reader_check.gd`).
-23. **Good and bad are told apart by every sight**: 25 apart (CIELAB) for ordinary sight,
-    protanopia, deuteranopia and tritanopia, and a second sign wherever the verdict drives
-    play (held: `contrast_check.gd`). A new colour that carries a meaning is measured the
-    same way before it is used.
+    key gives it the keyboard, and is its description for a screen reader. It never covers
+    its own control or the next one, and is not shown where it only repeats the control's
+    words (held: `reader_check.gd`).
+23. **Good, bad and neither are told apart by every sight**, by a mark that is not colour
+    wherever a verdict is shown (rule 17): colour cannot carry three verdicts in small text
+    within the lightness text may have. The fills of good and bad are also 25 apart (CIELAB)
+    for ordinary sight, protanopia, deuteranopia and tritanopia, and bad text is never as
+    dark as ink (held: `contrast_check.gd`). A new colour that carries a meaning is measured
+    the same way before it is used.
 24. **Every control has a name that can be spoken**, and what changes without the player's
     hand is announced: the strip's line, the report, a question, an election's verdict (held:
     `reader_check.gd`).

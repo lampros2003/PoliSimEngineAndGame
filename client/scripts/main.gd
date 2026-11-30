@@ -35,6 +35,7 @@ const Strip := preload("res://scripts/strip.gd")
 const KeyPage := preload("res://scripts/key_page.gd")
 const Plate := preload("res://scripts/plate.gd")
 const Focus := preload("res://scripts/focus.gd")
+const Bar := preload("res://scripts/bar.gd")  # stage S25: a change's verdict, by the bar's rule
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
@@ -1326,6 +1327,8 @@ func _show_chip(key: String, count: bool) -> void:
 	else:
 		value.text = fmt.value(entry, now, true, false)
 	change.text = ""
+	if key != _approval_key():
+		Palette.verdict_arrow(change, "neither", 0)  # stage S25: the arrow's room kept, nothing drawn
 	Focus.tip(chip["button"], str(entry.get("doc", "")) if now != null else "%s\nAwaiting the first month's figures" % str(entry.get("doc", "")))
 	if now != null and before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
 		var d := float(now) - float(before)
@@ -1335,9 +1338,13 @@ func _show_chip(key: String, count: bool) -> void:
 		# the others leave the figure out, so an arrow is all there is to say which way.
 		if key == _approval_key():  # stage S16.1: the approval says by how much
 			change.text = fmt.change(entry, d)
+			# Stage S25: with the verdict's mark before it (Palette.verdict), as every good or bad figure.
+			Palette.verdict(change, Bar.verdict(better, d))
 		else:
-			change.text = "▲" if d > 0.0 else "▼"
-		change.add_theme_color_override("font_color", Palette.INK if better == "" else (Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD))
+			# Stage S25: the arrow itself carries the verdict, as the board's badge does: solid for
+			# the better, hollow for the worse, ink for neither (Palette.verdict_arrow; it was a ▲ ▼
+			# glyph from a fallback font with a dot or ring beside it).
+			Palette.verdict_arrow(change, Bar.verdict(better, d), 1 if d > 0.0 else -1)
 		Focus.tip(chip["button"], "%s\n%s on last month" % [str(entry.get("doc", "")), fmt.change(entry, d)])
 	# Stage S24: a screen reader is told the chip as the eye reads it, with the change the arrow
 	# stands for: "Approval 33.6%, down 0.07 points on last month" (the figure as it ends, not as
@@ -1408,8 +1415,10 @@ func _show_capital() -> float:
 	# at rest (`_capital_room`), so nothing temporary takes a figure away.
 	# Stage S22: a shortfall is said as the policy's popup says it, "9.5 short" (it was "→ −9.5").
 	change.text = _leaves(float(now) - waiting - _add_preview) if waiting + _add_preview > 0.0 else ("full" if _capital_full() else "")
-	change.add_theme_color_override("font_color", Palette.BAD if shown_short else Palette.PENDING)
-	value.add_theme_color_override("font_color", Palette.BAD if shown_short else Palette.INK)
+	# Stage S25: the shortfall wears the verdict's ring (Palette.verdict); the capital's own figure
+	# stays ink, so one chip has one ring, on the words that say what is wrong ("9.5 short").
+	Palette.verdict(change, "bad" if shown_short else "waiting")
+	value.add_theme_color_override("font_color", Palette.INK)
 	var why := "\nThe bills waiting cost %.1f more than there is: those that come last are refused." % (waiting - float(now)) if short else ""
 	_capital_room(change)
 	Focus.tip(_capital, "%s%s\n%s" % [text, why, str(entry.get("doc", ""))])
@@ -1468,7 +1477,8 @@ static func _short(lack: float) -> String:
 func _capital_room(change: Label) -> void:
 	var font := change.get_theme_font("font")
 	var px := change.get_theme_font_size("font_size")
-	change.custom_minimum_size.x = ceilf(font.get_string_size(_leaves(88.8), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	# Stage S25: with the room of the verdict's mark before it (Palette.verdict keeps it at its left).
+	change.custom_minimum_size.x = ceilf(font.get_string_size(_leaves(88.8), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + Palette.mark_room(px)
 
 
 ## The centre of the board: the government's approval (the own bloc's or the poll rating named in
@@ -1491,10 +1501,11 @@ func _show_centre(capital: float) -> void:
 		var moved: String = fmt.change(entry, d)
 		# Stage S20: a signed figure in the good or bad colour, as on the top bar (no arrow).
 		centre["change"] = moved if moved != "no change" else "no change on last month"
-		centre["change_colour"] = (Palette.GOOD if d > 0.0 else Palette.BAD) if moved != "no change" else Palette.MUTED
+		# Stage S25: as a verdict's word, which the board draws with its mark (Palette.draw_verdict).
+		centre["change_tone"] = Bar.verdict(_better(key), d) if moved != "no change" else "nothing"
 	elif now == null:
 		centre["change"] = "Awaiting the first month's figures"
-		centre["change_colour"] = Palette.MUTED
+		centre["change_tone"] = "nothing"
 	var months: Variant = game.latest(str(settings.get("months_to_election", "")))
 	if months != null:
 		var to_next := int(months)
@@ -1513,7 +1524,7 @@ func _show_centre(capital: float) -> void:
 			waiting += float(cost)
 		var leaves := _leaves(capital - waiting)
 		centre["capital"] = "Capital %.1f%s" % [capital, ((" · " if leaves.ends_with(" short") else " ") + leaves) if waiting > 0.0 else (" full" if _capital_full() else "")]  # stage S20: as on the top bar
-		centre["capital_colour"] = Palette.BAD if waiting > capital else (Palette.PENDING if waiting > 0.0 else Palette.INK)
+		centre["capital_tone"] = "bad" if waiting > capital else ("waiting" if waiting > 0.0 else "neither")  # stage S25: a verdict's word
 	board.centre = centre
 
 
@@ -3061,7 +3072,8 @@ func _announce_term() -> void:
 		# Stage S23: with the figure it stands beside, so a plain number's change has its places.
 		var moved: String = fmt.change(entry, d, now)
 		var better := _better(key)
-		var tone := Palette.MUTED if moved == "no change" else (Palette.INK if better == "" else (Palette.GOOD if (d > 0.0) == (better == "high") else Palette.BAD))
+		# Stage S25: as a verdict's word, set with its mark (Palette.verdict in `_term_cell`).
+		var tone := "nothing" if moved == "no change" else Bar.verdict(better, d)
 		# Stage S22: nothing, in a column of figures, is a muted nought in the figure's own form.
 		if moved == "no change":
 			var unit: Dictionary = fmt.figure_unit(entry, now)
@@ -3069,7 +3081,7 @@ func _announce_term() -> void:
 		grid.add_child(_term_cell(_key_label(key), Palette.INK, false))
 		grid.add_child(_term_cell(fmt.value(entry, first, true, false), Palette.INK))
 		grid.add_child(_term_cell(fmt.value(entry, now, true, false), Palette.INK))
-		grid.add_child(_term_cell(moved, tone))
+		grid.add_child(_term_cell(moved, Palette.INK, true, Palette.FONT_SIZE, tone))
 	_dialog.body.add_child(grid)
 	_dialog.add_action("Carry on", _dialog.close, true).name = "carry_on"
 	_dialog.add_action("New game", new_game).name = "new_game"
@@ -3097,7 +3109,8 @@ func _shortfall(refused: Dictionary) -> float:
 
 
 ## Stage S21: a figure under its name in small capitals, for the end of the term.
-func _term_tile(heading: String, figure: String, tone: Color, tip := "") -> VBoxContainer:
+## Stage S25: `tone` is a colour, or a verdict's word (the election's), set with its mark.
+func _term_tile(heading: String, figure: String, tone: Variant, tip := "") -> VBoxContainer:
 	var tile := VBoxContainer.new()
 	tile.add_theme_constant_override("separation", 0)
 	Focus.tip(tile, tip)
@@ -3108,12 +3121,17 @@ func _term_tile(heading: String, figure: String, tone: Color, tip := "") -> VBox
 	# Stage S22: at the size a verdict is set everywhere (PoliticsPanel.VERDICT_SIZE), so the
 	# election's "Majority 4" reads here as on election night and at the head of Parliament.
 	label.add_theme_font_size_override("font_size", PoliticsPanel.VERDICT_SIZE)
-	label.add_theme_color_override("font_color", tone)
+	if tone is String:
+		Palette.verdict(label, tone)
+	else:
+		label.add_theme_color_override("font_color", tone)
 	tile.add_child(label)
 	return tile
 
 
-func _term_cell(text: String, tone: Color, right := true, size := Palette.FONT_SIZE) -> Label:
+## Stage S25: `verdict`, when given, is a verdict's word: the cell is set by Palette.verdict, its
+## colour with its mark, after its alignment (the mark hangs in the column's gap).
+func _term_cell(text: String, tone: Color, right := true, size := Palette.FONT_SIZE, verdict := "") -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", tone)
@@ -3125,6 +3143,8 @@ func _term_cell(text: String, tone: Color, right := true, size := Palette.FONT_S
 		label.custom_minimum_size = Vector2(120, 0)
 	else:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if verdict != "":
+		Palette.verdict(label, verdict)
 	return label
 
 

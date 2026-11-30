@@ -1,6 +1,6 @@
 # Open decisions
 
-Everything that waits on the owner, in one place, as it stands on 2026-11-29 (after S24, which added the fourteenth).
+Everything that waits on the owner, in one place, as it stands on 2026-11-30 (after S25; S24 added the fourteenth and S25 rewrote it).
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a
 record, and is acted on when he says so in the session).
@@ -15,11 +15,11 @@ nothing.
 | # | Decision | Options | As now | Recommended, and why |
 |---|---|---|---|---|
 | 1 | **What the colour of a statistic's ring means.** Today red where less is better (unemployment, crime), green where more is. Three reviewers who saw the board cold each read red as "in trouble" | Plain rings with coloured rose/fell badges; or colour by kind | By kind (his S14 choice) | Plain. It is built and waiting: add `rings = "plain"` under `[play.web]` in `models/uk/scenarios/2025.toml` (`docs/S20-PLAN.md`) |
-| 2 | **A top bar short of room: words or figures first.** Below about 2,130 px wide Budget and Parliament are pictograms without words so that more headline figures fit | Words first; or figures first | Figures first (S17) | Words first: since S20 the board shows the main figures itself, and a reviewer found the bare pictograms unclear |
+| 2 | **A top bar short of room: words or figures first.** Below about 2,100 px wide Budget and Parliament are pictograms without words so that more headline figures fit | Words first; or figures first | Figures first (S17) | Words first: since S20 the board shows the main figures itself, and a reviewer found the bare pictograms unclear |
 | 3 | **Whether the board's centre repeats the top bar.** Approval and political capital stand in both | Centre: approval and the election only; or both in both | Both (S16) | Approval and the election only: the largest type on the screen is spent on a figure the bar already shows |
 | 4 | **Whether every new game plays out differently.** Today each game of a scenario meets its chance events in the same months | A new seed each game; a seed typed on the start screen; or the same every time | The same every time | A new seed each game, kept in the save. The checks pass their own fixed seed, so nothing recorded moves |
 | 5 | **More finish.** Looked at in S18 and left for him to ask for | Motion when a month turns; a paper texture under the board; music or ambient sound; none | None | Motion, lightly. A texture would sit under text whose contrast S17 measured against flat paper |
-| 14 | **The new green and red.** S24 measured the green for good and the red for bad at 60 apart for ordinary sight and 8 for a reader who does not see red (about one man in twelve does not tell red from green), and moved them as little as brings that to 25: a deeper red, a slightly bluer green; a statistic where less is better has a broken ring, a move for the worse a hollow badge (`docs/S24-PLAN.md`; pictures on the page) | Keep the new; the old green with the new red (23 apart); or the old colours (8 apart; the broken ring and hollow badge would stay) | The new colours | Keep the new: it is the least change that a check can hold for every sight |
+| 14 | **Marks for better and worse, and a deeper red on rings and bars.** About one man in twelve does not see red from green; for him the game's green for good and red for bad were one olive. S24 and S25 gave a verdict a mark that is not colour (a dot before a figure for the better, a ring for the worse; a hollow bar; a broken ring where less is better; a hollow badge and arrow), put the figures' green and red back to the pair he approved, and left rings, bars and pennants a deeper red and a stronger green that such a reader can also tell apart (`docs/S25-PLAN.md`; pictures on the page) | Keep both; keep the marks and put rings and bars back to the red and green he approved (the dashed links between nodes would then be told apart by colour alone); or change the marks | Both kept | Keep both |
 
 ## After he has played
 

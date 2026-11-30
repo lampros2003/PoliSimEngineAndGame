@@ -228,7 +228,7 @@ class BillMarks extends HBoxContainer:
 		_mark.visible = false
 		_mark.draw.connect(func() -> void:
 			var ticked := passes and not short
-			var tone := Palette.GOOD if ticked else Palette.BAD
+			var tone := Palette.GOOD if ticked else Palette.BAD  # said without colour: the tick or the cross itself
 			if ticked:
 				_mark.draw_polyline(PackedVector2Array([Vector2(1.5, 7.5), Vector2(5.5, 11.5), Vector2(12.5, 2.5)]), tone, 2.2, true)
 			else:
@@ -278,7 +278,10 @@ class BillMarks extends HBoxContainer:
 		cost.text = "%.1f" % amount
 		Focus.tip(cost, "Costs %.1f political capital" % amount + (", more than the %.1f left" % left if short \
 			else ("" if left < 0.0 or capital < 0.0 else ", %.1f of %.1f left" % [left - amount, capital])))
-		var tone := Palette.BAD if short else Palette.PENDING
+		# Stage S25: in the verdict's ink, the coin with it, but without a mark of its own: a cost too
+		# high is said beside it by the cross and "28.1 short" in the vote's place (_paint), and a
+		# ring here as well marked one shortfall twice in one row.
+		var tone: Color = Palette.VERDICT_INK["bad" if short else "waiting"]
 		cost.add_theme_color_override("font_color", tone)
 		_coin.self_modulate = tone
 		if short or was_short:
@@ -305,7 +308,7 @@ class BillMarks extends HBoxContainer:
 			if _known:
 				told += ". The Commons would %s, %d to %d" % ["pass it" if passes else "vote it down", _ayes, _noes]
 			Focus.tip(vote, told)
-			vote.add_theme_color_override("font_color", Palette.BAD)
+			vote.add_theme_color_override("font_color", Palette.BAD)  # said without colour: the tick or the cross before it
 			vote.visible = true
 		elif _known:
 			vote.text = "%d–%d" % [_ayes, _noes]
@@ -324,7 +327,7 @@ class BillMarks extends HBoxContainer:
 				against.text = "Against: " + _against
 				against.visible = true
 			Focus.tip(vote, told)
-			vote.add_theme_color_override("font_color", Palette.GOOD if passes else Palette.BAD)
+			vote.add_theme_color_override("font_color", Palette.GOOD if passes else Palette.BAD)  # said without colour: the tick or the cross before it
 			vote.visible = true
 		else:
 			vote.visible = false

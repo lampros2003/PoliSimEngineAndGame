@@ -242,10 +242,13 @@ func _section(title: String, body: Control) -> VBoxContainer:
 	return box
 
 
-func _cell(text: String, color := Palette.TEXT, right := true, size := Palette.FONT_SIZE) -> Label:
+## Stage S25: `color` is a colour, or a verdict's word ("good", "bad", "neither", "nothing"), which
+## Palette.verdict sets with its mark after the alignment.
+func _cell(text: String, color: Variant = Palette.TEXT, right := true, size := Palette.FONT_SIZE) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_color_override("font_color", color)
+	if color is Color:
+		label.add_theme_color_override("font_color", color)
 	label.add_theme_font_size_override("font_size", size)
 	if size == Palette.SMALL:
 		label.theme_type_variation = "Heading"
@@ -254,6 +257,8 @@ func _cell(text: String, color := Palette.TEXT, right := true, size := Palette.F
 		label.custom_minimum_size = Vector2(90, 0)
 	else:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if color is String:
+		Palette.verdict(label, color)
 	return label
 
 
@@ -588,7 +593,7 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		cells[2].add_theme_color_override("font_color", Palette.MUTED if silent else Palette.TEXT)
 		Focus.tip(cells[2], g["note"] if silent else "")
 		cells[3].text = "–"
-		cells[3].add_theme_color_override("font_color", Palette.MUTED)
+		Palette.verdict(cells[3], "nothing")  # stage S25: no mark left from a month before
 		if now != null and was != null and not silent:
 			var d := float(now) - float(was)
 			# Stage S20: a signed figure in the good or bad colour, as the month's report says a change
@@ -597,7 +602,7 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 			var unit: Dictionary = units[0 if at < _group_rows.size() else 1]
 			cells[3].text = in_points(fmt, d, unit)
 			if not fmt.too_small(_rate(), d, unit):
-				cells[3].add_theme_color_override("font_color", Palette.GOOD if d > 0.0 else Palette.BAD)
+				Palette.verdict(cells[3], "good" if d > 0.0 else "bad")  # stage S25: with its mark
 	_compare(_groups, 4, compare)
 	_compare(_places, 4, compare)
 	if place_map.visible:
@@ -707,8 +712,8 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	var support_before: Variant = previous.call(str(settings.get("support", "")))
 	var turnout: Variant = latest.call(str(settings.get("turnout", "")))
 	var figures := [
-		["government", "Government", _listed(government) if not government.is_empty() else "None", "", Palette.MUTED, ""],
-		["seats", "Seats", "%d of %d" % [int(government_seats), int(total)], "", Palette.MUTED, ""],
+		["government", "Government", _listed(government) if not government.is_empty() else "None", "", "nothing", ""],
+		["seats", "Seats", "%d of %d" % [int(government_seats), int(total)], "", "nothing", ""],
 	]
 	# Stage S21: the seats' margin over the line to win, in the good or bad colour.
 	# Stage S22: "Majority 172" as election night and the end of the term say it, in their case
@@ -716,11 +721,11 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	if not government.is_empty():
 		var said := verdict(int(government_seats), int(total), majority)
 		figures[1][3] = str(said[0]) if bool(said[1]) else "%d short of %d" % [majority - int(government_seats), majority]
-		figures[1][4] = Palette.GOOD if bool(said[1]) else Palette.BAD
+		figures[1][4] = "good" if bool(said[1]) else "bad"  # stage S25: a verdict's word
 		figures[1].append(VERDICT_SIZE)
 	if support != null:
 		var moved := ""
-		var tone := Palette.MUTED
+		var tone := "nothing"
 		if support_before != null:
 			var d := float(support) - float(support_before)
 			# Stage S20: no arrow, and in points, as the top bar says it.
@@ -728,10 +733,10 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 			var said: String = fmt.change(_rate(), d)
 			if said != "no change":
 				moved = said
-				tone = Palette.GOOD if d > 0.0 else Palette.BAD
+				tone = "good" if d > 0.0 else "bad"  # stage S25: a verdict's word
 		figures.append(["polls", "Approval", fmt.percent(float(support)), moved, tone, "The government's approval, and its change on last month in points"])
 	if turnout != null:
-		figures.append(["turnout", "Turnout", fmt.percent(float(turnout)), "", Palette.MUTED, "If an election were held now"])
+		figures.append(["turnout", "Turnout", fmt.percent(float(turnout)), "", "nothing", "If an election were held now"])
 	_show_figures(figures, labels, government_at)
 	_show_issues(cells_of)
 	_show_groups(latest, previous)
@@ -767,13 +772,13 @@ func _show_issues(cells_of: Callable) -> void:
 	var run: HBoxContainer = null
 	for i in labels.size():
 		var words := "–"
-		var tone := Palette.INK
+		var tone := "neither"
 		if before[i] > 0.0:
 			var d := values[i] / before[i] - 1.0
 			# Stage S17.1: no signed noughts ("Health −0.0%"). Stage S23: by format.gd's rule.
 			words = Format.percent_change(d)
 			if not Format.is_nought(words):
-				tone = Palette.GOOD if d > 0.0 else Palette.BAD
+				tone = "good" if d > 0.0 else "bad"  # stage S25: a verdict's word
 		var measure := str(measures.get(labels[i], settings.get("issue_measure", "")))
 		if run == null or measure != measured:
 			measured = measure
@@ -789,7 +794,7 @@ func _show_issues(cells_of: Callable) -> void:
 			run.add_theme_constant_override("separation", 24)
 			group.add_child(run)
 			_issues.add_child(group)
-		run.add_child(_tile(labels[i], labels[i], words, "", Palette.MUTED, "", 16, tone))
+		run.add_child(_tile(labels[i], labels[i], words, "", "nothing", "", 16, tone))
 		issues_shown[labels[i]] = words
 	Focus.tip(_issues, "A fall costs the government votes, most among the age groups that care most.")
 
@@ -809,7 +814,7 @@ func _show_figures(list: Array, labels := PackedStringArray(), government_at: Ar
 			var small := line.get_child(line.get_child_count() - 1)
 			line.remove_child(small)
 			small.queue_free()
-			var said := verdict_figure(str(item[3]), item[4])
+			var said := verdict_figure(str(item[3]), str(item[4]))
 			said.size_flags_vertical = Control.SIZE_SHRINK_END
 			line.add_child(said)
 		if str(item[0]) == "government":
@@ -853,7 +858,9 @@ static func _in_government(name: Label, governs: bool) -> void:
 
 
 ## A figure under its name in small capitals, with its change beside it where it has one.
-func _tile(key: String, heading: String, words: String, moved: String, moved_tone: Color, tip: String, size := 22, tone := Palette.INK) -> VBoxContainer:
+## Stage S25: `moved_tone` and `tone` are verdicts' words, set by Palette.verdict with their marks;
+## no `tone` is a figure that says none, in ink.
+func _tile(key: String, heading: String, words: String, moved: String, moved_tone: String, tip: String, size := 22, tone := "") -> VBoxContainer:
 	var tile := VBoxContainer.new()
 	tile.name = key
 	tile.add_theme_constant_override("separation", 0)
@@ -866,7 +873,12 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 	figure.text = words
 	figure.add_theme_font_override("font", Palette.display(500))
 	figure.add_theme_font_size_override("font_size", size)
-	figure.add_theme_color_override("font_color", tone)
+	# Stage S25: a figure that says no verdict (the government, the seats, the approval) stays flush
+	# under its heading; one that may (an issue's change) keeps the mark's room whatever it says.
+	if tone == "":
+		figure.add_theme_color_override("font_color", Palette.INK)
+	else:
+		Palette.verdict(figure, tone)
 	line.add_child(figure)
 	tile.set_meta("figure", figure)
 	if moved != "":
@@ -874,7 +886,7 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 		change.text = moved
 		change.add_theme_font_override("font", Palette.text(600))
 		change.add_theme_font_size_override("font_size", Palette.SMALL)
-		change.add_theme_color_override("font_color", moved_tone)
+		Palette.verdict(change, moved_tone)
 		change.size_flags_vertical = Control.SIZE_SHRINK_END
 		line.add_child(change)
 	return tile
@@ -1064,13 +1076,18 @@ static func verdict(seats: int, total: int, majority: int) -> Array:
 
 ## Stage S22: a government's verdict ("Majority 4", "19 short of 326", "Out of office") as one
 ## figure, in one case and at one size wherever it stands, in its colour.
-static func verdict_figure(words: String, tone: Color) -> Label:
+## Stage S25: `tone` is a verdict's word: the figure wears its mark (Palette.verdict) wherever it
+## stands, Parliament's head, election night and the end of the term alike.
+static func verdict_figure(words: String, tone: String) -> Label:
 	var figure := Label.new()
 	figure.name = "verdict"
 	figure.text = words
 	figure.add_theme_font_override("font", Palette.display(500))
 	figure.add_theme_font_size_override("font_size", VERDICT_SIZE)
-	figure.add_theme_color_override("font_color", tone)
+	if tone == "neither":
+		figure.add_theme_color_override("font_color", Palette.INK)  # another's standing: flush under its heading
+	else:
+		Palette.verdict(figure, tone)
 	return figure
 
 
@@ -1125,7 +1142,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	head.add_theme_constant_override("separation", 32)
 	var said := verdict(government_seats, total, majority)
 	var words := str(said[0]) if player_governs else "Out of office"
-	var tone := (Palette.GOOD if bool(said[1]) else Palette.BAD) if player_governs else Palette.BAD
+	var tone := ("good" if bool(said[1]) else "bad") if player_governs else "bad"  # stage S25: a verdict's word
 	last_verdict = [_listed(names), words, tone]
 	var outcome := VBoxContainer.new()
 	outcome.add_child(Palette.caps("Your government"))
@@ -1153,7 +1170,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 			Focus.tip(moved, "Seats won or lost")
 			moved.add_theme_font_override("font", Palette.text(600))
 			moved.add_theme_font_size_override("font_size", Palette.SMALL)
-			moved.add_theme_color_override("font_color", Palette.GOOD if change > 0 else Palette.BAD)
+			Palette.verdict(moved, "good" if change > 0 else "bad")  # stage S25: with its mark
 			moved.size_flags_vertical = Control.SIZE_SHRINK_END
 			line.add_child(moved)
 		party.add_child(line)
@@ -1192,7 +1209,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	if not player_governs and in_government.size() > 1:
 		var whole := VBoxContainer.new()
 		whole.add_child(Palette.caps("Together"))
-		whole.add_child(verdict_figure(str(said[0]), Palette.INK))
+		whole.add_child(verdict_figure(str(said[0]), "neither"))
 		standing.add_child(whole)
 	verdicts.add_child(standing)
 	var bottom := HBoxContainer.new()
@@ -1239,7 +1256,8 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		grid.add_child(_cell("%d" % n))
 		var change := n - was
 		# The player's own party's change is good or bad; another's is ink, and grey when nought.
-		var change_tone := Palette.MUTED if change == 0 else (Palette.INK if i != own else (Palette.GOOD if change > 0 else Palette.BAD))
+		# Stage S25: as a verdict's word, set with its mark by `_cell`.
+		var change_tone := "nothing" if change == 0 else ("neither" if i != own else ("good" if change > 0 else "bad"))
 		grid.add_child(_cell(Format.signed(change), change_tone))
 	# Stage S23: the table's columns of figures as narrow as their words, so the House beside it
 	# keeps its seats large; the names as wide as the longest.

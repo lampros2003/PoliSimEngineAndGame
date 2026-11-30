@@ -14,6 +14,9 @@ extends SceneTree
 ## name; a strip line, a report heading, a question's title or election night's verdict that is
 ## not read out (accessibility_live); a headline chip whose name does not carry the figure it
 ## shows, and its change on last month, after a month has run; the House without its summary.
+## Stage S25 (lot W): and a Budget line whose name does not start with its words, carry its
+## figure for this month and, once there is a month before, "up" or "down" with its change (or
+## "no change") "on" that month in full, or carries an invisible character.
 ## The board, the charts, the map and bars are another check's (their scripts are left out).
 
 const Focus := preload("res://scripts/focus.gd")
@@ -73,7 +76,9 @@ func _initialize() -> void:
 	for key in main._chip:
 		var chip: Button = main._chip[key]["button"]
 		var shown: String = (chip.get_meta("value") as Label).text
-		var moved: String = (chip.get_meta("change") as Label).text
+		# Stage S25: a chip's change is a word or a drawn arrow (Palette.verdict_arrow), not a glyph.
+		var said: Label = chip.get_meta("change")
+		var moved: String = said.text if said.text != "" else ("an arrow" if int(said.get_meta("arrow", 0)) != 0 else "")
 		if not chip.accessibility_name.contains(shown):
 			return _fail("the chip %s shows %s; its name is '%s'" % [key, shown, chip.accessibility_name])
 		if moved != "" and not chip.accessibility_name.contains(" on last month"):
@@ -133,6 +138,10 @@ func _initialize() -> void:
 		problem = await _walk_open(item[0], sheet.card, true)
 		if problem != "":
 			return _fail(problem)
+		if item[0] == "The Budget":
+			problem = _budget_names()
+			if problem != "":
+				return _fail(problem)
 		if item[0] == "Parliament":
 			problem = await _parliament(sheet)
 			if problem != "":
@@ -204,6 +213,51 @@ func _walk_bar() -> String:
 
 
 ## Parliament's tabs: each named with its state; each tab's section walked.
+## Stage S25: every Budget line named as the eye reads its row: "Income tax, £310.94bn, up £0.87bn
+## on January 2025". The change is read from the row's own cell, here, not by the panel's rule.
+func _budget_names() -> String:
+	var months := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+	var done: int = main.game.steps_done()
+	var before := str(main.fmt.month_name(done - 2)) if done >= 2 else ""
+	if before != "" and not months.any(func(m: String) -> bool: return before.begins_with(m + " ")):
+		return "the month before is '%s', not a month in full" % before
+	var named := 0
+	for line in main.budget.get("_lines"):
+		var button: Control = line["button"]
+		if not button.is_visible_in_tree():
+			continue
+		var cells: Array = line["cells"]
+		var name := str(button.accessibility_name)
+		var words := str(button.get("text"))
+		for ch in name:
+			if ch.unicode_at(0) in [0x2060, 0x200B, 0x200C, 0x200D, 0xFEFF, 0x00AD]:
+				return "the Budget line '%s' is named with an invisible character (U+%04X)" % [words, ch.unicode_at(0)]
+		if words == "" or not name.begins_with(words + ","):
+			return "the Budget line '%s' is named '%s': not its words first" % [words, name]
+		var figure := str(cells[0].text).replace("\u2060", "")
+		if figure != "–" and not name.contains(", " + figure):
+			return "the Budget line '%s' is named '%s', without its figure %s" % [words, name, figure]
+		if before == "":
+			continue
+		var moved := str(cells[2].text).replace("\u2060", "").strip_edges()
+		if moved == "–":
+			continue
+		var said := ""
+		if moved.begins_with("+"):
+			said = "up " + moved.trim_prefix("+")
+		elif moved.begins_with("−"):
+			said = "down " + moved.trim_prefix("−")
+		else:
+			said = "no change"  # a muted nought in the column's form
+		if not name.ends_with(", %s on %s" % [said, before]):
+			return "the Budget line '%s' is named '%s', not ending '%s on %s'" % [words, name, said, before]
+		named += 1
+	if before != "" and named == 0:
+		return "no Budget line was named with its change on %s" % before
+	_walked.append("the Budget's lines named with their figures (%d)" % named)
+	return ""
+
+
 func _parliament(sheet: Control) -> String:
 	var tabs: Control = main.politics.get("_tabs")
 	for tab in tabs.get_children():

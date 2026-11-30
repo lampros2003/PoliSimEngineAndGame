@@ -219,20 +219,26 @@ func _line(item: Dictionary) -> Button:
 	# own words keep clear of it, by the room at their right.
 	var font := Palette.text(600)
 	var natural := ceilf(font.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x) + 2.0
+	# Stage S25: and the room of the verdict's mark before it, so a mark never hangs into the name.
+	var mark := Palette.mark_room(Palette.FONT_SIZE)
 	var room := minf(natural, FIGURE_MOST)
 	var label := Label.new()
 	label.name = "figure"
 	label.text = figure
 	label.add_theme_font_override("font", font)
-	label.add_theme_color_override("font_color", {"good": Palette.GOOD, "bad": Palette.BAD, "notice": Palette.BAD}.get(tone, Palette.INK))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var keep := StyleBoxEmpty.new()  # stage S25: the mark's room inside the label, so wrapped words keep it too
+	keep.content_margin_left = mark
+	label.add_theme_stylebox_override("normal", keep)
+	# Stage S25: the colour with the verdict's mark (Palette.verdict), after the alignment.
+	Palette.verdict(label, {"good": "good", "bad": "bad", "notice": "bad"}.get(tone, "neither"))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if natural > room:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.anchor_left = 1.0
 	label.anchor_right = 1.0
 	label.anchor_bottom = 1.0
-	label.offset_left = -(8.0 + room)
+	label.offset_left = -(8.0 + room + mark)
 	label.offset_right = -8.0
 	label.offset_top = 4.0
 	label.offset_bottom = -4.0
@@ -264,7 +270,7 @@ func _line(item: Dictionary) -> Button:
 		button.add_child(small)
 		below = 16.0
 		label.offset_bottom = -4.0 - below
-	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - room - 16.0, Palette.FONT_SIZE).y
+	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - room - mark - 16.0, Palette.FONT_SIZE).y
 	var figured := font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_RIGHT, room, Palette.FONT_SIZE).y
 	# Beside a name of more lines than it has, the figure stands on the name's first line.
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if named > figured + 1.0 else VERTICAL_ALIGNMENT_CENTER
@@ -272,6 +278,6 @@ func _line(item: Dictionary) -> Button:
 	button.ready.connect(func() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var box := button.get_theme_stylebox(state).duplicate() as StyleBox
-			box.content_margin_right = 8.0 + room + 16.0
+			box.content_margin_right = 8.0 + room + mark + 16.0
 			button.add_theme_stylebox_override(state, box))
 	return button

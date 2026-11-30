@@ -43,7 +43,7 @@ def main() -> int:
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    print("design: no signed figure made by hand, and no blue but on a link, in client/scripts, or its reason beside it")
+    print("design: no signed figure made by hand, no blue but on a link, and no good or bad without its mark, in client/scripts, or its reason beside it")
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         client_out, runner_out = folder / "client.csv", folder / "runner.csv"
@@ -284,10 +284,16 @@ def check_design() -> list[str]:
     Rule 5: every figure goes through format.gd, so a script that puts a sign on a number
     itself is a fault unless its line says "by hand:" and why. Rule 11: blue text is a link,
     so a script that sets blue on a control's words is a fault unless its line says "a link:"
-    and what it opens (palette.gd, where the Link styles are made, is not read)."""
+    and what it opens (palette.gd, where the Link styles are made, is not read).
+    Stage S25: rules 10, 17 and 23: good and bad are set with their mark, by Palette.verdict
+    or Palette.draw_verdict alone, so a script that names Palette.GOOD or Palette.BAD itself
+    is a fault unless its line says "said without colour:" and what says it, or "not a
+    verdict:" and what it is (palette.gd and contrast.gd, which make and measure them, are
+    not read)."""
     scripts = ROOT / "client" / "scripts"
     by_hand = re.compile(r'"%\+|"\+%|"[−-]%|\("\+" if |"\+" \+ |"−" \+ ')
     blue = re.compile(r'font(_\w+)?_color"\s*,\s*Palette\.(BLUE|ACCENT)\b')
+    verdict = re.compile(r"Palette\.(GOOD|BAD)\b")
     faults = []
     for path in sorted(scripts.glob("*.gd")):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -296,6 +302,9 @@ def check_design() -> list[str]:
                 faults.append(f"{path.name}:{number}: a signed figure made by hand (docs/DESIGN.md, rule 5): {line.strip()[:90]}")
             if path.name != "palette.gd" and blue.search(code) and "a link:" not in line:
                 faults.append(f"{path.name}:{number}: blue on what is not said to be a link (docs/DESIGN.md, rule 11): {line.strip()[:90]}")
+            if path.name not in ("palette.gd", "contrast.gd") and verdict.search(code) \
+                    and "said without colour:" not in line and "not a verdict:" not in line:
+                faults.append(f"{path.name}:{number}: good or bad set as a colour outside Palette.verdict (docs/DESIGN.md, rules 10 and 17): {line.strip()[:90]}")
     return faults
 
 

@@ -1,4 +1,4 @@
-# The game client (stages S2 to S24)
+# The game client (stages S2 to S25)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -747,6 +747,38 @@ out. What a reader of this page needs:
   election night's verdict are live regions. Not done: the board's nodes as elements, tables
   read by row, a test with a real reader.
 - **The strip's line** stays until the next month or a press.
+
+## A second reading of S24 (stage S25)
+
+A reviewer who had not seen S24's fixes replayed them cold and found seventeen new faults
+(`docs/S25-PLAN.md`). Where this page's S24 section and this one differ, this one holds:
+
+- **Space runs a month; Enter never does.** Enter acts on what holds the keyboard. When a
+  card closes by a key the keyboard goes back to what opened it, else to Next month with
+  its ring; the arrows never leave an open card (`Focus.kept_inside`); Tab with no card
+  open goes the top bar, the strip, the report if open, the board (`main.gd`), and the
+  board lights the node last lit, or the centre, when the keyboard arrives.
+- **A verdict's mark** (`palette.gd`). `Palette.verdict(label, tone)` sets a label's colour
+  and its mark together, and `Palette.draw_verdict(…)` does it for text drawn on a canvas:
+  tone "good" is GOOD with a solid dot before the figure, "bad" is BAD with a hollow ring,
+  "neither" ink, "nothing" a muted nought, "waiting" the ochre text shade; `Bar.verdict(better,
+  d)` gives the tone of a change. A bar for the worse is hollow (`Bar.hollow`). No script
+  names `Palette.GOOD` or `Palette.BAD` itself (the design lint), except on a line that says
+  what else says it ("said without colour:", "not a verdict:").
+- **Colours.** GOOD and BAD (text) are the pair approved before S24; BETTER and WORSE (fills)
+  are S24's. `contrast.gd` holds the fills 25 apart for four kinds of sight, bad text lighter
+  than ink, good text apart from muted, and the marks (`sign_faults`).
+- **A tooltip beside what holds the keyboard** (`focus.gd`) stands beside the card or the
+  row, else on the side the next stop is not; follows its control; goes when the value
+  changes; is not shown where it only repeats the control's words.
+- **Leaving a game**: New game is the Menu's last item and, with months not saved, opens a
+  sheet (Save and leave, Leave, Stay).
+- **A policy's card**: a typed field is selected whole when it takes the keyboard; "Against:
+  …" is a line of its own under the vote; the capital chip on the top bar says what a
+  waiting bill, or the row of Add policy under the keyboard or the pointer, leaves.
+- **Parliament**: a place or a group with no figure says "none".
+- **The size of the screen**: "Automatic, 125%" is the one item marked; the Menu's own text
+  takes the scale.
 
 ## Plates (stage S18.3)
 

@@ -15,6 +15,10 @@ extends SceneTree
 ## Stage S25: and good, bad and neither told apart without colour (Contrast.sign_faults): each
 ## verdict's mark (a dot, a ring, none) set with its colour by Palette.verdict, and a bar for
 ## the worse drawn hollow, not as a bar for neither is.
+## Stage S25 (lot W): with the approved text pair back, the text pair is no longer held 25 apart
+## for every sight (the mark tells good from bad): bad text is held 12 L* lighter than ink, and
+## good text 15 from muted, for normal sight, protanopia and deuteranopia; a change waiting is
+## told from bad by the ring (Contrast.sign_faults). The fills stay 25 apart for every sight.
 
 const Contrast := preload("res://scripts/contrast.gd")
 
@@ -39,10 +43,16 @@ func _initialize() -> void:
 	var signs := Contrast.sign_faults()
 	for line in signs:
 		_faults.append("the sign of a verdict: " + line)
-	var verdict := PackedStringArray()
+	var fills := ""
+	var good_muted := ""
 	for row in Contrast.verdict_distances():
 		if float(row[5]) == Contrast.VERDICT_APART:
-			verdict.append("%.1f / %.1f / %.1f / %.1f" % [row[1], row[2], row[3], row[4]])
+			fills = "%.1f / %.1f / %.1f / %.1f" % [row[1], row[2], row[3], row[4]]
+		elif str(row[0]).begins_with("good text"):
+			good_muted = "%.1f / %.1f / %.1f" % [row[1], row[2], row[3]]
+	var lightness := PackedStringArray()
+	for row in Contrast.bad_lightness():
+		lightness.append("%.1f against ink's %.1f" % [row[1], row[2]])
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _settle()
@@ -117,9 +127,9 @@ func _initialize() -> void:
 		print("contrast: %d faults" % _faults.size())
 		quit(1)
 		return
-	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and 3 to 1 for large text and marks (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand; the %d blocs' colours at least %.1f apart for normal sight, %.1f for a protanope, %.1f for a deuteranope (ΔE76; at least %.0f and %.0f); good and bad, text %s and fills %s apart for normal sight, a protanope, a deuteranope and a tritanope (at least %.0f), the waiting ochre and the four clear of red and ink by %.0f; good, bad and neither each with its own sign (a dot, a ring, none; a hollow bar for the worse)" % [
+	print("contrast: %d pairs of ink and ground at 4.5 to 1 for text and 3 to 1 for large text and marks (the closest: %s); the start screen, the top bar in four states, the strip, the search's matches and the guide measured as they stand; the %d blocs' colours at least %.1f apart for normal sight, %.1f for a protanope, %.1f for a deuteranope (ΔE76; at least %.0f and %.0f); good and bad fills %s apart for normal sight, a protanope, a deuteranope and a tritanope (at least %.0f); bad text at L* %s for normal sight, a protanope and a deuteranope (at least %.0f lighter), good text %s from muted (at least %.0f), the four clear of ink by %.0f; good, bad, neither and waiting each with its own sign (a dot, a ring, none, none in ochre; a hollow bar and a hollow arrow for the worse, a solid arrow for the better, an ink one for neither)" % [
 		pairs.size(), closest[0], blocs.size(), nearest[0], nearest[1], nearest[2], Contrast.APART, Contrast.APART_RED_GREEN,
-		verdict[0], verdict[1], Contrast.VERDICT_APART, Contrast.CLEAR])
+		fills, Contrast.VERDICT_APART, " / ".join(lightness), Contrast.BAD_LIGHTER, good_muted, Contrast.CLEAR, Contrast.CLEAR])
 	quit(0)
 
 

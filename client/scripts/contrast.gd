@@ -325,29 +325,46 @@ static func bloc_faults(count: int, labels := PackedStringArray(), colours: Arra
 # found the least that small marks are told apart by (APART), now asked of every sight. The
 # ochre of a change waiting is held clear of the red (the two met at 7.4 for a deuteranope), and
 # all four clear of ink, so that red never reads as the ink the words around it are set in.
+# Stage S25: the text pair is held no more at VERDICT_APART. A verdict now wears a sign that is
+# not colour (sign_faults), and S24's deep red, which held the text pair 25 apart, made bad read
+# as the ink around it for a protanope (the second reading's B5). With the pair the owner
+# approved back (palette.gd), what the text colours must still do is held instead: bad lighter
+# than ink by BAD_LIGHTER (so bad never reads as ink again), good apart from muted by CLEAR (so a
+# good figure never reads as a caption), for ordinary sight and the two common kinds of colour
+# blindness (TEXT_SIGHTS); and every ink at 4.5 to 1 on its grounds (`pairs`). The fills stay
+# VERDICT_APART apart for every sight, and all four clear of ink. "A change waiting at least
+# CLEAR from bad" held only with S24's red (the approved pair meet at 7.4 for a deuteranope): a
+# bad figure has its ring and a waiting one none, which sign_faults holds from the helper.
 const VERDICT_APART := 25.0
-## The least dE76 between the waiting ochre and the red, and between ink and the greens and reds:
-## over six times the just noticeable difference, the floor the search kept every colour of text
-## from ink, muted and blue.
+## The least dE76 between ink and the greens and reds, and between good and muted: over six times
+## the just noticeable difference, the floor the S24 search kept every colour of text from ink,
+## muted and blue.
 const CLEAR := 15.0
+## Stage S25: the least L* by which bad text stands lighter than ink: lightness is what a reader
+## without red and green tells small text by. S24's red at L* 15 against ink at 16 read as ink in
+## the second reading; the approved red keeps 16 or more for all three sights (32 against 16 for
+## a protanope), and twelve leaves a palette change some room without letting bad sink to ink.
+const BAD_LIGHTER := 12.0
 const SIGHTS := ["normal", "protanopia", "deuteranopia", "tritanopia"]
 const READERS := ["normal sight", "a protanope", "a deuteranope", "a tritanope"]
+## Stage S25: the sights the text pair is held for (a tritanope, one in ten thousand, sees the
+## green and the muted grey alike, 6.3 apart; the dot tells them).
+const TEXT_SIGHTS := ["normal", "protanopia", "deuteranopia"]
 
 
-## Every pair the verdict rests on: [what, a, b, least dE76 for every sight].
+## Every pair the verdict rests on: [what, a, b, least dE76, the sights it is held for].
 static func verdict_pairs() -> Array:
 	return [
-		["a change's figure and the badge: good and bad (GOOD, BAD)", Palette.GOOD, Palette.BAD, VERDICT_APART],
-		["a ring, a gauge, a pennant, a link and a bar: good and bad (BETTER, WORSE)", Palette.BETTER, Palette.WORSE, VERDICT_APART],
-		["a change waiting (PENDING) and bad (BAD)", Palette.PENDING, Palette.BAD, CLEAR],
-		["good (GOOD) and ink", Palette.GOOD, Palette.INK, CLEAR],
-		["bad (BAD) and ink", Palette.BAD, Palette.INK, CLEAR],
-		["a good fill (BETTER) and ink", Palette.BETTER, Palette.INK, CLEAR],
-		["a bad fill (WORSE) and ink", Palette.WORSE, Palette.INK, CLEAR],
+		["a ring, a gauge, a pennant, a link and a bar: good and bad (BETTER, WORSE)", Palette.BETTER, Palette.WORSE, VERDICT_APART, SIGHTS],
+		["good text (GOOD) and muted", Palette.GOOD, Palette.MUTED, CLEAR, TEXT_SIGHTS],
+		["good (GOOD) and ink", Palette.GOOD, Palette.INK, CLEAR, SIGHTS],
+		["bad (BAD) and ink", Palette.BAD, Palette.INK, CLEAR, SIGHTS],
+		["a good fill (BETTER) and ink", Palette.BETTER, Palette.INK, CLEAR, SIGHTS],
+		["a bad fill (WORSE) and ink", Palette.WORSE, Palette.INK, CLEAR, SIGHTS],
 	]
 
 
-## [what, normal, protanopia, deuteranopia, tritanopia, least] for each verdict pair.
+## [what, normal, protanopia, deuteranopia, tritanopia, least, sights held] for each verdict pair.
 static func verdict_distances() -> Array:
 	var out := []
 	for pair in verdict_pairs():
@@ -355,17 +372,35 @@ static func verdict_distances() -> Array:
 		for sight in SIGHTS:
 			row.append(difference(pair[1], pair[2], sight))
 		row.append(pair[3])
+		row.append(pair[4])
 		out.append(row)
 	return out
 
 
-## The verdict pairs too near for some sight, as lines of words.
+## Stage S25: CIELAB lightness L* of a colour as `sight` sees it.
+static func lightness(colour: Color, sight := "normal") -> float:
+	return lab(seen(colour, sight)).x
+
+
+## Stage S25: [sight, L* of BAD, L* of INK] for each of TEXT_SIGHTS.
+static func bad_lightness() -> Array:
+	var out := []
+	for sight in TEXT_SIGHTS:
+		out.append([sight, lightness(Palette.BAD, sight), lightness(Palette.INK, sight)])
+	return out
+
+
+## The verdict pairs too near for some sight, and bad text too near ink in lightness, as lines.
 static func verdict_faults() -> PackedStringArray:
 	var out := PackedStringArray()
 	for row in verdict_distances():
 		for k in SIGHTS.size():
-			if float(row[1 + k]) < float(row[5]):
+			if SIGHTS[k] in row[6] and float(row[1 + k]) < float(row[5]):
 				out.append("%s: %.1f apart for %s, under %.0f" % [row[0], row[1 + k], READERS[k], row[5]])
+	for row in bad_lightness():
+		if float(row[1]) - float(row[2]) < BAD_LIGHTER:
+			out.append("bad text (#%s) at L* %.1f against ink at %.1f for %s: under %.0f lighter" % [Palette.BAD.to_html(false), row[1], row[2],
+				READERS[SIGHTS.find(row[0])], BAD_LIGHTER])
 	return out
 
 
@@ -407,11 +442,50 @@ static func sign_faults() -> PackedStringArray:
 		for j in range(i + 1, tones.size()):
 			if Palette.mark_kind(tones[i]) == Palette.mark_kind(tones[j]):
 				out.append("\"%s\" and \"%s\" wear one mark" % [tones[i], tones[j]])
+	# Stage S25: a change waiting is told from bad by the ring the bad wears and the waiting has
+	# not (with the approved red the two inks meet at 7.4 for a deuteranope; S24's red kept 15).
+	if Palette.mark_kind("bad") == Palette.mark_kind("waiting"):
+		out.append("a change waiting and a bad one wear one mark")
+	var bad := Palette.verdict(Label.new(), "bad")
+	var waiting := Palette.verdict(Label.new(), "waiting")
+	if Palette.mark_kind(Palette.verdict_of(bad)) != "ring" or Palette.mark_kind(Palette.verdict_of(waiting)) != "":
+		out.append("Palette.verdict marks a bad label \"%s\" and a waiting one \"%s\"" % [Palette.mark_kind(Palette.verdict_of(bad)), Palette.mark_kind(Palette.verdict_of(waiting))])
+	bad.free()
+	waiting.free()
 	# The mark carries meaning: 3 to 1 on card stock and the paper.
 	for tone in ["good", "bad"]:
 		for under in [Palette.CARD, paper_darkest()]:
 			if ratio(Palette.VERDICT_INK[tone], under) + 0.005 < LARGE:
 				out.append("the mark of \"%s\" is %.2f to 1 on #%s" % [tone, ratio(Palette.VERDICT_INK[tone], under), under.to_html(false)])
+	# Stage S25: an arrow alone (a headline chip) carries the verdict as the board's badge does:
+	# solid for the better, hollow for the worse, solid in ink for neither; it points the way the
+	# figure moved, keeps one width in every state, and stands on the top bar at 3 to 1.
+	var arrows := {"good": ["solid", Palette.GOOD], "bad": ["hollow", Palette.BAD], "neither": ["solid", Palette.INK]}
+	var widths := {}
+	for tone in arrows:
+		for way in [1, -1, 0]:
+			var arrow := Label.new()
+			arrow.add_theme_font_size_override("font_size", Palette.SMALL)
+			Palette.verdict_arrow(arrow, tone, way)
+			if Palette.verdict_of(arrow) != tone or Palette.arrow_of(arrow) != way:
+				out.append("Palette.verdict_arrow recorded \"%s\" %d for \"%s\" %d" % [Palette.verdict_of(arrow), Palette.arrow_of(arrow), tone, way])
+			if Palette.arrow_kind(tone) != arrows[tone][0]:
+				out.append("an arrow \"%s\" is drawn %s, not %s" % [tone, Palette.arrow_kind(tone), arrows[tone][0]])
+			if arrow.get_theme_color("font_color") != arrows[tone][1]:
+				out.append("an arrow \"%s\" is drawn in #%s" % [tone, arrow.get_theme_color("font_color").to_html(false)])
+			if arrow.text != "":
+				out.append("an arrow \"%s\" is a glyph \"%s\", not drawn" % [tone, arrow.text])
+			widths[arrow.get_combined_minimum_size().x] = true
+			var points := Palette.arrow_points(Vector2.ZERO, Palette.SMALL, way)
+			if way != 0 and signf(points[1].y - points[0].y) != signf(way):
+				out.append("an arrow for %s points the other way" % ("a rise" if way > 0 else "a fall"))
+			arrow.free()
+		if ratio(arrows[tone][1], Palette.CARD_DEEP) + 0.005 < LARGE:
+			out.append("the arrow \"%s\" is %.2f to 1 on the top bar" % [tone, ratio(arrows[tone][1], Palette.CARD_DEEP)])
+	if widths.size() != 1:
+		out.append("an arrow's label takes %d widths across its states" % widths.size())
+	if Palette.arrow_kind("good") == Palette.arrow_kind("bad"):
+		out.append("arrows for the better and the worse are drawn alike")
 	# Bars: for the worse hollow, for the better and for neither solid, both ways round.
 	for spec in [["high", 0.5, false], ["high", -0.5, true], ["low", 0.5, true], ["low", -0.5, false], ["", 0.5, false], ["", -0.5, false]]:
 		var bar := Bar.new()

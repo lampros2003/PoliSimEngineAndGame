@@ -99,7 +99,7 @@ func show_line(text: String, problem := false, stay := 4.0) -> void:
 	_line.focus_mode = Control.FOCUS_ALL if plain.contains("\n") or (problem and stay <= 0.0) else Control.FOCUS_NONE
 	Focus.tip(_line, plain if plain.contains("\n") else ("Click to dismiss" if problem and stay <= 0.0 else ""))
 	_line.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_line.add_theme_color_override("font_color", Palette.BAD if problem else Palette.INK)
+	_line.add_theme_color_override("font_color", Palette.BAD if problem else Palette.INK)  # not a verdict: a problem, said in its own words and weight
 	_line.add_theme_font_override("font", Palette.text(600 if problem else 500))
 	_line.visible = true
 	_arrange()
