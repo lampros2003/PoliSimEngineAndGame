@@ -173,7 +173,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	_stance_note.add_theme_color_override("font_color", Palette.INK)
 	_stance_note.visible = false
 	moving.add_child(_stance_note)
-	_moving_fold = Palette.fold("What is moving them", moving)
+	_moving_fold = Palette.fold("What is moving them", moving, false, true)  # stage S31: built into the tree when opened
 	add_child(_moving_fold)
 	var share := VBoxContainer.new()
 	share.add_theme_constant_override("separation", 8)
@@ -216,7 +216,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 			var pull: float = float(m[2]) / top if measured else 0.0
 			list.add_child(_bar_row(button, pull, measured))
 			movers_listed.append([str(m[1]), pull])
-		add_child(Palette.fold("Policies that matter most to them", list))
+		add_child(Palette.fold("Policies that matter most to them", list, false, true))
 	if estimate != "":
 		return
 	var homes := VBoxContainer.new()
@@ -229,7 +229,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	_homes.add_theme_constant_override("h_separation", 12)
 	_homes.add_theme_constant_override("v_separation", 12)
 	homes.add_child(_homes)
-	add_child(Palette.fold("Households", homes))
+	add_child(Palette.fold("Households", homes, false, true))
 
 
 ## Stage S19: a row of the two bar tables (what is moving them, the policies that matter): a

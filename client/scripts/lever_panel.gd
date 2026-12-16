@@ -85,6 +85,12 @@ var _title_words := ""
 var _controls: VBoxContainer
 var _holder: VBoxContainer  # where the next lever's row goes: the main controls or "More"
 var _more: VBoxContainer
+## Stage S31: the levers under "More", whose rows are built when first needed (the fold opened,
+## a change to one of them waiting, or a call that reaches one), and what to show in them then.
+var _rest: Array = []
+var _start_of: Callable
+var _last_refresh: Array = []
+var _last_votes := {}  # name -> [preview, left], for a row not built yet
 var _history: VBoxContainer
 ## Stage S23: the history has a change in it: the line moves, or a change of the player's is
 ## marked (a policy never changed drew a flat line, which showed nothing).
@@ -197,6 +203,7 @@ class BillMarks extends HBoxContainer:
 	var price_elsewhere := false
 	var _coin: TextureRect
 	var _mark: Control
+	var _house: Label  # stage S31: "Commons" before the mark and the count
 	var _known := false  # a vote has been shown (show_vote)
 	var _ayes := 0
 	var _noes := 0
@@ -231,6 +238,18 @@ class BillMarks extends HBoxContainer:
 		var count := HBoxContainer.new()
 		count.add_theme_constant_override("separation", 4)
 		add_child(count)
+		# Stage S31: the word Commons before the mark and the count, so a new player can tell the
+		# count is the vote there.
+		_house = Label.new()
+		_house.name = "commons"
+		_house.text = "Commons"
+		_house.theme_type_variation = "Muted"
+		Palette.set_type(_house, "body")
+		_house.visible = false
+		_house.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_house.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		count.add_child(_house)
+		count.add_child(Control.new())  # stage S31: 4 px more between the word and the mark
 		_mark = Control.new()
 		_mark.custom_minimum_size = Vector2(14, 14)
 		_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -250,6 +269,7 @@ class BillMarks extends HBoxContainer:
 		# The screen hides the vote by its figure: the mark goes with it.
 		vote.visibility_changed.connect(func() -> void:
 			_mark.visible = vote.visible
+			_house.visible = vote.visible and _known and not short
 			if not vote.visible and against != null:
 				against.visible = false)
 		count.add_child(vote)
@@ -293,7 +313,6 @@ class BillMarks extends HBoxContainer:
 		# ring here as well marked one shortfall twice in one row.
 		# Stage S26: a price is not a verdict: the cost in ink with the coin as it is everywhere else
 		# (in ink); the shortfall beside it ("✕ 35.0 short", in the vote's place) is the verdict.
-		# It was red or ochre, the coin tinted with it.
 		cost.add_theme_color_override("font_color", Palette.INK)
 		_coin.self_modulate = Palette.INK
 		if short or was_short:
@@ -361,6 +380,7 @@ class BillMarks extends HBoxContainer:
 			vote.visible = true
 		else:
 			vote.visible = false
+		_house.visible = vote.visible and _known and not short
 		_mark.queue_redraw()
 		_price_look()
 
@@ -468,8 +488,9 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		# the engine stores them ("none (0), ... (2)"), says what its steps already say: it is left out.
 		# Stage S31: the first part stands under the title; the rest of the doc is not shown.
 		if not lists_levels(entries[0], Palette.lead(doc)):
+			# Stage S31: a reader hears the lead alone, as it is shown. The rest of the doc holds
+			# sources and notes for people who write models.
 			var lead := Palette.content(_muted(Palette.lead(doc)))
-			lead.accessibility_description = doc  # stage S24: the whole, to a reader
 			add_child(lead)
 	_controls = VBoxContainer.new()
 	_controls.add_theme_constant_override("separation", 8)
@@ -498,13 +519,15 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		_controls.add_child(_more)
 		var shown_words := more.text.trim_prefix("▶  ")
 		more.pressed.connect(func() -> void:
+			_build_more()
 			_more.visible = not _more.visible
 			more.text = ("▼  " if _more.visible else "▶  ") + shown_words  # the folds' own triangles
 			more.accessibility_name = shown_words + (", expanded" if _more.visible else ", collapsed")
 			more_toggled.emit())
-		for entry in rest:
-			_holder = _more
-			_lever_row(entry, start_of.call(str(entry["name"])))
+		# Stage S31: the rows themselves are built when first needed (_build_more): they were
+		# most of a card's nodes, and entering the tree hidden still cost time on every opening.
+		_rest = rest
+		_start_of = start_of
 	# Stage S13.5: the bill that brings the policy in, or the one that repeals it.
 	if introducing and not levers.is_empty():
 		put_button = Button.new()
@@ -560,12 +583,12 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	_chart_lever = levers[0] if not levers.is_empty() else ""
 	# Stage S13.5: a policy not in force has no history to show, and a level policy's names
 	# do not fit a chart's axis (its setting and its changes are told above).
-	if introducing or (_chart_lever != "" and _rows[_chart_lever]["entry"].has("levels")):
+	if introducing or (_chart_lever != "" and _row_of(_chart_lever)["entry"].has("levels")):
 		return
 	_history = VBoxContainer.new()
 	_history.add_theme_constant_override("separation", 8)
 	add_child(_history)
-	_history.add_child(Palette.caps("History" if levers.size() == 1 else "History: " + str(_rows[_chart_lever]["entry"].get("label", _chart_lever))))
+	_history.add_child(Palette.caps("History" if levers.size() == 1 else "History: " + str(_row_of(_chart_lever)["entry"].get("label", _chart_lever))))
 	chart = Chart.new()
 	chart.fmt = fmt
 	chart.custom_minimum_size = Vector2(0, Palette.em(160))  # stage S29: taller with its words
@@ -910,8 +933,38 @@ func _typed(name: String, value: float) -> void:
 	lever_changed.emit(name, raw)
 
 
+## Stage S31: true for a lever whose row stands under "More".
+func _is_rest(name: String) -> bool:
+	return _rest.any(func(e): return str(e["name"]) == name)
+
+
+## Stage S31: the row of a lever, built first when it stands under "More" and is not built yet.
+## Every call that reaches a lever's row goes through here, so a row built late is the same.
+func _row_of(name: String) -> Dictionary:
+	if not _rows.has(name) and _is_rest(name):
+		_build_more()
+	return _rows.get(name, {})
+
+
+## Stage S31: builds the rows under "More", once, and shows in them what the card was last told.
+func _build_more() -> void:
+	if _more == null or _rest.is_empty() or _more.get_child_count() > 0:
+		return
+	var holder_was := _holder
+	for entry in _rest:
+		_holder = _more
+		_lever_row(entry, _start_of.call(str(entry["name"])))
+	_holder = holder_was
+	if not _last_refresh.is_empty():
+		refresh(_last_refresh[0], _last_refresh[1], _last_refresh[2], _last_refresh[3])
+	for name in _last_votes:
+		show_vote(name, _last_votes[name][0], _last_votes[name][1])
+	_last_votes.clear()
+
+
 ## Stage S15.1: a policy being introduced, set to `raw` (as a bill takes it) as if picked.
 func preset(name: String, raw: String) -> void:
+	_row_of(name)
 	if not introducing or not _rows.has(name):
 		return
 	var entry: Dictionary = _rows[name]["entry"]
@@ -925,6 +978,10 @@ func preset(name: String, raw: String) -> void:
 ## `costs`: each waiting change's cost in political capital (stage S12.5); `capital`: what
 ## there is to spend, or -1 for a model without it.
 func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.0) -> void:
+	# Stage S31: a change waiting to a lever under "More" needs its row.
+	_last_refresh = [current, pending, costs, capital]
+	if not _rest.is_empty() and _rest.any(func(e): return pending.has(str(e["name"])) or draft.has(str(e["name"]))):
+		_build_more()
 	# Stage S21: the bills in the order they are voted (the changes waiting keep it).
 	_capital = capital
 	_bills.clear()
@@ -964,7 +1021,7 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			var chosen: bool = shown != null and int(roundf(float(shown) - float(entry.get("min", 0.0)))) == i
 			var step: Button = steps[i]
 			step.set_pressed_no_signal(chosen)
-			# A step chosen but not yet in force is ochre, the colour of what waits.
+			# Stage S31: a step chosen but not yet in force is yellow, the colour of what waits.
 			var waits: bool = chosen and (introducing or pending.has(name))
 			if waits:
 				step.add_theme_stylebox_override("pressed", Palette._flat(Palette.WAITING, Palette.INK, 2, 4, 8, 0))
@@ -1031,6 +1088,9 @@ func _settle_costs() -> void:
 ## The Commons vote a waiting change would get (the bridge's vote_preview), and whether the
 ## political capital left (`left`, after the other bills waiting) pays for it.
 func show_vote(name: String, preview: Dictionary, left := -1.0) -> void:
+	if not _rows.has(name) and _is_rest(name):
+		_last_votes[name] = [preview, left]  # stage S31: shown when its row is built
+		return
 	if not _rows.has(name) or preview.is_empty():
 		return
 	var marks: BillMarks = _rows[name]["marks"]
@@ -1338,7 +1398,7 @@ func hide_year() -> void:
 func show_history(steps: PackedInt64Array, values: PackedFloat64Array, markers: Array) -> void:
 	if _chart_lever == "" or chart == null:
 		return
-	var entry: Dictionary = _rows[_chart_lever]["entry"]
+	var entry: Dictionary = _row_of(_chart_lever)["entry"]
 	var k: float = fmt.factor(entry)
 	for i in values.size():
 		values[i] *= k
@@ -1361,6 +1421,7 @@ func chart_lever() -> String:
 ## For tests: types a value into a lever's input as a player would. The value is in the
 ## lever's own terms: money in major units a step, rates in percent.
 func type_value(name: String, value: float) -> void:
+	_row_of(name)
 	var entry: Dictionary = _rows[name]["entry"]
 	var spin: Field = _rows[name]["spin"]
 	if spin == null:
@@ -1377,6 +1438,7 @@ func type_value(name: String, value: float) -> void:
 
 ## For tests: what a lever's field reads.
 func field_text(name: String) -> String:
+	_row_of(name)
 	if not _rows.has(name):
 		return ""
 	if _rows[name]["spin"] == null:
@@ -1389,6 +1451,7 @@ func field_text(name: String) -> String:
 
 ## Stage S13.5: the names on a level policy's steps, in order.
 func level_names(name: String) -> PackedStringArray:
+	_row_of(name)
 	var out := PackedStringArray()
 	for step in _rows.get(name, {}).get("steps", []):
 		out.append(step.text)
@@ -1396,6 +1459,7 @@ func level_names(name: String) -> PackedStringArray:
 
 
 func pending_text(name: String) -> String:
+	_row_of(name)
 	return str(_rows[name]["pending"].text) if _rows.has(name) else ""
 
 
@@ -1403,4 +1467,5 @@ func pending_text(name: String) -> String:
 ## is told them ("Costs 7.4 political capital, 39.6 of 47.0 left. The Commons would pass it,
 ## 428 to 222.").
 func bill_said(name: String) -> String:
+	_row_of(name)
 	return (_rows[name]["marks"] as BillMarks).said() if _rows.has(name) else ""

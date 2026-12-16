@@ -210,7 +210,11 @@ func _place() -> void:
 		for child in body.get_children():
 			if child.has_meta("sheet_wide"):
 				(child as Control).custom_minimum_size.x = wide - 64.0
-	_scroll.custom_minimum_size = Vector2(wide, minf(body.get_combined_minimum_size().y + 44.0, room))
+	# Stage S31: a body taller than the room ends in a gap between rows, the scroll bar shown.
+	var tall := body.get_combined_minimum_size().y + 44.0
+	var over := tall > room
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS if over else ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.custom_minimum_size = Vector2(wide, PopupCard.cut_at_row(_scroll, room) if over else tall)
 	card.reset_size()
 	var box := card.get_combined_minimum_size()
 	card.size = box

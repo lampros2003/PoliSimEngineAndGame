@@ -106,8 +106,9 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	figures.add_child(lift)
 	if str(entry.get("doc", "")) != "":
 		# Stage S31: the first part stands under the name; the rest of the doc is not shown.
+		# Stage S31: a reader hears the lead alone, as it is shown. The rest of the doc holds
+		# sources and notes for people who write models.
 		var said := Palette.content(_muted(Palette.lead(str(entry["doc"]))))
-		said.accessibility_description = str(entry["doc"])  # stage S24: the whole, to a reader
 		# Stage S19: a situation's description says what its name means, so it stands under the
 		# name, before whether it holds now (after "Not in force" and the statistic, "Output is
 		# falling" read as the news).
@@ -175,8 +176,9 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	if not movers.is_empty():
 		_movers = VBoxContainer.new()
 		_movers.add_theme_constant_override("separation", 4)
-		add_child(Palette.fold("What moves it most", _movers))
 		_list_movers(movers.slice(0, 6))
+		# Stage S31: its rows enter the tree when it is first opened.
+		add_child(Palette.fold("What moves it most", _movers, false, true))
 	if _compare != null:
 		_compare.item_selected.connect(func(i: int) -> void:
 			if i > 0:

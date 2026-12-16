@@ -334,7 +334,7 @@ static func bloc_faults(count: int, labels := PackedStringArray(), colours: Arra
 # as the colours the stage found by search reach, for normal sight and the three kinds of colour
 # blindness: VERDICT_APART is the least the blocs' colours keep for normal sight, which a reviewer
 # found the least that small marks are told apart by (APART), now asked of every sight. The
-# ochre of a change waiting is held clear of the red (the two met at 7.4 for a deuteranope), and
+# colour of a change waiting is held clear of the red (the two met at 7.4 for a deuteranope), and
 # all four clear of ink, so that red never reads as the ink the words around it are set in.
 # Stage S25: the text pair is held no more at VERDICT_APART. A verdict now wears a sign that is
 # not colour (sign_faults), and S24's deep red, which held the text pair 25 apart, made bad read

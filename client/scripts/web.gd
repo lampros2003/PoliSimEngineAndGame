@@ -3986,7 +3986,8 @@ func _draw_group(n: Dictionary, a: float) -> void:
 		_node_layer.draw_polyline(edge, Color(Palette.WAITING, a), 6.0 * _unit, true)
 		_node_layer.draw_polyline(edge, Color(Palette.INK, a), maxf(1.5, 1.5 * _unit), true)
 	else:
-		_node_layer.draw_polyline(edge, Color(Palette.LINE, a), maxf(1.0, _unit), true)
+		# Stage S31: the wheel is the busiest part of the board: its tiles' edges are a rule.
+		_node_layer.draw_polyline(edge, Color(Palette.RULE, a), maxf(1.0, _unit), true)
 	if n["key"] == selected:
 		pass
 	elif n["key"] == hover:
@@ -4006,7 +4007,7 @@ func _draw_group(n: Dictionary, a: float) -> void:
 		_node_layer.draw_polyline(track, Color(Palette.INK, a), key_line, true)
 		_node_layer.draw_polyline(track, Color(Palette.NO_FIGURE, a), width, true)
 		return
-	_node_layer.draw_polyline(track, Color(Palette.INK, 0.15 * a), width, true)
+	_node_layer.draw_polyline(track, Color(Palette.INK, 0.08 * a), width, true)  # stage S31: a lighter empty track
 	# Stage S14.4: a gauge from nought to APPROVAL_FULL, so 20% and 45% read apart at a glance.
 	var f := clampf(float(n["fraction"]) / APPROVAL_FULL, 0.0, 1.0)
 	if f > 0.0:
@@ -4024,7 +4025,9 @@ func _draw_group(n: Dictionary, a: float) -> void:
 			if inside.size() >= 2:
 				_node_layer.draw_polyline(inside, Color(Palette.CARD, a), maxf(1.5, key_line - 2.0 * gauge_edge(width)), true)
 		else:
-			_node_layer.draw_polyline(filled, Color(Palette.INK, a), key_line, true)
+			# Stage S31: the ink edge round a solid gauge is a pixel each side (a pixel and a
+			# half before), to lighten the wheel.
+			_node_layer.draw_polyline(filled, Color(Palette.INK, a), width + 2.0 * maxf(1.0, _unit), true)
 			_node_layer.draw_polyline(filled, Color(state_colour(state), a), width, true)
 
 

@@ -19,6 +19,9 @@ extends SceneTree
 ##    been fitted in among the others, and a load laid the board out afresh, so the nodes and
 ##    their names stood in other places). Six months run between, so the figures have changed
 ##    since the policy came in.
+## 12. a press of Next month while the last month of the term runs does not run past the end of the
+##    term (it ran a month under the sheet, as it ran one under election night: Space runs none
+##    while a sheet is open).
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
 var main: Control
@@ -35,6 +38,7 @@ func _initialize() -> void:
 	main.advance(1)
 	await _settle()
 	await _press_while_busy()
+	await _press_at_term_end()
 	await _double_click()
 	await _wheel()
 	await _undo()
@@ -49,7 +53,7 @@ func _initialize() -> void:
 	if _failed:
 		quit(1)
 		return
-	print("state: a press of Next month while the engine is busy is kept; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left")
+	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left")
 	quit(0)
 
 
@@ -272,6 +276,23 @@ func _press_while_busy() -> void:
 		return
 	if main.game.steps_done() != from + 3:
 		_fail("10. three presses of Next month (the engine busy: %s) ran %d months" % [busy, main.game.steps_done() - from])
+
+
+func _press_at_term_end() -> void:
+	var term_was: int = main.term
+	var from: int = main.game.steps_done()
+	main.term = from + 1  # the month asked for ends the term
+	main.advance(1)
+	main._month_key()  # Space, while the engine is busy
+	await _settle()
+	var shown: bool = main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible and str(main._dialog.title) == "End of term"
+	if main.game.steps_done() != from + 1 or not (shown or not main.unanswered_dilemmas().is_empty()):
+		_fail("12. a press while the term's last month ran: %d months ran, the end of the term shown %s" % [main.game.steps_done() - from, shown])
+	if main._dialog != null and is_instance_valid(main._dialog):
+		main._dialog.close()
+	main.term = term_was
+	main.term_announced = false
+	await _settle()
 
 
 func _layout_after_load() -> void:

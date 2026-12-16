@@ -28,7 +28,8 @@ var rays := 28
 
 
 ## A plate from what a scenario says of it: a pictogram's name, or {icon, tone, beside}.
-static func from(spec: Variant, fallback_icon := "government", fallback_tone := "ochre") -> Control:
+## Stage S31: with no tone named, the main blue.
+static func from(spec: Variant, fallback_icon := "government", fallback_tone := "blue") -> Control:
 	var plate: Control = load("res://scripts/plate.gd").new()
 	var said: Dictionary = spec if spec is Dictionary else ({"icon": str(spec)} if spec != null and str(spec) != "" else {})
 	plate.icon = str(said.get("icon", fallback_icon))

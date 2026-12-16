@@ -45,7 +45,7 @@ const BAD := Color("#9a3926")  # bad, as text: lighter than ink for every sight 
 const BETTER := Color("#4d7743")  # good, as a fill
 const BRICK := Color("#b0412c")
 const WORSE := BRICK  # bad, as a fill
-const SAGE := Color("#5f7f55")  # a plate's field
+const SAGE := Color("#5f7f55")  # stage S31: the fourth of a chart's lines
 ## A verdict's text colour by its word, set only through `verdict` and `draw_verdict`.
 const VERDICT_INK := {"good": GOOD, "bad": BAD, "neither": INK, "nothing": MUTED, "waiting": PENDING}
 ## A verdict's drawn mark (a dot, a ring, an arrow, a badge) by its word; ink where there is none.
@@ -164,14 +164,17 @@ const DISPLAY_FILE := preload("res://fonts/Jost.ttf")
 const SANS_FILE := TEXT_FILE
 const SERIF_FILE := DISPLAY_FILE
 
-static var _fonts := {}
+static var _fonts := {}  # stage S31: file -> weight -> spacing -> font
 
 
 ## A font at a weight, with tabular figures so columns of numbers line up.
+## Stage S31: kept by file, weight and spacing in nested tables, so a call from a drawing builds
+## no string to look it up.
 static func font(file: FontFile, weight: int, spacing := 0) -> FontVariation:
-	var key := "%s/%d/%d" % [file.resource_path, weight, spacing]
-	if _fonts.has(key):
-		return _fonts[key]
+	var by_spacing := _kept(file, weight)
+	var known: FontVariation = by_spacing.get(spacing)
+	if known != null:
+		return known
 	var ts := TextServerManager.get_primary_interface()
 	var f := FontVariation.new()
 	f.base_font = file
@@ -179,8 +182,18 @@ static func font(file: FontFile, weight: int, spacing := 0) -> FontVariation:
 	f.opentype_features = {ts.name_to_tag("tnum"): 1}
 	if spacing != 0:
 		f.spacing_glyph = spacing
-	_fonts[key] = f
+	by_spacing[spacing] = f
 	return f
+
+
+## Stage S31: the table of fonts kept for one file and weight, by spacing.
+static func _kept(file: Object, weight: int) -> Dictionary:
+	if not _fonts.has(file):
+		_fonts[file] = {}
+	var by_weight: Dictionary = _fonts[file]
+	if not by_weight.has(weight):
+		by_weight[weight] = {}
+	return by_weight[weight]
 
 
 static func text(weight := 400) -> FontVariation:
@@ -206,16 +219,17 @@ static func display_turned(weight := 600, spacing := 2) -> FontVariation:
 		_turned_file.msdf_pixel_range = 10
 		_turned_file.msdf_size = 48
 		_turned_file.resource_path = ""
-	var key := "turned/%d/%d" % [weight, spacing]
-	if _fonts.has(key):
-		return _fonts[key]
+	var by_spacing := _kept(_turned_file, weight)
+	var known: FontVariation = by_spacing.get(spacing)
+	if known != null:
+		return known
 	var ts := TextServerManager.get_primary_interface()
 	var f := FontVariation.new()
 	f.base_font = _turned_file
 	f.variation_opentype = {ts.name_to_tag("wght"): weight}
 	if spacing != 0:
 		f.spacing_glyph = spacing
-	_fonts[key] = f
+	by_spacing[spacing] = f
 	return f
 
 
@@ -613,20 +627,24 @@ static func neutral_mark() -> Texture2D:
 ## squeezed to 16 or 20 on the way to the screen, which is why the smallest were ragged or
 ## soft. One made here at `px` is drawn from the vectors at exactly `px` pixels, times the
 ## screen's own scale, and kept: the same picture at the same size is made once.
-static var _sized := {}
+## Stage S31: kept by drawing, then by size, so a call from a drawing builds no string.
+static var _sized := {}  # drawing -> px -> picture
 
 
 static func sized(picture: Texture2D, px: int) -> Texture2D:
 	if picture == null or px <= 0 or not picture is DPITexture:
 		return picture
 	var drawing: DPITexture = picture.get_meta("drawing") if picture.has_meta("drawing") else picture
-	var key := "%d/%d" % [drawing.get_instance_id(), px]
-	if _sized.has(key):
-		return _sized[key]
+	if not _sized.has(drawing):
+		_sized[drawing] = {}
+	var by_px: Dictionary = _sized[drawing]
+	var known: Texture2D = by_px.get(px)
+	if known != null:
+		return known
 	var across := float(drawing.get_width()) / maxf(drawing.base_scale, 0.001)
 	var made := DPITexture.create_from_string(drawing.get_source(), float(px) / maxf(across, 1.0))
 	made.set_meta("drawing", drawing)
-	_sized[key] = made
+	by_px[px] = made
 	return made
 
 
@@ -686,7 +704,10 @@ static func rule_rows(grid: GridContainer) -> void:
 ## Stage S14.1: a section under a heading that opens and closes it (▸ shut, ▾ open). Of the
 ## sections side by side in one box only one is open at a time, so a popup keeps its height;
 ## an open or close asks the popup to fit itself again.
-static func fold(title: String, body: Control, open := false) -> VBoxContainer:
+## Stage S31: with `later`, a fold that starts shut keeps what its body holds out of the tree
+## until it is first opened: a card's shut folds were most of its parts, and they entered the
+## tree on every opening. The body itself stays the fold's second child.
+static func fold(title: String, body: Control, open := false, later := false) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "fold_" + title.to_lower().replace(" ", "_").replace(",", "")
 	box.add_theme_constant_override("separation", 8)
@@ -695,7 +716,19 @@ static func fold(title: String, body: Control, open := false) -> VBoxContainer:
 	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	box.add_child(head)
 	box.add_child(body)
+	var shelf: Shelf = null
+	if later and not open and body.get_child_count() > 0:
+		shelf = Shelf.new()
+		for child in body.get_children():
+			body.remove_child(child)
+			shelf.node.add_child(child)
+		box.set_meta("shelf", shelf)  # freed with the fold, and what it holds with it
 	var show := func(on: bool) -> void:
+		if on and shelf != null and shelf.node.get_child_count() > 0:
+			for child in shelf.node.get_children():
+				shelf.node.remove_child(child)
+				body.add_child(child)
+			retype(body)  # the size of text may have changed since it was built
 		body.visible = on
 		head.text = ("▼   " if on else "▶   ") + title.to_upper()
 	show.call(open)
@@ -712,6 +745,15 @@ static func fold(title: String, body: Control, open := false) -> VBoxContainer:
 	return box
 
 
+## Stage S31: where a shut fold keeps its parts out of the tree. They are freed with it.
+class Shelf extends RefCounted:
+	var node := Node.new()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and is_instance_valid(node):
+			node.free()
+
+
 ## Stage S19: the head of one of the model's descriptions: what it says up to its first colon
 ## or full stop ("Duty on petrol and diesel, in pence a litre", not the history after it).
 static func lead(words: String) -> String:
@@ -724,12 +766,9 @@ static func lead(words: String) -> String:
 
 
 ## Stage S19: marks a label as the model's own words (a description), not a note of the
-## client's: `whole` is said under the pointer when the label shows only its head.
-static func content(label: Control, whole := "") -> Control:
+## client's.
+static func content(label: Control) -> Control:
 	label.set_meta("content", true)
-	if whole != "" and label is Label and whole.trim_suffix(".") != (label as Label).text.trim_suffix("."):
-		label.tooltip_text = whole
-		label.mouse_filter = Control.MOUSE_FILTER_PASS
 	return label
 
 
