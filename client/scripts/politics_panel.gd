@@ -123,6 +123,10 @@ var _scales: Array[Control] = []
 var last_verdict: Array = []
 ## Stage S26: true while more than one party governs: their total is "Coalition", not "Approval".
 var coalition := false
+## Stage S31: set by main the month after an election changed who governs. Backing for the
+## government then shows no change ("–" in the tables), since last month's figure was another
+## government's.
+var new_government := false
 ## Stage S22: the size a government's verdict ("Majority 4") is set at wherever it stands: at
 ## the head of Parliament, on election night and at the end of the term, as their figures.
 ## Stage S29: its kind of type is "verdict" (Palette.TYPE).
@@ -618,7 +622,7 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		var biggest := 0.0
 		for g in list:
 			var now: Variant = latest.call(g["row"])
-			var was: Variant = previous.call(g["row"])
+			var was: Variant = null if new_government else previous.call(g["row"])
 			if now != null and was != null:
 				biggest = maxf(biggest, absf(float(now) - float(was)))
 		units.append(fmt.column(_rate(), biggest))
@@ -630,6 +634,8 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		var now: Variant = latest.call(g["row"])
 		var was: Variant = previous.call(g["row"])
 		compare = compare or was != null
+		if new_government:
+			was = null  # the column stays, with "–"
 		cells[0].text = fmt.percent(float(share)) if share != null else "–"
 		var silent: bool = now != null and absf(float(now)) < 0.0005 and g["note"] != ""
 		cells[1].set_meta("approval", 0.0 if now == null or silent else float(now))
@@ -754,7 +760,9 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 		# Stage S22: a governing party is set in weight, not in the blue that means a link.
 		_in_government(cells[0], in_government)
 		cells[1].text = fmt.percent(share)
-		if i < before.size():
+		# Stage S31: the month after a change of government, the parties' shares are not set against
+		# last month's either (the player's party's is the Approval above).
+		if i < before.size() and not new_government:
 			var d := share - before[i]
 			# Stage S20: a party's change is neither good nor bad: ink, and grey when nought.
 			# Stage S22: in points by format.gd's rule, as the top bar says a change in approval.
@@ -768,6 +776,10 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 				cells[2].add_theme_color_override("font_color", Palette.MUTED if nought else Palette.INK)
 		else:
 			cells[2].text = "–"
+			if cells[2].has_meta("verdict") or i == own_at:
+				Palette.verdict(cells[2], "nothing")
+			else:
+				cells[2].add_theme_color_override("font_color", Palette.MUTED)
 		cells[3].text = "%d" % int(seat_count)
 		cells[4].text = "%d" % int(held_now[i]) if i < held_now.size() else "–"
 		if in_government:
@@ -777,12 +789,12 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	_compare(_grid, 2, not before.is_empty())
 	var majority := int(settings.get("majority", int(total / 2.0) + 1))
 	var support: Variant = latest.call(str(settings.get("support", "")))
-	var support_before: Variant = previous.call(str(settings.get("support", "")))
+	var support_before: Variant = null if new_government else previous.call(str(settings.get("support", "")))
 	# Stage S26: "Approval" is the player's own party's share, as on the top bar and at the board's
 	# centre (political capital is earned on it); the governing parties' total, where the
 	# government is more than one party, is "Coalition", as election night names a coalition's seats.
 	coalition = government_at.size() > 1
-	var own_before: Variant = previous.call(str(settings.get("own", ""))) if own_now != null else null
+	var own_before: Variant = previous.call(str(settings.get("own", ""))) if own_now != null and not new_government else null
 	var turnout: Variant = latest.call(str(settings.get("turnout", "")))
 	var figures := [
 		["government", "Government", _listed(government) if not government.is_empty() else "None", "", "nothing", ""],

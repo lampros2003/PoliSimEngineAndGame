@@ -73,7 +73,35 @@ func _initialize() -> void:
 		await _settle()
 		if main.game.steps_done() != steps:
 			return _fail("time moved on after the game ended")
-		print("politics: election night announced%s, the player out of office, the game over" % (" after a run of %d months across it" % steps if expect == "run" else ""))
+		# Stage S31: with election night closed, the main button reads "New game" and is enabled;
+		# "3 mo" and "1 yr" stay disabled. Space, on the board or on the button, and a kept press
+		# start nothing: only a press of the button goes to the start screen.
+		main._dialog.close()
+		await _settle()
+		var next: Button = main._advance[0]
+		if next.text != "New game" or next.disabled or not main._advance[1].disabled or not main._advance[2].disabled:
+			return _fail("out of office, the month buttons read '%s' (disabled %s, %s, %s)" % [next.text, next.disabled, main._advance[1].disabled, main._advance[2].disabled])
+		main._month_key()
+		main._queued = 1
+		await _settle()
+		next.grab_focus()
+		var space := InputEventKey.new()
+		space.keycode = KEY_SPACE
+		space.physical_keycode = KEY_SPACE
+		space.pressed = true
+		root.push_input(space)
+		await process_frame
+		space = space.duplicate()
+		space.pressed = false
+		root.push_input(space)
+		await _settle()
+		if not main.started or main.start_screen != null or main.game.steps_done() != steps:
+			return _fail("Space or a kept press started a new game, or ran a month")
+		next.pressed.emit()
+		await _settle()
+		if main.started or main.start_screen == null:
+			return _fail("the main button's New game did not go to the start screen")
+		print("politics: election night announced%s, the player out of office, the game over; the main button reads New game and only its press starts one" % (" after a run of %d months across it" % steps if expect == "run" else ""))
 	quit(0)
 
 

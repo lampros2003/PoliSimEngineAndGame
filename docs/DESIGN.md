@@ -58,8 +58,8 @@ reviews a change. They were written in stage S22 from an audit of every screen s
     anything but a link).
 12. **Yellow is what is waiting**: a change waiting, a question. It always has an ink edge,
     since yellow alone is too light on the ground. Never a state: capital that is "full" is
-    ink. The main blue is the main action (Next month; grey with muted words when it cannot be
-    pressed), the line under the top bar, the plates and a slider's filled part.
+    ink. The main blue is the main action (Next month; grey with muted words while it cannot be pressed;
+    "New game" when out of office), the line under the top bar, the plates and a slider's filled part.
 13. **One green and one red.** BETTER, WORSE and the waiting yellow are for fills (a ring, a
     gauge, a pennant, a link, a bar); their text shades are GOOD, BAD and PENDING, and text is
     never set in a fill colour. A drawn mark (the dot or ring before a figure, an arrow, a

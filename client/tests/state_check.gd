@@ -22,6 +22,9 @@ extends SceneTree
 ## 12. a press of Next month while the last month of the term runs does not run past the end of the
 ##    term (it ran a month under the sheet, as it ran one under election night: Space runs none
 ##    while a sheet is open).
+## 13. a card opened from a Budget line starts below the strip (it covered half the strip's words).
+## 14. a node pointed at while the effects table comes in shows its name and detail only (it added
+##    "measuring its effects…").
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
 var main: Control
@@ -39,6 +42,8 @@ func _initialize() -> void:
 	await _settle()
 	await _press_while_busy()
 	await _press_at_term_end()
+	await _card_below_strip()
+	_no_measuring_words()
 	await _double_click()
 	await _wheel()
 	await _undo()
@@ -53,7 +58,7 @@ func _initialize() -> void:
 	if _failed:
 		quit(1)
 		return
-	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left")
+	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring")
 	quit(0)
 
 
@@ -292,6 +297,38 @@ func _press_at_term_end() -> void:
 		main._dialog.close()
 	main.term = term_was
 	main.term_announced = false
+	await _settle()
+
+
+func _no_measuring_words() -> void:
+	var was: bool = main.board.measuring
+	main.board.measuring = true
+	for key in ["indicator:gdp", main.board.policy_of("basic_rate")]:
+		var frame: Dictionary = main.board._label_frame(main.board.nodes[key], true)
+		if str(frame["after"]) != "":
+			_fail("14. %s pointed at while the effects come in adds '%s'" % [key, frame["after"]])
+	main.board.measuring = was
+
+
+func _card_below_strip() -> void:
+	main.open_overlay("budget")
+	await _frames(4)
+	var line: Button = main.budget.find_child("line_income_tax_receipts", true, false)
+	if line == null:
+		var lines: Array = main.budget.find_children("line_*", "Button", true, false)
+		line = lines[0] if not lines.is_empty() else null
+	if line == null:
+		_fail("13. the Budget has no line to open")
+		return
+	line.pressed.emit()
+	await _settle()
+	await _frames(20)  # the card grows open
+	var card: Control = main.popup.card
+	var strip_bottom: float = main.strip.get_global_rect().end.y
+	if not main.popup.is_open() or card.get_global_rect().position.y < strip_bottom - 0.5:
+		_fail("13. a card opened from a Budget line: open %s, its top at %.0f, the strip's bottom at %.0f" % [main.popup.is_open(), card.get_global_rect().position.y, strip_bottom])
+	main.close_popup()
+	main.close_overlay()
 	await _settle()
 
 

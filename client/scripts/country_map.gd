@@ -87,13 +87,47 @@ static func band_colour(i: int) -> Color:
 	return Palette.CARD.lerp(Palette.BLUE, lerpf(0.16, 1.0, float(clampi(i, 0, BANDS.size() - 1)) / float(BANDS.size() - 1)))
 
 
-## The band a figure falls in.
-static func band_of(value: float) -> int:
+## Stage S31: the bands when a place is above the top (a coalition's share passes 50%): 0 to 100
+## in steps of 20, so the places do not all take the darkest tint.
+const WIDE_BANDS := [0.0, 0.2, 0.4, 0.6, 0.8]
+const WIDE_TOP := 1.0
+
+
+## The band a figure falls in, among `bands` (BANDS unless given).
+static func band_of(value: float, bands: Array = BANDS) -> int:
 	var band := 0
-	for i in BANDS.size():
-		if value >= float(BANDS[i]):
+	for i in bands.size():
+		if value >= float(bands[i]):
 			band = i
 	return band
+
+
+## Stage S31: the bands the map uses now: BANDS, or WIDE_BANDS when any place is above TOP.
+func bands() -> Array:
+	return WIDE_BANDS if wide() else BANDS
+
+
+## Stage S31: the top of the key now.
+func top_mark() -> float:
+	return WIDE_TOP if wide() else TOP
+
+
+## Stage S31: the words at the edges of the key's bands: "0 10 20 30 40 50%", or "0 20 40 60 80 100%".
+func key_marks() -> PackedStringArray:
+	var marks := bands().duplicate()
+	marks.append(top_mark())
+	var words := PackedStringArray()
+	for i in marks.size():
+		words.append("%d" % int(roundf(float(marks[i]) * 100.0)) + ("%" if i == marks.size() - 1 else ""))
+	return words
+
+
+## Stage S31: true when a place with a figure is above TOP.
+func wide() -> bool:
+	for place in places:
+		if not bool(place.get("silent", false)) and place.get("value") != null and float(place["value"]) > TOP + 1e-9:
+			return true
+	return false
 
 
 ## Reads the map at `path`. Returns "" or why it could not be read (also kept in `error`).
@@ -381,7 +415,7 @@ func _draw() -> void:
 		var silent := bool(place.get("silent", false))
 		var tint := Palette.PRESSED  # stage S31: a place with no figure yet, a shade off white
 		if index >= 0 and not silent and place.get("value") != null:
-			tint = band_colour(band_of(float(place["value"])))
+			tint = band_colour(band_of(float(place["value"]), bands()))
 		elif silent:
 			tint = Palette.CARD
 		for ring in _rings[code]:
@@ -442,10 +476,9 @@ func _draw_key() -> void:
 		var at := Rect2(Vector2(x + i * (box.x + 2.0), top), box)
 		draw_rect(at, band_colour(i))
 		draw_rect(at, Palette.INK, false, 1.0)
-	var marks := BANDS.duplicate()
-	marks.append(TOP)
+	var marks := key_marks()
 	for i in marks.size():
-		var words := "%d" % int(roundf(float(marks[i]) * 100.0)) + ("%" if i == marks.size() - 1 else "")
+		var words := marks[i]
 		var centre := x + i * (box.x + 2.0) - 1.0
 		draw_string(body, Vector2(centre - 20.0, top + box.y + under), words, HORIZONTAL_ALIGNMENT_CENTER, 40.0, caps_px, Palette.MUTED)
 	var silent := false

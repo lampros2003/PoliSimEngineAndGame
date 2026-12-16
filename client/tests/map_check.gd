@@ -126,6 +126,20 @@ func _initialize() -> void:
 		main.politics._open_fold(main.politics._stances_fold)
 		main.close_overlay()
 		await _frames(8)
+	# Stage S31: with a place above 50% (a coalition's share), the tones and the key run 0 to 100 in
+	# steps of 20; otherwise 0 to 50 in steps of 10. Every place took the darkest tint before.
+	var kept: Array = map.places.duplicate(true)
+	if " ".join(map.key_marks()) != "0 10 20 30 40 50%" or CountryMap.band_of(0.45, map.bands()) != 4:
+		return _fail("with no place above half, the key reads %s" % [map.key_marks()])
+	var above := -1
+	for i in map.places.size():
+		if not bool(map.places[i]["silent"]):
+			above = i
+	map.places[above]["value"] = 0.781
+	if " ".join(map.key_marks()) != "0 20 40 60 80 100%" or CountryMap.band_of(0.781, map.bands()) != 3 or CountryMap.band_of(0.45, map.bands()) != 2:
+		return _fail("with a place at 78.1%%, the key reads %s and 78.1%% is band %d" % [map.key_marks(), CountryMap.band_of(0.781, map.bands())])
+	map.places = kept
+	map.queue_redraw()
 	if not main.map_credit().contains(map.source):
 		return _fail("the Keys sheet does not carry the map's acknowledgement")
 	# A map that cannot be read: the table alone, and why.

@@ -120,8 +120,8 @@ var approval_bad := 0.28
 var rings_plain := false
 ## Stage S14.1: a board drawn for the key (main.gd): its nodes are set by hand, never laid out.
 var demo := false
-## Stage S14.4: true while the effects table comes in (main.gd sets it): a node whose links are
-## not yet measured says so when pointed at.
+## Stage S14.4: true while the effects table comes in (main.gd sets it). Stage S31: the board
+## shows no words for it.
 var measuring := false
 ## Stage S15.1: search: while `searching`, nodes not in `matches` (key -> true) are dimmed.
 var searching := false
@@ -4362,9 +4362,9 @@ func _label_frame(n: Dictionary, focused: bool) -> Dictionary:
 	var centre_at := rect.get_center()
 	var lines: PackedStringArray = n.get("lines", PackedStringArray([n["label"]]))
 	var detail := tag_detail(n) if focused else ""
-	var after := ""  # stage S27: words after the change, in muted ink
-	if focused and measuring and n["kind"] in ["policy", "indicator", "group"] and (_links.is_empty() or _links.any(func(l): return not l["measured"])):
-		after = ("  ·  " if detail != "" else "") + "measuring its effects…"
+	# Stage S27: words after the change, in muted ink. Stage S31: none while the effects table comes
+	# in ("measuring its effects…" was read as the game being stuck): the name and the detail only.
+	var after := ""
 	# Stage S14.4: a group's name alone at rest; its approval and change when pointed at.
 	# Stage S20: a statistic of the largest size has its figure under its name, small and in
 	# muted ink, in room kept for it in its name's box (the tag says it when pointed at). The

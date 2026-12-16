@@ -141,6 +141,12 @@ func _initialize() -> void:
 			or str(figures["coalition"]) == str(figures["polls"]) or main.politics.approval_word() != "Coalition" \
 			or main.Web.group_word != "Coalition" or not main.board.tag_detail(main.board.nodes["group:young"]).begins_with("Coalition "):
 		return _fail("the coalition's head reads %s beside the top bar's %s" % [figures, chip_value])
+	# Stage S31: Parliament's sheet in the month after the change of government: no change on the
+	# approval, the coalition's total, any party, group or place ("–" in the tables), as on the top bar.
+	var tiles_moved: Array = main.politics.find_children("*", "Label", true, false).filter(func(l): return (l as Label).is_visible_in_tree() and (l as Label).text.ends_with(" pts"))
+	var rows_moved: Array = (main.politics._group_rows + main.politics._place_rows).filter(func(g): return str(g["cells"][3].text) != "–")
+	if not tiles_moved.is_empty() or not rows_moved.is_empty():
+		return _fail("Parliament sets the new government's figures against the old: %s; rows %s" % [tiles_moved.map(func(l): return l.text), rows_moved.map(func(g): return g["cells"][3].text)])
 	var own_change: Label = main.politics._rows[0]["cells"][2]
 	if main.Palette.verdict_of(own_change) not in ["good", "bad", "nothing"] or main.Palette.verdict_of(main.politics._rows[1]["cells"][2]) not in ["", "neither", "nothing"]:
 		return _fail("the parties' changes: the player's party's is '%s', another's '%s'" % [main.Palette.verdict_of(own_change), main.Palette.verdict_of(main.politics._rows[1]["cells"][2])])

@@ -88,7 +88,7 @@ the arrowhead says whether it rises or falls, and a thicker, faster-flowing line
 stronger effect. The links are not drawn from a diagram: each policy is nudged by one step,
 the model is run twelve months ahead, and the links are what moved. That table is measured
 again after each month, starting with the policy under the pointer; meanwhile the last
-month's links stay, and a node not yet measured says "measuring its effects" and has its
+month's links stay, and a node not yet measured shows its name and detail and has its
 links drawn grey, from the model's formulas, until the measured ones replace them. A loaded
 game has its links at once, from the table kept in the save. Only the strongest are drawn:
 up to seven indicators and three groups for a policy, and always the budget balance if the
@@ -303,11 +303,11 @@ their approval, and what moved it last ("last moved by Sentencing, March 2025").
 by place** lists the seven regions with their share of adults, their backing for the
 government and last month's change (for Northern Ireland, where the governing party does
 not stand, a note in place of the figure). On the right of the sheet is **the map**: the country
-printed darker where more back the government, in five bands from nought to a half, with
+printed darker where more back the government, in five bands (from nought to a half, or from nought to 100 when any place is above a half), with
 Northern Ireland hatched. Point at a place for its name and figure; click it to open the
 table at that place. In a month with an election a sheet gives the results and the new
-government. If your bloc is out of government the game is over: time stops, and a saved game
-can still be loaded.
+government. If your bloc is out of government the game is over: time stops, the main button reads **New game**, and a saved game
+can still be loaded. In the month after a change of government the approval figures show no change.
 
 The blocs are not real parties: they are named for where they stand (centre-left,
 centre-right, liberal, populist right, green, the Scottish and Welsh nationalists,

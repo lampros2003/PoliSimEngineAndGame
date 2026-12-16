@@ -156,15 +156,15 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S29 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
+Stages S0 to S29 and S31 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
 open decision: the business decisions of S7,
 the licence pages, and three questions from his play tests): `docs/PLAN.md` says where each
 stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S31-PLAN.md` hold
-their milestones. Stage S30 (scandals, a core vote, drifting groups) is paused. Stage S31 (2026-12-16) is under way,
-and `docs/S31-PLAN.md` holds its status: a pass over speed, bugs, look and text: a faster month, bugs fixed in the client, the
-bridge and the runner, the Union navy look (light grey ground, white cards, navy main button), plain words on screen
-with no tooltip that shows a model note, the first-run guide removed, and tools that run the checks and tests in
-parallel. Before it, S29 (2026-11-30) gave the player a size for text that works on a
+their milestones. Stage S30 (scandals, a core vote, drifting groups) is paused. Stage S31 (2026-12-16) is done,
+and `docs/S31-PLAN.md` holds its record: a pass over speed, bugs, look and text. It made a month and a year faster, fixed bugs
+in the client, the bridge and the runner, gave the game the Union navy look (light grey ground, white cards, navy main
+button), put plain words on screen with no tooltip that shows a model note, removed the first-run guide, and made the
+tools run the checks and tests in parallel. Before it, S29 (2026-11-30) gave the player a size for text that works on a
 small screen, and threw some 1,500 broken files at the game: saves now carry a checksum, and a
 model or a mod reads nothing outside its own folder. Before it, S28 read the game cold a second time and gave each
 answer to a question its figures: what it would do, by the engine's own look ahead. Before it,

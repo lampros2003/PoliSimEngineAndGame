@@ -60,9 +60,9 @@ the new look and the faster engine.
 | S31.6 | Done |
 | S31.7 | Done |
 | S31.8 | Done |
-| S31.9 | In progress |
-| S31.10 | In progress |
-| S31.11 | |
+| S31.9 | Done |
+| S31.10 | Done |
+| S31.11 | Done |
 
 ### S31.1 Engine speed
 
@@ -182,7 +182,7 @@ The Union navy scheme is in the game. The ochre is gone from every screen.
 - Plates (the start screen, questions, election night) are flat navy with white icons.
 - Yellow is kept for one meaning: something waits for the player. It always has a dark edge.
 - Column heads are in sentence case. Small capitals stay for section heads.
-- A card fades in and rises 8 px in 120 ms. The veil behind a card is lighter.
+- A card fades in and rises 8 px in 80 ms. The veil behind a card is lighter.
 - Sliders have a round handle and a navy fill.
 - The icon and the splash picture are redrawn in navy.
 
@@ -285,3 +285,95 @@ The readers also asked for things that were weighed and left: the board's many l
 genre's board; pointing fades the rest), party colours (the parties' own), "Put to the
 Commons" (the usual phrase), and the popup over the wheel's centre.
 
+A third pass took the rest of what the readers found, and two faults found on the way:
+
+- The month after a change of government, the report and the top bar compared the new
+  government's backing with the old one's ("The young: coalition +37.3 pts"). Rows that
+  measure backing now show no change for that month. A case in `bill_vote` holds it.
+- A press of "Next month" kept while the engine was busy could run a month under election
+  night or the end of the term. It is dropped there. `state_check` case 12 holds it.
+- A report row says "from your bills". The search list's last head is "Other statistics".
+  The vote count on a policy card has "Commons" before it. The Menu's help lists F5,
+  "Reload files".
+- A card builds its hidden parts ("More settings", a shut fold) when they are first opened.
+  The Income tax card has 101 nodes where it had 189. The Pensioners card has 45 where it
+  had 103.
+- The card fade is 80 ms where it was 120. The sign for "more below" is a chevron in a white
+  circle. The group wheel's tile edges and empty track are lighter.
+
+A fourth reader was then shown 73 pictures of the finished game. Five things that reader
+found went to a fourth pass:
+
+- The Parliament sheet still compared the two governments the month after a change of
+  government ("Scotland +50.1 pts"). Approval and Coalition now show no change there, and the
+  Change column reads "–". A case in `bill_vote` holds it.
+- A card opened from a Budget line covered half of the strip row under the top bar. A card
+  now starts below that row. `state_check` case 13 holds it.
+- Out of office, the main button was a grey "Next month" and the only way on was the Menu.
+  It now reads "New game" and goes to the start screen. The Space key, the month key and a
+  kept press start nothing. A case in `politics_check` holds it.
+- With a coalition, shares by place pass 50%, and the map gave every place its darkest tone
+  under a key that ended at "50%". The tones and the key then run to 100%. A case in
+  `map_check` holds it.
+- The board's tooltip said "measuring its effects…" while the effects table was worked out.
+  The words are removed. `state_check` case 14 holds it.
+
+What the fourth reader named and was left: the half-French game and Valmora's test note (the
+owner's decisions 12 and 13), the search field over the Budget figure while a word is typed,
+a coalition partner voting against a bill in the test scenario (the model's doing), and the
+board's many labels.
+
+### S31.11 Verify
+
+Run on the finished tree:
+
+| Check | Result |
+|---|---|
+| `cargo fmt --all --check` | clean |
+| `cargo clippy --workspace --all-targets --release -- -D warnings` | clean |
+| `cargo test --release --workspace` | 153 passed |
+| `python3 tools/run_tests.py` | 252 passed, 1 skipped |
+| `python3 tools/record_goldens.py --check` | all 8 runs the same |
+| `python3 tools/check_client.py` | all 36 checks pass, the speed check among them |
+
+The eight recorded runs give the same hashes as before the stage. The speed work changed no
+result.
+
+The speed check, run twice on the game as it was before the stage and twice on the finished
+game, on the same quiet machine, in milliseconds:
+
+| Step | Before | After |
+|---|---|---|
+| A year (12 months) | 470, 450 | 386, 366 |
+| The look ahead for a question | 368, 354 | 313, 312 |
+| One month | 34, 41 | 42, 42 |
+| Opening a card | 82, 88 | 78, 86 |
+| Closing a card | 39, 40 | 41, 35 |
+| A keystroke in search | 2.8, 2.3 | 2.1, 2.3 |
+
+A year is about a sixth quicker and the look ahead about an eighth. One month, opening and
+closing measure the same in this check: they are bounded by whole frames, and opening now
+includes the 80 ms fade. The tables under S31.1, S31.7 and S31.9 give the times of the work
+itself.
+
+### Left
+
+- The effects table is still about 11 s of background work after a new game or a reload. It
+  no longer slows a month.
+- Start-up spends 650 to 700 ms compiling scripts.
+- The top bar's Budget and Parliament buttons have no words. Two more readers asked for
+  them. With words the bar needs 2,111 px at the 1920 size, and 1,932 without. This is the
+  owner's open decision 2 in `docs/DECISIONS.md`.
+- The income tenths are still named "Decile 2" to "Decile 9". The new names need a change
+  in `tools/check_client.py` and `tools/uk/make_rules.py`.
+- A scenario whose first parliament is shorter than `[play] term` shows the term's length in
+  its election month. Only the test scenario `hung_parliament.toml` does this. The fix needs
+  a bridge call for a parameter's value.
+- In an election month that changes the government, the board's word for a group's share
+  ("Approval" or "Coalition") is the new government's while the figure is the old one's.
+- The client's own words stay English when a model's language is French.
+- `serve` accepts `step N` for any N. `PoliSim.close()` runs queued requests first.
+- Godot warns once at start-up about anchors in `focus.gd`.
+- The tour's picture 17 ("next month running") is taken after the month has finished.
+- On the wide map key, "80" and "100%" sit close together.
+- At the end of the term the main button stays "Next month": "Carry on" runs more months.

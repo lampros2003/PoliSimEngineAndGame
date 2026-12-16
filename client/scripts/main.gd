@@ -593,7 +593,9 @@ func _build_layout() -> void:
 	_parliament_sheet.body.add_child(politics)
 	popup = PopupCard.new()
 	popup.name = "popup"
-	popup.top_margin = BAR_HEIGHT
+	# Stage S31: a card starts below the strip, as the report and the sheets do (one opened from a
+	# Budget line cut the strip's words in half).
+	popup.top_margin = BAR_HEIGHT + STRIP_HEIGHT
 	add_child(popup)
 	popup.closed.connect(func() -> void:
 		if search.text.strip_edges() == "":
@@ -823,7 +825,13 @@ func _build_bar() -> void:
 		Focus.tip(button, ["Next month (Space)", "3 months", "1 year"][[1, 3, 12].find(spec[1])])
 		button.accessibility_name = ["Next month", "3 months", "Year"][[1, 3, 12].find(spec[1])]  # stage S24: "3 mo" is not said
 		var count: int = spec[1]
-		button.pressed.connect(func() -> void: advance(count))
+		# Stage S31: once the game is over the main button reads "New game", and only a press of it
+		# starts one (advance() never does; Space on it does nothing then).
+		button.pressed.connect(func() -> void:
+			if count == 1 and game_over():
+				new_game()
+			else:
+				advance(count))
 		# Stage S31: a press while the engine is busy runs once it is free. The button is drawn
 		# disabled then, and a disabled button gives no "pressed".
 		button.gui_input.connect(func(event: InputEvent) -> void: _press_while_busy(button, count, event))
@@ -1577,6 +1585,9 @@ func _refresh_sheets(fresh := true) -> void:
 		return
 	_politics_due = false
 	_governing_seen = governing
+	# Stage S31: the month after an election that changed who governs, backing for the government
+	# shows no change on the sheet, as on the top bar.
+	politics.new_government = government_changed_since(game.steps_done() - 1)
 	politics.refresh(func(name: String) -> Dictionary: return game.cells(name),
 		func(row: String) -> Variant: return game.latest(row), func(row: String) -> Variant: return game.previous(row),
 		game.steps_done())
@@ -1844,18 +1855,19 @@ func _set_controls(enabled: bool) -> void:
 	if not _advance[0].has_meta("room"):
 		_advance[0].set_meta("room", true)
 		_advance[0].custom_minimum_size.x = _advance[0].get_combined_minimum_size().x
-	_advance[0].text = "Decide" if waiting else "Next month"
-	_advance[0].accessibility_name = "Decide the question" if waiting else "Next month"  # stage S24
+	var over := game_over()
+	_advance[0].text = "New game" if over else ("Decide" if waiting else "Next month")
+	_advance[0].accessibility_name = "New game" if over else ("Decide the question" if waiting else "Next month")  # stage S24
 	for button in _advance:
 		# Stage S25: while a question waits only Next month ("Decide") can be pressed; "3 months" and
 		# "Year" are drawn disabled and take no keyboard (they acted as Decide under their own words).
 		var asking := waiting and button != _advance[0]
-		button.disabled = not enabled or busy or asking
+		button.disabled = (not enabled or busy or asking) and not (over and button == _advance[0])
 		button.focus_mode = Control.FOCUS_NONE if asking else Control.FOCUS_ALL
 		# Stage S14.1: its own tooltip comes back once the question is answered.
 		if not button.has_meta("tip"):
 			button.set_meta("tip", button.tooltip_text)
-		Focus.tip(button, "Decide (Space)" if waiting and button == _advance[0] else str(button.get_meta("tip")))
+		Focus.tip(button, "New game" if over and button == _advance[0] else ("Decide (Space)" if waiting and button == _advance[0] else str(button.get_meta("tip"))))
 	var said := "working…" if busy else ""
 	if _status.text != said:
 		_status.text = said
@@ -2982,6 +2994,10 @@ func _input(event: InputEvent) -> void:
 	# the control (whose ring is hidden) does not act as well. Taken here, before the control.
 	if _is_month_key(event) and not _typing():
 		var owner := get_viewport().gui_get_focus_owner()
+		# Stage S31: Space never starts a new game, even on the main button when it reads so.
+		if owner == _advance[0] and game_over():
+			get_viewport().set_input_as_handled()
+			return
 		if owner != null and owner != board and owner != popup.card and not owner.has_focus(true) and _month_key_runs():
 			owner.release_focus()
 			_month_key()
@@ -3045,8 +3061,11 @@ func _screen_tab(event: InputEvent) -> bool:
 	return true
 
 
-## Next month from the keys: or the question waiting, put again (stage S24: it could not be
-## brought back by any key once closed with Esc).
+## Stage S31: the government is out of office: no month runs, and the main button reads "New game".
+func game_over() -> bool:
+	return started and lost and not failed
+
+
 ## Stage S31: true when a sheet is open, or the end of the term is about to be shown: months
 ## pressed for while the engine was busy do not run past it.
 func _month_opened_sheet() -> bool:
@@ -3058,6 +3077,8 @@ func _month_opened_sheet() -> bool:
 	return false
 
 
+## Next month from the keys: or the question waiting, put again (stage S24: it could not be
+## brought back by any key once closed with Esc).
 func _month_key() -> void:
 	if not _advance[0].disabled or _busy_only(_advance[0]):
 		advance(1)
@@ -3235,7 +3256,7 @@ func advance(months: int) -> void:
 ## True when a month would run from the month buttons (stage S24: they can be pressed while a
 ## question waits, and then put it again).
 func can_advance() -> bool:
-	return not _advance[0].disabled and unanswered_dilemmas().is_empty()
+	return not _advance[0].disabled and unanswered_dilemmas().is_empty() and not game_over()
 
 
 func _lever_typed(name: String, raw: String) -> void:
