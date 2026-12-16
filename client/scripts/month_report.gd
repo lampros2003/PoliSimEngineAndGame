@@ -99,7 +99,7 @@ func _ready() -> void:
 	_box.custom_minimum_size.x = Palette.em(WIDTH) - 48.0  # stage S29: in ems
 	margin.add_child(_box)
 	# A line that wraps once laid out makes the lines taller than they were measured.
-	margin.minimum_size_changed.connect(func() -> void: _place.call_deferred())
+	margin.minimum_size_changed.connect(_place_soon)
 	var more := PopupCard.MoreBelow.new()
 	add_child(more)
 	more.watch(_scroll)
@@ -177,6 +177,32 @@ func dismiss() -> void:
 	visible = false
 	scale = Vector2.ONE
 	modulate.a = 1.0
+
+
+## Stage S30: the report placed again after its lines change size, at most once a frame: a layout
+## that swings between two sizes is then placed once a frame, and never fills the message queue.
+var _place_queued := false
+var _place_missed := false
+
+
+func _place_soon() -> void:
+	if _place_queued:
+		_place_missed = true
+		return
+	_place_queued = true
+	_place_once.call_deferred()
+
+
+func _place_once() -> void:
+	_place()
+	if not is_inside_tree():
+		_place_queued = false
+		return
+	get_tree().process_frame.connect(func() -> void:
+		_place_queued = false
+		if _place_missed:
+			_place_missed = false
+			_place_soon(), CONNECT_ONE_SHOT)
 
 
 func _place() -> void:
@@ -368,7 +394,10 @@ func _line(item: Dictionary) -> Button:
 	else:
 		# Beside a name of more lines than it has, the figure stands on the name's first line.
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if named > figured + 1.0 else VERTICAL_ALIGNMENT_CENTER
-		button.custom_minimum_size.y = ceilf(figured) + 8.0 + below
+		# Stage S30: as tall as the name's lines too. A name that wrapped, in a line measured by its
+		# figure alone, grew once laid out, and the report placed itself again without end ("A
+		# minister accused of bullying" beside "Accept their resignation" crashed the game).
+		button.custom_minimum_size.y = ceilf(maxf(figured, named)) + 8.0 + below
 	button.ready.connect(func() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var box := button.get_theme_stylebox(state).duplicate() as StyleBox

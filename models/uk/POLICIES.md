@@ -70,7 +70,7 @@ election.
 | Policy | Lever (unit) | 2024 setting | Range | Leaning | Capital weight | Area |
 |---|---|---|---|---|---|---|
 | Legal age to buy alcohol | `drinking_age` (years) | 18 | 16 to 21 | right | 0.5 | Law and order |
-| Sentencing | `sentencing` (level) | 2, as now | 0 lenient to 4 tough | right | 0.8 | Law and order |
+| Sentencing | `sentencing` (level) | 2, as in 2024 | 0 lenient to 4 tough | right | 0.8 | Law and order |
 | Cannabis law | `cannabis_law` (level) | 0, illegal | 0 illegal, 1 decriminalised, 2 legal and taxed | left | 0.6 (1.0 before S13.7) | Law and order |
 | Alcohol duty | `alcohol_duty` (multiple of 2024 rates) | 1 | 0.5 to 2 | left | 0.6 | Health |
 | Tobacco duty | `tobacco_duty` (multiple) | 1 | 0.5 to 2 | left | 0.4 | Health |
@@ -83,7 +83,7 @@ election.
 | Ban on new petrol and diesel cars | `petrol_ban_year` (year) | 2030 | 2028 to 2040 | right | 0.6 | Environment and energy |
 | University tuition fee cap | `tuition_fee_cap` (£ a year) | £9,250 | £0 to £15,000 | right | 1.0 | Education |
 | Free school meals | `free_school_meals` (level) | 0, means-tested | 0, 1 all on Universal Credit, 2 all pupils | left | 0.5 | Education |
-| Planning rules | `planning_rules` (level) | 2, as now | 0 very restrictive to 4 very liberal | right | 1.0 | Housing |
+| Planning rules | `planning_rules` (level) | 2, as in 2024 | 0 very restrictive to 4 very liberal | right | 1.0 | Housing |
 | Social housing programme | `social_housing` (£ a month, 2024 prices) | £0 beyond 2024's | up to £6bn a year | left | 0.6 | Housing |
 | Rent controls | `rent_controls` (level) | 0, none | 0 none, 1 capped rises, 2 strict | left | 0.6 (1.0 before S13.7) | Housing |
 | Winter Fuel Payment | `winter_fuel_payment` (level) | 1, means-tested | 0 none, 1 means-tested, 2 universal | left | 1.0 | Welfare |
@@ -605,6 +605,8 @@ about a point of the centre-left's rating. Measured in the 2025 game:
 | ... then the government stands firm | 4.6 points | fades over 10 months |
 | An opposition party's scandal | the Greens 1.2 points (a sixth of their vote), the centre-right about 3 | whole for 3 months, then fades over 5 |
 | A coalition partner's: drop the minister (5 capital), stand by them (the partner falls further for 8 months and your party a little), or an inquiry | as above, for the partner | |
+
+A partner's scandal can strike the Liberals, the Greens, the SNP or Plaid. The centre-right and the populist right never govern beside the centre-left: a coalition takes the nearest parties first, and those four always make a majority.
 
 Published cases the sizes are set beside:
 

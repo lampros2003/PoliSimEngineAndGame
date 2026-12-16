@@ -409,30 +409,6 @@ effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_grows_
 # ---------------------------------------------------------------- a coalition partner's scandal
 # One question for each party that may govern beside yours, with the party named.
 
-[dilemma.scandal_partner_centre_right]
-label = "A centre-right minister accused"
-doc = "A centre-right minister in your coalition is accused of steering public money to a friend's firm. The centre-right wait to see what you do"
-start = "scandal_strikes[bloc: centre_right] and governing[bloc: centre_right]"
-again_after = 1
-
-[[dilemma.scandal_partner_centre_right.option]]
-name = "drop"
-label = "Ask the centre-right to drop the minister"
-doc = "The minister goes. The centre-right fall a little for four months. They make you pay 5 political capital for it"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 1 and scandal_partner_centre_right_age < 4, scandal_fall_sacked * (4 - scandal_partner_centre_right_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 1 and scandal_partner_centre_right_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_partner_centre_right_age == 0, scandal_partner_capital, 0.0)" }
-
-[[dilemma.scandal_partner_centre_right.option]]
-name = "stand"
-label = "Stand by them"
-doc = "The minister stays. The centre-right fall further, for eight months, and your own party falls a little with them"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 1 and scandal_partner_centre_right_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_centre_right_age) / 8.0, 0.0) - select(coord(bloc) == 0 and scandal_partner_centre_right_age < 8, scandal_fall_shared * (8 - scandal_partner_centre_right_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 1 and scandal_partner_centre_right_age == 0, 7, {base})" }
-
-[[dilemma.scandal_partner_centre_right.option]]
-name = "inquiry"
-label = "Ask for an inquiry"
-doc = "The centre-right fall while it runs, for six months"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 1 and scandal_partner_centre_right_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 1 and scandal_partner_centre_right_age == 0, 5, {base})" }
-
 [dilemma.scandal_partner_liberal]
 label = "A Liberal minister accused"
 doc = "A Liberal minister in your coalition is accused of steering public money to a friend's firm. The Liberals wait to see what you do"
@@ -456,30 +432,6 @@ name = "inquiry"
 label = "Ask for an inquiry"
 doc = "The Liberals fall while it runs, for six months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == 2 and scandal_partner_liberal_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 2 and scandal_partner_liberal_age == 0, 5, {base})" }
-
-[dilemma.scandal_partner_populist_right]
-label = "A populist right minister accused"
-doc = "A populist right minister in your coalition is accused of steering public money to a friend's firm. The populist right wait to see what you do"
-start = "scandal_strikes[bloc: populist_right] and governing[bloc: populist_right]"
-again_after = 1
-
-[[dilemma.scandal_partner_populist_right.option]]
-name = "drop"
-label = "Ask the populist right to drop the minister"
-doc = "The minister goes. The populist right fall a little for four months. They make you pay 5 political capital for it"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 3 and scandal_partner_populist_right_age < 4, scandal_fall_sacked * (4 - scandal_partner_populist_right_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 3 and scandal_partner_populist_right_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_partner_populist_right_age == 0, scandal_partner_capital, 0.0)" }
-
-[[dilemma.scandal_partner_populist_right.option]]
-name = "stand"
-label = "Stand by them"
-doc = "The minister stays. The populist right fall further, for eight months, and your own party falls a little with them"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 3 and scandal_partner_populist_right_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_populist_right_age) / 8.0, 0.0) - select(coord(bloc) == 0 and scandal_partner_populist_right_age < 8, scandal_fall_shared * (8 - scandal_partner_populist_right_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 3 and scandal_partner_populist_right_age == 0, 7, {base})" }
-
-[[dilemma.scandal_partner_populist_right.option]]
-name = "inquiry"
-label = "Ask for an inquiry"
-doc = "The populist right fall while it runs, for six months"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 3 and scandal_partner_populist_right_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 3 and scandal_partner_populist_right_age == 0, 5, {base})" }
 
 [dilemma.scandal_partner_green]
 label = "A Green minister accused"

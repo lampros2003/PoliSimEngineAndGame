@@ -73,9 +73,7 @@ scandal_contract = { icon = "handshake", tone = "brick", beside = ["money-stack"
 scandal_messages = { icon = "megaphone", tone = "brick", beside = ["pensioner", "pensioner"] }
 scandal_conduct = { icon = "government", tone = "brick", beside = ["group-public-sector", "group-public-sector"] }
 scandal_grows = { icon = "megaphone", tone = "brick", beside = ["parliament", "parliament"] }
-scandal_partner_centre_right = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
 scandal_partner_liberal = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
-scandal_partner_populist_right = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
 scandal_partner_green = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
 scandal_partner_scottish_nationalist = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
 scandal_partner_welsh_nationalist = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
@@ -123,6 +121,11 @@ issue_measures = { "Health" = "Spending per person served", "Education" = "Spend
 #                                  what moves each group, read with cells()
 #   group_driver_labels = { key = "plain name", ... }
 #                                  the drivers' names on screen
+#   group_laws = { policy key = "value over the group dimension", ... }
+#                                  what each law does to the group now (stage S30.3)
+#   group_answers, group_slope = "value over the group dimension"
+#                                  the rest of the government's standing; approval per
+#                                  unit of utility
 #   household = { entity, support, net_income, change, adults, children, region, type,
 #                 account = [...] }  sample households in a group's popup; a group's
 #                                  `households` names the flag that picks them
@@ -216,6 +219,12 @@ group_drivers = { income = "group_driver_income", jobs = "group_driver_jobs", pr
 # account for the year (a "-" in front is taken away).
 household = { entity = "household", support = "household_support", net_income = "net_income", change = "income_change", adults = "adults", children = "children", region = "region_code:region", type = "type:household_type", account = ["household_earnings", "household_pensions", "-income_tax_year", "-employee_ni_year", "household_benefits"] }
 group_driver_labels = { income = "Their incomes", jobs = "Jobs where they live", prices_and_time = "Prices and time in office", services = "Public services and the climate", standing = "The government's decisions", finances = "The public finances", stances = "Where the government stands", conditions = "Rents, bills, pay and farm incomes", scandals = "Scandals" }
+# Stage S30.3: what each law moved from its 2024 setting does to each group now, by the
+# board's entry (tools/uk/group_laws.py writes the rows); the rest of the government's
+# standing; and points of approval for one unit of utility (a figure in pts is slope x term x 100).
+group_laws = { aid = "group_law_aid", alcohol_duty = "group_law_alcohol_duty", bus_fare_cap = "group_law_bus_fare_cap", cannabis_law = "group_law_cannabis_law", carbon_price = "group_law_carbon_price", child_benefit = "group_law_child_benefit", congestion_charge = "group_law_congestion_charge", corporation_tax = "group_law_corporation_tax", culture = "group_law_culture", defence = "group_law_defence", drinking_age = "group_law_drinking_age", energy_bill_help = "group_law_energy_bill_help", ev_grant = "group_law_ev_grant", farm_support = "group_law_farm_support", free_childcare = "group_law_free_childcare", free_school_meals = "group_law_free_school_meals", fuel_duty = "group_law_fuel_duty", government = "group_law_government", housing = "group_law_housing", identity_cards = "group_law_identity_cards", income_tax = "group_law_income_tax", insulation_programme = "group_law_insulation_programme", national_insurance = "group_law_national_insurance", nhs = "group_law_nhs", onshore_wind = "group_law_onshore_wind", pensions = "group_law_pensions", petrol_ban_year = "group_law_petrol_ban_year", planning_rules = "group_law_planning_rules", policing = "group_law_policing", prescription_charge = "group_law_prescription_charge", public_investment = "group_law_public_investment", public_pay_policy = "group_law_public_pay_policy", rail_ownership = "group_law_rail_ownership", rd_grants = "group_law_rd_grants", rent_controls = "group_law_rent_controls", schools = "group_law_schools", sentencing = "group_law_sentencing", social_care = "group_law_social_care", social_housing = "group_law_social_housing", strike_limits = "group_law_strike_limits", subsidies = "group_law_subsidies", sugar_levy = "group_law_sugar_levy", tobacco_duty = "group_law_tobacco_duty", trade_barriers = "group_law_trade_barriers", trade_union_law = "group_law_trade_union_law", transport = "group_law_transport", tuition_fee_cap = "group_law_tuition_fee_cap", universal_credit = "group_law_universal_credit", vat = "group_law_vat", visa_threshold = "group_law_visa_threshold", wealth_tax = "group_law_wealth_tax", winter_fuel_payment = "group_law_winter_fuel_payment" }
+group_answers = "group_answers"
+group_slope = "group_slope"
 # Stage S14.1: a group's approval arc is green from approval_good, red below approval_bad,
 # mustard between (the share of its likely voters who back the government).
 # Stage S15.2: the row whose node a situation belongs to (the client lights it). The model's
@@ -267,7 +276,7 @@ policies = [
   { key = "government", label = "Running the government", icon = "government", size = 1, levers = ["spending_general"] },
   # Stage S15.2: two in force at a neutral setting, three to introduce.
   { key = "public_pay_policy", label = "Public sector pay", icon = "pay", size = 2, levers = ["public_pay_settlement"] },
-  { key = "trade_union_law", label = "Trade union law", icon = "union", size = 2, levers = ["trade_union_law"], levels = ["Stronger unions", "As now", "Tighter ballots and notice"] },
+  { key = "trade_union_law", label = "Trade union law", icon = "union", size = 2, levers = ["trade_union_law"], levels = ["Stronger unions", "As in 2024", "Tighter ballots and notice"] },
   { key = "strike_limits", label = "Limits on strikes", icon = "strikes", size = 2, levers = ["strike_limits"], levels = ["None", "Minimum service levels", "Strikes banned in key services"], off = 0, line = "Keep health, transport and schools running in a strike, or ban strikes there." },
   { key = "rd_grants", label = "Research grants", icon = "research", size = 2, levers = ["rd_grants"], per = "a year", off = 0, line = "Grants for business research and development." },
 ]
@@ -317,7 +326,7 @@ policies = [
   { key = "pensions", label = "Pensions and benefits", icon = "pensions", size = 3, levers = ["benefits_bill"] },
   { key = "state_pension_age", label = "State Pension age", icon = "pension-age", size = 2, levers = ["state_pension_age"] },
   { key = "jobseekers", label = "Unemployment benefit", icon = "jobseekers", size = 1, levers = ["benefit_per_unemployed"] },
-  { key = "winter_fuel_payment", label = "Winter Fuel Payment", icon = "winter-fuel", size = 2, levers = ["winter_fuel_payment"], levels = ["None", "Means-tested, as now", "Universal"], off = 0, line = "A payment to pensioners each winter, to all or to the poorest." },
+  { key = "winter_fuel_payment", label = "Winter Fuel Payment", icon = "winter-fuel", size = 2, levers = ["winter_fuel_payment"], levels = ["None", "Means-tested, as in 2024", "Universal"], off = 0, line = "A payment to pensioners each winter, to all or to the poorest." },
   # Stage S15.2
   { key = "energy_bill_help", label = "Help with energy bills", icon = "energy-bills", size = 2, levers = ["energy_bill_help"], per = "a household a year", off = 0, line = "A discount on every household's energy bills." },
 ]
@@ -355,7 +364,7 @@ policies = [
   { key = "schools", label = "Schools and universities", icon = "school", size = 3, levers = ["spending_education"] },
   { key = "culture", label = "Culture and sport", icon = "culture", size = 1, levers = ["spending_culture"] },
   { key = "tuition_fee_cap", label = "Tuition fee cap", icon = "tuition-fees", size = 2, levers = ["tuition_fee_cap"], per = "a year", off = 0, line = "University tuition fees, paid with student loans." },
-  { key = "free_school_meals", label = "Free school meals", icon = "school-meals", size = 2, levers = ["free_school_meals"], levels = ["Means-tested, as now", "All on Universal Credit", "All pupils"] },
+  { key = "free_school_meals", label = "Free school meals", icon = "school-meals", size = 2, levers = ["free_school_meals"], levels = ["Means-tested, as in 2024", "All on Universal Credit", "All pupils"] },
   # Stage S15.2
   { key = "free_childcare", label = "Free childcare", icon = "childcare", size = 2, levers = ["free_childcare"], levels = ["Working parents, as planned", "30 hours for all", "Full days for all under fives"], off = 0, line = "Free childcare for every young child, so more parents can work." },
 ]
@@ -369,7 +378,7 @@ name = "Law and order"
 icon = "law"
 policies = [
   { key = "policing", label = "Police, courts and prisons", icon = "police", size = 3, levers = ["spending_public_order"] },
-  { key = "sentencing", label = "Sentencing", icon = "sentencing", size = 2, levers = ["sentencing"], levels = ["Much lighter", "Lighter", "As now", "Tougher", "Much tougher"] },
+  { key = "sentencing", label = "Sentencing", icon = "sentencing", size = 2, levers = ["sentencing"], levels = ["Much lighter", "Lighter", "As in 2024", "Tougher", "Much tougher"] },
   { key = "drinking_age", label = "Drinking age", icon = "drinking-age", size = 1, levers = ["drinking_age"], unit = "years" },
   { key = "cannabis_law", label = "Cannabis law", icon = "cannabis", size = 2, levers = ["cannabis_law"], levels = ["Illegal", "Decriminalised", "Legal and taxed"], off = 0, line = "Decriminalise cannabis, or license and tax its sale." },
   # Stage S15.2
@@ -422,7 +431,7 @@ name = "Housing"
 icon = "housing"
 policies = [
   { key = "housing", label = "Housing and local environment", icon = "homes", size = 2, levers = ["spending_environment_housing"] },
-  { key = "planning_rules", label = "Planning rules", icon = "planning", size = 3, levers = ["planning_rules"], levels = ["Very restrictive", "Restrictive", "As now", "Liberal", "Very liberal"] },
+  { key = "planning_rules", label = "Planning rules", icon = "planning", size = 3, levers = ["planning_rules"], levels = ["Very restrictive", "Restrictive", "As in 2024", "Liberal", "Very liberal"] },
   { key = "social_housing", label = "Social housing", icon = "social-housing", size = 2, levers = ["social_housing"], per = "a year", off = 0, line = "Public money to build new social homes." },
   { key = "rent_controls", label = "Rent controls", icon = "rent-controls", size = 2, levers = ["rent_controls"], levels = ["None", "Capped rises", "Strict"], off = 0, line = "Cap private rent rises each year, or set strict limits." },
 ]

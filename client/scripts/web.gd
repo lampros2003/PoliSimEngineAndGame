@@ -2768,29 +2768,138 @@ func links_for(key: String) -> Array:
 		var ranked := best.keys()
 		ranked.sort_custom(func(a, b): return score.call(a) > score.call(b))
 		var chosen: Array = ranked.filter(func(t): return nodes[t]["kind"] == "indicator").slice(0, MAX_LINKS)
-		chosen.append_array(ranked.filter(func(t): return nodes[t]["kind"] == "group").slice(0, MAX_GROUP_LINKS))
 		# The budget balance is always shown for a policy that moves it.
 		var balance: String = by_row.get(str(budget_row), "")
 		if balance != "" and best.has(balance) and not chosen.has(balance):
 			chosen.append(balance)
+		var top_score := 1e-12
 		for t in chosen:
-			out.append({"from": key, "to": t, "sign": signf(best[t][0]), "strength": clampf(score.call(t) / maxf(score.call(ranked[0]), 1e-12), 0.15, 1.0) if best[t][1] else 0.35,
+			top_score = maxf(top_score, score.call(t))
+		for t in chosen:
+			out.append({"from": key, "to": t, "sign": signf(best[t][0]), "strength": clampf(score.call(t) / top_score, 0.15, 1.0) if best[t][1] else 0.35,
 				"measured": best[t][1]})
+		# Stage S30.3: a line to a group only while the law stands away from where the game began,
+		# or has a change waiting: what it does to the group now, or what the change would do.
+		var stands: Array = []
+		for g in keys_of("group"):
+			var w := standing_weight(key, g)
+			if not w.is_empty():
+				stands.append([g, w])
+		stands.sort_custom(func(x, y): return absf(x[1][0]) > absf(y[1][0]))
+		stands = stands.slice(0, MAX_GROUP_LINKS)
+		var top := 1e-12
+		for item in stands:
+			top = maxf(top, absf(item[1][0]))
+		for item in stands:
+			var w: Array = item[1]
+			out.append({"from": key, "to": item[0], "sign": signf(w[0]), "strength": group_strength(w, top), "measured": w[1]})
 	elif node["kind"] in ["indicator", "group"]:
 		var causes := movers(key)
 		var top := 1e-12
 		for c in causes:
 			top = maxf(top, absf(c[1]))
 		for c in causes.slice(0, MAX_LINKS):
-			out.append({"from": c[0], "to": key, "sign": signf(c[1]), "strength": absf(c[1]) / top if c[2] else 0.35, "measured": c[2]})
+			var strength: float = (group_strength([c[1], c[2], c.size() > 3 and c[3]], top) if node["kind"] == "group" else absf(c[1]) / top) if c[2] else 0.35
+			out.append({"from": c[0], "to": key, "sign": signf(c[1]), "strength": strength, "measured": c[2]})
 	return out
 
 
 ## The policies that move an indicator or group most: [policy key, signed strength,
 ## measured], strongest first; from the structure when nothing is measured yet.
+## Stage S30.3: for a group, only the laws that stand away from where the game began or have a
+## change waiting: [policy key, signed weight, measured, in points]. The weight is the group's
+## approval in points from `set_standing`'s table where one is given ("in points" true); else
+## the effects table's step times the way the law has moved (or the change waiting would move it).
 func movers(key: String) -> Array:
 	var node: Dictionary = nodes.get(key, {})
+	if str(node.get("kind", "")) == "group":
+		var out: Array = []
+		for p in keys_of("policy"):
+			var w := standing_weight(p, key)
+			if not w.is_empty():
+				out.append([p, w[0], w[1], w[2]])
+		out.sort_custom(func(a, b): return absf(a[1]) > absf(b[1]))
+		return out
 	return movers_for(str(node.get("row", "")), str(node.get("name", "")))
+
+
+## Stage S30.3: the table of what each law that stands away from where the game began does to each
+## group now: {policy key: {group key: signed points of approval}}. Given, it decides the lines
+## between laws standing away and groups (a change waiting still shows its preview).
+var _standing := {}
+## Stage S30.3: points of approval at which a line from the table is at its thickest.
+const STANDING_FULL := 2.0
+## Stage S30.3: a figure from the table below this draws no line.
+const STANDING_LEAST := 0.01
+
+
+func set_standing(table: Dictionary) -> void:
+	_standing = table
+	var key := focus_key()
+	if key != "" and key == _link_key and nodes.has(key):
+		var fresh := links_for(key)
+		if not _same_links(fresh, _links):
+			_set_links(fresh)
+			link_sets += 1
+			_link_layer.queue_redraw()
+
+
+## Stage S30.3: which way a lever stands from `from` to `to`: +1, -1, or 0 where it has not moved.
+## A setting that is not a number counts as +1 when it differs.
+static func lever_way(from: Variant, to: Variant) -> float:
+	if from == null or to == null:
+		return 0.0
+	if typeof(from) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL] and typeof(to) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL]:
+		var d := float(to) - float(from)
+		return 0.0 if absf(d) <= 1e-9 * maxf(1.0, absf(float(from))) else signf(d)
+	return 0.0 if str(from) == str(to) else 1.0
+
+
+## Stage S30.3: what policy `p` does to group `g` now, as a line on the board: [signed weight,
+## measured, in points], or [] for no line. A change waiting: its preview (the step's effect times
+## the way the change goes). A law standing away from where the game began: the table's points
+## where `set_standing` gave a table; else the step's effect times the way it has moved. A law at
+## its start with nothing waiting: no line.
+func standing_weight(p: String, g: String) -> Array:
+	var n: Dictionary = nodes.get(p, {})
+	var group: Dictionary = nodes.get(g, {})
+	if n.is_empty() or group.is_empty():
+		return []
+	var ahead: Dictionary = n.get("ahead", {})
+	var away: Dictionary = n.get("away", {})
+	var ways := ahead if not ahead.is_empty() else away
+	if ways.is_empty():
+		return []
+	if ahead.is_empty() and not _standing.is_empty():
+		var pts := float((_standing.get(p, {}) as Dictionary).get(g, 0.0))
+		return [pts, true, true] if absf(pts) >= STANDING_LEAST else []
+	var row_key := str(group.get("row", ""))
+	var row := row_key.trim_prefix("-")
+	var flip := -1.0 if row_key.begins_with("-") else 1.0
+	var sum := 0.0
+	var found := false
+	for lever in ways:
+		if effects.has(lever) and effects[lever].has(row) and absf(float(effects[lever][row])) >= LINK_FLOOR:
+			sum += float(effects[lever][row]) * float(ways[lever]) * flip
+			found = true
+	if found:
+		return [sum, true, false] if sum != 0.0 else []
+	if ways.keys().any(func(lever): return effects.has(lever)):
+		return []
+	# Its levers not measured yet: from the formulas, unsigned (as a policy's other lines).
+	var shown := {str(group.get("name", "")): g}
+	for lever in ways:
+		if reaches(lever, shown).has(str(group.get("name", ""))):
+			return [0.0, false, false]
+	return []
+
+
+## Stage S30.3: a line's thickness to a group: by the table's points against STANDING_FULL, or,
+## with no table, against the strongest line shown (`top`).
+static func group_strength(w: Array, top: float) -> float:
+	if w.size() > 2 and w[2]:
+		return clampf(absf(float(w[0])) / STANDING_FULL, 0.15, 1.0)
+	return clampf(absf(float(w[0])) / maxf(top, 1e-12), 0.15, 1.0)
 
 
 ## The same for any result row (a "-" in front negates) and its catalogue entry, on the
@@ -2965,6 +3074,21 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 					n["waiting"] += 1
 			if pending.has(lever):
 				n["pending"] = _gauge(entry, pending[lever], start)
+			# Stage S30.3: which of its levers stand away from where the game began (the 2024
+			# settings), and which way; and which way a change waiting would move each. Only these
+			# draw a line to a group.
+			n["start_fraction"] = _gauge(entry, start, start) if start != null else -1.0
+			var away := {}
+			var ahead := {}
+			for l in n["levers"]:
+				var l_now: Variant = lever_of.call(l)
+				var l_start: Variant = start_of.call(l)
+				if l_now != null and l_start != null and lever_way(l_start, l_now) != 0.0:
+					away[l] = lever_way(l_start, l_now)
+				if pending.has(l) and lever_way(l_now, pending[l]) != 0.0:
+					ahead[l] = lever_way(l_now, pending[l])
+			n["away"] = away
+			n["ahead"] = ahead
 			n["value"] = fmt.value(entry, now, false, false) if fmt != null and now != null else ""
 			if n.get("ghost", false):
 				n["fraction"] = -1.0
@@ -4107,6 +4231,14 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 	var f: float = n["fraction"]
 	if f >= 0.0:
 		_node_layer.draw_arc(c, gr, from, from + sweep * maxf(f, 0.02), 40, Color(Palette.BLUE, a), GAUGE_WIDTH * _unit, true)
+	# Stage S30.3: a law that stands away from where the game began wears a short ink tick across
+	# its gauge at that place, so its distance from it shows. A law at its start shows nothing more.
+	var sf := float(n.get("start_fraction", -1.0))
+	if sf >= 0.0 and not (n.get("away", {}) as Dictionary).is_empty():
+		var at := from + sweep * sf
+		var way := Vector2(cos(at), sin(at))
+		var half := (GAUGE_WIDTH * 0.5 + 3.0) * _unit
+		_node_layer.draw_line(c + way * (gr - half), c + way * (gr + half), Color(Palette.INK, a), maxf(2.0, 2.0 * _unit), true)
 	var pf: float = n["pending"]
 	if pf >= 0.0:
 		var angle := from + sweep * pf
@@ -4779,4 +4911,5 @@ func _draw_effects() -> void:
 			if phase < 0.0 or phase > 1.0:
 				continue
 			var r: float = n["r"] + (6.0 + 18.0 * phase) * _unit
-			_fx_layer.draw_arc(n["pos"], r, 0, TAU, 48, Color(Palette.WAITING, (1.0 - phase) * 0.8), 2.5 * _unit, true)
+			# Stage S32: in the navy: yellow is only for what waits for the player.
+			_fx_layer.draw_arc(n["pos"], r, 0, TAU, 48, Color(Palette.PRIMARY, (1.0 - phase) * 0.6), 2.0 * _unit, true)

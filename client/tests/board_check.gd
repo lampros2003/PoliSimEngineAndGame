@@ -171,6 +171,9 @@ func _initialize() -> void:
 		await process_frame
 		if Time.get_ticks_msec() - waited > 150000:
 			return _fail("the effects table never arrived")
+	var standing_said = _standing_lines(board)
+	if standing_said is bool:
+		return
 	var named_at := []
 	var lit_said := []
 	for view in LABEL_SIZES:
@@ -420,7 +423,7 @@ func _initialize() -> void:
 		return _fail("the UK's automatic board (dog_licence.toml) at 1440x900: %s %s" % ["; ".join(fault_lines(auto_wrong)), ", ".join(auto_found)])
 	var auto_policies: int = board.keys_of("policy").size()
 	var auto_led := Array(board.keys_of("policy") + board.keys_of("indicator")).filter(func(k): return (board.nodes[k]["leader"] as PackedVector2Array).size() == 2).size()
-	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; every name with its own node at %s, the largest statistics with their figures; round a lit node: %s; %s; an automatic board for mini, its middle empty; the UK's automatic board (dog_licence.toml), %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), ", ".join(named_at), "; ".join(lit_said), kept_place, auto_policies, auto_led])
+	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; %s; every name with its own node at %s, the largest statistics with their figures; round a lit node: %s; %s; an automatic board for mini, its middle empty; the UK's automatic board (dog_licence.toml), %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), standing_said, ", ".join(named_at), "; ".join(lit_said), kept_place, auto_policies, auto_led])
 	quit(0)
 
 
@@ -482,6 +485,68 @@ func _motion(at: Vector2) -> InputEventMouseMotion:
 	e.position = at
 	e.relative = Vector2(40, 20)
 	return e
+
+
+## Stage S30.3: a law draws a line to a group only while it stands away from where the game began
+## (solid for, dotted against, the way it has moved) or has a change waiting (its preview); an
+## untouched law draws none; a table given by `set_standing` decides the weight. Returns what it
+## found in words, or false after failing.
+func _standing_lines(board) -> Variant:
+	var groups_of := func(p: String) -> Array:
+		return board.links_for(p).filter(func(l): return board.nodes[l["to"]]["kind"] == "group")
+	var untouched := 0
+	for p in board.keys_of("policy"):
+		var n: Dictionary = board.nodes[p]
+		if n.get("ghost", false):
+			continue
+		var stands: bool = not (n.get("away", {}) as Dictionary).is_empty() or not (n.get("ahead", {}) as Dictionary).is_empty()
+		if not stands:
+			untouched += 1
+			if not groups_of.call(p).is_empty():
+				_fail("%s stands where the game began, with nothing waiting, and draws lines to %s" % [p, groups_of.call(p)])
+				return false
+	var p: String = board.policy_of("fuel_duty")
+	var pn: Dictionary = board.nodes[p]
+	var kept := [pn.get("away", {}), pn.get("ahead", {})]
+	var g := ""
+	var step := 0.0
+	for k in board.keys_of("group"):
+		var row := str(board.nodes[k]["row"])
+		var e := float(board.effects.get("fuel_duty", {}).get(row.trim_prefix("-"), 0.0)) * (-1.0 if row.begins_with("-") else 1.0)
+		if absf(e) >= board.LINK_FLOOR and absf(e) > absf(step):
+			g = k
+			step = e
+	if g == "":
+		_fail("fuel duty moves no group in the effects table")
+		return false
+	var said := []
+	pn["away"] = {}
+	pn["ahead"] = {}
+	said.append(groups_of.call(p).size() == 0 and not board.movers(g).any(func(m): return m[0] == p))
+	pn["away"] = {"fuel_duty": 1.0}
+	var up: Array = board.standing_weight(p, g)
+	said.append(not up.is_empty() and signf(up[0]) == signf(step) and groups_of.call(p).any(func(l): return l["to"] == g) and board.movers(g).any(func(m): return m[0] == p))
+	pn["away"] = {"fuel_duty": -1.0}
+	var down: Array = board.standing_weight(p, g)
+	said.append(not down.is_empty() and signf(down[0]) == -signf(step))
+	pn["away"] = {}
+	pn["ahead"] = {"fuel_duty": 1.0}
+	said.append(board.standing_weight(p, g) == up)
+	pn["ahead"] = {}
+	pn["away"] = {"fuel_duty": 1.0}
+	board.set_standing({p: {g: -1.5}})
+	var other: String = board.keys_of("group")[0] if board.keys_of("group")[0] != g else board.keys_of("group")[1]
+	said.append(board.standing_weight(p, g) == [-1.5, true, true] and board.standing_weight(p, other).is_empty()
+		and groups_of.call(p).size() == 1 and groups_of.call(p)[0]["sign"] == -1.0)
+	pn["ahead"] = {"fuel_duty": 1.0}
+	said.append(board.standing_weight(p, g) == up)  # a change waiting shows its preview, table or none
+	board.set_standing({})
+	pn["away"] = kept[0]
+	pn["ahead"] = kept[1]
+	if said.has(false):
+		_fail("lines from fuel duty to %s: untouched, moved up, moved down, waiting, table, table and waiting: %s" % [g, said])
+		return false
+	return "%d untouched laws with no line to a group; fuel duty's line to %s only once moved or waiting, signed by the way it moved, its weight from a table when given" % [untouched, g]
 
 
 func _fail(message: String) -> void:
