@@ -221,7 +221,7 @@ func _row(item: Dictionary) -> Button:
 		# Parliament's table wear it: the board shows the groups only as pictograms, and here the
 		# two teach each other.
 		var icons: Dictionary = item.get("icons", {})
-		for part in [["Cheer:", cheer, Palette.GOOD], ["Boo:", boo, Palette.BAD]]:  # said without colour: the words Cheer and Boo
+		for part in [["For:", cheer, Palette.GOOD], ["Against:", boo, Palette.BAD]]:  # said without colour: the words For and Against
 			var names: Array = part[1]
 			if names.is_empty():
 				continue
@@ -258,19 +258,19 @@ func _row(item: Dictionary) -> Button:
 	# stand in the vote's place, as on its card ("✕ 35.0 short"; a tick and the count stood here).
 	if item.has("short"):
 		side.add_child(_vote(0, 0, false, Format.short(float(item["short"]))))
-		said.append("Refused before the vote: %.1f political capital short" % float(item["short"]))
+		said.append("%.1f political capital short" % float(item["short"]))
 	elif votes.size() == 2:
 		side.add_child(_vote(int(votes[0]), int(votes[1]), bool(item.get("passes", true))))
 		said.append(("The Commons would pass it, %s" if item.get("passes", true) else "The Commons would vote it down, %s") % Format.vote(int(votes[0]), int(votes[1])))
 		# Stage S27: a bill that falls costs nothing, as its struck price shows.
 		if not bool(item.get("passes", true)) and float(item.get("price", -1.0)) >= 0.0 and not said.is_empty():
-			said[0] = "Costs nothing if the Commons votes it down, as it would; %.1f political capital if it passed" % float(item["price"])
+			said[0] = "The Commons would vote this down."
 	Focus.tip(button, "\n".join(said))
 	# Stage S24: the row is a button of pictures and labels: a screen reader is told its words.
 	var spoken := PackedStringArray([str(item["label"]), str(item["line"])])
 	# Stage S27: what its button says, the verb and the price.
 	spoken.append("Add" + (", %.1f political capital" % float(item["price"]) if float(item.get("price", -1.0)) >= 0.0 else ""))
-	for part in [["Cheer", cheer], ["Boo", boo]]:
+	for part in [["For", cheer], ["Against", boo]]:
 		if not (part[1] as Array).is_empty():
 			spoken.append("%s: %s" % [part[0], ", ".join(part[1])])
 	button.accessibility_name = ". ".join(spoken)

@@ -195,7 +195,7 @@ expr = "industry_pay / (industry_jobs * employee_share)"
 
 [var.pay_per_employee_job]
 label = "Pay per employee job"
-doc = "Compensation of employees in all industries per employee job"
+doc = "Pay and employers' contributions for employees in all industries, per employee job"
 type = "real"
 unit = "GBP/month/person"
 phase = "accounts"

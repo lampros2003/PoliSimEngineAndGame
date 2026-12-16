@@ -130,7 +130,7 @@ func lag_part(symbol: String) -> Array:
 
 func show_waiting(name: String) -> void:
 	_title.text = label_of(name)
-	_say("Working it out…", false)
+	_say("Loading…", false)
 
 
 func show_error(name: String, message: String) -> void:
@@ -197,7 +197,7 @@ func show_explanation(e: Dictionary) -> void:
 			# Stage S19: a level that builds on itself (a waiting list, a debt) has its own earlier
 			# move among its inputs: what it would have done with everything else as the month
 			# before. Under the statistic's own name that read as the headline said twice.
-			line["text"] = "Carried over"
+			line["text"] = "Unchanged"
 		elif symbol != "":
 			line["follow"] = str(input_entry.get("kind", "")) in ["var", "flow", "state", "account"]
 			# Stage S20: a policy's setting is named by what changed in it ("Basic rate 20.0% →
@@ -206,7 +206,7 @@ func show_explanation(e: Dictionary) -> void:
 			if str(input_entry.get("kind", "")) == "lever" and lagged.is_empty() and not part["lagged"] and part["now"] != null and part["before"] != null \
 					and not is_equal_approx(float(part["now"]), float(part["before"])):
 				line["text"] = "%s %s → %s" % [label_of(symbol), fmt.value(input_entry, part["before"], false, false), fmt.value(input_entry, part["now"], false, false)]
-			line["tip"] = "%s\nnow %s, before %s" % [str(input_entry.get("doc", "")), fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
+			line["tip"] = "Now %s, before %s" % [fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
 			line["row"] = str(input_entry.get("row", ""))
 		line["symbol"] = symbol
 		lines.append(line)
@@ -286,7 +286,7 @@ func show_explanation(e: Dictionary) -> void:
 	_effect_on.text = ("Effect on " + (subject if subject != "" else label_of(name))).to_upper()
 	_compare_gap.visible = comparing
 	_columns.visible = not lines.is_empty()
-	_note.text = "This is %s." % e["note"] if str(e.get("note", "")) != "" else ""
+	_note.text = ""  # Stage S31: the note "This is ..." is no longer shown
 	_note.visible = _note.text != ""
 	worth_showing = not lines.is_empty() or _note.visible
 	changed.emit()

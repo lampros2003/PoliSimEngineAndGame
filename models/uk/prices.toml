@@ -106,7 +106,7 @@ initial = 0.0
 [var.consumer_inflation_annual]
 label = "Consumer price inflation"
 # The deflator's inflation and what taxes on spending add.
-doc = "How fast the prices of what households buy are rising a year, taxes on spending included, averaged over about a year"
+doc = "How fast the prices of what households buy are rising a year"
 type = "real"
 unit = "1"
 phase = "accounts"

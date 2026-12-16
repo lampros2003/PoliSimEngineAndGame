@@ -101,7 +101,7 @@ type = "real"
 unit = "1"
 default = 0.2
 leaning = "left"
-doc = "Scottish income tax scottish basic rate"
+doc = "Scottish income tax basic rate"
 range = [0, 1]
 player = false
 
@@ -112,7 +112,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 2306
 leaning = "right"
-doc = "Taxable income at which the Scottish scottish basic rate starts"
+doc = "Taxable income at which the Scottish basic rate starts"
 range = [0, 10000000]
 player = false
 
@@ -145,7 +145,7 @@ type = "real"
 unit = "1"
 default = 0.42
 leaning = "left"
-doc = "Scottish income tax scottish higher rate"
+doc = "Scottish income tax higher rate"
 range = [0, 1]
 player = false
 
@@ -156,7 +156,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 31092
 leaning = "right"
-doc = "Taxable income at which the Scottish scottish higher rate starts"
+doc = "Taxable income at which the Scottish higher rate starts"
 range = [0, 10000000]
 player = false
 
@@ -999,12 +999,12 @@ expr = "net_income / equivalence"
 doc = "Net income, a month, as if the household were a couple without children"
 
 [var.median_income]
-label = "Median equivalised income"
+label = "Median income"
 type = "real"
 unit = "GBP/month/household"
 phase = "totals"
 expr = "quantile(household, equivalised_income, 0.5, people)"
-doc = "The equivalised net income of the median person: half of all people live in households with less, before housing costs"
+doc = "The net income of the middle person, adjusted for household size: half of all people live in households with less, before housing costs"
 
 [var.poverty_line]
 label = "Poverty line"
@@ -1027,7 +1027,7 @@ type = "real"
 unit = "1"
 phase = "totals"
 expr = "wsum(household, select(in_poverty, people, 0)) / wsum(household, people)"
-doc = "Share of people in households below 60% of the median equivalised income, before housing costs"
+doc = "Share of people in households below 60% of the median income, adjusted for household size, before housing costs"
 
 [var.child_poverty_rate]
 label = "Children in poverty"

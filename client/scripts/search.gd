@@ -68,7 +68,7 @@ func _ready() -> void:
 	focus_exited.connect(_fit)
 	add_theme_color_override("font_placeholder_color", Color(Palette.INK, 0.7))  # stage S17.1: 4.5 to 1 on the field
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Focus.tip(self, "Find a policy, a statistic, a group or a situation (/ or Ctrl+F)")
+	Focus.tip(self, "Search (/)")
 	accessibility_name = "Search"  # stage S24: a reader is told what the field is for
 	results = PanelContainer.new()
 	results.name = "search_results"
@@ -279,7 +279,7 @@ func _fill() -> void:
 		return
 	if found.is_empty():
 		var none := Label.new()
-		none.text = "Nothing called that."
+		none.text = "No match."
 		none.theme_type_variation = "Muted"
 		_rows.add_child(none)
 	# The matches shown, grouped by kind in the order they rank: all of them when the rest

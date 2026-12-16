@@ -136,7 +136,7 @@ unit = "GBP/tonne"
 default = 0
 range = [0, 300]
 leaning = "left"
-doc = "A price on every tonne of greenhouse gas, on top of today's policies; firms and households pay it to the government"
+doc = "A price on every tonne of greenhouse gas, paid to the government by firms and households"
 
 [state.months_elapsed]
 doc = "Months since the game began"

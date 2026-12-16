@@ -127,7 +127,7 @@ func _initialize() -> void:
 		await process_frame
 		var soc = main.group_card()
 		var named: bool = soc.drivers_shown.any(func(d): return str(d[0]) == "Where the government stands")
-		if not named or not soc.stance_text.contains("The state against the market"):
+		if not named or not soc.stance_text.contains("State or market"):
 			return _fail("the Socialists' popup: drivers %s, stance %s" % [soc.drivers_shown.map(func(d): return d[0]), soc.stance_text])
 		stance_said = soc.stance_text
 		main.close_popup()

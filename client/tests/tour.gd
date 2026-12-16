@@ -2,7 +2,7 @@ extends SceneTree
 ## Stage S20: a tour of the first ten minutes, for a person to look at, not a check. It plays a
 ## new game as a first-time player meets it and saves one numbered picture of the whole screen
 ## at each step, named for the step: the start screen; the United Kingdom started from it; the
-## first-time guide, step by step; the board at rest; the pointer on a policy, a statistic and
+## board at rest; the pointer on a policy, a statistic and
 ## a group of voters; income tax's popup, its basic rate raised three points; Add policy, one
 ## chosen, put to the Commons; a search; Next month, the month's report and a line of it opened;
 ## months run until a question is put, the question and the strip after it; a year in one go;
@@ -97,20 +97,7 @@ func _first_minutes() -> void:
 	else:
 		main.start_from_screen(main.find_file("models/uk/scenarios/2025.toml"), PackedStringArray(), false)
 	await _settle()
-	await _wait(func() -> bool: return main.guide.visible, 5000)
-	# 2. The first-time guide, each of its steps.
-	var natural: bool = main.guide.visible
-	if not natural and main.started:
-		main.show_guide(false)  # seen before on this machine: shown again as the menu would
-	main.guide.remember = false  # leave the player's "guide seen" setting alone
-	var step := 0
-	while main.guide.visible and step < 10:
-		step += 1
-		await _shot("guide-step-%d-%s" % [step, _slug(main.guide.step_title())], natural)
-		main.guide.next()
-		await _frames(6)
-	if step == 0:
-		await _shot("guide", false)
+	# Stage S31: no guide: the board is at once in view.
 	# 3. The board at rest.
 	await _shot("board-at-rest", main.started)
 	# 4. The pointer on a policy, a statistic and a group of voters.
@@ -335,9 +322,6 @@ func _election() -> void:
 	else:
 		main.start_from_screen(path, PackedStringArray(), false)
 	await _settle()
-	await _wait(func() -> bool: return main.guide.visible, 3000)
-	main.guide.remember = false
-	main.guide.finish()
 	await _frames(6)
 	await _shot("election-board", main.started)
 	var night := false
@@ -693,8 +677,7 @@ func _scroll_dialog(name: String) -> void:
 	await _shot(name)
 
 
-## Starts a scenario from the start screen (straight away without one) and puts the guide
-## away unread: the first part is the guide's tour.
+## Starts a scenario from the start screen (straight away without one).
 func _begin(scenario: String, mods := PackedStringArray(), language := "") -> void:
 	var path: String = main.find_file(scenario)
 	var screen = main.start_screen
@@ -706,11 +689,7 @@ func _begin(scenario: String, mods := PackedStringArray(), language := "") -> vo
 	await _skip_guide()
 
 
-func _skip_guide() -> void:
-	await _wait(func() -> bool: return main.guide.visible, 3000)
-	main.guide.remember = false
-	if main.guide.visible:
-		main.guide.finish()
+func _skip_guide() -> void:  # Stage S31: the guide is gone; only a short wait is left
 	await _frames(6)
 
 

@@ -175,7 +175,7 @@ next = "crime_policy_level + (crime_policy_target - crime_policy_level) / crime_
 
 [var.crime_incidents]
 label = "Crime (incidents a year)"
-doc = "Crimes against households and adults in England and Wales a year, as the Crime Survey counts them: 9.2 million in the year to June 2024. Fewer with more police, tougher sentences and less drinking"
+doc = "Crimes against households and adults in England and Wales a year, 9.2 million in the year to June 2024. Fewer with more police, tougher sentences and less drinking"
 type = "real"
 unit = "incident/year"
 phase = "accounts"

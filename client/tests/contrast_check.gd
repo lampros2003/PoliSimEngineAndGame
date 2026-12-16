@@ -5,7 +5,7 @@ extends SceneTree
 ## screens tests/folds_check.gd does not open, each walked as it stands and every piece of
 ## text in it measured against what is under it: the start screen; the top bar and the strip
 ## under it at rest, after months have moved the figures, with bills waiting that cost more
-## than there is, and with a problem announced; the search's matches; the first-game guide.
+## than there is, and with a problem announced; the search's matches.
 ## Run without --scenario: it starts the first country on the start screen itself.
 ## Stage S23: and the colours of the blocs that country's House is drawn in, every pair apart
 ## for normal sight and under simulated protanopia and deuteranopia (scripts/contrast.gd).
@@ -118,12 +118,7 @@ func _initialize() -> void:
 	main.search.clear_search()
 	main.search.release_focus()
 	await _settle()
-	main.show_guide(false)
-	await _settle()
-	for i in 30:
-		await process_frame
-	await _walk("the guide", main.guide)
-	main.guide.visible = false
+	# Stage S31: the guide is gone, and its walk with it.
 	while main.effects_running:
 		await process_frame
 	if not _faults.is_empty():

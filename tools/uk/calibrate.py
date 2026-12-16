@@ -387,9 +387,9 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
               f"What the public sector buys from firms, in {year} prices. {year}: £%.1fbn a year." % bn(v.procurement))
     other_benefits = monthly(v.benefits_other) - (round(base["benefits"] / 100) if people else 0)
     lever("benefits_bill", "Pensions and other benefits", other_benefits, "GBP/month", (0, other_benefits * 2),
-          (f"Social benefits that do not depend on unemployment, mostly the State Pension, in {year} prices; Child "
+          (f"Benefits other than for unemployment, mostly the State Pension, in {year} prices. Child "
            "Benefit and Universal Credit are separate policies." if people else
-           f"Social benefits that do not depend on unemployment, mostly the state pension, in {year} prices."),
+           f"Benefits other than for unemployment, mostly the State Pension, in {year} prices."),
           weight=3, note="Child Benefit and Universal Credit come from the households." if people else "")
     if people:  # stage S14.5: the households' State Pensions move with the bill (households.toml)
         param("state_pension_base", other_benefits, "GBP/month", "money",

@@ -196,9 +196,9 @@ func _initialize() -> void:
 	for i in 30:
 		await process_frame
 	var group = main.group_card()
-	var note: Label = group.find_child("estimate_note", true, false)
-	if group == null or group.estimate == "" or not group.records.is_empty() or note == null or not note.text.contains("estimate"):
-		return _fail("the motorists' popup does not say it is an estimate")
+	# Stage S31: the note "An estimate, from ..." is gone; the group still has no households.
+	if group == null or group.estimate == "" or not group.records.is_empty() or group.find_child("estimate_note", true, false) != null:
+		return _fail("the motorists' popup is not an estimate without households and without a note")
 	main.close_popup()
 	while main.effects_running:
 		await process_frame

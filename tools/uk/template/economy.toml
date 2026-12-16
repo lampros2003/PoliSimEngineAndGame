@@ -265,7 +265,7 @@ doc = "Public sector receipts less spending: a surplus when positive, borrowing 
 expr = "public_receipts - public_spending"
 
 [var.borrowing]
-label = "Public sector net borrowing"
+label = "Government borrowing"
 type = "money"
 unit = "GBP/month"
 phase = "finance"
@@ -279,7 +279,7 @@ phase = "finance"
 expr = "min(max(budget_balance, 0), per_step(bank_gilts + foreign_gilts))"
 
 [flow.gilt_sales_abroad]
-label = "Gilts sold abroad"
+label = "Government bonds sold abroad"
 from = "government"
 to = "rest_of_world"
 instrument = "gilts"
@@ -287,7 +287,7 @@ phase = "finance"
 expr = "round(gilts_abroad_share * borrowing)"
 
 [flow.gilt_sales_banks]
-label = "Gilts sold in the UK"
+label = "Government bonds sold in the UK"
 from = "government"
 to = "banks"
 instrument = "gilts"
@@ -296,7 +296,7 @@ expr = "borrowing - gilt_sales_abroad"
 
 [flow.gilt_payment_abroad]
 financial = true
-label = "Payment for gilts from abroad"
+label = "Payment for government bonds from abroad"
 from = "rest_of_world"
 to = "government"
 phase = "finance"
@@ -304,14 +304,14 @@ expr = "gilt_sales_abroad"
 
 [flow.gilt_payment_banks]
 financial = true
-label = "Payment for gilts in the UK"
+label = "Payment for government bonds in the UK"
 from = "banks"
 to = "government"
 phase = "finance"
 expr = "gilt_sales_banks"
 
 [flow.gilt_buyback_abroad]
-label = "Gilts bought back from abroad"
+label = "Government bonds bought back from abroad"
 from = "rest_of_world"
 to = "government"
 instrument = "gilts"
@@ -319,7 +319,7 @@ phase = "finance"
 expr = "round(gilts_abroad_share * repayment)"
 
 [flow.gilt_buyback_banks]
-label = "Gilts bought back in the UK"
+label = "Government bonds bought back in the UK"
 from = "banks"
 to = "government"
 instrument = "gilts"
@@ -328,7 +328,7 @@ expr = "repayment - gilt_buyback_abroad"
 
 [flow.buyback_payment_abroad]
 financial = true
-label = "Payment for gilts bought back from abroad"
+label = "Payment for government bonds bought back from abroad"
 from = "government"
 to = "rest_of_world"
 phase = "finance"
@@ -336,7 +336,7 @@ expr = "gilt_buyback_abroad"
 
 [flow.buyback_payment_banks]
 financial = true
-label = "Payment for gilts bought back in the UK"
+label = "Payment for government bonds bought back in the UK"
 from = "government"
 to = "banks"
 phase = "finance"

@@ -486,7 +486,7 @@ dims = ["voter_type", "option"]
 expr = "weight_of_option / weight_of_type"
 
 [var.electorate_share]
-label = "Share of the electorate, by how they would vote"
+label = "Share of voters, by party choice"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -722,7 +722,7 @@ dims = ["group"]
 expr = "sum(voters * group_member, voter_type)"
 
 [var.group_share]
-label = "Share of the electorate, by group"
+label = "Share of voters, by group"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -739,7 +739,7 @@ dims = ["group"]
 expr = "sum(voters * group_member * governing_choice, voter_type) / sum(voters * group_member * (1.0 - choice[option: abstain]), voter_type)"
 
 [var.group_driver_income]
-label = "Weighing on approval: their incomes"
+label = "Their incomes"
 # The group's mean, weighted by adults, of this term of the governing blocs' utility.
 doc = "What this does to the group's approval of the government, on average over its adults"
 type = "real"
@@ -749,7 +749,7 @@ dims = ["group"]
 expr = "sum(voters * group_member * vote_income_effect * voter_income_change, voter_type) / group_voters"
 
 [var.group_driver_jobs]
-label = "Weighing on approval: jobs where they live"
+label = "Jobs where they live"
 # The group's mean, weighted by adults, of this term of the governing blocs' utility.
 doc = "What this does to the group's approval of the government, on average over its adults"
 type = "real"
@@ -759,7 +759,7 @@ dims = ["group"]
 expr = "sum(voters * group_member * voter_jobs, voter_type) / group_voters"
 
 [var.group_driver_prices_and_time]
-label = "Weighing on approval: prices and time in office"
+label = "Prices and time in office"
 # Less the base month's time in office, which the intercepts were fitted with.
 doc = "Inflation since the last election and time in office, the same for every group, against the first month"
 type = "real"
@@ -769,7 +769,7 @@ dims = ["group"]
 expr = "fundamentals - vote_tenure_effect * 6 / 12.0"
 
 [var.group_driver_services]
-label = "Weighing on approval: public services and the climate"
+label = "Public services and the climate"
 # The group's mean, weighted by adults, of this term of the governing blocs' utility.
 doc = "What this does to the group's approval of the government, on average over its adults"
 type = "real"
@@ -779,7 +779,7 @@ dims = ["group"]
 expr = "sum(voters * group_member * voter_services, voter_type) / group_voters"
 
 [var.group_driver_standing]
-label = "Weighing on approval: the government's decisions"
+label = "The government's decisions"
 # The group's mean, weighted by adults, of this term of the governing blocs' utility.
 doc = "What this does to the group's approval of the government, on average over its adults"
 type = "real"
@@ -789,7 +789,7 @@ dims = ["group"]
 expr = "sum(voters * group_member * (government_standing - belief_standing), voter_type) / group_voters"
 
 [var.group_driver_finances]
-label = "Weighing on approval: the public finances"
+label = "The public finances"
 # The group's mean, weighted by adults, of this term of the governing blocs' utility.
 doc = "What this does to the group's approval of the government, on average over its adults"
 type = "real"
@@ -799,7 +799,7 @@ dims = ["group"]
 expr = "sum(voters * group_member * voter_finances, voter_type) / group_voters"
 
 [var.group_driver_stances]
-label = "Weighing on approval: where the government stands"
+label = "Where the government stands"
 # The group's mean, weighted by adults, of this term of the governing blocs' utility.
 doc = "What this does to the group's approval of the government, on average over its adults"
 type = "real"
@@ -809,7 +809,7 @@ dims = ["group"]
 expr = "sum(voters * group_member * belief_standing, voter_type) / group_voters"
 
 [var.group_driver_conditions]
-label = "Weighing on approval: rents, bills, pay and farm incomes"
+label = "Rents, bills, pay and farm incomes"
 # The group's mean, weighted by adults, of this term of the governing blocs' utility.
 doc = "What this does to the group's approval of the government, on average over its adults"
 type = "real"
@@ -826,7 +826,7 @@ phase = "politics"
 expr = "group_approval[group: 0]"
 
 [var.share_young]
-label = "Share of the electorate: the young"
+label = "Share of voters: the young"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -840,7 +840,7 @@ phase = "politics"
 expr = "group_approval[group: 1]"
 
 [var.share_midlife]
-label = "Share of the electorate: people in mid-life"
+label = "Share of voters: people in mid-life"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -854,7 +854,7 @@ phase = "politics"
 expr = "group_approval[group: 2]"
 
 [var.share_pensioners]
-label = "Share of the electorate: pensioners"
+label = "Share of voters: pensioners"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -868,7 +868,7 @@ phase = "politics"
 expr = "group_approval[group: 3]"
 
 [var.share_low_income]
-label = "Share of the electorate: low incomes"
+label = "Share of voters: low incomes"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -882,7 +882,7 @@ phase = "politics"
 expr = "group_approval[group: 4]"
 
 [var.share_middle_income]
-label = "Share of the electorate: middle incomes"
+label = "Share of voters: middle incomes"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -896,7 +896,7 @@ phase = "politics"
 expr = "group_approval[group: 5]"
 
 [var.share_high_income]
-label = "Share of the electorate: high incomes"
+label = "Share of voters: high incomes"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -910,7 +910,7 @@ phase = "politics"
 expr = "group_approval[group: 6]"
 
 [var.share_in_work]
-label = "Share of the electorate: people in work"
+label = "Share of voters: people in work"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -924,7 +924,7 @@ phase = "politics"
 expr = "group_approval[group: 7]"
 
 [var.share_out_of_work]
-label = "Share of the electorate: people out of work"
+label = "Share of voters: people out of work"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -938,7 +938,7 @@ phase = "politics"
 expr = "group_approval[group: 8]"
 
 [var.share_parents]
-label = "Share of the electorate: parents"
+label = "Share of voters: parents"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -952,7 +952,7 @@ phase = "politics"
 expr = "group_approval[group: 9]"
 
 [var.share_lone_parents]
-label = "Share of the electorate: lone parents"
+label = "Share of voters: lone parents"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -966,7 +966,7 @@ phase = "politics"
 expr = "group_approval[group: 10]"
 
 [var.share_self_employed]
-label = "Share of the electorate: the self-employed"
+label = "Share of voters: the self-employed"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -980,7 +980,7 @@ phase = "politics"
 expr = "group_approval[group: 11]"
 
 [var.share_scotland]
-label = "Share of the electorate: Scotland"
+label = "Share of voters: Scotland"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -994,7 +994,7 @@ phase = "politics"
 expr = "group_approval[group: 12]"
 
 [var.share_wales]
-label = "Share of the electorate: Wales"
+label = "Share of voters: Wales"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1008,7 +1008,7 @@ phase = "politics"
 expr = "group_approval[group: 13]"
 
 [var.share_northern_ireland]
-label = "Share of the electorate: Northern Ireland"
+label = "Share of voters: Northern Ireland"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1022,7 +1022,7 @@ phase = "politics"
 expr = "group_approval[group: 14]"
 
 [var.share_london]
-label = "Share of the electorate: London"
+label = "Share of voters: London"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1036,7 +1036,7 @@ phase = "politics"
 expr = "group_approval[group: 15]"
 
 [var.share_north]
-label = "Share of the electorate: the North"
+label = "Share of voters: the North"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1050,7 +1050,7 @@ phase = "politics"
 expr = "group_approval[group: 16]"
 
 [var.share_midlands]
-label = "Share of the electorate: the Midlands"
+label = "Share of voters: the Midlands"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1064,7 +1064,7 @@ phase = "politics"
 expr = "group_approval[group: 17]"
 
 [var.share_south]
-label = "Share of the electorate: the South"
+label = "Share of voters: the South"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1078,7 +1078,7 @@ phase = "politics"
 expr = "group_approval[group: 18]"
 
 [var.share_motorists]
-label = "Share of the electorate: motorists"
+label = "Share of voters: motorists"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1092,7 +1092,7 @@ phase = "politics"
 expr = "group_approval[group: 19]"
 
 [var.share_home_owners]
-label = "Share of the electorate: home owners"
+label = "Share of voters: home owners"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1106,7 +1106,7 @@ phase = "politics"
 expr = "group_approval[group: 20]"
 
 [var.share_renters]
-label = "Share of the electorate: renters"
+label = "Share of voters: renters"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1120,7 +1120,7 @@ phase = "politics"
 expr = "group_approval[group: 21]"
 
 [var.share_drinkers]
-label = "Share of the electorate: drinkers"
+label = "Share of voters: drinkers"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1134,7 +1134,7 @@ phase = "politics"
 expr = "group_approval[group: 22]"
 
 [var.share_smokers]
-label = "Share of the electorate: smokers"
+label = "Share of voters: smokers"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1148,7 +1148,7 @@ phase = "politics"
 expr = "group_approval[group: 23]"
 
 [var.share_socialists]
-label = "Share of the electorate: socialists"
+label = "Share of voters: socialists"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1162,7 +1162,7 @@ phase = "politics"
 expr = "group_approval[group: 24]"
 
 [var.share_capitalists]
-label = "Share of the electorate: capitalists"
+label = "Share of voters: capitalists"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1176,7 +1176,7 @@ phase = "politics"
 expr = "group_approval[group: 25]"
 
 [var.share_liberals]
-label = "Share of the electorate: liberals"
+label = "Share of voters: liberals"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1190,7 +1190,7 @@ phase = "politics"
 expr = "group_approval[group: 26]"
 
 [var.share_conservatives]
-label = "Share of the electorate: conservatives"
+label = "Share of voters: conservatives"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1204,7 +1204,7 @@ phase = "politics"
 expr = "group_approval[group: 27]"
 
 [var.share_environmentalists]
-label = "Share of the electorate: environmentalists"
+label = "Share of voters: environmentalists"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1218,7 +1218,7 @@ phase = "politics"
 expr = "group_approval[group: 28]"
 
 [var.share_patriots]
-label = "Share of the electorate: patriots"
+label = "Share of voters: patriots"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1232,7 +1232,7 @@ phase = "politics"
 expr = "group_approval[group: 29]"
 
 [var.share_public_sector]
-label = "Share of the electorate: public sector workers"
+label = "Share of voters: public sector workers"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1246,7 +1246,7 @@ phase = "politics"
 expr = "group_approval[group: 30]"
 
 [var.share_trade_unionists]
-label = "Share of the electorate: trade unionists"
+label = "Share of voters: trade unionists"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1260,7 +1260,7 @@ phase = "politics"
 expr = "group_approval[group: 31]"
 
 [var.share_farmers]
-label = "Share of the electorate: farmers"
+label = "Share of voters: farmers"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1274,7 +1274,7 @@ phase = "politics"
 expr = "group_approval[group: 32]"
 
 [var.share_town]
-label = "Share of the electorate: people in towns and cities"
+label = "Share of voters: people in towns and cities"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1288,7 +1288,7 @@ phase = "politics"
 expr = "group_approval[group: 33]"
 
 [var.share_countryside]
-label = "Share of the electorate: people in the countryside"
+label = "Share of voters: people in the countryside"
 type = "real"
 unit = "1"
 phase = "politics"

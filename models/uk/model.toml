@@ -80,18 +80,18 @@ instrument = "money"
 initial = 500000000000
 
 [account.gilts_issued]
-label = "Gilts in issue (public debt)"
+label = "Government bonds in issue (public debt)"
 sector = "government"
 instrument = "gilts"
 
 [account.bank_gilts]
-label = "Gilts held by financial corporations"
+label = "Government bonds held by financial firms"
 sector = "banks"
 instrument = "gilts"
 initial = 2055972000000
 
 [account.foreign_gilts]
-label = "Gilts held abroad"
+label = "Government bonds held abroad"
 sector = "rest_of_world"
 instrument = "gilts"
 initial = 760428000000
@@ -134,7 +134,7 @@ player = false
 doc = "Multiplies exports: world demand above or below its trend"
 
 [lever.gilt_yield_shift]
-label = "Gilt yield above the assumption"
+label = "Government borrowing rate above the assumption"
 type = "real"
 unit = "1"
 default = 0.0

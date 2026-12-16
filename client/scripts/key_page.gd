@@ -69,10 +69,10 @@ func build(board: Web) -> void:
 		row.add_child(column)
 		_columns.append(column)
 	_section(0, "Policies", 76.0, [
-		[_policies([["income-tax", 12.0, {"fraction": 0.55}]]), "Arc: its setting"],
+		[_policies([["income-tax", 12.0, {"fraction": 0.55}]]), "Ring: its setting"],
 		[_policies([["vat", 12.0, {"fraction": 0.4, "pending": 0.7, "waiting": 1}]]), "A change waiting"],
 		[_policies([["policy", 12.0, {"ghost": true}]]), "To be introduced"],
-		[_policies([["income-tax", 13.0, {"fraction": 0.55}], ["vat", 8.0, {"fraction": 0.4}]]), "Larger: matters more"],
+		[_policies([["income-tax", 13.0, {"fraction": 0.55}], ["vat", 8.0, {"fraction": 0.4}]]), "Size: importance"],
 	])
 	# Stage S26: a situation as the board flags it on its statistic (solid for a good one, hollow
 	# for a bad one), and the strip's pennants of a question (Strip.Pennant, so the key follows it).
@@ -123,9 +123,9 @@ func build(board: Web) -> void:
 		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 44.0]]), "%d%% to %d%%" % [bad, good]],
 		[_groups([["pensioner", "bad", board.approval_bad - 0.06, 44.0]]), "Under %d%%" % bad],
 		[_groups([["group-patriots", "none", -1.0, 44.0]]), "No figure"],
-		[_groups([["group-young", "good", Web.APPROVAL_FULL, 44.0]]), "Gauge full at %d%%" % roundi(Web.APPROVAL_FULL * 100.0)],
+		[_groups([["group-young", "good", Web.APPROVAL_FULL, 44.0]]), "Full at %d%%" % roundi(Web.APPROVAL_FULL * 100.0)],
 		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 52.0],
-			["pensioner", "mixed", (board.approval_good + board.approval_bad) / 2.0, 30.0]]), "Longer: more voters, within a family"],
+			["pensioner", "mixed", (board.approval_good + board.approval_bad) / 2.0, 30.0]]), "Length: share of voters"],
 	])
 	# Stage S26: each link long enough to show its dashes (for the better) or its dots (for the
 	# worse); stage S28: its line, its dots or its dashes (web.gd `link_form`). Stage S27: the sign tag only where the link is neither good nor bad (web.gd
@@ -133,9 +133,9 @@ func build(board: Web) -> void:
 	_section(2, "Links", LINK_LONG + 14.0, [
 		[_links([[1.0, "high", 0.5]]), "Good for what it reaches"],
 		[_links([[1.0, "low", 0.5]]), "Bad for it"],
-		[_links([[1.0, "", 0.5]]), "Neither: raises it"],
-		[_links([[-1.0, "", 0.5]]), "Neither: lowers it"],
-		[_links([[1.0, "high", 0.15], [1.0, "high", 0.9]]), "Thicker: stronger"],
+		[_links([[1.0, "", 0.5]]), "Raises it"],
+		[_links([[-1.0, "", 0.5]]), "Lowers it"],
+		[_links([[1.0, "high", 0.15], [1.0, "high", 0.9]]), "Thickness: strength"],
 	])
 
 

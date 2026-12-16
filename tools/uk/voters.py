@@ -535,7 +535,7 @@ dims = ["group"]
 expr = "sum(voters * group_member, voter_type)"
 
 [var.group_share]
-label = "Share of the electorate, by group"
+label = "Share of voters, by group"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -563,7 +563,7 @@ expr = "sum(voters * group_member * governing_choice, voter_type) / sum(voters *
             doc = "What this does to the group's approval of the government, on average over its adults"
         out += f'''
 [var.group_driver_{key}]
-label = "Weighing on approval: {words}"
+label = "{words[0].upper()}{words[1:]}"
 # {note}
 doc = "{doc}"
 type = "real"
@@ -582,7 +582,7 @@ phase = "politics"
 expr = "group_approval[group: {k}]"
 
 [var.share_{key}]
-label = "Share of the electorate: {words}"
+label = "Share of voters: {words}"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1079,7 +1079,7 @@ dims = ["voter_type", "option"]
 expr = "weight_of_option / weight_of_type"
 
 [var.electorate_share]
-label = "Share of the electorate, by how they would vote"
+label = "Share of voters, by party choice"
 type = "real"
 unit = "1"
 phase = "politics"

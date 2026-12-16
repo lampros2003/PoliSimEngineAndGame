@@ -69,12 +69,12 @@ func _initialize() -> void:
 	# Stage S21: the bill that comes last, beyond the capital, says so by its own marks: a cross
 	# and what it lacks in its vote's place (the sentence under the controls went).
 	var vat_marks = main.policy_card()._rows["vat_rate"]["marks"]
-	if not vat_marks.short or not str(vat_marks.vote.text).ends_with(" short") or not main.policy_card().bill_said("vat_rate").contains("Refused before the vote"):
+	if not vat_marks.short or not str(vat_marks.vote.text).ends_with(" short") or not main.policy_card().bill_said("vat_rate").contains("political capital short"):
 		return _fail("no warning before the month: %s / %s" % [vat_marks.vote.text, main.policy_card().bill_said("vat_rate")])
 	var bar_change: Label = main._capital.get_meta("change")
 	# Stage S22: what the bills lack, as the popup says it ("9.5 short"; it was "→ −9.5").
 	if not main._capital_short or not bar_change.text.ends_with(" short") or bar_change.get_theme_color("font_color") != main.Palette.BAD \
-			or not main._capital.tooltip_text.contains("more than there is"):
+			or not main._capital.tooltip_text.contains("Short by"):
 		return _fail("two bills beyond the capital: the top bar reads %s" % bar_change.text)
 	# Stage S26: Add policy says a bill the capital cannot pay as its card does: a cross and what it
 	# lacks in the vote's place ("✕ 23.0 short"), never the vote's tick; the card's cost is ink.
@@ -141,7 +141,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## On screen, inside the window, nothing drawn over it but the guide (the top bar is above
+## On screen, inside the window, nothing drawn over it (the top bar is above
 ## every popup and sheet).
 func _readable(c: Control, view: Vector2) -> bool:
 	if c == null or not c.is_visible_in_tree():

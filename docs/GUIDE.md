@@ -20,9 +20,7 @@ game**. Valmora can also be played in French (a test translation); the game's ow
 stay in English. The UK opens at the start of January 2025, with the first month already
 played so that every figure has a value. (`PoliSim Valmora.bat` goes straight to Valmora.)
 
-On your first game a guide of up to five steps points at the centre of the board, a
-policy, an indicator, a group and **Next month**. Esc skips it. **Menu**, then **Show the
-guide again**, brings it back, and **Menu**, then **Keyboard**, lists the keys.
+**Menu**, then **Keyboard**, lists the keys.
 
 ## The board
 
@@ -403,15 +401,15 @@ come in the same months each time.
 | K | Open or close the key |
 | F11 | The whole screen, or back to a window (also Menu, Full screen); the game remembers which |
 | Tab, Shift+Tab | To the next control, or the one before, on the top bar, the strip, a popup or a sheet; the one that has the keyboard wears a dark ochre ring and shows what the pointer would show. Space or Enter presses it |
-| Esc | Close what is on top: the popup, then the month's report, then the sheet; skip the guide. The keyboard goes back to where it was |
+| Esc | Close what is on top: the popup, then the month's report, then the sheet. The keyboard goes back to where it was |
 
 The single-letter keys and Space do nothing while you are typing in a field, and the letters
 can be turned off altogether (Menu, Letter keys).
 
 ## Settings
 
-**Menu** holds Save, Load, Reload model, **Amounts a year**, **Size of the screen**,
-**Sound**, **Volume**, Show the guide again, The key, Keyboard and New game.
+**Menu** holds Save, Load, **Amounts a year**, **Size of the screen**,
+**Sound**, **Volume**, The key, Keyboard and New game.
 
 - **Size of the screen** is Automatic (chosen from the window's height) or 100% to 200%,
   as far as the window can hold: a size it cannot hold is greyed. The board is designed for
@@ -512,10 +510,8 @@ the Add policy sheet under Tax, so the start screen no longer offers one as a mo
 
 The UK is written in text files in `game/models/uk/` (the formats are in `docs/spec/` of
 the repository). Most of them are generated from the published data by the tools in
-`tools/uk/`, but you can edit any number or formula, save the file and press **Reload
-model** in the menu: the change takes effect from the next month, with everything else
-carried over. If the file has a mistake, the game says what and where and carries on with
-the previous version.
+`tools/uk/`, but you can edit any number or formula, save the file and press F5. The game reloads the files and goes on.
+If the file has a mistake, the game says what and where.
 
 The board's layout, its policies' places and the groups are described by the scenario file,
 `models/uk/scenarios/2025.toml`, under `[play.web]`, which its comment block explains. A

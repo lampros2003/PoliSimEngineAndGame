@@ -27,7 +27,6 @@ const BudgetPanel := preload("res://scripts/budget_panel.gd")
 const PoliticsPanel := preload("res://scripts/politics_panel.gd")
 const StartScreen := preload("res://scripts/start_screen.gd")
 const MonthReport := preload("res://scripts/month_report.gd")
-const Guide := preload("res://scripts/guide.gd")
 const Sound := preload("res://scripts/sound.gd")
 const AddPolicy := preload("res://scripts/add_policy.gd")
 const Search := preload("res://scripts/search.gd")
@@ -52,19 +51,19 @@ const STRIP_HEIGHT := Strip.HEIGHT
 ## menus) were missing, and the credits stood under the keys (they are a sheet of their own,
 ## CREDITS, from the Menu).
 const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
-[cell][b]Enter[/b][/cell][cell]Press the control with the ring[/cell]
-[cell][b]Arrows[/b][/cell][cell]From figure to figure on the board, month to month on a chart, place to place on the map, item to item in a menu[/cell]
-[cell][b]Home[/b][/cell][cell]The centre of the board; a chart's first month; the map's first place[/cell]
-[cell][b]Tab, Shift+Tab[/b][/cell][cell]Move between controls[/cell]
+[cell][b]Enter[/b][/cell][cell]Press[/cell]
+[cell][b]Arrows[/b][/cell][cell]Move[/cell]
+[cell][b]Home[/b][/cell][cell]First[/cell]
+[cell][b]End[/b][/cell][cell]Last[/cell]
 [cell][b]Esc[/b][/cell][cell]Close[/cell]
-[cell][b]R[/b][/cell][cell]The month's report[/cell]
-[cell][b]B[/b][/cell][cell]The Budget[/cell]
+[cell][b]R[/b][/cell][cell]Report[/cell]
+[cell][b]B[/b][/cell][cell]Budget[/cell]
 [cell][b]P[/b][/cell][cell]Parliament[/cell]
 [cell][b]A[/b][/cell][cell]Add policy[/cell]
-[cell][b]K[/b][/cell][cell]The key[/cell]
-[cell][b]/, Ctrl+F[/b][/cell][cell]Search[/cell]
-[cell][b]Ctrl+Plus, Ctrl+Minus[/b]      [/cell][cell]Larger, smaller[/cell]
-[cell][b]Ctrl+0[/b][/cell][cell]Size of the screen: automatic[/cell]
+[cell][b]K[/b][/cell][cell]Key[/cell]
+[cell][b]/[/b][/cell][cell]Search[/cell]
+[cell][b]Ctrl+Plus, Ctrl+Minus[/b][/cell][cell]Larger, smaller[/cell]
+[cell][b]Ctrl+0[/b][/cell][cell]Automatic size[/cell]
 [cell][b]F11[/b][/cell][cell]Full screen[/cell][/table]"""
 
 ## Stage S26: what the game is made with, on a sheet of its own (it stood under the keys).
@@ -107,11 +106,9 @@ var start_screen: StartScreen
 var started := false
 ## Stage S13.6: true while a new game's opening month runs.
 var _opening := false
-## Stage S13.6: the month's report, what the screen stood at before the months it covers,
-## and the first-minutes guide.
+## Stage S13.6: the month's report and what the screen stood at before the months it covers.
 var report: MonthReport
 var _report_from := {}
-var guide: Guide
 
 var board: Web
 var popup: PopupCard
@@ -297,8 +294,6 @@ func new_game() -> void:
 		_dialog.close()
 	if dilemma_dialog != null and is_instance_valid(dilemma_dialog):
 		dilemma_dialog.queue_free()
-	if guide.visible:
-		guide.visible = false
 	report.dismiss()
 	report.visible = false
 	strip.hide_line()
@@ -319,7 +314,7 @@ func start_from_screen(path: String, mods: PackedStringArray, resume: bool, lang
 ## played (the player takes office with January's figures in; their first changes take
 ## effect the month after), so no figure on the board is ever blank. A game started with
 ## --scenario stays at step 0, where the scripted checks count from, and shows the awaiting
-## state instead. The first-minutes guide follows the opening month.
+## state instead.
 func open_first_month() -> void:
 	_opening = true
 	game.advance(1)
@@ -614,7 +609,7 @@ func _build_layout() -> void:
 	_effects_timer.wait_time = 0.3
 	_effects_timer.timeout.connect(_request_effects)
 	add_child(_effects_timer)
-	# Stage S13.6: the month's report, the first-minutes guide, sounds.
+	# Stage S13.6: the month's report, sounds.
 	report = MonthReport.new()
 	report.top_margin = BAR_HEIGHT + STRIP_HEIGHT
 	report.line_pressed.connect(func(key: String) -> void:
@@ -645,7 +640,7 @@ func _build_layout() -> void:
 	# Stage S24: the date is a button, so it takes the keyboard (Tab, then Enter or Space); a
 	# click is taken as it is pressed, as before, and R does the same from anywhere.
 	_date.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	Focus.tip(_date, "The month's report (R)")
+	Focus.tip(_date, "Report (R)")
 	_date.pressed.connect(toggle_report)
 	# Stage S31: the second press of a double click is taken and does nothing (it shut the report
 	# the first had opened).
@@ -654,20 +649,10 @@ func _build_layout() -> void:
 			_date.accept_event()
 			if not event.double_click:
 				toggle_report())
-	guide = Guide.new()
-	guide.top_clear = BAR_HEIGHT + 12.0
-	guide.finished.connect(func() -> void:
-		if guide.remember:
-			_save_setting("guide", "seen", true)
-		# Stage S25: ended by a key, the keyboard is on Next month, where the guide's last step
-		# pointed, with its ring (it was left on the guide's hidden button: nowhere).
-		if Focus.keys_last:
-			_keyboard_home())
-	add_child(guide)
-	# Stage S16.1: the top bar over popups and sheets (their veils start under it), so the
-	# capital and approval on it stay readable whatever is open; the guide stays over all.
-	move_child(_bar, guide.get_index())
-	move_child(search.results, guide.get_index())
+	# Stage S31: the top bar and the search matches stand over popups and sheets (their veils
+	# start under it), so the capital and approval on it stay readable whatever is open.
+	move_child(_bar, get_child_count() - 1)
+	move_child(search.results, get_child_count() - 1)
 	_hover_timer = Timer.new()
 	_hover_timer.one_shot = true
 	_hover_timer.wait_time = 0.25
@@ -808,7 +793,7 @@ func _build_bar() -> void:
 	add.icon = Palette.sized(_plus(), 20)  # stage S19: a plus (it wore the cog, the usual sign for settings)
 	add.theme_type_variation = "Quiet"
 	add.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Focus.tip(add, "The policies not in force, by area (A)")
+	Focus.tip(add, "Add policy (A)")
 	add.accessibility_name = "Add policy"  # stage S24: its words go on a narrow window, its name stays
 	add.pressed.connect(func() -> void: open_add_policy())
 	row.add_child(add)
@@ -832,7 +817,7 @@ func _build_bar() -> void:
 		button.name = "advance_%d" % spec[1]
 		button.theme_type_variation = "Primary" if spec[1] == 1 else "Segment"
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		Focus.tip(button, "Run the next %s" % ["month (Space)", "three months", "twelve months"][[1, 3, 12].find(spec[1])])
+		Focus.tip(button, ["Next month (Space)", "3 months", "1 year"][[1, 3, 12].find(spec[1])])
 		button.accessibility_name = ["Next month", "3 months", "Year"][[1, 3, 12].find(spec[1])]  # stage S24: "3 mo" is not said
 		var count: int = spec[1]
 		button.pressed.connect(func() -> void: advance(count))
@@ -848,7 +833,7 @@ func _build_bar() -> void:
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var which: String = spec[2]
 		button.pressed.connect(func() -> void: open_overlay(which))
-		Focus.tip(button, "%s (%s)" % ["The Budget" if spec[2] == "budget" else spec[0], "B" if spec[2] == "budget" else "P"])
+		Focus.tip(button, "%s (%s)" % ["Budget" if spec[2] == "budget" else spec[0], "B" if spec[2] == "budget" else "P"])
 		button.set_meta("words", spec[0])
 		button.accessibility_name = "The Budget" if spec[2] == "budget" else spec[0]  # stage S24: its pictogram alone on a narrow window
 		row.add_child(button)
@@ -860,14 +845,14 @@ func _build_bar() -> void:
 	key.theme_type_variation = "Quiet"
 	key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	key.custom_minimum_size.x = 34
-	Focus.tip(key, "The key: what every shape and colour on the board means (K)")
+	Focus.tip(key, "Key (K)")
 	key.accessibility_name = "The key"  # stage S24: "?" is not its name
 	key.pressed.connect(show_key)
 	row.add_child(key)
 	_menu = MenuButton.new()
 	_menu.name = "menu"
 	_menu.text = "Menu"
-	Focus.tip(_menu, "Save, load, sound, the size of the screen, help")
+	Focus.tip(_menu, "Menu")
 	_menu.flat = false
 	_menu.theme_type_variation = "Quiet"
 	# Stage S24: the Menu takes the keyboard, last in the bar's Tab order: Enter or Space opens
@@ -882,7 +867,8 @@ func _build_bar() -> void:
 	var menu := _menu.get_popup()
 	# Stage S25: the Menu opens on Save, its first item (the keyboard goes to the first: it opened
 	# on New game, and Enter, Enter left the game).
-	for item in [["Save", 0], ["Load", 1], ["Reload model", 2]]:
+	# Stage S31: "Reload model" is not in the Menu; its key stays for people who write mods.
+	for item in [["Save", 0], ["Load", 1]]:
 		menu.add_item(item[0], item[1])
 	menu.add_separator()
 	menu.add_check_item("Amounts a year", 3)
@@ -912,7 +898,6 @@ func _build_bar() -> void:
 	volumes.id_pressed.connect(func(id: int) -> void: set_volume(id / 100.0))
 	menu.add_submenu_node_item("Volume", volumes, 8)
 	menu.add_separator()
-	menu.add_item("Show the guide again", 9)
 	menu.add_item("The key", 4)
 	menu.add_item("Keyboard", 6)  # stage S20: "Keys" beside "The key" read as the same thing
 	menu.add_item("Credits", 13)  # stage S26: what the game is made with, a sheet of its own
@@ -924,7 +909,7 @@ func _build_bar() -> void:
 	menu.add_separator()
 	menu.add_item("New game", 11)
 	menu.id_pressed.connect(func(id: int) -> void:
-		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "guide", "fullscreen", "new", "letter_keys", "credits"][id]))
+		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "", "fullscreen", "new", "letter_keys", "credits"][id]))
 	# Stage S26: every item that has a key shows it the same way, at its right in the muted ink
 	# (the menu's accelerator column): The key, K; Full screen, F11; Automatic, Ctrl+0. Only "Full
 	# screen    F11" showed its key, in its words. The Menu acts on none of them itself while it is
@@ -1263,8 +1248,6 @@ func menu_action(action: String) -> void:
 			Sound.enabled = not Sound.enabled
 			Sound.save_settings()
 			_update_menu()
-		"guide":
-			show_guide()
 		"fullscreen":
 			set_fullscreen(not fullscreen)
 		"letter_keys":
@@ -1301,31 +1284,6 @@ func _save_setting(section: String, key: String, value: Variant) -> void:
 	config.load(SETTINGS)
 	config.set_value(section, key, value)
 	config.save(SETTINGS)
-
-
-# ---------------------------------------------------------------------------- guide
-
-## Stage S13.6: the guide comes on a player's first game, one started from the start screen
-## with a display, and never for a game given with --scenario (the scripted checks).
-static func should_guide(from_start_screen: bool, headless: bool, seen: bool) -> bool:
-	return from_start_screen and not headless and not seen
-
-
-func guide_seen() -> bool:
-	return Settings.read("guide", "seen", false)
-
-
-## Shows the first-minutes guide; `remember` false leaves the "seen" setting alone.
-func show_guide(remember := true) -> void:
-	if not started:
-		return
-	close_popup()
-	close_overlay()
-	report.dismiss()
-	guide.remember = remember
-	# Stage S23: the guide's steps, their words and what each points at are the guide's own.
-	# Stage S28: and the key's button, which a step points at.
-	guide.begin_on(board, _node_rect, _ring_rect, _advance[0], _bar.find_child("open_key", true, false))
 
 
 ## Rebuilds everything that depends on the model: after opening, loading or reloading.
@@ -1420,7 +1378,7 @@ func _build_headline() -> void:
 		var chip := _chip_button("Approval" if key == _approval_key() else _key_label(key))
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		chip.name = "chip_" + key
-		Focus.tip(chip, str(entry.get("doc", "")))
+		# Stage S31: a figure on the bar has its name; no description stands over it.
 		var row_key: String = key
 		chip.pressed.connect(func() -> void: open_indicator(str(entry["name"]), row_key, chip.get_global_rect()))
 		# Stage S16.1: the approval stands with the capital, first on the bar.
@@ -1577,7 +1535,7 @@ func _show_chip(key: String, count: bool) -> void:
 	change.text = ""
 	if key != _approval_key():
 		Palette.verdict_arrow(change, "neither", 0)  # stage S25: the arrow's room kept, nothing drawn
-	Focus.tip(chip["button"], str(entry.get("doc", "")) if now != null else "%s\nAwaiting the first month's figures" % str(entry.get("doc", "")))
+	Focus.tip(chip["button"], "" if now != null else "Awaiting the first month's figures")
 	if now != null and before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
 		var d := float(now) - float(before)
 		var better := _better(key)
@@ -1593,7 +1551,7 @@ func _show_chip(key: String, count: bool) -> void:
 			# the better, hollow for the worse, ink for neither (Palette.verdict_arrow; it was a ▲ ▼
 			# glyph from a fallback font with a dot or ring beside it).
 			Palette.verdict_arrow(change, Bar.verdict(better, d), 1 if d > 0.0 else -1)
-		Focus.tip(chip["button"], "%s\n%s on last month" % [str(entry.get("doc", "")), fmt.change(entry, d)])
+		Focus.tip(chip["button"], "%s on last month" % fmt.change(entry, d))
 	# Stage S24: a screen reader is told the chip as the eye reads it, with the change the arrow
 	# stands for: "Approval 33.6%, down 0.07 points on last month" (the figure as it ends, not as
 	# it counts up to it).
@@ -1668,9 +1626,9 @@ func _show_capital() -> float:
 	# Stage S26: "full" is a state, in ink as at the centre; ochre is only for what bills waiting leave.
 	Palette.verdict(change, "bad" if shown_short else ("waiting" if waiting + _add_preview > 0.0 else "neither"))
 	value.add_theme_color_override("font_color", Palette.INK)
-	var why := "\nThe bills waiting cost %.1f more than there is: those that come last are refused." % (waiting - float(now)) if short else ""
+	var why := "\nShort by %.1f" % (waiting - float(now)) if short else ""
 	_capital_room(change)
-	Focus.tip(_capital, "%s%s\n%s" % [text, why, str(entry.get("doc", ""))])
+	Focus.tip(_capital, "%s%s" % [text, why])
 	# Stage S24: its name for a screen reader, the figure and what the bills waiting leave.
 	var spoken := "Political capital %.1f" % float(now)
 	if before != null and absf(float(now) - float(before)) >= 0.05:
@@ -1800,7 +1758,7 @@ func _set_controls(enabled: bool) -> void:
 		# Stage S14.1: its own tooltip comes back once the question is answered.
 		if not button.has_meta("tip"):
 			button.set_meta("tip", button.tooltip_text)
-		Focus.tip(button, "Answer the question put to you (Space)" if waiting and button == _advance[0] else str(button.get_meta("tip")))
+		Focus.tip(button, "Decide (Space)" if waiting and button == _advance[0] else str(button.get_meta("tip")))
 	var said := "working…" if busy else ""
 	if _status.text != said:
 		_status.text = said
@@ -1885,7 +1843,7 @@ func _node_rect(key: String) -> Rect2:
 	return rect
 
 
-## Stage S16.1: the whole ring of groups on screen (the guide points at all of it).
+## Stage S16.1: the whole ring of groups on screen.
 func _ring_rect() -> Rect2:
 	if board._group_ring == null:
 		return _node_rect("centre")
@@ -1917,7 +1875,7 @@ func _show_answer(name: String, answer: int, when: String) -> void:
 			continue
 		var options: Array = d.get("options", [])
 		_show_dialog(str(d.get("label", name)), "", _question_plate(name, "blue"), question_width())
-		_dialog.body.add_child(Palette.caps("A question for the government"))
+		# Stage S31: no caption over the question; its title says what it is.
 		if str(d.get("doc", "")) != "":
 			_dialog.add_text(str(d["doc"]) + ".")
 		if answer >= 1 and answer <= options.size():
@@ -2603,7 +2561,7 @@ func _stance_words(key: String) -> String:
 		# group's way: under 72 characters and no aside (it was a sentence of over a hundred).
 		if absf(value) < 0.05:
 			return "%s: as in 2024; they want %s" % [str(item.get("label", "")), str(item.get(end, "")).to_lower()]
-		return "%s: %.1f to %s, %s" % [str(item.get("label", "")), absf(value), toward, "their way" if (value > 0.0) == (end == "high") else "against them"]
+		return "%s: %.1f to %s, %s" % [str(item.get("label", "")), absf(value), toward, "their way" if (value > 0.0) == (end == "high") else "not their way"]
 	return ""
 
 
@@ -2919,8 +2877,6 @@ func _typing() -> bool:
 
 func _input(event: InputEvent) -> void:
 	Focus.note_key(event)  # stage S24: a key that moves the keyboard brings the tooltip with it
-	if guide != null and guide.visible:
-		return
 	# Stage S24: Esc while a tooltip shows puts the tooltip away and nothing else (it closed
 	# the card under it too).
 	if Focus.tooltip_away(get_viewport(), event):
@@ -2938,11 +2894,11 @@ func _input(event: InputEvent) -> void:
 
 
 ## Stage S25: where the keyboard goes when a card closed by a key cannot give it back to what
-## opened it, and when the guide ends by a key: Next month, with its ring (while a question
+## opened it: Next month, with its ring (while a question
 ## waits it reads "Decide" and puts the question again). Space and Enter on it do what it says,
 ## as the player sees. Where it cannot take it (the engine at work), the board, lit by the keys.
 func _keyboard_home() -> void:
-	if not started or start_screen != null or (guide != null and guide.visible):
+	if not started or start_screen != null:
 		return
 	var next: Button = _advance[0]
 	if next.is_visible_in_tree() and not next.disabled:
@@ -2988,7 +2944,7 @@ func _screen_tab(event: InputEvent) -> bool:
 	var list := screen_order()
 	var owner := get_viewport().gui_get_focus_owner()
 	if owner != null and not list.has(owner):
-		return false  # somewhere this order does not know (the guide's card): Godot's own
+		return false  # somewhere this order does not know: Godot's own
 	Focus.step_in(list, get_viewport(), by)
 	get_viewport().set_input_as_handled()
 	return true
@@ -3002,8 +2958,6 @@ func _month_key() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if guide != null and guide.visible:
-		return
 	if event is InputEventKey and event.pressed and event.ctrl_pressed and not (event.alt_pressed or event.meta_pressed):
 		var handled := true
 		match event.keycode:
@@ -3069,6 +3023,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					toggle_report()
 				KEY_F11:
 					set_fullscreen(not fullscreen)
+				KEY_F5:
+					# Stage S31: the Menu no longer lists this. F5 is for people who write mods.
+					reload_model()
 				_:
 					handled = false
 		if handled:
@@ -3369,17 +3326,17 @@ func _migration_note(event: Dictionary) -> String:
 	var label := func(name: String) -> String:
 		var entry: Dictionary = entries.get(name, {})
 		return str(entry.get("label", name)) if str(entry.get("label", "")) != "" else name.replace("_", " ")
-	var lines := PackedStringArray(["[b]This game was saved with an earlier version of the model.[/b] It carries on with the current one: %d values carried over." % int(event["carried"])])
+	var lines := PackedStringArray(["[b]This save is from an older version.[/b] %d values carried over." % int(event["carried"])])
 	var reset := PackedStringArray()
 	for name in event["reset"]:
 		reset.append(label.call(name))
 	if not reset.is_empty():
-		lines.append("New or changed, starting from their initial values: " + ", ".join(reset) + ".")
+		lines.append("New or changed: " + ", ".join(reset) + ".")
 	var clamped := PackedStringArray()
 	for name in event["clamped"]:
 		clamped.append(label.call(name))
 	if not clamped.is_empty():
-		lines.append("Policies outside their new limits, moved to the nearest limit: " + ", ".join(clamped) + ".")
+		lines.append("Moved to fit new limits: " + ", ".join(clamped) + ".")
 	var renamed := PackedStringArray()
 	for pair in event["renamed"]:
 		var parts := str(pair).split("\t")
@@ -3388,7 +3345,7 @@ func _migration_note(event: Dictionary) -> String:
 		lines.append("Renamed: " + ", ".join(renamed) + ".")
 	var dropped: PackedStringArray = event["dropped"]
 	if not dropped.is_empty():
-		lines.append("No longer in the model: " + ", ".join(Array(dropped).map(func(n): return str(n).replace("_", " "))) + ".")
+		lines.append("Removed: " + ", ".join(Array(dropped).map(func(n): return str(n).replace("_", " "))) + ".")
 	return "\n".join(lines)
 
 
@@ -3730,7 +3687,6 @@ func ask_dilemma() -> void:
 	sheet.announce()  # stage S24: a question put is read out
 	dilemma_dialog = sheet
 	sheet.body.add_child(_question_plate(name, "ochre"))  # stage S18.3
-	sheet.body.add_child(Palette.caps("A question for the government"))
 	var options: Array = d.get("options", [])
 	var labels := PackedStringArray()
 	var docs := PackedStringArray()
@@ -3752,7 +3708,7 @@ func ask_dilemma() -> void:
 		if str(d.get("doc", "")) != "":
 			lines.append(str(d["doc"]) + ".\n")
 		for i in options.size():
-			lines.append("[b]%s[/b]%s.\n" % [labels[i], (": " + docs[i]) if docs[i] != "" else ""])
+			lines.append("[b]%s[/b]%s.\n" % [labels[i], (" " + docs[i]) if docs[i] != "" else ""])
 		sheet.add_text("\n".join(lines))
 	answer_buttons = []
 	for i in options.size():
@@ -4274,7 +4230,7 @@ func _process(_delta: float) -> void:
 			"failed":
 				failed = true
 				whole = true
-				_show_message("[b]The simulation stopped[/b]\n%s\n\nLoad your save, or reload a corrected model." % event["error"], true)
+				_show_message("[b]The game stopped.[/b]\n%s\n\nLoad your save or start a new game." % event["error"], true)
 			"explained":
 				var trace := current_trace()
 				var card := indicator_card()
@@ -4347,7 +4303,7 @@ func _process(_delta: float) -> void:
 					var note := ""
 					var missing: PackedStringArray = event.get("missing_mods", PackedStringArray())
 					if not missing.is_empty():
-						note = "[b]Mods this game was played with are missing[/b] and were left out: %s.\n" % ", ".join(missing)
+						note = "[b]Missing mods, left out: %s.[/b]\n" % ", ".join(missing)
 					if event.get("migrated", false):
 						note += _migration_note(event)
 					# Stage S20: loading answers, with the month it took the game to ("Game saved."
@@ -4359,14 +4315,14 @@ func _process(_delta: float) -> void:
 				whole = true
 				_measured.clear()
 				if event["error"] != "":
-					_show_message("[b]The model files have a problem; the game carries on with the previous model.[/b]\n%s" % event["error"], true)
+					_show_message("[b]The game files have a problem.[/b] The game goes on with the old files.\n%s" % event["error"], true)
 				else:
 					failed = false
 					_model_changed()
 					var reset: PackedStringArray = event["reset"]
-					var note := "Model reloaded: changes take effect from next month"
+					var note := "Files reloaded. Changes show from next month"
 					if not reset.is_empty():
-						note += "; started again from their initial values: " + ", ".join(reset)
+						note += "; new or changed: " + ", ".join(reset)
 					_show_message(note)
 					_stepped_waiting = true
 	if _stepped_waiting and game.is_busy() and not whole:
@@ -4380,14 +4336,11 @@ func _process(_delta: float) -> void:
 		if stepped:
 			_want_effects()
 			_explain_again()
-			# Stage S13.6: once the months asked for have all run, the report (or, after a new
-			# game's opening month, the guide on a first game).
+			# Stage S13.6: once the months asked for have all run, the report.
 			if _opening:
 				_opening = false
 				_saved_at = game.steps_done()  # stage S25: the opening month is not the player's to save
 				_report_from = {}
-				if should_guide(true, DisplayServer.get_name() == "headless", guide_seen()):
-					show_guide.call_deferred()
 			elif not _report_from.is_empty():
 				_build_report()
 	elif _status.text == "working…" and not game.is_busy():

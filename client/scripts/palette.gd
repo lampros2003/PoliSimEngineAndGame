@@ -91,7 +91,7 @@ const TYPE := {
 	"row_name": 19,  # Add policy: a policy's name in its row
 	"issue": 16,  # Parliament: an issue's figure since the election
 	"lead": 20,  # Parliament: when the next election is
-	"subtitle": 22,  # a title inside a sheet (an area of Add policy) or the guide's step
+	"subtitle": 22,  # a title inside a sheet (an area of Add policy)
 	"verdict": 22,  # a government's verdict ("Majority 4"), a tile's figure, a ledger's total
 	"report_head": 24,  # the month's report's heading
 	"title": TITLE,  # a card's title

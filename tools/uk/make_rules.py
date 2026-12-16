@@ -486,9 +486,9 @@ value = 10
     scottish = [("starter", 0.19, 0), ("scottish_basic", 0.20, 2306), ("intermediate", 0.21, 13991),
                 ("scottish_higher", 0.42, 31092), ("advanced", 0.45, 62430), ("top", 0.48, 125140)]
     for name, rate, start in scottish:
-        rules += lever(f"{name}_rate", rate, "1", f"Scottish income tax {name.replace('_', ' ')} rate", "real", (0, 1))
+        rules += lever(f"{name}_rate", rate, "1", f"Scottish income tax {name.removeprefix('scottish_').replace('_', ' ')} rate", "real", (0, 1))
         if start:
-            rules += lever(f"{name}_threshold", start, y, f"Taxable income at which the Scottish {name.replace('_', ' ')} rate starts", rng=(0, 10000000))
+            rules += lever(f"{name}_threshold", start, y, f"Taxable income at which the Scottish {name.removeprefix('scottish_').replace('_', ' ')} rate starts", rng=(0, 10000000))
     rules += lever("ni_primary_threshold", 12584, y, "Employee National Insurance primary threshold: £242 a week x 52", rng=(0, 100000))
     rules += lever("ni_upper_limit", 50284, y, "Upper earnings limit: £967 a week x 52", rng=(0, 1000000))
     rules += lever("ni_main_rate", 0.08, "1", "Employee National Insurance main rate", "real", (0, 1))
@@ -695,12 +695,12 @@ expr = "net_income / equivalence"
 doc = "Net income, a month, as if the household were a couple without children"
 
 [var.median_income]
-label = "Median equivalised income"
+label = "Median income"
 type = "real"
 unit = "GBP/month/household"
 phase = "{tp}"
 expr = "quantile(household, equivalised_income, 0.5, people)"
-doc = "The equivalised net income of the median person: half of all people live in households with less, before housing costs"
+doc = "The net income of the middle person, adjusted for household size: half of all people live in households with less, before housing costs"
 
 [var.poverty_line]
 label = "Poverty line"
@@ -723,7 +723,7 @@ type = "real"
 unit = "1"
 phase = "{tp}"
 expr = "wsum(household, select(in_poverty, people, 0)) / wsum(household, people)"
-doc = "Share of people in households below 60% of the median equivalised income, before housing costs"
+doc = "Share of people in households below 60% of the median income, adjusted for household size, before housing costs"
 
 [var.child_poverty_rate]
 label = "Children in poverty"

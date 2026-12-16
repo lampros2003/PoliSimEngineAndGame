@@ -117,6 +117,6 @@ func _speak() -> void:
 	var said := ", ".join(words)
 	if accessibility_name != said:
 		accessibility_name = said
-	var about: String = {"high": "more is better", "low": "less is better"}.get(_better, "")
+	var about: String = {"high": "more is better", "low": "less is better"}.get(_better, "")  # Stage S31: a description for a reader only, never a tooltip
 	if accessibility_description != about:
 		accessibility_description = about

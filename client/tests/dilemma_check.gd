@@ -108,9 +108,9 @@ func _uk_figures() -> String:
 		return "the pay claim's figures: %d months, columns %s" % [months, labels]
 	if figures.heading_text != ("In a year" if months == 12 else "By " + main.fmt.month_name(main.game.steps_done() + months - 1)):
 		return "the figures' heading says '%s' for %d months" % [figures.heading_text, months]
-	var cost: Label = figures.get_node("cost")
-	if cost.text != "An answer costs no political capital":
-		return "what an answer costs: '%s'" % cost.text
+	# Stage S31: the note "An answer costs no political capital" is gone from the figures.
+	if figures.get_node_or_null("cost") != null:
+		return "the figures still carry a note on what an answer costs"
 	# The answer to play: the second ("Offer half"). What is shown for it, and the figures now.
 	var k := 1
 	var shown_rows: Array = figures.shown_rows.duplicate(true)

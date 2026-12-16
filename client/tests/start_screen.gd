@@ -14,7 +14,7 @@ const Palette := preload("res://scripts/palette.gd")
 ## Stage S29: every key the game keeps in user://settings.cfg, and its default.
 ## (A number with the range the game reads it in.)
 const KEPT := [["ui", "fullscreen", false], ["ui", "letter_keys", true], ["ui", "scale", 0.0, 0.0, 4.0], ["ui", "text_size", 1.0, 1.0, 2.0],
-	["sound", "on", true], ["sound", "volume", 0.5, 0.0, 1.0], ["guide", "seen", false]]
+	["sound", "on", true], ["sound", "volume", 0.5, 0.0, 1.0]]
 
 
 func _broken_settings() -> String:

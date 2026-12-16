@@ -39,7 +39,7 @@ var approval_text := ""
 var drivers_shown: Array = []  # every driver, [plain name, value], in the model's order
 var drivers_listed: Array = []  # stage S19: those on the card (not nought), the strongest first
 var movers_listed: Array = []  # stage S19: the policies on the card, [label, bar from -1 to 1]
-var share_text := ""  # stage S19: the figure beside "Share of the electorate"
+var share_text := ""  # stage S19: the figure beside "Share of voters"
 var records: Array = []  # the households shown
 var estimate := ""  # stage S13.5: where an estimated group's membership comes from
 var _note := ""
@@ -134,7 +134,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	var backing := Palette.caps("Approval")
 	backing.name = "approval_word"
 	_word_label = backing  # stage S26: kept, as the popup moves the card's head out of the card
-	Focus.tip(backing, "Of those who would vote")
+	Focus.tip(backing, "Of voters")
 	backing.mouse_filter = Control.MOUSE_FILTER_PASS
 	side.add_child(backing)
 	_change = Label.new()
@@ -186,13 +186,10 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	# that one line.
 	estimate = str(node.get("estimate", ""))
 	if estimate != "":
-		var from := _muted("An estimate, from %s." % estimate)
-		from.name = "estimate_note"
-		from.set_meta("content", true)  # the model's own account of the estimate
-		share.add_child(from)
-	var share_fold := Palette.fold("Share of the electorate", share)
+		pass  # Stage S31: the note "An estimate, from ..." is no longer shown; the group still has no Households.
+	var share_fold := Palette.fold("Share of voters", share)
 	add_child(share_fold)
-	_share_figure = _beside_heading(share_fold, "Share of the electorate")
+	_share_figure = _beside_heading(share_fold, "Share of voters")
 	if not movers.is_empty():
 		# Stage S19: a bar for or against, as the drivers have, its length the policy's weight
 		# with them (a sentence to a policy said only "wins them over" or "loses them").
@@ -224,7 +221,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 		return
 	var homes := VBoxContainer.new()
 	homes.add_theme_constant_override("separation", 8)
-	_homes_note = _muted("Finding some of their households…")
+	_homes_note = _muted("Loading…")
 	homes.add_child(_homes_note)
 	_homes = GridContainer.new()
 	_homes.name = "households"
@@ -502,7 +499,6 @@ class HouseholdTile extends Button:
 	var change_said := ""  # its size and period ("−0.5% in a year"; stage S26: "0.0% in a year", muted), or "" for none
 	var backing := ""
 	var word := "Approval"  # stage S26: the card's word for the backing (GroupCard.word)
-	var vote_note := ""
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(Palette.em(120), 208)
@@ -537,8 +533,6 @@ class HouseholdTile extends Button:
 			# Stage S22: by the one name for backing the government, the headline's ("9% back you"
 			# was a fourth name for it).
 			backing = "%s %s" % [word, fmt.percent(float(support), 0)]  # stage S26: the card's word
-			vote_note = "Counting those who would not vote"
-			told.append(vote_note)
 		Focus.tip(self, "\n".join(told))
 		# Stage S24: a tile of drawn words: a screen reader is told them, as the eye reads them.
 		var spoken := PackedStringArray([kind, place, income])
@@ -720,7 +714,7 @@ class HouseholdAccount extends VBoxContainer:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size = Vector2(Palette.em(300), 0)
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		note.text = "%s a month, before housing costs" % GroupCardWords.whole(fmt, monthly)
+		note.text = "%s a month before rent or mortgage" % GroupCardWords.whole(fmt, monthly)
 		foot.add_child(note)
 
 	func _line(grid: GridContainer, label: String, amount: float, fmt: RefCounted, strong: bool) -> void:

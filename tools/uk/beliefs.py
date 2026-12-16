@@ -49,8 +49,8 @@ STANCES = {
     "trade_barrier_china": (0.05, {"nation": 0.4}), "trade_barrier_rest_of_world": (0.05, {"nation": 0.4}),
     "transfers_abroad_bill": (TEN, {"nation": -0.7}), "spending_defence": (TEN, {"nation": 0.7}),
 }
-NAMES = {"state": ("The state against the market", "positive toward the state, negative toward the market"),
-         "order": ("Liberty against order", "positive toward order, negative toward liberty"),
+NAMES = {"state": ("State or market", "positive toward the state, negative toward the market"),
+         "order": ("Liberty or order", "positive toward order, negative toward liberty"),
          "green": ("Green", "positive greener, negative less green"),
          "nation": ("The nation", "positive toward the nation, negative toward the world")}
 
@@ -94,7 +94,7 @@ def write(out_dir: Path) -> str:
         for stance, w in weights.items():
             terms[stance].append(f"{w!r} * ({lever} - stance_base_{lever}) / stance_step_{lever}")
     for stance, (label, sense) in NAMES.items():
-        out += [f"[var.stance_{stance}]", f'label = "Stance: {label}"',
+        out += [f"[var.stance_{stance}]", f'label = "{label}"',
                 f'doc = "Clear moves of policy since 2024, net, {sense}"', 'type = "real"', 'unit = "1"',
                 'plain = true', 'phase = "politics"', f'expr = "{" + ".join(terms[stance])}"', ""]
     # Each group's membership over its share of all adults: above one where the group is

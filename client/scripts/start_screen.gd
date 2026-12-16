@@ -214,7 +214,7 @@ func _show_choice() -> void:
 	# Stage S7.4: the model's own words first, then the languages it has text in.
 	_language.clear()
 	_language_codes = PackedStringArray([""])
-	_language.add_item("English (the model's own words)")
+	_language.add_item("English")
 	for language in scenario.get("languages", []):
 		_language_codes.append(str(language["code"]))
 		_language.add_item(str(language["name"]))
@@ -242,4 +242,4 @@ func _show_choice() -> void:
 			about.custom_minimum_size = Vector2(Palette.em(620), 0)
 			_mod_box.add_child(about)
 	if _ticks.is_empty():
-		_mod_box.add_child(_muted("None yet. A mod's folder goes in %s." % user_mods, true))
+		_mod_box.add_child(_muted("None installed.", true))

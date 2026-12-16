@@ -16,7 +16,7 @@ initial = 0.0
 
 [var.output_growth]
 label = "Output growth, annual rate"
-doc = "This month's growth of output at 2024 prices, smoothed over about a quarter, at an annual rate"
+doc = "How fast output is growing, after prices, at an annual rate"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -51,7 +51,7 @@ end = "consumer_inflation_annual < 0.04"
 # 100% of GDP, which it passed in the 18th month with policy unchanged and then never left.
 [situation.debt_above_output]
 label = "Debt rising fast"
-doc = "Public sector net debt is more than 7 points of GDP above its level at the start of the game (97% in January 2025)"
+doc = "Government debt is more than 7 points of GDP above where it began (97% in January 2025)"
 start = "debt_at_start > 0.0 and debt_to_gdp > debt_at_start + 0.07"
 end = "debt_to_gdp < debt_at_start + 0.05"
 
@@ -64,7 +64,7 @@ end = "budget_balance < 0"
 
 [situation.no_majority]
 label = "No majority"
-doc = "The governing parties hold fewer than the 326 seats needed to govern alone, so a bill can fail"
+doc = "The governing parties hold fewer than 326 seats, so a bill can fail"
 start = "government_seats < majority"
 
 # Stage S8.1: public services, from their service levels (functions.toml). The functions
@@ -73,25 +73,25 @@ start = "government_seats < majority"
 
 [situation.health_strain]
 label = "Health service under strain"
-doc = "Real health spending per person, weighted by need, is more than 5% below its level when the game began"
+doc = "Health spending per person, after prices, is more than 5% below where it began"
 start = "service_level[function: 0] < 0.95"
 end = "service_level[function: 0] > 0.97"
 
 [situation.schools_strain]
 label = "Schools under strain"
-doc = "Real spending on education per person aged 4 to 21 is more than 5% below its level when the game began"
+doc = "Spending on education per person aged 4 to 21, after prices, is more than 5% below where it began"
 start = "service_level[function: 1] < 0.95"
 end = "service_level[function: 1] > 0.97"
 
 [situation.policing_strain]
 label = "Police and courts under strain"
-doc = "Real spending on police, courts and prisons per person is more than 5% below its level when the game began"
+doc = "Spending on police, courts and prisons per person, after prices, is more than 5% below where it began"
 start = "service_level[function: 3] < 0.95"
 end = "service_level[function: 3] > 0.97"
 
 [situation.services_improving]
 label = "Public services improving"
-doc = "Real spending on public services per person served is more than 5% above its level when the game began"
+doc = "Spending on public services per person served, after prices, is more than 5% above where it began"
 good = true
 start = "service_level_overall > 1.05"
 end = "service_level_overall < 1.03"
@@ -100,13 +100,13 @@ end = "service_level_overall < 1.03"
 
 [situation.emissions_above_path]
 label = "Emissions above the path to net zero"
-doc = "Greenhouse gas emissions are more than 5% above a straight path from 2024's to nothing in 2050"
+doc = "Emissions are more than 5% above a straight line from 2024's level to zero in 2050"
 start = "emissions > 1.05 * net_zero_path"
 end = "emissions < net_zero_path"
 
 [situation.emissions_on_track]
 label = "On track for net zero"
-doc = "Greenhouse gas emissions are below a straight path from 2024's to nothing in 2050"
+doc = "Emissions are below a straight line from 2024's level to zero in 2050"
 good = true
 start = "emissions < 0.98 * net_zero_path"
 end = "emissions > net_zero_path"
@@ -158,13 +158,13 @@ end = "homes_built < 1.04 * homes_built_2024"
 
 [situation.migration_high]
 label = "Net migration high"
-doc = "Net migration is more than 8% above its level of the year to mid-2024 (739,000), about 800,000 a year"
+doc = "Net migration is more than 8% above its level in the year to mid-2024 (739,000), about 800,000 a year"
 start = "policy_migration_factor > 1.08"
 end = "policy_migration_factor < 1.04"
 
 [situation.migration_falling]
 label = "Net migration falling"
-doc = "Net migration is more than 12% below its level of the year to mid-2024, under about 650,000 a year"
+doc = "Net migration is more than 12% below its level in the year to mid-2024, under about 650,000 a year"
 start = "policy_migration_factor < 0.88"
 end = "policy_migration_factor > 0.92"
 
@@ -173,7 +173,7 @@ end = "policy_migration_factor > 0.92"
 
 [situation.lenders_confidence]
 label = "Lenders' confidence"
-doc = "Borrowing, averaged over a year, is more than a point of GDP below its level at the start of the game: lenders ask less for gilts and voters notice"
+doc = "Borrowing, averaged over a year, is more than a point of GDP below where it began. Lenders ask for less interest"
 good = true
 start = "borrowing_at_start > 0.0 and borrowing_gap < -0.01"
 end = "borrowing_gap > -0.005"
@@ -194,7 +194,7 @@ start = "strike_days > 2.0 * strike_days_2024"
 end = "strike_days < 1.5 * strike_days_2024"
 
 [situation.rents_soaring]
-label = "Rents soaring"
+label = "Rents rising fast"
 doc = "Private rents rising more than 7% a year"
 start = "rent_growth > 0.07"
 end = "rent_growth < 0.05"

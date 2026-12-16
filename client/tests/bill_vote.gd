@@ -83,7 +83,7 @@ func _initialize() -> void:
 			or against.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING or against.get_visible_line_count() < against.get_line_count():
 		return _fail("who votes against on the card: shown %s, '%s' (want '%s'), in the row %s, cut %s" % [against.is_visible_in_tree(), against.text, whole, marks.is_ancestor_of(against), against.clip_text])
 	var against_said := against.text
-	if not marks.falls or marks.cost.get_theme_color("font_color") != main.Palette.MUTED or not marks.cost.tooltip_text.begins_with("Costs nothing"):
+	if not marks.falls or marks.cost.get_theme_color("font_color") != main.Palette.MUTED or not marks.cost.tooltip_text.begins_with("The Commons would vote this down"):
 		return _fail("the card shows the price of a bill that falls as if it will be paid: falls %s, '%s'" % [marks.falls, marks.cost.tooltip_text])
 	var row_words: Array = marks.find_children("*", "Label", true, false).filter(func(l): return (l as Label).is_visible_in_tree()).map(func(l): return (l as Label).text)
 	if row_words.any(func(w): return str(w).ends_with(" left")):

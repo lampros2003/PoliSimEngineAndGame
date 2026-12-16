@@ -8,8 +8,7 @@ extends VBoxContainer
 ## months run as the game would run them, stopping where the next question would stop the game,
 ## so the heading names that month ("By September 2025"), or says "In a year". While they are
 ## worked out the columns stand with dashes (not yet known) under "Measuring…", as a policy's
-## card does; the answers' buttons work all the while. Under the table, what an answer costs in
-## political capital: nothing (crates/core/src/sim.rs `passes`: a question's answer is no bill).
+## card does; the answers' buttons work all the while.
 
 const Palette := preload("res://scripts/palette.gd")
 const Bar := preload("res://scripts/bar.gd")
@@ -41,8 +40,8 @@ func _init() -> void:
 	add_theme_constant_override("separation", 8)
 
 
-## `width`: the room the table has across; `capital`: the model has political capital.
-func setup(labels: PackedStringArray, docs: PackedStringArray, format: RefCounted, width: float, capital := true) -> void:
+## `width`: the room the table has across.
+func setup(labels: PackedStringArray, docs: PackedStringArray, format: RefCounted, width: float, _capital := true) -> void:
 	answers = labels
 	words = docs
 	fmt = format
@@ -52,12 +51,7 @@ func setup(labels: PackedStringArray, docs: PackedStringArray, format: RefCounte
 	_grid.add_theme_constant_override("h_separation", GAP)
 	_grid.add_theme_constant_override("v_separation", 8)
 	add_child(_grid)
-	var cost := Label.new()
-	cost.name = "cost"
-	cost.text = "An answer costs no political capital"
-	cost.theme_type_variation = "Muted"
-	cost.visible = capital
-	add_child(cost)
+	# Stage S31: no note under the table on what an answer costs; the table says it.
 
 
 ## The awaiting state: the answers with their words, and approval's and the balance's columns

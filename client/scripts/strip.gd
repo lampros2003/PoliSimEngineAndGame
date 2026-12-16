@@ -101,7 +101,7 @@ func show_line(text: String, problem := false, stay := 4.0) -> void:
 	# Stage S24: a line that opens the whole of itself, or that is put away by its cross, takes
 	# the keyboard; plain news does not (it goes with the next month).
 	_line.focus_mode = Control.FOCUS_ALL if plain.contains("\n") or (problem and stay <= 0.0) else Control.FOCUS_NONE
-	Focus.tip(_line, plain if plain.contains("\n") else ("Click to dismiss" if problem and stay <= 0.0 else ""))
+	Focus.tip(_line, plain if plain.contains("\n") else "")
 	_line.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_line.add_theme_color_override("font_color", Palette.BAD if problem else Palette.INK)  # not a verdict: a problem, said in its own words and weight
 	_line.add_theme_font_override("font", Palette.text(600 if problem else 500))
@@ -148,7 +148,7 @@ func set_flags(list: Array) -> void:
 		pennant.flag = f
 		pennant.name = "flag_" + str(f["key"])
 		pennant.accessibility_name = Focus.plain(Pennant.spoken(f))  # stage S24: a pennant's words, for a screen reader
-		Focus.tip(pennant, str(f["text"]) + str(f.get("since", "")) + ("\n" + str(f["doc"]) if str(f.get("doc", "")) != "" else ""))
+		Focus.tip(pennant, str(f["text"]) + str(f.get("since", "")))  # Stage S31: no doc in the tip
 		var which: Dictionary = f
 		pennant.pressed.connect(func() -> void: flag_pressed.emit(which))
 		_row.add_child(pennant)

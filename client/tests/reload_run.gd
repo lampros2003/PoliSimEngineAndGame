@@ -43,7 +43,7 @@ func _initialize() -> void:
 	_write(economy, original.replace("central = 0.80", "central = 0.90"))
 	main.menu_action("reload")
 	await _settle()
-	if not main.notice_text().begins_with("Model reloaded"):
+	if not main.notice_text().begins_with("Files reloaded"):
 		_fail("the corrected model was not reloaded: " + main.notice_text())
 		return
 	main.advance(1)

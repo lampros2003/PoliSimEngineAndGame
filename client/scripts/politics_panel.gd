@@ -362,7 +362,7 @@ func _head_row(grid: GridContainer) -> void:
 	kept.assign(_scales.filter(func(c): return is_instance_valid(c) and c.get_parent() != grid and c.get_parent() != null))
 	_scales = kept
 	# Stage S22: "Share of the electorate", as a group's popup names the same figure.
-	for heading in ["", "Share of the electorate", "scale", "Approval", "Change"]:
+	for heading in ["", "Share of voters", "scale", "Approval", "Change"]:
 		if heading != "scale":
 			grid.add_child(_cell(heading, Palette.MUTED, heading != "", "caption"))
 			continue
@@ -915,7 +915,6 @@ func _show_issues(cells_of: Callable) -> void:
 			_issues.add_child(group)
 		run.add_child(_tile(labels[i], labels[i], words, "", "nothing", "", "issue", tone))
 		issues_shown[labels[i]] = words
-	Focus.tip(_issues, "A fall costs the government votes, most among the age groups that care most.")
 
 
 ## Stage S19: the figures at the head of the sheet: each [key, name, figure, change, the

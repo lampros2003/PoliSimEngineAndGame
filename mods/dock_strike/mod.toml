@@ -4,5 +4,5 @@ id = "dock_strike"
 name = "A dock strike"
 version = "1.0"
 model = "valmora"
-description = "Valmora's dockers walk out over pay in the third month, and the government must answer: pay them, or wait them out."
+description = "Valmora's dockers walk out over pay in the third month. The government must pay them or wait them out."
 files = ["dock_strike.toml"]

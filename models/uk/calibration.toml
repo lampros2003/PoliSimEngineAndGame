@@ -12,7 +12,7 @@ leaning = "left"
 capital_weight = 3
 range = [0, 43373921842]
 # Child Benefit and Universal Credit come from the households.
-doc = "Social benefits that do not depend on unemployment, mostly the State Pension, in 2024 prices; Child Benefit and Universal Credit are separate policies."
+doc = "Benefits other than for unemployment, mostly the State Pension, in 2024 prices. Child Benefit and Universal Credit are separate policies."
 
 [param.state_pension_base]
 type = "money"

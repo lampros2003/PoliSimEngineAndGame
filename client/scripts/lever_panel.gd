@@ -308,7 +308,7 @@ class BillMarks extends HBoxContainer:
 		if falls:
 			cost.add_theme_color_override("font_color", Palette.MUTED)
 			_coin.self_modulate = Palette.MUTED
-			Focus.tip(cost, "Costs nothing if the Commons votes it down, as it would; %s political capital if it passed" % cost.text)
+			Focus.tip(cost, "The Commons would vote this down.")
 		elif was:
 			cost.add_theme_color_override("font_color", Palette.INK)
 			_coin.self_modulate = Palette.INK
@@ -333,7 +333,7 @@ class BillMarks extends HBoxContainer:
 		against.visible = false
 		if short:
 			vote.text = Format.short(lack)  # stage S26: the one form, as Add policy and the top bar say it
-			var told := "Refused before the vote: %.1f political capital short" % lack
+			var told := "%.1f political capital short" % lack
 			if _known:
 				told += ". The Commons would %s, %s" % ["pass it" if passes else "vote it down", Format.vote(_ayes, _noes)]
 			Focus.tip(vote, told)
@@ -465,14 +465,11 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	if entries.size() == 1 and str(entries[0].get("doc", "")) != "":
 		var doc := str(entries[0]["doc"])
 		# Stage S20: a policy of levels whose description is the list of its levels, numbered as
-		# the engine stores them ("none (0), ... (2)"), says what its steps already say, with the
-		# engine's codes besides: it stays under the pointer, on the title and the steps.
-		if lists_levels(entries[0], Palette.lead(doc)):
-			Focus.tip(title, doc)
-			title.mouse_filter = Control.MOUSE_FILTER_PASS
-		else:
-			var lead := Palette.content(_muted(Palette.lead(doc)), doc)
-			lead.accessibility_description = lead.tooltip_text  # stage S24: the whole, to a reader as to the pointer
+		# the engine stores them ("none (0), ... (2)"), says what its steps already say: it is left out.
+		# Stage S31: the first part stands under the title; the rest of the doc is not shown.
+		if not lists_levels(entries[0], Palette.lead(doc)):
+			var lead := Palette.content(_muted(Palette.lead(doc)))
+			lead.accessibility_description = doc  # stage S24: the whole, to a reader
 			add_child(lead)
 	_controls = VBoxContainer.new()
 	_controls.add_theme_constant_override("separation", 8)
@@ -650,7 +647,7 @@ func _show_put_price() -> void:
 	_put_box.offset_right = -box.get_margin(SIDE_RIGHT)
 	_put_box.offset_left = -box.get_margin(SIDE_RIGHT) - priced
 	_put_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	Focus.tip(put_button, ("Costs nothing if the Commons votes it down, as it would; %.1f political capital if it passed" if falls else "Costs %.1f political capital") % draft_cost if shown else "")
+	Focus.tip(put_button, ("The Commons would vote this down." if falls else "Costs %.1f political capital" % draft_cost) if shown else "")
 	put_button.accessibility_name = put_button.text + (", %.1f political capital" % draft_cost if shown else "")
 	put_button.queue_redraw()
 
@@ -718,8 +715,6 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	var label := Label.new()
 	# Stage S19: a policy of one setting does not say its name twice ("Fuel duty" under "Fuel duty").
 	label.text = "" if _alone and str(entry["label"]).to_lower() == _title_words.to_lower() else str(entry["label"])
-	Focus.tip(label, str(entry.get("doc", "")))
-	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	label.add_theme_font_override("font", Palette.text(600))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(label)
@@ -740,7 +735,6 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 			var step := Button.new()
 			step.name = "level_%s_%d" % [name, i]
 			step.text = str(levels[i])
-			Focus.tip(step, str(entry.get("doc", "")))  # stage S20: what each level means, in full
 			step.accessibility_name = "%s: %s" % [str(entry["label"]), str(levels[i])]  # stage S24: the setting's name too
 			step.theme_type_variation = "Step"
 			step.toggle_mode = true
@@ -758,9 +752,6 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	var slider := HSlider.new()
 	Palette.ring_when_focused(slider)  # stage S17.1
 	slider.name = "slider_" + name
-	# Stage S24: the setting's description beside the slider too, as it is beside its label and
-	# its field, so the keyboard is shown it on the first control of the row it reaches.
-	Focus.tip(slider, str(entry.get("doc", "")))
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.custom_minimum_size = Vector2(200, 24)
@@ -808,7 +799,6 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		spin.money_unit = unit
 	else:
 		spin.step = 1.0
-	Focus.tip(spin, str(entry.get("doc", "")))
 	# Stage S24: a screen reader names the field and the slider by their setting, the slider with
 	# its value as the field says it (the label beside them is not theirs to a reader).
 	spin.accessibility_name = str(entry["label"])

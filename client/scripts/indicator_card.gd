@@ -105,8 +105,9 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	lift.add_child(_change)
 	figures.add_child(lift)
 	if str(entry.get("doc", "")) != "":
-		var said := Palette.content(_muted(Palette.lead(str(entry["doc"]))), str(entry["doc"]))
-		said.accessibility_description = said.tooltip_text  # stage S24: the whole, to a reader as to the pointer
+		# Stage S31: the first part stands under the name; the rest of the doc is not shown.
+		var said := Palette.content(_muted(Palette.lead(str(entry["doc"]))))
+		said.accessibility_description = str(entry["doc"])  # stage S24: the whole, to a reader
 		# Stage S19: a situation's description says what its name means, so it stands under the
 		# name, before whether it holds now (after "Not in force" and the statistic, "Output is
 		# falling" read as the news).

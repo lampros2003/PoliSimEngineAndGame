@@ -365,7 +365,7 @@ value = 0.35
 label = "Inequality"
 # The households' own, scaled to the published level, less the wealth tax's effect (the records
 # hold no wealth).
-doc = "The Gini coefficient of household income, 35% in 2023-24: the higher, the more unequal. A wealth tax lowers it (0.3 points for each 1%, a judgement)"
+doc = "Inequality of household income on the Gini scale, 35% in 2023-24. The higher, the more unequal. A wealth tax lowers it (0.3 points for each 1%, a judgement)"
 type = "real"
 unit = "1"
 phase = "accounts"
