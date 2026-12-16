@@ -61,7 +61,10 @@ Asked the same day, each point with its three readings, the owner chose:
 
 | # | Status |
 |---|---|
-| S30.1 | In progress |
-| S30.2 | In progress: designed and tried in a separate working tree |
-| S30.3 | In progress: the audit |
+| S30.1 | Paused. The agent had edited seven lines of the voters' generator when a usage limit stopped it on 2026-12-13. Those lines were set aside and the tree restored |
+| S30.2 | Paused. Nothing built |
+| S30.3 | Paused. Nothing built |
 | S30.4 | |
+
+On 2026-12-16 the owner asked for stage S31 (speed, bugs, look and text). S30 is built after
+it.
