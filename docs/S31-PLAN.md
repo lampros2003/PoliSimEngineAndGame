@@ -57,11 +57,11 @@ the new look and the faster engine.
 | S31.3 | Done |
 | S31.4 | Done |
 | S31.5 | Done |
-| S31.6 | In progress |
+| S31.6 | Done |
 | S31.7 | In progress |
-| S31.8 | |
-| S31.9 | |
-| S31.10 | |
+| S31.8 | Done |
+| S31.9 | In progress |
+| S31.10 | In progress |
 | S31.11 | |
 
 ### S31.1 Engine speed
@@ -171,3 +171,38 @@ Built by the same agent after its survey:
 - `tools/break_files.py` sets its memory limit without `preexec_fn`, which is unsafe with
   threads. Its test takes 3 s where it took 15 s.
 - CI keeps the Rust build cache between runs.
+
+### S31.6 Look: build
+
+The Union navy scheme is in the game. The ochre is gone from every screen.
+
+- The ground is one flat light grey. Cards are white with a hairline edge and a soft shadow.
+- The main button is navy with white words. "Next month", "3 mo" and "1 yr" are one
+  segmented control.
+- Plates (the start screen, questions, election night) are flat navy with white icons.
+- Yellow is kept for one meaning: something waits for the player. It always has a dark edge.
+- Column heads are in sentence case. Small capitals stay for section heads.
+- A card fades in and rises 8 px in 120 ms. The veil behind a card is lighter.
+- Sliders have a round handle and a navy fill.
+- The icon and the splash picture are redrawn in navy.
+
+`docs/DESIGN.md` rules 12, 13 and 15 name the new colours, and rule 30 ("Flat and light") is
+new. The contrast check holds 89 pairs (the raised panel ground went with its colour).
+
+### S31.8 Text: build
+
+- The first-run guide is removed, with its Menu item and its setting.
+- No tooltip shows a model note. A control with no words keeps a short name and its key.
+- Notes that explained how a figure is worked out are removed from cards.
+- The Menu no longer lists "Reload model". F5 reloads the files, for people who write mods.
+- Labels are plain: "For" and "Against", "Share of voters", "Government borrowing rate",
+  "State or market", "Liberty or order".
+- 62 answers to questions and 12 situations are rewritten in short sentences. Every figure
+  is the same.
+- The UK model's text is changed in `tools/uk` and its templates, and the files are
+  regenerated. `tests/test_generated.py` holds that.
+
+Checks that named the old words were changed to the new words: `feel_check`, `tour`, `look`,
+`contrast_check` (the guide's six lines), `start_screen`, `capital_check`, `bill_vote`,
+`dilemma_check`, `policies_check`, `people_check`, `reload_run`.
+
