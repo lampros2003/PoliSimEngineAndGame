@@ -195,6 +195,8 @@ DRIVERS = [
     # of work and place react to (beliefs.toml).
     ("stances", "where the government stands", "belief_standing"),
     ("conditions", "rents, bills, pay and farm incomes", "voter_conditions"),
+    # Stage S30: scandals in the governing parties (scandals.toml).
+    ("scandals", "scandals", "scandal_government_effect"),
 ]
 
 ASSUMPTIONS = {
@@ -1055,7 +1057,9 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "option"]
-expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], vote_income_effect * voter_income_change + voter_fundamentals, 0.0)"
+# Stage S30: plus a scandal's fall in a party's support (scandals.toml); nought in the first
+# month, so the fitted intercepts hold.
+expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], vote_income_effect * voter_income_change + voter_fundamentals, 0.0) + select(coord(option) < 9, scandal_effect[bloc: min(coord(option), 8)], 0.0)"
 
 [var.weight_of_option]
 type = "real"

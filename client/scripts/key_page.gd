@@ -8,6 +8,7 @@ extends VBoxContainer
 ## Stage S20: it follows the board's rings: by kind of statistic (the default), or, with
 ## [play.web] `rings = "plain"`, one ink for every ring and the badge's colour alone saying
 ## better or worse; built again when shown if the board has changed since.
+## Stage S32: plain is the default; `rings = "kind"` asks for the rings by kind of statistic.
 ## Stage S26: every mark as the board now draws it: the badge the top bar's arrow (solid, hollow,
 ## ink), a ring whole and broken, a link for the better (dashes) and the worse (dots, its head
 ## hollow), a gauge solid or hollow by its state, a situation's flag solid or hollow.
@@ -188,7 +189,7 @@ static func _node(key: String, kind: String, icon: String, pos: Vector2, r: floa
 func _board(items: Array, size: Vector2) -> Web:
 	var web := Web.new()
 	web.demo = true
-	web.rings_plain = _web.rings_plain if _web != null else false
+	web.rings_plain = _web.rings_plain if _web != null else true  # stage S32: plain by default, as the board
 	web.custom_minimum_size = size
 	web.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Stage S17.1: a picture, not a board: the keyboard passes it by (the board takes the

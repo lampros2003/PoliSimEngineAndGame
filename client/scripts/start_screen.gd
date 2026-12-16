@@ -4,6 +4,9 @@ extends PanelContainer
 ## a mod.toml, in the game's mods folder and the player's own), then starts a new game or
 ## continues the saved one. Shown when the client starts without `--scenario`. Stage S13.2: a
 ## card of the board's stock on the paper, with a row of the areas' pictograms over the title.
+## Stage S32: the game is English, so the card has no language choice; a scenario with
+## `listed = false` (Valmora) is not offered. With one country the card names it and its
+## summary in plain words; a list stands there only when there is more than one to choose.
 
 const Palette := preload("res://scripts/palette.gd")
 const Plate := preload("res://scripts/plate.gd")
@@ -12,7 +15,8 @@ const Focus := preload("res://scripts/focus.gd")
 const ICONS := ["economy", "tax", "welfare", "health", "education", "law", "transport", "environment", "housing", "trade"]
 
 ## A new game (`resume` false) or the saved one (`resume` true), with the game's words in
-## `language` ("" for the model's own; stage S7.4).
+## `language` ("" for the model's own; stage S7.4). Stage S32: the screen always sends ""; a
+## check may send a language.
 signal chosen(scenario_path: String, mods: PackedStringArray, resume: bool, language: String)
 
 var scenarios: Array = []  # dictionaries from the bridge's scenarios()
@@ -20,10 +24,10 @@ var mods: Array = []  # dictionaries from the bridge's mods()
 var saves_folder := ""
 var user_mods := ""
 var _choice: OptionButton
+## Stage S32: the country's name, where there is one to offer.
+var _name: Label
 var _summary: Label
-var _language_title: Label
-var _language: OptionButton
-var _language_codes: PackedStringArray = []
+var _mod_title: Label
 var _mod_box: VBoxContainer
 var _ticks := {}  # mod path -> CheckBox
 var _new: Button
@@ -60,7 +64,7 @@ func _ready() -> void:
 	_card = card
 	card.accessibility_name = "PoliSim: a new game"  # stage S24: where a screen reader is
 	card.add_theme_stylebox_override("panel", Palette.card(32, 8, 0))  # stage S31: no edge, a soft shadow
-	card.custom_minimum_size = Vector2(Palette.em(700), 0)  # stage S29: in ems
+	card.custom_minimum_size = Vector2(Palette.em(600), 0)  # stage S29: in ems; stage S32: narrower, with less on it
 	center.add_child(card)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -84,25 +88,33 @@ func _ready() -> void:
 	rules.draw.connect(func() -> void:
 		rules.draw_line(Vector2(0, 4), Vector2(rules.size.x, 4), Palette.RULE, 1.0))  # stage S31: one hairline
 	box.add_child(rules)
-	box.add_child(_muted("Country", true, true))
+	# Stage S32: the country by name in the display face, then its summary in plain ink. The list
+	# shows only when there is more than one scenario to choose from.
 	_choice = OptionButton.new()
 	_choice.name = "scenario_choice"
-	_choice.accessibility_name = "Country"  # stage S24: a list is named by what it chooses, as its heading says
+	_choice.accessibility_name = "Country"  # stage S24: a list is named by what it chooses
 	_choice.item_selected.connect(func(_i: int) -> void: _show_choice())
 	box.add_child(_choice)
+	_name = Label.new()
+	_name.name = "scenario_name"
+	_name.add_theme_font_override("font", Palette.display(500))
+	Palette.set_type(_name, "sheet_title")
+	_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_name)
 	_summary = Label.new()
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_summary)
-	_language_title = _muted("Language", true, true)
-	box.add_child(_language_title)
-	_language = OptionButton.new()
-	_language.name = "language_choice"
-	_language.accessibility_name = "Language"  # stage S24
-	box.add_child(_language)
-	box.add_child(_muted("Mods", true, true))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 8)
+	box.add_child(gap)
+	_mod_title = _muted("Mods", true, true)
+	box.add_child(_mod_title)
 	_mod_box = VBoxContainer.new()
 	_mod_box.add_theme_constant_override("separation", 4)
 	box.add_child(_mod_box)
+	var space := Control.new()
+	space.custom_minimum_size = Vector2(0, 12)
+	box.add_child(space)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)
 	box.add_child(buttons)
@@ -110,14 +122,14 @@ func _ready() -> void:
 	_new.name = "new_game"
 	_new.text = "New game"
 	_new.theme_type_variation = "Primary"
-	_new.pressed.connect(func() -> void: chosen.emit(selected_path(), selected_mods(), false, selected_language()))
+	_new.pressed.connect(func() -> void: chosen.emit(selected_path(), selected_mods(), false, ""))
 	buttons.add_child(_new)
 	_continue = Button.new()
 	_continue.name = "continue_game"
 	# Stage S26: "Load", the one name for loading the save, as the Menu, the end of the term and a
 	# lost election's sheet say it (it was "Continue saved game" here and "Load your save" there).
 	_continue.text = "Load"
-	_continue.pressed.connect(func() -> void: chosen.emit(selected_path(), PackedStringArray(), true, selected_language()))
+	_continue.pressed.connect(func() -> void: chosen.emit(selected_path(), PackedStringArray(), true, ""))
 	buttons.add_child(_continue)
 
 
@@ -155,27 +167,14 @@ func fill(found_scenarios: Array, found_mods: Array) -> void:
 	if not scenarios.is_empty():
 		_choice.select(0)
 	_new.disabled = scenarios.is_empty()
+	_choice.visible = scenarios.size() > 1
+	_name.visible = scenarios.size() == 1
 	_show_choice()
 
 
 func selected_path() -> String:
 	var i := _choice.selected
 	return str(scenarios[i]["path"]) if i >= 0 and i < scenarios.size() else ""
-
-
-## The chosen language's code, or "" for the model's own words.
-func selected_language() -> String:
-	var i := _language.selected
-	return _language_codes[i] if i >= 0 and i < _language_codes.size() else ""
-
-
-## Picks a language by code, as a test or a player would.
-func choose_language(code: String) -> bool:
-	var i := _language_codes.find(code)
-	if i < 0:
-		return false
-	_language.select(i)
-	return true
 
 
 func selected_mods() -> PackedStringArray:
@@ -210,17 +209,8 @@ func _show_choice() -> void:
 		_continue.disabled = true
 		return
 	var scenario: Dictionary = scenarios[i]
+	_name.text = str(scenario["title"])
 	_summary.text = str(scenario.get("summary", ""))
-	# Stage S7.4: the model's own words first, then the languages it has text in.
-	_language.clear()
-	_language_codes = PackedStringArray([""])
-	_language.add_item("English")
-	for language in scenario.get("languages", []):
-		_language_codes.append(str(language["code"]))
-		_language.add_item(str(language["name"]))
-	_language.select(0)
-	_language_title.visible = _language_codes.size() > 1
-	_language.visible = _language_codes.size() > 1
 	_continue.disabled = not FileAccess.file_exists(save_of(str(scenario["path"])))
 	var model := str(scenario["model"])
 	for mod in mods:
@@ -240,8 +230,6 @@ func _show_choice() -> void:
 		_mod_box.add_child(tick_box)
 		_ticks[str(mod["path"])] = tick_box
 		if str(mod.get("description", "")) != "":
-			var about := _muted(str(mod["description"]), true)
-			about.custom_minimum_size = Vector2(Palette.em(620), 0)
-			_mod_box.add_child(about)
-	if _ticks.is_empty():
-		_mod_box.add_child(_muted("None installed.", true))
+			_mod_box.add_child(_muted(str(mod["description"]), true))
+	# Stage S32: no heading over an empty list.
+	_mod_title.visible = _mod_box.get_child_count() > 0

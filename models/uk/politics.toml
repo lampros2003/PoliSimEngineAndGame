@@ -461,7 +461,9 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "option"]
-expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], vote_income_effect * voter_income_change + voter_fundamentals, 0.0)"
+# Stage S30: plus a scandal's fall in a party's support (scandals.toml); nought in the first
+# month, so the fitted intercepts hold.
+expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], vote_income_effect * voter_income_change + voter_fundamentals, 0.0) + select(coord(option) < 9, scandal_effect[bloc: min(coord(option), 8)], 0.0)"
 
 [var.weight_of_option]
 type = "real"
@@ -817,6 +819,16 @@ unit = "1"
 phase = "politics"
 dims = ["group"]
 expr = "sum(voters * group_member * voter_conditions, voter_type) / group_voters"
+
+[var.group_driver_scandals]
+label = "Scandals"
+# The group's mean, weighted by adults, of this term of the governing blocs' utility.
+doc = "What this does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "sum(voters * group_member * scandal_government_effect, voter_type) / group_voters"
 
 [var.approval_young]
 label = "Approval: the young"

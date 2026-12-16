@@ -32,7 +32,10 @@ class UnitedKingdom(unittest.TestCase):
                                  # Stage S14.5: homelessness.
                                  "homelessness_rising",
                                  # Stage S15.2: strikes and rents.
-                                 "strike_wave", "rents_soaring"])
+                                 "strike_wave", "rents_soaring",
+                                 # Stage S30: an opposition party's scandal (scandals.toml).
+                                 "scandal_centre_right", "scandal_liberal", "scandal_populist_right",
+                                 "scandal_green", "scandal_scottish_nationalist", "scandal_welsh_nationalist"])
         scenario.commands = {1: {d.name: d.spec["default"] * 3 // 4 for d in scenario.model.symbols.values()
                                  if d.kind == "lever" and d.name.startswith("spending_")}}
         sim = from_scenario(scenario)

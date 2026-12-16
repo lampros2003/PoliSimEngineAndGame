@@ -18,7 +18,7 @@ extends SceneTree
 ## history and a compared series, a group's every section and a household, the Budget and
 ## Parliament late on, the election of 2029, the end of the term and what follows it.
 ## --part=hung: models/uk/scenarios/hung_parliament.toml, a change the Commons votes down.
-## --part=other: a mod ticked on the start screen and its policy; Valmora; Valmora in French.
+## --part=other: a mod ticked on the start screen and its policy; Valmora, started by its path.
 ## --part=sizes: the board, a popup with a change waiting, Parliament and Add policy at the
 ## smallest window (1200x700) and at 2560x1440 (the screen must be at least that large).
 ## Stage S21: the first part photographs each of Parliament's sections by its tab; the sizes part
@@ -738,7 +738,7 @@ func _hung() -> void:
 	await _settle()
 
 
-## 19. A mod from the start screen; the other country; the other country in another language.
+## 19. A mod from the start screen; the other country (Valmora, by its path; stage S32).
 func _other() -> void:
 	var screen = main.start_screen
 	await _shot("other-start-screen", screen != null and screen.visible)
@@ -781,16 +781,15 @@ func _other() -> void:
 	await _shot("other-mod-policy-popup", main.policy_card() != null)
 	main.close_popup()
 	await _settle()
-	# Valmora, in the model's own words.
+	# Valmora, in the model's own words. Stage S32: Valmora is not on the start screen; it is
+	# started by its path, as the checks start it.
 	main.new_game()
 	await _frames(10)
 	screen = main.start_screen
-	var found: bool = screen != null and _choose(screen, "Valmora")
-	await _frames(6)
-	await _shot("other-start-valmora-chosen", found)
-	if not found:
+	if screen == null:
+		_missed.append("other-start-screen")
 		return
-	screen._new.pressed.emit()
+	screen.chosen.emit(main.find_file("models/valmora/scenarios/term.toml"), PackedStringArray(), false, "")
 	await _settle()
 	await _skip_guide()
 	await _shot("valmora-board", main.started)
@@ -838,31 +837,6 @@ func _other() -> void:
 	await _open()
 	await _shot("valmora-budget", main.overlay_open() == "budget")
 	main.close_overlay()
-	await _settle()
-	# Valmora in another language than English.
-	main.new_game()
-	await _frames(10)
-	screen = main.start_screen
-	found = screen != null and _choose(screen, "Valmora")
-	var other_language := ""
-	if found:
-		for code in screen._language_codes:
-			if code != "" and other_language == "":
-				other_language = code
-	var chose: bool = other_language != "" and screen.choose_language(other_language)
-	await _frames(6)
-	await _shot("other-start-valmora-language-" + other_language, chose)
-	if not chose:
-		return
-	screen._new.pressed.emit()
-	await _settle()
-	await _skip_guide()
-	await _shot("valmora-%s-board" % other_language, main.started)
-	main.open_node(policy if main.board.nodes.has(policy) else _first(main.board, "policy", ""))
-	await _open()
-	await _year()
-	await _shot("valmora-%s-policy-popup" % other_language, main.policy_card() != null)
-	main.close_popup()
 	await _settle()
 
 

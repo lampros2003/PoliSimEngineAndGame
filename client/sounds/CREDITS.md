@@ -17,3 +17,11 @@ under their names in the pack:
 | error_004.ogg | a bill is refused or voted down |
 | question_001.ogg | a question is put to the government |
 | bong_001.ogg | an election |
+
+## Music
+
+Stage S32: `waiting_ii.ogg` is "Waiting II" (2014) by Kistol (Joseph Gilbert), from
+OpenGameArt.org (https://opengameart.org/content/waiting-ii), released under Creative Commons
+Zero (CC0, http://creativecommons.org/publicdomain/zero/1.0/). Credit is not required; it is
+given here and on the game's Credits sheet. The file is as published (Ogg Vorbis, 1 min 38 s);
+the game loops it, low under the interface sounds, and the Menu's "Music" turns it off.

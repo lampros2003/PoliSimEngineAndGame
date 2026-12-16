@@ -3,7 +3,9 @@ extends Control
 ## ellipse that reads inward from cause to people: the player's policies on the outer ring
 ## in arcs by area (the area names set along the rim), the indicators on the middle ring in
 ## their area's sector, interest groups round the centre, and at the centre the government's
-## approval, the months to the election and its political capital.
+## approval, the months to the election and its political capital. Stage S32: the centre has
+## approval and the election only, its rim filling as the term passes; every statistic's ring is
+## in one ink; what a month changes moves into place.
 ##
 ## The layout is authored, from the scenario's `[play.web]` (or, for a scenario without
 ## one, made from the levers' groups and the headline and watch rows), and placed by rule,
@@ -32,6 +34,7 @@ extends Control
 ## (_place_labels and class Names; tests/board_check.gd holds what "belongs" means).
 
 const Palette := preload("res://scripts/palette.gd")
+const Format := preload("res://scripts/format.gd")  # stage S32: a figure counted as it moves
 const Focus := preload("res://scripts/focus.gd")  # stage S25: whether a key brought the keyboard
 
 signal node_pressed(key: String)
@@ -96,9 +99,24 @@ var budget_row := "budget_balance"
 var _scales := {}  # row -> the most any lever moves it in the effects table
 ## True when the board came from [play.web]; false for an automatic one.
 var authored := false
-var centre := {}:  # approval, months, capital texts for the centre medallion
+## Stage S32: the centre shows approval and the election only. A "capital" the screen still sets
+## is neither drawn nor spoken: the top bar keeps political capital.
+var centre := {}:  # approval, its change and the election's texts for the centre medallion
 	set(value):
-		centre = value
+		# Stage S32: a new figure counts up or down from the one shown.
+		var was := str(centre.get("figure", ""))
+		if _moving() and was != "" and str(value.get("figure", "")) != was:
+			_freeze_moves()
+			var m: Dictionary = _moves.get("centre", {})
+			if not m.has("figure"):
+				m["figure"] = was
+			if not m.has("rim"):
+				m["rim"] = term_gone()
+			_moves["centre"] = m
+			centre = value
+			_start_motion()
+		else:
+			centre = value
 		_speak()  # stage S24: what a screen reader is told of the centre, when the arrows are on it
 var hover := ""
 var selected := ""
@@ -115,11 +133,30 @@ static var group_word := "Approval"
 var play_web := {}
 var approval_bad := 0.28
 ## Stage S20: [play.web] `rings = "plain"`: every statistic's ring in one neutral ink, green and
-## red left to the badge of how it moved last month (for the owner to choose; by default the
-## ring says what kind of thing a statistic measures, as since stage S14.1).
-var rings_plain := false
+## red left to the badge of how it moved last month.
+## Stage S32: plain is the default (the owner's decision 1). A scenario that says `rings = "kind"`
+## keeps the ring's colour by what kind of thing a statistic measures, as since stage S14.1.
+var rings_plain := true
+## Stage S32: whether a scenario's [play.web] has plain rings: yes unless it says `rings = "kind"`.
+static func plain_rings(web: Dictionary) -> bool:
+	return str(web.get("rings", "plain")) != "kind"
+
+
 ## Stage S14.1: a board drawn for the key (main.gd): its nodes are set by hand, never laid out.
 var demo := false
+## Stage S32: the term in months ([play] term), for the rim of the centre that fills as it passes.
+var term := 60
+## Stage S32: motion when a month turns. While it runs, what a node showed before the month:
+## key -> {"value": the figure under its name, "fraction": its group's gauge, "trend": its badge};
+## "centre" -> {"figure": approval, "rim": the part of the term gone}. The node's own state is
+## always the new one; the drawing goes from these to it as `_move_k` runs from 0 to 1. Empty at
+## rest, so nothing is redrawn once it ends.
+var _moves := {}
+var _move_k := 1.0
+var _move_tween: Tween
+const MOVE_TIME := 0.35
+var _number := RegEx.create_from_string("[\u2212-]?\u2060?[0-9][0-9,]*(?:\\.[0-9]+)?")
+var _months_said := RegEx.create_from_string("([0-9]+) month")
 ## Stage S14.4: true while the effects table comes in (main.gd sets it). Stage S31: the board
 ## shows no words for it.
 var measuring := false
@@ -273,7 +310,8 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 	play_web = web
 	approval_good = float(web.get("approval_good", 0.38))
 	approval_bad = float(web.get("approval_bad", 0.28))
-	rings_plain = str(web.get("rings", "")) == "plain"
+	rings_plain = plain_rings(web)
+	term = maxi(1, int(play.get("term", 60)))  # stage S32: for the centre's rim
 	var player := {}
 	for entry in levers:
 		player[str(entry["name"])] = entry
@@ -2495,7 +2533,7 @@ func spoken(key: String) -> String:
 		return ""
 	if n["kind"] == "centre":
 		var words := PackedStringArray()
-		for field in ["figure", "change", "election", "capital"]:
+		for field in ["figure", "change", "election"]:  # stage S32: no capital at the centre
 			if str(centre.get(field, "")) != "":
 				words.append(str(centre[field]))
 		return "Government, approval: " + ", ".join(words)
@@ -2903,6 +2941,15 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 	var relayout := _sync(lever_of, pending)
 	var regroup := false
 	var refigured := false
+	# Stage S32: what each statistic and group showed before the month, for the motion to it.
+	var motion := pulse and _moving()
+	var before := {}
+	if motion:
+		_freeze_moves()
+		for key in nodes:
+			var n: Dictionary = nodes[key]
+			if n["kind"] in ["indicator", "group"]:
+				before[key] = [shown_value(n), shown_fraction(n), int(n.get("trend", 0))]
 	for key in nodes:
 		var n: Dictionary = nodes[key]
 		if n["kind"] == "policy":
@@ -2975,6 +3022,24 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 				if share != null and float(n["share_value"]) < 0.0:
 					n["share_value"] = float(share)
 					regroup = true
+	if motion:
+		for key in before:
+			if not nodes.has(key):
+				continue
+			var n: Dictionary = nodes[key]
+			var b: Array = before[key]
+			var m: Dictionary = {}
+			if str(b[0]) != str(n["value"]):
+				m["value"] = b[0]
+			if n["kind"] == "group" and float(b[1]) >= 0.0 and float(n["fraction"]) >= 0.0 and float(b[1]) != float(n["fraction"]):
+				m["fraction"] = b[1]
+			if int(b[2]) != int(n["trend"]):
+				m["trend"] = b[2]
+			if m.is_empty():
+				_moves.erase(key)
+			else:
+				_moves[key] = m
+		_start_motion()
 	if not _pulses.is_empty():
 		_wake()
 	# Stage S20: a figure under a name wider than the room kept for it has the names placed
@@ -3346,6 +3411,145 @@ func _gauge(entry: Dictionary, v: Variant, start_value: Variant) -> float:
 	if hi <= lo:
 		return -1.0
 	return clampf((float(v) - lo) / (hi - lo), 0.0, 1.0)
+
+
+# ---------------------------------------------------------------------------- motion
+
+## Stage S32: whether a month's change moves into place: only on a board shown on a screen (a run
+## without a display, the checks, reads the new state at once), and never on the key's samples.
+func _moving() -> bool:
+	return not demo and is_inside_tree() and DisplayServer.get_name() != "headless"
+
+
+## Stage S32: a motion stopped part-way (the next month came first) is held where it stands, so
+## the next one starts from what the player sees. `_start_motion` always follows.
+func _freeze_moves() -> void:
+	if _move_tween != null and _move_tween.is_valid():
+		_move_tween.kill()
+	if _move_k >= 1.0:
+		_moves.clear()
+	for key in _moves.keys():
+		var m: Dictionary = _moves[key]
+		var held := {}
+		if key == "centre":
+			if m.has("figure"):
+				held["figure"] = shown_figure()
+			if m.has("rim"):
+				held["rim"] = shown_rim()
+		elif nodes.has(key):
+			if m.has("value"):
+				held["value"] = shown_value(nodes[key])
+			if m.has("fraction"):
+				held["fraction"] = shown_fraction(nodes[key])
+		if held.is_empty():
+			_moves.erase(key)
+		else:
+			_moves[key] = held
+	_move_k = 0.0
+
+
+## Stage S32: runs what has moved from where it was to where it is now: 0.35 s, easing out. It takes
+## no input and blocks none. Each step redraws the node layer alone; at the end the motion is
+## cleared and nothing is redrawn again until something changes.
+func _start_motion() -> void:
+	if _move_tween != null and _move_tween.is_valid():
+		_move_tween.kill()
+	if _moves.is_empty() or not is_inside_tree():
+		_moves.clear()
+		_move_k = 1.0
+		return
+	_move_k = 0.0
+	_move_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_move_tween.tween_method(func(k: float) -> void:
+		_move_k = k
+		_node_layer.queue_redraw(), 0.0, 1.0, MOVE_TIME)
+	_move_tween.tween_callback(func() -> void:
+		_moves.clear()
+		_move_k = 1.0
+		_node_layer.queue_redraw())
+
+
+## Stage S32: true while a month's change is still moving into place (for the checks).
+func in_motion() -> bool:
+	return _move_k < 1.0 and not _moves.is_empty()
+
+
+## Stage S32: a node's figure as drawn: counted from last month's while the motion runs.
+func shown_value(n: Dictionary) -> String:
+	var m: Dictionary = _moves.get(n["key"], {})
+	if _move_k >= 1.0 or not m.has("value"):
+		return str(n.get("value", ""))
+	return count_between(str(m["value"]), str(n.get("value", "")), _move_k)
+
+
+## Stage S32: a group's gauge as drawn.
+func shown_fraction(n: Dictionary) -> float:
+	var m: Dictionary = _moves.get(n["key"], {})
+	if _move_k >= 1.0 or not m.has("fraction"):
+		return float(n.get("fraction", -1.0))
+	return lerpf(float(m["fraction"]), float(n["fraction"]), _move_k)
+
+
+## Stage S32: the centre's approval figure as drawn.
+func shown_figure() -> String:
+	var m: Dictionary = _moves.get("centre", {})
+	var now := str(centre.get("figure", "–"))
+	if _move_k >= 1.0 or not m.has("figure"):
+		return now
+	return count_between(str(m["figure"]), now, _move_k)
+
+
+## Stage S32: the part of the term gone, as the centre's rim draws it.
+func shown_rim() -> float:
+	var m: Dictionary = _moves.get("centre", {})
+	var now := term_gone()
+	if _move_k >= 1.0 or not m.has("rim") or now < 0.0 or float(m["rim"]) < 0.0:
+		return now
+	return lerpf(float(m["rim"]), now, _move_k)
+
+
+## Stage S32: how much of the term has passed, 0 to 1, from the months to the election the centre
+## names ("Election in 54 months", "Election this month"); -1 when it names none (out of office).
+func term_gone() -> float:
+	var words := str(centre.get("election", ""))
+	var left := -1
+	if centre.has("months"):
+		left = int(centre["months"])
+	elif words.begins_with("Election"):
+		var found := _months_said.search(words)
+		left = int(found.get_string(1)) if found != null else 0
+	if left < 0:
+		return -1.0
+	return clampf(1.0 - float(left) / float(maxi(term, 1)), 0.0, 1.0)
+
+
+## Stage S32: a figure part-way from `from` to `to` (k from 0 to 1), its numbers counted in the
+## places and form of `to`: "33.1%" to "33.9%" reads "33.5%" half-way. Two figures not of one form
+## ("£980m" and "£1.02bn") give `to` at once.
+func count_between(from: String, to: String, k: float) -> String:
+	if k >= 1.0 or from == to:
+		return to
+	var a := _number.search_all(from)
+	var b := _number.search_all(to)
+	if a.is_empty() or a.size() != b.size() or _number.sub(from, "#", true) != _number.sub(to, "#", true):
+		return to
+	var out := ""
+	var at := 0
+	for i in b.size():
+		var said := b[i].get_string()
+		var dot := said.find(".")
+		var places := said.length() - dot - 1 if dot >= 0 else 0
+		var v := lerpf(_figure(a[i].get_string()), _figure(said), k)
+		var text := Format.grouped(v, places)
+		if not said.contains(","):
+			text = text.replace(",", "")
+		out += to.substr(at, b[i].get_start() - at) + text
+		at = b[i].get_end()
+	return out + to.substr(at)
+
+
+static func _figure(said: String) -> float:
+	return said.replace("\u2212", "-").replace("\u2060", "").replace(",", "").to_float()
 
 
 # ---------------------------------------------------------------------------- drawing
@@ -4009,7 +4213,7 @@ func _draw_group(n: Dictionary, a: float) -> void:
 		return
 	_node_layer.draw_polyline(track, Color(Palette.INK, 0.08 * a), width, true)  # stage S31: a lighter empty track
 	# Stage S14.4: a gauge from nought to APPROVAL_FULL, so 20% and 45% read apart at a glance.
-	var f := clampf(float(n["fraction"]) / APPROVAL_FULL, 0.0, 1.0)
+	var f := clampf(shown_fraction(n) / APPROVAL_FULL, 0.0, 1.0)  # stage S32: as it moves
 	if f > 0.0:
 		var upto := maxi(2, int(roundf((track.size() - 1) * f)) + 1)
 		var filled := track.slice(0, upto)
@@ -4086,9 +4290,18 @@ static func gauge_edge(width: float) -> float:
 ## stands a little further out on a small node, so it covers its ring's edge, not its pictogram.
 func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 	var trend: int = n["trend"]
-	if trend == 0:
+	# Stage S32: a badge that comes, turns or goes as a month turns grows in or shrinks away.
+	var grow := 1.0
+	var moved: Dictionary = _moves.get(n["key"], {})
+	if _move_k < 1.0 and moved.has("trend"):
+		if trend == 0:
+			trend = int(moved["trend"])
+			grow = 1.0 - _move_k
+		else:
+			grow = _move_k
+	if trend == 0 or grow <= 0.05:
 		return
-	var s := badge_radius(r)
+	var s := badge_radius(r) * grow
 	var m := c + (n.get("badge_at", badge_offset(r)) as Vector2) * (r / maxf(float(n["r"]), 0.001))  # it lifts with its node
 	_node_layer.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
 	# Moved a little the way it points, so the triangle, heavier at its base, sits in the middle
@@ -4196,15 +4409,17 @@ func _draw_centre(n: Dictionary) -> void:
 	var r: float = n["r"] * (1.0 + 0.03 * _lift.get("centre", 0.0))
 	_node_layer.draw_circle(c, r, Palette.CARD, true, -1.0, true)
 	_node_layer.draw_arc(c, r, 0, TAU, 72, Palette.INK, 2.0 * _unit, true)  # stage S31: one ring, no hard shadow
+	_draw_term_rim(c, r)
 	var display := Palette.display(500)
 	var caps := Palette.display(600, 2)
 	var body := Palette.text(500)
+	# Stage S32: approval and the election only (the top bar keeps political capital). Approval is
+	# the largest figure on the screen, then its change, then the election.
 	var lines: Array = [
-		[caps, centre.get("title", "APPROVAL"), int(maxf(13.0, r * 0.12)), Palette.MUTED],
-		[display, centre.get("figure", "–"), int(r * 0.4), Palette.INK],
-		[body, centre.get("change", ""), int(maxf(14.0, r * 0.125)), str(centre.get("change_tone", "nothing"))],
-		[body, centre.get("election", ""), int(maxf(14.0, r * 0.125)), Palette.INK],
-		[body, centre.get("capital", ""), int(maxf(14.0, r * 0.125)), str(centre.get("capital_tone", "neither"))],
+		[caps, centre.get("title", "APPROVAL"), int(maxf(13.0, r * 0.11)), Palette.MUTED],
+		[display, shown_figure(), int(r * CENTRE_FIGURE), Palette.INK],
+		[body, centre.get("change", ""), int(maxf(14.0, r * 0.13)), str(centre.get("change_tone", "nothing"))],
+		[body, centre.get("election", ""), int(maxf(14.0, r * 0.13)), Palette.INK],
 	]
 	# Stage S25: a line's colour, or a verdict's word (the change, the capital), which is drawn with
 	# its mark before it (Palette.draw_verdict). A verdict's line set on two keeps the mark on the
@@ -4221,7 +4436,7 @@ func _draw_centre(n: Dictionary) -> void:
 			var wide := _text_w(line[0], words, int(line[2]))
 			if wide > across:
 				line = [line[0], words, maxi(12, int(line[2] * across / wide)), line[3]]
-			fitted.append(line)
+			fitted.append(line + [FIGURE_GAP])  # stage S32: a little air between the figure and its change
 			continue
 		if words.contains(" ") and _text_w(line[0], words, maxi(12, int(line[2] * 0.85))) > r * 1.35:
 			# Stage S17.1: a line in two parts goes on two lines at its point, which goes ("Capital
@@ -4245,7 +4460,7 @@ func _draw_centre(n: Dictionary) -> void:
 	var total := 0.0
 	for line in lines:
 		if str(line[1]) != "":
-			total += line[2] * leading
+			total += line[2] * (leading + (line[4] if line.size() > 4 else 0.0))
 	var y := c.y - total / 2.0
 	for line in lines:
 		if str(line[1]) == "":
@@ -4268,6 +4483,27 @@ func _draw_centre(n: Dictionary) -> void:
 			Palette.draw_verdict(_node_layer, f, Vector2(c.x - w / 2.0 + mark, y - size_px * 0.22), str(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, tone)
 		else:
 			_draw_text(_node_layer, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, line[3])
+		if line.size() > 4:
+			y += size_px * float(line[4])
+
+
+## Stage S32: the approval figure's size against the centre's radius (0.4 with capital beside it),
+## and the space under it, as a part of its size.
+const CENTRE_FIGURE := 0.5
+const FIGURE_GAP := 0.12
+
+
+## Stage S32: how much of the term has passed: the inside of the centre's rim fills in the main blue
+## from the top, round as the months go, over a faint track. Nothing is drawn out of office.
+func _draw_term_rim(c: Vector2, r: float) -> void:
+	var gone := shown_rim()
+	if gone < 0.0:
+		return
+	var width := maxf(3.0, 4.0 * _unit)
+	var at := r - _unit - width / 2.0
+	_node_layer.draw_arc(c, at, 0, TAU, 72, Color(Palette.INK, 0.08), width, true)
+	if gone > 0.0:
+		_node_layer.draw_arc(c, at, -PI / 2.0, -PI / 2.0 + TAU * gone, maxi(4, int(72 * gone)), Palette.PRIMARY, width, true)
 
 
 ## Stage S25: a centre line's width, with its verdict's mark where it wears one.
@@ -4304,7 +4540,7 @@ func _draw_label(n: Dictionary) -> void:
 	var body: Font = frame["body"]
 	var centre_at: Vector2 = frame["centre"]
 	var y: float = frame["y"]
-	var figure := str(n["value"]) if frame["figured"] and key != focus else ""
+	var figure := shown_value(n) if frame["figured"] and key != focus else ""  # stage S32: counted as it moves
 	var fpx := figure_size(n)
 	if key == focus:
 		# The focused node's label sits on a tag of card stock, with its value under it.

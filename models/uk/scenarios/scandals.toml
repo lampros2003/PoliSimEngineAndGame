@@ -1,0 +1,23 @@
+# Stage S30: a test of scandals (tools/uk/scandals.py). The 2025 game, with an opposition
+# party's scandal sure to strike in the second month (news from the third) and one in a
+# governing party in the fourth (a question at its end). No other scandal strikes. Not a
+# scenario to play: it has no title, so the start screen does not list it.
+[scenario]
+model = ".."
+seed = 2025
+steps = 12
+preset = "central"
+
+[params]
+vote_wear_effect = -0.022
+lender_premium_effect = 0.75
+vote_finances_effect = 1.0
+scandal_odds_government = 0.0
+scandal_odds_per_year = 0.0
+scandal_odds_opposition = 0.0
+scandal_sure_opposition_month = 2
+scandal_sure_government_month = 4
+
+# The game's board and words are the 2025 scenario's.
+[play]
+from = "2025.toml"

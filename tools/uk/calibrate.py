@@ -502,7 +502,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     (out_dir / "calibration.toml").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     detail = (("population.toml", "industries.toml", "households.toml", "politics.toml", "trade.toml",
                "functions.toml", "emissions.toml", "nhs.toml", "prices.toml", "situations.toml", "dilemmas.toml", "capital.toml", "policies.toml",
-               "finances.toml", "labour.toml", "statistics.toml", "beliefs.toml")
+               "finances.toml", "labour.toml", "statistics.toml", "beliefs.toml", "scandals.toml")
               if people else ())
     files = ["calibration.toml", "economy.toml", *detail]
     fills = {**write_population(out_dir, a), **write_industries(out_dir)} if people else {}
@@ -603,7 +603,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         fills["benefits_expr"] += " + policy_benefits"
     for name in ("model.toml", "economy.toml",
                  *(d for d in detail if d not in ("households.toml", "politics.toml", "trade.toml", "functions.toml",
-                                                  "emissions.toml", "nhs.toml", "beliefs.toml"))):
+                                                  "emissions.toml", "nhs.toml", "beliefs.toml", "scandals.toml"))):
         text = (HERE / "template" / name).read_text(encoding="utf-8")
         for k, val in opening.items():
             text = text.replace("{{opening.%s}}" % k, str(val))
@@ -614,6 +614,9 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         if "{{" in text.replace("{{double braces}}", ""):
             raise SystemExit(f"{name}: a placeholder was not filled")
         (out_dir / name).write_text(text, encoding="utf-8", newline="\n")
+    if people:  # Stage S30: scandals, a chance each month that a party is hit (tools/uk/scandals.py)
+        import scandals
+        (out_dir / "scandals.toml").write_text(scandals.write(), encoding="utf-8", newline="\n")
     if people:  # stage S15.2: the stances and the new groups' reactions, from every lever written above
         import beliefs
         (out_dir / "beliefs.toml").write_text(beliefs.write(out_dir).replace("{{public_pay_2024}}", str(monthly(v.public_pay))),
