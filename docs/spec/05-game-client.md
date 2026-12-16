@@ -147,8 +147,8 @@ are not controls and the keyboard passes them by.
 then says to answer it first) and after the player has lost. Advancing asks the engine at
 once, then closes the popup, the report and the notice line, and records what the report
 will compare with. A month asked for
-while the engine is finishing something else is queued and runs as soon as it is free,
-never dropped.
+while the engine is finishing something else is kept and runs after the month in hand,
+never dropped. Queued months do not run while a sheet is open or under election night.
 
 ## The board
 
@@ -306,7 +306,7 @@ be introduced.
 ## Popups
 
 `popup.gd` shows one popup at a time: a card 640 pixels wide, one column, sized to what it
-holds, that fades in and rises 8 px over 120 ms (it is placed by the node, top-bar figure or budget line that was
+holds, that fades in and rises 8 px over 80 ms (it is placed by the node, top-bar figure or budget line that was
 clicked), closes faster than it opens, and dims the board, which then ignores the pointer. Esc or a click
 outside closes it. Following something inside it (a cause, a policy, a group) replaces its
 content and offers **Back**; a section opened inside asks it to fit again. At 1920x1080 no
@@ -437,10 +437,10 @@ click outside when `closable`. Opening one closes the popup and any other sheet.
   the first with something to add, or the area of the policy asked for, scrolled to its
   row), each policy not in force with its pictogram, its `line` (else the first sentence of
   its lever's `doc`), the smallest step's cost in political capital, the vote
-  `vote_preview` gives it (a tick and the count when it would pass, a cross and the count when it
+  `vote_preview` gives it (the word Commons, then a tick and the count when it would pass, a cross and the count when it
   would be voted down, a cross and the shortfall when the capital is short), and the groups **For** and **Against**: the three whose approval the effects table
   has the smallest step raise most and the three it lowers most (moves under 0.0005 left
-  out; "measuring…" while the table runs). The list scrolls when it is taller than the
+  out). The list scrolls when it is taller than the
   window leaves. Choosing a row closes the sheet and opens the policy's popup at that step.
   It is rebuilt each time it opens.
 - A question (a dilemma), election night, Keys and the key are sheets too.
@@ -454,7 +454,7 @@ those; matches rank by the latest of those places any word needed (the label fir
 by whether the label begins with the first word, then by kind (policies, statistics,
 groups, situations, policies to add). Each key typed runs the query on the index, with no
 engine call. Under the field a list shows the first ten matches grouped by kind ("and N
-more on the board" for the rest, "Nothing called that." for none); the board dims to the
+more on the board" for the rest, "Nothing called that." for none; a second list is headed "Other statistics"); the board dims to the
 matches' nodes (a situation's node is its statistic's) and lights the chosen one. The
 arrows and the pointer move the choice; Enter or a click opens it: a node's popup, a
 situation's popup on its node, or the Add policy sheet at a policy not in force. Esc clears
@@ -470,7 +470,7 @@ down or refused; *Situations* that began or ended; *Election*, a general electio
 months, whose line opens Parliament; *Decisions*, the answers given; and *Moved most*, up
 to four board indicators and groups, ranked by the change against the value's own mean
 monthly move before, tinted by `better`. Stage S21: in a one-month report in which a bill
-took effect, each *Moved most* line also carries the bills' part of its move, "your bills
+took effect, each *Moved most* line also carries the bills' part of its move, "from your bills
 +2.10 pts" (the figure now less the figure the month gives without the bills, from the
 bridge's `without_bills` event; the report's `aside`), filled in when it arrives; nothing
 in a month with no bill, nor for a report of several months. Stage S14.1: it is a window 460 pixels wide over
@@ -550,7 +550,7 @@ is the one that holds.
   under the pointer. A tick on a slider's track is the value in force. Add policy's rows end
   in a button carrying the coin and the price, disabled when it cannot be afforded.
 - **What scrolls says so** (`popup.gd`, `MoreBelow`, used by `sheet.gd` too): the last 40 px
-  fade under a small triangle while there is more below; nothing is drawn, and nothing
+  fade while there is more below, and a chevron in a white circle at the bottom edge says the card scrolls. A scrolled card ends between two rows and always shows its scroll bar. Nothing is drawn, and nothing
   redrawn, for a card that does not scroll.
 - **Parliament** opens with figures under their names (Government, Seats, Approval, Turnout;
   and since the election, spending per person served on health, education and policing, and
@@ -913,6 +913,12 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
 
 ## The look (stage S31)
 
+A group's row in the report under a coalition reads "The young: coalition approval".
+The group wheel has light tile edges and empty tracks. A question's answer buttons are one
+even row across the sheet. A screen reader hears the lead of a note, the same words a sighted
+player sees. Rows under "More settings" and folds that start shut are built when first shown.
+The Keyboard sheet lists F5, "Reload files".
+
 The colour scheme is Union navy. `client/scripts/palette.gd` holds every colour and name; this
 section says what each is for.
 
@@ -935,7 +941,7 @@ section says what each is for.
 - A main button that cannot be pressed is grey with muted words.
 - **Next month**, **3 months** and **Year** are one control: the main button and a pale
   `Segment` button for each run, the same height.
-- A popup, a sheet and the report fade in and rise 8 px over 120 ms. The veil behind a card is
+- A popup, a sheet and the report fade in and rise 8 px over 80 ms. The veil behind a card is
   light.
 - A slider has a light track, a filled part in the main blue and a round handle.
 - A column's or a tile's head is in sentence case (`Palette.column_head`). Small capitals are
@@ -1321,7 +1327,7 @@ run only those).
 | `tests/second_model.gd` | A model with different names (`models/mini`) gets a working Budget, an automatic board with two policies, two headline figures, and a lever change that reaches the Budget |
 | `tests/politics_check.gd` | Stage S5.5, run twice: in `2025.toml`, after a month Parliament shows the 2024 House (411 centre-left seats and the rest), the government's poll rating and the next election in July 2029, and (stage S15.3) as many stance scales and place rows as `[play.web] stances` and `places` give; in `early_election.toml`, the election in the second month is announced, the player has lost office, and advancing no longer moves time. Stage S17, a third session on the early election: a year asked for in one go runs across the election, which is announced all the same (a run of months is one event, and only an election in its last month used to count), the player has lost office, no question is put and time stops |
 | `tests/web_walk.gd` | Stage S6.1, through the board: the shortest chain of the model's own connections from the basic rate to the government's poll rating (stage S14.4: from the bridge's `path`), walked back from the rating's popup by following each cause, each step opening that value's popup, and Back |
-| `tests/bill_vote.gd` | Stage S5.4: in the UK's hung-parliament test scenario the player's coalition raises the basic rate through its popup and is voted down 324 to 326: the rate keeps its value, the change is recorded as defeated, the player is told, and the chart marks nothing |
+| `tests/bill_vote.gd` | Stage S5.4: in the UK's hung-parliament test scenario the player's coalition raises the basic rate through its popup and is voted down 324 to 326: the rate keeps its value, the change is recorded as defeated, the player is told, and the chart marks nothing; stage S31: in the month after an election that changes who governs, approval figures show no change and those rows are left out of "Moved most" |
 | `tests/capital_check.gd` | Stage S12.5: after a month the capital shows (at the centre since S14.1); a basic rate of 22% costs 7.4; two big bills in one month leave the second refused, and the player is told |
 | `tests/board_check.gd` | Stage S13.2: every pictogram `[play.web]` names exists in `client/icons` (stage S15.3); the UK board is built from `[play.web]` with exact counts, all read from the scenario (its areas; the policies in force; those not in force kept off it, at least one, each area offering exactly its own; the indicators; the groups in the scenario's order and families); the board holds only centre, group, indicator and policy nodes (no `introduce` node); every lever is on the board or available to introduce. At 1366x768, 1920x1080 and 2560x1440 (the board's size being the window less the top bar and the strip): no two nodes and no labels shown at rest overlap, no node or label is off the board, no node or label but a group's own lies in the group ring or on the rim's area names, and the ring has no faults (an arc running into the next, shorter than its pictogram needs, or out of its family's order; `ring_problems()`); the ring is a circle; every policy and indicator is labelled at rest; the groups' names are at rest all or none. Stage S15.1: the ring grown to thirty groups (the scenario's, its last family filled with copies) at 1366x768 still has no overlap and no fault, its names all at rest or none. A drag and the wheel move no node; every indicator's colour follows its `better`; every node kind opens the right popup (the centre opens Parliament); a basic rate typed in Income tax's popup waits with its cost; pointing at a policy shows links, none passing under the centre; the Budget's lines open popups. Then `models/mini` gets an automatic board |
 | `tests/forecast_check.gd` | Stage S13.3: after a month a basic rate of 21% shows, under "In a year", income tax and the budget balance up, and the Commons vote line says it would pass; once the effects table has arrived, Income tax's links are measured and point the way the table has the rate move them; a VAT rise typed after an expensive income tax bill says there is not enough capital |
@@ -1341,7 +1347,7 @@ run only those).
 | `tests/keyboard_check.gd` | Stage S24, with real key events on the UK: the start screen by the keyboard; Space runs a month and Enter never does; Esc, Tab, the Menu, the size of the screen, "Letter keys" and Ctrl with plus, minus and nought; a question closed with Esc comes back; the board by the arrows (every node reached from every other, lit, ringed and opened by Enter); a chart's and the map's months and places by the arrows; the Tab order follows the screen |
 | `tests/reader_check.gd` | Stage S24, with real key events on the UK: every control that takes the keyboard has a name that can be spoken, a fold says if it is open, a tooltip is also the control's description and shows beside the control a Tab gave the keyboard to, a card or sheet has a name when it opens, the live lines are read out, and each headline chip and Budget line carries its figure and change |
 | `tests/text_check.gd` | Stage S29: the Menu's "Size of the text" offers each size the window holds and applies it at once; at the largest size on a 1366x768 window a chosen few cards and sheets still fit; the size composes with the size of the screen; and no script sets a size of type but `palette.gd`'s one function |
-| `tests/state_check.gd` | Stage S31: eleven cases of input that came at an awkward time, each a bug found and fixed: a double click on a node or the date leaves its card open; the mouse wheel over a policy's slider scrolls the card and puts no bill; a card is placed inside the window again when the window shrinks; a sheet whose keyboard owner was freed still closes; the end of the term waits for election night; Parliament's tables built again after a game of another model keep no freed scale; a load closes the open question and the old report; Undo takes away the year ahead; New game on the end-of-term sheet asks first; Next month pressed while the engine is busy runs once it is free; the board after a load is laid out as it was before the save |
+| `tests/state_check.gd` | Stage S31: twelve cases of input that came at an awkward time, each a bug found and fixed: a double click on a node or the date leaves its card open; the mouse wheel over a policy's slider scrolls the card and puts no bill; a card is placed inside the window again when the window shrinks; a sheet whose keyboard owner was freed still closes; the end of the term waits for election night; Parliament's tables built again after a game of another model keep no freed scale; a load closes the open question and the old report; Undo takes away the year ahead; New game on the end-of-term sheet asks first; Next month pressed while the engine is busy runs once it is free; the board after a load is laid out as the played game had it (the layout depends only on the game's start and the policies brought in since); a press of Next month while the engine is busy is kept and run after the month in hand, and queued months do not run while a sheet is open or under election night |
 
 **Spacing, contrast and type, held by checks (stage S17.1).** Every margin, and every gap
 between one thing and the next, is nought or on one scale, 4, 8, 12, 16, 24, 32 pixels,

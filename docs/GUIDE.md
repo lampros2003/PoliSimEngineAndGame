@@ -155,9 +155,8 @@ A policy that is not in force is not on the board. **Add policy** on the top bar
 opens one sheet: the areas down the side, each with how many policies it has to add (greyed
 when it has none), and for the area chosen, each policy not in force with a line on what it
 does, what the smallest step in would cost in political capital, how the Commons would vote
-on it, and the groups **For** and **Against**: the three it would raise most
-and the three it would lower most, from the same measured table as the links (while that
-table is still being measured the row says so). Each row ends in an **Add** button with its
+on it ("Commons", a tick or cross and the count), and the groups **For** and **Against**: the three it would raise most
+and the three it would lower most, from the same measured table as the links. Each row ends in an **Add** button with its
 price in political capital. Choose one and the sheet closes and its
 popup opens set to its smallest step: change the setting if you like, read **In a year**
 and the vote, and press **Put to the Commons**. The policy stands on the board as a ghost
