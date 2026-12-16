@@ -49,7 +49,7 @@ const STRIP_HEIGHT := Strip.HEIGHT
 ## Stage S25: Space runs a month; Enter never does (it presses what has the keyboard).
 ## Stage S26: the keys as they are now: the arrows and Home (on the board, a chart, the map and in
 ## menus) were missing, and the credits stood under the keys (they are a sheet of their own,
-## CREDITS, from the Menu).
+## CREDITS, from the Menu). Stage S31: the spaces that part the columns are on the widest key.
 const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 [cell][b]Enter[/b][/cell][cell]Press[/cell]
 [cell][b]Arrows[/b][/cell][cell]Move[/cell]
@@ -62,7 +62,7 @@ const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 [cell][b]A[/b][/cell][cell]Add policy[/cell]
 [cell][b]K[/b][/cell][cell]Key[/cell]
 [cell][b]/[/b][/cell][cell]Search[/cell]
-[cell][b]Ctrl+Plus, Ctrl+Minus[/b][/cell][cell]Larger, smaller[/cell]
+[cell][b]Ctrl+Plus, Ctrl+Minus[/b]      [/cell][cell]Larger, smaller[/cell]
 [cell][b]Ctrl+0[/b][/cell][cell]Automatic size[/cell]
 [cell][b]F11[/b][/cell][cell]Full screen[/cell][/table]"""
 
@@ -518,6 +518,7 @@ func _text_changed() -> void:
 		budget.build(catalogue, entries, str(play.get("government", "government")))
 		politics.build(play)
 		politics.build_groups(board, play.get("web", {}), scenario_path.get_base_dir())
+		_model_version += 1  # stage S31: so the refresh fills them
 		_refresh()
 	if _key_sheet != null and is_instance_valid(_key_sheet):
 		var was_open := _key_sheet.visible
@@ -821,6 +822,9 @@ func _build_bar() -> void:
 		button.accessibility_name = ["Next month", "3 months", "Year"][[1, 3, 12].find(spec[1])]  # stage S24: "3 mo" is not said
 		var count: int = spec[1]
 		button.pressed.connect(func() -> void: advance(count))
+		# Stage S31: a press while the engine is busy runs once it is free. The button is drawn
+		# disabled then, and a disabled button gives no "pressed".
+		button.gui_input.connect(func(event: InputEvent) -> void: _press_while_busy(button, count, event))
 		runs.add_child(button)
 		_advance.append(button)
 	row.add_child(_rule())
@@ -1288,6 +1292,7 @@ func _save_setting(section: String, key: String, value: Variant) -> void:
 
 ## Rebuilds everything that depends on the model: after opening, loading or reloading.
 func _model_changed() -> void:
+	_model_version += 1  # stage S31: the panels are built again: the next refresh fills them
 	catalogue = game.catalogue()
 	fmt.configure(catalogue, play)
 	entries.clear()
@@ -1437,9 +1442,17 @@ func _refresh(stepped := false) -> void:
 		_country.accessibility_name = "".join(kicker)
 		_kicker(true)
 		_fit_bar.call_deferred()
-	for key in _chip:
-		_show_chip(key, stepped)
-	_refresh_sheets()
+	# Stage S31: the chips and the sheets show the game's figures, which change only with a month,
+	# a load or a new model. A refresh for anything else (a lever moved, a card opened) leaves them.
+	var figures := Vector2i(game.steps_done(), _model_version)
+	var fresh := figures != _shown_figures
+	if fresh and figures.y != _shown_figures.y:
+		_governing_seen = null  # the sheet was built again
+	_shown_figures = figures
+	if fresh or stepped:
+		for key in _chip:
+			_show_chip(key, stepped)
+	_refresh_sheets(fresh)
 	Web.group_word = politics.approval_word()  # stage S26: the board's groups and the key say it too
 	var pending: Dictionary = game.pending()
 	for name in _costs.keys():
@@ -1502,16 +1515,44 @@ func _stance_moves() -> void:
 	politics.last_moved = words
 
 
-## The sheets' figures (read elsewhere too, so kept up to date while shut).
-func _refresh_sheets() -> void:
-	_stance_moves()
-	budget.refresh(func(row: String) -> Variant: return game.latest(row), func(row: String) -> Variant: return game.previous(row),
-		func(row: String) -> Variant:
-			var values: PackedFloat64Array = game.series(row)
-			return null if values.is_empty() or is_nan(values[0]) else values[0], game.steps_done())
+## The sheets' figures. Stage S31: only when the game's figures have changed (`fresh`). The
+## Budget is kept up to date while shut (its lines are read elsewhere). Parliament is filled
+## when it opens; while shut, only when the governing parties change, as the word "Coalition"
+## is read from it.
+func _refresh_sheets(fresh := true) -> void:
+	if fresh:
+		_stance_moves()
+		budget.refresh(func(row: String) -> Variant: return game.latest(row), func(row: String) -> Variant: return game.previous(row),
+			func(row: String) -> Variant:
+				var values: PackedFloat64Array = game.series(row)
+				return null if values.is_empty() or is_nan(values[0]) else values[0], game.steps_done())
+		_politics_due = true
+	if not _politics_due:
+		return
+	var governing: Variant = _governing_now()
+	if not _parliament_sheet.visible and governing == _governing_seen:
+		return
+	_politics_due = false
+	_governing_seen = governing
 	politics.refresh(func(name: String) -> Dictionary: return game.cells(name),
 		func(row: String) -> Variant: return game.latest(row), func(row: String) -> Variant: return game.previous(row),
 		game.steps_done())
+
+
+## Stage S31: the game's figures as the chips and sheets last showed them: [months run, model
+## version]. The version goes up when the panels are built again.
+var _shown_figures := Vector2i(-1, -1)
+var _model_version := 0
+var _politics_due := true
+var _governing_seen: Variant = null
+
+
+## Stage S31: which parties govern now, as Parliament reads it (null for a model without them).
+func _governing_now() -> Variant:
+	var name := str(politics.settings.get("governing", ""))
+	if name == "":
+		return null
+	return game.cells(name).get("values", PackedFloat64Array())
 
 
 ## A figure on the top bar; after a month it counts to its new value.
@@ -1737,8 +1778,13 @@ func _show_centre(capital: float) -> void:
 	board.centre = centre
 
 
+## Stage S31: the month buttons' state as `_set_controls` last set it, the engine aside.
+var _controls_on := false
+
+
 func _set_controls(enabled: bool) -> void:
 	var busy := game != null and game.is_busy()
+	_controls_on = enabled
 	# Stage S9.1: no month runs while a dilemma waits for an answer. Stage S24: and the month
 	# buttons bring the question back (they lay dead, disabled, once it was closed with Esc, and
 	# no key could bring it back): Next month says "Decide" in the room of its own words, so
@@ -2953,8 +2999,24 @@ func _screen_tab(event: InputEvent) -> bool:
 ## Next month from the keys: or the question waiting, put again (stage S24: it could not be
 ## brought back by any key once closed with Esc).
 func _month_key() -> void:
-	if not _advance[0].disabled:
+	if not _advance[0].disabled or _busy_only(_advance[0]):
 		advance(1)
+
+
+## Stage S31: true when a month button is disabled only because the engine is at work. A press
+## of it then waits for the engine. It was lost before.
+func _busy_only(button: Button) -> bool:
+	return button.disabled and _controls_on and (button == _advance[0] or unanswered_dilemmas().is_empty())
+
+
+## Stage S31: a click, or Enter or Space on it, on a month button disabled while the engine works.
+func _press_while_busy(button: Button, count: int, event: InputEvent) -> void:
+	if not _busy_only(button):
+		return
+	var click: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed
+	if click or (event.is_action_pressed("ui_accept") and not event.is_echo()):
+		button.accept_event()
+		advance(count)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -3094,7 +3156,8 @@ func advance(months: int) -> void:
 	if game.is_busy():
 		# Stage S14.1: the engine is finishing something (copying the game for the effects
 		# table, say): the months run as soon as it is free, never dropped.
-		_queued = months
+		# Stage S31: each press counts. A second press used to replace the first.
+		_queued += months
 		return
 	if not unanswered_dilemmas().is_empty():
 		ask_dilemma()
@@ -4213,10 +4276,6 @@ func _process(_delta: float) -> void:
 		return
 	var events := game.poll()
 	var whole := false
-	if _queued > 0 and not game.is_busy():
-		var months := _queued
-		_queued = 0
-		advance(months)
 	for event in events:
 		match str(event.get("kind", event.get("type", ""))):
 			"stepped":
@@ -4345,3 +4404,9 @@ func _process(_delta: float) -> void:
 				_build_report()
 	elif _status.text == "working…" and not game.is_busy():
 		_set_controls(not failed and not lost)
+	# Stage S31: months pressed for while the engine was busy, once the month before them is
+	# shown (they ran before it was, and its report was lost).
+	if _queued > 0 and not game.is_busy():
+		var months := _queued
+		_queued = 0
+		advance(months)

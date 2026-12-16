@@ -12,7 +12,13 @@ extends SceneTree
 ## 7. a save loaded while a question is put closes that question, and the report of the game left
 ##    is gone (R opened it);
 ## 8. Undo of a change waiting takes away its year ahead (it stayed);
-## 9. the end of the term's New game asks first about months not saved, as the Menu's does.
+## 9. the end of the term's New game asks first about months not saved, as the Menu's does;
+## 10. a press of Next month (a key, a click) while the engine is busy runs once it is free (it was
+##    lost: the button was disabled, and a second press replaced the first);
+## 11. the board after a load is laid out as it was before the save (a policy introduced had
+##    been fitted in among the others, and a load laid the board out afresh, so the nodes and
+##    their names stood in other places). Six months run between, so the figures have changed
+##    since the policy came in.
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
 var main: Control
@@ -28,6 +34,7 @@ func _initialize() -> void:
 	main.save_path = ProjectSettings.globalize_path("user://state_check.psave")
 	main.advance(1)
 	await _settle()
+	await _press_while_busy()
 	await _double_click()
 	await _wheel()
 	await _undo()
@@ -37,11 +44,12 @@ func _initialize() -> void:
 	await _term_new_game()
 	await _load_during_question()
 	await _scales()
+	await _layout_after_load()
 	DirAccess.remove_absolute(main.save_path)
 	if _failed:
 		quit(1)
 		return
-	print("state: a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left")
+	print("state: a press of Next month while the engine is busy is kept; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left")
 	quit(0)
 
 
@@ -247,6 +255,59 @@ func _load_during_question() -> void:
 		_fail("7. the question '%s' stayed open over a loaded game that asks none" % main.dilemma_title())
 	if main.report.has_report():
 		_fail("7. the report of the game left (%s) can still be opened after a load" % main.report.title)
+
+
+func _press_while_busy() -> void:
+	var from: int = main.game.steps_done()
+	main.advance(1)
+	var busy: bool = main.game.is_busy()
+	main._month_key()  # Space
+	var button: Button = main._advance[0]
+	await _click(button.global_position + button.size / 2.0)
+	await _settle()
+	await _frames(10)
+	await _settle()
+	if not main.unanswered_dilemmas().is_empty():
+		print("state: case 10 not tested: a question was put")
+		return
+	if main.game.steps_done() != from + 3:
+		_fail("10. three presses of Next month (the engine busy: %s) ran %d months" % [busy, main.game.steps_done() - from])
+
+
+func _layout_after_load() -> void:
+	if main.introduce_policy("policy:ev_grant", 2500.0) == "":
+		_fail("11. the grant for electric cars could not be introduced")
+		return
+	main.close_popup()
+	main.advance(6)
+	await _settle()
+	await _frames(30)  # a glide, if any
+	var before := _layout()
+	main.save_game()
+	await _settle()
+	main.load_game()
+	await _settle()
+	await _frames(30)
+	var after := _layout()
+	var moved := PackedStringArray()
+	for key in before:
+		if str(before[key]) != str(after.get(key, "gone")):
+			moved.append("%s %s / %s" % [key, before[key], after.get(key, "gone")])
+	for key in after:
+		if not before.has(key):
+			moved.append(key + " new")
+	if not moved.is_empty():
+		_fail("11. after a load %d nodes or names stand elsewhere: %s" % [moved.size(), "; ".join(moved.slice(0, 4))])
+
+
+## Each node's place and size, and where its name stands, to the pixel.
+func _layout() -> Dictionary:
+	var out := {}
+	var board = main.board
+	for key in board.order:
+		var n: Dictionary = board.nodes[key]
+		out[key] = [(n["pos"] as Vector2).round(), roundf(float(n["r"])), (n.get("label_rect", Rect2()) as Rect2).position.round(), n.get("lines", PackedStringArray())]
+	return out
 
 
 func _click(at: Vector2, double := false) -> void:

@@ -153,8 +153,13 @@ func _fit(tell := true) -> void:
 	# A field keeps room for four characters; its button needs none.
 	if button:
 		add_theme_constant_override("minimum_character_width", 0)
+		remove_theme_stylebox_override("normal")
 	else:
 		remove_theme_constant_override("minimum_character_width")
+		# Stage S31: the typed words stand clear of the field's edge and the keyboard's ring.
+		var box := get_theme_stylebox("normal").duplicate() as StyleBox
+		box.content_margin_left = 12
+		add_theme_stylebox_override("normal", box)
 	if custom_minimum_size.x != wide:
 		custom_minimum_size.x = wide
 		if tell:
