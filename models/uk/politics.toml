@@ -1305,7 +1305,7 @@ entity = "household"
 expr = "safe_div(select(age1 >= 18, governing_choice[voter_type: voter_type_of1], 0.0) + select(age2 >= 18, governing_choice[voter_type: voter_type_of2], 0.0) + select(age3 >= 18, governing_choice[voter_type: voter_type_of3], 0.0) + select(age4 >= 18, governing_choice[voter_type: voter_type_of4], 0.0), 1.0 * adults, 0.0)"
 
 [var.household_in_young]
-label = "In the group: The young"
+label = "In the group: the young"
 type = "bool"
 unit = "1"
 phase = "politics"
@@ -1385,7 +1385,7 @@ entity = "household"
 expr = "type == 7 and children >= 1"
 
 [var.household_in_self_employed]
-label = "In the group: The self-employed"
+label = "In the group: the self-employed"
 type = "bool"
 unit = "1"
 phase = "politics"
@@ -1425,7 +1425,7 @@ entity = "household"
 expr = "region_code == 6"
 
 [var.household_in_north]
-label = "In the group: The North"
+label = "In the group: the North"
 type = "bool"
 unit = "1"
 phase = "politics"
@@ -1433,7 +1433,7 @@ entity = "household"
 expr = "region_code <= 2"
 
 [var.household_in_midlands]
-label = "In the group: The Midlands"
+label = "In the group: the Midlands"
 type = "bool"
 unit = "1"
 phase = "politics"
@@ -1441,7 +1441,7 @@ entity = "household"
 expr = "region_code == 3 or region_code == 4"
 
 [var.household_in_south]
-label = "In the group: The South"
+label = "In the group: the South"
 type = "bool"
 unit = "1"
 phase = "politics"

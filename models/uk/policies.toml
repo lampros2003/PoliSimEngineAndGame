@@ -49,7 +49,7 @@ range = [0, 4]
 leaning = "right"
 capital_weight = 0.8
 # Levels 0 (lenient) to 4 (tough); 2 is the 2024 practice.
-doc = "How tough sentences are, from lenient to tough, with the 2024 practice in the middle. Each step up holds about 8% more prisoners within two years, at about £52,000 a year each, and keeps a little more crime off the streets."
+doc = "How tough sentences are. The scale runs from lenient to tough, with the 2024 practice in the middle. Each step up holds about 8% more prisoners within two years, at about £52,000 a year each, and keeps a little more crime off the streets."
 
 [lever.cannabis_law]
 label = "Cannabis law"
@@ -89,7 +89,7 @@ value = 431033.3333333333
 
 [state.prison_population]
 label = "Prison population"
-doc = "Prisoners in England and Wales, following sentencing over about two years"
+doc = "Prisoners in England and Wales. The number follows sentencing over about two years"
 type = "real"
 unit = "person"
 phase = "accounts"
@@ -175,7 +175,7 @@ next = "crime_policy_level + (crime_policy_target - crime_policy_level) / crime_
 
 [var.crime_incidents]
 label = "Crime (incidents a year)"
-doc = "Crimes against households and adults in England and Wales a year, 9.2 million in the year to June 2024. Fewer with more police, tougher sentences and less drinking"
+doc = "Crimes against households and adults in England and Wales a year. There were 9.2 million in the year to June 2024. Fewer with more police, tougher sentences and less drinking"
 type = "real"
 unit = "incident/year"
 phase = "accounts"
@@ -192,7 +192,7 @@ default = 1.0
 range = [0.5, 2.0]
 leaning = "left"
 capital_weight = 0.6
-doc = "Duty on beer, wine, cider and spirits, as a multiple of the 2024 rates, which raised £12.6bn in 2023-24. A higher duty raises prices and receipts, and cuts drinking, alcohol deaths and some crime; drinkers dislike it."
+doc = "Duty on beer, wine, cider and spirits, as a multiple of the 2024 rates. It raised £12.6bn in 2023-24. A higher duty raises prices and receipts, and cuts drinking, alcohol deaths and some crime; drinkers dislike it."
 
 [lever.tobacco_duty]
 label = "Tobacco duty"
@@ -203,7 +203,7 @@ default = 1.0
 range = [0.5, 2.0]
 leaning = "left"
 capital_weight = 0.4
-doc = "Duty on cigarettes and tobacco, as a multiple of the 2024 rates, which raised £7.9bn in 2024-25. A higher duty cuts smoking, but pushes sales abroad and underground, so receipts rise little; smokers dislike it."
+doc = "Duty on cigarettes and tobacco, as a multiple of the 2024 rates. It raised £7.9bn in 2024-25. A higher duty cuts smoking, but pushes sales abroad and underground, so receipts rise little; smokers dislike it."
 
 [lever.sugar_levy]
 label = "Soft drinks levy"
@@ -214,7 +214,7 @@ default = 1.0
 range = [0.0, 3.0]
 leaning = "left"
 capital_weight = 0.2
-doc = "The levy on sugary soft drinks, as a multiple of the 2024 rates, which raised £338m in 2023-24. A higher levy speeds the cut in sugar, a small gain to health."
+doc = "The levy on sugary soft drinks, as a multiple of the 2024 rates. It raised £338m in 2023-24. A higher levy speeds the cut in sugar, a small gain to health."
 
 [lever.prescription_charge]
 label = "Prescription charge"
@@ -734,7 +734,7 @@ default = 0
 range = [0, 400000000]
 leaning = "left"
 capital_weight = 0.5
-doc = "Public money to insulate homes, beyond the schemes of 2024, in 2024 prices: none at the start. About £5,000 treats a home, cutting its heating, its bills and its emissions for good."
+doc = "Public money to insulate homes, beyond the schemes of 2024, in 2024 prices: none at the start. About £5,000 treats a home, cutting its heating, its bills and its emissions permanently."
 
 [param.insulation_cost_per_home]
 doc = "Public money to insulate a home (a judgement across loft, cavity and solid wall insulation)"
@@ -925,7 +925,7 @@ range = [0, 4]
 leaning = "right"
 capital_weight = 1.0
 # Levels 0 (very restrictive) to 4 (very liberal); 2 is the 2024 rules.
-doc = "How readily new homes get permission, from very restrictive to very liberal, with the 2024 rules in the middle. Each step toward liberal builds about 7.5% more homes within two years and more construction; home owners resist it, renters welcome it."
+doc = "How readily new homes get permission. It runs from very restrictive to very liberal, with 2024 in the middle. Each step toward liberal builds about 7.5% more homes within two years and more construction; home owners resist it, renters welcome it."
 
 [lever.social_housing]
 label = "Social housing programme"
@@ -1437,7 +1437,7 @@ default = 0.0
 range = [0.0, 20.0]
 leaning = "left"
 capital_weight = 0.5
-doc = "A charge on each car trip into the centre of every large city (London's own charge stays as it is): none beyond London in 2024. Traffic, congestion and pollution fall."
+doc = "A charge on each car trip into the centre of every large city. London's own charge stays as it is. None beyond London in 2024. Traffic, congestion and pollution fall."
 
 [param.congestion_trips]
 doc = "Car trips into the centres of the large cities outside London a month, before the charge: about 2 million a working day (a judgement)"
@@ -1637,7 +1637,7 @@ next = "public_pay_level * (1.0 + public_pay_settlement / 12.0)"
 
 [var.public_real_pay]
 label = "Public pay against prices"
-doc = "Public pay per employee against consumer prices, 1 in the first month: the plans uprate pay at 2% inflation, so prices rising faster squeeze it"
+doc = "Public pay per employee against consumer prices, 1 in the first month: the plans uprate pay at 2% inflation, so prices rising faster cut its real value"
 type = "real"
 unit = "1"
 plain = true

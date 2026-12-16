@@ -12,13 +12,13 @@ leaning = "left"
 doc = "A yearly tax on households' savings above the threshold, as a share of them"
 
 [param.wealth_tax_share_above]
-doc = "The share of households' deposits held above the threshold (a judgement: savings are concentrated among the richest households)"
+doc = "The share of households' deposits held above the threshold. Savings are concentrated among the richest households"
 type = "real"
 unit = "1"
 value = 0.4
 
 [param.wealth_tax_aversion]
-doc = "How strongly the richest fifth of voters hold the tax against the government: utility lost per unit of tax rate (a judgement: a 1% tax weighs about as much as a 2% fall in their income)"
+doc = "How much support the government loses among the richest fifth of voters for each unit of tax rate. A 1% tax weighs about as much as a 2% fall in their income"
 type = "real"
 unit = "1"
 value = 5.0

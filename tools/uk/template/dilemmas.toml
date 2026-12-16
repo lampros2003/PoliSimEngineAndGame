@@ -47,19 +47,19 @@ start = "months_elapsed >= 6"
 [[dilemma.pay_claim.option]]
 name = "meet"
 label = "Meet the claim"
-doc = "Public sector pay rises 4% above plans for good, about £12bn a year. No strikes"
+doc = "Public sector pay rises 4% above plans permanently, about £12bn a year. No strikes"
 effect = { public_pay = "round({base} * 1.04)" }
 
 [[dilemma.pay_claim.option]]
 name = "split"
 label = "Offer half"
-doc = "Pay rises 2% above plans for good. Some unions strike for three months and hospitals treat 5% fewer patients"
+doc = "Pay rises 2% above plans permanently. Some unions strike for three months and hospitals treat 5% fewer patients"
 effect = { public_pay = "round({base} * 1.02)", treatments = "{base} * select(pay_claim_age < 3, 0.95, 1.0)" }
 
 [[dilemma.pay_claim.option]]
 name = "refuse"
 label = "Hold to the plans"
-doc = "No more than planned. Doctors, nurses and teachers strike on and off for six months. Hospitals treat a tenth fewer patients, schools lose days and voters get tired of it"
+doc = "No more than planned. Doctors, nurses and teachers strike on and off for six months. Hospitals treat a tenth fewer patients, schools lose days and voters lose patience"
 months = 6
 effect = { treatments = "{base} * 0.9", service_target = "select(coord(function) == 1, {base} * 0.95, {base})", government_standing = "{base} - 0.01" }
 
@@ -104,7 +104,7 @@ start = "recession and unemployment_rate > 0.055"
 [[dilemma.bank_rescue.option]]
 name = "rescue"
 label = "Rescue it with public money"
-doc = "Subsidies double for six months, about £19bn in all, and the bank keeps lending. Voters dislike the bail-out for two years"
+doc = "Subsidies double for six months, about £19bn in all, and the bank keeps lending. Voters dislike the rescue for two years"
 effect = { subsidies = "round({base} * select(bank_rescue_age < 6, 2.0, 1.0))", government_standing = "{base} - select(bank_rescue_age < 24, 0.02, 0.0)" }
 
 [[dilemma.bank_rescue.option]]
@@ -141,7 +141,7 @@ effect = { public_investment = "round({base} * select(steelworks_age < 12, 1.03,
 [[dilemma.steelworks.option]]
 name = "close"
 label = "Let it close"
-doc = "Exports fall 0.3% for good. Voters in Wales and Yorkshire think less of the government for two years"
+doc = "Exports fall 0.3% permanently. Voters in Wales and Yorkshire think less of the government for two years"
 effect = { exports = "round({base} * 0.997)", government_standing = "{base} - select(steelworks_age < 24 and (type_region == 9 or type_region == 2), 0.05, 0.0)" }
 
 [dilemma.investor]
@@ -152,12 +152,12 @@ start = "months_elapsed >= 3 and rand(investor_chance) < 0.02"
 [[dilemma.investor.option]]
 name = "grant"
 label = "Offer a grant"
-doc = "2% more in subsidies, about £0.7bn a year, for two years. Business investment is 1% higher and exports 0.2% higher for good"
+doc = "2% more in subsidies, about £0.7bn a year, for two years. Business investment is 1% higher and exports 0.2% higher permanently"
 effect = { subsidies = "round({base} * select(investor_age < 24, 1.02, 1.0))", business_investment = "round({base} * 1.01)", exports = "round({base} * 1.002)" }
 
 [[dilemma.investor.option]]
 name = "decline"
-label = "Offer nothing special"
+label = "Offer nothing"
 doc = "The plant goes elsewhere. Nothing else changes"
 
 [dilemma.energy_shock]
@@ -168,7 +168,7 @@ again_after = 36
 
 [[dilemma.energy_shock.option]]
 name = "cap"
-label = "Cap household bills"
+label = "Cap energy bills"
 doc = "Subsidies rise by half for six months, about £9bn. Inflation is half a point a year higher while it lasts"
 months = 6
 effect = { subsidies = "round({base} * 1.5)", inflation = "{base} + 0.0004" }
@@ -216,7 +216,7 @@ start = "months_elapsed >= 17"
 [[dilemma.defence_summit.option]]
 name = "pledge"
 label = "Pledge more"
-doc = "1% more in public purchases for good, about £3.3bn a year. Voters of 50 and over approve for a year"
+doc = "1% more in public purchases permanently, about £3.3bn a year. Voters of 50 and over approve for a year"
 effect = { procurement = "round({base} * 1.01)", government_standing = "{base} + select(defence_summit_age < 12 and type_age >= 3, 0.01, 0.0)" }
 
 [[dilemma.defence_summit.option]]
@@ -275,7 +275,7 @@ effect = { government_standing = "{base} - select(type_age <= 1, 0.03, 0.0)" }
 [[dilemma.universities.option]]
 name = "merge"
 label = "Let some merge or close"
-doc = "Fewer students come from abroad, so exports are 0.2% lower for good. Voters under 25 are unhappy for a year"
+doc = "Fewer students come from abroad, so exports are 0.2% lower permanently. Voters under 25 are unhappy for a year"
 effect = { exports = "round({base} * 0.998)", government_standing = "{base} - select(universities_age < 12 and type_age == 0, 0.02, 0.0)" }
 
 # ---------------------------------------------------------------- the environment
@@ -308,7 +308,7 @@ start = "emissions_above_path and months_elapsed >= 18"
 [[dilemma.net_zero_warning.option]]
 name = "plan"
 label = "Adopt the committee's plan"
-doc = "Public purchases are 0.2% higher for good, about £0.7bn a year. Emissions per pound fall a further 1.2% a year. Voters under 35 approve for a year"
+doc = "Public purchases are 0.2% higher permanently, about £0.7bn a year. Emissions per pound fall a further 1.2% a year. Voters under 35 approve for a year"
 effect = { procurement = "round({base} * 1.002)", emission_intensity = "{base} * 0.999", government_standing = "{base} + select(net_zero_warning_age < 12 and type_age <= 1, 0.02, 0.0)" }
 
 [[dilemma.net_zero_warning.option]]
@@ -368,7 +368,7 @@ effect = { procurement = "round({base} * select(small_boats_age < 24, 1.002, 1.0
 
 [[dilemma.small_boats.option]]
 name = "offshore"
-label = "Process claims abroad"
+label = "Process asylum claims abroad"
 doc = "A deal with another country. Public purchases are 0.3% higher, about £1bn a year, for two years. Voters of 65 and over approve and voters under 35 disapprove"
 months = 24
 effect = { procurement = "round({base} * 1.003)", government_standing = "{base} + select(type_age == 4, 0.02, 0.0) - select(type_age <= 1, 0.02, 0.0)" }

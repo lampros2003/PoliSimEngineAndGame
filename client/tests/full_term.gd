@@ -109,7 +109,8 @@ func _initialize() -> void:
 		return _fail("after the term: %d elections, term announced %s" % [elections, main.term_announced])
 	# Stage S23: the end of the term after a load is the same end of term.
 	var whole := _term_figures()
-	if whole.size() < 2 or not whole[0].begins_with("THE ELECTION, " + ELECTION.to_upper()) or not whole[1].begins_with("BILLS PASSED"):
+	# Stage S31: these heads are in sentence case now.
+	if whole.size() < 2 or not whole[0].begins_with("The election, " + ELECTION) or not whole[1].begins_with("Bills passed"):
 		return _fail("the end of the term: %s" % [whole])
 	main._dialog.close()
 	# As a game opened afresh has it: no election night seen, so the verdict comes from the save.

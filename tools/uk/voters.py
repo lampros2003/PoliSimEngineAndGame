@@ -605,10 +605,11 @@ expr = "safe_div({" + ".join(f"select({voter.format(i=i)}, governing_choice[vote
         if key not in HOUSEHOLD_FLAGS:  # an estimated group: only a share by voter type
             continue
         flag = HOUSEHOLD_FLAGS[key]
+        inner = "the " + label[4:] if label.startswith("The ") else label  # Stage S31: one "the", in lower case
         expr = " or ".join(f"({flag.format(i=i)})" for i in range(1, ADULTS + 1)) if "{i}" in flag else flag
         out += f'''
 [var.household_in_{key}]
-label = "In the group: {label}"
+label = "In the group: {inner}"
 type = "bool"
 unit = "1"
 phase = "politics"

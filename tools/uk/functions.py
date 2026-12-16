@@ -39,7 +39,7 @@ FUNCTIONS = [
     ("public_order", "Police, courts and prisons", "Public order and safety: the police, fire services, courts and prisons",
      ["3."], []),
     ("transport", "Transport", "Roads, railways and the rest of transport", [], ["of which: transport"]),
-    ("social_care", "Social care", "Adult and children's social care and the other services of social protection "
+    ("social_care", "Social care", "Adult and children's social care and related services "
      "(benefits are separate)", ["10."], []),
     ("environment_housing", "Environment and housing", "Waste, pollution, nature, housing and local amenities",
      ["5.", "6."], []),
@@ -408,7 +408,7 @@ initial = 1.0
 [var.service_level_overall]
 label = "Service level, all public services"
 # The functions' service levels, weighted by their spending in 2024.
-doc = "Spending per person served across the public services, after prices, compared with the first month"
+doc = "Spending per person served, after prices, compared with the first month"
 type = "real"
 unit = "1"
 phase = "accounts"

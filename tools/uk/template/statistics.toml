@@ -188,7 +188,7 @@ expr = "select(productivity_drivers_at_start < -0.5, 100.0, 100.0 * (1.0 + produ
 
 [state.productivity]
 label = "Productivity"
-doc = "Output per job against 2024 = 100, beyond its trend: higher with more business and public investment, better schools and longer healthy lives, over about five years. Pay and exports follow it"
+doc = "Output per job, with 2024 as 100. It is the part above its trend: higher with more business and public investment, better schools and longer healthy lives, over about five years. Pay and exports follow it"
 type = "real"
 unit = "1"
 plain = true
@@ -365,7 +365,7 @@ value = 0.35
 label = "Inequality"
 # The households' own, scaled to the published level, less the wealth tax's effect (the records
 # hold no wealth).
-doc = "Inequality of household income on the Gini scale, 35% in 2023-24. The higher, the more unequal. A wealth tax lowers it (0.3 points for each 1%, a judgement)"
+doc = "How unequal household incomes are, 35% on the Gini scale in 2023-24. A wealth tax lowers it (0.3 points for each 1%, a judgement)"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -376,7 +376,7 @@ expr = "select(gini_at_start < 0.0, gini_2024, gini_2024 * gini_households / gin
 [var.tax_burden]
 label = "Tax burden"
 # The model's base month.
-doc = "Public sector current receipts as a share of output: 38.6% in 2024 (ONS, public sector finances)"
+doc = "Taxes and other public sector income as a share of output: 38.6% in 2024 (ONS, public sector finances)"
 type = "real"
 unit = "1"
 phase = "accounts"

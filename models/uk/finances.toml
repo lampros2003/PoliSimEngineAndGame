@@ -194,7 +194,7 @@ expr = "select(bank_rate_neutral < -0.5, bank_rate, clamp(bank_rate_neutral + ba
 
 [state.bank_rate]
 label = "Bank Rate"
-doc = "The Bank of England's policy rate: it moves each month a sixth of the way to what its rule asks, starting from 2024's 4.75%"
+doc = "The Bank of England's main interest rate. It started at 4.75% in 2024 and moves a sixth of the way to its target each month"
 type = "real"
 unit = "1"
 phase = "accounts"

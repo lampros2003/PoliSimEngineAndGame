@@ -261,7 +261,7 @@ type = "money"
 unit = "GBP/month"
 phase = "finance"
 # Public sector net borrowing with the sign reversed.
-doc = "Public sector receipts less spending: a surplus when positive, borrowing when negative"
+doc = "Public sector income less spending. A positive figure is a surplus and a negative one is borrowing"
 expr = "public_receipts - public_spending"
 
 [var.borrowing]

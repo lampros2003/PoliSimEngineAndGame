@@ -723,7 +723,7 @@ type = "real"
 unit = "1"
 phase = "{tp}"
 expr = "wsum(household, select(in_poverty, people, 0)) / wsum(household, people)"
-doc = "Share of people in households below 60% of the median income, adjusted for household size, before housing costs"
+doc = "Share of people in households below 60% of median income, before housing costs. Incomes are adjusted for household size"
 
 [var.child_poverty_rate]
 label = "Children in poverty"
