@@ -58,7 +58,7 @@ the new look and the faster engine.
 | S31.4 | Done |
 | S31.5 | Done |
 | S31.6 | Done |
-| S31.7 | In progress |
+| S31.7 | Done |
 | S31.8 | Done |
 | S31.9 | In progress |
 | S31.10 | In progress |
@@ -197,12 +197,50 @@ new. The contrast check holds 89 pairs (the raised panel ground went with its co
 - The Menu no longer lists "Reload model". F5 reloads the files, for people who write mods.
 - Labels are plain: "For" and "Against", "Share of voters", "Government borrowing rate",
   "State or market", "Liberty or order".
-- 62 answers to questions and 12 situations are rewritten in short sentences. Every figure
-  is the same.
+- 62 texts of questions and their answers and 12 situations are rewritten in short
+  sentences. Every figure is the same.
 - The UK model's text is changed in `tools/uk` and its templates, and the files are
   regenerated. `tests/test_generated.py` holds that.
 
 Checks that named the old words were changed to the new words: `feel_check`, `tour`, `look`,
 `contrast_check` (the guide's six lines), `start_screen`, `capital_check`, `bill_vote`,
 `dilemma_check`, `policies_check`, `people_check`, `reload_run`.
+
+### S31.7 Rust bugs and bridge speed
+
+The agent first reviewed the speed work of S31.1. The one `unsafe` block is sound and the
+fast paths agree with the slow ones at their edges.
+
+Bugs fixed, each with a test:
+
+1. The bridge accepted an answer to a question that was not open. The screen showed "Your
+   answer to ..." until the worker dropped it. The bridge now refuses it with the engine's
+   words.
+2. `polisim serve` stopped on a line that was not UTF-8. It now answers with an error and
+   goes on.
+3. After every month the worker copied the month before, to run it again without the
+   player's bills, even when no bill took effect. The screen waited 8 to 26 ms for it. The
+   copy is now made only when a bill took effect.
+4. The bridge could panic when a reloaded model's catalogue came before the month's cells.
+
+Speed, with the effects table running:
+
+| Measure | Before | After |
+|---|---|---|
+| A month, request to reply | 63 to 122 ms | 38 to 64 ms |
+| Engine free after that month | 86 to 152 ms | 38 to 64 ms |
+| A copy of the game to look ahead with | 6.5 ms | 2 ms |
+| Model copy on open, load and reload | 7 ms | 0 (shared) |
+| The effects table, 84 levers by 12 months | about 11 s | about the same |
+
+- A look ahead stops inside a month when a new request comes. Before, it finished the month.
+- A slider dragged starts one effects table when the drag ends. Before, each step started one.
+- The look-ahead threads run at low priority on Linux and use every core.
+
+Left: the effects table itself. Two thirds of a month's work is in values a lever reaches
+in the same month, so a table that works out only what a lever reaches would save a third at
+most, for a large change to the engine. `serve` accepts `step N` for any N.
+
+`tools/build_client.py` now puts the new library in place in one step. A copy over the old
+file crashed any game that had it loaded.
 
