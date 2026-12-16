@@ -40,7 +40,7 @@ const Bar := preload("res://scripts/bar.gd")  # stage S26: a change's verdict, a
 ##   (a tenth bloc)        olive   #999933, darkened to #8D8D27
 ## Tol lists them indigo, cyan, teal, green, olive, sand, rose, wine, purple, and sets no order
 ## for them; here each goes to the bloc it suits: the blocs that most often govern (the first
-## two) take colours far from good, bad and ochre (rose and wine are not brick and the game's
+## two) take colours far from good, bad and the waiting yellow (rose and wine are not brick and the game's
 ## red, nor Tol's green its sage), and the two yellows of the old set are now a sand and a
 ## blue. Tol's olive, which at 3 to 1 is sand again, is the tenth, which no scenario's bloc uses.
 ## Stage S27: the same nine hues again, each at a new lightness and depth of colour, its hue
@@ -49,7 +49,7 @@ const Bar := preload("res://scripts/bar.gd")  # stage S26: a change's verdict, a
 ## apart for a protanope: enough for patches, not for dots a few pixels across). A search over
 ## each hue's lightness and depth (scratchpad s27/lotZ/colour) holds every pair of the nine 21
 ## apart for a protanope and a deuteranope and 25 for ordinary sight, each 3 to 1 on card stock,
-## and no nearer the game's green, red and ochre than before (Green, once 18.5 from the better's
+## and no nearer the game's green, red and yellow than before (Green, once 18.5 from the better's
 ## green and 8.3 for a protanope, is now 23 for every sight). Nine colours dark enough for card
 ## stock leave a reader without red and green two things to tell them by, lightness and blue
 ## against yellow: with each hue kept the search found no better than 21, and more (25) asked
@@ -837,6 +837,12 @@ func _moved(now: Variant, before: Variant) -> Array:
 ## and the key's say which. The one place the word is made.
 func approval_word() -> String:
 	return COALITION if coalition else "Approval"
+
+
+## Stage S31: a group's share in running words, after its name ("The young: coalition approval",
+## "High incomes: approval"). "Coalition" alone there was read as a party's name.
+func approval_words() -> String:
+	return "coalition approval" if coalition else "approval"
 
 
 ## Stage S26: the one noun for the governing parties together, their share or their seats.

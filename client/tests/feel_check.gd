@@ -164,7 +164,7 @@ func _initialize() -> void:
 	var kept := [main.report.title, main.report.get("_sections"), main.report.cut_short()]
 	var many_lines := []
 	for i in 15:
-		many_lines.append({"text": "Line %d" % i, "name": "A statistic of the month %d" % (i + 1), "figure": "+0.%d pts" % i, "tone": "good", "key": "indicator:gdp", "aside": "your bills +0.%d pts" % i})
+		many_lines.append({"text": "Line %d" % i, "name": "A statistic of the month %d" % (i + 1), "figure": "+0.%d pts" % i, "tone": "good", "key": "indicator:gdp", "aside": "from your bills +0.%d pts" % i})
 		if i >= 8:  # a bill: its price under what became of it
 			many_lines[i]["price"] = 8.6
 	main.report.set_report("March 2026", [["What moved", many_lines.slice(0, 8), ""], ["Your bills", many_lines.slice(8, 15), ""]])

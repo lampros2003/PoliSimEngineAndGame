@@ -26,7 +26,7 @@ const NARROW := 150.0
 const BUTTON := 40.0
 
 const KINDS := {"policy": "Policies", "statistic": "Statistics", "group": "Groups", "situation": "Situations", "add": "Policies not in force",
-	"shelf": "Statistics off the board"}
+	"shelf": "Other statistics"}
 ## The matches listed at first; up to SPARE more are listed with them sooner than hidden
 ## behind a row that says only how many they are.
 const SHOWN := 10

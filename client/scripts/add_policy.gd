@@ -54,7 +54,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 		button.toggle_mode = true
 		button.button_group = group
 		# Stage S22: the area chosen is drawn as every chosen item is (a menu's row, the search's
-		# match, Parliament's tab): the ochre tint with the ink edge, not a grey tint.
+		# match, Parliament's tab): Palette.chosen_row, with its ink edge.
 		for state in ["pressed", "hover_pressed"]:
 			button.add_theme_stylebox_override(state, Palette.chosen_row(8, 4))
 		button.icon = a[1]
@@ -241,9 +241,13 @@ func _row(item: Dictionary) -> Button:
 			who.pop()
 		words.add_child(who)
 	elif bool(item.get("pending", false)):
-		var wait := Label.new()
-		wait.text = "Measuring…"
-		wait.theme_type_variation = "Muted"
+		# Stage S31: no word while the figures are worked out ("Measuring…" read as stuck); the
+		# room of a line stays, so the row does not jump when they come.
+		var wait := Control.new()
+		wait.name = "waiting"
+		wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wait.ready.connect(func() -> void:
+			wait.custom_minimum_size.y = wait.get_theme_font("font", "Label").get_height(wait.get_theme_font_size("font_size", "Label")))
 		words.add_child(wait)
 	# Stage S19: the price on a button, the vote under it.
 	var side := VBoxContainer.new()
@@ -362,6 +366,13 @@ func _vote(ayes: int, noes: int, passes: bool, words := "") -> HBoxContainer:
 	vote.add_theme_constant_override("separation", 4)
 	vote.alignment = BoxContainer.ALIGNMENT_END
 	vote.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Stage S31: "Commons" before the mark and the count, so the count reads as a vote.
+	if words == "":
+		var house := Label.new()
+		house.text = "Commons"
+		house.theme_type_variation = "Muted"
+		Palette.set_type(house, "body")
+		vote.add_child(house)
 	var mark := Control.new()
 	mark.custom_minimum_size = Vector2(14, 14)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER

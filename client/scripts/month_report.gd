@@ -121,7 +121,7 @@ func _input(event: InputEvent) -> void:
 ## A line with a `name` is set in two columns: the name, and its `figure` in the tone's colour;
 ## one without is its `text` alone. Stage S20: a report of several months (`span`) is headed by
 ## its span alone ("Jul 2025 to Nov 2025" under "The month's report" said one month and showed
-## five). A line of tone "ask" (a question that stopped the run) is in the question's ochre.
+## five). A line of tone "ask" (a question that stopped the run) is in the waiting colour (Palette.PENDING).
 ## Stage S22: both wear a kicker, a span's in the plural ("The months' report" over "July 2025 to
 ## November 2025"), so the two read as one sheet.
 ## Stage S27: a run cut short says by how much in its kicker (`cut`, "5 of 12 months": "The months'
@@ -253,7 +253,7 @@ func _line(item: Dictionary) -> Button:
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size.x = wide
 	# A line that opens something is a link, and looks it; one that opens nothing is plain ink.
-	# Stage S20: a question waiting in the ochre of its pennant (the shade of it that reads as text).
+	# Stage S20: a question waiting in the waiting colour that reads as text (Palette.PENDING).
 	for state in ["font_color", "font_focus_color", "font_disabled_color"]:
 		button.add_theme_color_override(state, Palette.PENDING if ask else (Palette.BLUE if key != "" else Palette.INK))
 	for state in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
@@ -305,7 +305,7 @@ func _line(item: Dictionary) -> Button:
 	label.offset_bottom = -4.0
 	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	button.add_child(label)
-	# Stage S21: what the month's bills did to the figure ("your bills +2.10 pts"), small and
+	# Stage S21: what the month's bills did to the figure ("from your bills +2.10 pts"), small and
 	# muted under it; nothing in a month with no bill.
 	var aside := str(item.get("aside", ""))
 	# Stage S27: a bill's line carries what it cost, the coin and its price under what became of it,

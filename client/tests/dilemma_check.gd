@@ -7,7 +7,7 @@ extends SceneTree
 ## Stage S27: the run cut short says so: the report's kicker "2 of 12 months" (the base month run
 ## first, alone) and the question that stopped it first in the report, under "Stopped by a
 ## question"; the answer's pennant says whose it is, "Your answer to Dock strike: ...", and is of
-## its own kind (tone "answer"), not a situation's colour nor the question's ochre.
+## its own kind (tone "answer"), not a situation's colour nor the question's yellow.
 
 var main: Control
 

@@ -6,13 +6,13 @@ extends Control
 ## seconds, before it could be read); the pennants and a line that opens or can be put away
 ## take the keyboard, wear the house ring, and act on Enter or Space as on a click.
 ## At its right, the situations in force and the questions and answers as pennants: green if
-## good, red if bad, blue if neither, ochre for a question waiting. Pointing at one says since
+## good, red if bad, blue if neither, yellow for a question waiting. Pointing at one says since
 ## when; a click opens it.
 ## Stage S21: the row never runs off the window: it keeps the order it is given (main puts
 ## the questions waiting first, stage S27) and, when the pennants are wider than the room, ends in one pennant
 ## "+5" that lists the rest. A pennant is shown whole or not at all.
 ## Stage S27: an answer the player gave is a pennant of its own kind (tone "answer"): card stock
-## with an ink staff and ink words, never a colour of news nor the ochre of a question waiting
+## with an ink staff and ink words, never a colour of news nor the yellow of a question waiting
 ## (it was the print's blue, and read as the game deciding). The count of the rest is "2 more", on
 ## a tab without a notch that opens its list ("+2" read as a change, and was not understood).
 
@@ -333,7 +333,7 @@ class Pennant extends Control:
 		var hot := get_global_rect().has_point(get_global_mouse_position())
 		draw_polyline(cloth, Palette.INK, 3.0 if hot else 1.5, true)
 		# Stage S27: an answer given wears an ink staff down its hoist, the player's mark on a cloth of
-		# card stock: neither a colour of news nor the ochre of a question waiting.
+		# card stock: neither a colour of news nor the yellow of a question waiting.
 		if tone == "answer":
 			draw_rect(Rect2(rect.position, Vector2(4.0, rect.size.y)), Palette.INK)
 		var font := Palette.text(600 if tone in ["ask", "more"] else 500)

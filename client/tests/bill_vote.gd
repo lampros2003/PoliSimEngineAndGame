@@ -11,6 +11,8 @@ extends SceneTree
 ## passes): the rise, typed as a player types it, leaves the top bar's capital as it is (no "→"),
 ## its price on the card is struck through, muted, and said to cost nothing; after the month its
 ## report line carries a price of nought and the capital's account spends nothing on bills.
+## Stage S31: that third month follows the election that made the coalition: the approval on the
+## top bar and the centre show no change, and the month's "Moved most" has no backing figures.
 
 var main: Control
 
@@ -38,6 +40,14 @@ func _initialize() -> void:
 	await _settle()
 	if main.lost:
 		return _fail("the player lost office at the election")
+	# Stage S31: the election month's figures are the old government's (one party), so its report
+	# names a group's share "approval", not "coalition approval".
+	while main.game.is_busy() or main.advance_queued():
+		await process_frame
+	await _settle()
+	var named_coalition: Array = Array(main.report.lines_shown).filter(func(l): return str(l).contains("coalition approval"))
+	if not named_coalition.is_empty() or main._backing_words() != "approval" or main.politics.approval_words() != "coalition approval":
+		return _fail("the election month's report names the old government's figures as the coalition's: '%s', %s" % [main._backing_words(), named_coalition])
 	# Stage S23: a bill that passes easily (a cut, which the Liberals' votes carry) does not name
 	# the blocs against it under the pointer: only one that falls or passes narrowly does.
 	var easy: Dictionary = main.game.vote_preview("basic_rate", 0.19)
@@ -101,6 +111,20 @@ func _initialize() -> void:
 	var told := Array(main.report.lines_shown).filter(func(l): return str(l).contains(": voted down, 324\u2013326"))
 	if not main.report.visible or told.size() != 1 or main.notice_text().contains("voted down"):
 		return _fail("the player was not told once: report %s %s, notice %s" % [main.report.visible, main.report.lines_shown, main.notice_text()])
+	# Stage S31: this is the month after the election changed who governs (the centre-left alone, then
+	# its coalition): backing for the government is not set against the old government's. The top
+	# bar's approval and the centre show no change, and "Moved most" leaves out the approval, the
+	# coalition's total and the groups' shares.
+	var approval_key: String = main._approval_key()
+	var moved_most: Array = []
+	for section in main.report._sections:
+		if str(section[0]) == "Moved most":
+			moved_most = section[1]
+	var backing: Array = moved_most.filter(func(l): return main.backs_government(str(l.get("row", ""))))
+	var bar_moved: String = main._chip[approval_key]["button"].get_meta("change").text
+	if not main.government_changed_since(main.game.steps_done() - 1) or bar_moved != "" or main.board.centre.has("change") \
+			or not backing.is_empty() or main._chip[approval_key]["button"].accessibility_name.contains("last month"):
+		return _fail("the month after the change of government sets its approval against the last one's: top bar '%s', centre '%s', moved most %s" % [bar_moved, main.board.centre.get("change", ""), moved_most.map(func(l): return l["text"])])
 	# Stage S27: the bill's line costs nought, and the capital's account spends nothing on bills.
 	var bill_line: Array = main.report._sections[0][1]
 	var account: Array = main.report._sections[1][1] if str(main.report._sections[1][0]) == "Political capital" else []

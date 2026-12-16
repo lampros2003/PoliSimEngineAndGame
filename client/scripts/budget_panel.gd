@@ -90,7 +90,8 @@ func _line(name: String, entry: Dictionary, sign: int) -> void:
 	var label := Button.new()
 	label.name = "line_" + name
 	label.text = str(entry.get("label", name))
-	label.accessibility_description = str(entry.get("doc", ""))  # Stage S31: the doc is no tooltip
+	# Stage S31: a screen reader is given only the lead of the line's note, as the board's notes are.
+	label.accessibility_description = Palette.lead(str(entry.get("doc", "")))
 	label.theme_type_variation = "LinkRow"
 	Palette.set_type(label, "body")  # stage S29: by its kind
 	label.alignment = HORIZONTAL_ALIGNMENT_LEFT

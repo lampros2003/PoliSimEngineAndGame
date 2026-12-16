@@ -2,7 +2,7 @@ extends SceneTree
 ## Stage S21: what the month's bills did, in the month's report (models/uk/scenarios/2025.toml).
 ## After a quiet first month, a third off health spending passes and a month runs: once the
 ## bridge has run that month again without the bill (on a thread, after the date and board
-## show the month), each figure that moved most carries its bills' part, "your bills ...",
+## show the month), each figure that moved most carries its bills' part, "from your bills ...",
 ## which is the figure now less the same figure in a second game that ran the month with no
 ## bill at all. A month with no bill carries nothing. Stage S23: a run of three months with a
 ## bill in its first (stopped short by a question in its second) carries its bills' part too,
@@ -137,7 +137,7 @@ func _asides(other: PoliSim) -> Array:
 			var part := float(main.latest_value(row)) - float(without)
 			var want: String = main.fmt.change(main.entries.get(str(item["entry"]), {}), part)
 			var got := str(item.get("aside", ""))
-			if (want == "no change" and got != "") or (want != "no change" and got != "your bills " + want):
+			if (want == "no change" and got != "") or (want != "no change" and got != "from your bills " + want):
 				_fail("%s: %s beside %s, its part %s" % [item["name"], got, item["figure"], want])
 				return []
 			said.append("%s %s · %s" % [item["name"], item["figure"], got])
