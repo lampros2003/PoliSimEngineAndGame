@@ -1902,15 +1902,13 @@ func _show_centre(capital: float) -> void:
 		if to_next <= 0 and (_election_held_at == game.steps_done() or game.latest(str(settings.get("election", ""))) == true):
 			to_next = term
 		centre["election"] = "Election in %d month%s" % [to_next, "" if to_next == 1 else "s"] if to_next > 0 else "Election this month"
+		centre["months"] = maxi(to_next, 0)  # stage S32: for the centre's rim, the term gone
 	# Stage S20: once the election is lost, the centre says so (it went on reading "Election this
 	# month" under the sheet's verdict).
 	if lost:
 		centre["election"] = "Out of office"
-	if capital >= 0.0:
-		var waiting := _spending()  # stage S27: a bill that would fall costs nothing
-		var leaves := _leaves(capital - waiting)
-		centre["capital"] = "Capital %.1f%s" % [capital, ((" · " if leaves.ends_with(" short") else " ") + leaves) if waiting > 0.0 else (" full" if _capital_full() else "")]  # stage S20: as on the top bar
-		centre["capital_tone"] = "bad" if waiting > capital else ("waiting" if waiting > 0.0 else "neither")  # stage S25: a verdict's word
+		centre.erase("months")
+	# Stage S32: the centre shows approval and the election only; the top bar keeps the capital.
 	board.centre = centre
 
 
