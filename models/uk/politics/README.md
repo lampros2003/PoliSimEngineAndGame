@@ -436,6 +436,12 @@ exactly the fitted model's response, to first order: the derivative of every opt
 the same. A large change moves the vote less than the fitted model would, and never below a party's core. The first
 month is the fitted model itself, to the last digit (`core_taken` is false until it is held).
 
+**Scandals under the core.** A scandal's fall in a party's utility (`scandal_effect`,
+scandals.toml) reaches only the free part too, for a governing bloc or an opposition one, so it
+counts `1 / (1 - core_weight)` times once the core is held. The stated sizes then hold to within
+a tenth of a point (models/uk/POLICIES.md, "Scandals"), and a scandal cannot take a party below
+its core.
+
 **The drift.** Six groups move toward a target, a share of their first-month size. The state
 `group_drift` goes `1 / drift_months` of the way to `drift_target` each month, and the target
 is held between `drift_low` and `drift_high`. A drifting group's members in each voter type are

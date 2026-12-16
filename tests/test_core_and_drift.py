@@ -147,6 +147,31 @@ class TheFloor(unittest.TestCase):
         self.assertGreater(lowest, months[-1]["core"][0])  # and keeps its core
         self.assertGreater(lowest, 0.09)
 
+    def test_no_party_falls_below_its_core_with_a_scandal_running(self):
+        """Stage S30: the worst government with a sure scandal in the opposition in the second
+        month and in the government in the fourth (an inquiry), at the stated size and at a
+        hundred times the inquiry's fall. No party goes below its core in any month."""
+        dilemmas = [d["name"] for d in model().dilemmas]
+        for fall in (None, 10.0):
+            params = {**FREE, "scandal_sure_opposition_month": 2, "scandal_sure_government_month": 4}
+            if fall is not None:
+                params["scandal_fall_inquiry"] = fall
+            sim = Simulation(model(), seed=SEED, params=params, commands={1: dict(WORST)})
+            struck, closest = 0, 1.0
+            for t in range(24):
+                row = sim.step()
+                struck += row["scandal_government_now"] + row["scandal_opposition_now"]
+                intention, core = sim.column("vote_intention"), sim.column("core_vote")
+                for b in range(BLOCS):
+                    self.assertGreaterEqual(intention[b], core[b], (fall, t, b))
+                closest = min(closest, intention[0] - core[0])
+                for d in dilemmas:
+                    if row.get(d + "_open"):
+                        sim.commands[t + 1] = {**sim.commands.get(t + 1, {}), d: 3 if d.startswith("scandal") else 1}
+            self.assertEqual(struck, 2, fall)
+            if fall is not None:  # the huge fall takes the governing party to its core, and no lower
+                self.assertLess(closest, 0.001)
+
     def test_every_kind_of_voter_keeps_its_core_share_of_each_choice(self):
         sim, _ = term(tuple(WORST.items()), 61)
         choice, core, weight = sim.column("choice"), sim.column("core_choice"), sim.column("core_weight")

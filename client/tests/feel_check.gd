@@ -17,9 +17,12 @@ extends SceneTree
 ## the month's news is on the line once its report is closed; the line keeps its first figure whole
 ## when the pennants are more than the room. Stage S27: a report of fifteen lines at 1366x768
 ## stays inside the window, its lines scrolling under its head with the sign of more below.
+## Stage S32: the centre without political capital, its rim the term gone; plain rings by default;
+## no motion without a display; a figure counted part-way; the paper's grain, faint.
 
 const Format := preload("res://scripts/format.gd")
 const Sound := preload("res://scripts/sound.gd")
+const Palette := preload("res://scripts/palette.gd")
 
 var main: Control
 
@@ -270,8 +273,33 @@ func _initialize() -> void:
 	await _settle()
 	if main.game.steps_done() != 1 or main.report.visible:
 		return _fail("the start screen's game: %d steps, report %s" % [main.game.steps_done(), main.report.visible])
-	if str(board.centre.get("figure", "–")) == "–" or str(board.centre.get("election", "")) == "" or str(board.centre.get("capital", "")) == "":
+	if str(board.centre.get("figure", "–")) == "–" or str(board.centre.get("election", "")) == "":
 		return _fail("the centre after the opening month: %s" % [board.centre])
+	# Stage S32: the centre says approval and the election only (the top bar keeps political
+	# capital), and its rim how much of the term has gone; the rings are plain unless a scenario
+	# asks for them by kind; without a display a month's change is in place at once; a figure
+	# counts up in the form of its new value, and two of different forms do not count; the paper's
+	# grain is there and faint.
+	if board.spoken("centre").contains("Capital") or board.term_gone() <= 0.0 or board.term_gone() >= 1.0:
+		return _fail("the centre: '%s', the term gone %.2f" % [board.spoken("centre"), board.term_gone()])
+	if not board.rings_plain or not board.plain_rings({}) or board.plain_rings({"rings": "kind"}) or not board.plain_rings({"rings": "plain"}):
+		return _fail("the rings: plain %s by default" % board.rings_plain)
+	main.advance(1)
+	await _settle()
+	if board.in_motion():
+		return _fail("a month's change moves on a board with no display")
+	var counted := [board.count_between("33.1%", "33.9%", 0.5), board.count_between("9,200,000", "9,200,418", 0.5),
+		board.count_between("£980m", "£1.02bn", 0.5), board.count_between(Format.MINUS + "0.5%", "0.5%", 0.5), board.count_between("1.0%", "2.0%", 1.0)]
+	if counted != ["33.5%", "9,200,209", "£1.02bn", "0.0%", "2.0%"]:
+		return _fail("figures counted half-way: %s" % [counted])
+	var grain = main.find_child("grain", true, false)
+	var tile: Image = Palette.paper_grain_image()
+	var darkest := 0.0
+	for y in range(0, tile.get_height(), 4):
+		for x in range(0, tile.get_width(), 4):
+			darkest = maxf(darkest, tile.get_pixel(x, y).a)
+	if not grain is TextureRect or darkest <= 0.0 or darkest > Palette.GRAIN + 0.01:
+		return _fail("the paper's grain: %s, darkest %.3f" % [grain, darkest])
 	for key in main._chip:
 		if main._chip[key]["button"].get_meta("value").text == "–":
 			return _fail("the top bar's %s is blank after the opening month" % key)

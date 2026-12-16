@@ -67,6 +67,18 @@ net_zero_warning = { icon = "thermometer", tone = "brick", beside = ["wind", "em
 fuel_protest = { icon = "megaphone", beside = ["fuel-duty", "fuel-duty"] }
 small_boats = { icon = "sailboat", tone = "blue" }
 gilt_crisis = { icon = "debt", tone = "brick", beside = ["bank-rate", "bank-rate"] }
+# Stage S30: scandals (tools/uk/scandals.py).
+scandal_expenses = { icon = "money-stack", tone = "brick", beside = ["homes", "homes"] }
+scandal_contract = { icon = "handshake", tone = "brick", beside = ["money-stack", "money-stack"] }
+scandal_messages = { icon = "megaphone", tone = "brick", beside = ["pensioner", "pensioner"] }
+scandal_conduct = { icon = "government", tone = "brick", beside = ["group-public-sector", "group-public-sector"] }
+scandal_grows = { icon = "megaphone", tone = "brick", beside = ["parliament", "parliament"] }
+scandal_partner_centre_right = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
+scandal_partner_liberal = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
+scandal_partner_populist_right = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
+scandal_partner_green = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
+scandal_partner_scottish_nationalist = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
+scandal_partner_welsh_nationalist = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
 election = { icon = "vote", tone = "blue", beside = ["parliament", "parliament"] }
 election_lost = { icon = "vote", tone = "brick" }
 term = { icon = "laurels", tone = "sage" }
@@ -198,17 +210,17 @@ groups = [
   { key = "motorists", label = "Motorists", icon = "group-motorists", row = "approval_motorists", share = "share_motorists", family = "Ways of life", estimate = "the National Travel Survey's share of households with a car, by income" },
   { key = "drinkers", label = "Drinkers", icon = "group-drinkers", row = "approval_drinkers", share = "share_drinkers", family = "Ways of life", estimate = "the Health Survey for England's share who drank in the last week, by age" },
 ]
-group_drivers = { income = "group_driver_income", jobs = "group_driver_jobs", prices_and_time = "group_driver_prices_and_time", services = "group_driver_services", standing = "group_driver_standing", finances = "group_driver_finances", stances = "group_driver_stances", conditions = "group_driver_conditions" }
+group_drivers = { income = "group_driver_income", jobs = "group_driver_jobs", prices_and_time = "group_driver_prices_and_time", services = "group_driver_services", standing = "group_driver_standing", finances = "group_driver_finances", stances = "group_driver_stances", conditions = "group_driver_conditions", scandals = "group_driver_scandals" }
 # Stage S13.4: a household as the group popup shows it: its flags and figures by name, the
 # data columns read in words through a dimension's labels ("column:dimension"), and its
 # account for the year (a "-" in front is taken away).
 household = { entity = "household", support = "household_support", net_income = "net_income", change = "income_change", adults = "adults", children = "children", region = "region_code:region", type = "type:household_type", account = ["household_earnings", "household_pensions", "-income_tax_year", "-employee_ni_year", "household_benefits"] }
-group_driver_labels = { income = "Their incomes", jobs = "Jobs where they live", prices_and_time = "Prices and time in office", services = "Public services and the climate", standing = "The government's decisions", finances = "The public finances", stances = "Where the government stands", conditions = "Rents, bills, pay and farm incomes" }
+group_driver_labels = { income = "Their incomes", jobs = "Jobs where they live", prices_and_time = "Prices and time in office", services = "Public services and the climate", standing = "The government's decisions", finances = "The public finances", stances = "Where the government stands", conditions = "Rents, bills, pay and farm incomes", scandals = "Scandals" }
 # Stage S14.1: a group's approval arc is green from approval_good, red below approval_bad,
 # mustard between (the share of its likely voters who back the government).
 # Stage S15.2: the row whose node a situation belongs to (the client lights it). The model's
 # [situation] tables take no other key, so the mapping is here.
-situations = { recession = "output_growth", strong_growth = "output_growth", high_unemployment = "unemployment_rate", high_inflation = "consumer_inflation_annual", debt_above_output = "debt_to_gdp", budget_surplus = "budget_balance", no_majority = "government_support", health_strain = "waiting_list", schools_strain = "school_attainment", policing_strain = "crime_incidents", services_improving = "service_level_overall", emissions_above_path = "emissions", emissions_on_track = "emissions", waiting_list_record = "waiting_list", waiting_list_falling = "waiting_list", crime_wave = "crime_incidents", healthy_life_falling = "healthy_life_expectancy", housing_shortage = "homes_built", building_boom = "homes_built", migration_high = "net_migration_annual", migration_falling = "net_migration_annual", lenders_confidence = "gilt_yield_now", homelessness_rising = "homelessness", strike_wave = "strike_days", rents_soaring = "rents" }
+situations = { recession = "output_growth", strong_growth = "output_growth", high_unemployment = "unemployment_rate", high_inflation = "consumer_inflation_annual", debt_above_output = "debt_to_gdp", budget_surplus = "budget_balance", no_majority = "government_support", health_strain = "waiting_list", schools_strain = "school_attainment", policing_strain = "crime_incidents", services_improving = "service_level_overall", emissions_above_path = "emissions", emissions_on_track = "emissions", waiting_list_record = "waiting_list", waiting_list_falling = "waiting_list", crime_wave = "crime_incidents", healthy_life_falling = "healthy_life_expectancy", housing_shortage = "homes_built", building_boom = "homes_built", migration_high = "net_migration_annual", migration_falling = "net_migration_annual", lenders_confidence = "gilt_yield_now", homelessness_rising = "homelessness", strike_wave = "strike_days", rents_soaring = "rents", scandal_centre_right = "government_support", scandal_liberal = "government_support", scandal_populist_right = "government_support", scandal_green = "government_support", scandal_scottish_nationalist = "government_support", scandal_welsh_nationalist = "government_support" }
 approval_good = 0.38
 approval_bad = 0.28
 # Stage S15.3: Parliament's four stances, each a scale with the belief groups at its ends

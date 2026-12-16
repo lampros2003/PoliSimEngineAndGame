@@ -18,6 +18,8 @@ use polisim_core::{RawTable as Toml, RawValue as Value};
 enum Shape {
     /// Text.
     Text,
+    /// `true` or `false`.
+    Flag,
     /// The name of one of the model's values (a leading `-` shows it negated).
     Name,
     /// A whole number from 1 to the bound.
@@ -127,6 +129,8 @@ const PLATE: Shape = Table(&[("icon", Text), ("tone", Tone), ("beside", TEXTS)])
 const PLAY: Shape = Table(&[
     ("title", Text),
     ("summary", Text),
+    // Stage S32: false keeps the scenario off the start screen.
+    ("listed", Flag),
     ("country", Text),
     ("currency_symbol", Text),
     ("currency_name", Text),
@@ -193,6 +197,8 @@ fn check(
     match (shape, value) {
         (Text, Value::String(_)) => Ok(()),
         (Text, _) => Err("must be text in quotes".to_string()),
+        (Flag, Value::Boolean(_)) => Ok(()),
+        (Flag, _) => Err("must be true or false".to_string()),
         (Name, Value::String(s)) if (places.known)(s.strip_prefix('-').unwrap_or(s)) => Ok(()),
         (Name, Value::String(s)) => Err(format!("names {s:?}, which the model does not have")),
         (Name, _) => Err("must be the name of one of the model's values, in quotes".to_string()),
@@ -356,6 +362,17 @@ mod tests {
         assert_eq!(notes.len(), 6, "{notes:?}");
         assert!(notes.iter().all(|n| n.starts_with("2025.toml: [play] ")), "{notes:?}");
         assert!(notes.iter().any(|n| n.contains("web.areas[") && n.contains("must be a table")), "{notes:?}");
+    }
+
+    #[test]
+    fn listed_is_true_or_false() {
+        let mut play = uk();
+        play.insert("listed".into(), Value::Boolean(false));
+        assert_eq!(mend(&mut play, "2025.toml", &places()), Vec::<String>::new());
+        play.insert("listed".into(), Value::String("no".into()));
+        let notes = mend(&mut play, "2025.toml", &places());
+        assert!(!play.contains_key("listed"));
+        assert!(notes.len() == 1 && notes[0].contains("listed must be true or false"), "{notes:?}");
     }
 
     #[test]

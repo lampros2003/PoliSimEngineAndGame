@@ -25,6 +25,11 @@ extends SceneTree
 ## 13. a card opened from a Budget line starts below the strip (it covered half the strip's words).
 ## 14. a node pointed at while the effects table comes in shows its name and detail only (it added
 ##    "measuring its effects…").
+## 15. Stage S32: two new games with other seeds meet their chances in other months (seed 30 puts
+##     the investor's question in month 3, seed 34 the floods' in month 2), and the same seed gives
+##     the same game again;
+## 16. a saved game, loaded, goes on month for month as the game it was saved from (its seed is in
+##     the save: the scenario's is another).
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
 var main: Control
@@ -54,11 +59,12 @@ func _initialize() -> void:
 	await _load_during_question()
 	await _scales()
 	await _layout_after_load()
+	await _seeds()
 	DirAccess.remove_absolute(main.save_path)
 	if _failed:
 		quit(1)
 		return
-	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring")
+	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring; two seeds give two games and the same seed the same; a loaded game goes on as the game saved")
 	quit(0)
 
 
@@ -356,6 +362,64 @@ func _layout_after_load() -> void:
 			moved.append(key + " new")
 	if not moved.is_empty():
 		_fail("11. after a load %d nodes or names stand elsewhere: %s" % [moved.size(), "; ".join(moved.slice(0, 4))])
+
+
+## 15 and 16. Stage S32: a new game's seed.
+func _seeds() -> void:
+	var path: String = main.find_file("models/uk/scenarios/2025.toml")
+	var a: Dictionary = await _seeded_game(path, 30, 4)
+	var b: Dictionary = await _seeded_game(path, 34, 4)
+	if a["asked"] == b["asked"] or a["asked"].is_empty() or b["asked"].is_empty():
+		_fail("15. seeds 30 and 34 put their questions alike: %s / %s" % [a["asked"], b["asked"]])
+	# 16. Seed 30's game saved in its first month, before its question; run to month 4, and loaded
+	# and run to month 4 again. Both are the game seed 30 gave above (the scenario's seed puts no
+	# question by then).
+	main.start_from_screen(path, PackedStringArray(), false, "", 30)
+	await _settle()
+	main.save_path = ProjectSettings.globalize_path("user://state_check.psave")
+	main.save_game()
+	await _settle()
+	var straight: Dictionary = {"asked": await _months(3), "hashes": main.game.hashes()}
+	main.load_game()
+	await _settle()
+	if main.game.steps_done() != 1:
+		_fail("16. the loaded game stands at month %d, not 1" % main.game.steps_done())
+		return
+	var loaded: Dictionary = {"asked": await _months(3), "hashes": main.game.hashes()}
+	if straight["asked"] != a["asked"] or straight["hashes"] != a["hashes"]:
+		_fail("15. seed 30 twice gave two games: %s / %s" % [a["asked"], straight["asked"]])
+	if loaded["asked"] != straight["asked"] or loaded["hashes"] != straight["hashes"]:
+		var at := 0
+		var l: PackedStringArray = loaded["hashes"]
+		var t: PackedStringArray = straight["hashes"]
+		while at < mini(l.size(), t.size()) and l[at] == t[at]:
+			at += 1
+		_fail("16. the loaded game parts from the game saved at month %d: questions %s / %s" % [at + 1, loaded["asked"], straight["asked"]])
+
+
+## Stage S32: a new game of `path` with `seed`, run to month `months` (each question answered with
+## its first answer): the questions put, by month, and the months' hashes.
+func _seeded_game(path: String, seed: int, months: int) -> Dictionary:
+	main.start_from_screen(path, PackedStringArray(), false, "", seed)
+	await _settle()
+	var asked: Dictionary = await _months(months - main.game.steps_done())
+	return {"asked": asked, "hashes": main.game.hashes()}
+
+
+## Runs `n` months, answering every question put with its first answer; the questions put, by name
+## and the month they were put in.
+func _months(n: int) -> Dictionary:
+	var asked := {}
+	for i in n + 1:
+		for d in main.unanswered_dilemmas():
+			asked[str(d["name"])] = main.game.steps_done()
+			main.answer_dilemma(str(d["name"]), 1)
+		await _settle()
+		if i == n:
+			break
+		main.advance(1)
+		await _settle()
+	return asked
 
 
 ## Each node's place and size, and where its name stands, to the pixel.

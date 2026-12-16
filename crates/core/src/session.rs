@@ -612,7 +612,16 @@ impl Session {
 
     /// Stage S7.1: starts a new game with mods the player chose, after the scenario's own.
     pub fn open_with_mods(path: &Path, mods: &[PathBuf]) -> Result<Session> {
-        let scenario = load_scenario_with_mods(path, mods)?;
+        Session::open_seeded(path, mods, None)
+    }
+
+    /// Stage S32: starts a new game with its own seed (`None` for the scenario's), so that
+    /// its chance events fall in other months. The seed is kept in the save.
+    pub fn open_seeded(path: &Path, mods: &[PathBuf], seed: Option<u64>) -> Result<Session> {
+        let mut scenario = load_scenario_with_mods(path, mods)?;
+        if let Some(seed) = seed {
+            scenario.seed = seed;
+        }
         let model = Arc::new(scenario.model.clone());
         let mut sim = Simulation::new(Arc::clone(&model), scenario.config())?;
         sim.set_tracing(true);
@@ -1264,6 +1273,9 @@ impl Session {
         sim.set_commands(commands);
         sim.set_tracing(true);
         let mut session = Session::assemble(path, scenario, Arc::clone(&model), sim);
+        // Stage S32: the game goes on with the seed it was saved with, which may not be the
+        // scenario's.
+        session.scenario.seed = session.sim.seed();
         for _ in 0..r.u32()? {
             let step = r.u64()?;
             let lever = r.text()?;

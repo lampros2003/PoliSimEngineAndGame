@@ -336,11 +336,15 @@ func _initialize() -> void:
 	for key in board.order:
 		if board.nodes[key]["pos"] != before[key]:
 			return _fail("%s moved under a drag or the wheel" % key)
-	# Colours: an indicator is green for a good thing, red for a bad one, blue for the rest.
+	# Colours: an indicator's state is green for a good thing, red for a bad one, blue for the rest
+	# (drawn so where a scenario has `rings = "kind"`).
 	for key in board.keys_of("indicator"):
 		var want: String = {"high": "better", "low": "worse"}.get(str(board.nodes[key]["better"]), "steady")
 		if str(board.nodes[key].get("state", "")) != want:
 			return _fail("%s (better %s) is %s" % [key, board.nodes[key]["better"], board.nodes[key].get("state")])
+		# Stage S32: plain rings by default (the scenario names none): every ring whole, in one ink.
+		if not board.rings_plain or board.ring_broken(str(board.nodes[key].get("state", "")), board.rings_plain):
+			return _fail("%s's ring is not plain (plain %s)" % [key, board.rings_plain])
 	main.close_popup()
 	for key in board.order:
 		var kind: String = board.nodes[key]["kind"]

@@ -39,6 +39,8 @@ preset = "central"
 # Presentation settings for the game client and `polisim play`. Not part of the run.
 [play]
 title = "Valmora (a test country)"
+# Stage S32: off the start screen; the checks open it by its path.
+listed = false
 summary = "A small invented country of eight million households. It has an economy and a budget but no parliament or elections."
 country = "Valmora"
 currency_symbol = "Cr"

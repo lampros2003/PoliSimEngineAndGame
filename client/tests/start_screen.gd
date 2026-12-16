@@ -5,7 +5,8 @@ extends SceneTree
 ## mod's lever is on the board, its receipts in the budget once set, and its name in the
 ## title. Stage S17.1: the mod adds something the model lacks (a dog licence), and the
 ## wealth tax that was the example, which doubles the UK's own since stage S15, is not
-## offered.
+## offered. Stage S32: the start screen lists the United Kingdom alone (Valmora has `listed =
+## false`), by its name with no list of one, and has no language choice.
 
 var main: Control
 const Settings := preload("res://scripts/settings.gd")
@@ -14,7 +15,7 @@ const Palette := preload("res://scripts/palette.gd")
 ## Stage S29: every key the game keeps in user://settings.cfg, and its default.
 ## (A number with the range the game reads it in.)
 const KEPT := [["ui", "fullscreen", false], ["ui", "letter_keys", true], ["ui", "scale", 0.0, 0.0, 4.0], ["ui", "text_size", 1.0, 1.0, 2.0],
-	["sound", "on", true], ["sound", "volume", 0.5, 0.0, 1.0]]
+	["sound", "on", true], ["sound", "volume", 0.5, 0.0, 1.0], ["sound", "music", true]]
 
 
 func _broken_settings() -> String:
@@ -44,7 +45,7 @@ func _broken_settings() -> String:
 			var got: Variant = Settings.read(k[0], k[1], k[2], k[3] if k.size() > 3 else -INF, k[4] if k.size() > 4 else INF)
 			if out == "" and (typeof(got) != typeof(k[2]) or got != k[2]):
 				out = "with %s.%s = %s the setting reads %s, not its default %s" % [k[0], k[1], wrong, got, k[2]]
-		if out == "" and (main.letter_keys != true or Sound.enabled != true or not is_equal_approx(Sound.volume, 0.5) or not is_equal_approx(main.text_size(), 1.0)):
+		if out == "" and (main.letter_keys != true or Sound.enabled != true or not is_equal_approx(Sound.volume, 0.5) or Sound.music != true or not is_equal_approx(main.text_size(), 1.0)):
 			out = "with every setting %s the game took %s, %s, %.2f, %.2f" % [wrong, main.letter_keys, Sound.enabled, Sound.volume, main.text_size()]
 		main.queue_free()
 		await process_frame
@@ -77,19 +78,21 @@ func _initialize() -> void:
 	var titles := PackedStringArray()
 	for scenario in screen.scenarios:
 		titles.append(str(scenario["title"]))
-	if titles != PackedStringArray(["The United Kingdom, 2025", "Valmora (a test country)"]):
+	if titles != PackedStringArray(["The United Kingdom, 2025"]):
 		return _fail("the start screen lists %s" % [titles])
+	# Stage S32: one country, named plainly (no list of one), and no language to choose.
+	var named: Label = screen.find_child("scenario_name", true, false)
+	if screen._choice.visible or named == null or not named.is_visible_in_tree() or named.text != "The United Kingdom, 2025":
+		return _fail("the one country is not named plainly: list shown %s, name %s" % [screen._choice.visible, named.text if named != null else "none"])
+	if screen.find_child("language_choice", true, false) != null:
+		return _fail("the start screen offers a language")
+	# Stage S32: no seed of its own in a run without a display: the scenario's.
+	if main.new_seed() != main.NO_SEED:
+		return _fail("a run without a display gives a new game the seed %d, not the scenario's" % main.new_seed())
 	if screen.tick("wealth_tax"):
 		return _fail("the start screen offers a wealth tax as a mod, which the UK model already has")
 	if not screen.tick("dog_licence"):
 		return _fail("the dog licence mod is not offered for the UK")
-	screen._choice.select(1)
-	screen._choice.item_selected.emit(1)
-	if screen.tick("dog_licence"):
-		return _fail("the UK's mod is offered for Valmora")
-	screen._choice.select(0)
-	screen._choice.item_selected.emit(0)
-	screen.tick("dog_licence")
 	screen._new.pressed.emit()
 	await _settle()
 	if not main.started or main.start_screen != null:
@@ -122,7 +125,7 @@ func _initialize() -> void:
 		lines.append(str(line["entry"].get("label", line["name"])))
 	if not lines.has("Dog licences"):
 		return _fail("the budget has no dog licences line: %s" % [lines])
-	print("start screen: shown, every setting its default, on settings files of every key a word, a list, a map, an absurd or a negative number and one that does not parse; the UK and Valmora listed, the dog licence mod offered for the UK (and no wealth tax, which the model has), chosen, and in play (£%.0fm a year)" % (paid * 12.0 / 100.0 / 1e6))
+	print("start screen: shown, every setting its default, on settings files of every key a word, a list, a map, an absurd or a negative number and one that does not parse; the UK alone listed, by name, with no language, the dog licence mod offered for the UK (and no wealth tax, which the model has), chosen, and in play (£%.0fm a year)" % (paid * 12.0 / 100.0 / 1e6))
 	quit(0)
 
 

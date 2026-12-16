@@ -101,6 +101,31 @@ fn saved_game_continues_exactly() {
     assert!(Session::load(&baseline(), &bytes[..bytes.len() - 3]).is_err());
 }
 
+/// Stage S32: a game opened with a seed of its own draws other chances from the first
+/// month; without one it is the scenario's run; and its save keeps the seed, so the loaded
+/// game goes on month for month as the game it was saved from.
+#[test]
+fn a_seed_of_its_own_gives_another_game_and_its_save_keeps_it() {
+    let mut scenario_seed = Session::open(&baseline()).unwrap();
+    let mut same = Session::open_seeded(&baseline(), &[], None).unwrap();
+    let mut other = Session::open_seeded(&baseline(), &[], Some(987_654_321)).unwrap();
+    play(&mut scenario_seed, 12);
+    play(&mut same, 12);
+    play(&mut other, 12);
+    assert_eq!(same.history().hashes, scenario_seed.history().hashes);
+    assert_ne!(other.history().hashes[0], scenario_seed.history().hashes[0], "another seed, another first month");
+
+    let bytes = other.save();
+    let mut loaded = Session::load(&baseline(), &bytes).unwrap();
+    assert_eq!(loaded.scenario().seed, 987_654_321);
+    for _ in 12..30 {
+        other.step().unwrap();
+        loaded.step().unwrap();
+    }
+    assert_eq!(loaded.history().hashes, other.history().hashes);
+    assert_eq!(loaded.history().series("gdp"), other.history().series("gdp"));
+}
+
 /// Stage S21: a loaded game has every per-record result of the month it was saved in (a
 /// household's disposable income, which no state keeps), as the game had before the save; a
 /// save of an older version still loads, and has them once a month has run.

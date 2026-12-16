@@ -461,6 +461,12 @@ fn refusal(model: &Model, view: &View, name: &str, value: Val) -> Option<String>
     None
 }
 
+/// Stage S32: whether the start screen offers a scenario: not when its `[play]` says
+/// `listed = false` (Valmora, the test country, which still opens by its path).
+fn listed(play: &polisim_core::RawTable) -> bool {
+    play.get("listed").and_then(|l| l.as_bool()) != Some(false)
+}
+
 /// Stage S7.1: a scenario file as the start screen lists it, if it has a `[play] title`.
 fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     let doc: polisim_core::RawTable = std::fs::read_to_string(path).ok()?.parse().ok()?;
@@ -468,6 +474,9 @@ fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     // describe the other scenario); the rest as the game is given it, `from` followed.
     let own = doc.get("play")?.as_table()?;
     let title = own.get("title")?.as_str()?;
+    if !listed(own) {
+        return None;
+    }
     let play = polisim_core::scenario_play(path).ok()?;
     let model = doc.get("scenario")?.as_table()?.get("model")?.as_str()?;
     let manifest = path.parent()?.join(model).join("model.toml");
@@ -1454,10 +1463,34 @@ impl PoliSim {
     /// the model's `text/` folder; "" for the model's own).
     #[func]
     fn open_game(&mut self, scenario_path: GString, mods: PackedStringArray, language: GString) -> GString {
+        self.start_game(scenario_path, mods, language, None)
+    }
+
+    /// Stage S32: as `open_game`, with a seed of the game's own (any whole number; its 64 bits
+    /// are the seed), so that its chance events fall in other months. The save keeps it.
+    #[func]
+    fn open_seeded(
+        &mut self,
+        scenario_path: GString,
+        mods: PackedStringArray,
+        language: GString,
+        seed: i64,
+    ) -> GString {
+        self.start_game(scenario_path, mods, language, Some(seed as u64))
+    }
+
+    /// Starts a game: the scenario's seed when `seed` is `None`.
+    fn start_game(
+        &mut self,
+        scenario_path: GString,
+        mods: PackedStringArray,
+        language: GString,
+        seed: Option<u64>,
+    ) -> GString {
         self.close();
         let path = PathBuf::from(scenario_path.to_string());
         let mods: Vec<PathBuf> = mods.as_slice().iter().map(|m| PathBuf::from(m.to_string())).collect();
-        let mut session = match Session::open_with_mods(&path, &mods) {
+        let mut session = match Session::open_seeded(&path, &mods, seed) {
             Ok(s) => s,
             Err(e) => return e.to_string().as_str().into(),
         };
@@ -2165,6 +2198,16 @@ mod tests {
 
     /// Stage S31: an effects table that lever changes stop starts again once, after the last
     /// of them, and ends with every lever measured against the game as it is then.
+    #[test]
+    fn valmora_is_not_listed_and_the_uk_is() {
+        let own = |scenario: &str| {
+            let doc: polisim_core::RawTable = std::fs::read_to_string(root().join(scenario)).unwrap().parse().unwrap();
+            doc["play"].as_table().unwrap().clone()
+        };
+        assert!(listed(&own("models/uk/scenarios/2025.toml")));
+        assert!(!listed(&own("models/valmora/scenarios/term.toml")));
+    }
+
     #[test]
     fn a_run_of_lever_changes_starts_one_table() {
         let session = Session::open(&root().join("models/valmora/scenarios/term.toml")).unwrap();

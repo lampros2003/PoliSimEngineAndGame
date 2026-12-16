@@ -195,6 +195,8 @@ DRIVERS = [
     # of work and place react to (beliefs.toml).
     ("stances", "where the government stands", "belief_standing"),
     ("conditions", "rents, bills, pay and farm incomes", "voter_conditions"),
+    # Stage S30: scandals in the governing parties (scandals.toml).
+    ("scandals", "scandals", "scandal_government_effect"),
 ]
 
 ASSUMPTIONS = {
@@ -1223,7 +1225,11 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "option"]
-expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], governing_term + select(core_taken, core_weight / (1.0 - core_weight) * (governing_term - governing_term_at_start), 0.0), 0.0)"
+# Stage S30: plus a scandal's fall in a party's support (scandals.toml); nought in the first
+# month, so the fitted intercepts hold. Like the governing term, a scandal reaches only the free
+# part of the vote, so once the core is held it counts 1 / (1 - core_weight) times: the vote
+# then moves by the scandal's stated size, and no party falls below its core.
+expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], governing_term + select(core_taken, core_weight / (1.0 - core_weight) * (governing_term - governing_term_at_start), 0.0), 0.0) + select(coord(option) < 9, scandal_effect[bloc: min(coord(option), 8)] * select(core_taken, 1.0 / (1.0 - core_weight), 1.0), 0.0)"
 
 [var.weight_of_option]
 type = "real"

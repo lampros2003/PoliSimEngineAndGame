@@ -590,12 +590,62 @@ static func _updown() -> Texture2D:
 
 ## The ground the board and every screen sits on: a full-rect node of one flat colour.
 ## Stage S31: no grain, no vignette, so no shader.
+## Stage S32: a faint paper grain over it (the owner's decision 5), from the engine's own noise,
+## tiled. The tile is made once and kept; the grain is a still picture, so it costs no time by
+## the frame. Cards and sheets stand on it in plain white.
 static func paper() -> ColorRect:
 	var rect := ColorRect.new()
 	rect.color = PAPER
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var grain := TextureRect.new()
+	grain.name = "grain"
+	grain.texture = paper_grain()
+	grain.stretch_mode = TextureRect.STRETCH_TILE
+	grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.add_child(grain)
 	return rect
+
+
+## Stage S32: how dark the grain is at its darkest, as ink over the paper: faint enough that the
+## ground stays one light grey to the eye and every word on it reads as before.
+const GRAIN := 0.045
+const GRAIN_TILE := 256
+static var _grain: Texture2D = null
+static var _grain_image: Image = null
+
+
+## Stage S32: the paper's grain, a tile that repeats without a seam: fine fibre (high frequency
+## noise) over a soft mottle (low), in ink at no more than GRAIN.
+static func paper_grain() -> Texture2D:
+	if _grain != null:
+		return _grain
+	var fibre := FastNoiseLite.new()
+	fibre.noise_type = FastNoiseLite.TYPE_VALUE_CUBIC
+	fibre.frequency = 0.35
+	fibre.seed = 7
+	var mottle := FastNoiseLite.new()
+	mottle.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	mottle.frequency = 0.012
+	mottle.fractal_octaves = 3
+	mottle.seed = 11
+	var fine := fibre.get_seamless_image(GRAIN_TILE, GRAIN_TILE)
+	var soft := mottle.get_seamless_image(GRAIN_TILE, GRAIN_TILE)
+	var image := Image.create_empty(GRAIN_TILE, GRAIN_TILE, false, Image.FORMAT_RGBA8)
+	for y in GRAIN_TILE:
+		for x in GRAIN_TILE:
+			var v := 0.6 * fine.get_pixel(x, y).r + 0.4 * soft.get_pixel(x, y).r
+			image.set_pixel(x, y, Color(INK, GRAIN * clampf((v - 0.3) / 0.7, 0.0, 1.0)))
+	_grain_image = image
+	_grain = ImageTexture.create_from_image(image)
+	return _grain
+
+
+## Stage S32: the grain's tile as an image (for the checks: how dark it is).
+static func paper_grain_image() -> Image:
+	paper_grain()
+	return _grain_image
 
 
 ## An icon from client/icons by name (game-icons.net silhouettes, drawn white so a colour

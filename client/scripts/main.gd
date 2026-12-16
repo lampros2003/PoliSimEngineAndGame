@@ -71,7 +71,8 @@ const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 ## Stage S26: what the game is made with, on a sheet of its own (it stood under the keys).
 const CREDITS := """[table=2][cell][b]Pictograms[/b]      [/cell][cell]game-icons.net, by Lorc, Delapouite and others, CC BY 3.0[/cell]
 [cell][b]Type[/b][/cell][cell]Jost and IBM Plex Sans, SIL Open Font License[/cell]
-[cell][b]Sounds[/b][/cell][cell]Kenney's Interface Sounds, CC0[/cell]%s[/table]"""
+[cell][b]Sounds[/b][/cell][cell]Kenney's Interface Sounds, CC0[/cell]
+[cell][b]Music[/b][/cell][cell]"Waiting II" by Kistol, CC0[/cell]%s[/table]"""
 
 var game: PoliSim
 var fmt := Format.new()
@@ -163,6 +164,7 @@ func _ready() -> void:
 	_load_text_size()  # stage S29: before the theme, whose sizes it sets
 	theme = Palette.make_theme()
 	Sound.load_settings()
+	Sound.update_music()  # stage S32: the music, where it would be heard
 	_apply_scale(_saved_scale())
 	_apply_text_size()  # stage S29: the size kept, as far as the window holds it
 	if Settings.read("ui", "fullscreen", false) and DisplayServer.get_name() != "headless":
@@ -197,7 +199,7 @@ func _ready() -> void:
 	var mods := PackedStringArray()
 	for name in _argument("mods", "").split(",", false):
 		mods.append(find_folder(name))
-	start(find_file(given), mods, _argument("language", ""))
+	start(find_file(given), mods, _argument("language", ""), int(_argument("seed", str(NO_SEED))))
 
 
 ## Stage S7.1: lists the scenarios and mods, and waits for the player's choice.
@@ -231,9 +233,26 @@ func _behind_start_screen(on: bool) -> void:
 			owner.release_focus()
 
 
+## Stage S32: no seed of the game's own: the scenario's.
+const NO_SEED := -1
+
+
+## Stage S32: the seed of a new game from the start screen or the Menu: a fresh one, so that
+## each game meets its chance events in other months. A run without a display, or a scripted
+## run (the checks and the tour), keeps the scenario's, unless `--seed=N` gives one.
+func new_seed() -> int:
+	var given := _argument("seed", "")
+	if given.is_valid_int():
+		return given.to_int()
+	if DisplayServer.get_name() == "headless" or get_tree().get_script() != null:
+		return NO_SEED
+	return (randi() << 31) ^ randi()  # 63 bits, never negative
+
+
 ## Opens a scenario with the mods chosen beyond its own, in a language from the model's
-## text ("" for its own words), and shows its board.
-func start(path: String, mods := PackedStringArray(), language := "") -> void:
+## text ("" for its own words), and shows its board. Stage S32: with `seed` (not NO_SEED) the
+## game's chances are its own; the save keeps the seed.
+func start(path: String, mods := PackedStringArray(), language := "", seed := NO_SEED) -> void:
 	scenario_path = path
 	close_popup()
 	_report_from = {}
@@ -249,7 +268,7 @@ func start(path: String, mods := PackedStringArray(), language := "") -> void:
 	_dilemma_asked = ""
 	report.title = ""
 	report.visible = false
-	var error := game.open_game(scenario_path, mods, language)
+	var error := game.open_game(scenario_path, mods, language) if seed == NO_SEED else game.open_seeded(scenario_path, mods, language, seed)
 	started = error == ""
 	if error != "":
 		_show_message("[b]Could not start the game[/b]\n%s\n\nScenario: %s" % [error, scenario_path], true)
@@ -304,8 +323,9 @@ func new_game() -> void:
 
 
 ## The start screen's choice: a saved game continued, or a new game with its opening month.
-func start_from_screen(path: String, mods: PackedStringArray, resume: bool, language := "") -> void:
-	start(path, mods, language)
+## Stage S32: a new game has a fresh seed (new_seed), or the one given.
+func start_from_screen(path: String, mods: PackedStringArray, resume: bool, language := "", seed := NO_SEED) -> void:
+	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()))
 	if resume and started:
 		load_game()
 	elif started:
@@ -911,6 +931,7 @@ func _build_bar() -> void:
 		volumes.add_radio_check_item("%d%%" % v, v)
 	volumes.id_pressed.connect(func(id: int) -> void: set_volume(id / 100.0))
 	menu.add_submenu_node_item("Volume", volumes, 8)
+	menu.add_check_item("Music", 15)  # stage S32: the music on or off; it follows the volume
 	menu.add_separator()
 	menu.add_item("The key", 4)
 	menu.add_item("Keyboard", 6)  # stage S20: "Keys" beside "The key" read as the same thing
@@ -923,7 +944,7 @@ func _build_bar() -> void:
 	menu.add_separator()
 	menu.add_item("New game", 11)
 	menu.id_pressed.connect(func(id: int) -> void:
-		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "", "fullscreen", "new", "letter_keys", "credits"][id]))
+		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "", "fullscreen", "new", "letter_keys", "credits", "", "music"][id]))
 	# Stage S26: every item that has a key shows it the same way, at its right in the muted ink
 	# (the menu's accelerator column): The key, K; Full screen, F11; Automatic, Ctrl+0. Only "Full
 	# screen    F11" showed its key, in its words. The Menu acts on none of them itself while it is
@@ -1185,6 +1206,7 @@ func _update_menu() -> void:
 	menu.set_item_checked(menu.get_item_index(12), letter_keys)
 	menu.set_item_accelerator(menu.get_item_index(4), KEY_K if letter_keys else KEY_NONE)  # stage S26: its key while it works
 	menu.set_item_checked(menu.get_item_index(7), Sound.enabled)
+	menu.set_item_checked(menu.get_item_index(15), Sound.music)
 	menu.set_item_checked(menu.get_item_index(10), fullscreen)
 	var volumes: PopupMenu = menu.get_node("volume")
 	for i in volumes.item_count:
@@ -1260,6 +1282,10 @@ func menu_action(action: String) -> void:
 			_show_dialog("Credits", CREDITS % map_credit())  # stage S26: a sheet of its own
 		"sound":
 			Sound.enabled = not Sound.enabled
+			Sound.save_settings()
+			_update_menu()
+		"music":
+			Sound.music = not Sound.music
 			Sound.save_settings()
 			_update_menu()
 		"fullscreen":
@@ -1620,12 +1646,11 @@ func _show_chip(key: String, count: bool) -> void:
 	var shown: Variant = chip["shown"]
 	chip["shown"] = now
 	if count and now != null and shown != null and typeof(now) != TYPE_BOOL and float(shown) != float(now):
-		var tween: Tween = chip["button"].create_tween()
 		var integer := typeof(now) == TYPE_INT
-		tween.tween_method(func(k: float) -> void:
-			var v: Variant = lerpf(float(shown), float(now), k)
-			value.text = fmt.value(entry, int(roundf(v)) if integer else v, true, false), 0.0, 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		count_to(value, float(shown), float(now), func(v: float) -> String:
+			return fmt.value(entry, int(roundf(v)) if integer else v, true, false))
 	else:
+		_stop_count(value)
 		value.text = fmt.value(entry, now, true, false)
 	change.text = ""
 	if key != _approval_key():
@@ -1660,6 +1685,42 @@ func _show_chip(key: String, count: bool) -> void:
 	elif before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
 		spoken += ", %s on last month" % spoken_change(fmt.change(entry, float(now) - float(before)))
 	chip["button"].accessibility_name = spoken
+
+
+## Stage S32: how long a figure on the top bar takes to count to its new value when a month turns.
+const COUNT_TIME := 0.35
+
+
+## Stage S32: `label` counts from `from` to `to` in COUNT_TIME, easing out, its words at each
+## point given by `words`; it ends on exactly the words of `to`. Without a display the words of
+## `to` are set at once, so a check reads the bar's final figure straight after a month.
+func count_to(label: Label, from: float, to: float, words: Callable) -> void:
+	_stop_count(label)
+	if DisplayServer.get_name() == "headless" or from == to:
+		label.text = words.call(to)
+		return
+	var tween := label.create_tween()
+	label.set_meta("count", tween)
+	tween.tween_method(func(v: float) -> void: label.text = words.call(v), from, to, COUNT_TIME) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func() -> void: label.text = words.call(to))
+
+
+## Stage S32: true while `label` counts to a new figure.
+static func counting(label: Label) -> bool:
+	if not label.has_meta("count"):
+		return false
+	var tween: Variant = label.get_meta("count")
+	return tween is Tween and (tween as Tween).is_valid() and (tween as Tween).is_running()
+
+
+static func _stop_count(label: Label) -> void:
+	if not label.has_meta("count"):
+		return
+	var tween: Variant = label.get_meta("count")
+	if tween is Tween and (tween as Tween).is_valid():
+		(tween as Tween).kill()
+	label.remove_meta("count")
 
 
 ## Stage S24: a change as a screen reader says it: "+0.07 pts" is "up 0.07 points", "−£1.2bn"
@@ -1708,7 +1769,15 @@ func _show_capital() -> float:
 	var value: Label = _capital.get_meta("value")
 	var change: Label = _capital.get_meta("change")
 	_capital.visible = true
-	value.text = "%.1f" % float(now)
+	# Stage S32: when a month turns the capital counts to its new figure, as the others do; a call
+	# for anything else while it counts leaves it counting.
+	var step := game.steps_done()
+	if step == _capital_step + 1 and _capital_step >= 0 and not is_nan(_capital_shown) and _capital_shown != float(now):
+		count_to(value, _capital_shown, float(now), func(v: float) -> String: return "%.1f" % v)
+	elif not counting(value):
+		value.text = "%.1f" % float(now)
+	_capital_step = step
+	_capital_shown = float(now)
 	# Stage S16.1: what the bills waiting will cost beside it; red when they cannot all be paid for.
 	var short := waiting > float(now) + 1e-9
 	# Stage S25: with a row of Add policy under the keyboard or the pointer, what its price would
@@ -1740,6 +1809,11 @@ func _show_capital() -> float:
 	_capital.accessibility_name = spoken
 	_capital_short = short
 	return float(now)
+
+
+## Stage S32: the capital as the bar last showed it, and the month it was shown for.
+var _capital_shown := NAN
+var _capital_step := -1
 
 
 ## Stage S21: true when the capital is at its most and what the month earned went to waste:
