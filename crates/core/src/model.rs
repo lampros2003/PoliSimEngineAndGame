@@ -465,9 +465,12 @@ pub fn convert(raw: Raw, ty: Ty, money: bool, minor: i64, what: &str) -> Result<
         if let Raw::Toml(Value::Boolean(b)) = raw {
             return Ok(Val::B(*b));
         }
-        return match text.map(|t| t.trim().to_lowercase()).as_deref() {
-            Some("1" | "true") => Ok(Val::B(true)),
-            Some("0" | "false") => Ok(Val::B(false)),
+        // Stage S31: compared without making a lower-case copy. No other character turns
+        // into an ASCII letter of "true" or "false" when made lower case, so this is the
+        // same test as comparing the lower-case text.
+        return match text.map(str::trim) {
+            Some(t) if t == "1" || t.eq_ignore_ascii_case("true") => Ok(Val::B(true)),
+            Some(t) if t == "0" || t.eq_ignore_ascii_case("false") => Ok(Val::B(false)),
             _ => model_err(format!("{what}: expected true or false, got {}", show(raw))),
         };
     }
@@ -534,21 +537,43 @@ pub fn convert(raw: Raw, ty: Ty, money: bool, minor: i64, what: &str) -> Result<
 /// text that reads back as the same float has the same digits (any shorter decimal differs by
 /// more than half a unit in the last place), so the two agree; the other is far slower.
 fn exact_minor_units_of_text(text: &str, minor: i64) -> Option<Option<i64>> {
-    let negative = text.starts_with('-');
-    let body = text.strip_prefix(['-', '+']).unwrap_or(text);
-    let (whole, fraction) = body.split_once('.').unwrap_or((body, ""));
-    let digits_only = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
-    if whole.is_empty() || (body.contains('.') && fraction.is_empty()) || !digits_only(whole) || !digits_only(fraction)
-    {
+    // Stage S31: one pass over the bytes: a sign, digits, at most one point and digits after
+    // it. Leading zeros do not count, and at most 15 other digits are read, so the value
+    // stays below 10^15.
+    let bytes = text.as_bytes();
+    let negative = bytes.first() == Some(&b'-');
+    let body = if matches!(bytes.first(), Some(b'-' | b'+')) { &bytes[1..] } else { bytes };
+    let (mut value, mut significant) = (0i64, 0usize);
+    let (mut whole, mut fraction, mut point) = (0usize, 0u32, false);
+    for &b in body {
+        match b {
+            b'0'..=b'9' => {
+                if significant > 0 || b != b'0' {
+                    significant += 1;
+                    if significant > 15 {
+                        return None;
+                    }
+                }
+                value = value * 10 + i64::from(b - b'0');
+                if point {
+                    fraction += 1;
+                } else {
+                    whole += 1;
+                }
+            }
+            b'.' if !point => point = true,
+            _ => return None,
+        }
+    }
+    if whole == 0 || (point && fraction == 0) {
         return None;
     }
-    let digits = format!("{whole}{fraction}");
-    if digits.trim_start_matches('0').len() > 15 {
-        return None;
+    let scaled = i128::from(if negative { -value } else { value }).checked_mul(minor as i128)?;
+    let Some(divisor) = 10i128.checked_pow(fraction) else { return Some(None) };
+    // The same sums in 64 bits when they fit, which is quicker than in 128.
+    if let (Ok(scaled), Ok(divisor)) = (i64::try_from(scaled), i64::try_from(divisor)) {
+        return Some(if scaled % divisor != 0 { None } else { Some(scaled / divisor) });
     }
-    let value: i128 = digits.parse().ok()?;
-    let scaled = (if negative { -value } else { value }).checked_mul(minor as i128)?;
-    let Some(divisor) = 10i128.checked_pow(fraction.len() as u32) else { return Some(None) };
     Some(if scaled % divisor != 0 { None } else { i64::try_from(scaled / divisor).ok() })
 }
 
@@ -627,54 +652,24 @@ fn table_of<'a>(value: &'a Value, what: &str) -> Result<&'a Toml> {
 /// A small RFC 4180 reader: commas, optional double quotes, LF or CRLF. Blank lines are skipped.
 fn parse_csv(text: &str) -> Vec<Vec<String>> {
     let mut rows = Vec::new();
-    let mut row: Vec<String> = Vec::new();
-    let mut field = String::new();
-    let mut quoted = false;
-    let mut chars = text.chars().peekable();
-    let end_row = |row: &mut Vec<String>, field: &mut String, rows: &mut Vec<Vec<String>>| {
-        row.push(std::mem::take(field));
-        if !(row.len() == 1 && row[0].is_empty()) {
-            rows.push(std::mem::take(row));
-        }
-        row.clear();
-    };
-    while let Some(c) = chars.next() {
-        if quoted {
-            if c == '"' {
-                if chars.peek() == Some(&'"') {
-                    chars.next();
-                    field.push('"');
-                } else {
-                    quoted = false;
-                }
-            } else {
-                field.push(c);
-            }
-        } else if c == '"' && field.is_empty() {
-            quoted = true;
-        } else if c == ',' {
-            row.push(std::mem::take(&mut field));
-        } else if c == '\n' {
-            end_row(&mut row, &mut field, &mut rows);
-        } else if c == '\r' && chars.peek() == Some(&'\n') {
-            // handled by the line feed that follows
-        } else {
-            field.push(c);
-        }
-    }
-    if !field.is_empty() || !row.is_empty() {
-        end_row(&mut row, &mut field, &mut rows);
-    }
+    each_csv_row(text, |row| {
+        rows.push(row.to_vec());
+        Ok(())
+    })
+    .expect("collecting rows does not fail");
     rows
 }
 
 /// Stage S10: the records of a CSV text, as `parse_csv` reads them, given one at a time with
 /// its fields (one buffer, reused).
+///
+/// Stage S31: text between the characters that matter (comma, line feed, carriage return and
+/// double quote) is copied a run at a time.
 fn each_csv_row(text: &str, mut row: impl FnMut(&[String]) -> Result<()>) -> Result<()> {
+    let bytes = text.as_bytes();
     let mut fields: Vec<String> = Vec::new();
     let mut used = 0usize;
     let mut quoted = false;
-    let mut chars = text.chars().peekable();
     // The field being filled: fields[used], cleared when first used.
     fn field(fields: &mut Vec<String>, used: usize) -> &mut String {
         if fields.len() <= used {
@@ -693,33 +688,43 @@ fn each_csv_row(text: &str, mut row: impl FnMut(&[String]) -> Result<()>) -> Res
         *started = false;
         if blank { Ok(()) } else { row(&fields[..n]) }
     };
-    while let Some(c) = chars.next() {
+    let mut at = 0;
+    while at < bytes.len() {
         if !started {
             field(&mut fields, used).clear();
             started = true;
         }
+        // The run of ordinary text from here (these four characters are ASCII, so the run
+        // ends on a character boundary).
+        let special = |b: &u8| if quoted { *b == b'"' } else { matches!(b, b',' | b'\n' | b'\r' | b'"') };
+        let run = bytes[at..].iter().position(special).unwrap_or(bytes.len() - at);
+        if run > 0 {
+            fields[used].push_str(&text[at..at + run]);
+            at += run;
+            continue;
+        }
+        let c = bytes[at];
+        let next = bytes.get(at + 1).copied();
+        at += 1;
         if quoted {
-            if c == '"' {
-                if chars.peek() == Some(&'"') {
-                    chars.next();
-                    fields[used].push('"');
-                } else {
-                    quoted = false;
-                }
+            // c is a double quote.
+            if next == Some(b'"') {
+                at += 1;
+                fields[used].push('"');
             } else {
-                fields[used].push(c);
+                quoted = false;
             }
-        } else if c == '"' && fields[used].is_empty() {
+        } else if c == b'"' && fields[used].is_empty() {
             quoted = true;
-        } else if c == ',' {
+        } else if c == b',' {
             used += 1;
             started = false;
-        } else if c == '\n' {
+        } else if c == b'\n' {
             end_row(&mut fields, &mut used, &mut started)?;
-        } else if c == '\r' && chars.peek() == Some(&'\n') {
+        } else if c == b'\r' && next == Some(b'\n') {
             // handled by the line feed that follows
         } else {
-            fields[used].push(c);
+            fields[used].push(char::from(c));
         }
     }
     if started || used > 0 {
@@ -1082,12 +1087,30 @@ impl Loader {
             strides[k] = strides[k + 1] * self.dims[dims[k + 1]].size();
         }
         let count: usize = dims.iter().map(|d| self.dims[*d].size()).product();
+        // Stage S31: each list's members by name, so a row's place is found at once (the
+        // first member of a name, as `Dim::position` finds it).
+        let lookups: Vec<HashMap<&str, usize>> = dims
+            .iter()
+            .map(|d| {
+                let mut names = HashMap::new();
+                if self.dims[*d].first.is_none() {
+                    for (pos, member) in self.dims[*d].members.iter().enumerate() {
+                        names.entry(member.as_str()).or_insert(pos);
+                    }
+                }
+                names
+            })
+            .collect();
+        let position = |k: usize, text: &str| match self.dims[dims[k]].first {
+            Some(_) => self.dims[dims[k]].position(text),
+            None => lookups[k].get(text).copied(),
+        };
         let mut out: Vec<Vec<Option<String>>> = vec![vec![None; count]; columns.len()];
         for row in &rows[1..] {
             let mut flat = 0;
             for (k, d) in dims.iter().enumerate() {
                 let text = row.get(dim_cols[k]).map(|t| t.trim()).unwrap_or("");
-                match self.dims[*d].position(text) {
+                match position(k, text) {
                     Some(pos) => flat += pos * strides[k],
                     None => {
                         return model_err(format!(
@@ -1105,15 +1128,11 @@ impl Loader {
             }
         }
         let mut result = Vec::new();
-        for (j, c) in columns.iter().enumerate() {
-            let mut cells = Vec::with_capacity(count);
-            for cell in &out[j] {
-                match cell {
-                    Some(text) => cells.push(text.clone()),
-                    None => return model_err(format!("{what}: {file}: some cells are missing")),
-                }
+        for (c, column) in columns.iter().zip(out) {
+            match column.into_iter().collect::<Option<Vec<String>>>() {
+                Some(cells) => result.push((c.clone(), cells)),
+                None => return model_err(format!("{what}: {file}: some cells are missing")),
             }
-            result.push((c.clone(), cells));
         }
         Ok(result)
     }
@@ -2916,5 +2935,100 @@ mod money_tests {
         assert_eq!(exact_minor_units_of_text("1e5", 100), None);
         assert_eq!(exact_minor_units_of_text("1234567890123456", 100), None);
         assert_eq!(exact_minor_units_of_text("5.", 100), None);
+        // Stage S31: other text that is not a plain decimal.
+        for text in ["", "-", "+", ".5", "1.2.3", "--5", "+-5", "1,5", " 5", "5 ", "0x10", "1_000"] {
+            assert_eq!(exact_minor_units_of_text(text, 100), None, "{text:?}");
+        }
+        assert_eq!(exact_minor_units_of_text("0000000000000000000012.5", 100), Some(Some(1250)));
+        assert_eq!(exact_minor_units_of_text("0.125", 100), Some(None));
+    }
+}
+
+#[cfg(test)]
+mod csv_tests {
+    use super::parse_csv;
+
+    /// The reader as it was before stage S31, one character at a time.
+    fn parse_csv_by_char(text: &str) -> Vec<Vec<String>> {
+        let mut rows = Vec::new();
+        let mut row: Vec<String> = Vec::new();
+        let mut field = String::new();
+        let mut quoted = false;
+        let mut chars = text.chars().peekable();
+        let end_row = |row: &mut Vec<String>, field: &mut String, rows: &mut Vec<Vec<String>>| {
+            row.push(std::mem::take(field));
+            if !(row.len() == 1 && row[0].is_empty()) {
+                rows.push(std::mem::take(row));
+            }
+            row.clear();
+        };
+        while let Some(c) = chars.next() {
+            if quoted {
+                if c == '"' {
+                    if chars.peek() == Some(&'"') {
+                        chars.next();
+                        field.push('"');
+                    } else {
+                        quoted = false;
+                    }
+                } else {
+                    field.push(c);
+                }
+            } else if c == '"' && field.is_empty() {
+                quoted = true;
+            } else if c == ',' {
+                row.push(std::mem::take(&mut field));
+            } else if c == '\n' {
+                end_row(&mut row, &mut field, &mut rows);
+            } else if c == '\r' && chars.peek() == Some(&'\n') {
+                // handled by the line feed that follows
+            } else {
+                field.push(c);
+            }
+        }
+        if !field.is_empty() || !row.is_empty() {
+            end_row(&mut row, &mut field, &mut rows);
+        }
+        rows
+    }
+
+    /// Stage S31: reading in runs gives the rows the old reader gave.
+    #[test]
+    fn runs_read_as_characters_did() {
+        let mut texts: Vec<String> = [
+            "",
+            "\n",
+            "a,b\n1,2\n",
+            "a,b\r\n1,2",
+            "a,\"b,c\"\n\"x\"\"y\",2\n",
+            "\"\",\"\"\n",
+            "a\"b,c\n",
+            "\"a\"b,c",
+            "x\ry,z\r",
+            "\n\n,\n",
+            "é,ü\n\"ß\nq\",1",
+            "\"unclosed,a\nb",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let alphabet = ['a', 'b', ',', '\n', '\r', '"', 'é'];
+        let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
+        for _ in 0..20_000 {
+            let mut text = String::new();
+            for _ in 0..(x % 24) {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                text.push(alphabet[(x % alphabet.len() as u64) as usize]);
+            }
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            texts.push(text);
+        }
+        for text in &texts {
+            assert_eq!(parse_csv(text), parse_csv_by_char(text), "{text:?}");
+        }
     }
 }

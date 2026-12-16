@@ -544,6 +544,19 @@ impl Simulation {
             Params::Scenario { preset, overrides } => (preset, overrides, None),
             Params::Resolved(values) => (String::new(), Vec::new(), Some(values)),
         };
+        // Stage S31: the record columns are read from their text on several threads first;
+        // each is stored in its turn below, so any error is the one met first, as before.
+        let mut columns: Vec<Option<Result<Col>>> = m
+            .symbols
+            .par_iter()
+            .map(|d| {
+                (d.kind == Kind::Column).then(|| {
+                    let entity = &m.entities[d.entity.expect("columns belong to an entity")];
+                    let cells = entity.column(&d.name).expect("checked by the loader");
+                    text_column(cells.iter(), d, minor, &format!("column {}", d.name))
+                })
+            })
+            .collect();
         for (id, d) in m.symbols.iter().enumerate() {
             match d.kind {
                 Kind::Param => {
@@ -600,9 +613,7 @@ impl Simulation {
                     }
                 }
                 Kind::Column => {
-                    let entity = &m.entities[d.entity.expect("columns belong to an entity")];
-                    let cells = entity.column(&d.name).expect("checked by the loader");
-                    let column = text_column(cells.iter(), d, minor, &format!("column {}", d.name))?;
+                    let column = columns[id].take().expect("read above")?;
                     simulation.store(id, Computed::Each(column))?;
                 }
                 _ => {}
