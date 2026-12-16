@@ -1496,8 +1496,18 @@ mod tests {
             values.push(f64::from_bits(x));
             values.push((x % 2_000_001) as f64 / 4.0 - 250_000.0);
         }
+        // A signalling not-a-number is the one input on which targets differ: the maths library
+        // of some sets its quiet bit (Windows), others give it back as it is (Linux). Ours gives
+        // it back as it is on every target. Arithmetic never makes one, so no run meets it.
+        const QUIET: u64 = 1 << 51;
         for v in values {
-            assert_eq!(round_half_even(v).to_bits(), v.round_ties_even().to_bits(), "{v:e}");
+            let ours = round_half_even(v);
+            if v.is_nan() && v.to_bits() & QUIET == 0 {
+                assert_eq!(ours.to_bits(), v.to_bits(), "{v:e}");
+                assert!(v.round_ties_even().is_nan(), "{v:e}");
+            } else {
+                assert_eq!(ours.to_bits(), v.round_ties_even().to_bits(), "{v:e}");
+            }
         }
     }
 }
