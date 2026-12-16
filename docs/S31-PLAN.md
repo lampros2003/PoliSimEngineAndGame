@@ -335,9 +335,17 @@ Run on the finished tree:
 | `python3 tools/run_tests.py` | 252 passed, 1 skipped |
 | `python3 tools/record_goldens.py --check` | all 8 runs the same |
 | `python3 tools/check_client.py` | all 36 checks pass, the speed check among them |
+| CI: engine, client and benchmark, on Linux and Windows | all six jobs pass, on the second run |
 
 The eight recorded runs give the same hashes as before the stage. The speed work changed no
 result.
+
+CI ran for the first time in this stage on the finished tree. Its first run failed in one
+job, the engine's tests on Windows. A test added in S31.1 compared the new rounding with the
+platform's `round_ties_even` bit for bit on random bit patterns. Windows' maths library sets
+the quiet bit of a signalling not-a-number, and Linux's gives the value back as it is. The
+test now says so. The engine was not changed, and arithmetic never makes such a value. The
+second run passed all six jobs, the recorded hashes on Windows among them.
 
 The speed check, run twice on the game as it was before the stage and twice on the finished
 game, on the same quiet machine, in milliseconds:
