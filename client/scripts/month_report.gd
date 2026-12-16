@@ -24,6 +24,8 @@ signal line_pressed(key: String)
 const WIDTH := 460.0
 ## The most room a line's right-hand column takes; longer words there wrap.
 const FIGURE_MOST := 190.0
+## Stage S31: the width of a bill's price column (the coin and its figure), in px at 100% text.
+const COST_COLUMN := 64.0
 
 ## For the checks: the lines shown, as text.
 var lines_shown: PackedStringArray = []
@@ -265,6 +267,8 @@ func _line(item: Dictionary) -> Button:
 		line_pressed.emit(key))
 	if figure == "":
 		return button
+	if item.has("price"):
+		return _bill_line(button, item, figure, tone, wide)
 	# What became of it, at the right: its own width, or FIGURE_MOST and wrapped. The button's
 	# own words keep clear of it, by the room at their right.
 	var font := Palette.text(600)
@@ -371,5 +375,71 @@ func _line(item: Dictionary) -> Button:
 			box.content_margin_right = 8.0 + beside
 			if own_line:
 				box.content_margin_bottom += under + below  # the name keeps to its own line, at the top
+			button.add_theme_stylebox_override(state, box))
+	return button
+
+
+## Stage S31: a bill's line, on one grid for every bill: its name on the first line; under it,
+## what became of it at the left (wrapped in its own column when long) and the coin and its price
+## at the right, on the same line. Every bill's status and price stand in the same place.
+func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, wide: float) -> Button:
+	var body_px := Palette.type_size("body")
+	var font := Palette.text(600)
+	var price := "%.1f" % float(item["price"])
+	button.accessibility_name = "%s, %s, cost %s political capital" % [button.text, figure, price]
+	var cost_w := Palette.em(COST_COLUMN)
+	var status_w := wide - 16.0 - cost_w - 16.0
+	var label := Label.new()
+	label.name = "figure"
+	label.text = figure
+	label.add_theme_font_override("font", font)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Palette.verdict(label, {"good": "good", "bad": "bad", "notice": "bad", "nothing": "nothing"}.get(tone, "neither"))
+	var mark := Palette.mark_room(body_px)
+	var named := ceilf(Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0, body_px).y)
+	var figured := ceilf(font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, status_w - mark, body_px).y)
+	label.position = Vector2(8.0, 4.0 + named + 2.0)
+	label.size = Vector2(status_w, figured)
+	label.custom_minimum_size = Vector2(status_w, 0)
+	button.add_child(label)
+	var holder := HBoxContainer.new()
+	holder.name = "aside_line"
+	holder.alignment = BoxContainer.ALIGNMENT_END
+	holder.add_theme_constant_override("separation", 4)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.anchor_left = 1.0
+	holder.anchor_right = 1.0
+	holder.offset_left = -(8.0 + cost_w)
+	holder.offset_right = -8.0
+	holder.offset_top = 4.0 + named + 2.0
+	holder.offset_bottom = holder.offset_top + ceilf(font.get_height(body_px))
+	holder.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	button.add_child(holder)
+	var coin := TextureRect.new()
+	coin.name = "coin"
+	coin.texture = Palette.icon("capital", 14)
+	coin.custom_minimum_size = Vector2(14, 14)
+	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin.self_modulate = Palette.MUTED
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(coin)
+	var small := Label.new()
+	small.name = "aside"
+	small.text = price
+	small.theme_type_variation = "Muted"
+	Palette.set_type(small, "body")
+	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	small.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(small)
+	var under := figured + 2.0
+	button.custom_minimum_size.y = named + under + 8.0
+	button.ready.connect(func() -> void:
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var box := button.get_theme_stylebox(state).duplicate() as StyleBox
+			box.content_margin_bottom += under  # the name keeps to its own line, at the top
 			button.add_theme_stylebox_override(state, box))
 	return button

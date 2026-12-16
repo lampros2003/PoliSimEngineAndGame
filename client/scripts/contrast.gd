@@ -191,6 +191,7 @@ static func pairs() -> Array:
 		["Next month", Palette.PRIMARY_INK, Palette.PRIMARY, TEXT],
 		["Next month under the pointer", Palette.PRIMARY_INK, Palette.PRIMARY_HOVER, TEXT],
 		["Next month pressed", Palette.PRIMARY_INK, Palette.PRIMARY_PRESSED, TEXT],
+		["Next month when it cannot be pressed", Palette.MUTED, Palette.PRESSED, TEXT],  # stage S31
 		["a link under the pointer", Palette.LINK_HOVER, Palette.CARD, TEXT],
 		["a tooltip, and a level chosen", Palette.CARD, Palette.INK, TEXT],
 		["the row chosen in a menu or the search's matches", Palette.INK, over(Palette.CHOSEN, Palette.CARD), TEXT],
@@ -378,6 +379,11 @@ static func verdict_pairs() -> Array:
 		["bad (BAD) and ink", Palette.BAD, Palette.INK, CLEAR, SIGHTS],
 		["a good fill (BETTER) and ink", Palette.BETTER, Palette.INK, CLEAR, SIGHTS],
 		["a bad fill (WORSE) and ink", Palette.WORSE, Palette.INK, CLEAR, SIGHTS],
+		# Stage S31: a group's middling approval is told from good, bad, a change waiting and no figure.
+		["mixed approval (MIXED) and a good fill", Palette.MIXED, Palette.BETTER, CLEAR, SIGHTS],
+		["mixed approval (MIXED) and a bad fill", Palette.MIXED, Palette.WORSE, CLEAR, SIGHTS],
+		["mixed approval (MIXED) and a change waiting", Palette.MIXED, Palette.WAITING, CLEAR, SIGHTS],
+		["mixed approval (MIXED) and no figure", Palette.MIXED, Palette.NO_FIGURE, CLEAR, SIGHTS],
 	]
 
 

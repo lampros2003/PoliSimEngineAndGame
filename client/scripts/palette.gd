@@ -53,8 +53,8 @@ const VERDICT_FILL := {"good": BETTER, "bad": WORSE}
 
 # The board.
 const STEADY := BLUE  # a statistic or link that is neither good nor bad
-const MIXED := Color("#d8b23a")  # a group's middling approval: amber
-const NO_FIGURE := Color("#9aa1ab")  # a group with no figure
+const MIXED := Color("#8597bb")  # Stage S31: a group's middling approval: slate blue (it was amber, too near the yellow); held apart from BETTER, WORSE, WAITING and NO_FIGURE by contrast_check
+const NO_FIGURE := Color("#d3d8df")  # Stage S31: a group with no figure: pale grey (lighter, so it stays apart from MIXED)
 const SERIES := [BLUE, BRICK, Color("#6a4c93"), SAGE]  # a chart's lines, in order
 
 ## The spacing scale. Every margin, and every gap between one thing and the next, is nought or
@@ -380,7 +380,9 @@ static func make_theme(grows := true) -> Theme:
 	# Primary: the one main action (Next month): Union flag blue, white words.
 	theme.set_type_variation("Primary", "Button")
 	_button_states(theme, "Primary", _flat(PRIMARY, PRIMARY, 2, 16, 8, 0), _flat(PRIMARY_HOVER, PRIMARY_HOVER, 2, 16, 8, 0),
-		_flat(PRIMARY_PRESSED, PRIMARY_PRESSED, 2, 16, 8, 0), _flat(Color(PRIMARY, 0.3), Color(PRIMARY, 0.0), 2, 16, 8, 0), PRIMARY_INK, PRIMARY_INK, Color(PRIMARY_INK, 0.8))
+		_flat(PRIMARY_PRESSED, PRIMARY_PRESSED, 2, 16, 8, 0), _flat(PRESSED, PRESSED, 2, 16, 8, 0), PRIMARY_INK, PRIMARY_INK, MUTED)
+	# Stage S31: when it cannot be pressed, the main button is grey with muted words (it was a pale
+	# wash of the blue with white words, which were hard to read). contrast.gd holds the words at 4.5 to 1.
 	theme.set_font("font", "Primary", display(600, 1))
 	# Stage S31: Segment: a run of months joined to the main button (3 mo, 1 yr): a pale field,
 	# ink words, no edge, the same height as the main button.
@@ -520,12 +522,16 @@ static func make_theme(grows := true) -> Theme:
 		rule.vertical = type == "VSeparator"
 		theme.set_stylebox("separator", type, rule)
 	for type in ["VScrollBar", "HScrollBar"]:
+		# Stage S31: a scroll bar that is seen: an 8 px lane in the rule's grey, a rounded handle in
+		# the thin line's grey (3 to 1 on the card), ink under the pointer. It was a faint 6 px handle.
 		var lane := StyleBoxFlat.new()
-		lane.bg_color = Color(0, 0, 0, 0)
-		lane.set_content_margin_all(3)  # off the scale: half the scroll bar's own thickness, not a gap
+		lane.bg_color = Color(RULE, 0.6)
+		lane.set_corner_radius_all(4)
+		lane.set_content_margin_all(4)  # half the bar's thickness
 		var grab := StyleBoxFlat.new()
-		grab.bg_color = Color(INK, 0.35)
-		grab.set_content_margin_all(3)  # off the scale: as the lane
+		grab.bg_color = LINE
+		grab.set_corner_radius_all(4)
+		grab.set_content_margin_all(4)  # as the lane
 		var grab_on := grab.duplicate()
 		grab_on.bg_color = INK
 		theme.set_stylebox("scroll", type, lane)

@@ -46,7 +46,7 @@ func _ready() -> void:
 	box.add_child(_title)
 	# Stage S13.2: revenue against spending as two printed bars, the gap between them named.
 	_summary = Control.new()
-	_summary.custom_minimum_size = Vector2(0, Palette.em(104))  # stage S29: grows with its words
+	_summary.custom_minimum_size = Vector2(0, Palette.em(SUMMARY_TALL))  # stage S29: grows with its words
 	_summary.draw.connect(_draw_summary)
 	box.add_child(_summary)
 	_grid = GridContainer.new()
@@ -120,7 +120,7 @@ func _total(key: String, title: String) -> void:
 
 
 func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
-	_summary.custom_minimum_size = Vector2(0, Palette.em(104))  # stage S29: at the size of text now
+	_summary.custom_minimum_size = Vector2(0, Palette.em(SUMMARY_TALL))  # stage S29: at the size of text now
 	for child in _grid.get_children():
 		child.queue_free()
 	_lines.clear()
@@ -168,7 +168,7 @@ func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
 		if counts.call(name):
 			_line(name, entries.get(name, {}), -1)
 	_total("spending", "Total spending")
-	_total("balance", "Surplus or deficit")
+	_total("balance", "Budget balance")  # stage S31: the top bar's name for it
 
 
 ## `first` reads a row's value in the game's first month (null where it has none); `done` is
@@ -357,44 +357,60 @@ func _compare(on: bool, long := false) -> void:
 ## surplus), with the figure under it. Two thin black lines stood at the shorter bar's end and
 ## the longer's, read three ways by three readers (the last month, the gap, nothing at all);
 ## and revenue in blue and spending in brick, the red of the worse, put a verdict on spending.
+## Stage S31: a light head. Each row is its name in sentence case and a thin navy bar. On the
+## revenue row, the stretch to spending's end is the gap: hollow in red for a deficit, solid in
+## green for a surplus. Its name and figure stand under it with the verdict's mark.
 func _draw_summary() -> void:
 	var top: float = maxf(_sums[0], _sums[1])
 	if top <= 0.0:
 		return
 	var money := {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
-	var caps := Palette.display(600, 1)
+	var name_font := Palette.text(500)
 	var figure := Palette.display(500)
-	# Stage S29: the bars' rows, their names' column and the totals' grow with the text (k).
+	# Stage S29: the bars' rows, their names' column and the totals grow with the text (k).
 	var k := Palette.text_scale
-	var caps_px := Palette.type_size("caps")
+	var body_px := Palette.type_size("body")
+	var names_w := roundf(100.0 * k)
 	var width := _summary.size.x - roundf(300.0 * k)
 	var gap: float = _sums[0] - _sums[1]
 	var tone := "good" if gap >= 0.0 else "bad"
 	var ends := [width * _sums[0] / top, width * _sums[1] / top]
 	var shorter: float = minf(ends[0], ends[1])
+	var bar_h := roundf(BAR_TALL * k)
 	for i in 2:
-		var y := roundf((8.0 + i * 46.0) * k)
-		var bar_h := roundf(20.0 * k)  # stage S31: thinner, set in the middle of its 30 px row
-		var bar_y := y + roundf(5.0 * k)
-		var names_w := roundf(100.0 * k)
+		var y := roundf(i * ROW * k)
+		var bar_y := y + roundf((ROW_MIDDLE - BAR_TALL / 2.0) * k)
+		var line_y := y + roundf((ROW_MIDDLE + 5.0) * k)
 		# Revenue's own bar stops at spending's end where it passes it: what is past is the surplus.
 		var w: float = ends[i] if i == 1 else shorter
-		_summary.draw_string(caps, Vector2(0, y + roundf(24.0 * k)), ["REVENUE", "SPENDING"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.MUTED)
-		_summary.draw_rect(Rect2(names_w, bar_y, w, bar_h), Palette.LINE)
+		_summary.draw_string(name_font, Vector2(0, line_y), ["Revenue", "Spending"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, body_px, Palette.INK)
+		_summary.draw_rect(Rect2(names_w, bar_y, w, bar_h), Palette.PRIMARY)
 		# Stage S13.4: each total in a column past both bars.
-		_summary.draw_string(figure, Vector2(roundf(116.0 * k) + width, y + roundf(24.0 * k)), fmt.value(money, int(_sums[i]), true, false), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("verdict"), Palette.INK)
+		_summary.draw_string(figure, Vector2(roundf(116.0 * k) + width, y + roundf((ROW_MIDDLE + 7.0) * k)), fmt.value(money, int(_sums[i]), true, false), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("verdict"), Palette.INK)
 	var stretch := absf(ends[0] - ends[1])
 	if stretch >= 1.0:
-		var at := Rect2(roundf(100.0 * k) + shorter, roundf(13.0 * k), stretch, roundf(20.0 * k))
+		var at := Rect2(names_w + shorter, roundf((ROW_MIDDLE - BAR_TALL / 2.0) * k), stretch, bar_h)
 		if gap >= 0.0:
 			_summary.draw_rect(at, Palette.mark_fill(tone))
 		else:
 			_summary.draw_rect(at.grow(-EDGE / 2.0), Palette.mark_fill(tone), false, EDGE)
-	var words: String = ("SURPLUS " if gap >= 0.0 else "DEFICIT ") + fmt.value(money, int(absf(gap)), true, false)
-	# Stage S25: with the verdict's mark before it. Stage S27: under spending's bar, from the gap's
-	# start, so it stands by the stretch it names.
-	var x := roundf(100.0 * k) + shorter
-	Palette.draw_verdict(_summary, caps, Vector2(x + Palette.mark_room(caps_px), roundf(98.0 * k)), words, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, tone)
+		# A hairline from the gap's ends down to spending's row, so the gap reads as the space between the two ends.
+		for x_end in [names_w + ends[0], names_w + ends[1]]:
+			_summary.draw_line(Vector2(x_end, at.end.y), Vector2(x_end, roundf((ROW + ROW_MIDDLE - BAR_TALL / 2.0) * k)), Palette.RULE, 1.0)
+	var words: String = ("Surplus " if gap >= 0.0 else "Deficit ") + fmt.value(money, int(absf(gap)), true, false)
+	# Stage S25: with the verdict's mark before it. Stage S31: under spending's bar, from the gap's start.
+	var caption_px := Palette.type_size("caption")
+	var x := names_w + shorter
+	var words_w := name_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_px).x + Palette.mark_room(caption_px)
+	x = minf(x, _summary.size.x - words_w)
+	Palette.draw_verdict(_summary, name_font, Vector2(x + Palette.mark_room(caption_px), roundf((2.0 * ROW + 10.0) * k)), words, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_px, tone)
+
+
+## Stage S31: the head's measures, in px at 100% text: a row, the middle of a row, a bar, the whole head.
+const ROW := 32.0
+const ROW_MIDDLE := 14.0
+const BAR_TALL := 8.0
+const SUMMARY_TALL := 84.0
 
 
 ## Stage S27: the edge of the deficit's hollow stretch, as a hollow bar's (bar.gd EDGE).

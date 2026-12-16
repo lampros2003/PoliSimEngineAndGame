@@ -84,7 +84,7 @@ func build(board: Web) -> void:
 	])
 	if board.rings_plain:
 		_section(1, "Statistics", 48.0, [
-			[_indicator("jobs", {"state": "better", "better": "high", "trend": 1}), "Rose last month: better"],
+			[_indicator("jobs", {"state": "better", "better": "high", "trend": 1}), "Rose: better"],
 			[_indicator("prices", {"state": "worse", "better": "low", "trend": 1}), "Rose: worse"],
 			[_indicator("gdp", {"state": "steady", "trend": 1}), "Rose: neither"],
 			[_indicator("prices", {"state": "worse", "better": "low", "trend": -1}), "Fell: better"],
@@ -96,7 +96,7 @@ func build(board: Web) -> void:
 			[_indicator("jobs", {"state": "better", "better": "high"}), "More is better"],
 			[_indicator("prices", {"state": "worse", "better": "low"}), "Less is better"],
 			[_indicator("gdp", {"state": "steady"}), "Neither"],
-			[_indicator("jobs", {"state": "better", "better": "high", "trend": 1}), "Rose last month: better"],
+			[_indicator("jobs", {"state": "better", "better": "high", "trend": 1}), "Rose: better"],
 			[_indicator("prices", {"state": "worse", "better": "low", "trend": 1}), "Rose: worse"],
 			[_indicator("gdp", {"state": "steady", "trend": -1}), "Fell: neither"],
 		])

@@ -233,7 +233,9 @@ func _show_choice() -> void:
 			continue
 		var tick_box := CheckBox.new()
 		var version := str(mod.get("version", ""))
-		tick_box.text = str(mod["name"]) + ((" " + version) if version != "" else "")
+		tick_box.text = str(mod["name"])  # stage S31: the version is not shown; a screen reader still says it
+		if version != "":
+			tick_box.accessibility_description = "Version " + version
 		Focus.tip(tick_box, str(mod.get("description", "")))
 		_mod_box.add_child(tick_box)
 		_ticks[str(mod["path"])] = tick_box

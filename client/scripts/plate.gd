@@ -14,9 +14,10 @@ const HEIGHT := 132.0
 ## under the fold at 1366x768. Election night and the end of a term keep the full height.
 const SHORT_HEIGHT := 72.0
 const SHORT_WINDOW := 900.0
-## The tones a plate may be printed in, by name. Stage S31: the models' "ochre", the tone of a
-## question, is now the main blue.
-const TONES := {"ochre": Palette.PRIMARY, "blue": Palette.BLUE, "brick": Palette.BRICK, "sage": Palette.SAGE, "ink": Palette.INK}
+## The tones a plate may be printed in, by name. Stage S31: every plate is the main blue. The
+## names stay so the models' plates still load. A plate carries no verdict: election night
+## won or lost is told by the words and the mark beside the plate.
+const TONES := {"ochre": Palette.PRIMARY, "blue": Palette.PRIMARY, "brick": Palette.PRIMARY, "sage": Palette.PRIMARY, "ink": Palette.PRIMARY}
 
 ## The pictogram in the roundel, and the smaller ones either side of it (none, or any number).
 var icon := "government"

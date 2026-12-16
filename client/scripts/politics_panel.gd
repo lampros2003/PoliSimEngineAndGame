@@ -84,7 +84,7 @@ var _figures: HBoxContainer
 ## the words on screen ("polls" is the government's approval). The seats it takes to win are
 ## marked on the House below.
 var figures_shown := {}
-var _issues: HBoxContainer
+var _issues: VBoxContainer  # stage S31: a head over one row
 ## For the checks: what voters weigh beyond the economy, each against the last election, as
 ## the words on screen, by name.
 var issues_shown := {}
@@ -163,9 +163,9 @@ func _ready() -> void:
 	_figures.name = "figures"
 	_figures.add_theme_constant_override("separation", 32)
 	box.add_child(_figures)
-	_issues = HBoxContainer.new()
+	_issues = VBoxContainer.new()
 	_issues.name = "issues"
-	_issues.add_theme_constant_override("separation", 24)
+	_issues.add_theme_constant_override("separation", 4)
 	_issues.visible = false
 	box.add_child(_issues)
 	_bar = Control.new()
@@ -879,14 +879,19 @@ func _show_issues(cells_of: Callable) -> void:
 		_issues.remove_child(child)
 		child.queue_free()
 	issues_shown.clear()
-	var since := Palette.column_head("Since the\nelection")  # stage S31: a column head, in sentence case
-	since.size_flags_vertical = Control.SIZE_SHRINK_END
-	_issues.add_child(since)
-	# Stage S19: each run of issues measured alike stands under the name of its measure, ruled
-	# off as a table's spanning head is (the percentages had no unit but in the tooltip).
+	# Stage S31: one head, "Since the election", over one row of the issues and their changes. The
+	# measures' names ("Spending per person served") stood over them as second heads and were not
+	# understood; a screen reader still says each one.
+	_issues.add_child(Palette.caps("Since the election"))  # a section head, in small capitals
 	var measures: Dictionary = settings.get("issue_measures", {}) if settings.get("issue_measures", {}) is Dictionary else {}
-	var measured := ""
-	var run: HBoxContainer = null
+	var run := HBoxContainer.new()
+	run.add_theme_constant_override("separation", 24)
+	# The row stands in from the head by a mark's room, so the marks that hang before the
+	# figures stay inside the head's left edge.
+	var indent := MarginContainer.new()
+	indent.add_theme_constant_override("margin_left", 12)
+	indent.add_child(run)
+	_issues.add_child(indent)
 	for i in labels.size():
 		var words := "–"
 		var tone := "neither"
@@ -899,21 +904,10 @@ func _show_issues(cells_of: Callable) -> void:
 		else:
 			tone = "nothing"
 		var measure := str(measures.get(labels[i], settings.get("issue_measure", "")))
-		if run == null or measure != measured:
-			measured = measure
-			var group := VBoxContainer.new()
-			group.add_theme_constant_override("separation", 4)
-			if measure != "":
-				group.add_child(Palette.column_head(measure))  # stage S31: a column head
-				var rule := Control.new()
-				rule.custom_minimum_size = Vector2(0, 1)
-				rule.draw.connect(func() -> void: rule.draw_line(Vector2(0, 0.5), Vector2(rule.size.x, 0.5), Palette.LINE, 1.0))
-				group.add_child(rule)
-			run = HBoxContainer.new()
-			run.add_theme_constant_override("separation", 24)
-			group.add_child(run)
-			_issues.add_child(group)
-		run.add_child(_tile(labels[i], labels[i], words, "", "nothing", "", "issue", tone))
+		var tile := _tile(labels[i], labels[i], words, "", "nothing", "", "issue", tone)
+		if measure != "":
+			tile.accessibility_description = measure
+		run.add_child(tile)
 		issues_shown[labels[i]] = words
 
 
@@ -1133,21 +1127,22 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 	var to_win_w := font.get_string_size(to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px).x
 	var said_at := clampf(x - to_win_w / 2.0, 0.0, maxf(0.0, c.size.x - to_win_w))
 	c.draw_string(font, Vector2(said_at, top - 8.0), to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.INK)
-	# The stretches of the line under the House, and of the line over it, already said.
-	var taken := [[], [Vector2(said_at - 8.0, said_at + to_win_w + 8.0)]]
+	# Stage S31: every bloc's seats under its band, in the House's order, or none: where any two
+	# would meet, none are drawn (the table and the government's figure give every count). Some
+	# counts under the bands and some over them, in another order than the table's, were misread.
 	var figures := Palette.text(500)
+	var spans := []
 	for band in bands:
 		var words := Format.count_text(seats[band[0]])  # stage S23: whole seats, a count
 		var w := figures.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px).x
 		var mid := (float(band[1]) + float(band[2])) / 2.0
 		var left := clampf(mid - w / 2.0, 0.0, maxf(0.0, c.size.x - w))
-		var span := Vector2(left, left + w)
-		for line in 2:
-			if (taken[line] as Array).any(func(t: Vector2) -> bool: return span.x < t.y and span.y > t.x):
-				continue
-			c.draw_string(figures, Vector2(span.x, bottom + roundf(17.0 * em) if line == 0 else top - 8.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.MUTED)
-			(taken[line] as Array).append(Vector2(span.x - 8.0, span.y + 8.0))
-			break
+		spans.append([words, left, left + w])
+	for k in range(1, spans.size()):
+		if float(spans[k][1]) < float(spans[k - 1][2]) + 16.0:  # a clear gap, so the counts never crowd
+			return
+	for s in spans:
+		c.draw_string(figures, Vector2(float(s[1]), bottom + roundf(17.0 * em)), str(s[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.MUTED)
 
 
 ## Stage S24: the House in one sentence, for a screen reader (it is a drawing): "Government 397

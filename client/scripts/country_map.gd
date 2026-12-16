@@ -397,13 +397,19 @@ func _draw() -> void:
 			draw_polyline(path["points"], Palette.INK, 1.5, true)
 		elif a != b:
 			draw_polyline(path["points"], Palette.INK, 1.0, true)
-	# The place marked out: its own edge, heavier.
+	# The place marked out: its own edge, heavier. Stage S31: a white band under an ink line, so the
+	# edge shows on the darkest tint too (3 px of ink alone was lost there).
 	if chosen >= 0 and chosen < places.size():
+		var edge := []
 		for path in _paths:
 			var a := place_of(str(path["a"])) == chosen
 			var b := str(path["b"]) != "" and place_of(str(path["b"])) == chosen
 			if a != b:
-				draw_polyline(path["points"], Palette.INK, 3.0, true)
+				edge.append(path["points"])
+		for points in edge:
+			draw_polyline(points, Palette.CARD, 7.0, true)
+		for points in edge:
+			draw_polyline(points, Palette.INK, 3.0, true)
 	_draw_key()
 
 
