@@ -394,3 +394,79 @@ conditions go into `voter_conditions`, a fundamental beside jobs and prices with
 against prices and the pay bill, farmers to farm incomes, renters to real rents, home owners to
 house prices, motorists to congestion, low incomes and pensioners to energy bills, everyone a
 little to strikes. Each is nil in the base month. The sizes are in each term's `doc`.
+
+## A core vote and a slow drift (stage S30)
+
+`docs/S30-PLAN.md`, point 2. A player of Democracy 3 named "fixed ideologies and core voter
+base". The owner chose "slow drift, firm core": each party keeps a core vote that never leaves
+it, and a few groups grow or shrink with policy over years. Both are in `tools/uk/voters.py`.
+
+**The core.** From the second month, a share of each voter type's first-month choice is held:
+`core_weight` of it (the param `core_share`, by age band) stays with the party it chose, or with
+not voting. The rest chooses by the fitted logit. So no party can fall below its core, whatever
+happens, after an election as before it.
+
+| Age band | Core share of each choice |
+|---|---|
+| 18 to 24 | 0.10 |
+| 25 to 34 | 0.15 |
+| 35 to 49 | 0.20 |
+| 50 to 64 | 0.25 |
+| 65 and over | 0.30 |
+
+These are judgements, set beside what is published:
+
+- The British Election Study found that 49% of voters chose different parties across the
+  elections of 2010, 2015 and 2017 (Fieldhouse and others, Electoral Shocks, 2020; search
+  result read, book not opened). About half stayed with one party through three elections.
+- The worst fall of a party in modern Britain: the Liberal Democrats went from 23.0% in 2010
+  to 7.9% in 2015 (published results) and kept about a third of their share. The core is set
+  below that: about a fifth to a quarter of each party's vote.
+- Older voters hold to a party more: party identification strengthens with age in the BES
+  series (from memory, not opened). Hence the rise by age band.
+
+The cores in the first month, as shares of those who would vote: centre-left 7.3% (of its
+33.9%), centre-right 6.2% (of 23.7%), populist right 3.5% (of 14.2%), Liberal 2.9%
+(of 12.2%), Green 1.3% (of 6.8%). Older parties have the larger cores.
+
+**Small reactions stay as fitted.** The free part reacts to a change in the governing term
+(`governing_term`, its income and the fundamentals) `1 / (1 - core_weight)` times as strongly,
+against that term in the first month (`governing_term_at_start`). For a small change this gives
+exactly the fitted model's response, to first order: the derivative of every option's share is
+the same. A large change moves the vote less than the fitted model would, and never below a party's core. The first
+month is the fitted model itself, to the last digit (`core_taken` is false until it is held).
+
+**The drift.** Six groups move toward a target, a share of their first-month size. The state
+`group_drift` goes `1 / drift_months` of the way to `drift_target` each month, and the target
+is held between `drift_low` and `drift_high`. A drifting group's members in each voter type are
+its first-month estimate times its drift, at most 98%. Every other group stays as it was.
+
+| Group | Mover | Direction | Speed | Limit | Basis |
+|---|---|---|---|---|---|
+| Smokers | The model's own share who smoke (`smoking_prevalence`), which follows the tobacco duty | Dearer tobacco, fewer smokers | As that share: two years | 0.5 to 1.5 | ONS smoking habits; the share's elasticity is policies.toml's |
+| Public sector workers | The model's own public sector employment, which follows spending on services | More spending, more of them | As employment | 0.8 to 1.2 | Public sector employment fell about a tenth under the austerity of 2010 to 2015 (ONS series, from memory) |
+| Trade unionists | Trade union law | A tenth more for each step toward stronger unions | Five years (two thirds of the way) | 0.8 to 1.2 | Membership fell from 13 million in 1979 to 7 million by the late 1990s, with the laws of the 1980s among the causes (DBT series, from memory); the size per step a judgement |
+| Home owners (renters are the rest) | Planning rules | A fortieth more for each step toward liberal | Five years | 0.92 to 1.08 | Owner occupation in England fell from 71% in 2003 to 63% in 2016-17 as building lagged, then rose to 65% (English Housing Survey, from memory); the size per step a judgement |
+| Socialists | Where the government stands on the state (`stance_state`, its pull saturating at one clear move) | Against it: a move to the market breeds socialists | Four years | 0.8 to 1.2 | The thermostat: support for more tax and spending was 31% in 2010 and nearly doubled under austerity by 2017 (NatCen, British Social Attitudes, search results read); Soroka and Wlezien, Degrees of Democracy, 2010 |
+| Capitalists | The same | A move to the state breeds capitalists | Four years | 0.8 to 1.2 | The same |
+
+**A group that has grown weighs more.** It has more members, so every reaction read through
+`group_member` counts more. The reactions that divide by a group's share (the belief groups'
+stances in `belief_standing`, public sector workers and trade unionists in `voter_conditions`)
+divide by its share without the drift, `group_undrifted_share` (`group_share / group_drift`). So
+each side's mean over the electorate is its drift: while no group has drifted a stance hands out
+no votes of its own, as before; after years of a lean to the market, socialists have grown and
+the lean costs the government on balance. The thermostat is a way back for a losing side.
+
+**What the player should be shown.** Each party's core as a mark on its poll bar: `core_vote`
+(by bloc, on the same scale as `vote_intention`) and `own_core` for the player's party. Each
+drifting group's share moving over the years: `share_<group>` and `group_share` (history), with
+`group_drift` (now), `drift_target` (where it is heading) and the range `drift_low` to
+`drift_high`. A group drifts when its range is not 1 to 1. The six movers are levers or figures
+the player already sees.
+
+Measured in stage S30.2 (`tests/test_core_and_drift.py`): the first month is as before to the
+last digit; under the worst government that could be scripted (nineteen levers at their most
+hated, bills free, for a term) the centre-left falls to 11.1% where it fell to 6.1% before,
+above its core of 7.5%; over three terms of a steady lean each way each drifting group moves its
+way and stays within its range.

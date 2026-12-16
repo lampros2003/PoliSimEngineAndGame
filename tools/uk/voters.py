@@ -252,6 +252,35 @@ ASSUMPTIONS = {
                  "scottish_nationalist": -0.5, "welsh_nationalist": -0.5, "northern_ireland": 0.0, "other": 0.0},
     "parliament_months": 60,  # a Parliament's longest life; the 2024 one ends in July 2029
     "months_since_election": 6,
+    # Stage S30: the core vote. This share of each voter type's first-month choice (each party,
+    # and not voting) never moves; the rest chooses as before. Older voters hold to a party more
+    # (a judgement; party identification strengthens with age in the British Election Study).
+    # Sized below the worst collapse of a party in modern Britain: the Liberal Democrats kept
+    # about a third of their 2010 share in 2015 (23.0% to 7.9%, published results); and the
+    # BES found 49% of voters chose different parties across 2010, 2015 and 2017 (Fieldhouse
+    # and others, Electoral Shocks, 2020: search result read). By age band, 18 to 24 first.
+    # models/uk/politics/README.md, "A core vote and a slow drift", has the rest.
+    "core_share": [0.10, 0.15, 0.20, 0.25, 0.30],
+}
+
+# Stage S30: the groups that drift with policy, each toward a target, a share of its first-month
+# size: (what sets the target, months to go about two thirds of the way, lowest, highest).
+# Every other group stays as it is. Sources and reasons in models/uk/politics/README.md, "A core
+# vote and a slow drift".
+DRIFT = {
+    # The model's own share of adults who smoke, which follows the tobacco duty over two years.
+    "smokers": ("smoking_prevalence / smoking_2024", 1.0, 0.5, 1.5),
+    # The model's own public sector employment, which follows the spending on services.
+    "public_sector": ("select(public_employment_at_start < 0.0, 1.0, public_employment / public_employment_at_start)",
+                      1.0, 0.8, 1.2),
+    # Trade union law: a tenth more members for each step toward stronger unions (0 stronger, 2 tighter).
+    "trade_unionists": ("1.0 - 0.1 * (trade_union_law - 1)", 60.0, 0.8, 1.2),
+    # Planning rules: a fortieth more home owners for each step toward liberal (2 is 2024's).
+    "home_owners": ("1.0 + 0.025 * (planning_rules - 2)", 60.0, 0.92, 1.08),
+    # Thermostatic: a government that moves toward the state breeds capitalists, toward the
+    # market socialists. The pull is the stance saturating at one clear move, as in beliefs.toml.
+    "socialists": ("1.0 - 0.2 * stance_state / (1.0 + abs(stance_state))", 48.0, 0.8, 1.2),
+    "capitalists": ("1.0 + 0.2 * stance_state / (1.0 + abs(stance_state))", 48.0, 0.8, 1.2),
 }
 
 
@@ -435,6 +464,10 @@ def write(out_dir: Path, households: Path) -> tuple[str, float]:
     table("quintiles.csv", "decile,value", [f"{d},{(d - 1) // 2}" for d in range(1, 11)])
     table("governing.csv", "bloc,value", [f"{b},{str(b in ASSUMPTIONS['governing']).lower()}" for b in BLOCS])
     table("positions.csv", "bloc,value", [f"{b},{ASSUMPTIONS['position'][b]!r}" for b in BLOCS])
+    table("core_shares.csv", "voter_age,value", [f"{AGES[g][0]},{ASSUMPTIONS['core_share'][g]!r}" for g in range(len(AGES))])
+    table("drift.csv", "group,months,low,high",
+          [f"{MEMBER.get(g[0], g[0])}," + ",".join(repr(x) for x in DRIFT.get(g[0], ("", 1.0, 1.0, 1.0))[1:])
+           for g in GROUPS])
     table("issue_weights.csv", "voter_age,issue,value",
           [f"{AGES[g][0]},{i},{w[g]!r}" for g in range(len(AGES)) for i, w in ASSUMPTIONS["issue_weight"].items()])
     with open(ROOT / "models" / "uk" / "data" / "labour_regions.csv", newline="", encoding="utf-8") as handle:
@@ -504,11 +537,24 @@ data = "politics/estimated_groups.csv"
 column = "{key}"
 '''
     member = "0.0"
+    index = {g[0]: k for k, g in enumerate(GROUPS)}
+
+    def drifted(key: str) -> str:
+        # Stage S30: the first-month membership times the group's drift, at most 98%. In the first
+        # month the drift is exactly 1, so the membership is the estimate to the last bit.
+        return f"min(estimated_member_{key} * group_drift[group: {index[key]}], 0.98)"
     for k in reversed(range(len(GROUPS))):
         key, _, _, cond = GROUPS[k]
         here = (f"safe_div(1.0 * voters_{key}, 1.0 * voters, 0.0)" if cond is None else cond
                 if cond.startswith("estimated_member_") else f"select({cond}, 1.0, 0.0)")
+        if key in DRIFT:
+            here = drifted(key)
+        elif key == "renters":  # Stage S30: renters are the adults who do not own their home
+            here = f"1.0 - {drifted('home_owners')}"
         member = here if k == len(GROUPS) - 1 else f"select(coord(group) == {k}, {here}, {member})"
+    targets = "1.0"
+    for key in reversed(list(DRIFT)):
+        targets = f"select(coord(group) == {index[key]}, {DRIFT[key][0]}, {targets})"
     out += f'''
 [var.group_member]
 # Stage S13.5.
@@ -541,6 +587,73 @@ unit = "1"
 phase = "politics"
 dims = ["group"]
 expr = "group_voters / sum(voters, voter_type)"
+
+# ---- stage S30: a slow drift (models/uk/politics/README.md, "A core vote and a slow drift").
+# A few groups grow or shrink with policy, each toward a target within its limits. A group that
+# has grown counts for more: it has more members, and the reactions that divide by a group's
+# share divide by its share without the drift.
+
+[param.drift_months]
+doc = "Months a drifting group takes to go about two thirds of the way to its target (a judgement; 1 where it follows a figure of the model that already moves slowly)"
+type = "real"
+unit = "1"
+dims = ["group"]
+data = "politics/drift.csv"
+column = "months"
+
+[param.drift_low]
+label = "Smallest a group can become"
+doc = "The least a drifting group can shrink to, against its first-month size (a judgement); 1 for a group that does not drift"
+type = "real"
+unit = "1"
+dims = ["group"]
+data = "politics/drift.csv"
+column = "low"
+
+[param.drift_high]
+label = "Largest a group can become"
+doc = "The most a drifting group can grow to, against its first-month size (a judgement); 1 for a group that does not drift"
+type = "real"
+unit = "1"
+dims = ["group"]
+data = "politics/drift.csv"
+column = "high"
+
+[state.public_employment_at_start]
+doc = "Public sector employment in the first month (-1 until it is known)"
+type = "real"
+unit = "person"
+phase = "politics"
+initial = -1.0
+next = "select(public_employment_at_start < 0.0, public_employment, public_employment_at_start)"
+
+[var.drift_target]
+label = "Where each group is heading"
+doc = "The size each group moves toward, against its first month. Smokers follow smoking, public sector workers public jobs, trade unionists union law, home owners planning, socialists and capitalists the stance on the state"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "max(drift_low, min(drift_high, {targets}))"
+
+[state.group_drift]
+label = "Size of each group against the first month"
+doc = "Each group's size against its first month: 1 at the start and for the groups that do not drift"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+initial = 1.0
+next = "group_drift + (drift_target - group_drift) / drift_months"
+
+[var.group_undrifted_share]
+label = "Share of voters without the drift, by group"
+doc = "Each group's share of voters as it would be had it not drifted: the reactions that weigh a group by its share divide by this, so a group that has grown counts for more"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_share / group_drift"
 
 [var.group_approval]
 label = "Approval of the government, by group"
@@ -1050,12 +1163,67 @@ phase = "politics"
 dims = ["voter_type"]
 expr = "government_standing + fundamentals + voter_jobs + voter_services + voter_finances + voter_conditions"
 
+[var.governing_term]
+doc = "What the governing blocs' utility adds for each voter type: its income, then the fundamentals"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "vote_income_effect * voter_income_change + voter_fundamentals"
+
+# ---- stage S30: the core vote (models/uk/politics/README.md, "A core vote and a slow drift").
+# From the second month, core_weight of each voter type's first-month choice is held, each
+# party and not voting alike; the rest chooses by the logit. The rest reacts to a change in the
+# governing term 1 / (1 - core_weight) times as strongly, so a small change moves the vote as
+# the fitted model does (exactly, to first order), and a large one never takes a party below
+# its core. The first month is the fitted model itself.
+
+[param.core_share]
+doc = "The share of a voter type's first-month choice that never moves, by age band (a judgement)"
+type = "real"
+unit = "1"
+dims = ["voter_age"]
+data = "politics/core_shares.csv"
+
+[var.core_weight]
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "core_share[voter_age: type_age]"
+
+[state.core_taken]
+doc = "True from the second month, once the first month's choices are held"
+type = "bool"
+unit = "1"
+phase = "politics"
+initial = false
+next = "true"
+
+[state.core_choice]
+doc = "Each voter type's choice in the first month, held"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type", "option"]
+initial = 0.0
+next = "select(core_taken, core_choice, choice)"
+
+[state.governing_term_at_start]
+doc = "Each voter type's governing term in the first month, held"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+initial = 0.0
+next = "select(core_taken, governing_term_at_start, governing_term)"
+
 [var.utility]
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "option"]
-expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], vote_income_effect * voter_income_change + voter_fundamentals, 0.0)"
+expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], governing_term + select(core_taken, core_weight / (1.0 - core_weight) * (governing_term - governing_term_at_start), 0.0), 0.0)"
 
 [var.weight_of_option]
 type = "real"
@@ -1077,7 +1245,25 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "option"]
-expr = "weight_of_option / weight_of_type"
+expr = "select(core_taken, core_weight * core_choice + (1.0 - core_weight) * weight_of_option / weight_of_type, weight_of_option / weight_of_type)"
+
+[var.core_vote]
+label = "Core vote"
+# Stage S30.
+doc = "Each party's core: the voters who never leave it, as a share of those who would vote now. Its voting intention never falls below this"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["bloc"]
+expr = "sum(voters * core_weight * select(core_taken, core_choice[option: coord(bloc)], choice[option: coord(bloc)]), voter_type) / sum(voters * (1.0 - choice[option: abstain]), voter_type)"
+
+[var.own_core]
+label = "Your party's core vote"
+# Stage S30.
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "core_vote[bloc: centre_left]"
 
 [var.electorate_share]
 label = "Share of voters, by party choice"

@@ -456,12 +456,67 @@ phase = "politics"
 dims = ["voter_type"]
 expr = "government_standing + fundamentals + voter_jobs + voter_services + voter_finances + voter_conditions"
 
+[var.governing_term]
+doc = "What the governing blocs' utility adds for each voter type: its income, then the fundamentals"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "vote_income_effect * voter_income_change + voter_fundamentals"
+
+# ---- stage S30: the core vote (models/uk/politics/README.md, "A core vote and a slow drift").
+# From the second month, core_weight of each voter type's first-month choice is held, each
+# party and not voting alike; the rest chooses by the logit. The rest reacts to a change in the
+# governing term 1 / (1 - core_weight) times as strongly, so a small change moves the vote as
+# the fitted model does (exactly, to first order), and a large one never takes a party below
+# its core. The first month is the fitted model itself.
+
+[param.core_share]
+doc = "The share of a voter type's first-month choice that never moves, by age band (a judgement)"
+type = "real"
+unit = "1"
+dims = ["voter_age"]
+data = "politics/core_shares.csv"
+
+[var.core_weight]
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "core_share[voter_age: type_age]"
+
+[state.core_taken]
+doc = "True from the second month, once the first month's choices are held"
+type = "bool"
+unit = "1"
+phase = "politics"
+initial = false
+next = "true"
+
+[state.core_choice]
+doc = "Each voter type's choice in the first month, held"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type", "option"]
+initial = 0.0
+next = "select(core_taken, core_choice, choice)"
+
+[state.governing_term_at_start]
+doc = "Each voter type's governing term in the first month, held"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+initial = 0.0
+next = "select(core_taken, governing_term_at_start, governing_term)"
+
 [var.utility]
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "option"]
-expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], vote_income_effect * voter_income_change + voter_fundamentals, 0.0)"
+expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], governing_term + select(core_taken, core_weight / (1.0 - core_weight) * (governing_term - governing_term_at_start), 0.0), 0.0)"
 
 [var.weight_of_option]
 type = "real"
@@ -483,7 +538,25 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "option"]
-expr = "weight_of_option / weight_of_type"
+expr = "select(core_taken, core_weight * core_choice + (1.0 - core_weight) * weight_of_option / weight_of_type, weight_of_option / weight_of_type)"
+
+[var.core_vote]
+label = "Core vote"
+# Stage S30.
+doc = "Each party's core: the voters who never leave it, as a share of those who would vote now. Its voting intention never falls below this"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["bloc"]
+expr = "sum(voters * core_weight * select(core_taken, core_choice[option: coord(bloc)], choice[option: coord(bloc)]), voter_type) / sum(voters * (1.0 - choice[option: abstain]), voter_type)"
+
+[var.own_core]
+label = "Your party's core vote"
+# Stage S30.
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "core_vote[bloc: centre_left]"
 
 [var.electorate_share]
 label = "Share of voters, by party choice"
@@ -704,7 +777,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "group"]
-expr = "select(coord(group) == 0, select(type_age <= 1, 1.0, 0.0), select(coord(group) == 1, select(type_age == 2 or type_age == 3, 1.0, 0.0), select(coord(group) == 2, select(type_age == 4, 1.0, 0.0), select(coord(group) == 3, select(type_quintile == 0, 1.0, 0.0), select(coord(group) == 4, select(type_quintile >= 1 and type_quintile <= 3, 1.0, 0.0), select(coord(group) == 5, select(type_quintile == 4, 1.0, 0.0), select(coord(group) == 6, select(type_in_work == 1, 1.0, 0.0), select(coord(group) == 7, select(type_in_work == 0 and type_age <= 3, 1.0, 0.0), select(coord(group) == 8, safe_div(1.0 * voters_parents, 1.0 * voters, 0.0), select(coord(group) == 9, safe_div(1.0 * voters_lone_parents, 1.0 * voters, 0.0), select(coord(group) == 10, safe_div(1.0 * voters_self_employed, 1.0 * voters, 0.0), select(coord(group) == 11, select(type_region == 10, 1.0, 0.0), select(coord(group) == 12, select(type_region == 9, 1.0, 0.0), select(coord(group) == 13, select(type_region == 11, 1.0, 0.0), select(coord(group) == 14, select(type_region == 6, 1.0, 0.0), select(coord(group) == 15, select(type_region <= 2, 1.0, 0.0), select(coord(group) == 16, select(type_region == 3 or type_region == 4, 1.0, 0.0), select(coord(group) == 17, select(type_region == 5 or type_region == 7 or type_region == 8, 1.0, 0.0), select(coord(group) == 18, estimated_member_motorists, select(coord(group) == 19, estimated_member_home_owners, select(coord(group) == 20, estimated_member_renters, select(coord(group) == 21, estimated_member_drinkers, select(coord(group) == 22, estimated_member_smokers, select(coord(group) == 23, estimated_member_socialists, select(coord(group) == 24, estimated_member_capitalists, select(coord(group) == 25, estimated_member_liberals, select(coord(group) == 26, estimated_member_conservatives, select(coord(group) == 27, estimated_member_environmentalists, select(coord(group) == 28, estimated_member_patriots, select(coord(group) == 29, estimated_member_public_sector, select(coord(group) == 30, estimated_member_trade_unionists, select(coord(group) == 31, estimated_member_farmers, select(coord(group) == 32, estimated_member_town, estimated_member_countryside)))))))))))))))))))))))))))))))))"
+expr = "select(coord(group) == 0, select(type_age <= 1, 1.0, 0.0), select(coord(group) == 1, select(type_age == 2 or type_age == 3, 1.0, 0.0), select(coord(group) == 2, select(type_age == 4, 1.0, 0.0), select(coord(group) == 3, select(type_quintile == 0, 1.0, 0.0), select(coord(group) == 4, select(type_quintile >= 1 and type_quintile <= 3, 1.0, 0.0), select(coord(group) == 5, select(type_quintile == 4, 1.0, 0.0), select(coord(group) == 6, select(type_in_work == 1, 1.0, 0.0), select(coord(group) == 7, select(type_in_work == 0 and type_age <= 3, 1.0, 0.0), select(coord(group) == 8, safe_div(1.0 * voters_parents, 1.0 * voters, 0.0), select(coord(group) == 9, safe_div(1.0 * voters_lone_parents, 1.0 * voters, 0.0), select(coord(group) == 10, safe_div(1.0 * voters_self_employed, 1.0 * voters, 0.0), select(coord(group) == 11, select(type_region == 10, 1.0, 0.0), select(coord(group) == 12, select(type_region == 9, 1.0, 0.0), select(coord(group) == 13, select(type_region == 11, 1.0, 0.0), select(coord(group) == 14, select(type_region == 6, 1.0, 0.0), select(coord(group) == 15, select(type_region <= 2, 1.0, 0.0), select(coord(group) == 16, select(type_region == 3 or type_region == 4, 1.0, 0.0), select(coord(group) == 17, select(type_region == 5 or type_region == 7 or type_region == 8, 1.0, 0.0), select(coord(group) == 18, estimated_member_motorists, select(coord(group) == 19, min(estimated_member_home_owners * group_drift[group: 19], 0.98), select(coord(group) == 20, 1.0 - min(estimated_member_home_owners * group_drift[group: 19], 0.98), select(coord(group) == 21, estimated_member_drinkers, select(coord(group) == 22, min(estimated_member_smokers * group_drift[group: 22], 0.98), select(coord(group) == 23, min(estimated_member_socialists * group_drift[group: 23], 0.98), select(coord(group) == 24, min(estimated_member_capitalists * group_drift[group: 24], 0.98), select(coord(group) == 25, estimated_member_liberals, select(coord(group) == 26, estimated_member_conservatives, select(coord(group) == 27, estimated_member_environmentalists, select(coord(group) == 28, estimated_member_patriots, select(coord(group) == 29, min(estimated_member_public_sector * group_drift[group: 29], 0.98), select(coord(group) == 30, min(estimated_member_trade_unionists * group_drift[group: 30], 0.98), select(coord(group) == 31, estimated_member_farmers, select(coord(group) == 32, estimated_member_town, estimated_member_countryside)))))))))))))))))))))))))))))))))"
 
 [var.governing_choice]
 doc = "Share of each voter type choosing a governing bloc"
@@ -728,6 +801,73 @@ unit = "1"
 phase = "politics"
 dims = ["group"]
 expr = "group_voters / sum(voters, voter_type)"
+
+# ---- stage S30: a slow drift (models/uk/politics/README.md, "A core vote and a slow drift").
+# A few groups grow or shrink with policy, each toward a target within its limits. A group that
+# has grown counts for more: it has more members, and the reactions that divide by a group's
+# share divide by its share without the drift.
+
+[param.drift_months]
+doc = "Months a drifting group takes to go about two thirds of the way to its target (a judgement; 1 where it follows a figure of the model that already moves slowly)"
+type = "real"
+unit = "1"
+dims = ["group"]
+data = "politics/drift.csv"
+column = "months"
+
+[param.drift_low]
+label = "Smallest a group can become"
+doc = "The least a drifting group can shrink to, against its first-month size (a judgement); 1 for a group that does not drift"
+type = "real"
+unit = "1"
+dims = ["group"]
+data = "politics/drift.csv"
+column = "low"
+
+[param.drift_high]
+label = "Largest a group can become"
+doc = "The most a drifting group can grow to, against its first-month size (a judgement); 1 for a group that does not drift"
+type = "real"
+unit = "1"
+dims = ["group"]
+data = "politics/drift.csv"
+column = "high"
+
+[state.public_employment_at_start]
+doc = "Public sector employment in the first month (-1 until it is known)"
+type = "real"
+unit = "person"
+phase = "politics"
+initial = -1.0
+next = "select(public_employment_at_start < 0.0, public_employment, public_employment_at_start)"
+
+[var.drift_target]
+label = "Where each group is heading"
+doc = "The size each group moves toward, against its first month. Smokers follow smoking, public sector workers public jobs, trade unionists union law, home owners planning, socialists and capitalists the stance on the state"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "max(drift_low, min(drift_high, select(coord(group) == 22, smoking_prevalence / smoking_2024, select(coord(group) == 29, select(public_employment_at_start < 0.0, 1.0, public_employment / public_employment_at_start), select(coord(group) == 30, 1.0 - 0.1 * (trade_union_law - 1), select(coord(group) == 19, 1.0 + 0.025 * (planning_rules - 2), select(coord(group) == 23, 1.0 - 0.2 * stance_state / (1.0 + abs(stance_state)), select(coord(group) == 24, 1.0 + 0.2 * stance_state / (1.0 + abs(stance_state)), 1.0))))))))"
+
+[state.group_drift]
+label = "Size of each group against the first month"
+doc = "Each group's size against its first month: 1 at the start and for the groups that do not drift"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+initial = 1.0
+next = "group_drift + (drift_target - group_drift) / drift_months"
+
+[var.group_undrifted_share]
+label = "Share of voters without the drift, by group"
+doc = "Each group's share of voters as it would be had it not drifted: the reactions that weigh a group by its share divide by this, so a group that has grown counts for more"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_share / group_drift"
 
 [var.group_approval]
 label = "Approval of the government, by group"
