@@ -156,7 +156,7 @@ def bn_year(pence) -> float:
 
 def summary(key: str, result: dict) -> str:
     rows = result["rows"]
-    step, seats, government = result["election"]
+    _, seats, government = result["election"]
     earned, spent, wasted = capital(rows)
     r = rows[JUN29]
     crisis = label(result["crisis"]) if result["crisis"] is not None else "no"

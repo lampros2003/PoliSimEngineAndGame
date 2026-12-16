@@ -13,6 +13,7 @@ makes its files again.
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -24,7 +25,7 @@ import break_files  # noqa: E402
 
 class BrokenFiles(unittest.TestCase):
     def test_every_broken_file_is_refused_in_words_or_runs(self):
-        outcomes = break_files.run_all(seed=break_files.SEED, quick=True, jobs=2, log=lambda *_: None)
+        outcomes = break_files.run_all(seed=break_files.SEED, quick=True, jobs=min(4, os.cpu_count() or 1), log=lambda *_: None)
         self.assertGreater(len(outcomes), 300, "the quick cases")
         bad = [o for o in outcomes if o.verdict not in ("refused", "ran")]
         report = "\n".join(

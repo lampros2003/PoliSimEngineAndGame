@@ -14,6 +14,7 @@ work to do. Aggregates read the weights before and after the phase that changes 
 from __future__ import annotations
 
 import random
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -254,6 +255,10 @@ expr = "wcount(household, household_weight > 3000)"
 
 
 def main() -> None:
+    # Stage S31: `--out DIR` writes the model there (tests/test_generated.py checks it against models/raking).
+    global OUT
+    if "--out" in sys.argv:
+        OUT = Path(sys.argv[sys.argv.index("--out") + 1])
     rng = random.Random(20261114)
     (OUT / "data").mkdir(parents=True, exist_ok=True)
     (OUT / "scenarios").mkdir(parents=True, exist_ok=True)
@@ -280,25 +285,25 @@ def main() -> None:
     header = ["id", "weight", "region_code", "adults", "children", "household_size", "sex1", "band1", "sex2", "band2",
               "sex3", "band3"]
     (OUT / "data" / "households.csv").write_text(
-        "\n".join([",".join(header)] + [",".join(str(x) for x in r) for r in rows]) + "\n", encoding="utf-8")
+        "\n".join([",".join(header)] + [",".join(str(x) for x in r) for r in rows]) + "\n", encoding="utf-8", newline="\n")
     # The population is the weighted records, moved 0% to 8% away cell by cell.
     lines = ["region,sex,band,value"]
     for r, region in enumerate(REGIONS):
         for s, sex in enumerate(SEXES):
             for b, band in enumerate(BANDS):
                 lines.append(f"{region},{sex},{band},{people.get((r, s, b), 0) * (1 + rng.uniform(-0.08, 0.08)):.1f}")
-    (OUT / "data" / "people.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (OUT / "data" / "people.csv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     lines = ["size,value"] + [f"{n},{round(sizes.get(n, 0) * (1 + rng.uniform(-0.05, 0.05)))}" for n in range(1, 7)]
-    (OUT / "data" / "sizes.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (OUT / "data" / "sizes.csv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     growth = {"child": -0.0008, "young": 0.0002, "middle": 0.0, "old": 0.0025}
     (OUT / "data" / "growth.csv").write_text(
-        "band,value\n" + "".join(f"{b},{growth[b]}\n" for b in BANDS), encoding="utf-8")
+        "band,value\n" + "".join(f"{b},{growth[b]}\n" for b in BANDS), encoding="utf-8", newline="\n")
     (OUT / "data" / "regional_growth.csv").write_text(
-        "region,value\nnorth,-0.0003\nmidlands,0.0\nsouth,0.0004\n", encoding="utf-8")
-    (OUT / "model.toml").write_text(MODEL, encoding="utf-8")
+        "region,value\nnorth,-0.0003\nmidlands,0.0\nsouth,0.0004\n", encoding="utf-8", newline="\n")
+    (OUT / "model.toml").write_text(MODEL, encoding="utf-8", newline="\n")
     (OUT / "scenarios" / "base.toml").write_text(
-        '[scenario]\nmodel = ".."\nseed = 1\nsteps = 36\npreset = "central"\n', encoding="utf-8")
-    print(f"wrote {OUT.relative_to(ROOT)}: {RECORDS} households")
+        '[scenario]\nmodel = ".."\nseed = 1\nsteps = 36\npreset = "central"\n', encoding="utf-8", newline="\n")
+    print(f"wrote {OUT}: {RECORDS} households")
 
 
 if __name__ == "__main__":

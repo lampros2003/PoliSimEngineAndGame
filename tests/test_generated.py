@@ -115,9 +115,18 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         started = {name: subprocess.Popen([sys.executable, *args], cwd=ROOT, stdout=subprocess.PIPE,
                                           stderr=subprocess.STDOUT, text=True) for name, args in jobs.items()}
         cls.done = {}
-        for name, process in started.items():
-            output, _ = process.communicate(timeout=300)
-            cls.done[name] = (process.returncode, output)
+        try:
+            for name, process in started.items():
+                output, _ = process.communicate(timeout=300)
+                cls.done[name] = (process.returncode, output)
+        except BaseException:
+            # Stage S31: a generator that does not end must not stay running, and the folder
+            # must go (tearDownClass does not run when setUpClass fails).
+            for process in started.values():
+                process.kill()
+                process.communicate()
+            cls.folder.cleanup()
+            raise
 
     @classmethod
     def tearDownClass(cls):
@@ -169,6 +178,38 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         data/trade_partners.csv (trade_partners); functions.py data/functions.csv (pesa2025_ch5);
         map.py map/regions.geojson (the ITL1 boundaries, and mapshaper through npx). screen.py
         writes SENSITIVITY.md from 323 runs of 60 months: `python tools/uk/screen.py --out DIR`."""
+
+
+# Stage S31: the small models that tools/make_*.py write (Valmora from the toy model, the cohort and the
+# raking test models). Each script writes into a folder with `--out`; every file it writes must be the
+# committed one, byte for byte. Files of the committed model that no script writes (golden hashes, the
+# mods' scenarios, the French text) are not looked at.
+SMALL_MODELS = {
+    "make_valmora": ("valmora", ["model.toml", "economy.toml", "data/households.csv", "scenarios/term.toml"]),
+    "make_cohort": ("cohort", ["model.toml", "scenarios/base.toml", "data/fertility.csv", "data/mortality.csv",
+                                "data/population.csv", "data/regions.csv", "data/towns.csv"]),
+    "make_raking": ("raking", ["model.toml", "scenarios/base.toml", "data/growth.csv", "data/households.csv",
+                                "data/people.csv", "data/regional_growth.csv", "data/sizes.csv"]),
+}
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "the cohort's rates use the platform's exp: checked on Linux only")
+class TheSmallModelsAreWhatTheirScriptsMake(unittest.TestCase):
+    def test_each_script_writes_the_committed_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for script, (model, names) in SMALL_MODELS.items():
+                with self.subTest(script=script):
+                    out = Path(folder) / model
+                    done = subprocess.run([sys.executable, str(ROOT / "tools" / f"{script}.py"), "--out", str(out)],
+                                          cwd=ROOT, capture_output=True, text=True, timeout=300)
+                    self.assertEqual(done.returncode, 0, f"tools/{script}.py failed:\n{done.stdout[-1000:]}{done.stderr[-1000:]}")
+                    written = sorted(str(p.relative_to(out)).replace("\\", "/") for p in out.rglob("*") if p.is_file())
+                    self.assertEqual(written, sorted(names), f"tools/{script}.py writes other files than this test lists")
+                    for name in names:
+                        committed = ROOT / "models" / model / name
+                        if not committed.exists() or (out / name).read_bytes() != committed.read_bytes():
+                            self.fail(parting(f"../{model}/{name}", out / name, committed)
+                                      .replace("models/uk/", "models/", 1).replace("tools/uk (not", "tools (not"))
 
 
 if __name__ == "__main__":

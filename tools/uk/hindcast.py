@@ -102,14 +102,13 @@ def run(model_dir: Path, behaviour: bool, follow_prices: bool) -> list[dict]:
     # gives the trend and world indices each month reads (their start-of-month values).
     plain = Simulation(model, seed=SEED).run(STEPS)
     start = {name: [1.0] + [row[name] for row in plain[:-1]] for name in ("trend_index", "world_index")}
-    first = plain[0]
-    exports_base = Simulation(model, seed=SEED).rt.S["exports_base"]  # pence a month
-    gilt_assumption = Simulation(model, seed=SEED).rt.S["gilt_yield"]
-    growth = Simulation(model, seed=SEED).rt.S["labour_force_growth"]
-    inflation_target = Simulation(model, seed=SEED).rt.S["inflation_target"]
-    slope = Simulation(model, seed=SEED).rt.S["phillips_slope"]
-    natural = Simulation(model, seed=SEED).rt.S["natural_unemployment"]
-    del first
+    fresh = Simulation(model, seed=SEED)  # Stage S31: one run, read at its start, where there were seven
+    exports_base = fresh.rt.S["exports_base"]  # pence a month
+    gilt_assumption = fresh.rt.S["gilt_yield"]
+    growth = fresh.rt.S["labour_force_growth"]
+    inflation_target = fresh.rt.S["inflation_target"]
+    slope = fresh.rt.S["phillips_slope"]
+    natural = fresh.rt.S["natural_unemployment"]
 
     gilts = quarter_values("gilt_yield_10y")
     years = range(int(BASE), LAST + 1)
@@ -128,7 +127,7 @@ def run(model_dir: Path, behaviour: bool, follow_prices: bool) -> list[dict]:
                     for y, v in derived.items()}
     pay = {y: float(v.compensation / (v.private_employment + v.public_employment)
                     / (base.compensation / (base.private_employment + base.public_employment))) for y, v in derived.items()}
-    productivity = Simulation(model, seed=SEED).rt.S["productivity_growth"]
+    productivity = fresh.rt.S["productivity_growth"]
 
     sim = Simulation(model, seed=SEED)
     lf_before = sim.rt.S["labour_force"]

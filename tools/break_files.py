@@ -39,7 +39,6 @@ import os
 import random
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
@@ -693,22 +692,28 @@ class Outcome:
 MEMORY = 2 << 30  # bytes of address space a case may take: more is an allocation the file asked for
 
 
-def _bounded():
+def _bound(pid: int) -> None:
+    """Stage S31: limits a started process's memory. This replaces `preexec_fn`, which is not
+    safe to use from threads (the cases run in a thread pool) and makes every start slower.
+    Only where `resource.prlimit` exists (Linux)."""
     try:
         import resource
 
-        resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
-    except (ImportError, ValueError, OSError):
+        resource.prlimit(pid, resource.RLIMIT_AS, (MEMORY, MEMORY))
+    except (ImportError, AttributeError, ValueError, OSError):
         pass
 
 
 def runner(args: list, cwd: Path, limit: float = LIMIT) -> tuple:
+    process = subprocess.Popen([str(EXE), *args], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    _bound(process.pid)
     try:
-        bound = _bounded if sys.platform != "win32" else None
-        done = subprocess.run([str(EXE), *args], cwd=cwd, capture_output=True, timeout=limit, preexec_fn=bound)
+        out, err = process.communicate(timeout=limit)
     except subprocess.TimeoutExpired:
+        process.kill()
+        process.communicate()
         return None, "", ""
-    return done.returncode, done.stdout.decode("utf-8", "replace"), done.stderr.decode("utf-8", "replace")
+    return process.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
 
 
 class Workshop:
@@ -782,7 +787,7 @@ def run_all(seed: int = SEED, quick: bool = False, only: str = "", jobs: int = 2
             if keep and verdict not in ("refused", "ran"):
                 kept = keep / f"case{index}"
                 shutil.copytree(where, kept, dirs_exist_ok=True)
-                (kept / "command.txt").write_text(" ".join(case.command) + "\n" + case.recipe + "\n" + err)
+                (kept / "command.txt").write_text(" ".join(case.command) + "\n" + case.recipe + "\n" + err, encoding="utf-8")
             shutil.rmtree(where, ignore_errors=True)
             return Outcome(case, verdict, code, message, names)
 
@@ -810,7 +815,7 @@ def make_save_cases(shop: Workshop, seed: int, quick: bool, good_outputs: dict) 
          lambda f: ["game", "models/valmora/scenarios/term.toml", "--load", f, "--save", "resaved.sav"]),
     ]
     for kind, tree, file, make, load in made:
-        code, out, err = runner(make, work)
+        code, _, err = runner(make, work)
         if code != 0:
             raise SystemExit(f"cannot make the good {kind}: {err}")
         data = (work / file).read_bytes()
@@ -858,7 +863,7 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--quick", action="store_true", help="the cases the behaviour test runs")
     parser.add_argument("--only", default="", help="save, model, scenario, mod, text or data")
-    parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))  # Stage S31: was 2
     parser.add_argument("--keep", type=Path, help="keep the files of every case that did not end well here")
     parser.add_argument("--unnamed", action="store_true", help="also list refusals that do not name the file")
     parser.add_argument("--all", action="store_true", help="list every case and its message")

@@ -167,7 +167,7 @@ def load_pay():
         rows = sheet_rows("ashe6.zip", "Age Group Table 6.7a   Annual pay - Gross 2024.xlsx", sheet)
         header = [str(c).strip() if c is not None else "" for c in next(r for r in rows if r and r[0] == "Description")]
         median = header.index("Median")
-        for lo, hi, label in ASHE_AGES:
+        for _, _, label in ASHE_AGES:
             row = next(r for r in rows if r and str(r[0]).strip().rstrip("b").strip() == label)
             by_age[(sex, label)] = number(row[median])
         by_age[(sex, "all")] = number(next(r for r in rows if r and str(r[0]).strip() == "All employees")[median])

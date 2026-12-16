@@ -209,6 +209,32 @@ def load_model(path, mods=()) -> Model:
     return Model(path, mods)
 
 
+def run_side_by_side(path, items, work, workers: int = 3, mods=()) -> list:
+    """Stage S31: `[work(model, item) for item in items]`, with the items shared among up to
+    `workers` threads. Each thread has a model, so a served process, of its own: one process
+    runs one request at a time, and the threads wait in the pipe, not in Python. The results
+    come back in the order of `items`; an error in `work` is raised here. Use it for runs
+    that do not depend on each other."""
+    import queue
+    from concurrent.futures import ThreadPoolExecutor
+
+    items = list(items)
+    count = max(1, min(workers, len(items)))
+    models: queue.Queue = queue.Queue()
+    for _ in range(count):
+        models.put(load_model(path, mods))
+
+    def one(item):
+        model = models.get()
+        try:
+            return work(model, item)
+        finally:
+            models.put(model)
+
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        return list(pool.map(one, items))
+
+
 class Scenario:
     """A scenario file: its model and settings."""
 

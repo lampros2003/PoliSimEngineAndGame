@@ -32,7 +32,6 @@ and their names go no further.
 from __future__ import annotations
 
 import csv
-import hashlib
 import io
 import json
 import sys

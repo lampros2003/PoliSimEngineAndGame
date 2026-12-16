@@ -164,8 +164,11 @@ class Strategies(unittest.TestCase):
     def test_the_reformer_does_not_lose_to_doing_nothing(self):
         sys.path.insert(0, str(ROOT / "tools" / "uk"))
         import strategies
-        scenario = strategies.load_scenario(strategies.SCENARIO)
-        seats = {k: strategies.play(scenario, k)["election"][1][0] for k in ("a", "e")}
+        # Stage S31: the two plays are independent and each has a scenario (so a served process) of its own.
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            played = list(pool.map(lambda k: strategies.play(strategies.load_scenario(strategies.SCENARIO), k), ("a", "e")))
+        seats = {k: p["election"][1][0] for k, p in zip(("a", "e"), played)}
         self.assertGreaterEqual(seats["e"], seats["a"])
 
 
@@ -186,7 +189,7 @@ class Policies(unittest.TestCase):
             self.assertIn("capital_weight", model().symbols[name].spec, name)
 
     def test_the_wealth_tax_raises_receipts_and_the_rich_dislike_it(self):
-        sim, rows = run((("net_wealth_tax", 0.01),))
+        _, rows = run((("net_wealth_tax", 0.01),))
         self.assertGreater(rows[-1]["tax_burden"], run()[1][-1]["tax_burden"])
         self.assertLess(rows[-1]["inequality"], run()[1][-1]["inequality"])
         self.assertLess(approval((("net_wealth_tax", 0.01),), "high_income"), approval((("net_wealth_tax", 0.01),), "low_income"))
@@ -237,7 +240,7 @@ class Statistics(unittest.TestCase):
         self.assertAlmostEqual(row["trade_balance"] * 12 / 100 / 1e9, 882.4 - 903.5, delta=0.5)
 
     def test_the_gini_comes_from_the_households(self):
-        sim, rows = run(steps=1)
+        _, rows = run(steps=1)
         self.assertGreater(rows[0]["gini_households"], 0.25)
         self.assertLess(rows[0]["gini_households"], 0.45)
         # A higher Universal Credit and a higher top rate narrow it.
