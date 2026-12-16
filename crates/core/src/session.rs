@@ -370,10 +370,20 @@ impl Fork {
             if stop() {
                 return Ok(None);
             }
-            branches
+            // Stage S31: a month stopped part-way in any branch stops the look ahead.
+            let ran_all = branches
                 .par_iter_mut()
-                .map(|sim| sim.advance().and_then(|()| sim.row_values()).map(|_| ()))
-                .collect::<Result<()>>()?;
+                .map(|sim| {
+                    if !sim.advance_until(stop)? {
+                        return Ok(false);
+                    }
+                    sim.row_values()?;
+                    Ok(true)
+                })
+                .collect::<Result<Vec<bool>>>()?;
+            if ran_all.contains(&false) {
+                return Ok(None);
+            }
             ran += 1;
         }
         let outlooks = branches.iter().map(Fork::outlook).collect::<Result<Vec<_>>>()?;
@@ -412,10 +422,11 @@ impl Fork {
         }
         sim.put_levers(&now)?;
         for _ in 0..months {
-            if stop() {
+            // Stage S31: asked within the month too, so a look ahead nobody wants any more
+            // gives its threads back at once.
+            if stop() || !sim.advance_until(stop)? {
                 return Ok(None);
             }
-            sim.advance()?;
             // Stage S14.3: the month's row is checked as a step checks it, and only the
             // last month's state hash is made.
             sim.row_values()?;
@@ -708,6 +719,11 @@ impl Session {
         &self.model
     }
 
+    /// Stage S31: the model, shared (a copy of it takes several milliseconds).
+    pub fn shared_model(&self) -> Arc<Model> {
+        Arc::clone(&self.model)
+    }
+
     pub fn catalogue(&self) -> &Catalogue {
         &self.catalogue
     }
@@ -939,7 +955,20 @@ impl Session {
         if self.broken {
             return None;
         }
+        // Stage S31: the copy of the month before costs about 10 ms; it is made only when a
+        // bill took effect in the month.
+        let to = self.sim.steps_done();
+        if !self.bills_between(to.checked_sub(1)?, to).iter().any(|c| c.passed && !c.refused) {
+            return None;
+        }
         self.months_without_bills(self.sim.before_last_step()?)
+    }
+
+    /// Stage S31: the lever changes of the months from `from` up to `to` (not included) that
+    /// were bills (every one but a dilemma's answer).
+    fn bills_between(&self, from: u64, to: u64) -> Vec<&Change> {
+        let is_bill = |lever: &str| self.model.sym(lever).is_some_and(|d| !d.spec.contains_key("dilemma"));
+        self.changes.iter().filter(|c| (from..to).contains(&c.step) && is_bill(&c.lever)).collect()
     }
 
     /// Stage S23: a copy of the game as it stands now (as [`Simulation::fork`] makes one), to
@@ -961,9 +990,7 @@ impl Session {
         if self.broken || from >= to {
             return None;
         }
-        let is_bill = |lever: &str| self.model.sym(lever).is_some_and(|d| !d.spec.contains_key("dilemma"));
-        let bills: Vec<&Change> =
-            self.changes.iter().filter(|c| (from..to).contains(&c.step) && is_bill(&c.lever)).collect();
+        let bills = self.bills_between(from, to);
         if !bills.iter().any(|c| c.passed && !c.refused) {
             return None;
         }

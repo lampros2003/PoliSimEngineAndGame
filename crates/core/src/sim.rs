@@ -256,7 +256,9 @@ pub struct Simulation {
     cols: Vec<Col>,
     prev_scal: Vec<Val>,
     prev_cols: Vec<Col>,
-    progs: Vec<Option<Program>>,
+    /// Stage S31: shared by a run and its forks (a copy of the game to look ahead with),
+    /// which never change them.
+    progs: Arc<Vec<Option<Program>>>,
     plan: Vec<Phase>,
     /// Per symbol: read through `prev()` by some formula of the model.
     lagged: Vec<bool>,
@@ -288,7 +290,8 @@ pub struct Simulation {
     /// Stage S12.4: political capital the step's bills have spent so far.
     spent: f64,
     /// Per symbol: the compiled rake of a weight state that has one.
-    rakes: Vec<Option<RakeProg>>,
+    /// Stage S31: shared with forks, as `progs` is.
+    rakes: Arc<Vec<Option<RakeProg>>>,
 }
 
 /// A margin's pairs grouped by cell: cell `c` holds `records[offsets[c]..offsets[c + 1]]`
@@ -515,7 +518,7 @@ impl Simulation {
             cols: vec![Col::I(Vec::new()); count],
             prev_scal: vec![Val::I(0); count],
             prev_cols: vec![Col::I(Vec::new()); count],
-            progs: vec![None; count],
+            progs: Arc::new(vec![None; count]),
             plan: Vec::new(),
             lagged: vec![false; count],
             hashed: Vec::new(),
@@ -534,7 +537,7 @@ impl Simulation {
             votes: Vec::new(),
             defeated: 0,
             spent: 0.0,
-            rakes: (0..count).map(|_| None).collect(),
+            rakes: Arc::new((0..count).map(|_| None).collect()),
         };
         let m = &*model;
         let minor = m.minor;
@@ -670,7 +673,7 @@ impl Simulation {
             }
             deps[id] = compiled.deps;
             simulation.lagged_deps[id] = compiled.lagged;
-            simulation.progs[id] = Some(compiled.prog);
+            Arc::make_mut(&mut simulation.progs)[id] = Some(compiled.prog);
         }
         for (id, d) in m.symbols.iter().enumerate() {
             if d.rake.is_some() {
@@ -680,7 +683,7 @@ impl Simulation {
                 }
                 deps[id] = used;
                 simulation.lagged_deps[id] = lagged;
-                simulation.rakes[id] = Some(rake);
+                Arc::make_mut(&mut simulation.rakes)[id] = Some(rake);
             }
         }
         simulation.plan = plan(m, &deps)?;
@@ -992,7 +995,7 @@ impl Simulation {
             cols: self.cols.clone(),
             prev_scal: self.prev_scal.clone(),
             prev_cols: self.prev_cols.clone(),
-            progs: self.progs.clone(),
+            progs: Arc::clone(&self.progs),
             plan: self.plan.clone(),
             lagged: self.lagged.clone(),
             hashed: self.hashed.clone(),
@@ -1011,7 +1014,7 @@ impl Simulation {
             votes: Vec::new(),
             defeated: 0,
             spent: 0.0,
-            rakes: self.rakes.clone(),
+            rakes: Arc::clone(&self.rakes),
         }
     }
 
@@ -1310,9 +1313,17 @@ impl Simulation {
     /// ahead that reads only the last month. The state is exactly as after [`Simulation::step`];
     /// [`Simulation::state_hash`] gives the same hash when it is asked for.
     pub fn advance(&mut self) -> Result<()> {
+        self.advance_until(&|| false).map(|_| ())
+    }
+
+    /// Stage S31: as [`Simulation::advance`], asking `stop` between the groups of values a
+    /// month works out; false once it says so. A month stopped part-way leaves the run
+    /// half-way through it, fit only to be thrown away (a look ahead nobody wants any more).
+    pub fn advance_until(&mut self, stop: &dyn Fn() -> bool) -> Result<bool> {
         let index = self.step;
-        match self.step_inner() {
-            Ok(()) => {}
+        match self.step_inner(stop) {
+            Ok(true) => {}
+            Ok(false) => return Ok(false),
             Err(Error::Sim(message)) => return sim_err(format!("step {index}: {message}")),
             Err(other) => return Err(other),
         }
@@ -1321,7 +1332,7 @@ impl Simulation {
         if self.tracing {
             self.take_snapshot();
         }
-        Ok(())
+        Ok(true)
     }
 
     /// After a step fails part-way, puts every value back as it was at the end of the last
@@ -1397,17 +1408,22 @@ impl Simulation {
 
     /// Stage S10: the phase's vars and flows, level by level; false if any failed (to be
     /// run again in plan order).
-    fn run_levels(&mut self, phase: usize) -> bool {
+    ///
+    /// Stage S31: `None` once `stop` says so (asked before each level).
+    fn run_levels(&mut self, phase: usize, stop: &dyn Fn() -> bool) -> Option<bool> {
         for level in 0..self.plan[phase].levels.len() {
+            if stop() {
+                return None;
+            }
             let ids = self.plan[phase].levels[level].clone();
-            let Some(values) = self.compute_all(&ids) else { return false };
+            let Some(values) = self.compute_all(&ids) else { return Some(false) };
             for (id, value) in values {
                 if self.store(id, value).is_err() {
-                    return false;
+                    return Some(false);
                 }
             }
         }
-        true
+        Some(true)
     }
 
     /// Stage S10: computes symbols that do not read one another: at the same time when at
@@ -1459,7 +1475,8 @@ impl Simulation {
         names.zip(self.phase_time.iter().copied()).collect()
     }
 
-    fn step_inner(&mut self) -> Result<()> {
+    /// Stage S31: false when `stop` ended it part-way.
+    fn step_inner(&mut self, stop: &dyn Fn() -> bool) -> Result<bool> {
         self.defeated = 0;
         self.spent = 0.0;
         let spent = self.spent_lever();
@@ -1483,7 +1500,11 @@ impl Simulation {
             // only on what it reads, so the values are those of the plan order; if anything
             // fails, the phase runs again in plan order, which stops at the error one thread
             // would have met first.
-            if !self.run_levels(phase) {
+            let ran = self.run_levels(phase, stop);
+            if ran.is_none() || stop() {
+                return Ok(false);
+            }
+            if ran == Some(false) {
                 for position in 0..self.plan[phase].order.len() {
                     let id = self.plan[phase].order[position];
                     let value = self.compute_timed(id)?;
@@ -1522,7 +1543,7 @@ impl Simulation {
             let id = model.sym_index[&dilemma.name];
             self.store(id, Computed::One(Val::I(0)))?;
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Double entry: every flow leaves one account and enters another (contract, section 4).

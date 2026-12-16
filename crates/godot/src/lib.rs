@@ -56,8 +56,24 @@ enum Request {
 
 /// Stage S14.3: how many levers of the effects table are computed at a time: every core
 /// but one (left for the game's own month and the interface), at most sixteen.
+/// Stage S31: every core where the table's threads run at a low priority (see
+/// [`lower_priority`]): the month and the interface then take the cores they need first.
 fn effect_threads() -> usize {
-    std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).clamp(1, 16)
+    let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
+    let spare = if cfg!(target_os = "linux") { 0 } else { 1 };
+    cores.saturating_sub(spare).clamp(1, 16)
+}
+
+/// Stage S31: the calling thread, and the threads it starts from now on, run at a low
+/// priority (Linux keeps a priority for each thread, and a new thread takes its creator's).
+/// For the threads that look ahead without being asked (the effects table, a month without
+/// its bills), so they never slow the month the player asked for. Elsewhere it does nothing.
+fn lower_priority() {
+    #[cfg(target_os = "linux")]
+    // SAFETY: setpriority reads no memory of ours; `who` 0 is the calling thread on Linux.
+    unsafe {
+        libc::setpriority(libc::PRIO_PROCESS, 0, 10);
+    }
 }
 
 /// Stage S14.3: an effects table: generation, months, effects so far, complete.
@@ -172,6 +188,8 @@ struct View {
     levels: BTreeMap<String, Levels>,
     /// Stage S23: the game's last election, which a save keeps.
     election: Option<Election>,
+    /// Stage S31: the questions open now, which an answer may be given to.
+    open: Vec<String>,
 }
 
 /// Sent when the model changes: on opening, loading and reloading.
@@ -189,6 +207,7 @@ struct MonthState {
     chamber: Option<Chamber>,
     levels: BTreeMap<String, Levels>,
     election: Option<Election>,
+    open: Vec<String>,
 }
 
 /// Stage S14.3: the mirror's change after a request: always the small parts; what a month
@@ -214,7 +233,7 @@ impl View {
             let m = *m;
             (self.latest, self.previous, self.cells) = (m.latest, m.previous, m.cells);
             (self.capital_prices, self.chamber, self.levels) = (m.capital_prices, m.chamber, m.levels);
-            self.election = m.election;
+            (self.election, self.open) = (m.election, m.open);
         }
         if u.reset {
             self.history = u.history;
@@ -410,7 +429,36 @@ fn month_state(session: &Session) -> MonthState {
         chamber: sim.chamber(),
         levels,
         election: session.last_election().cloned(),
+        open: sim
+            .model()
+            .dilemmas
+            .iter()
+            .filter(|d| sim.scalar(&format!("{}_open", d.name)) == Some(Val::B(true)))
+            .map(|d| d.name.clone())
+            .collect(),
     }
+}
+
+/// Stage S31: what the engine would refuse in a lever change that the model alone allows
+/// (`check_lever`), from the mirror: the capital the bills spent, which the engine sets, and
+/// an answer to a question that is not open, or that is not one of its answers. Without
+/// this the change showed as waiting until the worker's reply took it away.
+fn refusal(model: &Model, view: &View, name: &str, value: Val) -> Option<String> {
+    if model.legislature.and_then(|l| l.capital).is_some_and(|c| model.symbols[c.spent].name == name) {
+        return Some(format!("lever {name}: the engine sets it (the capital bills spent)"));
+    }
+    let d = model.sym(name)?;
+    if !d.spec.contains_key("dilemma") {
+        return None;
+    }
+    if !view.open.iter().any(|q| q == name) {
+        return Some(format!("dilemma {name} is not open"));
+    }
+    let count = d.range.map_or(0.0, |(_, hi)| hi);
+    if !matches!(value, Val::I(v) if v >= 1 && v as f64 <= count) {
+        return Some(format!("dilemma {name}: the answer must be from 1 to {count}"));
+    }
+    None
 }
 
 /// Stage S7.1: a scenario file as the start screen lists it, if it has a `[play] title`.
@@ -460,7 +508,7 @@ fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
 }
 
 fn model_info(session: &Session) -> ModelInfo {
-    ModelInfo { model: Arc::new(session.model().clone()), catalogue: session.catalogue().clone() }
+    ModelInfo { model: session.shared_model(), catalogue: session.catalogue().clone() }
 }
 
 fn worker(
@@ -483,6 +531,7 @@ fn worker(
         send_saved: false,
         without_bills: false,
         before_run: None,
+        restart: false,
     };
     for request in requests {
         let mut reset = matches!(request, Request::Load(_) | Request::Reload);
@@ -516,11 +565,15 @@ fn worker(
         if std::mem::take(&mut work.send_saved) {
             work.saved_table(&session);
         }
+        // Stage S31: the table a lever change stopped, once no request waits.
+        work.restart(&session, outstanding.load(Ordering::SeqCst).saturating_sub(1));
+        outstanding.fetch_sub(1, Ordering::SeqCst);
         // Stage S21: after the month's update and event, so "Next month" never waits for it.
+        // Stage S31: and after the request is counted done, so the screen does not wait for
+        // the copy of the month either (a request sent meanwhile waits for it here).
         if std::mem::take(&mut work.without_bills) {
             work.without_bills(&session);
         }
-        outstanding.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -572,11 +625,11 @@ fn handle(
             Request::SetLever(name, raw) => {
                 // Already checked on the interface thread; a refusal here changes nothing.
                 let _ = session.set_lever(&name, raw);
-                work.lever_changed(session, &name)
+                work.lever_changed(&name)
             }
             Request::CancelLever(name) => {
                 session.cancel_lever(&name);
-                work.lever_changed(session, &name)
+                work.lever_changed(&name)
             }
             Request::Explain(name) => {
                 let result = session.explain(&name).map(Box::new).map_err(|e| e.to_string());
@@ -653,6 +706,9 @@ struct Work {
     without_bills: bool,
     /// Stage S23: the game before the run of several months just asked for, if it was one.
     before_run: Option<Simulation>,
+    /// Stage S31: a lever change stopped the effects table asked for this month; it starts
+    /// again from `table` when no request waits.
+    restart: bool,
 }
 
 impl Work {
@@ -662,28 +718,48 @@ impl Work {
         self.looks.month.fetch_add(1, Ordering::SeqCst);
         self.looks.state.fetch_add(1, Ordering::SeqCst);
         self.table = None;
+        self.restart = false;
     }
 
     /// Stage S14.3: a lever change alters the "as is" branch, so an effects table asked
     /// for this month starts again, with that lever first.
-    fn lever_changed(&mut self, session: &Session, lever: &str) -> Option<EventData> {
+    ///
+    /// Stage S31: the table running stops at once, and the new one starts when no other
+    /// request waits (see [`Work::restart`]): a run of changes, as a slider is dragged,
+    /// starts one table, not one for each change.
+    fn lever_changed(&mut self, lever: &str) -> Option<EventData> {
         self.looks.state.fetch_add(1, Ordering::SeqCst);
-        let Some((mut levers, months)) = self.table.take() else {
-            // No table asked for this month: one already made (a saved one) is stale.
-            self.generation.fetch_add(1, Ordering::SeqCst);
-            return None;
-        };
-        if let Some(k) = levers.iter().position(|l| l == lever) {
+        // No table asked for this month: one already made (a saved one) is stale. One being
+        // made stops.
+        self.generation.fetch_add(1, Ordering::SeqCst);
+        if let Some((levers, _)) = self.table.as_mut()
+            && let Some(k) = levers.iter().position(|l| l == lever)
+        {
             let first = levers.remove(k);
             levers.insert(0, first);
         }
-        self.effects(session, levers, months)
+        self.restart = self.table.is_some();
+        None
+    }
+
+    /// Stage S31: the effects table a lever change stopped, started again once the worker
+    /// has nothing else waiting (`waiting` requests besides the one just done).
+    fn restart(&mut self, session: &Session, waiting: usize) {
+        if waiting > 0 || !std::mem::take(&mut self.restart) {
+            return;
+        }
+        if let Some((levers, months)) = self.table.take()
+            && let Some(event) = self.effects(session, levers, months)
+        {
+            let _ = self.replies.send(Reply::Event(event));
+        }
     }
 
     /// Stage S13.1: a new table makes any earlier one stale. The worker only copies the
     /// game; the table is computed on threads of its own (stage S14.3: every core but one,
     /// pausing between months while a forecast runs), so the next month never waits for it.
     fn effects(&mut self, session: &Session, levers: Vec<String>, months: u64) -> Option<EventData> {
+        self.restart = false;
         let mine = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         self.table = Some((levers.clone(), months));
         let state = self.looks.state.load(Ordering::SeqCst);
@@ -696,6 +772,7 @@ impl Work {
         let alive = Alive::start(&self.looks);
         let spawned = std::thread::Builder::new().name("polisim-effects".to_string()).spawn(move || {
             let _alive = alive;
+            lower_priority();
             let stale = || generation.load(Ordering::SeqCst) != mine;
             let stop = || {
                 while looks.forecasting.load(Ordering::SeqCst) > 0 && !stale() {
@@ -852,13 +929,15 @@ impl Work {
         let (replies, looks) = (self.replies.clone(), Arc::clone(&self.looks));
         let _ = std::thread::Builder::new().name("polisim-without-bills".to_string()).spawn(move || {
             let _alive = alive;
+            lower_priority();
             let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                // Another month run, a load or a reload: the answer would be stale (stage S31:
+                // asked within each month too).
+                let stale = || looks.month.load(Ordering::SeqCst) != month;
                 for _ in 0..months {
-                    // Another month run, a load or a reload: the answer would be stale.
-                    if looks.month.load(Ordering::SeqCst) != month {
+                    if stale() || !run.advance_until(&stale)? {
                         return Err(Error::Sim("stale".to_string()));
                     }
-                    run.advance()?;
                 }
                 run.row_values().map(|values| run.row_names().iter().cloned().zip(values).collect::<Vec<_>>())
             }));
@@ -1490,6 +1569,9 @@ impl PoliSim {
         let Some(raw) = raw_from_variant(&value) else { return "not a number or true/false".into() };
         match check_lever(model, &name, &raw) {
             Ok(checked) => {
+                if let Some(refused) = refusal(model, &self.view, &name, checked) {
+                    return refused.as_str().into();
+                }
                 if self.send(Request::SetLever(name.clone(), raw)) {
                     self.unseen.lever(&mut self.view, &name, Some(checked));
                 }
@@ -1820,7 +1902,10 @@ impl PoliSim {
         let name = name.to_string();
         let Some((now, before)) = self.view.cells.get(&name) else { return d };
         let catalogue = self.catalogue.as_ref();
-        let dim = catalogue.and_then(|c| c.entries.iter().find(|e| e.name == name)).map(|e| e.dims[0].clone());
+        // Stage S31: an entry with no dimension (a model reloaded, its catalogue in before the
+        // month's cells) gives no dimension, not a panic.
+        let dim =
+            catalogue.and_then(|c| c.entries.iter().find(|e| e.name == name)).and_then(|e| e.dims.first().cloned());
         let labels = dim.as_ref().and_then(|n| catalogue.and_then(|c| c.dims.iter().find(|x| &x.name == n)));
         d.set("values", &PackedFloat64Array::from(now.as_slice()));
         d.set("previous", &PackedFloat64Array::from(before.as_slice()));
@@ -2023,5 +2108,104 @@ mod tests {
         unseen.lever(&mut view, "basic_rate", Some(Val::F(0.5)));
         unseen.answer(&mut view, update(&[]));
         assert!(view.pending.is_empty());
+    }
+
+    fn root() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    }
+
+    /// Stage S31: an answer to a question that is not open, or that is not one of its
+    /// answers, is refused at once, as the engine refuses it; it was put among the changes
+    /// waiting and shown as "Your answer to ..." until the worker's reply took it away. The
+    /// capital the bills spent, which the engine sets, is refused too.
+    #[test]
+    fn an_answer_to_a_question_not_open_is_refused() {
+        let mut session = Session::open(&root().join("models/uk/scenarios/2025.toml")).unwrap();
+        let mut view = view_of(&session);
+        let model = session.model().clone();
+        let question = model.dilemmas.iter().map(|d| d.name.clone()).find(|q| !view.open.contains(q)).unwrap();
+        let count = model.sym(&question).unwrap().range.unwrap().1;
+        // The engine refuses it.
+        assert!(session.set_lever(&question, RawValue::Integer(1)).is_err());
+        assert!(session.pending().is_empty());
+        // So does the bridge.
+        let checked = check_lever(&model, &question, &RawValue::Integer(1)).unwrap();
+        assert_eq!(refusal(&model, &view, &question, checked), Some(format!("dilemma {question} is not open")));
+        // Open, an answer is taken; a number that is no answer is not.
+        view.open.push(question.clone());
+        assert_eq!(refusal(&model, &view, &question, Val::I(1)), None);
+        assert_eq!(refusal(&model, &view, &question, Val::I(count as i64)), None);
+        let range = format!("dilemma {question}: the answer must be from 1 to {count}");
+        assert_eq!(refusal(&model, &view, &question, Val::I(0)), Some(range));
+        // A policy is not a question.
+        assert_eq!(refusal(&model, &view, "vat_rate", Val::F(0.2)), None);
+        // The capital spent is the engine's.
+        let spent = &model.symbols[model.legislature.unwrap().capital.unwrap().spent].name;
+        assert!(session.set_lever(spent, RawValue::Float(0.0)).is_err());
+        assert!(refusal(&model, &view, spent, Val::F(0.0)).is_some());
+    }
+
+    /// Stage S31: the mirror knows the questions open after a month, as the engine has them.
+    #[test]
+    fn the_mirror_knows_the_questions_open() {
+        let mut session = Session::open(&root().join("models/uk/scenarios/2025.toml")).unwrap();
+        for _ in 0..24 {
+            let view = view_of(&session);
+            let mut open = session.unanswered_dilemmas();
+            open.sort();
+            let mut mirrored = view.open.clone();
+            mirrored.sort();
+            assert_eq!(mirrored, open);
+            for question in &open {
+                session.set_lever(question, RawValue::Integer(1)).unwrap();
+            }
+            session.step().unwrap();
+        }
+    }
+
+    /// Stage S31: an effects table that lever changes stop starts again once, after the last
+    /// of them, and ends with every lever measured against the game as it is then.
+    #[test]
+    fn a_run_of_lever_changes_starts_one_table() {
+        let session = Session::open(&root().join("models/valmora/scenarios/term.toml")).unwrap();
+        let (request_tx, request_rx) = channel();
+        let (reply_tx, reply_rx) = channel();
+        let outstanding = Arc::new(AtomicUsize::new(0));
+        let generation = Arc::new(AtomicU64::new(0));
+        let looks = Arc::new(Looks::default());
+        let (o, g, l) = (Arc::clone(&outstanding), Arc::clone(&generation), Arc::clone(&looks));
+        let thread = std::thread::spawn(move || worker(session, request_rx, reply_tx, o, g, l));
+        let send = |r: Request| {
+            outstanding.fetch_add(1, Ordering::SeqCst);
+            request_tx.send(r).unwrap();
+        };
+        let levers = vec!["vat_rate".to_string(), "basic_rate".to_string()];
+        send(Request::Effects(levers.clone(), 2));
+        for k in 0..5 {
+            send(Request::SetLever("vat_rate".to_string(), RawValue::Float(0.2 + 0.01 * k as f64)));
+        }
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        let mut done = None;
+        let mut effects = BTreeMap::new();
+        while done.is_none() && std::time::Instant::now() < until {
+            match reply_rx.recv_timeout(std::time::Duration::from_millis(100)) {
+                Ok(Reply::Event(EventData::Effect { generation: g, effect })) => {
+                    effects.insert(effect.lever.clone(), g);
+                }
+                Ok(Reply::Event(EventData::EffectsDone { generation: g, count }))
+                    if g == generation.load(Ordering::SeqCst) =>
+                {
+                    done = Some((g, count));
+                }
+                _ => {}
+            }
+        }
+        let (last, count) = done.expect("the table ends");
+        assert_eq!(count, 2);
+        // The lever changed comes first, and both are of the last table.
+        assert!(levers.iter().all(|l| effects.get(l) == Some(&last)));
+        assert_eq!(outstanding.load(Ordering::SeqCst), 0);
+        drop(request_tx);
+        thread.join().unwrap();
     }
 }

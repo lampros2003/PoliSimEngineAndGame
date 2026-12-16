@@ -12,3 +12,7 @@ crate-type = ["cdylib"]
 [dependencies]
 polisim-core = { path = "../core" }
 godot = { version = "0.5.5", default-features = false, features = ["api-4-7"] }
+
+# Stage S31: the threads that look ahead run at a low priority.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"

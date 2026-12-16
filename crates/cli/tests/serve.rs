@@ -10,6 +10,10 @@ fn root() -> PathBuf {
 }
 
 fn serve(path: PathBuf, input: &str) -> (Option<i32>, Vec<String>) {
+    serve_bytes(path, input.as_bytes())
+}
+
+fn serve_bytes(path: PathBuf, input: &[u8]) -> (Option<i32>, Vec<String>) {
     let mut child = Command::new(env!("CARGO_BIN_EXE_polisim"))
         .arg("serve")
         .arg(path)
@@ -19,7 +23,7 @@ fn serve(path: PathBuf, input: &str) -> (Option<i32>, Vec<String>) {
         .unwrap();
     // Stage S23: a server that stops at once (a model that cannot load) may close its input
     // before it is written, so a broken pipe here is no fault; what it said is checked below.
-    if let Err(e) = child.stdin.take().unwrap().write_all(input.as_bytes()) {
+    if let Err(e) = child.stdin.take().unwrap().write_all(input) {
         assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "{e}");
     }
     let out = child.wait_with_output().unwrap();
@@ -45,4 +49,16 @@ fn a_model_that_cannot_load_says_why_and_stops() {
     assert_eq!(code, Some(1));
     assert_eq!(lines.len(), 1);
     assert!(lines[0].starts_with(r#"{"error":"#) && lines[0].ends_with(r#""kind":"model"}"#), "{}", lines[0]);
+}
+
+/// Stage S31: a request that is not UTF-8 text gets an error line, and the requests after it
+/// are answered; it used to end the session with none.
+#[test]
+fn a_request_that_is_not_text_is_answered_with_an_error() {
+    let (code, lines) = serve_bytes(root().join("models/toy"), b"step\n\xff\xfe\nstep\r\nquit\n");
+    assert_eq!(code, Some(0));
+    assert_eq!(lines.len(), 4, "the hello and three replies: {lines:?}");
+    assert!(lines[1].contains(r#""step":0,"#));
+    assert_eq!(lines[2], r#"{"error":"a request must be UTF-8 text","kind":"request"}"#);
+    assert!(lines[3].contains(r#""step":1,"#));
 }
