@@ -647,10 +647,13 @@ func _build_layout() -> void:
 	_date.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	Focus.tip(_date, "The month's report (R)")
 	_date.pressed.connect(toggle_report)
+	# Stage S31: the second press of a double click is taken and does nothing (it shut the report
+	# the first had opened).
 	_date.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_date.accept_event()
-			toggle_report())
+			if not event.double_click:
+				toggle_report())
 	guide = Guide.new()
 	guide.top_clear = BAR_HEIGHT + 12.0
 	guide.finished.connect(func() -> void:
@@ -2181,7 +2184,8 @@ func _node_content(key: String) -> Control:
 		card.lever_cancelled.connect(func(name: String) -> void:
 			game.cancel_lever(name)
 			Sound.play("withdraw")
-			_refresh())
+			_refresh()
+			_forecast_timer.start())  # stage S31: "In a year" kept the figures of the change withdrawn
 		card.follow.connect(func(name: String) -> void: _follow(name))
 		card.more_toggled.connect(popup.relayout)
 		return card
@@ -3333,6 +3337,26 @@ func reload_model() -> void:
 	_set_controls(true)
 
 
+## Stage S31: a save loaded: what was shown of the game before it goes. A question put in that
+## game stayed open over the loaded one (its answer went to a question not asked), election
+## night or the end of the term stayed up, and R opened that game's last report. The loaded
+## game's own question is put again (ask_dilemma, after the load).
+func _drop_shown_game() -> void:
+	if dilemma_dialog != null and is_instance_valid(dilemma_dialog) and dilemma_dialog.visible:
+		dilemma_dialog.close()
+	_dilemma_asked = ""
+	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
+		_dialog.close()
+	if leave_sheet != null and is_instance_valid(leave_sheet) and leave_sheet.visible:
+		leave_sheet.close()
+	report.dismiss()
+	report.title = ""
+	_report_args = []
+	_month_news = ""
+	_doing = {}
+	_update_input()
+
+
 ## Stage S7.0: what loading a save made with other model files did, in the player's words.
 func _migration_note(event: Dictionary) -> String:
 	var label := func(name: String) -> String:
@@ -3396,6 +3420,16 @@ func flag_text(key: String) -> String:
 ## was a table of text and a sentence, with Close alone.
 func _announce_term() -> void:
 	term_announced = true
+	# Stage S31: a run of months that held the election and reached the end of the term put the end
+	# of the term in election night's place, which was freed unseen. It waits for election night to
+	# close, and comes only if the game is still the one at its end (not left, loaded or over).
+	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
+		var at := game.steps_done()
+		_dialog.closed.connect(func() -> void:
+			(func() -> void:
+				if started and not game.is_busy() and game.steps_done() == at and term_announced:
+					_announce_term()).call_deferred(), CONNECT_ONE_SHOT)
+		return
 	var last: int = game.steps_done() - 1
 	_show_dialog("End of term", "", plate_for("term", "laurels", "sage"))
 	var tiles := HBoxContainer.new()
@@ -3456,7 +3490,9 @@ func _announce_term() -> void:
 		grid.add_child(_term_cell(moved, Palette.INK, true, "body", tone))
 	_dialog.body.add_child(grid)
 	_dialog.add_action("Carry on", _dialog.close, true).name = "carry_on"
-	_dialog.add_action("New game", new_game).name = "new_game"
+	# Stage S31: through leave_game, as the Menu's New game: the game goes on after its term, so
+	# months not saved are asked about first (this button left them unasked).
+	_dialog.add_action("New game", leave_game).name = "new_game"
 	if FileAccess.file_exists(save_path):
 		_dialog.add_action("Load", func() -> void:  # stage S26: the Menu's one name for it
 			_dialog.close()
@@ -4286,6 +4322,7 @@ func _process(_delta: float) -> void:
 					_show_message("[b]Could not load[/b]: " + event["error"], true)
 				else:
 					failed = false
+					_drop_shown_game()  # stage S31
 					_saved_at = game.steps_done()  # stage S25: nothing to save yet
 					_report_from = {}
 					term_announced = game.steps_done() >= term

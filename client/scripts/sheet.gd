@@ -50,8 +50,9 @@ func _ready() -> void:
 	var veil := ColorRect.new()
 	veil.color = Color(Palette.INK, 0.3)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Stage S31: as a popup's: the second press of a double click does not shut what the first opened.
 	veil.gui_input.connect(func(event: InputEvent) -> void:
-		if closable and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if closable and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not event.double_click:
 			close())
 	add_child(veil)
 	card = PanelContainer.new()

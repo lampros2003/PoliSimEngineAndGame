@@ -3262,7 +3262,10 @@ func _draw_links() -> void:
 		if _draw_in >= 1.0 and pts.size() >= 3:
 			var tip := pts[pts.size() - 1]
 			var dir := (tip - pts[pts.size() - 3]).normalized()
-			_arrowhead(_link_layer, tip, dir, width, colour, link_head_hollow(tone))
+			# Stage S31: a link whose last points meet has no way to point: its head was drawn with
+			# NaN corners, with a warning on each frame drawn.
+			if dir != Vector2.ZERO:
+				_arrowhead(_link_layer, tip, dir, width, colour, link_head_hollow(tone))
 			if link.has("tag_at"):
 				_sign_tag(_link_layer, link["tag_at"], float(link["sign"]) >= 0.0, colour, _link_fade)
 

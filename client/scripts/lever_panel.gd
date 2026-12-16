@@ -764,6 +764,9 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.custom_minimum_size = Vector2(200, 24)
+	# Stage S31: the wheel scrolls the card. Over a slider it moved the setting and put a bill to
+	# the Commons that the player never meant.
+	slider.scrollable = false
 	controls.add_child(slider)
 	var spin := Field.new()
 	spin.custom_minimum_size = Vector2(Palette.em(150), 0)

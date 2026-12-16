@@ -1,0 +1,283 @@
+extends SceneTree
+## Stage S31: the client's state after input that came at an awkward time, each case a bug found
+## and fixed in this stage:
+## 1. a double click on a board node leaves its card open, and on the date the report (the second
+##    press shut them);
+## 2. the mouse wheel over a policy's slider scrolls the card and changes no setting (it put a bill);
+## 3. a card open while the window shrinks is placed inside the window again;
+## 4. a sheet whose keyboard owner was freed while it was open still closes (a script error kept
+##    it open: the question's sheet after election night was replaced);
+## 5. the end of the term waits for election night to close (it replaced it unseen);
+## 6. Parliament's tables built again after a game of another model keep no freed scale (an error each time);
+## 7. a save loaded while a question is put closes that question, and the report of the game left
+##    is gone (R opened it);
+## 8. Undo of a change waiting takes away its year ahead (it stayed);
+## 9. the end of the term's New game asks first about months not saved, as the Menu's does.
+## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
+
+var main: Control
+var _failed := false
+
+
+func _initialize() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await _settle()
+	root.size = Vector2i(1366, 768)  # after the first frames (a window made headless is 64 across until then)
+	await _settle()
+	main.save_path = ProjectSettings.globalize_path("user://state_check.psave")
+	main.advance(1)
+	await _settle()
+	await _double_click()
+	await _wheel()
+	await _undo()
+	await _resize()
+	await _freed_focus()
+	await _term_after_election()
+	await _term_new_game()
+	await _load_during_question()
+	await _scales()
+	DirAccess.remove_absolute(main.save_path)
+	if _failed:
+		quit(1)
+		return
+	print("state: a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left")
+	quit(0)
+
+
+func _double_click() -> void:
+	var key: String = main.board.keys_of("indicator")[0]
+	var at: Vector2 = main.board.nodes[key]["pos"] + main.board.global_position
+	await _click(at)
+	await _click(at, true)
+	await _settle()
+	if not main.popup.is_open():
+		_fail("1. a double click on %s shut the card the first click opened" % key)
+	main.close_popup()
+	await _settle()
+	# The date, which opens the month's report: a double click leaves it open.
+	if not main.report.has_report():
+		main.report.set_report("A month", [])
+	main.report.dismiss()
+	var date: Control = main.get("_date")
+	await _click(date.get_global_rect().get_center())
+	await _click(date.get_global_rect().get_center(), true)
+	await _settle()
+	if not main.report.visible:
+		_fail("1. a double click on the date shut the report the first click opened")
+	main.report.dismiss()
+	await _settle()
+
+
+func _wheel() -> void:
+	var key: String = main.board.policy_of("basic_rate")
+	main.open_node(key)
+	await _settle()
+	var slider: HSlider = main.policy_card().find_child("slider_basic_rate", true, false)
+	var before: float = slider.value
+	var at := slider.get_global_rect().get_center()
+	for i in 3:
+		for pressed in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			e.pressed = pressed
+			e.position = at
+			e.global_position = at
+			root.push_input(e)
+		await process_frame
+	await _settle()
+	if not main.game.pending().is_empty() or not is_equal_approx(slider.value, before):
+		_fail("2. the wheel over the basic rate's slider moved it to %s and put %s" % [slider.value, main.game.pending()])
+		main.game.cancel_lever("basic_rate")
+	main.close_popup()
+	await _settle()
+
+
+func _undo() -> void:
+	main.type_lever("basic_rate", 25.0)
+	await _settle()
+	var card = main.policy_card()
+	var waited := 0
+	while card._year_rows.get_child_count() == 0 and waited < 100:
+		await create_timer(0.05).timeout
+		waited += 1
+	if card._year_rows.get_child_count() == 0:
+		_fail("8. no year ahead came for a change of the basic rate")
+		return
+	card.lever_cancelled.emit("basic_rate")
+	await _settle()
+	await create_timer(0.3).timeout
+	await _settle()
+	if card._year.visible:
+		_fail("8. after Undo, \"In a year\" still shows the change withdrawn (%d rows)" % card._year_rows.get_child_count())
+	main.close_popup()
+	await _settle()
+
+
+func _resize() -> void:
+	root.size = Vector2i(1920, 1080)
+	await _settle()
+	var key := ""
+	var best := 1e9
+	for k in main.board.keys_of("indicator"):  # the node furthest left: its card opens on the right
+		if float(main.board.nodes[k]["pos"].x) < best:
+			best = float(main.board.nodes[k]["pos"].x)
+			key = k
+	main.open_node(key)
+	await _settle()
+	root.size = Vector2i(1280, 720)
+	await _settle()
+	await _frames(10)
+	var card: Rect2 = main.popup.card.get_global_rect()
+	if not Rect2(Vector2.ZERO, Vector2(1280, 720)).encloses(card):
+		_fail("3. a card open as the window shrank to 1280x720 stands at %s" % card)
+	main.close_popup()
+	root.size = Vector2i(1366, 768)
+	await _settle()
+
+
+func _freed_focus() -> void:
+	var holder := Button.new()
+	holder.text = "x"
+	main.add_child(holder)
+	holder.grab_focus()
+	var sheet = main._new_sheet("A sheet", 560.0)
+	sheet.add_action("Done", sheet.close, true)
+	sheet.open()
+	await _frames(3)
+	holder.free()
+	sheet.close()
+	await _frames(2)
+	if sheet.visible:
+		_fail("4. a sheet whose keyboard owner was freed stayed open after Close")
+	sheet.queue_free()
+	main._update_input()
+	await _frames(2)
+
+
+func _term_after_election() -> void:
+	var term_was: int = main.term
+	main._show_dialog("Election night", "")
+	await _frames(3)
+	var night: Control = main._dialog
+	main.term = main.game.steps_done()
+	main._announce_term()
+	await _frames(3)
+	if not is_instance_valid(night) or not night.visible or main._dialog != night:
+		_fail("5. the end of the term replaced election night before it was closed")
+	else:
+		night.close()
+		await _frames(4)
+		if main._dialog == null or not is_instance_valid(main._dialog) or str(main._dialog.title) != "End of term" or not main._dialog.visible:
+			_fail("5. the end of the term did not come once election night closed")
+	if main._dialog != null and is_instance_valid(main._dialog):
+		main._dialog.close()
+	main.term = term_was
+	main.term_announced = false
+	await _settle()
+
+
+func _term_new_game() -> void:
+	# 9. The end of the term's New game asks first about the months not saved, as the Menu's does.
+	if not main.unsaved():
+		_fail("9. the game has no months to save")
+		return
+	var term_was: int = main.term
+	main.term = main.game.steps_done()
+	main._announce_term()
+	await _frames(3)
+	var new_button: Button = main._dialog.find_child("new_game", true, false)
+	new_button.pressed.emit()
+	await _frames(3)
+	if not main.started or main.leave_sheet == null or not is_instance_valid(main.leave_sheet) or not main.leave_sheet.visible:
+		_fail("9. New game at the end of the term left a game with months not saved without asking")
+		if not main.started:  # back into a game for the cases after
+			main.start_screen.queue_free()
+			main.start_screen = null
+			main._behind_start_screen(false)
+			main.start(main.scenario_path)
+			await _settle()
+			main.save_path = ProjectSettings.globalize_path("user://state_check.psave")
+			main.advance(1)
+			await _settle()
+	else:
+		(main.leave_sheet.find_child("stay", true, false) as Button).pressed.emit()
+		await _frames(3)
+	if main._dialog != null and is_instance_valid(main._dialog):
+		main._dialog.close()
+	main.term = term_was
+	main.term_announced = false
+	await _settle()
+
+
+func _scales() -> void:
+	# A game of a model whose Parliament has no table of groups or places (Valmora's), then the UK's.
+	var base: String = main.find_folder("models")
+	for path in ["valmora/scenarios/dock_strike.toml", "uk/scenarios/2025.toml"]:
+		main.new_game()
+		await _settle()
+		main.start_screen.chosen.emit(base.path_join(path), PackedStringArray(), false, "")
+		await _settle()
+	main.set_text_size(1.15, false)
+	await _settle()
+	main.set_text_size(1.0, false)
+	await _settle()
+	var scales: Array = main.politics.get("_scales")
+	var gone := scales.filter(func(c): return not is_instance_valid(c))
+	if not gone.is_empty():
+		_fail("6. Parliament keeps %d freed scales of %d after a game of another model" % [gone.size(), scales.size()])
+
+
+func _load_during_question() -> void:
+	main.save_game()
+	await _settle()
+	var n := 0
+	while main.unanswered_dilemmas().is_empty() and n < 24:
+		main.advance(1)
+		await _settle()
+		n += 1
+	if main.dilemma_title() == "":
+		_fail("7. no question was put in %d months" % n)
+		return
+	if not main.report.has_report():
+		main.report.set_report("A month", [])
+	main.load_game()
+	await _settle()
+	if main.dilemma_title() != "" and main.unanswered_dilemmas().is_empty():
+		_fail("7. the question '%s' stayed open over a loaded game that asks none" % main.dilemma_title())
+	if main.report.has_report():
+		_fail("7. the report of the game left (%s) can still be opened after a load" % main.report.title)
+
+
+func _click(at: Vector2, double := false) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	root.push_input(move)
+	await process_frame
+	for pressed in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = pressed
+		e.double_click = double and pressed
+		e.position = at
+		e.global_position = at
+		root.push_input(e)
+		await process_frame
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _settle() -> void:
+	await _frames(3)
+	while main.game.is_busy() or main.advance_queued():
+		await process_frame
+	await _frames(5)
+
+
+func _fail(message: String) -> void:
+	printerr("state check failed: " + message)
+	_failed = true

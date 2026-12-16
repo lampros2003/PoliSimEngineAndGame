@@ -355,8 +355,12 @@ func _build_ring_groups(board: Control) -> void:
 ## crosses every bar. The figures beside the bars are headed "Approval"; the last column holds
 ## changes and is headed so (it was "Last month").
 func _head_row(grid: GridContainer) -> void:
-	for scale in _scales.filter(func(c): return not is_instance_valid(c) or c.get_parent() == grid or c.get_parent() == null):
-		_scales.erase(scale)
+	# Stage S31: the scales kept are those still standing in another table. After a game of a model
+	# with no table of groups or places, the old scales were freed while still listed; erasing them
+	# from the typed list failed with an error, and the list kept them.
+	var kept: Array[Control] = []
+	kept.assign(_scales.filter(func(c): return is_instance_valid(c) and c.get_parent() != grid and c.get_parent() != null))
+	_scales = kept
 	# Stage S22: "Share of the electorate", as a group's popup names the same figure.
 	for heading in ["", "Share of the electorate", "scale", "Approval", "Change"]:
 		if heading != "scale":

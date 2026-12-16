@@ -606,11 +606,15 @@ static func title_of(card: Node) -> String:
 ## Enter on Close or on an answer), it goes `home` (Next month, with its ring: Space and Enter
 ## then run the month or bring back the question waiting, as the player can see). Closed by the
 ## pointer, it goes nowhere, as before (Space is then the month; Enter does nothing).
-static func leave(card: Control, before: Control) -> void:
+## Stage S31: `before` is untyped: what had the keyboard may have been freed while the card was
+## open (election night's button, freed when the end of the term replaced it), and a freed object
+## passed to a typed argument stopped the call with a script error.
+static func leave(card: Control, was: Variant) -> void:
+	var before: Control = was as Control if is_instance_valid(was) else null
 	var now := card.get_viewport().gui_get_focus_owner() if card.is_inside_tree() else null
 	if now != null and now != card and not card.is_ancestor_of(now):
 		return  # the keyboard has already gone elsewhere
-	if before != null and is_instance_valid(before) and before.is_inside_tree() and before.is_visible_in_tree() and before.focus_mode != Control.FOCUS_NONE:
+	if before != null and before.is_inside_tree() and before.is_visible_in_tree() and before.focus_mode != Control.FOCUS_NONE:
 		_given_back = Engine.get_process_frames()
 		before.grab_focus(bool(before.get_meta("focus_hidden", false)))
 		return

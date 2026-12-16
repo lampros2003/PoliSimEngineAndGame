@@ -127,8 +127,10 @@ func _ready() -> void:
 	_veil = ColorRect.new()
 	_veil.color = Color(Palette.INK, 0.22)
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Stage S31: the second press of a double click is not a click outside: a node opened by a
+	# double click shut again at once, under the same pointer.
 	_veil.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not event.double_click:
 			close())
 	add_child(_veil)
 	card = PanelContainer.new()
@@ -188,6 +190,9 @@ func _ready() -> void:
 	var more := MoreBelow.new()
 	card.add_child(more)
 	more.watch(_scroll)
+	# Stage S31: placed again when the window changes size: a card open as the window shrank kept
+	# its place and size, and could stand off the right edge or below the bottom.
+	get_viewport().size_changed.connect(relayout)
 
 
 func is_open() -> bool:
