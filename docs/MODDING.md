@@ -67,7 +67,7 @@ has one ("Tax" puts the dog licence among the taxes), else a new one at the end 
 area's.
 
 **Words.** A `label` is the thing's name on screen, and its `doc` is read by the player: under a
-card's title (up to its first colon or full stop), as a tooltip and to a screen reader. Write
+card's title (up to its first colon or full stop) and to a screen reader. Write
 both for the player, not for whoever reads the model next: what the thing is in the world, what
 moves it or what it moves, and where a figure comes from ("39% in December 2024", "a
 judgement"); a sentence or two, in the game's own words (a party, approval, a question), with no
@@ -175,7 +175,7 @@ about £500m a year of dog licences, and after a year the government's poll rati
 a sixth of a point lower than it would have been (two thirds of a point at £200).
 `models/uk/scenarios/dog_licence.toml` runs the same from the command line.
 
-While playing, edit the mod's file and press **Reload model**: the mod is read again with
+While playing, edit the mod's file and press F5: the mod is read again with
 the model, and the change takes effect from the next month.
 
 A saved game remembers its mods. If you load it after removing a mod, it carries on
@@ -270,7 +270,7 @@ dock_strike_walkout = { icon = "megaphone", tone = "brick", beside = ["jobs", "j
 ```
 
 `icon` and `beside` are file names in `client/icons` (without `.svg`); `tone` is one of
-ochre, blue, brick, sage and ink. `election`, `election_lost` and `term` name the plates of
+ochre, blue, brick, sage and ink; the names are read and every plate is drawn in navy. `election`, `election_lost` and `term` name the plates of
 election night and the end of a term.
 
 **A map of the country** stands on the Parliament sheet when the scenario names one:

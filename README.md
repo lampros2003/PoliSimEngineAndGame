@@ -9,7 +9,7 @@ You govern the United Kingdom from January 2025: a monthly stock-flow model of t
 economy and public finances calibrated to 2024, 20,000 synthetic households under the
 2024-25 tax and benefit rules, 600 types of voter choosing between nine blocs, 650
 constituencies, a House of Commons that votes on your policy changes, and a general
-election in July 2029. The Godot client has one screen, the board, fixed to the window:
+election in July 2029. The Godot client has one screen, the board, fixed to the window, in a light grey, white and navy look:
 your policies round the rim, the indicators they move inside them (green a good thing, red a
 bad one, blue neither), 26 groups of voters in seven families (among them six groups of
 belief that answer to where the government stands) as one ring of arcs round the centre,
@@ -17,7 +17,7 @@ each with a gauge of how many of them back you, and the government's approval, t
 and your political capital at the centre. Clicking a node opens a popup: what a policy would
 do in a year and how the Commons would vote on it, why an indicator moved, a group's
 households. The Budget, Parliament (with the government's four stances as scales) and Add
-policy (the policies not in force, with who would cheer and who would boo) open as sheets,
+policy (the policies not in force, with the groups For and Against) open as sheets,
 and a search on the top bar finds any policy, statistic, group or situation. Mods add to the model; saved games survive changes
 to it. `docs/GUIDE.md` is the player's guide; `docs/MODDING.md` shows how to make
 a mod.
@@ -39,9 +39,9 @@ a mod.
 | `models/mini/` | A tiny model with different names, used to test that the client adapts to any model |
 | `models/cohort/`, `models/raking/` | Test models for format 1: a population by region, sex and age; weights raked to targets |
 | `conformance/` | Frozen fixtures the engine's Rust tests read: formulas with their results, shared cases, random whole models with their hashes |
-| `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (copy the bridge into the client; run the client's scripted checks) |
+| `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (put the bridge in the client in one step; run the client's scripted checks, each with a time limit and its own data folder), and `run_tests.py` (runs the Python tests in parallel) |
 | `bench/s0/` | Stage S0 micro-benchmarks and their recorded results |
-| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S15-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
+| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S31-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
 | `docs/data/` | Licence status of the data sources for the first real country |
 | `reports/`, `research_notes/` | The architecture research report and the notes it was written from |
 
@@ -61,8 +61,9 @@ python tools/build_client.py --godot godot
 ```
 
 The first command compiles the bridge (`polisim-godot`) with the runner; `build_client.py`
-only copies the compiled library into `client/bin` and refreshes Godot's import cache, so
-after any change to the engine run both again.
+puts the compiled library in `client/bin` in one step and refreshes Godot's import cache, so
+after any change to the engine run both again. Press F5 in the game to read the model's
+files again after editing them.
 
 ```bash
 godot --path client
@@ -92,11 +93,14 @@ cargo test --release --workspace
 
 The behaviour tests, on the engine (Python 3.11 or later and nothing else; they drive the
 release runner, `target/release/polisim`, so build it first with
-`cargo build --release --workspace`; about a minute):
+`cargo build --release --workspace`). `tools/run_tests.py` runs them in parallel groups
+(`-j N` sets how many at once; module names, such as `test_uk`, run only those):
 
 ```bash
-python -m unittest discover -s tests
+python tools/run_tests.py
 ```
+
+`python -m unittest discover -s tests` runs the same tests in one process.
 
 The recorded state hashes and the UK hindcast, checked against the committed files (also on
 the release runner):
@@ -111,10 +115,13 @@ python tools/uk/hindcast.py --check
 
 The client's scripted checks, headless, after `tools/build_client.py` (on Windows, use the
 console Godot executable; `docs/spec/05-game-client.md` lists what each checks, including
-the speed budget in `client/tests/perf_check.gd`):
+the speed budget in `client/tests/perf_check.gd`). Each check stops at its first script
+error and at a time limit, and has a data folder of its own. `--jobs N` runs checks side by
+side, `--only NAME` runs the checks whose names contain NAME, `--list` shows them and
+`--timeout-scale` lengthens every time limit on a slow machine:
 
 ```bash
-python tools/check_client.py --godot godot
+python tools/check_client.py --godot godot --jobs 4
 ```
 
 The first ten minutes of a game, played and photographed step by step for a person to read
@@ -152,8 +159,12 @@ The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 Stages S0 to S29 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
 open decision: the business decisions of S7,
 the licence pages, and three questions from his play tests): `docs/PLAN.md` says where each
-stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S29-PLAN.md` hold
-their milestones. The last, S29 (2026-11-30), gave the player a size for text that works on a
+stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S31-PLAN.md` hold
+their milestones. Stage S30 (scandals, a core vote, drifting groups) is paused. Stage S31 (2026-12-16) is under way,
+and `docs/S31-PLAN.md` holds its status: a pass over speed, bugs, look and text: a faster month, bugs fixed in the client, the
+bridge and the runner, the Union navy look (light grey ground, white cards, navy main button), plain words on screen
+with no tooltip that shows a model note, the first-run guide removed, and tools that run the checks and tests in
+parallel. Before it, S29 (2026-11-30) gave the player a size for text that works on a
 small screen, and threw some 1,500 broken files at the game: saves now carry a checksum, and a
 model or a mod reads nothing outside its own folder. Before it, S28 read the game cold a second time and gave each
 answer to a question its figures: what it would do, by the engine's own look ahead. Before it,

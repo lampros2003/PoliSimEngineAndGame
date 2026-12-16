@@ -1,4 +1,4 @@
-# The game client (stages S2 to S29)
+# The game client (stages S2 to S31)
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -21,17 +21,19 @@ Related: [engine contract](00-engine-contract.md), [model format](01-model-forma
 | `client/scripts/key_page.gd` | GDScript | Stage S14.1: the key, drawn by the board's own code |
 | `client/scripts/popup.gd` | GDScript | The one popup, which grows from a node and has Back |
 | `client/scripts/lever_panel.gd` | GDScript | A policy's popup: controls, cost, vote, "In a year", history |
-| `client/scripts/add_policy.gd` | GDScript | Stage S15.1: the Add policy sheet's content: the areas, and each area's policies not in force with cost, vote, cheer and boo (it replaces `introduce_list.gd`) |
+| `client/scripts/add_policy.gd` | GDScript | Stage S15.1: the Add policy sheet's content: the areas, and each area's policies not in force with cost, vote and the groups For and Against (it replaces `introduce_list.gd`) |
 | `client/scripts/search.gd` | GDScript | Stage S15.1: the search field on the top bar, its index and its list of matches |
 | `client/scripts/indicator_card.gd` | GDScript | An indicator's popup (also a budget line's, a top-bar figure's, a situation's) |
 | `client/scripts/group_card.gd` | GDScript | A group's popup and a household's account |
 | `client/scripts/sheet.gd` | GDScript | A sheet laid over the board: the Budget, Parliament, a question, election night, help, the key |
 | `client/scripts/budget_panel.gd`, `politics_panel.gd` | GDScript | The contents of the Budget and Parliament sheets |
 | `client/scripts/month_report.gd` | GDScript | The month's report |
-| `client/scripts/guide.gd` | GDScript | The first-minutes guide |
 | `client/scripts/start_screen.gd` | GDScript | The start screen |
 | `client/scripts/trace_panel.gd`, `breakdown_panel.gd`, `chart.gd`, `bar.gd` | GDScript | "Why it moved last month", the breakdown tables, the history chart, a signed bar |
+| `client/scripts/plate.gd` | GDScript | The plate at the head of a question's sheet, election night, the end of a term and the start screen ([Plates](#plates-stage-s183)) |
+| `client/scripts/focus.gd`, `contrast.gd`, `settings.gd`, `answer_figures.gd`, `country_map.gd` | GDScript | The keyboard's ring and tooltips; the contrast and colour-blind measures the checks use; settings read one way; the figures beside a question's answers; the map on the Parliament sheet |
 | `client/scripts/format.gd`, `palette.gd`, `sound.gd` | GDScript | Numbers, dates and units for people; the look (colours, type, pictograms, theme); the interface's sounds |
+| `tools/build_client.py`, `tools/check_client.py`, `tools/run_tests.py` | Python | Puts the bridge's library in `client/bin` in one step; runs the client's scripted checks ([How the client is tested](#how-the-client-is-tested)); runs the Python tests in parallel |
 | `client/icons/`, `client/fonts/`, `client/sounds/` | Assets | Pictograms from game-icons.net (CC BY 3.0), Jost and IBM Plex Sans (OFL), Kenney's Interface Sounds (CC0); each folder holds its credits or licences |
 
 ## Starting a game
@@ -47,36 +49,30 @@ the player's own (`user://mods`, created if missing and named on the screen), ea
 tick box and its description; a mod that cannot be read is shown with its error; and,
 when the model has text in other languages ([text](08-text.md), stage S7.4), a choice of
 language, the model's own words first. **New game** starts the scenario with the ticked
-mods and plays its first month, so that no figure is blank (stage S13.6); **Continue saved
-game**, when the scenario has a save, opens it and loads the save, mods and all. The title
+mods and plays its first month, so that no figure is blank (stage S13.6); **Load**, when the scenario has a save, opens it and loads the save, mods and all. The title
 bar names the mods in play, and notes from loading them ([mods](07-mods.md)) are shown when
 the game starts.
 
-A game started from the start screen, with a display, whose player has not seen the guide
-(`guide/seen` in `user://settings.cfg`) opens the guide (`guide.gd`) once its first month is
-in: up to five steps, each a card with an arrow to something on the board (the centre; the
-first policy, indicator and group of the largest size; and **Next month**), a step whose
-target the model lacks being left out. Esc or Skip ends it, and the menu's "Show the guide
-again" repeats it. It is never shown for a `--scenario` game or without a display.
+A game opens straight on the board, with its first month played.
 
 ## The screen
 
 The window holds the top bar, the strip under it (34 pixels, always there) and the board
-below them, and over them at most one popup and one sheet, the month's report and the
-guide. Nothing else. Only the window's size changes the board's: the report, the notices
+below them, and over them at most one popup and one sheet and the month's report.
+Nothing else. Only the window's size changes the board's: the report, the notices
 and the popups float over it (stage S14.1).
 
 **The top bar.** From left to right: the country (with the mods in play) and the month; a
 button for each of the first six values of `[play] headline` (or of `watch` when there is
 no `headline`), showing the value and its change on last month, which opens that value's
 popup; the search field (stage S15.1, [Search](#search)); **Add policy** ([The Add policy
-sheet](#the-add-policy-sheet)); a status line; **Next month**, **3 months** and **Year**;
-**Budget** and **Parliament**; "?", which opens the key; and **Menu**.
+sheet](#the-add-policy-sheet)); a status line; **Next month**, **3 months** and **Year**, which
+are one segmented control (the main button and a pale button for each run); **Budget** and **Parliament**; "?", which opens the key; and **Menu**.
 
 **What gives way on a narrow bar (stage S17.1).** The bar never needs more room than the
 window has, and what gives way as the window narrows does so in a stated order, each step
 only when the one before was not enough: first the words on **Budget** and **Parliament**
-(their pictograms stay) and on **3 months** and **Year** ("+3", "+12"); then the search
+(their pictograms stay) and on **3 months** and **Year** ("3 mo", "1 yr"); then the search
 field, from 190 pixels to 150 and then to its button, the magnifier alone (it opens to type
 in, with "/", Ctrl+F or a click, and shuts again when it loses the keyboard empty; while
 it is open the figures give way to it); then the headline figures, one at a time, least
@@ -102,20 +98,22 @@ board shows both as well.
 **The strip** (`strip.gd`). At its left, under the date, one line: a notice (6 s), an
 ordinary month's news (3 s) or a problem (in red, until clicked; a click on a notice of
 several lines opens the whole of it). At its right, the flags in force as pennants: each
-situation, a question waiting ("Decide: <label>", ochre) and each answer while it lasts
+situation, a question waiting ("Decide: <label>", yellow with an ink edge) and each answer while it lasts
 ([Situations](#situations), [Dilemmas](#dilemmas)). Pointing at a pennant says since when
 and gives its `doc`; a click on a situation's lights its statistic and opens the situation
 (stage S15.1), and a click on a question's asks it. The pennants are rebuilt only when they
 change.
 
-**The menu.** Save, Load, Reload model; "Amounts a year" (a check item: flows at an annual
-rate or per step); "Size of the screen" (Automatic, 100%, 125%, 150%, 175%, 200%); Sound (a
-check item) and Volume (25%, 50%, 75%, 100%); "Show the guide again"; "The key"; Keys. The
-screen size is `ui/scale` in `user://settings.cfg` (0 for automatic: the window's height
+**The menu.** Save, Load; "Amounts a year" (a check item: flows at an annual rate or per
+step); "Size of the screen" (Automatic, 100%, 125%, 150%, 175%, 200%); "Size of the text"
+(100%, 115%, 130%, 150%); "Full screen" (F11); Sound (a check item) and Volume (25%, 50%,
+75%, 100%); "The key" (K); Keyboard; Credits; "Letter keys" (a check item); and New game, last.
+There is no item for reloading the model: F5 does it ([Reloading a model](#reloading-a-model)).
+The screen size is `ui/scale` in `user://settings.cfg` (0 for automatic: the window's height
 over 960 pixels, rounded to a quarter and held between 1 and 2, applied as the window's
-content scale); sound and volume are kept there too. Keys is a sheet with the keys
-and the credits for icons, type and sounds (until stage S19 it was Help, nine paragraphs on
-how to play).
+content scale); the size of the text, sound and volume are kept there too. Keyboard is a
+sheet with the keys. Credits is a sheet of its own with the credits for icons, type, sounds
+and the map.
 
 **The key** (`key_page.gd`, stage S14.1). A sheet, opened by "?", K or the menu: one row
 each for policies, indicators, groups of voters, links and situations, each with a sample
@@ -123,12 +121,12 @@ drawn by the board's own code (small boards in demo mode, `web.gd`, and the stri
 pennants), so it cannot drift from the board; the groups' row states the scenario's
 `approval_good` and `approval_bad` and the gauge's full mark.
 
-**Keys.** Handled by `main.gd` unless a text field has the focus or the guide is open:
+**Keys.** Handled by `main.gd` unless a text field has the focus:
 Space, Enter or Keypad Enter, next month (not while a question waits); B and P, open or
 close the Budget and Parliament; A, open or close the Add policy sheet (stage S15.1); "/",
 focus the search field and select its text; K, open or close the key; Esc, close the popup,
-else the month's report, else the topmost closable sheet. Ctrl+F focuses the search field
-too. In the search field the arrows move between matches, Enter
+else the month's report, else the topmost closable sheet; F11, full screen; F5, reload the model's files. Ctrl+F focuses
+the search field too. In the search field the arrows move between matches, Enter
 opens the chosen one and Esc clears the search and leaves the field. No key moves the
 board.
 
@@ -140,9 +138,7 @@ keyboard reaches is scrolled into view. Esc closes the topmost thing (a popup ov
 before the sheet) and the keyboard goes back to whatever had it: the button that opened
 the sheet, the Budget line that opened the popup. So a popup opened from the search
 closes first and leaves the search as it was; Esc there then clears it. Whatever holds the
-keyboard shows it: a ring 2 pixels wide, 3 clear of the control, in `Palette.FOCUS` (the
-dark ochre that text waiting is set in, 4.5 to 1 on card stock and on the paper; plain
-ochre was 2 to 1), the same on buttons, links, fields, sliders, menus and text that can be
+keyboard shows it: a ring 2 pixels wide, 3 clear of the control, in `Palette.FOCUS` (ink), the same on buttons, links, fields, sliders, menus and text that can be
 selected; a check box wears it as its own outline. The row chosen in a menu or among the
 search's matches has an ink edge down its left as well as its tint. The pictures on the key
 are not controls and the keyboard passes them by.
@@ -215,14 +211,14 @@ being pushed apart round the ring until none overlaps (if together they are long
 ring, none is set). Just outside each arc, 3 pixels off, runs its
 approval as a gauge 7 pixels thick (9 at 1920x1080): a pale track filled from the arc's
 start in proportion to approval, full at 60% (`APPROVAL_FULL`), green from
-`approval_good`, red under `approval_bad`, mustard between, grey with no figure. A group
+`approval_good`, red under `approval_bad`, slate blue (`MIXED`) between, pale grey (`NO_FIGURE`) with no figure. A group
 is pointed at and clicked anywhere on its band and gauge.
 
 **Node kinds.**
 
 | Kind | Shape | Size | Gauge and marks |
 |---|---|---|---|
-| `policy` | Disc with a pictogram | Three tiers, from `size`: radius 17, 22 or 29 pixels at a unit of 1 | A gauge arc over three quarters of a circle from the lower left: where the first lever's value sits between its minimum and maximum (when the maximum is more than four times the starting value, and the minimum is nought, the top is twice the starting value). A short ochre line on the gauge marks the change waiting, and an ochre dot on the node says one is waiting on any of its levers. A policy to be introduced, its bill waiting, is a ghost: dashed edge, faint pictogram, no gauge |
+| `policy` | Disc with a pictogram | Three tiers, from `size`: radius 17, 22 or 29 pixels at a unit of 1 | A gauge arc over three quarters of a circle from the lower left: where the first lever's value sits between its minimum and maximum (when the maximum is more than four times the starting value, and the minimum is nought, the top is twice the starting value). A short dark yellow line on the gauge marks the change waiting, and a yellow dot on the node says one is waiting on any of its levers. A policy to be introduced, its bill waiting, is a ghost: dashed edge, faint pictogram, no gauge |
 | `indicator` | Ring with a pictogram | The same three tiers | Its colour says what kind of thing it measures and never changes in play (stage S14.1): green for a good thing (`better = "high"`), red for a bad thing (`"low"`), blue for the rest. A triangle on a small badge for last month's rise or fall, green or red where `better` says which is good and ink where it does not; a pulse after a month in which it moved by at least 0.1 points (a rate) or 0.5% |
 | `group` | An arc of the group ring with a pictogram | The arc's length, as above | The approval gauge. A group with a `note` and an approval of nought shows a dash and a grey gauge |
 | `centre` | Large medallion | | The government's approval, its change, the months to the election, and the political capital with what bills waiting would spend; a line too wide goes on two |
@@ -238,7 +234,7 @@ per situation, green for a good one and red for a bad one (`node_flags`).
 
 **Search and lighting** (stage S15.1). While a search has text, every node that does not
 match (but the centre) is drawn faint, and the match chosen in the list is lit. A lit node
-(`light(key)`, also used by a situation) wears a broad ochre ring with an ink hairline
+(`light(key)`, also used by a situation) wears a broad yellow ring with an ink hairline
 outside it, drawn under the labels, and pulses once.
 
 **Links.** Only the node under the pointer (else the selected node) has links drawn; the
@@ -310,8 +306,8 @@ be introduced.
 ## Popups
 
 `popup.gd` shows one popup at a time: a card 640 pixels wide, one column, sized to what it
-holds, that grows from the node, top-bar figure or budget line that was clicked, closes
-faster than it opens, and dims the board, which then ignores the pointer. Esc or a click
+holds, that fades in and rises 8 px over 120 ms (it is placed by the node, top-bar figure or budget line that was
+clicked), closes faster than it opens, and dims the board, which then ignores the pointer. Esc or a click
 outside closes it. Following something inside it (a cause, a policy, a group) replaces its
 content and offers **Back**; a section opened inside asks it to fit again. At 1920x1080 no
 popup needs a scroll bar. `main.popup_kind()` names the kind open: `policy`, `indicator`
@@ -322,7 +318,7 @@ open (the `introduce` kind went with the "New policy" node in stage S15.1).
 one lever. It opens with its main controls (stage S14.1): its first lever, and any rate
 among its first three (Income tax's three rates, not its thresholds); the rest wait under
 **More** ("More: " and their names, or "More: N further settings"). One control for each
-lever, with its setting now and any change waiting (ochre, with **Undo**):
+lever, with its setting now and any change waiting (in the dark yellow of waiting, with **Undo**):
 
 - A number is a slider with an exact field. Rates are typed in percent; money in major
   units, or in millions (`m`) or billions (`bn`) when the top of the range is at least ten
@@ -352,8 +348,8 @@ reads as what the change adds. While it runs the last figures stay, greyed, unde
 then up to three lines of the Budget and up to six indicators on the board, taken in the
 order of how far each moves for its size (a rate against at least two points, else a share
 of its value) weighted by the square of its tier; then, under "The groups it moves most",
-the five groups whose approval moves most, in points. A bar is sage where the board's
-`better` calls the change good and brick where bad, ink where it says nothing. Each name
+the five groups whose approval moves most, in points. A bar is solid green where the board's
+`better` calls the change good and hollow red where bad, ink where it says nothing. Each name
 opens that indicator's or group's popup. A policy not in force and one with `levels` have
 no history chart.
 
@@ -404,8 +400,7 @@ away) and its net income, "before housing costs; other income is not in the mode
 with `estimate` has no `households` flag, and says where its membership comes from in their
 place. Stage S15.3: a belief group (the `low_group` or `high_group` of one of `[play.web]
 stances`) says under its approval which stance it reads and where the government stands on
-it ("Where the government stands, for them: Liberty against order, 1.0 toward order (they
-want order)", or "where it stood in 2024" within 0.05 of nought), and opens with **What is
+it ("Liberty or order: 1.0 to order, their way", or "as in 2024; they want order" within 0.05 of nought), and opens with **What is
 moving them** unfolded.
 
 ## Sheets and the month's report
@@ -438,12 +433,12 @@ click outside when `closable`. Opening one closes the popup and any other sheet.
 - <a id="the-add-policy-sheet"></a>**Add policy** (`add_policy.gd`, stage S15.1), opened by
   the top bar's button, A, a search result for a policy not in force or a report line
   about one: the areas down the side in board order, each with its pictogram and how many
-  policies it has to add (greyed, with a tooltip, when none); for the area chosen (at first
+  policies it has to add (greyed when none; a tooltip gives the count); for the area chosen (at first
   the first with something to add, or the area of the policy asked for, scrolled to its
   row), each policy not in force with its pictogram, its `line` (else the first sentence of
   its lever's `doc`), the smallest step's cost in political capital, the vote
-  `vote_preview` gives it ("Would pass, N to M" or "Would be voted down", and "not enough
-  capital"), and **Cheer** and **Boo**: the three groups whose approval the effects table
+  `vote_preview` gives it (a tick and the count when it would pass, a cross and the count when it
+  would be voted down, a cross and the shortfall when the capital is short), and the groups **For** and **Against**: the three whose approval the effects table
   has the smallest step raise most and the three it lowers most (moves under 0.0005 left
   out; "measuring…" while the table runs). The list scrolls when it is taller than the
   window leaves. Choosing a row closes the sheet and opens the policy's popup at that step.
@@ -492,9 +487,9 @@ shown after the base month when no bill was put.
 
 Stage S7.3. The model's situations ([model format 1](06-model-format-1.md#situations-stage-s73))
 that are on are shown as pennants on the strip under the top bar (stage S14.1; before, flags
-on the board), each with the month it began (from the history) and its `doc` as a tooltip:
-green for a good one, red for a bad one (a situation is one or the other; blue is for an
-answer in force, ochre for a question waiting); a pennant opens the
+on the board), each with the month it began (from the history; a tooltip says it, without the
+model's `doc`): green for a good one, red for a bad one (a situation is one or the other; an
+answer in force is white with an ink edge, a question waiting is yellow); a pennant opens the
 situation's popup. The situations that began or ended in the months played are listed in
 the month's report. Nothing is announced for a game just opened, loaded or reloaded.
 
@@ -519,8 +514,8 @@ button for each answer. Choosing one sets the dilemma's lever to the answer's nu
 the next month. No month runs while a dilemma waits: the month buttons are off, and a run
 of several months (a quarter, a year) stops at the month the dilemma opens, which the
 bridge enforces on its own thread (`Session::unanswered_dilemmas`). The player may close
-the dialog to look around; the ochre pennant "Decide: <label>" on the strip asks again.
-Once answered, a blue pennant shows the answer, "from next month" until it applies, then
+the dialog to look around; the yellow pennant "Decide: <label>" on the strip asks again.
+Once answered, a white pennant with an ink edge shows the answer, "from next month" until it applies, then
 "until <month>" for an answer that lasts some months, or the answer alone for one that lasts
 for good. A dilemma's lever is not a policy on the board (its catalogue entry has `player`
 false and `dilemma` set). `polisim play` asks a dilemma the same way, as numbered answers
@@ -537,8 +532,9 @@ is the one that holds.
   thing is. A piece of muted text is a caption, a unit or a state. `tests/folds_check.gd`
   fails on one over 72 characters that is not the model's own words. The model's own words (a
   policy's or a statistic's description, a mod's, the basis of an estimate) are marked with
-  `Palette.content(label, whole)` and show their head, `Palette.lead(words)`: what they say up
-  to the first colon or full stop, the whole under the pointer.
+  `Palette.content(label, whole)` and show only their head, `Palette.lead(words)`: what they say up
+  to the first colon or full stop. No tooltip shows a model note. A control with no words of
+  its own (a pictogram, a figure) has a tooltip that is its name and its key.
 - **One colour rule in every popup** (`bar.gd`, `Bar.set_better`): green is good for the
   statistic in the title, red bad, ink where neither can be said. The side of the centre line
   a bar is on is its direction.
@@ -581,7 +577,7 @@ holds.
 
 - **The top bar.** The date is the month alone (no count of months played). The capital's
   figure carries what the bills waiting leave, "47.0 → 38.4" (the arrow and remainder in
-  ochre, red with a minus when they cost more than there is), in room kept at rest, so a
+  the dark yellow of waiting, red with a minus when they cost more than there is), in room kept at rest, so a
   change waiting pushes no headline figure off. The short forms of the run buttons are
   "3 mo" and "1 yr". A change is written one way everywhere: the signed figure in the good or
   bad colour, with no arrow beside a sign.
@@ -614,7 +610,6 @@ holds.
   off the card; a change waiting shows its cost, the vote and Undo, not its own setting again;
   a compared series takes a scale of its own on the right when sharing would flatten either
   line; a group's pictogram stands before its name wherever a group is named.
-- **The guide** has four steps of a few words, each card placed where it covers least.
 - **`tests/tour.gd`** (a tool for people, not a check) plays the first ten minutes and saves a
   numbered picture of each step: `--shots=DIR`, `--w=`, `--h=`, and `--part=election` for the
   run to election night.
@@ -659,8 +654,8 @@ votes) is described where the bridge is. Where an older section says otherwise, 
 
 After three stages in which many hands changed different screens at once, every screen was
 read side by side for one thing done two ways, and twenty were found and made one
-(`docs/S22-PLAN.md`). The rules that keep it so are in **`docs/DESIGN.md`**: twenty lines on
-words, figures, colour, controls, marks and structure. Read it before changing the client.
+(`docs/S22-PLAN.md`). The rules that keep it so are in **`docs/DESIGN.md`**: thirty rules on
+words, figures, colour, controls, marks, structure and access. Read it before changing the client.
 Two of them are held by a reading of the scripts' source (`tools/check_client.py`,
 `check_design`): no script puts a sign on a number itself unless its line says "by hand:" and
 why (every figure goes through `format.gd`), and no script sets blue on a control's words
@@ -671,7 +666,7 @@ digits and a measure carries its unit ("461m tonnes"); money is whole pounds bel
 "nothing" in a column is a muted nought in the column's form; election night is titled
 "Election night" whether won or lost, and its verdict is the government's ("Majority 32",
 "Out of office"); Parliament's tabs are The parties, Where the government stands, Approval
-by group and Approval by place; a chosen row, tab or menu item is the ochre tint with the ink
+by group and Approval by place; a chosen row, tab or menu item is the pale navy tint with the ink
 edge; a fallback pictogram is a neutral ring, and the crossed arrows mark a situation only.
 
 ## What two stages left (stage S23)
@@ -709,7 +704,6 @@ edge; a fallback pictogram is a neutral ring, and the crossed arrows mark a situ
   chart's series): a setting changes on a day.
 - **Every scenario of a country can take one board**: `[play] from = "2025.toml"` (the table
   of `[play]` keys below). The UK's three scenarios of elections and votes do.
-- **The guide's words** are in `guide.gd` (`begin_on`).
 
 ## Everyone can play it (stage S24)
 
@@ -734,7 +728,7 @@ out. What a reader of this page needs:
   least 1200 by 700 are offered or applied; a kept factor comes down when the window does.
 - **Colour** (`palette.gd`). GOOD and BAD (text) and BETTER and WORSE (fills: rings, gauges,
   pennants, links, bars) are at least 25 apart for ordinary sight, protanopia, deuteranopia
-  and tritanopia (`contrast.gd` `verdict_faults`). BRICK and SAGE are the print's inks only.
+  and tritanopia (`contrast.gd` `verdict_faults`). BRICK is the fill WORSE is; SAGE is a chart's fourth line.
   A ring where less is better is broken (`_broken_ring`); a badge for the worse is hollow.
 - **Under the pointer** (`focus.gd`). `Focus.tip(control, words)` sets a tooltip and the
   same words as the control's description; `Focus.watch` shows a control's tooltip beside it
@@ -761,7 +755,7 @@ A reviewer who had not seen S24's fixes replayed them cold and found seventeen n
 - **A verdict's mark** (`palette.gd`). `Palette.verdict(label, tone)` sets a label's colour
   and its mark together, and `Palette.draw_verdict(…)` does it for text drawn on a canvas:
   tone "good" is GOOD with a solid dot before the figure, "bad" is BAD with a hollow ring,
-  "neither" ink, "nothing" a muted nought, "waiting" the ochre text shade; `Bar.verdict(better,
+  "neither" ink, "nothing" a muted nought, "waiting" the dark yellow text shade (`PENDING`); `Bar.verdict(better,
   d)` gives the tone of a change. A bar for the worse is hollow (`Bar.hollow`). No script
   names `Palette.GOOD` or `Palette.BAD` itself (the design lint), except on a line that says
   what else says it ("said without colour:", "not a verdict:").
@@ -792,8 +786,7 @@ A second audit of every screen side by side, three stages after S22's
   the tabs "Coalition by group" and "Coalition by place", a group's card, gauge and tag
   (`Web.group_word`), the report's lines, the key page, and election night's caption over a
   coalition's seats. With one party governing every one of these says "Approval".
-- **One green and one red** (`palette.gd`). BETTER is #4d7743 and WORSE is the brick, as
-  before S24; GOOD and BAD are their text shades; a drawn mark takes the fill of its kind
+- **One green and one red** (`palette.gd`). BETTER is #4d7743 and WORSE is the brick (#b0412c); GOOD and BAD are their text shades; a drawn mark takes the fill of its kind
   (`Palette.mark_fill`). Every verdict a fill carries has a sign that is not colour, each
   from one helper a check can read: a statistic's badge is the top bar's arrow
   (`Palette.draw_arrow`: solid, its outline, or ink) on a disc of card stock; a link's
@@ -881,7 +874,7 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   from now to the month reached, with its mark; the heading is "IN A YEAR" when twelve
   months ran and "BY <MONTH>" otherwise; "MEASURING…" with dashes until the figures come.
   The buttons work at once. An answer is not a bill: it is not voted on and costs no
-  political capital, and the sheet says so where the model has capital.
+  political capital.
 - **A report that named a question** follows its answer: "Decide: …" under "Stopped by a
   question" becomes the answer's words as the strip has them (`_report_answered`).
 - **`plain`** may stand on a lever and a param as well as a var and a state.
@@ -901,7 +894,7 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   greyed, and a kept one is brought down when the window narrows. Open cards and sheets
   are rebuilt in place when it changes. It composes with the size of the screen.
 - **What grows**: cards, sheets, the month's report, the strip's line, tooltips, the start
-  screen, the guide, and text drawn inside them. The board's own drawing, the top bar and
+  screen, and text drawn inside them. The board's own drawing, the top bar and
   pennants do not. A card is 640 ems wide and a sheet its base width in ems, each up to the
   window; a tooltip wraps at 560 ems and is never wider than the window.
 - **Settings** (`settings.gd`): `Settings.read(section, key, default, least, most)` gives the
@@ -918,24 +911,59 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   runner has `polisim game <scenario> [--mod DIR]… [--load FILE] [--steps N] [--save FILE]`,
   which plays a saved game as the bridge does.
 
+## The look (stage S31)
+
+The colour scheme is Union navy. `client/scripts/palette.gd` holds every colour and name; this
+section says what each is for.
+
+| Role | Name and value |
+|---|---|
+| Ground under the board and every screen | `PAPER` #f2f4f7 |
+| Cards, sheets, popups, the top bar | `CARD`, `BAR` #ffffff |
+| Text and edges | `INK` #0f1d33 |
+| Main button, the line under the top bar, plates, a slider's filled part | `PRIMARY` #012169, with white words (`PRIMARY_INK`) |
+| Links | `BLUE` #1d5fa8 |
+| Waiting (a change waiting, a question), always with an ink edge | `WAITING` #ffd200; its text shade is `PENDING` #5c4f00 |
+| A chosen row or tab | `CHOSEN`, the main blue at 10%, with an ink edge |
+| Better, worse | `BETTER` #4d7743 and `WORSE` #b0412c as fills; `GOOD` and `BAD` as text |
+| A group's middling approval on the gauge | `MIXED` #8597bb (slate blue) |
+| A group with no approval figure | `NO_FIGURE` #d3d8df |
+
+- The ground is one flat colour. A card is white with a hairline edge (`RULE`) and a soft
+  shadow (`SHADOW`). Nothing casts a hard offset shadow.
+- Every plate is the main blue ([Plates](#plates-stage-s183)).
+- A main button that cannot be pressed is grey with muted words.
+- **Next month**, **3 months** and **Year** are one control: the main button and a pale
+  `Segment` button for each run, the same height.
+- A popup, a sheet and the report fade in and rise 8 px over 120 ms. The veil behind a card is
+  light.
+- A slider has a light track, a filled part in the main blue and a round handle.
+- A column's or a tile's head is in sentence case (`Palette.column_head`). Small capitals are
+  for a section's head (`Palette.caps`).
+- Party colours, `BETTER` and `WORSE` are the same as before S31.
+- `tests/contrast_check.gd` holds every pair of ink and ground at its ratio, and holds
+  `MIXED` apart from `BETTER`, `WORSE`, `WAITING` and `NO_FIGURE`.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
-of a term's and of the start screen: a field of one flat ink with rays behind a roundel of
-card stock, one large pictogram in the roundel and smaller ones either side, under the same
-hard shadow as a card. Nothing is drawn for one event: a plate is a pictogram's name (the
-open set in `client/icons`), a tone and the pictograms beside it, so `[play] plates` gives a
-question its plate in one line, and a question with no line (a mod's) has the plain one, a
-podium on ochre. The game's icon (`client/icon.png`) and its opening picture
-(`client/splash.png`) are painted by the same code (`tests/make_art.gd`, run with a display).
+of a term's and of the start screen: a flat field of the main blue (`Palette.PRIMARY`, with no
+rays, no frame and no shadow) with a white roundel in its middle, one large pictogram in the
+roundel and smaller ones either side. Every plate is the same blue. A plate carries no verdict:
+election night won or lost is told by its words and the mark beside it. Nothing is drawn for
+one event: a plate is a pictogram's name (the open set in `client/icons`), a tone name and the
+pictograms beside it, so `[play] plates` gives a question its plate in one line. The tone names
+(ochre, blue, brick, sage, ink) are read so that a model's plates load, and each draws the main
+blue. A question with no line (a mod's) has the plain plate, a podium. The game's icon
+(`client/icon.png`) and its opening picture (`client/splash.png`) are painted by the same code
+(`tests/make_art.gd`, run with a display).
 
 ## The country as a map (stage S18.4)
 
 `country_map.gd` draws the file `[play.web] map` names, on the right of the Parliament sheet
 beside the House, in view whichever section is open: the land in five bands of one hue by the
 government's backing in each place (nought to a half in tens, the scale of the bars in the
-table), an ink coast, a fine line between two places and none between two regions of one, a
-hard shadow under the land, and a key beneath. A place whose figure is silent (its `note`
+table), an ink coast, a fine line between two places and none between two regions of one, and a key beneath. A place whose figure is silent (its `note`
 shown instead: Northern Ireland, where the governing party does not stand) is hatched. The
 pointer on a place marks it out, names it under the key with its figure, and tints its row
 of "Approval by place" when that section is open; the pointer on a row marks the place on
@@ -985,10 +1013,10 @@ Presentation settings. The engine ignores them and they never affect a run.
 | `breakdown_totals` | A table from breakdown names to the national value shown as their last line instead, under its own label (stage S6.4: jobs by industry and their total); the breakdown appears in that value's popup | none |
 | `politics` | A table naming the model's politics for Parliament and election night (stage S5.5): `intention`, `seats`, `projected` (values over one dimension of blocs: voting intention, seats held, seats if an election were held now), `governing` (true/false by bloc), `support` and `turnout` (national: the government's poll rating, turnout), `election` (true in a month with a general election), `months_to_election`, `player` (true while the player's bloc governs) and `majority` (seats); and (stage S8.3) `issues` and `issues_at_election` (values over one dimension of issues, 1 where things stood). `support` is also the centre's approval | none: no Parliament sheet |
 | `web` | The board: see below | an automatic board |
-| `plates` | Stage S18.3: a table from a question's name, or `election`, `election_lost`, `term`, to the plate at the head of its sheet: a pictogram's name, or `{ icon, tone, beside }` (`tone` one of ochre, blue, brick, sage, ink; `beside` smaller pictograms either side) ([Plates](#plates-stage-s183)) | a plain plate |
+| `plates` | Stage S18.3: a table from a question's name, or `election`, `election_lost`, `term`, to the plate at the head of its sheet: a pictogram's name, or `{ icon, tone, beside }` (`tone` one of ochre, blue, brick, sage, ink, all drawn in the main blue; `beside` smaller pictograms either side) ([Plates](#plates-stage-s183)) | a plain plate |
 
 Any model element may carry `label` (a short name) and `doc` (a sentence) for the
-client's labels and tooltips. A `real` whose unit starts with the currency (an average
+client's labels and cards (a card shows only the lead of a `doc`). A `real` whose unit starts with the currency (an average
 income, `GBP/month/household`) is shown as money: it is held in minor units like money
 itself ([model format](01-model-format-v0.md)).
 
@@ -1001,7 +1029,7 @@ noted; an item whose name the model lacks is skipped.
 | Key | Meaning | Default |
 |---|---|---|
 | `hide` | Levers the player does not hold on the board (the UK hides Scotland's own income tax rates) | none |
-| `approval_good`, `approval_bad` | Stage S14.1: the approval (a fraction) from which a group's gauge is green, and below which it is red; mustard between | 0.38, 0.28 |
+| `approval_good`, `approval_bad` | Stage S14.1: the approval (a fraction) from which a group's gauge is green, and below which it is red; slate blue between | 0.38, 0.28 |
 | `situations` | Stage S15.1: a table from a situation's name to the row (or catalogue name) of the indicator it belongs to ([Situations](#situations)) | each situation's first input on the board |
 | `also` | Stage S15.1: a table from any name (a situation's, a policy's key, a row) to a list of other words search finds it by; `also = [...]` on a policy, an indicator or a group entry does the same for that item (by its key, row and levers). The UK gives none | none |
 | `stances` | Stage S15.3: Parliament's scales, a list of tables: `row` (a national value, nought at the start), `label`, `low` and `high` (the ends' words), and optionally `low_group` and `high_group` (the keys of the groups at each end, which the scales name with their approval and whose popups say they read this stance) | none: no scales |
@@ -1098,7 +1126,8 @@ when the new model has a value of the same name, kind, type and shape; anything 
 starts from the new model's initial value and is listed for the player. Parameters and
 formulas come from the new files. If the new files fail to load, nothing changes and the
 error is shown. Reloading unchanged files gives exactly the run that was never reloaded
-(tested).
+(tested). F5 starts it; the Menu has no item for it. The notice "Files reloaded. Changes show
+from next month" says it is done.
 
 ## Saved games
 
@@ -1189,6 +1218,9 @@ month run again with its bills ends in the game's own state hash (tested).
 Values come back as the engine stores them (money in minor units). Lever settings go in
 as a person types them (money in major units, rates as fractions), and are checked
 against the lever's range before they are accepted.
+An answer to a question that is not open, or that is not one of its answers, is refused at
+once with the engine's words ("dilemma NAME is not open"), and so is a change to what bills
+spent, which the engine sets.
 
 ## Looking ahead (stage S13.1)
 
@@ -1221,14 +1253,12 @@ what bills spent) come back with an `error` saying why.
 
 **Staleness.** The table is computed off the worker (stage S13.1: two levers at a time;
 since S14.3 on every core but one, below), so the next month never waits for it. A month, a load, a reload or a new table makes it stale: the
-computation stops at the next lever and nothing more of it reaches `poll()`. On the UK
-model a 12-month forecast takes about 0.3 s and a 12-month table of every lever about 8 s.
+computation stops and nothing more of it reaches `poll()`.
 
 **Stage S14.3.** A forecast runs on a thread of its own. The newest request wins: an older
-forecast, or one of a game since stepped, loaded or reloaded, stops at its next month and
+forecast, or one of a game since stepped, loaded or reloaded, stops and
 sends no event (a lever change does not stop it; the client asks again after one). The
-effects table runs on every core but one (at most 16), stops at the next month (not the
-next lever) when stale, and waits between months while a forecast runs, so the forecast
+effects table runs on every core but one (at most 16), stops when stale (inside the month it is working on: `Simulation::advance_until` asks a `stop` function between the groups of values a month works out, and a month stopped so is thrown away), and waits between months while a forecast runs, so the forecast
 comes first. A lever change (`set_lever`, `cancel_lever`) changes the "as is" branch, so a
 table asked for since the last month starts again at once with that lever first; its
 `effects_done` still comes. A forecast and the table of the same game share their "as is"
@@ -1259,16 +1289,22 @@ refused for want of capital in the month's report.
 ## How the client is tested
 
 `tools/check_client.py` first reads the scripts' source for the spacing scale (below), then
-runs twenty-nine scripts in thirty-one sessions in Godot without a
-display (it needs the bridge copied into `client/bin` by `tools/build_client.py`, after
-`cargo build --release --workspace` has compiled it, and the release runner). The first two
-compare state hashes with the command-line runner's; the others check what the screen shows
-against the model, the runner or published figures. `board_check.gd`, `capital_check.gd`,
-`forecast_check.gd`, `people_check.gd`, `policies_check.gd`, `add_search_check.gd`,
-`full_term.gd`, `feel_check.gd` and `perf_check.gd` also fail on any script error. Since
-stage S15.1 the UK checks read the scenario's areas, groups and families rather than fixed
-counts, so a scenario change does not need a check change. The checks reach the
-screen through the methods of `main.gd` listed after the table, as a player would.
+runs thirty-four scripts in thirty-six sessions in Godot without a display (it needs the bridge
+put into `client/bin` by `tools/build_client.py`, after `cargo build --release --workspace`
+has compiled it, and the release runner). `--godot PATH` names the Godot executable. Every
+check runs through one helper that stops it at its first script error and at a time limit of
+its own, and gives it a data folder of its own, so no check touches the player's settings or
+another check's. `--jobs N` runs N checks at once (`perf_check` always runs last and alone,
+as it measures time), `--only NAME[,NAME]` runs the checks whose names contain one of the
+words, `--list` shows the checks and stops, and `--timeout-scale F` multiplies every time
+limit for a slow machine. Each check's time is printed. The first two scripts compare state
+hashes with the command-line runner's; the others check what the screen shows against the
+model, the runner or published figures. Every check fails on a script error. Since stage
+S15.1 the UK checks read the scenario's areas, groups and families, so a scenario change does
+not need a check change. The checks reach the screen through the
+methods of `main.gd` listed after the table, as a player would. `tools/run_tests.py` runs
+the Python tests in parallel groups, one `unittest` process each (`-j N`; module names to
+run only those).
 
 | Script | Checks |
 |---|---|
@@ -1289,12 +1325,12 @@ screen through the methods of `main.gd` listed after the table, as a player woul
 | `tests/capital_check.gd` | Stage S12.5: after a month the capital shows (at the centre since S14.1); a basic rate of 22% costs 7.4; two big bills in one month leave the second refused, and the player is told |
 | `tests/board_check.gd` | Stage S13.2: every pictogram `[play.web]` names exists in `client/icons` (stage S15.3); the UK board is built from `[play.web]` with exact counts, all read from the scenario (its areas; the policies in force; those not in force kept off it, at least one, each area offering exactly its own; the indicators; the groups in the scenario's order and families); the board holds only centre, group, indicator and policy nodes (no `introduce` node); every lever is on the board or available to introduce. At 1366x768, 1920x1080 and 2560x1440 (the board's size being the window less the top bar and the strip): no two nodes and no labels shown at rest overlap, no node or label is off the board, no node or label but a group's own lies in the group ring or on the rim's area names, and the ring has no faults (an arc running into the next, shorter than its pictogram needs, or out of its family's order; `ring_problems()`); the ring is a circle; every policy and indicator is labelled at rest; the groups' names are at rest all or none. Stage S15.1: the ring grown to thirty groups (the scenario's, its last family filled with copies) at 1366x768 still has no overlap and no fault, its names all at rest or none. A drag and the wheel move no node; every indicator's colour follows its `better`; every node kind opens the right popup (the centre opens Parliament); a basic rate typed in Income tax's popup waits with its cost; pointing at a policy shows links, none passing under the centre; the Budget's lines open popups. Then `models/mini` gets an automatic board |
 | `tests/forecast_check.gd` | Stage S13.3: after a month a basic rate of 21% shows, under "In a year", income tax and the budget balance up, and the Commons vote line says it would pass; once the effects table has arrived, Income tax's links are measured and point the way the table has the rate move them; a VAT rise typed after an expensive income tax bill says there is not enough capital |
-| `tests/people_check.gd` | Stage S13.4: after three months a group's popup shows the model's approval and as many drivers as the scenario names; Northern Ireland shows a dash (only while it is on the ring; it left in S15.2); stage S15.3: the Socialists' popup lists "Where the government stands" among its drivers and names "The state against the market"; Sentencing set to Tougher shows, in "In a year", the Conservatives' approval up and the Liberals' down, and in the effects table the order stance up; eight households are shown for a group, each in it, and a household's account adds up to its net income; stage S21: saved and loaded at once, the group shows the same eight households with the same figures, and no note; a basic rate of 21% lowers high incomes' approval by more than low incomes' in "In a year"; pointing at Income tax links the budget balance and unemployment, both up (green and red by what is good for each). Valmora, which has no groups, gets a board with an empty middle |
+| `tests/people_check.gd` | Stage S13.4: after three months a group's popup shows the model's approval and as many drivers as the scenario names; Northern Ireland shows a dash (only while it is on the ring; it left in S15.2); stage S15.3: the Socialists' popup lists "Where the government stands" among its drivers and names "State or market"; Sentencing set to Tougher shows, in "In a year", the Conservatives' approval up and the Liberals' down, and in the effects table the order stance up; eight households are shown for a group, each in it, and a household's account adds up to its net income; stage S21: saved and loaded at once, the group shows the same eight households with the same figures, and no note; a basic rate of 21% lowers high incomes' approval by more than low incomes' in "In a year"; pointing at Income tax links the budget balance and unemployment, both up (green and red by what is good for each). Valmora, which has no groups, gets a board with an empty middle |
 | `tests/policies_check.gd` | Stage S13.5: each area's list on the Add policy sheet (stage S15.1) holds exactly its policies not in force; the new indicators have figures; the electric car grant introduced at £2,500 shows the electric share up and the balance down, puts a ghost on the board and spends capital, is in force after the month and in the report, and leaves the board when repealed; a level policy offers its named levels and stores the level chosen; the drinking age reads in years and raising it lowers the young's approval in a year; a higher fuel duty shows motorists against and receipts up, and pointing at it links motorists; an unaffordable introduction is refused, its ghost goes and the report says why; an estimated group's popup says so and shows no households |
 | `tests/add_search_check.gd` | Stage S15.1: after a month, no "New policy" node on the board; A opens the Add policy sheet, and every area lists exactly its policies not in force (an area with none greyed); choosing one closes the sheet and opens its popup at its first step, ready to put to the Commons; put, it waits on the board as a ghost, and after the month it is in force (or the report says why not). "/" focuses search; "strong growth" finds the situation and lights the Growth node; "fuel" finds Fuel duty first and Enter opens it; Esc clears; a situation's pennant lights its node and opens it with "Set off by"; a situation in force flags its node |
 | `tests/full_term.gd` | Stage S13.6: all sixty months of the UK's term played through `main.gd`'s methods with nineteen decisions (taxes, spending, three introductions, level policies, a repeal), every question answered, each kind of popup and both sheets opened; no month fails; each bill's fate is what the report said, a third bill in one month is refused for capital, and capital adds up and never goes below zero; the report after every month (open for a month with bills, else its line under the date); the election comes in July 2029 and its result is announced; a game saved in month 24 and loaded gives the same state hashes to month 36 |
-| `tests/feel_check.gd` | Stage S13.6, at 1366x768: at step 0 every figure shows the awaiting state, and every popup kind and both sheets open with no "nan"; no change too small to show reads as a signed nought; the guide is wanted on a first game from the start screen, never with `--scenario` or headless, and its five steps point at real things; Space and Enter run months; a bill refused for want of capital and one passed appear in the report with the figures that moved most, and the refusal is not also in a notice. Stage S14.1: the report floats (the board keeps its size and the centre its place), the date opens it again, it does not cover the centre, Esc closes it, and the next month asked for closes it at once and runs; the links of a node held under the pointer while the table arrives change at most once; B, P, K (the key, with at least four of the board's own drawings) and Esc do their jobs, and Space does nothing in a focused field. Stage S14.4: a game saved and loaded has measured links on the first hover, from the table in its save, and asks for no table. A game from the start screen opens with its first month played; the sound helper asks for its sounds and makes no player headless |
-| `tests/contrast_check.gd` | Stage S17.1, without a scenario: every pair of ink and ground in `contrast.gd`'s `pairs` (the words the scripts draw themselves, the inks text is set in on every ground, the theme's states under the pointer and pressed, and the marks that carry meaning) reaches its WCAG 2.1 ratio, 4.5 to 1 for text and 3 to 1 for text of 18 px or more and for marks; then the start screen, the top bar (at the start, after three months, with the capital short, while searching), the strip (with a problem announced), the search's matches and the guide are walked as they stand and every piece of text measured against what is under it |
+| `tests/feel_check.gd` | Stage S13.6, at 1366x768: at step 0 every figure shows the awaiting state, and every popup kind and both sheets open with no "nan"; no change too small to show reads as a signed nought; a game from the start screen opens on the board with its first month played; Space and Enter run months; a bill refused for want of capital and one passed appear in the report with the figures that moved most, and the refusal is not also in a notice. Stage S14.1: the report floats (the board keeps its size and the centre its place), the date opens it again, it does not cover the centre, Esc closes it, and the next month asked for closes it at once and runs; the links of a node held under the pointer while the table arrives change at most once; B, P, K (the key, with at least four of the board's own drawings) and Esc do their jobs, and Space does nothing in a focused field. Stage S14.4: a game saved and loaded has measured links on the first hover, from the table in its save, and asks for no table. A game from the start screen opens with its first month played; the sound helper asks for its sounds and makes no player headless |
+| `tests/contrast_check.gd` | Stage S17.1, without a scenario: every pair of ink and ground in `contrast.gd`'s `pairs` (the words the scripts draw themselves, the inks text is set in on every ground, the theme's states under the pointer and pressed, and the marks that carry meaning) reaches its WCAG 2.1 ratio, 4.5 to 1 for text and 3 to 1 for text of 18 px or more and for marks; then the start screen, the top bar (at the start, after three months, with the capital short, while searching), the strip (with a problem announced), the search's matches are walked as they stand and every piece of text measured against what is under it |
 | `tests/folds_check.gd` | Stage S17.1: at 1366x768 and 1920x1080, a policy (at rest, with a change waiting and its year ahead, of levels, repealable, being introduced with and without a setting), five statistics on the board and one off it with each fold open, four groups of voters with each fold open and a household's account, a situation, and The Budget, Parliament with each fold, Add policy, the key, help and the month's report: each card inside the window and under the top bar, nothing in it poking out of its sides, no label or button narrower than its words, no text under 12 px, and every piece of text at its contrast ratio against the ground it stands on. `--shots=DIR` with a display also photographs each card and the whole screen |
 | `tests/focus_check.gd` | Stage S17.1: with Next month holding the keyboard, a policy, a statistic, a group of voters, a situation, The Budget, Parliament, Add policy, the key, help and a question are opened in turn and Tab pressed once for each control: the keyboard goes in, reaches each control once in the order the card is built (never up and to the left at once), each shows a ring (2 px, 3 to 1 against the ground round it), the press after the last returns to the first and Shift+Tab goes back; Esc closes the card and Next month has the keyboard again; a popup opened from a Budget line closes first, back to that line |
 | `tests/bar_check.gd` | Stage S17.1: three months in, at 2560 wide the top bar has every figure, the search field and every word; narrowed ten pixels at a time to 1200 it never needs more than the window, gives way in the stated order and never out of it, keeps every headline figure at 1920 and approval and capital throughout, also with the capital short; at 1366 "/" opens the search's button and Esc shuts it; widened, all comes back. Stage S18: at 1366 The Budget and Parliament are opened and shut, and no piece of the bar lies over another (the search's button used to be left as wide as its field, over Add policy) |
@@ -1302,6 +1338,10 @@ screen through the methods of `main.gd` listed after the table, as a player woul
 | `tests/plates_check.gd` | Stages S18.2 and S18.3: the project names an icon and an opening picture that exist and are of a size to be seen; every pictogram in `client/icons` has its line in `CREDITS.md` and the credits name no file that is gone; every question of the model, `election`, `election_lost` and `term` has a plate in `[play] plates`, the table names no question the model lacks, every pictogram named is in `client/icons` and every tone is one a plate is printed in; a question with no plate gets the plain one; the first question put has its plate at the head of its sheet, the sheet's width across, with every pictogram made at the size shown; and the month's report is drawn under the sheets |
 | `tests/perf_check.gd` | Stage S14.1, the speed budget, at 1920x1080 on the UK after a month; it prints every figure and fails if one is over (stage S17: it first times the machine, on the engine's own twelve-month look ahead and a fixed loop of script, and where the machine takes k times the reference's time the budgets the processor bounds, every one but a popup's opening and closing and the idle count, are k times as long; a forecast over budget is measured once more): a click to a popup fully open 120 ms and its close 80 ms (medians of five over two policies, two indicators and a group, measured again once if over); board redraws in an idle second with a popup open 0; "Next month" to the date and board showing it 150 ms (median of three, while the last table is measured); twelve months 1 s; pointing at a policy straight after to measured links 16 ms (one frame); and (stage S14.4) a basic rate typed to "In a year" filled 600 ms (median of three); and (stage S15.1) a key typed into search, its matches, list and the board's dimming, 4 ms on average over "unemployment" typed and deleted a letter at a time, with no engine call |
 | `tests/budget_dump.gd` | The UK's Budget after one month, read as text and parsed back: every line within 1% of the 2024 public finances in `models/uk/data/annual.csv` (totals, shown to three figures, within 0.6%), and no input marked `player = false` among a policy's controls. Then every breakdown, as shown in the popups of the figures they break down, after that month and after a second with the basic rate one point higher: every group shown with its label; all households' net income equal to the runner's to the pound; the rise taking from the fifth decile up, from each of the top three at least £100 a year more than from the poorest, and from every region but Scotland, which sets its own rates |
+| `tests/keyboard_check.gd` | Stage S24, with real key events on the UK: the start screen by the keyboard; Space runs a month and Enter never does; Esc, Tab, the Menu, the size of the screen, "Letter keys" and Ctrl with plus, minus and nought; a question closed with Esc comes back; the board by the arrows (every node reached from every other, lit, ringed and opened by Enter); a chart's and the map's months and places by the arrows; the Tab order follows the screen |
+| `tests/reader_check.gd` | Stage S24, with real key events on the UK: every control that takes the keyboard has a name that can be spoken, a fold says if it is open, a tooltip is also the control's description and shows beside the control a Tab gave the keyboard to, a card or sheet has a name when it opens, the live lines are read out, and each headline chip and Budget line carries its figure and change |
+| `tests/text_check.gd` | Stage S29: the Menu's "Size of the text" offers each size the window holds and applies it at once; at the largest size on a 1366x768 window a chosen few cards and sheets still fit; the size composes with the size of the screen; and no script sets a size of type but `palette.gd`'s one function |
+| `tests/state_check.gd` | Stage S31: eleven cases of input that came at an awkward time, each a bug found and fixed: a double click on a node or the date leaves its card open; the mouse wheel over a policy's slider scrolls the card and puts no bill; a card is placed inside the window again when the window shrinks; a sheet whose keyboard owner was freed still closes; the end of the term waits for election night; Parliament's tables built again after a game of another model keep no freed scale; a load closes the open question and the old report; Undo takes away the year ahead; New game on the end-of-term sheet asks first; Next month pressed while the engine is busy runs once it is free; the board after a load is laid out as it was before the save |
 
 **Spacing, contrast and type, held by checks (stage S17.1).** Every margin, and every gap
 between one thing and the next, is nought or on one scale, 4, 8, 12, 16, 24, 32 pixels,
@@ -1313,10 +1353,9 @@ margins handed to the palette's box makers), so it holds for screens no check op
 of things and the coordinates of what the scripts draw themselves are not gaps and are not
 held to it. Text is set in inks that reach 4.5 to 1 on every ground it stands on (card
 stock, the top bar's band, a field, the paper to its darkest corner): `MUTED`, `GOOD`, `BAD`
-and `PENDING` are each a shade deeper than before, and `BAD` is no longer brick itself,
-which is kept with sage and ochre for fills. A mark that carries meaning reaches 3 to 1 or
-is keyed in ink: what is filled of a group's approval gauge (mustard was 1.5 to 1 against
-its track), the ring round the node whose popup is open, a guide's target; an unmeasured
+and `PENDING` are each a shade deeper than before, and `BAD` is not brick itself,
+which is kept for fills. A mark that carries meaning reaches 3 to 1 or
+is keyed in ink: what is filled of a group's approval gauge (slate blue for the middle band), the ring round the node whose popup is open; an unmeasured
 link is ink at 60%; three blocs' colours (gold, yellow, grey) are deeper; the search's
 placeholder is ink at 70%. No text is under 12 pixels. A button is 37 pixels tall (8 above
 and below a line of 15-pixel type). A link has nothing at its sides, so its words start and
@@ -1342,7 +1381,7 @@ the setting and presses **Put to the Commons**; returns the bill's text, or "" i
 put), `repeal_policy(key)`, `open_introduce(area)` (since S15.1 the Add policy sheet at that
 area), `advance(months)`, `answer_dilemma(name,
 answer)`, `ask_dilemma()`, `menu_action(action)`, `set_ui_scale(choice)`,
-`set_volume(volume)`, `show_guide(remember)`, `show_key()`, `show_per_year(on)`,
+`set_volume(volume)`, `show_key()`, `show_per_year(on)`,
 `save_game()`, `load_game()`, `start(path)` and `start_from_screen(path, mods, resume)`.
 Readers: `popup_kind()`, `policy_card()`, `group_card()`, `indicator_card()`,
 `add_sheet_open()`, `add_list` (the sheet's content: `area`, `keys`, `rows`),
@@ -1351,7 +1390,6 @@ Readers: `popup_kind()`, `policy_card()`, `group_card()`, `indicator_card()`,
 `available_policies(area)`, `latest_value(row)`, `previous_value(row)`, `flag_text(key)`,
 `capital_text()`, `title_text()`, `notice_text()`, `notice_visible()`, `dilemma_title()`,
 `unanswered_dilemmas()`, `can_advance()`, `advance_queued()`, `awaiting()`,
-`guide_steps()`, `guide_seen()`, `should_guide(from_start_screen, headless, seen)` and
 `situation_onset(row)`; the fields `effects_running` and `effects_requests` (stage S14.4:
 the table asked for, and how many times); the month's report's `lines_shown`, `visible`,
 `reopen()` and `dismiss()`; and the cards' own fields (for the policy card, `year_shown`,
@@ -1389,4 +1427,5 @@ options, after `--`:
 | `--add=1`, `--add=KEY` or `--add=area:NAME` | Stage S15.1: open the Add policy sheet, at a policy not in force or at an area (`+` for a space) |
 | `--search=WORDS` | Type into search (`+` for a space) |
 | `--situation=NAME` | Open a situation, lit on its node |
-| `--guide=N` | Show the guide's Nth step |
+| `--menu=1` | Open the Menu |
+| `--notice=1` | Show a problem notice |

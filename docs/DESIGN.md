@@ -12,7 +12,7 @@ reviews a change. They were written in stage S22 from an audit of every screen s
 1. **One noun for one thing.** Approval: the player's own party's share, and with one
    party governing a group's, a place's and a household's too; where more than one party
    governs, the governing parties' share and seats together are the Coalition's. Share of
-   the electorate. Statistic. Policy. Bill. Question. Situation. Political capital. Party.
+   voters. Statistic. Policy. Bill. Question. Situation. Political capital. Party.
    Load. Before adding a word for something, search the scripts for what it is already
    called. The model's own words (a name, a description, a question) are read by the player
    and are held to this too: no stage tags, no modeller's words (held: `tests/test_words.py`).
@@ -58,12 +58,14 @@ reviews a change. They were written in stage S22 from an audit of every screen s
     anything but a link).
 12. **Yellow is what is waiting**: a change waiting, a question. It always has an ink edge,
     since yellow alone is too light on the ground. Never a state: capital that is "full" is
-    ink. The main blue is the main action (Next month) and nothing else.
+    ink. The main blue is the main action (Next month; grey with muted words when it cannot be
+    pressed), the line under the top bar, the plates and a slider's filled part.
 13. **One green and one red.** BETTER, WORSE and the waiting yellow are for fills (a ring, a
     gauge, a pennant, a link, a bar); their text shades are GOOD, BAD and PENDING, and text is
     never set in a fill colour. A drawn mark (the dot or ring before a figure, an arrow, a
-    badge, a flag) is a fill, in the hue family of its figure. Brick is the red of the worse
-    and may also fill a plate; sage is for a plate only. A chart's first line is the
+    badge, a flag) is a fill, in the hue family of its figure. Brick is the red of the worse.
+    Every plate is the main blue. A group's middling approval is slate blue, held apart from
+    the green, the red and the yellow. A chart's first line is the
     thing its card is about, in its own colour; every line after it is a comparison, thinner
     and in the grey of a thinned rule with its scale muted, so that no second line reads as
     a verdict (held: `contrast_check.gd`).
@@ -74,7 +76,7 @@ reviews a change. They were written in stage S22 from an audit of every screen s
     not.** A price alone is not a button: "Add" with its price is. A primary
     button, a plain button, a link, a row that opens, a tab, a pennant, a price button: each
     kind looks the same wherever it stands, and its disabled state is drawn.
-15. **Chosen is drawn one way**: the pale blue tint with the ink edge (`Palette.chosen_row`,
+15. **Chosen is drawn one way**: the pale navy tint with the ink edge (`Palette.chosen_row`,
     the Tab style), in a list, a row of tabs and a menu.
 16. **What scrolls says so** (`MoreBelow`), and a card's head stays above what scrolls.
 
