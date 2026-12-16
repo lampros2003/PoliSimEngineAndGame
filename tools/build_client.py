@@ -10,6 +10,7 @@ writes; `--import` makes it do so without opening a window.
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -29,7 +30,12 @@ def main() -> int:
         print(f"{built} not found; run `cargo build --release -p polisim-godot` first", file=sys.stderr)
         return 1
     (ROOT / "client" / "bin").mkdir(exist_ok=True)
-    shutil.copy2(built, ROOT / "client" / "bin" / LIBRARY)
+    # Stage S31: the new library takes the old one's place in one step. A copy over the
+    # old file crashed any game that had it loaded.
+    target = ROOT / "client" / "bin" / LIBRARY
+    fresh = target.with_name(target.name + ".new")
+    shutil.copy2(built, fresh)
+    os.replace(fresh, target)
     print(f"copied {LIBRARY} into client/bin")
     if args.godot:
         # On a fresh checkout, Godot 4.7.2's editor aborts while quitting from its first
