@@ -20,6 +20,8 @@ var stack: Array = []
 ## Space kept clear at the top of the window (the top bar).
 var top_margin := 0.0
 var _veil: ColorRect
+var _y := 0.0  # stage S31: the card's place, and how far below it the card still is while it opens
+var _rise := 0.0
 var _scroll: ScrollContainer
 var _holder: MarginContainer
 ## Stage S21: the content's head (its pictogram, title and headline figure), fixed above the part
@@ -125,7 +127,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	_veil = ColorRect.new()
-	_veil.color = Color(Palette.INK, 0.22)
+	_veil.color = Color(Palette.INK, 0.08)
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Stage S31: the second press of a double click is not a click outside: a node opened by a
 	# double click shut again at once, under the same pointer.
@@ -318,21 +320,25 @@ func _place(grow: bool) -> void:
 		x = _origin.position.x - 28.0 - box.x
 		if x < MARGIN:
 			x = MARGIN
-	card.position = Vector2(x, y)
+	_y = y
+	card.position = Vector2(x, y + _rise)
 	card.size = box
 	if not grow:
 		return
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	card.pivot_offset = (_origin.get_center() - card.position).clamp(Vector2.ZERO, box)
-	card.scale = Vector2(0.18, 0.18)
+	card.pivot_offset = box / 2.0
+	card.scale = Vector2.ONE
 	card.modulate.a = 0.0
 	_veil.modulate.a = 0.0
 	# Stage S14.1: open in a tenth of a second, close in less; input is never held up.
+	# Stage S31: the card fades in and rises 8 px over 120 ms (it grew from its node before).
 	_tween = create_tween().set_parallel(true)
-	_tween.tween_property(card, "scale", Vector2.ONE, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(card, "modulate:a", 1.0, 0.05)
-	_tween.tween_property(_veil, "modulate:a", 1.0, 0.08)
+	_tween.tween_method(func(v: float) -> void:
+		_rise = v
+		card.position.y = _y + v, 8.0, 0.0, 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(card, "modulate:a", 1.0, 0.12)
+	_tween.tween_property(_veil, "modulate:a", 1.0, 0.12)
 
 
 ## Stage S13.4: the card's width: the content's own (a policy's two columns), or WIDTH.
@@ -349,6 +355,7 @@ func close() -> void:
 	Sound.play("close")
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
+	_rise = 0.0
 	var gone := content
 	content = null
 	stack.clear()

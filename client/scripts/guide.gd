@@ -383,10 +383,10 @@ func _draw_marks() -> void:
 	if _round:
 		var centre := t.get_center()
 		var radius := minf(t.size.x, t.size.y) / 2.0
-		_marks.draw_arc(centre, radius, 0.0, TAU, 128, Palette.OCHRE, 3.0, true)
+		_marks.draw_arc(centre, radius, 0.0, TAU, 128, Palette.WAITING, 3.0, true)
 		_marks.draw_arc(centre, radius + 2.5, 0.0, TAU, 128, Palette.INK, 1.0, true)
 	else:
-		_marks.draw_rect(t, Palette.OCHRE, false, 3.0)
+		_marks.draw_rect(t, Palette.WAITING, false, 3.0)
 		_marks.draw_rect(t.grow(2.5), Palette.INK, false, 1.0)  # stage S17.1: ochre alone is lost on the dimmed board
 	# The arrow from the card to what the step points at (stage S28: its tip inside it).
 	var ends := _pointer()

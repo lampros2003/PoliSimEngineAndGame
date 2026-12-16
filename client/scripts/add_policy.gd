@@ -303,7 +303,7 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	var states := {
 		"rest": Palette._flat(Palette.CARD, Palette.INK, 2, 12, 8, 3),
 		"hover": Palette._flat(Palette.HOVER, Palette.INK, 2, 12, 8, 3),
-		"pressed": Palette._flat(Palette.CARD_DEEP, Palette.INK, 2, 12, 8, 0),
+		"pressed": Palette._flat(Palette.PRESSED, Palette.INK, 2, 12, 8, 0),
 		"off": Palette._flat(Palette.PAPER, Palette.LINE, 2, 12, 8, 0),
 	}
 	var show := func(state: String) -> void:

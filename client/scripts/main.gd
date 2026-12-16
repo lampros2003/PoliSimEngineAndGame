@@ -711,9 +711,9 @@ func _build_bar() -> void:
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_bar.custom_minimum_size = Vector2(0, BAR_HEIGHT)
 	var band := StyleBoxFlat.new()
-	band.bg_color = Palette.CARD_DEEP
-	band.border_color = Palette.INK
-	band.border_width_bottom = 3
+	band.bg_color = Palette.BAR
+	band.border_color = Palette.BAR_EDGE
+	band.border_width_bottom = 4
 	band.content_margin_left = 16
 	band.content_margin_right = 8
 	band.content_margin_top = 4
@@ -820,17 +820,23 @@ func _build_bar() -> void:
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_status)
+	# Stage S31: Next month, 3 mo and 1 yr side by side as one control.
+	var runs := HBoxContainer.new()
+	runs.name = "runs"
+	runs.add_theme_constant_override("separation", 0)
+	runs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(runs)
 	for spec in [["Next month", 1], ["3 months", 3], ["Year", 12]]:
 		var button := Button.new()
 		button.text = spec[0]
 		button.name = "advance_%d" % spec[1]
-		button.theme_type_variation = "Primary" if spec[1] == 1 else "Quiet"
+		button.theme_type_variation = "Primary" if spec[1] == 1 else "Segment"
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		Focus.tip(button, "Run the next %s" % ["month (Space)", "three months", "twelve months"][[1, 3, 12].find(spec[1])])
 		button.accessibility_name = ["Next month", "3 months", "Year"][[1, 3, 12].find(spec[1])]  # stage S24: "3 mo" is not said
 		var count: int = spec[1]
 		button.pressed.connect(func() -> void: advance(count))
-		row.add_child(button)
+		runs.add_child(button)
 		_advance.append(button)
 	row.add_child(_rule())
 	for spec in [["Budget", "balance", "budget"], ["Parliament", "parliament", "parliament"]]:
@@ -1087,11 +1093,11 @@ func _give_way() -> Array:
 	return order + rest
 
 
+## Stage S31: a gap between the top bar's groups (it was a thin upright rule).
 func _rule() -> Control:
 	var rule := Control.new()
 	rule.custom_minimum_size = Vector2(12, 0)
-	rule.draw.connect(func() -> void:
-		rule.draw_line(Vector2(6, 6), Vector2(6, rule.size.y - 6), Color(Palette.INK, 0.45), 1.0))
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rule
 
 
@@ -1109,8 +1115,9 @@ func _chip_button(caption: String) -> Button:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	button.add_child(box)
 	var label := Label.new()
-	label.text = caption.to_upper()
-	label.theme_type_variation = "Heading"
+	label.text = caption  # stage S31: a tile's head, in sentence case
+	label.theme_type_variation = "Muted"
+	label.add_theme_font_override("font", Palette.text(500))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(label)
 	var line := HBoxContainer.new()
@@ -3522,7 +3529,7 @@ func _term_tile(heading: String, figure: String, tone: Variant, tip := "") -> VB
 	var tile := VBoxContainer.new()
 	tile.add_theme_constant_override("separation", 0)
 	Focus.tip(tile, tip)
-	tile.add_child(Palette.caps(heading))
+	tile.add_child(Palette.column_head(heading))  # stage S31: a tile's head, in sentence case
 	var label := Label.new()
 	label.text = figure
 	label.add_theme_font_override("font", Palette.display(500))
@@ -3751,6 +3758,12 @@ func ask_dilemma() -> void:
 	for i in options.size():
 		var answer := i + 1
 		answer_buttons.append(sheet.add_action(labels[i], func() -> void: answer_dilemma(name, answer), false))
+	# Stage S31: the answers as one row of buttons of one width.
+	var widest := 0.0
+	for button in answer_buttons:
+		widest = maxf(widest, (button as Control).get_combined_minimum_size().x)
+	for button in answer_buttons:
+		(button as Control).custom_minimum_size.x = widest
 	if answer_figures != null:
 		var tag := _answers_tag(name)
 		if _answers_kept.get("tag", "") == tag:

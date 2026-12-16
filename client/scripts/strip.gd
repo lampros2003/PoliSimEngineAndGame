@@ -328,10 +328,6 @@ class Pennant extends Control:
 		# that says it opens a list.
 		if tone == "more":
 			cloth = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
-		var shadow := PackedVector2Array()
-		for p in cloth:
-			shadow.append(p + Vector2(3, 3))
-		draw_colored_polygon(shadow, Palette.SHADOW)
 		draw_colored_polygon(cloth, colour_of(tone))
 		cloth.append(cloth[0])
 		var hot := get_global_rect().has_point(get_global_mouse_position())

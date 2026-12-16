@@ -41,13 +41,10 @@ static func needed(size_px: int) -> float:
 	return LARGE if size_px >= LARGE_FROM else TEXT
 
 
-## The paper's tone at `uv` (0 to 1 across the screen), as Palette.PAPER_SHADER has it, at
-## the dark end of its grain.
-static func paper_at(uv: Vector2) -> Color:
-	var c := (uv.clamp(Vector2.ZERO, Vector2.ONE) - Vector2(0.5, 0.5)) * Vector2(1.0, 1.25)
-	var tone := Palette.PAPER.lerp(Palette.PAPER_EDGE, smoothstep(0.32, 0.92, c.length()) * 0.75)
-	var grain := (0.022 + 0.016) * 0.5
-	return Color(tone.r - grain, tone.g - grain, tone.b - grain, 1.0)
+## The ground's tone at `uv` (0 to 1 across the screen). Stage S31: the ground is flat (no grain,
+## no vignette), so it is PAPER everywhere.
+static func paper_at(_uv: Vector2) -> Color:
+	return Palette.PAPER
 
 
 ## The paper at its darkest, in a corner of the screen.
@@ -190,13 +187,13 @@ static func pairs() -> Array:
 		["a pennant's words, a question", Palette.INK, Palette.ASK, TEXT],
 		# The theme's other states.
 		["a button under the pointer", Palette.INK, Palette.HOVER, TEXT],
-		["a button pressed", Palette.INK, Palette.CARD_DEEP, TEXT],
-		["Next month", Palette.INK, Palette.OCHRE, TEXT],
-		["Next month under the pointer", Palette.INK, Palette.PRIMARY_HOVER, TEXT],
-		["Next month pressed", Palette.INK, Palette.PRIMARY_PRESSED, TEXT],
+		["a button pressed", Palette.INK, Palette.PRESSED, TEXT],
+		["Next month", Palette.PRIMARY_INK, Palette.PRIMARY, TEXT],
+		["Next month under the pointer", Palette.PRIMARY_INK, Palette.PRIMARY_HOVER, TEXT],
+		["Next month pressed", Palette.PRIMARY_INK, Palette.PRIMARY_PRESSED, TEXT],
 		["a link under the pointer", Palette.LINK_HOVER, Palette.CARD, TEXT],
 		["a tooltip, and a level chosen", Palette.CARD, Palette.INK, TEXT],
-		["the row chosen in a menu or the search's matches", Palette.INK, over(Color(Palette.OCHRE, 0.35), Palette.CARD), TEXT],
+		["the row chosen in a menu or the search's matches", Palette.INK, over(Palette.CHOSEN, Palette.CARD), TEXT],
 		# Marks that carry meaning.
 		["an unmeasured link", over(Color(Palette.INK, 0.6), dark), dark, LARGE],
 		["a group's approval gauge: the ink that keys what is filled", Palette.INK, dark, LARGE],
@@ -228,7 +225,7 @@ static func pairs() -> Array:
 	# The inks text is set in, on every ground a control may stand on.
 	var inks := {"ink": Palette.INK, "muted": Palette.MUTED, "a link's blue": Palette.BLUE, "good": Palette.GOOD, "bad": Palette.BAD,
 		"a change waiting": Palette.PENDING}
-	var grounds := {"card stock": Palette.CARD, "the top bar": Palette.CARD_DEEP, "a raised panel": Palette.PANEL_RAISED,
+	var grounds := {"card stock": Palette.CARD, "the top bar": Palette.BAR,
 		"a field": Palette.FIELD, "card under the pointer": Palette.HOVER, "the paper at its darkest": dark}
 	for ink in inks:
 		for under in grounds:
@@ -512,8 +509,8 @@ static func sign_faults() -> PackedStringArray:
 			if way != 0 and signf(points[1].y - points[0].y) != signf(way):
 				out.append("an arrow for %s points the other way" % ("a rise" if way > 0 else "a fall"))
 			arrow.free()
-		if ratio(arrows[tone][1], Palette.CARD_DEEP) + 0.005 < LARGE:
-			out.append("the arrow \"%s\" is %.2f to 1 on the top bar" % [tone, ratio(arrows[tone][1], Palette.CARD_DEEP)])
+		if ratio(arrows[tone][1], Palette.BAR) + 0.005 < LARGE:
+			out.append("the arrow \"%s\" is %.2f to 1 on the top bar" % [tone, ratio(arrows[tone][1], Palette.BAR)])
 	if widths.size() != 1:
 		out.append("an arrow's label takes %d widths across its states" % widths.size())
 	if Palette.arrow_kind("good") == Palette.arrow_kind("bad"):

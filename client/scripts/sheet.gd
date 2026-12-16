@@ -22,6 +22,7 @@ var _title: Label
 var _close: Button
 var _buttons: HBoxContainer
 var _tween: Tween
+var _rise := 0.0  # stage S31: how far below its place the card still is while it opens
 ## Stage S17.1: what had the keyboard before the sheet opened; it gets it back.
 var _focus_before: Control
 ## Stage S20: where the card's top stands while the sheet is open (-1 until it is first placed):
@@ -48,7 +49,7 @@ func _ready() -> void:
 	add_to_group("popups")  # stage S14.1: a section opened inside asks it to fit again
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var veil := ColorRect.new()
-	veil.color = Color(Palette.INK, 0.3)
+	veil.color = Color(Palette.INK, 0.16)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Stage S31: as a popup's: the second press of a double click does not shut what the first opened.
 	veil.gui_input.connect(func(event: InputEvent) -> void:
@@ -84,12 +85,11 @@ func _ready() -> void:
 	_close.pressed.connect(close)
 	_close.visible = closable
 	head.add_child(_close)
-	# A double ink rule under the title, as on a printed sheet.
+	# Stage S31: one hairline under the title (it was a double ink rule).
 	var rules := Control.new()
 	rules.custom_minimum_size = Vector2(0, 8)
 	rules.draw.connect(func() -> void:
-		rules.draw_line(Vector2(32, 1), Vector2(rules.size.x - 32, 1), Palette.INK, 2.0)
-		rules.draw_line(Vector2(32, 6), Vector2(rules.size.x - 32, 6), Palette.INK, 1.0))
+		rules.draw_line(Vector2(32, 4), Vector2(rules.size.x - 32, 4), Palette.RULE, 1.0))
 	column.add_child(rules)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -185,8 +185,14 @@ func open() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	modulate.a = 0.0
-	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", 1.0, 0.14)
+	_tween = create_tween().set_parallel(true)
+	_tween.tween_property(self, "modulate:a", 1.0, 0.12)
+	# Stage S31: and the card rises 8 px as it fades in, when the sheet was shut.
+	if not was_open:
+		_tween.tween_method(func(v: float) -> void:
+			_rise = v
+			if card != null and _top >= 0.0:
+				card.position.y = _top + v, 8.0, 0.0, 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _place() -> void:
@@ -215,7 +221,7 @@ func _place() -> void:
 	elif _top >= 0.0 and visible:
 		y = maxf(highest, minf(_top, view.y - 18.0 - box.y))
 	_top = y
-	card.position = Vector2(roundf((view.x - box.x) / 2.0), y)
+	card.position = Vector2(roundf((view.x - box.x) / 2.0), y + _rise)
 
 
 ## Places the card again a frame from now, once (stage S15.1: never twice for one frame).

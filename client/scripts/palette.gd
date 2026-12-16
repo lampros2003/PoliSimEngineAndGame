@@ -1,98 +1,68 @@
 extends RefCounted
-## Colours, type, sizes, card stock and the theme. One place, so every screen agrees.
+## Colours, type, sizes, boxes and the theme. One place, so every screen agrees.
 ##
-## Stage S13.2: pictorial statistics, the mid-century public-information print tradition.
-## Warm paper with grain, a few flat inks (navy for text and line work, blue, brick, ochre,
-## sage), card stock a shade lighter than the paper with a firm ink edge and a hard offset
-## shadow, rules in ink. Ochre is the one accent: "you can act here, a change is waiting".
-## Good and bad are a green and a red, always with a sign or arrow beside the colour (stage
-## S24: their own green and red, apart from the sage and brick of the print). Titles, node
-## labels and big numerals in Jost; text and figures in IBM Plex Sans with tabular
-## figures. Icons are white silhouettes from game-icons.net, tinted when drawn.
+## Stage S31: the Union navy scheme. A cool white ground, white cards with a hairline edge and
+## a soft shadow, navy ink, a Union flag blue main button, road-sign yellow for what is waiting.
+## Green and red are for verdicts only, always with a mark beside the colour. Titles, node
+## labels and big numerals in Jost; text and figures in IBM Plex Sans with tabular figures.
+## Icons are white silhouettes from game-icons.net, tinted when drawn.
+## tests/contrast_check.gd (through scripts/contrast.gd) holds every pair of ink and ground.
 
-const PAPER := Color("#efe6d2")
-const PAPER_EDGE := Color("#d9ccae")  # the vignette's edge
-const CARD := Color("#f8f2e4")
-const CARD_DEEP := Color("#e8dcc1")  # a band of card stock a shade darker (the top bar)
-const INK := Color("#1c2733")
-const BLUE := Color("#1f4e79")
-const BRICK := Color("#b0412c")
-const OCHRE := Color("#d99a27")
-const SAGE := Color("#5f7f55")
+# Grounds.
+const PAPER := Color("#f2f4f7")  # the ground under the board and every screen
+const CARD := Color("#ffffff")  # cards, sheets, popups
+const BAR := Color("#ffffff")  # the top bar
+const BAR_EDGE := Color("#012169")  # the line under the top bar
+const FIELD := Color("#ffffff")  # a field to type in
+const HOVER := Color("#eef2f7")  # a card or a plain button under the pointer
+const PRESSED := Color("#e3e8f0")  # a plain button pressed
 
-# The names the panels reused from S12 read.
-const BG := PAPER
-const PANEL := CARD
-const PANEL_RAISED := Color("#f1e9d6")
-const FIELD := Color("#fffaf0")  # a field to type in: a shade lighter than card stock
-const HOVER := Color("#fbf3dc")  # card stock under the pointer
-const PRIMARY_HOVER := Color("#e6ac43")  # the one main action under the pointer, and pressed
-const PRIMARY_PRESSED := Color("#c4871b")
-const LINK_HOVER := Color("#0f2f4d")  # a link under the pointer
-const LINE := Color("#7d8590")  # an ink rule, thinned
-const RULE := Color("#cdbf9f")  # rules between rows: ink on paper, light
+# Inks. Text in each reaches 4.5 to 1 on every ground above.
+const INK := Color("#0f1d33")  # text, rules, edges
 const TEXT := INK
-# Stage S17.1: the inks text is set in reach 4.5 to 1 on every ground it stands on: card
-# stock, the top bar's band and the paper to its darkest corner (tests/contrast_check.gd).
-# Each is the S13 ink a shade deeper; brick, sage and ochre themselves are kept for fills.
-const MUTED := Color("#505a66")
-const ACCENT := BLUE
-const PENDING := Color("#7b500a")  # ochre dark enough to read as text, and to ring what has the keyboard
-# Stage S24: good and bad told apart by readers who do not see red from green (one man in twelve).
-# For a protanope the old pair (#44603c, #9a3926) was one olive, 7.9 apart (CIELAB dE76; 20.3
-# for a deuteranope). Found by a search for the least shift from the old pair that holds them 25
-# apart for both (tests/contrast_check.gd; scratchpad s24/colour/text_minloss.py): a red a good
-# deal darker, a difference of lightness every sight has, and a green a touch bluer. The green
-# cannot be lighter: text in it stands on the paper's darkest corner at 4.7 to 1.
-# Stage S25: the pair the owner approved, back (#445d4a and #710104 were S24's). The deep red made
-# bad read as ink for a protanope (L* 15 against 16: the second reading's B5); now a verdict wears
-# a sign that is not colour (`verdict`, `draw_verdict`), colour need not tell good from bad alone,
-# and contrast_check holds what the text pair must still do: bad lighter than ink and good apart
-# from muted for every sight but the rarest, and 4.5 to 1 on card stock and the paper. BETTER and
-# WORSE, the fills, stay as S24 set them.
-const GOOD := Color("#44603c")
-const BAD := Color("#9a3926")
-# Stage S25: a verdict's text colour by its word, set only through `verdict` (a label) and
-# `draw_verdict` (words drawn on a canvas), which set the sign that is not colour with it.
+const MUTED := Color("#4d5868")  # captions, units, states
+const BLUE := Color("#1d5fa8")  # links (the only blue text: the design lint), a policy's gauge
+const LINK_HOVER := Color("#0b3c73")  # a link under the pointer
+const LINE := Color("#6b7585")  # a thin ink line; disabled words
+const RULE := Color("#c8ced8")  # rules between rows, a card's hairline edge
+const SHADOW := Color("#0f1d33", 0.14)  # a card's soft shadow
+
+# The main action.
+const PRIMARY := Color("#012169")  # Next month, New game: Union flag blue
+const PRIMARY_HOVER := Color("#1c3d8c")  # the main button under the pointer
+const PRIMARY_PRESSED := Color("#00154a")  # the main button pressed
+const PRIMARY_INK := Color("#ffffff")  # the main button's words
+
+# Waiting and chosen.
+const WAITING := Color("#ffd200")  # a change waiting, a question: road-sign yellow, always with an ink edge
+const ASK := WAITING
+const PENDING := Color("#5c4f00")  # waiting, as text
+const CHOSEN := Color("#012169", 0.10)  # the chosen row or tab, with its ink edge
+
+# Verdicts: one green and one red (rule 13), each with a mark that is not colour (rule 17).
+const GOOD := Color("#44603c")  # good, as text
+const BAD := Color("#9a3926")  # bad, as text: lighter than ink for every sight (contrast_check)
+const BETTER := Color("#4d7743")  # good, as a fill
+const BRICK := Color("#b0412c")
+const WORSE := BRICK  # bad, as a fill
+const SAGE := Color("#5f7f55")  # a plate's field
+## A verdict's text colour by its word, set only through `verdict` and `draw_verdict`.
 const VERDICT_INK := {"good": GOOD, "bad": BAD, "neither": INK, "nothing": MUTED, "waiting": PENDING}
-const SHADOW := Color("#1c2733")
-const SERIES := [BLUE, BRICK, Color("#b07a12"), SAGE]
-
-# Stage S14.1: what a colour says on the board, by role, in the same flat inks. An indicator,
-# a situation or a link is green when it is good (better than when the government took
-# office; good for what a link reaches), red when bad, blue when neither can be said. A
-# group's approval arc is green, mustard or red against the scenario's thresholds, grey
-# where there is no figure.
-const STEADY := BLUE
-# Stage S24: the fills of good and bad (a statistic's ring, a group's gauge, a pennant, a link, a
-# bar), held 25 apart for a protanope and a deuteranope as GOOD and BAD are (the old #4d7743 and
-# brick were 10.2 and 17.9), and no nearer than before to blue, mustard, grey, ochre or ink for
-# any sight: a greener green and a deep red. WORSE was brick; brick and sage stay the print's inks
-# (a plate's field, spending in the Budget, a chart's second line), which say nothing good or bad.
-# Stage S26: one green and one red. With every verdict a fill carries also told by a sign that is
-# not colour (a hollow bar, the hollow arrow on the top bar and on a statistic's badge, a broken
-# ring where less is better, a link's dotted line, a hollow gauge, a hollow flag: tests/
-# contrast_check.gd holds each from the drawing code), the fills go back to the pair the owner
-# approved (docs/S26-PLAN.md, "One green and one red"): S24's #2c7849 and #89040b beside the text
-# pair read as two greens and two reds (the audit's finding 4). WORSE is the print's brick again,
-# as it was before S24: one red, its text shade BAD. The pair is 10.2 apart for a protanope and
-# 17.9 for a deuteranope, which the signs, not the colours, now carry.
-const BETTER := Color("#4d7743")  # card stock's words on it at 4.7 to 1 (a pennant's)
-const WORSE := BRICK  # card stock's words on it at 5.2 to 1
-# Stage S26: a mark drawn for a verdict (the dot or ring before a figure, an arrow, a badge, a
-# trigger's mark) is a fill, in the hue family of its figure (rule 13): this is its colour by the
-# verdict's word, ink where there is none.
+## A verdict's drawn mark (a dot, a ring, an arrow, a badge) by its word; ink where there is none.
 const VERDICT_FILL := {"good": BETTER, "bad": WORSE}
-const MIXED := Color("#c9a227")  # mustard: yellower than the ochre that means "act here"
-const NO_FIGURE := Color("#9b968a")
-const ASK := OCHRE
 
-## Stage S17.1: the spacing scale. Every margin, and every gap between one thing and the
-## next, is nought or one of these; a number off it has "off the scale:" and the reason beside
-## it. tools/check_client.py reads the scale from this line and holds the scripts to it.
+# The board.
+const STEADY := BLUE  # a statistic or link that is neither good nor bad
+const MIXED := Color("#d8b23a")  # a group's middling approval: amber
+const NO_FIGURE := Color("#9aa1ab")  # a group with no figure
+const SERIES := [BLUE, BRICK, Color("#6a4c93"), SAGE]  # a chart's lines, in order
+
+## The spacing scale. Every margin, and every gap between one thing and the next, is nought or
+## one of these; a number off it has "off the scale:" and the reason beside it.
+## tools/check_client.py reads the scale from this line and holds the scripts to it.
 const SPACE := [4, 8, 12, 16, 24, 32]
-## The ring round whatever has the keyboard: 2 px of PENDING, 3 px clear of the control.
-const FOCUS := PENDING
+## The ring round whatever has the keyboard: 2 px, 3 px clear of the control.
+const FOCUS := INK
 
 const FONT_SIZE := 15
 const SMALL := 14
@@ -194,22 +164,6 @@ const DISPLAY_FILE := preload("res://fonts/Jost.ttf")
 const SANS_FILE := TEXT_FILE
 const SERIF_FILE := DISPLAY_FILE
 
-const PAPER_SHADER := """
-shader_type canvas_item;
-uniform vec4 paper : source_color;
-uniform vec4 edge : source_color;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-void fragment() {
-	vec2 px = floor(FRAGCOORD.xy);
-	float fine = hash(px) - 0.5;
-	float coarse = hash(floor(px / 3.0) + 17.0) - 0.5;
-	vec2 c = (UV - 0.5) * vec2(1.0, 1.25);
-	float vignette = smoothstep(0.32, 0.92, length(c));
-	vec3 tone = mix(paper.rgb, edge.rgb, vignette * 0.75);
-	COLOR = vec4(tone + fine * 0.022 + coarse * 0.016, 1.0);
-}
-"""
-
 static var _fonts := {}
 
 
@@ -265,43 +219,42 @@ static func display_turned(weight := 600, spacing := 2) -> FontVariation:
 	return f
 
 
-## Card stock: a shade lighter than the paper, a firm ink edge and a hard shadow down and
-## to the right, like a printed plate.
-static func card(margin := 24, shadow := 6, border := 2, colour := CARD) -> StyleBoxFlat:
+## A card: white, a hairline edge and a soft shadow below. Stage S31: `shadow` is how far the
+## card stands off the ground (the shadow's blur is twice it); `border` 0 drops the edge.
+static func card(margin := 24, shadow := 6, border := 1, colour := CARD) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = colour
-	box.border_color = INK
-	box.set_border_width_all(border)
+	box.border_color = RULE
+	box.set_border_width_all(1 if border > 0 else 0)
 	box.set_content_margin_all(margin)
 	if shadow > 0:
-		box.shadow_color = Color(SHADOW, 0.92)
-		box.shadow_size = 1
-		box.shadow_offset = Vector2(shadow, shadow)
+		box.shadow_color = SHADOW
+		box.shadow_size = 2 * shadow
+		box.shadow_offset = Vector2(0, maxf(2.0, shadow / 2.0))
 	box.anti_aliasing = false
 	return box
 
 
-static func panel_style(color: Color = PANEL, _radius: int = 0, margin: int = 16) -> StyleBoxFlat:
+static func panel_style(color: Color = CARD, _radius: int = 0, margin: int = 16) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = color
 	box.set_content_margin_all(margin)
 	return box
 
 
-static func _flat(bg: Color, border: Color, width := 2, margin_h := 12, margin_v := 4, shadow := 0) -> StyleBoxFlat:
+## A flat box: a fill, an edge `width` px wide, margins. Stage S31: no box casts a hard shadow
+## (`_shadow` is kept so callers need not change), and a visible edge is a hairline: a wider
+## one is asked for only by a caller that sets it after (a chosen row's left edge, a tab's foot).
+static func _flat(bg: Color, border: Color, width := 1, margin_h := 12, margin_v := 4, _shadow := 0) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = bg
 	box.border_color = border
-	box.set_border_width_all(width)
+	box.set_border_width_all(mini(width, 1) if border != bg else width)
 	box.content_margin_left = margin_h
 	box.content_margin_right = margin_h
 	box.content_margin_top = margin_v
 	box.content_margin_bottom = margin_v
 	box.anti_aliasing = false
-	if shadow > 0:
-		box.shadow_color = SHADOW
-		box.shadow_size = 1
-		box.shadow_offset = Vector2(shadow, shadow)
 	return box
 
 
@@ -328,10 +281,10 @@ static func ring_when_focused(control: Control) -> void:
 			control.draw_style_box(ring, Rect2(Vector2.ZERO, control.size)))
 
 
-## Stage S17.1: the row chosen in a list (a menu, the search's matches): the ochre tint, with
+## Stage S17.1: the row chosen in a list (a menu, the search's matches): the chosen tint, with
 ## an ink edge down its left so it is told from its neighbours by more than a tint.
 static func chosen_row(margin_h := 8, margin_v := 4) -> StyleBoxFlat:
-	var row := _flat(Color(OCHRE, 0.35), INK, 0, margin_h, margin_v)
+	var row := _flat(CHOSEN, INK, 0, margin_h, margin_v)
 	row.border_width_left = 3
 	return row
 
@@ -393,7 +346,7 @@ static func _triangle(size: int, up: bool, colour: Color) -> Texture2D:
 ## changes: a theme changed in place lays out again everything under it.
 static func size_theme(theme: Theme, grows := true) -> void:
 	theme.default_font_size = type_size("body", grows)
-	for item in [["Primary", "action"], ["Quiet", "body"], ["Link", "caption"], ["Fold", "caps"], ["Tab", "caps"],
+	for item in [["Primary", "action"], ["Quiet", "body"], ["Segment", "body"], ["Link", "caption"], ["Fold", "caps"], ["Tab", "caps"],
 			["Step", "caption"], ["Title", "title"], ["Figure", "figure"], ["Heading", "caps"], ["Muted", "caption"]]:
 		theme.set_font_size("font_size", item[0], type_size(item[1], grows))
 	theme.set_font_size("font_size", "TooltipLabel", type_size("tooltip"))  # a tooltip grows wherever it stands
@@ -410,13 +363,12 @@ static func make_theme(grows := true) -> Theme:
 	theme.set_color("default_color", "RichTextLabel", INK)
 	theme.set_font("bold_font", "RichTextLabel", strong)
 	theme.set_font("normal_font", "RichTextLabel", body)
-	theme.set_color("selection_color", "RichTextLabel", Color(OCHRE, 0.45))
+	theme.set_color("selection_color", "RichTextLabel", CHOSEN)
 	theme.set_color("font_selected_color", "LineEdit", INK)
-	theme.set_color("selection_color", "LineEdit", Color(OCHRE, 0.5))
+	theme.set_color("selection_color", "LineEdit", CHOSEN)
 	theme.set_color("caret_color", "LineEdit", INK)
 
-	# Buttons: card stock with an ink edge; pressed sinks into its shadow. Stage S17.1: what
-	# has the keyboard wears a ring that can be seen on every ground (ochre was 2 to 1 on paper).
+	# Buttons: white with a hairline ink edge. What has the keyboard wears the ring.
 	var focus := focus_ring()
 	for type in ["Button", "MenuButton", "OptionButton", "LinkButton", "RichTextLabel"]:
 		theme.set_stylebox("focus", type, focus)
@@ -424,12 +376,18 @@ static func make_theme(grows := true) -> Theme:
 	# 8 px above and below the words: with a line of 15 px type a button is 37 px tall, over the
 	# 32 px a target needs (4 px made it 29).
 	_button_states(theme, "Button", _flat(CARD, INK, 2, 12, 8, 3), _flat(HOVER, INK, 2, 12, 8, 3),
-		_flat(CARD_DEEP, INK, 2, 12, 8, 0), _flat(PAPER, LINE, 2, 12, 8, 0), INK, INK, LINE)
-	# Primary: the one main action (Next month); ochre, the colour of acting.
+		_flat(PRESSED, INK, 2, 12, 8, 0), _flat(PAPER, LINE, 2, 12, 8, 0), INK, INK, LINE)
+	# Primary: the one main action (Next month): Union flag blue, white words.
 	theme.set_type_variation("Primary", "Button")
-	_button_states(theme, "Primary", _flat(OCHRE, INK, 2, 16, 8, 4), _flat(PRIMARY_HOVER, INK, 2, 16, 8, 4),
-		_flat(PRIMARY_PRESSED, INK, 2, 16, 8, 0), _flat(Color(OCHRE, 0.35), Color(INK, 0.35), 2, 16, 8, 0), INK, INK, Color(INK, 0.45))
+	_button_states(theme, "Primary", _flat(PRIMARY, PRIMARY, 2, 16, 8, 0), _flat(PRIMARY_HOVER, PRIMARY_HOVER, 2, 16, 8, 0),
+		_flat(PRIMARY_PRESSED, PRIMARY_PRESSED, 2, 16, 8, 0), _flat(Color(PRIMARY, 0.3), Color(PRIMARY, 0.0), 2, 16, 8, 0), PRIMARY_INK, PRIMARY_INK, Color(PRIMARY_INK, 0.8))
 	theme.set_font("font", "Primary", display(600, 1))
+	# Stage S31: Segment: a run of months joined to the main button (3 mo, 1 yr): a pale field,
+	# ink words, no edge, the same height as the main button.
+	theme.set_type_variation("Segment", "Button")
+	_button_states(theme, "Segment", _flat(HOVER, HOVER, 2, 12, 8), _flat(PRESSED, PRESSED, 2, 12, 8),
+		_flat(RULE, RULE, 2, 12, 8), _flat(HOVER, HOVER, 2, 12, 8), INK, INK, LINE)
+	theme.set_font("font", "Segment", display(500, 1))
 	# Quiet: secondary actions on the top bar, text with an ink edge only on hover.
 	theme.set_type_variation("Quiet", "Button")
 	_button_states(theme, "Quiet", _flat(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 2, 8, 8), _flat(Color(INK, 0.06), INK, 2, 8, 8),
@@ -470,16 +428,16 @@ static func make_theme(grows := true) -> Theme:
 	theme.set_font("font", "Fold", display(600, 1))
 
 	# Stage S20: a tab, one of a row of sections of which one shows (Parliament's): tracked
-	# capitals as a fold's heading; the one chosen wears the chosen row's ochre tint, its ink
+	# capitals as a fold's heading; the one chosen wears the chosen row's tint, its ink
 	# edge along the foot where the row's is down its left, so it reads as chosen without colour.
 	theme.set_type_variation("Tab", "Button")
-	var tab_chosen := _flat(Color(OCHRE, 0.35), INK, 0, 12, 8)
+	var tab_chosen := _flat(CHOSEN, INK, 0, 12, 8)
 	tab_chosen.border_width_bottom = 3
 	_button_states(theme, "Tab", _empty(12, 8), _flat(Color(INK, 0.06), Color(0, 0, 0, 0), 0, 12, 8),
 		tab_chosen, _empty(12, 8), INK, INK, MUTED)
 	theme.set_font("font", "Tab", display(600, 1))
 
-	# Stage S13.5: a step of a level policy's control: card stock, the step chosen in ink.
+	# Stage S13.5: a step of a level policy's control: white, the step chosen in ink.
 	theme.set_type_variation("Step", "Button")
 	# 4 px each side, so five steps across a popup each hold two words on one line.
 	_button_states(theme, "Step", _flat(CARD, INK, 2, 4, 8, 2), _flat(HOVER, INK, 2, 4, 8, 2),
@@ -503,7 +461,7 @@ static func make_theme(grows := true) -> Theme:
 	theme.set_type_variation("Card", "PanelContainer")
 	theme.set_stylebox("panel", "Card", card())
 
-	# Fields: card stock, an ink edge; with the keyboard, the ring every control wears.
+	# Fields: white, a hairline ink edge; with the keyboard, the ring every control wears.
 	var field := _flat(FIELD, INK, 2, 8, 4)
 	theme.set_stylebox("normal", "LineEdit", field)
 	theme.set_stylebox("focus", "LineEdit", focus)  # drawn over the field's own box
@@ -512,15 +470,17 @@ static func make_theme(grows := true) -> Theme:
 	theme.set_color("clear_button_color_pressed", "LineEdit", INK)
 	theme.set_font("font", "LineEdit", text(500))
 
-	# Sliders: an ink track, an ochre grabber.
+	# Stage S31: sliders: a light track 6 px thick, the filled part in the main blue, a round handle.
 	var track := StyleBoxFlat.new()
-	track.bg_color = Color(INK, 0.25)
-	track.content_margin_top = 2  # off the scale: half the track's own thickness, not a gap
-	track.content_margin_bottom = 2  # off the scale: as above
+	track.bg_color = RULE
+	track.set_corner_radius_all(3)
+	track.content_margin_top = 3  # off the scale: half the track's own thickness, not a gap
+	track.content_margin_bottom = 3  # off the scale: as above
 	var filled := StyleBoxFlat.new()
-	filled.bg_color = INK
-	filled.content_margin_top = 2  # off the scale: as the track
-	filled.content_margin_bottom = 2  # off the scale: as the track
+	filled.bg_color = PRIMARY
+	filled.set_corner_radius_all(3)
+	filled.content_margin_top = 3  # off the scale: as the track
+	filled.content_margin_bottom = 3  # off the scale: as the track
 	theme.set_stylebox("slider", "HSlider", track)
 	theme.set_stylebox("grabber_area", "HSlider", filled)
 	theme.set_stylebox("grabber_area_highlight", "HSlider", filled)
@@ -530,7 +490,7 @@ static func make_theme(grows := true) -> Theme:
 
 	# Menus, tooltips, option buttons.
 	theme.set_stylebox("panel", "PopupMenu", card(8, 4))
-	# Stage S17.1: the row the pointer or the arrows are on: the ochre tint, edged so it can be
+	# Stage S17.1: the row the pointer or the arrows are on: the chosen tint, edged so it can be
 	# told from its neighbours without the colour.
 	theme.set_stylebox("hover", "PopupMenu", chosen_row())
 	theme.set_constant("v_separation", "PopupMenu", 12)  # stage S16.1: rows of 32 px
@@ -555,8 +515,8 @@ static func make_theme(grows := true) -> Theme:
 
 	for type in ["HSeparator", "VSeparator"]:
 		var rule := StyleBoxLine.new()
-		rule.color = INK
-		rule.thickness = 2
+		rule.color = RULE
+		rule.thickness = 1
 		rule.vertical = type == "VSeparator"
 		theme.set_stylebox("separator", type, rule)
 	for type in ["VScrollBar", "HScrollBar"]:
@@ -578,12 +538,21 @@ static func make_theme(grows := true) -> Theme:
 	return theme
 
 
+## Stage S31: a slider's handle: a white disc with an ink edge, 20 px; under the pointer its
+## middle is the main blue. Each pixel is shaded by how much of it the disc covers.
 static func _grabber(hot: bool) -> Texture2D:
-	var size := 18
+	var size := 20
 	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	image.fill(Color.TRANSPARENT)
-	image.fill_rect(Rect2i(3, 0, size - 6, size), INK)
-	image.fill_rect(Rect2i(5, 2, size - 10, size - 4), PRIMARY_HOVER if hot else OCHRE)
+	var centre := Vector2(size, size) / 2.0
+	for y in size:
+		for x in size:
+			var d := (Vector2(x, y) + Vector2(0.5, 0.5)).distance_to(centre)
+			var outer := clampf(size / 2.0 - d, 0.0, 1.0)
+			var inner := clampf(size / 2.0 - 2.0 - d, 0.0, 1.0)
+			var middle := clampf(5.0 - d, 0.0, 1.0) if hot else 0.0
+			var fill := CARD.lerp(PRIMARY, middle)
+			var colour := INK.lerp(fill, inner)
+			image.set_pixel(x, y, Color(colour, outer))
 	return ImageTexture.create_from_image(image)
 
 
@@ -599,17 +568,11 @@ static func _updown() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-## The paper the board and every screen sits on: a full-rect node with grain and vignette.
+## The ground the board and every screen sits on: a full-rect node of one flat colour.
+## Stage S31: no grain, no vignette, so no shader.
 static func paper() -> ColorRect:
 	var rect := ColorRect.new()
 	rect.color = PAPER
-	var material := ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = PAPER_SHADER
-	material.shader = shader
-	material.set_shader_parameter("paper", PAPER)
-	material.set_shader_parameter("edge", PAPER_EDGE)
-	rect.material = material
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return rect
@@ -773,7 +736,7 @@ static func content(label: Control, whole := "") -> Control:
 ## for the worse), nothing for neither. One rule, set here with the colour, for every figure
 ## that says good or bad; a script never sets GOOD or BAD as a font colour itself.
 ##
-## `tone`: "good", "bad", "neither" (ink), "nothing" (a muted nought) or "waiting" (the ochre of
+## `tone`: "good", "bad", "neither" (ink), "nothing" (a muted nought) or "waiting" (the yellow of
 ## a change waiting); anything else is "neither". The mark stands before the label's first
 ## letter: a label set to the left keeps room for it at its left edge (whatever its tone, so a
 ## column of figures starts in one line), and one set to the right or the middle needs that
@@ -819,7 +782,7 @@ static func mark_gap(size_px: int) -> float:
 ## Stage S25: the mark itself, centred at `centre`, for words of `size_px`: a solid dot for
 ## "good", a hollow ring for "bad", nothing for anything else.
 ## Stage S26: in the verdict's fill (`mark_fill`), not its text shade: a drawn mark is a fill, in
-## the hue family of its figure (rule 13). Both stand on card stock and the paper at 3 to 1.
+## the hue family of its figure (rule 13). Both stand on cards and the ground at 3 to 1.
 static func draw_mark(canvas: CanvasItem, centre: Vector2, size_px: int, tone: String) -> void:
 	var r := mark_radius(size_px)
 	var kind := mark_kind(tone)
@@ -1012,6 +975,16 @@ static func _arrow_label(label: Label) -> void:
 	var baseline := (label.size.y - font.get_height(size_px)) / 2.0 + font.get_ascent(size_px)
 	var centre := Vector2(arrow_room(size_px) / 2.0, _mark_y(font, baseline, size_px))
 	draw_arrow(label, centre, size_px, way, str(label.get_meta("verdict", "neither")))
+
+
+## Stage S31: a column's or a tile's head: the words as given (sentence case), muted, at the
+## caption's size from the theme. Capitals (`caps`) are for a section's head only.
+static func column_head(words: String) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.theme_type_variation = "Muted"
+	label.add_theme_font_override("font", text(500))
+	return label
 
 
 ## A tracked-capitals label for a small heading.

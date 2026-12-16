@@ -59,7 +59,7 @@ func _ready() -> void:
 	var card := PanelContainer.new()
 	_card = card
 	card.accessibility_name = "PoliSim: a new game"  # stage S24: where a screen reader is
-	card.add_theme_stylebox_override("panel", Palette.card(32, 10, 2))
+	card.add_theme_stylebox_override("panel", Palette.card(32, 8, 0))  # stage S31: no edge, a soft shadow
 	card.custom_minimum_size = Vector2(Palette.em(700), 0)  # stage S29: in ems
 	center.add_child(card)
 	var box := VBoxContainer.new()
@@ -68,6 +68,7 @@ func _ready() -> void:
 	# Stage S18.3: a plate at the head: the seat of government in the roundel, the areas of
 	# government either side of it, as on a public-information poster.
 	var plate := Plate.from({"icon": "parliament", "tone": "blue", "beside": ICONS}, "parliament", "blue")
+	plate.tone = Palette.PRIMARY  # stage S31: the main blue, as the game's own button
 	plate.custom_minimum_size = Vector2(0, PLATE)
 	box.add_child(plate)
 	_plate = plate
@@ -81,8 +82,7 @@ func _ready() -> void:
 	var rules := Control.new()
 	rules.custom_minimum_size = Vector2(0, 8)
 	rules.draw.connect(func() -> void:
-		rules.draw_line(Vector2(0, 1), Vector2(rules.size.x, 1), Palette.INK, 3.0)
-		rules.draw_line(Vector2(0, 7), Vector2(rules.size.x, 7), Palette.INK, 1.0))
+		rules.draw_line(Vector2(0, 4), Vector2(rules.size.x, 4), Palette.RULE, 1.0))  # stage S31: one hairline
 	box.add_child(rules)
 	box.add_child(_muted("Country", true, true))
 	_choice = OptionButton.new()

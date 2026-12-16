@@ -977,7 +977,7 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			# A step chosen but not yet in force is ochre, the colour of what waits.
 			var waits: bool = chosen and (introducing or pending.has(name))
 			if waits:
-				step.add_theme_stylebox_override("pressed", Palette._flat(Palette.OCHRE, Palette.INK, 2, 4, 8, 0))
+				step.add_theme_stylebox_override("pressed", Palette._flat(Palette.WAITING, Palette.INK, 2, 4, 8, 0))
 				step.add_theme_color_override("font_pressed_color", Palette.INK)
 			else:
 				step.remove_theme_stylebox_override("pressed")

@@ -374,17 +374,12 @@ func _draw() -> void:
 	_speak()
 	if has_focus(true):
 		draw_style_box(_ring, Rect2(Vector2.ZERO, size))
-	# The land's hard shadow, then the land: each region in its place's tint.
-	draw_set_transform(Vector2(3, 3))
-	for code in _rings:
-		for ring in _rings[code]:
-			draw_colored_polygon(ring, Palette.SHADOW)
-	draw_set_transform(Vector2.ZERO)
+	# The land: each region in its place's tint. Stage S31: no hard shadow under it.
 	for code in _rings:
 		var index := place_of(code)
 		var place: Dictionary = places[index] if index >= 0 else {}
 		var silent := bool(place.get("silent", false))
-		var tint := Palette.CARD_DEEP
+		var tint := Palette.PRESSED  # stage S31: a place with no figure yet, a shade off white
 		if index >= 0 and not silent and place.get("value") != null:
 			tint = band_colour(band_of(float(place["value"])))
 		elif silent:

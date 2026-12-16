@@ -572,7 +572,6 @@ class HouseholdTile extends Button:
 
 	func _draw() -> void:
 		var box := Rect2(Vector2.ZERO, size)
-		draw_rect(Rect2(box.position + Vector2(3, 3), box.size - Vector2(3, 3)), Palette.SHADOW)
 		draw_rect(Rect2(box.position, box.size - Vector2(3, 3)), Palette.PAPER if not is_hovered() else Palette.CARD)
 		draw_rect(Rect2(box.position, box.size - Vector2(3, 3)), Palette.INK, false, 2.0 if is_hovered() or has_focus() else 1.0)
 		# The people: adults full height, children two thirds, standing on one line.

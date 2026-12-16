@@ -56,7 +56,7 @@ const ARC_LEAST := 1.02
 const FAMILY_GAP := 16.0
 const SEGMENT_GAP := 3.0
 const ARC_OFFSET := 3.0
-const ARC_WIDTH := 7.0
+const ARC_WIDTH := 5.0  # stage S31: thinner (was 7)
 ## Stage S14.4: approval that fills a group's arc: the arc is a gauge from nought to this.
 const APPROVAL_FULL := 0.6
 ## Stage S19: how many places for names a layout tries, over all the beginnings of the rim,
@@ -3166,13 +3166,13 @@ func _gauge(entry: Dictionary, v: Variant, start_value: Variant) -> float:
 
 func _alpha(key: String) -> float:
 	if searching and not matches.has(key) and key != "centre":
-		return 0.22
+		return 0.18  # stage S31: faded further (was 0.22)
 	var focus := focus_key()
 	if focus == "" or focus == "centre" or _dim <= 0.0:
 		return 1.0
 	if key == focus or _linked.has(key):
 		return 1.0
-	return lerpf(1.0, 0.26, _dim)
+	return lerpf(1.0, 0.18, _dim)  # stage S31: faded further (was 0.26)
 
 
 ## Stage S14.1: the colour of a state: an indicator's, a group's approval, a link's tone.
@@ -3352,18 +3352,18 @@ static func link_form(tone: String) -> String:
 ## widths apart, so they read as dots and not as a broken line; never closer than the dashes'
 ## period, so a link of dots is no more to draw than one of dashes.
 static func link_dots(width: float, unit: float) -> Vector2:
-	var radius := maxf(maxf(width * 0.8, 2.4 * unit), 2.0)
+	var radius := maxf(maxf(width * 0.55, 1.8 * unit), 1.75)  # stage S31: smaller (was 0.8, 2.4, 2.0)
 	return Vector2(radius, maxf(LINK_PERIOD * unit, radius * 6.0))
 
 
 ## Stage S26: a link's dashes, [dash, gap] at a unit of 1, one period (23) for all.
 ## Stage S28: only a link that is neither good nor bad (or not yet measured) is drawn in dashes now
 ## (`link_form`); the better is a line, the worse dots.
-const LINK_PERIOD := 23.0
+const LINK_PERIOD := 20.0  # stage S31: closer (was 23)
 
 
 static func link_dash(_tone: String) -> Vector2:
-	return Vector2(14.0, LINK_PERIOD - 14.0)
+	return Vector2(12.0, LINK_PERIOD - 12.0)
 
 
 ## Stage S26: whether a link's arrowhead is drawn hollow: for the worse.
@@ -3520,13 +3520,14 @@ func _draw_nodes() -> void:
 				_draw_group(n, a)
 			"centre":
 				_draw_centre(n)
-	# Stage S15.1: the lit node: a broad ochre ring and an ink hairline outside it, under the
-	# labels, so its own name still reads.
+	# Stage S15.1: the lit node: a broad yellow ring between ink hairlines (stage S31: one inside
+	# too), under the labels, so its own name still reads.
 	if lit != "" and nodes.has(lit):
 		var ln: Dictionary = nodes[lit]
 		var lr: float = (ln["r"] if ln["kind"] != "group" else _group_band * 0.75) + 7.0 * _unit
-		_node_layer.draw_arc(ln["pos"], lr, 0, TAU, 64, Palette.OCHRE, 5.0 * _unit, true)
+		_node_layer.draw_arc(ln["pos"], lr, 0, TAU, 64, Palette.WAITING, 5.0 * _unit, true)
 		_node_layer.draw_arc(ln["pos"], lr + 3.5 * _unit, 0, TAU, 64, Palette.INK, 1.5 * _unit, true)
+		_node_layer.draw_arc(ln["pos"], lr - 3.5 * _unit, 0, TAU, 64, Palette.INK, 1.0 * _unit, true)
 	# Stage S15.1: a small flag on each node a situation in force belongs to.
 	for key in node_flags:
 		if nodes.has(key):
@@ -3672,16 +3673,15 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 	if n.get("ghost", false):
 		# Stage S13.5: a policy whose bill to introduce waits: a dashed outline on paper, its
 		# pictogram faint, the setting proposed on the gauge and the waiting mark.
-		_node_layer.draw_circle(c, r, Color(Palette.OCHRE.lerp(Palette.PAPER, 0.75), 0.85 * a), true, -1.0, true)
+		_node_layer.draw_circle(c, r, Color(Palette.WAITING.lerp(Palette.PAPER, 0.75), 0.85 * a), true, -1.0, true)
 		for k in 16:
 			_node_layer.draw_arc(c, r, TAU * k / 16.0, TAU * (k + 0.55) / 16.0, 6, ink, maxf(2.0, 2.0 * _unit), true)
 		_icon(n["icon"], c, r * 0.6, Color(Palette.INK, 0.45 * a))
 		var m := c + Vector2(r * 0.72, -r * 0.72)
-		_node_layer.draw_circle(m, 6.0 * _unit, Color(Palette.OCHRE, a), true, -1.0, true)
+		_node_layer.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
 		_node_layer.draw_arc(m, 6.0 * _unit, 0, TAU, 16, ink, 1.5, true)
 		return
-	_node_layer.draw_circle(c + Vector2(3, 3) * _unit, r, Color(Palette.SHADOW, 0.9 * a), true, -1.0, true)
-	_node_layer.draw_circle(c, r, Color(Palette.CARD, a) if not waiting else Color(Palette.OCHRE.lerp(Palette.CARD, 0.55), a), true, -1.0, true)
+	_node_layer.draw_circle(c, r, Color(Palette.CARD, a) if not waiting else Color(Palette.WAITING.lerp(Palette.CARD, 0.55), a), true, -1.0, true)
 	_node_layer.draw_arc(c, r, 0, TAU, 48, ink, maxf(2.0, 2.0 * _unit), true)
 	if n["key"] == selected:
 		_selected_ring(c, r, a)
@@ -3700,17 +3700,18 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 		var dir := Vector2(cos(angle), sin(angle))
 		_node_layer.draw_line(c + dir * (gr - 6.0 * _unit), c + dir * (gr + 6.0 * _unit), Color(Palette.PENDING, a), 4.0 * _unit)
 	if waiting:
-		# A change waiting: an ochre mark at the top right.
+		# A change waiting: a yellow mark with an ink edge at the top right.
 		var m := c + Vector2(r * 0.72, -r * 0.72)
-		_node_layer.draw_circle(m, 6.0 * _unit, Color(Palette.OCHRE, a), true, -1.0, true)
+		_node_layer.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
 		_node_layer.draw_arc(m, 6.0 * _unit, 0, TAU, 16, ink, 1.5, true)
 
 
-## The ring round the node whose popup is open: ochre, and (stage S17.1) an ink hairline
-## outside it, since ochre alone is 2 to 1 on the paper.
+## The ring round the node whose popup is open: yellow between two ink hairlines. Stage S31:
+## yellow alone is 1.3 to 1 on the ground, so it always has an ink edge.
 func _selected_ring(c: Vector2, r: float, a: float) -> void:
-	_node_layer.draw_arc(c, r + 3.0 * _unit, 0, TAU, 48, Color(Palette.OCHRE, a), 3.0 * _unit, true)
+	_node_layer.draw_arc(c, r + 3.0 * _unit, 0, TAU, 48, Color(Palette.WAITING, a), 3.0 * _unit, true)
 	_node_layer.draw_arc(c, r + 5.0 * _unit, 0, TAU, 48, Color(Palette.INK, a), maxf(1.0, _unit), true)
+	_node_layer.draw_arc(c, r + 1.0 * _unit, 0, TAU, 48, Color(Palette.INK, a), maxf(1.0, _unit), true)
 
 
 ## An indicator: a ring on paper, its pictogram inside. Stage S14.1: the ring is green for a
@@ -3759,7 +3760,7 @@ func _broken_ring(c: Vector2, radius: float, band: float, colour: Color) -> void
 		_node_layer.draw_arc(c, radius, mid - (step - gap) / 2.0, mid + (step - gap) / 2.0, 8, colour, band, true)
 
 
-## Stage S14.1: a group as its arc of the ring: card stock edged in ink with a hard shadow,
+## Stage S14.1: a group as its arc of the ring: a white tile with a thin grey edge (stage S31),
 ## its pictogram in the middle; just outside it, its approval arc: a faint track the arc's
 ## length, filled from its start in proportion to approval, in green, mustard or red; grey
 ## along its length where there is no figure.
@@ -3767,18 +3768,16 @@ func _draw_group(n: Dictionary, a: float) -> void:
 	if not n.has("band_poly"):
 		return
 	var poly: PackedVector2Array = n["band_poly"]
-	var shadow := PackedVector2Array()
-	for p in poly:
-		shadow.append(p + Vector2(2, 2) * _unit)
-	_node_layer.draw_colored_polygon(shadow, Color(Palette.SHADOW, 0.85 * a))
 	var lit: bool = n["key"] == hover or n["key"] == selected
-	_node_layer.draw_colored_polygon(poly, Color(Palette.CARD if not lit else Color("#fbf3dc"), a))
+	_node_layer.draw_colored_polygon(poly, Color(Palette.CARD if not lit else Palette.HOVER, a))
 	var edge := poly.duplicate()
 	edge.append(poly[0])
 	if n["key"] == selected:
-		# Stage S17.1: ochre under the ink edge, not in place of it.
-		_node_layer.draw_polyline(edge, Color(Palette.OCHRE, a), 6.0 * _unit, true)
-	_node_layer.draw_polyline(edge, Color(Palette.INK, a), maxf(1.5, 1.5 * _unit), true)
+		# Stage S17.1: yellow under the ink edge, not in place of it.
+		_node_layer.draw_polyline(edge, Color(Palette.WAITING, a), 6.0 * _unit, true)
+		_node_layer.draw_polyline(edge, Color(Palette.INK, a), maxf(1.5, 1.5 * _unit), true)
+	else:
+		_node_layer.draw_polyline(edge, Color(Palette.LINE, a), maxf(1.0, _unit), true)
 	if n["key"] == selected:
 		pass
 	elif n["key"] == hover:
@@ -3983,10 +3982,8 @@ static func badge_tone(better: String, trend: int) -> String:
 func _draw_centre(n: Dictionary) -> void:
 	var c: Vector2 = n["pos"]
 	var r: float = n["r"] * (1.0 + 0.03 * _lift.get("centre", 0.0))
-	_node_layer.draw_circle(c + Vector2(5, 5) * _unit, r, Palette.SHADOW, true, -1.0, true)
 	_node_layer.draw_circle(c, r, Palette.CARD, true, -1.0, true)
-	_node_layer.draw_arc(c, r, 0, TAU, 72, Palette.INK, 3.0 * _unit, true)
-	_node_layer.draw_arc(c, r - 6.0 * _unit, 0, TAU, 72, Palette.INK, 1.0 * _unit, true)
+	_node_layer.draw_arc(c, r, 0, TAU, 72, Palette.INK, 2.0 * _unit, true)  # stage S31: one ring, no hard shadow
 	var display := Palette.display(500)
 	var caps := Palette.display(600, 2)
 	var body := Palette.text(500)
@@ -4104,9 +4101,8 @@ func _draw_label(n: Dictionary) -> void:
 		var dsize: int = frame["dsize"]
 		var tone: String = frame["tone"]
 		var after: String = frame["after"]
-		_node_layer.draw_rect(Rect2(box.position + Vector2(3, 3), box.size), Palette.SHADOW)
 		_node_layer.draw_rect(box, Palette.CARD)
-		_node_layer.draw_rect(box, Palette.INK, false, 1.5)
+		_node_layer.draw_rect(box, Palette.INK, false, 1.0)  # stage S31: a hairline, no hard shadow
 		if str(frame["detail"]) != "" or after != "":
 			# Stage S27: the figure in muted ink, then its change with its verdict's mark and colour
 			# (Palette.draw_verdict), as every other change in the game is: "Unemployment 4.7%
@@ -4136,7 +4132,8 @@ func _draw_label(n: Dictionary) -> void:
 		y += px + 2.0
 		var at := Vector2(centre_at.x - w / 2.0, y - px * 0.25)
 		if key != focus:
-			_node_layer.draw_string_outline(f, at, item[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(Palette.PAPER, 0.9 * a))
+			# Stage S31: the halo stays whole when the name fades, so no link crosses faded words.
+			_node_layer.draw_string_outline(f, at, item[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color(Palette.PAPER, 0.9))
 		_node_layer.draw_string(f, at, item[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(item[2], a))
 
 
@@ -4334,4 +4331,4 @@ func _draw_effects() -> void:
 			if phase < 0.0 or phase > 1.0:
 				continue
 			var r: float = n["r"] + (6.0 + 18.0 * phase) * _unit
-			_fx_layer.draw_arc(n["pos"], r, 0, TAU, 48, Color(Palette.OCHRE, (1.0 - phase) * 0.8), 2.5 * _unit, true)
+			_fx_layer.draw_arc(n["pos"], r, 0, TAU, 48, Color(Palette.WAITING, (1.0 - phase) * 0.8), 2.5 * _unit, true)

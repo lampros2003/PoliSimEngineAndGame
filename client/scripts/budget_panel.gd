@@ -374,20 +374,19 @@ func _draw_summary() -> void:
 	var shorter: float = minf(ends[0], ends[1])
 	for i in 2:
 		var y := roundf((8.0 + i * 46.0) * k)
-		var bar_h := roundf(30.0 * k)
+		var bar_h := roundf(20.0 * k)  # stage S31: thinner, set in the middle of its 30 px row
+		var bar_y := y + roundf(5.0 * k)
 		var names_w := roundf(100.0 * k)
 		# Revenue's own bar stops at spending's end where it passes it: what is past is the surplus.
 		var w: float = ends[i] if i == 1 else shorter
 		_summary.draw_string(caps, Vector2(0, y + roundf(24.0 * k)), ["REVENUE", "SPENDING"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.MUTED)
-		_summary.draw_rect(Rect2(names_w + 4.0, y + 4.0, w, bar_h), Palette.SHADOW)
-		_summary.draw_rect(Rect2(names_w, y, w, bar_h), Palette.LINE)
+		_summary.draw_rect(Rect2(names_w, bar_y, w, bar_h), Palette.LINE)
 		# Stage S13.4: each total in a column past both bars.
 		_summary.draw_string(figure, Vector2(roundf(116.0 * k) + width, y + roundf(24.0 * k)), fmt.value(money, int(_sums[i]), true, false), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("verdict"), Palette.INK)
 	var stretch := absf(ends[0] - ends[1])
 	if stretch >= 1.0:
-		var at := Rect2(roundf(100.0 * k) + shorter, roundf(8.0 * k), stretch, roundf(30.0 * k))
+		var at := Rect2(roundf(100.0 * k) + shorter, roundf(13.0 * k), stretch, roundf(20.0 * k))
 		if gap >= 0.0:
-			_summary.draw_rect(Rect2(at.position + Vector2(4.0, 4.0), at.size), Palette.SHADOW)
 			_summary.draw_rect(at, Palette.mark_fill(tone))
 		else:
 			_summary.draw_rect(at.grow(-EDGE / 2.0), Palette.mark_fill(tone), false, EDGE)

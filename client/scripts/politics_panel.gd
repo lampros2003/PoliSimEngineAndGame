@@ -454,7 +454,7 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	c.draw_string(body, Vector2(x1 + 8.0, y + roundf(5.0 * em)), Format.signed(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, caps_px, Palette.MUTED)
 	var mx := lerpf(x0, x1, (clampf(value, -span, span) + span) / (2.0 * span))
 	var marker := PackedVector2Array([Vector2(mx, y - 3), Vector2(mx - 9, y - 18), Vector2(mx + 9, y - 18)])
-	c.draw_colored_polygon(marker, Palette.OCHRE)
+	c.draw_colored_polygon(marker, Palette.WAITING)
 	marker.append(marker[0])
 	c.draw_polyline(marker, Palette.INK, 1.5, true)
 	# Where the marker stands, beside it (at nought the scale's own "0" says it).
@@ -563,7 +563,7 @@ func _draw_place_chosen() -> void:
 		return
 	var name: Control = _place_rows[place_chosen]["name"]
 	var row := Rect2(-8.0, name.position.y - 1.0, _places.size.x + 16.0, name.size.y + 2.0)
-	_places.draw_rect(row, Color(Palette.OCHRE, 0.35))
+	_places.draw_rect(row, Palette.CHOSEN)
 	_places.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), Palette.INK)
 
 
@@ -879,7 +879,7 @@ func _show_issues(cells_of: Callable) -> void:
 		_issues.remove_child(child)
 		child.queue_free()
 	issues_shown.clear()
-	var since := Palette.caps("Since the\nelection")
+	var since := Palette.column_head("Since the\nelection")  # stage S31: a column head, in sentence case
 	since.size_flags_vertical = Control.SIZE_SHRINK_END
 	_issues.add_child(since)
 	# Stage S19: each run of issues measured alike stands under the name of its measure, ruled
@@ -904,7 +904,7 @@ func _show_issues(cells_of: Callable) -> void:
 			var group := VBoxContainer.new()
 			group.add_theme_constant_override("separation", 4)
 			if measure != "":
-				group.add_child(Palette.caps(measure))
+				group.add_child(Palette.column_head(measure))  # stage S31: a column head
 				var rule := Control.new()
 				rule.custom_minimum_size = Vector2(0, 1)
 				rule.draw.connect(func() -> void: rule.draw_line(Vector2(0, 0.5), Vector2(rule.size.x, 0.5), Palette.LINE, 1.0))
@@ -987,7 +987,7 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 	tile.name = key
 	tile.add_theme_constant_override("separation", 0)
 	Focus.tip(tile, tip)
-	tile.add_child(Palette.caps(heading))
+	tile.add_child(Palette.column_head(heading))  # stage S31: a tile's head, in sentence case
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
 	tile.add_child(line)
