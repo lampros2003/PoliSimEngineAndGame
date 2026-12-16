@@ -52,14 +52,122 @@ the new look and the faster engine.
 
 | # | Status |
 |---|---|
-| S31.1 | In progress |
-| S31.2 | In progress |
-| S31.3 | In progress |
-| S31.4 | In progress |
-| S31.5 | In progress |
-| S31.6 | |
-| S31.7 | |
+| S31.1 | Done |
+| S31.2 | Done |
+| S31.3 | Done |
+| S31.4 | Done |
+| S31.5 | Done |
+| S31.6 | In progress |
+| S31.7 | In progress |
 | S31.8 | |
 | S31.9 | |
 | S31.10 | |
 | S31.11 | |
+
+### S31.1 Engine speed
+
+All eight recorded runs give the same hashes as before.
+
+| Measure | Before | After |
+|---|---|---|
+| Work per month (processor instructions, UK 2025, one thread) | 427 million | 320 million |
+| Work to start (load the model, no months) | 1.24 billion | 0.88 billion |
+| Load the model and build the simulation | 76.7 ms | 54.3 ms |
+| One month, one thread | 32.4 ms | 26.3 ms |
+| Forecast of 12 months, one thread | 781 ms | 670 ms |
+| Load a save | 176 ms | 131 ms |
+| Open a session | 86.0 ms | 61.0 ms |
+
+What changed:
+
+- `vm.rs`: constant columns, `coord()` and lookups are read in place. Before, each was copied
+  into a register for every block. Integer add, subtract and multiply each have their own
+  loop. Compare and convert choose their mode once a block. Tax bands are worked out a block
+  at a time, with the adds in the same order. A column is written once and is not set to
+  zero first. That last change uses the crate's one `unsafe` block.
+- `model.rs`: money text is parsed in one pass. The CSV reader copies runs of text. A hash
+  map finds members.
+- `compile.rs`: the domain map is built with counters and no division.
+- `sim.rs`: text columns are converted in parallel when the simulation is built.
+
+Tried and dropped: smaller blocks (no clear gain), processor-specific instructions (they
+need build flags), skipping constant columns in snapshots (small gain).
+
+### S31.2 Client bugs
+
+Ten bugs fixed. `client/tests/state_check.gd` has a case for each. It fails on the old
+scripts and passes on the new ones. It is in the client suite.
+
+1. A double click on a board node opened the card and shut it again. It now stays open. The
+   date and the report had the same fault.
+2. The mouse wheel over a policy's slider changed the setting and put a bill to the Commons.
+   The wheel now scrolls the card.
+3. A card stayed off screen when the window was made smaller. It now moves back inside.
+4. A sheet stayed open, with a script error, when the control that had the keyboard had been
+   freed. It now closes.
+5. When one run of months held both an election and the end of the term, election night was
+   never shown. It now shows first.
+6. After a game of Valmora and then a UK game, Parliament logged 12 errors about freed
+   objects. The list is now rebuilt from live objects.
+7. Loading a game left the old game's question, report or dialog on screen. They are now
+   closed.
+8. Undo of a waiting change left the old "In a year" figures on the card. They now go.
+9. New game on the end-of-term sheet left an unsaved game without asking. It now asks.
+10. The board drew arrowheads with invalid corners when it had no size. They are skipped.
+
+Left for later stages: the bridge accepts an answer to a question that is not open (S31.7).
+A press of Next month in the 50 to 110 ms after a month is dropped (S31.9).
+
+### S31.3 Look: survey
+
+Three schemes were rendered on the real screens and compared with the old one: Whitehall
+(white and black, after GOV.UK), Commons (green and despatch-box red) and Union navy. Commons
+was rejected because its green and red are the game's colours for better and worse. Union
+navy was chosen:
+
+| Role | Colour |
+|---|---|
+| Ground | #f2f4f7 |
+| Cards | #ffffff |
+| Text | #0f1d33 |
+| Main button, line under the top bar | #012169 (Union flag blue) |
+| Links | #1d5fa8 |
+| Waiting, questions | #ffd200 (road-sign yellow), always with a dark edge |
+| Better, worse | unchanged |
+| Party colours | unchanged |
+
+The contrast check and the fold check pass on it. The survey also ranked 19 changes for a
+cleaner look. S31.6 builds the scheme and 16 of them.
+
+### S31.4 Text: survey
+
+2,668 strings a player can reach were listed with the file to edit. About 600 were marked.
+The main findings:
+
+- Almost every policy and statistic showed its whole model note as a tooltip. The notes end
+  with sources and with remarks on how the figure is computed.
+- The guide is five popups that explain the screen.
+- The question sheets hold the longest text. Many sentences join three clauses.
+- A few labels use finance terms ("Gilt yield") or set two things against each other
+  ("The state against the market").
+
+Decisions for the build (S31.8): no tooltip shows a model note; the guide is removed;
+tooltips stay only on controls with no words, as a name and a key; questions and situations
+are rewritten in short sentences with every figure kept.
+
+### S31.5 Tools and tests
+
+Built by the same agent after its survey:
+
+- `tools/check_client.py`: a check is stopped at its first script error and at a time limit.
+  Before, a failed check hung for 15 minutes. Each check has its own data folder. Before,
+  checks wrote to the player's own settings file. All checks now fail on a script error;
+  twelve did not. Each check's time is printed. `--jobs N` runs checks side by side.
+- `tools/run_tests.py` runs the Python tests in parallel groups: about 60 s where the
+  serial run takes 130 to 165 s.
+- `tools/make_valmora.py`, `make_cohort.py` and `make_raking.py` write exactly what is
+  committed, and `tests/test_generated.py` holds that. Before, running `make_valmora.py`
+  would have deleted part of a scenario.
+- `tools/break_files.py` sets its memory limit without `preexec_fn`, which is unsafe with
+  threads. Its test takes 3 s where it took 15 s.
+- CI keeps the Rust build cache between runs.
