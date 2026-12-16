@@ -61,10 +61,15 @@ Asked the same day, each point with its three readings, the owner chose:
 
 | # | Status |
 |---|---|
-| S30.1 | Paused. The agent had edited seven lines of the voters' generator when a usage limit stopped it on 2026-12-13. Those lines were set aside and the tree restored |
-| S30.2 | Paused. Nothing built |
-| S30.3 | Paused. Nothing built |
+| S30.1 | In progress (resumed 2026-12-16). On 2026-12-13 the agent had edited seven lines of the voters' generator when a usage limit stopped it. Those lines were set aside and the tree restored |
+| S30.2 | In progress (resumed 2026-12-16) |
+| S30.3 | In progress (resumed 2026-12-16) |
 | S30.4 | |
 
 On 2026-12-16 the owner asked for stage S31 (speed, bugs, look and text). S30 is built after
 it.
+
+S31 was reported the same day, and the owner said to resume ("build the page answers then
+resume S30 go on all"). S30 is built beside S32 (`docs/S32-PLAN.md`), on S31's look and
+engine. His words of that day also hold here: the game is English, no new accessibility work
+is done, and gameplay and appearance come first.
