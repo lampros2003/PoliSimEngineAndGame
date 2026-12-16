@@ -244,3 +244,44 @@ most, for a large change to the engine. `serve` accepts `step N` for any N.
 `tools/build_client.py` now puts the new library in place in one step. A copy over the old
 file crashed any game that had it loaded.
 
+### S31.9 Client speed
+
+Measured in the client at 1920x1080 with the new engine library, in milliseconds:
+
+| Step | Before | After |
+|---|---|---|
+| The refresh after an engine event, sheets shut | 13.2 | 3.4 |
+| A lever change, the call | 15.7 | 6.2 |
+| Opening the Parliament card, the call | 15.6 | 3.5 |
+| Opening the Budget, the call | 14.0 | 5.7 |
+| The board's base layer, drawn | 9 to 14, on every hover | under 1, on layout only |
+| Pointer onto a node, to the frame drawn | 88 | 47 |
+| New game, to the board with month one | 700 | 594 |
+
+- The refresh does work for a sheet only while the sheet is open.
+- The board draws its base layer once per layout and keeps its shaped label lines.
+- A press of "Next month" while the engine was busy was lost. It is now kept and run.
+  `state_check` case 10 holds it.
+- A loaded game laid out its board afresh, so labels sat in other places than before the
+  save. The layout now depends only on the game's start and the policies brought in since.
+  `state_check` case 11 holds it.
+
+### S31.10 Judge and repeat
+
+Three readers who had never seen the game were given only pictures (two) or only the model's
+words (one). Both picture readers called the navy look clean and understood a question's
+sheet at first sight. What they misread or found careless went to a second pass:
+
+- Look, pass 2: mixed approval on the group wheel is slate blue, so yellow means one thing.
+  The Budget's head is lighter and its last row is named "Budget balance". Every plate is
+  navy. A disabled main button is grey with readable words. A report's bill rows share one
+  grid. The map marks the place under the pointer. A mod's row no longer shows its version.
+- Text, pass 2: 20 leads made plainer; "permanently" for "for good"; situations name
+  January 2025; a few answer and policy labels made clear.
+- Checks that still expected old words or capitals were found by running the whole suite on
+  a clean copy: `migrate_check` and `full_term`.
+
+The readers also asked for things that were weighed and left: the board's many labels (the
+genre's board; pointing fades the rest), party colours (the parties' own), "Put to the
+Commons" (the usual phrase), and the popup over the wheel's centre.
+
