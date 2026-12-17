@@ -64,7 +64,7 @@ Asked the same day, each point with its three readings, the owner chose:
 | S30.1 | Done. The first try, on 2026-12-13, was stopped by a usage limit after seven lines; those were set aside and the work started again on 2026-12-16 |
 | S30.2 | Done |
 | S30.3 | Done: a reader from Democracy 3, given pictures only, worked out the rule |
-| S30.4 | Done here on 2026-12-17 with S32; CI is the last gate (`docs/S32-PLAN.md`, S32.4) |
+| S30.4 | Done on 2026-12-17 with S32: verified here, and CI green on commit `a687035` (`docs/S32-PLAN.md`, S32.4) |
 
 On 2026-12-16 the owner asked for stage S31 (speed, bugs, look and text). S30 is built after
 it.

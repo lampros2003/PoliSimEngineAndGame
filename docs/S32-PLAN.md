@@ -48,7 +48,7 @@ stages.
 | S32.1 | Done |
 | S32.2 | Done |
 | S32.3 | Done: three cold readers, then one pass of fixes by four agents and a second by one |
-| S32.4 | Done here on 2026-12-17; CI is the last gate (the result is added below when it is in) |
+| S32.4 | Done on 2026-12-17: verified here, and CI green on commit `a687035` |
 
 ## Record
 
@@ -163,4 +163,8 @@ The documents (`docs/GUIDE.md`, `docs/DESIGN.md`, `docs/spec/05-game-client.md`,
 `docs/spec/08-text.md`) were brought up to date by a Sonnet agent in three passes. The
 decision page shows what the twelve answers became and asks three new things: the size of
 the core vote (17), the music (18) and what to build next (19).
+
+CI ran on commit `a687035` and all six jobs passed: the engine, the client and the benchmark's
+self-check, each on Linux and on Windows. No pull request is open: stages S21 to S32 are on
+the working branch until the owner asks for one.
 
