@@ -78,7 +78,8 @@ Two changes:
 
 ### S37.4 Verified
 
-VERIFY_LINE
+Run in the session on 2026-12-17: `cargo fmt` and `clippy` clean; 160 Rust tests; 325 Python
+tests; the eight saved runs the same; the client built; 39 client checks.
 
 ### Left for later
 
