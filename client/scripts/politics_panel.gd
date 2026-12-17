@@ -210,7 +210,7 @@ func _ready() -> void:
 	_stances = VBoxContainer.new()
 	_stances.name = "stances"
 	_stances.add_theme_constant_override("separation", 12)
-	_stances_fold = _section("Where the government stands", _stances)
+	_stances_fold = _section(STANCES_TITLE, _stances)
 	_stances_fold.visible = false
 	folds.add_child(_stances_fold)
 	_groups = GridContainer.new()
@@ -547,6 +547,20 @@ func _build_map(file: String, folder: String, list: Array) -> void:
 func opening(months: Variant) -> void:
 	if months != null and int(months) > 0 and int(months) <= 6:
 		_open_fold(_grid.get_parent())
+
+
+## Stage S30: the section of the scales of where the government stands, by its title.
+const STANCES_TITLE := "Where the government stands"
+
+
+## Stage S30: opens the section titled `title`, as pressing its tab does (a group's card links to
+## the scales). False when the sheet has no such section showing.
+func open_section(title: String) -> bool:
+	var fold := find_child("fold_" + title.to_lower().replace(" ", "_").replace(",", ""), true, false) as Control
+	if fold == null or not fold.visible or not fold.has_meta("fold"):
+		return false
+	_open_fold(fold)
+	return true
 
 
 ## Opens one of the sheet's sections and shuts the others, as pressing its heading does.

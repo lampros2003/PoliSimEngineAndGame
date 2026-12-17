@@ -78,11 +78,14 @@ class Groups(unittest.TestCase):
         self.assertEqual(share("countryside", 6), 0.0)
         self.assertGreater(share("liberals", 6), share("liberals", 2))
 
-    def test_the_regions_and_smokers_leave_the_ring_but_stay_in_the_model(self):
+    def test_the_regions_leave_the_ring_but_stay_in_the_model_and_smokers_are_on_it(self):
+        # Stage S30: smokers came back to the ring; their share drifts with the tobacco duty.
         ring = [g["key"] for g in SCENARIO["play"]["web"]["groups"]]
-        for key in ("scotland", "wales", "london", "north", "smokers"):
+        for key in ("scotland", "wales", "london", "north"):
             self.assertNotIn(key, ring)
             self.assertIn(f"approval_{key}", run(steps=1)[1][0])
+        self.assertIn("smokers", ring)
+        self.assertIn("approval_smokers", run(steps=1)[1][0])
         for key in NEW_GROUPS:
             self.assertIn(key, ring)
 

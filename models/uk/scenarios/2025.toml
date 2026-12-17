@@ -190,8 +190,9 @@ issue_measures = { "Health" = "Spending per person served", "Education" = "Spend
 hide = ["starter_rate", "scottish_basic_rate", "scottish_basic_threshold", "intermediate_rate",
         "intermediate_threshold", "scottish_higher_rate", "scottish_higher_threshold", "advanced_rate",
         "advanced_threshold", "top_rate", "top_threshold"]
-# Stage S15.2: seven families (docs/S15-PLAN.md, Groups); the regions and smokers stay in the
-# model and in Parliament but leave the ring. Seven terms of what moves a group, by plain name.
+# Stage S15.2: seven families (docs/S15-PLAN.md, Groups); the regions stay in the model and in
+# Parliament but leave the ring. Seven terms of what moves a group, by plain name.
+# Stage S30: smokers are back on the ring: their share drifts with the tobacco duty.
 groups = [
   # Beliefs: where the government stands moves them (models/uk/politics/README.md).
   { key = "socialists", label = "Socialists", icon = "group-socialists", row = "approval_socialists", share = "share_socialists", family = "Beliefs", estimate = "British Social Attitudes' left of the economic scale, by age, income and region" },
@@ -220,6 +221,7 @@ groups = [
   { key = "lone_parents", label = "Lone parents", icon = "group-lone-parents", row = "approval_lone_parents", share = "share_lone_parents", households = "household_in_lone_parents", family = "Families" },
   { key = "motorists", label = "Motorists", icon = "group-motorists", row = "approval_motorists", share = "share_motorists", family = "Ways of life", estimate = "the National Travel Survey's share of households with a car, by income" },
   { key = "drinkers", label = "Drinkers", icon = "group-drinkers", row = "approval_drinkers", share = "share_drinkers", family = "Ways of life", estimate = "the Health Survey for England's share who drank in the last week, by age" },
+  { key = "smokers", label = "Smokers", icon = "group-smokers", row = "approval_smokers", share = "share_smokers", family = "Ways of life", estimate = "the ONS's adult smoking habits, 10.6% of adults, by age and income" },
 ]
 group_drivers = { income = "group_driver_income", jobs = "group_driver_jobs", prices_and_time = "group_driver_prices_and_time", services = "group_driver_services", standing = "group_driver_standing", finances = "group_driver_finances", stances = "group_driver_stances", conditions = "group_driver_conditions", scandals = "group_driver_scandals" }
 # Stage S13.4: a household as the group popup shows it: its flags and figures by name, the

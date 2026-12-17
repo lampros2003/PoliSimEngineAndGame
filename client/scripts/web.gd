@@ -2608,7 +2608,9 @@ func effects_changed() -> void:
 		if moved:
 			_link_layer.queue_redraw()
 		return
-	if _links.any(func(l): return l["measured"]):
+	# Stage S30.3: a line from the standing table is measured from the start and does not wait for
+	# the effects; only lines measured from the effects hold the set steady.
+	if _links.any(func(l): return l["measured"] and not l.get("table", false)):
 		return
 	_set_links(fresh)
 	link_sets += 1
@@ -2792,7 +2794,7 @@ func links_for(key: String) -> Array:
 			top = maxf(top, absf(item[1][0]))
 		for item in stands:
 			var w: Array = item[1]
-			out.append({"from": key, "to": item[0], "sign": signf(w[0]), "strength": group_strength(w, top), "measured": w[1]})
+			out.append({"from": key, "to": item[0], "sign": signf(w[0]), "strength": group_strength(w, top), "measured": w[1], "table": w[2]})
 	elif node["kind"] in ["indicator", "group"]:
 		var causes := movers(key)
 		var top := 1e-12
@@ -2800,7 +2802,7 @@ func links_for(key: String) -> Array:
 			top = maxf(top, absf(c[1]))
 		for c in causes.slice(0, MAX_LINKS):
 			var strength: float = (group_strength([c[1], c[2], c.size() > 3 and c[3]], top) if node["kind"] == "group" else absf(c[1]) / top) if c[2] else 0.35
-			out.append({"from": c[0], "to": key, "sign": signf(c[1]), "strength": strength, "measured": c[2]})
+			out.append({"from": c[0], "to": key, "sign": signf(c[1]), "strength": strength, "measured": c[2], "table": c.size() > 3 and c[3]})
 	return out
 
 
@@ -2829,8 +2831,9 @@ func movers(key: String) -> Array:
 var _standing := {}
 ## Stage S30.3: points of approval at which a line from the table is at its thickest.
 const STANDING_FULL := 2.0
-## Stage S30.3: a figure from the table below this draws no line.
-const STANDING_LEAST := 0.01
+## Stage S30.3: a figure from the table below this draws no line: the group's card prints the
+## same figure to one place and leaves out a row that would read nought, so the board does too.
+const STANDING_LEAST := 0.05
 
 
 func set_standing(table: Dictionary) -> void:
@@ -4307,8 +4310,9 @@ func _broken_ring(c: Vector2, radius: float, band: float, colour: Color) -> void
 
 ## Stage S14.1: a group as its arc of the ring: a white tile with a thin grey edge (stage S31),
 ## its pictogram in the middle; just outside it, its approval arc: a faint track the arc's
-## length, filled from its start in proportion to approval, in green, mustard or red; grey
-## along its length where there is no figure.
+## length, filled from its start in proportion to approval: green (BETTER) from the scenario's
+## good mark, slate blue (MIXED) between, red (WORSE) under the floor, drawn hollow; pale grey
+## (NO_FIGURE) along its length where there is no figure.
 func _draw_group(n: Dictionary, a: float) -> void:
 	if not n.has("band_poly"):
 		return
@@ -4333,11 +4337,11 @@ func _draw_group(n: Dictionary, a: float) -> void:
 	var track: PackedVector2Array = n["track"]
 	var state := str(n.get("state", "none"))
 	var width := ARC_WIDTH * _unit
-	# Stage S17.1: what is filled is keyed in ink: mustard is 1.5 to 1 against its track and
-	# 2 to 1 against the paper, so how far a gauge has filled could not be told without it.
-	# Stage S24: an edge of a pixel and a half each side, not one: one pixel, softened at the
-	# arc's curve, hardly showed, and mustard and grey are under 3 to 1 on the paper (against
-	# the ink they are 6 and 5 to 1; tests/contrast_check.gd holds both).
+	# Stage S17.1: what is filled is edged in ink, so how far a gauge has filled shows against
+	# its light track and the paper. Stage S24: a gauge with no figure is pale grey inside an ink
+	# edge a pixel and a half each side: the grey alone is under 3 to 1 on the paper (against the
+	# ink it is well over; tests/contrast_check.gd holds it). Stage S31: a solid gauge's ink edge
+	# is a pixel each side (below).
 	var key_line := width + 2.0 * maxf(1.5, 1.5 * _unit)
 	if state == "none":
 		_node_layer.draw_polyline(track, Color(Palette.INK, a), key_line, true)

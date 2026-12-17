@@ -540,13 +540,19 @@ func _standing_lines(board) -> Variant:
 		and groups_of.call(p).size() == 1 and groups_of.call(p)[0]["sign"] == -1.0)
 	pn["ahead"] = {"fuel_duty": 1.0}
 	said.append(board.standing_weight(p, g) == up)  # a change waiting shows its preview, table or none
+	# Stage S30.3: the card's rule: a figure that prints as nought (under 0.05 pts) draws no line.
+	pn["ahead"] = {}
+	board.set_standing({p: {g: 0.049}})
+	said.append(board.standing_weight(p, g).is_empty() and groups_of.call(p).is_empty())
+	board.set_standing({p: {g: -0.05}})
+	said.append(board.standing_weight(p, g) == [-0.05, true, true])
 	board.set_standing({})
 	pn["away"] = kept[0]
 	pn["ahead"] = kept[1]
 	if said.has(false):
-		_fail("lines from fuel duty to %s: untouched, moved up, moved down, waiting, table, table and waiting: %s" % [g, said])
+		_fail("lines from fuel duty to %s: untouched, moved up, moved down, waiting, table, table and waiting, 0.049 pts, 0.05 pts: %s" % [g, said])
 		return false
-	return "%d untouched laws with no line to a group; fuel duty's line to %s only once moved or waiting, signed by the way it moved, its weight from a table when given" % [untouched, g]
+	return "%d untouched laws with no line to a group; fuel duty's line to %s only once moved or waiting, signed by the way it moved, its weight from a table when given, none under 0.05 pts" % [untouched, g]
 
 
 func _fail(message: String) -> void:

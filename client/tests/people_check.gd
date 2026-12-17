@@ -304,7 +304,8 @@ func _laws_shown() -> Variant:
 ## Stage S30: a group that changes size with policy. Tobacco duty 50% up and two years run, the
 ## smokers' card shows a share below its first month's (or heading lower) and links tobacco duty;
 ## the pensioners, who do not drift, show their share alone, with no arrow and nothing that moves
-## it. Smokers are off the board's ring, so the check lends the board a node to open their card.
+## it. The socialists' stance is a link that opens Parliament at its scales; the public sector
+## workers' mover is the NHS, a link to its card.
 func _drift_shown() -> Variant:
 	if (main.play.get("web", {}).get("group_drift", {}) as Dictionary).is_empty():
 		return "no drift in this model"
@@ -313,11 +314,6 @@ func _drift_shown() -> Variant:
 	main.close_popup()
 	for i in 24:
 		await _month()
-	var lent: Dictionary = main.board.nodes["group:motorists"].duplicate()
-	for k in ["households", "estimate"]:
-		lent.erase(k)
-	lent.merge({"key": "group:smokers", "label": "Smokers", "row": "approval_smokers", "share": "share_smokers", "name": "approval_smokers"}, true)
-	main.board.nodes["group:smokers"] = lent
 	main.open_node("group:smokers")
 	await _settle()
 	var card = main.group_card()
@@ -330,7 +326,6 @@ func _drift_shown() -> Variant:
 		and str(card.drift["mover"][1]) == main.board.policy_of("tobacco_duty")
 	main.close_popup()
 	await _settle()
-	main.board.nodes.erase("group:smokers")
 	if not ok:
 		_fail("tobacco duty up two years: the smokers' share %.4f from %.4f, card %s, drift %s" % [now, first, said, card.drift if card != null else {}])
 		return false
@@ -344,7 +339,33 @@ func _drift_shown() -> Variant:
 	if not plain:
 		_fail("the pensioners do not drift, yet show %s (%s)" % [still.share_text, still.drift])
 		return false
-	return "tobacco duty 50%% up two years: the smokers' share %s (from %s), moved by Tobacco duty; the pensioners' share alone" % [said, main.fmt.percent(first)]
+	# The socialists' stance opens Parliament at "Where the government stands".
+	main.open_node("group:socialists")
+	await _settle()
+	var stance: Button = main.group_card().find_child("drift_mover", true, false).get_child(1)
+	var stance_words := stance.text
+	var linked: bool = stance.visible
+	stance.pressed.emit()
+	await _settle()
+	var scales: Control = main.politics.find_child("stances", true, false)
+	if not linked or main.overlay_open() != "parliament" or scales == null or not scales.is_visible_in_tree():
+		_fail("the socialists' stance %s (a link: %s) opened %s, at its scales %s" % [stance_words, linked, main.overlay_open(), scales != null and scales.is_visible_in_tree()])
+		return false
+	main.close_overlay()
+	await _settle()
+	# The public sector workers' mover opens the NHS's card.
+	main.open_node("group:public_sector")
+	await _settle()
+	var nhs: Button = main.group_card().find_child("drift_mover", true, false).get_child(1)
+	var nhs_words := nhs.text
+	nhs.pressed.emit()
+	await _settle()
+	if main.popup_kind() != "policy" or main.policy_card().key != "policy:nhs":
+		_fail("the public sector workers' mover %s opened %s" % [nhs_words, main.popup_kind()])
+		return false
+	main.close_popup()
+	await _settle()
+	return "tobacco duty 50%% up two years: the smokers' share %s (from %s), moved by Tobacco duty; the pensioners' share alone; the socialists' %s opens Parliament's scales, the public sector's %s its card" % [said, main.fmt.percent(first), stance_words, nhs_words]
 
 
 ## Runs a month, answering any question first.

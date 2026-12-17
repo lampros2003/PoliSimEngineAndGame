@@ -115,6 +115,45 @@ bases are in `models/uk/POLICIES.md`, "Scandals").
 - Pictures judged: the sheet with the capital column, with an answer out of reach;
   Parliament with two scandals running; the report and the strip with an opposition scandal.
 
+### S30.2 A firm core, a slow drift
+
+Built in a separate working tree, measured there, then merged on top of the scandals. No
+Rust changed: the model format could already say all of it. The design and its bases are in
+`models/uk/politics/README.md`, "A core vote and a slow drift".
+
+**The core.** Each voter type keeps a share of its first-month choice for good: 10% of the
+youngest rising to 30% of the oldest (a judgement, set under the largest falls on record).
+The rest chooses as before, and reacts a little more strongly, so that a small change moves
+the vote as the fitted model does. `core_vote` is each party's core on the scale of its
+support.
+
+**The drift.** Six groups change size slowly with policy, within limits: smokers (tobacco
+duty), public sector workers (public jobs), trade unionists (union law), home owners
+(planning rules; renters are the rest), socialists and capitalists (against the stance on
+the state: a market lean breeds socialists). A group that has grown counts for more.
+
+**Measured.**
+
+| Claim | Result | Test |
+|---|---|---|
+| The first month is what it was | All 632 national values and every column compared are the same to the last bit | `TheFirstMonth` |
+| The fit to past elections stands | The tests that hold the fit pass unchanged. A point on the basic rate moves support by -0.00199 after a year, against -0.00190 before | `SmallReactions`, `test_politics`, `test_elections` |
+| No party falls below its core | The worst government that could be scripted (19 levers at their most hated for a term) falls to 11.1%, against 6.1% before; its core is 7.5%. No party is below its core in any month, with a scandal running or not | `TheFloor` |
+| Groups move within their limits | Over three terms of a steady lean each drifting group moves its way and stays inside its limit. Socialists go from 23.4% of voters to 19.2% under a left lean and 26.8% under a right one | `TheDrift` |
+| The scandals keep their sizes | Scaled for the core, each is within 0.12 points of its stated size | `test_scandals` (unchanged) |
+
+All in `tests/test_core_and_drift.py`. The four UK runs' hashes were recorded again: the new
+states are part of every state hash.
+
+**The screens.** Parliament's list of parties has a thin bar for each party of 5% or more:
+pale up to its core, solid above, a tick at the core. A drifting group's card shows its
+share of voters, where it is heading under the present laws ("22.9% → 22.1%"), what moves it
+as a link, and the share over time. Smokers are back on the ring, so their card can be
+opened.
+
+Left for the owner (`docs/DECISIONS.md`, 17): the core is about a fifth of a party's vote,
+so in ordinary play a party stands far above it and the floor is seldom felt.
+
 ### S30.3 The audit
 
 The auditor read the rule from the model and pictured what the screen said
@@ -128,3 +167,21 @@ moved law with its figure; the board draws a law's line to a group only while th
 away from 2024 or has a change waiting; the policy card marks 2024 on its track and lists the
 groups reacting now.
 
+**Built.**
+
+- The model gives, for every law with a reaction of its own, a row over the groups: what its
+  distance from 2024 does to each group now (`tools/uk/group_laws.py`, 52 rows, with
+  `group_answers` for the answers and `group_slope` to print a term in points). Tests
+  (`tests/test_group_laws.py`): every row is nil in the first month and nil again when the
+  law is put back; the laws and the answers add up to the two old lumps to 1e-12; slope times
+  a law's row is within 10% of the measured change for single moves. A month costs about
+  0.7 ms more.
+- The group card: one row per law the player has moved that moves the group, the law's name
+  a link, with its bar and its figure in points. "Your answers" is one row. Every other row
+  has its figure too. "Policies that matter most to them" is gone.
+- The board: a line between a law and a group is drawn only while the law stands away from
+  2024 or has a change waiting. A moved policy wears a tick at its 2024 place.
+- The policy card: a tick captioned "2024" on the slider once the law has moved, and "Groups
+  now" with the groups it moves and their points. The words "as now" for a 2024 setting read
+  "2024 rates" or "As in 2024".
+- Parliament's stance scales caption their middle "2024".

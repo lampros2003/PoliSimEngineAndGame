@@ -2814,7 +2814,7 @@ func _group_drift(group_key: String) -> Dictionary:
 	else:
 		for item in web.get("stances", []):
 			if str(item.get("row", "")) == mover:
-				out["mover"] = [str(item.get("label", "")), ""]  # Parliament has no way to open its scales from here
+				out["mover"] = [str(item.get("label", "")), "parliament:" + PoliticsPanel.STANCES_TITLE]  # its scale in Parliament
 	return out
 
 
@@ -2887,6 +2887,12 @@ func _household_content(record: Dictionary) -> Control:
 
 ## Following a cause inside the popup: an entry's name or a board key.
 func _follow(target: String) -> void:
+	# Stage S30: "parliament:<section>" opens Parliament at that section (a group's card links its
+	# stance to the scales of where the government stands).
+	if target.begins_with("parliament:"):
+		open_overlay("parliament")
+		politics.open_section(target.trim_prefix("parliament:"))
+		return
 	if target.begins_with("policy:") or target.begins_with("indicator:") or target.begins_with("group:"):
 		if board.nodes.has(target):
 			board.select(target)
