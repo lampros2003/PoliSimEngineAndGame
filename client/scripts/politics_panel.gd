@@ -1355,11 +1355,16 @@ static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: Pack
 
 ## Stage S21: a government as its blocs: each a square in its colour and its seats, the
 ## bloc's name under the pointer (a coalition's names, listed, were cut with an ellipsis).
-static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, which: Array, kind := "verdict") -> HBoxContainer:
+static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, which: Array, kind := "verdict", summed := false) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "blocs"
 	row.add_theme_constant_override("separation", 16)
+	# Stage S33: `summed` writes a coalition as its sum, "303 + 19 + 4 = 326 seats".
+	var total := 0
 	for i in which:
+		if summed and i != which[0]:
+			row.add_child(_sum_word("+", kind))
+		total += int(seats[i]) if i < seats.size() else 0
 		var bloc := HBoxContainer.new()
 		bloc.add_theme_constant_override("separation", 8)
 		bloc.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1378,7 +1383,21 @@ static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, whic
 		figure.mouse_filter = Control.MOUSE_FILTER_PASS
 		bloc.add_child(figure)
 		row.add_child(bloc)
+	if summed:
+		var said := _sum_word("= %d seats" % total, kind)
+		said.name = "sum"
+		said.add_theme_color_override("font_color", Palette.TEXT)
+		row.add_child(said)
 	return row
+
+
+static func _sum_word(words: String, kind: String) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.add_theme_font_override("font", Palette.display(500))
+	Palette.set_type(label, kind)
+	label.add_theme_color_override("font_color", Palette.MUTED)
+	return label
 
 
 ## Stage S21: a government's standing in one figure: "Majority 22", or "307 seats · 19 short
@@ -1518,8 +1537,9 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	standing.add_theme_constant_override("h_separation", 32)
 	standing.add_theme_constant_override("v_separation", 12)
 	var government := VBoxContainer.new()
-	government.add_child(Palette.caps("Government" if player_governs else "The new government"))
-	government.add_child(blocs_row(labels, now, in_government))
+	var shared := in_government.size() > 1
+	government.add_child(Palette.caps(("Coalition" if shared else "Government") if player_governs else "The new government"))
+	government.add_child(blocs_row(labels, now, in_government, "verdict", shared))
 	standing.add_child(government)
 	# Another's government: its own standing, in ink (the player's is the verdict above).
 	if not player_governs and in_government.size() > 1:

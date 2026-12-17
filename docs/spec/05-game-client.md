@@ -718,7 +718,9 @@ no arrow; a group's, a place's and a household's support is "Approval"; a count 
 digits and a measure carries its unit ("461m tonnes"); money is whole pounds below a million;
 "nothing" in a column is a muted nought in the column's form; election night is titled
 "Election night" whether won or lost, and its verdict is the government's ("Majority 32",
-"Out of office"); Parliament's tabs are The parties, Where the government stands, Approval
+"Out of office"). Stage S33: a government of more than one party is headed "Coalition" and
+written as its sum, "303 + 19 + 4 = 326 seats", each figure after its party's square; one party
+is headed "Government", as before. Parliament's tabs are The parties, Where the government stands, Approval
 by group and Approval by place; a chosen row, tab or menu item is the pale navy tint with the ink
 edge; a fallback pictogram is a neutral ring, and the crossed arrows mark a situation only.
 
@@ -1007,6 +1009,59 @@ section says what each is for.
 - `tests/contrast_check.gd` holds every pair of ink and ground at its ratio, and holds
   `MIXED` apart from `BETTER`, `WORSE`, `WAITING` and `NO_FIGURE`.
 
+## Pledges (stage S33)
+
+A scenario whose `[play.pledges]` offers some starts a new game from the start screen with a
+choice of pledges. The first month is played, then a sheet that cannot be closed, "Make 3
+pledges", lists the offered statistics (`client/scripts/pledges.gd`, `Choice`): a tick box, the
+statistic's pictogram and name, its figure now, where it is heading by the election as things
+stand (a forecast with no changes, `request_forecast({}, months, "pledges")`, shown when it
+comes), the target (`pledge_<row>_target`), and the points a pledge kept and broken is worth at
+the election, from `stake`, under one column head over both, "Your vote at the election".
+Once three are ticked the others are faint and cannot be ticked.
+**Make these pledges** opens the game again with `pledge_<row> = true` for each one made
+(the bridge's `open_with_params`) and plays the first month again: the stakes are nothing until
+the last year of the term, so it comes out as it did. A run without a display, and a scripted
+run, offers none and plays with none, unless `main.pledges_in_scripts` is set (the check does);
+so no recorded hash moves. The params are in the save, so a loaded game keeps its pledges.
+
+The model measures them (models/uk/pledges.toml): `pledge_<row>_progress` is 0 where the
+statistic stood and 1 at the target; `pledge_line` is the share of the term gone; a pledge is
+on course (`pledge_<row>_on_course`) while its progress is at least the line. `pledge_term` is
+true until the election the pledges are for. `pledge_judged` is false for the first
+`pledge_grace` (6) months of a term: no verdict is shown or reported then.
+
+The verdict the game shows (`main._pledge_course`) is steadier than the model's: the first one of
+a term is the model's, and after it a turn counts once two months running show it. The tracker,
+the report and the card all use it; election night uses the model's verdict in the month itself.
+
+After an election won, once election night is put away, the month's report and any card close
+and the sheet opens again for the new term
+("A new term. Judged at the election, July 2034"). Each target is where the statistic stands then
+plus `pledge_<row>_change`, the change the first term asked for. Made, the game sets the model's
+parameters during the run (the bridge's `set_params`): `pledge_since` (`months_elapsed` in the
+election month), each `pledge_<row>`, and the start and goal of each one made. They hold from the
+next month, and the tracker shows the new pledges without a verdict until then.
+
+On the board (`Tracker`, named `pledge_tracker`): a card at the upper left under the strip,
+"Your pledges", one row per pledge: the pictogram in a navy ring, the name, a gauge and the
+verdict, "On course" or "Off course" with the verdict's mark, or no word before the first
+verdict. The gauge fills as far as `progress`: plain ink before the first verdict, then solid
+green on course, hollow with a red edge off course; an ink tick stands at the line. A row is a button: Enter or a click opens the statistic's popup. The tracker follows the
+strip in the keyboard's order. On election night the rows say "Kept" or "Broken". The tracker
+goes once the term is over, until new pledges are made. While the tracker shows, the month's
+report opens under it (`report.top_margin`), so both are in view. A pledged statistic's card has a
+row under its figure: "PLEDGE 8,900,000 by July 2029" and the verdict (`pledge_row`). A pledged statistic wears a navy ring just outside its node
+(`Pledges.draw_mark`, `web.pledged`).
+
+The month's report has a section "Your pledges" when a pledge's verdict changed in the months
+played: the first verdict of a term ("on course", "off course"), then "off course" or "back on
+course"; a line opens the statistic. Election night ends with "Your pledges": each one made, "Kept" or "Broken", and the
+points it was worth under the head "Your vote", by the model's figures in the election month
+(`pledge_verdicts`).
+
+The check is `client/tests/pledges_check.gd`.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -1077,6 +1132,7 @@ Presentation settings. The engine ignores them and they never affect a run.
 | `breakdown_totals` | A table from breakdown names to the national value shown as their last line instead, under its own label (stage S6.4: jobs by industry and their total); the breakdown appears in that value's popup | none |
 | `politics` | A table naming the model's politics for Parliament and election night (stage S5.5): `intention`, `seats`, `projected` (values over one dimension of blocs: voting intention, seats held, seats if an election were held now), `governing` (true/false by bloc), `support` and `turnout` (national: the government's poll rating, turnout), `election` (true in a month with a general election), `months_to_election`, `player` (true while the player's bloc governs) and `majority` (seats); and (stage S8.3) `issues` and `issues_at_election` (values over one dimension of issues, 1 where things stood). `support` is also the centre's approval | none: no Parliament sheet |
 | `web` | The board: see below | an automatic board |
+| `pledges` | Stage S33: `offered` (the statistics the player may pledge, by result-row name; each needs `pledge_<row>_progress` in the model), `choose` (how many, 3) and `stake` (the share of the vote a pledge kept adds at the election, for the sheet's figures; the model's own `pledge_stake` decides the run). No table, or `offered` empty, offers none ([Pledges](#pledges-stage-s33)) | none |
 | `plates` | Stage S18.3: a table from a question's name, or `election`, `election_lost`, `term`, to the plate at the head of its sheet: a pictogram's name, or `{ icon, tone, beside }` (`tone` one of ochre, blue, brick, sage, ink, all drawn in the main blue; `beside` smaller pictograms either side) ([Plates](#plates-stage-s183)) | a plain plate |
 
 Any model element may carry `label` (a short name) and `doc` (a sentence) for the
@@ -1252,6 +1308,12 @@ everything. A request costs the same in the first month and the hundredth, and e
 reading returns what it did before. `is_busy()` counts the requests on the worker;
 forecasts and the effects table run on threads of their own and are not counted, so
 "Next month" never waits for them.
+
+Stage S33: `open_with_params(scenario_path, mods, language, seed, params)` opens as
+`open_seeded` does with some params set (a dictionary from name to value; the engine's
+`Session::open_with_params` refuses a name that is not a param). The pledges use it.
+`set_params(params)` sets parameters with no dimensions during a game, from the next month on
+(`Session::set_params`, all or none); a new term's pledges use it. The save keeps them.
 
 Stage S7.1: `open_with_mods(scenario_path, mods)` opens a scenario with mods the player
 chose; `scenarios(base)` and `mods(folders)` list what the start screen offers, read

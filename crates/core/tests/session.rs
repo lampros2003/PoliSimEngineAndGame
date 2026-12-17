@@ -419,3 +419,60 @@ fn a_save_keeps_the_last_election() {
     assert_eq!(old.changes(), session.changes());
     assert!(Session::load(&early_election(), &bytes[..bytes.len() - 5]).is_err(), "a cut election is refused");
 }
+
+/// Stage S33: a game opened with params of its own (the pledges) runs with them, its save keeps
+/// them, and a name that is not a param of the model is refused.
+#[test]
+fn a_game_opened_with_params_runs_with_them_and_keeps_them() {
+    let set = [("propensity_income".to_string(), Value::Float(0.85))];
+    let mut plain = Session::open(&baseline()).unwrap();
+    let mut changed = Session::open_with_params(&baseline(), &[], None, &set).unwrap();
+    plain.step().unwrap();
+    changed.step().unwrap();
+    let wanted = changed.scenario().params.iter().find(|(n, _)| n == "propensity_income").map(|(_, v)| v.clone());
+    assert_eq!(wanted, Some(Value::Float(0.85)));
+    assert_ne!(changed.history().hashes, plain.history().hashes, "another param, another first month");
+
+    let bytes = changed.save();
+    let mut loaded = Session::load(&baseline(), &bytes).unwrap();
+    for _ in 1..6 {
+        changed.step().unwrap();
+        loaded.step().unwrap();
+    }
+    assert_eq!(loaded.history().hashes, changed.history().hashes);
+
+    let wrong = [("no_such_param".to_string(), Value::Float(1.0))];
+    assert!(Session::open_with_params(&baseline(), &[], None, &wrong).is_err());
+}
+
+/// Stage S33: parameters set between months hold from the next month on, the save keeps them,
+/// and a refusal changes nothing.
+#[test]
+fn params_set_during_a_game_hold_from_the_next_month_and_are_saved() {
+    let mut plain = Session::open(&baseline()).unwrap();
+    let mut changed = Session::open(&baseline()).unwrap();
+    for _ in 0..6 {
+        plain.step().unwrap();
+        changed.step().unwrap();
+    }
+    let wrong =
+        [("propensity_income".to_string(), Value::Float(0.85)), ("no_such_param".to_string(), Value::Float(1.0))];
+    assert!(changed.set_params(&wrong).is_err());
+    changed.step().unwrap();
+    plain.step().unwrap();
+    assert_eq!(changed.history().hashes, plain.history().hashes, "a refused change changes nothing");
+
+    changed.set_params(&[("propensity_income".to_string(), Value::Float(0.85))]).unwrap();
+    changed.step().unwrap();
+    plain.step().unwrap();
+    let (a, b) = (changed.history().hashes.clone(), plain.history().hashes.clone());
+    assert_eq!(a[..7], b[..7], "the months before are as they were");
+    assert_ne!(a[7], b[7], "the month after runs with the new value");
+
+    let mut loaded = Session::load(&baseline(), &changed.save()).unwrap();
+    for _ in 0..4 {
+        changed.step().unwrap();
+        loaded.step().unwrap();
+    }
+    assert_eq!(loaded.history().hashes, changed.history().hashes);
+}

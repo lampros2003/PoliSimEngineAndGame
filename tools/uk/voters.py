@@ -197,6 +197,8 @@ DRIVERS = [
     ("conditions", "rents, bills, pay and farm incomes", "voter_conditions"),
     # Stage S30: scandals in the governing parties (scandals.toml).
     ("scandals", "scandals", "scandal_government_effect"),
+    # Stage S33: the player's pledges, over the last year before the election (pledges.toml).
+    ("pledges", "your pledges", "pledge_effect"),
 ]
 
 ASSUMPTIONS = {
@@ -1229,7 +1231,8 @@ dims = ["voter_type", "option"]
 # month, so the fitted intercepts hold. Like the governing term, a scandal reaches only the free
 # part of the vote, so once the core is held it counts 1 / (1 - core_weight) times: the vote
 # then moves by the scandal's stated size, and no party falls below its core.
-expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], governing_term + select(core_taken, core_weight / (1.0 - core_weight) * (governing_term - governing_term_at_start), 0.0), 0.0) + select(coord(option) < 9, scandal_effect[bloc: min(coord(option), 8)] * select(core_taken, 1.0 / (1.0 - core_weight), 1.0), 0.0)"
+# Stage S33: plus the player's pledges, on the player's own party alone, in the same way (pledges.toml).
+expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], governing_term + select(core_taken, core_weight / (1.0 - core_weight) * (governing_term - governing_term_at_start), 0.0), 0.0) + select(coord(option) < 9, scandal_effect[bloc: min(coord(option), 8)] * select(core_taken, 1.0 / (1.0 - core_weight), 1.0), 0.0) + select(coord(option) == 0, pledge_effect * select(core_taken, 1.0 / (1.0 - core_weight), 1.0), 0.0)"
 
 [var.weight_of_option]
 type = "real"

@@ -32,6 +32,7 @@ Values are written as TOML values: `0.25`, `15000`, `true`, `"low"`, `{seed = 3}
 | `new SETTINGS` | `{"ok":true}` | Starts the addressed run again with these settings |
 | `close` | `{"ok":true}` | Ends the addressed run; its number is used again |
 | `set NAME VALUE` | `{"ok":true}` | Changes a lever, or answers a dilemma, at the start of the next step: a command for that step (engine contract, section 6). It is checked, and voted on as a bill, when the step runs. For one lever in one step the last `set` wins |
+| `param NAME VALUE` | `{"ok":true}` | Stage S33: sets a parameter with no dimensions from the next step on (the pledges of a new term). A name that is not such a parameter, or a value of the wrong type, is an error and changes nothing |
 | `step [N]` | `{"ok":true,"rows":[...]}` | Runs N steps (default 1). Each row is an object: `step`, `hash` (the state hash in hexadecimal), then every national value and sector total in the order of `polisim run`'s columns |
 | `get NAME` | `{"ok":true,"value":V}` | A value now: one number for a national value, a list for one with a value per record or per cell (in the order of the records, or of the cells, row-major) |
 | `evaluate {formula = "..", entity = "..", type = "real", unit = "1"}` | `{"ok":true,"value":V}` | Evaluates a formula against the current state, as `Simulation::evaluate` does: one value, or one per record of `entity`. `type` is `int`, `real` or `bool` (default `real`), `unit` defaults to `1` |

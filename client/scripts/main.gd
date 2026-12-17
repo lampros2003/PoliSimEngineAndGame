@@ -37,6 +37,7 @@ const Focus := preload("res://scripts/focus.gd")
 const Bar := preload("res://scripts/bar.gd")  # stage S25: a change's verdict, by the bar's rule
 const AnswerFigures := preload("res://scripts/answer_figures.gd")  # stage S28
 const Settings := preload("res://scripts/settings.gd")  # stage S29: every setting read one way
+const Pledges := preload("res://scripts/pledges.gd")  # stage S33
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
@@ -153,6 +154,20 @@ var letter_keys := true
 ## a run of months goes on only the date follows them).
 var _stepped_waiting := false
 var _queued := 0  # months asked for while the engine was busy
+## Stage S33: the pledges. The tracker under the top bar; the sheet that offers them when a new
+## game starts, and its rows; whether the next opening month offers them; the game's opening
+## arguments (to open it again with the pledges made); each pledge's course as last seen.
+var pledge_tracker: Pledges.Tracker
+var pledge_sheet: Sheet
+var pledge_choice: Pledges.Choice
+var _offer_pledges := false
+## Stage S33: a scripted run (the checks, the tour) is offered pledges only when it sets this.
+var pledges_in_scripts := false
+var _opened_with := []
+## Stage S33: whether this game makes pledges (a new term after each election won asks again),
+## and the pledges of a new term made while the engine has not yet run a month with them.
+var _pledges_wanted := false
+var _pledges_next: Array = []
 
 
 ## True while months asked for wait for the engine.
@@ -252,8 +267,13 @@ func new_seed() -> int:
 ## Opens a scenario with the mods chosen beyond its own, in a language from the model's
 ## text ("" for its own words), and shows its board. Stage S32: with `seed` (not NO_SEED) the
 ## game's chances are its own; the save keeps the seed.
-func start(path: String, mods := PackedStringArray(), language := "", seed := NO_SEED) -> void:
+func start(path: String, mods := PackedStringArray(), language := "", seed := NO_SEED, params := {}) -> void:
 	scenario_path = path
+	_opened_with = [path, mods, language, seed]
+	_pledges_next = []
+	if pledge_sheet != null and is_instance_valid(pledge_sheet):
+		pledge_sheet.queue_free()
+	pledge_sheet = null
 	close_popup()
 	_report_from = {}
 	# Stage S20: a game started after another (Menu, New game) starts with none of its state.
@@ -269,7 +289,14 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	_forget_answer_looks()  # stage S30
 	report.title = ""
 	report.visible = false
-	var error := game.open_game(scenario_path, mods, language) if seed == NO_SEED else game.open_seeded(scenario_path, mods, language, seed)
+	var error := ""
+	if not params.is_empty():
+		# Stage S33: the pledges made, as the model's parameters; the save keeps them.
+		error = game.open_with_params(scenario_path, mods, language, null if seed == NO_SEED else seed, params)
+	elif seed == NO_SEED:
+		error = game.open_game(scenario_path, mods, language)
+	else:
+		error = game.open_seeded(scenario_path, mods, language, seed)
 	started = error == ""
 	if error != "":
 		_show_message("[b]Could not start the game[/b]\n%s\n\nScenario: %s" % [error, scenario_path], true)
@@ -327,9 +354,14 @@ func new_game() -> void:
 ## Stage S32: a new game has a fresh seed (new_seed), or the one given.
 func start_from_screen(path: String, mods: PackedStringArray, resume: bool, language := "", seed := NO_SEED) -> void:
 	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()))
+	# Stage S33: a game makes pledges once its first month is in, and again after each election won
+	# (a run without a display or a scripted one only when it asks: it plays with none).
+	var scripted := DisplayServer.get_name() == "headless" or get_tree().get_script() != null
+	_pledges_wanted = started and not offered_pledges().is_empty() and (pledges_in_scripts or not scripted)
 	if resume and started:
 		load_game()
 	elif started:
+		_offer_pledges = _pledges_wanted
 		open_first_month()
 
 
@@ -590,6 +622,12 @@ func _build_layout() -> void:
 	strip.flag_pressed.connect(_open_flag)
 	strip.line_pressed.connect(func(full: String) -> void: _show_dialog("Notice", full))
 	add_child(strip)
+	# Stage S33: the pledges' tracker, at the board's upper left under the strip, where the ring of
+	# areas leaves the corner clear.
+	pledge_tracker = Pledges.Tracker.new()
+	pledge_tracker.position = Vector2(8, BAR_HEIGHT + STRIP_HEIGHT + 8)
+	pledge_tracker.row_pressed.connect(func(key: String) -> void: open_node(key))
+	add_child(pledge_tracker)
 	_build_bar()
 	# Stage S26: a keyboard tooltip on the bar or the strip goes under the strip (Focus._place_tip).
 	strip.add_to_group("tip_band")
@@ -1555,6 +1593,7 @@ func _refresh(stepped := false) -> void:
 			var k: String = _situation_nodes[name]
 			flags[k] = Array(flags.get(k, [])) + ["good" if str(entry["situation"]) == "good" else "bad"]
 	board.node_flags = flags
+	_show_pledges()  # stage S33
 	_refresh_popup(pending, capital)
 	_set_controls(not failed and not lost)
 	_fit_bar()  # stage S17.1: the figures' widths move with their values
@@ -2395,6 +2434,7 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 	if capital:
 		_capital_card(card)
 		return card
+	_pledge_on_card(card, key)  # stage S33
 	card.follow.connect(func(target: String) -> void: _follow(target))
 	# Stage S15.5: the statistics off the board that this one stands for.
 	var see_also := []
@@ -3299,6 +3339,8 @@ func _keyboard_home() -> void:
 ## a card that is open keeps them (Focus.kept_inside).
 func screen_order() -> Array:
 	var list := Focus.order(_bar) + Focus.order(strip)
+	if pledge_tracker.visible:
+		list += Focus.order(pledge_tracker)  # stage S33: under the strip, as it stands
 	if report.visible:
 		list += Focus.order(report)
 	if Focus.reachable(board):
@@ -3980,6 +4022,12 @@ func _announce_election() -> void:
 	_show_dialog("Election night", "")
 	var plate := plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue")
 	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost, plate))
+	var pledged := _pledge_verdicts()  # stage S33: which were kept and which broken
+	if pledged != null:
+		_dialog.body.add_child(pledged)
+	if not lost and _pledges_wanted:
+		# Stage S33: a new term, new pledges, once election night is put away.
+		_dialog.closed.connect(func() -> void: offer_pledges.call_deferred(true))
 	# Stage S20: a lost election is not a dead end: a new game, and the save only where there is one.
 	if lost:
 		_dialog.add_action("New game", new_game, true).name = "new_game"
@@ -4332,7 +4380,7 @@ func _snapshot_for_report(asked := 1) -> void:
 		for lever in board.available[key]["levers"]:
 			levers[lever] = game.latest(lever)
 	_report_from = {"step": game.steps_done(), "changes": game.changes().size(), "values": values,
-		"situations": _situations_on.duplicate(), "levers": levers, "asked": asked}
+		"situations": _situations_on.duplicate(), "levers": levers, "asked": asked, "pledges": _pledges_now()}
 
 
 ## Stage S13.6: the month's report: the bills put to the Commons, the figures that moved
@@ -4463,7 +4511,8 @@ func _build_report() -> void:
 	# asked for unless a question waits or the simulation fails, which says so on the strip).
 	var asked := int(from.get("asked", months))
 	var cut := "%d of %d months" % [months, asked] if months < asked else ""
-	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Election", elections],
+	var pledged := _pledge_turns(from.get("pledges", {}))  # stage S33
+	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Your pledges", pledged], ["Election", elections],
 		["Your answers", decisions], ["Moved most", top], ["Question", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
@@ -4484,7 +4533,7 @@ func _build_report() -> void:
 	# month is one line under the date.
 	var said := top.slice(0, 2).map(func(m): return str(m["text"]).replace("  ", " "))
 	var news := "%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"]
-	if not (bills.is_empty() and sits.is_empty() and elections.is_empty() and decisions.is_empty() and stopped.is_empty()):
+	if not (bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and decisions.is_empty() and stopped.is_empty()):
 		# Stage S25: the month's news goes on the line once the report is closed (the line was
 		# empty after a month whose report opened): `_month_news` waits for it.
 		_month_news = news
@@ -4684,6 +4733,368 @@ func _usual_move(row: String, months: int) -> float:
 	return total / count if count >= 2 else 0.0
 
 
+# ---------------------------------------------------------------------------- pledges
+
+## Stage S33: the pledges the scenario offers ([play.pledges] `offered`) that the model measures
+## and the board shows: each {row, key (its node), label, icon, entry}. Empty when it offers none.
+func offered_pledges() -> Array:
+	var out := []
+	var settings: Variant = play.get("pledges", {})
+	if not settings is Dictionary:
+		return out
+	for row in settings.get("offered", []):
+		var key := "indicator:" + str(row)
+		if not board.nodes.has(key) or not rows.has("pledge_%s_progress" % row) or not rows.has(str(row)):
+			continue
+		var node: Dictionary = board.nodes[key]
+		out.append({"row": str(row), "key": key, "label": str(node["label"]), "icon": node.get("icon"),
+			"entry": rows[str(row)]})
+	return out
+
+
+## Stage S33: the pledges this game has made (the model's `pledge_<row>_taken`), as offered.
+func pledges_made() -> Array:
+	return offered_pledges().filter(func(p: Dictionary) -> bool: return game.latest("pledge_%s_taken" % p["row"]) == true)
+
+
+## Stage S33: whether the term the pledges were made for is still running (they are judged at its
+## election, and count for nothing after it).
+func pledges_running() -> bool:
+	return game.latest("pledge_line") != null and game.latest("pledge_term") != false
+
+
+## Stage S33: a statistic's figure on the pledges' rows, as the board's cards give it.
+func _pledge_figure(entry: Dictionary, v: Variant) -> String:
+	return fmt.value(entry, v, true, true)
+
+
+## Stage S33: what a pledge kept adds at the election and a broken one takes away, in points.
+func pledge_stake() -> float:
+	var settings: Variant = play.get("pledges", {})
+	return float(settings.get("stake", 0.0)) if settings is Dictionary else 0.0
+
+
+## Stage S33: the sheet that offers the pledges, over the board of the first month, or after an
+## election won for the new term (`renew`): each from where its statistic stands then, with the
+## change the first term asked for. It cannot be closed: three are made, then the game goes on.
+func offer_pledges(renew := false) -> void:
+	var offered := offered_pledges()
+	if offered.is_empty() or failed or lost:
+		return
+	close_popup()
+	if renew:
+		report.dismiss()  # the old term's last report: the choice stands on its own
+	var choose := int(play.get("pledges", {}).get("choose", 3))
+	var approval := _key_entry(_approval_key())
+	var stake := pledge_stake()
+	var lines := []
+	for p in offered:
+		var entry: Dictionary = p["entry"]
+		lines.append({"row": p["row"], "label": p["label"], "icon": p["icon"],
+			"now": _pledge_figure(entry, game.latest(str(p["row"]))),
+			"target": _pledge_figure(entry, _renewed_goal(str(p["row"])) if renew else game.latest("pledge_%s_target" % p["row"])),
+			"kept": fmt.change(approval, stake) if not approval.is_empty() else "",
+			"broken": fmt.change(approval, -stake) if not approval.is_empty() else ""})
+	var sheet := _new_sheet("Make %d pledges" % choose, 1000.0)
+	sheet.name = "pledge_sheet"
+	sheet.set_closable(false)
+	pledge_sheet = sheet
+	var months: Variant = _pledge_months()
+	var when := Label.new()
+	when.name = "when"
+	when.theme_type_variation = "Muted"
+	Palette.set_type(when, "body")
+	if months != null:
+		when.text = "%sJudged at the election, %s" % ["A new term. " if renew else "", fmt.month_name(game.steps_done() - 1 + int(months))]
+	sheet.body.add_child(when)
+	pledge_choice = Pledges.Choice.new()
+	pledge_choice.setup(lines, choose, sheet.card_width() - 64.0)
+	sheet.body.add_child(pledge_choice)
+	var count := Label.new()
+	count.name = "count"
+	count.theme_type_variation = "Muted"
+	Palette.set_type(count, "body")
+	var make := sheet.add_action("Make these pledges", func() -> void: make_pledges(pledge_choice.chosen(), renew), true)
+	make.name = "make_pledges"
+	make.get_parent().add_child(count)
+	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var counted := func() -> void:
+		var n := pledge_choice.chosen().size()
+		count.text = "%d of %d" % [n, choose]
+		make.disabled = n != choose
+	pledge_choice.changed.connect(counted)
+	counted.call()
+	sheet.open()
+	pledge_choice.rows[0].grab_focus.call_deferred()
+	_update_input()
+	# Where each is heading by the election as things stand: the engine runs the game on to it.
+	if months != null and int(months) > 0:
+		game.request_forecast({}, int(months), "pledges")
+
+
+## Stage S33: the forecast to the election, set in the sheet's "Heading for" column.
+func _pledge_heading(event: Dictionary) -> void:
+	if pledge_choice == null or not is_instance_valid(pledge_choice) or str(event.get("error", "")) != "":
+		return
+	var ahead: Dictionary = event.get("rows", {})
+	var figures := {}
+	for p in pledge_choice.offered:
+		var pair: Variant = ahead.get(str(p["row"]))
+		if pair is Array and not (pair as Array).is_empty():
+			figures[str(p["row"])] = _pledge_figure(rows[str(p["row"])], (pair as Array)[0])
+	pledge_choice.show_heading(figures)
+
+
+## Stage S33: makes the pledges `chosen` (their statistics' rows): the game opens again with them
+## set (the model's parameters, which the save keeps) and its first month run again, which they
+## do not change.
+func make_pledges(chosen: PackedStringArray, renew := false) -> void:
+	if _opened_with.is_empty() and not renew:
+		return
+	if pledge_sheet != null and is_instance_valid(pledge_sheet):
+		pledge_sheet.queue_free()
+	pledge_sheet = null
+	pledge_choice = null
+	if renew:
+		# A new term: the model's parameters set from the next month on, during the run. They
+		# count from the month of the election, from where each statistic stands now.
+		var params := {"pledge_since": _election_month_elapsed()}
+		for p in offered_pledges():
+			var row := str(p["row"])
+			var made := chosen.has(row)
+			params["pledge_" + row] = made
+			if made:
+				params["pledge_%s_start" % row] = _as_param(p["entry"], game.latest(row))
+				params["pledge_%s_goal" % row] = _as_param(p["entry"], _renewed_goal(row))
+		var error := str(game.set_params(params))
+		if error != "":
+			_show_message("[b]Could not make the pledges[/b]\n%s" % error, true)
+			return
+		_pledges_next = Array(chosen)
+		_refresh()
+		_update_input()
+		Sound.play("month")
+		return
+	var opening := {}
+	for row in chosen:
+		opening["pledge_" + row] = true
+	start(_opened_with[0], _opened_with[1], _opened_with[2], _opened_with[3], opening)
+	if started:
+		open_first_month()
+	Sound.play("month")
+
+
+## Stage S33: the months to the election the pledges are judged at; in the month of an election,
+## to the next one, a term away ([play] `term`). Null when the model has no elections.
+func _pledge_months() -> Variant:
+	var months: Variant = game.latest(str(play.get("politics", {}).get("months_to_election", "")))
+	if months != null and int(months) <= 0:
+		return int(play.get("term", 60))
+	return months
+
+
+## Stage S33: a new term's target for `row`: where it stands now, moved by the change the first
+## term asked for (as the model stores it).
+func _renewed_goal(row: String) -> float:
+	return float(game.latest(row)) + float(game.latest("pledge_%s_change" % row))
+
+
+## Stage S33: a value as the model stores it, as a parameter is written: money in whole units,
+## a count as a whole number.
+func _as_param(entry: Dictionary, stored: Variant) -> Variant:
+	var v := float(stored)
+	if bool(entry.get("money", false)):
+		return v / fmt.minor
+	if str(entry.get("type", "")) == "int":
+		return roundi(v)
+	return v
+
+
+## Stage S33: `months_elapsed` in the month of the last election (a new term's pledges count
+## from it), or now when there was none in the months the game holds.
+func _election_month_elapsed() -> int:
+	var held: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
+	var elapsed: PackedFloat64Array = game.series("months_elapsed")
+	for i in range(held.size() - 1, -1, -1):
+		if held[i] >= 0.5 and i < elapsed.size():
+			return int(elapsed[i])
+	return int(game.latest("months_elapsed"))
+
+
+## Stage S33: a pledge's course in month `at` as the game tells it: -1 before it is judged (the
+## first months of a term), else 1 on course, 0 off. A turn is told only when two months running
+## say it, so a statistic on the line does not flip the verdict back and forth.
+func _pledge_course(row: String, at: int) -> int:
+	var judged: PackedFloat64Array = game.series("pledge_judged")
+	var course: PackedFloat64Array = game.series("pledge_%s_on_course" % row)
+	if at < 0 or at >= judged.size() or at >= course.size() or judged[at] < 0.5:
+		return -1
+	var first := at
+	while first > 0 and judged[first - 1] >= 0.5:
+		first -= 1
+	var state := course[first] >= 0.5
+	for i in range(first + 2, at + 1):
+		var now := course[i] >= 0.5
+		if now != state and (course[i - 1] >= 0.5) == now:
+			state = now
+	return 1 if state else 0
+
+
+## Stage S33: the pledges as the tracker shows them, and their marks on the board.
+func _pledge_rows() -> Array:
+	var out := []
+	if not _pledges_next.is_empty():
+		# A new term's pledges, made since the last month: nothing to judge yet.
+		for p in offered_pledges():
+			if _pledges_next.has(str(p["row"])):
+				var target := _pledge_figure(p["entry"], _renewed_goal(str(p["row"])))
+				out.append({"key": p["key"], "row": str(p["row"]), "label": p["label"], "icon": p["icon"], "progress": 0.0,
+					"line": 0.0, "on_course": true, "judged": false, "verdict": "", "target": target,
+					"tip": "Now %s · target %s" % [_pledge_figure(p["entry"], game.latest(str(p["row"]))), target]})
+		return out
+	if not pledges_running():
+		return out
+	var line := float(game.latest("pledge_line"))
+	var held: bool = game.latest(str(play.get("politics", {}).get("election", ""))) == true
+	var at := game.steps_done() - 1
+	for p in pledges_made():
+		var row := str(p["row"])
+		var entry: Dictionary = p["entry"]
+		var target := _pledge_figure(entry, game.latest("pledge_%s_target" % row))
+		var course := _pledge_course(row, at)
+		var verdict := ""
+		var on := course != 0
+		if held:
+			# Election night: the model's own verdict in the month itself.
+			on = game.latest("pledge_%s_on_course" % row) == true
+			verdict = "Kept" if on else "Broken"
+		elif course >= 0:
+			verdict = "On course" if on else "Off course"
+		out.append({"key": p["key"], "row": row, "label": p["label"], "icon": p["icon"],
+			"progress": float(game.latest("pledge_%s_progress" % row)), "line": line, "on_course": on,
+			"judged": held or course >= 0, "verdict": verdict, "target": target,
+			"tip": "Now %s · target %s" % [_pledge_figure(entry, game.latest(row)), target]})
+	return out
+
+
+## Stage S33: a pledged statistic's card says its target and by when, with the pledge's verdict
+## beside it as the tracker gives it ("Pledge 6,500,000 by July 2029 · On course").
+func _pledge_on_card(card: Control, key: String) -> void:
+	for p in _pledge_rows():
+		if str(p["key"]) != key:
+			continue
+		var line := HBoxContainer.new()
+		line.name = "pledge_row"
+		line.add_theme_constant_override("separation", 8)
+		var caps := Palette.caps("Pledge")
+		caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(caps)
+		# The pledges judged this month were for this month's election; a new term's, for the next.
+		var months: Variant = _pledge_months() if not _pledges_next.is_empty() else game.latest(str(play.get("politics", {}).get("months_to_election", "")))
+		var what := Label.new()
+		what.name = "target"
+		what.text = str(p["target"]) + (" by " + fmt.month_name(game.steps_done() - 1 + int(months)) if months != null else "")
+		Palette.set_type(what, "body")
+		what.add_theme_font_override("font", Palette.text(600))
+		line.add_child(what)
+		if str(p["verdict"]) != "":
+			var verdict := Label.new()
+			verdict.name = "verdict"
+			verdict.text = str(p["verdict"])
+			Palette.set_type(verdict, "body")
+			Palette.verdict(verdict, "good" if bool(p["on_course"]) else "bad")
+			line.add_child(verdict)
+		card.add_child(line)
+		card.move_child(line, card.call("_after_head"))
+		return
+
+
+func _show_pledges() -> void:
+	var shown := _pledge_rows()
+	pledge_tracker.show_pledges(shown)
+	var marks := {}
+	for p in shown:
+		marks[p["key"]] = true
+	board.pledged = marks
+	# The month's report opens under the tracker, so the pledges stay in view beside the results.
+	var top := BAR_HEIGHT + STRIP_HEIGHT
+	if pledge_tracker.visible:
+		top = pledge_tracker.position.y + pledge_tracker.get_combined_minimum_size().y - 2.0
+	if not is_equal_approx(report.top_margin, top):
+		report.top_margin = top
+		report.call("_place_soon")
+
+
+## Stage S33: the report's lines for the pledges whose course, as the game tells it, changed since
+## `seen` (row -> -1 not judged yet, 0 off course, 1 on): the first verdict of a term ("on
+## course", "off course"), and each turn after it ("off course", "back on course").
+func _pledge_turns(seen: Dictionary) -> Array:
+	var out := []
+	if game.latest(str(play.get("politics", {}).get("election", ""))) == true:
+		return out  # election night says which were kept
+	var now := _pledges_now()
+	for p in _pledge_rows():
+		var row := str(p["row"])
+		if not seen.has(row) or not now.has(row) or int(now[row]) < 0 or int(seen[row]) == int(now[row]):
+			continue
+		var on := int(now[row]) == 1
+		var words := "off course"
+		if on:
+			words = "back on course" if int(seen[row]) == 0 else "on course"
+		out.append(_report_line(str(p["label"]), words, "good" if on else "bad", str(p["key"]), ": "))
+	return out
+
+
+func _pledges_now() -> Dictionary:
+	var seen := {}
+	if not _pledges_next.is_empty() or not pledges_running():
+		return seen
+	for p in pledges_made():
+		seen[str(p["row"])] = _pledge_course(str(p["row"]), game.steps_done() - 1)
+	return seen
+
+
+## Stage S33: election night's word on the pledges: each kept or broken, and what that did.
+## A run of months that went past the election is judged as it stood that month (`series`).
+func _pledge_verdicts() -> Control:
+	var held: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
+	var at := -1
+	for i in held.size():
+		if held[i] >= 0.5:
+			at = i
+	var term_at: PackedFloat64Array = game.series("pledge_term")
+	if at < 0 or at >= term_at.size() or term_at[at] < 0.5:
+		return null  # an election after the one the pledges were made for
+	var shown := []
+	for p in pledges_made():
+		var course: PackedFloat64Array = game.series("pledge_%s_on_course" % p["row"])
+		if at < course.size():
+			var on := course[at] >= 0.5
+			shown.append({"label": p["label"], "verdict": "Kept" if on else "Broken", "on_course": on})
+	if shown.is_empty():
+		return null
+	var box := VBoxContainer.new()
+	box.name = "pledge_verdicts"
+	box.add_theme_constant_override("separation", 4)
+	box.add_child(Palette.caps("Your pledges"))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 4)
+	var approval := _key_entry(_approval_key())
+	for heading in ["", "", "Your vote"]:
+		var said := Palette.column_head(heading)
+		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(said)
+	for p in shown:
+		grid.add_child(_term_cell(str(p["label"]), Palette.INK, false))
+		grid.add_child(_term_cell(str(p["verdict"]), Palette.INK, false, "body", "good" if p["on_course"] else "bad"))
+		var moved := fmt.change(approval, pledge_stake() if p["on_course"] else -pledge_stake()) if not approval.is_empty() else ""
+		grid.add_child(_term_cell(moved, Palette.INK, true, "body", "good" if p["on_course"] else "bad"))
+	box.add_child(grid)
+	return box
+
+
 ## Stage S14.1: an engine event redraws only what it changed: a month refreshes the screen
 ## (while a run of months goes on, only the date follows it, and the rest once it ends); the
 ## effects table, a forecast, an explanation or households touch only their own panel.
@@ -4696,6 +5107,7 @@ func _process(_delta: float) -> void:
 		match str(event.get("kind", event.get("type", ""))):
 			"stepped":
 				_stepped_waiting = true
+				_pledges_next = []  # stage S33: a new term's pledges are the model's own from this month
 				_measured.clear()  # the new month's table is to come; the last one's links stay shown
 				effects_running = false
 				_announce_election()
@@ -4717,7 +5129,9 @@ func _process(_delta: float) -> void:
 					popup.relayout()
 			"forecast":
 				var card := policy_card()
-				if card != null and str(event.get("tag", "")) == card.key:
+				if str(event.get("tag", "")) == "pledges":
+					_pledge_heading(event)  # stage S33
+				elif card != null and str(event.get("tag", "")) == card.key:
 					if str(event.get("error", "")) != "":
 						card.hide_year()
 					else:
@@ -4816,6 +5230,9 @@ func _process(_delta: float) -> void:
 				_opening = false
 				_saved_at = game.steps_done()  # stage S25: the opening month is not the player's to save
 				_report_from = {}
+				if _offer_pledges:
+					_offer_pledges = false
+					offer_pledges()
 			elif not _report_from.is_empty():
 				_build_report()
 	elif _status.text == "working…" and not game.is_busy():

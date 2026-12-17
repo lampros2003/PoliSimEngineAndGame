@@ -313,6 +313,10 @@ class Simulation:
             self.steps_done += len(got)
         return rows
 
+    def set_param(self, name: str, value) -> None:
+        """Stage S33: sets a parameter with no dimensions from the next step on."""
+        self._ask(f"param {name} {toml(value)}")
+
     def column(self, name: str) -> list:
         return list(self._get(name))
 

@@ -627,3 +627,50 @@ Published cases the sizes are set beside:
 The worst handling (stand by, then stand firm) costs under five points for under a year: a
 scandal alone does not decide an election.
 
+
+## Pledges (stage S33)
+
+At the start of a game the player makes three pledges from eight, each a target for one
+statistic at the July 2029 election. `models/uk/pledges.toml` is written by
+`tools/uk/pledges.py` (run by `tools/uk/calibrate.py`). A pledge is on course while its progress
+(0 where the statistic stood in January 2025, 1 at the target) is at least the share of the term
+gone, a straight line from start to target. At the election a pledge on course is kept.
+
+The targets are measured with seed 2025, 54 months to the election (`tests/test_pledges.py`).
+Doing nothing (every question given its first answer, or left unanswered) meets none of them.
+A plan of real policies, kept modest, meets each one.
+
+| Pledge | Now | Doing nothing | Target | A plan that meets it |
+|---|---|---|---|---|
+| NHS waiting list | 7.45m | 8.5m to 8.8m | 6.5m | NHS and social care 5% more, NHS 8% more from 2027: 6.2m |
+| Poverty | 19.8% | 20.8% to 21.0% | 19% | Benefits 5% more, taper 45%, Universal Credit 15% more from 2026: 18.9% |
+| Child poverty | 21.3% | 24.4% to 24.5% | 18.5% | Two-child limit to three, child element 20% more, Child Benefit 25% more: 18.0% |
+| Homes built | 221,070 a year | flat | 250,000 | Planning rules looser, a social housing programme: 257,000 |
+| Crime | 9.20m a year | 9.32m | 8.9m | Police and courts 15% more, sentencing tougher: 8.84m |
+| Emissions | 478m tonnes a year | 432m to 448m | 414m | Carbon price £100, insulation, an electric car grant: 406m |
+| Net migration | 739,000 | flat | 650,000 | Visa threshold £60,000: 630,000 |
+| Budget balance | −£148.6bn a year | −£169bn to −£188bn | −£140bn | Basic rate 23%, VAT 22%, higher rate 45% from 2026: about −£136bn |
+
+The same holds with seeds 1, 7 and 42.
+
+What a pledge is worth is the same for every pledge: `pledge_stake` (0.08) on the player's
+party's utility in the voters' choice (`politics.toml`, the driver "your pledges"), plus for one
+kept and minus for one broken. It counts over the last year before the election only, growing
+from nothing to its whole size in the election month, so a pledge cannot be judged early. At the
+election one pledge kept is worth +1.51 points of the vote, one broken −1.48, three broken −4.19
+(tests/test_pledges.py holds it between 1 and 2 points each). That is about the size of a
+mishandled scandal (above), and less than the gap a term's economy can make. With no pledges made
+`pledge_effect` is 0 and every run is as it was: the recorded goldens do not move.
+
+No pledge is judged in the first six months of a term (`pledge_grace`, `pledge_judged`). A bill
+takes months to show in most of these statistics: the waiting list, crime and homes built follow
+spending and planning with lags of several months, so a straight line judged from the first month
+would call every pledge off course before the player could act. The game also tells a turn only
+once two months running show it.
+
+After an election won the player makes three pledges for the new term. The game sets the
+parameters again during the run (`Session::set_params`): `pledge_since`, the month the term's
+line starts from, and for each pledge made its start (where the statistic stands) and goal (the
+start plus `pledge_<statistic>_change`, the change the first term asked for). The stakes count
+again over the year before the next election. These targets were not measured as the first
+term's were; they ask for the same change, from wherever the player has brought the statistic.

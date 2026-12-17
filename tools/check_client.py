@@ -245,6 +245,8 @@ def all_checks() -> list[tuple[str, object]]:
     # screen reader is given, and the size of text.
     for script in ("map_check", "plates_check", "bills_doing_check", "keyboard_check", "reader_check", "text_check", "state_check"):
         checks.append((script, plain(script, UK)))
+    # Stage S33: the pledges made at the start, tracked on the board, in the report and on election night.
+    checks.append(("pledges_check", plain("pledges_check", UK)))
     checks.append(("budget_dump", budget_check))
     # Stage S14.1: the speed budget, measured and asserted. Run last and alone.
     checks.append(("perf_check", plain("perf_check", UK)))
