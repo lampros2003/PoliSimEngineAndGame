@@ -159,6 +159,6 @@ Guidelines (`docs/S24-PLAN.md`).
     panic, a hang, a script error or a silent wrong figure. A model or a mod reads nothing
     outside its own folder (held: `tools/break_files.py` by `tests/test_break_files.py`;
     `crates/core/tests/broken_files.rs`).
-30. **Flat and light.** The ground is one flat colour. A card is white with a hairline edge
+30. **Flat and light.** The ground is one light grey with a faint paper grain. A card is white with a hairline edge
     and a soft shadow below; nothing casts a hard offset shadow. Capitals are for a section's
     head; a column's or a tile's head is in sentence case (`Palette.column_head`).

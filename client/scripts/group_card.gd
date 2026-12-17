@@ -55,6 +55,17 @@ var answers_listed: Variant = null
 const ANSWERS := "Your answers"
 const LAWS_SHOWN := 4
 var share_text := ""  # stage S19: the figure beside "Share of voters"
+## Stage S30: a group that changes size with policy (refresh's moves["drift"]; {} for one that
+## does not), the share it is heading for as shown ("" for none), and its share's catalogue entry
+## (set by the screen before build) for the chart of its share over time.
+var drift := {}
+var heading_text := ""
+var share_entry := {}
+var _mover_row: HBoxContainer
+var _mover_link: Button
+var _mover_words: Label
+var _mover_target := ""
+var _share_chart: Chart
 var records: Array = []  # the households shown
 var estimate := ""  # stage S13.5: where an estimated group's membership comes from
 var _note := ""
@@ -209,6 +220,32 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	_people.custom_minimum_size = Vector2(0, 4 * 26)
 	_people.draw.connect(_draw_people)
 	share.add_child(_people)
+	# Stage S30: for a group that changes size with policy, what moves it (a link to the law's card,
+	# or the stance's name) and its share over time.
+	_mover_row = HBoxContainer.new()
+	_mover_row.name = "drift_mover"
+	_mover_row.add_theme_constant_override("separation", 12)
+	_mover_row.visible = false
+	var moved_by := Palette.caps("Moved by")
+	moved_by.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_mover_row.add_child(moved_by)
+	_mover_link = Button.new()
+	_mover_link.theme_type_variation = "LinkRow"
+	_mover_link.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_mover_link.pressed.connect(func() -> void:
+		if _mover_target != "":
+			follow.emit(_mover_target))
+	_mover_row.add_child(_mover_link)
+	_mover_words = Label.new()
+	_mover_row.add_child(_mover_words)
+	share.add_child(_mover_row)
+	_share_chart = Chart.new()
+	_share_chart.name = "share_chart"
+	_share_chart.fmt = fmt
+	_share_chart.entry = share_entry
+	_share_chart.custom_minimum_size = Vector2(0, Palette.em(140))
+	_share_chart.visible = false
+	share.add_child(_share_chart)
 	# Stage S13.5: a group estimated from published shares has no households of its own.
 	# Stage S19: it says so here, under its share, and has no Households section to open on
 	# that one line.
@@ -374,6 +411,23 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	_share = float(share) if share != null else 0.0
 	# Stage S19: the share as a figure beside the heading; the hundred figures under it show it.
 	share_text = fmt.percent(_share) if share != null else "–"
+	# Stage S30: a group that changes size with policy: where its share is heading under the laws
+	# as they stand (the share now times its target over its size now), after an arrow, when the
+	# two differ in a printed digit; and what moves it.
+	drift = moves.get("drift", {})
+	heading_text = ""
+	if share != null and not drift.is_empty() and float(drift.get("drift", 0.0)) > 0.0:
+		var heading := _share * float(drift["target"]) / float(drift["drift"])
+		if fmt.percent(heading) != share_text:
+			heading_text = fmt.percent(heading)
+			share_text += "  →  " + heading_text
+	var mover: Array = drift.get("mover", ["", ""])
+	_mover_row.visible = str(mover[0]) != ""
+	_mover_target = str(mover[1])
+	_mover_link.visible = _mover_target != ""
+	_mover_link.text = str(mover[0])
+	_mover_words.visible = _mover_target == ""
+	_mover_words.text = str(mover[0])
 	_share_figure.text = share_text
 	_people.queue_redraw()
 	drivers_shown.clear()
@@ -495,6 +549,13 @@ func show_history(steps: PackedInt64Array, series_of: Callable, national: Array)
 	# Stage S20: no History section until there are two months to join (it opened on a lone dot
 	# in an empty frame); the section that stands open in its place is the next one.
 	_show_fold(chart.get_parent() as Control, chart.worth_showing())
+	# Stage S30: a group that changes size with policy: its share over time, under its hundred figures.
+	if not drift.is_empty() and share_row != "":
+		_share_chart.series = [{"row": share_row, "label": _title_text, "values": series_of.call(share_row), "color": Palette.BLUE}]
+		_share_chart.set_data(steps, [])
+		_share_chart.visible = _share_chart.worth_showing()
+	else:
+		_share_chart.visible = false
 
 
 ## Stage S22: the nation's name, the scenario's `country` (found with the screen's `play` among

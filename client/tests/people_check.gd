@@ -204,14 +204,17 @@ func _initialize() -> void:
 	var laws_said: Variant = await _laws_shown()
 	if laws_said is bool:
 		return
+	var drift_said: Variant = await _drift_shown()
+	if drift_said is bool:
+		return
 	# A model without groups: an empty middle, nothing overlapping.
 	board.size = Vector2(1440, 900 - main.BAR_HEIGHT)
 	main.start(main.find_file("models/valmora/scenarios/term.toml"))
 	await _settle()
 	if not board.keys_of("group").is_empty() or not board.overlaps().is_empty() or main.failed:
 		return _fail("valmora's board: %d groups, %s" % [board.keys_of("group").size(), board.overlaps()])
-	print("people: the young back the government at %s, as the model has it, its six drivers the model's; Northern Ireland's approval in Parliament says none; eight of the young's households, all young, one's account adding up (%s); a 21%% basic rate costs high incomes %.2f pts and low incomes %.2f; Income tax links the budget balance and unemployment up, and %d groups; %s; the Socialists: %s; %s; valmora's board has no groups" % [
-		young_text, net_text, groups["High incomes"] * 100.0, groups.get("Low incomes", 0.0) * 100.0, group_links.size(), order, stance_said, laws_said])
+	print("people: the young back the government at %s, as the model has it, its six drivers the model's; Northern Ireland's approval in Parliament says none; eight of the young's households, all young, one's account adding up (%s); a 21%% basic rate costs high incomes %.2f pts and low incomes %.2f; Income tax links the budget balance and unemployment up, and %d groups; %s; the Socialists: %s; %s; %s; valmora's board has no groups" % [
+		young_text, net_text, groups["High incomes"] * 100.0, groups.get("Low incomes", 0.0) * 100.0, group_links.size(), order, stance_said, laws_said, drift_said])
 	quit(0)
 
 
@@ -267,17 +270,18 @@ func _laws_shown() -> Variant:
 	strongest.sort_custom(func(a, b): return absf(float(table[p][a])) > absf(float(table[p][b])))
 	var top: String = strongest[0]
 	var now_moves: Array = fuel.groups_now.filter(func(r): return r[0] == main.board.nodes[top]["label"])
-	if slider.get_meta("at_2024", null) == null or not (fuel._rows["fuel_duty"]["caption"] as Control).visible or now_moves.is_empty() \
+	if not slider.has_meta("at_2024") or not (fuel._rows["fuel_duty"]["caption"] as Control).visible or now_moves.is_empty() \
 			or absf(float(now_moves[0][1]) * 100.0 - float(table[p][top])) > 1e-9 or not (fuel.find_child("groups_now", true, false) as Control).visible:
-		_fail("fuel duty's card, moved: 2024 tick %s, groups now %s" % [slider.get_meta("at_2024", null), fuel.groups_now])
+		_fail("fuel duty's card, moved: 2024 tick %s, groups now %s" % [slider.has_meta("at_2024"), fuel.groups_now])
 		return false
+	var groups_now: int = fuel.groups_now.size()
 	main.close_popup()
 	var other: String = main.board.policy_of("tobacco_duty")
 	main.open_node(other)
 	await _settle()
 	var tobacco = main.policy_card()
-	var tick: Variant = (tobacco._rows["tobacco_duty"]["slider"] as HSlider).get_meta("at_2024", null)
-	if tick != null or not tobacco.groups_now.is_empty() or (tobacco.find_child("groups_now", true, false) as Control).visible \
+	var tick: bool = (tobacco._rows["tobacco_duty"]["slider"] as HSlider).has_meta("at_2024")
+	if tick or not tobacco.groups_now.is_empty() or (tobacco.find_child("groups_now", true, false) as Control).visible \
 			or tobacco.field_text("tobacco_duty") != "2024 rates":
 		_fail("tobacco duty's card, untouched: 2024 tick %s, groups now %s, field %s" % [tick, tobacco.groups_now, tobacco.field_text("tobacco_duty")])
 		return false
@@ -294,7 +298,53 @@ func _laws_shown() -> Variant:
 		return false
 	main.close_popup()
 	await _settle()
-	return "fuel duty 10p up: the motorists' card reads %s, the model's figure, and its card the 2024 tick and %d groups now; put back, no row" % [figure, fuel.groups_now.size()]
+	return "fuel duty 10p up: the motorists' card reads %s, the model's figure, and its card the 2024 tick and %d groups now; put back, no row" % [figure, groups_now]
+
+
+## Stage S30: a group that changes size with policy. Tobacco duty 50% up and two years run, the
+## smokers' card shows a share below its first month's (or heading lower) and links tobacco duty;
+## the pensioners, who do not drift, show their share alone, with no arrow and nothing that moves
+## it. Smokers are off the board's ring, so the check lends the board a node to open their card.
+func _drift_shown() -> Variant:
+	if (main.play.get("web", {}).get("group_drift", {}) as Dictionary).is_empty():
+		return "no drift in this model"
+	main.type_lever("tobacco_duty", 1.5)
+	await _settle()
+	main.close_popup()
+	for i in 24:
+		await _month()
+	var lent: Dictionary = main.board.nodes["group:motorists"].duplicate()
+	for k in ["households", "estimate"]:
+		lent.erase(k)
+	lent.merge({"key": "group:smokers", "label": "Smokers", "row": "approval_smokers", "share": "share_smokers", "name": "approval_smokers"}, true)
+	main.board.nodes["group:smokers"] = lent
+	main.open_node("group:smokers")
+	await _settle()
+	var card = main.group_card()
+	var first: float = main.game.series("share_smokers")[0]
+	var now: float = main.game.latest("share_smokers")
+	var lower: bool = now < first - 1e-6 or (card != null and card.heading_text != "" and card.share_text.contains("→"))
+	var link: Button = card.find_child("drift_mover", true, false).get_child(1) if card != null else null
+	var said: String = card.share_text if card != null else ""
+	var ok: bool = card != null and not card.drift.is_empty() and lower and link != null and link.visible and link.text == "Tobacco duty" \
+		and str(card.drift["mover"][1]) == main.board.policy_of("tobacco_duty")
+	main.close_popup()
+	await _settle()
+	main.board.nodes.erase("group:smokers")
+	if not ok:
+		_fail("tobacco duty up two years: the smokers' share %.4f from %.4f, card %s, drift %s" % [now, first, said, card.drift if card != null else {}])
+		return false
+	main.open_node("group:pensioner")
+	await _settle()
+	var still = main.group_card()
+	var plain: bool = still.drift.is_empty() and still.heading_text == "" and not still.share_text.contains("→") \
+		and not (still.find_child("drift_mover", true, false) as Control).visible
+	main.close_popup()
+	await _settle()
+	if not plain:
+		_fail("the pensioners do not drift, yet show %s (%s)" % [still.share_text, still.drift])
+		return false
+	return "tobacco duty 50%% up two years: the smokers' share %s (from %s), moved by Tobacco duty; the pensioners' share alone" % [said, main.fmt.percent(first)]
 
 
 ## Runs a month, answering any question first.

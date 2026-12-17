@@ -1540,7 +1540,12 @@ func _refresh(stepped := false) -> void:
 	var capital := _show_capital()
 	_show_centre(capital)
 	board.refresh(latest_value, previous_value, func(l: String) -> Variant: return game.latest(l), _start_of, pending, stepped)
-	board.set_standing(_law_table())  # stage S30: the lines from laws moved to the groups, in points
+	# Stage S30: the lines from laws moved to the groups, in points; handed over only when the table
+	# changes (handed on every refresh, it redrew the links while the effects table arrived).
+	var standing := [_law_table(), _model_version]
+	if standing != _standing_sent:
+		_standing_sent = standing
+		board.set_standing(standing[0])
 	strip.set_flags(_flags())
 	# Stage S15.1: each situation in force flags its node.
 	var flags := {}
@@ -2692,6 +2697,7 @@ func _group_content(key: String) -> Control:
 	card.name = "group_card"
 	card.index = _group_index(node)
 	card.word = politics.approval_word()  # stage S26: "Coalition" when more than one party governs
+	card.share_entry = rows.get(str(node.get("share", "")), {})  # stage S30: for the chart of its share
 	# Stage S30: no list of the policies that matter most: the laws moved are rows of what moves them.
 	card.build(node, entries.get(node["name"], {}), _group_drivers())
 	card.set_stance(_stance_words(key))
@@ -2773,7 +2779,43 @@ func _group_moves(group_key: String) -> Dictionary:
 			var node: Dictionary = board.policy_node(p)
 			laws.append([p, str(node.get("label", p)), float(table[p][group_key]) / 100.0, board.nodes.has(p)])
 	laws.sort_custom(func(a, b): return absf(float(a[2])) > absf(float(b[2])))
-	return {"slope": str(web.get("group_slope", "")), "answers": str(web.get("group_answers", "")), "laws": laws}
+	return {"slope": str(web.get("group_slope", "")), "answers": str(web.get("group_answers", "")), "laws": laws,
+		"drift": _group_drift(group_key)}
+
+
+## Stage S30: how a group that changes size with policy stands: {drift, target, least, most} for
+## its place in the groups (its size against the first month, where it is heading, its limits),
+## and `mover`, [name, board key or ""], the law (a link to its card) or the stance that moves it.
+## {} for a group whose limits are 1 and 1, or a model without [play.web] group_drift.
+func _group_drift(group_key: String) -> Dictionary:
+	var web: Dictionary = play.get("web", {})
+	var rows: Dictionary = web.get("group_drift", {})
+	if rows.is_empty() or not board.nodes.has(group_key):
+		return {}
+	var i := _group_index(board.nodes[group_key])
+	var out := {}
+	for k in ["drift", "target", "least", "most"]:
+		var values: PackedFloat64Array = game.cells(str(rows.get(k, ""))).get("values", PackedFloat64Array())
+		if i >= 0 and i < values.size():
+			out[k] = values[i]
+	if not out.has("drift") or not out.has("target"):
+		return {}
+	# The limits are parameters, which the bridge's cells() does not give: where they are missing,
+	# a group drifts when [play.web] group_drift_movers names what moves it.
+	var mover := str(web.get("group_drift_movers", {}).get(group_key.trim_prefix("group:"), ""))
+	if out.has("least") and out.has("most") and absf(float(out["most"]) - float(out["least"])) < 1e-9:
+		return {}
+	if mover == "" and not (out.has("least") and out.has("most")):
+		return {}
+	out["mover"] = ["", ""]
+	if board.policy_node("policy:" + mover).size() > 0:
+		var p := "policy:" + mover
+		out["mover"] = [str(board.policy_node(p).get("label", mover)), p if board.nodes.has(p) else ""]
+	else:
+		for item in web.get("stances", []):
+			if str(item.get("row", "")) == mover:
+				out["mover"] = [str(item.get("label", "")), ""]  # Parliament has no way to open its scales from here
+	return out
 
 
 ## Stage S30: what each law moved from its 2024 setting does to each group on the board now, as
@@ -2784,6 +2826,7 @@ func _group_moves(group_key: String) -> Dictionary:
 ## changes it.
 var _law_table_was: Array = []
 var _law_table_held := {}
+var _standing_sent: Array = []  # the table last handed to the board, with the model's version
 
 
 func _law_table() -> Dictionary:

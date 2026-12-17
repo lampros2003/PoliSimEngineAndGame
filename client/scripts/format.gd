@@ -378,8 +378,9 @@ static func points_places(points: float) -> int:
 ## Stage S30: a multiple of 2024's rates at nought: the field and every screen name it so.
 const AT_2024 := "2024 rates"
 ## Stage S30: a bar of approval in points (a group's card, a policy's "Groups now") is full at the
-## largest figure beside it, and never at less than half a point: a lone "+0.02 pts" has a sliver.
-const POINTS_FULL := 0.005
+## largest figure beside it, and never at less than a tenth of a point (as "In a year" has it): a
+## lone "+0.02 pts" has a sliver.
+const POINTS_FULL := 0.001
 
 
 ## Stage S13.5: how a value the scenario describes reads ([play.web] `levels`, `unit` as

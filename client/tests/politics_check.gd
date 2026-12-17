@@ -60,13 +60,15 @@ func _initialize() -> void:
 			return _fail("Parliament shows %d stances and %d places" % [panel.stance_rows.size(), panel._place_rows.size()])
 		# Stage S30: each party's support is a bar with its core marked, from the model's `core_vote`;
 		# a model without it shows no bar.
-		var core: PackedFloat64Array = main.game.cells("core_vote").get("values", PackedFloat64Array())
+		var core: PackedFloat64Array = main.game.cells(panel.core_row).get("values", PackedFloat64Array()) if panel.core_row != "" else PackedFloat64Array()
 		var shares: PackedFloat64Array = main.game.cells("vote_intention").get("values", PackedFloat64Array())
 		var labels: PackedStringArray = main.game.cells("vote_intention").get("labels", PackedStringArray())
 		var bars := 0
 		for row in panel._rows:
 			if (row["core"] as Control).visible:
 				bars += 1
+		if panel.core_row != "" and core.size() != labels.size():
+			return _fail("the scenario names %s for the cores, the model gives %s" % [panel.core_row, core])
 		if core.is_empty():
 			if bars > 0 or not panel.cores_shown.is_empty():
 				return _fail("bars of a core with no core in the model: %s" % [panel.cores_shown])
@@ -75,6 +77,11 @@ func _initialize() -> void:
 				if not row_visible(panel, i):
 					continue
 				var pair: Array = panel.cores_shown.get(labels[i], [])
+				# A party under the panel's least share has no bar.
+				if shares[i] < panel.CORE_LEAST:
+					if not pair.is_empty() or (panel._rows[i]["core"] as Control).visible:
+						return _fail("%s, at %.4f, has a bar" % [labels[i], shares[i]])
+					continue
 				if pair.size() != 2 or not is_equal_approx(float(pair[0]), shares[i]) or not is_equal_approx(float(pair[1]), core[i]):
 					return _fail("%s's bar shows %s, the model's share %.4f and core %.4f" % [labels[i], pair, shares[i], core[i]])
 				if shares[i] + 1e-9 < core[i]:

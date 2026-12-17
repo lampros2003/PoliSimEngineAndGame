@@ -92,6 +92,8 @@ var issues_shown := {}
 var scandals_shown := {}
 ## Stage S30: for the checks: each party's bar, by its label, as [its share, its core].
 var cores_shown := {}
+## Stage S30: the row of each party's core ([play.web] `core_vote`), or "" for none.
+var core_row := ""
 var _election: Label
 var _bar: Control
 var _grid: GridContainer
@@ -143,6 +145,8 @@ const RESULT_COLUMN := 56.0
 const MIDDLE := "2024"
 ## Stage S30: the width of a party's bar of support with its core, in px at 100% text.
 const CORE_BAR := 120.0
+## Stage S30: the least share of the vote whose bar is drawn (under it the bar was a few pixels).
+const CORE_LEAST := 0.05
 
 
 func _ready() -> void:
@@ -309,6 +313,7 @@ func build(play: Dictionary) -> void:
 ## places the scenario's [play.web] gives (`web`). Stage S18.4: and the map it names, a path
 ## from the scenario's folder (`folder`).
 func build_groups(board: Control, web := {}, folder := "") -> void:
+	core_row = str(web.get("core_vote", ""))  # stage S30
 	_build_stances(web.get("stances", []))
 	# Stage S15.3: the stances open first where there are any (the House above shows the
 	# parties); else the parties' table.
@@ -810,9 +815,9 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	# [play.politics] `scandal` names); none in a model without scandals.
 	var scandal: PackedFloat64Array = cells_of.call(str(settings.get("scandal", "scandal_running"))).get("values", PackedFloat64Array())
 	scandals_shown = {}
-	# Stage S30: each party's core (the model's `core_vote`, or the row [play.politics] `core` names),
-	# on the scale of the shares; none in a model without it, and then no bar.
-	var core: PackedFloat64Array = cells_of.call(str(settings.get("core", "core_vote"))).get("values", PackedFloat64Array())
+	# Stage S30: each party's core, the row [play.web] `core_vote` names, on the scale of the shares;
+	# none in a scenario that names none, and then no bar.
+	var core: PackedFloat64Array = cells_of.call(core_row).get("values", PackedFloat64Array()) if core_row != "" else PackedFloat64Array()
 	var has_core := core.size() == labels.size() and now.size() == labels.size()
 	var core_top := 0.0
 	if has_core:
@@ -872,7 +877,8 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 			else:
 				cells[2].add_theme_color_override("font_color", Palette.MUTED)
 		var bar: Control = line["core"]
-		bar.visible = has_core and line["swatch"].visible
+		# A party under CORE_LEAST of the vote has a bar of a few pixels, which says nothing: none.
+		bar.visible = has_core and line["swatch"].visible and share >= CORE_LEAST
 		if bar.visible:
 			bar.set_meta("share", share)
 			bar.set_meta("core", core[i])

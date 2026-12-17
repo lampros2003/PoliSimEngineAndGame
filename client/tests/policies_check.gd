@@ -109,7 +109,7 @@ func _initialize() -> void:
 	await process_frame
 	card = main.policy_card()
 	var names: PackedStringArray = card.level_names("planning_rules")
-	if names != PackedStringArray(["Very restrictive", "Restrictive", "As now", "Liberal", "Very liberal"]) or card.field_text("planning_rules") != "As now":
+	if names != PackedStringArray(["Very restrictive", "Restrictive", "As in 2024", "Liberal", "Very liberal"]) or card.field_text("planning_rules") != "As in 2024":
 		return _fail("planning rules offer %s, at %s" % [names, card.field_text("planning_rules")])
 	card.find_child("level_planning_rules_3", true, false).pressed.emit()
 	await _settle()
