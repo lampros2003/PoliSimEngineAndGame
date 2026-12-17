@@ -102,7 +102,12 @@ func _initialize() -> void:
 	await _month()
 	if board.nodes.has("policy:ev_grant") or not main.available_policies("Transport").has("policy:ev_grant"):
 		return _fail("the repealed grant is still on the board")
-	if Array(main.report.lines_shown).filter(func(l): return str(l) == "Electric car grant repealed").is_empty():
+	# Stage S36: with the rebels the change had, when it had any ("· 11 rebels").
+	var repealed := "Electric car grant repealed"
+	for c in main.game.changes():
+		if str(c["lever"]) == "ev_grant" and int(c.get("rebels", 0)) > 0:
+			repealed += " · %d rebel%s" % [int(c["rebels"]), "" if int(c["rebels"]) == 1 else "s"]
+	if Array(main.report.lines_shown).filter(func(l): return str(l) == repealed).is_empty():
 		return _fail("the report after the repeal: %s" % [main.report.lines_shown])
 	# A level policy: chosen by name, stored as its level.
 	main.open_node("policy:planning_rules")

@@ -39,6 +39,7 @@ const AnswerFigures := preload("res://scripts/answer_figures.gd")  # stage S28
 const Settings := preload("res://scripts/settings.gd")  # stage S29: every setting read one way
 const Pledges := preload("res://scripts/pledges.gd")  # stage S33
 const Cabinet := preload("res://scripts/cabinet.gd")  # stage S35
+const Party := preload("res://scripts/party.gd")  # stage S36
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
@@ -134,6 +135,11 @@ var _cabinet_button: Button
 ## what it was asked for (the month, the model, the bills waiting and the cabinet's changes) and
 ## `_next_tag` the newest request.
 var _next_cells := {}
+var _next_rows := {}  # stage S36: next month's result rows, with the cells
+## Stage S36: the party's base as the model has it after the last month ({} for a game with none),
+## and what the Parliament sheet last showed of it.
+var _party := {}
+var _party_shown: Array = []
 var _next_asked: Array = []
 var _next_tag := 0
 var _params_set := 0
@@ -334,9 +340,17 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	# said under its own heading; each note names the mod or the file it is about.
 	var mod_notes := PackedStringArray()
 	var scenario_notes := PackedStringArray()
+	# Stage S36: the mods the scenario adds (the cabinet and the party's base) are part of the game:
+	# one patching what another patched is how they were made to go together, and no news.
+	var play_ids := {}
+	for m in game.active_mods():
+		if m.get("play", false):
+			play_ids[str(m["id"])] = true
 	for note in game.mod_notes():
 		if note.contains(": [play] "):
 			scenario_notes.append(note)
+		elif _between(note, play_ids):
+			continue
 		else:
 			mod_notes.append(note)
 	var said := PackedStringArray()
@@ -347,6 +361,16 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	if not said.is_empty():
 		_show_message("\n".join(said))
 	_want_effects()
+
+
+## Stage S36: whether a mod note ("var capital_earned is patched by both cabinet and party; party
+## comes later") is about two of the mods in `ids`.
+static func _between(note: String, ids: Dictionary) -> bool:
+	var at := note.find(" is patched by both ")
+	if at < 0:
+		return false
+	var pair := note.substr(at + 20).get_slice(";", 0).split(" and ")
+	return pair.size() == 2 and ids.has(pair[0]) and ids.has(pair[1])
 
 
 ## Stage S20: back to the start screen for a new game: Menu, New game, or election night's
@@ -718,6 +742,8 @@ func _build_layout() -> void:
 			open_capital()  # stage S27: the capital's own account
 		elif key == "cabinet":
 			open_overlay("cabinet")  # stage S35
+		elif key == "party":
+			open_overlay("parliament")  # stage S36
 		else:
 			open_node(key))
 	add_child(report)
@@ -1433,6 +1459,9 @@ func _model_changed() -> void:
 	_next_asked = []
 	_cabinet_button.visible = not _cabinet.is_empty()
 	cabinet_panel.choosing = ""
+	_party = _read_party()  # stage S36
+	_next_rows.clear()
+	_party_shown = []
 
 
 func _headline_keys() -> Array:
@@ -1624,6 +1653,8 @@ func _refresh(stepped := false) -> void:
 		_cabinet_picks.clear()  # a month run has made the changes waiting
 		_next_cells.clear()
 		_cabinet_button.visible = not _cabinet.is_empty()  # none before the first month is in
+		_party = _read_party()  # stage S36: before the strip, whose flags warn of a challenge
+		_next_rows.clear()
 	_ask_next_month()
 	strip.set_flags(_flags())
 	# Stage S15.1: each situation in force flags its node.
@@ -1636,6 +1667,7 @@ func _refresh(stepped := false) -> void:
 	board.node_flags = flags
 	_show_pledges()  # stage S33
 	_show_cabinet(capital)  # stage S35
+	_show_party()  # stage S36
 	_refresh_popup(pending, capital)
 	_set_controls(not failed and not lost)
 	_fit_bar()  # stage S17.1: the figures' widths move with their values
@@ -2146,6 +2178,8 @@ func _ring_rect() -> Rect2:
 func _open_flag(flag: Dictionary) -> void:
 	if flag.get("cabinet", false):
 		open_overlay("cabinet")  # stage S35: a restless minister
+	elif flag.get("party", false):
+		open_overlay("parliament")  # stage S36: a challenge coming
 	elif str(flag.get("tone", "")) == "ask":
 		ask_dilemma()
 	elif str(flag.get("name", "")) != "":
@@ -2810,6 +2844,7 @@ func _group_content(key: String) -> Control:
 	card.build(node, entries.get(node["name"], {}), _group_drivers())
 	card.steps_of = func() -> Array: return _group_steps(key)  # stage S30: asked again as the effects arrive
 	card.set_stance(_stance_words(key))
+	card.set_bases(_group_bases(key))  # stage S36
 	card.follow.connect(func(target: String) -> void: _follow(target))
 	card.household_opened.connect(func(record: Dictionary) -> void:
 		popup.push(func() -> Control: return _household_content(record)))
@@ -4055,7 +4090,8 @@ func _term_cell(text: String, tone: Color, right := true, kind := "body", verdic
 ## Stage S5.5: true once the player's bloc is out of government.
 func _player_lost() -> bool:
 	var name := str(play.get("politics", {}).get("player", ""))
-	return name != "" and game.latest(name) == false
+	# Stage S36: a vote on your leadership lost ends the game as an election lost does.
+	return (name != "" and game.latest(name) == false) or game.latest("party_out") == true
 
 
 ## Stage S5.5: election night. The results, and the end of the game if the player lost.
@@ -4179,7 +4215,7 @@ func _flags() -> Array:
 					text = answer_words(label, str(option.get("label", "")), when)
 		if text != "":
 			answers.append({"key": "dilemma_" + name, "text": text, "tone": "answer", "doc": str(d.get("doc", "")), "dilemma": name, "answer": chosen, "when": when})
-	return asks + out + _cabinet_flags() + answers
+	return asks + out + _cabinet_flags() + _party_flags() + answers
 
 
 ## Stage S27: an answer the player gave, in one form wherever it is named (the strip's pennant
@@ -4242,6 +4278,7 @@ func ask_dilemma() -> void:
 		answer_figures = AnswerFigures.new()
 		answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
 		sheet.body.add_child(answer_figures)
+		answer_figures.set_stated(_party_answers(name))  # stage S36
 		answer_figures.awaiting(_answer_rows()[0].slice(0, 1))  # stage S30: approval alone stands whatever
 	else:
 		var lines := PackedStringArray()
@@ -4453,7 +4490,8 @@ func _snapshot_for_report(asked := 1) -> void:
 		for lever in board.available[key]["levers"]:
 			levers[lever] = game.latest(lever)
 	_report_from = {"step": game.steps_done(), "changes": game.changes().size(), "values": values,
-		"situations": _situations_on.duplicate(), "levers": levers, "asked": asked, "pledges": _pledges_now(), "cabinet": _cabinet.duplicate(true)}
+		"situations": _situations_on.duplicate(), "levers": levers, "asked": asked, "pledges": _pledges_now(), "cabinet": _cabinet.duplicate(true),
+		"party": _party.duplicate(true)}
 
 
 ## Stage S13.6: the month's report: the bills put to the Commons, the figures that moved
@@ -4508,6 +4546,11 @@ func _build_report() -> void:
 		# crates/core/src/sim.rs, `passes`).
 		if c.get("cost") != null and float(c["cost"]) >= 0.0:
 			bills[-1]["price"] = _spent_on(c)
+		# Stage S36: your own MPs who voted against it, a figure after what became of it.
+		if int(c.get("rebels", 0)) > 0 and not c.get("refused", false):
+			var rebels := int(c["rebels"])
+			bills[-1]["figure"] = str(bills[-1]["figure"]) + " · %d rebel%s" % [rebels, "" if rebels == 1 else "s"]
+			bills[-1]["text"] = str(bills[-1]["text"]) + " · %d rebel%s" % [rebels, "" if rebels == 1 else "s"]
 	if int(from["step"]) == 0 and bills.is_empty() and decisions.is_empty():
 		return  # the base month: nothing before it to compare with, and nothing put forward
 	var moves := []
@@ -4586,7 +4629,8 @@ func _build_report() -> void:
 	var cut := "%d of %d months" % [months, asked] if months < asked else ""
 	var pledged := _pledge_turns(from.get("pledges", {}))  # stage S33
 	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))  # stage S35
-	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Cabinet", cabinet_news], ["Your pledges", pledged], ["Election", elections],
+	var party_news := _party_turns(from.get("party", {}), int(from["changes"]))  # stage S36
+	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Cabinet", cabinet_news], ["Party", party_news], ["Your pledges", pledged], ["Election", elections],
 		["Your answers", decisions], ["Moved most", top], ["Question", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
@@ -4608,7 +4652,8 @@ func _build_report() -> void:
 	var said := top.slice(0, 2).map(func(m): return str(m["text"]).replace("  ", " "))
 	var news := "%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"]
 	if not (bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and decisions.is_empty() and stopped.is_empty()
-			and not cabinet_news.any(func(line): return line.get("news", false))):
+			and not cabinet_news.any(func(line): return line.get("news", false))
+			and not party_news.any(func(line): return line.get("news", false))):
 		# Stage S25: the month's news goes on the line once the report is closed (the line was
 		# empty after a month whose report opened): `_month_news` waits for it.
 		_month_news = news
@@ -4751,11 +4796,18 @@ func _capital_ledger(first: int) -> Array:
 
 ## Stage S27: the ledger's middle in words, as the report and the capital's card say it: "Earned
 ## +6.7, bills −31.6" (either part alone when the other is nought).
-static func _earned_words(earned: float, spent: float) -> String:
+static func _earned_words(earned: float, spent: float, base := 0.0) -> String:
 	var parts := PackedStringArray()
 	# Stage S35: a month that took more than it gave "lost 5.6" ("earned −5.6" read as a slip).
 	if not Format.is_nought(Format.signed(earned, 1)):
 		parts.append("lost %.1f" % -earned if earned < 0.0 else "earned " + Format.signed(earned, 1))
+	# Stage S36: the part of it your base added or took, beside it: "earned +4.9 (your base −0.5)".
+	if not Format.is_nought(Format.signed(base, 1)):
+		var of_it := "your base " + Format.signed(base, 1)
+		if parts.is_empty():
+			parts.append(of_it)
+		else:
+			parts[0] += " (%s)" % of_it
 	if spent > 0.0:
 		parts.append("bills " + Format.signed(-spent, 1))
 	var words := ", ".join(parts)
@@ -4771,7 +4823,22 @@ func _capital_account(from: Dictionary) -> Array:
 	var ledger := _capital_ledger(int(from["step"]))
 	if ledger.is_empty() or (float(ledger[2]) <= 0.0 and absf(float(ledger[3]) - float(ledger[0])) < 0.05):
 		return []
-	return [_report_line(_earned_words(float(ledger[1]), float(ledger[2])), "%.1f → %.1f" % [float(ledger[0]), float(ledger[3])], "plain", "capital", "  ")]
+	# Stage S36: and the part of what was earned that your base added or took ("your base −0.4").
+	var base := _party_funds(int(from["step"]))
+	return [_report_line(_earned_words(float(ledger[1]), float(ledger[2]), base), "%.1f → %.1f" % [float(ledger[0]), float(ledger[3])], "plain", "capital", "  ")]
+
+
+## Stage S36: what the party's base added to the political capital earned from month `first` to the
+## last one run (below 0: took away); 0 for a game without the party's base.
+func _party_funds(first: int) -> float:
+	if _party.is_empty():
+		return 0.0
+	var values: PackedFloat64Array = game.series("party_funds")
+	var total := 0.0
+	for i in range(maxi(first, 0), mini(game.steps_done(), values.size())):
+		if not is_nan(values[i]):
+			total += values[i]
+	return snappedf(total, 0.1)
 
 
 static func _report_line(name: String, figure: String, tone: String, key: String, joined := " ") -> Dictionary:
@@ -5187,6 +5254,7 @@ func _process(_delta: float) -> void:
 				_measured.clear()  # the new month's table is to come; the last one's links stay shown
 				effects_running = false
 				_announce_election()
+				_announce_leadership()  # stage S36
 				ask_dilemma.call_deferred()
 				if game.steps_done() >= term and not term_announced:
 					_announce_term.call_deferred()
@@ -5364,7 +5432,7 @@ func _show_cabinet(capital: float) -> void:
 ## Stage S35: asks for next month as the game stands when the month, the model, the bills waiting
 ## or the cabinet's changes are not what it was last asked for.
 func _ask_next_month() -> void:
-	if _cabinet.is_empty() or not game.has_method("request_next_month"):
+	if (_cabinet.is_empty() and _party.is_empty()) or not game.has_method("request_next_month"):
 		return
 	var now := _next_month_inputs()
 	if now == _next_asked:
@@ -5393,6 +5461,7 @@ func _take_next_month(event: Dictionary) -> void:
 		_ask_next_month()
 		return
 	_next_cells = event.get("cells", {})
+	_next_rows = event.get("rows", {})  # stage S36
 	var fresh: PackedFloat64Array = _next_cells.get("cabinet_fresh", PackedFloat64Array())
 	var pick: PackedFloat64Array = _next_cells.get("cabinet_pick", PackedFloat64Array())
 	var posts: Array = _cabinet.get("posts", [])
@@ -5407,6 +5476,7 @@ func _take_next_month(event: Dictionary) -> void:
 		return
 	var capital := _show_capital()
 	_show_cabinet(capital)
+	_show_party()  # stage S36
 	_refresh_popup(game.pending(), capital)
 
 
@@ -5428,7 +5498,7 @@ func _loyalty_moves() -> Array:
 	var policy: PackedFloat64Array = _next_cells.get("cabinet_policy", PackedFloat64Array())
 	var coming := _loyalty_next()
 	if policy.is_empty() or coming.is_empty():
-		return []
+		return _party_moves()
 	var sitting := {}
 	for p in _cabinet.get("posts", []):
 		sitting[int(p["holder"])] = true
@@ -5446,7 +5516,7 @@ func _loyalty_moves() -> Array:
 		out.append({"name": words[words.size() - 1] if not words.is_empty() else str(m["name"]), "full": str(m["name"]),
 			"move": move, "worse": next < line and float(m["loyalty"]) >= line})
 	out.sort_custom(func(a, b): return absf(float(a["move"])) > absf(float(b["move"])))
-	return out
+	return out + _party_moves()
 
 
 ## Stage S35: a minister from the back benches for `post` (0 leaves it empty), from next month.
@@ -5582,3 +5652,168 @@ func scandal_minister(question: String) -> String:
 	if int(post["holder"]) <= 0:
 		return ""
 	return "[b]%s[/b], %s" % [str(_cabinet["ministers"][int(post["holder"]) - 1]["name"]), str(post["label"])]
+
+
+# ---------------------------------------------------------------------------- the party's base
+
+## Stage S36: the party's base as the model has it after the last month ({} for a game with none).
+func _read_party() -> Dictionary:
+	if game == null:
+		return {}
+	return Party.read(game, catalogue)
+
+
+## Stage S36: where the party's standing will be next month with the changes waiting (below 0
+## while none waits, or next month is not in yet).
+func _party_next() -> float:
+	if _party.is_empty() or (_cabinet_picks.is_empty() and game.pending().is_empty()):
+		return -1.0
+	var v: Variant = _next_rows.get("party_standing_new")
+	return float(v) if v != null else -1.0
+
+
+## Stage S36: the Parliament sheet's party block, each party's base groups and its places, drawn
+## again only when they or next month's figure change (drawn on every refresh, the block's group
+## links lost the keys' focus).
+func _show_party() -> void:
+	if politics == null or politics.party_block == null:
+		return
+	var now := [_party, _party_next()]
+	if now == _party_shown:
+		return
+	_party_shown = now
+	politics.show_party(_party, float(now[1]))
+
+
+## Stage S36: what the changes waiting do to the party's standing next month, on the loyalty line
+## under a policy's change: [{name "Party", full, move, worse, party}] ([] when it rounds to nought).
+func _party_moves() -> Array:
+	if _party.is_empty() or (game.pending().is_empty() and _cabinet_picks.is_empty()):
+		return []
+	var policy: Variant = _next_rows.get("party_policy")
+	if policy == null or roundf(float(policy)) == 0.0:
+		return []
+	var line := float(_party.get("line", 30.0))
+	var next := _party_next()
+	return [{"name": "Party", "full": "Your party", "move": roundf(float(policy)), "party": true,
+		"worse": next >= 0.0 and next < line and float(_party["standing"]) >= line}]
+
+
+## Stage S36: a pennant while the party's standing is below the line: "Leadership challenge in 3
+## months". It opens the Parliament sheet.
+func _party_flags() -> Array:
+	var words := Party.warning(_party)
+	if words == "":
+		return []
+	return [{"key": "party_challenge_coming", "text": words, "since": " · Party %d" % floori(float(_party["standing"])), "tone": "bad", "party": true}]
+
+
+## Stage S36: the party's news in the month's report, against where it stood before (`was`): its
+## standing where it moved clearly ("Party 62 → 55"), a challenge coming, and a vote on your
+## leadership won. Only news opens the report (`news`); a warning still running is named again.
+func _party_turns(was: Dictionary, first_change := 0) -> Array:
+	var out := []
+	if _party.is_empty() or was.is_empty():
+		return out
+	var now := floori(float(_party["standing"]))
+	var then := floori(float(was["standing"]))
+	var line := float(_party["line"])
+	var crossed := (float(_party["standing"]) < line) != (float(was["standing"]) < line)
+	if absi(now - then) >= PARTY_CLEAR or crossed:
+		var moved := _report_line("Party", "%d → %d" % [then, now], "good" if now > then else "bad", "party", "  ")
+		moved["news"] = true
+		out.append(moved)
+	var changes := game.changes()
+	for i in range(first_change, changes.size()):
+		var c: Dictionary = changes[i]
+		if str(c["lever"]) == Party.QUESTION and int(c["value"]) == 2 and not lost:
+			var won := _report_line("Vote on your leadership", "won", "good", "party", ": ")
+			won["news"] = true
+			out.append(won)
+	var words := Party.warning(_party)
+	if words != "":
+		var warn := _report_line(words, "Party %d" % now, "bad", "party", " · ")
+		warn["news"] = Party.warning(was) == ""
+		out.append(warn)
+	return out
+
+
+## Stage S36: the move in the party's standing the month's report names (a smaller one is the
+## gauge's alone).
+const PARTY_CLEAR := 3
+
+
+## Stage S36: a vote on your leadership lost: the game ends as an election lost ends it, on a sheet
+## with the verdict, the party's standing and the chance the vote had, and the ways on.
+func _announce_leadership() -> void:
+	if lost or game.latest("party_out") != true:
+		return
+	_party = _read_party()  # the month's own (the screen reads it after the events)
+	lost = true
+	strip.show_line("Out of office", true, 0.0)
+	Sound.play("election")
+	_show_dialog("Leadership lost", "")
+	var top := HBoxContainer.new()
+	top.name = "leadership"
+	top.add_theme_constant_override("separation", 24)
+	var plate := plate_for("election_lost", "vote", "brick")
+	if plate != null:
+		plate.custom_minimum_size = Vector2(PoliticsPanel.PLATE_SIDE, PoliticsPanel.PLATE_SIDE)
+		plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		top.add_child(plate)
+	var figures := HBoxContainer.new()
+	figures.add_theme_constant_override("separation", 32)
+	figures.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var said := [["Your government", PoliticsPanel.verdict_figure("Out of office", "bad")],
+		["Party", PoliticsPanel.verdict_figure("%d" % floori(float(_party["standing"])), "neither")],
+		["Chance of losing", PoliticsPanel.verdict_figure(Party.odds({"odds": _party["faced"]}), "neither")]]
+	for pair in said:
+		var column := VBoxContainer.new()
+		column.add_child(Palette.caps(str(pair[0])))
+		column.add_child(pair[1])
+		figures.add_child(column)
+	top.add_child(figures)
+	_dialog.body.add_child(top)
+	_dialog.add_action("New game", new_game, true).name = "new_game"
+	if FileAccess.file_exists(save_path):
+		_dialog.add_action("Load", func() -> void:
+			_dialog.close()
+			load_game()).name = "load_save"
+
+
+## Stage S36: a leadership challenge's figures that the model states, for its question's sheet:
+## what each answer gives the party's standing ("+30"; facing the vote gives it only if you win)
+## and the chance of losing your leadership ("35%" facing the vote, "0%" otherwise). [] for any
+## other question. (A look ahead would give the vote's own draw away.)
+func _party_answers(name: String) -> Array:
+	if name != Party.QUESTION or _party.is_empty():
+		return []
+	var relief: Array = _party["relief"]
+	var party := PackedStringArray()
+	var gains := []
+	for v in relief:
+		party.append(Format.signed(roundf(float(v))))
+		gains.append(float(v))
+	var chance := float(_party["odds"])
+	return [{"label": "Party", "texts": party, "d": gains, "better": "high"},
+		{"label": "Chance of losing", "texts": PackedStringArray(["0%", Party.odds(_party), "0%"]), "d": [0.0, chance, 0.0], "better": "low"}]
+
+
+## Stage S36: the parties whose base a group is, for its card's tags: [{label, colour}], the
+## player's party first ([] for a game without the party's base).
+func _group_bases(key: String) -> Array:
+	if _party.is_empty():
+		return []
+	var group := key.trim_prefix("group:")
+	var labels: PackedStringArray = game.cells(str(politics.settings.get("intention", ""))).get("labels", PackedStringArray())
+	var keys: Dictionary = _party.get("base_keys", {})
+	var player := int(_party["player"])
+	var order: Array = [player]
+	for b in keys:
+		if int(b) != player:
+			order.append(int(b))
+	var out := []
+	for b in order:
+		if keys.has(b) and b < labels.size() and (keys[b] as Array).has(group):
+			out.append({"label": labels[b], "colour": PoliticsPanel.BLOC_COLOURS[b % PoliticsPanel.BLOC_COLOURS.size()]})
+	return out

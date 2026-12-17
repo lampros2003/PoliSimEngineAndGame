@@ -355,6 +355,11 @@ func _loyalty_line(card: Control) -> String:
 	for i in moves.size():
 		var label: Label = line.get_child(i)
 		var m: Dictionary = moves[i]
+		if m.get("party", false):
+			# Stage S36: the party's standing, last, as party_check checks it.
+			if label.text != "Party " + Format.signed(roundf(float(main._next_rows["party_policy"]))):
+				return "the policy card's party move reads \"%s\"" % label.text
+			continue
 		var number := -1
 		for x in main._cabinet["ministers"]:
 			if str(x["name"]) == str(m["full"]):

@@ -491,3 +491,26 @@ fn a_loaded_game_keeps_a_parameter_set_since_the_last_month() {
     second.step().unwrap();
     assert_eq!(second.history().hashes, first.history().hashes);
 }
+
+/// Stage S36: with the party's base, a bill that moves away from the party's places loses rebels:
+/// the preview shows the vote the month then holds, and a save keeps them (version 9).
+#[test]
+fn rebels_are_foreseen_counted_and_saved() {
+    let uk = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/uk");
+    let scenario = uk.join("scenarios/2025.toml");
+    let mods = [uk.join("cabinet"), uk.join("party")];
+    let mut session = Session::open_with_params(&scenario, &mods, None, &[]).unwrap();
+    session.step().unwrap();
+    session.set_lever("corporation_tax_rate", Value::Float(0.20)).unwrap();
+    let preview = session.vote_preview("corporation_tax_rate", &Value::Float(0.20)).unwrap();
+    assert!(preview.rebels > 0, "{preview:?}");
+    session.step().unwrap();
+    let change = session.changes().iter().find(|c| c.lever == "corporation_tax_rate").unwrap().clone();
+    assert_eq!((change.rebels, change.votes_for, change.passed), (preview.rebels, preview.votes_for, preview.passes));
+    // A cut back towards the party's place brings none.
+    assert_eq!(session.vote_preview("corporation_tax_rate", &Value::Float(0.25)).unwrap().rebels, 0);
+
+    let bytes = session.save();
+    let loaded = Session::load(&scenario, &bytes).unwrap();
+    assert_eq!(loaded.changes(), session.changes());
+}

@@ -356,6 +356,31 @@ Otherwise it is voted on as above, its cost kept with the vote; if it passes, it
 is added to the step's spending. After the last change, the engine stores the step's
 spending in `spent` (0 if there were no bills). A command that sets `spent` is an error.
 
+### Rebels (stage S36)
+
+A lever with a leaning and a range (`max` above `min`) may list **`rebels`**: the governing
+party's own MPs who vote against a bill on it because it leaves the party's place. Each entry
+names two national real parameters, vars or states of unit `1`, not money:
+
+```toml
+[lever.corporation_tax_rate]
+leaning = "right"
+range = [0.0, 0.5]
+rebels = [{ place = "party_at_corporation_tax_rate_state", rate = "party_rate_corporation_tax_rate_state" }]
+```
+
+`place` is where the party stands, as a share of the lever's range from `min` (0 at `min`, 1 at
+`max`; outside that is allowed), and `rate` the rebels for a move of the whole range away from
+it. For a bill from `old` to `new`, with `a` and `b` their shares of the range, each entry
+gives `rate * max(0, abs(a - place) - abs(b - place))`: only the part of the move that takes
+the lever further from the place counts, and a move towards it counts nothing. The rebels are
+the sum over the entries, plus one millionth, rounded down, and no more than the leader's seats
+(0 when the sum is not a finite number above 0). They are taken from the votes for the bill
+before it is counted against the rule above, so a bill can fail on its rebels. The values are
+read when the step starts, as `capital_factor` is (a var's from the last step). Every vote keeps
+its rebels (0 for a refused bill or a lever without `rebels`); a saved game (version 9) keeps
+them, and older saves load with none. It needs a legislature.
+
 The model says how capital is earned and that spending reduces it, in the capital's own
 `next` formula, which reads `spent`; for example
 `clamp(political_capital - capital_spent + capital_earned, 0.0, 100.0)`.
@@ -589,7 +614,10 @@ parameter and parameter respectively, or in money, or in another unit than the c
 `spent` lever with a leaning; a `capital_weight` that is not a number of at least 0, or on
 a lever without a leaning; a `capital_factor` without political capital, on a lever without a
 leaning, or naming anything but a national real parameter, var or state of unit `1` that is not
-money. For renames: an old name that is still a name in the model; a
+money. For rebels: `rebels` that is not a list of tables each with exactly `place` and `rate`;
+either naming anything but a national real parameter, var or state of unit `1` that is not money;
+`rebels` on a lever without a leaning or without a range whose `max` is above its `min`, or in a
+model without a legislature. For renames: an old name that is still a name in the model; a
 new name that is not text, or that leads, through the chain, to no element or round in a
 circle.
 

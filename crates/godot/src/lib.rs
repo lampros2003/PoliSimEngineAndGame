@@ -481,11 +481,16 @@ fn listed(play: &polisim_core::RawTable) -> bool {
 /// Stage S7.1: a scenario file as the start screen lists it, if it has a `[play] title`.
 /// Stage S35: the mods a scenario's `[play]` adds to a game (`[play.cabinet] mod`, a folder
 /// relative to the scenario), made whole; none when it names none or the folder is not there.
+/// Stage S36: then `[play.party] mod`, the party's base, in that order.
 fn play_mods(path: &std::path::Path) -> Vec<PathBuf> {
     let Ok(play) = polisim_core::scenario_play(path) else { return Vec::new() };
-    let named = play.get("cabinet").and_then(|c| c.get("mod")).and_then(|m| m.as_str());
-    let found = named.and_then(|m| path.parent().map(|dir| dir.join(m))).and_then(|dir| dir.canonicalize().ok());
-    found.into_iter().collect()
+    let mut out = Vec::new();
+    for table in ["cabinet", "party"] {
+        let named = play.get(table).and_then(|c| c.get("mod")).and_then(|m| m.as_str());
+        let found = named.and_then(|m| path.parent().map(|dir| dir.join(m))).and_then(|dir| dir.canonicalize().ok());
+        out.extend(found);
+    }
+    out
 }
 
 fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
@@ -1794,6 +1799,8 @@ impl PoliSim {
         d.set("passes", preview.passes);
         d.set("cost", preview.cost.unwrap_or(-1.0));
         d.set("affordable", preview.affordable);
+        // Stage S36: the leading bloc's members who would vote against it (`votes_for` leaves them out).
+        d.set("rebels", preview.rebels);
         // Stage S21: each bloc, as the catalogue names the legislature's dimension's members,
         // with its seats and whether it votes for the bill.
         if let (Some(chamber), Some(legislature)) = (&self.view.chamber, model.legislature) {
@@ -2169,6 +2176,7 @@ impl PoliSim {
             d.set("seats", c.seats);
             d.set("cost", c.cost.unwrap_or(-1.0));
             d.set("refused", c.refused);
+            d.set("rebels", c.rebels); // stage S36
             out.push(&d.to_variant());
         }
         out

@@ -106,6 +106,45 @@ class Words:
 			return "bad"
 		return "nothing"
 
+	## Stage S36: a gauge from 0 to 100 and its figures, in one row: the figure, last month's move
+	## ("−8", "+3"; nothing when none) and, while changes wait, where it will be next month ("→ 42",
+	## as the top bar says what bills waiting leave of the capital) with a ghost tick on the gauge.
+	## `next` below 0 is none. The Cabinet sheet's loyalty and the Parliament sheet's party standing
+	## (`what` names it in the tips: "Loyalty", "Party").
+	static func meter(value: float, was: float, line: float, next: float, what: String) -> HBoxContainer:
+		var top := HBoxContainer.new()
+		top.name = "meter"
+		top.add_theme_constant_override("separation", 8)
+		var gauge := Gauge.new(Palette.em(96))
+		gauge.name = "gauge"
+		gauge.set_loyalty(value, line)
+		top.add_child(gauge)
+		var figure := Label.new()
+		figure.name = "figure"
+		figure.text = "%d" % floori(value)  # 34.6 is below a line at 35: "34", not "35"
+		Palette.set_type(figure, "caption")
+		figure.add_theme_font_override("font", Palette.text(600))
+		top.add_child(figure)
+		var moved := floori(value) - floori(was)
+		if moved != 0:
+			var move := Label.new()
+			move.name = "moved"
+			move.text = Format.signed(moved)
+			Palette.set_type(move, "caption")
+			Palette.verdict(move, "good" if moved > 0 else "bad")
+			Focus.tip(move, "%s %s on last month" % [what, move.text])
+			top.add_child(move)
+		if next >= 0.0 and floori(next) != floori(value):
+			gauge.next = next
+			var coming := Label.new()
+			coming.name = "next"
+			coming.text = "→ %d" % floori(next)
+			Palette.set_type(coming, "caption")
+			Palette.verdict(coming, "bad" if next < line and value >= line else "waiting")
+			Focus.tip(coming, "%s next month with the changes waiting" % what)
+			top.add_child(coming)
+		return top
+
 
 ## A minister's face: a roundel with their initials. An empty post's is a ring with nothing in it.
 class Roundel extends Control:
@@ -429,41 +468,8 @@ class Sheet extends VBoxContainer:
 		box.add_theme_constant_override("separation", 0)
 		box.custom_minimum_size = Vector2(_widths["loyalty"], 0)
 		box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var top := HBoxContainer.new()
-		top.add_theme_constant_override("separation", 8)
-		var gauge := Gauge.new(Palette.em(96))
-		gauge.name = "gauge"
-		gauge.set_loyalty(float(m["loyalty"]), float(data["line"]))
-		top.add_child(gauge)
-		var figure := Label.new()
-		figure.name = "figure"
-		figure.text = "%d" % floori(float(m["loyalty"]))  # 34.6 is below a line at 35: "34", not "35"
-		Palette.set_type(figure, "caption")
-		figure.add_theme_font_override("font", Palette.text(600))
-		top.add_child(figure)
-		# Stage S35: last month's move beside the figure ("−8", "+3"; nothing when none).
-		var moved := floori(float(m["loyalty"])) - floori(float(m["was"]))
-		if moved != 0:
-			var move := Label.new()
-			move.name = "moved"
-			move.text = Format.signed(moved)
-			Palette.set_type(move, "caption")
-			Palette.verdict(move, "good" if moved > 0 else "bad")
-			Focus.tip(move, "Loyalty %s on last month" % move.text)
-			top.add_child(move)
-		# Stage S35: where loyalty will be next month with the changes waiting ("→ 42"), as the top
-		# bar says what bills waiting leave of the capital; a ghost tick marks it on the gauge.
 		var number := int(m["number"])
-		if next.has(number) and floori(float(next[number])) != floori(float(m["loyalty"])):
-			gauge.next = float(next[number])
-			var coming := Label.new()
-			coming.name = "next"
-			coming.text = "→ %d" % floori(float(next[number]))
-			Palette.set_type(coming, "caption")
-			var below := float(next[number]) < float(data["line"]) and float(m["loyalty"]) >= float(data["line"])
-			Palette.verdict(coming, "bad" if below else "waiting")
-			Focus.tip(coming, "Loyalty next month with the changes waiting")
-			top.add_child(coming)
+		var top := Words.meter(float(m["loyalty"]), float(m["was"]), float(data["line"]), float(next.get(number, -1.0)), "Loyalty")
 		box.add_child(top)
 		if bool(m["restless"]) and int(m["post"]) >= 0:
 			var warn := Label.new()

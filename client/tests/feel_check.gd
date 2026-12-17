@@ -117,7 +117,7 @@ func _initialize() -> void:
 	var lines: PackedStringArray = main.report.lines_shown.duplicate()
 	# The capital pays for the first bill in line, and not then for the second.
 	var refused := Array(lines).filter(func(l): return l.contains(": refused, "))  # stage S22: "refused, 9.5 short"
-	var passed := Array(lines).filter(func(l): return l.ends_with(": passed"))
+	var passed := Array(lines).filter(func(l): return l.get_slice(" · ", 0).ends_with(": passed"))  # stage S36: with any rebels after
 	# Stage S19: a figure that moved is its name and its signed change (an arrow stood between).
 	var moves := Array(lines).filter(func(l): return l.contains("  +") or l.contains("  −"))
 	if not main.report.visible or refused.is_empty() or passed.is_empty() or moves.size() < 3:

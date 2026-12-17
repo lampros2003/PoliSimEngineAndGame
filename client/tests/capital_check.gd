@@ -116,7 +116,9 @@ func _initialize() -> void:
 	var line: Dictionary = sections[1][1][0]
 	var words := str(line["name"])
 	var ends := str(line["figure"]).split(" → ")
-	var earned := float(words.get_slice("Earned ", 1).get_slice(",", 0).replace("+", ""))
+	# Stage S36: the part of it the party's base gave stands after it in brackets.
+	var earned_words := words.get_slice("Earned ", 1).get_slice(",", 0).get_slice(" (", 0)
+	var earned := float(earned_words.replace("+", ""))
 	var spent := float(words.get_slice("bills ", 1).replace(main.Format.MINUS, ""))
 	if ends.size() != 2 or ends[1] != main._capital.get_meta("value").text or absf(float(ends[0]) + earned - spent - float(ends[1])) > 0.051 \
 			or absf(spent - paid) > 0.051 or earned <= 0.0:
@@ -126,7 +128,7 @@ func _initialize() -> void:
 	await _settle()
 	var card = main.indicator_card()
 	if card == null or card.name_shown != str(main.catalogue["capital"]) or main.capital_account_shown.is_empty() \
-			or not Array(main.capital_account_shown[0][1]).has("Earned " + words.get_slice("Earned ", 1).get_slice(",", 0)):
+			or not Array(main.capital_account_shown[0][1]).has("Earned " + earned_words):
 		return _fail("the capital's chip opened %s with the account %s" % [main.popup_kind(), main.capital_account_shown])
 	main.close_popup()
 	await _settle()

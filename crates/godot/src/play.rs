@@ -130,6 +130,8 @@ const PLEDGES: Shape = Table(&[("offered", NAMES), ("choose", Count(8)), ("stake
 // Stage S35: the cabinet: the mod that brings it (a folder beside the scenario), and each side
 // a minister may lean to, by the model's name, with the group whose pictogram stands for it.
 const CABINET: Shape = Table(&[("mod", Text), ("sides", Map(&Text))]);
+// Stage S36: the party's base: the mod that brings it (a folder beside the scenario).
+const PARTY: Shape = Table(&[("mod", Text)]);
 const PLATE: Shape = Table(&[("icon", Text), ("tone", Tone), ("beside", TEXTS)]);
 const PLAY: Shape = Table(&[
     ("title", Text),
@@ -156,6 +158,7 @@ const PLAY: Shape = Table(&[
     ("web", WEB),
     ("pledges", PLEDGES),
     ("cabinet", CABINET),
+    ("party", PARTY),
 ]);
 
 const TONES: [&str; 5] = ["ochre", "blue", "brick", "sage", "ink"];

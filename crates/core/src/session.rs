@@ -8,7 +8,7 @@
 //! Session file, all integers little-endian, text as a `u16` length plus UTF-8:
 //!
 //! ```text
-//! "PSIMSESS"   format u32 (7)
+//! "PSIMSESS"   format u32 (9)
 //! mods         version 3: u32 count; each mod the player chose beyond the scenario's own,
 //!              as its folder (text)
 //! engine save  u64 length + bytes (see save.rs)
@@ -29,6 +29,7 @@
 //!              one step before (see save.rs), which loading steps once again
 //! election     version 7: u8 0 (none) or 1, then: steps done after it u64; u32 count; each
 //!              name text, then the cells after it and before it, each u64 length, f64 each
+//! rebels       version 9 (stage S36): one i64 per change, in the changes' order
 //! checksum     version 8 (stage S29): 32 bytes, SHA-256 of every byte before it
 //! ```
 //!
@@ -65,8 +66,9 @@ const MAGIC: &[u8; 8] = b"PSIMSESS";
 /// it was refused (S12.4); 5 the effects table kept (S14.3; older games load without one);
 /// 6 the run a month before the save (S21; older games load without the last month's
 /// per-record results until a month has run); 7 the legislature as the last election left it
-/// (S23; older games load without it); 8 a checksum of the file at its end (S29).
-const SAVE_VERSION: u32 = 8;
+/// (S23; older games load without it); 8 a checksum of the file at its end (S29); 9 each
+/// change's rebels (S36; older games load with none).
+const SAVE_VERSION: u32 = 9;
 
 /// Stage S23: the last election, for what the end of a term says of it after a load: the
 /// month it was held in (as steps done after it) and the legislature's seats and who governs,
@@ -93,6 +95,9 @@ pub struct Change {
     /// a game saved before version 4), and whether it was refused for want of it.
     pub cost: Option<f64>,
     pub refused: bool,
+    /// Stage S36: the leading bloc's members who voted against it (0 in a game saved before
+    /// version 9).
+    pub rebels: i64,
 }
 
 /// Every result of every step, by name. Money is in minor units; true/false is 1 or 0.
@@ -856,7 +861,18 @@ impl Session {
                 let vote = self.sim.votes().iter().rev().find(|v| v.step == index && v.lever == lever);
                 let (passed, votes_for, seats) = vote.map(|v| (v.passed, v.votes_for, v.seats)).unwrap_or((true, 0, 0));
                 let (cost, refused) = vote.map(|v| (v.cost, v.refused)).unwrap_or((None, false));
-                self.changes.push(Change { step: index, lever, value, passed, votes_for, seats, cost, refused });
+                let rebels = vote.map_or(0, |v| v.rebels);
+                self.changes.push(Change {
+                    step: index,
+                    lever,
+                    value,
+                    passed,
+                    votes_for,
+                    seats,
+                    cost,
+                    refused,
+                    rebels,
+                });
             }
         }
         Ok(())
@@ -1240,6 +1256,10 @@ impl Session {
             }
             None => out.push(0),
         }
+        // Version 9 (stage S36): each change's rebels, at the end, so the layout before is as it was.
+        for change in &self.changes {
+            out.extend_from_slice(&change.rebels.to_le_bytes());
+        }
         // Version 8 (stage S29): the checksum.
         let checksum: [u8; 32] = Sha256::digest(&out).into();
         out.extend_from_slice(&checksum);
@@ -1321,7 +1341,7 @@ impl Session {
             } else {
                 (None, false)
             };
-            session.changes.push(Change { step, lever, value, passed, votes_for, seats, cost, refused });
+            session.changes.push(Change { step, lever, value, passed, votes_for, seats, cost, refused, rebels: 0 });
         }
         let mut history = History::default();
         for _ in 0..r.u32()? {
@@ -1399,6 +1419,12 @@ impl Session {
                 cells.insert(name, (after, before));
             }
             session.election = Some(Election { steps_done, cells });
+        }
+        if version >= 9 {
+            r.fits(session.changes.len(), 8)?;
+            for change in &mut session.changes {
+                change.rebels = r.u64()? as i64;
+            }
         }
         if r.pos != bytes.len() {
             return Err(damaged());

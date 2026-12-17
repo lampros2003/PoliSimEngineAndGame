@@ -232,6 +232,7 @@ class BillMarks extends HBoxContainer:
 	var _ayes := 0
 	var _noes := 0
 	var _against := ""  # stage S21: who votes against, when the preview says
+	var rebels := 0  # stage S36: the governing party's own MPs who vote against
 	## Stage S24: who votes against, shown. Stage S25: on a line of its own under the row, which
 	## the row's maker places (`against` is not in the row); what the capital leaves is the top
 	## bar's ("50.7 → 44.5", while a bill waits) and is no longer said in the row.
@@ -387,6 +388,7 @@ class BillMarks extends HBoxContainer:
 			_noes = int(preview.get("seats", 0)) - _ayes
 			passes = preview.get("passes", false)
 			_against = blocs_against(preview)
+			rebels = int(preview.get("rebels", 0))  # stage S36
 		_paint()
 
 	## Stage S21: the vote's place: what the bill lacks in capital while it cannot be paid for
@@ -405,6 +407,10 @@ class BillMarks extends HBoxContainer:
 			# Stage S26: the count in its one form (Format.vote), on the card and in its words alike.
 			vote.text = Format.vote(_ayes, _noes)
 			var told := ("The Commons would pass it, %s" if passes else "The Commons would vote it down, %s") % Format.vote(_ayes, _noes)
+			# Stage S36: your own MPs who vote against it, as a figure on the line ("· 30 rebels").
+			if rebels > 0:
+				told += ", %d of your own MPs against" % rebels
+				vote.text += "  ·  %d rebel%s" % [rebels, "" if rebels == 1 else "s"]
 			var needed := (_ayes + _noes) / 2 + 1
 			if not passes and _ayes < needed:
 				# Stage S21: why it falls: how far short of a majority, and who votes against when the
@@ -1220,7 +1226,8 @@ func show_vote(name: String, preview: Dictionary, left := -1.0) -> void:
 ## Stage S35: how the changes waiting move ministers' loyalty next month, after the monthly cap:
 ## `moves` is [{name, full, move, worse}], `name` the minister's surname and `worse` true for one
 ## the changes take below the restless line (the worse mark). Shown under the first row with a
-## change waiting: "Marsh loyalty −15", "Petrie +15".
+## change waiting: "Marsh loyalty −15", "Petrie +15". Stage S36: the party's standing last, an
+## entry with `party` true: "Party −6".
 func show_loyalty(moves: Array) -> void:
 	var box: VBoxContainer = null
 	if not introducing:
@@ -1248,12 +1255,19 @@ func show_loyalty(moves: Array) -> void:
 		var m: Dictionary = moves[i]
 		var item := Label.new()
 		item.name = "minister_%d" % i
-		item.text = "%s%s %s" % [str(m["name"]), " loyalty" if i == 0 else "", Format.signed(float(m["move"]))]
+		var party: bool = m.get("party", false)  # stage S36: the party's standing, "Party −6"
+		item.text = "%s%s %s" % [str(m["name"]), " loyalty" if i == 0 and not party else "", Format.signed(float(m["move"]))]
+		if party:
+			item.name = "party"
 		item.add_theme_font_override("font", Palette.text(600))
 		Palette.set_type(item, "caption")
 		Palette.verdict(item, "bad" if m.get("worse", false) else "neither")
-		Focus.tip(item, "%s: loyalty %s next month%s" % [str(m["full"]), Format.signed(float(m["move"])),
-			", below the restless line" if m.get("worse", false) else ""])
+		if party:
+			Focus.tip(item, "%s: standing %s next month%s" % [str(m["full"]), Format.signed(float(m["move"])),
+				", below the challenge line" if m.get("worse", false) else ""])
+		else:
+			Focus.tip(item, "%s: loyalty %s next month%s" % [str(m["full"]), Format.signed(float(m["move"])),
+				", below the restless line" if m.get("worse", false) else ""])
 		item.mouse_filter = Control.MOUSE_FILTER_PASS
 		_loyalty.add_child(item)
 

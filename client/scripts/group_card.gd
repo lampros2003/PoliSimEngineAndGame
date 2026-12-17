@@ -124,6 +124,43 @@ func set_stance(words: String) -> void:
 
 ## `node` the board's group node; `drivers` [[plain name, value name]] in order (refresh makes
 ## their rows).
+## Stage S36: the box of the card's name, for the tags of the parties whose base it is.
+var _titles: VBoxContainer
+
+
+## Stage S36: a tag under the group's name for each party whose base it is: the party's colour and
+## "Centre-left base". `tags` is [{label, colour}].
+func set_bases(tags: Array) -> void:
+	if _titles == null:
+		return
+	var old := _titles.get_node_or_null("bases")
+	if old != null:
+		_titles.remove_child(old)
+		old.queue_free()
+	if tags.is_empty():
+		return
+	var row := HBoxContainer.new()
+	row.name = "bases"
+	row.add_theme_constant_override("separation", 16)
+	for t in tags:
+		var tag := HBoxContainer.new()
+		tag.name = "base_tag"
+		tag.add_theme_constant_override("separation", 8)
+		var dot := ColorRect.new()
+		dot.color = t["colour"]
+		dot.custom_minimum_size = Vector2(10, 10)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tag.add_child(dot)
+		var words := Label.new()
+		words.text = "%s base" % str(t["label"])
+		Palette.set_type(words, "caption")
+		words.add_theme_font_override("font", Palette.text(600))
+		words.add_theme_color_override("font_color", Palette.INK)
+		tag.add_child(words)
+		row.add_child(tag)
+	_titles.add_child(row)
+
+
 func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	key = str(node["key"])
 	row = str(node["row"])
@@ -151,6 +188,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	_title_text = title.text
 	title.theme_type_variation = "Title"
 	titles.add_child(title)
+	_titles = titles
 	var figures := HBoxContainer.new()
 	figures.add_theme_constant_override("separation", 16)
 	add_child(figures)

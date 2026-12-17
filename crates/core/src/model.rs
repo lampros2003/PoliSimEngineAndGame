@@ -344,6 +344,9 @@ pub struct Model {
     /// Stage S35: each lever whose bills' cost is scaled by a value of the model (its
     /// `capital_factor`), with that value's symbol: (lever, factor).
     pub capital_factors: Vec<(usize, usize)>,
+    /// Stage S36: each lever whose bills bring rebels in the leading bloc (its `rebels`), with
+    /// the pairs of values that set how many: (lever, [(place, rate)]).
+    pub rebels: Vec<LeverRebels>,
 }
 
 /// Stage S9.1: a question put to the player, as the loader keeps it for the catalogue and
@@ -818,7 +821,7 @@ fn read_entity(root: &Path, name: &str, spec: &Toml) -> Result<(Entity, Vec<u8>,
 
 /// Stage S29: the keys each kind of element takes (`HIDDEN_KEYS` are the loader's own, set on
 /// the elements it makes from a situation, a lag or a dilemma).
-const LEVER_KEYS: [&str; 15] = [
+const LEVER_KEYS: [&str; 16] = [
     "label",
     "doc",
     "type",
@@ -829,6 +832,7 @@ const LEVER_KEYS: [&str; 15] = [
     "leaning",
     "capital_weight",
     "capital_factor",
+    "rebels",
     "player",
     "plain",
     "icon",
@@ -1995,6 +1999,7 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
 
     check_weights(&entities, &sectors, &loader, &phases)?;
     let (legislature, capital_factors) = check_legislature(&merged[section("legislature")], &loader, format)?;
+    let rebels = check_rebels(&loader, legislature.is_some())?;
     let renamed = check_renamed(&merged[section("renamed")], &loader)?;
 
     for dim in &loader.dims {
@@ -2044,6 +2049,7 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         renamed,
         dilemmas,
         capital_factors,
+        rebels,
     })
 }
 
@@ -2624,6 +2630,59 @@ fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<(Optio
         factors.push((lever, factor));
     }
     Ok((Some(Legislature { seats: ids[0], governing: ids[1], position: ids[2], capital }), factors))
+}
+
+/// Stage S36: each lever's `rebels`: a list of tables `{ place, rate }`, each naming a national
+/// real param, var or state of unit 1, not money. A bill on the lever loses to the noes
+/// `floor(sum of rate * max(0, abs(new - place) - abs(old - place)))` of the leading bloc's seats,
+/// at most all of them, where `new` and `old` are the values as shares of the lever's range
+/// (0 at its minimum, 1 at its maximum) and `place` and `rate` are read as the step starts.
+/// Stage S36: a lever with `rebels` and its pairs of (place, rate) symbols.
+pub type LeverRebels = (usize, Vec<(usize, usize)>);
+
+fn check_rebels(loader: &Loader, legislature: bool) -> Result<Vec<LeverRebels>> {
+    let mut out = Vec::new();
+    for d in loader.symbols.iter().filter(|d| d.kind == Kind::Lever) {
+        let Some(spec) = d.spec.get("rebels") else { continue };
+        let what = format!("lever {}: 'rebels'", d.name);
+        if !legislature || d.spec.get("leaning").is_none() || !d.range.is_some_and(|(lo, hi)| hi > lo) {
+            return model_err(format!(
+                "{what} is allowed only on a lever with a leaning and a range, with a legislature"
+            ));
+        }
+        let Some(list) = spec.as_array() else {
+            return model_err(format!("{what} must be a list of tables {{ place, rate }}"));
+        };
+        let mut pairs = Vec::new();
+        for item in list {
+            let table = item.as_table().filter(|t| t.len() == 2);
+            let names = table.and_then(|t| Some((t.get("place")?.as_str()?, t.get("rate")?.as_str()?)));
+            let Some((place, rate)) = names else {
+                return model_err(format!("{what} must be a list of tables {{ place, rate }}, each a name"));
+            };
+            let mut ids = [0usize; 2];
+            for (slot, name) in [place, rate].into_iter().enumerate() {
+                let found = loader.sym_index.get(name).copied().filter(|&i| {
+                    let f = &loader.symbols[i];
+                    matches!(f.kind, Kind::Param | Kind::Var | Kind::State)
+                        && f.ty == Ty::Real
+                        && !f.money
+                        && f.dims.is_empty()
+                        && f.entity.is_none()
+                        && f.unit == Unit::one()
+                });
+                let Some(id) = found else {
+                    return model_err(format!(
+                        "{what}: {name:?} must be a national real param, var or state of unit 1"
+                    ));
+                };
+                ids[slot] = id;
+            }
+            pairs.push((ids[0], ids[1]));
+        }
+        out.push((loader.sym_index[&d.name], pairs));
+    }
+    Ok(out)
 }
 
 /// Format 1 (S4.4): weight states and rakes.

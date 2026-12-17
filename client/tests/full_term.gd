@@ -172,7 +172,8 @@ func _month() -> bool:
 	var cost := 0.0
 	var lines: PackedStringArray = main.report.lines_shown
 	var said := {"passed": 0, "refused": 0}
-	for line in lines:
+	for said_line in lines:
+		var line := said_line.get_slice(" · ", 0)  # stage S36: less the rebels ("passed · 8 rebels")
 		if line.contains(": refused, "):  # stage S22: "refused, 1.2 short"
 			said["refused"] += 1
 		elif line.ends_with(": passed") or line.contains(" introduced at ") or line.ends_with(" repealed"):
