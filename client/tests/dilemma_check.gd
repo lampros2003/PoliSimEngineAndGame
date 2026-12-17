@@ -239,6 +239,9 @@ func _scandal_capital() -> String:
 	if figures == null:
 		return "the scandal's figures never came with bills waiting"
 	var cost := -roundf(float(main._answers_first["rows"]["capital_earned"][0]) - float(main.game.latest("capital_earned")))
+	var heading := "Political capital\n%.1f left" % have
+	if not figures.shown.has(heading):
+		return "the capital column's heading does not say what is left: %s" % [figures.shown.keys()]
 	if not (have < cost) or figures.short != [true, false, false] or main.answer_buttons.map(func(b): return b.disabled) != [true, false, false] \
 			or figures.find_child("short_1", true, false) == null:
 		return "with %.1f capital left the sacking (%d) is not marked and off: %s %s" % [have, cost, figures.short, main.answer_buttons.map(func(b): return b.disabled)]

@@ -1908,13 +1908,30 @@ func _show_centre(_capital: float) -> void:
 		# one, a parliament (the scenario's term) away; it read "Election this month" after it.
 		if to_next <= 0 and (_election_held_at == game.steps_done() or game.latest(str(settings.get("election", ""))) == true):
 			to_next = term
-		centre["election"] = "Election in %d month%s" % [to_next, "" if to_next == 1 else "s"] if to_next > 0 else "Election this month"
+		centre["election"] = "Election in %d months" % to_next if to_next > 1 else ("Election next month" if to_next == 1 else "Election this month")
 		centre["months"] = maxi(to_next, 0)  # stage S32: for the centre's rim, the term gone
+		centre["election_soon"] = to_next <= 1  # stage S32: the next month holds it; the board marks it
+		# Stage S32: the goal: the seats the governing parties would win if the election were held
+		# now, against the seats it takes to win, as Parliament reads them ("If held now").
+		var projected: PackedFloat64Array = game.cells(str(settings.get("projected", ""))).get("values", PackedFloat64Array()) if str(settings.get("projected", "")) != "" else PackedFloat64Array()
+		var governing: PackedFloat64Array = game.cells(str(settings.get("governing", ""))).get("values", PackedFloat64Array()) if str(settings.get("governing", "")) != "" else PackedFloat64Array()
+		if not projected.is_empty() and governing.size() == projected.size():
+			var total := 0.0
+			var ours := 0.0
+			for i in projected.size():
+				total += projected[i]
+				if governing[i] > 0.5:
+					ours += projected[i]
+			var majority := int(settings.get("majority", int(total / 2.0) + 1))
+			centre["seats"] = "%d seats now · %d to win" % [roundi(ours), majority]
+			centre["seats_tone"] = "good" if roundi(ours) >= majority else "bad"
 	# Stage S20: once the election is lost, the centre says so (it went on reading "Election this
 	# month" under the sheet's verdict).
 	if lost:
 		centre["election"] = "Out of office"
 		centre.erase("months")
+		centre.erase("seats")
+		centre.erase("election_soon")
 	# Stage S32: the centre shows approval and the election only; the top bar keeps the capital.
 	board.centre = centre
 
@@ -2700,6 +2717,7 @@ func _group_content(key: String) -> Control:
 	card.share_entry = rows.get(str(node.get("share", "")), {})  # stage S30: for the chart of its share
 	# Stage S30: no list of the policies that matter most: the laws moved are rows of what moves them.
 	card.build(node, entries.get(node["name"], {}), _group_drivers())
+	card.steps_of = func() -> Array: return _group_steps(key)  # stage S30: asked again as the effects arrive
 	card.set_stance(_stance_words(key))
 	card.follow.connect(func(target: String) -> void: _follow(target))
 	card.household_opened.connect(func(record: Dictionary) -> void:
@@ -2781,6 +2799,60 @@ func _group_moves(group_key: String) -> Dictionary:
 	laws.sort_custom(func(a, b): return absf(float(a[2])) > absf(float(b[2])))
 	return {"slope": str(web.get("group_slope", "")), "answers": str(web.get("group_answers", "")), "laws": laws,
 		"drift": _group_drift(group_key)}
+
+
+## Stage S30: the laws in force whose next step up would move this group most, from the board's
+## effects table (each policy's first lever one step up, a year on, measured from where it stands):
+## [[policy key, label, the step ("+3p"), points as a fraction, true]], the strongest first, at most
+## STEPS_SHOWN. A lever with no step up (at its top, or yes or no) has none. [] until measured.
+const STEPS_SHOWN := 5
+
+
+func _group_steps(group_key: String) -> Array:
+	if board == null or game == null or not board.nodes.has(group_key):
+		return []
+	var row := str(board.nodes[group_key].get("row", ""))
+	var flip := -1.0 if row.begins_with("-") else 1.0
+	row = row.trim_prefix("-")
+	var pending: Dictionary = game.pending()
+	var out := []
+	for p in board.keys_of("policy"):
+		var levers: PackedStringArray = board.nodes[p]["levers"]
+		if levers.is_empty() or not board.effects.has(levers[0]) or not (board.effects[levers[0]] as Dictionary).has(row):
+			continue
+		var lever := levers[0]
+		var entry: Dictionary = entries.get(lever, {})
+		var step: Variant = _step_up(entry, pending.get(lever, game.latest(lever)))
+		if step == null:
+			continue
+		var said := fmt.change(entry, step)
+		if str(entry.get("show_as", "")) == "multiple":
+			said = said.trim_suffix(" of 2024's rates")
+		out.append([p, str(board.nodes[p].get("label", p)), said, float(board.effects[lever][row]) * flip / 10.0, true])
+	out.sort_custom(func(a, b): return absf(float(a[3])) > absf(float(b[3])))
+	return out.slice(0, STEPS_SHOWN)
+
+
+## Stage S30: one step up in a lever from `now`, in stored units, as the engine's effects table takes
+## it (session.rs nudge): 5% of the range (of the value, without one; 1 at nought); 1 for a whole
+## number; for money in whole units, 5% of the range rounded. null for yes or no, or past the top.
+func _step_up(entry: Dictionary, now: Variant) -> Variant:
+	if now == null or typeof(now) == TYPE_BOOL or str(entry.get("type", "real")) == "bool":
+		return null
+	var x := float(now)
+	var ranged: bool = entry.get("has_range", false) and float(entry.get("max", 0.0)) > float(entry.get("min", 0.0))
+	var span := float(entry.get("max", 0.0)) - float(entry.get("min", 0.0)) if ranged else 0.0
+	var step := 0.0
+	if str(entry.get("type", "")) == "int":
+		if not entry.get("money", false):
+			step = 1.0
+		else:
+			step = maxf(roundf((span if ranged else absf(x)) * 0.05), 1.0)
+	else:
+		step = span * 0.05 if ranged else (absf(x) * 0.05 if x != 0.0 else 1.0)
+	if entry.get("has_range", false) and x + step > float(entry.get("max", INF)) + 1e-9:
+		return null
+	return int(step) if str(entry.get("type", "")) == "int" else step
 
 
 ## Stage S30: how a group that changes size with policy stands: {drift, target, least, most} for

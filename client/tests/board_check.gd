@@ -546,13 +546,24 @@ func _standing_lines(board) -> Variant:
 	said.append(board.standing_weight(p, g).is_empty() and groups_of.call(p).is_empty())
 	board.set_standing({p: {g: -0.05}})
 	said.append(board.standing_weight(p, g) == [-0.05, true, true])
+	# Stage S32: from the table, lines to the five groups it moves most, the card's five, no more.
+	var seven := {}
+	var groups_all: Array = board.keys_of("group")
+	for i in mini(7, groups_all.size()):
+		seven[groups_all[i]] = (0.1 + 0.2 * i) * (1.0 if i % 2 == 0 else -1.0)
+	board.set_standing({p: seven})
+	var drawn: Array = groups_of.call(p).map(func(l): return l["to"])
+	drawn.sort()
+	var strongest: Array = groups_all.slice(2, 7)
+	strongest.sort()
+	said.append(drawn == strongest)
 	board.set_standing({})
 	pn["away"] = kept[0]
 	pn["ahead"] = kept[1]
 	if said.has(false):
-		_fail("lines from fuel duty to %s: untouched, moved up, moved down, waiting, table, table and waiting, 0.049 pts, 0.05 pts: %s" % [g, said])
+		_fail("lines from fuel duty to %s: untouched, moved up, moved down, waiting, table, table and waiting, 0.049 pts, 0.05 pts, five of seven: %s" % [g, said])
 		return false
-	return "%d untouched laws with no line to a group; fuel duty's line to %s only once moved or waiting, signed by the way it moved, its weight from a table when given, none under 0.05 pts" % [untouched, g]
+	return "%d untouched laws with no line to a group; fuel duty's line to %s only once moved or waiting, signed by the way it moved, its weight from a table when given, none under 0.05 pts, five at most" % [untouched, g]
 
 
 func _fail(message: String) -> void:

@@ -11,6 +11,9 @@ extends PanelContainer
 const Palette := preload("res://scripts/palette.gd")
 const Plate := preload("res://scripts/plate.gd")
 const Focus := preload("res://scripts/focus.gd")
+const CountryMap := preload("res://scripts/country_map.gd")
+## Stage S32: the least width the map's half needs to be shown at all.
+const MAP_LEAST := 160.0
 ## Stage S18.3: the pictograms either side of the plate's roundel: the areas of government.
 const ICONS := ["economy", "tax", "welfare", "health", "education", "law", "transport", "environment", "housing", "trade"]
 
@@ -36,6 +39,11 @@ var _continue: Button
 var _card: PanelContainer
 ## Stage S29: the plate at the head, and its height where the window has room for it.
 var _plate: Control
+## Stage S32: the country as a picture beside the card (its scenario's map, drawn plain), and the
+## half of the screen it stands in. Hidden for a scenario with no map.
+var map: CountryMap
+var _map_half: Control
+var _map_file := ""
 const PLATE := 148.0
 
 
@@ -58,8 +66,32 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	add_child(Palette.paper())
+	# Stage S32: the screen in two halves: the country's map on the left, the card on the right. With
+	# no map the card's half takes the whole screen, and the card stands in the middle as before.
+	var frame := MarginContainer.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		frame.add_theme_constant_override("margin_" + side, 32)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(frame)
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 32)
+	halves.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(halves)
+	_map_half = Control.new()
+	_map_half.name = "map_half"
+	_map_half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_half.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_half.visible = false
+	halves.add_child(_map_half)
+	map = CountryMap.new()
+	map.plain = true
+	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_map_half.add_child(map)
+	_map_half.resized.connect(func() -> void: map.visible = _map_half.size.x >= MAP_LEAST)
 	var center := CenterContainer.new()
-	add_child(center)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	halves.add_child(center)
 	var card := PanelContainer.new()
 	_card = card
 	card.accessibility_name = "PoliSim: a new game"  # stage S24: where a screen reader is
@@ -134,12 +166,13 @@ func _ready() -> void:
 
 
 ## Stage S29: the card stays inside the window at every size of text: where its words leave too
-## little height, the plate at its head gives way first (to half its height at the least).
+## little height, the plate at its head gives way first (to half its height at the least). Stage S32:
+## the screen keeps a margin of 32 above and below the card.
 func _fit_plate() -> void:
 	if _plate == null or not is_inside_tree():
 		return
 	var rest := _card.get_combined_minimum_size().y - _plate.custom_minimum_size.y  # the card but its plate
-	var want := clampf(floorf(get_viewport_rect().size.y - 32.0 - rest), PLATE / 2.0, PLATE)
+	var want := clampf(floorf(get_viewport_rect().size.y - 64.0 - rest), PLATE / 2.0, PLATE)
 	if not is_equal_approx(want, _plate.custom_minimum_size.y):
 		_plate.custom_minimum_size.y = want
 
@@ -194,6 +227,41 @@ func tick(id: String, on := true) -> bool:
 	return false
 
 
+## Stage S32: the scenario's map beside the card, or none (the card alone, in the middle).
+func _show_map(scenario_path: String) -> void:
+	var file := map_of(scenario_path)
+	if file != _map_file:
+		_map_file = file
+		if file != "" and map.read(file) != "":
+			_map_file = ""
+	_map_half.visible = _map_file != ""
+
+
+## Stage S32: the map file a scenario names (`[play.web] map`, from the scenario's folder), or ""
+## for none. Read from the file's words: a scenario with `[play] from` and no map of its own takes
+## the other scenario's.
+static func map_of(scenario_path: String, depth := 0) -> String:
+	if depth > 4 or not FileAccess.file_exists(scenario_path):
+		return ""
+	var table := ""
+	var from := ""
+	for line in FileAccess.get_file_as_string(scenario_path).split("\n"):
+		var words := line.strip_edges()
+		if words.begins_with("["):
+			table = words
+			continue
+		var key := words.get_slice("=", 0).strip_edges()
+		var value := words.get_slice("=", 1).strip_edges() if words.contains("=") else ""
+		if not (value.begins_with("\"") and value.count("\"") >= 2):
+			continue
+		value = value.get_slice("\"", 1)
+		if table == "[play.web]" and key == "map":
+			return scenario_path.get_base_dir().path_join(value).simplify_path()
+		if table == "[play]" and key == "from":
+			from = value
+	return map_of(scenario_path.get_base_dir().path_join(from), depth + 1) if from != "" else ""
+
+
 func save_of(path: String) -> String:
 	return saves_folder.path_join(path.get_file().get_basename() + ".psave")
 
@@ -209,6 +277,7 @@ func _show_choice() -> void:
 		_continue.disabled = true
 		return
 	var scenario: Dictionary = scenarios[i]
+	_show_map(str(scenario["path"]))
 	_name.text = str(scenario["title"])
 	_summary.text = str(scenario.get("summary", ""))
 	_continue.disabled = not FileAccess.file_exists(save_of(str(scenario["path"])))

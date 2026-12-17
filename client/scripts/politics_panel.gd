@@ -94,6 +94,7 @@ var scandals_shown := {}
 var cores_shown := {}
 ## Stage S30: the row of each party's core ([play.web] `core_vote`), or "" for none.
 var core_row := ""
+var _core_head: Label
 var _election: Label
 var _bar: Control
 var _grid: GridContainer
@@ -716,6 +717,20 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 	# the top bar's "Approval", under the same word (it stood under "Polls" here and "Approval" at
 	# the head of the sheet).
 	for heading in ["", "Approval", "Change", "Seats", "If held now"]:
+		if heading == "":
+			# Stage S30: "Core" over the parties' bars, at the right of the names' column.
+			var head := HBoxContainer.new()
+			head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var room := Control.new()
+			room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			head.add_child(room)
+			_core_head = _cell("Core", Palette.MUTED, false, "caption")
+			_core_head.size_flags_horizontal = Control.SIZE_FILL
+			_core_head.custom_minimum_size.x = Palette.em(CORE_BAR)
+			_core_head.visible = false
+			head.add_child(_core_head)
+			_grid.add_child(head)
+			continue
 		_grid.add_child(_cell(heading, Palette.MUTED, heading != "", "caption"))
 	for i in labels.size():
 		var swatch := HBoxContainer.new()
@@ -754,9 +769,9 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 		_rows.append({"swatch": swatch, "cells": cells, "scandal": mark, "core": core})
 
 
-## Stage S30: a party's support (`share`) as a bar on its table's scale (`top`), the part of it
-## that is the party's core (`core`, the support it never falls below) pale, the rest solid, and an
-## ink tick at the core: how far the party stands above its floor.
+## Stage S30: a party's support (`share`) as a bar on its table's scale (`top`): the part of it that
+## is the party's core (`core`, the support it never falls below) solid in its colour, the rest
+## lighter. How far the light part reaches is how far the party stands above its floor.
 func _draw_core(bar: Control) -> void:
 	var share := float(bar.get_meta("share", 0.0))
 	var core := float(bar.get_meta("core", 0.0))
@@ -767,15 +782,15 @@ func _draw_core(bar: Control) -> void:
 	bar.draw_rect(Rect2(0, 4, w, h - 8), Color(Palette.RULE, 0.5))
 	var x_share := w * clampf(share / top, 0.0, 1.0)
 	var x_core := w * clampf(core / top, 0.0, 1.0)
-	bar.draw_rect(Rect2(0, 4, minf(x_core, x_share), h - 8), Color(colour, 0.35))
+	# Stage S30: the core solid, the base that stays; the rest of the support lighter, what can go. (The
+	# reverse, with an ink tick at the core, was read as last month's support and support lost.)
 	if x_share > x_core:
-		bar.draw_rect(Rect2(x_core, 4, x_share - x_core, h - 8), colour)
-	if core > 0.0:
-		bar.draw_line(Vector2(x_core, 0), Vector2(x_core, h), Palette.INK, 2.0)
+		bar.draw_rect(Rect2(x_core, 4, x_share - x_core, h - 8), Color(colour, 0.35))
+	bar.draw_rect(Rect2(0, 4, minf(x_core, x_share), h - 8), colour)
 
 
 ## Stage S30: the mark of a scandal running on a party's row: the megaphone, "Scandal" and the
-## months it has left ("Scandal 3 mo", as the top bar names a run of months). Ink: a scandal is
+## months it has left ("Scandal · 3 mo left", as the top bar names a run of months). Ink: a scandal is
 ## neither good nor bad for the row (it is good news for the player only when the party is not
 ## theirs, and the strip says so). Hidden while none runs.
 func _scandal_mark() -> HBoxContainer:
@@ -839,6 +854,8 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 			core_top = maxf(core_top, maxf(now[i], core[i]))
 		core_top = ceilf(core_top * 1.1 / 0.05) * 0.05  # the largest share and a little room, to 5 points
 	cores_shown = {}
+	if _core_head != null:
+		_core_head.visible = false
 	var total := 0.0
 	for s in _seats:
 		total += s
@@ -899,11 +916,12 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 			bar.set_meta("top", core_top)
 			bar.queue_redraw()
 			cores_shown[labels[i]] = [share, core[i]]
+			_core_head.visible = true
 		var left := roundi(scandal[i]) if i < scandal.size() else 0
 		var mark: HBoxContainer = line["scandal"]
 		mark.visible = left > 0 and line["swatch"].visible
 		if mark.visible:
-			(mark.get_node("months") as Label).text = "Scandal %d mo" % left
+			(mark.get_node("months") as Label).text = "Scandal · %d mo left" % left
 			scandals_shown[labels[i]] = left
 		cells[3].text = "%d" % int(seat_count)
 		cells[4].text = "%d" % int(held_now[i]) if i < held_now.size() else "–"

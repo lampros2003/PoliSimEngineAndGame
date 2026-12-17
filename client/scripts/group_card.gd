@@ -276,6 +276,13 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 ## to the right (for), red to the left (against). Stage S30: and its figure in points after it.
 ## Kept by `id`, hidden until refresh shows it.
 func _add_line(id: String, name: Control) -> HBoxContainer:
+	var line := _bar_line(name, _drivers)
+	_lines[id] = line
+	return line["line"]
+
+
+## Stage S30: a row of a name, a bar and its figure, added to `into`: {line, bar, figure}.
+func _bar_line(name: Control, into: VBoxContainer) -> Dictionary:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.visible = false
@@ -292,9 +299,8 @@ func _add_line(id: String, name: Control) -> HBoxContainer:
 	figure.custom_minimum_size = Vector2(Palette.em(FIGURE_WIDTH), 0)
 	row.add_child(figure)
 	bar.figure = figure  # stage S22: the figure in its bar's verdict
-	_drivers.add_child(row)
-	_lines[id] = {"line": row, "bar": bar, "figure": figure}
-	return row
+	into.add_child(row)
+	return {"line": row, "bar": bar, "figure": figure}
 
 
 ## Stage S30: the width of a row's figure ("−0.25 pts").

@@ -47,6 +47,9 @@ const MAX_LINKS := 7
 const LINK_FLOOR := 0.0005
 ## Stage S13.4: a policy's links to groups, besides its links to indicators.
 const MAX_GROUP_LINKS := 3
+## Stage S32: a law standing away from where the game began draws lines to the five groups it moves
+## most by the standing table, the five its card lists.
+const MAX_TABLE_GROUP_LINKS := 5
 ## Stage S14.5: where the first area may begin, in half turns before the top, in order of trial.
 const START_TURNS := [0.22, 0.16, 0.28, 0.10, 0.34, 0.19, 0.25, 0.13, 0.31, 0.04, 0.40]
 ## Stage S14.1: the group ring, in pixels at a unit scale of 1: the band's thickness, the gap
@@ -105,13 +108,16 @@ var centre := {}:  # approval, its change and the election's texts for the centr
 	set(value):
 		# Stage S32: a new figure counts up or down from the one shown.
 		var was := str(centre.get("figure", ""))
-		if _moving() and was != "" and str(value.get("figure", "")) != was:
+		var seats_was := str(centre.get("seats", ""))
+		if _moving() and was != "" and (str(value.get("figure", "")) != was or (seats_was != "" and str(value.get("seats", "")) != seats_was)):
 			_freeze_moves()
 			var m: Dictionary = _moves.get("centre", {})
 			if not m.has("figure"):
 				m["figure"] = was
 			if not m.has("rim"):
 				m["rim"] = term_gone()
+			if not m.has("seats") and seats_was != "":
+				m["seats"] = seats_was
 			_moves["centre"] = m
 			centre = value
 			_start_motion()
@@ -2533,7 +2539,7 @@ func spoken(key: String) -> String:
 		return ""
 	if n["kind"] == "centre":
 		var words := PackedStringArray()
-		for field in ["figure", "change", "election"]:  # stage S32: no capital at the centre
+		for field in ["figure", "change", "election", "seats"]:  # stage S32: no capital at the centre; the seats now
 			if str(centre.get(field, "")) != "":
 				words.append(str(centre[field]))
 		return "Government, approval: " + ", ".join(words)
@@ -2788,7 +2794,9 @@ func links_for(key: String) -> Array:
 			if not w.is_empty():
 				stands.append([g, w])
 		stands.sort_custom(func(x, y): return absf(x[1][0]) > absf(y[1][0]))
-		stands = stands.slice(0, MAX_GROUP_LINKS)
+		# Stage S32: from the table, the five groups the policy's card lists ("Groups now"), no more.
+		var by_table: bool = not stands.is_empty() and stands[0][1][2]
+		stands = stands.slice(0, MAX_TABLE_GROUP_LINKS if by_table else MAX_GROUP_LINKS)
 		var top := 1e-12
 		for item in stands:
 			top = maxf(top, absf(item[1][0]))
@@ -3563,6 +3571,8 @@ func _freeze_moves() -> void:
 				held["figure"] = shown_figure()
 			if m.has("rim"):
 				held["rim"] = shown_rim()
+			if m.has("seats"):
+				held["seats"] = shown_seats()
 		elif nodes.has(key):
 			if m.has("value"):
 				held["value"] = shown_value(nodes[key])
@@ -3626,6 +3636,15 @@ func shown_figure() -> String:
 	return count_between(str(m["figure"]), now, _move_k)
 
 
+## Stage S32: the centre's seats line as drawn: its count counted from last month's.
+func shown_seats() -> String:
+	var m: Dictionary = _moves.get("centre", {})
+	var now := str(centre.get("seats", ""))
+	if _move_k >= 1.0 or not m.has("seats"):
+		return now
+	return count_between(str(m["seats"]), now, _move_k)
+
+
 ## Stage S32: the part of the term gone, as the centre's rim draws it.
 func shown_rim() -> float:
 	var m: Dictionary = _moves.get("centre", {})
@@ -3644,7 +3663,7 @@ func term_gone() -> float:
 		left = int(centre["months"])
 	elif words.begins_with("Election"):
 		var found := _months_said.search(words)
-		left = int(found.get_string(1)) if found != null else 0
+		left = int(found.get_string(1)) if found != null else (1 if words.contains("next month") else 0)
 	if left < 0:
 		return -1.0
 	return clampf(1.0 - float(left) / float(maxi(term, 1)), 0.0, 1.0)
@@ -4555,7 +4574,10 @@ func _draw_centre(n: Dictionary) -> void:
 		[caps, centre.get("title", "APPROVAL"), int(maxf(13.0, r * 0.11)), Palette.MUTED],
 		[display, shown_figure(), int(r * CENTRE_FIGURE), Palette.INK],
 		[body, centre.get("change", ""), int(maxf(14.0, r * 0.13)), str(centre.get("change_tone", "nothing"))],
-		[body, centre.get("election", ""), int(maxf(14.0, r * 0.13)), Palette.INK],
+		[Palette.text(700) if centre.get("election_soon", false) else body, centre.get("election", ""), int(maxf(14.0, r * 0.13)),
+			"soon" if centre.get("election_soon", false) else Palette.INK],
+		# Stage S32: the goal: the seats the government would win now against the seats to win.
+		[body, shown_seats(), int(maxf(14.0, r * 0.13)), str(centre.get("seats_tone", "neither"))],
 	]
 	# Stage S25: a line's colour, or a verdict's word (the change, the capital), which is drawn with
 	# its mark before it (Palette.draw_verdict). A verdict's line set on two keeps the mark on the
@@ -4574,7 +4596,7 @@ func _draw_centre(n: Dictionary) -> void:
 				line = [line[0], words, maxi(12, int(line[2] * across / wide)), line[3]]
 			fitted.append(line + [FIGURE_GAP])  # stage S32: a little air between the figure and its change
 			continue
-		if words.contains(" ") and _text_w(line[0], words, maxi(12, int(line[2] * 0.85))) > r * 1.35:
+		if words != shown_seats() and words.contains(" ") and _text_w(line[0], words, maxi(12, int(line[2] * 0.85))) > r * 1.35:
 			# Stage S17.1: a line in two parts goes on two lines at its point, which goes ("Capital
 			# 47.0 ·" was left with it hanging).
 			var point := words.find(" · ")
@@ -4604,6 +4626,9 @@ func _draw_centre(n: Dictionary) -> void:
 		var f: Font = line[0]
 		var size_px: int = line[2]
 		var tone := str(line[3]) if line[3] is String else ""
+		var soon := tone == "soon"  # stage S32: the election is held by the next month run
+		if soon:
+			tone = ""
 		var w := _centre_w(f, str(line[1]), size_px, tone)
 		# Stage S13.4: a line too wide for the medallion is set smaller; stage S14.1: as wide
 		# as the medallion is where the line stands, and never under 12 pixels.
@@ -4613,7 +4638,13 @@ func _draw_centre(n: Dictionary) -> void:
 			size_px = maxi(12, int(size_px * room / w))
 			w = _centre_w(f, str(line[1]), size_px, tone)
 		y += size_px * leading
-		if tone != "":
+		if soon:
+			# Stage S32: on the yellow that means something waits for the player, edged in ink.
+			var box := Rect2(c.x - w / 2.0 - 8.0, y - size_px * 1.08, w + 16.0, size_px * 1.3)
+			_node_layer.draw_rect(box, Palette.WAITING)
+			_node_layer.draw_rect(box, Palette.INK, false, maxf(1.0, 1.5 * _unit))
+			_draw_text(_node_layer, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, Palette.INK)
+		elif tone != "":
 			# Stage S25: the mark and the words centred together, the mark before the words.
 			var mark := Palette.mark_room(size_px) if Palette.mark_kind(tone) != "" else 0.0
 			Palette.draw_verdict(_node_layer, f, Vector2(c.x - w / 2.0 + mark, y - size_px * 0.22), str(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, tone)

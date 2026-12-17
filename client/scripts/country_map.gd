@@ -55,6 +55,18 @@ var _land := Rect2()
 ## while it holds the keyboard by them (Palette.focus_ring, as every control's).
 var by_key := false
 var _ring := Palette.focus_ring()
+## Stage S32: the map as a picture (the start screen's): the land in one navy, the lines between
+## regions in a paler one, no key, no figures, and nothing under the pointer or the keys. Set it
+## before the map is in the tree. Parliament's map leaves it false.
+var plain := false:
+	set(on):
+		plain = on
+		if on:
+			custom_minimum_size = Vector2.ZERO
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
+			focus_mode = Control.FOCUS_NONE
+		_laid_for = Vector2(-1, -1)
+		queue_redraw()
 
 
 func _init() -> void:
@@ -294,10 +306,14 @@ func _lay_out() -> void:
 		return
 	_laid_for = size
 	var room := Vector2(maxf(size.x - 8.0, 16.0), maxf(size.y - Palette.em(KEY_HEIGHT) - 8.0, 16.0))  # stage S29: the key grows with the text
+	if plain:
+		room = Vector2(maxf(size.x, 16.0), maxf(size.y, 16.0))  # stage S32: no key; the land fills its room
 	var scale := minf(room.x / maxf(_bounds.size.x, 1.0), room.y / maxf(_bounds.size.y, 1.0))
 	var drawn := _bounds.size * scale
 	# The land stands at the top of its room, the key close beneath it.
 	var origin := Vector2(floorf((size.x - 5.0 - drawn.x) * 0.5), 2.0)
+	if plain:
+		origin = ((size - drawn) * 0.5).floor()  # stage S32: in the middle of its room
 	_land = Rect2(origin, drawn)
 	_rings.clear()
 	for code in _regions:
@@ -405,6 +421,9 @@ func _draw() -> void:
 	if _regions.is_empty():
 		return
 	_lay_out()
+	if plain:
+		_draw_plain()
+		return
 	_speak()
 	if has_focus(true):
 		draw_style_box(_ring, Rect2(Vector2.ZERO, size))
@@ -445,6 +464,17 @@ func _draw() -> void:
 		for points in edge:
 			draw_polyline(points, Palette.INK, 3.0, true)
 	_draw_key()
+
+
+## Stage S32: the land as a picture: one navy, the regions parted by fine lines of a paler navy.
+func _draw_plain() -> void:
+	for code in _rings:
+		for ring in _rings[code]:
+			draw_colored_polygon(ring, Palette.PRIMARY)
+	var parting := Palette.PRIMARY.lerp(Palette.PAPER, 0.3)
+	for path in _paths:
+		if str(path["b"]) != "":
+			draw_polyline(path["points"], parting, 1.0, true)
 
 
 ## Slanting lines across a ring: a place with no figure.

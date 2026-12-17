@@ -102,6 +102,10 @@ func set_capital(d: Array, have: float, label := "Political capital") -> void:
 	# Every answer short: the question must still be answered, so none is marked.
 	if not short.has(false):
 		short = []
+	# Stage S30: an answer out of reach: the column's heading says what is left to spend, beside the
+	# cost (a reader set the cost against the top bar's capital before the bills waiting).
+	if short.has(true):
+		label += "\n%.1f left" % maxf(have, 0.0)
 	_capital_item = {"given": ["capital_earned", label, {}, "capital", 3, "high"], "d": d, "texts": texts, "capital": true}
 
 

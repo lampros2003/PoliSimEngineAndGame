@@ -101,7 +101,7 @@ func _opposition_scandal() -> String:
 		var mark: Control = row["scandal"]
 		if mark.visible:
 			marks.append([str(row["cells"][0].text), str(mark.get_node("months").text)])
-	if marks != [["Liberal", "Scandal %d mo" % int(left[liberal])]]:
+	if marks != [["Liberal", "Scandal · %d mo left" % int(left[liberal])]]:
 		return "the rows wearing a scandal's mark: %s" % [marks]
 	main.close_overlay()
 	print("situations: the Liberal scandal began (good), flies as a good pennant and marks its row: %s" % [marks[0]])

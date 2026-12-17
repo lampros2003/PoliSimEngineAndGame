@@ -86,6 +86,18 @@ func _initialize() -> void:
 		return _fail("the one country is not named plainly: list shown %s, name %s" % [screen._choice.visible, named.text if named != null else "none"])
 	if screen.find_child("language_choice", true, false) != null:
 		return _fail("the start screen offers a language")
+	# Stage S32: the country as a picture beside the card: the UK's map, plain (no key, nothing under
+	# the pointer), clear of the card; a scenario with no map (Valmora's) shows the card alone.
+	root.size = Vector2i(1366, 768)
+	await _settle()
+	var map: Control = screen.map
+	var half: Control = screen.get("_map_half")
+	if not half.visible or not map.visible or not map.plain or map.mouse_filter != Control.MOUSE_FILTER_IGNORE or map.focus_mode != Control.FOCUS_NONE:
+		return _fail("the UK's map is not shown plain beside the card: shown %s, plain %s" % [half.visible and map.visible, map.plain])
+	if map.get_global_rect().intersects(screen.get("_card").get_global_rect()):
+		return _fail("the map %s runs under the card %s" % [map.get_global_rect(), screen.get("_card").get_global_rect()])
+	if screen.map_of(main.find_file("models/valmora/scenarios/term.toml")) != "":
+		return _fail("Valmora, which has no map, is given one")
 	# Stage S32: no seed of its own in a run without a display: the scenario's.
 	if main.new_seed() != main.NO_SEED:
 		return _fail("a run without a display gives a new game the seed %d, not the scenario's" % main.new_seed())
@@ -125,7 +137,7 @@ func _initialize() -> void:
 		lines.append(str(line["entry"].get("label", line["name"])))
 	if not lines.has("Dog licences"):
 		return _fail("the budget has no dog licences line: %s" % [lines])
-	print("start screen: shown, every setting its default, on settings files of every key a word, a list, a map, an absurd or a negative number and one that does not parse; the UK alone listed, by name, with no language, the dog licence mod offered for the UK (and no wealth tax, which the model has), chosen, and in play (£%.0fm a year)" % (paid * 12.0 / 100.0 / 1e6))
+	print("start screen: shown, every setting its default, on settings files of every key a word, a list, a map, an absurd or a negative number and one that does not parse; the UK alone listed, by name, with its map beside the card and no language, the dog licence mod offered for the UK (and no wealth tax, which the model has), chosen, and in play (£%.0fm a year)" % (paid * 12.0 / 100.0 / 1e6))
 	quit(0)
 
 
