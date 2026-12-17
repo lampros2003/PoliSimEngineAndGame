@@ -420,6 +420,15 @@ type = "real"
 unit = "1"
 value = 0.0
 
+# Stage S37: the curve has no end, so a long course of borrowing went on costing more without
+# limit (about -1.1 by the fourth year of one played course); no kind of voter now marks the
+# government down for it by more than this.
+[param.vote_finances_most]
+doc = "The most the public finances can take from the governing blocs' utility with any kind of voter (a judgement: what a rise of two points of output costs a voter who weighs it as much as most do)"
+type = "real"
+unit = "1"
+value = 0.4
+
 # Utility for the government against the rise in smoothed borrowing since the last election,
 # in shares of output: 0.1 times the square of the rise in points, so half a point costs
 # 0.025, a point 0.1, one and a half 0.225 (as before), two 0.4 and three 0.9, steepening
@@ -440,13 +449,13 @@ dims = ["voter_type"]
 expr = "0.5 + 0.5 * select(type_age == 4, 1.0, 0.0) + 0.5 * group_member[group: home_owners] + 0.5 * select(type_quintile == 4, 1.0, 0.0)"
 
 [var.voter_finances]
-# Stage S13.8.
+# Stage S13.8. Stage S37: no less than -vote_finances_most.
 doc = "Borrowing against the last election, on the government's utility: a driver of approval"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "select(borrowing_at_election < -0.5 or borrowing_smoothed < -0.5, 0.0, vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction))"
+expr = "select(borrowing_at_election < -0.5 or borrowing_smoothed < -0.5, 0.0, max(vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction), -vote_finances_most))"
 
 [var.voter_fundamentals]
 doc = "The fundamentals for each voter type: inflation, time in office, its own region's unemployment, the issues it weighs, the public finances, and answers to dilemmas"
@@ -815,6 +824,131 @@ unit = "1"
 phase = "politics"
 dims = ["group"]
 expr = "sum(voters * group_member * governing_choice, voter_type) / sum(voters * group_member * (1.0 - choice[option: abstain]), voter_type)"
+
+[var.own_likely_voters]
+# Stage S37.
+doc = "The adults who would vote, over whom your party's approval is taken"
+type = "real"
+unit = "person"
+phase = "politics"
+expr = "sum(voters * (1.0 - choice[option: abstain]), voter_type)"
+
+[var.own_slope_government]
+# Stage S37.
+doc = "How much your party's approval moves for one unit of utility for every governing party, by voter type: its part of the whole"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "voters * (choice[option: centre_left] * (select(governing[bloc: centre_left], 1.0, 0.0) - governing_choice) - own_support * choice[option: abstain] * governing_choice) / own_likely_voters"
+
+[var.own_slope_own]
+# Stage S37.
+doc = "How much your party's approval moves for one unit of utility for your party alone, by voter type: its part of the whole"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "voters * choice[option: centre_left] * (1.0 - choice[option: centre_left] - own_support * choice[option: abstain]) / own_likely_voters"
+
+[var.approval_part_finances]
+label = "Borrowing since the election"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((voter_finances) * own_slope_government, voter_type)"
+
+[var.approval_part_time]
+label = "Time in office"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((vote_tenure_effect * months_in_office / 12.0 - vote_tenure_effect * 6 / 12.0 + vote_wear_effect * max(months_in_office - 6, 0) / 12.0) * own_slope_government, voter_type)"
+
+[var.approval_part_inflation]
+label = "Inflation since the election"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((select(inflation_at_election < -0.5, 0.0, vote_inflation_effect * (consumer_inflation_annual - inflation_at_election))) * own_slope_government, voter_type)"
+
+[var.approval_part_income]
+label = "Incomes"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((vote_income_effect * voter_income_change) * own_slope_government, voter_type)"
+
+[var.approval_part_jobs]
+label = "Jobs"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((voter_jobs) * own_slope_government, voter_type)"
+
+[var.approval_part_services]
+label = "Public services and the climate"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((voter_services) * own_slope_government, voter_type)"
+
+[var.approval_part_standing]
+label = "Your decisions"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum(((government_standing - belief_standing)) * own_slope_government, voter_type)"
+
+[var.approval_part_stances]
+label = "Where you stand"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((belief_standing) * own_slope_government, voter_type)"
+
+[var.approval_part_conditions]
+label = "Rents, bills and pay"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((voter_conditions) * own_slope_government, voter_type)"
+
+[var.approval_part_scandals]
+label = "Scandals"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((scandal_effect[bloc: centre_left]) * own_slope_own, voter_type)"
+
+[var.approval_part_pledges]
+label = "Pledges"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum((pledge_effect) * own_slope_own, voter_type)"
 
 [var.group_driver_income]
 label = "Their incomes"

@@ -277,7 +277,7 @@ most seats (`docs/S13-BALANCE.md`). Now voters weigh the public finances like pr
 jobs. `voter_finances`, for the blocs in government, is
 
 ```
-vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction)
+max(vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction), -vote_finances_most)
 ```
 
 where `borrowing_smoothed` is public sector net borrowing over output, averaged over about a
@@ -292,6 +292,20 @@ it is punished.
 `finances_weight` is a half, and a half more each for pensioners (65 and over), home owners
 (their estimated share of the type) and the richest fifth: about 1.07 on average, up to 2.
 `vote_finances_effect` is nil in the model and 1 in the 2025 scenario's `[params]`.
+Stage S37: the curve has no end, so a long course of borrowing went on costing more without
+limit (about -1.1 by the fourth year of one played course, which then fell from 34% to 14%).
+`vote_finances_most`, 0.4, is the most it takes with any kind of voter: what a rise of two
+points costs a voter of weight 1. A course of large unfunded tax cuts (the basic rate and VAT
+to 15%) now bottoms out: after three years the electorate's mean is -0.35 (-0.41 without the
+cap) and the borrowing row of your approval -6.4 points (-7.2); the played course ends at 20%,
+not 14%. Doing nothing never reaches the cap, and the saved runs are unchanged.
+
+Each cause of your party's approval is also written as a row, `approval_part_<key>` (borrowing,
+time in office, inflation, incomes, jobs, services, your decisions, where you stand, rents and
+bills, scandals, pledges): the term times how fast your share moves with it at the shares now
+(`own_slope_government` for a term on every governing party, `own_slope_own` for one on your
+party alone), over the likely voters. Parliament's sheet and the month's report show them in
+points; together they come near the move in approval since the first month.
 
 `government_standing` also gains `finances_standing`, 0.01 with every voter while the
 situation "Lenders' confidence" holds (borrowing, smoothed, more than a point of output below

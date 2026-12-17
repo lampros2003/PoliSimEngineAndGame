@@ -689,6 +689,7 @@ func _build_layout() -> void:
 	politics = PoliticsPanel.new()
 	politics.fmt = fmt
 	politics.group_pressed.connect(open_node)
+	politics.cause_pressed.connect(open_node)  # stage S37: a cause of approval, to its statistic
 	_parliament_sheet = _new_sheet("Parliament", 1000.0)
 	_parliament_sheet.body.add_child(politics)
 	# Stage S35: the Cabinet sheet.
@@ -1737,6 +1738,34 @@ func _refresh_sheets(fresh := true) -> void:
 	politics.refresh(func(name: String) -> Dictionary: return game.cells(name),
 		func(row: String) -> Variant: return game.latest(row), func(row: String) -> Variant: return game.previous(row),
 		game.steps_done())
+	# Stage S37: the causes of approval since the first month, while one government has held since.
+	politics.show_causes(approval_causes() if not government_changed_since(0) else [], fmt.month_name(0))
+
+
+## Stage S37: what holds your party's approval where it stands, by the vote's own terms
+## ([play.politics] `approval_causes`, each a row in shares of likely voters against the first
+## month, and the statistic it follows): [[name, points, board key or ""]], largest first. Each
+## at its level now, or (`since` 1 or more) its move over the months run from the month `since`;
+## none under a twentieth of a point.
+func approval_causes(since := 0) -> Array:
+	var out := []
+	for cause in play.get("politics", {}).get("approval_causes", []):
+		var row := str(cause.get("row", ""))
+		var now: Variant = game.latest(row) if row != "" else null
+		if now == null or typeof(now) == TYPE_BOOL:
+			continue
+		var points := float(now) * 100.0
+		if since >= 1:
+			var values: PackedFloat64Array = game.series(row)
+			if values.size() < since or is_nan(values[since - 1]):
+				continue
+			points -= values[since - 1] * 100.0
+		if absf(points) < 0.05:
+			continue
+		var see := "indicator:" + str(cause.get("see", ""))
+		out.append([str(entries.get(row, {}).get("label", row)), points, see if board.nodes.has(see) else ""])
+	out.sort_custom(func(a, b): return absf(float(a[1])) > absf(float(b[1])))
+	return out
 
 
 ## Stage S31: the game's figures as the chips and sheets last showed them: [months run, model
@@ -4657,7 +4686,8 @@ func _build_report() -> void:
 	var pledged := _pledge_turns(from.get("pledges", {}))  # stage S33
 	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))  # stage S35
 	var party_news := _party_turns(from.get("party", {}), int(from["changes"]), int(from["step"]))  # stage S36
-	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Cabinet", cabinet_news], ["Party", party_news], ["Your pledges", pledged], ["Election", elections],
+	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Approval", _approval_turns(int(from["step"]))],
+		["Cabinet", cabinet_news], ["Party", party_news], ["Your pledges", pledged], ["Election", elections],
 		["Your answers", decisions], ["Moved most", top], ["Question", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
@@ -5816,6 +5846,36 @@ func _party_turns(was: Dictionary, first_change := 0, first_step := -1) -> Array
 		warn["news"] = Party.warning(was) == ""
 		out.append(warn)
 	return out
+
+
+## Stage S37: a clear move in your approval over the months run from the month `first`: the
+## move ("Your party  25.9% → 25.1%", under the heading Approval), then the APPROVAL_CAUSES vote terms that moved most in those
+## months, each with its move in points, a link to its statistic where the board has one (else
+## to Parliament, where every cause stands). Not news: the report opens for other things.
+func _approval_turns(first: int) -> Array:
+	var key := _approval_key()
+	if lost or key == "" or first < 1 or play.get("politics", {}).get("approval_causes", []).is_empty():
+		return []
+	if backs_government(key) and government_changed_since(first):
+		return []
+	var values: PackedFloat64Array = game.series(key)
+	if values.size() <= first or is_nan(values[first - 1]):
+		return []
+	var before := values[first - 1]
+	var now := values[values.size() - 1]
+	if absf(now - before) * 100.0 < APPROVAL_CLEAR:
+		return []
+	var out := [_report_line("Your party", "%s → %s" % [fmt.percent(before), fmt.percent(now)], "good" if now > before else "bad", "election", "  ")]
+	for cause in approval_causes(first).slice(0, APPROVAL_CAUSES):
+		var points := float(cause[1])
+		out.append(_report_line(str(cause[0]), Format.signed(points, 1) + " pts", "good" if points > 0.0 else "bad",
+			str(cause[2]) if str(cause[2]) != "" else "election", "  "))
+	return out
+
+
+## Stage S37: the move in approval, in points, the month's report explains, and the most causes it names.
+const APPROVAL_CLEAR := 0.5
+const APPROVAL_CAUSES := 3
 
 
 ## Stage S36 pass 2: what moved the party's standing over the months from `first` to the last one

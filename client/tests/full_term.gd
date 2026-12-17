@@ -10,7 +10,8 @@ extends SceneTree
 ## 2029 with its result announced; and a game saved in month 24 and loaded plays months 24 to
 ## 36 again to the same state hashes and headline figures. Stage S23: a game saved in month 59,
 ## loaded at the end of the term and played to its end again, closes on the same end of term:
-## the election's verdict and the bills passed and voted down, as before the save.
+## the election's verdict and the bills passed and voted down, as before the save. Stage S37:
+## election night's month has its report wait under the night's sheet, and open once it is put away.
 
 ## Decisions by the month they are made in (months run so far): ["type", lever, value in the
 ## lever's own terms], ["scale", lever, factor] (a money lever times factor), ["introduce",
@@ -207,8 +208,10 @@ func _month() -> bool:
 	if after < 0.0 or absf(spent - cost) > 1e-6 or (before >= 0.0 and spent > before + 1e-9) or before >= 0.0 and absf(after - clampf(before - spent + earned, 0.0, 100.0)) > 1e-6:
 		return _bad("%s: capital %.3f, spent %.3f (bills %.3f), earned %.3f, now %.3f" % [name, before, spent, cost, earned, after])
 	# The month's report, every month after the base one.
-	var told: bool = main.report.visible or main.notice_text().begins_with(name + ":")
-	if month > 0 and (main.report.title != name or not told or (put["passed"] + put["refused"] > 0 and not main.report.visible)):
+	# Stage S37: in the election's month it waits under election night (checked below).
+	var night: bool = main.game.latest("election_now") == true and main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible
+	var told: bool = main.report.visible or main.notice_text().begins_with(name + ":") or night
+	if month > 0 and (main.report.title != name or not told or (put["passed"] + put["refused"] > 0 and not main.report.visible and not night)):
 		return _bad("%s: no report (%s, shown %s, line %s)" % [name, main.report.title, main.report.visible, main.notice_text()])
 	# The election, in its month only, and its result.
 	var election: bool = main.game.latest("election_now") == true
@@ -221,7 +224,14 @@ func _month() -> bool:
 			return _bad("%s: the election's sheet reads %s" % [name, title])
 		if main.lost:
 			return _bad("the script's government lost the election, with %d seats" % election_seats)
+		# Stage S37: the month's report waits under election night (it stood half under the sheet),
+		# and opens once the night's sheet is put away.
+		if main.report.visible:
+			return _bad("%s: the month's report stands over election night" % name)
 		main._dialog.close()
+		await _settle()
+		if not main.report.visible or main.report.title != name:
+			return _bad("%s: the month's report did not open once election night was put away (%s)" % [name, main.report.title])
 	# Questions, as they come: each asked on its sheet, answered, and flagged.
 	while not main.unanswered_dilemmas().is_empty():
 		var d: Dictionary = main.unanswered_dilemmas()[0]
