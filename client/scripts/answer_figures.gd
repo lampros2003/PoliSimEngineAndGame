@@ -1,8 +1,9 @@
 extends VBoxContainer
 ## Stage S28: a question's answers, each with what it would do, in figures, on the question's
 ## sheet: a row an answer, its label and the model's words for it, then its figures; a column a
-## figure: approval and the Budget balance always, then the statistics, groups of voters or
-## Budget lines the answers differ on most. Each figure is the change from now to the month the
+## figure: approval always, the Budget balance where the answers differ in it, then the
+## statistics, groups of voters or Budget lines the answers differ on most (stage S30: no column
+## that says the same for every answer). Each figure is the change from now to the month the
 ## look ahead reached, with its verdict's mark (`Palette.verdict`), in one unit down its column.
 ## The figures are the engine's own (the bridge's `request_answers`): each answer given and the
 ## months run as the game would run them, stopping where the next question would stop the game,
@@ -133,11 +134,16 @@ func fill(rows: Dictionary, candidates: Array, always: int, now: Callable, ran: 
 		var entry: Dictionary = given[2]
 		var texts := _texts(entry, d, base)
 		var item := {"given": given, "d": d, "texts": texts}
-		if i < always:
+		# Stage S30: approval stands whatever, as the one figure every question is judged by.
+		if i == 0:
 			kept.append(item)
 			continue
-		# A column that says the same for every answer tells nothing of the choice.
+		# A column that says the same for every answer, as printed, tells nothing of the choice
+		# (stage S30: the Budget balance too, which stood whatever).
 		if not Array(texts).any(func(t): return t != texts[0]):
+			continue
+		if i < always:
+			kept.append(item)
 			continue
 		var spread := float(d.max()) - float(d.min())
 		var size := spread / maxf(absf(float(base)), 0.02) if fmt.is_rate(entry) else spread / maxf(absf(float(base)), 1e-9)

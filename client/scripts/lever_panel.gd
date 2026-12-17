@@ -102,6 +102,13 @@ var _year_rows: GridContainer
 var _group_title: Label
 var _group_rows: GridContainer
 var _figure_title: Label
+## Stage S30: "Groups now": the groups the law moves most while it stands away from 2024.
+const GROUPS_NOW := "Groups now"
+const GROUPS_NOW_MOST := 5
+var _now: VBoxContainer
+var _now_rows: GridContainer
+## For the checks: the rows of "Groups now" as shown, [label, points as a fraction]; [] when none.
+var groups_now: Array = []
 
 
 ## A lever's exact field: the number as people write it, read back however it is typed
@@ -118,7 +125,7 @@ class Field extends LineEdit:
 	## For money: the amount one unit of the value stands for (1, a million or a billion);
 	## the field shows the amount itself, short (£125,140, £812.4m, £12.38bn).
 	var money_unit := 0.0
-	## Stage S13.5: "+" before a rise, words for nought ("as now"), a year without separators.
+	## Stage S13.5: "+" before a rise, words for nought ("2024 rates"), a year without separators.
 	var signed := false
 	var zero_text := ""
 	var plain := false
@@ -144,6 +151,10 @@ class Field extends LineEdit:
 			value_changed.emit(value)
 
 	func _read() -> void:
+		# Stage S30: the words for nought hold a year ("2024 rates"): they are nought, not 2024.
+		if zero_text != "" and text.strip_edges().to_lower() == zero_text.to_lower():
+			apply(0.0)
+			return
 		var digits := ""
 		for ch in text.replace("−", "-"):
 			if ch in "0123456789.-":
@@ -556,6 +567,17 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		row.add_child(repeal_marks)
 		_controls.add_child(row)
 		_controls.add_child(repeal_marks.against)  # stage S25: on a line of its own, under the row
+	# Stage S30: what the law does to the groups now, while it stands away from 2024 (show_groups_now).
+	_now = VBoxContainer.new()
+	_now.name = "groups_now"
+	_now.add_theme_constant_override("separation", 8)
+	_now.visible = false
+	add_child(_now)
+	var now_title := Palette.caps(GROUPS_NOW)
+	now_title.add_theme_color_override("font_color", Palette.INK)  # a section's own heading, as "In a year"
+	_now.add_child(now_title)
+	_now_rows = _table()
+	_now.add_child(_now_rows)
 	_year =VBoxContainer.new()
 	_year.name = "in_a_year"
 	_year.add_theme_constant_override("separation", 8)
@@ -799,7 +821,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		spin.arrow_step = 5.0
 		spin.suffix = "%"
 		spin.signed = true
-		spin.zero_text = "as now"
+		spin.zero_text = Format.AT_2024
 	elif as_shown == "pence":
 		spin.step = 0.01
 		spin.arrow_step = 1.0
@@ -848,17 +870,55 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 			_typed(name, spin.value))
 	# Stage S19: a tick on the track at the setting in force (the meta "in_force", in the
 	# slider's own terms): the grabber stands on it until it is moved, and leaves it behind.
+	# Stage S30: and a muted tick at the 2024 setting (the meta "at_2024", set only while the
+	# setting in force stands away from it), captioned "2024" under the track (`caption`).
 	slider.draw.connect(func() -> void:
-		var in_force: Variant = slider.get_meta("in_force") if slider.has_meta("in_force") else null
-		var span := slider.max_value - slider.min_value
-		if in_force == null or span <= 0.0 or float(in_force) < slider.min_value or float(in_force) > slider.max_value:
-			return
-		var grabber := float(slider.get_theme_icon("grabber").get_width())
-		var x := roundf((float(in_force) - slider.min_value) / span * (slider.size.x - grabber) + grabber / 2.0)
-		var held := roundf(slider.ratio * (slider.size.x - grabber) + grabber / 2.0)
-		if absf(x - held) > grabber / 2.0 - 2.0:  # clear of the grabber's own block
+		var held := roundf(slider.ratio * (slider.size.x - _grabber(slider)) + _grabber(slider) / 2.0)
+		var at_2024: Variant = slider.get_meta("at_2024") if slider.has_meta("at_2024") else null
+		var x24 := _tick_x(slider, at_2024)
+		if x24 >= 0.0 and absf(x24 - held) > _grabber(slider) / 2.0 - 2.0:
+			slider.draw_rect(Rect2(x24 - 1.0, slider.size.y / 2.0 - 8.0, 2.0, 16.0), Palette.MUTED)
+		var x := _tick_x(slider, slider.get_meta("in_force") if slider.has_meta("in_force") else null)
+		if x >= 0.0 and absf(x - held) > _grabber(slider) / 2.0 - 2.0:  # clear of the grabber's own block
 			slider.draw_rect(Rect2(x - 1.0, slider.size.y / 2.0 - 8.0, 2.0, 16.0), Palette.INK))
+	# Stage S30: the caption of the 2024 tick, on a strip under the row of the slider and the field.
+	var caption := Control.new()
+	caption.name = "caption_2024_" + name
+	caption.custom_minimum_size = Vector2(0, Palette.em(12))
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.visible = false
+	caption.draw.connect(func() -> void:
+		var x := _tick_x(slider, slider.get_meta("at_2024") if slider.has_meta("at_2024") else null)
+		if x < 0.0:
+			return
+		var face := Palette.text(600)
+		var px := Palette.type_size("caption")
+		var wide := face.get_string_size(CAPTION_2024, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var left := clampf(slider.position.x + x - wide / 2.0, 0.0, maxf(caption.size.x - wide, 0.0))
+		caption.draw_string(face, Vector2(left, face.get_ascent(px) - 4.0), CAPTION_2024, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED))
+	box.add_child(caption)
+	slider.draw.connect(caption.queue_redraw)
 	_finish_row(name, entry, box, spin, slider, [])
+	_rows[name]["caption"] = caption
+	_rows[name]["start"] = start
+
+
+## Stage S30: the words under the tick of the 2024 setting.
+const CAPTION_2024 := "2024"
+
+
+## Stage S30: the width of a slider's grabber.
+static func _grabber(slider: HSlider) -> float:
+	return float(slider.get_theme_icon("grabber").get_width())
+
+
+## Stage S30: where on `slider` the value `at` (in the slider's own terms) stands, from its left
+## edge; -1 for none or off the track.
+static func _tick_x(slider: HSlider, at: Variant) -> float:
+	var span := slider.max_value - slider.min_value
+	if at == null or span <= 0.0 or float(at) < slider.min_value or float(at) > slider.max_value:
+		return -1.0
+	return roundf((float(at) - slider.min_value) / span * (slider.size.x - _grabber(slider)) + _grabber(slider) / 2.0)
 
 
 ## Stage S24: a slider's name for a screen reader: its setting and the value its field shows.
@@ -997,11 +1057,12 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			shown = draft[name][1] if draft.has(name) else off_stored
 		# Stage S19: the setting in force is the tick on the slider's track (the step pressed, for
 		# levels); it is said in words only once the control has left it, and not at all where
-		# its own name says it ("Means-tested, as now" is on its step). A policy not in force
-		# says so once, in its heading.
+		# its own name said it ("as now"). A policy not in force says so once, in its heading.
+		# Stage S30: no step and no field says "as now" any more ("As in 2024", "2024 rates"), so the
+		# setting in force is said whenever the control has left it ("now 2024 rates").
 		var moved: bool = not introducing and value != null and shown != null and not is_equal_approx(float(shown), float(value))
 		var said: String = fmt.value(entry, value, false, false) if moved else ""
-		row["now"].text = "" if not moved or said.to_lower().contains("as now") else "now " + said
+		row["now"].text = "now " + said if moved else ""
 		row["top"].visible = row["label"].text != "" or row["now"].text != ""
 		var spin: Field = row["spin"]
 		var at: float = (float(shown) - _offset(entry)) * _scale(entry) if shown != null else 0.0
@@ -1015,6 +1076,14 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			var slider: HSlider = row["slider"]
 			# A policy not in force has no setting to mark (a meta set to null is taken away).
 			slider.set_meta("in_force", null if introducing or value == null else (float(value) - _offset(entry)) * _scale(entry))
+			# Stage S30: the 2024 setting, marked and captioned only while the setting in force stands
+			# away from it (at the start the two are one tick).
+			var start: Variant = row.get("start")
+			var away: bool = not introducing and value != null and start != null and typeof(start) in [TYPE_INT, TYPE_FLOAT] \
+				and not is_equal_approx(float(start), float(value))
+			slider.set_meta("at_2024", (float(start) - _offset(entry)) * _scale(entry) if away else null)
+			if row.has("caption"):
+				(row["caption"] as Control).visible = away
 			slider.queue_redraw()  # set without a signal, the slider does not draw itself again
 		var steps: Array = row["steps"]
 		for i in steps.size():
@@ -1381,6 +1450,31 @@ static func with_pictogram(button: Button, picture: Texture2D) -> void:
 	button.add_theme_constant_override("h_separation", 8)
 	for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color", "icon_disabled_color"]:
 		button.add_theme_color_override(state, Palette.INK)
+
+
+## Stage S30: what the law does to the groups now, by how far it stands from its 2024 setting:
+## `rows` [[group key, label, signed points as a fraction]], strongest first, at most five shown;
+## `entry` a group's approval (the unit of the figures). No rows, no section.
+func show_groups_now(rows: Array, entry: Dictionary) -> void:
+	groups_now = []
+	for child in _now_rows.get_children():
+		_now_rows.remove_child(child)
+		child.queue_free()
+	var shown: Array = rows.slice(0, GROUPS_NOW_MOST)
+	var top := 0.0
+	for r in shown:
+		top = maxf(top, absf(float(r[2])))
+	var unit: Dictionary = fmt.column(entry, top)
+	var items := []
+	for r in shown:
+		var d := float(r[2])
+		if fmt.too_small(entry, d, unit):
+			continue
+		items.append({"item": [str(r[0]), str(r[1]), entry, "group", 0, "high", str(r[0])], "kind": "group", "d": d,
+			"said": fmt.change_in(entry, d, unit), "fraction": d / maxf(top, Format.POINTS_FULL)})
+		groups_now.append([str(r[1]), d])
+	_now.visible = not items.is_empty()
+	_fill(_now_rows, [items])
 
 
 func hide_year() -> void:

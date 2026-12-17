@@ -266,6 +266,7 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	politics.last_verdict = []
 	_changes_seen = 0
 	_dilemma_asked = ""
+	_forget_answer_looks()  # stage S30
 	report.title = ""
 	report.visible = false
 	var error := game.open_game(scenario_path, mods, language) if seed == NO_SEED else game.open_seeded(scenario_path, mods, language, seed)
@@ -1539,6 +1540,7 @@ func _refresh(stepped := false) -> void:
 	var capital := _show_capital()
 	_show_centre(capital)
 	board.refresh(latest_value, previous_value, func(l: String) -> Variant: return game.latest(l), _start_of, pending, stepped)
+	board.set_standing(_law_table())  # stage S30: the lines from laws moved to the groups, in points
 	strip.set_flags(_flags())
 	# Stage S15.1: each situation in force flags its node.
 	var flags := {}
@@ -2689,11 +2691,9 @@ func _group_content(key: String) -> Control:
 	card.fmt = fmt
 	card.name = "group_card"
 	card.index = _group_index(node)
-	var movers := []
-	for m in board.movers(key):
-		movers.append([m[0], board.nodes[m[0]]["label"], m[1], m[2]])
 	card.word = politics.approval_word()  # stage S26: "Coalition" when more than one party governs
-	card.build(node, entries.get(node["name"], {}), _group_drivers(), movers)
+	# Stage S30: no list of the policies that matter most: the laws moved are rows of what moves them.
+	card.build(node, entries.get(node["name"], {}), _group_drivers())
 	card.set_stance(_stance_words(key))
 	card.follow.connect(func(target: String) -> void: _follow(target))
 	card.household_opened.connect(func(record: Dictionary) -> void:
@@ -2745,14 +2745,82 @@ func _stance_words(key: String) -> String:
 
 
 ## The drivers of a group's vote: [[plain name, value name]], from [play.web].
+## Stage S30: where the model splits the government's standing into its laws (`group_laws`) and
+## the rest (`group_answers`), the two drivers it splits ("The government's decisions", "Where
+## the government stands") are left out: the card shows each law moved, and the answers, instead.
 func _group_drivers() -> Array:
 	var web: Dictionary = play.get("web", {})
 	var drivers: Dictionary = web.get("group_drivers", {})
 	var labels: Dictionary = web.get("group_driver_labels", {})
+	var split := not (web.get("group_laws", {}) as Dictionary).is_empty() and str(web.get("group_answers", "")) != ""
 	var out := []
 	for k in drivers:
+		if split and str(k) in ["standing", "stances"]:
+			continue
 		out.append([str(labels.get(k, entries.get(str(drivers[k]), {}).get("label", k))), str(drivers[k])])
 	return out
+
+
+## Stage S30: what a group's card shows of the government's own doing: the rows of its slope and
+## of the answers, and each law moved from 2024 that moves the group now, strongest first:
+## [policy key, label, points as a fraction, whether it has a card on the board].
+func _group_moves(group_key: String) -> Dictionary:
+	var web: Dictionary = play.get("web", {})
+	var table := _law_table()
+	var laws := []
+	for p in table:
+		if (table[p] as Dictionary).has(group_key):
+			var node: Dictionary = board.policy_node(p)
+			laws.append([p, str(node.get("label", p)), float(table[p][group_key]) / 100.0, board.nodes.has(p)])
+	laws.sort_custom(func(a, b): return absf(float(a[2])) > absf(float(b[2])))
+	return {"slope": str(web.get("group_slope", "")), "answers": str(web.get("group_answers", "")), "laws": laws}
+
+
+## Stage S30: what each law moved from its 2024 setting does to each group on the board now, as
+## the board, a group's card and a policy's card show it: {policy key: {group key: signed points
+## of approval}}, in the board's own keys. From [play.web] `group_laws` (a row over the groups for
+## each law, in units of utility) times `group_slope` (approval for one unit), times 100. A law at
+## its 2024 setting has no entry. Worked out again only when a month, a load or a law moved
+## changes it.
+var _law_table_was: Array = []
+var _law_table_held := {}
+
+
+func _law_table() -> Dictionary:
+	var web: Dictionary = play.get("web", {})
+	var laws: Dictionary = web.get("group_laws", {})
+	var slope_row := str(web.get("group_slope", ""))
+	if laws.is_empty() or slope_row == "" or game == null or board == null:
+		return {}
+	var moved := []
+	for k in laws:
+		var p := "policy:" + str(k)
+		for lever in board.policy_node(p).get("levers", []):
+			if Web.lever_way(_start_of(str(lever)), game.latest(str(lever))) != 0.0:
+				moved.append(p)
+				break
+	var slope: PackedFloat64Array = game.cells(slope_row).get("values", PackedFloat64Array())
+	var held := [game.steps_done(), _model_version, moved, slope]
+	if held == _law_table_was:
+		return _law_table_held
+	var places := {}
+	for g in board.keys_of("group"):
+		var i := _group_index(board.nodes[g])
+		if i >= 0 and i < slope.size():
+			places[g] = i
+	var table := {}
+	for p in moved:
+		var values: PackedFloat64Array = game.cells(str(laws[p.trim_prefix("policy:")])).get("values", PackedFloat64Array())
+		var row := {}
+		for g in places:
+			var i: int = places[g]
+			if i < values.size() and absf(slope[i] * values[i] * 100.0) >= 0.005:
+				row[g] = slope[i] * values[i] * 100.0
+		if not row.is_empty():
+			table[p] = row
+	_law_table_was = held
+	_law_table_held = table
+	return table
 
 
 ## The words for a household's data columns: column -> the labels of its dimension.
@@ -2818,6 +2886,14 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 			card.show_repeal(game.bill_cost(lever, _typed_off(card.key)), game.call("vote_preview", lever, _typed_value(lever, card.off_stored)), waiting_else)
 	if card != null:
 		card.refresh(func(name: String) -> Variant: return game.latest(name), pending, _costs, capital)
+		# Stage S30: while the law stands away from 2024, the groups it moves now, from the board's table.
+		var now_rows := []
+		var moves: Dictionary = {} if card.introducing else _law_table().get(card.key, {})
+		for g in moves:
+			now_rows.append([g, str(board.nodes[g]["label"]), float(moves[g]) / 100.0])
+		now_rows.sort_custom(func(a, b): return absf(float(a[2])) > absf(float(b[2])))
+		var approval: Dictionary = entries.get(str(board.nodes[now_rows[0][0]]["name"]), {}) if not now_rows.is_empty() else {}
+		card.show_groups_now(now_rows, approval)
 		var markers := []
 		for c in game.changes():
 			if c.get("passed", true) and card.levers.has(str(c["lever"])):
@@ -2833,7 +2909,7 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 	if group != null:
 		group.word = politics.approval_word()  # stage S26: "Coalition" when more than one party governs
 		group.refresh(func(r: String) -> Variant: return game.latest(r), func(r: String) -> Variant: return game.previous(r),
-			func(name: String) -> Dictionary: return game.cells(name), _group_drivers())
+			func(name: String) -> Dictionary: return game.cells(name), _group_drivers(), _group_moves(group.key))
 		group.set_stance(_stance_words(group.key))
 		var support := str(play.get("politics", {}).get("support", ""))
 		group.show_history(game.history_steps(), func(r: String) -> PackedFloat64Array: return game.series(r),
@@ -3513,6 +3589,7 @@ func load_game() -> void:
 
 
 func reload_model() -> void:
+	_forget_answer_looks()  # stage S30: the figures were the old model's
 	game.reload_model()
 	_set_controls(true)
 
@@ -3525,6 +3602,7 @@ func _drop_shown_game() -> void:
 	if dilemma_dialog != null and is_instance_valid(dilemma_dialog) and dilemma_dialog.visible:
 		dilemma_dialog.close()
 	_dilemma_asked = ""
+	_forget_answer_looks()  # stage S30
 	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
 		_dialog.close()
 	if leave_sheet != null and is_instance_valid(leave_sheet) and leave_sheet.visible:
@@ -3918,7 +3996,7 @@ func ask_dilemma() -> void:
 		answer_figures = AnswerFigures.new()
 		answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
 		sheet.body.add_child(answer_figures)
-		answer_figures.awaiting(_answer_rows()[0].slice(0, 2))
+		answer_figures.awaiting(_answer_rows()[0].slice(0, 1))  # stage S30: approval alone stands whatever
 	else:
 		var lines := PackedStringArray()
 		if str(d.get("doc", "")) != "":
@@ -3978,6 +4056,14 @@ var _answers_kept := {}
 ## `_answers_kept` is; its tag is the question's own after FIRST_MONTH.
 var _answers_first := {}
 const FIRST_MONTH := "first:"
+
+
+## Stage S30: the looks at a question's answers kept for the sheet put again are dropped when a
+## game starts, loads or its model reloads: their tag (question, month, changes waiting) could
+## match the new game's, and each game has its own seed, so the figures would be another game's.
+func _forget_answer_looks() -> void:
+	_answers_kept = {}
+	_answers_first = {}
 
 
 ## Stage S28: what a look at a question's answers is asked and known by: the question, the month

@@ -12,11 +12,18 @@ extends VBoxContainer
 ## figures; an estimated group says where its estimate comes from there, and has no Households
 ## section; a household's tile says its income's change as a mark and a figure, on rows that
 ## line up from tile to tile.
+##
+## Stage S30: "What is moving them" names each law the player has moved from its 2024 setting
+## that moves the group (a link to its card), and the answers to questions, where the lumps
+## "The government's decisions" and "Where the government stands" stood; every row has its figure
+## in points of approval. "Policies that matter most to them" is gone: it showed the size of steps
+## not taken.
 
 const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
 const Chart := preload("res://scripts/chart.gd")
 const Bar := preload("res://scripts/bar.gd")
+const Format := preload("res://scripts/format.gd")
 const PoliticsPanel := preload("res://scripts/politics_panel.gd")  # stage S26: hang_mark, the rule for a row of tiles
 ## Stage S26: the period of a household's change in income, after its figure ("−0.5% in a year").
 const IN_A_YEAR := " in a year"
@@ -38,7 +45,15 @@ var chart: Chart
 var approval_text := ""
 var drivers_shown: Array = []  # every driver, [plain name, value], in the model's order
 var drivers_listed: Array = []  # stage S19: those on the card (not nought), the strongest first
-var movers_listed: Array = []  # stage S19: the policies on the card, [label, bar from -1 to 1]
+## Stage S30: every row on the card, folded or not, the strongest first: [label, points as a
+## fraction, the figure as said]; the laws among them, [policy key, label, points as a fraction];
+## the answers' row's points (null while it is not shown).
+var rows_listed: Array = []
+var laws_listed: Array = []
+var answers_listed: Variant = null
+## Stage S30: the row for the answers to questions, and how many laws show before the rest fold.
+const ANSWERS := "Your answers"
+const LAWS_SHOWN := 4
 var share_text := ""  # stage S19: the figure beside "Share of voters"
 var records: Array = []  # the households shown
 var estimate := ""  # stage S13.5: where an estimated group's membership comes from
@@ -55,7 +70,9 @@ var _share_figure: Label
 var _people: Control
 var _share := 0.0
 var _drivers: VBoxContainer
-var _driver_rows: Array = []  # a row to a driver, in the model's order
+var _lines := {}  # stage S30: a row by its id ("driver:0", "law:policy:fuel_duty", "answers")
+var _more_laws: Button  # stage S30: "▶  3 more laws"
+var _laws_open := false
 var _ends: Control
 var _nothing: Label
 var _homes: GridContainer  # null for an estimated group
@@ -84,9 +101,9 @@ func set_stance(words: String) -> void:
 			(fold.get_meta("fold") as Callable).call(true)
 
 
-## `node` the board's group node; `drivers` [[plain name, value name]] in order; `movers`
-## [[policy key, label, signed strength, measured]], strongest first.
-func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Array) -> void:
+## `node` the board's group node; `drivers` [[plain name, value name]] in order (refresh makes
+## their rows).
+func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	key = str(node["key"])
 	row = str(node["row"])
 	share_row = str(node.get("share", ""))
@@ -158,12 +175,23 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	_drivers = VBoxContainer.new()
 	_drivers.add_theme_constant_override("separation", 8)
 	moving.add_child(_drivers)
-	for d in drivers:
+	for i in drivers.size():
 		var name := Label.new()
-		name.text = str(d[0])
-		var line := _bar_row(name, 0.0)
-		_driver_rows.append(line)
-		_drivers.add_child(line)
+		name.text = str(drivers[i][0])
+		_add_line("driver:%d" % i, name)
+	# Stage S30: the laws past the strongest few fold, as a policy's other settings do ("More").
+	_more_laws = Button.new()
+	_more_laws.name = "more_laws"
+	_more_laws.theme_type_variation = "Link"
+	_more_laws.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_more_laws.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_more_laws.visible = false
+	_more_laws.pressed.connect(func() -> void:
+		_laws_open = not _laws_open
+		_place_laws()
+		if is_inside_tree():
+			get_tree().call_group("popups", "relayout"))
+	moving.add_child(_more_laws)
 	_nothing = _muted("Nothing yet")
 	_nothing.name = "nothing_moving"
 	moving.add_child(_nothing)
@@ -190,33 +218,8 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	var share_fold := Palette.fold("Share of voters", share)
 	add_child(share_fold)
 	_share_figure = _beside_heading(share_fold, "Share of voters")
-	if not movers.is_empty():
-		# Stage S19: a bar for or against, as the drivers have, its length the policy's weight
-		# with them (a sentence to a policy said only "wins them over" or "loses them").
-		var list := VBoxContainer.new()
-		list.add_theme_constant_override("separation", 8)
-		var shown: Array = movers.slice(0, 5)
-		var top := 0.0
-		for m in shown:
-			if m[3]:
-				top = maxf(top, absf(float(m[2])))
-		if top > 0.0:
-			list.add_child(_ends_row())
-		for m in shown:
-			var button := Button.new()
-			button.theme_type_variation = "LinkRow"
-			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			button.text = str(m[1])
-			button.clip_text = true
-			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			Focus.tip(button, str(m[1]))
-			var target := str(m[0])
-			button.pressed.connect(func() -> void: follow.emit(target))
-			var measured: bool = m[3] and top > 0.0
-			var pull: float = float(m[2]) / top if measured else 0.0
-			list.add_child(_bar_row(button, pull, measured))
-			movers_listed.append([str(m[1]), pull])
-		add_child(Palette.fold("Policies that matter most to them", list, false, true))
+	# Stage S30: no "Policies that matter most to them": it showed what a step of each law would do,
+	# for laws never moved, and read as what the laws in force were doing.
 	if estimate != "":
 		return
 	var homes := VBoxContainer.new()
@@ -232,23 +235,56 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array, movers: Arra
 	add_child(Palette.fold("Households", homes, false, true))
 
 
-## Stage S19: a row of the two bar tables (what is moving them, the policies that matter): a
-## name 240 px wide and a bar from the middle, green to the right (for), red to the left
-## (against); `with_bar` false leaves the name alone (a policy whose pull is not measured).
-func _bar_row(name: Control, fraction: float, with_bar := true) -> HBoxContainer:
+## Stage S19: a row of "What is moving them": a name 240 px wide and a bar from the middle, green
+## to the right (for), red to the left (against). Stage S30: and its figure in points after it.
+## Kept by `id`, hidden until refresh shows it.
+func _add_line(id: String, name: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
+	row.visible = false
 	name.custom_minimum_size = Vector2(Palette.em(240), 0)  # stage S29: a column in ems
 	row.add_child(name)
-	if with_bar:
-		var bar := Bar.new()
-		bar.custom_minimum_size = Vector2(Palette.em(150), 18)
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.up_colour = Palette.BETTER  # stage S24: the fills of good and bad, told apart by every sight
-		bar.down_colour = Palette.WORSE
-		bar.fraction = fraction
-		row.add_child(bar)
+	var bar := Bar.new()
+	bar.custom_minimum_size = Vector2(Palette.em(150), 18)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.set_better("high")  # stage S24: the fills of good and bad, told apart by every sight
+	row.add_child(bar)
+	var figure := Label.new()
+	figure.name = "figure"
+	figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	figure.custom_minimum_size = Vector2(Palette.em(FIGURE_WIDTH), 0)
+	row.add_child(figure)
+	bar.figure = figure  # stage S22: the figure in its bar's verdict
+	_drivers.add_child(row)
+	_lines[id] = {"line": row, "bar": bar, "figure": figure}
 	return row
+
+
+## Stage S30: the width of a row's figure ("−0.25 pts").
+const FIGURE_WIDTH := 96.0
+
+
+## Stage S30: a law's row: its name a link to its card (`target`, a board key), or plain words
+## where it has no card on the board.
+func _law_line(id: String, label: String, target: String) -> void:
+	if _lines.has(id):
+		return
+	var name: Control
+	if target != "":
+		var button := Button.new()
+		button.theme_type_variation = "LinkRow"
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.text = label
+		button.clip_text = true
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		Focus.tip(button, label)
+		button.pressed.connect(func() -> void: follow.emit(target))
+		name = button
+	else:
+		var words := Label.new()
+		words.text = label
+		name = words
+	_add_line(id, name)
 
 
 ## Stage S19: the names of the bars' two ends, over them: "◀ AGAINST" and "FOR ▶".
@@ -268,6 +304,9 @@ func _ends_row() -> HBoxContainer:
 		ends.draw_string(caps, Vector2(0, Palette.em(12)), "◀  AGAINST", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
 		ends.draw_string(caps, Vector2(0, Palette.em(12)), "FOR  ▶", HORIZONTAL_ALIGNMENT_RIGHT, ends.size.x, px, Palette.MUTED))
 	row.add_child(ends)
+	var figures := Control.new()  # stage S30: over the figures' column
+	figures.custom_minimum_size = Vector2(Palette.em(FIGURE_WIDTH), 0)
+	row.add_child(figures)
 	return row
 
 
@@ -304,8 +343,8 @@ func _muted(words: String) -> Label:
 
 
 ## The approval, its change, the share and the drivers as they stand. `cells_of(name)` is
-## the bridge's cells().
-func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, drivers: Array) -> void:
+## the bridge's cells(). Stage S30: `moves` the laws moved and the answers (see below).
+func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, drivers: Array, moves := {}) -> void:
 	var now: Variant = value_of.call(row)
 	var was: Variant = before_of.call(row)
 	var silent := now != null and absf(float(now)) < 0.0005 and _note != ""
@@ -338,38 +377,109 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	_share_figure.text = share_text
 	_people.queue_redraw()
 	drivers_shown.clear()
-	var values := []
-	for d in drivers:
-		var cells: Dictionary = cells_of.call(str(d[1]))
-		var all: PackedFloat64Array = cells.get("values", PackedFloat64Array())
-		values.append(all[index] if index >= 0 and index < all.size() else 0.0)
-		drivers_shown.append([str(d[0]), float(values[-1])])
-	var top := 0.05  # a pull smaller than this never fills a bar
-	for v in values:
-		top = maxf(top, absf(v))
-	# Stage S19: only the drivers that are pulling (a pull that would read "0.00" is none), the
-	# strongest first; the pull itself is told under the pointer (it has no unit to say it in).
+	# Stage S30: every row in points of approval: the model's term times the group's slope (its
+	# approval for one unit of the term, now). `moves` (from the screen): "slope" and "answers"
+	# name rows over the groups; "laws" is [[policy key, label, points as a fraction, link]], the
+	# laws moved from 2024 that move this group. A model with no slope shows bars with no figures.
+	var slope_cells: Dictionary = cells_of.call(str(moves.get("slope", ""))) if str(moves.get("slope", "")) != "" else {}
+	var points := slope_cells.has("values") and index >= 0 and index < (slope_cells["values"] as PackedFloat64Array).size()
+	var slope: float = (slope_cells["values"] as PackedFloat64Array)[index] if points else 1.0
+	var rows := []  # {id, label, d}
+	for i in drivers.size():
+		var term := _term(cells_of, str(drivers[i][1]))
+		drivers_shown.append([str(drivers[i][0]), term])
+		rows.append({"id": "driver:%d" % i, "label": str(drivers[i][0]), "d": term * slope})
+	for law in moves.get("laws", []):
+		var id := "law:" + str(law[0])
+		_law_line(id, str(law[1]), str(law[0]) if law.size() < 4 or law[3] else "")
+		rows.append({"id": id, "label": str(law[1]), "d": float(law[2]), "law": str(law[0])})
+	if str(moves.get("answers", "")) != "":
+		if not _lines.has("answers"):
+			var name := Label.new()
+			name.text = ANSWERS
+			_add_line("answers", name)
+		rows.append({"id": "answers", "label": ANSWERS, "d": _term(cells_of, str(moves["answers"])) * slope})
+	var top := 0.0
+	for r in rows:
+		top = maxf(top, absf(float(r["d"])))
+	var unit: Dictionary = fmt.column(entry, top) if points else {}
+	# Only what is pulling (a figure that would read nought is none), the strongest first.
 	var pulling := []
-	for i in mini(values.size(), _driver_rows.size()):
-		_driver_rows[i].visible = absf(values[i]) >= 0.005
-		if _driver_rows[i].visible:
-			pulling.append(i)
-	pulling.sort_custom(func(a, b): return absf(values[a]) > absf(values[b]))
+	for r in rows:
+		var d := float(r["d"])
+		var shows: bool = not fmt.too_small(entry, d, unit) if not unit.is_empty() else absf(d) >= 0.005
+		if shows:
+			r["said"] = fmt.change_in(entry, d, unit) if not unit.is_empty() else ""
+			pulling.append(r)
+	pulling.sort_custom(func(a, b): return absf(float(a["d"])) > absf(float(b["d"])))
+	var full := maxf(top, Format.POINTS_FULL if points else 0.05)
+	var shown := {}
 	drivers_listed.clear()
+	rows_listed.clear()
+	laws_listed.clear()
+	answers_listed = null
 	for place in pulling.size():
-		var i: int = pulling[place]
-		var line: HBoxContainer = _driver_rows[i]
-		_drivers.move_child(line, place)
-		var bar: Bar = line.get_child(1)
-		bar.fraction = values[i] / top
-		Focus.tip(bar, fmt.signed(values[i], 2))  # stage S23: a pull on a vote has no unit
+		var r: Dictionary = pulling[place]
+		shown[r["id"]] = true
+		var line: Dictionary = _lines[r["id"]]
+		_drivers.move_child(line["line"], place)
+		var bar: Bar = line["bar"]
+		bar.fraction = float(r["d"]) / full
+		(line["figure"] as Label).text = str(r["said"])
+		(line["figure"] as Label).visible = points
+		Focus.tip(bar, str(r["said"]) if points else fmt.signed(float(r["d"]), 2))
 		bar.queue_redraw()
-		drivers_listed.append([str(drivers[i][0]), float(values[i])])
+		rows_listed.append([str(r["label"]), float(r["d"]), str(r["said"])])
+		if r.has("law"):
+			laws_listed.append([str(r["law"]), str(r["label"]), float(r["d"])])
+		elif r["id"] == "answers":
+			answers_listed = float(r["d"])
+		else:
+			drivers_listed.append([str(r["label"]), float(r["d"])])
+	var gone := []
+	for id in _lines:
+		if not shown.has(id):
+			(_lines[id]["line"] as Control).visible = false
+		if str(id).begins_with("law:") and not shown.has(id) and not moves.get("laws", []).any(func(l): return "law:" + str(l[0]) == id):
+			gone.append(id)
+	for id in gone:
+		# A law moved back to 2024: its row goes.
+		(_lines[id]["line"] as Control).queue_free()
+		_lines.erase(id)
+	_shown_ids = pulling.map(func(r): return str(r["id"]))
+	_place_laws()
 	_ends.visible = not pulling.is_empty()
 	_nothing.visible = pulling.is_empty()
 	# Stage S20: no "What is moving them" while nothing is (it stood open on "Nothing yet" in the
 	# first month); a group of belief always has where the government stands to show.
 	_show_fold(_moving_fold, not pulling.is_empty() or _stance_note.visible)
+
+
+## Stage S30: the rows shown, by id, the strongest first.
+var _shown_ids: Array = []
+
+
+## Stage S30: the rows shown, the laws past the strongest LAWS_SHOWN folded under "N more laws"
+## while that fold is shut (only where more than one would fold).
+func _place_laws() -> void:
+	var laws := _shown_ids.filter(func(id): return str(id).begins_with("law:"))
+	var folding := laws.size() > LAWS_SHOWN + 1
+	var rest: Array = laws.slice(LAWS_SHOWN) if folding else []
+	for id in _shown_ids:
+		if _lines.has(id):
+			(_lines[id]["line"] as Control).visible = _laws_open or not rest.has(id)
+	_more_laws.visible = folding
+	if folding:
+		var words := "%d more laws" % rest.size()
+		_more_laws.text = ("▼  " if _laws_open else "▶  ") + words  # the folds' own triangles
+		_more_laws.accessibility_name = words + (", expanded" if _laws_open else ", collapsed")
+
+
+## Stage S30: a row over the groups, this group's cell; nought where there is none.
+func _term(cells_of: Callable, name: String) -> float:
+	var cells: Dictionary = cells_of.call(name)
+	var all: PackedFloat64Array = cells.get("values", PackedFloat64Array())
+	return all[index] if index >= 0 and index < all.size() else 0.0
 
 
 ## The approval's history, with the national rating (`national`, [row, label]) to compare.

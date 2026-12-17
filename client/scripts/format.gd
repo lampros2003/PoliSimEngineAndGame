@@ -375,8 +375,15 @@ static func points_places(points: float) -> int:
 	return 1 if absf(points) >= 0.995 else 2
 
 
+## Stage S30: a multiple of 2024's rates at nought: the field and every screen name it so.
+const AT_2024 := "2024 rates"
+## Stage S30: a bar of approval in points (a group's card, a policy's "Groups now") is full at the
+## largest figure beside it, and never at less than half a point: a lone "+0.02 pts" has a sliver.
+const POINTS_FULL := 0.005
+
+
 ## Stage S13.5: how a value the scenario describes reads ([play.web] `levels`, `unit` as
-## `show_as`, `per`): a level by its name, "18 years", "2030", "as now" or "+20%" of 2024's
+## `show_as`, `per`): a level by its name, "18 years", "2030", "2024 rates" or "+20%" of 2024's
 ## rates, "52.95p", a plain count; "" when the entry has no such description.
 func described(entry: Dictionary, v: Variant) -> String:
 	if v == null or typeof(v) == TYPE_BOOL:
@@ -393,7 +400,8 @@ func described(entry: Dictionary, v: Variant) -> String:
 			text = "%d" % int(roundf(f))
 		"multiple":
 			var d := roundf((f - 1.0) * 100.0)
-			text = "as now" if d == 0.0 else ("+" if d > 0.0 else MINUS) + "%d%%" % int(absf(d))
+			# Stage S30: nought is the 2024 rates by name ("as now" was wrong once a change was in force).
+			text = AT_2024 if d == 0.0 else ("+" if d > 0.0 else MINUS) + "%d%%" % int(absf(d))
 		"pence":
 			text = grouped(f, 2) + "p"
 		"count":

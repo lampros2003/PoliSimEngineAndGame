@@ -111,6 +111,11 @@ func _uk_figures() -> String:
 		return "the pay claim's figures: %d months, columns %s" % [months, labels]
 	if figures.heading_text != ("In a year" if months == 12 else "By " + main.fmt.month_name(main.game.steps_done() + months - 1)):
 		return "the figures' heading says '%s' for %d months" % [figures.heading_text, months]
+	# Stage S30: every column but Approval tells the answers apart, as printed.
+	for label in labels.slice(1):
+		var said: PackedStringArray = figures.shown[label]
+		if not Array(said).any(func(t): return t != said[0]):
+			return "the pay claim's column %s says the same for every answer: %s" % [label, said]
 	# Stage S30: no answer to the pay claim costs political capital: no column for it.
 	if labels.has("Political capital"):
 		return "the pay claim's figures have a capital column: %s" % [figures.shown]
@@ -179,7 +184,12 @@ func _uk_figures() -> String:
 ## that leave less capital than that, the sacking's figure is marked and its button is off, the
 ## others on; the sacking given, Parliament's row for the player's party wears the scandal's mark.
 func _scandal_capital() -> String:
+	# Stage S30: a look kept from this game is dropped by a new one (its figures were this game's).
+	main._answers_kept = {"tag": main._answers_tag("pay_claim"), "rows": {}}
+	main._answers_first = {"tag": main.FIRST_MONTH + main._answers_tag("pay_claim"), "rows": {}}
 	main.start(main.find_file("models/uk/scenarios/scandals.toml"), PackedStringArray(), "")
+	if not main._answers_kept.is_empty() or not main._answers_first.is_empty():
+		return "a new game kept the last game's look at a question's answers"
 	await _settle()
 	for i in 4:
 		main.advance(1)
@@ -204,6 +214,13 @@ func _scandal_capital() -> String:
 			return "answer %d's capital shows %s, the first month changes what is earned by %.2f" % [i + 1, texts[i], d]
 	if float(first[0]) - float(now) > -7.5 or not main.Format.is_nought(texts[1]):
 		return "sacking should cost about 8 capital and standing by none: %s" % [texts]
+	# Stage S30: a column the same for every answer is left out (the scandal's Budget balance).
+	for label in figures.shown:
+		var said: PackedStringArray = figures.shown[label]
+		if label != "Approval" and not Array(said).any(func(t): return t != said[0]):
+			return "the scandal's column %s says the same for every answer: %s" % [label, said]
+	if figures.shown.keys()[0] != "Approval":
+		return "the scandal's first column is not Approval: %s" % [figures.shown]
 	if figures.short.has(true) or main.answer_buttons.any(func(b): return b.disabled):
 		return "an answer is off with %.1f capital: %s" % [float(main.game.latest("political_capital")), figures.short]
 	var shown := "%s" % [figures.shown]

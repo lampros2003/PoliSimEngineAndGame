@@ -73,3 +73,58 @@ S31 was reported the same day, and the owner said to resume ("build the page ans
 resume S30 go on all"). S30 is built beside S32 (`docs/S32-PLAN.md`), on S31's look and
 engine. His words of that day also hold here: the game is English, no new accessibility work
 is done, and gameplay and appearance come first.
+
+## Record
+
+### S30.1 Scandals
+
+**The model** (`tools/uk/scandals.py` writes `models/uk/scandals.toml`; sizes and their
+bases are in `models/uk/POLICIES.md`, "Scandals").
+
+- A scandal can strike from month 6, while the player governs. The governing party: 2.5% a
+  month, plus half a point for each year in office. An opposition party: 5% a month between
+  them, the party drawn by the square root of its seats. The Northern Ireland parties and
+  Others are never struck.
+- The governing party's scandal is a question, one of four kinds (expenses, a contract,
+  messages, conduct). Sack the minister: 8 political capital, and about 1.6 points off the
+  party, fading over four months. Stand by them: nothing now, but for six months it may grow
+  into a second question (let them go, about 2.7 points over six months and 8 capital; or
+  stand firm, about 4.6 points over ten months). An inquiry: about 2.1 points, held for six
+  months.
+- A coalition partner's scandal is a question too (Liberals, Greens, SNP, Plaid). The
+  centre-right and the populist right never govern beside the centre-left, so their two
+  questions could never open and were removed.
+- An opposition party's scandal is good news: a situation, whole for three months, fading
+  over five. The centre-right loses about 3 points, the Greens about 1.2.
+- Over 85 seeds a term has 2.0 government scandals and 2.6 opposition ones on average.
+- Tests: `tests/test_scandals.py` (the chances, the sizes, the fades),
+  `crates/core/tests/uk_dilemmas.rs` (every answer changes what it says; a test scenario
+  `models/uk/scenarios/scandals.toml` makes each question open).
+
+**The screens.**
+
+- The question sheet shows a "Political capital" column when the answers differ in it. An
+  answer that costs more than the capital left is drawn in the "against" colour and its
+  button is off. Before this the engine took such an answer and charged only what was there.
+- Parliament: a party with a scandal running wears a mark and the months left.
+- The strip and the month's report show an opposition scandal in the good-news style. The
+  report names the government's own as a question to decide, then as the answer given.
+- Found on the way, and fixed: with a display, the game crashed the month after "Accept
+  their resignation". A report line whose name wrapped was sized by its figure alone, and
+  the report placed itself again without end. A line is now as tall as its wrapped name.
+- Pictures judged: the sheet with the capital column, with an answer out of reach;
+  Parliament with two scandals running; the report and the strip with an opposition scandal.
+
+### S30.3 The audit
+
+The auditor read the rule from the model and pictured what the screen said
+(`AUDIT.md`, kept with the session's working files). The rule: a law pleases or angers a
+group only by how far the player has moved it from its 2024 setting, for as long as it stays
+there; the economy and services count from the last election; answers count for a set number
+of months. The worst misreadings: the board drew lines from laws the player never touched to
+groups, and a group's card listed "Policies that matter most to them" with laws at their 2024
+setting. Three changes were proposed and are built in this stage: the group card names each
+moved law with its figure; the board draws a law's line to a group only while the law stands
+away from 2024 or has a change waiting; the policy card marks 2024 on its track and lists the
+groups reacting now.
+

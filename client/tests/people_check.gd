@@ -120,14 +120,15 @@ func _initialize() -> void:
 	main.close_overlay()
 	if ni_said != "none" or main.politics.find_child("notes", true, false) != null:
 		return _fail("Northern Ireland's approval in Parliament reads '%s' (a note under the table: %s)" % [ni_said, main.politics.find_child("notes", true, false) != null])
-	# Stage S15.3: a belief group's popup says which stance moves it, among its drivers.
+	# Stage S15.3: a belief group's popup says which stance moves it. Stage S30: under its rows, where
+	# "Where the government stands" is no longer a row of its own (each law moved has one).
 	var stance_said := "no belief groups"
 	if board.nodes.has("group:socialists"):
 		main.open_node("group:socialists")
 		await process_frame
 		var soc = main.group_card()
-		var named: bool = soc.drivers_shown.any(func(d): return str(d[0]) == "Where the government stands")
-		if not named or not soc.stance_text.contains("State or market"):
+		var named: bool = soc.drivers_shown.any(func(d): return str(d[0]) in ["Where the government stands", "The government's decisions"])
+		if named or not soc.stance_text.contains("State or market"):
 			return _fail("the Socialists' popup: drivers %s, stance %s" % [soc.drivers_shown.map(func(d): return d[0]), soc.stance_text])
 		stance_said = soc.stance_text
 		main.close_popup()
@@ -200,15 +201,109 @@ func _initialize() -> void:
 	if board._links.filter(func(l): return l["to"] == "indicator:budget_balance")[0]["tone"] != "better" 			or board._links.filter(func(l): return l["to"] == "indicator:unemployment_rate")[0]["tone"] != "worse":
 		return _fail("Income tax's links to the balance and unemployment are not green and red")
 	main.hover("")
+	var laws_said: Variant = await _laws_shown()
+	if laws_said is bool:
+		return
 	# A model without groups: an empty middle, nothing overlapping.
 	board.size = Vector2(1440, 900 - main.BAR_HEIGHT)
 	main.start(main.find_file("models/valmora/scenarios/term.toml"))
 	await _settle()
 	if not board.keys_of("group").is_empty() or not board.overlaps().is_empty() or main.failed:
 		return _fail("valmora's board: %d groups, %s" % [board.keys_of("group").size(), board.overlaps()])
-	print("people: the young back the government at %s, as the model has it, its six drivers the model's; Northern Ireland's approval in Parliament says none; eight of the young's households, all young, one's account adding up (%s); a 21%% basic rate costs high incomes %.2f pts and low incomes %.2f; Income tax links the budget balance and unemployment up, and %d groups; %s; the Socialists: %s; valmora's board has no groups" % [
-		young_text, net_text, groups["High incomes"] * 100.0, groups.get("Low incomes", 0.0) * 100.0, group_links.size(), order, stance_said])
+	print("people: the young back the government at %s, as the model has it, its six drivers the model's; Northern Ireland's approval in Parliament says none; eight of the young's households, all young, one's account adding up (%s); a 21%% basic rate costs high incomes %.2f pts and low incomes %.2f; Income tax links the budget balance and unemployment up, and %d groups; %s; the Socialists: %s; %s; valmora's board has no groups" % [
+		young_text, net_text, groups["High incomes"] * 100.0, groups.get("Low incomes", 0.0) * 100.0, group_links.size(), order, stance_said, laws_said])
 	quit(0)
+
+
+## Stage S30: a law counts by how far it stands from 2024, and the cards show it. With nothing
+## moved, the motorists' card has no law's row and no "Policies that matter most to them"; fuel
+## duty 10p up and a month run, it has a row named Fuel duty whose figure is the model's slope
+## times the law's row times 100, the board's table has it, and its policy card shows the 2024
+## tick and "Groups now"; an untouched policy shows neither; fuel duty put back and a month
+## run, the row and the table's entry are gone. Returns what it found in words, or false.
+func _laws_shown() -> Variant:
+	var g := "group:motorists"
+	var p: String = main.board.policy_of("fuel_duty")
+	main.open_node(g)
+	await _settle()
+	var card = main.group_card()
+	var lumps: Array = card.rows_listed.filter(func(r): return str(r[0]) in ["The government's decisions", "Where the government stands"])
+	if card == null or not card.laws_listed.is_empty() or not lumps.is_empty() or card.find_child("fold_policies_that_matter_most_to_them", true, false) != null:
+		_fail("nothing moved, the motorists' card: laws %s, rows %s" % [card.laws_listed, card.rows_listed])
+		return false
+	main.close_popup()
+	var start: float = float(main._start_of("fuel_duty"))
+	main.type_lever("fuel_duty", start + 10.0)
+	await _settle()
+	main.close_popup()
+	await _month()
+	if is_equal_approx(float(main.game.latest("fuel_duty")), start):
+		_fail("fuel duty 10p up did not pass: %s" % main.game.changes())
+		return false
+	var table: Dictionary = main._law_table()
+	if not table.has(p) or not (table[p] as Dictionary).has(g) or main.board.standing_weight(p, g) != [table[p][g], true, true]:
+		_fail("the board's table after fuel duty 10p up: %s; the board's weight %s" % [table.get(p), main.board.standing_weight(p, g)])
+		return false
+	if table.keys().any(func(k): return not main.board.policy_node(k).size() > 0) or (table[p] as Dictionary).keys().any(func(k): return not main.board.nodes.has(k)):
+		_fail("the table's keys are not the board's: %s" % [table])
+		return false
+	main.open_node(g)
+	await _settle()
+	card = main.group_card()
+	var model: float = main.game.cells("group_slope")["values"][card.index] * main.game.cells("group_law_fuel_duty")["values"][card.index] * 100.0
+	var row: Array = card.laws_listed.filter(func(l): return l[0] == p)
+	var said: Array = card.rows_listed.filter(func(r): return r[0] == main.board.nodes[p]["label"])
+	if row.is_empty() or absf(float(row[0][2]) * 100.0 - model) > 1e-9 or said.is_empty() or not str(said[0][2]).ends_with(" pts") \
+			or card.find_child("fold_policies_that_matter_most_to_them", true, false) != null:
+		_fail("fuel duty 10p up, the motorists' card: laws %s, rows %s, the model %.4f pts" % [card.laws_listed, card.rows_listed, model])
+		return false
+	var figure := "%s %s" % [said[0][0], said[0][2]]
+	main.close_popup()
+	main.open_node(p)
+	await _settle()
+	var fuel = main.policy_card()
+	var slider: HSlider = fuel._rows["fuel_duty"]["slider"]
+	var strongest: Array = (table[p] as Dictionary).keys()
+	strongest.sort_custom(func(a, b): return absf(float(table[p][a])) > absf(float(table[p][b])))
+	var top: String = strongest[0]
+	var now_moves: Array = fuel.groups_now.filter(func(r): return r[0] == main.board.nodes[top]["label"])
+	if slider.get_meta("at_2024", null) == null or not (fuel._rows["fuel_duty"]["caption"] as Control).visible or now_moves.is_empty() \
+			or absf(float(now_moves[0][1]) * 100.0 - float(table[p][top])) > 1e-9 or not (fuel.find_child("groups_now", true, false) as Control).visible:
+		_fail("fuel duty's card, moved: 2024 tick %s, groups now %s" % [slider.get_meta("at_2024", null), fuel.groups_now])
+		return false
+	main.close_popup()
+	var other: String = main.board.policy_of("tobacco_duty")
+	main.open_node(other)
+	await _settle()
+	var tobacco = main.policy_card()
+	var tick: Variant = (tobacco._rows["tobacco_duty"]["slider"] as HSlider).get_meta("at_2024", null)
+	if tick != null or not tobacco.groups_now.is_empty() or (tobacco.find_child("groups_now", true, false) as Control).visible \
+			or tobacco.field_text("tobacco_duty") != "2024 rates":
+		_fail("tobacco duty's card, untouched: 2024 tick %s, groups now %s, field %s" % [tick, tobacco.groups_now, tobacco.field_text("tobacco_duty")])
+		return false
+	main.close_popup()
+	main.type_lever("fuel_duty", start)
+	await _settle()
+	main.close_popup()
+	await _month()
+	main.open_node(g)
+	await _settle()
+	card = main.group_card()
+	if main._law_table().has(p) or card.laws_listed.any(func(l): return l[0] == p):
+		_fail("fuel duty put back: the table %s, the motorists' laws %s" % [main._law_table(), card.laws_listed])
+		return false
+	main.close_popup()
+	await _settle()
+	return "fuel duty 10p up: the motorists' card reads %s, the model's figure, and its card the 2024 tick and %d groups now; put back, no row" % [figure, fuel.groups_now.size()]
+
+
+## Runs a month, answering any question first.
+func _month() -> void:
+	for d in main.unanswered_dilemmas():
+		main.answer_dilemma(str(d["name"]), 1)
+	await _settle()
+	main.advance(1)
+	await _settle()
 
 
 func _fail(message: String) -> void:
