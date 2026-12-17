@@ -190,10 +190,12 @@ func _range(among: Array) -> Vector2:
 	# Stage S19: and again if the wider range takes wider steps (poverty's line ran from over its
 	# top gridline: the range ended at 19.85% and the marks, a tenth apart, at 19.8%).
 	for again in 3:
-		var ticks := _nice_ticks(r.x, r.y, 5, per)
-		if ticks.size() < 2:
+		# Stage S30: the step itself, not two ticks' gap: a range finer than a step of two places
+		# (0.01%) has under two ticks inside it, and is widened out to one step.
+		var raw := (r.y - r.x) / 5.0
+		if raw <= 0.0:
 			break
-		var step := ticks[1] - ticks[0]
+		var step := _step_from(pow(10.0, floorf(log(raw) / log(10.0))), raw, per)
 		var out := Vector2(floorf(lo / step + 1e-9) * step, ceilf(hi / step - 1e-9) * step)
 		if out.is_equal_approx(r):
 			break

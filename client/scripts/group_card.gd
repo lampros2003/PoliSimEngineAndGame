@@ -753,7 +753,9 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 	# change to say.
 	# Stage S30: across the card as the popup made it (narrower beside the board's centre).
 	var across := custom_minimum_size.x if custom_minimum_size.x > 0.0 else Palette.em(popup_width()) - 48.0
-	var room := (across - 3.0 * 12.0) / 4.0 - HouseholdTile.EDGES
+	# Stage S30: four across where four tiles fit, else three (a card beside the board's centre).
+	_homes.columns = 4 if across >= 4.0 * Palette.em(HouseholdTile.TILE_WIDTH) + 3.0 * 12.0 else 3
+	var room := (across - (_homes.columns - 1) * 12.0) / float(_homes.columns) - HouseholdTile.EDGES
 	var place_lines := 1
 	var kind_lines := 1
 	var any_change := false
@@ -773,6 +775,7 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 ## is a signed figure in the colour of a rise or a fall ("−0.5%"), nothing when there is
 ## none; the last row is the headline's own word and figure ("Approval 11%").
 class HouseholdTile extends Button:
+	const TILE_WIDTH := 120.0  # stage S30: the least a tile takes ("+0.6% in a year" whole)
 	const LINE := 17.0  # from one line of words to the next
 	const GAP := 3.0  # more between one fact and the next
 	const EDGES := 17.0  # the tile's width that is not for words: its margins and its shadow
@@ -792,7 +795,7 @@ class HouseholdTile extends Button:
 	var word := "Approval"  # stage S26: the card's word for the backing (GroupCard.word)
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(Palette.em(120), 208)
+		custom_minimum_size = Vector2(Palette.em(TILE_WIDTH), 208)
 		flat = true
 		focus_mode = Control.FOCUS_ALL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

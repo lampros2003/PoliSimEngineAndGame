@@ -32,6 +32,11 @@ var _heads: Array = []  # the headings over the columns
 var _all_cells: Array = []
 var _all_bar: Bar
 var _source: Array = []  # [cells_of, latest, previous] from the last refresh
+## Stage S30: the rows' names (they wrap onto two lines) and the least of a bar, so the card fits
+## beside the board's centre (popup.gd NARROWEST); they were 190 and 160.
+const NAME_WIDTH := 160.0
+const BAR_LEAST := 88.0
+const CHANGE_WIDTH := 88.0
 
 
 ## Built at once (stage S13.2), so a popup can fill it before it is on screen.
@@ -53,7 +58,7 @@ func _init() -> void:
 	# figure. The columns' headings and the rows' names say what the table is of.
 	_grid = GridContainer.new()
 	_grid.columns = 5
-	_grid.add_theme_constant_override("h_separation", 16)
+	_grid.add_theme_constant_override("h_separation", 12)  # stage S30: was 16; the card keeps clear of the board's centre
 	_grid.add_theme_constant_override("v_separation", 8)
 	Palette.rule_rows(_grid)
 	box.add_child(_grid)
@@ -68,7 +73,8 @@ func _cell(text: String, color := Palette.TEXT, right := true, kind := "body") -
 		label.theme_type_variation = "Heading"
 	if right:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(Palette.em(100), 0)  # stage S29: columns in ems
+		# Stage S30: a figure's column as wide as its widest figure (it was 100 ems), so the card
+		# fits beside the board's centre.
 	return label
 
 
@@ -170,10 +176,14 @@ func _build_rows(name: String, labels: PackedStringArray, total: bool) -> void:
 
 func _row(text: String, colour: Color) -> Dictionary:
 	var cells := [_cell(text, colour, false), _cell("–"), _cell("–"), _cell("", Palette.MUTED)]
-	cells[0].custom_minimum_size = Vector2(Palette.em(190), 0)
+	cells[0].custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)
+	cells[0].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # stage S30: a long name takes two lines
 	for c in cells:
 		_grid.add_child(c)
 	var bar := Bar.new()
+	bar.least = Palette.em(BAR_LEAST)  # stage S30: not bar.gd's 160
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # stage S30: one line tall beside a name on two
 	_grid.add_child(bar)
 	return {"cells": cells, "bar": bar}
 
@@ -186,13 +196,14 @@ func _fit_columns(change: bool, percent: bool) -> void:
 	var words := ["", "Now", "Change" if change else "", "%" if percent else "", ""]
 	for i in _heads.size():
 		_heads[i].text = words[i]
-		_heads[i].custom_minimum_size = Vector2(Palette.em(100) if words[i] != "" else 0.0, 0)
+		_heads[i].custom_minimum_size = Vector2.ZERO  # stage S30: as wide as its words or its figures
 	var lines := _rows.duplicate()
 	if not _all_cells.is_empty():
 		lines.append({"cells": _all_cells, "bar": _all_bar})
 	for line in lines:
-		line["cells"][2].custom_minimum_size = Vector2(Palette.em(100) if change else 0.0, 0)
-		line["cells"][3].custom_minimum_size = Vector2(Palette.em(100) if percent else 0.0, 0)
+		# Stage S30: a column is as wide as its widest figure, and an empty one has no width; the
+		# change's at least CHANGE_WIDTH, the room of its verdict's mark before the figure.
+		line["cells"][2].custom_minimum_size = Vector2(Palette.em(CHANGE_WIDTH) if change else 0.0, 0)
 		line["bar"].marked = change
 
 

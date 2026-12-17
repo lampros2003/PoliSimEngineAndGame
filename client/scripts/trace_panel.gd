@@ -17,7 +17,7 @@ signal changed
 const COMPARE_WIDTH := 72.0
 ## Stage S30: a row's name (it wraps onto two lines), the least of its bar and its figure, so the
 ## card fits beside the board's centre (popup.gd NARROWEST).
-const NAME_WIDTH := 224.0
+const NAME_WIDTH := 208.0
 const BAR_LEAST := 88.0
 const FIGURE_WIDTH := 88.0
 
@@ -238,7 +238,7 @@ func show_explanation(e: Dictionary) -> void:
 		name_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Stage S14.5: a long name wraps onto a second line, never cut.
 		name_button.custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)  # stage S29: columns in ems
-		name_button.size_flags_horizontal = Control.SIZE_FILL
+		name_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # stage S30: the room a wider card has, shared with the bar
 		name_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_button.disabled = not line["follow"]
 		Focus.tip(name_button, line["tip"])

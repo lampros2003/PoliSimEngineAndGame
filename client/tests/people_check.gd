@@ -210,6 +210,9 @@ func _initialize() -> void:
 	var drift_said: Variant = await _drift_shown()
 	if drift_said is bool:
 		return
+	var marks_said: Variant = _chart_marks()
+	if marks_said is bool:
+		return
 	# A model without groups: an empty middle, nothing overlapping.
 	board.size = Vector2(1440, 900 - main.BAR_HEIGHT)
 	main.start(main.find_file("models/valmora/scenarios/term.toml"))
@@ -217,7 +220,7 @@ func _initialize() -> void:
 	if not board.keys_of("group").is_empty() or not board.overlaps().is_empty() or main.failed:
 		return _fail("valmora's board: %d groups, %s" % [board.keys_of("group").size(), board.overlaps()])
 	print("people: the young back the government at %s, as the model has it, its six drivers the model's; Northern Ireland's approval in Parliament says none; eight of the young's households, all young, one's account adding up (%s); a 21%% basic rate costs high incomes %.2f pts and low incomes %.2f; Income tax links the budget balance and unemployment up, and %d groups; %s; the Socialists: %s; %s; %s; %s; valmora's board has no groups" % [
-		young_text, net_text, groups["High incomes"] * 100.0, groups.get("Low incomes", 0.0) * 100.0, group_links.size(), order, stance_said, laws_said, steps_said, drift_said])
+		young_text, net_text, groups["High incomes"] * 100.0, groups.get("Low incomes", 0.0) * 100.0, group_links.size(), order, stance_said, laws_said, steps_said, drift_said + "; " + str(marks_said)])
 	quit(0)
 
 
@@ -358,6 +361,43 @@ func _steps_shown() -> Variant:
 	main.close_popup()
 	await _settle()
 	return "one step up: the motorists' strongest is %s %s, %s, the table's" % [listed[0][0], listed[0][1], listed[0][3]]
+
+
+## Stage S30: a chart's value axis: marks of at most two places in their unit, at most six of them,
+## never all ending in a nought they share ("23.500%" over "23.475%" was read as too fine). A share
+## creeping from 23.40% to 23.50%, a share of a few hundredths of a point, GDP and fuel duty in pence.
+func _chart_marks() -> Variant:
+	var Chart := preload("res://scripts/chart.gd")
+	var share: Dictionary = main.rows.get("share_smokers", {})
+	var cases := [
+		[share, PackedFloat64Array([0.2340, 0.23402, 0.2343, 0.2346, 0.2350])],
+		[share, PackedFloat64Array([0.10601, 0.10603, 0.10606])],
+		[main.rows.get(str(main.board.nodes["indicator:gdp"]["row"]), {}), PackedFloat64Array([2.91e14, 2.93e14, 2.97e14])],
+		[main.entries.get("fuel_duty", {}), PackedFloat64Array([52.95, 52.95, 62.95])],
+	]
+	var read := []
+	for c in cases:
+		var chart := Chart.new()
+		chart.fmt = main.fmt
+		chart.entry = c[0]
+		var series := [{"row": "", "label": "", "values": c[1], "color": Color.BLACK}]
+		chart.series = series
+		var r: Vector2 = chart._range(series)
+		var ticks: PackedFloat64Array = Chart._ticks_for(r, chart._per_of(c[0], maxf(absf(r.x), absf(r.y))))
+		var marks: PackedStringArray = chart._marks(ticks, c[0])
+		chart.free()
+		var places := 0
+		var noughts := true
+		for m in marks:
+			var digits := m.split(".")
+			var after := "" if digits.size() < 2 else digits[1].rstrip("%ptnbm £")
+			places = maxi(places, after.length())
+			noughts = noughts and after.ends_with("0")
+		if marks.size() < 2 or marks.size() > 6 or places > 2 or (noughts and places > 0):
+			_fail("a chart's marks: %s (from %s)" % [marks, c[1]])
+			return false
+		read.append(" ".join(marks))
+	return "chart marks %s" % [" | ".join(read)]
 
 
 ## Stage S30: a group that changes size with policy. Tobacco duty 50% up and two years run, the
