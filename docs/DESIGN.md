@@ -58,13 +58,18 @@ reviews a change. They were written in stage S22 from an audit of every screen s
     anything but a link).
 12. **Yellow is what is waiting**: a change waiting, a question. It always has an ink edge,
     since yellow alone is too light on the ground. Never a state: capital that is "full" is
-    ink. The main blue is the main action (Next month; grey with muted words while it cannot be pressed;
-    "New game" when out of office), the line under the top bar, the plates and a slider's filled part.
+    ink. The main red, a deep despatch-box red, is the main action and nothing else (Next month;
+    grey with muted words while it cannot be pressed; "New game" when out of office). The main
+    green, Commons green, is the line under the top bar, the plates, the start screen's map, a
+    pledge's ring and the chosen tint. Neither is ever text or a verdict.
 13. **One green and one red.** BETTER, WORSE and the waiting yellow are for fills (a ring, a
     gauge, a pennant, a link, a bar); their text shades are GOOD, BAD and PENDING, and text is
     never set in a fill colour. A drawn mark (the dot or ring before a figure, an arrow, a
     badge, a flag) is a fill, in the hue family of its figure. Brick is the red of the worse.
-    Every plate is the main blue. A group's middling approval is slate blue, held apart from
+    Every plate is the main green. The main green is darker and bluer than the green of the
+    better (L* 30 against 46), and the main red darker than the red of the worse (L* 28
+    against 43); each stands only in a block, a line or a plate, never in the dot or ring
+    before a figure. A slider's filled part and a node's pulse are ink. A group's middling approval is slate blue, held apart from
     the green, the red and the yellow. A chart's first line is the
     thing its card is about, in its own colour; every line after it is a comparison, thinner
     and in the grey of a thinned rule with its scale muted, so that no second line reads as
@@ -76,7 +81,7 @@ reviews a change. They were written in stage S22 from an audit of every screen s
     not.** A price alone is not a button: "Add" with its price is. A primary
     button, a plain button, a link, a row that opens, a tab, a pennant, a price button: each
     kind looks the same wherever it stands, and its disabled state is drawn.
-15. **Chosen is drawn one way**: the pale navy tint with the ink edge (`Palette.chosen_row`,
+15. **Chosen is drawn one way**: the pale green tint with the ink edge (`Palette.chosen_row`,
     the Tab style), in a list, a row of tabs and a menu.
 16. **What scrolls says so** (`MoreBelow`), and a card's head stays above what scrolls.
 
@@ -159,6 +164,6 @@ Guidelines (`docs/S24-PLAN.md`).
     panic, a hang, a script error or a silent wrong figure. A model or a mod reads nothing
     outside its own folder (held: `tools/break_files.py` by `tests/test_break_files.py`;
     `crates/core/tests/broken_files.rs`).
-30. **Flat and light.** The ground is one light grey with a faint paper grain. A card is white with a hairline edge
+30. **Flat and light.** The ground is one pale green-grey with a faint paper grain. A card is white with a hairline edge
     and a soft shadow below; nothing casts a hard offset shadow. Capitals are for a section's
     head; a column's or a tile's head is in sentence case (`Palette.column_head`).

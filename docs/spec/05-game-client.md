@@ -47,7 +47,7 @@ the start screen (`client/scripts/start_screen.gd`): every scenario with a `[pla
 under the game's `models` folder except one that says `listed = false` under `[play]` (Valmora;
 the bridge leaves it off the list and the checks open it by its path). With one country the
 card names it in the display face and gives its `summary`; a list stands there only when there
-is more than one to choose. The screen is in two halves: the country's map (`country_map.gd`, from the scenario's `[play.web] map`) in plain navy on the left, and the card on the right. The map is hidden when its half is under 160 pixels, or when the scenario has no map, and the card then stands in the middle. The mods for its model (a mod that names another model is not
+is more than one to choose. The screen is in two halves: the country's map (`country_map.gd`, from the scenario's `[play.web] map`) in plain Commons green (`Palette.MAIN`) on the left, and the card on the right. The map is hidden when its half is under 160 pixels, or when the scenario has no map, and the card then stands in the middle. The mods for its model (a mod that names another model is not
 offered), from the game's `mods` folder and the player's own (`user://mods`, created if
 missing and named on the screen), each with a tick box and its description; a mod that cannot
 be read is shown with its error. The game is in English: the card has no choice of language
@@ -239,7 +239,7 @@ is pointed at and clicked anywhere on its band and gauge.
 | Kind | Shape | Size | Gauge and marks |
 |---|---|---|---|
 | `policy` | Disc with a pictogram | Three tiers, from `size`: radius 17, 22 or 29 pixels at a unit of 1 | A gauge arc over three quarters of a circle from the lower left: where the first lever's value sits between its minimum and maximum (when the maximum is more than four times the starting value, and the minimum is nought, the top is twice the starting value). A short ink tick across the gauge marks where the setting stood when the game began (2024), shown only on a policy that has moved from it. A short dark yellow line on the gauge marks the change waiting, and a yellow dot on the node says one is waiting on any of its levers. A policy to be introduced, its bill waiting, is a ghost: dashed edge, faint pictogram, no gauge |
-| `indicator` | Ring with a pictogram | The same three tiers | Its ring is one ink (`rings = "kind"` in `[play.web]` colours it by kind instead: green for a good thing (`better = "high"`), red for a bad thing (`"low"`), blue for the rest). A triangle on a small badge for last month's rise or fall, green or red where `better` says which is good and ink where it does not; a pulse after a month in which it moved by at least 0.1 points (a rate) or 0.5%; the pulse is navy |
+| `indicator` | Ring with a pictogram | The same three tiers | Its ring is one ink (`rings = "kind"` in `[play.web]` colours it by kind instead: green for a good thing (`better = "high"`), red for a bad thing (`"low"`), blue for the rest). A triangle on a small badge for last month's rise or fall, green or red where `better` says which is good and ink where it does not; a pulse after a month in which it moved by at least 0.1 points (a rate) or 0.5%; the pulse is ink |
 | `group` | An arc of the group ring with a pictogram | The arc's length, as above | The approval gauge. A group with a `note` and an approval of nought shows a dash and a grey gauge |
 | `centre` | Large medallion | | The government's approval, its change, the months to the election ("Election in N months"; with one month left "Election next month", bold on the waiting yellow; "Election this month" at nought), and a seats line, "411 seats now · 326 to win", with a solid green dot when the seats are at or above the number to win and a hollow red ring below it. The seats count the governing parties together from the `[play.web] projected` row ("If held now"), against `majority`; there is no seats line out of office or in a model with no election. The inside of its rim fills from the top as the term passes. It shows no political capital (the top bar does); a line too wide goes on two |
 
@@ -458,9 +458,7 @@ click outside when `closable`. Opening one closes the popup and any other sheet.
   are the budget lines the year-ahead table may list.
 - **Parliament** (`politics_panel.gd`, only with `[play.politics]`; stage S30: a party with a
   scandal running wears a megaphone mark and "Scandal · N mo left" on its row in the parties list, from the model's `scandal_running` or the row `[play.politics] scandal`
-  names; and, where `[play.web] core_vote` names a row, each party at 5% or more has a bar
-  under the column "Core": the party's core vote solid in the party's colour, the rest of its
-  support lighter, one scale for every party, no tick; a model without `core_vote` shows no bar): the House as rows of
+  names): the House as rows of
   seats by bloc, the governing blocs first, a line at `majority`; for each bloc its voting
   intention and change, its seats, and its seats if an election were held now (blocs under
   half a percent with no seats are hidden); the government, its seats, rating and turnout;
@@ -721,7 +719,7 @@ digits and a measure carries its unit ("461m tonnes"); money is whole pounds bel
 "Out of office"). Stage S33: a government of more than one party is headed "Coalition" and
 written as its sum, "303 + 19 + 4 = 326 seats", each figure after its party's square; one party
 is headed "Government", as before. Parliament's tabs are The parties, Where the government stands, Approval
-by group and Approval by place; a chosen row, tab or menu item is the pale navy tint with the ink
+by group and Approval by place; a chosen row, tab or menu item is the pale green tint with the ink
 edge; a fallback pictogram is a neutral ring, and the crossed arrows mark a situation only.
 
 ## What two stages left (stage S23)
@@ -978,34 +976,40 @@ even row across the sheet. A screen reader hears the lead of a note, the same wo
 player sees. Rows under "More settings" and folds that start shut are built when first shown.
 The Keyboard sheet lists F5, "Reload files".
 
-The colour scheme is Union navy. `client/scripts/palette.gd` holds every colour and name; this
-section says what each is for.
+The colour scheme is Commons green (stage S34; it was Union navy), after the benches and the
+despatch boxes of the House of Commons. `client/scripts/palette.gd` holds every colour and name;
+this section says what each is for.
 
 | Role | Name and value |
 |---|---|
-| Ground under the board and every screen | `PAPER` #f2f4f7 |
+| Ground under the board and every screen | `PAPER` #eef2ef, a pale green-grey |
 | Cards, sheets, popups, the top bar | `CARD`, `BAR` #ffffff |
-| Text and edges | `INK` #0f1d33 |
-| Main button, the line under the top bar, plates, a slider's filled part | `PRIMARY` #012169, with white words (`PRIMARY_INK`) |
+| Text and edges | `INK` #0e1f18, a green-black; `MUTED` #4f5b58 for captions |
+| Main button | `PRIMARY` #7f1726, a deep despatch-box red, with white words (`PRIMARY_INK`) |
+| The line under the top bar, plates, the start screen's map, the term's arc at the centre, a pledge's ring | `MAIN` #00513b, Commons green |
 | Links | `BLUE` #1d5fa8 |
 | Waiting (a change waiting, a question), always with an ink edge | `WAITING` #ffd200; its text shade is `PENDING` #5c4f00 |
-| A chosen row or tab | `CHOSEN`, the main blue at 10%, with an ink edge |
+| A chosen row or tab | `CHOSEN`, the main green at 10%, with an ink edge |
 | Better, worse | `BETTER` #4d7743 and `WORSE` #b0412c as fills; `GOOD` and `BAD` as text |
 | A group's middling approval on the gauge | `MIXED` #8597bb (slate blue) |
-| A group with no approval figure | `NO_FIGURE` #d3d8df |
+| A group with no approval figure | `NO_FIGURE` #d3d9d5 |
 
-- The ground is one light grey with a faint grain (`Palette.paper_grain`). A card is white with a hairline edge (`RULE`) and a soft
+- The ground is one pale green-grey with a faint grain (`Palette.paper_grain`). A card is white with a hairline edge (`RULE`) and a soft
   shadow (`SHADOW`). Nothing casts a hard offset shadow.
-- Every plate is the main blue ([Plates](#plates-stage-s183)).
+- Every plate is the main green ([Plates](#plates-stage-s183)).
+- The main green and the green of the better are held apart by hue (166 against 137 degrees in
+  CIELAB) and lightness (L* 30 against 46); the main red and the red of the worse by lightness
+  (L* 28 against 43). The main colours stand only in blocks, lines and plates, never in the dot
+  or ring before a figure, and are never text.
 - A main button that cannot be pressed is grey with muted words.
 - **Next month**, **3 months** and **Year** are one control: the main button and a pale
   `Segment` button for each run, the same height.
 - A popup, a sheet and the report fade in and rise 8 px over 80 ms. The veil behind a card is
   light.
-- A slider has a light track, a filled part in the main blue and a round handle.
+- A slider has a light track, a filled part in ink and a round handle. A node's pulse is ink.
 - A column's or a tile's head is in sentence case (`Palette.column_head`). Small capitals are
   for a section's head (`Palette.caps`).
-- Party colours, `BETTER` and `WORSE` are the same as before S31.
+- Party colours, `BETTER` and `WORSE` are the same as before S31 and S34.
 - `tests/contrast_check.gd` holds every pair of ink and ground at its ratio, and holds
   `MIXED` apart from `BETTER`, `WORSE`, `WAITING` and `NO_FIGURE`.
 
@@ -1044,14 +1048,14 @@ election month), each `pledge_<row>`, and the start and goal of each one made. T
 next month, and the tracker shows the new pledges without a verdict until then.
 
 On the board (`Tracker`, named `pledge_tracker`): a card at the upper left under the strip,
-"Your pledges", one row per pledge: the pictogram in a navy ring, the name, a gauge and the
+"Your pledges", one row per pledge: the pictogram in a ring of the main green, the name, a gauge and the
 verdict, "On course" or "Off course" with the verdict's mark, or no word before the first
 verdict. The gauge fills as far as `progress`: plain ink before the first verdict, then solid
 green on course, hollow with a red edge off course; an ink tick stands at the line. A row is a button: Enter or a click opens the statistic's popup. The tracker follows the
 strip in the keyboard's order. On election night the rows say "Kept" or "Broken". The tracker
 goes once the term is over, until new pledges are made. While the tracker shows, the month's
 report opens under it (`report.top_margin`), so both are in view. A pledged statistic's card has a
-row under its figure: "PLEDGE 8,900,000 by July 2029" and the verdict (`pledge_row`). A pledged statistic wears a navy ring just outside its node
+row under its figure: "PLEDGE 8,900,000 by July 2029" and the verdict (`pledge_row`). A pledged statistic wears a ring of the main green just outside its node
 (`Pledges.draw_mark`, `web.pledged`).
 
 The month's report has a section "Your pledges" when a pledge's verdict changed in the months
@@ -1065,9 +1069,9 @@ The check is `client/tests/pledges_check.gd`.
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
-of a term's and of the start screen: a flat field of the main blue (`Palette.PRIMARY`, with no
+of a term's and of the start screen: a flat field of the main green (`Palette.MAIN`, with no
 rays, no frame and no shadow) with a white roundel in its middle, one large pictogram in the
-roundel and smaller ones either side. Every plate is the same blue. A plate carries no verdict:
+roundel and smaller ones either side. Every plate is the same green. A plate carries no verdict:
 election night won or lost is told by its words and the mark beside it. Nothing is drawn for
 one event: a plate is a pictogram's name (the open set in `client/icons`), a tone name and the
 pictograms beside it, so `[play] plates` gives a question its plate in one line. The tone names
@@ -1133,7 +1137,7 @@ Presentation settings. The engine ignores them and they never affect a run.
 | `politics` | A table naming the model's politics for Parliament and election night (stage S5.5): `intention`, `seats`, `projected` (values over one dimension of blocs: voting intention, seats held, seats if an election were held now), `governing` (true/false by bloc), `support` and `turnout` (national: the government's poll rating, turnout), `election` (true in a month with a general election), `months_to_election`, `player` (true while the player's bloc governs) and `majority` (seats); and (stage S8.3) `issues` and `issues_at_election` (values over one dimension of issues, 1 where things stood). `support` is also the centre's approval | none: no Parliament sheet |
 | `web` | The board: see below | an automatic board |
 | `pledges` | Stage S33: `offered` (the statistics the player may pledge, by result-row name; each needs `pledge_<row>_progress` in the model), `choose` (how many, 3) and `stake` (the share of the vote a pledge kept adds at the election, for the sheet's figures; the model's own `pledge_stake` decides the run). No table, or `offered` empty, offers none ([Pledges](#pledges-stage-s33)) | none |
-| `plates` | Stage S18.3: a table from a question's name, or `election`, `election_lost`, `term`, to the plate at the head of its sheet: a pictogram's name, or `{ icon, tone, beside }` (`tone` one of ochre, blue, brick, sage, ink, all drawn in the main blue; `beside` smaller pictograms either side) ([Plates](#plates-stage-s183)) | a plain plate |
+| `plates` | Stage S18.3: a table from a question's name, or `election`, `election_lost`, `term`, to the plate at the head of its sheet: a pictogram's name, or `{ icon, tone, beside }` (`tone` one of ochre, blue, brick, sage, ink, all drawn in the main green; `beside` smaller pictograms either side) ([Plates](#plates-stage-s183)) | a plain plate |
 
 Any model element may carry `label` (a short name) and `doc` (a sentence) for the
 client's labels and cards (a card shows only the lead of a `doc`). A `real` whose unit starts with the currency (an average
@@ -1162,7 +1166,6 @@ noted; an item whose name the model lacks is skipped.
 | `group_slope` | Stage S30.3: one value over the group dimension: points of a group's approval for one unit of utility, now. A figure in points is the slope times the term times 100 | none |
 | `group_drift` | Stage S30.2: a table of four values over the group dimension, `drift` (a group's size against the first month, 1 at the start), `target` (where it is heading), `least` and `most` (its range; 1 and 1 for a group that does not drift) | none: no drift shown |
 | `group_drift_movers` | Stage S30.2: a table from a drifting group's key to the one thing that moves it: a board entry's key, or a stance's row | none |
-| `core_vote` | Stage S30.2: a value over the bloc dimension: each party's core vote, on the scale of the voting intention. The parties list on the Parliament sheet draws a bar for each party at 5% or more, the core solid in the party's colour and the rest of its support lighter | none: no bar |
 | `balance` | The result row a policy's links always include when it moves it | `budget_balance` |
 | `group_share` | The value over the group dimension that gives each group's share, from which a group's place in the dimension is found | `group_share` |
 | `groups` | A list of interest groups, each a table (below) | none: no groups |
@@ -1454,7 +1457,7 @@ run only those).
 | `tests/start_screen.gd` | Stage S7.1: started without a scenario, the start screen shows the United Kingdom alone, by its name with no list of one and no language choice, and offers the example mod (`mods/dog_licence`, stage S17.1: a mod that adds what the model lacks; the wealth tax that doubled the UK's own is no longer offered) for the UK only; with it ticked, the game starts with the mod's lever on the board, its name in the title bar, and, once the fee is set, a dog licences line in the Budget |
 | `tests/migrate_check.gd` | Stage S7.0, run twice on a copy of Valmora: a game saved after four months with the basic rate at 30%; then, with the model's files changed (a new state, the basic rate limited to 25%), the save loads, the rate is at 25%, the player is told, and the next month runs on the new model |
 | `tests/second_model.gd` | A model with different names (`models/mini`) gets a working Budget, an automatic board with two policies, two headline figures, and a lever change that reaches the Budget |
-| `tests/politics_check.gd` | Stage S5.5, run twice: in `2025.toml`, after a month Parliament shows the 2024 House (411 centre-left seats and the rest), the government's poll rating and the next election in July 2029, and (stage S15.3) as many stance scales and place rows as `[play.web] stances` and `places` give; in `early_election.toml`, the election in the second month is announced, the player has lost office, and advancing no longer moves time. Stage S17, a third session on the early election: a year asked for in one go runs across the election, which is announced all the same (a run of months is one event, and only an election in its last month used to count), the player has lost office, no question is put and time stops Stage S31: once the player has lost office the main button reads "New game", is enabled and goes to the start screen; 3 mo and 1 yr stay disabled; Space, the month key and a kept press start nothing; at the end of the term the buttons are unchanged and Carry on still runs months. Stage S30: each party's support is a bar with its core marked, from `core_vote`; a model without it shows no bar. |
+| `tests/politics_check.gd` | Stage S5.5, run twice: in `2025.toml`, after a month Parliament shows the 2024 House (411 centre-left seats and the rest), the government's poll rating and the next election in July 2029, and (stage S15.3) as many stance scales and place rows as `[play.web] stances` and `places` give; in `early_election.toml`, the election in the second month is announced, the player has lost office, and advancing no longer moves time. Stage S17, a third session on the early election: a year asked for in one go runs across the election, which is announced all the same (a run of months is one event, and only an election in its last month used to count), the player has lost office, no question is put and time stops Stage S31: once the player has lost office the main button reads "New game", is enabled and goes to the start screen; 3 mo and 1 yr stay disabled; Space, the month key and a kept press start nothing; at the end of the term the buttons are unchanged and Carry on still runs months. Stage S34: the parties' table has no "Core" column. |
 | `tests/web_walk.gd` | Stage S6.1, through the board: the shortest chain of the model's own connections from the basic rate to the government's poll rating (stage S14.4: from the bridge's `path`), walked back from the rating's popup by following each cause, each step opening that value's popup, and Back |
 | `tests/bill_vote.gd` | Stage S5.4: in the UK's hung-parliament test scenario the player's coalition raises the basic rate through its popup and is voted down 324 to 326: the rate keeps its value, the change is recorded as defeated, the player is told, and the chart marks nothing; stage S31: in the month after an election that changes who governs, approval figures show no change and those rows are left out of "Moved most" Stage S31: in the month after a change of government, Parliament's Approval and Coalition show no change and the Change column of the parties, groups and places reads a dash. |
 | `tests/capital_check.gd` | Stage S12.5: after a month the capital shows on the top bar; a basic rate of 22% costs 7.4; two big bills in one month leave the second refused, and the player is told |

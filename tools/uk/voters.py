@@ -256,21 +256,12 @@ ASSUMPTIONS = {
                  "scottish_nationalist": -0.5, "welsh_nationalist": -0.5, "northern_ireland": 0.0, "other": 0.0},
     "parliament_months": 60,  # a Parliament's longest life; the 2024 one ends in July 2029
     "months_since_election": 6,
-    # Stage S30: the core vote. This share of each voter type's first-month choice (each party,
-    # and not voting) never moves; the rest chooses as before. Older voters hold to a party more
-    # (a judgement; party identification strengthens with age in the British Election Study).
-    # Sized below the worst collapse of a party in modern Britain: the Liberal Democrats kept
-    # about a third of their 2010 share in 2015 (23.0% to 7.9%, published results); and the
-    # BES found 49% of voters chose different parties across 2010, 2015 and 2017 (Fieldhouse
-    # and others, Electoral Shocks, 2020: search result read). By age band, 18 to 24 first.
-    # models/uk/politics/README.md, "A core vote and a slow drift", has the rest.
-    "core_share": [0.10, 0.15, 0.20, 0.25, 0.30],
 }
 
 # Stage S30: the groups that drift with policy, each toward a target, a share of its first-month
 # size: (what sets the target, months to go about two thirds of the way, lowest, highest).
-# Every other group stays as it is. Sources and reasons in models/uk/politics/README.md, "A core
-# vote and a slow drift".
+# Every other group stays as it is. Sources and reasons in models/uk/politics/README.md, "A slow
+# drift".
 DRIFT = {
     # The model's own share of adults who smoke, which follows the tobacco duty over two years.
     "smokers": ("smoking_prevalence / smoking_2024", 1.0, 0.5, 1.5),
@@ -468,7 +459,6 @@ def write(out_dir: Path, households: Path) -> tuple[str, float]:
     table("quintiles.csv", "decile,value", [f"{d},{(d - 1) // 2}" for d in range(1, 11)])
     table("governing.csv", "bloc,value", [f"{b},{str(b in ASSUMPTIONS['governing']).lower()}" for b in BLOCS])
     table("positions.csv", "bloc,value", [f"{b},{ASSUMPTIONS['position'][b]!r}" for b in BLOCS])
-    table("core_shares.csv", "voter_age,value", [f"{AGES[g][0]},{ASSUMPTIONS['core_share'][g]!r}" for g in range(len(AGES))])
     table("drift.csv", "group,months,low,high",
           [f"{MEMBER.get(g[0], g[0])}," + ",".join(repr(x) for x in DRIFT.get(g[0], ("", 1.0, 1.0, 1.0))[1:])
            for g in GROUPS])
@@ -592,7 +582,7 @@ phase = "politics"
 dims = ["group"]
 expr = "group_voters / sum(voters, voter_type)"
 
-# ---- stage S30: a slow drift (models/uk/politics/README.md, "A core vote and a slow drift").
+# ---- stage S30: a slow drift (models/uk/politics/README.md, "A slow drift").
 # A few groups grow or shrink with policy, each toward a target within its limits. A group that
 # has grown counts for more: it has more members, and the reactions that divide by a group's
 # share divide by its share without the drift.
@@ -1175,64 +1165,15 @@ phase = "politics"
 dims = ["voter_type"]
 expr = "vote_income_effect * voter_income_change + voter_fundamentals"
 
-# ---- stage S30: the core vote (models/uk/politics/README.md, "A core vote and a slow drift").
-# From the second month, core_weight of each voter type's first-month choice is held, each
-# party and not voting alike; the rest chooses by the logit. The rest reacts to a change in the
-# governing term 1 / (1 - core_weight) times as strongly, so a small change moves the vote as
-# the fitted model does (exactly, to first order), and a large one never takes a party below
-# its core. The first month is the fitted model itself.
-
-[param.core_share]
-doc = "The share of a voter type's first-month choice that never moves, by age band (a judgement)"
-type = "real"
-unit = "1"
-dims = ["voter_age"]
-data = "politics/core_shares.csv"
-
-[var.core_weight]
-type = "real"
-unit = "1"
-phase = "politics"
-dims = ["voter_type"]
-expr = "core_share[voter_age: type_age]"
-
-[state.core_taken]
-doc = "True from the second month, once the first month's choices are held"
-type = "bool"
-unit = "1"
-phase = "politics"
-initial = false
-next = "true"
-
-[state.core_choice]
-doc = "Each voter type's choice in the first month, held"
-type = "real"
-unit = "1"
-phase = "politics"
-dims = ["voter_type", "option"]
-initial = 0.0
-next = "select(core_taken, core_choice, choice)"
-
-[state.governing_term_at_start]
-doc = "Each voter type's governing term in the first month, held"
-type = "real"
-unit = "1"
-phase = "politics"
-dims = ["voter_type"]
-initial = 0.0
-next = "select(core_taken, governing_term_at_start, governing_term)"
-
 [var.utility]
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "option"]
 # Stage S30: plus a scandal's fall in a party's support (scandals.toml); nought in the first
-# month, so the fitted intercepts hold. Like the governing term, a scandal reaches only the free
-# part of the vote, so once the core is held it counts 1 / (1 - core_weight) times: the vote
-# then moves by the scandal's stated size, and no party falls below its core.
-# Stage S33: plus the player's pledges, on the player's own party alone, in the same way (pledges.toml).
-expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], governing_term + select(core_taken, core_weight / (1.0 - core_weight) * (governing_term - governing_term_at_start), 0.0), 0.0) + select(coord(option) < 9, scandal_effect[bloc: min(coord(option), 8)] * select(core_taken, 1.0 / (1.0 - core_weight), 1.0), 0.0) + select(coord(option) == 0, pledge_effect * select(core_taken, 1.0 / (1.0 - core_weight), 1.0), 0.0)"
+# month, so the fitted intercepts hold.
+# Stage S33: plus the player's pledges, on the player's own party alone (pledges.toml).
+expr = "option_intercept[region: type_region] + option_age_effect[voter_age: type_age] + select(coord(option) < 9 and governing[bloc: min(coord(option), 8)], governing_term, 0.0) + select(coord(option) < 9, scandal_effect[bloc: min(coord(option), 8)], 0.0) + select(coord(option) == 0, pledge_effect, 0.0)"
 
 [var.weight_of_option]
 type = "real"
@@ -1254,43 +1195,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "option"]
-expr = "select(core_taken, core_weight * core_choice + (1.0 - core_weight) * weight_of_option / weight_of_type, weight_of_option / weight_of_type)"
-
-[var.free_governing_choice]
-# Stage S30: for the rate of approval per unit of utility (group_laws.toml).
-doc = "The free part of each voter type's choice, the part that is not core: its share choosing a governing bloc"
-type = "real"
-unit = "1"
-phase = "politics"
-dims = ["voter_type"]
-expr = "select(core_taken, (governing_choice - core_weight * sum(select(governing, core_choice[option: coord(bloc)], 0.0), bloc)) / (1.0 - core_weight), governing_choice)"
-
-[var.free_abstain_choice]
-# Stage S30.
-doc = "The free part of each voter type's choice: its share not voting"
-type = "real"
-unit = "1"
-phase = "politics"
-dims = ["voter_type"]
-expr = "select(core_taken, (choice[option: abstain] - core_weight * core_choice[option: abstain]) / (1.0 - core_weight), choice[option: abstain])"
-
-[var.core_vote]
-label = "Core vote"
-# Stage S30.
-doc = "Each party's core: the voters who never leave it, as a share of those who would vote now. Its voting intention never falls below this"
-type = "real"
-unit = "1"
-phase = "politics"
-dims = ["bloc"]
-expr = "sum(voters * core_weight * select(core_taken, core_choice[option: coord(bloc)], choice[option: coord(bloc)]), voter_type) / sum(voters * (1.0 - choice[option: abstain]), voter_type)"
-
-[var.own_core]
-label = "Your party's core vote"
-# Stage S30.
-type = "real"
-unit = "1"
-phase = "politics"
-expr = "core_vote[bloc: centre_left]"
+expr = "weight_of_option / weight_of_type"
 
 [var.electorate_share]
 label = "Share of voters, by party choice"

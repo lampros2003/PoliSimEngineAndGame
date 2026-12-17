@@ -71,7 +71,7 @@ func _initialize() -> void:
 		if not right:
 			return _fail("%s's plate is not made as the scenario gives it" % name)
 	var plain: Control = main.plate_for("no_such_question", "podium", "ochre")
-	var fell_back: bool = plain.icon == "podium" and plain.tone == Palette.PRIMARY and plain.beside.is_empty()  # Stage S31: the tone "ochre" is the main blue
+	var fell_back: bool = plain.icon == "podium" and plain.tone == Palette.MAIN and plain.beside.is_empty()  # Stage S34: the tone "ochre" is the main colour
 	plain.free()
 	if not fell_back:
 		return _fail("a question with no plate of its own does not get the plain one")

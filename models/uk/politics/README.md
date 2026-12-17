@@ -395,52 +395,14 @@ against prices and the pay bill, farmers to farm incomes, renters to real rents,
 house prices, motorists to congestion, low incomes and pensioners to energy bills, everyone a
 little to strikes. Each is nil in the base month. The sizes are in each term's `doc`.
 
-## A core vote and a slow drift (stage S30)
+## A slow drift (stage S30)
 
 `docs/S30-PLAN.md`, point 2. A player of Democracy 3 named "fixed ideologies and core voter
-base". The owner chose "slow drift, firm core": each party keeps a core vote that never leaves
-it, and a few groups grow or shrink with policy over years. Both are in `tools/uk/voters.py`.
+base". A few groups grow or shrink with policy over years. It is in `tools/uk/voters.py`.
 
-**The core.** From the second month, a share of each voter type's first-month choice is held:
-`core_weight` of it (the param `core_share`, by age band) stays with the party it chose, or with
-not voting. The rest chooses by the fitted logit. So no party can fall below its core, whatever
-happens, after an election as before it.
-
-| Age band | Core share of each choice |
-|---|---|
-| 18 to 24 | 0.10 |
-| 25 to 34 | 0.15 |
-| 35 to 49 | 0.20 |
-| 50 to 64 | 0.25 |
-| 65 and over | 0.30 |
-
-These are judgements, set beside what is published:
-
-- The British Election Study found that 49% of voters chose different parties across the
-  elections of 2010, 2015 and 2017 (Fieldhouse and others, Electoral Shocks, 2020; search
-  result read, book not opened). About half stayed with one party through three elections.
-- The worst fall of a party in modern Britain: the Liberal Democrats went from 23.0% in 2010
-  to 7.9% in 2015 (published results) and kept about a third of their share. The core is set
-  below that: about a fifth to a quarter of each party's vote.
-- Older voters hold to a party more: party identification strengthens with age in the BES
-  series (from memory, not opened). Hence the rise by age band.
-
-The cores in the first month, as shares of those who would vote: centre-left 7.3% (of its
-33.9%), centre-right 6.2% (of 23.7%), populist right 3.5% (of 14.2%), Liberal 2.9%
-(of 12.2%), Green 1.3% (of 6.8%). Older parties have the larger cores.
-
-**Small reactions stay as fitted.** The free part reacts to a change in the governing term
-(`governing_term`, its income and the fundamentals) `1 / (1 - core_weight)` times as strongly,
-against that term in the first month (`governing_term_at_start`). For a small change this gives
-exactly the fitted model's response, to first order: the derivative of every option's share is
-the same. A large change moves the vote less than the fitted model would, and never below a party's core. The first
-month is the fitted model itself, to the last digit (`core_taken` is false until it is held).
-
-**Scandals under the core.** A scandal's fall in a party's utility (`scandal_effect`,
-scandals.toml) reaches only the free part too, for a governing bloc or an opposition one, so it
-counts `1 / (1 - core_weight)` times once the core is held. The stated sizes then hold to within
-a tenth of a point (models/uk/POLICIES.md, "Scandals"), and a scandal cannot take a party below
-its core.
+Stage S30.2 also held a share of each voter type's first-month choice for good, a "core vote".
+The owner removed it in stage S34: a core constituency is not that. Every month's vote is the
+fitted logit again, and a scandal's fall counts once, at its stated size.
 
 **The drift.** Six groups move toward a target, a share of their first-month size. The state
 `group_drift` goes `1 / drift_months` of the way to `drift_target` each month, and the target
@@ -464,15 +426,14 @@ each side's mean over the electorate is its drift: while no group has drifted a 
 no votes of its own, as before; after years of a lean to the market, socialists have grown and
 the lean costs the government on balance. The thermostat is a way back for a losing side.
 
-**What the player should be shown.** Each party's core as a mark on its poll bar: `core_vote`
-(by bloc, on the same scale as `vote_intention`) and `own_core` for the player's party. Each
+**What the player should be shown.** Each
 drifting group's share moving over the years: `share_<group>` and `group_share` (history), with
 `group_drift` (now), `drift_target` (where it is heading) and the range `drift_low` to
 `drift_high`. A group drifts when its range is not 1 to 1. The six movers are levers or figures
 the player already sees.
 
-Measured in stage S30.2 (`tests/test_core_and_drift.py`): the first month is as before to the
-last digit; under the worst government that could be scripted (nineteen levers at their most
-hated, bills free, for a term) the centre-left falls to 11.1% where it fell to 6.1% before,
-above its core of 7.5%; over three terms of a steady lean each way each drifting group moves its
-way and stays within its range.
+Measured in stage S34 (`tests/test_drift.py`): the first month is as before to the last digit;
+every month's vote is the fitted logit; under the worst government that could be scripted
+(nineteen levers at their most hated, bills free, for a term) the centre-left falls to 5.8%;
+over three terms of a steady lean each way each drifting group moves its way and stays within
+its range.
