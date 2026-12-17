@@ -223,6 +223,19 @@ class Choice extends VBoxContainer:
 		widths = [0.0, figure, figure, figure, stake, stake]
 		# The row's edges (8 a side), the box (24), the pictogram (32) and the gaps (8 between each).
 		widths[0] = maxf(width - 16.0 - 24.0 - 32.0 - 8.0 * 7.0 - figure * 3.0 - stake * 2.0, Palette.em(144))
+		# What the points are, over the two columns of them.
+		var over := HBoxContainer.new()
+		over.name = "stakes_head"
+		var room := Control.new()
+		room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		over.add_child(room)
+		var stakes := Palette.column_head("Your vote at the election")
+		stakes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		over.add_child(stakes)
+		var over_margin := MarginContainer.new()
+		over_margin.add_theme_constant_override("margin_right", 8)
+		over_margin.add_child(over)
+		add_child(over_margin)
 		var head := HBoxContainer.new()
 		head.name = "head"
 		head.add_theme_constant_override("separation", 8)

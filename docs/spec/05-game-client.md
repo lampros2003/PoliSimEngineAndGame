@@ -718,7 +718,9 @@ no arrow; a group's, a place's and a household's support is "Approval"; a count 
 digits and a measure carries its unit ("461m tonnes"); money is whole pounds below a million;
 "nothing" in a column is a muted nought in the column's form; election night is titled
 "Election night" whether won or lost, and its verdict is the government's ("Majority 32",
-"Out of office"); Parliament's tabs are The parties, Where the government stands, Approval
+"Out of office"). Stage S33: a government of more than one party is headed "Coalition" and
+written as its sum, "303 + 19 + 4 = 326 seats", each figure after its party's square; one party
+is headed "Government", as before. Parliament's tabs are The parties, Where the government stands, Approval
 by group and Approval by place; a chosen row, tab or menu item is the pale navy tint with the ink
 edge; a fallback pictogram is a neutral ring, and the crossed arrows mark a situation only.
 
@@ -1015,7 +1017,8 @@ pledges", lists the offered statistics (`client/scripts/pledges.gd`, `Choice`): 
 statistic's pictogram and name, its figure now, where it is heading by the election as things
 stand (a forecast with no changes, `request_forecast({}, months, "pledges")`, shown when it
 comes), the target (`pledge_<row>_target`), and the points a pledge kept and broken is worth at
-the election, from `stake`. Once three are ticked the others are faint and cannot be ticked.
+the election, from `stake`, under one column head over both, "Your vote at the election".
+Once three are ticked the others are faint and cannot be ticked.
 **Make these pledges** opens the game again with `pledge_<row> = true` for each one made
 (the bridge's `open_with_params`) and plays the first month again: the stakes are nothing until
 the last year of the term, so it comes out as it did. A run without a display, and a scripted
@@ -1032,7 +1035,8 @@ The verdict the game shows (`main._pledge_course`) is steadier than the model's:
 a term is the model's, and after it a turn counts once two months running show it. The tracker,
 the report and the card all use it; election night uses the model's verdict in the month itself.
 
-After an election won, once election night is put away, the sheet opens again for the new term
+After an election won, once election night is put away, the month's report and any card close
+and the sheet opens again for the new term
 ("A new term. Judged at the election, July 2034"). Each target is where the statistic stands then
 plus `pledge_<row>_change`, the change the first term asked for. Made, the game sets the model's
 parameters during the run (the bridge's `set_params`): `pledge_since` (`months_elapsed` in the
@@ -1053,7 +1057,8 @@ row under its figure: "PLEDGE 8,900,000 by July 2029" and the verdict (`pledge_r
 The month's report has a section "Your pledges" when a pledge's verdict changed in the months
 played: the first verdict of a term ("on course", "off course"), then "off course" or "back on
 course"; a line opens the statistic. Election night ends with "Your pledges": each one made, "Kept" or "Broken", and the
-points it was worth, by the model's figures in the election month (`pledge_verdicts`).
+points it was worth under the head "Your vote", by the model's figures in the election month
+(`pledge_verdicts`).
 
 The check is `client/tests/pledges_check.gd`.
 

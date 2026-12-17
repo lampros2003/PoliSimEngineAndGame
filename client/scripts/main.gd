@@ -4782,6 +4782,8 @@ func offer_pledges(renew := false) -> void:
 	if offered.is_empty() or failed or lost:
 		return
 	close_popup()
+	if renew:
+		report.dismiss()  # the old term's last report: the choice stands on its own
 	var choose := int(play.get("pledges", {}).get("choose", 3))
 	var approval := _key_entry(_approval_key())
 	var stake := pledge_stake()
@@ -5080,6 +5082,10 @@ func _pledge_verdicts() -> Control:
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 4)
 	var approval := _key_entry(_approval_key())
+	for heading in ["", "", "Your vote"]:
+		var said := Palette.column_head(heading)
+		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(said)
 	for p in shown:
 		grid.add_child(_term_cell(str(p["label"]), Palette.INK, false))
 		grid.add_child(_term_cell(str(p["verdict"]), Palette.INK, false, "body", "good" if p["on_course"] else "bad"))

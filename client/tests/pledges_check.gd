@@ -37,6 +37,9 @@ func _initialize() -> void:
 	var first_hash: String = Array(main.game.hashes())[-1] if not main.game.hashes().is_empty() else ""
 	if choice.rows.size() != 8:
 		return _fail("the sheet offers %d pledges, not 8" % choice.rows.size())
+	var stakes: Label = choice.find_child("stakes_head", true, false).get_child(1) if choice.find_child("stakes_head", true, false) != null else null
+	if stakes == null or stakes.text != "Your vote at the election":
+		return _fail("the points have no heading over them")
 	if sheet.closable:
 		return _fail("the pledges' sheet can be closed without making them")
 	var make: Button = sheet.find_child("make_pledges", true, false)
@@ -194,6 +197,8 @@ func _initialize() -> void:
 	if not await _until(func() -> bool: return main.pledge_sheet != null and is_instance_valid(main.pledge_sheet) and main.pledge_sheet.visible):
 		return _fail("no new pledges after the election won")
 	var again = main.pledge_choice
+	if main.report.visible or main.popup_kind() != "":
+		return _fail("the new term's choice opens over the report (%s) or a card (%s)" % [main.report.visible, main.popup_kind()])
 	var when: Label = main.pledge_sheet.find_child("when", true, false)
 	if when == null or not when.text.ends_with("July 2034"):
 		return _fail("the new term's pledges are judged %s" % (when.text if when != null else "at no election"))
