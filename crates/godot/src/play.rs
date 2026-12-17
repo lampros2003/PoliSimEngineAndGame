@@ -125,6 +125,8 @@ const POLITICS: Shape = Table(&[
     ("issue_measure", Text),
     ("issue_measures", Map(&Text)),
 ]);
+// Stage S33: the pledges offered when a game starts (an empty list offers none).
+const PLEDGES: Shape = Table(&[("offered", NAMES), ("choose", Count(8)), ("stake", Share)]);
 const PLATE: Shape = Table(&[("icon", Text), ("tone", Tone), ("beside", TEXTS)]);
 const PLAY: Shape = Table(&[
     ("title", Text),
@@ -149,6 +151,7 @@ const PLAY: Shape = Table(&[
     ("plates", Map(&Plate)),
     ("politics", POLITICS),
     ("web", WEB),
+    ("pledges", PLEDGES),
 ]);
 
 const TONES: [&str; 5] = ["ochre", "blue", "brick", "sage", "ink"];

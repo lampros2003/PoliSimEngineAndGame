@@ -1,0 +1,323 @@
+extends RefCounted
+## Stage S33: pledges. At the start of a new game the player makes three promises, each about
+## one statistic on the board, with a target to reach by the election. The model measures them
+## (models/uk/pledges.toml): `pledge_<row>_taken`, `_target`, `_progress` (0 where the
+## statistic stood, 1 at the target), `_on_course`, and `pledge_line`, the share of the term
+## gone. This file draws them: the mark a pledged statistic wears on the board, the gauge of
+## its progress, the tracker under the top bar and the rows of the choice.
+##
+## The mark is a ring of the Union navy round the statistic. The gauge fills from the left as
+## far as the statistic has come towards its target; a tick stands where it should be by now.
+## Past the tick it is on course: the fill is solid green. Short of it, the fill is hollow, its
+## edge in red (rule 17). The words beside it say the same with the verdict's own mark.
+
+const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
+
+## The ring's colour: the main blue of the plates and the main action.
+const MARK := Palette.PRIMARY
+
+
+## The mark round a node of radius `r` at `c` on any canvas: a navy ring just outside it, inside
+## the room the board keeps clear of names (four units).
+static func draw_mark(canvas: CanvasItem, c: Vector2, r: float, unit: float, alpha := 1.0) -> void:
+	var width := maxf(2.0, 2.5 * unit)
+	canvas.draw_arc(c, r + 1.0 * unit + width / 2.0, 0.0, TAU, 48, Color(MARK, alpha), width, true)
+
+
+## A pictogram in the mark, as a row of the tracker or the choice begins.
+class Badge extends Control:
+	var picture: Texture2D
+	var marked := true
+
+	## `icon` is the statistic's own pictogram, as the board has it.
+	func _init(icon: Variant, px: float, ringed := true) -> void:
+		picture = icon as Texture2D if icon is Texture2D else Palette.icon(str(icon))
+		marked = ringed
+		custom_minimum_size = Vector2(px, px)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := minf(size.x, size.y) / 2.0
+		var c := size / 2.0
+		var inner := r - 4.0
+		draw_circle(c, inner, Palette.PAPER.lerp(Palette.CARD, 0.6), true, -1.0, true)
+		draw_arc(c, inner - 1.0, 0.0, TAU, 32, Palette.LINE, 2.0, true)
+		if marked:
+			draw_arc(c, r - 1.5, 0.0, TAU, 32, MARK, 3.0, true)
+		var px := int(roundf(inner))
+		if picture != null:
+			draw_texture_rect(Palette.sized(picture, px), Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false, Palette.INK)
+
+
+## The gauge of one pledge's progress, with the tick of where it should be by now.
+class Gauge extends Control:
+	var progress := 0.0:
+		set(value):
+			progress = value
+			queue_redraw()
+	var line := 0.0:
+		set(value):
+			line = value
+			queue_redraw()
+	var on_course := true:
+		set(value):
+			on_course = value
+			queue_redraw()
+
+	func _init(width: float) -> void:
+		custom_minimum_size = Vector2(width, 16)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var h := 8.0
+		var top := (size.y - h) / 2.0
+		var track := Rect2(0, top, size.x, h)
+		draw_rect(track, Color(Palette.INK, 0.08))
+		var f := clampf(progress, 0.0, 1.0)
+		if f > 0.0:
+			var fill := Rect2(0, top, maxf(size.x * f, 2.0), h)
+			if on_course:
+				draw_rect(fill, Palette.BETTER)
+			else:
+				draw_rect(fill, Palette.CARD)
+				draw_rect(fill.grow(-0.75), Palette.WORSE, false, 1.5)
+		# Where it should be by now: an ink tick through the track.
+		var x := clampf(size.x * clampf(line, 0.0, 1.0), 1.0, size.x - 1.0)
+		draw_line(Vector2(x, top - 4.0), Vector2(x, top + h + 4.0), Palette.INK, 2.0)
+
+	## For the checks: whether the fill is drawn hollow (off course).
+	func hollow() -> bool:
+		return not on_course and progress > 0.0
+
+
+## The tracker: the three pledges, always in view under the top bar. Each row opens its
+## statistic's card.
+class Tracker extends PanelContainer:
+	signal row_pressed(key: String)
+
+	## Each shown: {key, row, label, icon, progress, line, on_course, verdict}.
+	var shown: Array = []
+	var buttons: Array[Button] = []
+	var _rows: VBoxContainer
+
+	func _ready() -> void:
+		name = "pledge_tracker"
+		# Small, to sit in the corner the board leaves free under the bar at 1366 by 768.
+		add_theme_stylebox_override("panel", Palette.card(8, 4, 1))
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 4)
+		add_child(column)
+		var head := Palette.caps("Your pledges")
+		head.name = "head"
+		column.add_child(head)
+		_rows = VBoxContainer.new()
+		_rows.add_theme_constant_override("separation", 0)
+		column.add_child(_rows)
+		visible = false
+
+	## Shows `pledges` (as `shown`), or hides the tracker when there are none.
+	func show_pledges(pledges: Array) -> void:
+		var same := pledges.size() == shown.size() and not buttons.is_empty()
+		for i in pledges.size():
+			same = same and str(pledges[i]["key"]) == str(shown[i]["key"])
+		shown = pledges
+		visible = not pledges.is_empty()
+		if not same:
+			for child in _rows.get_children():
+				child.queue_free()
+			buttons.clear()
+			for p in pledges:
+				buttons.append(_row(p))
+		for i in pledges.size():
+			_fill(buttons[i], pledges[i])
+		reset_size()
+
+	func _row(p: Dictionary) -> Button:
+		var button := Button.new()
+		button.theme_type_variation = "ReportLine"
+		button.focus_mode = Control.FOCUS_ALL
+		var key := str(p["key"])
+		button.pressed.connect(func() -> void: row_pressed.emit(key))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 4)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		line.offset_left = 4
+		line.offset_right = -4
+		button.add_child(line)
+		# The row is as big as what it holds, once the fonts are known.
+		line.minimum_size_changed.connect(func() -> void: button.custom_minimum_size = line.get_combined_minimum_size() + Vector2(8, 4))
+		line.add_child(Badge.new(p["icon"], 20.0))
+		var name_label := Label.new()
+		name_label.name = "name"
+		name_label.text = str(p["label"])
+		Palette.set_type(name_label, "caption")
+		name_label.add_theme_font_override("font", Palette.text(500))
+		name_label.custom_minimum_size = Vector2(Palette.em(88), 0)
+		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(name_label)
+		var gap := Control.new()  # eight between the name and its gauge; four elsewhere
+		gap.custom_minimum_size = Vector2(4, 0)
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(gap)
+		var gauge := Gauge.new(32.0)
+		gauge.name = "gauge"
+		gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(gauge)
+		var verdict := Label.new()
+		verdict.name = "verdict"
+		Palette.set_type(verdict, "caption")
+		verdict.custom_minimum_size = Vector2(Palette.em(64), 0)
+		verdict.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		verdict.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(verdict)
+		_rows.add_child(button)
+		return button
+
+	func _fill(button: Button, p: Dictionary) -> void:
+		var line: HBoxContainer = button.get_child(0)
+		var gauge: Gauge = line.get_node("gauge")
+		gauge.progress = float(p["progress"])
+		gauge.line = float(p["line"])
+		gauge.on_course = bool(p["on_course"])
+		var verdict: Label = line.get_node("verdict")
+		verdict.text = str(p["verdict"])
+		Palette.verdict(verdict, "good" if bool(p["on_course"]) else "bad")
+		button.accessibility_name = "%s: %s" % [str(p["label"]), str(p["verdict"])]
+		Focus.tip(button, str(p.get("tip", "")))
+
+
+## The choice: the pledges offered, as rows to tick, three at most. Each row shows the
+## statistic, where it stands, where it is heading as things are, the target, and what is at
+## stake at the election.
+class Choice extends VBoxContainer:
+	signal changed
+
+	var most := 3
+	## Each offered: {row, label, icon, now, target, kept, broken}; `heading` is filled later.
+	var offered: Array = []
+	var rows: Array[Button] = []
+	var _heading: Array[Label] = []
+	var widths := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+	func setup(pledges: Array, choose: int, width: float) -> void:
+		name = "pledge_choice"
+		offered = pledges
+		most = choose
+		add_theme_constant_override("separation", 0)
+		# The columns: the name takes what the figures leave.
+		var figure := Palette.em(144)
+		var stake := Palette.em(72)
+		widths = [0.0, figure, figure, figure, stake, stake]
+		# The row's edges (8 a side), the box (24), the pictogram (32) and the gaps (8 between each).
+		widths[0] = maxf(width - 16.0 - 24.0 - 32.0 - 8.0 * 7.0 - figure * 3.0 - stake * 2.0, Palette.em(144))
+		var head := HBoxContainer.new()
+		head.name = "head"
+		head.add_theme_constant_override("separation", 8)
+		var lead := Control.new()
+		lead.custom_minimum_size = Vector2(24.0 + 8.0 + 32.0, 0)
+		head.add_child(lead)
+		var titles := ["Statistic", "Now", "Heading for", "Target", "Kept", "Broken"]
+		for i in titles.size():
+			var label := Palette.column_head(titles[i])
+			label.custom_minimum_size = Vector2(widths[i], 0)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+			head.add_child(label)
+		var head_margin := MarginContainer.new()
+		head_margin.add_theme_constant_override("margin_left", 8)
+		head_margin.add_theme_constant_override("margin_bottom", 4)
+		head_margin.add_child(head)
+		add_child(head_margin)
+		for p in pledges:
+			add_child(_row(p))
+		_update()
+
+	func _row(p: Dictionary) -> Button:
+		var button := Button.new()
+		button.name = "pledge_" + str(p["row"])
+		button.toggle_mode = true
+		button.focus_mode = Control.FOCUS_ALL
+		button.theme_type_variation = "ReportLine"
+		button.add_theme_stylebox_override("pressed", Palette.chosen_row(8, 4))
+		button.add_theme_stylebox_override("hover_pressed", Palette.chosen_row(8, 4))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 8)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		line.offset_left = 8
+		line.offset_right = -8
+		line.offset_top = 4
+		line.offset_bottom = -4
+		button.add_child(line)
+		line.minimum_size_changed.connect(func() -> void: button.custom_minimum_size = line.get_combined_minimum_size() + Vector2(16, 8))
+		var box_icon := TextureRect.new()
+		box_icon.name = "box"
+		box_icon.texture = Palette._box_icon(false, 18)
+		box_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		box_icon.custom_minimum_size = Vector2(24, 0)
+		box_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(box_icon)
+		line.add_child(Badge.new(p["icon"], 32.0, false))
+		var texts := [str(p["label"]), str(p["now"]), "…", str(p["target"]), str(p["kept"]), str(p["broken"])]
+		for i in texts.size():
+			var label := Label.new()
+			label.text = texts[i]
+			label.custom_minimum_size = Vector2(widths[i], 0)
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			Palette.set_type(label, "body")
+			if i == 0:
+				label.add_theme_font_override("font", Palette.text(600))
+				label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			else:
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			if i == 2:
+				label.name = "heading"
+				label.add_theme_color_override("font_color", Palette.MUTED)
+				_heading.append(label)
+			if i == 3:
+				label.add_theme_font_override("font", Palette.text(600))
+			if i == 4:
+				Palette.verdict(label, "good")
+			if i == 5:
+				Palette.verdict(label, "bad")
+			line.add_child(label)
+		button.toggled.connect(func(_on: bool) -> void: _update())
+		button.accessibility_name = "%s: now %s, target %s" % [str(p["label"]), str(p["now"]), str(p["target"])]
+		rows.append(button)
+		return button
+
+	## Where each statistic is heading by the election as things stand, once the engine has
+	## worked it out: `figures` by row.
+	func show_heading(figures: Dictionary) -> void:
+		for i in offered.size():
+			var row := str(offered[i]["row"])
+			if figures.has(row):
+				_heading[i].text = str(figures[row])
+
+	## The rows ticked, by their statistic.
+	func chosen() -> PackedStringArray:
+		var out := PackedStringArray()
+		for i in rows.size():
+			if rows[i].button_pressed:
+				out.append(str(offered[i]["row"]))
+		return out
+
+	## Ticks the row of `row` (for the checks and the keyboard as for the pointer).
+	func pick(row: String, on := true) -> void:
+		for i in rows.size():
+			if str(offered[i]["row"]) == row and not rows[i].disabled:
+				rows[i].button_pressed = on
+
+	func _update() -> void:
+		var full := chosen().size() >= most
+		for button in rows:
+			var line: HBoxContainer = button.get_child(0)
+			(line.get_node("box") as TextureRect).texture = Palette._box_icon(button.button_pressed, 18)
+			button.disabled = full and not button.button_pressed
+			# A row that cannot be ticked while three are is drawn faint, as a control that cannot be
+			# pressed is (rule 14); untick one to free it.
+			line.modulate.a = 0.45 if button.disabled else 1.0
+		changed.emit()

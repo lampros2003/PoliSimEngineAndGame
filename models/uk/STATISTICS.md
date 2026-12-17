@@ -23,18 +23,18 @@ is read from the model's formulas, through the values in between.
 | Tax | `budget_balance` | 25 | Public investment, Subsidies to business, Running the government, Income tax, National Insurance | debt_to_gdp, gilt_yield_now, situation budget_surplus, situation lenders_confidence, voters |
 | Tax | `debt_to_gdp` | 23 | Public investment, Subsidies to business, Running the government, Public sector pay, Income tax | situation debt_above_output |
 | Tax | `tax_burden` | 7 | Income tax, National Insurance, VAT, Corporation tax, Council tax | nothing |
-| Welfare | `poverty_rate` | 11 | Public investment, Income tax, National Insurance, VAT, Universal Credit | nothing |
-| Welfare | `child_poverty_rate` | 12 | Public investment, Income tax, National Insurance, VAT, Universal Credit | nothing |
+| Welfare | `poverty_rate` | 11 | Public investment, Income tax, National Insurance, VAT, Universal Credit | voters |
+| Welfare | `child_poverty_rate` | 12 | Public investment, Income tax, National Insurance, VAT, Universal Credit | voters |
 | Welfare | `median_income` | 8 | Public investment, Income tax, National Insurance, Universal Credit, Child Benefit | child_poverty_rate, homelessness, pensioner_poverty_rate, poverty_rate |
 | Welfare | `pensioner_poverty_rate` | 14 | Public investment, Income tax, National Insurance, VAT, Universal Credit | nothing |
 | Welfare | `inequality` | 5 | Income tax, National Insurance, Universal Credit, Child Benefit, Pensions and benefits | nothing |
-| Health | `waiting_list` | 1 | The NHS | situation waiting_list_falling, situation waiting_list_record |
+| Health | `waiting_list` | 1 | The NHS | situation waiting_list_falling, situation waiting_list_record, voters |
 | Health | `healthy_life_expectancy` | 0 |  | gdp, productivity, situation healthy_life_falling, unemployment_rate |
 | Health | `smoking_prevalence` | 1 | Tobacco duty | healthy_life_expectancy, voters, waiting_list |
 | Health | `alcohol_deaths` | 1 | Alcohol duty | nothing |
 | Education | `school_attainment` | 1 | Schools and universities | gdp, productivity, unemployment_rate |
 | Education | `service_level_overall` | 5 | The NHS, Social care, Schools and universities, Police, courts and prisons, Defence | situation services_improving |
-| Law and order | `crime_incidents` | 1 | Police, courts and prisons | situation crime_wave |
+| Law and order | `crime_incidents` | 1 | Police, courts and prisons | situation crime_wave, voters |
 | Law and order | `prison_population` | 1 | Sentencing | crime_incidents, voters |
 | Transport | `ev_share` | 3 | Fuel duty, Electric car grant, Petrol car ban | air_pollution, budget_balance, emissions, energy_bills, tax_burden |
 | Transport | `congestion` | 10 | Public investment, Income tax, National Insurance, Universal Credit, Pensions and benefits | air_pollution, voters |
@@ -42,10 +42,10 @@ is read from the model's formulas, through the values in between.
 | Environment and energy | `energy_bills` | 3 | VAT, Help with energy bills, Carbon price | voters |
 | Environment and energy | `air_pollution` | 8 | Public investment, Income tax, National Insurance, Universal Credit, Pensions and benefits | healthy_life_expectancy |
 | Environment and energy | `farm_incomes` | 4 | Fuel duty, Carbon price, Farm support, Trade barriers | voters |
-| Housing | `homes_built` | 1 | Planning rules | situation building_boom, situation housing_shortage |
+| Housing | `homes_built` | 1 | Planning rules | situation building_boom, situation housing_shortage, voters |
 | Housing | `homelessness` | 8 | Public investment, Universal Credit, Child Benefit, The NHS, Schools and universities | situation homelessness_rising |
 | Housing | `mortgage_rate` | 9 | Public investment, Income tax, National Insurance, VAT, Universal Credit | air_pollution, budget_balance, business_investment, emissions, energy_bills, gdp, homelessness, house_prices, pay_per_employee_job, tax_burden, trade_balance, unemployment_rate, voters |
 | Housing | `rents` | 1 | VAT | homelessness, voters |
 | Housing | `house_prices` | 0 |  | voters |
-| Foreign and trade | `net_migration_annual` | 1 | Visa salary threshold | nothing |
+| Foreign and trade | `net_migration_annual` | 1 | Visa salary threshold | voters |
 | Foreign and trade | `trade_balance` | 32 | Public investment, Running the government, Public sector pay, Income tax, National Insurance | nothing |

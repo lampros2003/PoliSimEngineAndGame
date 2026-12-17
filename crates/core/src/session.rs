@@ -618,9 +618,28 @@ impl Session {
     /// Stage S32: starts a new game with its own seed (`None` for the scenario's), so that
     /// its chance events fall in other months. The seed is kept in the save.
     pub fn open_seeded(path: &Path, mods: &[PathBuf], seed: Option<u64>) -> Result<Session> {
+        Session::open_with_params(path, mods, seed, &[])
+    }
+
+    /// Stage S33: as `open_seeded`, with parameters set beyond the scenario's own (the pledges
+    /// a player makes when a game starts). Each must name a parameter of the model; the last
+    /// value given for a name wins. The save keeps them, as it keeps every parameter.
+    pub fn open_with_params(
+        path: &Path,
+        mods: &[PathBuf],
+        seed: Option<u64>,
+        params: &[(String, Value)],
+    ) -> Result<Session> {
         let mut scenario = load_scenario_with_mods(path, mods)?;
         if let Some(seed) = seed {
             scenario.seed = seed;
+        }
+        for (name, value) in params {
+            if !scenario.model.sym(name).is_some_and(|d| d.kind == Kind::Param) {
+                return model_err(format!("the model has no parameter {name:?}"));
+            }
+            scenario.params.retain(|(n, _)| n != name);
+            scenario.params.push((name.clone(), value.clone()));
         }
         let model = Arc::new(scenario.model.clone());
         let mut sim = Simulation::new(Arc::clone(&model), scenario.config())?;

@@ -23,7 +23,26 @@ played so that every figure has a value. (`PoliSim Valmora.bat` starts Valmora, 
 
 **Menu**, then **Keyboard**, lists the keys.
 
-## The board
+## Pledges
+
+A new UK game starts with a choice: make three pledges from eight. Each is about one statistic
+on the board (the NHS waiting list, poverty, child poverty, homes built, crime, emissions, net
+migration and the Budget balance), with a target to reach by the July 2029 election. The sheet
+shows where each stands now, where it is heading if you change nothing, the target, and what it
+is worth at the election: about 1.5 points of the vote for each pledge kept, and as much lost for
+each one broken. None is met by doing nothing, and each can be met. Tick three with the pointer or
+with the arrow keys and Space, then **Make these pledges**.
+
+Your pledges stay in view at the board's upper left, under the strip. Each row has a gauge: it
+fills as far as the statistic has come towards its target, and the black tick is where it should
+be by now, the share of the term gone. Past the tick a pledge is on course (a solid fill and a
+dot); short of it, off course (a hollow fill and a ring). Click a row, or press Enter on it, to
+open the statistic's popup. A pledged statistic wears a navy ring on the board.
+
+The month's report says when a pledge goes off course or comes back on. The stake grows over the
+last year before the election, and election night says which pledges were kept and which broken,
+and what each was worth. After that election pledges count for nothing: you cannot make new ones.
+
 
 The whole game is one screen, the board. It is a map of cause and effect, laid out as an
 ellipse that reads from the outside in, from what you control to the people it reaches. It
@@ -544,6 +563,7 @@ as Valmora does: it has no groups and no policies to introduce.
 
 ## Known limits of this build
 
+- Pledges are made once, at the start, and judged at the first election only.
 - One labour market for the whole country: unemployment by region is the national rate
   scaled by each region's 2024 relative rate.
 - The industries share out output and jobs but do not feed back into prices or the

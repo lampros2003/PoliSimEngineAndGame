@@ -36,6 +36,7 @@ extends Control
 const Palette := preload("res://scripts/palette.gd")
 const Format := preload("res://scripts/format.gd")  # stage S32: a figure counted as it moves
 const Focus := preload("res://scripts/focus.gd")  # stage S25: whether a key brought the keyboard
+const Pledges := preload("res://scripts/pledges.gd")  # stage S33: the mark a pledged statistic wears
 
 signal node_pressed(key: String)
 signal hover_changed(key: String)
@@ -171,6 +172,13 @@ var searching := false
 var matches := {}
 ## Stage S15.1: a node lit by search or a situation: a ring round it, easy to find anywhere.
 var lit := ""
+## Stage S33: the statistics the player has pledged on (key -> true): each wears a navy ring.
+var pledged := {}:
+	set(value):
+		if value != pledged:
+			pledged = value
+			if _node_layer != null:
+				_node_layer.queue_redraw()
 ## Stage S15.1: situations on nodes: key -> [tone ("good", "bad", "plain")], a small flag each.
 ## Stage S21: the names stand clear of the flags (a flag over Debt to GDP's figure overprinted
 ## it), so a change in which nodes are flagged, a few times a term, places the names again round
@@ -4298,6 +4306,8 @@ func _draw_indicator(n: Dictionary, a: float) -> void:
 		_broken_ring(c, r - band / 2.0, band, Color(ring, a))
 	else:
 		_node_layer.draw_arc(c, r - band / 2.0, 0, TAU, 48, Color(ring, a), band, true)
+	if pledged.has(n["key"]):
+		Pledges.draw_mark(_node_layer, c, r, _unit, a)
 	if n["key"] == selected:
 		_selected_ring(c, r, a)
 	_icon(n["icon"], c, r * 0.5, Color(Palette.INK, a))

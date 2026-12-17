@@ -1463,7 +1463,7 @@ impl PoliSim {
     /// the model's `text/` folder; "" for the model's own).
     #[func]
     fn open_game(&mut self, scenario_path: GString, mods: PackedStringArray, language: GString) -> GString {
-        self.start_game(scenario_path, mods, language, None)
+        self.start_game(scenario_path, mods, language, None, &[])
     }
 
     /// Stage S32: as `open_game`, with a seed of the game's own (any whole number; its 64 bits
@@ -1476,21 +1476,46 @@ impl PoliSim {
         language: GString,
         seed: i64,
     ) -> GString {
-        self.start_game(scenario_path, mods, language, Some(seed as u64))
+        self.start_game(scenario_path, mods, language, Some(seed as u64), &[])
     }
 
-    /// Starts a game: the scenario's seed when `seed` is `None`.
+    /// Stage S33: as `open_seeded` (`seed` null for the scenario's), with parameters set beyond
+    /// the scenario's own: the pledges a player makes, `{"pledge_waiting_list": true}`. The
+    /// save keeps them.
+    #[func]
+    fn open_with_params(
+        &mut self,
+        scenario_path: GString,
+        mods: PackedStringArray,
+        language: GString,
+        seed: Variant,
+        params: VarDictionary,
+    ) -> GString {
+        let seed = (!seed.is_nil()).then(|| seed.to::<i64>() as u64);
+        let mut given = Vec::new();
+        for (name, value) in params.iter_shared() {
+            let Some(raw) = raw_from_variant(&value) else {
+                return format!("parameter {name}: not a number or true/false").as_str().into();
+            };
+            given.push((name.to_string(), raw));
+        }
+        self.start_game(scenario_path, mods, language, seed, &given)
+    }
+
+    /// Starts a game: the scenario's seed when `seed` is `None`, and its parameters with
+    /// `params` laid over them.
     fn start_game(
         &mut self,
         scenario_path: GString,
         mods: PackedStringArray,
         language: GString,
         seed: Option<u64>,
+        params: &[(String, RawValue)],
     ) -> GString {
         self.close();
         let path = PathBuf::from(scenario_path.to_string());
         let mods: Vec<PathBuf> = mods.as_slice().iter().map(|m| PathBuf::from(m.to_string())).collect();
-        let mut session = match Session::open_seeded(&path, &mods, seed) {
+        let mut session = match Session::open_with_params(&path, &mods, seed, params) {
             Ok(s) => s,
             Err(e) => return e.to_string().as_str().into(),
         };

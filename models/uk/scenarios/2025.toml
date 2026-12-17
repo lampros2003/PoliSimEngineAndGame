@@ -81,6 +81,18 @@ election = { icon = "vote", tone = "blue", beside = ["parliament", "parliament"]
 election_lost = { icon = "vote", tone = "brick" }
 term = { icon = "laurels", tone = "sage" }
 
+# Stage S33: the pledges offered when a new game starts (models/uk/pledges.toml): each is a
+# statistic on the board, made by setting the model's `pledge_<statistic>` to true, and read
+# from `pledge_<statistic>_target`, `_progress`, `_on_course` and `_taken`. The player makes
+# `choose` of them. `stake` is what each kept adds to the party's share of the vote at the
+# election, and each broken takes away (measured: tests/test_pledges.py). An empty `offered`
+# offers none.
+[play.pledges]
+offered = ["waiting_list", "poverty_rate", "child_poverty_rate", "homes_built", "crime_incidents", "emissions",
+           "net_migration_annual", "budget_balance"]
+choose = 3
+stake = 0.015
+
 # Stage S5.5: the politics panel and election night.
 [play.politics]
 intention = "vote_intention"
@@ -223,12 +235,12 @@ groups = [
   { key = "drinkers", label = "Drinkers", icon = "group-drinkers", row = "approval_drinkers", share = "share_drinkers", family = "Ways of life", estimate = "the Health Survey for England's share who drank in the last week, by age" },
   { key = "smokers", label = "Smokers", icon = "group-smokers", row = "approval_smokers", share = "share_smokers", family = "Ways of life", estimate = "the ONS's adult smoking habits, 10.6% of adults, by age and income" },
 ]
-group_drivers = { income = "group_driver_income", jobs = "group_driver_jobs", prices_and_time = "group_driver_prices_and_time", services = "group_driver_services", standing = "group_driver_standing", finances = "group_driver_finances", stances = "group_driver_stances", conditions = "group_driver_conditions", scandals = "group_driver_scandals" }
+group_drivers = { income = "group_driver_income", jobs = "group_driver_jobs", prices_and_time = "group_driver_prices_and_time", services = "group_driver_services", standing = "group_driver_standing", finances = "group_driver_finances", stances = "group_driver_stances", conditions = "group_driver_conditions", scandals = "group_driver_scandals", pledges = "group_driver_pledges" }
 # Stage S13.4: a household as the group popup shows it: its flags and figures by name, the
 # data columns read in words through a dimension's labels ("column:dimension"), and its
 # account for the year (a "-" in front is taken away).
 household = { entity = "household", support = "household_support", net_income = "net_income", change = "income_change", adults = "adults", children = "children", region = "region_code:region", type = "type:household_type", account = ["household_earnings", "household_pensions", "-income_tax_year", "-employee_ni_year", "household_benefits"] }
-group_driver_labels = { income = "Their incomes", jobs = "Jobs where they live", prices_and_time = "Prices and time in office", services = "Public services and the climate", standing = "The government's decisions", finances = "The public finances", stances = "Where the government stands", conditions = "Rents, bills, pay and farm incomes", scandals = "Scandals" }
+group_driver_labels = { income = "Their incomes", jobs = "Jobs where they live", prices_and_time = "Prices and time in office", services = "Public services and the climate", standing = "The government's decisions", finances = "The public finances", stances = "Where the government stands", conditions = "Rents, bills, pay and farm incomes", scandals = "Scandals", pledges = "Your pledges" }
 # Stage S30.3: what each law moved from its 2024 setting does to each group now, by the
 # board's entry (tools/uk/group_laws.py writes the rows); the rest of the government's
 # standing; and points of approval for one unit of utility (a figure in pts is slope x term x 100).
