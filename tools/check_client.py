@@ -247,6 +247,8 @@ def all_checks() -> list[tuple[str, object]]:
         checks.append((script, plain(script, UK)))
     # Stage S33: the pledges made at the start, tracked on the board, in the report and on election night.
     checks.append(("pledges_check", plain("pledges_check", UK)))
+    # Stage S35: the cabinet: its sheet, a reshuffle, a policy card's cost line, the report and the strip.
+    checks.append(("cabinet_check", plain("cabinet_check", UK)))
     checks.append(("budget_dump", budget_check))
     # Stage S14.1: the speed budget, measured and asserted. Run last and alone.
     checks.append(("perf_check", plain("perf_check", UK)))

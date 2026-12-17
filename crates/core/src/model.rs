@@ -341,6 +341,9 @@ pub struct Model {
     pub renamed: Vec<(String, String)>,
     /// Stage S9.1: each dilemma and its answers, in the order declared.
     pub dilemmas: Vec<DilemmaInfo>,
+    /// Stage S35: each lever whose bills' cost is scaled by a value of the model (its
+    /// `capital_factor`), with that value's symbol: (lever, factor).
+    pub capital_factors: Vec<(usize, usize)>,
 }
 
 /// Stage S9.1: a question put to the player, as the loader keeps it for the catalogue and
@@ -815,7 +818,7 @@ fn read_entity(root: &Path, name: &str, spec: &Toml) -> Result<(Entity, Vec<u8>,
 
 /// Stage S29: the keys each kind of element takes (`HIDDEN_KEYS` are the loader's own, set on
 /// the elements it makes from a situation, a lag or a dilemma).
-const LEVER_KEYS: [&str; 14] = [
+const LEVER_KEYS: [&str; 15] = [
     "label",
     "doc",
     "type",
@@ -825,6 +828,7 @@ const LEVER_KEYS: [&str; 14] = [
     "group",
     "leaning",
     "capital_weight",
+    "capital_factor",
     "player",
     "plain",
     "icon",
@@ -1242,8 +1246,22 @@ pub fn read_mod(dir: &Path) -> Result<(ModInfo, Vec<String>, Vec<u8>)> {
 }
 
 /// The sections a mod's files may add to, besides `[patch]`.
-const MOD_SECTIONS: [&str; 12] =
-    ["dim", "param", "lever", "var", "state", "flow", "account", "renamed", "situation", "dilemma", "lag", "table"];
+/// Stage S35: and `[stream]`, so that a mod's chances draw from streams of their own.
+const MOD_SECTIONS: [&str; 13] = [
+    "dim",
+    "param",
+    "lever",
+    "var",
+    "state",
+    "flow",
+    "account",
+    "renamed",
+    "situation",
+    "dilemma",
+    "lag",
+    "table",
+    "stream",
+];
 /// The kinds of element a `[patch.<kind>.<name>]` may change.
 const PATCH_KINDS: [&str; 6] = ["param", "lever", "var", "state", "flow", "account"];
 
@@ -1976,7 +1994,7 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
     }
 
     check_weights(&entities, &sectors, &loader, &phases)?;
-    let legislature = check_legislature(&merged[section("legislature")], &loader, format)?;
+    let (legislature, capital_factors) = check_legislature(&merged[section("legislature")], &loader, format)?;
     let renamed = check_renamed(&merged[section("renamed")], &loader)?;
 
     for dim in &loader.dims {
@@ -2025,6 +2043,7 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         legislature,
         renamed,
         dilemmas,
+        capital_factors,
     })
 }
 
@@ -2477,7 +2496,11 @@ fn rake_of(value: &Value, what: &str) -> Result<Rake> {
 }
 
 /// Format 1 (S5.4): the legislature that votes on lever changes, and levers' leanings.
-fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<Option<Legislature>> {
+/// Stage S35: with the levers whose bills' cost a value of the model scales (`capital_factor`).
+/// Stage S35: each lever with a `capital_factor`, and the symbol its bills' cost is multiplied by.
+type CapitalFactors = Vec<(usize, usize)>;
+
+fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<(Option<Legislature>, CapitalFactors)> {
     for d in loader.symbols.iter().filter(|d| d.kind == Kind::Lever) {
         if let Some(leaning) = d.spec.get("leaning") {
             if !matches!(leaning.as_str(), Some("left" | "right")) {
@@ -2501,8 +2524,13 @@ fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<Option
             }
         }
     }
+    let factored: Vec<&Decl> =
+        loader.symbols.iter().filter(|d| d.kind == Kind::Lever && d.spec.contains_key("capital_factor")).collect();
     if spec.is_empty() {
-        return Ok(None);
+        if let Some(d) = factored.first() {
+            return model_err(format!("lever {}: 'capital_factor' needs a legislature with political capital", d.name));
+        }
+        return Ok((None, Vec::new()));
     }
     if format != 1 {
         return model_err("[legislature] needs format = 1");
@@ -2569,7 +2597,33 @@ fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<Option
         }
         capital = Some(Capital { capital: found[0], spent: found[1], bill_cost: found[2], swing_cost: found[3] });
     }
-    Ok(Some(Legislature { seats: ids[0], governing: ids[1], position: ids[2], capital }))
+    // Stage S35: a lever's `capital_factor` names a national real value of unit 1 (a param, a
+    // var or a state) that its bills' cost is multiplied by, read as the step starts.
+    let mut factors = Vec::new();
+    for d in factored {
+        let lever = loader.sym_index[&d.name];
+        let what = format!("lever {}: 'capital_factor'", d.name);
+        if capital.is_none() || d.spec.get("leaning").is_none() {
+            return model_err(format!("{what} is allowed only on a lever with a leaning, with political capital"));
+        }
+        let Some(name) = d.spec["capital_factor"].as_str() else {
+            return model_err(format!("{what} must be a name"));
+        };
+        let found = loader.sym_index.get(name).copied().filter(|&i| {
+            let f = &loader.symbols[i];
+            matches!(f.kind, Kind::Param | Kind::Var | Kind::State)
+                && f.ty == Ty::Real
+                && !f.money
+                && f.dims.is_empty()
+                && f.entity.is_none()
+                && f.unit == Unit::one()
+        });
+        let Some(factor) = found else {
+            return model_err(format!("{what}: {name:?} must be a national real param, var or state of unit 1"));
+        };
+        factors.push((lever, factor));
+    }
+    Ok((Some(Legislature { seats: ids[0], governing: ids[1], position: ids[2], capital }), factors))
 }
 
 /// Format 1 (S4.4): weight states and rakes.

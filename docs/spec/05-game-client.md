@@ -1066,6 +1066,39 @@ points it was worth under the head "Your vote", by the model's figures in the el
 
 The check is `client/tests/pledges_check.gd`.
 
+## The cabinet (stage S35)
+
+A scenario whose `[play.cabinet]` names a mod plays with it (the UK: `models/uk/cabinet`, written by
+`tools/uk/cabinet.py`). The model measures everything: each post's minister (`cabinet_holder`),
+each minister's ability, side, loyalty (`cabinet_loyalty`, a state), whether they are restless
+and the months left (`cabinet_restless`, `cabinet_months_left`), what bills in each post's areas
+cost with its minister (`cabinet_factor`, and `cabinet_factor_<post>` for the levers'
+`capital_factor`), and what a change costs (`cabinet_price`, `cabinet_reshuffle`, taken from
+`capital_earned`). The client reads it with `cells()` (`client/scripts/cabinet.gd`, `read`).
+
+The top bar has a **Cabinet** button (the `people` pictogram) beside Budget and Parliament; C
+opens and shuts it. The sheet, "The Cabinet" (`Cabinet.Sheet`, `main.cabinet_panel`), has a row
+per post (`post_<key>`): a roundel with the minister's initials (an empty ring for an empty post),
+the name over the post and its areas' pictograms, ability as five dots, loyalty as a gauge with a
+tick at the restless line and the figure (below the line, the fill hollow and red, with "May
+resign in 3 months"), the side's pictogram and name, and what bills cost ("−10%", by the verdict's
+rule), then **Replace** or **Appoint**. The button shows the back benches (`bench_<key>`): the
+sitting minister with what replacing them does ("Tom Hargreaves goes to the back benches · the
+others' loyalty −5"), then each minister free to serve with the same figures, the price with the
+coin and **Appoint**, disabled when the capital left does not cover it. Esc goes back to the
+posts. Appointing sets `cabinet_pick_<post>` (`set_params`); the row then shows the new minister in
+the waiting colour, "· from February", and **Undo**; the top bar's capital counts the price.
+
+A policy's card names the minister's part of a bill's cost after the price ("Helen Marsh −0.7",
+`BillMarks.minister`): the cost less the cost with a factor of 1. A restless minister in post flies
+a pennant on the strip ("Chancellor may resign in 3 months"), which opens the sheet. The month's
+report has a section "Cabinet": who was appointed (with the price), who went to the back benches,
+who resigned (with its cost in capital) or was let go over a scandal, a post left empty and what
+its bills cost, and each restless minister with the months left; only news opens the report. A
+scandal question in the government names its minister (`scandal_minister`).
+
+The check is `client/tests/cabinet_check.gd`.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -1137,6 +1170,7 @@ Presentation settings. The engine ignores them and they never affect a run.
 | `politics` | A table naming the model's politics for Parliament and election night (stage S5.5): `intention`, `seats`, `projected` (values over one dimension of blocs: voting intention, seats held, seats if an election were held now), `governing` (true/false by bloc), `support` and `turnout` (national: the government's poll rating, turnout), `election` (true in a month with a general election), `months_to_election`, `player` (true while the player's bloc governs) and `majority` (seats); and (stage S8.3) `issues` and `issues_at_election` (values over one dimension of issues, 1 where things stood). `support` is also the centre's approval | none: no Parliament sheet |
 | `web` | The board: see below | an automatic board |
 | `pledges` | Stage S33: `offered` (the statistics the player may pledge, by result-row name; each needs `pledge_<row>_progress` in the model), `choose` (how many, 3) and `stake` (the share of the vote a pledge kept adds at the election, for the sheet's figures; the model's own `pledge_stake` decides the run). No table, or `offered` empty, offers none ([Pledges](#pledges-stage-s33)) | none |
+| `cabinet` | Stage S35: `mod` (a mod folder, relative to the scenario, that the game adds to every game it opens, after the player's; the engine's scripted runs never read it) and `sides` (each side a minister may lean to, by the mod's `cabinet_side` member name, to the group whose pictogram shows it). No table: no cabinet ([The cabinet](#the-cabinet-stage-s35)) | none |
 | `plates` | Stage S18.3: a table from a question's name, or `election`, `election_lost`, `term`, to the plate at the head of its sheet: a pictogram's name, or `{ icon, tone, beside }` (`tone` one of ochre, blue, brick, sage, ink, all drawn in the main green; `beside` smaller pictograms either side) ([Plates](#plates-stage-s183)) | a plain plate |
 
 Any model element may carry `label` (a short name) and `doc` (a sentence) for the
@@ -1317,13 +1351,15 @@ Stage S33: `open_with_params(scenario_path, mods, language, seed, params)` opens
 `Session::open_with_params` refuses a name that is not a param). The pledges use it.
 `set_params(params)` sets parameters with no dimensions during a game, from the next month on
 (`Session::set_params`, all or none); a new term's pledges use it. The save keeps them.
+Stage S35: `capital_factor(lever)` gives the name a lever's bills' cost is multiplied by ("" for
+none), and `bill_cost` includes it.
 
 Stage S7.1: `open_with_mods(scenario_path, mods)` opens a scenario with mods the player
 chose; `scenarios(base)` and `mods(folders)` list what the start screen offers, read
 without opening anything; `active_mods()` and `mod_notes()` describe the game in play; the
 `loaded` event adds `missing_mods`, and, when the save was made with other model files,
 `migrated` with what was `carried`, `reset`, `clamped`, `dropped` and `renamed` (stage
-S7.0).
+S7.0). Stage S35: a mod the scenario's `[play.cabinet]` adds is marked `play` in `active_mods()`.
 
 Stage S32: `open_seeded(scenario_path, mods, language, seed)` opens a game with a seed of its own (the
 engine's `Session::open_seeded`), and the save keeps it; `scenarios(base)` leaves out a scenario
@@ -1336,7 +1372,7 @@ A policy's popup then says that changes are bills; a defeated bill is announced 
 the step and never marked on the chart.
 
 Format 1: the catalogue gives each entry's `dims` (dimension names) and a `dims` list of
-every dimension with its members' `labels`. `cells(name)` returns a value with one
+every dimension with its members' `labels` (stage S35: and their names, `members`). `cells(name)` returns a value with one
 dimension: `values` and `previous` (the cells after the last step and the one before, in
 member order; `previous` is empty after the first step), `dim` and `labels`. Only values
 of one dimension of at most 64 members are mirrored, so the mirror stays small; others

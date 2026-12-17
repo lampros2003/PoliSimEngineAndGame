@@ -92,6 +92,8 @@ pub struct Chamber {
     pub position: Vec<f64>,
     /// (capital, bill cost, swing cost).
     pub capital: Option<(f64, f64, f64)>,
+    /// Stage S35: what each lever with a `capital_factor` multiplies its bills' cost by now.
+    pub factor: BTreeMap<String, f64>,
 }
 
 /// Stage S13.1: how a bill would fare: the seats for it and in all, its cost in political
@@ -139,6 +141,14 @@ fn is_bill(d: &Decl) -> bool {
 }
 
 impl Chamber {
+    /// Stage S35: a bill's cost on `lever` times the lever's `capital_factor`, if it has one.
+    pub fn price(&self, cost: f64, lever: &str) -> f64 {
+        match self.factor.get(lever) {
+            Some(factor) => cost * factor,
+            None => cost,
+        }
+    }
+
     /// Format 1 (S5.4): the vote on moving lever `d` from `old` to `new`, with `spent`
     /// capital already spent in the step; `None` when it is no bill (no leaning, or no
     /// move). The leading bloc (the governing bloc with the most seats, the first on a tie)
@@ -156,7 +166,7 @@ impl Chamber {
         let everyone: i128 = self.seats.iter().map(|n| *n as i128).sum();
         let (cost, affordable) = match self.capital {
             Some((capital, bill, swing)) => {
-                let price = bill_cost(bill, swing, d, new, old);
+                let price = self.price(bill_cost(bill, swing, d, new, old), &d.name);
                 let refused = price > capital - spent;
                 (Some(price), !refused)
             }
@@ -1003,7 +1013,26 @@ impl Simulation {
         let capital = legislature.capital.map(|c| {
             (as_real(&self.scal[c.capital]), as_real(&self.scal[c.bill_cost]), as_real(&self.scal[c.swing_cost]))
         });
-        Some(Chamber { seats: seats.clone(), governing: governing.clone(), position: position.clone(), capital })
+        let factor = self
+            .model
+            .capital_factors
+            .iter()
+            // Before the first step a var has no value yet: its bills cost what they would without it.
+            .map(|&(lever, factor)| {
+                let value = match &self.scal[factor] {
+                    Val::F(v) => *v,
+                    _ => 1.0,
+                };
+                (self.model.symbols[lever].name.clone(), value)
+            })
+            .collect();
+        Some(Chamber {
+            seats: seats.clone(),
+            governing: governing.clone(),
+            position: position.clone(),
+            capital,
+            factor,
+        })
     }
 
     /// Stage S13.1: the vote a change of lever `name` to `raw` would get in the next step

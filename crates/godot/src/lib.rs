@@ -470,6 +470,15 @@ fn listed(play: &polisim_core::RawTable) -> bool {
 }
 
 /// Stage S7.1: a scenario file as the start screen lists it, if it has a `[play] title`.
+/// Stage S35: the mods a scenario's `[play]` adds to a game (`[play.cabinet] mod`, a folder
+/// relative to the scenario), made whole; none when it names none or the folder is not there.
+fn play_mods(path: &std::path::Path) -> Vec<PathBuf> {
+    let Ok(play) = polisim_core::scenario_play(path) else { return Vec::new() };
+    let named = play.get("cabinet").and_then(|c| c.get("mod")).and_then(|m| m.as_str());
+    let found = named.and_then(|m| path.parent().map(|dir| dir.join(m))).and_then(|dir| dir.canonicalize().ok());
+    found.into_iter().collect()
+}
+
 fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     let doc: polisim_core::RawTable = std::fs::read_to_string(path).ok()?.parse().ok()?;
     // Stage S23: listed by its own title and summary (taken with `[play] from` they would
@@ -1145,6 +1154,7 @@ fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> VarDictionary
         let mut d = VarDictionary::new();
         d.set("name", x.name.as_str());
         d.set("labels", &strings(&x.labels));
+        d.set("members", &strings(&x.members)); // stage S35: the cabinet's posts by name
         dims.push(&d.to_variant());
     }
     // Stage S9.1: the questions put to the player, each with its answers in order.
@@ -1389,6 +1399,8 @@ pub struct PoliSim {
     /// Stage S29: what checking the scenario's `[play]` left out (play.rs), shown with the
     /// mods' notes.
     play_notes: Vec<String>,
+    /// Stage S35: the mods the scenario's `[play]` adds (the cabinet), as folders made whole.
+    play_mods: Vec<PathBuf>,
     scenario_name: String,
     view: View,
     /// Lever changes shown in the mirror that the worker has yet to confirm.
@@ -1410,6 +1422,7 @@ impl IRefCounted for PoliSim {
             catalogue: None,
             play: VarDictionary::new(),
             play_notes: Vec::new(),
+            play_mods: Vec::new(),
             scenario_name: String::new(),
             view: View::default(),
             unseen: Unseen::default(),
@@ -1527,7 +1540,15 @@ impl PoliSim {
     ) -> GString {
         self.close();
         let path = PathBuf::from(scenario_path.to_string());
-        let mods: Vec<PathBuf> = mods.as_slice().iter().map(|m| PathBuf::from(m.to_string())).collect();
+        let mut mods: Vec<PathBuf> = mods.as_slice().iter().map(|m| PathBuf::from(m.to_string())).collect();
+        // Stage S35: a game of the scenario runs with the mods its `[play]` adds (the cabinet,
+        // `[play.cabinet] mod`), after the player's. A scripted run of the scenario has none.
+        self.play_mods = play_mods(&path);
+        for dir in &self.play_mods {
+            if !mods.iter().any(|m| m.canonicalize().is_ok_and(|m| &m == dir)) {
+                mods.push(dir.clone());
+            }
+        }
         let mut session = match Session::open_with_params(&path, &mods, seed, params) {
             Ok(s) => s,
             Err(e) => return e.to_string().as_str().into(),
@@ -1667,7 +1688,19 @@ impl PoliSim {
         if d.spec.get("leaning").is_none() || new == old {
             return -1.0;
         }
-        polisim_core::bill_cost(bill, swing, d, new, old)
+        // Stage S35: times the lever's `capital_factor` (a minister's part), as the engine reckons it.
+        let cost = polisim_core::bill_cost(bill, swing, d, new, old);
+        self.view.chamber.as_ref().map_or(cost, |c| c.price(cost, &name))
+    }
+
+    /// Stage S35: the name of the value that scales the cost of `lever`'s bills (its
+    /// `capital_factor`, such as a minister's), or "" when none does.
+    #[func]
+    fn capital_factor(&self, lever: GString) -> GString {
+        let Some(model) = &self.model else { return GString::new() };
+        let name = lever.to_string();
+        let factor = model.sym(&name).and_then(|d| d.spec.get("capital_factor")).and_then(|v| v.as_str());
+        factor.unwrap_or_default().into()
     }
 
     /// Stage S13.1: what the legislature would do with a change of `lever` to `value` next
@@ -1922,6 +1955,8 @@ impl PoliSim {
                 d.set("id", m.id.as_str());
                 d.set("name", m.name.as_str());
                 d.set("version", m.version.as_str());
+                // Stage S35: true for a mod the scenario adds (the cabinet): part of the game.
+                d.set("play", m.dir.canonicalize().is_ok_and(|dir| self.play_mods.contains(&dir)));
                 d.to_variant()
             })
             .collect()

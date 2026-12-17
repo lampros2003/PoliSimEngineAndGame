@@ -73,6 +73,8 @@ pub struct Entry {
 pub struct DimEntry {
     pub name: String,
     pub labels: Vec<String>,
+    /// Stage S35: the members' names (a range dimension's as numbers).
+    pub members: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -318,7 +320,11 @@ impl Catalogue {
             legislature: model.legislature.is_some(),
             capital: capital.map(|c| model.symbols[c.capital].name.clone()).unwrap_or_default(),
             capital_spent: capital.map(|c| model.symbols[c.spent].name.clone()).unwrap_or_default(),
-            dims: model.dims.iter().map(|d| DimEntry { name: d.name.clone(), labels: d.labels.clone() }).collect(),
+            dims: model
+                .dims
+                .iter()
+                .map(|d| DimEntry { name: d.name.clone(), labels: d.labels.clone(), members: d.members.clone() })
+                .collect(),
             dilemmas: model.dilemmas.clone(),
         }
     }

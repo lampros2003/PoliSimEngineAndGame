@@ -374,3 +374,37 @@ expect = "refused"
 name = "a capital_weight on a lever without a leaning"
 replace = [['[lever.plain]\ntype = "real"', '[lever.plain]\ncapital_weight = 2.0\ntype = "real"']]
 expect = "refused"
+
+# ---- a value that scales a bill's cost (stage S35)
+
+[[case]]
+name = "capital_factor multiplies the cost of a bill"
+capital = true
+replace = [['leaning = "left"', 'leaning = "left"\ncapital_factor = "factor"'], ['[lever.plain]', '[param.factor]\ntype = "real"\nunit = "1"\nvalue = 0.5\n\n[lever.plain]']]
+set = { tax = 0.5 }
+expect = "ran"
+levers = { tax = 0.5, spent = 3.5, capital = 6.5 }
+votes = [["tax", 630, true, 3.5, false]]
+
+[[case]]
+name = "a capital_factor that names nothing"
+capital = true
+replace = [['leaning = "left"', 'leaning = "left"\ncapital_factor = "nothing"']]
+expect = "refused"
+
+[[case]]
+name = "a capital_factor that is not a real of unit 1"
+capital = true
+replace = [['leaning = "left"', 'leaning = "left"\ncapital_factor = "seats"']]
+expect = "refused"
+
+[[case]]
+name = "a capital_factor without political capital"
+replace = [['leaning = "left"', 'leaning = "left"\ncapital_factor = "position"']]
+expect = "refused"
+
+[[case]]
+name = "a capital_factor on a lever without a leaning"
+capital = true
+replace = [['[lever.plain]\ntype = "real"', '[lever.plain]\ncapital_factor = "bill_cost"\ntype = "real"']]
+expect = "refused"

@@ -117,6 +117,23 @@ toml = '[mod]\nid = "extra"\nfiles = ["extra.toml"]'
 files = { "extra.toml" = '[var.extra_now]\ntype = "real"\nunit = "1"\nphase = "one"\nexpr = "1.0"\n\n[renamed]\nextra_then = "extra_now"' }
 
 [[case]]
+name = "a mod with a random stream of its own"
+expect = "ran"
+values = { dice_fair = true }
+notes = 0
+model_hash = "f98f21564f225c79c83f2ae80909792958971e67642a7a36b20ff57d132970f3"
+[[case.mods]]
+toml = '[mod]\nid = "dice"\nfiles = ["dice.toml"]'
+files = { "dice.toml" = '[stream.dice_roll]\n\n[var.dice_fair]\ntype = "bool"\nunit = "1"\nphase = "one"\nexpr = "rand(dice_roll) < 1.0"' }
+
+[[case]]
+name = "a mod's stream without the mod's id"
+expect = "refused"
+[[case.mods]]
+toml = '[mod]\nid = "dice"\nfiles = ["dice.toml"]'
+files = { "dice.toml" = '[stream.roll]' }
+
+[[case]]
 name = "a name without the mod's id"
 expect = "refused"
 [[case.mods]]

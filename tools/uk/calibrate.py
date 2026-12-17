@@ -629,6 +629,12 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     if people:  # Stage S30.3: what each law does to each group now (tools/uk/group_laws.py)
         import group_laws
         (out_dir / "group_laws.toml").write_text(group_laws.write(out_dir), encoding="utf-8", newline="\n")
+    if people:  # Stage S35: the cabinet, a mod the game adds (tools/uk/cabinet.py)
+        import cabinet
+        mod, cabinet_toml = cabinet.write(out_dir)
+        (out_dir / "cabinet").mkdir(parents=True, exist_ok=True)
+        (out_dir / "cabinet" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
+        (out_dir / "cabinet" / "cabinet.toml").write_text(cabinet_toml, encoding="utf-8", newline="\n")
     return v
 
 
