@@ -32,8 +32,9 @@ The sections a model file may hold, except that a mod may add only to `[dim]`, `
 `[lever]`, `[var]`, `[state]`, `[flow]`, `[account]`, `[renamed]`, `[situation]`,
 `[dilemma]` (stage S9.1: a dilemma's answers may change the model's own formulas, as
 patches do, but only while chosen), `[lag]` (stage S10.5; `mods/year_on_year` is an
-example) and `[table]` (stage S11.1, so that a mod may bring its own curves), plus one of
-its own, `[patch]`:
+example), `[table]` (stage S11.1, so that a mod may bring its own curves) and `[stream]`
+(stage S35, so that a mod may draw at random without disturbing the model's own draws), plus
+one of its own, `[patch]`:
 
 - **Adding.** Each element (and each dimension, and each old name in `[renamed]`) is named
   after the mod: `dog_licence_fee` in the mod `dog_licence`. A name declared twice, by the
@@ -76,9 +77,13 @@ rest.
   These come after the scenario's own. A saved game records the folders of the mods the
   player chose (session save version 3), and loading it finds them again; a mod that is no
   longer there is left out, and the player is told.
+- **The game client** adds the mod a scenario names in `[play.cabinet] mod` (stage S35, the
+  UK's cabinet, `models/uk/cabinet`), after the others, so that the scripted runs and the
+  goldens, which read no `[play]`, play without it. `active_mods` marks it `play`, and the top
+  bar does not count it as a mod the player chose.
 - **Hot reload** reads the mods again with the model.
 
 ## Not yet
 
-Data files in mods; mods that add entities, streams or tables, sectors or instruments; a
+Data files in mods; mods that add entities, sectors or instruments; a
 mod removing an element; dependencies between mods; text for translations (stage S7.4).

@@ -40,11 +40,10 @@ nothing.
 
 ## Asked in the session, not on the page
 
-- Whether a stage's pull request should be opened and merged without asking once CI is green.
-  He has asked for it each time so far ("open the pull request and merge it"); a standing
-  word from him would save the asking. It is not on the page because a page's answers are a
-  record, and this one changes what the session may do. Stages S21 to S32 were merged on
-  2026-12-17 as pull request 6, at his word.
+- 21. What "core voter base" should mean. The core vote of S30 was removed at his word in
+  S34. Nothing takes its place until he says.
+- 22. Whether the cabinet's sizes feel right in play (`docs/S35-PLAN.md`, Rules and sizes):
+  the price of a reshuffle, how fast loyalty moves, the cost of a resignation.
 
 ## Settled
 

@@ -674,3 +674,52 @@ line starts from, and for each pledge made its start (where the statistic stands
 start plus `pledge_<statistic>_change`, the change the first term asked for). The stakes count
 again over the year before the next election. These targets were not measured as the first
 term's were; they ask for the same change, from wherever the player has brought the statistic.
+
+## The cabinet (stage S35)
+
+Seven ministers, one for each post, help or hinder the government's bills, and can resign.
+`models/uk/cabinet/` is a mod (`mod.toml`, `cabinet.toml`), written by `tools/uk/cabinet.py` (run
+by `tools/uk/calibrate.py`). The 2025 scenario's `[play.cabinet]` adds it to every game the client
+opens; the scripted runs and the recorded goldens play without it, and so does Valmora.
+
+| Post | Areas of the board | Starts with | Ability | Leans to |
+|---|---|---|---|---|
+| Chancellor | Economy, Tax | Helen Marsh | 4 | the market |
+| Foreign Secretary | Foreign and trade | David Okafor | 4 | the nation |
+| Home Secretary | Law and order | Claire Bennett | 3 | order |
+| Health Secretary | Health | Sam Whitlock | 4 | the state |
+| Education Secretary | Education | Priya Raman | 3 | liberty |
+| Work and Pensions | Welfare | Tom Hargreaves | 2 | the state |
+| Environment Secretary | Transport, Environment and energy, Housing | Fiona Lyle | 4 | greener |
+
+On the back benches: Alan Petrie (5, order), Grace Adeyemi (3, the state), Martin Rowe (2, the
+market), Ruth Calder (4, liberty), Owen Pryce (3, greener) and Nadia Karim (4, the nation). The
+ministers are invented. The sides are the ends of the four stances (`beliefs.toml`): the state and
+the market, order and liberty, greener, the nation.
+
+The rules, with their parameters (`cabinet_<name>`):
+
+- **Ability** multiplies the political capital a bill in the post's areas costs: 10% less for
+  each point above 3 (`able_cut`), 5% more for each point below (`weak_rise`), so 0.8 for 5 and
+  1.1 for 1. An empty post costs 1.25 (`empty_factor`). It is each lever's `capital_factor`.
+- **Loyalty** (0 to 100) moves each month by policy: `per_move` (15) for each step the
+  government's stance moves towards the minister's side, as much less for each away, at most
+  `most` (25) a month. It drifts a tenth of the way (`drift`) back to the minister's own level.
+  A game's starting loyalty is drawn from its seed, within `spread` (10) of that level (the mod's
+  own random streams, so the model's other draws do not move).
+- Below `line` (35) a minister in post is **restless**. After `warning` (3) months restless they
+  resign if still below the line: `resign_capital` (10) from the capital earned that month, and a
+  fall in the player's party's support of `resign_fall` (0.06 utility, about a point of the
+  vote) that fades over `resign_months` (6), through the scandal effect. The post stands empty.
+- A **reshuffle** sets `cabinet_pick_<post>`. Replacing a minister costs `change_capital` (6);
+  filling an empty post costs `fill_capital` (2). The minister sacked loses `dropped_loyalty` (20),
+  the one appointed gains `appointed_loyalty` (10), and the rest of the cabinet loses `knock` (5)
+  when a minister is sacked without cause (not restless).
+- A **scandal** in the player's party concerns one post, drawn from the seed. Letting the minister go
+  (each scandal's first answer: "Sack the minister", or "Let them go now" when it grows) empties
+  that post.
+
+`tests/test_cabinet.py` holds these rules: the costs by ability, an empty post, loyalty by
+leaning, the start drawn by seed, the drift, the three months' warning and the resignation, its
+cost and its fading fall, a minister moved out in time, a reshuffle's price and knock, filling an
+empty post, a scandal's minister let go, and identical runs without changes.

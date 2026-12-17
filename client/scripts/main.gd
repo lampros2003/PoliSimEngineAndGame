@@ -38,6 +38,7 @@ const Bar := preload("res://scripts/bar.gd")  # stage S25: a change's verdict, b
 const AnswerFigures := preload("res://scripts/answer_figures.gd")  # stage S28
 const Settings := preload("res://scripts/settings.gd")  # stage S29: every setting read one way
 const Pledges := preload("res://scripts/pledges.gd")  # stage S33
+const Cabinet := preload("res://scripts/cabinet.gd")  # stage S35
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
@@ -61,6 +62,7 @@ const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 [cell][b]R[/b][/cell][cell]Report[/cell]
 [cell][b]B[/b][/cell][cell]Budget[/cell]
 [cell][b]P[/b][/cell][cell]Parliament[/cell]
+[cell][b]C[/b][/cell][cell]Cabinet[/cell]
 [cell][b]A[/b][/cell][cell]Add policy[/cell]
 [cell][b]K[/b][/cell][cell]Key[/cell]
 [cell][b]/[/b][/cell][cell]Search[/cell]
@@ -120,6 +122,21 @@ var budget: BudgetPanel
 var politics: PoliticsPanel
 var _budget_sheet: Sheet
 var _parliament_sheet: Sheet
+## Stage S35: the Cabinet sheet, its body, the cabinet as the model last had it ({} for a game
+## with none) and the changes waiting this month (post key -> the minister's number).
+var _cabinet_sheet: Sheet
+var cabinet_panel: Cabinet.Sheet
+var _cabinet := {}
+var _cabinet_picks := {}
+var _cabinet_button: Button
+## Stage S35: next month as the game stands, with the changes waiting (the bridge's
+## request_next_month): each short value's cells, by name ({} until it is in). `_next_asked` is
+## what it was asked for (the month, the model, the bills waiting and the cabinet's changes) and
+## `_next_tag` the newest request.
+var _next_cells := {}
+var _next_asked: Array = []
+var _next_tag := 0
+var _params_set := 0
 var _dialog: Sheet
 var _sheets: Control
 var _bar: PanelContainer
@@ -650,6 +667,12 @@ func _build_layout() -> void:
 	politics.group_pressed.connect(open_node)
 	_parliament_sheet = _new_sheet("Parliament", 1000.0)
 	_parliament_sheet.body.add_child(politics)
+	# Stage S35: the Cabinet sheet.
+	cabinet_panel = Cabinet.Sheet.new()
+	cabinet_panel.appoint.connect(_cabinet_appoint)
+	cabinet_panel.undo.connect(_cabinet_undo)
+	_cabinet_sheet = _new_sheet("The Cabinet", 1000.0)
+	_cabinet_sheet.body.add_child(cabinet_panel)
 	popup = PopupCard.new()
 	popup.name = "popup"
 	# Stage S31: a card starts below the strip, as the report and the sheets do (one opened from a
@@ -693,6 +716,8 @@ func _build_layout() -> void:
 			_show_answer(parts[1], int(parts[2]), "")
 		elif key == "capital":
 			open_capital()  # stage S27: the capital's own account
+		elif key == "cabinet":
+			open_overlay("cabinet")  # stage S35
 		else:
 			open_node(key))
 	add_child(report)
@@ -897,7 +922,8 @@ func _build_bar() -> void:
 		runs.add_child(button)
 		_advance.append(button)
 	row.add_child(_rule())
-	for spec in [["Budget", "balance", "budget"], ["Parliament", "parliament", "parliament"]]:
+	# Stage S35: and the Cabinet, where the game has one.
+	for spec in [["Budget", "balance", "budget", "B"], ["Parliament", "parliament", "parliament", "P"], ["Cabinet", "people", "cabinet", "C"]]:
 		var button := Button.new()
 		button.text = spec[0]
 		button.name = "open_" + spec[2]
@@ -906,9 +932,9 @@ func _build_bar() -> void:
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var which: String = spec[2]
 		button.pressed.connect(func() -> void: open_overlay(which))
-		Focus.tip(button, "%s (%s)" % ["Budget" if spec[2] == "budget" else spec[0], "B" if spec[2] == "budget" else "P"])
+		Focus.tip(button, "%s (%s)" % [spec[0], spec[3]])
 		button.set_meta("words", spec[0])
-		button.accessibility_name = "The Budget" if spec[2] == "budget" else spec[0]  # stage S24: its pictogram alone on a narrow window
+		button.accessibility_name = "The " + spec[0] if spec[2] != "parliament" else spec[0]  # stage S24: its pictogram alone on a narrow window
 		row.add_child(button)
 		_wide.append(button)
 	# Stage S14.1: the key to the board.
@@ -934,6 +960,7 @@ func _build_bar() -> void:
 	_menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_menu)
 	_parliament_button = row.get_node("open_parliament")
+	_cabinet_button = row.get_node("open_cabinet")
 	_bar.resized.connect(_fit_bar)
 	resized.connect(_fit_bar)
 	get_viewport().size_changed.connect(_fit_bar)
@@ -1399,6 +1426,13 @@ func _model_changed() -> void:
 	_kicker_words = [str(play.get("country", game.scenario_name())).to_upper(), ""]  # stage S26
 	_kicker(true)
 	_parliament_button.visible = not politics.settings.is_empty()
+	# Stage S35: the cabinet, where a mod the scenario adds gives the game one.
+	_cabinet = _read_cabinet()
+	_cabinet_picks.clear()
+	_next_cells.clear()
+	_next_asked = []
+	_cabinet_button.visible = not _cabinet.is_empty()
+	cabinet_panel.choosing = ""
 
 
 func _headline_keys() -> Array:
@@ -1541,7 +1575,8 @@ func _refresh(stepped := false) -> void:
 	_show_date()
 	var modded := PackedStringArray()
 	for mod in game.active_mods():
-		modded.append(str(mod["name"]))
+		if not mod.get("play", false):  # stage S35: a part of the game the scenario adds is not a mod the player chose
+			modded.append(str(mod["name"]))
 	# Stage S21: the country's name is never cut: the mods' names are under the pointer, and the
 	# name carries only how many there are ("UNITED KINGDOM +1"); the label is as wide as its
 	# whole text measured in its own face, capitals and spacing. (Stage S20 kept the name's
@@ -1584,6 +1619,12 @@ func _refresh(stepped := false) -> void:
 	if standing != _standing_sent:
 		_standing_sent = standing
 		board.set_standing(standing[0])
+	if fresh:
+		_cabinet = _read_cabinet()  # stage S35: before the strip, whose flags name the restless
+		_cabinet_picks.clear()  # a month run has made the changes waiting
+		_next_cells.clear()
+		_cabinet_button.visible = not _cabinet.is_empty()  # none before the first month is in
+	_ask_next_month()
 	strip.set_flags(_flags())
 	# Stage S15.1: each situation in force flags its node.
 	var flags := {}
@@ -1594,6 +1635,7 @@ func _refresh(stepped := false) -> void:
 			flags[k] = Array(flags.get(k, [])) + ["good" if str(entry["situation"]) == "good" else "bad"]
 	board.node_flags = flags
 	_show_pledges()  # stage S33
+	_show_cabinet(capital)  # stage S35
 	_refresh_popup(pending, capital)
 	_set_controls(not failed and not lost)
 	_fit_bar()  # stage S17.1: the figures' widths move with their values
@@ -1807,8 +1849,12 @@ func _show_capital() -> float:
 	# Stage S27: what the bills waiting will spend: a bill the Commons would vote down costs nothing
 	# (the engine spends capital only on a bill that passes), so it leaves the capital as it is.
 	var waiting := _spending()
-	if waiting > 0.0:
+	var reshuffle := _reshuffle_waiting()  # stage S35
+	if reshuffle > 0.0:
+		text += " · %.1f for changes waiting" % (waiting + reshuffle)
+	elif waiting > 0.0:
 		text += " · %.1f for bills waiting" % waiting
+	waiting += reshuffle  # stage S35: the arrow and the spoken words count a reshuffle too
 	if waiting <= 0.0 and _capital_full():
 		text += " · full"
 	_capital_text = text
@@ -1849,7 +1895,7 @@ func _show_capital() -> float:
 	if before != null and absf(float(now) - float(before)) >= 0.05:
 		spoken += ", %s on last month" % spoken_change(Format.signed(float(now) - float(before), 1))
 	if waiting > 0.0:
-		spoken += ", %.1f for bills waiting, " % waiting + (_short(waiting - float(now)) if short else "%.1f left" % (float(now) - waiting))
+		spoken += (", %.1f for changes waiting, " if reshuffle > 0.0 else ", %.1f for bills waiting, ") % waiting + (_short(waiting - float(now)) if short else "%.1f left" % (float(now) - waiting))
 	elif _capital_full():
 		spoken += ", full"
 	_capital.accessibility_name = spoken
@@ -2098,7 +2144,9 @@ func _ring_rect() -> Rect2:
 ## Stage S14.1: a pennant on the strip: a question waiting is asked; a situation opens its
 ## popup, under its pennant.
 func _open_flag(flag: Dictionary) -> void:
-	if str(flag.get("tone", "")) == "ask":
+	if flag.get("cabinet", false):
+		open_overlay("cabinet")  # stage S35: a restless minister
+	elif str(flag.get("tone", "")) == "ask":
 		ask_dilemma()
 	elif str(flag.get("name", "")) != "":
 		open_situation(str(flag["name"]))
@@ -2358,7 +2406,7 @@ func show_key() -> void:
 		page.name = "key_page"
 		_key_sheet.body.add_child(page)
 		page.build(board)
-	for sheet in [_budget_sheet, _parliament_sheet]:
+	for sheet in [_budget_sheet, _parliament_sheet, _cabinet_sheet]:
 		sheet.close()
 	_key_sheet.open()
 	_update_input()
@@ -2379,6 +2427,7 @@ func _node_content(key: String) -> Control:
 		var lever_entries := []
 		for lever in node["levers"]:
 			lever_entries.append(entries[lever])
+		card.minister = minister_for(str(node["levers"][0]) if node["levers"].size() > 0 else "")  # stage S35
 		card.build(node, lever_entries, bool(catalogue.get("legislature", false)), _start_of)
 		card.lever_changed.connect(func(name: String, raw: String) -> void:
 			_lever_typed(name, raw)
@@ -2498,6 +2547,8 @@ var capital_account_shown: Array = []
 
 
 static func _ledger_row(what: String, v: float) -> Array:
+	if what == "Earned" and v <= -0.05:
+		return ["Lost", "%.1f" % -v, "neither"]  # stage S35: as the report says it, "Lost 5.6"
 	var said := Format.signed(v if absf(v) >= 0.05 else 0.0, 1)
 	return [what, said, "nothing" if Format.is_nought(said) else "neither"]
 
@@ -3051,6 +3102,7 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 			card.show_repeal(game.bill_cost(lever, _typed_off(card.key)), game.call("vote_preview", lever, _typed_value(lever, card.off_stored)), waiting_else)
 	if card != null:
 		card.refresh(func(name: String) -> Variant: return game.latest(name), pending, _costs, capital)
+		card.show_loyalty(_loyalty_moves() if Array(card.levers).any(func(l): return pending.has(l)) else [])  # stage S35
 		# Stage S30: while the law stands away from 2024, the groups it moves now, from the board's table.
 		var now_rows := []
 		var moves: Dictionary = {} if card.introducing else _law_table().get(card.key, {})
@@ -3211,10 +3263,15 @@ func board_levers() -> PackedStringArray:
 ## Opens a sheet over the board: "budget" or "parliament".
 func open_overlay(which: String) -> void:
 	close_popup()
-	var sheet: Sheet = _budget_sheet if which == "budget" else _parliament_sheet
+	var sheet: Sheet = _budget_sheet if which == "budget" else (_cabinet_sheet if which == "cabinet" else _parliament_sheet)
 	if which == "parliament" and politics.settings.is_empty():
 		return
-	for other in [_budget_sheet, _parliament_sheet, _key_sheet, _add_sheet if _add_sheet != null and is_instance_valid(_add_sheet) else null]:
+	if which == "cabinet":
+		if _cabinet.is_empty():
+			return
+		if not sheet.visible:
+			cabinet_panel.choosing = ""  # stage S35: it opens on the posts
+	for other in [_budget_sheet, _parliament_sheet, _cabinet_sheet, _key_sheet, _add_sheet if _add_sheet != null and is_instance_valid(_add_sheet) else null]:
 		if other != null and other != sheet:
 			other.close()
 	report.dismiss()
@@ -3239,7 +3296,7 @@ func toggle_report() -> void:
 
 
 func close_overlay() -> void:
-	for sheet in [_budget_sheet, _parliament_sheet]:
+	for sheet in [_budget_sheet, _parliament_sheet, _cabinet_sheet]:
 		sheet.close()
 	if add_sheet_open():
 		_add_sheet.close()
@@ -3252,6 +3309,8 @@ func overlay_open() -> String:
 		return "budget"
 	if _parliament_sheet.visible:
 		return "parliament"
+	if _cabinet_sheet.visible:
+		return "cabinet"  # stage S35
 	if add_sheet_open():
 		return "add_policy"  # stage S15.1
 	return ""
@@ -3442,7 +3501,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) \
 			and not _typing():
 		var handled := true
-		var letter: bool = event.keycode in [KEY_B, KEY_P, KEY_A, KEY_SLASH, KEY_K, KEY_R]
+		var letter: bool = event.keycode in [KEY_B, KEY_P, KEY_C, KEY_A, KEY_SLASH, KEY_K, KEY_R]
 		if letter and not letter_keys:
 			handled = false
 		else:
@@ -3464,6 +3523,14 @@ func _unhandled_input(event: InputEvent) -> void:
 						close_overlay()
 					else:
 						open_overlay("parliament")
+				KEY_C:
+					# Stage S35: the Cabinet (where the game has none, nothing).
+					if overlay_open() == "cabinet":
+						close_overlay()
+					elif not _cabinet.is_empty():
+						open_overlay("cabinet")
+					else:
+						handled = false
 				KEY_A:
 					if add_sheet_open():
 						_add_sheet.close()
@@ -3494,6 +3561,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if popup.is_open():
 			close_popup()
+		elif cabinet_panel.choosing != "" and _top_sheet() == _cabinet_sheet:
+			cabinet_panel.choose("")  # stage S35: from the back benches to the posts
 		else:
 			var shut := false
 			for i in range(_sheets.get_child_count() - 1, -1, -1):
@@ -4110,7 +4179,7 @@ func _flags() -> Array:
 					text = answer_words(label, str(option.get("label", "")), when)
 		if text != "":
 			answers.append({"key": "dilemma_" + name, "text": text, "tone": "answer", "doc": str(d.get("doc", "")), "dilemma": name, "answer": chosen, "when": when})
-	return asks + out + answers
+	return asks + out + _cabinet_flags() + answers
 
 
 ## Stage S27: an answer the player gave, in one form wherever it is named (the strip's pennant
@@ -4154,6 +4223,10 @@ func ask_dilemma() -> void:
 	sheet.announce()  # stage S24: a question put is read out
 	dilemma_dialog = sheet
 	sheet.body.add_child(_question_plate(name, "ochre"))  # stage S18.3
+	# Stage S35: a scandal in the government names the minister it concerns, as the model drew them.
+	var minister := scandal_minister(name)
+	if minister != "":
+		sheet.add_text(minister).name = "minister"
 	var options: Array = d.get("options", [])
 	var labels := PackedStringArray()
 	var docs := PackedStringArray()
@@ -4380,7 +4453,7 @@ func _snapshot_for_report(asked := 1) -> void:
 		for lever in board.available[key]["levers"]:
 			levers[lever] = game.latest(lever)
 	_report_from = {"step": game.steps_done(), "changes": game.changes().size(), "values": values,
-		"situations": _situations_on.duplicate(), "levers": levers, "asked": asked, "pledges": _pledges_now()}
+		"situations": _situations_on.duplicate(), "levers": levers, "asked": asked, "pledges": _pledges_now(), "cabinet": _cabinet.duplicate(true)}
 
 
 ## Stage S13.6: the month's report: the bills put to the Commons, the figures that moved
@@ -4512,7 +4585,8 @@ func _build_report() -> void:
 	var asked := int(from.get("asked", months))
 	var cut := "%d of %d months" % [months, asked] if months < asked else ""
 	var pledged := _pledge_turns(from.get("pledges", {}))  # stage S33
-	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Your pledges", pledged], ["Election", elections],
+	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))  # stage S35
+	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Cabinet", cabinet_news], ["Your pledges", pledged], ["Election", elections],
 		["Your answers", decisions], ["Moved most", top], ["Question", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
@@ -4533,7 +4607,8 @@ func _build_report() -> void:
 	# month is one line under the date.
 	var said := top.slice(0, 2).map(func(m): return str(m["text"]).replace("  ", " "))
 	var news := "%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"]
-	if not (bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and decisions.is_empty() and stopped.is_empty()):
+	if not (bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and decisions.is_empty() and stopped.is_empty()
+			and not cabinet_news.any(func(line): return line.get("news", false))):
 		# Stage S25: the month's news goes on the line once the report is closed (the line was
 		# empty after a month whose report opened): `_month_news` waits for it.
 		_month_news = news
@@ -4678,8 +4753,9 @@ func _capital_ledger(first: int) -> Array:
 ## +6.7, bills −31.6" (either part alone when the other is nought).
 static func _earned_words(earned: float, spent: float) -> String:
 	var parts := PackedStringArray()
+	# Stage S35: a month that took more than it gave "lost 5.6" ("earned −5.6" read as a slip).
 	if not Format.is_nought(Format.signed(earned, 1)):
-		parts.append("earned " + Format.signed(earned, 1))
+		parts.append("lost %.1f" % -earned if earned < 0.0 else "earned " + Format.signed(earned, 1))
 	if spent > 0.0:
 		parts.append("bills " + Format.signed(-spent, 1))
 	var words := ", ".join(parts)
@@ -5145,6 +5221,8 @@ func _process(_delta: float) -> void:
 							rows_ahead = swapped
 						card.show_year(rows_ahead, _year_rows(), false, _year_heading(card))
 					popup.relayout()
+			"next_month":
+				_take_next_month(event)  # stage S35
 			"answers":
 				_show_answer_figures(event)  # stage S28
 			"effects":
@@ -5246,3 +5324,261 @@ func _process(_delta: float) -> void:
 		# Space does not run a month while a sheet is open. A question stops them in advance().
 		if not _month_opened_sheet():
 			advance(months)
+
+
+# ---------------------------------------------------------------------------- the cabinet
+
+## Stage S35: the sheet on top: the last one open in the sheets' layer, or null.
+func _top_sheet() -> Sheet:
+	for i in range(_sheets.get_child_count() - 1, -1, -1):
+		var sheet: Sheet = _sheets.get_child(i)
+		if sheet.visible:
+			return sheet
+	return null
+
+
+## Stage S35: the cabinet as the model has it after the last month ({} for a game with none).
+func _read_cabinet() -> Dictionary:
+	if game == null:
+		return {}
+	return Cabinet.read(game, catalogue, play, func(lever: String) -> String: return str(game.capital_factor(lever)))
+
+
+## Stage S35: what the changes waiting this month will cost in political capital.
+func _reshuffle_waiting() -> float:
+	var total := 0.0
+	for post in _cabinet.get("posts", []):
+		if _cabinet_picks.has(str(post["key"])):
+			total += float(post["price"])
+	return total
+
+
+## Stage S35: the Cabinet sheet, while open, with what the political capital leaves for a change.
+func _show_cabinet(capital: float) -> void:
+	if not _cabinet_sheet.visible or _cabinet.is_empty():
+		return
+	var left := capital - _spending() - _reshuffle_waiting() if capital >= 0.0 else -1.0
+	cabinet_panel.show_cabinet(_cabinet, _cabinet_picks, fmt.month_name(game.steps_done()).get_slice(" ", 0), left, _loyalty_next())
+
+
+## Stage S35: asks for next month as the game stands when the month, the model, the bills waiting
+## or the cabinet's changes are not what it was last asked for.
+func _ask_next_month() -> void:
+	if _cabinet.is_empty() or not game.has_method("request_next_month"):
+		return
+	var now := _next_month_inputs()
+	if now == _next_asked:
+		return
+	_next_asked = now
+	_next_tag += 1
+	game.call("request_next_month", str(_next_tag))
+
+
+## Stage S35: what next month is asked for: the month, the model, the bills waiting and the
+## cabinet's changes.
+func _next_month_inputs() -> Array:
+	return [game.steps_done(), _model_version, str(game.pending()), _params_set]
+
+
+## Stage S35: next month in: what each minister's loyalty will be, and the cabinet's changes waiting
+## as the model will make them (a saved game's come back with it). A result for anything but the
+## game as it stands now is dropped: one asked before a bill was cancelled, say, which came in after
+## (it is asked for again). Only what shows next month is drawn again (the Cabinet sheet and the
+## open card), and the whole screen only when the changes waiting are not what they were (after a
+## load): a result coming in at its own time does not redraw the board.
+func _take_next_month(event: Dictionary) -> void:
+	if str(event.get("tag", "")) != str(_next_tag) or str(event.get("error", "")) != "":
+		return
+	if _next_month_inputs() != _next_asked:
+		_ask_next_month()
+		return
+	_next_cells = event.get("cells", {})
+	var fresh: PackedFloat64Array = _next_cells.get("cabinet_fresh", PackedFloat64Array())
+	var pick: PackedFloat64Array = _next_cells.get("cabinet_pick", PackedFloat64Array())
+	var posts: Array = _cabinet.get("posts", [])
+	var picks := _cabinet_picks.duplicate()
+	if fresh.size() == posts.size() and pick.size() == posts.size():
+		_cabinet_picks.clear()
+		for i in posts.size():
+			if fresh[i] >= 0.5 and int(pick[i]) != int(posts[i]["holder"]):
+				_cabinet_picks[str(posts[i]["key"])] = int(pick[i])
+	if _cabinet_picks != picks:
+		_refresh()
+		return
+	var capital := _show_capital()
+	_show_cabinet(capital)
+	_refresh_popup(game.pending(), capital)
+
+
+## Stage S35: each minister's loyalty next month (number -> loyalty) while changes wait ({} when
+## none does, or next month is not in yet).
+func _loyalty_next() -> Dictionary:
+	if _cabinet_picks.is_empty() and game.pending().is_empty():
+		return {}
+	var loyalty: PackedFloat64Array = _next_cells.get("cabinet_loyalty", PackedFloat64Array())
+	var out := {}
+	for i in loyalty.size():
+		out[i + 1] = loyalty[i]
+	return out
+
+
+## Stage S35: how the changes waiting move the loyalty of the ministers in post or coming in, next
+## month, after the monthly cap: [{name (the surname), full, move, worse}], the largest first.
+func _loyalty_moves() -> Array:
+	var policy: PackedFloat64Array = _next_cells.get("cabinet_policy", PackedFloat64Array())
+	var coming := _loyalty_next()
+	if policy.is_empty() or coming.is_empty():
+		return []
+	var sitting := {}
+	for p in _cabinet.get("posts", []):
+		sitting[int(p["holder"])] = true
+	for number in _cabinet_picks.values():
+		sitting[int(number)] = true
+	var line := float(_cabinet.get("line", 35.0))
+	var out := []
+	for m in _cabinet.get("ministers", []):
+		var i := int(m["number"]) - 1
+		var move := roundf(policy[i]) if i < policy.size() else 0.0
+		if not sitting.has(int(m["number"])) or move == 0.0:
+			continue
+		var next := float(coming.get(int(m["number"]), m["loyalty"]))
+		var words: PackedStringArray = str(m["name"]).split(" ", false)
+		out.append({"name": words[words.size() - 1] if not words.is_empty() else str(m["name"]), "full": str(m["name"]),
+			"move": move, "worse": next < line and float(m["loyalty"]) >= line})
+	out.sort_custom(func(a, b): return absf(float(a["move"])) > absf(float(b["move"])))
+	return out
+
+
+## Stage S35: a minister from the back benches for `post` (0 leaves it empty), from next month.
+func _cabinet_appoint(post: String, number: int) -> void:
+	var error := str(game.set_params({"cabinet_pick_" + post: number}))
+	if error != "":
+		strip.show_line(error, true)
+		return
+	_cabinet_picks[post] = number
+	_params_set += 1
+	cabinet_panel.choosing = ""
+	cabinet_panel.focus_post = post
+	Sound.play("change")
+	_refresh()
+
+
+## Stage S35: a change waiting taken back: the post stays with its minister.
+func _cabinet_undo(post: String) -> void:
+	for p in _cabinet.get("posts", []):
+		if str(p["key"]) == post:
+			game.set_params({"cabinet_pick_" + post: int(p["holder"])})
+	_cabinet_picks.erase(post)
+	_params_set += 1
+	cabinet_panel.focus_post = post
+	Sound.play("withdraw")
+	_refresh()
+
+
+## Stage S35: a pennant for each restless minister in post: "Chancellor may resign in 3 months".
+func _cabinet_flags() -> Array:
+	var out := []
+	for m in _cabinet.get("ministers", []):
+		if not bool(m["restless"]) or int(m["post"]) < 0:
+			continue
+		var post: Dictionary = _cabinet["posts"][int(m["post"])]
+		var months := int(m["months_left"])
+		out.append({"key": "cabinet_" + str(m["key"]), "text": "%s may resign %s" % [str(post["label"]), _months_words(months)],
+			"since": " · %s, loyalty %d" % [str(m["name"]), floori(float(m["loyalty"]))], "tone": "bad", "cabinet": true})
+	return out
+
+
+static func _months_words(months: int) -> String:
+	return "next month" if months <= 1 else "in %d months" % months
+
+
+## Stage S35: the cabinet's news in the month's report, against where it stood before (`was`):
+## who resigned, who was appointed, who went over a scandal, and who turned restless. A
+## restless minister still in post is named again, with the months left; only news opens the
+## report (`news`).
+func _cabinet_turns(was: Dictionary, first_change := 0) -> Array:
+	var out := []
+	if _cabinet.is_empty() or was.is_empty():
+		return out
+	# A scandal answered "let them go" in these months: its post's minister went over it.
+	var let_go := false
+	var changes := game.changes()
+	for i in range(first_change, changes.size()):
+		if str(changes[i]["lever"]).begins_with("scandal_") and int(changes[i]["value"]) == 1:
+			let_go = true
+	var scandal_post: Variant = game.latest("cabinet_scandal_post")
+	var before := {}
+	for m in was.get("ministers", []):
+		before[int(m["number"])] = m
+	for i in _cabinet["posts"].size():
+		var post: Dictionary = _cabinet["posts"][i]
+		var then: Dictionary = was["posts"][i] if i < was.get("posts", []).size() else {}
+		var holder := int(post["holder"])
+		var had := int(then.get("holder", holder))
+		if had == holder:
+			continue
+		var label := str(post["label"])
+		if had > 0:
+			var gone: Dictionary = _cabinet["ministers"][had - 1]
+			if bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)) and let_go and scandal_post != null and int(scandal_post) == i + 1:
+				var line := _report_line(str(gone["name"]), "let go as " + label, "bad", "cabinet", ": ")
+				line["news"] = true
+				out.append(line)
+			elif bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)):
+				var line := _report_line(str(gone["name"]), "resigned as " + label, "bad", "cabinet", ": ")
+				line["price"] = float(_cabinet["resign_cost"])  # what the resignation took from the capital
+				line["loss"] = true  # stage S35: a signed loss, "−10.0"
+				line["news"] = true
+				out.append(line)
+			elif not bool(gone["out"]) and int(gone["post"]) < 0:
+				var line := _report_line(str(gone["name"]), "to the back benches from " + label, "plain", "cabinet", ": ")
+				line["news"] = true
+				out.append(line)
+		if holder > 0:
+			var line := _report_line(str(_cabinet["ministers"][holder - 1]["name"]), "appointed " + label, "good", "cabinet", ": ")
+			line["price"] = float(then.get("price", 0.0))  # the change's price, as the sheet showed it
+			line["loss"] = true  # stage S35: a signed loss, "−10.0"
+			line["news"] = true
+			out.append(line)
+		else:
+			var line := _report_line(label, "empty · bills %s" % Cabinet.Words.cost(float(post["factor"])), "bad", "cabinet", ": ")
+			line["news"] = true
+			out.append(line)
+	for m in _cabinet["ministers"]:
+		if not bool(m["restless"]) or int(m["post"]) < 0:
+			continue
+		var post: Dictionary = _cabinet["posts"][int(m["post"])]
+		var line := _report_line("%s, %s" % [str(m["name"]), str(post["label"])], "may resign " + _months_words(int(m["months_left"])), "bad", "cabinet", ": ")
+		line["news"] = not bool(before.get(int(m["number"]), {}).get("restless", false))
+		out.append(line)
+	return out
+
+
+## Stage S35: the minister whose post holds `lever`'s bills: {name, post, factor} ({} for none).
+## An empty post is "No Chancellor", at the empty post's factor.
+func minister_for(lever: String) -> Dictionary:
+	if _cabinet.is_empty() or lever == "":
+		return {}
+	var factor := str(game.capital_factor(lever))
+	if not factor.begins_with("cabinet_factor_"):
+		return {}
+	for p in _cabinet["posts"]:
+		if "cabinet_factor_" + str(p["key"]) == factor:
+			var holder := int(p["holder"])
+			var who := str(_cabinet["ministers"][holder - 1]["name"]) if holder > 0 else "No " + str(p["label"])
+			return {"name": who, "post": str(p["label"]), "factor": float(p["factor"])}
+	return {}
+
+
+## Stage S35: the minister a scandal question concerns ("[b]Helen Marsh[/b], Chancellor"), or "" for
+## a game with no cabinet, a question that is no scandal or a post that stands empty.
+func scandal_minister(question: String) -> String:
+	if _cabinet.is_empty() or not question.begins_with("scandal_"):
+		return ""
+	var at: Variant = game.latest("cabinet_scandal_post")
+	if at == null or int(at) < 1 or int(at) > _cabinet["posts"].size():
+		return ""
+	var post: Dictionary = _cabinet["posts"][int(at) - 1]
+	if int(post["holder"]) <= 0:
+		return ""
+	return "[b]%s[/b], %s" % [str(_cabinet["ministers"][int(post["holder"]) - 1]["name"]), str(post["label"])]

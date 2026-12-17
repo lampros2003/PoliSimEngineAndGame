@@ -54,6 +54,8 @@ enum Request {
     Records(String, String, usize, Vec<String>, String),
     /// Stage S28: a question open now, months, tag.
     Answers(String, u64, String),
+    /// Stage S35: next month as the game stands, with the changes waiting: tag.
+    NextMonth(String),
 }
 
 /// Stage S14.3: how many levers of the effects table are computed at a time: every core
@@ -92,6 +94,8 @@ struct Looks {
     forecast: AtomicU64,
     /// Stage S28: the newest look at a question's answers asked for; older ones stop.
     answers: AtomicU64,
+    /// Stage S35: the newest look at next month asked for; older ones stop.
+    next_month: AtomicU64,
     /// Forecasts running: the effects table waits for them between months.
     forecasting: AtomicUsize,
     /// Threads looking ahead (forecasts and effects tables) that have not ended yet: a game
@@ -359,6 +363,11 @@ enum EventData {
         months: u64,
         result: Result<Box<Forecast>, String>,
     },
+    /// Stage S35: next month as the game stands, with the changes waiting.
+    NextMonth {
+        tag: String,
+        result: Result<Box<Outlook>, String>,
+    },
     /// Stage S13.1: one lever of an effects table, and the end of one, each with the
     /// generation of the game it was computed for (older ones are dropped in `poll`).
     Effect {
@@ -470,6 +479,15 @@ fn listed(play: &polisim_core::RawTable) -> bool {
 }
 
 /// Stage S7.1: a scenario file as the start screen lists it, if it has a `[play] title`.
+/// Stage S35: the mods a scenario's `[play]` adds to a game (`[play.cabinet] mod`, a folder
+/// relative to the scenario), made whole; none when it names none or the folder is not there.
+fn play_mods(path: &std::path::Path) -> Vec<PathBuf> {
+    let Ok(play) = polisim_core::scenario_play(path) else { return Vec::new() };
+    let named = play.get("cabinet").and_then(|c| c.get("mod")).and_then(|m| m.as_str());
+    let found = named.and_then(|m| path.parent().map(|dir| dir.join(m))).and_then(|dir| dir.canonicalize().ok());
+    found.into_iter().collect()
+}
+
 fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     let doc: polisim_core::RawTable = std::fs::read_to_string(path).ok()?.parse().ok()?;
     // Stage S23: listed by its own title and summary (taken with `[play] from` they would
@@ -708,6 +726,7 @@ fn handle(
             }
             Request::Effects(levers, months) => work.effects(session, levers, months),
             Request::Answers(dilemma, months, tag) => work.answers(session, dilemma, months, tag),
+            Request::NextMonth(tag) => work.next_month(session, tag),
         }
     }
 }
@@ -896,6 +915,39 @@ impl Work {
             }
         });
         spawned.err().map(|e| EventData::Failed(format!("cannot start the forecast thread: {e}")))
+    }
+
+    /// Stage S35: next month as the game stands, with the changes waiting (bills, answers and
+    /// parameters set), on a thread of its own: the newest request wins, and a month, a load or a
+    /// reload stops it. It does not stop a forecast, nor a forecast it.
+    fn next_month(&mut self, session: &Session, tag: String) -> Option<EventData> {
+        let looks = &self.looks;
+        let mine = looks.next_month.fetch_add(1, Ordering::SeqCst) + 1;
+        let fork = match session.fork() {
+            Ok(fork) => fork,
+            Err(e) => return Some(EventData::NextMonth { tag, result: Err(e.to_string()) }),
+        };
+        let month = looks.month.load(Ordering::SeqCst);
+        let running = Running::start(looks);
+        let alive = Alive::start(looks);
+        let (replies, looks) = (self.replies.clone(), Arc::clone(looks));
+        let spawned = std::thread::Builder::new().name("polisim-next-month".to_string()).spawn(move || {
+            let _running = running;
+            let _alive = alive;
+            let stale =
+                || looks.next_month.load(Ordering::SeqCst) != mine || looks.month.load(Ordering::SeqCst) != month;
+            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fork.run_into(&[], 1, &stale)));
+            let result = match ran {
+                Ok(Ok(Some(outlook))) => Ok(Box::new(outlook)),
+                Ok(Ok(None)) => return,
+                Ok(Err(e)) => Err(e.to_string()),
+                Err(_) => Err("internal error in the engine while looking ahead".to_string()),
+            };
+            if !stale() {
+                let _ = replies.send(Reply::Event(EventData::NextMonth { tag, result }));
+            }
+        });
+        spawned.err().map(|e| EventData::Failed(format!("cannot start the next month's thread: {e}")))
     }
 
     /// Stage S28: what each answer to the question `dilemma` would do, on a thread of its own
@@ -1145,6 +1197,7 @@ fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> VarDictionary
         let mut d = VarDictionary::new();
         d.set("name", x.name.as_str());
         d.set("labels", &strings(&x.labels));
+        d.set("members", &strings(&x.members)); // stage S35: the cabinet's posts by name
         dims.push(&d.to_variant());
     }
     // Stage S9.1: the questions put to the player, each with its answers in order.
@@ -1280,6 +1333,25 @@ fn event_dict(event: EventData) -> VarDictionary {
             d.set("months", months as i64);
             look_ahead(&mut d, result.as_deref().map_err(String::as_str));
         }
+        EventData::NextMonth { tag, result } => {
+            // Stage S35: `rows` (each result row's value) and `cells` (each value of one short
+            // dimension), as `latest()` and `cells()` give them, a month from now.
+            d.set("kind", "next_month");
+            d.set("tag", tag.as_str());
+            let mut rows = VarDictionary::new();
+            let mut cells = VarDictionary::new();
+            if let Ok(outlook) = &result {
+                for (name, x) in &outlook.rows {
+                    rows.set(name.as_str(), &val(*x));
+                }
+                for (name, x) in &outlook.cells {
+                    cells.set(name.as_str(), &PackedFloat64Array::from(x.as_slice()));
+                }
+            }
+            d.set("rows", &rows);
+            d.set("cells", &cells);
+            d.set("error", result.err().unwrap_or_default().as_str());
+        }
         EventData::Answers { tag, dilemma, asked, result } => {
             // Stage S28: `rows`, each row name to one value per answer, in the answers' order.
             d.set("kind", "answers");
@@ -1389,6 +1461,8 @@ pub struct PoliSim {
     /// Stage S29: what checking the scenario's `[play]` left out (play.rs), shown with the
     /// mods' notes.
     play_notes: Vec<String>,
+    /// Stage S35: the mods the scenario's `[play]` adds (the cabinet), as folders made whole.
+    play_mods: Vec<PathBuf>,
     scenario_name: String,
     view: View,
     /// Lever changes shown in the mirror that the worker has yet to confirm.
@@ -1410,6 +1484,7 @@ impl IRefCounted for PoliSim {
             catalogue: None,
             play: VarDictionary::new(),
             play_notes: Vec::new(),
+            play_mods: Vec::new(),
             scenario_name: String::new(),
             view: View::default(),
             unseen: Unseen::default(),
@@ -1527,7 +1602,15 @@ impl PoliSim {
     ) -> GString {
         self.close();
         let path = PathBuf::from(scenario_path.to_string());
-        let mods: Vec<PathBuf> = mods.as_slice().iter().map(|m| PathBuf::from(m.to_string())).collect();
+        let mut mods: Vec<PathBuf> = mods.as_slice().iter().map(|m| PathBuf::from(m.to_string())).collect();
+        // Stage S35: a game of the scenario runs with the mods its `[play]` adds (the cabinet,
+        // `[play.cabinet] mod`), after the player's. A scripted run of the scenario has none.
+        self.play_mods = play_mods(&path);
+        for dir in &self.play_mods {
+            if !mods.iter().any(|m| m.canonicalize().is_ok_and(|m| &m == dir)) {
+                mods.push(dir.clone());
+            }
+        }
         let mut session = match Session::open_with_params(&path, &mods, seed, params) {
             Ok(s) => s,
             Err(e) => return e.to_string().as_str().into(),
@@ -1667,7 +1750,19 @@ impl PoliSim {
         if d.spec.get("leaning").is_none() || new == old {
             return -1.0;
         }
-        polisim_core::bill_cost(bill, swing, d, new, old)
+        // Stage S35: times the lever's `capital_factor` (a minister's part), as the engine reckons it.
+        let cost = polisim_core::bill_cost(bill, swing, d, new, old);
+        self.view.chamber.as_ref().map_or(cost, |c| c.price(cost, &name))
+    }
+
+    /// Stage S35: the name of the value that scales the cost of `lever`'s bills (its
+    /// `capital_factor`, such as a minister's), or "" when none does.
+    #[func]
+    fn capital_factor(&self, lever: GString) -> GString {
+        let Some(model) = &self.model else { return GString::new() };
+        let name = lever.to_string();
+        let factor = model.sym(&name).and_then(|d| d.spec.get("capital_factor")).and_then(|v| v.as_str());
+        factor.unwrap_or_default().into()
     }
 
     /// Stage S13.1: what the legislature would do with a change of `lever` to `value` next
@@ -1736,6 +1831,13 @@ impl PoliSim {
     /// where a question would stop the game first, 0 when another question waits now), `next`
     /// (that question, "" when every month ran), `rows` (each result row to an array of one
     /// value per answer, in order, as `latest()` gives them) and `error` ("" when it ran).
+    /// Stage S35: next month as the game stands, with the changes waiting: a "next_month" event
+    /// with this `tag`, its `rows`, `cells` and `error` ("" when it ran).
+    #[func]
+    fn request_next_month(&mut self, tag: GString) -> bool {
+        self.send(Request::NextMonth(tag.to_string()))
+    }
+
     #[func]
     fn request_answers(&mut self, dilemma: GString, months: i64, tag: GString) -> bool {
         self.send(Request::Answers(dilemma.to_string(), months.max(0) as u64, tag.to_string()))
@@ -1922,6 +2024,8 @@ impl PoliSim {
                 d.set("id", m.id.as_str());
                 d.set("name", m.name.as_str());
                 d.set("version", m.version.as_str());
+                // Stage S35: true for a mod the scenario adds (the cabinet): part of the game.
+                d.set("play", m.dir.canonicalize().is_ok_and(|dir| self.play_mods.contains(&dir)));
                 d.to_variant()
             })
             .collect()

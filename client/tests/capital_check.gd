@@ -33,12 +33,14 @@ func _initialize() -> void:
 	# under the pointer (bill_said has the words) and by the top bar.
 	var pending: String = main.policy_card().bill_said("basic_rate")
 	var capital_now := float(main.game.latest("political_capital"))
-	if not pending.contains("Costs 7.4 political capital, %.1f of %.1f left" % [capital_now - 7.4, capital_now]) or main.policy_card()._rows["basic_rate"]["cost"].text != "7.4" \
-			or not main.capital_text().ends_with("7.4 for bills waiting"):
+	# Stage S35: times what the Chancellor makes a bill in her areas cost (0.8 for an ability of 5).
+	var price := 7.4 * float(main.minister_for("basic_rate").get("factor", 1.0))
+	if not pending.contains("Costs %.1f political capital, %.1f of %.1f left" % [price, capital_now - price, capital_now]) or main.policy_card()._rows["basic_rate"]["cost"].text != "%.1f" % price \
+			or not main.capital_text().ends_with("%.1f for bills waiting" % price):
 		return _fail("the cost reads: %s / %s" % [pending, main.capital_text()])
 	var change: Label = main._capital.get_meta("change")
 	# Stage S20: what the bills leave, beside the capital: "47.0 → 39.6" (it was "bills waiting 7.4").
-	if change.text != "→ %.1f" % (capital_now - 7.4) or main._capital_short:
+	if change.text != "→ %.1f" % (capital_now - price) or main._capital_short:
 		return _fail("the top bar's capital reads %s %s" % [main._capital.get_meta("value").text, change.text])
 	# Readable at two sizes with the popup open and with each sheet open.
 	for view in [Vector2(1366, 768), Vector2(1920, 1080)]:

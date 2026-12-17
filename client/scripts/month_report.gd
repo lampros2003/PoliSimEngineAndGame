@@ -15,6 +15,7 @@ extends PanelContainer
 
 const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
+const Format := preload("res://scripts/format.gd")  # stage S35
 const PopupCard := preload("res://scripts/popup.gd")  # stage S27: for its sign that a card scrolls
 
 ## A line was pressed: a board key ("policy:...", "indicator:...", "group:...") or
@@ -415,7 +416,12 @@ func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, 
 	var body_px := Palette.type_size("body")
 	var font := Palette.text(600)
 	var price := "%.1f" % float(item["price"])
-	button.accessibility_name = "%s, %s, cost %s political capital" % [button.text, figure, price]
+	# Stage S35: a price the month took from the capital with no bill (a minister resigning, a
+	# reshuffle) is a signed loss with the worse mark ("−10.0"): unsigned, it read as a refund.
+	var loss: bool = item.get("loss", false)
+	if loss:
+		price = Format.signed(-float(item["price"]), 1)
+	button.accessibility_name = "%s, %s, %s %s political capital" % [button.text, figure, "lost" if loss else "cost", "%.1f" % float(item["price"])]
 	var cost_w := Palette.em(COST_COLUMN)
 	var status_w := wide - 16.0 - cost_w - 16.0
 	var label := Label.new()
@@ -462,6 +468,9 @@ func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, 
 	small.theme_type_variation = "Muted"
 	Palette.set_type(small, "body")
 	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if loss:
+		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT  # the mark's room before it, clear of the coin (it sits in a row of its own width)
+		Palette.verdict(small, "bad")
 	small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(small)
 	var under := figured + 2.0

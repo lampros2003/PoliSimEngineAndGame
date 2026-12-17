@@ -333,12 +333,19 @@ capital_weight = 1.5           # optional, a number of at least 0: scales swing_
 All four are national (no dimension, no entity), real, not money, and in one unit;
 `spent` has no leaning. `capital_weight` is allowed only on a lever with a leaning.
 
+Stage S35: a lever with a leaning may also name a **`capital_factor`**: a national real
+parameter, var or state of unit `1`, not money, that multiplies the cost of every bill on the
+lever (`capital_factor = "cabinet_factor_chancellor"`: what the post's minister makes a bill
+cost). The engine reads it when the step starts, before the bills are voted on, so a var's
+value is the one the last step left (before the first step a var has none, and the factor
+counts as 1). It needs a legislature with political capital.
+
 A bill's **cost** is `bill_cost + swing_cost * capital_weight * (abs(new - old) / (max - min))`,
 computed in real numbers in that order (the multiplications left to right), where `new`
 and `old` are the values the change would store and the lever holds (whole numbers are
 subtracted exactly, then made real), `max` and `min` its range as stored, and
 `capital_weight` 1 when not given. A lever without a range, or with `max` not above
-`min`, costs `bill_cost`.
+`min`, costs `bill_cost`. With a `capital_factor`, the cost is that times the factor.
 
 In part 1 of a step, the step's spending starts at 0. Before each bill is voted on, its
 cost is compared with what is left: the capital's start-of-step value less the step's
@@ -580,7 +587,9 @@ with different dimensions. For political capital: some but not all of `capital`,
 `bill_cost` and `swing_cost`; any of them not naming a national real state, lever,
 parameter and parameter respectively, or in money, or in another unit than the capital; a
 `spent` lever with a leaning; a `capital_weight` that is not a number of at least 0, or on
-a lever without a leaning. For renames: an old name that is still a name in the model; a
+a lever without a leaning; a `capital_factor` without political capital, on a lever without a
+leaning, or naming anything but a national real parameter, var or state of unit `1` that is not
+money. For renames: an old name that is still a name in the model; a
 new name that is not text, or that leads, through the chain, to no element or round in a
 circle.
 

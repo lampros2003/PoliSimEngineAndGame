@@ -476,3 +476,18 @@ fn params_set_during_a_game_hold_from_the_next_month_and_are_saved() {
     }
     assert_eq!(loaded.history().hashes, changed.history().hashes);
 }
+
+/// Stage S35: a parameter set after the last month (a minister chosen for next month) is still
+/// set in the loaded game: the month replayed from the run before takes it over.
+#[test]
+fn a_loaded_game_keeps_a_parameter_set_since_the_last_month() {
+    let mut first = Session::open(&baseline()).unwrap();
+    play(&mut first, 8);
+    first.set_params(&[("propensity_income".to_string(), Value::Float(0.85))]).unwrap();
+    let bytes = first.save();
+    let mut second = Session::load(&baseline(), &bytes).unwrap();
+    assert_eq!(second.save(), bytes, "the parameter is in the loaded game");
+    first.step().unwrap();
+    second.step().unwrap();
+    assert_eq!(second.history().hashes, first.history().hashes);
+}

@@ -34,7 +34,7 @@ TOOLS = ROOT / "tools" / "uk"
 # make_rules.py, voters.py, trade.py, functions.py, emissions.py, nhs.py, jobs.py and beliefs.py,
 # and copies two inputs (data/population.csv, households/households.csv) beside the model.
 CALIBRATE = [
-    "beliefs.toml", "calibration.toml", "capital.toml", "dilemmas.toml", "economy.toml", "emissions.toml",
+    "beliefs.toml", "cabinet/cabinet.toml", "cabinet/mod.toml", "calibration.toml", "capital.toml", "dilemmas.toml", "economy.toml", "emissions.toml",
     "finances.toml", "functions.toml", "group_laws.toml", "households.toml", "industries.toml", "labour.toml", "model.toml",
     "nhs.toml", "pledges.toml", "policies.toml", "politics.toml", "population.toml", "prices.toml", "scandals.toml",
     "situations.toml",

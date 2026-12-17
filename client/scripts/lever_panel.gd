@@ -57,6 +57,11 @@ var chart: Chart
 ## are short (each was said to be short, whichever came first, once the total passed the capital).
 var _bills: Array = []
 var _capital := -1.0
+## Stage S35: the minister whose post this policy's bills are in ({name, post, factor}), or {}.
+var minister := {}
+## Stage S35: how the changes waiting move ministers' loyalty next month, under the first row with
+## a change waiting (show_loyalty).
+var _loyalty: HFlowContainer
 var _carries := {}
 var _rows := {}  # name -> {entry, spin, slider, now, pending, cancel, vote}
 var _units := {}  # name -> amount one unit of a money input stands for: 1, 1e6 or 1e9
@@ -216,6 +221,10 @@ class BillMarks extends HBoxContainer:
 	var falls := false
 	## Stage S27: the price is shown on the button that puts the bill, not in this row.
 	var price_elsewhere := false
+	## Stage S35: the minister whose post the bill is in: {name, post, factor} ({} for none); their
+	## part of the cost is named after the price ("Helen Marsh −1.5").
+	var minister := {}
+	var _minister: Label
 	var _coin: TextureRect
 	var _mark: Control
 	var _house: Label  # stage S31: "Commons" before the mark and the count
@@ -248,6 +257,11 @@ class BillMarks extends HBoxContainer:
 			if falls:
 				var y := roundf(cost.size.y * 0.55) + 0.5
 				cost.draw_line(Vector2(-1.0, y), Vector2(cost.size.x + 1.0, y), Palette.MUTED, 1.5))
+		# Stage S35: the minister's part of the cost, after the price.
+		_minister = _figure()
+		_minister.name = "minister"
+		_minister.visible = false
+		add_child(_minister)
 		# Stage S25: "39.6 of 47.0 left" (stage S24) is gone from the row: the top bar's capital
 		# says it while a bill waits ("47.0 → 39.6"), and the row was cut short for want of room.
 		var count := HBoxContainer.new()
@@ -315,6 +329,7 @@ class BillMarks extends HBoxContainer:
 		cost.get_parent().visible = amount >= 0.0 and not price_elsewhere
 		short = amount >= 0.0 and left >= 0.0 and amount > left + 1e-9
 		lack = amount - left if short else 0.0
+		_show_minister(amount)
 		if amount < 0.0:
 			if was_short:
 				vote.visible = false  # the shortfall stood where the vote does: it goes with the bill
@@ -333,6 +348,19 @@ class BillMarks extends HBoxContainer:
 		if short or was_short:
 			_paint()
 		_price_look()
+
+	## Stage S35: what the minister adds to the cost or takes from it: the cost less what it would be
+	## with a minister of middling ability (factor 1). Nothing for a bill no post holds.
+	func _show_minister(amount: float) -> void:
+		var factor := float(minister.get("factor", 1.0))
+		var part := amount - amount / maxf(factor, 0.01) if amount >= 0.0 else 0.0
+		_minister.visible = not minister.is_empty() and amount >= 0.0 and absf(part) >= 0.05
+		if not _minister.visible:
+			return
+		_minister.text = "%s %s" % [str(minister["name"]), Format.signed(part, 1)]
+		Palette.verdict(_minister, "good" if part < 0.0 else "bad")
+		Focus.tip(_minister, "%s, %s: bills here cost %s" % [str(minister["name"]), str(minister["post"]),
+			Format.percent_change(factor - 1.0, 0)])
 
 	## Stage S27: the price as it will be paid, or struck through, muted, when the bill would be
 	## voted down and so cost nothing.
@@ -421,6 +449,8 @@ class BillMarks extends HBoxContainer:
 		var words := PackedStringArray()
 		if cost.get_parent().visible or (price_elsewhere and cost.text != ""):
 			words.append(cost.tooltip_text + ".")
+		if _minister.visible:
+			words.append(_minister.tooltip_text + ".")  # stage S35
 		if vote.visible:
 			words.append(vote.tooltip_text + ".")
 		return " ".join(words)
@@ -568,6 +598,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		repeal_button.pressed.connect(func() -> void: repeal_pressed.emit(first))
 		row.add_child(repeal_button)
 		repeal_marks = BillMarks.new()
+		repeal_marks.minister = minister  # stage S35: a repeal is a bill in the post's areas too
 		row.add_child(repeal_marks)
 		_controls.add_child(row)
 		_controls.add_child(repeal_marks.against)  # stage S25: on a line of its own, under the row
@@ -945,6 +976,7 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	bottom.add_child(pending)
 	var marks := BillMarks.new()
 	marks.price_elsewhere = introducing  # stage S27: on the button that puts the bill
+	marks.minister = minister  # stage S35
 	bottom.add_child(marks)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -959,7 +991,7 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	box.add_child(marks.against)  # stage S25: who votes against, on a line of its own under the row
 	_holder.add_child(box)
 	_rows[name] = {"entry": entry, "spin": spin, "slider": slider, "steps": steps, "top": top, "label": top.get_child(0), "now": now,
-		"pending": pending, "cancel": cancel, "marks": marks, "cost": marks.cost, "vote": marks.vote}
+		"pending": pending, "cancel": cancel, "marks": marks, "cost": marks.cost, "vote": marks.vote, "box": box}
 
 
 static func _thin_rule() -> StyleBoxLine:
@@ -1183,6 +1215,53 @@ func show_vote(name: String, preview: Dictionary, left := -1.0) -> void:
 	if _carries.get(name, true) != carries:
 		_carries[name] = carries
 		_settle_costs()
+
+
+## Stage S35: how the changes waiting move ministers' loyalty next month, after the monthly cap:
+## `moves` is [{name, full, move, worse}], `name` the minister's surname and `worse` true for one
+## the changes take below the restless line (the worse mark). Shown under the first row with a
+## change waiting: "Marsh loyalty −15", "Petrie +15".
+func show_loyalty(moves: Array) -> void:
+	var box: VBoxContainer = null
+	if not introducing:
+		for name in _rows:
+			if (_rows[name]["cancel"] as Button).visible:
+				box = _rows[name]["box"]
+				break
+	if _loyalty == null or not is_instance_valid(_loyalty):
+		_loyalty = HFlowContainer.new()
+		_loyalty.name = "loyalty"
+		_loyalty.add_theme_constant_override("h_separation", 12)
+		_loyalty.add_theme_constant_override("v_separation", 4)
+	if _loyalty.get_parent() != box:
+		if _loyalty.get_parent() != null:
+			_loyalty.get_parent().remove_child(_loyalty)
+		if box != null:
+			box.add_child(_loyalty)
+	for child in _loyalty.get_children():
+		_loyalty.remove_child(child)
+		child.queue_free()
+	_loyalty.visible = box != null and not moves.is_empty()
+	if not _loyalty.visible:
+		return
+	for i in moves.size():
+		var m: Dictionary = moves[i]
+		var item := Label.new()
+		item.name = "minister_%d" % i
+		item.text = "%s%s %s" % [str(m["name"]), " loyalty" if i == 0 else "", Format.signed(float(m["move"]))]
+		item.add_theme_font_override("font", Palette.text(600))
+		Palette.set_type(item, "caption")
+		Palette.verdict(item, "bad" if m.get("worse", false) else "neither")
+		Focus.tip(item, "%s: loyalty %s next month%s" % [str(m["full"]), Format.signed(float(m["move"])),
+			", below the restless line" if m.get("worse", false) else ""])
+		item.mouse_filter = Control.MOUSE_FILTER_PASS
+		_loyalty.add_child(item)
+
+
+## Stage S35: the loyalty line goes with the card, whether or not a row holds it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _loyalty != null and is_instance_valid(_loyalty) and _loyalty.get_parent() == null:
+		_loyalty.free()
 
 
 ## Stage S13.5: what repealing the policy would cost in political capital and the vote it

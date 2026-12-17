@@ -323,6 +323,40 @@ popup says which stance it reads and where the government stands on it, and open
 is moving them**. The figures are judgements, kept small on purpose: a larger effect made
 law and order a winning strategy on its own.
 
+## The Cabinet
+
+A UK game has a cabinet: seven ministers, one for each post (Chancellor, Foreign Secretary,
+Home Secretary, Health, Education, Work and Pensions, Environment). **Cabinet** in the top bar,
+or C, opens it. Each row shows the minister, the areas of the board their post covers, their
+ability (one to five dots), their loyalty (a gauge from 0 to 100; the black tick is the restless
+line, 35), the side they lean to, and what bills in their areas cost with them.
+
+- **Ability** sets the price of a bill in the post's areas: 20% less with a minister of 5, 10%
+  less with 4, the usual price with 3, 5% more with 2 and 10% more with 1. A policy's card names
+  the minister's part beside the price ("Helen Marsh −0.7" on a basic rate of 22%). An empty post costs 25% more.
+- **Loyalty** moves each month. Laws that move the government's stance a minister's way raise
+  it, 15 points for each step along the stance and at most 25 in a month; laws that move it the
+  other way lower it. Each month it drifts a tenth of the way
+  back to where that minister usually stands. A new game draws each minister's starting loyalty
+  from the game's seed, within 10 points of that.
+- Below 35 a minister in post is **restless**. The strip says so ("Chancellor may resign in 3
+  months"), and so do the month's report and the sheet. If they are still below the line when
+  the months run out, they resign: 10 political capital, a fall in your party's support that fades
+  over six months, and an empty post until you fill it.
+- **Replace** (or **Appoint**, for an empty post) shows the back benches with the same figures.
+  Appointing costs 6 political capital (2 to fill an empty post). The minister you replace loses
+  20 points of loyalty and goes to the back benches; the others in the cabinet lose 5, as they
+  saw a colleague sacked without cause. The new minister gains 10. The change takes effect next
+  month and waits on the sheet with **Undo** until then; the top bar's capital counts it.
+- A scandal in your party names the minister it concerns. Letting them go empties their post.
+- Beside each loyalty figure is last month's move. While a bill or a change waits, each row shows
+  where loyalty will be next month ("→ 42") with a mark on the gauge, and the policy's card shows
+  how the bills waiting move each minister ("Marsh loyalty −15", "Petrie +15"); a red ring marks
+  one they would take below the line.
+
+The report's **Cabinet** section says who was appointed, who resigned or was let go, and who is
+restless. A scenario without a cabinet (Valmora) shows no button.
+
 ## The Budget and Parliament
 
 **Budget** in the top bar opens a sheet with every payment into the government (revenue) and
@@ -442,7 +476,7 @@ has left. Each new game has its own seed, so the chances come in other months in
 | Arrow keys (on a chart, on the map) | Step through the months, or the places |
 | R | Open or close the month's report (the date on the top bar does the same) |
 | Ctrl and +, Ctrl and −, Ctrl and 0 | The size of the screen: larger, smaller, Automatic |
-| B, P | Open or close the Budget, Parliament |
+| B, P, C | Open or close the Budget, Parliament, the Cabinet |
 | A | Open or close the Add policy sheet |
 | / or Ctrl+F | Go to search |
 | Up, Down, Enter, Esc (in search) | Move through the matches, open the chosen one, clear the search |

@@ -224,9 +224,10 @@ func _scandal_capital() -> String:
 	if figures.short.has(true) or main.answer_buttons.any(func(b): return b.disabled):
 		return "an answer is off with %.1f capital: %s" % [float(main.game.latest("political_capital")), figures.short]
 	var shown := "%s" % [figures.shown]
-	# Bills waiting that leave less capital than the sacking costs.
+	# Bills waiting that leave less capital than the sacking costs. Stage S35: with the cabinet, the
+	# Chancellor's bills cost a tenth less, so a fifth bill.
 	main.dilemma_dialog.close()
-	for change in [["vat_rate", 0.23], ["corporation_tax_rate", 0.31], ["council_tax_bill", 6000000000], ["benefits_bill", 24000000000]]:
+	for change in [["vat_rate", 0.23], ["corporation_tax_rate", 0.31], ["council_tax_bill", 6000000000], ["benefits_bill", 24000000000], ["basic_rate", 0.22]]:
 		main._costs[change[0]] = main.game.bill_cost(change[0], change[1])
 		var refused: String = main.game.set_lever(change[0], change[1])
 		if refused != "":
@@ -245,7 +246,7 @@ func _scandal_capital() -> String:
 	if not (have < cost) or figures.short != [true, false, false] or main.answer_buttons.map(func(b): return b.disabled) != [true, false, false] \
 			or figures.find_child("short_1", true, false) == null:
 		return "with %.1f capital left the sacking (%d) is not marked and off: %s %s" % [have, cost, figures.short, main.answer_buttons.map(func(b): return b.disabled)]
-	for lever in ["vat_rate", "corporation_tax_rate", "council_tax_bill", "benefits_bill"]:
+	for lever in ["vat_rate", "corporation_tax_rate", "council_tax_bill", "benefits_bill", "basic_rate"]:
 		main.game.cancel_lever(lever)
 		main._costs.erase(lever)
 	main._refresh()
