@@ -165,6 +165,6 @@ decision page shows what the twelve answers became and asks three new things: th
 the core vote (17), the music (18) and what to build next (19).
 
 CI ran on commit `a687035` and all six jobs passed: the engine, the client and the benchmark's
-self-check, each on Linux and on Windows. No pull request is open: stages S21 to S32 are on
-the working branch until the owner asks for one.
+self-check, each on Linux and on Windows. The owner then asked for the pull request: stages
+S21 to S32 were merged into `main` on 2026-12-17 as pull request 6.
 
