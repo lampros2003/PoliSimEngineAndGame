@@ -1124,16 +1124,22 @@ twice) and your party's poll rating, and with how far your laws stand from its p
 measures all of it, and the client reads it with `latest()` and `cells()` (`client/scripts/party.gd`,
 `read`): `party_standing_new`, `party_bases` (whose base each group is), `party_group_change`,
 `party_place_<stance>`, `party_away`, `party_months_left`, `party_challenge_odds`, `party_funds`,
-`party_policy`, `party_out`, and the sizes it shows (`party_shown_*`).
+`party_policy`, `party_out`, and the sizes it shows (`party_shown_*`). Standing moves at most
+`party_month_most` (15) a month before an answer to a challenge; the model gives the month's move
+cause by cause (`party_part_*`: the answer, each base group, each stance, the poll, the drift to
+the party's level, resignations), and they add up to the move.
 
 - **Rebels.** The mod gives each stance's levers `rebels` (model format 1, [Rebels](06-model-format-1.md#rebels-stage-s36)).
-  A policy card's vote line carries them as a figure: "✓ 615–35 · 18 rebels", and "✕ 222–428 · 411
-  rebels · 104 short of 326" for a bill they defeat (`BillMarks.rebels`, from the bridge's
-  `vote_preview`). The month's report adds them to what became of the bill ("passed · 18 rebels",
-  "voted down, 222–428 · 411 rebels"), from `changes()`.
+  At most a third of the party's MPs rebel on one bill (`rebels_most`). A policy card's vote line
+  carries them as a figure: "✓ 615–35 · 18 rebels", and "✕ 310–340 · 118 rebels" for a bill they
+  defeat (`BillMarks.rebels`, from the bridge's `vote_preview`); the card says a vote as the
+  report does, the count and the rebels, for every bill (the shortfall, "16 short of 326", is in
+  its words under the pointer or the keyboard). The month's report adds them to what became of the
+  bill ("passed · 18 rebels", "voted down, 310–340 · 118 rebels"), from `changes()`.
 - **The look ahead.** From next month's rows (`request_next_month`), the loyalty line under a
-  waiting row ends with the party's move, the model's `party_policy` ("Party −4"), and the
-  Parliament sheet's gauge shows where standing will be ("→ 63", a ghost tick).
+  waiting row starts with the party's move, the model's `party_policy`, beside the party's colour
+  square ("■ Party −4"), and the ministers' follow under a small "Cabinet"; the Parliament sheet's
+  gauge shows where standing will be ("→ 63", a ghost tick).
 - **The Parliament sheet.** Under the government's figures, "Your party": the standing on the cabinet's gauge
   (`Cabinet.Words.meter`: the figure, last month's move, "→ 63"), "Leadership challenge in 3
   months" while it is below the line, and the base groups with their approval and its change
@@ -1143,17 +1149,24 @@ measures all of it, and the client reads it with `latest()` and `cells()` (`clie
   worse colour.
 - **Money.** `party_funds` (up to 15% of what the month earns, either way, with the base's
   approval) is part of `capital_earned`; the report's capital line names it ("Earned +4.8 (your
-  base −0.1)").
+  base −0.1)"), and buying off the rebels too ("Lost 11.3 (your answer −15.0, your base −0.4)").
 - **A challenge.** Below the line, the strip flies "Leadership challenge in 3 months" (it opens
   the Parliament sheet; the top bar adds nothing) and the report's section "Party" says so, with
-  the standing where it moved by 3 or more ("Party 68 → 0"). After the months of warning, the
+  the standing where it moved by 3 or more or crossed the line ("Party 30 → 28") and under it what
+  moved it: the answer to a challenge, then the three largest other causes, summed over the
+  report's months and rounded to whole points ("Your laws: State or market −6", "Drift to the
+  party's level +6", "Your base: Public sector workers −1"). After the months of warning, the
   question "Leadership challenge" (the mod's dilemma `party_challenge`) has three answers: give the
   unions a pay rise, face the vote, buy off the rebels. Its figures add two columns whose
   figures the model states (`AnswerFigures.set_stated`): what each answer gives standing
-  ("+30", "+20" if the vote is won, "+15") and the chance of losing ("0%", "45%", "0%"); a look
-  ahead would give the vote's own draw away. A vote won says so in the report ("Vote on your
-  leadership: won"); a vote lost (`party_out`) ends the game as a lost election does, on the sheet
-  "Leadership lost" with New game and Load.
+  ("+30", "+20 if won", "+15") and the chance of losing ("0%", "20%", "0%"); a look ahead would
+  give the vote's own draw away. The capital column gives what buying off costs, stated too ("0",
+  "0", "−15"): the month's own move in what is earned is the same whatever the answer. The report
+  after an answer shows its figure as its own row in "Party" ("Leadership challenge +30"). A vote
+  says how it went at the odds offered ("Vote on your leadership: 20% chance · won"); a vote lost
+  (`party_out`) ends the game as a lost election does, on the sheet "Leadership lost" ("Vote on
+  your leadership: 20% chance · lost") with New game and Load, and the month's report leads with
+  it under "Leadership lost".
 - **A base group's card** wears a tag for each party whose base it is: the party's colour and
   "Centre-left base".
 - Notes that one mod the scenario adds patches what another patched are not shown: they were

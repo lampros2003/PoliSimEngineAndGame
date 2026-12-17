@@ -20,7 +20,8 @@ const QUESTION := "party_challenge"
 ## a vote this month had), funds, policy, resign_cost, relief: [base, vote, buy], buy_capital,
 ## player (the bloc's place from 0), base: [{key, label, approval, change}], bases: {bloc place:
 ## [group labels]}, base_keys: {bloc place: [group keys]}, places: {stance row: [each bloc's
-## place]}, away: {stance row: further than 2024}, out}.
+## place]}, away: {stance row: further than 2024}, out, causes: [[row, name]] (what moves standing,
+## cause by cause), month_most (the most it moves in a month before an answer)}.
 static func read(game: Object, catalogue: Dictionary) -> Dictionary:
 	var now: Variant = game.latest("party_standing_new")
 	if now == null:
@@ -58,6 +59,15 @@ static func read(game: Object, catalogue: Dictionary) -> Dictionary:
 	var places := {}
 	var away := {}
 	var stance_keys: Array = members.get("party_stance", {}).get("members", [])
+	var stance_labels: Array = members.get("party_stance", {}).get("labels", [])
+	# Stage S36: what moves standing, cause by cause, as the model adds it up each month: the
+	# answer to a challenge, each base group, each stance, the poll, the drift and resignations.
+	var causes := [["party_part_relief", "Leadership challenge"]]
+	for b in base:
+		causes.append(["party_part_base_" + str(b["key"]), "Your base: " + str(b["label"])])
+	for i in stance_keys.size():
+		causes.append(["party_part_laws_" + str(stance_keys[i]), "Your laws: " + str(stance_labels[i] if i < stance_labels.size() else stance_keys[i])])
+	causes += [["party_part_poll", "Your poll rating"], ["party_part_level", "Drift to the party's level"], ["party_part_resigned", "Ministers resigned"]]
 	var further: PackedFloat64Array = game.cells("party_away").get("values", PackedFloat64Array())
 	for i in stance_keys.size():
 		var key := str(stance_keys[i])
@@ -70,7 +80,8 @@ static func read(game: Object, catalogue: Dictionary) -> Dictionary:
 		"resign_cost": number.call("party_shown_resign_cost", 0.0),
 		"relief": [number.call("party_shown_pay_relief", 0.0), number.call("party_shown_vote_relief", 0.0), number.call("party_shown_buy_relief", 0.0)],
 		"buy_capital": number.call("party_shown_buy_capital", 0.0), "player": player, "base": base, "bases": bases, "base_keys": base_keys,
-		"places": places, "away": away, "out": game.latest("party_out") == true}
+		"places": places, "away": away, "out": game.latest("party_out") == true, "causes": causes,
+		"month_most": number.call("party_shown_month_most", 15.0)}
 
 
 ## The warning's words: "Leadership challenge in 3 months", "Leadership challenge next month".

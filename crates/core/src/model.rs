@@ -345,7 +345,8 @@ pub struct Model {
     /// `capital_factor`), with that value's symbol: (lever, factor).
     pub capital_factors: Vec<(usize, usize)>,
     /// Stage S36: each lever whose bills bring rebels in the leading bloc (its `rebels`), with
-    /// the pairs of values that set how many: (lever, [(place, rate)]).
+    /// the pairs of values that set how many and the value that caps them, if any (its
+    /// `rebels_most`): (lever, [(place, rate)], most).
     pub rebels: Vec<LeverRebels>,
 }
 
@@ -821,7 +822,7 @@ fn read_entity(root: &Path, name: &str, spec: &Toml) -> Result<(Entity, Vec<u8>,
 
 /// Stage S29: the keys each kind of element takes (`HIDDEN_KEYS` are the loader's own, set on
 /// the elements it makes from a situation, a lag or a dilemma).
-const LEVER_KEYS: [&str; 16] = [
+const LEVER_KEYS: [&str; 17] = [
     "label",
     "doc",
     "type",
@@ -833,6 +834,7 @@ const LEVER_KEYS: [&str; 16] = [
     "capital_weight",
     "capital_factor",
     "rebels",
+    "rebels_most",
     "player",
     "plain",
     "icon",
@@ -2637,13 +2639,38 @@ fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<(Optio
 /// `floor(sum of rate * max(0, abs(new - place) - abs(old - place)))` of the leading bloc's seats,
 /// at most all of them, where `new` and `old` are the values as shares of the lever's range
 /// (0 at its minimum, 1 at its maximum) and `place` and `rate` are read as the step starts.
-/// Stage S36: a lever with `rebels` and its pairs of (place, rate) symbols.
-pub type LeverRebels = (usize, Vec<(usize, usize)>);
+/// An optional `rebels_most` names another such value: the most of the leading bloc's seats, as
+/// a share, that rebel on one bill (rounded down).
+/// Stage S36: a lever with `rebels`, its pairs of (place, rate) symbols and its `rebels_most`.
+pub type LeverRebels = (usize, Vec<(usize, usize)>, Option<usize>);
+
+/// Stage S36: the symbol `name`, which a lever's `rebels` or `rebels_most` names: a national
+/// real param, var or state of unit 1, not money.
+fn rebels_value(loader: &Loader, what: &str, name: &str) -> Result<usize> {
+    let found = loader.sym_index.get(name).copied().filter(|&i| {
+        let f = &loader.symbols[i];
+        matches!(f.kind, Kind::Param | Kind::Var | Kind::State)
+            && f.ty == Ty::Real
+            && !f.money
+            && f.dims.is_empty()
+            && f.entity.is_none()
+            && f.unit == Unit::one()
+    });
+    match found {
+        Some(id) => Ok(id),
+        None => model_err(format!("{what}: {name:?} must be a national real param, var or state of unit 1")),
+    }
+}
 
 fn check_rebels(loader: &Loader, legislature: bool) -> Result<Vec<LeverRebels>> {
     let mut out = Vec::new();
     for d in loader.symbols.iter().filter(|d| d.kind == Kind::Lever) {
-        let Some(spec) = d.spec.get("rebels") else { continue };
+        let Some(spec) = d.spec.get("rebels") else {
+            if d.spec.contains_key("rebels_most") {
+                return model_err(format!("lever {}: 'rebels_most' needs 'rebels'", d.name));
+            }
+            continue;
+        };
         let what = format!("lever {}: 'rebels'", d.name);
         if !legislature || d.spec.get("leaning").is_none() || !d.range.is_some_and(|(lo, hi)| hi > lo) {
             return model_err(format!(
@@ -2662,25 +2689,21 @@ fn check_rebels(loader: &Loader, legislature: bool) -> Result<Vec<LeverRebels>> 
             };
             let mut ids = [0usize; 2];
             for (slot, name) in [place, rate].into_iter().enumerate() {
-                let found = loader.sym_index.get(name).copied().filter(|&i| {
-                    let f = &loader.symbols[i];
-                    matches!(f.kind, Kind::Param | Kind::Var | Kind::State)
-                        && f.ty == Ty::Real
-                        && !f.money
-                        && f.dims.is_empty()
-                        && f.entity.is_none()
-                        && f.unit == Unit::one()
-                });
-                let Some(id) = found else {
-                    return model_err(format!(
-                        "{what}: {name:?} must be a national real param, var or state of unit 1"
-                    ));
-                };
-                ids[slot] = id;
+                ids[slot] = rebels_value(loader, &what, name)?;
             }
             pairs.push((ids[0], ids[1]));
         }
-        out.push((loader.sym_index[&d.name], pairs));
+        let most = match d.spec.get("rebels_most") {
+            None => None,
+            Some(v) => {
+                let what = format!("lever {}: 'rebels_most'", d.name);
+                let Some(name) = v.as_str() else {
+                    return model_err(format!("{what} must be a name"));
+                };
+                Some(rebels_value(loader, &what, name)?)
+            }
+        };
+        out.push((loader.sym_index[&d.name], pairs, most));
     }
     Ok(out)
 }

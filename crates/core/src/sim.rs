@@ -97,8 +97,10 @@ pub struct Chamber {
     pub capital: Option<(f64, f64, f64)>,
     /// Stage S35: what each lever with a `capital_factor` multiplies its bills' cost by now.
     pub factor: BTreeMap<String, f64>,
-    /// Stage S36: each lever with `rebels`: its (place, rate) pairs as they stand now.
-    pub rebels: BTreeMap<String, Vec<(f64, f64)>>,
+    /// Stage S36: each lever with `rebels`: its (place, rate) pairs as they stand now, and the
+    /// most of the leading bloc's seats, as a share, that rebel on one bill (1 without
+    /// `rebels_most`).
+    pub rebels: BTreeMap<String, (Vec<(f64, f64)>, f64)>,
 }
 
 /// Stage S13.1: how a bill would fare: the seats for it and in all, its cost in political
@@ -161,9 +163,10 @@ impl Chamber {
     /// Stage S36: how many of the leading bloc's `seats` vote against a bill moving `d` from
     /// `old` to `new`: the sum over the lever's (place, rate) pairs of `rate * max(0, |new -
     /// place| - |old - place|)`, the values as shares of the lever's range, rounded down (after
-    /// adding a millionth); at most `seats`, and none for a lever without `rebels` or a range.
+    /// adding a millionth); at most the lever's `rebels_most` share of `seats` (rounded down the
+    /// same way), and none for a lever without `rebels` or a range.
     pub fn rebels(&self, d: &Decl, new: Val, old: Val, seats: i64) -> i128 {
-        let Some(pairs) = self.rebels.get(&d.name) else { return 0 };
+        let Some((pairs, most)) = self.rebels.get(&d.name) else { return 0 };
         let Some((lo, hi)) = d.range.filter(|(lo, hi)| hi > lo) else { return 0 };
         let share = |v: Val| {
             let x = match v {
@@ -182,7 +185,9 @@ impl Chamber {
             return 0;
         }
         // A millionth of a member more, so that a count meant whole is not lost to rounding.
-        ((total + 1e-6).floor() as i128).min(seats.max(0) as i128)
+        let seats = seats.max(0) as f64;
+        let cap = if most.is_finite() { (most.clamp(0.0, 1.0) * seats + 1e-6).floor() } else { seats };
+        ((total + 1e-6).floor().min(cap).min(seats)) as i128
     }
 
     /// Format 1 (S5.4): the vote on moving lever `d` from `old` to `new`, with `spent`
@@ -1077,9 +1082,11 @@ impl Simulation {
             .model
             .rebels
             .iter()
-            .map(|(lever, pairs)| {
+            .map(|(lever, pairs, most)| {
                 let pairs = pairs.iter().map(|&(place, rate)| (real(place), real(rate))).collect();
-                (self.model.symbols[*lever].name.clone(), pairs)
+                // Before the first step the cap reads 0 like the rates: none rebel either way.
+                let most = most.map_or(1.0, real);
+                (self.model.symbols[*lever].name.clone(), (pairs, most))
             })
             .collect();
         Some(Chamber {

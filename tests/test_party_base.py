@@ -3,7 +3,9 @@
 The tests hold the rules as built: each party's base groups lean to it in the model's own vote;
 your party's standing starts near its level and moves with your base and with how far your laws
 stand from the party's places; low standing brings rebels into the Commons vote, less political
-capital, a warning and then a leadership challenge whose answers each cost something; and three
+capital, a warning and then a leadership challenge whose answers each cost something; standing
+moves at most a set amount a month and its causes add up to the move; at most a third of your MPs
+rebel on one bill; and three
 courses over a term: doing nothing stays safe, a clear New Labour course brings rebels within a
 year and a warning within two, and a player who reacts survives the challenge. A game without the
 mod is the game as it was.
@@ -165,6 +167,24 @@ class PartyBase(unittest.TestCase):
         plain.run(2)
         self.assertTrue(plain.votes[0]["passed"])
 
+    def test_at_most_a_third_of_your_mps_rebel_on_one_bill(self):
+        # Standing at 0 and a bill that moves two stances away at once: without the cap the rebels
+        # would be more than the party's MPs.
+        bill = {1: {"cannabis_law": 2, "corporation_tax_rate": 0.15}}
+        sim = self.sim({1: {"cannabis_law": 2}}, params={"party_level": 0.0, "party_spread": 0.0,
+                                                         "party_rebel_share": 1.0})
+        sim.run(2)
+        seats = sim.column("seats")[0]
+        self.assertGreater(sim.votes[0]["rebels"], seats * SIZE["rebel_share"])  # it would be more
+        sim = self.sim({1: {"cannabis_law": 2}}, params={"party_level": 0.0, "party_spread": 0.0})
+        sim.run(2)
+        most = int(seats * SIZE["rebel_share"] + 1e-6)
+        self.assertEqual(sim.votes[0]["rebels"], most)
+        self.assertFalse(sim.votes[0]["passed"])  # a third of the party still defeats it
+        both = self.sim(bill, params={"party_level": 0.0, "party_spread": 0.0})
+        both.run(2)
+        self.assertTrue(all(v["rebels"] <= most for v in both.votes), both.votes)
+
     # ------------------------------------------------------------------ money
 
     def test_capital_follows_the_base_within_fifteen_percent(self):
@@ -209,6 +229,38 @@ class PartyBase(unittest.TestCase):
         passed = {v["lever"] for v in sim.votes if v["step"] > warned and v["passed"]}
         self.assertEqual(passed, {"trade_union_law", "strike_limits"})
 
+    def parts(self, sim, r) -> float:
+        """The month's causes added up, `r` being the month `sim` has just run."""
+        return (r["party_part_level"] + sum(r[f"party_part_base_{g}"] for g in BASES[PLAYER]) + r["party_part_poll"]
+                + sum(r[f"party_part_laws_{k}"] for k in ("state", "order", "green", "nation")) + r["party_part_resigned"]
+                + r["party_part_relief"])
+
+    def test_a_month_moves_standing_at_most_its_cap_and_the_causes_add_up(self):
+        # A New Labour course, and the same with the party's level dropped to 0 after standing is
+        # drawn (a pull of 10 a month on top of the laws): the cap holds the fall.
+        groups = self.scenario.model.dims["group"].members
+        for drop in (False, True):
+            sim = self.sim(self.new_labour())
+            capped = 0
+            for t in range(24):
+                r = sim.step()
+                if t == 0:
+                    if drop:
+                        sim.set_param("party_level", 0.0)
+                    continue
+                mood = r["party_move"] - r["party_part_relief"]
+                self.assertLessEqual(abs(mood), SIZE["month_most"] + 1e-9, f"month {t}")
+                capped += abs(mood) > SIZE["month_most"] - 1e-6
+                if 0.0 < r["party_standing_new"] < 100.0:
+                    self.assertAlmostEqual(self.parts(sim, r), r["party_move"], places=9, msg=f"month {t}")
+                # Only your own base groups count.
+                base = {groups[i] for i, b in enumerate(sim.column("party_raw_base")) if b != 0.0}
+                self.assertLessEqual(base, set(BASES[PLAYER]))
+                if t == 1:  # the first month's cuts move the state stance away
+                    self.assertLess(r["party_part_laws_state"], 0.0)
+            if drop:
+                self.assertGreater(capped, 0)
+
     # ------------------------------------------------------------------ the challenge's answers
 
     def challenged(self, answer: int, params=None):
@@ -221,9 +273,12 @@ class PartyBase(unittest.TestCase):
         return before, sim.step(), sim
 
     def test_giving_the_unions_a_pay_rise(self):
-        before, after, _ = self.challenged(1)
+        before, after, sim = self.challenged(1)
         self.assertGreater(after["party_standing_new"], before["party_standing_new"] + SIZE["pay_relief"] - 5.0)
         self.assertEqual(after["party_months_left"], 0)
+        # The answer is its own cause, whole, beside the month's others.
+        self.assertEqual(after["party_part_relief"], SIZE["pay_relief"])
+        self.assertAlmostEqual(self.parts(sim, after), after["party_move"], places=9)
         plain = self.sim(params={"party_level": 20.0})
         plain.run(5)
         self.assertGreater(after["public_pay"], plain.step()["public_pay"] * 1.02)
@@ -231,9 +286,11 @@ class PartyBase(unittest.TestCase):
     def test_facing_the_vote_follows_the_odds(self):
         before, won, _ = self.challenged(2, {"party_odds_least": 0.0, "party_odds_most": 0.0})
         self.assertFalse(won["party_out"])
+        self.assertEqual(won["party_part_relief"], SIZE["vote_relief"])
         self.assertGreater(won["party_standing_new"], before["party_standing_new"] + SIZE["vote_relief"] - 5.0)
         _, lost, sim = self.challenged(2, {"party_odds_least": 1.0, "party_odds_most": 1.0})
         self.assertTrue(lost["party_out"])
+        self.assertEqual(lost["party_part_relief"], 0.0)  # a lost vote gives nothing
         self.assertTrue(sim.step()["party_out"])  # for good
         # The odds shown are the odds the vote is held at, and they follow standing.
         before, _, _ = self.challenged(3)
@@ -246,6 +303,7 @@ class PartyBase(unittest.TestCase):
         before, after, _ = self.challenged(3)
         _, other, _ = self.challenged(1)
         self.assertAlmostEqual(other["capital_earned"] - after["capital_earned"], SIZE["buy_capital"], delta=0.5)
+        self.assertEqual(after["party_part_relief"], SIZE["buy_relief"])
         self.assertGreater(after["party_standing_new"], before["party_standing_new"] + SIZE["buy_relief"] - 5.0)
 
     # ------------------------------------------------------------------ the cabinet

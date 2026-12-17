@@ -65,6 +65,12 @@ type = "real"
 unit = "1"
 value = 5.0
 
+[param.party_month_most]
+doc = "The most standing can move in a month, up or down, before the answers to a challenge"
+type = "real"
+unit = "1"
+value = 15.0
+
 [param.party_line]
 doc = "Below this standing the party warns of a challenge"
 type = "real"
@@ -88,6 +94,12 @@ doc = "Rebels for each clear move away from the party's places at a standing of 
 type = "real"
 unit = "1"
 value = 120.0
+
+[param.party_rebel_share]
+doc = "The most of your party's MPs, as a share, that rebel on one bill"
+type = "real"
+unit = "1"
+value = 0.33
 
 [param.party_funds_most]
 doc = "The most the base's approval adds to or takes from the political capital earned each month, as a share"
@@ -491,6 +503,13 @@ unit = "1"
 phase = "politics"
 expr = "1.0 * party_buy_capital"
 
+[var.party_shown_month_most]
+doc = "The most standing moves in a month before the answers to a challenge"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "1.0 * party_month_most"
+
 [var.party_base]
 label = "Base"
 doc = "Whether each group is one of each party's base groups"
@@ -633,7 +652,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "clamp(party_level + party_from_approval + party_from_laws, 0.0, 100.0)"
+expr = "party_level + party_from_approval + party_from_laws"
 
 [var.party_jolt_now]
 doc = "What this month's moves of the laws did to standing at once"
@@ -651,15 +670,6 @@ phase = "politics"
 initial = 0.0
 next = "party_from_laws"
 
-[var.party_policy]
-label = "Party from your laws this month"
-doc = "What this month's moves of the laws did to standing: at once, and through where the party's mood puts it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-expr = "select(party_begun, party_jolt_now + party_pace * (party_from_laws - party_from_laws_was), 0.0)"
-
 [var.party_resigned]
 doc = "What ministers' resignations took from standing"
 type = "real"
@@ -667,6 +677,167 @@ unit = "1"
 plain = true
 phase = "politics"
 expr = "party_resign_cost * cabinet_resignations"
+
+# What moves standing this month, cause by cause, before the month's cap.
+[var.party_raw_level]
+doc = "The drift back to the party's own level, before the cap"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_pace * (party_level - party_standing)"
+
+[var.party_raw_base]
+doc = "What each of your base groups' approval since the start does, before the cap"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "select(party_base[bloc: centre_left], party_pace * party_approval_weight * 2.0 * party_group_change / 2.0, 0.0)"
+
+[var.party_raw_poll]
+doc = "What your party's poll rating since the start does, before the cap"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_pace * party_approval_weight * party_all_change"
+
+[state.party_away_was_each]
+doc = "How much further each stance stood from your party's place last month"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["party_stance"]
+initial = 0.0
+next = "party_away"
+
+[var.party_toward_share]
+doc = "The share of the moves towards the party's places that counts (all of them up to the most)"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "select(party_away_all < 0.0 - party_toward_most, party_toward_most / (0.0 - party_away_all), 1.0)"
+
+[var.party_raw_laws]
+doc = "What each stance's distance from your party's place does, through the party's mood and at once, before the cap"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["party_stance"]
+expr = "0.0 - party_pace * party_away_weight * party_away * party_toward_share - party_jolt * (party_away - party_away_was_each)"
+
+[var.party_raw]
+doc = "What moves standing this month before the cap and before the answers to a challenge"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_raw_level + sum(party_raw_base, group) + party_raw_poll + sum(party_raw_laws, party_stance) - party_resigned"
+
+[var.party_scale]
+doc = "How much of each cause counts this month: all of it unless together they pass the month's cap"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "select(abs(party_raw) > party_month_most, party_month_most / abs(party_raw), 1.0)"
+
+# The causes as they count (0 in the first month, when standing is drawn).
+[var.party_part_level]
+label = "Drift to its level"
+doc = "The drift back to the party's own level this month"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_level, 0.0)"
+
+[var.party_part_base_trade_unionists]
+label = "Trade unionists"
+doc = "What trade unionists' approval since the start did to standing this month (one of your base groups)"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_base[group: trade_unionists], 0.0)"
+
+[var.party_part_base_public_sector]
+label = "Public sector workers"
+doc = "What public sector workers' approval since the start did to standing this month (one of your base groups)"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_base[group: public_sector], 0.0)"
+
+[var.party_part_poll]
+label = "Your poll rating"
+doc = "What your party's poll rating since the start did to standing this month"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_poll, 0.0)"
+
+[var.party_part_laws_state]
+label = "State or market"
+doc = "What your laws' distance from the party's place on State or market did to standing this month"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_laws[party_stance: state], 0.0)"
+
+[var.party_part_laws_order]
+label = "Liberty or order"
+doc = "What your laws' distance from the party's place on Liberty or order did to standing this month"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_laws[party_stance: order], 0.0)"
+
+[var.party_part_laws_green]
+label = "Green"
+doc = "What your laws' distance from the party's place on Green did to standing this month"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_laws[party_stance: green], 0.0)"
+
+[var.party_part_laws_nation]
+label = "The nation"
+doc = "What your laws' distance from the party's place on The nation did to standing this month"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_laws[party_stance: nation], 0.0)"
+
+[var.party_part_resigned]
+label = "Resignations"
+doc = "What ministers' resignations did to standing this month"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, 0.0 - party_scale * party_resigned, 0.0)"
+
+[var.party_part_relief]
+label = "Leadership challenge"
+doc = "What the answer to a challenge did to standing this month"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_relief, 0.0)"
+
+[var.party_policy]
+label = "Party from your laws this month"
+doc = "What this month's moves of the laws did to standing: at once, and through where the party's mood puts it, within the month's cap"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, clamp(party_raw, 0.0 - party_month_most, party_month_most) - clamp(party_raw - party_jolt_now - party_pace * (party_from_laws - party_from_laws_was), 0.0 - party_month_most, party_month_most), 0.0)"
 
 [state.party_standing]
 label = "Party"
@@ -685,7 +856,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "clamp(select(party_begun, party_standing + party_pace * (party_target - party_standing) + party_jolt_now - party_resigned + party_relief, party_level + party_spread * (2.0 * party_draw - 1.0)), 0.0, 100.0)"
+expr = "clamp(select(party_begun, party_standing + party_scale * party_raw + party_relief, party_level + party_spread * (2.0 * party_draw - 1.0)), 0.0, 100.0)"
 
 [var.party_move]
 label = "Party this month"
@@ -1616,150 +1787,200 @@ expr = "{base} + party_funds"
 
 [patch.lever.basic_rate]
 rebels = [{ place = "party_at_basic_rate_state", rate = "party_rate_basic_rate_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.higher_rate]
 rebels = [{ place = "party_at_higher_rate_state", rate = "party_rate_higher_rate_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.additional_rate]
 rebels = [{ place = "party_at_additional_rate_state", rate = "party_rate_additional_rate_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.ni_main_rate]
 rebels = [{ place = "party_at_ni_main_rate_state", rate = "party_rate_ni_main_rate_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.corporation_tax_rate]
 rebels = [{ place = "party_at_corporation_tax_rate_state", rate = "party_rate_corporation_tax_rate_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.vat_rate]
 rebels = [{ place = "party_at_vat_rate_state", rate = "party_rate_vat_rate_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.spending_health]
 rebels = [{ place = "party_at_spending_health_state", rate = "party_rate_spending_health_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.spending_education]
 rebels = [{ place = "party_at_spending_education_state", rate = "party_rate_spending_education_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.spending_social_care]
 rebels = [{ place = "party_at_spending_social_care_state", rate = "party_rate_spending_social_care_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.spending_general]
 rebels = [{ place = "party_at_spending_general_state", rate = "party_rate_spending_general_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.spending_environment_housing]
 rebels = [{ place = "party_at_spending_environment_housing_state", rate = "party_rate_spending_environment_housing_state" }, { place = "party_at_spending_environment_housing_green", rate = "party_rate_spending_environment_housing_green" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.spending_transport]
 rebels = [{ place = "party_at_spending_transport_state", rate = "party_rate_spending_transport_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.spending_culture]
 rebels = [{ place = "party_at_spending_culture_state", rate = "party_rate_spending_culture_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.public_investment_bill]
 rebels = [{ place = "party_at_public_investment_bill_state", rate = "party_rate_public_investment_bill_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.subsidies_bill]
 rebels = [{ place = "party_at_subsidies_bill_state", rate = "party_rate_subsidies_bill_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.benefits_bill]
 rebels = [{ place = "party_at_benefits_bill_state", rate = "party_rate_benefits_bill_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.uc_single]
 rebels = [{ place = "party_at_uc_single_state", rate = "party_rate_uc_single_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.child_benefit_eldest]
 rebels = [{ place = "party_at_child_benefit_eldest_state", rate = "party_rate_child_benefit_eldest_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.social_housing]
 rebels = [{ place = "party_at_social_housing_state", rate = "party_rate_social_housing_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.rent_controls]
 rebels = [{ place = "party_at_rent_controls_state", rate = "party_rate_rent_controls_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.free_school_meals]
 rebels = [{ place = "party_at_free_school_meals_state", rate = "party_rate_free_school_meals_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.tuition_fee_cap]
 rebels = [{ place = "party_at_tuition_fee_cap_state", rate = "party_rate_tuition_fee_cap_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.prescription_charge]
 rebels = [{ place = "party_at_prescription_charge_state", rate = "party_rate_prescription_charge_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.winter_fuel_payment]
 rebels = [{ place = "party_at_winter_fuel_payment_state", rate = "party_rate_winter_fuel_payment_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.planning_rules]
 rebels = [{ place = "party_at_planning_rules_state", rate = "party_rate_planning_rules_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.net_wealth_tax]
 rebels = [{ place = "party_at_net_wealth_tax_state", rate = "party_rate_net_wealth_tax_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.rail_ownership]
 rebels = [{ place = "party_at_rail_ownership_state", rate = "party_rate_rail_ownership_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.rd_grants]
 rebels = [{ place = "party_at_rd_grants_state", rate = "party_rate_rd_grants_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.energy_bill_help]
 rebels = [{ place = "party_at_energy_bill_help_state", rate = "party_rate_energy_bill_help_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.free_childcare]
 rebels = [{ place = "party_at_free_childcare_state", rate = "party_rate_free_childcare_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.farm_support]
 rebels = [{ place = "party_at_farm_support_state", rate = "party_rate_farm_support_state" }, { place = "party_at_farm_support_nation", rate = "party_rate_farm_support_nation" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.public_pay_settlement]
 rebels = [{ place = "party_at_public_pay_settlement_state", rate = "party_rate_public_pay_settlement_state" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.trade_union_law]
 rebels = [{ place = "party_at_trade_union_law_state", rate = "party_rate_trade_union_law_state" }, { place = "party_at_trade_union_law_order", rate = "party_rate_trade_union_law_order" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.strike_limits]
 rebels = [{ place = "party_at_strike_limits_state", rate = "party_rate_strike_limits_state" }, { place = "party_at_strike_limits_order", rate = "party_rate_strike_limits_order" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.sentencing]
 rebels = [{ place = "party_at_sentencing_order", rate = "party_rate_sentencing_order" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.drinking_age]
 rebels = [{ place = "party_at_drinking_age_order", rate = "party_rate_drinking_age_order" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.cannabis_law]
 rebels = [{ place = "party_at_cannabis_law_order", rate = "party_rate_cannabis_law_order" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.spending_public_order]
 rebels = [{ place = "party_at_spending_public_order_order", rate = "party_rate_spending_public_order_order" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.visa_threshold]
 rebels = [{ place = "party_at_visa_threshold_order", rate = "party_rate_visa_threshold_order" }, { place = "party_at_visa_threshold_nation", rate = "party_rate_visa_threshold_nation" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.identity_cards]
 rebels = [{ place = "party_at_identity_cards_order", rate = "party_rate_identity_cards_order" }, { place = "party_at_identity_cards_nation", rate = "party_rate_identity_cards_nation" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.carbon_price]
 rebels = [{ place = "party_at_carbon_price_green", rate = "party_rate_carbon_price_green" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.fuel_duty]
 rebels = [{ place = "party_at_fuel_duty_green", rate = "party_rate_fuel_duty_green" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.petrol_ban_year]
 rebels = [{ place = "party_at_petrol_ban_year_green", rate = "party_rate_petrol_ban_year_green" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.ev_grant]
 rebels = [{ place = "party_at_ev_grant_green", rate = "party_rate_ev_grant_green" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.insulation_programme]
 rebels = [{ place = "party_at_insulation_programme_green", rate = "party_rate_insulation_programme_green" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.bus_fare_cap]
 rebels = [{ place = "party_at_bus_fare_cap_green", rate = "party_rate_bus_fare_cap_green" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.onshore_wind]
 rebels = [{ place = "party_at_onshore_wind_green", rate = "party_rate_onshore_wind_green" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.congestion_charge]
 rebels = [{ place = "party_at_congestion_charge_green", rate = "party_rate_congestion_charge_green" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.transfers_abroad_bill]
 rebels = [{ place = "party_at_transfers_abroad_bill_nation", rate = "party_rate_transfers_abroad_bill_nation" }]
+rebels_most = "party_rebel_share"
 
 [patch.lever.spending_defence]
 rebels = [{ place = "party_at_spending_defence_nation", rate = "party_rate_spending_defence_nation" }]
+rebels_most = "party_rebel_share"

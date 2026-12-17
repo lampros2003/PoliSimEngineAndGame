@@ -417,10 +417,15 @@ source is named.
   15% of the way to where the party's mood puts it: up a point for each point of approval
   your base groups (counted twice) and your party have gained since the start, down 9 for each
   clear move your laws stand further from the party's places than the 2024 laws did. A month's move
-  away also costs 3 a clear move at once. A minister who resigns costs 5.
+  away also costs 3 a clear move at once. A minister who resigns costs 5. All of that together
+  moves standing at most 15 in a month (the cabinet holds loyalty to 25), each cause scaled down
+  alike; the `party_part_*` results give the month's move cause by cause, and the game's report
+  names the largest. The answers to a challenge come on top.
 - **Rebels.** Below 80, a bill that moves a stance away from your party's place loses your own MPs
-  to the noes: up to 120 for each clear move at a standing of 0. The engine counts them in the vote,
-  so a bill can fail on them.
+  to the noes: up to 120 for each clear move at a standing of 0, and at most a third of the party's
+  MPs on one bill (`rebels_most`; the largest real rebellions are about a third of a party). The
+  engine counts them in the vote, so a bill can fail on them: with 411 seats, 86 rebels are enough
+  when the opposition votes against.
 - **Money.** Your base's approval adds to or takes from the capital earned each month, up to 15%
   either way, in full at 5 points gained or lost.
 - **A challenge.** Three months below 30 bring the question "Leadership challenge": a pay rise for

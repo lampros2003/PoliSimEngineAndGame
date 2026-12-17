@@ -4424,6 +4424,12 @@ func _answer_capital() -> void:
 	var capital := str(catalogue.get("capital", ""))
 	var now: Variant = game.latest(row)
 	var have: Variant = game.latest(str(entries.get(capital, {}).get("row", capital))) if capital != "" else null
+	# Stage S36 pass 2: a leadership challenge's answers cost what the model states, the price of
+	# buying off the rebels alone: the month's own move in what is earned, the same whatever the
+	# answer, read as part of the answer's cost ("−17" against the 15 the report then named).
+	if _dilemma_asked == Party.QUESTION and not _party.is_empty() and have != null:
+		answer_figures.set_capital([0.0, 0.0, -float(_party["buy_capital"])], float(have) - _spending())
+		return
 	var values: Variant = _answers_first.get("rows", {}).get(row)
 	if now == null or have == null or not values is Array or _answers_first.get("tag", "") != FIRST_MONTH + _answers_tag(_dilemma_asked) \
 			or int(_answers_first.get("months", 0)) < 1:
@@ -4629,12 +4635,16 @@ func _build_report() -> void:
 	var cut := "%d of %d months" % [months, asked] if months < asked else ""
 	var pledged := _pledge_turns(from.get("pledges", {}))  # stage S33
 	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))  # stage S35
-	var party_news := _party_turns(from.get("party", {}), int(from["changes"]))  # stage S36
+	var party_news := _party_turns(from.get("party", {}), int(from["changes"]), int(from["step"]))  # stage S36
 	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Cabinet", cabinet_news], ["Party", party_news], ["Your pledges", pledged], ["Election", elections],
 		["Your answers", decisions], ["Moved most", top], ["Question", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
 		sections.push_front(["Stopped by a question", stopped])
+	# Stage S36 pass 2: a month whose vote on your leadership was lost leads with it.
+	if bool(_party.get("out", false)) and not party_news.is_empty():
+		sections.erase(sections.filter(func(x): return str(x[0]) == "Party")[0])
+		sections.push_front(["Leadership lost", party_news])
 	report.set_report(heading, sections, months > 1, cut)
 	_report_args = [heading, sections, months > 1, cut]  # stage S28: for an answer given while it shows
 	# Stage S21: a month in which a bill took effect: what the bills did to each figure that
@@ -4796,18 +4806,23 @@ func _capital_ledger(first: int) -> Array:
 
 ## Stage S27: the ledger's middle in words, as the report and the capital's card say it: "Earned
 ## +6.7, bills −31.6" (either part alone when the other is nought).
-static func _earned_words(earned: float, spent: float, base := 0.0) -> String:
+static func _earned_words(earned: float, spent: float, base := 0.0, answer := 0.0) -> String:
 	var parts := PackedStringArray()
 	# Stage S35: a month that took more than it gave "lost 5.6" ("earned −5.6" read as a slip).
 	if not Format.is_nought(Format.signed(earned, 1)):
 		parts.append("lost %.1f" % -earned if earned < 0.0 else "earned " + Format.signed(earned, 1))
-	# Stage S36: the part of it your base added or took, beside it: "earned +4.9 (your base −0.5)".
+	# Stage S36: the part of it your base added or took, beside it: "earned +4.9 (your base −0.5)";
+	# pass 2: and what an answer to a question cost, as its sheet said it ("your answer −15.0").
+	var of_it := PackedStringArray()
+	if not Format.is_nought(Format.signed(answer, 1)):
+		of_it.append("your answer " + Format.signed(answer, 1))
 	if not Format.is_nought(Format.signed(base, 1)):
-		var of_it := "your base " + Format.signed(base, 1)
+		of_it.append("your base " + Format.signed(base, 1))
+	if not of_it.is_empty():
 		if parts.is_empty():
-			parts.append(of_it)
+			parts.append(", ".join(of_it))
 		else:
-			parts[0] += " (%s)" % of_it
+			parts[0] += " (%s)" % ", ".join(of_it)
 	if spent > 0.0:
 		parts.append("bills " + Format.signed(-spent, 1))
 	var words := ", ".join(parts)
@@ -4825,7 +4840,21 @@ func _capital_account(from: Dictionary) -> Array:
 		return []
 	# Stage S36: and the part of what was earned that your base added or took ("your base −0.4").
 	var base := _party_funds(int(from["step"]))
-	return [_report_line(_earned_words(float(ledger[1]), float(ledger[2]), base), "%.1f → %.1f" % [float(ledger[0]), float(ledger[3])], "plain", "capital", "  ")]
+	var answer := _party_bought(int(from["changes"]))
+	return [_report_line(_earned_words(float(ledger[1]), float(ledger[2]), base, answer), "%.1f → %.1f" % [float(ledger[0]), float(ledger[3])], "plain", "capital", "  ")]
+
+
+## Stage S36 pass 2: what buying off the rebels took from the political capital earned in the
+## changes from `first_change` on (below 0; 0 without), the price the question's sheet stated.
+func _party_bought(first_change: int) -> float:
+	if _party.is_empty():
+		return 0.0
+	var out := 0.0
+	var changes := game.changes()
+	for i in range(first_change, changes.size()):
+		if str(changes[i]["lever"]) == Party.QUESTION and int(changes[i]["value"]) == 3:
+			out -= float(_party["buy_capital"])
+	return out
 
 
 ## Stage S36: what the party's base added to the political capital earned from month `first` to the
@@ -5695,8 +5724,10 @@ func _party_moves() -> Array:
 		return []
 	var line := float(_party.get("line", 30.0))
 	var next := _party_next()
+	var colours: Array = PoliticsPanel.BLOC_COLOURS
 	return [{"name": "Party", "full": "Your party", "move": roundf(float(policy)), "party": true,
-		"worse": next >= 0.0 and next < line and float(_party["standing"]) >= line}]
+		"worse": next >= 0.0 and next < line and float(_party["standing"]) >= line,
+		"colour": colours[int(_party["player"]) % colours.size()]}]
 
 
 ## Stage S36: a pennant while the party's standing is below the line: "Leadership challenge in 3
@@ -5710,8 +5741,12 @@ func _party_flags() -> Array:
 
 ## Stage S36: the party's news in the month's report, against where it stood before (`was`): its
 ## standing where it moved clearly ("Party 62 → 55"), a challenge coming, and a vote on your
-## leadership won. Only news opens the report (`news`); a warning still running is named again.
-func _party_turns(was: Dictionary, first_change := 0) -> Array:
+## leadership won or lost. Only news opens the report (`news`); a warning still running is named again.
+## Stage S36 pass 2: under a clear move, what moved it, each cause with its figure as the model
+## added it up over the months from `first_step` ("Your laws: State or market  −4", "Leadership
+## challenge  +30"), the answer to a challenge first and then the largest (`_party_causes`), so a
+## fall is never unexplained and an answer's figure is the one its question's sheet gave.
+func _party_turns(was: Dictionary, first_change := 0, first_step := -1) -> Array:
 	var out := []
 	if _party.is_empty() or was.is_empty():
 		return out
@@ -5719,17 +5754,25 @@ func _party_turns(was: Dictionary, first_change := 0) -> Array:
 	var then := floori(float(was["standing"]))
 	var line := float(_party["line"])
 	var crossed := (float(_party["standing"]) < line) != (float(was["standing"]) < line)
+	var changes := game.changes()
+	for i in range(first_change, changes.size()):
+		var c: Dictionary = changes[i]
+		if str(c["lever"]) == Party.QUESTION and int(c["value"]) == 2:
+			# Stage S36 pass 2: the vote's outcome beside the odds it was offered at ("27% chance").
+			var gone := bool(_party.get("out", false))
+			var vote := _report_line("Vote on your leadership", "%s chance · %s" % [Party.odds({"odds": _party["faced"]}), "lost" if gone else "won"],
+				"bad" if gone else "good", "party", ": ")
+			vote["news"] = true
+			out.append(vote)
+	if bool(_party.get("out", false)):
+		return out  # the party has a new leader: its standing with you is no longer news
 	if absi(now - then) >= PARTY_CLEAR or crossed:
 		var moved := _report_line("Party", "%d → %d" % [then, now], "good" if now > then else "bad", "party", "  ")
 		moved["news"] = true
 		out.append(moved)
-	var changes := game.changes()
-	for i in range(first_change, changes.size()):
-		var c: Dictionary = changes[i]
-		if str(c["lever"]) == Party.QUESTION and int(c["value"]) == 2 and not lost:
-			var won := _report_line("Vote on your leadership", "won", "good", "party", ": ")
-			won["news"] = true
-			out.append(won)
+		if first_step >= 0:
+			for cause in _party_causes(first_step):
+				out.append(_report_line(str(cause[0]), Format.signed(float(cause[1])), "good" if float(cause[1]) > 0.0 else "bad", "party", "  "))
 	var words := Party.warning(_party)
 	if words != "":
 		var warn := _report_line(words, "Party %d" % now, "bad", "party", " · ")
@@ -5738,13 +5781,42 @@ func _party_turns(was: Dictionary, first_change := 0) -> Array:
 	return out
 
 
+## Stage S36 pass 2: what moved the party's standing over the months from `first` to the last one
+## run, cause by cause, each the sum of the model's monthly figure for it, rounded to whole points:
+## [[name, total]], the answer to a challenge first, then the PARTY_CAUSES largest of the rest;
+## none that rounds to nought.
+func _party_causes(first: int) -> Array:
+	var answer := []
+	var rest := []
+	var last := game.steps_done()
+	for cause in _party.get("causes", []):
+		var values: PackedFloat64Array = game.series(str(cause[0]))
+		var total := 0.0
+		for i in range(maxi(first, 0), mini(last, values.size())):
+			if not is_nan(values[i]):
+				total += values[i]
+		total = roundf(total)
+		if total == 0.0:
+			continue
+		if str(cause[0]) == "party_part_relief":
+			answer.append([cause[1], total])
+		else:
+			rest.append([cause[1], total])
+	rest.sort_custom(func(a, b): return absf(float(a[1])) > absf(float(b[1])))
+	return answer + rest.slice(0, PARTY_CAUSES)
+
+
+## Stage S36 pass 2: the most causes of a move the report names besides an answer.
+const PARTY_CAUSES := 3
+
+
 ## Stage S36: the move in the party's standing the month's report names (a smaller one is the
 ## gauge's alone).
 const PARTY_CLEAR := 3
 
 
 ## Stage S36: a vote on your leadership lost: the game ends as an election lost ends it, on a sheet
-## with the verdict, the party's standing and the chance the vote had, and the ways on.
+## with the verdict, the chance the vote was offered at and its outcome, and the ways on.
 func _announce_leadership() -> void:
 	if lost or game.latest("party_out") != true:
 		return
@@ -5764,9 +5836,10 @@ func _announce_leadership() -> void:
 	var figures := HBoxContainer.new()
 	figures.add_theme_constant_override("separation", 32)
 	figures.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# Stage S36 pass 2: the vote as it was offered and as it fell, "27% chance · lost" (the party's
+	# standing and the chance read "100%" beside the 27% the question had given).
 	var said := [["Your government", PoliticsPanel.verdict_figure("Out of office", "bad")],
-		["Party", PoliticsPanel.verdict_figure("%d" % floori(float(_party["standing"])), "neither")],
-		["Chance of losing", PoliticsPanel.verdict_figure(Party.odds({"odds": _party["faced"]}), "neither")]]
+		["Vote on your leadership", PoliticsPanel.verdict_figure("%s chance · lost" % Party.odds({"odds": _party["faced"]}), "bad")]]
 	for pair in said:
 		var column := VBoxContainer.new()
 		column.add_child(Palette.caps(str(pair[0])))
@@ -5782,7 +5855,7 @@ func _announce_leadership() -> void:
 
 
 ## Stage S36: a leadership challenge's figures that the model states, for its question's sheet:
-## what each answer gives the party's standing ("+30"; facing the vote gives it only if you win)
+## what each answer gives the party's standing ("+30"; facing the vote "+20 if won")
 ## and the chance of losing your leadership ("35%" facing the vote, "0%" otherwise). [] for any
 ## other question. (A look ahead would give the vote's own draw away.)
 func _party_answers(name: String) -> Array:
@@ -5794,6 +5867,8 @@ func _party_answers(name: String) -> Array:
 	for v in relief:
 		party.append(Format.signed(roundf(float(v))))
 		gains.append(float(v))
+	# Stage S36 pass 2: facing the vote gives it only if you win: "+20 if won".
+	party[1] += " if won"
 	var chance := float(_party["odds"])
 	return [{"label": "Party", "texts": party, "d": gains, "better": "high"},
 		{"label": "Chance of losing", "texts": PackedStringArray(["0%", Party.odds(_party), "0%"]), "d": [0.0, chance, 0.0], "better": "low"}]

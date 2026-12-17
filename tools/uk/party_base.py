@@ -25,11 +25,15 @@ The rules, with the sizes in PARAMS:
               than the 2024 laws did (clear moves, summed over the four stances; at most
               `party_toward_most` counted the other way)
   A month's move of the laws away also costs `party_jolt` a clear move at once (and a move back
-  gives it back). A minister who resigns costs `party_resign_cost`.
+  gives it back). A minister who resigns costs `party_resign_cost`. All of that together moves
+  standing at most `party_month_most` in a month; each cause is scaled down alike, and the game's
+  report names the largest (the `party_part_*` results). The answers to a challenge come on top.
 - Rebels. A bill that moves a stance away from your party's place loses some of your own MPs to
   the noes: `party_rebels_per_move` for each clear move away, which is `party_rebel_most` times
   how far standing is below `party_rebel_from`, as a share of it. The engine counts them in the
-  vote (a lever's `rebels`, docs/spec/06-model-format-1.md), so a bill can fail on them.
+  vote (a lever's `rebels`, docs/spec/06-model-format-1.md), so a bill can fail on them. At most
+  `party_rebel_share` of your party's MPs rebel on one bill (the lever's `rebels_most`): the
+  largest real rebellions are about a third of a party.
 - Money. Political capital earned each month (before the cabinet's costs) is `party_funds_most`
   more or less, in full when your base groups' approval has risen or fallen `party_funds_full`
   points since the game began, in part below that.
@@ -105,10 +109,12 @@ PARAMS = [
     ("toward_most", "real", 2.0, "The most clear moves towards the party's places that count for standing"),
     ("jolt", "real", 3.0, "Standing lost at once for each clear move away from the party's places in a month"),
     ("resign_cost", "real", 5.0, "Standing lost when a minister resigns"),
+    ("month_most", "real", 15.0, "The most standing can move in a month, up or down, before the answers to a challenge"),
     ("line", "real", 30.0, "Below this standing the party warns of a challenge"),
     ("warning", "int", 3, "Months below the line before the party challenges you"),
     ("rebel_from", "real", 80.0, "Below this standing your MPs rebel on bills that move away from the party's places"),
     ("rebel_most", "real", 120.0, "Rebels for each clear move away from the party's places at a standing of 0"),
+    ("rebel_share", "real", 0.33, "The most of your party's MPs, as a share, that rebel on one bill"),
     ("funds_most", "real", 0.15, "The most the base's approval adds to or takes from the political capital earned each month, as a share"),
     ("funds_full", "real", 5.0, "Points of approval the base must gain or lose for the whole of that"),
     ("pay_rise", "real", 0.03, "How much more public pay is for good if you give the unions a pay rise"),
@@ -250,7 +256,8 @@ def write(out_dir: Path) -> tuple[str, str]:
                        ("pay_relief", "Standing the pay rise gives"),
                        ("vote_relief", "Standing a won vote gives"),
                        ("buy_relief", "Standing buying off the rebels gives"),
-                       ("buy_capital", "Political capital buying off the rebels costs")):
+                       ("buy_capital", "Political capital buying off the rebels costs"),
+                       ("month_most", "The most standing moves in a month before the answers to a challenge")):
         var(f"shown_{name}", "real", f"1.0 * party_{name}", what)
     add("var", "base", label="Base", doc="Whether each group is one of each party's base groups", type="bool", unit="1",
         phase="politics", dims=["bloc", "group"], expr=chain([f"({c})" for c in cases], "bloc"))
@@ -293,23 +300,65 @@ def write(out_dir: Path) -> tuple[str, str]:
         "What approval since the start does to where the party's mood puts standing", "From approval", plain=True)
     var("from_laws", "real", "0.0 - party_away_weight * max(party_away_all, 0.0 - party_toward_most)",
         "What the laws' distance from the party's places does to where its mood puts standing", "From your laws", plain=True)
-    var("target", "real", "clamp(party_level + party_from_approval + party_from_laws, 0.0, 100.0)",
+    var("target", "real", "party_level + party_from_approval + party_from_laws",
         "Where the party's mood puts standing: standing moves part of the way there each month", "Where standing is heading",
         plain=True)
     var("jolt_now", "real", "select(party_begun, 0.0 - party_jolt * (party_away_all - party_away_was), 0.0)",
         "What this month's moves of the laws did to standing at once", plain=True)
     add("state", "from_laws_was", doc="What the laws' distance from the party's places did to its mood last month",
         type="real", unit="1", phase="politics", initial=0.0, next="party_from_laws")
-    var("policy", "real", "select(party_begun, party_jolt_now + party_pace * (party_from_laws - party_from_laws_was), 0.0)",
-        "What this month's moves of the laws did to standing: at once, and through where the party's mood puts it",
-        "Party from your laws this month", plain=True)
     var("resigned", "real", "party_resign_cost * cabinet_resignations", "What ministers' resignations took from standing",
         plain=True)
+    lines.append("# What moves standing this month, cause by cause, before the month's cap.")
+    var("raw_level", "real", "party_pace * (party_level - party_standing)",
+        "The drift back to the party's own level, before the cap")
+    var("raw_base", "real",
+        f"select(party_base[bloc: {PLAYER}], party_pace * party_approval_weight * 2.0 * party_group_change / {count}.0, 0.0)",
+        "What each of your base groups' approval since the start does, before the cap", dims=["group"])
+    var("raw_poll", "real", "party_pace * party_approval_weight * party_all_change",
+        "What your party's poll rating since the start does, before the cap")
+    add("state", "away_was_each", doc="How much further each stance stood from your party's place last month", type="real",
+        unit="1", phase="politics", dims=["party_stance"], initial=0.0, next="party_away")
+    var("toward_share", "real",
+        "select(party_away_all < 0.0 - party_toward_most, party_toward_most / (0.0 - party_away_all), 1.0)",
+        "The share of the moves towards the party's places that counts (all of them up to the most)")
+    var("raw_laws", "real",
+        "0.0 - party_pace * party_away_weight * party_away * party_toward_share - party_jolt * (party_away - party_away_was_each)",
+        "What each stance's distance from your party's place does, through the party's mood and at once, before the cap",
+        dims=["party_stance"])
+    var("raw", "real",
+        "party_raw_level + sum(party_raw_base, group) + party_raw_poll + sum(party_raw_laws, party_stance) - party_resigned",
+        "What moves standing this month before the cap and before the answers to a challenge")
+    var("scale", "real", "select(abs(party_raw) > party_month_most, party_month_most / abs(party_raw), 1.0)",
+        "How much of each cause counts this month: all of it unless together they pass the month's cap")
+    lines.append("# The causes as they count (0 in the first month, when standing is drawn).")
+    var("part_level", "real", "select(party_begun, party_scale * party_raw_level, 0.0)",
+        "The drift back to the party's own level this month", "Drift to its level", plain=True)
+    glabels = dict(zip(groups, politics["dim"]["group"]["labels"]))
+    for g in BASES[PLAYER]:  # one each, for the report's months (the game reads a series of one)
+        var(f"part_base_{g}", "real", f"select(party_begun, party_scale * party_raw_base[group: {g}], 0.0)",
+            f"What {glabels[g].lower()}' approval since the start did to standing this month (one of your base groups)",
+            glabels[g], plain=True)
+    var("part_poll", "real", "select(party_begun, party_scale * party_raw_poll, 0.0)",
+        "What your party's poll rating since the start did to standing this month", "Your poll rating", plain=True)
+    for key, _, label in STANCES:
+        var(f"part_laws_{key}", "real", f"select(party_begun, party_scale * party_raw_laws[party_stance: {key}], 0.0)",
+            f"What your laws' distance from the party's place on {label} did to standing this month", label, plain=True)
+    var("part_resigned", "real", "select(party_begun, 0.0 - party_scale * party_resigned, 0.0)",
+        "What ministers' resignations did to standing this month", "Resignations", plain=True)
+    var("part_relief", "real", "select(party_begun, party_relief, 0.0)",
+        "What the answer to a challenge did to standing this month", "Leadership challenge", plain=True)
+    var("policy", "real",
+        "select(party_begun, clamp(party_raw, 0.0 - party_month_most, party_month_most)"
+        " - clamp(party_raw - party_jolt_now - party_pace * (party_from_laws - party_from_laws_was),"
+        " 0.0 - party_month_most, party_month_most), 0.0)",
+        "What this month's moves of the laws did to standing: at once, and through where the party's mood puts it,"
+        " within the month's cap", "Party from your laws this month", plain=True)
     add("state", "standing", label="Party", doc="Your party's standing with you, 0 to 100", type="real", unit="1",
         plain=True, phase="politics", initial=0.0, next="party_standing_new")
     var("standing_new", "real",
-        "clamp(select(party_begun, party_standing + party_pace * (party_target - party_standing) + party_jolt_now"
-        " - party_resigned + party_relief, party_level + party_spread * (2.0 * party_draw - 1.0)), 0.0, 100.0)",
+        "clamp(select(party_begun, party_standing + party_scale * party_raw + party_relief,"
+        " party_level + party_spread * (2.0 * party_draw - 1.0)), 0.0, 100.0)",
         "Your party's standing with you at the end of the month", "Party", plain=True)
     var("move", "real", "select(party_begun, party_standing_new - party_standing, 0.0)",
         "What standing moved this month", "Party this month", plain=True)
@@ -397,7 +446,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append("# ---------------------------------------------------------------- into the model\n")
     lines.append("[patch.var.capital_earned]\nexpr = \"{base} + party_funds\"\n")
     for lever, pairs in lever_patches.items():
-        lines.append(f"[patch.lever.{lever}]\nrebels = [{', '.join(pairs)}]\n")
+        lines.append(f"[patch.lever.{lever}]\nrebels = [{', '.join(pairs)}]\nrebels_most = \"party_rebel_share\"\n")
     text = "\n".join(lines).rstrip() + "\n"
     mod = ('# Your party\'s base (stage S36). GENERATED by tools/uk/party_base.py; do not edit.\n'
            '[mod]\nid = "party"\nname = "The party\'s base"\nversion = "1.0"\nmodel = "uk"\n'
