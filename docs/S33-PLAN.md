@@ -38,7 +38,7 @@ this stage builds the recommended one. It can be turned off in the scenario.
 |---|---|
 | S33.1 | Done |
 | S33.2 | Done |
-| S33.3 | Done on 2026-12-17: verified here; CI is the last gate |
+| S33.3 | Done on 2026-12-17: verified here, and CI green on commit `07163e8` (all six jobs) |
 
 ## Record
 
