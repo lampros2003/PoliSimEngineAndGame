@@ -64,6 +64,7 @@ static func read(game: Object, catalogue: Dictionary, play: Dictionary, capital_
 	var left: PackedFloat64Array = cell.call("cabinet_months_left")
 	var out: PackedFloat64Array = cell.call("cabinet_out")
 	var able: PackedFloat64Array = cell.call("cabinet_able_factor")
+	var policy: PackedFloat64Array = cell.call("cabinet_policy")
 	var keys: Array = members["cabinet_minister"].get("members", [])
 	var ministers := []
 	for i in keys.size():
@@ -74,6 +75,7 @@ static func read(game: Object, catalogue: Dictionary, play: Dictionary, capital_
 			"side_label": str(side_labels[s]) if s >= 0 and s < side_labels.size() else "",
 			"group": str(sides.get(side_key, "")), "loyalty": float(loyalty["values"][i]),
 			"was": float(loyalty["previous"][i]) if i < (loyalty["previous"] as PackedFloat64Array).size() else float(loyalty["values"][i]),
+			"policy": float(policy[i]) if i < policy.size() else 0.0,
 			"restless": i < restless.size() and restless[i] >= 0.5,
 			"months_left": int(left[i]) if i < left.size() else 0, "out": i < out.size() and out[i] >= 0.5,
 			"factor": able[i] if i < able.size() else 1.0, "post": int(post_of.get(i + 1, -1))})
@@ -148,9 +150,12 @@ class Pips extends Control:
 
 ## Loyalty as a gauge from 0 to 100, with an ink tick at the restless line. Above it the fill is
 ## plain ink; below it, restless, the fill is hollow with a red edge (for the worse, rule 17).
+## Stage S35: the stretch below the line is tinted for the worse on every gauge, so the tick reads
+## as the edge of it; where loyalty will be next month, while changes wait, is a ghost tick.
 class Gauge extends Control:
 	var loyalty := 50.0
 	var line := 35.0
+	var next := -1.0
 
 	func _init(width: float) -> void:
 		custom_minimum_size = Vector2(width, 16)
@@ -175,8 +180,13 @@ class Gauge extends Control:
 			draw_rect(fill.grow(-0.75), Palette.WORSE, false, 1.5)
 		else:
 			draw_rect(fill, Color(Palette.INK, 0.55))
+		# Stage S35: over the fill too, so it shows whatever the loyalty.
+		draw_rect(Rect2(0, top, size.x * clampf(line / 100.0, 0.0, 1.0), h), Color(Palette.WORSE, 0.3))
 		var x := clampf(size.x * line / 100.0, 1.0, size.x - 1.0)
 		draw_line(Vector2(x, top - 4.0), Vector2(x, top + h + 4.0), Palette.INK, 2.0)
+		if next >= 0.0:
+			var at := clampf(size.x * next / 100.0, 2.0, size.x - 2.0)
+			draw_rect(Rect2(at - 2.0, top - 3.0, 4.0, h + 6.0), Palette.PENDING, false, 1.5)
 
 
 ## The Cabinet sheet's body: a row for each post; pressing a post's button shows the back
@@ -201,6 +211,9 @@ class Sheet extends VBoxContainer:
 	var choosing := ""
 	## The post whose button takes the keyboard when the posts are shown again.
 	var focus_post := ""
+	## Stage S35: each minister's loyalty next month with the changes waiting (minister number ->
+	## loyalty); empty when nothing waits.
+	var next := {}
 	var _widths := {}
 	var _shown: Array = []
 
@@ -210,10 +223,11 @@ class Sheet extends VBoxContainer:
 
 	## Shows the cabinet as `cabinet` (Cabinet.read) has it.
 	## Built again only when something in it changed (a refresh for a lever moved leaves it).
-	func show_cabinet(cabinet: Dictionary, changes: Dictionary, month: String, left: float) -> void:
-		var now := [cabinet, changes.duplicate(), month, snappedf(left, 0.01), choosing]
+	func show_cabinet(cabinet: Dictionary, changes: Dictionary, month: String, left: float, coming := {}) -> void:
+		var now := [cabinet, changes.duplicate(), month, snappedf(left, 0.01), choosing, coming.duplicate()]
 		if now == _shown:
 			return
+		next = coming
 		data = cabinet
 		waiting = changes
 		from_month = month
@@ -248,7 +262,7 @@ class Sheet extends VBoxContainer:
 		return null
 
 	func _rebuild() -> void:
-		_shown = [data, waiting.duplicate(), from_month, snappedf(capital_left, 0.01), choosing]
+		_shown = [data, waiting.duplicate(), from_month, snappedf(capital_left, 0.01), choosing, next.duplicate()]
 		var owner_now := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 		var had_focus := owner_now != null and is_ancestor_of(owner_now)
 		for child in get_children():
@@ -256,7 +270,7 @@ class Sheet extends VBoxContainer:
 			child.queue_free()
 		if data.is_empty():
 			return
-		_widths = {"name": Palette.em(240), "ability": 60.0, "loyalty": Palette.em(170), "side": Palette.em(120),
+		_widths = {"name": Palette.em(232), "ability": 60.0, "loyalty": Palette.em(200), "side": Palette.em(112),
 			"cost": Palette.em(72)}
 		if choosing == "":
 			_posts()
@@ -283,13 +297,27 @@ class Sheet extends VBoxContainer:
 		var room := Control.new()
 		room.custom_minimum_size = Vector2(40, 0)
 		head.add_child(room)
-		var titles := [[first, "name"], ["Ability", "ability"], ["Loyalty", "loyalty"], ["Leans to", "side"], ["Bills cost", "cost"]]
+		var titles := [[first, "name"], ["Ability", "ability"], ["Loyalty", "loyalty"], ["Leans to", "side"]]
 		for t in titles:
 			var label := Palette.column_head(t[0])
 			label.custom_minimum_size = Vector2(_widths[t[1]], 0)
-			if t[1] == "cost":
-				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			head.add_child(label)
+		# Stage S35: what bills cost, headed with the political capital's coin, as the top bar has it.
+		var bills := HBoxContainer.new()
+		bills.name = "bills"
+		bills.alignment = BoxContainer.ALIGNMENT_END
+		bills.add_theme_constant_override("separation", 4)
+		bills.custom_minimum_size = Vector2(_widths["cost"], 0)
+		bills.add_child(Palette.column_head("Bills"))
+		var coin := TextureRect.new()
+		coin.texture = Palette.icon("capital", 16)
+		coin.custom_minimum_size = Vector2(16, 16)
+		coin.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		coin.modulate = Palette.MUTED
+		bills.add_child(coin)
+		Focus.tip(bills, "What bills cost in political capital")
+		head.add_child(bills)
 		var margin := MarginContainer.new()
 		margin.add_theme_constant_override("margin_left", 8)
 		margin.add_theme_constant_override("margin_bottom", 4)
@@ -413,6 +441,29 @@ class Sheet extends VBoxContainer:
 		Palette.set_type(figure, "caption")
 		figure.add_theme_font_override("font", Palette.text(600))
 		top.add_child(figure)
+		# Stage S35: last month's move beside the figure ("−8", "+3"; nothing when none).
+		var moved := floori(float(m["loyalty"])) - floori(float(m["was"]))
+		if moved != 0:
+			var move := Label.new()
+			move.name = "moved"
+			move.text = Format.signed(moved)
+			Palette.set_type(move, "caption")
+			Palette.verdict(move, "good" if moved > 0 else "bad")
+			Focus.tip(move, "Loyalty %s on last month" % move.text)
+			top.add_child(move)
+		# Stage S35: where loyalty will be next month with the changes waiting ("→ 42"), as the top
+		# bar says what bills waiting leave of the capital; a ghost tick marks it on the gauge.
+		var number := int(m["number"])
+		if next.has(number) and floori(float(next[number])) != floori(float(m["loyalty"])):
+			gauge.next = float(next[number])
+			var coming := Label.new()
+			coming.name = "next"
+			coming.text = "→ %d" % floori(float(next[number]))
+			Palette.set_type(coming, "caption")
+			var below := float(next[number]) < float(data["line"]) and float(m["loyalty"]) >= float(data["line"])
+			Palette.verdict(coming, "bad" if below else "waiting")
+			Focus.tip(coming, "Loyalty next month with the changes waiting")
+			top.add_child(coming)
 		box.add_child(top)
 		if bool(m["restless"]) and int(m["post"]) >= 0:
 			var warn := Label.new()
@@ -473,9 +524,6 @@ class Sheet extends VBoxContainer:
 		top.add_child(title)
 		add_child(top)
 		var sitting := _minister(int(p["holder"]))
-		var spacer := Control.new()
-		spacer.custom_minimum_size = Vector2(0, 8)
-		add_child(spacer)
 		if not sitting.is_empty():
 			var now := PanelContainer.new()
 			now.name = "sitting"
@@ -501,7 +549,7 @@ class Sheet extends VBoxContainer:
 			any = true
 			var row := PanelContainer.new()
 			row.name = "bench_" + str(m["key"])
-			row.add_theme_stylebox_override("panel", Palette._empty(8, 8))
+			row.add_theme_stylebox_override("panel", Palette._empty(8, 4))  # Stage S35: all six fit at 1366x768
 			var line := _figures(m, "Back benches", [], float(m["factor"]))
 			var end := Control.new()
 			end.size_flags_horizontal = Control.SIZE_EXPAND_FILL

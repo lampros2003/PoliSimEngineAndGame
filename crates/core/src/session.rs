@@ -1413,7 +1413,10 @@ impl Session {
         {
             run.set_commands(session.sim.commands());
             run.set_tracing(true);
-            if run.advance().is_ok() && run.state_hash() == session.sim.state_hash() {
+            if run.advance().is_ok()
+                && run.state_hash() == session.sim.state_hash()
+                && run.take_params(&session.sim).is_ok()
+            {
                 session.sim = run;
             }
         }

@@ -10,6 +10,13 @@ extends SceneTree
 ## go empties the post. A minister below the restless line
 ## is flagged on the strip and in the report with the months left; left there, they resign: the
 ## report says so, the post stands empty and its bills cost more.
+## Stage S35 (pass 2): the column of what bills cost is headed with the capital's coin. A bill
+## waiting names on its policy card how it moves each minister's loyalty next month ("Marsh
+## loyalty −15"), the figures the model will apply; the sheet shows where each loyalty will be
+## ("→ 42", a ghost tick on the gauge) and last month's move beside each figure. A change waiting
+## in a saved game is waiting after the load, with Undo, and counted in the top bar. The report
+## says a resignation's and a reshuffle's price as a loss ("−10.0") and a month that lost capital
+## as "Lost 5.6". All six on the back benches show at 1366x768.
 
 const Format := preload("res://scripts/format.gd")
 const Palette := preload("res://scripts/palette.gd")
@@ -48,6 +55,9 @@ func _initialize() -> void:
 		return _fail("the Chancellor's row reads %s, %s" % [_text(chancellor, "name"), _text(chancellor, "cost")])
 	if chancellor.find_child("gauge", true, false) == null or chancellor.find_child("side", true, false) == null:
 		return _fail("the Chancellor's row has no loyalty gauge or side")
+	var head: Control = panel.find_child("bills", true, false)
+	if head == null or head.find_children("*", "TextureRect", true, false).is_empty() or (head.get_child(0) as Label).text != "Bills":
+		return _fail("what bills cost is not headed \"Bills\" with the coin")
 	var faults := await _fits("the Cabinet")
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
@@ -85,9 +95,32 @@ func _initialize() -> void:
 	var part: Label = card.find_child("minister", true, false) if card != null else null
 	if part == null or not part.visible or not part.text.begins_with("Helen Marsh ") or Palette.verdict_of(part) != "good":
 		return _fail("the policy card's cost line does not name the Chancellor's part: %s" % (part.text if part != null else "none"))
+	# The bill's move to each minister's loyalty next month, as the model will apply it.
+	if not await _until(func() -> bool: return not main._next_cells.is_empty(), 600):
+		return _fail("next month with the bill waiting never came in")
+	await _settle()
+	var faults_card := _loyalty_line(card)
+	if faults_card != "":
+		return _fail(faults_card)
+	main.open_overlay("cabinet")
+	await _settle()
+	var ahead := 0
+	for row in panel.find_children("post_*", "", true, false):
+		var next: Label = row.find_child("next", true, false)
+		if next == null:
+			continue
+		ahead += 1
+		var gauge = row.find_child("gauge", true, false)
+		if not next.text.begins_with("→ ") or gauge.next < 0.0:
+			return _fail("next month's loyalty reads %s, the gauge's mark %s" % [next.text, gauge.next])
+	if ahead == 0:
+		return _fail("with a bill waiting, no minister's loyalty next month is shown")
+	main.close_overlay()
+	await _settle()
 	main.game.cancel_lever(lever)
 	main.close_popup()
 	await _settle()
+	await _until(func() -> bool: return main._loyalty_next().is_empty(), 200)
 	# A reshuffle by the keyboard: Work and Pensions, then the back benches.
 	main.open_overlay("cabinet")
 	await _settle()
@@ -101,6 +134,9 @@ func _initialize() -> void:
 	var bench: Array = panel.find_children("bench_*", "", true, false)
 	if bench.size() != 6:
 		return _fail("the back benches show %d, not 6" % bench.size())
+	for row in bench:
+		if _scrolled_away(row) or (row as Control).get_global_rect().end.y > main.size.y + 0.5:
+			return _fail("%s is not in sight at 1366x768" % row.name)
 	var alan: Control = panel.find_child("bench_alan_petrie", true, false)
 	var appoint: Button = alan.find_child("appoint", true, false)
 	var price: Control = alan.find_child("price", true, false)
@@ -133,6 +169,23 @@ func _initialize() -> void:
 		return _fail("the change waiting reads %s, %s, %s" % [_text(work, "name"), undo.text, _text(work, "post")])
 	if not main.capital_text().contains("for changes waiting"):
 		return _fail("the top bar's capital does not count the change: %s" % main.capital_text())
+	# Saved and loaded, the change is still waiting.
+	var petrie := int(main._cabinet_picks.get("work_secretary", 0))
+	main.save_path = ProjectSettings.globalize_path("user://cabinet_check.psave")
+	main.save_game()
+	await _settle()
+	main.load_game()
+	await _settle()
+	if not await _until(func() -> bool: return main._cabinet_picks.get("work_secretary", 0) == petrie, 600):
+		return _fail("after a load the change waiting is gone: %s" % [main._cabinet_picks])
+	await _settle()
+	main.open_overlay("cabinet")
+	await _settle()
+	work = panel.find_child("post_work_secretary", true, false)
+	undo = work.find_child("change", true, false)
+	if _text(work, "name") != "Alan Petrie" or undo.text != "Undo" or not main.capital_text().contains("for changes waiting"):
+		return _fail("after a load the change reads %s, %s, the top bar %s" % [_text(work, "name"), undo.text, main.capital_text()])
+	DirAccess.remove_absolute(main.save_path)
 	# The month: Alan Petrie is in post; the report says who came and who went.
 	main.close_overlay()
 	main.advance(1)
@@ -142,7 +195,36 @@ func _initialize() -> void:
 		return _fail("the report's Cabinet lines read %s" % [news])
 	if not main.report.visible:
 		return _fail("a reshuffle did not open the report")
+	var priced := _priced("Alan Petrie: appointed Work and Pensions")
+	if priced != "":
+		return _fail(priced)
 	main.report.dismiss()
+	# Last month's move beside each loyalty figure.
+	main.open_overlay("cabinet")
+	await _settle()
+	var moved := 0
+	for row in panel.find_children("post_*", "", true, false):
+		var label: Label = row.find_child("moved", true, false)
+		if label == null:
+			continue
+		moved += 1
+		if not (label.text.begins_with("+") or label.text.begins_with(Format.MINUS)):
+			return _fail("last month's move reads %s" % label.text)
+	for m in main._cabinet["ministers"]:
+		if int(m["post"]) < 0:
+			continue
+		var row: Control = panel.find_child("post_" + str(main._cabinet["posts"][int(m["post"])]["key"]), true, false)
+		var label: Label = row.find_child("moved", true, false)
+		var step := floori(float(m["loyalty"])) - floori(float(m["was"]))
+		if (label == null) != (step == 0) or (label != null and label.text != Format.signed(step)):
+			return _fail("%s's move reads %s, not %s" % [m["name"], label.text if label != null else "nothing", Format.signed(step)])
+	if moved == 0:
+		return _fail("no minister's loyalty moved in a month with a reshuffle")
+	main.close_overlay()
+	await _settle()
+	# A month that lost capital says so.
+	if main._earned_words(-5.6, 0.0) != "Lost 5.6" or main._ledger_row("Earned", -5.6) != ["Lost", "5.6", "neither"]:
+		return _fail("a month that lost capital reads %s, %s" % [main._earned_words(-5.6, 0.0), main._ledger_row("Earned", -5.6)])
 	# A scandal in the government names its minister; letting them go empties the post.
 	main.game.set_params({"scandal_sure_government_month": int(main.game.latest("months_elapsed")) + 1})
 	main.advance(1)
@@ -204,6 +286,9 @@ func _initialize() -> void:
 	news = _report_lines("Cabinet").map(func(l): return str(l["text"]))
 	if not news.has("%s: resigned as %s" % [str(lowest["name"]), str(post["label"])]):
 		return _fail("the report does not say %s resigned: %s" % [lowest["name"], news])
+	priced = _priced("%s: resigned as %s" % [str(lowest["name"]), str(post["label"])])
+	if priced != "":
+		return _fail(priced)
 	post = main._cabinet["posts"][int(lowest["post"])]
 	if int(post["holder"]) != 0 or not news.has("%s: empty · bills %s" % [str(post["label"]), Format.percent_change(0.25, 0)]):
 		return _fail("the post does not stand empty at a cost: %s" % [news])
@@ -212,7 +297,7 @@ func _initialize() -> void:
 	var empty: Control = panel.find_child("post_" + str(post["key"]), true, false)
 	if _text(empty, "name") != "No minister" or (empty.find_child("change", true, false) as Button).text != "Appoint":
 		return _fail("the empty post reads %s" % _text(empty, "name"))
-	print("cabinet_check: seven posts by C, the Chancellor's part on a policy card, a reshuffle by the keyboard with Esc back, the report's appointment, a scandal naming its minister, a restless minister on the strip and in the report, a resignation and an empty post")
+	print("cabinet_check: seven posts by C, the Chancellor's part on a policy card, a reshuffle by the keyboard with Esc back, the report's appointment, a scandal naming its minister, a restless minister on the strip and in the report, a resignation and an empty post; the bill's loyalty moves on its card and next month's loyalty on the sheet, last month's moves, the Bills coin, a change kept through a save, losses signed in the report, all six on the back benches")
 	quit(0)
 
 
@@ -254,6 +339,46 @@ func _fits(tag: String) -> Array:
 	for line in Palette.unsharp(card):
 		out.append("%s: %s" % [tag, line])
 	return out
+
+
+## The policy card's line of loyalty moves: each minister the bill moves, by the figure the model
+## will apply next month (its cabinet_policy, after the cap), with the worse mark for one taken
+## below the restless line. "" when it holds.
+func _loyalty_line(card: Control) -> String:
+	var line: Control = card.find_child("loyalty", true, false)
+	var moves: Array = main._loyalty_moves()
+	if moves.is_empty():
+		return "the bill moves no minister's loyalty next month"
+	if line == null or not line.is_visible_in_tree() or line.get_child_count() != moves.size():
+		return "the policy card does not show the loyalty moves %s" % [moves]
+	var policy: PackedFloat64Array = main._next_cells["cabinet_policy"]
+	for i in moves.size():
+		var label: Label = line.get_child(i)
+		var m: Dictionary = moves[i]
+		var number := -1
+		for x in main._cabinet["ministers"]:
+			if str(x["name"]) == str(m["full"]):
+				number = int(x["number"])
+		var want := "%s%s %s" % [str(m["name"]), " loyalty" if i == 0 else "", Format.signed(roundf(policy[number - 1]))]
+		if label.text != want:
+			return "the policy card reads \"%s\", not \"%s\"" % [label.text, want]
+		if Palette.verdict_of(label) != ("bad" if m["worse"] else "neither"):
+			return "%s's move has the mark %s" % [m["name"], Palette.verdict_of(label)]
+	return ""
+
+
+## The report's line `text` with its price as a signed loss, with the worse mark.
+func _priced(text: String) -> String:
+	for b in main.report.find_children("*", "Button", true, false):
+		if (b as Button).text != text.get_slice(": ", 0) or _text(b, "figure") != text.get_slice(": ", 1):
+			continue
+		var aside: Label = b.find_child("aside", true, false)
+		if aside == null:
+			continue
+		if not aside.text.begins_with(Format.MINUS) or Palette.verdict_of(aside) != "bad":
+			return "the report's \"%s\" costs %s, not a loss with the worse mark" % [text, aside.text]
+		return ""
+	return "the report has no priced line \"%s\"" % text
 
 
 func _scrolled_away(control: Control) -> bool:

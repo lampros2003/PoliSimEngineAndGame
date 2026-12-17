@@ -54,6 +54,8 @@ enum Request {
     Records(String, String, usize, Vec<String>, String),
     /// Stage S28: a question open now, months, tag.
     Answers(String, u64, String),
+    /// Stage S35: next month as the game stands, with the changes waiting: tag.
+    NextMonth(String),
 }
 
 /// Stage S14.3: how many levers of the effects table are computed at a time: every core
@@ -92,6 +94,8 @@ struct Looks {
     forecast: AtomicU64,
     /// Stage S28: the newest look at a question's answers asked for; older ones stop.
     answers: AtomicU64,
+    /// Stage S35: the newest look at next month asked for; older ones stop.
+    next_month: AtomicU64,
     /// Forecasts running: the effects table waits for them between months.
     forecasting: AtomicUsize,
     /// Threads looking ahead (forecasts and effects tables) that have not ended yet: a game
@@ -358,6 +362,11 @@ enum EventData {
         tag: String,
         months: u64,
         result: Result<Box<Forecast>, String>,
+    },
+    /// Stage S35: next month as the game stands, with the changes waiting.
+    NextMonth {
+        tag: String,
+        result: Result<Box<Outlook>, String>,
     },
     /// Stage S13.1: one lever of an effects table, and the end of one, each with the
     /// generation of the game it was computed for (older ones are dropped in `poll`).
@@ -717,6 +726,7 @@ fn handle(
             }
             Request::Effects(levers, months) => work.effects(session, levers, months),
             Request::Answers(dilemma, months, tag) => work.answers(session, dilemma, months, tag),
+            Request::NextMonth(tag) => work.next_month(session, tag),
         }
     }
 }
@@ -905,6 +915,39 @@ impl Work {
             }
         });
         spawned.err().map(|e| EventData::Failed(format!("cannot start the forecast thread: {e}")))
+    }
+
+    /// Stage S35: next month as the game stands, with the changes waiting (bills, answers and
+    /// parameters set), on a thread of its own: the newest request wins, and a month, a load or a
+    /// reload stops it. It does not stop a forecast, nor a forecast it.
+    fn next_month(&mut self, session: &Session, tag: String) -> Option<EventData> {
+        let looks = &self.looks;
+        let mine = looks.next_month.fetch_add(1, Ordering::SeqCst) + 1;
+        let fork = match session.fork() {
+            Ok(fork) => fork,
+            Err(e) => return Some(EventData::NextMonth { tag, result: Err(e.to_string()) }),
+        };
+        let month = looks.month.load(Ordering::SeqCst);
+        let running = Running::start(looks);
+        let alive = Alive::start(looks);
+        let (replies, looks) = (self.replies.clone(), Arc::clone(looks));
+        let spawned = std::thread::Builder::new().name("polisim-next-month".to_string()).spawn(move || {
+            let _running = running;
+            let _alive = alive;
+            let stale =
+                || looks.next_month.load(Ordering::SeqCst) != mine || looks.month.load(Ordering::SeqCst) != month;
+            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fork.run_into(&[], 1, &stale)));
+            let result = match ran {
+                Ok(Ok(Some(outlook))) => Ok(Box::new(outlook)),
+                Ok(Ok(None)) => return,
+                Ok(Err(e)) => Err(e.to_string()),
+                Err(_) => Err("internal error in the engine while looking ahead".to_string()),
+            };
+            if !stale() {
+                let _ = replies.send(Reply::Event(EventData::NextMonth { tag, result }));
+            }
+        });
+        spawned.err().map(|e| EventData::Failed(format!("cannot start the next month's thread: {e}")))
     }
 
     /// Stage S28: what each answer to the question `dilemma` would do, on a thread of its own
@@ -1289,6 +1332,25 @@ fn event_dict(event: EventData) -> VarDictionary {
             d.set("tag", tag.as_str());
             d.set("months", months as i64);
             look_ahead(&mut d, result.as_deref().map_err(String::as_str));
+        }
+        EventData::NextMonth { tag, result } => {
+            // Stage S35: `rows` (each result row's value) and `cells` (each value of one short
+            // dimension), as `latest()` and `cells()` give them, a month from now.
+            d.set("kind", "next_month");
+            d.set("tag", tag.as_str());
+            let mut rows = VarDictionary::new();
+            let mut cells = VarDictionary::new();
+            if let Ok(outlook) = &result {
+                for (name, x) in &outlook.rows {
+                    rows.set(name.as_str(), &val(*x));
+                }
+                for (name, x) in &outlook.cells {
+                    cells.set(name.as_str(), &PackedFloat64Array::from(x.as_slice()));
+                }
+            }
+            d.set("rows", &rows);
+            d.set("cells", &cells);
+            d.set("error", result.err().unwrap_or_default().as_str());
         }
         EventData::Answers { tag, dilemma, asked, result } => {
             // Stage S28: `rows`, each row name to one value per answer, in the answers' order.
@@ -1769,6 +1831,13 @@ impl PoliSim {
     /// where a question would stop the game first, 0 when another question waits now), `next`
     /// (that question, "" when every month ran), `rows` (each result row to an array of one
     /// value per answer, in order, as `latest()` gives them) and `error` ("" when it ran).
+    /// Stage S35: next month as the game stands, with the changes waiting: a "next_month" event
+    /// with this `tag`, its `rows`, `cells` and `error` ("" when it ran).
+    #[func]
+    fn request_next_month(&mut self, tag: GString) -> bool {
+        self.send(Request::NextMonth(tag.to_string()))
+    }
+
     #[func]
     fn request_answers(&mut self, dilemma: GString, months: i64, tag: GString) -> bool {
         self.send(Request::Answers(dilemma.to_string(), months.max(0) as u64, tag.to_string()))

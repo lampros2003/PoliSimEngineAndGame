@@ -59,6 +59,9 @@ var _bills: Array = []
 var _capital := -1.0
 ## Stage S35: the minister whose post this policy's bills are in ({name, post, factor}), or {}.
 var minister := {}
+## Stage S35: how the changes waiting move ministers' loyalty next month, under the first row with
+## a change waiting (show_loyalty).
+var _loyalty: HFlowContainer
 var _carries := {}
 var _rows := {}  # name -> {entry, spin, slider, now, pending, cancel, vote}
 var _units := {}  # name -> amount one unit of a money input stands for: 1, 1e6 or 1e9
@@ -988,7 +991,7 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	box.add_child(marks.against)  # stage S25: who votes against, on a line of its own under the row
 	_holder.add_child(box)
 	_rows[name] = {"entry": entry, "spin": spin, "slider": slider, "steps": steps, "top": top, "label": top.get_child(0), "now": now,
-		"pending": pending, "cancel": cancel, "marks": marks, "cost": marks.cost, "vote": marks.vote}
+		"pending": pending, "cancel": cancel, "marks": marks, "cost": marks.cost, "vote": marks.vote, "box": box}
 
 
 static func _thin_rule() -> StyleBoxLine:
@@ -1212,6 +1215,53 @@ func show_vote(name: String, preview: Dictionary, left := -1.0) -> void:
 	if _carries.get(name, true) != carries:
 		_carries[name] = carries
 		_settle_costs()
+
+
+## Stage S35: how the changes waiting move ministers' loyalty next month, after the monthly cap:
+## `moves` is [{name, full, move, worse}], `name` the minister's surname and `worse` true for one
+## the changes take below the restless line (the worse mark). Shown under the first row with a
+## change waiting: "Marsh loyalty −15", "Petrie +15".
+func show_loyalty(moves: Array) -> void:
+	var box: VBoxContainer = null
+	if not introducing:
+		for name in _rows:
+			if (_rows[name]["cancel"] as Button).visible:
+				box = _rows[name]["box"]
+				break
+	if _loyalty == null or not is_instance_valid(_loyalty):
+		_loyalty = HFlowContainer.new()
+		_loyalty.name = "loyalty"
+		_loyalty.add_theme_constant_override("h_separation", 12)
+		_loyalty.add_theme_constant_override("v_separation", 4)
+	if _loyalty.get_parent() != box:
+		if _loyalty.get_parent() != null:
+			_loyalty.get_parent().remove_child(_loyalty)
+		if box != null:
+			box.add_child(_loyalty)
+	for child in _loyalty.get_children():
+		_loyalty.remove_child(child)
+		child.queue_free()
+	_loyalty.visible = box != null and not moves.is_empty()
+	if not _loyalty.visible:
+		return
+	for i in moves.size():
+		var m: Dictionary = moves[i]
+		var item := Label.new()
+		item.name = "minister_%d" % i
+		item.text = "%s%s %s" % [str(m["name"]), " loyalty" if i == 0 else "", Format.signed(float(m["move"]))]
+		item.add_theme_font_override("font", Palette.text(600))
+		Palette.set_type(item, "caption")
+		Palette.verdict(item, "bad" if m.get("worse", false) else "neither")
+		Focus.tip(item, "%s: loyalty %s next month%s" % [str(m["full"]), Format.signed(float(m["move"])),
+			", below the restless line" if m.get("worse", false) else ""])
+		item.mouse_filter = Control.MOUSE_FILTER_PASS
+		_loyalty.add_child(item)
+
+
+## Stage S35: the loyalty line goes with the card, whether or not a row holds it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _loyalty != null and is_instance_valid(_loyalty) and _loyalty.get_parent() == null:
+		_loyalty.free()
 
 
 ## Stage S13.5: what repealing the policy would cost in political capital and the vote it

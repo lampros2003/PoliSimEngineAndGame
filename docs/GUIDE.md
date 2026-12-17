@@ -349,6 +349,10 @@ line, 35), the side they lean to, and what bills in their areas cost with them.
   saw a colleague sacked without cause. The new minister gains 10. The change takes effect next
   month and waits on the sheet with **Undo** until then; the top bar's capital counts it.
 - A scandal in your party names the minister it concerns. Letting them go empties their post.
+- Beside each loyalty figure is last month's move. While a bill or a change waits, each row shows
+  where loyalty will be next month ("→ 42") with a mark on the gauge, and the policy's card shows
+  how the bills waiting move each minister ("Marsh loyalty −15", "Petrie +15"); a red ring marks
+  one they would take below the line.
 
 The report's **Cabinet** section says who was appointed, who resigned or was let go, and who is
 restless. A scenario without a cabinet (Valmora) shows no button.

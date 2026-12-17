@@ -1089,6 +1089,21 @@ coin and **Appoint**, disabled when the capital left does not cover it. Esc goes
 posts. Appointing sets `cabinet_pick_<post>` (`set_params`); the row then shows the new minister in
 the waiting colour, "· from February", and **Undo**; the top bar's capital counts the price.
 
+Stage S35 (pass 2): the column of what bills cost is headed "Bills" with the capital's coin. Beside
+each loyalty figure is last month's move ("−8", "+3"; nothing when none), and the stretch of each
+gauge below the restless tick is tinted the worse colour. While bills or changes wait, the bridge's
+`request_next_month(tag)` runs next month on a fork with them (a `next_month` event with `rows`
+and `cells`, the newest request winning; a month, a load or a reload stops it). From it each row
+shows where loyalty will be ("→ 42", in the waiting colour, red when it falls below the line) with
+a ghost tick on the gauge, and the client takes the cabinet's changes waiting from its
+`cabinet_fresh` and `cabinet_pick`, so a saved game's come back after a load (the engine keeps the
+parameters set since the last month when it replays that month on loading). A policy card with a
+bill waiting shows under its first waiting row how the bills waiting move each minister's loyalty
+next month, the model's `cabinet_policy` after the monthly cap ("Marsh loyalty −15 · Petrie +15"),
+with the worse mark for one they take below the line. The report says a resignation's and an
+appointment's price as a signed loss with the worse mark ("−10.0"), and a month that took more
+capital than it gave "Lost 5.6" (the capital card's row "Lost").
+
 A policy's card names the minister's part of a bill's cost after the price ("Helen Marsh −0.7",
 `BillMarks.minister`): the cost less the cost with a factor of 1. A restless minister in post flies
 a pennant on the strip ("Chancellor may resign in 3 months"), which opens the sheet. The month's

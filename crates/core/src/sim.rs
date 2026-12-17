@@ -1900,6 +1900,18 @@ impl Simulation {
     }
 
     /// Current parameter values, in declaration order.
+    /// Stage S35: every parameter as `other` (a run of the same model) has it. A run replayed
+    /// from a month before ends in the same state but with the parameters of that month, and
+    /// the state hash does not cover parameters: a minister chosen since would be lost.
+    pub(crate) fn take_params(&mut self, other: &Simulation) -> Result<()> {
+        let ids: Vec<usize> =
+            (0..self.model.symbols.len()).filter(|&id| self.model.symbols[id].kind == Kind::Param).collect();
+        for id in ids {
+            self.store(id, other.value_now(id))?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn params(&self) -> Vec<(&str, Computed)> {
         let symbols = self.model.symbols.iter().enumerate();
         symbols.filter(|(_, d)| d.kind == Kind::Param).map(|(id, d)| (d.name.as_str(), self.value_now(id))).collect()
