@@ -151,13 +151,27 @@ class Stances(unittest.TestCase):
     def test_a_stance_move_leaves_the_electorates_mean_reaction_nil(self):
         # Each side counts by membership over its share of adults, and town and countryside by
         # membership less share, so the mean over the electorate is nil whatever the move.
+        # Stage S30: each side counts by its share without its drift, so its mean is its drift.
+        # The mean is nil while no group has drifted, and a group's drift less one after.
+        groups = model().dims["group"].members
+        sides = {"state": [("socialists", 1.0), ("capitalists", -1.0)],
+                 "order": [("conservatives", 1.0), ("liberals", -1.0)],
+                 "green": [("environmentalists", 1.0), ("motorists", -1.0)],
+                 "nation": [("patriots", 1.0), ("liberals", -1.0)]}
         for move in ((("sentencing", 4), ("visa_threshold", 50000)), (("basic_rate", 0.3), ("fuel_duty", 70.0)),
                      (("carbon_price", 100), ("planning_rules", 4), ("trade_barrier_eu", 0.2))):
-            sim, _ = run(move)
+            sim, rows = run(move)
             voters, belief = sim.column("voters"), sim.column("belief_standing")
+            # The month's drift, as its shares hold it (the state itself already holds the next month's).
+            drift = [a / b for a, b in zip(sim.column("group_share"), sim.column("group_undrifted_share"))]
             self.assertNotEqual(max(abs(b) for b in belief), 0.0)
             mean = sum(v * b for v, b in zip(voters, belief)) / sum(voters)
-            self.assertLess(abs(mean), 1e-12, move)
+            pull = {s: rows[-1][f"stance_{s}"] / (1.0 + abs(rows[-1][f"stance_{s}"])) for s in sides}
+            expected = sim.evaluate("belief_effect") * sum(
+                pull[s] * sum(w * (drift[groups.index(g)] - 1.0) for g, w in side) for s, side in sides.items())
+            self.assertAlmostEqual(mean, expected, delta=1e-12, msg=move)
+        sim, _ = run((("sentencing", 4), ("visa_threshold", 50000)))
+        self.assertEqual(set(sim.column("group_drift")), {1.0})  # no group drifts on order and the nation
 
 
 class Strategies(unittest.TestCase):

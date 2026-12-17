@@ -97,15 +97,19 @@ def write(out_dir: Path) -> str:
         out += [f"[var.stance_{stance}]", f'label = "{label}"',
                 f'doc = "Clear moves of policy since 2024, net, {sense}"', 'type = "real"', 'unit = "1"',
                 'plain = true', 'phase = "politics"', f'expr = "{" + ".join(terms[stance])}"', ""]
+    # Stage S30: the share divided by is the group's share without its drift
+    # (group_undrifted_share), so each side's mean over the electorate is its drift: a group that
+    # has grown with policy counts for more, and one that has shrunk for less.
     # Each group's membership over its share of all adults: above one where the group is
     # over-represented, so a stance pleases the types where its friends are many and its
     # opponents few, and the country as a whole hardly moves.
     # A stance's pull saturates at SATURATION clear moves (S s / (S + |s|)). Each side is counted by
     # its membership over its share of adults, whose mean over the electorate is one, so the
     # electorate's mean reaction to any stance move is nil: a stance moves support from one side
-    # to the other and hands out no votes of its own.
+    # to the other and hands out no votes of its own. Stage S30: that holds while no group has
+    # drifted; a side that has grown by a tenth gains a tenth more than the other side loses.
     pull = {s: f"({SATURATION!r} * stance_{s} / ({SATURATION!r} + abs(stance_{s})))" for s in REACTIONS}
-    belief = " + ".join(f"{pull[s]} * ({' + '.join(f'{w!r} * group_member[group: {g}] / group_share[group: {g}]' for g, w in groups)})"
+    belief = " + ".join(f"{pull[s]} * ({' + '.join(f'{w!r} * group_member[group: {g}] / group_undrifted_share[group: {g}]' for g, w in groups)})"
                         for s, groups in REACTIONS.items())
     out += [
         "[param.belief_effect]",
@@ -140,9 +144,9 @@ def write(out_dir: Path) -> str:
         '# a decision',
         'doc = "What groups of work and place feel of their own conditions: pay and jobs, farm incomes, rents, house prices, congestion, energy bills and strikes, each against 2024 (judgements)"',
         'type = "real"', 'unit = "1"', 'phase = "politics"', 'dims = ["voter_type"]',
-        'expr = "group_member[group: public_sector] / group_share[group: public_sector] * (0.5 * (public_real_pay - 1.0)'
-        ' + 0.2 * (public_pay_bill / public_pay_2024 - 1.0)) + group_member[group: trade_unionists] / group_share[group: trade_unionists] * (0.3 * (public_real_pay - 1.0)'
-        ' + 0.1 * (public_pay_bill / public_pay_2024 - 1.0)) + 0.05 * group_member[group: farmers] / group_share[group: farmers] * (farm_income_change)'
+        'expr = "group_member[group: public_sector] / group_undrifted_share[group: public_sector] * (0.5 * (public_real_pay - 1.0)'
+        ' + 0.2 * (public_pay_bill / public_pay_2024 - 1.0)) + group_member[group: trade_unionists] / group_undrifted_share[group: trade_unionists] * (0.3 * (public_real_pay - 1.0)'
+        ' + 0.1 * (public_pay_bill / public_pay_2024 - 1.0)) + 0.05 * group_member[group: farmers] / group_undrifted_share[group: farmers] * (farm_income_change)'
         ' - 0.2 * group_member[group: renters] * (real_rents - 1.0)'
         ' + 0.1 * group_member[group: home_owners] * (house_price_change)'
         ' - 0.05 * group_member[group: motorists] * (congestion / congestion_2024 - 1.0)'

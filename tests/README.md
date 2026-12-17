@@ -32,6 +32,12 @@ scripts that read downloads and `screen.py` (four minutes) are listed in its ski
 runs on Linux only: the generators use the platform's exp and log, whose last digits differ
 between platforms, which is also why CI checks the hindcast on Linux alone.
 
+Stage S30 added `test_core_and_drift.py` (10 tests, about 30 s): each party keeps a core vote
+that never leaves it, under the worst government that can be scripted and the most popular; the
+first month is as before to the last digit; a small change moves the vote as the fitted model
+does; over three terms of a steady lean each way each drifting group moves its way and stays
+within its range, drifts back when the policy is undone, and counts for more when it has grown.
+
 Stage S29 added `test_break_files.py` (1 test, about 7 s): `tools/break_files.py --quick`
 makes about 680 broken files from a fixed seed (29), each from a recipe (kind of damage,
 file, place): saves cut short, with a bit turned, a count made huge or a newer version;
