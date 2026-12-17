@@ -41,7 +41,7 @@ a mod.
 | `conformance/` | Frozen fixtures the engine's Rust tests read: formulas with their results, shared cases, random whole models with their hashes |
 | `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (put the bridge in the client in one step; run the client's scripted checks, each with a time limit and its own data folder), and `run_tests.py` (runs the Python tests in parallel) |
 | `bench/s0/` | Stage S0 micro-benchmarks and their recorded results |
-| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S31-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
+| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S32-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
 | `docs/data/` | Licence status of the data sources for the first real country |
 | `reports/`, `research_notes/` | The architecture research report and the notes it was written from |
 
@@ -156,12 +156,18 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S29 and S31 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
-open decision: the business decisions of S7,
-the licence pages, and three questions from his play tests): `docs/PLAN.md` says where each
-stage stands and what is needed from him, and `docs/S3-PLAN.md` to `docs/S31-PLAN.md` hold
-their milestones. Stage S30 (scandals, a core vote, drifting groups) is paused. Stage S31 (2026-12-16) is done,
-and `docs/S31-PLAN.md` holds its record: a pass over speed, bugs, look and text. It made a month and a year faster, fixed bugs
+Stages S0 to S32 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
+open decision: the business decisions of S7, the licence pages, and questions from his play
+tests): `docs/PLAN.md` says where each stage stands and what is needed from him, and
+`docs/S3-PLAN.md` to `docs/S32-PLAN.md` hold their milestones. Stages S30 and S32 (2026-12-17)
+were built together. S30 answered a Democracy 3 player: scandals can strike the government
+and the opposition, each party keeps a core vote, six groups change size slowly with the
+laws, and the cards show that a group reacts to the laws the player has moved. S32 built the
+owner's answers on the decision page: plain rings, a centre with approval, the election and
+the seats against the number to win, a new seed each game, motion when a month turns, a paper
+grain, music, and a start screen with the country's map. The game is English only for now.
+Before them, S31 (2026-12-16) was a pass over speed, bugs, look and text
+(`docs/S31-PLAN.md`). It made a month and a year faster, fixed bugs
 in the client, the bridge and the runner, gave the game the Union navy look (light grey ground, white cards, navy main
 button), put plain words on screen with no tooltip that shows a model note, removed the first-run guide, and made the
 tools run the checks and tests in parallel. Before it, S29 (2026-11-30) gave the player a size for text that works on a

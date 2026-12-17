@@ -45,10 +45,10 @@ stages.
 
 | # | Status |
 |---|---|
-| S32.1 | Built. Being judged with the rest (S32.3) |
-| S32.2 | Built. Being judged with the rest (S32.3) |
-| S32.3 | |
-| S32.4 | |
+| S32.1 | Done |
+| S32.2 | Done |
+| S32.3 | Done: three cold readers, then one pass of fixes by four agents and a second by one |
+| S32.4 | In progress |
 
 ## Record
 
@@ -89,3 +89,43 @@ stages.
   under the game. A "Music" switch in the Menu; it follows the Volume setting; silent with no
   display. Credit in `client/sounds/CREDITS.md`.
 - Pictures judged: the start screen and the Menu at 1366 by 768. They read well.
+
+### S32.3 Judge and repeat
+
+Three Sonnet readers were each given pictures only and told nothing about the game. Their
+work covered this stage and S30 together.
+
+| Reader | Read right | Missed or misread |
+|---|---|---|
+| A Democracy 3 player, on the group and policy cards | That a group reacts to laws the player has moved, and that an untouched law weighs on no one (about 65% sure) | Wanted to see what would please a group. Read a share written "22.9% → 22.1%" as past to present. A card hid half the approval figure. Fuel duty drew many lines |
+| A reader of the scandal screens | Who is hit, whether it is good or bad for the player, what each answer costs | Did not link the greyed answer to the capital left. Unsure whether "7 mo" was time left. 40% sure what the core bars meant |
+| A games reviewer, on the whole game | The board, the cards and the month's report | The board did not say how many seats are needed or whether the player is winning. Nothing warned that the next month held the election. The start screen had no picture |
+
+What was changed, each with its check:
+
+- **The goal in view.** The centre has a line under the election: "411 seats now · 326 to
+  win", with a solid green dot at or above the number to win and a hollow red ring below. It
+  reads the same row as Parliament ("If held now") and adds the governing parties. Out of
+  office, or in a model with no such row, the line is absent. Check: `feel_check`.
+- **The month before an election** is announced. With one month left the line reads
+  "Election next month" on the waiting yellow. Check: `feel_check`.
+- **Fewer lines.** A moved law draws lines to at most the five groups it moves most, the same
+  five its card lists. Check: `board_check`.
+- **The grain** is a 512 px tile, at most 4% ink, with no repeat that the eye can find.
+- **The start screen** shows the country's map in plain navy on the left and the card on the
+  right. The map hides if its half is under 160 px. Check: `start_screen`.
+- **A card beside the centre.** A card opened on the board is no wider than the room beside
+  the centre disc, so the approval figure stays in view. Check: `people_check`,
+  `policies_check`.
+- The changes to the group card, the question sheet and Parliament are in S30's record
+  (`docs/S30-PLAN.md`, S30.3).
+- The pulse on a statistic that moved much is navy. Yellow keeps its one meaning.
+
+Left as they are, by choice:
+
+- The marks on the board are explained only in the Key. The owner chose to keep the marks
+  (decision 14), and a note on the board would break "show, don't tell".
+- A policy still draws up to seven lines to statistics when pointed at. The rest of the board
+  dims while it does.
+- The board is dense. It is the game's one screen by the owner's choice in S16.
+

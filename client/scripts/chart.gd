@@ -154,11 +154,12 @@ func _range(among: Array) -> Vector2:
 		hi = maxf(hi, e.y)
 	if lo == INF:
 		return Vector2(0, 1)
+	var per := _per_of(_entry_of(among[0]), maxf(absf(lo), absf(hi))) if not among.is_empty() else 0.0
 	if lo == hi:
 		var pad := absf(lo) * 0.05 if lo != 0.0 else 1.0  # a flat line, a little room round it
 		# Stage S20: out to the gridlines either side of it, as a line that moves has (a flat line
 		# stood in a frame whose top and foot were bare, between marks that were not its ends).
-		var around := _nice_ticks(lo - pad, hi + pad)
+		var around := _nice_ticks(lo - pad, hi + pad, 5, per)
 		if around.size() < 2:
 			return Vector2(lo - pad, hi + pad)
 		var step := around[1] - around[0]
@@ -189,7 +190,7 @@ func _range(among: Array) -> Vector2:
 	# Stage S19: and again if the wider range takes wider steps (poverty's line ran from over its
 	# top gridline: the range ended at 19.85% and the marks, a tenth apart, at 19.8%).
 	for again in 3:
-		var ticks := _nice_ticks(r.x, r.y)
+		var ticks := _nice_ticks(r.x, r.y, 5, per)
 		if ticks.size() < 2:
 			break
 		var step := ticks[1] - ticks[0]
@@ -200,15 +201,11 @@ func _range(among: Array) -> Vector2:
 	return r
 
 
-static func _nice_ticks(lo: float, hi: float, wanted := 5) -> PackedFloat64Array:
+static func _nice_ticks(lo: float, hi: float, wanted := 5, per := 0.0) -> PackedFloat64Array:
 	var span := hi - lo
 	var raw := span / float(wanted)
 	var power := pow(10.0, floorf(log(raw) / log(10.0)))
-	var step := power
-	for m in [1.0, 2.0, 2.5, 5.0, 10.0]:
-		if power * m >= raw:
-			step = power * m
-			break
+	var step := _step_from(power, raw, per)
 	var ticks := PackedFloat64Array()
 	var t := ceilf(lo / step) * step
 	while t <= hi + step * 1e-9:
@@ -261,7 +258,7 @@ static func _ink_of(colour: Color) -> Color:
 ## Stage S20: the right-hand scale's range, so that its marks fall on the left one's `steps`
 ## gridlines: the smallest round step (1, 2, 2.5 or 5 of a power of ten) that spans the
 ## series' values (`extent`) in that many steps, from a whole step below its lowest.
-static func _aligned(extent: Vector2, steps: int) -> Vector2:
+static func _aligned(extent: Vector2, steps: int, per := 0.0) -> Vector2:
 	if extent.x == INF:
 		return Vector2(0, 1)
 	var lo := extent.x
@@ -274,8 +271,8 @@ static func _aligned(extent: Vector2, steps: int) -> Vector2:
 	var power := pow(10.0, floorf(log(raw) / log(10.0)))
 	for k in 12:
 		var step: float = power * [1.0, 2.0, 2.5, 5.0][k % 4] * pow(10.0, floorf(k / 4.0))
-		if step < raw:
-			continue
+		if step < raw or (per > 0.0 and _places(PackedFloat64Array([step]), per) > MOST_PLACES):
+			continue  # stage S30: and a mark of at most two places
 		var start := floorf(lo / step + 1e-9) * step
 		if start + step * steps >= hi - step * 1e-9:
 			# Centred on the line, as far as whole steps allow.
@@ -285,9 +282,44 @@ static func _aligned(extent: Vector2, steps: int) -> Vector2:
 	return Vector2(lo, hi)
 
 
+## Stage S30: the first round step (1, 2, 2.5 or 5 of a power of ten) of at least `raw` whose
+## mark needs at most MOST_PLACES places in the scale's unit `per` (0: any): 0.05% and not
+## 0.025%, which marked every gridline to three places ("23.500%" over "23.475%").
+const MOST_PLACES := 2
+
+
+static func _step_from(power: float, raw: float, per := 0.0) -> float:
+	for k in 40:
+		var step: float = power * [1.0, 2.0, 2.5, 5.0][k % 4] * pow(10.0, floorf(k / 4.0))
+		if step < raw * (1.0 - 1e-9):
+			continue
+		if per <= 0.0 or _places(PackedFloat64Array([step]), per) <= MOST_PLACES:
+			return step
+	return power * 10.0
+
+
+## Stage S30: the unit a scale's marks are counted in (as _marks has it: a percentage point, a
+## penny, a pound, a million, a billion...), for _step_from; 0 for marks in words or levels.
+func _per_of(e: Dictionary, top: float) -> float:
+	var pence := str(e.get("show_as", "")) == "pence"
+	if fmt == null or e.has("levels") or (e.has("show_as") and not pence):
+		return 0.0
+	if pence:
+		return 1.0
+	if fmt.is_rate(e):
+		return 0.01
+	var money: bool = fmt.is_money(e)
+	var per := float(fmt.minor) if money else 1.0
+	var whole_to: float = fmt.COUNT_WHOLE_TO if (fmt.counted(e) or fmt.is_plain(e) or e.get("type", "") == "int") and not money else 1e6
+	for unit in [1e12, 1e9, 1e6]:
+		if top / per >= maxf(unit, whole_to):
+			return per * unit
+	return per
+
+
 ## Stage S20: a scale's gridline values, out to both ends of its range (see _range).
-static func _ticks_for(r: Vector2) -> PackedFloat64Array:
-	var ticks := _nice_ticks(r.x, r.y)
+static func _ticks_for(r: Vector2, per := 0.0) -> PackedFloat64Array:
+	var ticks := _nice_ticks(r.x, r.y, 5, per)
 	# Stage S17.1: the gridlines at both ends of the range are drawn and marked, so no line runs
 	# outside the marked values (the ends are whole steps: see _range).
 	if ticks.size() > 1:
@@ -417,12 +449,13 @@ func _draw() -> void:
 	var r2 := _range(series.slice(1, 2)) if two else r
 	var second: Dictionary = _entry_of(series[1]) if two else entry
 	# Grid and value labels.
-	var ticks := _ticks_for(r)
+	var ticks := _ticks_for(r, _per_of(entry, maxf(absf(r.x), absf(r.y))))
 	var marks := _said_marks(ticks, entry)
 	for t in ticks:
 		_pad_left = maxf(_pad_left, font.get_string_size(str(marks[t]), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x + 16.0)
 	if two and ticks.size() > 1:
-		r2 = _aligned(_extent(series[1]), ticks.size() - 1)
+		var e2 := _extent(series[1])
+		r2 = _aligned(e2, ticks.size() - 1, _per_of(second, maxf(absf(e2.x), absf(e2.y))))
 	var ticks2 := PackedFloat64Array()
 	for i in (ticks.size() if two else 0):
 		ticks2.append(r2.x + (r2.y - r2.x) * float(i) / float(maxi(ticks.size() - 1, 1)))

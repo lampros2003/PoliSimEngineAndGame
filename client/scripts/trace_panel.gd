@@ -15,6 +15,11 @@ signal changed
 
 ## The width kept for "Compare" at the end of a row, so the figures before it line up.
 const COMPARE_WIDTH := 72.0
+## Stage S30: a row's name (it wraps onto two lines), the least of its bar and its figure, so the
+## card fits beside the board's centre (popup.gd NARROWEST).
+const NAME_WIDTH := 224.0
+const BAR_LEAST := 88.0
+const FIGURE_WIDTH := 88.0
 
 var fmt: RefCounted
 var entries := {}  # name -> catalogue entry
@@ -217,7 +222,7 @@ func show_explanation(e: Dictionary) -> void:
 		lines.append({"text": "Other", "symbol": "", "effect": rest, "tip": "", "follow": false, "row": ""})
 		biggest = maxf(biggest, absf(rest))
 	var comparing := lines.any(func(l): return l["row"] != "")
-	var widest := 110.0
+	var widest := Palette.em(FIGURE_WIDTH)  # stage S30: as a group card's figures (was 110)
 	if is_inside_tree():
 		var font := get_theme_font("font", "Label")
 		for line in lines:
@@ -232,7 +237,7 @@ func show_explanation(e: Dictionary) -> void:
 		name_button.theme_type_variation = "ReportLine"  # stage S13.6: tinted under the pointer
 		name_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Stage S14.5: a long name wraps onto a second line, never cut.
-		name_button.custom_minimum_size = Vector2(Palette.em(230), 0)  # stage S29: columns in ems
+		name_button.custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)  # stage S29: columns in ems
 		name_button.size_flags_horizontal = Control.SIZE_FILL
 		name_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_button.disabled = not line["follow"]
@@ -252,7 +257,7 @@ func show_explanation(e: Dictionary) -> void:
 			LeverPanel.with_pictogram(name_button, LeverPanel.group_pictogram(self, line["symbol"]))
 		row.add_child(name_button)
 		var bar := Bar.new()
-		bar.custom_minimum_size = Vector2(Palette.em(100), 18)
+		bar.least = Palette.em(BAR_LEAST)  # stage S30: not bar.gd's 160, which made the card 664 wide
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.set_better(better)

@@ -47,7 +47,7 @@ the start screen (`client/scripts/start_screen.gd`): every scenario with a `[pla
 under the game's `models` folder except one that says `listed = false` under `[play]` (Valmora;
 the bridge leaves it off the list and the checks open it by its path). With one country the
 card names it in the display face and gives its `summary`; a list stands there only when there
-is more than one to choose. The mods for its model (a mod that names another model is not
+is more than one to choose. The screen is in two halves: the country's map (`country_map.gd`, from the scenario's `[play.web] map`) in plain navy on the left, and the card on the right. The map is hidden when its half is under 160 pixels, or when the scenario has no map, and the card then stands in the middle. The mods for its model (a mod that names another model is not
 offered), from the game's `mods` folder and the player's own (`user://mods`, created if
 missing and named on the screen), each with a tick box and its description; a mod that cannot
 be read is shown with its error. The game is in English: the card has no choice of language
@@ -185,8 +185,8 @@ approval figure and the centre's rim move from their old values to the new ones 
 (`COUNT_TIME`). Nothing waits for it, and a month that comes mid-move starts from what is on
 screen. A run without a display skips it. At rest the board redraws nothing.
 
-**The paper.** A faint grain lies over the ground (`Palette.paper_grain`: a 256 px tile made
-once from the engine's own noise, in ink at no more than 4.5%). Cards stay white.
+**The paper.** A faint grain lies over the ground (`Palette.paper_grain`: a 512 px tile made
+once at the start from the engine's own noise, in ink at no more than 4%). Cards stay white.
 
 **Rings.** Concentric ellipses, wider than tall, fitted to the window, and a circle for the
 groups.
@@ -241,7 +241,7 @@ is pointed at and clicked anywhere on its band and gauge.
 | `policy` | Disc with a pictogram | Three tiers, from `size`: radius 17, 22 or 29 pixels at a unit of 1 | A gauge arc over three quarters of a circle from the lower left: where the first lever's value sits between its minimum and maximum (when the maximum is more than four times the starting value, and the minimum is nought, the top is twice the starting value). A short ink tick across the gauge marks where the setting stood when the game began (2024), shown only on a policy that has moved from it. A short dark yellow line on the gauge marks the change waiting, and a yellow dot on the node says one is waiting on any of its levers. A policy to be introduced, its bill waiting, is a ghost: dashed edge, faint pictogram, no gauge |
 | `indicator` | Ring with a pictogram | The same three tiers | Its ring is one ink (`rings = "kind"` in `[play.web]` colours it by kind instead: green for a good thing (`better = "high"`), red for a bad thing (`"low"`), blue for the rest). A triangle on a small badge for last month's rise or fall, green or red where `better` says which is good and ink where it does not; a pulse after a month in which it moved by at least 0.1 points (a rate) or 0.5%; the pulse is navy |
 | `group` | An arc of the group ring with a pictogram | The arc's length, as above | The approval gauge. A group with a `note` and an approval of nought shows a dash and a grey gauge |
-| `centre` | Large medallion | | The government's approval, its change, and the months to the election; the inside of its rim fills from the top as the term passes. It shows no political capital (the top bar does); a line too wide goes on two |
+| `centre` | Large medallion | | The government's approval, its change, the months to the election ("Election in N months"; with one month left "Election next month", bold on the waiting yellow; "Election this month" at nought), and a seats line, "411 seats now · 326 to win", with a solid green dot when the seats are at or above the number to win and a hollow red ring below it. The seats count the governing parties together from the `[play.web] projected` row ("If held now"), against `majority`; there is no seats line out of office or in a model with no election. The inside of its rim fills from the top as the term passes. It shows no political capital (the top bar does); a line too wide goes on two |
 
 The `introduce` kind (a dashed disc with a plus, "New policy", at the end of an area's arc)
 was removed in stage S15.1.
@@ -286,8 +286,9 @@ link read from the formulas, not measured. A small square of card by the arrowhe
   `{policy key: {group key: points}}`, built by `main.gd` from `[play.web]` `group_laws`
   (a row over the groups for each law, in units of utility) times `group_slope` (approval for
   one unit) times 100; before a table is given the weight is the effects table's step times the
-  way the law has moved. A change waiting shows its preview. The three strongest groups are
-  drawn, the line at its thickest at 2 points. A policy that has moved wears a short ink tick
+  way the law has moved. A change waiting shows its preview. The five groups the law moves
+  most are drawn (the five its card lists under "Groups now"; the three strongest before a table is
+  given), the line at its thickest at 2 points. A policy that has moved wears a short ink tick
   on its gauge at its 2024 place.
 - An indicator's links come from the policies that move it most, the same table read the other
   way, seven at most. A group's come from `movers(group)`, which returns only the laws that
@@ -336,7 +337,7 @@ be introduced.
 ## Popups
 
 `popup.gd` shows one popup at a time: a card 640 pixels wide, one column, sized to what it
-holds, that fades in and rises 8 px over 80 ms (it is placed by the node, top-bar figure or budget line that was
+holds (on the board, no wider than the room beside the centre disc, less 16 pixels each side, when that room is at least 544 em; otherwise the usual width), that fades in and rises 8 px over 80 ms (it is placed by the node, top-bar figure or budget line that was
 clicked), closes faster than it opens, and dims the board, which then ignores the pointer. Esc or a click
 outside closes it. Following something inside it (a cause, a policy, a group) replaces its
 content and offers **Back**; a section opened inside asks it to fit again. At 1920x1080 no
@@ -430,11 +431,11 @@ rows share one bar scale, the strongest first; a row too small to print is hidde
 five laws the strongest four show and the rest fold under "N more laws". There is no total and
 no row for the lumps "The government's decisions" and "Where the government stands". The built
 table comes from `main._group_drivers` and `main._law_table`. A group in
-`group_drift_movers` has its "Share of voters" heading read "22.9% → 22.1%" (the share now and
+`group_drift_movers` has its "Share of voters" heading read "23.5%, heading for 24.5%" (the share now and
 the share it is heading for) when they differ in a printed digit; inside are "Moved by" with the
 law as a link, or the stance as a link that opens Parliament at "Where the government stands"
 (the target "parliament:<section>", `PoliticsPanel.open_section`), then a chart of the share over
-time. A group with no mover (the public sector workers) has no "Moved by" row. A group that does
+time. Below "What is moving them" is a fold **One step up in**: up to five rows from `main._group_steps`, each a law in force whose next step up (`_step_up`) would move the group most, with the law's name as a link to its card, the size of the step, a signed bar and a figure in points, under the column head "In a year"; it shows once the effects table is measured. A group with no mover (the public sector workers) has no "Moved by" row. A group that does
 not drift shows its share alone. and **Households**: the bridge's `request_records(entity, flag, 8,
 columns, key)` for the group's `households` flag, with the columns `household` names, shown
 as eight pictograms (adults and children), each with a tooltip, which open **a household's
@@ -456,11 +457,10 @@ click outside when `closable`. Opening one closes the popup and any other sheet.
   its popup; its title says "at an annual rate" when amounts are shown a year. Its lines
   are the budget lines the year-ahead table may list.
 - **Parliament** (`politics_panel.gd`, only with `[play.politics]`; stage S30: a party with a
-  scandal running wears a megaphone mark and "Scandal N mo" on its row in the parties list, N
-  the months left, from the model's `scandal_running` or the row `[play.politics] scandal`
-  names; and, where `[play.web] core_vote` names a row, each party at 5% or more has a thin bar
-  in the list: pale up to its core, solid above it, and an ink tick at the core, one scale for
-  every party; a model without `core_vote` shows no bar): the House as rows of
+  scandal running wears a megaphone mark and "Scandal · N mo left" on its row in the parties list, from the model's `scandal_running` or the row `[play.politics] scandal`
+  names; and, where `[play.web] core_vote` names a row, each party at 5% or more has a bar
+  under the column "Core": the party's core vote solid in the party's colour, the rest of its
+  support lighter, one scale for every party, no tick; a model without `core_vote` shows no bar): the House as rows of
   seats by bloc, the governing blocs first, a line at `majority`; for each bloc its voting
   intention and change, its seats, and its seats if an election were held now (blocs under
   half a percent with no seats are hidden); the government, its seats, rating and turnout;
@@ -929,8 +929,8 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   YEAR" when twelve months ran and "BY <MONTH>" otherwise; "MEASURING…" with dashes until the
   figures come. The capital column is each answer's change in the model's `capital_earned` in
   the first month (a cost is negative), in whole figures. An answer that costs more capital than
-  is left, with the bills waiting paid, is drawn in the colour of the worse and its button is
-  off; when every answer would, none is marked. The other buttons work at once. An answer is
+  is left, with the bills waiting paid, has its cost in bold red and its button off, and the capital
+  column's heading gets a second line with what is left ("6.0 left"); when every answer would, none is marked. The other buttons work at once. An answer is
   not a bill: it is not voted on.
 - **A report that named a question** follows its answer: "Decide: …" under "Stopped by a
   question" becomes the answer's words as the strip has them (`_report_answered`).
@@ -952,7 +952,7 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   are rebuilt in place when it changes. It composes with the size of the screen.
 - **What grows**: cards, sheets, the month's report, the strip's line, tooltips, the start
   screen, and text drawn inside them. The board's own drawing, the top bar and
-  pennants do not. A card is 640 ems wide and a sheet its base width in ems, each up to the
+  pennants do not. A card is 640 ems wide (or the room beside the centre disc, as in Popups) and a sheet its base width in ems, each up to the
   window; a tooltip wraps at 560 ems and is never wider than the window.
 - **Settings** (`settings.gd`): `Settings.read(section, key, default, least, most)` gives the
   default for a value of the wrong kind, out of range or not finite, and for a file that
@@ -1106,7 +1106,7 @@ noted; an item whose name the model lacks is skipped.
 | `group_slope` | Stage S30.3: one value over the group dimension: points of a group's approval for one unit of utility, now. A figure in points is the slope times the term times 100 | none |
 | `group_drift` | Stage S30.2: a table of four values over the group dimension, `drift` (a group's size against the first month, 1 at the start), `target` (where it is heading), `least` and `most` (its range; 1 and 1 for a group that does not drift) | none: no drift shown |
 | `group_drift_movers` | Stage S30.2: a table from a drifting group's key to the one thing that moves it: a board entry's key, or a stance's row | none |
-| `core_vote` | Stage S30.2: a value over the bloc dimension: each party's core vote, on the scale of the voting intention. The parties list on the Parliament sheet draws a bar for each party at 5% or more, pale up to its core, solid above, with an ink tick at the core | none: no bar |
+| `core_vote` | Stage S30.2: a value over the bloc dimension: each party's core vote, on the scale of the voting intention. The parties list on the Parliament sheet draws a bar for each party at 5% or more, the core solid in the party's colour and the rest of its support lighter | none: no bar |
 | `balance` | The result row a policy's links always include when it moves it | `budget_balance` |
 | `group_share` | The value over the group dimension that gives each group's share, from which a group's place in the dimension is found | `group_share` |
 | `groups` | A list of interest groups, each a table (below) | none: no groups |

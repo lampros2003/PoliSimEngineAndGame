@@ -17,12 +17,19 @@ var down_colour := Palette.WORSE
 var marked := true:
 	set(value):
 		marked = value
-		custom_minimum_size = Vector2(160, 18) if marked else Vector2.ZERO
+		custom_minimum_size = Vector2(least, 18) if marked else Vector2.ZERO
 		queue_redraw()
+## Stage S30: the least width of a marked bar; a caller in a narrow card gives less (a statistic's
+## "Why it moved last month" gives 88 ems, so the card keeps clear of the board's centre).
+var least := 160.0:
+	set(value):
+		least = value
+		if marked:
+			custom_minimum_size = Vector2(least, 18)
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(160, 18) if marked else Vector2.ZERO
+	custom_minimum_size = Vector2(least, 18) if marked else Vector2.ZERO
 
 
 ## Stage S19: the one rule of colour in a statistic's popup. Which side of the centre line a

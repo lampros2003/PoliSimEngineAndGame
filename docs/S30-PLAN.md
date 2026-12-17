@@ -61,10 +61,10 @@ Asked the same day, each point with its three readings, the owner chose:
 
 | # | Status |
 |---|---|
-| S30.1 | In progress (resumed 2026-12-16). On 2026-12-13 the agent had edited seven lines of the voters' generator when a usage limit stopped it. Those lines were set aside and the tree restored |
-| S30.2 | In progress (resumed 2026-12-16) |
-| S30.3 | In progress (resumed 2026-12-16) |
-| S30.4 | |
+| S30.1 | Done. The first try, on 2026-12-13, was stopped by a usage limit after seven lines; those were set aside and the work started again on 2026-12-16 |
+| S30.2 | Done |
+| S30.3 | Done: a reader from Democracy 3, given pictures only, worked out the rule |
+| S30.4 | In progress |
 
 On 2026-12-16 the owner asked for stage S31 (speed, bugs, look and text). S30 is built after
 it.
@@ -145,10 +145,10 @@ the state: a market lean breeds socialists). A group that has grown counts for m
 All in `tests/test_core_and_drift.py`. The four UK runs' hashes were recorded again: the new
 states are part of every state hash.
 
-**The screens.** Parliament's list of parties has a thin bar for each party of 5% or more:
-pale up to its core, solid above, a tick at the core. A drifting group's card shows its
-share of voters, where it is heading under the present laws ("22.9% → 22.1%"), what moves it
-as a link, and the share over time. Smokers are back on the ring, so their card can be
+**The screens.** Parliament's list of parties has a "Core" column with a thin bar for each
+party of 5% or more: the core solid, the rest of its support lighter. A drifting group's
+card shows its share of voters, where it is heading under the present laws ("23.5%, heading
+for 24.5%"), what moves it as a link, and the share over time. Smokers are back on the ring, so their card can be
 opened.
 
 Left for the owner (`docs/DECISIONS.md`, 17): the core is about a fifth of a party's vote,
@@ -185,3 +185,23 @@ groups reacting now.
   now" with the groups it moves and their points. The words "as now" for a 2024 setting read
   "2024 rates" or "As in 2024".
 - Parliament's stance scales caption their middle "2024".
+
+**Read cold.** A Sonnet reader who knows Democracy 3 was given eight pictures of the cards
+and nothing else. The reader said a group reacts to the laws the player has moved, for as long as
+they stay moved, and that alcohol duty, untouched, weighs on no one, and was about 65% sure.
+That meets this stage's test. Two more readers took the scandal screens and the whole game
+(`docs/S32-PLAN.md`, S32.3). What they missed was changed:
+
+- **What would move a group.** The group card has a fold "One step up in": up to five laws,
+  each a link, with the size of one step up, a bar and a figure in points under "In a year".
+  The figures come from the board's effects table, so nothing new is measured. A law at its
+  top or a yes/no law is left out. Check: `people_check`.
+- **Where a share is going.** The share's heading reads "23.5%, heading for 24.5%". It was
+  "22.9% → 22.1%", which was read as past to present. Check: `people_check`.
+- **An answer out of reach.** The capital column's heading gets a second line with what is
+  left ("6.0 left") over the cost in red and the button that is off. Check: `dilemma_check`.
+- **A scandal's time.** The mark in Parliament reads "Scandal · 3 mo left". Check:
+  `situations_check`.
+- **The core.** The parties table has a "Core" column. The core is the solid part of a
+  party's bar and the rest of its support is lighter. Check: `politics_check`.
+

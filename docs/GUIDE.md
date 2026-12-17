@@ -14,7 +14,8 @@ puts a question to you in the third month.
 
 On Windows, unpack the download and run `PoliSim.bat`. Windows may warn that the
 publisher is unknown, because the build is not signed: choose "More info", then "Run
-anyway". The start screen shows the United Kingdom and its mods: tick any you want and
+anyway". The start screen shows the country's map on the left, in navy, and on the right a card
+with the United Kingdom and its mods: tick any you want and
 choose **New game**, or choose **Load** to open your saved game. The game is in English. Each
 new game has a seed of its own, so its chance events (a scandal, a flood) fall in other
 months from game to game; a saved game keeps its seed. The UK opens at the start of January 2025, with the first month already
@@ -36,7 +37,7 @@ report, the notices and the popups float over it.
 | Outer rim | **Policies**, as discs, in arcs by area: Economy, Tax, Welfare, Health, Education, Law and order, Transport, Environment and energy, Housing, Foreign and trade. The area's name is set along the rim |
 | Middle | **Indicators** (statistics), as rings: the figures your policies move, in the sector of their area (in two rows where the sector is crowded). They run from GDP and unemployment to crime, school results, homelessness, rents and energy bills |
 | Group ring | **Groups** of voters: one circle of arcs round the centre, one arc a group, 27 in seven families (Beliefs, Work, Homes and places, Ages, Incomes, Families, Ways of life), the families apart and named once inside the circle. Within its family, an arc is as long as the group's share of the electorate, and never too short for its pictogram |
-| Centre | The government: its approval (your party's poll rating) and its change, and the months to the election; its rim fills as the term passes. Click it to open Parliament |
+| Centre | The government: its approval (your party's poll rating) and its change, and the months to the election, then the seats your government would win if an election were held now against the 326 it takes ("411 seats now · 326 to win", with a green dot when you are at or above it and a red ring when below). Its rim fills as the term passes, and with one month left the election line reads "Election next month" in yellow. Click it to open Parliament |
 | The strip under the top bar | **Situations** in force (a recession, a record waiting list) as pennants, and questions put to you and your answers while they last. A situation also flies a small pennant on the statistic that set it off |
 
 The UK starts with 40 policies in force on the rim and 41 statistics inside them. The 15
@@ -95,8 +96,8 @@ game has its links at once, from the table kept in the save. Only the strongest 
 up to seven indicators for a policy, and always the budget balance if the policy moves it.
 A line from a policy to a group is drawn only while the law stands away from its 2024
 setting or has a change waiting; a law you have not touched has no line to any group.
-A thicker line means more points of the group's approval, and at most three groups are
-shown.
+A thicker line means more points of the group's approval, and at most five groups are
+shown, the same five the policy's card lists.
 
 **The key** ("?" on the top bar, or K, or **Menu**, then **The key**) is one page on what
 every shape, colour and arc means, drawn by the board's own code.
@@ -140,7 +141,7 @@ point on the basic rate costs 6.2 and a quarter off the NHS 27.5. You start with
 below, all of it at 40%; in a coalition only your party's rating counts) and 2 more in the
 first year of a parliament, up to 100: about 4 a month at 30%. Your capital is always on
 the top bar, beside your approval, with what the bills waiting will cost; it turns red when
-they cost more than there is. The centre of the board shows it too. The popup says what the
+they cost more than there is. The popup says what the
 bill costs and what it would leave; a bill that costs more than is left when its turn comes is not put to the
 Commons, and the game tells you in the month's report.
 
@@ -248,8 +249,8 @@ have moved it from its 2024 setting, and for as long as it stays there; put back
 nothing. With more than five laws the rest fold under "N more laws". Some groups grow or
 shrink slowly with your laws (smokers, public sector workers, trade unionists, home owners,
 renters, socialists and capitalists). The heading **Share of voters** then shows the share now
-and the share it is heading for ("22.9% → 22.1%"), and the card says what moves it and charts
-the share over time. Under **Households** stand eight households drawn from the group, as
+and the share it is heading for ("23.5%, heading for 24.5%"), and the card says what moves it and charts
+the share over time. Under it, **One step up in** lists up to five laws whose next step up would move the group most, each with the size of the step and its effect in points in a year. Under **Households** stand eight households drawn from the group, as
 figures for adults and children; click one for its account for the year: earnings,
 pensions, income tax, National Insurance, benefits and net income, before housing costs.
 The households are synthetic, so they stand for the group and are not real people.
@@ -308,10 +309,9 @@ House of Commons as rows of seats by bloc, the polls for the nine blocs with the
 last month and the seats each would win if an election were held now, the month of the next
 general election, the issues voters weigh beyond the economy (health, education, policing,
 the environment) against the last election, and the country by group; click a group's row
-for its popup. In the list of the parties, each one with 5% or more has a thin bar: pale up to its
-core vote, solid above it, with a tick at the core, all on one scale. Each party has a core
-of voters that never leaves it, whatever you do, so no party falls below its tick. A party with a scandal
-running wears a megaphone and "Scandal N mo". It opens on **Where the government stands**: the four stances as scales, each
+for its popup. In the list of the parties, each one with 5% or more has a bar under the heading Core, all on one scale. The solid part of the bar is the party's core,
+the voters who never leave it, whatever you do; the lighter part is the rest of its support. A party with a scandal
+running wears a megaphone and "Scandal · 3 mo left" (the months it has left). It opens on **Where the government stands**: the four stances as scales, each
 with its marker where the government stands now, its middle marked "2024", its ends named with their belief groups and
 their approval, and what moved it last ("last moved by Sentencing, March 2025"). **The country
 by place** lists the seven regions with their share of adults, their backing for the
@@ -391,7 +391,7 @@ two or more answers. Each answer says what it does, and beside it are its figure
 would leave approval (always) and, where the answers differ in them, the Budget balance,
 political capital and the two groups they move most, by the month the game would next stop to ask you something ("By September 2025"; "In a year"
 when nothing would stop it). They are the engine's own look ahead, and arrive a moment
-after the sheet; you can answer before they do. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have is in red, and its button is off. No
+after the sheet; you can answer before they do. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
 month runs until you answer; you can close the sheet to look at the board first, and
 **Decide** (the yellow pennant on the strip, and the Next month button while a question
 waits) asks again. Your answer takes effect the next month, for good or for the months it
@@ -405,7 +405,7 @@ with heavy borrowing. Scandals are chances too. When one strikes your own govern
 partner of it, the question is "Decide: …" (an expenses claim, a contract, messages, a
 minister's conduct, or a partner's minister), and your answer shows as "Your answer to …".
 When an opposition party has a scandal it is good news: the strip and the month's report say
-so, and Parliament marks that party's row with a megaphone and "Scandal N mo", the months it
+so, and Parliament marks that party's row with a megaphone and "Scandal · 3 mo left", the months it
 has left. Each new game has its own seed, so the chances come in other months in other games.
 
 ## Keys

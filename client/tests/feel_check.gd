@@ -18,7 +18,9 @@ extends SceneTree
 ## when the pennants are more than the room. Stage S27: a report of fifteen lines at 1366x768
 ## stays inside the window, its lines scrolling under its head with the sign of more below.
 ## Stage S32: the centre without political capital, its rim the term gone; plain rings by default;
-## no motion without a display; a figure counted part-way; the paper's grain, faint.
+## no motion without a display; a figure counted part-way; the paper's grain, faint. The election
+## line: "Election in N months", "Election next month" on the waiting yellow (the early election),
+## "Out of office" once lost; none and no seats line in Valmora, which has no election.
 
 const Format := preload("res://scripts/format.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -312,6 +314,40 @@ func _initialize() -> void:
 			return _fail("%s is blank after the opening month" % key)
 	if Sound.players() != 0:
 		return _fail("a sound player was made in a headless run")
+	# Stage S32: the centre's election line. Many months left: "Election in N months", not waiting.
+	var far := str(board.centre.get("election", ""))
+	if not RegEx.create_from_string("^Election in [0-9]+ months$").search(far) or board.centre.get("election_soon", true):
+		return _fail("the centre's election with many months left: '%s', soon %s" % [far, board.centre.get("election_soon")])
+	# One left (the early election, which falls in the game's second month): "Election next month",
+	# drawn on the waiting yellow. Once it is held and lost: "Out of office", with no seats line.
+	# "Election this month" stands only for a month whose election is not yet held, which play does
+	# not reach (the month that holds it shows its result).
+	main.start(main.find_file("models/uk/scenarios/early_election.toml"))
+	await _settle()
+	main.advance(1)
+	await _settle()
+	if str(board.centre.get("election", "")) != "Election next month" or not board.centre.get("election_soon", false) \
+			or int(board.centre.get("months", -1)) != 1 or board.term_gone() >= 1.0 and false:
+		return _fail("the centre one month before the election: %s" % [board.centre])
+	for i in 6:
+		var put: Array = main.unanswered_dilemmas()
+		if put.is_empty():
+			break
+		main.answer_dilemma(str(put[0]["name"]), 1)
+		await _settle()
+	main.advance(1)
+	await _settle()
+	var after := str(board.centre.get("election", ""))
+	if board.centre.get("election_soon", false) or board.centre.has("seats") != (after != "Out of office") \
+			or not (after == "Out of office" or RegEx.create_from_string("^Election in [0-9]+ months$").search(after)):
+		return _fail("the centre after the election month: %s" % [board.centre])
+	# A model with no election: no election line and no seats line.
+	main.start(main.find_file("models/valmora/scenarios/term.toml"))
+	await _settle()
+	main.advance(1)
+	await _settle()
+	if board.centre.has("election") or board.centre.has("seats") or board.centre.get("election_soon", false):
+		return _fail("Valmora's centre: %s" % [board.centre])
 	print("feel: the awaiting state at step 0 everywhere; no negative noughts; Space ran a month whose report lists %d lines (%s); links held steady under the pointer (%d change); the report floats and is told once; B, P, Esc, K and a focused field behave; a start-screen game opens with its first month played; %d sounds asked for, none played headless" % [
 		lines.size(), " / ".join(lines.slice(0, 3)), changes, Sound.asked.size()])
 	while main.effects_running:
