@@ -784,10 +784,13 @@ func _answer() -> void:
 	main.report.dismiss()
 
 
+## The wait after the window is given a size: 600 ms of the scene tree's own time, then two
+## frames. The game holds its scale to the window a quarter second after the last change of
+## size, on that same clock. A wait by the wall clock ended early when one slow frame took
+## all of it, before the game's timer had run once (CI, stage S32).
 func _resized() -> void:
-	var until := Time.get_ticks_msec() + 600
-	while Time.get_ticks_msec() < until:
-		await process_frame
+	await create_timer(0.6).timeout
+	await _frames(2)
 
 
 func _name(code: Key) -> String:
@@ -834,11 +837,12 @@ func _ctrl(code: Key) -> void:
 	await _key(code, code == KEY_PLUS, true)
 
 
+## 400 ms of the scene tree's own time, the clock a card's fade runs on, then two frames. By
+## the wall clock one slow frame could end the wait before the fade had moved (stage S32).
 func _opened() -> void:
 	await _settle()
-	var until := Time.get_ticks_msec() + 400
-	while Time.get_ticks_msec() < until:
-		await process_frame
+	await create_timer(0.4).timeout
+	await _frames(2)
 
 
 func _frames(n: int) -> void:

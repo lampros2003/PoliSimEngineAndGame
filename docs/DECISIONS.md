@@ -46,8 +46,8 @@ nothing.
 - Whether a stage's pull request should be opened and merged without asking once CI is green.
   He has asked for it each time so far ("open the pull request and merge it"); a standing
   word from him would save the asking. It is not on the page because a page's answers are a
-  record, and this one changes what the session may do. Stages S21 to S32 are on the working
-  branch and no pull request is open.
+  record, and this one changes what the session may do. Stages S21 to S32 were merged on
+  2026-12-17 as pull request 6, at his word.
 
 ## Settled
 

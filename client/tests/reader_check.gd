@@ -411,11 +411,12 @@ func _key(code: Key, shift := false) -> void:
 	await process_frame
 
 
+## 400 ms of the scene tree's own time, the clock a card's fade runs on, then two frames. By
+## the wall clock one slow frame could end the wait before the fade had moved (stage S32).
 func _opened() -> void:
 	await _settle()
-	var until := Time.get_ticks_msec() + 400
-	while Time.get_ticks_msec() < until:
-		await process_frame
+	await create_timer(0.4).timeout
+	await _frames(2)
 
 
 func _frames(n: int) -> void:
