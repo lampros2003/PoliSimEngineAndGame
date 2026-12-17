@@ -357,6 +357,33 @@ line, 35), the side they lean to, and what bills in their areas cost with them.
 The report's **Cabinet** section says who was appointed, who resigned or was let go, and who is
 restless. A scenario without a cabinet (Valmora) shows no button.
 
+## Your party
+
+In a UK game your own party has a say. Its **base groups** stand behind it (for the centre-left,
+trade unionists and public sector workers; Parliament lists every party's), and it has a fixed
+place on each belief. Parliament shows it under the government's figures: **Your party**, its standing with you on
+a gauge from 0 to 100, last month's move, and the base groups with their approval and its change
+since the start. On each scale of **Where the government stands** a ring in your party's colour
+marks its place; where your laws stand further from it than the 2024 laws did, the stretch between
+is shaded red. A base group's card wears a tag ("Centre-left base").
+
+- **Standing** moves each month, by 15 at most. Your base groups' approval counts twice; laws
+  that leave the party's places cost standing, and a minister who resigns costs 5. The month's
+  report names what moved it ("Your laws: State or market −6"). While a bill waits, the policy's
+  card shows what it does to standing next month, first on its line ("Party −4", the ministers'
+  moves after it under "Cabinet"), and Parliament shows where standing will be ("→ 63").
+- **Rebels.** Below 80, some of your own MPs vote against a bill that leaves the party's place,
+  at most a third of them. The card shows them on the vote line ("✓ 615–35 · 18 rebels"); enough
+  of them can vote a bill down ("✕ 310–340 · 118 rebels").
+- **Money.** A base that likes you adds up to 15% to the political capital you earn each month,
+  and one that does not takes as much away. The month's report says so ("your base −0.1").
+- **A challenge.** Below 30, the strip warns "Leadership challenge in 3 months". If standing is
+  still below the line when the months run out, the party challenges you. Give the unions a pay
+  rise (3% for good, about £9bn a year; standing +30), face the vote (the sheet gives the chance
+  of losing; lose and the game ends, win and standing +20), or buy off the rebels (15 political
+  capital; standing +15). The next report shows the answer's figure as its own row
+  ("Leadership challenge +30") beside the month's other moves.
+
 ## The Budget and Parliament
 
 **Budget** in the top bar opens a sheet with every payment into the government (revenue) and

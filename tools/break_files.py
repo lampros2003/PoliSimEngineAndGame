@@ -308,8 +308,8 @@ def engine_save_fields(data: bytes, start: int = 0) -> list:
 
 
 def session_fields(data: bytes) -> list:
-    """(offset, size, what) of every count and length in a saved game (session.rs, version 7
-    or 8), and those of the engine saves inside it."""
+    """(offset, size, what) of every count and length in a saved game (session.rs, version 7,
+    8 or 9), and those of the engine saves inside it."""
     fields = [(8, 4, "version")]
     pos = 12
     version = int.from_bytes(data[8:12], "little")

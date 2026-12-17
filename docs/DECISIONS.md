@@ -14,7 +14,6 @@ nothing.
 
 ## Now
 
-21 is asked in the session: what "core voter base" should mean, now that the core vote is removed.
 
 | # | Decision | Options | As now | Recommended, and why |
 |---|---|---|---|---|
@@ -40,15 +39,16 @@ nothing.
 
 ## Asked in the session, not on the page
 
-- 21. What "core voter base" should mean. The core vote of S30 was removed at his word in
-  S34. Nothing takes its place until he says.
-- 22. Whether the cabinet's sizes feel right in play (`docs/S35-PLAN.md`, Rules and sizes):
-  the price of a reshuffle, how fast loyalty moves, the cost of a resignation.
+- Nothing open here.
 
 ## Settled
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-17 | 21. What "core voter base" should mean | A mix: each party has base groups, and your own party holds you to its beliefs, as with the unions and New Labour. Stage S36 (`docs/S36-PLAN.md`) |
+| 2026-12-17 | 22. Whether the cabinet feels right | It feels right |
+| 2026-12-17 | What to build after the cabinet | Polish what is there, after S36 |
+| 2026-12-17 | 10. Outside testers | He will find people himself |
 | 2026-12-17 | 15. Which colours the game wears | Commons green. Built in S34 |
 | 2026-12-17 | 16. The first-game guide | Stays out |
 | 2026-12-17 | 17. The size of the core vote | None, and the core removed: "this is not waht a core constituency is very bad choice remove this". Done in S34 |

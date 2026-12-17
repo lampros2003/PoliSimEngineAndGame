@@ -15,6 +15,7 @@ const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
 const Format := preload("res://scripts/format.gd")
+const Party := preload("res://scripts/party.gd")  # stage S36
 const Bar := preload("res://scripts/bar.gd")  # stage S26: a change's verdict, as the top bar's
 
 ## One colour per bloc, in the dimension's order.
@@ -110,6 +111,11 @@ var _place_rows: Array = []
 ## Stage S18.4: the country as a map beside the table of places (where the scenario names one:
 ## [play.web] map), and the place marked out on both: under the pointer on either.
 var place_map: Control
+## Stage S36: your party's block under the map, and every party's base groups under the parties.
+var party_block: Party.Block
+var _bases: GridContainer
+var _parties_fold: Control
+var party := {}
 var place_chosen := -1
 ## Group key -> {label, row, approval}, for the ends of the stances' scales; and what moved a
 ## stance last: stance row -> words (set by the screen).
@@ -177,6 +183,10 @@ func _ready() -> void:
 	_issues.add_theme_constant_override("separation", 4)
 	_issues.visible = false
 	box.add_child(_issues)
+	# Stage S36: your party's block, under the government's figures.
+	party_block = Party.Block.new()
+	party_block.group_pressed.connect(func(key: String, origin: Rect2) -> void: group_pressed.emit(key, origin))
+	box.add_child(party_block)
 	_bar = Control.new()
 	_bar.custom_minimum_size = Vector2(600, Palette.em(164))  # stage S23: 14 more for the rule's words over the House
 	_bar.draw.connect(_draw_bar)
@@ -198,7 +208,20 @@ func _ready() -> void:
 	var folds := VBoxContainer.new()
 	folds.add_theme_constant_override("separation", 0)
 	box.add_child(folds)
-	folds.add_child(_section("The parties", _grid))
+	# Stage S36: under the parties, each one's base groups.
+	var parties := VBoxContainer.new()
+	parties.name = "parties"
+	parties.add_theme_constant_override("separation", 16)
+	parties.add_child(_grid)
+	_bases = GridContainer.new()
+	_bases.name = "bases"
+	_bases.columns = 2
+	_bases.add_theme_constant_override("h_separation", 16)
+	_bases.add_theme_constant_override("v_separation", 4)
+	_bases.visible = false
+	parties.add_child(_bases)
+	_parties_fold = _section("The parties", parties)
+	folds.add_child(_parties_fold)
 	_stances = VBoxContainer.new()
 	_stances.name = "stances"
 	_stances.add_theme_constant_override("separation", 12)
@@ -309,7 +332,7 @@ func build_groups(board: Control, web := {}, folder := "") -> void:
 	# Stage S15.3: the stances open first where there are any (the House above shows the
 	# parties); else the parties' table.
 	if web.get("stances", []).is_empty():
-		_open_fold(_grid.get_parent())
+		_open_fold(_parties_fold)
 	else:
 		_open_fold(_stances_fold)
 	_build_places(web.get("places", []))
@@ -444,7 +467,12 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	var body := Palette.text(500)
 	var strong := Palette.text(600)
 	var value := float(info["value"])
-	var span := maxf(3.0, ceilf(absf(value) * 1.2))
+	# Stage S36: your party's place on the scale, where the game has the party's base.
+	var row := str(item.get("row", ""))
+	var places: PackedFloat64Array = party.get("places", {}).get(row, PackedFloat64Array())
+	var player := int(party.get("player", 0))
+	var mine := places[player] if player < places.size() else NAN
+	var span := maxf(3.0, ceilf(maxf(absf(value), 0.0 if is_nan(mine) else absf(mine)) * 1.2))
 	# Stage S29: the ends' words, the figures and the lines under the scale grow with the text (k).
 	var em := Palette.text_scale
 	var caps_px := Palette.type_size("caps")
@@ -463,6 +491,22 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	c.draw_string(body, Vector2(x0 - numbered, y + roundf(5.0 * em)), Format.signed(-span), HORIZONTAL_ALIGNMENT_RIGHT, numbered - 8.0, caps_px, Palette.MUTED)
 	c.draw_string(body, Vector2(x1 + 8.0, y + roundf(5.0 * em)), Format.signed(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, caps_px, Palette.MUTED)
 	var mx := lerpf(x0, x1, (clampf(value, -span, span) + span) / (2.0 * span))
+	# Stage S36: your party's place, a ring in its colour on the line, named under it; the stretch
+	# from it to the laws tinted for the worse where the laws stand further from it than in 2024.
+	if not is_nan(mine):
+		var party_x := lerpf(x0, x1, (clampf(mine, -span, span) + span) / (2.0 * span))
+		if float(party.get("away", {}).get(row, 0.0)) > 0.05:
+			c.draw_rect(Rect2(minf(party_x, mx), y - 3.0, absf(party_x - mx), 6.0), Color(Palette.WORSE, 0.45))
+		c.draw_circle(Vector2(party_x, y), 7.0, BLOC_COLOURS[player % BLOC_COLOURS.size()])
+		c.draw_circle(Vector2(party_x, y), 7.0, Palette.INK, false, 1.5, true)
+		var said := "party"
+		var said_w := body.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px).x
+		var mid := (x0 + x1) / 2.0
+		var at := party_x - said_w / 2.0
+		# Clear of the middle's "2024": beside it, on the party's side.
+		if absf(party_x - mid) < roundf(40.0 * em):
+			at = mid + roundf(24.0 * em) if party_x >= mid else mid - roundf(24.0 * em) - said_w
+		c.draw_string(body, Vector2(at, y + roundf(21.0 * em)), said, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.MUTED)
 	var marker := PackedVector2Array([Vector2(mx, y - 3), Vector2(mx - 9, y - 18), Vector2(mx + 9, y - 18)])
 	c.draw_colored_polygon(marker, Palette.WAITING)
 	marker.append(marker[0])
@@ -537,7 +581,7 @@ func _build_map(file: String, folder: String, list: Array) -> void:
 ## one). `months` is the months to the election, or null.
 func opening(months: Variant) -> void:
 	if months != null and int(months) > 0 and int(months) <= 6:
-		_open_fold(_grid.get_parent())
+		_open_fold(_parties_fold)
 
 
 ## Stage S30: the section of the scales of where the government stands, by its title.
@@ -883,11 +927,53 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	if turnout != null:
 		figures.append(["turnout", "Turnout", fmt.percent(float(turnout)), "", "nothing", "If an election were held now"])
 	_show_figures(figures, labels, government_at)
+	_show_bases()  # stage S36: the parties in view may have changed
 	_show_issues(cells_of)
 	_show_groups(latest, previous)
 	_bar.set_meta("majority", majority)
 	_bar.queue_redraw()
 	_bar.accessibility_name = house_said(labels, _seats, _governing, majority)
+
+
+## Stage S36: your party's block (its standing, `next` where it will be next month while changes
+## wait, below 0 for none, and its base groups), each party's base groups under the parties, and
+## your party's place on each stance's scale. {} for a game without the party's base.
+func show_party(data: Dictionary, next := -1.0) -> void:
+	party = data
+	var player := int(data.get("player", 0))
+	party_block.show_party(data, next, BLOC_COLOURS[player % BLOC_COLOURS.size()])
+	_show_bases()
+	for info in stance_rows:
+		(info["control"] as Control).queue_redraw()
+
+
+## Stage S36: each party's base groups, under the parties' table: a row for each party in view.
+func _show_bases() -> void:
+	for child in _bases.get_children():
+		_bases.remove_child(child)
+		child.queue_free()
+	var bases: Dictionary = party.get("bases", {})
+	_bases.visible = not bases.is_empty() and not _rows.is_empty()
+	if _bases.visible:
+		_bases.add_child(Palette.caps("Base groups"))
+		_bases.add_child(Control.new())
+		for i in _rows.size():
+			if not bases.has(i) or not (_rows[i]["swatch"] as Control).visible:
+				continue
+			var swatch := HBoxContainer.new()
+			swatch.add_theme_constant_override("separation", 8)
+			swatch.custom_minimum_size.x = 18.0 + Palette.em(190)
+			var dot := ColorRect.new()
+			dot.color = BLOC_COLOURS[i % BLOC_COLOURS.size()]
+			dot.custom_minimum_size = Vector2(10, 10)
+			dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			swatch.add_child(dot)
+			swatch.add_child(_cell(str((_rows[i]["cells"][0] as Label).text), Palette.TEXT, false))
+			_bases.add_child(swatch)
+			var names := _cell(" · ".join(PackedStringArray(bases[i])), Palette.TEXT, false)
+			names.name = "base_%d" % i
+			names.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_bases.add_child(names)
 
 
 ## Stage S26: a share's change on last month as the top bar says it: [the signed figure in points

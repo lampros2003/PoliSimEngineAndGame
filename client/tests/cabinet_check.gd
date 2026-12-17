@@ -349,12 +349,25 @@ func _loyalty_line(card: Control) -> String:
 	var moves: Array = main._loyalty_moves()
 	if moves.is_empty():
 		return "the bill moves no minister's loyalty next month"
-	if line == null or not line.is_visible_in_tree() or line.get_child_count() != moves.size():
+	# Stage S36 pass 2: the party's move stands first and apart, the ministers under "Cabinet".
+	if line == null or not line.is_visible_in_tree():
 		return "the policy card does not show the loyalty moves %s" % [moves]
+	var shown := line.find_children("minister_*", "Label", false, false).size() + line.find_children("party", "Label", true, false).size()
+	if shown != moves.size():
+		return "the policy card does not show the loyalty moves %s" % [moves]
+	var ministers := moves.filter(func(m): return not m.get("party", false))
+	if not ministers.is_empty() and (line.get_child(1 if ministers.size() < moves.size() else 0).name != "cabinet_head"):
+		return "the ministers' moves have no Cabinet heading before them"
 	var policy: PackedFloat64Array = main._next_cells["cabinet_policy"]
 	for i in moves.size():
-		var label: Label = line.get_child(i)
 		var m: Dictionary = moves[i]
+		if m.get("party", false):
+			# Stage S36: the party's standing, first, as party_check checks it.
+			var said: Label = line.find_child("party", true, false)
+			if line.get_child(0).name != "party_group" or said.text != "Party " + Format.signed(roundf(float(main._next_rows["party_policy"]))):
+				return "the policy card's party move reads \"%s\"" % said.text
+			continue
+		var label: Label = line.find_child("minister_%d" % i, false, false)
 		var number := -1
 		for x in main._cabinet["ministers"]:
 			if str(x["name"]) == str(m["full"]):

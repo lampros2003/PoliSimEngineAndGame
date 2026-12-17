@@ -43,6 +43,9 @@ var _capital_on := true
 ## checks and main, which answers cost more capital than the player has.
 var _capital_item := {}
 var short: Array = []
+## Stage S36: columns whose figures the model states ({given, d, texts}), shown whatever
+## and with one column more room: a leadership challenge's "Party" and "Chance of losing".
+var _stated: Array = []
 
 
 func _init() -> void:
@@ -79,7 +82,23 @@ func awaiting(first: Array) -> void:
 		for i in answers.size():
 			texts.append("–")
 		columns.append({"given": given, "texts": texts, "d": []})
-	_lay_out(columns, true)
+	_lay_out(columns + _stated, true)
+
+
+## Stage S36: columns whose figures the model states, one an answer: each {label, texts, d,
+## better} (`d` the signed sizes for the verdicts, `better` "high" or "low"). Call before awaiting.
+func set_stated(items: Array) -> void:
+	_stated = []
+	for item in items:
+		if (item["texts"] as PackedStringArray).size() != answers.size():
+			continue
+		_stated.append({"given": ["stated:" + str(item["label"]), str(item["label"]), {}, "stated", 3, str(item.get("better", "high"))],
+			"d": item["d"], "texts": item["texts"], "stated": true})
+
+
+## The columns of figures at most: one more where the model states some.
+func _most() -> int:
+	return COLUMNS_MOST + (1 if not _stated.is_empty() else 0)
 
 
 ## Stage S30: what each answer does to the political capital in the month it is given: `d` the
@@ -158,7 +177,8 @@ func fill(rows: Dictionary, candidates: Array, always: int, now: Callable, ran: 
 	# Stage S30: the capital column stands after the ones always shown, before the rest.
 	if not _capital_item.is_empty():
 		kept.append(_capital_item)
-	var columns: Array = kept + rest.slice(0, maxi(COLUMNS_MOST - kept.size(), 0))
+	kept.append_array(_stated)  # stage S36
+	var columns: Array = kept + rest.slice(0, maxi(_most() - kept.size(), 0))
 	if columns.is_empty():
 		visible = false
 		return
@@ -191,7 +211,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 	_grid.columns = 1 + columns.size()
 	# The answers' words keep one width whatever the figures, so nothing moves when they come.
 	var column := Palette.em(FIGURE_WIDTH)  # stage S29: a column in ems
-	var wide := _width - COLUMNS_MOST * (column + GAP)
+	var wide := _width - _most() * (column + GAP)
 	var head := Palette.caps(heading_text)
 	head.name = "heading"
 	head.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -227,7 +247,8 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 			var d: Array = item["d"]
 			var given: Array = item["given"]
 			var better := str(given[5]) if given.size() > 5 else ""
-			var tone := "nothing" if waiting or Format.is_nought(texts[i]) else Bar.verdict(better, float(d[i]))
+			var tone := "nothing" if (waiting and not item.get("stated", false)) or Format.is_nought(texts[i]) or d.is_empty() \
+				else Bar.verdict(better, float(d[i]))
 			Palette.verdict(figure, tone)
 			# Stage S30: a cost the player cannot pay: the figure in weight, its answer's button off (main).
 			if item.get("capital", false) and i < short.size() and short[i]:
@@ -235,7 +256,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 				figure.name = "short_%d" % (i + 1)
 			# What a screen reader says of it: the answer, the figure and the change in words.
 			figure.accessibility_name = "%s, %s: %s" % [answers[i], str(given[1]), "not yet known" if waiting else Format.spoken_change(texts[i])]
-			if waiting:
+			if waiting and not item.get("stated", false):
 				figure.modulate.a = 0.6
 			_grid.add_child(figure)
 

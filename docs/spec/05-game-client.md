@@ -1114,6 +1114,66 @@ scandal question in the government names its minister (`scandal_minister`).
 
 The check is `client/tests/cabinet_check.gd`.
 
+## The party's base (stage S36)
+
+A scenario whose `[play.party]` names a mod plays with it, after the cabinet (the UK:
+`models/uk/party`, written by `tools/uk/party_base.py`). Each party has two or three base groups
+and a place on each of the four stances; your own party's standing with you (`party_standing`,
+0 to 100, "Party") moves each month with your base groups' approval since the start (counted
+twice) and your party's poll rating, and with how far your laws stand from its places. The model
+measures all of it, and the client reads it with `latest()` and `cells()` (`client/scripts/party.gd`,
+`read`): `party_standing_new`, `party_bases` (whose base each group is), `party_group_change`,
+`party_place_<stance>`, `party_away`, `party_months_left`, `party_challenge_odds`, `party_funds`,
+`party_policy`, `party_out`, and the sizes it shows (`party_shown_*`). Standing moves at most
+`party_month_most` (15) a month before an answer to a challenge; the model gives the month's move
+cause by cause (`party_part_*`: the answer, each base group, each stance, the poll, the drift to
+the party's level, resignations), and they add up to the move.
+
+- **Rebels.** The mod gives each stance's levers `rebels` (model format 1, [Rebels](06-model-format-1.md#rebels-stage-s36)).
+  At most a third of the party's MPs rebel on one bill (`rebels_most`). A policy card's vote line
+  carries them as a figure: "✓ 615–35 · 18 rebels", and "✕ 310–340 · 118 rebels" for a bill they
+  defeat (`BillMarks.rebels`, from the bridge's `vote_preview`); the card says a vote as the
+  report does, the count and the rebels, for every bill (the shortfall, "16 short of 326", is in
+  its words under the pointer or the keyboard). The month's report adds them to what became of the
+  bill ("passed · 18 rebels", "voted down, 310–340 · 118 rebels"), from `changes()`.
+- **The look ahead.** From next month's rows (`request_next_month`), the loyalty line under a
+  waiting row starts with the party's move, the model's `party_policy`, beside the party's colour
+  square ("■ Party −4"), and the ministers' follow under a small "Cabinet"; the Parliament sheet's
+  gauge shows where standing will be ("→ 63", a ghost tick).
+- **The Parliament sheet.** Under the government's figures, "Your party": the standing on the cabinet's gauge
+  (`Cabinet.Words.meter`: the figure, last month's move, "→ 63"), "Leadership challenge in 3
+  months" while it is below the line, and the base groups with their approval and its change
+  since the start (each opens its group's card). Under the parties' table, each party's base
+  groups. On each stance's scale, a ring in your party's colour marks its place, named "party";
+  where the laws stand further from it than the 2024 laws did, the stretch between is tinted the
+  worse colour.
+- **Money.** `party_funds` (up to 15% of what the month earns, either way, with the base's
+  approval) is part of `capital_earned`; the report's capital line names it ("Earned +4.8 (your
+  base −0.1)"), and buying off the rebels too ("Lost 11.3 (your answer −15.0, your base −0.4)").
+- **A challenge.** Below the line, the strip flies "Leadership challenge in 3 months" (it opens
+  the Parliament sheet; the top bar adds nothing) and the report's section "Party" says so, with
+  the standing where it moved by 3 or more or crossed the line ("Party 30 → 28") and under it what
+  moved it: the answer to a challenge, then the three largest other causes, summed over the
+  report's months and rounded to whole points ("Your laws: State or market −6", "Drift to the
+  party's level +6", "Your base: Public sector workers −1"). After the months of warning, the
+  question "Leadership challenge" (the mod's dilemma `party_challenge`) has three answers: give the
+  unions a pay rise, face the vote, buy off the rebels. Its figures add two columns whose
+  figures the model states (`AnswerFigures.set_stated`): what each answer gives standing
+  ("+30", "+20 if won", "+15") and the chance of losing ("0%", "20%", "0%"); a look ahead would
+  give the vote's own draw away. The capital column gives what buying off costs, stated too ("0",
+  "0", "−15"): the month's own move in what is earned is the same whatever the answer. The report
+  after an answer shows its figure as its own row in "Party" ("Leadership challenge +30"). A vote
+  says how it went at the odds offered ("Vote on your leadership: 20% chance · won"); a vote lost
+  (`party_out`) ends the game as a lost election does, on the sheet "Leadership lost" ("Vote on
+  your leadership: 20% chance · lost") with New game and Load, and the month's report leads with
+  it under "Leadership lost".
+- **A base group's card** wears a tag for each party whose base it is: the party's colour and
+  "Centre-left base".
+- Notes that one mod the scenario adds patches what another patched are not shown: they were
+  made to go together.
+
+The check is `client/tests/party_check.gd`.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -1186,6 +1246,7 @@ Presentation settings. The engine ignores them and they never affect a run.
 | `web` | The board: see below | an automatic board |
 | `pledges` | Stage S33: `offered` (the statistics the player may pledge, by result-row name; each needs `pledge_<row>_progress` in the model), `choose` (how many, 3) and `stake` (the share of the vote a pledge kept adds at the election, for the sheet's figures; the model's own `pledge_stake` decides the run). No table, or `offered` empty, offers none ([Pledges](#pledges-stage-s33)) | none |
 | `cabinet` | Stage S35: `mod` (a mod folder, relative to the scenario, that the game adds to every game it opens, after the player's; the engine's scripted runs never read it) and `sides` (each side a minister may lean to, by the mod's `cabinet_side` member name, to the group whose pictogram shows it). No table: no cabinet ([The cabinet](#the-cabinet-stage-s35)) | none |
+| `party` | Stage S36: `mod` (a mod folder, relative to the scenario, that the game adds after the cabinet's). No table: no party's base ([The party's base](#the-partys-base-stage-s36)) | none |
 | `plates` | Stage S18.3: a table from a question's name, or `election`, `election_lost`, `term`, to the plate at the head of its sheet: a pictogram's name, or `{ icon, tone, beside }` (`tone` one of ochre, blue, brick, sage, ink, all drawn in the main green; `beside` smaller pictograms either side) ([Plates](#plates-stage-s183)) | a plain plate |
 
 Any model element may carry `label` (a short name) and `doc` (a sentence) for the
@@ -1331,7 +1392,8 @@ into other model files, goes on without them until a month has run. Version 7 (s
 adds the last election: the month it was held in (as the steps done after it) and the
 legislature's seats and who governs as that month left them and as they were before it, so
 that a loaded game's end of term gives the election's verdict as election night gave it; an
-older save has none until its next election. Loading continues
+older save has none until its next election. Version 9 (stage S36) adds each policy change's
+rebels; an older save loads with none. Loading continues
 exactly and brings the charts and the board's links back.
 
 Stage S7.0: a game saved with other model files (an older version of the model, or one the
@@ -1374,7 +1436,8 @@ chose; `scenarios(base)` and `mods(folders)` list what the start screen offers, 
 without opening anything; `active_mods()` and `mod_notes()` describe the game in play; the
 `loaded` event adds `missing_mods`, and, when the save was made with other model files,
 `migrated` with what was `carried`, `reset`, `clamped`, `dropped` and `renamed` (stage
-S7.0). Stage S35: a mod the scenario's `[play.cabinet]` adds is marked `play` in `active_mods()`.
+S7.0). Stage S35: a mod the scenario's `[play.cabinet]` adds is marked `play` in `active_mods()`
+(stage S36: and `[play.party]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
 
 Stage S32: `open_seeded(scenario_path, mods, language, seed)` opens a game with a seed of its own (the
 engine's `Session::open_seeded`), and the save keeps it; `scenarios(base)` leaves out a scenario

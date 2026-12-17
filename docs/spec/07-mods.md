@@ -80,7 +80,10 @@ rest.
 - **The game client** adds the mod a scenario names in `[play.cabinet] mod` (stage S35, the
   UK's cabinet, `models/uk/cabinet`), after the others, so that the scripted runs and the
   goldens, which read no `[play]`, play without it. `active_mods` marks it `play`, and the top
-  bar does not count it as a mod the player chose.
+  bar does not count it as a mod the player chose. Stage S36: and the mod `[play.party] mod`
+  names (the UK's party's base, `models/uk/party`), after the cabinet, whose
+  `cabinet_resignations` it reads. Where it patches what the cabinet patched (`capital_earned`,
+  the levers), the client does not show the note.
 - **Hot reload** reads the mods again with the model.
 
 ## Not yet

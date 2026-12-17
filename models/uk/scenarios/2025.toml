@@ -77,6 +77,8 @@ scandal_partner_liberal = { icon = "handshake", tone = "ink", beside = ["parliam
 scandal_partner_green = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
 scandal_partner_scottish_nationalist = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
 scandal_partner_welsh_nationalist = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
+# Stage S36: the party's base (models/uk/party): a challenge to your leadership.
+party_challenge = { icon = "vote", tone = "brick", beside = ["group-trade-unionists", "group-public-sector"] }
 election = { icon = "vote", tone = "blue", beside = ["parliament", "parliament"] }
 election_lost = { icon = "vote", tone = "brick" }
 term = { icon = "laurels", tone = "sage" }
@@ -99,6 +101,11 @@ stake = 0.015
 [play.cabinet]
 mod = "../cabinet"
 sides = { side_state = "socialists", side_market = "capitalists", side_order = "conservatives", side_liberty = "liberals", side_green = "environmentalists", side_nation = "patriots" }
+
+# Stage S36: the party's base (models/uk/party, a mod written by tools/uk/party_base.py), which a
+# game of this scenario runs with after the cabinet: `mod` is its folder.
+[play.party]
+mod = "../party"
 
 # Stage S5.5: the politics panel and election night.
 [play.politics]

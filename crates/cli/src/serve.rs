@@ -286,6 +286,7 @@ impl Server {
                 ("passed", Json::Bool(v.passed)),
                 ("cost", v.cost.map_or(Json::Null, Json::Real)),
                 ("refused", Json::Bool(v.refused)),
+                ("rebels", Json::Int(v.rebels as i128)),
             ])
         });
         Ok(ok(vec![("votes", Json::Arr(votes.collect()))]))

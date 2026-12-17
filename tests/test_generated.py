@@ -36,7 +36,7 @@ TOOLS = ROOT / "tools" / "uk"
 CALIBRATE = [
     "beliefs.toml", "cabinet/cabinet.toml", "cabinet/mod.toml", "calibration.toml", "capital.toml", "dilemmas.toml", "economy.toml", "emissions.toml",
     "finances.toml", "functions.toml", "group_laws.toml", "households.toml", "industries.toml", "labour.toml", "model.toml",
-    "nhs.toml", "pledges.toml", "policies.toml", "politics.toml", "population.toml", "prices.toml", "scandals.toml",
+    "nhs.toml", "party/mod.toml", "party/party.toml", "pledges.toml", "policies.toml", "politics.toml", "population.toml", "prices.toml", "scandals.toml",
     "situations.toml",
     "statistics.toml", "trade.toml",
     "data/population.csv", "emissions/industries.csv",

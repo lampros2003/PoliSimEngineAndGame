@@ -635,6 +635,12 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         (out_dir / "cabinet").mkdir(parents=True, exist_ok=True)
         (out_dir / "cabinet" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
         (out_dir / "cabinet" / "cabinet.toml").write_text(cabinet_toml, encoding="utf-8", newline="\n")
+    if people:  # Stage S36: the party's base, a mod the game adds after the cabinet (tools/uk/party_base.py)
+        import party_base
+        mod, party_toml = party_base.write(out_dir)
+        (out_dir / "party").mkdir(parents=True, exist_ok=True)
+        (out_dir / "party" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
+        (out_dir / "party" / "party.toml").write_text(party_toml, encoding="utf-8", newline="\n")
     return v
 
 

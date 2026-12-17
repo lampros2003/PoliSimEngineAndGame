@@ -79,6 +79,9 @@ pub struct Vote {
     /// whether it was refused for want of it, unvoted (then `votes_for` is 0).
     pub cost: Option<f64>,
     pub refused: bool,
+    /// Stage S36: the leading bloc's members who voted against it (counted in `seats`;
+    /// `votes_for` leaves them out).
+    pub rebels: i64,
 }
 
 /// Stage S13.1: what a vote in the legislature reads, copied out of a run so that a vote
@@ -94,6 +97,10 @@ pub struct Chamber {
     pub capital: Option<(f64, f64, f64)>,
     /// Stage S35: what each lever with a `capital_factor` multiplies its bills' cost by now.
     pub factor: BTreeMap<String, f64>,
+    /// Stage S36: each lever with `rebels`: its (place, rate) pairs as they stand now, and the
+    /// most of the leading bloc's seats, as a share, that rebel on one bill (1 without
+    /// `rebels_most`).
+    pub rebels: BTreeMap<String, (Vec<(f64, f64)>, f64)>,
 }
 
 /// Stage S13.1: how a bill would fare: the seats for it and in all, its cost in political
@@ -106,6 +113,8 @@ pub struct Ballot {
     pub affordable: bool,
     /// Stage S21: whether each bloc votes for it, in the blocs' order.
     pub ayes: Vec<bool>,
+    /// Stage S36: the leading bloc's members who vote against it.
+    pub rebels: i128,
 }
 
 impl Ballot {
@@ -133,6 +142,8 @@ pub struct VotePreview {
     /// Stage S21: whether each bloc would vote for it, in the blocs' order (the members of
     /// the legislature's dimension); empty when it is no bill.
     pub ayes: Vec<bool>,
+    /// Stage S36: the leading bloc's members who would vote against it (0 when it is no bill).
+    pub rebels: i64,
 }
 
 /// Stage S13.1: a lever change that would be a bill: the lever has a leaning.
@@ -147,6 +158,36 @@ impl Chamber {
             Some(factor) => cost * factor,
             None => cost,
         }
+    }
+
+    /// Stage S36: how many of the leading bloc's `seats` vote against a bill moving `d` from
+    /// `old` to `new`: the sum over the lever's (place, rate) pairs of `rate * max(0, |new -
+    /// place| - |old - place|)`, the values as shares of the lever's range, rounded down (after
+    /// adding a millionth); at most the lever's `rebels_most` share of `seats` (rounded down the
+    /// same way), and none for a lever without `rebels` or a range.
+    pub fn rebels(&self, d: &Decl, new: Val, old: Val, seats: i64) -> i128 {
+        let Some((pairs, most)) = self.rebels.get(&d.name) else { return 0 };
+        let Some((lo, hi)) = d.range.filter(|(lo, hi)| hi > lo) else { return 0 };
+        let share = |v: Val| {
+            let x = match v {
+                Val::I(i) => i as f64,
+                Val::F(f) => f,
+                Val::B(_) => unreachable!("a bill moves a number"),
+            };
+            (x - lo) / (hi - lo)
+        };
+        let (a, b) = (share(new), share(old));
+        let mut total = 0.0;
+        for (place, rate) in pairs {
+            total += rate * ((a - place).abs() - (b - place).abs()).max(0.0);
+        }
+        if !total.is_finite() || total <= 0.0 {
+            return 0;
+        }
+        // A millionth of a member more, so that a count meant whole is not lost to rounding.
+        let seats = seats.max(0) as f64;
+        let cap = if most.is_finite() { (most.clamp(0.0, 1.0) * seats + 1e-6).floor() } else { seats };
+        ((total + 1e-6).floor().min(cap).min(seats)) as i128
     }
 
     /// Format 1 (S5.4): the vote on moving lever `d` from `old` to `new`, with `spent`
@@ -179,7 +220,9 @@ impl Chamber {
             }
         }
         let here = leader.map_or(0.0, |l| self.position[l]);
-        let mut votes_for: i128 = 0;
+        // Stage S36: members of the leading bloc who vote against it.
+        let rebels = leader.map_or(0, |l| self.rebels(d, new, old, self.seats[l]));
+        let mut votes_for: i128 = -rebels;
         let mut ayes = Vec::with_capacity(self.seats.len());
         for (b, (n, p)) in self.seats.iter().zip(&self.position).enumerate() {
             let aye = Some(b) == leader || (left && *p < here) || (!left && *p > here);
@@ -188,7 +231,7 @@ impl Chamber {
             }
             ayes.push(aye);
         }
-        Some(Ballot { votes_for, seats: everyone, cost, affordable, ayes })
+        Some(Ballot { votes_for, seats: everyone, cost, affordable, ayes, rebels })
     }
 
     /// Stage S13.1: the vote a change of `lever` to `new` would get next step if it were
@@ -228,6 +271,7 @@ impl Chamber {
             cost: b.cost,
             affordable: b.affordable,
             ayes: b.ayes,
+            rebels: whole(b.rebels),
         }
     }
 }
@@ -243,6 +287,7 @@ impl VotePreview {
             cost: None,
             affordable: true,
             ayes: Vec::new(),
+            rebels: 0,
         }
     }
 }
@@ -980,6 +1025,7 @@ impl Simulation {
                 passed: false,
                 cost: ballot.cost,
                 refused: true,
+                rebels: 0,
             });
             return Ok(false);
         }
@@ -993,6 +1039,7 @@ impl Simulation {
             passed,
             cost: ballot.cost,
             refused: false,
+            rebels: fits(ballot.rebels, "seats")?,
         });
         if !passed {
             self.defeated += 1;
@@ -1026,12 +1073,29 @@ impl Simulation {
                 (self.model.symbols[lever].name.clone(), value)
             })
             .collect();
+        // Stage S36: before the first step a var has no value: no rebels.
+        let real = |id: usize| match &self.scal[id] {
+            Val::F(v) => *v,
+            _ => 0.0,
+        };
+        let rebels = self
+            .model
+            .rebels
+            .iter()
+            .map(|(lever, pairs, most)| {
+                let pairs = pairs.iter().map(|&(place, rate)| (real(place), real(rate))).collect();
+                // Before the first step the cap reads 0 like the rates: none rebel either way.
+                let most = most.map_or(1.0, real);
+                (self.model.symbols[*lever].name.clone(), (pairs, most))
+            })
+            .collect();
         Some(Chamber {
             seats: seats.clone(),
             governing: governing.clone(),
             position: position.clone(),
             capital,
             factor,
+            rebels,
         })
     }
 

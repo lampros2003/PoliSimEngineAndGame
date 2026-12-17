@@ -31,6 +31,7 @@ A monthly stock-flow model of the UK economy and public finances in model format
 | `scandals.toml` | Stage S30: scandals. A chance each month that a party with seats is hit; a question for a governing party, a situation for an opposition one (`POLICIES.md`, "Scandals") | Written by `tools/uk/scandals.py`, called by `tools/uk/calibrate.py` |
 | `pledges.toml` | Stage S33: pledges. Eight targets for statistics at the election, their progress and whether each is on course; with pledges made, what they add to or take from the player's party at the election (`POLICIES.md`, "Pledges") | Written by `tools/uk/pledges.py`, called by `tools/uk/calibrate.py` |
 | `cabinet/` | Stage S35: the cabinet, a mod the 2025 scenario's `[play.cabinet]` adds in the game: seven posts, thirteen ministers, their ability, side and loyalty, resignations and reshuffles (`POLICIES.md`, "The cabinet") | Written by `tools/uk/cabinet.py`, called by `tools/uk/calibrate.py` |
+| `party/` | Stage S36: the party's base, a mod the 2025 scenario's `[play.party]` adds in the game, after the cabinet: each party's base groups and place on each stance, your party's standing, rebels on bills, the base's part of the capital and a leadership challenge (below, "The party's base") | Written by `tools/uk/party_base.py`, called by `tools/uk/calibrate.py` |
 | `group_laws.toml` | What each law moved from its 2024 setting does to each group now, one row a law; the rest of the standing (answers); and approval per unit of utility. Named in the 2025 scenario's `[play.web]` | Written by `tools/uk/group_laws.py`, called by `tools/uk/calibrate.py` |
 | `STATISTICS.md` | Stage S15.2: the statistics audit (below) | `python tools/uk/audit.py` |
 | `statistics.toml` | Stage S14.5: homelessness and productivity; stage S15.2: twelve more (below, and `POLICIES.md`) | Copied from `tools/uk/template/statistics.toml` by `tools/uk/calibrate.py` |
@@ -394,6 +395,49 @@ needs a slump. Since stage S13.7, answering each with its first answer, thirteen
 the July 2029 election: those nine, prisons again in June 2028, fuel protests in January
 2028, small boats in March 2029 and the NHS winter crisis again in July 2029. `crates/core/tests/uk_dilemmas.rs` gives every answer and checks that each
 element it names moves the way its text says.
+
+## The party's base (stage S36)
+
+`party/` is a mod, added only by the game, so the recorded runs are the model without it.
+`tools/uk/party_base.py` says each rule and its size; every size is a judgement except where a
+source is named.
+
+- **Base groups.** Each party has two or three of the model's groups behind it: groups where the
+  party's share of the vote in the first month (January 2025, seed 2025) is above its national
+  share. The centre-left's are trade unionists (1.12 times its national share) and public sector
+  workers (1.15); the centre-right's pensioners, home owners and capitalists; the liberals' the
+  south and liberals; the populist right's patriots and pensioners; the greens' the young,
+  environmentalists and renters; each nationalist party's own nation, with public sector workers
+  (SNP) or farmers (Plaid, Northern Ireland).
+- **Places.** Each party stands at a fixed place on each stance, in the stances' clear moves from
+  the 2024 laws. On state or market it is five times the party's place on the left-right axis
+  (`politics/positions.csv`, which the Commons vote reads), so the centre-left stands two clear
+  moves towards the state. The other three are judgements from the 2024 manifestos.
+- **Standing.** Your party's standing with you (0 to 100) starts near 70 and moves each month
+  15% of the way to where the party's mood puts it: up a point for each point of approval
+  your base groups (counted twice) and your party have gained since the start, down 9 for each
+  clear move your laws stand further from the party's places than the 2024 laws did. A month's move
+  away also costs 3 a clear move at once. A minister who resigns costs 5. All of that together
+  moves standing at most 15 in a month (the cabinet holds loyalty to 25), each cause scaled down
+  alike; the `party_part_*` results give the month's move cause by cause, and the game's report
+  names the largest. The answers to a challenge come on top.
+- **Rebels.** Below 80, a bill that moves a stance away from your party's place loses your own MPs
+  to the noes: up to 120 for each clear move at a standing of 0, and at most a third of the party's
+  MPs on one bill (`rebels_most`; the largest real rebellions are about a third of a party). The
+  engine counts them in the vote, so a bill can fail on them: with 411 seats, 86 rebels are enough
+  when the opposition votes against.
+- **Money.** Your base's approval adds to or takes from the capital earned each month, up to 15%
+  either way, in full at 5 points gained or lost.
+- **A challenge.** Three months below 30 bring the question "Leadership challenge": a pay rise for
+  public sector workers (3% for good, about £9bn a year; standing +30), a vote on your leadership
+  (lost with a chance of 15% at the line and a point more for each point below it, between 5% and
+  60%: the game ends; won: standing +20), or buying off the rebels (15 political capital; +15).
+
+`tests/test_party_base.py` plays three courses: doing nothing for a term keeps standing well above
+the line with no warning; a clear New Labour course (taxes on business and the well-off cut, union
+law tightened twice, benefits and the general budget cut, over nine months) brings rebels within a
+year and the warning within two; and a player who reacts (union law loosened again, the pay rise
+when asked) is never put out and ends above the line.
 
 ## The public finances (stage S13.8)
 

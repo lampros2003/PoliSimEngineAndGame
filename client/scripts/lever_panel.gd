@@ -232,6 +232,7 @@ class BillMarks extends HBoxContainer:
 	var _ayes := 0
 	var _noes := 0
 	var _against := ""  # stage S21: who votes against, when the preview says
+	var rebels := 0  # stage S36: the governing party's own MPs who vote against
 	## Stage S24: who votes against, shown. Stage S25: on a line of its own under the row, which
 	## the row's maker places (`against` is not in the row); what the capital leaves is the top
 	## bar's ("50.7 → 44.5", while a bill waits) and is no longer said in the row.
@@ -387,6 +388,7 @@ class BillMarks extends HBoxContainer:
 			_noes = int(preview.get("seats", 0)) - _ayes
 			passes = preview.get("passes", false)
 			_against = blocs_against(preview)
+			rebels = int(preview.get("rebels", 0))  # stage S36
 		_paint()
 
 	## Stage S21: the vote's place: what the bill lacks in capital while it cannot be paid for
@@ -405,13 +407,19 @@ class BillMarks extends HBoxContainer:
 			# Stage S26: the count in its one form (Format.vote), on the card and in its words alike.
 			vote.text = Format.vote(_ayes, _noes)
 			var told := ("The Commons would pass it, %s" if passes else "The Commons would vote it down, %s") % Format.vote(_ayes, _noes)
+			# Stage S36: your own MPs who vote against it, as a figure on the line ("· 30 rebels").
+			if rebels > 0:
+				told += ", %d of your own MPs against" % rebels
+				vote.text += "  ·  %d rebel%s" % [rebels, "" if rebels == 1 else "s"]
 			var needed := (_ayes + _noes) / 2 + 1
 			if not passes and _ayes < needed:
 				# Stage S21: why it falls: how far short of a majority, and who votes against when the
 				# bridge says (its vote_preview gives no blocs yet: see blocs_against).
 				told += ", %d short of the %d it needs" % [needed - _ayes, needed]
-				# Stage S24: on the card, as Parliament says a government's shortfall ("19 short of 326").
-				vote.text += "  ·  %d short of %d" % [needed - _ayes, needed]
+				# Stage S36 pass 2: the card says a vote as the month's report says it, the count and
+				# the rebels ("222–428  ·  87 rebels"), the cross and the colour saying it falls; the
+				# shortfall is in its words under the pointer ("104 short of 326" after the count
+				# and the rebels was hard to read).
 			# Stage S23: who votes against only where it matters: a bill that falls, or one that
 			# passes narrowly (see `narrow`); on one that passes easily the list told nothing.
 			if _against != "" and (not passes or narrow(_ayes, _noes)):
@@ -1220,7 +1228,8 @@ func show_vote(name: String, preview: Dictionary, left := -1.0) -> void:
 ## Stage S35: how the changes waiting move ministers' loyalty next month, after the monthly cap:
 ## `moves` is [{name, full, move, worse}], `name` the minister's surname and `worse` true for one
 ## the changes take below the restless line (the worse mark). Shown under the first row with a
-## change waiting: "Marsh loyalty −15", "Petrie +15".
+## change waiting: "Marsh loyalty −15", "Petrie +15". Stage S36: the party's standing last, an
+## entry with `party` true: "Party −6".
 func show_loyalty(moves: Array) -> void:
 	var box: VBoxContainer = null
 	if not introducing:
@@ -1244,18 +1253,54 @@ func show_loyalty(moves: Array) -> void:
 	_loyalty.visible = box != null and not moves.is_empty()
 	if not _loyalty.visible:
 		return
+	# Stage S36 pass 2: the party's move first and apart, beside its colour's square as the
+	# Parliament sheet draws it ("■ Party −17"), then the ministers under a small "Cabinet" (the
+	# names in one run with the party's read as MPs).
+	for m in moves:
+		if not m.get("party", false):
+			continue
+		var group := HBoxContainer.new()
+		group.name = "party_group"
+		group.add_theme_constant_override("separation", 4)
+		var square := ColorRect.new()
+		square.color = m.get("colour", Palette.INK)
+		square.custom_minimum_size = Vector2(10, 10)
+		square.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		square.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		group.add_child(square)
+		var item := _loyalty_item(m, "Party " + Format.signed(float(m["move"])))
+		item.name = "party"
+		Focus.tip(item, "%s: standing %s next month%s" % [str(m["full"]), Format.signed(float(m["move"])),
+			", below the challenge line" if m.get("worse", false) else ""])
+		group.add_child(item)
+		_loyalty.add_child(group)
+	var first := true
 	for i in moves.size():
 		var m: Dictionary = moves[i]
-		var item := Label.new()
+		if m.get("party", false):
+			continue
+		if first:
+			var head := Palette.caps("Cabinet")
+			head.name = "cabinet_head"
+			head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_loyalty.add_child(head)
+		var item := _loyalty_item(m, "%s%s %s" % [str(m["name"]), " loyalty" if first else "", Format.signed(float(m["move"]))])
 		item.name = "minister_%d" % i
-		item.text = "%s%s %s" % [str(m["name"]), " loyalty" if i == 0 else "", Format.signed(float(m["move"]))]
-		item.add_theme_font_override("font", Palette.text(600))
-		Palette.set_type(item, "caption")
-		Palette.verdict(item, "bad" if m.get("worse", false) else "neither")
 		Focus.tip(item, "%s: loyalty %s next month%s" % [str(m["full"]), Format.signed(float(m["move"])),
 			", below the restless line" if m.get("worse", false) else ""])
-		item.mouse_filter = Control.MOUSE_FILTER_PASS
 		_loyalty.add_child(item)
+		first = false
+
+
+## Stage S35: one move on the loyalty line, in the caption's size and the verdict's colour.
+func _loyalty_item(m: Dictionary, text: String) -> Label:
+	var item := Label.new()
+	item.text = text
+	item.add_theme_font_override("font", Palette.text(600))
+	Palette.set_type(item, "caption")
+	Palette.verdict(item, "bad" if m.get("worse", false) else "neither")
+	item.mouse_filter = Control.MOUSE_FILTER_PASS
+	return item
 
 
 ## Stage S35: the loyalty line goes with the card, whether or not a row holds it.

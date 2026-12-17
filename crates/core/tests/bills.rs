@@ -101,6 +101,12 @@ fn shared_cases_match_their_expectations() {
                         assert_eq!(v.refused, w[4].as_bool().unwrap(), "{name}: {} refused", v.lever);
                     }
                 }
+                // Stage S36: the rebels in each vote, where the case gives them.
+                if let Some(rebels) = case.get("rebels").and_then(|r| r.as_array()) {
+                    let got: Vec<i64> = sim.votes().iter().map(|v| v.rebels).collect();
+                    let want: Vec<i64> = rebels.iter().map(|r| r.as_integer().unwrap()).collect();
+                    assert_eq!(got, want, "{name}: rebels");
+                }
             }
             (Outcome::Refused(_), "refused") | (Outcome::Runtime(_), "runtime") => {}
             (Outcome::Refused(e), _) => panic!("{name}: refused ({e}), expected {expect}"),
