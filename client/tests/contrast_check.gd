@@ -135,9 +135,11 @@ func _initialize() -> void:
 
 ## Measures what is under `under`, once anything fading in has finished.
 func _walk(what: String, under: Control) -> void:
-	var until := Time.get_ticks_msec() + 400
-	while Time.get_ticks_msec() < until:
-		await process_frame
+	# The scene tree's own time, the clock a fade runs on: by the wall clock one slow frame
+	# could end the wait before the fade had moved (stage S32).
+	await create_timer(0.4).timeout
+	await process_frame
+	await process_frame
 	for line in Contrast.faults(under):
 		_faults.append("%s: %s" % [what, line])
 	# Stage S18.1: and every pictogram in it made at the size it is shown at.

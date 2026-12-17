@@ -168,3 +168,12 @@ CI ran on commit `a687035` and all six jobs passed: the engine, the client and t
 self-check, each on Linux and on Windows. The owner then asked for the pull request: stages
 S21 to S32 were merged into `main` on 2026-12-17 as pull request 6.
 
+After the merge CI ran twice on the merge commit `640164c` (once for `main`, once for the
+branch). One Linux client run failed in `keyboard_check` ("150% kept as the window narrowed")
+and the other passed on the same commit. The check waited 600 ms by the wall clock after a
+resize. On a slow runner one frame took all of it, and the game's own quarter-second timer
+had not yet run. The check now waits by the scene tree's clock, which is the timer's own,
+and `focus_check`, `reader_check` and `contrast_check`, which waited the same way for a
+card's fade, do too. No expectation changed. This fix is on the working branch, after the
+merge.
+
