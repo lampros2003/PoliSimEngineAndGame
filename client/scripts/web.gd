@@ -172,7 +172,7 @@ var searching := false
 var matches := {}
 ## Stage S15.1: a node lit by search or a situation: a ring round it, easy to find anywhere.
 var lit := ""
-## Stage S33: the statistics the player has pledged on (key -> true): each wears a navy ring.
+## Stage S33: the statistics the player has pledged on (key -> true): each wears a ring of the main colour.
 var pledged := {}:
 	set(value):
 		if value != pledged:
@@ -4685,7 +4685,7 @@ const CENTRE_LIFT := 0.05
 const SEATS_ROOM := 1.6
 
 
-## Stage S32: how much of the term has passed: the inside of the centre's rim fills in the main blue
+## Stage S32: how much of the term has passed: the inside of the centre's rim fills in the main colour
 ## from the top, round as the months go, over a faint track. Nothing is drawn out of office.
 func _draw_term_rim(c: Vector2, r: float) -> void:
 	var gone := shown_rim()
@@ -4695,7 +4695,7 @@ func _draw_term_rim(c: Vector2, r: float) -> void:
 	var at := r - _unit - width / 2.0
 	_node_layer.draw_arc(c, at, 0, TAU, 72, Color(Palette.INK, 0.08), width, true)
 	if gone > 0.0:
-		_node_layer.draw_arc(c, at, -PI / 2.0, -PI / 2.0 + TAU * gone, maxi(4, int(72 * gone)), Palette.PRIMARY, width, true)
+		_node_layer.draw_arc(c, at, -PI / 2.0, -PI / 2.0 + TAU * gone, maxi(4, int(72 * gone)), Palette.MAIN, width, true)
 
 
 ## Stage S25: a centre line's width, with its verdict's mark where it wears one.
@@ -4971,5 +4971,6 @@ func _draw_effects() -> void:
 			if phase < 0.0 or phase > 1.0:
 				continue
 			var r: float = n["r"] + (6.0 + 18.0 * phase) * _unit
-			# Stage S32: in the navy: yellow is only for what waits for the player.
-			_fx_layer.draw_arc(n["pos"], r, 0, TAU, 48, Color(Palette.PRIMARY, (1.0 - phase) * 0.6), 2.0 * _unit, true)
+			# Stage S32: yellow is only for what waits for the player. Stage S34: in ink, since a green
+			# pulse would read as "better".
+			_fx_layer.draw_arc(n["pos"], r, 0, TAU, 48, Color(Palette.INK, (1.0 - phase) * 0.6), 2.0 * _unit, true)

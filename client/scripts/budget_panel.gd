@@ -358,7 +358,7 @@ func _compare(on: bool, long := false) -> void:
 ## surplus), with the figure under it. Two thin black lines stood at the shorter bar's end and
 ## the longer's, read three ways by three readers (the last month, the gap, nothing at all);
 ## and revenue in blue and spending in brick, the red of the worse, put a verdict on spending.
-## Stage S31: a light head. Each row is its name in sentence case and a thin navy bar. On the
+## Stage S31: a light head. Each row is its name in sentence case and a thin bar in the main colour. On the
 ## revenue row, the stretch to spending's end is the gap: hollow in red for a deficit, solid in
 ## green for a surplus. Its name and figure stand under it with the verdict's mark.
 func _draw_summary() -> void:
@@ -385,7 +385,7 @@ func _draw_summary() -> void:
 		# Revenue's own bar stops at spending's end where it passes it: what is past is the surplus.
 		var w: float = ends[i] if i == 1 else shorter
 		_summary.draw_string(name_font, Vector2(0, line_y), ["Revenue", "Spending"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, body_px, Palette.INK)
-		_summary.draw_rect(Rect2(names_w, bar_y, w, bar_h), Palette.PRIMARY)
+		_summary.draw_rect(Rect2(names_w, bar_y, w, bar_h), Palette.MAIN)
 		# Stage S13.4: each total in a column past both bars.
 		_summary.draw_string(figure, Vector2(roundf(116.0 * k) + width, y + roundf((ROW_MIDDLE + 7.0) * k)), fmt.value(money, int(_sums[i]), true, false), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("verdict"), Palette.INK)
 	var stretch := absf(ends[0] - ends[1])

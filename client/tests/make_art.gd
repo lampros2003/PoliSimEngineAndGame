@@ -1,8 +1,8 @@
 extends SceneTree
-## Stage S31: in the main blue, a flat field without rays (scripts/plate.gd).
+## Stage S31: a flat field without rays (scripts/plate.gd). Stage S34: in the main colour, Commons green.
 ## Stage S18.2: makes the game's own icon and opening picture from the plate that heads its
 ## sheets (scripts/plate.gd), so they are in the house style and from the same open pictograms:
-##   client/icon.png    256 x 256: the seat of government in a roundel on a blue field;
+##   client/icon.png    256 x 256: the seat of government in a roundel on a green field;
 ##   client/splash.png  the same over the game's name, shown on the ground while the game loads.
 ## Needs a display (on a server, under xvfb-run); run it again after changing the plate, and
 ## commit what it writes:
@@ -14,9 +14,9 @@ const Plate := preload("res://scripts/plate.gd")
 
 func _initialize() -> void:
 	await _render(Vector2i(256, 256), func(canvas: Control) -> void:
-		Plate.paint(canvas, Rect2(8, 8, 235, 235), "parliament", Palette.PRIMARY, PackedStringArray(), 24), "res://icon.png")
+		Plate.paint(canvas, Rect2(8, 8, 235, 235), "parliament", Palette.MAIN, PackedStringArray(), 24), "res://icon.png")
 	await _render(Vector2i(560, 330), func(canvas: Control) -> void:
-		Plate.paint(canvas, Rect2(170, 10, 215, 215), "parliament", Palette.PRIMARY, PackedStringArray(), 24)
+		Plate.paint(canvas, Rect2(170, 10, 215, 215), "parliament", Palette.MAIN, PackedStringArray(), 24)
 		var face := Palette.display(500)
 		var words := "PoliSim"
 		var wide := face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x

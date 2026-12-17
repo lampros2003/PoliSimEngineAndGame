@@ -6,7 +6,7 @@ extends RefCounted
 ## gone. This file draws them: the mark a pledged statistic wears on the board, the gauge of
 ## its progress, the tracker under the top bar and the rows of the choice.
 ##
-## The mark is a ring of the Union navy round the statistic. The gauge fills from the left as
+## The mark is a ring of the main colour round the statistic. The gauge fills from the left as
 ## far as the statistic has come towards its target; a tick stands where it should be by now.
 ## Past the tick it is on course: the fill is solid green. Short of it, the fill is hollow, its
 ## edge in red (rule 17). The words beside it say the same with the verdict's own mark.
@@ -14,11 +14,11 @@ extends RefCounted
 const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
 
-## The ring's colour: the main blue of the plates and the main action.
-const MARK := Palette.PRIMARY
+## The ring's colour: the main colour of the plates.
+const MARK := Palette.MAIN
 
 
-## The mark round a node of radius `r` at `c` on any canvas: a navy ring just outside it, inside
+## The mark round a node of radius `r` at `c` on any canvas: a ring of the main colour just outside it, inside
 ## the room the board keeps clear of names (four units).
 static func draw_mark(canvas: CanvasItem, c: Vector2, r: float, unit: float, alpha := 1.0) -> void:
 	var width := maxf(2.0, 2.5 * unit)

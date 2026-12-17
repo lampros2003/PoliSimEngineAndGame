@@ -14,7 +14,7 @@ puts a question to you in the third month.
 
 On Windows, unpack the download and run `PoliSim.bat`. Windows may warn that the
 publisher is unknown, because the build is not signed: choose "More info", then "Run
-anyway". The start screen shows the country's map on the left, in navy, and on the right a card
+anyway". The start screen shows the country's map on the left, in Commons green, and on the right a card
 with the United Kingdom and its mods: tick any you want and
 choose **New game**, or choose **Load** to open your saved game. The game is in English. Each
 new game has a seed of its own, so its chance events (a scandal, a flood) fall in other
@@ -38,7 +38,7 @@ fills as far as the statistic has come towards its target, and the black tick is
 be by now, the share of the term gone. For the first six months there is no verdict: a bill takes
 time to show. After that, past the tick a pledge is on course (a solid fill and a dot); short of
 it, off course (a hollow fill and a ring). Click a row, or press Enter on it, to open the
-statistic's popup, which shows the target and its date. A pledged statistic wears a navy ring on
+statistic's popup, which shows the target and its date. A pledged statistic wears a green ring on
 the board.
 
 The month's report opens under the pledges, so both are in view. It gives each pledge's first
@@ -72,8 +72,9 @@ most (income tax, GDP, the NHS). Every policy and indicator is named at rest fro
 of 1366 by 768 up. A group's name shows when you point at it, with its approval and last
 month's change; point at any node to see its value.
 
-The ground is light grey and the cards are white. The main button, **Next month**, and the
-line under the top bar are navy. Links are blue. Yellow, always with a dark edge, means
+The ground is a pale green-grey and the cards are white. The main button, **Next month**, is
+a deep red, after the despatch boxes of the House of Commons. The line under the top bar and
+the pictures at the head of a sheet are Commons green. Links are blue. Yellow, always with a dark edge, means
 something is waiting for you.
 
 Colour says what a thing is, and does not change in play:
@@ -82,7 +83,7 @@ Colour says what a thing is, and does not change in play:
   last month: green when that was for the better (output, pay, productivity and homes built
   up; unemployment, crime, poverty, homelessness and the government borrowing rate down),
   red when for the worse, ink when neither can be said (Bank Rate, the mortgage rate).
-  Nodes that moved noticeably pulse in navy after each month. When a month turns, the
+  Nodes that moved noticeably pulse in ink after each month. When a month turns, the
   gauges, figures, badges and approval move to their new values over about a third of a
   second, and the figures on the top bar count up or down.
 - A **group**'s approval is a gauge just outside its arc: the share of its likely voters
@@ -333,8 +334,7 @@ House of Commons as rows of seats by bloc, the polls for the nine blocs with the
 last month and the seats each would win if an election were held now, the month of the next
 general election, the issues voters weigh beyond the economy (health, education, policing,
 the environment) against the last election, and the country by group; click a group's row
-for its popup. In the list of the parties, each one with 5% or more has a bar under the heading Core, all on one scale. The solid part of the bar is the party's core,
-the voters who never leave it, whatever you do; the lighter part is the rest of its support. A party with a scandal
+for its popup. In the list of the parties, a party with a scandal
 running wears a megaphone and "Scandal · 3 mo left" (the months it has left). It opens on **Where the government stands**: the four stances as scales, each
 with its marker where the government stands now, its middle marked "2024", its ends named with their belief groups and
 their approval, and what moved it last ("last moved by Sentencing, March 2025"). **The country

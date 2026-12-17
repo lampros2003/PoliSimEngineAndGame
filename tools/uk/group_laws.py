@@ -183,15 +183,12 @@ def write(out_dir: Path) -> str:
             # The derivative of the group's approval, governing choices over likely voters, when
             # every governing party's utility rises by one: each type's governing share p moves by
             # p (1 - p) and its share not voting a by -a p. Three terms a type, then two sums.
-            # Stage S30: the core part of a choice does not move, and the free part (1 - c of it)
-            # reacts 1 / (1 - c) times as strongly, so p and a here are the free part's shares
-            # (free_governing_choice, free_abstain_choice; the whole choice in the first month).
             "[var.type_slope_rise]", "doc = \"The voter type's adults times how fast its governing share rises: p (1 - p)\"",
             'type = "real"', 'unit = "person"', 'phase = "politics"', 'dims = ["voter_type"]',
-            'expr = "voters * free_governing_choice * (1.0 - free_governing_choice)"', "",
+            'expr = "voters * governing_choice * (1.0 - governing_choice)"', "",
             "[var.type_slope_voting]", "doc = \"The voter type's adults times how fast its share not voting falls: a p\"",
             'type = "real"', 'unit = "person"', 'phase = "politics"', 'dims = ["voter_type"]',
-            'expr = "voters * free_abstain_choice * free_governing_choice"', "",
+            'expr = "voters * choice[option: abstain] * governing_choice"', "",
             "[var.type_likely_voters]", "doc = \"The voter type's adults who would vote\"",
             'type = "real"', 'unit = "person"', 'phase = "politics"', 'dims = ["voter_type"]',
             'expr = "voters * (1.0 - choice[option: abstain])"', "",

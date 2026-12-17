@@ -14,26 +14,26 @@ const HEIGHT := 132.0
 ## under the fold at 1366x768. Election night and the end of a term keep the full height.
 const SHORT_HEIGHT := 72.0
 const SHORT_WINDOW := 900.0
-## The tones a plate may be printed in, by name. Stage S31: every plate is the main blue. The
+## The tones a plate may be printed in, by name. Stage S31: every plate is the main colour (stage S34: Commons green). The
 ## names stay so the models' plates still load. A plate carries no verdict: election night
 ## won or lost is told by the words and the mark beside the plate.
-const TONES := {"ochre": Palette.PRIMARY, "blue": Palette.PRIMARY, "brick": Palette.PRIMARY, "sage": Palette.PRIMARY, "ink": Palette.PRIMARY}
+const TONES := {"ochre": Palette.MAIN, "blue": Palette.MAIN, "brick": Palette.MAIN, "sage": Palette.MAIN, "ink": Palette.MAIN}
 
 ## The pictogram in the roundel, and the smaller ones either side of it (none, or any number).
 var icon := "government"
 var beside: PackedStringArray = []
-var tone: Color = Palette.PRIMARY
+var tone: Color = Palette.MAIN
 ## Stage S31: kept for callers; a plate has no rays now.
 var rays := 28
 
 
 ## A plate from what a scenario says of it: a pictogram's name, or {icon, tone, beside}.
-## Stage S31: with no tone named, the main blue.
+## Stage S31: with no tone named, the main colour.
 static func from(spec: Variant, fallback_icon := "government", fallback_tone := "blue") -> Control:
 	var plate: Control = load("res://scripts/plate.gd").new()
 	var said: Dictionary = spec if spec is Dictionary else ({"icon": str(spec)} if spec != null and str(spec) != "" else {})
 	plate.icon = str(said.get("icon", fallback_icon))
-	plate.tone = TONES.get(str(said.get("tone", fallback_tone)), Palette.PRIMARY)
+	plate.tone = TONES.get(str(said.get("tone", fallback_tone)), Palette.MAIN)
 	plate.beside = PackedStringArray(said.get("beside", []))
 	return plate
 

@@ -44,7 +44,7 @@ CALIBRATE = [
     "households/age_bands.csv", "households/alignment.csv", "households/household_types.csv",
     "households/households.csv", "households/workers_by_region.csv",
     "industries/jobs.csv", "industries/leontief.csv", "industries/ratios.csv", "industries/shares.csv",
-    "politics/age_effects.csv", "politics/constituencies.csv", "politics/core_shares.csv", "politics/drift.csv",
+    "politics/age_effects.csv", "politics/constituencies.csv", "politics/drift.csv",
     "politics/estimated_groups.csv",
     "politics/governing.csv", "politics/intercepts.csv", "politics/issue_weights.csv", "politics/positions.csv",
     "politics/quintiles.csv", "politics/regional_shares.csv", "politics/regional_unemployment.csv",

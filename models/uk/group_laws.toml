@@ -736,7 +736,7 @@ type = "real"
 unit = "person"
 phase = "politics"
 dims = ["voter_type"]
-expr = "voters * free_governing_choice * (1.0 - free_governing_choice)"
+expr = "voters * governing_choice * (1.0 - governing_choice)"
 
 [var.type_slope_voting]
 doc = "The voter type's adults times how fast its share not voting falls: a p"
@@ -744,7 +744,7 @@ type = "real"
 unit = "person"
 phase = "politics"
 dims = ["voter_type"]
-expr = "voters * free_abstain_choice * free_governing_choice"
+expr = "voters * choice[option: abstain] * governing_choice"
 
 [var.type_likely_voters]
 doc = "The voter type's adults who would vote"

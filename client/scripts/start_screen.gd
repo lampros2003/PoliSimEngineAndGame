@@ -104,7 +104,7 @@ func _ready() -> void:
 	# Stage S18.3: a plate at the head: the seat of government in the roundel, the areas of
 	# government either side of it, as on a public-information poster.
 	var plate := Plate.from({"icon": "parliament", "tone": "blue", "beside": ICONS}, "parliament", "blue")
-	plate.tone = Palette.PRIMARY  # stage S31: the main blue, as the game's own button
+	plate.tone = Palette.MAIN  # stage S34: the main colour
 	plate.custom_minimum_size = Vector2(0, PLATE)
 	box.add_child(plate)
 	_plate = plate

@@ -90,11 +90,6 @@ var _issues: VBoxContainer  # stage S31: a head over one row
 var issues_shown := {}
 ## Stage S30: for the checks: each party with a scandal running, by its label, to the months left.
 var scandals_shown := {}
-## Stage S30: for the checks: each party's bar, by its label, as [its share, its core].
-var cores_shown := {}
-## Stage S30: the row of each party's core ([play.web] `core_vote`), or "" for none.
-var core_row := ""
-var _core_head: Label
 var _election: Label
 var _bar: Control
 var _grid: GridContainer
@@ -144,10 +139,6 @@ const RESULT_COLUMN := 56.0
 ## Stage S30: the caption under a stance's middle: the 2024 settings, from which a stance counts
 ## (a stance of [play.web] may name its own, `middle`).
 const MIDDLE := "2024"
-## Stage S30: the width of a party's bar of support with its core, in px at 100% text.
-const CORE_BAR := 120.0
-## Stage S30: the least share of the vote whose bar is drawn (under it the bar was a few pixels).
-const CORE_LEAST := 0.05
 
 
 func _ready() -> void:
@@ -314,7 +305,6 @@ func build(play: Dictionary) -> void:
 ## places the scenario's [play.web] gives (`web`). Stage S18.4: and the map it names, a path
 ## from the scenario's folder (`folder`).
 func build_groups(board: Control, web := {}, folder := "") -> void:
-	core_row = str(web.get("core_vote", ""))  # stage S30
 	_build_stances(web.get("stances", []))
 	# Stage S15.3: the stances open first where there are any (the House above shows the
 	# parties); else the parties' table.
@@ -717,20 +707,6 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 	# the top bar's "Approval", under the same word (it stood under "Polls" here and "Approval" at
 	# the head of the sheet).
 	for heading in ["", "Approval", "Change", "Seats", "If held now"]:
-		if heading == "":
-			# Stage S30: "Core" over the parties' bars, at the right of the names' column.
-			var head := HBoxContainer.new()
-			head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var room := Control.new()
-			room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			head.add_child(room)
-			_core_head = _cell("Core", Palette.MUTED, false, "caption")
-			_core_head.size_flags_horizontal = Control.SIZE_FILL
-			_core_head.custom_minimum_size.x = Palette.em(CORE_BAR)
-			_core_head.visible = false
-			head.add_child(_core_head)
-			_grid.add_child(head)
-			continue
 		_grid.add_child(_cell(heading, Palette.MUTED, heading != "", "caption"))
 	for i in labels.size():
 		var swatch := HBoxContainer.new()
@@ -747,46 +723,11 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 		swatch.add_child(name)
 		var mark := _scandal_mark()
 		swatch.add_child(mark)
-		# Stage S30: the party's support as a bar, with its core marked, just before its figure.
-		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var room := Control.new()
-		room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		swatch.add_child(room)
-		var core := Control.new()
-		core.name = "core"
-		core.custom_minimum_size = Vector2(Palette.em(CORE_BAR), 16)
-		core.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		core.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		core.set_meta("colour", BLOC_COLOURS[i % BLOC_COLOURS.size()])
-		core.draw.connect(_draw_core.bind(core))
-		core.visible = false
-		swatch.add_child(core)
 		_grid.add_child(swatch)
 		var cells := [name, _cell("–"), _cell("–", Palette.MUTED), _cell("–"), _cell("–", Palette.MUTED)]
 		for c in cells.slice(1):
 			_grid.add_child(c)
-		_rows.append({"swatch": swatch, "cells": cells, "scandal": mark, "core": core})
-
-
-## Stage S30: a party's support (`share`) as a bar on its table's scale (`top`): the part of it that
-## is the party's core (`core`, the support it never falls below) solid in its colour, the rest
-## lighter. How far the light part reaches is how far the party stands above its floor.
-func _draw_core(bar: Control) -> void:
-	var share := float(bar.get_meta("share", 0.0))
-	var core := float(bar.get_meta("core", 0.0))
-	var top := maxf(float(bar.get_meta("top", BAR_FULL)), 1e-9)
-	var colour: Color = bar.get_meta("colour", Palette.INK)
-	var w := bar.size.x
-	var h := bar.size.y
-	bar.draw_rect(Rect2(0, 4, w, h - 8), Color(Palette.RULE, 0.5))
-	var x_share := w * clampf(share / top, 0.0, 1.0)
-	var x_core := w * clampf(core / top, 0.0, 1.0)
-	# Stage S30: the core solid, the base that stays; the rest of the support lighter, what can go. (The
-	# reverse, with an ink tick at the core, was read as last month's support and support lost.)
-	if x_share > x_core:
-		bar.draw_rect(Rect2(x_core, 4, x_share - x_core, h - 8), Color(colour, 0.35))
-	bar.draw_rect(Rect2(0, 4, minf(x_core, x_share), h - 8), colour)
+		_rows.append({"swatch": swatch, "cells": cells, "scandal": mark})
 
 
 ## Stage S30: the mark of a scandal running on a party's row: the megaphone, "Scandal" and the
@@ -844,18 +785,6 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	# [play.politics] `scandal` names); none in a model without scandals.
 	var scandal: PackedFloat64Array = cells_of.call(str(settings.get("scandal", "scandal_running"))).get("values", PackedFloat64Array())
 	scandals_shown = {}
-	# Stage S30: each party's core, the row [play.web] `core_vote` names, on the scale of the shares;
-	# none in a scenario that names none, and then no bar.
-	var core: PackedFloat64Array = cells_of.call(core_row).get("values", PackedFloat64Array()) if core_row != "" else PackedFloat64Array()
-	var has_core := core.size() == labels.size() and now.size() == labels.size()
-	var core_top := 0.0
-	if has_core:
-		for i in labels.size():
-			core_top = maxf(core_top, maxf(now[i], core[i]))
-		core_top = ceilf(core_top * 1.1 / 0.05) * 0.05  # the largest share and a little room, to 5 points
-	cores_shown = {}
-	if _core_head != null:
-		_core_head.visible = false
 	var total := 0.0
 	for s in _seats:
 		total += s
@@ -907,16 +836,6 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 				Palette.verdict(cells[2], "nothing")
 			else:
 				cells[2].add_theme_color_override("font_color", Palette.MUTED)
-		var bar: Control = line["core"]
-		# A party under CORE_LEAST of the vote has a bar of a few pixels, which says nothing: none.
-		bar.visible = has_core and line["swatch"].visible and share >= CORE_LEAST
-		if bar.visible:
-			bar.set_meta("share", share)
-			bar.set_meta("core", core[i])
-			bar.set_meta("top", core_top)
-			bar.queue_redraw()
-			cores_shown[labels[i]] = [share, core[i]]
-			_core_head.visible = true
 		var left := roundi(scandal[i]) if i < scandal.size() else 0
 		var mark: HBoxContainer = line["scandal"]
 		mark.visible = left > 0 and line["swatch"].visible

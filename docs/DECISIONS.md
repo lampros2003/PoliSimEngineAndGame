@@ -14,14 +14,10 @@ nothing.
 
 ## Now
 
+21 is asked in the session: what "core voter base" should mean, now that the core vote is removed.
+
 | # | Decision | Options | As now | Recommended, and why |
 |---|---|---|---|---|
-| 15 | **Which colours the game wears.** He asked for a British scheme in place of the orange. Three were drawn on the real screens (`docs/S31-PLAN.md`, S31.3); pictures on the page | Union navy; Whitehall (a black main button and blue links on off-white); Commons green (a green tint and a red main button); something else | Union navy (S31) | Union navy: the flag's blue reads as British without a party's colour, and yellow is left free to mean one thing |
-| 16 | **Whether the first-game guide stays out.** S31 removed its five steps and its Menu item, and tooltips no longer show the model's notes. The key behind the ? button is still there | Keep it out; bring back a short one, two or three steps shown once | Out (S31) | Keep it out: S31's readers found their way round the board without it |
-| 17 | **How large a party's core vote is.** S30 gave each party a core that never leaves it. As built it is 10% of the youngest voters' first choice rising to 30% of the oldest: about a fifth of a party's vote. The worst government that could be scripted falls to 11%, with its core at 7.5%. In ordinary play a party stays far above its core, so the floor is seldom felt (`models/uk/politics/README.md`) | About a fifth, as built; about a third (the Liberal Democrats kept a third of their vote in 2015, the largest fall on record); or none | About a fifth (S30) | As built: it is under every fall on record, so the past elections still fit. A third is the most the record allows |
-| 18 | **The music.** S32 added one piece, "Waiting II" by Kistol (CC0), looped low, with a switch in the Menu | Keep it; another piece; or off until he turns it on | On, this piece (S32) | Keep it until he has heard it in play |
-| 19 | **What the next stage builds.** S32's games reviewer, shown the whole game cold, called it a polished prototype: the board reads well, but a term has no aim of the player's own beyond staying in office (`docs/S32-PLAN.md`, S32.3) | Pledges: three promises chosen at the start of a term, tracked on the board, counted at the election; a cabinet: ministers who help or hinder and can resign; more questions and events, so two terms differ more; something else | Nothing is planned | Pledges: they give a term a goal, a measure of progress and a cost for missing it, with what the model already has |
-| 20 | **How much a pledge counts.** S33 built pledges, the recommended answer to 19, because he said to keep going; they can be turned off in the scenario. A kept pledge adds about 1.5 points at the election and a broken one takes as much (`docs/S33-PLAN.md`) | About 1.5 points each, as built; about 3; about 0.75; turn pledges off | 1.5 points (S33) | As built until he has played a term with them |
 
 ## After he has played
 
@@ -34,7 +30,7 @@ nothing.
 
 | # | Decision | Options | As now |
 |---|---|---|---|
-| 8 | **The licence pages.** Some were read only in summary; the Open Parliament Licence is the one not read in full (`docs/data/first-country-licences.md`) | Read and confirmed; proceed on the summaries at his risk; not yet | Not yet |
+| — | Nothing open here | | |
 
 ## When he likes
 
@@ -54,6 +50,14 @@ nothing.
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-17 | 15. Which colours the game wears | Commons green. Built in S34 |
+| 2026-12-17 | 16. The first-game guide | Stays out |
+| 2026-12-17 | 17. The size of the core vote | None, and the core removed: "this is not waht a core constituency is very bad choice remove this". Done in S34 |
+| 2026-12-17 | 18. The music | Keep it |
+| 2026-12-17 | 19. What the next stage builds | A cabinet (S35) |
+| 2026-12-17 | 20. How much a pledge counts | About 1.5 points, as built |
+| 2026-12-17 | 8. The licence pages | Proceed on the summaries, at his risk |
+| 2026-12-17 | Whether to merge without asking | Yes: "merge all do not ask for perms to merge merge them" |
 | 2026-12-16 | Whether to act on his twelve answers on the page | Yes: "yes build the page answers then resume S30 go on all". Built in S32 (`docs/S32-PLAN.md`) |
 | 2026-12-16 | Translation | The game is English only for now. Nothing on screen offers a language (`docs/PLAN.md`, Decisions) |
 | 2026-12-16 | Accessibility | No new accessibility work for now. The checks that exist still pass (`docs/PLAN.md`, Decisions) |

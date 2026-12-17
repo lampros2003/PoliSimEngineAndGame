@@ -55,7 +55,7 @@ var _land := Rect2()
 ## while it holds the keyboard by them (Palette.focus_ring, as every control's).
 var by_key := false
 var _ring := Palette.focus_ring()
-## Stage S32: the map as a picture (the start screen's): the land in one navy, the lines between
+## Stage S32: the map as a picture (the start screen's): the land in the main colour, the lines between
 ## regions in a paler one, no key, no figures, and nothing under the pointer or the keys. Set it
 ## before the map is in the tree. Parliament's map leaves it false.
 var plain := false:
@@ -466,12 +466,12 @@ func _draw() -> void:
 	_draw_key()
 
 
-## Stage S32: the land as a picture: one navy, the regions parted by fine lines of a paler navy.
+## Stage S32: the land as a picture: the main colour, the regions parted by fine lines of a paler shade of it.
 func _draw_plain() -> void:
 	for code in _rings:
 		for ring in _rings[code]:
-			draw_colored_polygon(ring, Palette.PRIMARY)
-	var parting := Palette.PRIMARY.lerp(Palette.PAPER, 0.3)
+			draw_colored_polygon(ring, Palette.MAIN)
+	var parting := Palette.MAIN.lerp(Palette.PAPER, 0.3)
 	for path in _paths:
 		if str(path["b"]) != "":
 			draw_polyline(path["points"], parting, 1.0, true)

@@ -144,8 +144,6 @@ issue_measures = { "Health" = "Spending per person served", "Education" = "Spend
 #                                  does not drift)
 #   group_drift_movers = { group key = "board entry key, or a stance's row" }
 #                                  the one thing that moves each drifting group
-#   core_vote = "value over the bloc dimension"
-#                                  each party's core vote, on the scale of the voting intention
 #   household = { entity, support, net_income, change, adults, children, region, type,
 #                 account = [...] }  sample households in a group's popup; a group's
 #                                  `households` names the flag that picks them
@@ -247,14 +245,12 @@ group_driver_labels = { income = "Their incomes", jobs = "Jobs where they live",
 group_laws = { aid = "group_law_aid", alcohol_duty = "group_law_alcohol_duty", bus_fare_cap = "group_law_bus_fare_cap", cannabis_law = "group_law_cannabis_law", carbon_price = "group_law_carbon_price", child_benefit = "group_law_child_benefit", congestion_charge = "group_law_congestion_charge", corporation_tax = "group_law_corporation_tax", culture = "group_law_culture", defence = "group_law_defence", drinking_age = "group_law_drinking_age", energy_bill_help = "group_law_energy_bill_help", ev_grant = "group_law_ev_grant", farm_support = "group_law_farm_support", free_childcare = "group_law_free_childcare", free_school_meals = "group_law_free_school_meals", fuel_duty = "group_law_fuel_duty", government = "group_law_government", housing = "group_law_housing", identity_cards = "group_law_identity_cards", income_tax = "group_law_income_tax", insulation_programme = "group_law_insulation_programme", national_insurance = "group_law_national_insurance", nhs = "group_law_nhs", onshore_wind = "group_law_onshore_wind", pensions = "group_law_pensions", petrol_ban_year = "group_law_petrol_ban_year", planning_rules = "group_law_planning_rules", policing = "group_law_policing", prescription_charge = "group_law_prescription_charge", public_investment = "group_law_public_investment", public_pay_policy = "group_law_public_pay_policy", rail_ownership = "group_law_rail_ownership", rd_grants = "group_law_rd_grants", rent_controls = "group_law_rent_controls", schools = "group_law_schools", sentencing = "group_law_sentencing", social_care = "group_law_social_care", social_housing = "group_law_social_housing", strike_limits = "group_law_strike_limits", subsidies = "group_law_subsidies", sugar_levy = "group_law_sugar_levy", tobacco_duty = "group_law_tobacco_duty", trade_barriers = "group_law_trade_barriers", trade_union_law = "group_law_trade_union_law", transport = "group_law_transport", tuition_fee_cap = "group_law_tuition_fee_cap", universal_credit = "group_law_universal_credit", vat = "group_law_vat", visa_threshold = "group_law_visa_threshold", wealth_tax = "group_law_wealth_tax", winter_fuel_payment = "group_law_winter_fuel_payment" }
 group_answers = "group_answers"
 group_slope = "group_slope"
-# Stage S30: the slow drift and the core vote (models/uk/politics/README.md, "A core vote and a
-# slow drift"). Public sector workers follow public employment, which follows the public pay bill:
+# Stage S30: the slow drift (models/uk/politics/README.md, "A slow drift"). Public sector workers follow public employment, which follows the public pay bill:
 # the spending on every service and public sector pay all move it, so no one law does, and their
 # mover is empty. An empty mover means no one law moves the group. The range is least and most,
 # since low and high under [play] are words on screen.
 group_drift = { drift = "group_drift", target = "drift_target", least = "drift_low", most = "drift_high" }
 group_drift_movers = { smokers = "tobacco_duty", public_sector = "", trade_unionists = "trade_union_law", home_owners = "planning_rules", renters = "planning_rules", socialists = "stance_state", capitalists = "stance_state" }
-core_vote = "core_vote"
 # Stage S14.1: a group's approval arc is green from approval_good, red below approval_bad,
 # mustard between (the share of its likely voters who back the government).
 # Stage S15.2: the row whose node a situation belongs to (the client lights it). The model's

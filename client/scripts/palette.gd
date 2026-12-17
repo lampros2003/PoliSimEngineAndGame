@@ -1,43 +1,54 @@
 extends RefCounted
 ## Colours, type, sizes, boxes and the theme. One place, so every screen agrees.
 ##
-## Stage S31: the Union navy scheme. A cool white ground, white cards with a hairline edge and
-## a soft shadow, navy ink, a Union flag blue main button, road-sign yellow for what is waiting.
+## Stage S34: the Commons green scheme, after the benches and the despatch boxes of the House of
+## Commons. A pale green-grey ground, white cards with a hairline edge and a soft shadow, green-black
+## ink, Commons green for the plates, the map, the line under the top bar and what is chosen, a
+## despatch-box red main button, road-sign yellow for what is waiting.
 ## Green and red are for verdicts only, always with a mark beside the colour. Titles, node
 ## labels and big numerals in Jost; text and figures in IBM Plex Sans with tabular figures.
 ## Icons are white silhouettes from game-icons.net, tinted when drawn.
 ## tests/contrast_check.gd (through scripts/contrast.gd) holds every pair of ink and ground.
 
 # Grounds.
-const PAPER := Color("#f2f4f7")  # the ground under the board and every screen
+const PAPER := Color("#eef2ef")  # the ground under the board and every screen
 const CARD := Color("#ffffff")  # cards, sheets, popups
 const BAR := Color("#ffffff")  # the top bar
-const BAR_EDGE := Color("#012169")  # the line under the top bar
+const BAR_EDGE := Color("#00513b")  # the line under the top bar: the main green
 const FIELD := Color("#ffffff")  # a field to type in
-const HOVER := Color("#eef2f7")  # a card or a plain button under the pointer
-const PRESSED := Color("#e3e8f0")  # a plain button pressed
+const HOVER := Color("#e7eee9")  # a card or a plain button under the pointer
+const PRESSED := Color("#dae4dd")  # a plain button pressed
 
 # Inks. Text in each reaches 4.5 to 1 on every ground above.
-const INK := Color("#0f1d33")  # text, rules, edges
+const INK := Color("#0e1f18")  # text, rules, edges
 const TEXT := INK
-const MUTED := Color("#4d5868")  # captions, units, states
+const MUTED := Color("#4f5b58")  # captions, units, states
 const BLUE := Color("#1d5fa8")  # links (the only blue text: the design lint), a policy's gauge
 const LINK_HOVER := Color("#0b3c73")  # a link under the pointer
-const LINE := Color("#6b7585")  # a thin ink line; disabled words
-const RULE := Color("#c8ced8")  # rules between rows, a card's hairline edge
-const SHADOW := Color("#0f1d33", 0.14)  # a card's soft shadow
+const LINE := Color("#64716a")  # a thin ink line; disabled words
+const RULE := Color("#c4cec8")  # rules between rows, a card's hairline edge
+const SHADOW := Color("#0e1f18", 0.14)  # a card's soft shadow
 
-# The main action.
-const PRIMARY := Color("#012169")  # Next month, New game: Union flag blue
-const PRIMARY_HOVER := Color("#1c3d8c")  # the main button under the pointer
-const PRIMARY_PRESSED := Color("#00154a")  # the main button pressed
+# Stage S34: the main colour, Commons green: the plates, the start screen's map, the line under
+# the top bar, the term's arc at the centre, a pledge's ring, the chosen tint. Never text and never a
+# verdict. It is held apart from BETTER by hue (a blue-green, 166 degrees in CIELAB, against a
+# yellow-green, 137) and by lightness (L* 30 against 46), and it is used only in large or plain
+# shapes, never in the dot or the ring before a figure.
+const MAIN := Color("#00513b")
+
+# The main action. Stage S34: a deep despatch-box red. It is held apart from WORSE and BAD by
+# lightness (L* 28 against 43 and 38) and by use: it fills only the main button, a block with
+# white words; WORSE is a small mark and BAD is text.
+const PRIMARY := Color("#7f1726")  # Next month, New game: despatch-box red
+const PRIMARY_HOVER := Color("#962033")  # the main button under the pointer
+const PRIMARY_PRESSED := Color("#66101c")  # the main button pressed
 const PRIMARY_INK := Color("#ffffff")  # the main button's words
 
 # Waiting and chosen.
 const WAITING := Color("#ffd200")  # a change waiting, a question: road-sign yellow, always with an ink edge
 const ASK := WAITING
 const PENDING := Color("#5c4f00")  # waiting, as text
-const CHOSEN := Color("#012169", 0.10)  # the chosen row or tab, with its ink edge
+const CHOSEN := Color(MAIN, 0.10)  # the chosen row or tab, with its ink edge
 
 # Verdicts: one green and one red (rule 13), each with a mark that is not colour (rule 17).
 const GOOD := Color("#44603c")  # good, as text
@@ -54,7 +65,7 @@ const VERDICT_FILL := {"good": BETTER, "bad": WORSE}
 # The board.
 const STEADY := BLUE  # a statistic or link that is neither good nor bad
 const MIXED := Color("#8597bb")  # Stage S31: a group's middling approval: slate blue (it was amber, too near the yellow); held apart from BETTER, WORSE, WAITING and NO_FIGURE by contrast_check
-const NO_FIGURE := Color("#d3d8df")  # Stage S31: a group with no figure: pale grey (lighter, so it stays apart from MIXED)
+const NO_FIGURE := Color("#d3d9d5")  # Stage S31: a group with no figure: pale grey (lighter, so it stays apart from MIXED)
 const SERIES := [BLUE, BRICK, Color("#6a4c93"), SAGE]  # a chart's lines, in order
 
 ## The spacing scale. Every margin, and every gap between one thing and the next, is nought or
@@ -391,7 +402,7 @@ static func make_theme(grows := true) -> Theme:
 	# 32 px a target needs (4 px made it 29).
 	_button_states(theme, "Button", _flat(CARD, INK, 2, 12, 8, 3), _flat(HOVER, INK, 2, 12, 8, 3),
 		_flat(PRESSED, INK, 2, 12, 8, 0), _flat(PAPER, LINE, 2, 12, 8, 0), INK, INK, LINE)
-	# Primary: the one main action (Next month): Union flag blue, white words.
+	# Primary: the one main action (Next month): despatch-box red, white words.
 	theme.set_type_variation("Primary", "Button")
 	_button_states(theme, "Primary", _flat(PRIMARY, PRIMARY, 2, 16, 8, 0), _flat(PRIMARY_HOVER, PRIMARY_HOVER, 2, 16, 8, 0),
 		_flat(PRIMARY_PRESSED, PRIMARY_PRESSED, 2, 16, 8, 0), _flat(PRESSED, PRESSED, 2, 16, 8, 0), PRIMARY_INK, PRIMARY_INK, MUTED)
@@ -486,14 +497,15 @@ static func make_theme(grows := true) -> Theme:
 	theme.set_color("clear_button_color_pressed", "LineEdit", INK)
 	theme.set_font("font", "LineEdit", text(500))
 
-	# Stage S31: sliders: a light track 6 px thick, the filled part in the main blue, a round handle.
+	# Stage S31: sliders: a light track 6 px thick, the filled part in ink, a round handle. Stage S34:
+	# ink, since a green fill beside a card's green bars read as a verdict.
 	var track := StyleBoxFlat.new()
 	track.bg_color = RULE
 	track.set_corner_radius_all(3)
 	track.content_margin_top = 3  # off the scale: half the track's own thickness, not a gap
 	track.content_margin_bottom = 3  # off the scale: as above
 	var filled := StyleBoxFlat.new()
-	filled.bg_color = PRIMARY
+	filled.bg_color = INK
 	filled.set_corner_radius_all(3)
 	filled.content_margin_top = 3  # off the scale: as the track
 	filled.content_margin_bottom = 3  # off the scale: as the track
@@ -559,7 +571,7 @@ static func make_theme(grows := true) -> Theme:
 
 
 ## Stage S31: a slider's handle: a white disc with an ink edge, 20 px; under the pointer its
-## middle is the main blue. Each pixel is shaded by how much of it the disc covers.
+## middle is ink. Each pixel is shaded by how much of it the disc covers.
 static func _grabber(hot: bool) -> Texture2D:
 	var size := 20
 	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
@@ -570,7 +582,7 @@ static func _grabber(hot: bool) -> Texture2D:
 			var outer := clampf(size / 2.0 - d, 0.0, 1.0)
 			var inner := clampf(size / 2.0 - 2.0 - d, 0.0, 1.0)
 			var middle := clampf(5.0 - d, 0.0, 1.0) if hot else 0.0
-			var fill := CARD.lerp(PRIMARY, middle)
+			var fill := CARD.lerp(INK, middle)
 			var colour := INK.lerp(fill, inner)
 			image.set_pixel(x, y, Color(colour, outer))
 	return ImageTexture.create_from_image(image)

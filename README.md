@@ -41,7 +41,7 @@ a mod.
 | `conformance/` | Frozen fixtures the engine's Rust tests read: formulas with their results, shared cases, random whole models with their hashes |
 | `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (put the bridge in the client in one step; run the client's scripted checks, each with a time limit and its own data folder), and `run_tests.py` (runs the Python tests in parallel) |
 | `bench/s0/` | Stage S0 micro-benchmarks and their recorded results |
-| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S33-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
+| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S34-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
 | `docs/data/` | Licence status of the data sources for the first real country |
 | `reports/`, `research_notes/` | The architecture research report and the notes it was written from |
 
@@ -156,10 +156,11 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S33 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
+Stages S0 to S34 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
 open decision: the business decisions of S7, the licence pages, and questions from his play
 tests): `docs/PLAN.md` says where each stage stands and what is needed from him, and
-`docs/S3-PLAN.md` to `docs/S33-PLAN.md` hold their milestones. Stage S33 (2026-12-17) gave a term an aim: the player picks three pledges,
+`docs/S3-PLAN.md` to `docs/S34-PLAN.md` hold their milestones. Stage S34 (2026-12-17) removed the core vote and gave the game Commons green,
+both at the owner's word. Stage S33 (2026-12-17) gave a term an aim: the player picks three pledges,
 the board tracks them, and they count at the election. Stages S30 and S32 (2026-12-17)
 were built together. S30 answered a Democracy 3 player: scandals can strike the government
 and the opposition, each party keeps a core vote, six groups change size slowly with the
