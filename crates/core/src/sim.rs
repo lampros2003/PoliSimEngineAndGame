@@ -768,6 +768,48 @@ impl Simulation {
         self.commands = schedule(commands);
     }
 
+    /// Stage S33: sets parameters with no dimensions between steps; it holds from the next
+    /// step on (the pledges a player makes for a new term). The save keeps it, as every
+    /// parameter. A parameter read by a raking margin keeps the value the margin first used.
+    /// All or none: on an error every parameter keeps the value it had.
+    pub fn set_params(&mut self, params: &[(String, Value)]) -> Result<()> {
+        let mut was = Vec::new();
+        let mut result = Ok(());
+        for (name, raw) in params {
+            let id = match self.model.sym_index.get(name.as_str()) {
+                Some(id) if self.model.symbols[*id].kind == Kind::Param => *id,
+                _ => {
+                    result = model_err(format!("the model has no parameter {name:?}"));
+                    break;
+                }
+            };
+            let d = &self.model.symbols[id];
+            if !d.dims.is_empty() {
+                result =
+                    model_err(format!("param {name}: only a parameter with no dimensions can be set during a run"));
+                break;
+            }
+            let value = match convert(Raw::Toml(raw), d.ty, d.money, self.model.minor, &format!("param {name}")) {
+                Ok(value) => value,
+                Err(e) => {
+                    result = Err(e);
+                    break;
+                }
+            };
+            was.push((id, self.value_now(id)));
+            if let Err(e) = self.store(id, Computed::One(value)) {
+                result = Err(e);
+                break;
+            }
+        }
+        if result.is_err() {
+            for (id, value) in was.into_iter().rev() {
+                self.store(id, value).expect("the value it had");
+            }
+        }
+        result
+    }
+
     fn initial(&self, d: &Decl) -> Result<Computed> {
         let minor = self.model.minor;
         let what = format!("{} {} initial", d.kind.name(), d.name);

@@ -115,6 +115,7 @@ impl Server {
             "close" => self.close_run(),
             "new" => self.new_run(rest),
             "set" => self.set(rest),
+            "param" => self.param(rest),
             "step" => self.step(rest),
             "get" => self.get(rest),
             "evaluate" => self.evaluate(rest),
@@ -205,6 +206,17 @@ impl Server {
         let mut commands = sim.commands();
         commands.push((sim.steps_done(), name.to_string(), value));
         sim.set_commands(commands);
+        Ok(ok(vec![]))
+    }
+
+    /// Stage S33: `param NAME VALUE` sets a parameter from the next step on.
+    fn param(&mut self, rest: &str) -> Result<Json, Json> {
+        let Some((name, value)) = rest.split_once(char::is_whitespace) else {
+            return Err(error("request", "param takes a name and a value"));
+        };
+        let value = toml_value(value.trim()).map_err(|e| error("request", &e))?;
+        let sim = self.sim()?;
+        sim.set_params(&[(name.to_string(), value)]).map_err(|e| engine_error(&e))?;
         Ok(ok(vec![]))
     }
 

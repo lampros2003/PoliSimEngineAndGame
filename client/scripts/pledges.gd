@@ -64,6 +64,12 @@ class Gauge extends Control:
 		set(value):
 			on_course = value
 			queue_redraw()
+	## Stage S33 pass 2: false in the first months of a term, before any verdict: the fill is
+	## plain ink, neither colour.
+	var judged := true:
+		set(value):
+			judged = value
+			queue_redraw()
 
 	func _init(width: float) -> void:
 		custom_minimum_size = Vector2(width, 16)
@@ -77,7 +83,9 @@ class Gauge extends Control:
 		var f := clampf(progress, 0.0, 1.0)
 		if f > 0.0:
 			var fill := Rect2(0, top, maxf(size.x * f, 2.0), h)
-			if on_course:
+			if not judged:
+				draw_rect(fill, Color(Palette.INK, 0.45))
+			elif on_course:
 				draw_rect(fill, Palette.BETTER)
 			else:
 				draw_rect(fill, Palette.CARD)
@@ -88,7 +96,7 @@ class Gauge extends Control:
 
 	## For the checks: whether the fill is drawn hollow (off course).
 	func hollow() -> bool:
-		return not on_course and progress > 0.0
+		return judged and not on_course and progress > 0.0
 
 
 ## The tracker: the three pledges, always in view under the top bar. Each row opens its
@@ -182,10 +190,12 @@ class Tracker extends PanelContainer:
 		gauge.progress = float(p["progress"])
 		gauge.line = float(p["line"])
 		gauge.on_course = bool(p["on_course"])
+		gauge.judged = bool(p.get("judged", true))
 		var verdict: Label = line.get_node("verdict")
 		verdict.text = str(p["verdict"])
-		Palette.verdict(verdict, "good" if bool(p["on_course"]) else "bad")
-		button.accessibility_name = "%s: %s" % [str(p["label"]), str(p["verdict"])]
+		# Before the first verdict of a term the word is left out, and the mark with it.
+		Palette.verdict(verdict, ("good" if bool(p["on_course"]) else "bad") if gauge.judged else "neither")
+		button.accessibility_name = "%s: %s" % [str(p["label"]), str(p["verdict"]) if gauge.judged else "target " + str(p.get("target", ""))]
 		Focus.tip(button, str(p.get("tip", "")))
 
 

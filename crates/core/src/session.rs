@@ -903,6 +903,19 @@ impl Session {
         self.sim.capital_prices()
     }
 
+    /// Stage S33: sets parameters between months; they hold from the next month on (the
+    /// pledges a player makes for a new term). All or none: a name that is not a parameter
+    /// with no dimensions, or a value out of its range, changes nothing.
+    pub fn set_params(&mut self, params: &[(String, Value)]) -> Result<()> {
+        self.sim.set_params(params)?;
+        for (name, value) in params {
+            self.scenario.params.retain(|(n, _)| n != name);
+            self.scenario.params.push((name.clone(), value.clone()));
+        }
+        self.effects = None;
+        Ok(())
+    }
+
     /// Withdraws a lever change scheduled for the next step.
     pub fn cancel_lever(&mut self, name: &str) {
         let next = self.sim.steps_done();

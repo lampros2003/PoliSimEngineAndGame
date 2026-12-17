@@ -662,5 +662,15 @@ election one pledge kept is worth +1.51 points of the vote, one broken −1.48, 
 mishandled scandal (above), and less than the gap a term's economy can make. With no pledges made
 `pledge_effect` is 0 and every run is as it was: the recorded goldens do not move.
 
-Pledges are judged at the first election only. They count for nothing after it, and the game does
-not offer new ones: the params that make them are fixed for a run.
+No pledge is judged in the first six months of a term (`pledge_grace`, `pledge_judged`). A bill
+takes months to show in most of these statistics: the waiting list, crime and homes built follow
+spending and planning with lags of several months, so a straight line judged from the first month
+would call every pledge off course before the player could act. The game also tells a turn only
+once two months running show it.
+
+After an election won the player makes three pledges for the new term. The game sets the
+parameters again during the run (`Session::set_params`): `pledge_since`, the month the term's
+line starts from, and for each pledge made its start (where the statistic stands) and goal (the
+start plus `pledge_<statistic>_change`, the change the first term asked for). The stakes count
+again over the year before the next election. These targets were not measured as the first
+term's were; they ask for the same change, from wherever the player has brought the statistic.

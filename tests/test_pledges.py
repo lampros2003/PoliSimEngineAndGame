@@ -99,6 +99,12 @@ class Targets(unittest.TestCase):
                     self.assertFalse(rows[ELECTION][f"pledge_{row}_on_course"])
                     self.assertLess(rows[ELECTION][f"pledge_{row}_progress"], 1.0)
 
+    def test_no_verdict_for_the_first_six_months(self):
+        # Stage S33 pass 2: a bill takes months to show; the pledges are judged from July 2025.
+        for t, row in enumerate(self.nothing):
+            with self.subTest(month=t):
+                self.assertEqual(row["pledge_judged"], 6 <= t <= ELECTION)
+
     def test_one_determined_plan_meets_each(self):
         for row, *_ in PLEDGES:
             with self.subTest(pledge=row):
@@ -106,6 +112,62 @@ class Targets(unittest.TestCase):
                 self.assertTrue(rows[ELECTION][f"pledge_{row}_on_course"], rows[ELECTION][f"pledge_{row}_progress"])
                 # Within reach, not met by a wide margin: the plan does not reach twice the way.
                 self.assertLess(rows[ELECTION][f"pledge_{row}_progress"], 2.0)
+
+
+class NewTerm(unittest.TestCase):
+    """After the election the game sets the pledges again for the next term, during the run."""
+
+    @classmethod
+    def setUpClass(cls):
+        scenario = load_scenario(SCENARIO)
+        params = {**scenario.params, "pledge_waiting_list": True}
+        sim = Simulation(scenario.model, scenario.seed, scenario.preset, params, scenario.levers, {})
+        dilemmas = [d["name"] for d in scenario.model.dilemmas]
+        rows = []
+
+        def go(months):
+            for _ in range(months):
+                t = sim.steps_done
+                row = sim.step()
+                rows.append(row)
+                for d in dilemmas:
+                    if row.get(d + "_open"):
+                        sim.commands[t + 1] = {**sim.commands.get(t + 1, {}), d: 1}
+
+        go(ELECTION + 1)
+        last = rows[ELECTION]
+        cls.start = last["crime_incidents"]
+        cls.change = last["pledge_crime_incidents_change"]
+        # As the game does it: the month the pledges count from, crime in place of the waiting list.
+        sim.set_param("pledge_since", last["months_elapsed"])
+        sim.set_param("pledge_waiting_list", False)
+        sim.set_param("pledge_crime_incidents", True)
+        sim.set_param("pledge_crime_incidents_start", cls.start)
+        sim.set_param("pledge_crime_incidents_goal", cls.start + cls.change)
+        go(62)
+        cls.rows = rows
+        cls.next_election = next(t for t in range(ELECTION + 1, len(rows)) if rows[t]["election_now"])
+
+    def test_the_second_term_asks_the_same_change_from_where_it_stands(self):
+        self.assertAlmostEqual(self.change, 8900000.0 - 9200000.0)
+        self.assertEqual(self.rows[ELECTION + 1]["pledge_crime_incidents_target"], self.start + self.change)
+        self.assertTrue(self.rows[ELECTION + 1]["pledge_crime_incidents_taken"])
+        self.assertFalse(self.rows[ELECTION + 1]["pledge_waiting_list_taken"])
+
+    def test_the_line_and_the_verdicts_start_again(self):
+        first, end = ELECTION + 1, self.next_election
+        self.assertEqual(self.rows[first]["pledge_line"], 0.0)
+        self.assertEqual(self.rows[end]["pledge_line"], 1.0)
+        for t in range(first, end + 3):
+            with self.subTest(month=t):
+                self.assertEqual(self.rows[t]["pledge_term"], t <= end)
+                self.assertEqual(self.rows[t]["pledge_judged"], first + 6 <= t <= end)
+
+    def test_the_stakes_count_again_in_the_year_before_the_next_election(self):
+        end = self.next_election
+        for t in range(ELECTION + 1, end + 3):
+            with self.subTest(month=t):
+                self.assertEqual(self.rows[t]["pledge_effect"] != 0.0, end - 11 <= t <= end)
 
 
 class Stakes(unittest.TestCase):

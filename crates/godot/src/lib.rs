@@ -40,6 +40,8 @@ enum Request {
     Step(u64),
     SetLever(String, RawValue),
     CancelLever(String),
+    /// Stage S33: parameters set from the next month on (the pledges of a new term).
+    SetParams(Vec<(String, RawValue)>),
     Explain(String),
     Save(PathBuf),
     Load(PathBuf),
@@ -639,6 +641,17 @@ fn handle(
             Request::CancelLever(name) => {
                 session.cancel_lever(&name);
                 work.lever_changed(&name)
+            }
+            Request::SetParams(params) => {
+                // Checked on the interface thread against the catalogue; a refusal here changes
+                // nothing and is logged.
+                if let Err(e) = session.set_params(&params) {
+                    godot_error!("PoliSim: set_params: {e}");
+                }
+                // What the game looks like ahead has changed: tables and looks made before are stale.
+                work.looks.state.fetch_add(1, Ordering::SeqCst);
+                work.generation.fetch_add(1, Ordering::SeqCst);
+                None
             }
             Request::Explain(name) => {
                 let result = session.explain(&name).map(Box::new).map_err(|e| e.to_string());
@@ -1785,6 +1798,20 @@ impl PoliSim {
         let columns = columns.as_slice().iter().map(|c| c.to_string()).collect();
         let count = usize::try_from(count.max(0)).unwrap_or(usize::MAX);
         self.send(Request::Records(entity.to_string(), where_row.to_string(), count, columns, tag.to_string()))
+    }
+
+    /// Stage S33: sets parameters from the next month on (a dictionary from name to value),
+    /// as the pledges of a new term do. Returns "" when sent, else why not.
+    #[func]
+    fn set_params(&mut self, params: VarDictionary) -> GString {
+        let mut given = Vec::new();
+        for (name, value) in params.iter_shared() {
+            let Some(raw) = raw_from_variant(&value) else {
+                return format!("parameter {name}: not a number or true/false").as_str().into();
+            };
+            given.push((name.to_string(), raw));
+        }
+        if self.send(Request::SetParams(given)) { GString::new() } else { "no game is open".into() }
     }
 
     #[func]

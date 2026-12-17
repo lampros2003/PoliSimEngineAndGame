@@ -6,10 +6,12 @@ extends SceneTree
 ## main button waits for three. Three are ticked by the keyboard; a fourth cannot be. Made, the
 ## game opens again with them and its first month is the same. The tracker under the top bar
 ## shows the three with their gauges and verdicts, the board marks their statistics, and a row
-## pressed opens its statistic's card. The month after, the report says which went off course;
-## a strong housing bill brings one back on course, and the report says so. A save keeps them.
-## Election night says which were kept and which broken, as the model measured them; after it
-## the tracker is gone.
+## pressed opens its statistic's card, which says the target and by when. For six months there is
+## no verdict (the gauges fill, no word, nothing in the report); then the report says which are on
+## course and which off, in a card that opens under the tracker, not over it. A strong housing
+## bill brings one back on course, told once two months say it. A save keeps them. Election night
+## says which were kept and which broken, as the model measured them; once it is put away a new
+## term asks for three more, from where each statistic stands, and the game runs with them.
 
 var main: Control
 const PICK := ["waiting_list", "crime_incidents", "homes_built"]
@@ -97,36 +99,62 @@ func _initialize() -> void:
 	await _settle()
 	if main.popup_kind() != "indicator" or main.indicator_card() == null:
 		return _fail("a tracker row opens %s" % main.popup_kind())
+	var pledge_row: Control = main.indicator_card().find_child("pledge_row", true, false)
+	var target_said: Label = pledge_row.get_node("target") if pledge_row != null else null
+	if target_said == null or target_said.text != "%s by July 2029" % tracker.shown[0]["target"]:
+		return _fail("the card of a pledged statistic says %s" % (target_said.text if target_said != null else "nothing of it"))
 	main.close_popup()
 	await _settle()
-	# A month: the three go off course, and the report says so.
-	main.advance(1)
-	await _settle()
-	await _answer_all()
-	var off := _report_lines("Your pledges")
-	if off.size() != 3 or not off.all(func(l): return str(l["text"]).ends_with(": off course") and l["tone"] == "bad"):
-		return _fail("the month's report says of the pledges: %s" % [off])
-	for b in tracker.buttons:
-		var verdict: Label = b.get_child(0).get_node("verdict")
-		var gauge = b.get_child(0).get_node("gauge")
-		if verdict.text != "Off course" or main.Palette.verdict_of(verdict) != "bad" or gauge.on_course:
-			return _fail("an off-course pledge reads %s (%s)" % [verdict.text, main.Palette.verdict_of(verdict)])
-	main.report.dismiss()
-	# Planning rules made very liberal: homes built comes back on course.
-	main.type_lever("planning_rules", 4)
-	main.close_popup()
-	var back := []
-	for i in 6:
+	# The first six months: no verdict, in the tracker or the report.
+	while main.game.steps_done() < 7:
 		main.advance(1)
 		await _settle()
 		await _answer_all()
-		back = _report_lines("Your pledges").filter(func(l): return str(l["text"]).ends_with(": back on course"))
+		if main.game.steps_done() < 7:
+			if not _report_lines("Your pledges").is_empty():
+				return _fail("month %d's report judges the pledges" % main.game.steps_done())
+			for b in tracker.buttons:
+				var verdict: Label = b.get_child(0).get_node("verdict")
+				if verdict.text != "" or b.get_child(0).get_node("gauge").judged:
+					return _fail("in month %d the tracker says %s" % [main.game.steps_done(), verdict.text])
+			if main.report.visible:
+				main.report.dismiss()
+	# July 2025: the first verdicts, in the report and the tracker. Doing nothing, all three are off.
+	var off := _report_lines("Your pledges")
+	if off.size() != 3 or not off.all(func(l): return str(l["text"]).ends_with(": off course") and l["tone"] == "bad"):
+		return _fail("the first verdicts in the report: %s" % [off])
+	for b in tracker.buttons:
+		var verdict: Label = b.get_child(0).get_node("verdict")
+		var gauge = b.get_child(0).get_node("gauge")
+		if verdict.text != "Off course" or main.Palette.verdict_of(verdict) != "bad" or gauge.on_course or not gauge.judged:
+			return _fail("an off-course pledge reads %s (%s)" % [verdict.text, main.Palette.verdict_of(verdict)])
+	# The report and the tracker are both in view, one under the other.
+	var card: Rect2 = main.report.get_global_rect()
+	if not main.report.visible or card.intersects(tracker.get_global_rect()) or not view.encloses(card):
+		return _fail("the report stands at %s over the tracker at %s" % [card, tracker.get_global_rect()])
+	main.report.dismiss()
+	# Planning rules made very liberal: homes built comes back on course, told once two months say so.
+	main.type_lever("planning_rules", 4)
+	main.close_popup()
+	# And more for the NHS, as a government that means to be re-elected would.
+	main.type_lever("spending_health", main.game.latest("spending_health") / 100.0 * 1.10)
+	main.close_popup()
+	var back := []
+	for i in 12:
+		main.advance(1)
+		await _settle()
+		await _answer_all()
+		back = _report_lines("Your pledges").filter(func(l): return str(l["text"]).ends_with(": back on course") and str(l["key"]) == "indicator:homes_built")
 		if not back.is_empty():
 			break
 		if main.report.visible:
 			main.report.dismiss()
-	if back.is_empty() or str(back[0]["key"]) != "indicator:homes_built" or back[0]["tone"] != "good":
+	if back.is_empty() or back[0]["tone"] != "good":
 		return _fail("homes built did not come back on course in the report: %s" % [back])
+	var course: PackedFloat64Array = main.game.series("pledge_homes_built_on_course")
+	var now := course.size() - 1
+	if course[now] < 0.5 or course[now - 1] < 0.5 or main._pledge_course("homes_built", now - 1) != 0:
+		return _fail("the turn was told after %s, %s" % [course[now - 1], course[now]])
 	main.report.dismiss()
 	# A save keeps the pledges.
 	main.save_game()
@@ -160,14 +188,38 @@ func _initialize() -> void:
 		var at := said.find(str(p["label"]))
 		if at < 0 or said[at + 1] != ("Kept" if on else "Broken"):
 			return _fail("election night says %s, the model %s for %s" % [said, on, p["label"]])
+	# A new term: election night put away, three more, from where each statistic stands.
 	main._dialog.close()
 	await _settle()
+	if not await _until(func() -> bool: return main.pledge_sheet != null and is_instance_valid(main.pledge_sheet) and main.pledge_sheet.visible):
+		return _fail("no new pledges after the election won")
+	var again = main.pledge_choice
+	var when: Label = main.pledge_sheet.find_child("when", true, false)
+	if when == null or not when.text.ends_with("July 2034"):
+		return _fail("the new term's pledges are judged %s" % (when.text if when != null else "at no election"))
+	if not await _until(func() -> bool: return not _words(again.rows[0])[2].begins_with("…"), 3000):
+		return _fail("the new term's rows never say where each statistic is heading")
+	var renew := ["poverty_rate", "emissions", "net_migration_annual"]
+	var stood := {}
+	for r in renew:
+		again.pick(r)
+		stood[r] = float(main.game.latest(r)) + float(main.game.latest("pledge_%s_change" % r))
+	(main.pledge_sheet.find_child("make_pledges", true, false) as Button).pressed.emit()
+	await _settle()
+	if tracker.buttons.size() != 3 or tracker.shown.any(func(p): return str(p["verdict"]) != "" or not renew.has(str(p["row"]))):
+		return _fail("the new term's tracker shows %s" % [tracker.shown])
 	main.advance(1)
 	await _settle()
 	await _answer_all()
-	if tracker.visible or not main.board.pledged.is_empty():
-		return _fail("the tracker stays after the election")
-	print("pledges_check: offered 8, made 3 by the keyboard, tracked, off and back on course in the report, kept by a save, judged on election night")
+	var renewed: Array = main.pledges_made().map(func(p): return str(p["row"]))
+	if renewed != _sorted_by(order, renew):
+		return _fail("the new term made %s" % [renewed])
+	for r in renew:
+		if absf(float(main.game.latest("pledge_%s_target" % r)) - stood[r]) > absf(stood[r]) * 1e-6 + 1.0:
+			return _fail("%s's new target is %s, not %s" % [r, main.game.latest("pledge_%s_target" % r), stood[r]])
+	if main.game.latest("pledge_judged") != false or float(main.game.latest("pledge_line")) > 0.05 or not tracker.visible:
+		return _fail("the new term starts judged (%s) at line %s" % [main.game.latest("pledge_judged"), main.game.latest("pledge_line")])
+	print("pledges_check: offered 8, made 3 by the keyboard, no verdict for six months, off and back on course in a report under the tracker, kept by a save, judged on election night, three more for a new term")
 	quit(0)
 
 

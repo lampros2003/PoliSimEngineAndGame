@@ -1025,20 +1025,34 @@ so no recorded hash moves. The params are in the save, so a loaded game keeps it
 The model measures them (models/uk/pledges.toml): `pledge_<row>_progress` is 0 where the
 statistic stood and 1 at the target; `pledge_line` is the share of the term gone; a pledge is
 on course (`pledge_<row>_on_course`) while its progress is at least the line. `pledge_term` is
-true until the first election.
+true until the election the pledges are for. `pledge_judged` is false for the first
+`pledge_grace` (6) months of a term: no verdict is shown or reported then.
+
+The verdict the game shows (`main._pledge_course`) is steadier than the model's: the first one of
+a term is the model's, and after it a turn counts once two months running show it. The tracker,
+the report and the card all use it; election night uses the model's verdict in the month itself.
+
+After an election won, once election night is put away, the sheet opens again for the new term
+("A new term. Judged at the election, July 2034"). Each target is where the statistic stands then
+plus `pledge_<row>_change`, the change the first term asked for. Made, the game sets the model's
+parameters during the run (the bridge's `set_params`): `pledge_since` (`months_elapsed` in the
+election month), each `pledge_<row>`, and the start and goal of each one made. They hold from the
+next month, and the tracker shows the new pledges without a verdict until then.
 
 On the board (`Tracker`, named `pledge_tracker`): a card at the upper left under the strip,
 "Your pledges", one row per pledge: the pictogram in a navy ring, the name, a gauge and the
-verdict, "On course" or "Off course" with the verdict's mark. The gauge fills as far as
-`progress`; solid green on course, hollow with a red edge off course; an ink tick stands at the
-line. A row is a button: Enter or a click opens the statistic's popup. The tracker follows the
+verdict, "On course" or "Off course" with the verdict's mark, or no word before the first
+verdict. The gauge fills as far as `progress`: plain ink before the first verdict, then solid
+green on course, hollow with a red edge off course; an ink tick stands at the line. A row is a button: Enter or a click opens the statistic's popup. The tracker follows the
 strip in the keyboard's order. On election night the rows say "Kept" or "Broken". The tracker
-goes once the term is over. A pledged statistic wears a navy ring just outside its node
+goes once the term is over, until new pledges are made. While the tracker shows, the month's
+report opens under it (`report.top_margin`), so both are in view. A pledged statistic's card has a
+row under its figure: "PLEDGE 8,900,000 by July 2029" and the verdict (`pledge_row`). A pledged statistic wears a navy ring just outside its node
 (`Pledges.draw_mark`, `web.pledged`).
 
-The month's report has a section "Your pledges" when one went off course or came back on in the
-months played (the verdict's mark and words, "off course" or "back on course"); a line opens the
-statistic. Election night ends with "Your pledges": each one made, "Kept" or "Broken", and the
+The month's report has a section "Your pledges" when a pledge's verdict changed in the months
+played: the first verdict of a term ("on course", "off course"), then "off course" or "back on
+course"; a line opens the statistic. Election night ends with "Your pledges": each one made, "Kept" or "Broken", and the
 points it was worth, by the model's figures in the election month (`pledge_verdicts`).
 
 The check is `client/tests/pledges_check.gd`.
@@ -1293,6 +1307,8 @@ forecasts and the effects table run on threads of their own and are not counted,
 Stage S33: `open_with_params(scenario_path, mods, language, seed, params)` opens as
 `open_seeded` does with some params set (a dictionary from name to value; the engine's
 `Session::open_with_params` refuses a name that is not a param). The pledges use it.
+`set_params(params)` sets parameters with no dimensions during a game, from the next month on
+(`Session::set_params`, all or none); a new term's pledges use it. The save keeps them.
 
 Stage S7.1: `open_with_mods(scenario_path, mods)` opens a scenario with mods the player
 chose; `scenarios(base)` and `mods(folders)` list what the start screen offers, read
