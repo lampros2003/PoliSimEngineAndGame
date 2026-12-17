@@ -77,6 +77,9 @@ func _initialize() -> void:
 	var problem: String = await _uk_figures()
 	if problem != "":
 		return _fail(problem)
+	problem = await _scandal_capital()
+	if problem != "":
+		return _fail(problem)
 	quit(0)
 
 
@@ -108,6 +111,9 @@ func _uk_figures() -> String:
 		return "the pay claim's figures: %d months, columns %s" % [months, labels]
 	if figures.heading_text != ("In a year" if months == 12 else "By " + main.fmt.month_name(main.game.steps_done() + months - 1)):
 		return "the figures' heading says '%s' for %d months" % [figures.heading_text, months]
+	# Stage S30: no answer to the pay claim costs political capital: no column for it.
+	if labels.has("Political capital"):
+		return "the pay claim's figures have a capital column: %s" % [figures.shown]
 	# Stage S31: the note "An answer costs no political capital" is gone from the figures.
 	if figures.get_node_or_null("cost") != null:
 		return "the figures still carry a note on what an answer costs"
@@ -164,6 +170,89 @@ func _uk_figures() -> String:
 		heading, ", ".join(PackedStringArray(labels)), months,
 		", ".join(PackedStringArray(shown_rows.map(func(r): return "%s %s" % [r[1], r[3][k]]))), capital_before])
 	return ""
+
+
+## Stage S30: a scandal in the player's government (the scandals test: one sure to strike in the
+## fourth month). The month's report names it as a question waiting; its sheet has a column
+## "Political capital", each answer's figure the first month's change in the capital earned, whole
+## (sacking the minister costs 8 and a little of what a lower approval earns); with bills waiting
+## that leave less capital than that, the sacking's figure is marked and its button is off, the
+## others on; the sacking given, Parliament's row for the player's party wears the scandal's mark.
+func _scandal_capital() -> String:
+	main.start(main.find_file("models/uk/scenarios/scandals.toml"), PackedStringArray(), "")
+	await _settle()
+	for i in 4:
+		main.advance(1)
+		await _settle()
+	var name: String = main._dilemma_asked
+	if not name.begins_with("scandal_") or main.dilemma_title() == "":
+		return "no scandal was put after four months: '%s'" % main.dilemma_title()
+	var asked: String = "Decide: " + main.dilemma_title()
+	if not Array(main.report.lines_shown).has(asked):
+		return "the month's report does not name the scandal: %s" % [main.report.lines_shown]
+	var figures: Control = await _figures_came()
+	if figures == null:
+		return "the scandal's figures never came"
+	var texts: Variant = figures.shown.get("Political capital")
+	var first: Variant = main._answers_first.get("rows", {}).get("capital_earned")
+	var now: Variant = main.game.latest("capital_earned")
+	if texts == null or not first is Array or now == null:
+		return "no capital column for the scandal: %s" % [figures.shown]
+	for i in texts.size():
+		var d := float(first[i]) - float(now)
+		if texts[i] != main.Format.signed(roundf(d), 0):
+			return "answer %d's capital shows %s, the first month changes what is earned by %.2f" % [i + 1, texts[i], d]
+	if float(first[0]) - float(now) > -7.5 or not main.Format.is_nought(texts[1]):
+		return "sacking should cost about 8 capital and standing by none: %s" % [texts]
+	if figures.short.has(true) or main.answer_buttons.any(func(b): return b.disabled):
+		return "an answer is off with %.1f capital: %s" % [float(main.game.latest("political_capital")), figures.short]
+	var shown := "%s" % [figures.shown]
+	# Bills waiting that leave less capital than the sacking costs.
+	main.dilemma_dialog.close()
+	for change in [["vat_rate", 0.23], ["corporation_tax_rate", 0.31], ["council_tax_bill", 6000000000], ["benefits_bill", 24000000000]]:
+		main._costs[change[0]] = main.game.bill_cost(change[0], change[1])
+		var refused: String = main.game.set_lever(change[0], change[1])
+		if refused != "":
+			return refused
+	main._refresh()
+	await _settle()
+	var have: float = float(main.game.latest("political_capital")) - main._spending()
+	main.ask_dilemma()
+	figures = await _figures_came()
+	if figures == null:
+		return "the scandal's figures never came with bills waiting"
+	var cost := -roundf(float(main._answers_first["rows"]["capital_earned"][0]) - float(main.game.latest("capital_earned")))
+	if not (have < cost) or figures.short != [true, false, false] or main.answer_buttons.map(func(b): return b.disabled) != [true, false, false] \
+			or figures.find_child("short_1", true, false) == null:
+		return "with %.1f capital left the sacking (%d) is not marked and off: %s %s" % [have, cost, figures.short, main.answer_buttons.map(func(b): return b.disabled)]
+	for lever in ["vat_rate", "corporation_tax_rate", "council_tax_bill", "benefits_bill"]:
+		main.game.cancel_lever(lever)
+		main._costs.erase(lever)
+	main._refresh()
+	await _settle()
+	main.answer_dilemma(name, 1)
+	await _settle()
+	main.advance(1)
+	await _settle()
+	main.open_overlay("parliament")
+	await _settle()
+	var own := str(main.politics._rows[0]["cells"][0].text)
+	var left := int(main.game.cells("scandal_running")["values"][0])
+	if left < 1 or int(main.politics.scandals_shown.get(own, 0)) != left:
+		return "the player's party's row does not wear its scandal: %s, %d months left" % [main.politics.scandals_shown, left]
+	main.close_overlay()
+	print("dilemma: the scandal's sheet has a capital column %s; with %.1f capital left the sacking is off; sacked, %s wears its mark (%d months)" % [shown, have, own, left])
+	return ""
+
+
+func _figures_came() -> Control:
+	var until := Time.get_ticks_msec() + 30000
+	while (main.answer_figures == null or main.answer_figures.measuring) and Time.get_ticks_msec() < until:
+		await process_frame
+	await _frames(4)
+	if main.answer_figures == null or main.answer_figures.measuring:
+		return null
+	return main.answer_figures
 
 
 ## Stage S28: the words of the first visible control on the screen that says `words`, or "".

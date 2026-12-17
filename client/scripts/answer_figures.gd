@@ -96,7 +96,8 @@ func set_capital(d: Array, have: float, label := "Political capital") -> void:
 	if not Array(texts).any(func(t): return t != texts[0]):
 		return
 	for x in d:
-		short.append(roundf(-float(x)) > have + 1e-9)
+		var cost := roundf(-float(x))
+		short.append(cost > 0.0 and cost > have + 1e-9)
 	# Every answer short: the question must still be answered, so none is marked.
 	if not short.has(false):
 		short = []

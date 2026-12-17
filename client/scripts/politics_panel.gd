@@ -703,7 +703,9 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		swatch.add_child(dot)
 		var name := _cell(labels[i], Palette.TEXT, false)
-		name.custom_minimum_size = Vector2(Palette.em(190), 0)
+		# Stage S30: the column's width is the row's, so a scandal's mark stands right after the name.
+		swatch.custom_minimum_size.x = 18.0 + Palette.em(190)
+		name.size_flags_horizontal = Control.SIZE_FILL
 		swatch.add_child(name)
 		var mark := _scandal_mark()
 		swatch.add_child(mark)
@@ -725,8 +727,8 @@ func _scandal_mark() -> HBoxContainer:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.visible = false
 	var icon := TextureRect.new()
-	icon.texture = Palette.icon("megaphone", 16)
-	icon.custom_minimum_size = Vector2(16, 16)
+	icon.texture = Palette.icon("megaphone", 18)
+	icon.custom_minimum_size = Vector2(18, 18)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
