@@ -350,6 +350,10 @@ func _place(grow: bool) -> void:
 	if content == null:
 		return
 	var view := get_viewport_rect().size
+	# Stage S30: the width again, as the window or the board may have changed (centre_disc).
+	content.custom_minimum_size.x = _width() - 48.0
+	if _head.visible:
+		_head_box.custom_minimum_size.x = _width() - 48.0
 	var room := view.y - top_margin - 2.0 * MARGIN - 50.0
 	# Stage S13.6: content that can fit itself to the room (a policy's controls) does so.
 	if content.has_method("fit_height"):
@@ -409,7 +413,40 @@ func _place(grow: bool) -> void:
 ## card's words wrap and its columns are in ems too, so what fits at 100% fits at every size).
 func _width() -> float:
 	var base: float = content.popup_width() if content != null and content.has_method("popup_width") else WIDTH
-	return minf(Palette.em(base), get_viewport_rect().size.x - 2.0 * MARGIN)
+	var width := minf(Palette.em(base), get_viewport_rect().size.x - 2.0 * MARGIN)
+	# Stage S30: on the board, no wider than the room beside the centre's disc, so the card never
+	# covers the approval figure; never narrower than NARROWEST, where the board's own width stands.
+	var disc := centre_disc()
+	if disc.size.x > 0.0:
+		var room := minf(disc.position.x, get_viewport_rect().size.x - disc.end.x) - 2.0 * MARGIN
+		if room >= Palette.em(NARROWEST):
+			width = minf(width, room)
+	return width
+
+
+## Stage S30: the narrowest a card is made to keep clear of the centre: a row of "What is moving
+## them" (a name 224 wide, a bar 160, its figure 88, two gaps of 12) and the card's margins (48).
+const NARROWEST := 544.0
+
+
+## Stage S30: the centre's disc on the screen, from the board among the popup's ancestors' fields
+## (main's `board`); Rect2() while a sheet is open over the board, or with no board.
+func centre_disc() -> Rect2:
+	var up := get_parent()
+	while up != null:
+		var board: Variant = up.get("board")
+		if board is Control and (board as Control).visible:
+			if up.has_method("overlay_open") and str(up.call("overlay_open")) != "":
+				return Rect2()
+			var nodes: Variant = (board as Control).get("nodes")
+			if not nodes is Dictionary or not (nodes as Dictionary).has("centre"):
+				return Rect2()
+			var centre: Dictionary = nodes["centre"]
+			var r := float(centre.get("r", 0.0))
+			var at: Vector2 = centre.get("pos", Vector2.ZERO) + (board as Control).position
+			return Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0) if r > 0.0 else Rect2()
+		up = up.get_parent()
+	return Rect2()
 
 
 func close() -> void:

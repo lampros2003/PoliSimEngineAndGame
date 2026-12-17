@@ -105,6 +105,10 @@ var _figure_title: Label
 ## Stage S30: "Groups now": the groups the law moves most while it stands away from 2024.
 const GROUPS_NOW := "Groups now"
 const GROUPS_NOW_MOST := 5
+## Stage S30: the tables' name and figure columns, as a group card's (group_card.gd NAME_WIDTH,
+## FIGURE_WIDTH), so a card beside the board's centre keeps its rows.
+const NAME_COLUMN := 224.0
+const FIGURE_COLUMN := 88.0
 var _now: VBoxContainer
 var _now_rows: GridContainer
 ## For the checks: the rows of "Groups now" as shown, [label, points as a fraction]; [] when none.
@@ -1365,7 +1369,10 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			# cheer), so their bars start from one line; a longer name is cut short, whole in its tooltip.
 			# Stage S20: 300 px, for the Budget's lines named as money ("Spending on debt interest to
 			# UK holders") whole.
-			name.custom_minimum_size = Vector2(Palette.em(300), 0)  # stage S29: columns in ems
+			# Stage S30: 224 at least (group_card.gd NAME_WIDTH) and the column's share of the card's room beyond, so a card made
+			# narrow to keep clear of the board's centre (popup.gd) still holds its rows.
+			name.custom_minimum_size = Vector2(Palette.em(NAME_COLUMN), 0)  # stage S29: columns in ems
+			name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			name.clip_text = true
 			name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			Focus.tip(name, str(item[1]))
@@ -1387,7 +1394,7 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			var amount := Label.new()
 			amount.text = str(it.get("nought", it["said"]))
 			amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			amount.custom_minimum_size = Vector2(Palette.em(110), 0)
+			amount.custom_minimum_size = Vector2(Palette.em(FIGURE_COLUMN), 0)  # stage S30: as a group card's figures
 			# Stage S22: the figure in its bar's colour (GOOD, BAD or ink; muted with no bar): the
 			# verdict was in the bar alone, beside a figure in ink.
 			bar.figure = amount

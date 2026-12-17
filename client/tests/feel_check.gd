@@ -280,6 +280,10 @@ func _initialize() -> void:
 	# asks for them by kind; without a display a month's change is in place at once; a figure
 	# counts up in the form of its new value, and two of different forms do not count; the paper's
 	# grain is there and faint.
+	# The goal: the seats if held now against the seats to win, with its verdict.
+	var seats_said := str(board.centre.get("seats", ""))
+	if not seats_said.ends_with("326 to win") or not str(board.centre.get("seats_tone", "")) in ["good", "bad"] or board.centre.get("election_soon", true):
+		return _fail("the centre's seats: '%s' (%s), soon %s" % [seats_said, board.centre.get("seats_tone"), board.centre.get("election_soon")])
 	if board.spoken("centre").contains("Capital") or board.term_gone() <= 0.0 or board.term_gone() >= 1.0:
 		return _fail("the centre: '%s', the term gone %.2f" % [board.spoken("centre"), board.term_gone()])
 	if not board.rings_plain or not board.plain_rings({}) or board.plain_rings({"rings": "kind"}) or not board.plain_rings({"rings": "plain"}):

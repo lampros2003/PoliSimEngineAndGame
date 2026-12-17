@@ -4568,16 +4568,23 @@ func _draw_centre(n: Dictionary) -> void:
 	var display := Palette.display(500)
 	var caps := Palette.display(600, 2)
 	var body := Palette.text(500)
+	var soon_line: bool = centre.get("election_soon", false)
+	# Stage S32: the change, the election and the seats are set at one size: the seats line, the
+	# widest, sets it where the disc is too small for it at the usual size.
+	var small := int(maxf(14.0, r * 0.13))
+	var seats_w := _centre_w(body, str(centre.get("seats", "")), small, str(centre.get("seats_tone", "neither")))
+	if seats_w > SEATS_ROOM * (r - 14.0 * _unit):
+		small = maxi(12, int(small * SEATS_ROOM * (r - 14.0 * _unit) / seats_w))
 	# Stage S32: approval and the election only (the top bar keeps political capital). Approval is
 	# the largest figure on the screen, then its change, then the election.
 	var lines: Array = [
 		[caps, centre.get("title", "APPROVAL"), int(maxf(13.0, r * 0.11)), Palette.MUTED],
 		[display, shown_figure(), int(r * CENTRE_FIGURE), Palette.INK],
-		[body, centre.get("change", ""), int(maxf(14.0, r * 0.13)), str(centre.get("change_tone", "nothing"))],
-		[Palette.text(700) if centre.get("election_soon", false) else body, centre.get("election", ""), int(maxf(14.0, r * 0.13)),
-			"soon" if centre.get("election_soon", false) else Palette.INK],
+		[body, centre.get("change", ""), small, str(centre.get("change_tone", "nothing"))],
+		[Palette.text(700) if soon_line else body, centre.get("election", ""), small,
+			"soon" if soon_line else Palette.INK] + ([SOON_GAP] if soon_line else []),
 		# Stage S32: the goal: the seats the government would win now against the seats to win.
-		[body, shown_seats(), int(maxf(14.0, r * 0.13)), str(centre.get("seats_tone", "neither"))],
+		[body, shown_seats(), small, str(centre.get("seats_tone", "neither"))],
 	]
 	# Stage S25: a line's colour, or a verdict's word (the change, the capital), which is drawn with
 	# its mark before it (Palette.draw_verdict). A verdict's line set on two keeps the mark on the
@@ -4618,8 +4625,9 @@ func _draw_centre(n: Dictionary) -> void:
 	var total := 0.0
 	for line in lines:
 		if str(line[1]) != "":
-			total += line[2] * (leading + (line[4] if line.size() > 4 else 0.0))
-	var y := c.y - total / 2.0
+			total += line[2] * (leading + (line[4] if line.size() > 4 else 0.0) + (SOON_GAP if str(line[3]) == "soon" else 0.0))
+	# Stage S32: set a little above the middle, where the disc is wider for the lower lines.
+	var y := c.y - total / 2.0 - r * CENTRE_LIFT
 	for line in lines:
 		if str(line[1]) == "":
 			continue
@@ -4629,6 +4637,7 @@ func _draw_centre(n: Dictionary) -> void:
 		var soon := tone == "soon"  # stage S32: the election is held by the next month run
 		if soon:
 			tone = ""
+			y += size_px * SOON_GAP
 		var w := _centre_w(f, str(line[1]), size_px, tone)
 		# Stage S13.4: a line too wide for the medallion is set smaller; stage S14.1: as wide
 		# as the medallion is where the line stands, and never under 12 pixels.
@@ -4656,8 +4665,14 @@ func _draw_centre(n: Dictionary) -> void:
 
 ## Stage S32: the approval figure's size against the centre's radius (0.4 with capital beside it),
 ## and the space under it, as a part of its size.
-const CENTRE_FIGURE := 0.5
+const CENTRE_FIGURE := 0.46
 const FIGURE_GAP := 0.12
+## Stage S32: the room either side of the election line on its yellow, as a part of its size.
+const SOON_GAP := 0.3
+## Stage S32: how far above the middle the centre's lines are set, as a part of its radius.
+const CENTRE_LIFT := 0.05
+## Stage S32: the width the seats line may take, as a part of the disc's inner radius.
+const SEATS_ROOM := 1.6
 
 
 ## Stage S32: how much of the term has passed: the inside of the centre's rim fills in the main blue

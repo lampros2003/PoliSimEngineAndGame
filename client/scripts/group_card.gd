@@ -90,6 +90,16 @@ var _homes: GridContainer  # null for an estimated group
 var _homes_note: Label
 var _stance_note: Label
 var _moving_fold: Control  # stage S20: "What is moving them", shown while something is
+# Stage S30: "One step up in": the laws in force whose next step would move the group most, from
+# `steps_of` (the screen's: [[policy key, label, step, points as a fraction, link]]), asked again
+# every half second while the card is open, as the effects table is measured.
+const STEPS_TITLE := "One step up in"
+const STEPS_WHEN := "IN A YEAR"
+var steps_of: Callable
+var steps_listed: Array = []  # [label, step, points as a fraction, figure shown]
+var _steps_had: Array = []
+var _steps: VBoxContainer
+var _steps_fold: Control
 ## For the checks: what the stance line says ("" for a group no stance moves).
 var stance_text := ""
 
@@ -214,6 +224,21 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	moving.add_child(_stance_note)
 	_moving_fold = Palette.fold("What is moving them", moving, false, true)  # stage S31: built into the tree when opened
 	add_child(_moving_fold)
+	var stepping := VBoxContainer.new()
+	stepping.add_theme_constant_override("separation", 8)
+	stepping.add_child(_ends_row(STEPS_WHEN))
+	_steps = VBoxContainer.new()
+	_steps.name = "steps"
+	_steps.add_theme_constant_override("separation", 8)
+	stepping.add_child(_steps)
+	_steps_fold = Palette.fold(STEPS_TITLE, stepping, false)
+	_steps_fold.visible = false
+	add_child(_steps_fold)
+	var ask := Timer.new()
+	ask.wait_time = 0.5
+	ask.autostart = true
+	ask.timeout.connect(_update_steps)
+	add_child(ask)
 	var share := VBoxContainer.new()
 	share.add_theme_constant_override("separation", 8)
 	_people = Control.new()
@@ -286,7 +311,9 @@ func _bar_line(name: Control, into: VBoxContainer) -> Dictionary:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.visible = false
-	name.custom_minimum_size = Vector2(Palette.em(240), 0)  # stage S29: a column in ems
+	name.custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)  # stage S29: a column in ems
+	if name is Label:
+		(name as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # stage S30: a long name takes two lines
 	row.add_child(name)
 	var bar := Bar.new()
 	bar.custom_minimum_size = Vector2(Palette.em(150), 18)
@@ -303,8 +330,10 @@ func _bar_line(name: Control, into: VBoxContainer) -> Dictionary:
 	return {"line": row, "bar": bar, "figure": figure}
 
 
-## Stage S30: the width of a row's figure ("−0.25 pts").
-const FIGURE_WIDTH := 96.0
+## Stage S30: the width of a row's figure ("−0.25 pts"), and of its name: the narrowest that
+## holds them, so a card beside the board's centre (popup.gd NARROWEST) keeps its rows.
+const FIGURE_WIDTH := 88.0
+const NAME_WIDTH := 224.0
 
 
 ## Stage S30: a law's row: its name a link to its card (`target`, a board key), or plain words
@@ -331,11 +360,11 @@ func _law_line(id: String, label: String, target: String) -> void:
 
 
 ## Stage S19: the names of the bars' two ends, over them: "◀ AGAINST" and "FOR ▶".
-func _ends_row() -> HBoxContainer:
+func _ends_row(over_figures := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(Palette.em(240), 0)
+	gap.custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)
 	row.add_child(gap)
 	var ends := Control.new()
 	ends.name = "ends"
@@ -349,8 +378,90 @@ func _ends_row() -> HBoxContainer:
 	row.add_child(ends)
 	var figures := Control.new()  # stage S30: over the figures' column
 	figures.custom_minimum_size = Vector2(Palette.em(FIGURE_WIDTH), 0)
+	if over_figures != "":
+		figures.draw.connect(func() -> void:
+			figures.draw_string(Palette.display(600, 1), Vector2(0, Palette.em(12)), over_figures, HORIZONTAL_ALIGNMENT_RIGHT,
+				figures.size.x, Palette.type_size("caps"), Palette.MUTED))
 	row.add_child(figures)
 	return row
+
+
+## Stage S30: a step's name as wide as its words, short of the column less its step ("+3p").
+static func _fit_name(name: HBoxContainer) -> void:
+	var link := name.get_child(0) as Control
+	if not link is Button:
+		return
+	var words: float = link.get_theme_font("font").get_string_size((link as Button).text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		link.get_theme_font_size("font_size")).x + link.get_theme_stylebox("normal").get_minimum_size().x
+	var room: float = name.size.x - name.get_child(1).get_combined_minimum_size().x - 8.0
+	var width := ceilf(minf(words, room))
+	if absf(link.custom_minimum_size.x - width) > 0.5:
+		link.custom_minimum_size.x = width
+
+
+## Stage S30: "One step up in", filled from `steps_of` when what it gives has changed; shown only
+## with a row (nothing before the effects are measured, and no word that they are being).
+func _update_steps() -> void:
+	if not steps_of.is_valid() or _steps == null:
+		return
+	var found: Array = steps_of.call()
+	if found == _steps_had:
+		return
+	_steps_had = found
+	for child in _steps.get_children():
+		_steps.remove_child(child)
+		child.queue_free()
+	steps_listed.clear()
+	var top := 0.0
+	for step in found:
+		top = maxf(top, absf(float(step[3])))
+	var unit: Dictionary = fmt.column(entry, top)
+	var full := maxf(top, Format.POINTS_FULL)
+	for step in found:
+		var d := float(step[3])
+		if not unit.is_empty() and fmt.too_small(entry, d, unit):
+			continue
+		var said: String = fmt.change_in(entry, d, unit) if not unit.is_empty() else fmt.change(entry, d)
+		var name := HBoxContainer.new()
+		name.add_theme_constant_override("separation", 8)
+		name.clip_contents = true  # a long name is cut at the column's edge, the bars kept in line
+		var label := str(step[1])
+		var target := str(step[0]) if step.size() < 5 or step[4] else ""
+		if target != "":
+			var button := Button.new()
+			button.theme_type_variation = "LinkRow"
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.text = label
+			button.clip_text = true
+			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			Focus.tip(button, label)
+			button.pressed.connect(func() -> void: follow.emit(target))
+			name.add_child(button)
+		else:
+			var words := Label.new()
+			words.text = label
+			name.add_child(words)
+		var amount := _muted(str(step[2]))
+		amount.name = "step"
+		if step.size() > 5 and str(step[5]) != "":
+			amount.mouse_filter = Control.MOUSE_FILTER_PASS
+			Focus.tip(amount, "To " + str(step[5]))  # stage S30: "+1 step" says no setting: its tip does
+		amount.autowrap_mode = TextServer.AUTOWRAP_OFF
+		amount.custom_minimum_size = Vector2.ZERO
+		amount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		name.add_child(amount)
+		var line := _bar_line(name, _steps)
+		name.resized.connect(_fit_name.bind(name))
+		(line["line"] as Control).visible = true
+		var bar: Bar = line["bar"]
+		bar.fraction = d / full
+		(line["figure"] as Label).text = said
+		Focus.tip(bar, said)
+		steps_listed.append([label, str(step[2]), d, said])
+	_show_fold(_steps_fold, not steps_listed.is_empty())
+	if is_inside_tree():
+		get_tree().call_group("popups", "relayout")
 
 
 ## Stage S19: a figure beside a fold's heading, where it is read with the section open or
@@ -418,15 +529,15 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	# Stage S19: the share as a figure beside the heading; the hundred figures under it show it.
 	share_text = fmt.percent(_share) if share != null else "–"
 	# Stage S30: a group that changes size with policy: where its share is heading under the laws
-	# as they stand (the share now times its target over its size now), after an arrow, when the
-	# two differ in a printed digit; and what moves it.
+	# as they stand (the share now times its target over its size now), after "heading for" (an arrow
+	# was read as "was, is"), when the two differ in a printed digit; and what moves it.
 	drift = moves.get("drift", {})
 	heading_text = ""
 	if share != null and not drift.is_empty() and float(drift.get("drift", 0.0)) > 0.0:
 		var heading := _share * float(drift["target"]) / float(drift["drift"])
 		if fmt.percent(heading) != share_text:
 			heading_text = fmt.percent(heading)
-			share_text += "  →  " + heading_text
+			share_text += ", heading for " + heading_text
 	var mover: Array = drift.get("mover", ["", ""])
 	_mover_row.visible = str(mover[0]) != ""
 	_mover_target = str(mover[1])
@@ -513,6 +624,7 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	# Stage S20: no "What is moving them" while nothing is (it stood open on "Nothing yet" in the
 	# first month); a group of belief always has where the government stands to show.
 	_show_fold(_moving_fold, not pulling.is_empty() or _stance_note.visible)
+	_update_steps()
 
 
 ## Stage S30: the rows shown, by id, the strongest first.
@@ -639,7 +751,9 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 	# Stage S19: every tile keeps the same rows, so they read across: two lines for the region
 	# or the kind only if one of these tiles needs two, a row for the change only if one has a
 	# change to say.
-	var room := (maxf(size.x, Palette.em(popup_width()) - 48.0) - 3.0 * 12.0) / 4.0 - HouseholdTile.EDGES
+	# Stage S30: across the card as the popup made it (narrower beside the board's centre).
+	var across := custom_minimum_size.x if custom_minimum_size.x > 0.0 else Palette.em(popup_width()) - 48.0
+	var room := (across - 3.0 * 12.0) / 4.0 - HouseholdTile.EDGES
 	var place_lines := 1
 	var kind_lines := 1
 	var any_change := false

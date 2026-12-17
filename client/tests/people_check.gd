@@ -204,6 +204,9 @@ func _initialize() -> void:
 	var laws_said: Variant = await _laws_shown()
 	if laws_said is bool:
 		return
+	var steps_said: Variant = await _steps_shown()
+	if steps_said is bool:
+		return
 	var drift_said: Variant = await _drift_shown()
 	if drift_said is bool:
 		return
@@ -213,8 +216,8 @@ func _initialize() -> void:
 	await _settle()
 	if not board.keys_of("group").is_empty() or not board.overlaps().is_empty() or main.failed:
 		return _fail("valmora's board: %d groups, %s" % [board.keys_of("group").size(), board.overlaps()])
-	print("people: the young back the government at %s, as the model has it, its six drivers the model's; Northern Ireland's approval in Parliament says none; eight of the young's households, all young, one's account adding up (%s); a 21%% basic rate costs high incomes %.2f pts and low incomes %.2f; Income tax links the budget balance and unemployment up, and %d groups; %s; the Socialists: %s; %s; %s; valmora's board has no groups" % [
-		young_text, net_text, groups["High incomes"] * 100.0, groups.get("Low incomes", 0.0) * 100.0, group_links.size(), order, stance_said, laws_said, drift_said])
+	print("people: the young back the government at %s, as the model has it, its six drivers the model's; Northern Ireland's approval in Parliament says none; eight of the young's households, all young, one's account adding up (%s); a 21%% basic rate costs high incomes %.2f pts and low incomes %.2f; Income tax links the budget balance and unemployment up, and %d groups; %s; the Socialists: %s; %s; %s; %s; valmora's board has no groups" % [
+		young_text, net_text, groups["High incomes"] * 100.0, groups.get("Low incomes", 0.0) * 100.0, group_links.size(), order, stance_said, laws_said, steps_said, drift_said])
 	quit(0)
 
 
@@ -301,9 +304,65 @@ func _laws_shown() -> Variant:
 	return "fuel duty 10p up: the motorists' card reads %s, the model's figure, and its card the 2024 tick and %d groups now; put back, no row" % [figure, groups_now]
 
 
+## Stage S30: "One step up in" on a group's card: once the effects table is measured, the laws in
+## force whose next step up moves the group most, each its board effect (as for a rise, a tenth of
+## the strength in points), the strongest first, at most five, each a "+" step and a link to its
+## card; with no effects measured, no section and no word of measuring. Returns words, or false.
+func _steps_shown() -> Variant:
+	var until := Time.get_ticks_msec() + 180000
+	while (main.effects_running or main.board.effects.is_empty()) and Time.get_ticks_msec() < until:
+		await process_frame
+	var g := "group:motorists"
+	var row := str(main.board.nodes[g]["row"]).trim_prefix("-")
+	main.open_node(g)
+	await _settle()
+	var card = main.group_card()
+	card._update_steps()
+	var fold: Control = card.find_child("fold_one_step_up_in", true, false)
+	var listed: Array = card.steps_listed.duplicate()
+	# What the table says, worked out here: each policy on the board with a step up, its first lever's effect.
+	var want := []
+	for p in main.board.keys_of("policy"):
+		var lever := str(main.board.nodes[p]["levers"][0])
+		if main.board.effects.has(lever) and (main.board.effects[lever] as Dictionary).has(row) \
+				and main._step_up(main.entries.get(lever, {}), main.game.latest(lever)) != null:
+			want.append([str(main.board.nodes[p]["label"]), float(main.board.effects[lever][row]) / 10.0])
+	want.sort_custom(func(a, b): return absf(float(a[1])) > absf(float(b[1])))
+	var sorted := true
+	for i in range(1, listed.size()):
+		sorted = sorted and absf(float(listed[i - 1][2])) >= absf(float(listed[i][2]))
+	if fold == null or not fold.visible or listed.is_empty() or listed.size() > 5 or not sorted or want.is_empty() \
+			or str(listed[0][0]) != str(want[0][0]) or absf(float(listed[0][2]) - float(want[0][1])) > 1e-9 \
+			or listed.any(func(r): return not str(r[1]).begins_with("+") or not str(r[3]).ends_with(" pts")):
+		_fail("the motorists' steps: %s; the table's strongest %s" % [listed, want.slice(0, 3)])
+		return false
+	# Nothing measured: no section, and nothing said of measuring.
+	var held: Dictionary = main.board.effects
+	main.board.effects = {}
+	card._update_steps()
+	var hidden: bool = not fold.visible and card.find_children("*", "Label", true, false).all(func(l): return not str(l.text).to_lower().contains("measur"))
+	main.board.effects = held
+	card._update_steps()
+	if not hidden or not fold.visible:
+		_fail("the motorists' steps with no effects measured: shown %s" % fold.visible)
+		return false
+	# A step's name opens its policy's card.
+	var first: Button = card.find_child("steps", true, false).get_child(0).get_child(0).get_child(0)
+	var name := first.text
+	first.pressed.emit()
+	await _settle()
+	var opened = main.policy_card()
+	if opened == null or main.board.nodes.get(opened.key, {}).get("label", "") != name:
+		_fail("the step %s opened %s" % [name, opened.key if opened != null else "nothing"])
+		return false
+	main.close_popup()
+	await _settle()
+	return "one step up: the motorists' strongest is %s %s, %s, the table's" % [listed[0][0], listed[0][1], listed[0][3]]
+
+
 ## Stage S30: a group that changes size with policy. Tobacco duty 50% up and two years run, the
-## smokers' card shows a share below its first month's (or heading lower) and links tobacco duty;
-## the pensioners, who do not drift, show their share alone, with no arrow and nothing that moves
+## smokers' card shows a share below its first month's (or "…, heading for" a lower one) and links
+## tobacco duty; the pensioners, who do not drift, show their share alone, with nothing that moves
 ## it. The socialists' stance is a link that opens Parliament at its scales; the public sector
 ## workers' mover is the NHS, a link to its card.
 func _drift_shown() -> Variant:
@@ -319,7 +378,7 @@ func _drift_shown() -> Variant:
 	var card = main.group_card()
 	var first: float = main.game.series("share_smokers")[0]
 	var now: float = main.game.latest("share_smokers")
-	var lower: bool = now < first - 1e-6 or (card != null and card.heading_text != "" and card.share_text.contains("→"))
+	var lower: bool = now < first - 1e-6 or (card != null and card.heading_text != "" and card.share_text.ends_with(", heading for " + card.heading_text))
 	var link: Button = card.find_child("drift_mover", true, false).get_child(1) if card != null else null
 	var said: String = card.share_text if card != null else ""
 	var ok: bool = card != null and not card.drift.is_empty() and lower and link != null and link.visible and link.text == "Tobacco duty" \
@@ -332,7 +391,7 @@ func _drift_shown() -> Variant:
 	main.open_node("group:pensioner")
 	await _settle()
 	var still = main.group_card()
-	var plain: bool = still.drift.is_empty() and still.heading_text == "" and not still.share_text.contains("→") \
+	var plain: bool = still.drift.is_empty() and still.heading_text == "" and not still.share_text.contains("heading for") \
 		and not (still.find_child("drift_mover", true, false) as Control).visible
 	main.close_popup()
 	await _settle()

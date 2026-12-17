@@ -2803,7 +2803,8 @@ func _group_moves(group_key: String) -> Dictionary:
 
 ## Stage S30: the laws in force whose next step up would move this group most, from the board's
 ## effects table (each policy's first lever one step up, a year on, measured from where it stands):
-## [[policy key, label, the step ("+3p"), points as a fraction, true]], the strongest first, at most
+## [[policy key, label, the step ("+3p"), points as a fraction, true, the setting it goes to]], the
+## strongest first, at most
 ## STEPS_SHOWN. A lever with no step up (at its top, or yes or no) has none. [] until measured.
 const STEPS_SHOWN := 5
 
@@ -2822,13 +2823,15 @@ func _group_steps(group_key: String) -> Array:
 			continue
 		var lever := levers[0]
 		var entry: Dictionary = entries.get(lever, {})
-		var step: Variant = _step_up(entry, pending.get(lever, game.latest(lever)))
+		var now: Variant = pending.get(lever, game.latest(lever))
+		var step: Variant = _step_up(entry, now)
 		if step == null:
 			continue
 		var said := fmt.change(entry, step)
 		if str(entry.get("show_as", "")) == "multiple":
 			said = said.trim_suffix(" of 2024's rates")
-		out.append([p, str(board.nodes[p].get("label", p)), said, float(board.effects[lever][row]) * flip / 10.0, true])
+		out.append([p, str(board.nodes[p].get("label", p)), said, float(board.effects[lever][row]) * flip / 10.0, true,
+			fmt.value(entry, float(now) + float(step), false)])
 	out.sort_custom(func(a, b): return absf(float(a[3])) > absf(float(b[3])))
 	return out.slice(0, STEPS_SHOWN)
 
