@@ -166,20 +166,17 @@ func _initialize() -> void:
 	var shown: Array = policy.year_groups.map(func(g): return g[0])
 	if not shown.has("High incomes") or not groups.get("High incomes", 0.0) < 0.0 or not groups["High incomes"] < groups.get("Low incomes", 0.0):
 		return _fail("in a year, the groups: %s (shown %s)" % [groups, shown])
-	main.game.cancel_lever("basic_rate")
 	main.close_popup()
 	await _settle()
-	# Income tax's links: the budget balance up, unemployment up.
-	for i in 3000:
-		if main.board.effects.has("basic_rate") and not main.effects_running:
-			break
-		await process_frame
+	# Income tax's links, with the basic rate still waiting: the budget balance up, unemployment
+	# up, and the groups the change waiting moves. Stage S35: the check cancelled the change
+	# behind the board's back first (game.cancel_lever) and pointed at a board that still showed
+	# it waiting; a refresh coming in between (the next month's look ahead, S35) took the groups'
+	# lines away. The waits end on what they wait for, capped by the clock, not a count of frames.
+	await _until(func() -> bool: return main.board.effects.has("basic_rate") and not main.effects_running, 300.0)
 	# Stage S15.3: the order stance moves with tougher sentencing in the effects table too.
 	if order != "":
-		for i in 6000:
-			if main.board.effects.has("sentencing") and not main.effects_running:
-				break
-			await process_frame
+		await _until(func() -> bool: return main.board.effects.has("sentencing") and not main.effects_running, 300.0)
 		if not float(main.board.effects.get("sentencing", {}).get("stance_order", 0.0)) > 0.0:
 			return _fail("tougher sentencing does not move the order stance: %s" % main.board.effects.get("sentencing", {}).get("stance_order"))
 	main.hover("policy:income_tax")
@@ -201,6 +198,14 @@ func _initialize() -> void:
 	if board._links.filter(func(l): return l["to"] == "indicator:budget_balance")[0]["tone"] != "better" 			or board._links.filter(func(l): return l["to"] == "indicator:unemployment_rate")[0]["tone"] != "worse":
 		return _fail("Income tax's links to the balance and unemployment are not green and red")
 	main.hover("")
+	# The basic rate taken back as a player does, from its card.
+	main.open_node("policy:income_tax")
+	await _settle()
+	main.policy_card().lever_cancelled.emit("basic_rate")
+	main.close_popup()
+	await _settle()
+	if main.game.pending().has("basic_rate") or not (board.nodes["policy:income_tax"]["ahead"] as Dictionary).is_empty():
+		return _fail("the basic rate is still waiting after Undo")
 	var laws_said: Variant = await _laws_shown()
 	if laws_said is bool:
 		return
@@ -480,6 +485,16 @@ func _month() -> void:
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
+
+
+## Waits until `ready` holds or `seconds` have passed on the scene tree's clock.
+func _until(ready: Callable, seconds: float) -> bool:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		if ready.call():
+			return true
+		await process_frame
+	return ready.call()
 
 
 func _settle() -> void:

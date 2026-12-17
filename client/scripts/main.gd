@@ -5366,7 +5366,7 @@ func _show_cabinet(capital: float) -> void:
 func _ask_next_month() -> void:
 	if _cabinet.is_empty() or not game.has_method("request_next_month"):
 		return
-	var now := [game.steps_done(), _model_version, str(game.pending()), _params_set]
+	var now := _next_month_inputs()
 	if now == _next_asked:
 		return
 	_next_asked = now
@@ -5374,21 +5374,40 @@ func _ask_next_month() -> void:
 	game.call("request_next_month", str(_next_tag))
 
 
+## Stage S35: what next month is asked for: the month, the model, the bills waiting and the
+## cabinet's changes.
+func _next_month_inputs() -> Array:
+	return [game.steps_done(), _model_version, str(game.pending()), _params_set]
+
+
 ## Stage S35: next month in: what each minister's loyalty will be, and the cabinet's changes waiting
-## as the model will make them (a saved game's come back with it).
+## as the model will make them (a saved game's come back with it). A result for anything but the
+## game as it stands now is dropped: one asked before a bill was cancelled, say, which came in after
+## (it is asked for again). Only what shows next month is drawn again (the Cabinet sheet and the
+## open card), and the whole screen only when the changes waiting are not what they were (after a
+## load): a result coming in at its own time does not redraw the board.
 func _take_next_month(event: Dictionary) -> void:
 	if str(event.get("tag", "")) != str(_next_tag) or str(event.get("error", "")) != "":
+		return
+	if _next_month_inputs() != _next_asked:
+		_ask_next_month()
 		return
 	_next_cells = event.get("cells", {})
 	var fresh: PackedFloat64Array = _next_cells.get("cabinet_fresh", PackedFloat64Array())
 	var pick: PackedFloat64Array = _next_cells.get("cabinet_pick", PackedFloat64Array())
 	var posts: Array = _cabinet.get("posts", [])
+	var picks := _cabinet_picks.duplicate()
 	if fresh.size() == posts.size() and pick.size() == posts.size():
 		_cabinet_picks.clear()
 		for i in posts.size():
 			if fresh[i] >= 0.5 and int(pick[i]) != int(posts[i]["holder"]):
 				_cabinet_picks[str(posts[i]["key"])] = int(pick[i])
-	_refresh()
+	if _cabinet_picks != picks:
+		_refresh()
+		return
+	var capital := _show_capital()
+	_show_cabinet(capital)
+	_refresh_popup(game.pending(), capital)
 
 
 ## Stage S35: each minister's loyalty next month (number -> loyalty) while changes wait ({} when
