@@ -162,7 +162,7 @@ func _initialize() -> void:
 	# The report names the fall and what made it, each cause with its figure.
 	var news := _report_lines("Party")
 	var texts := news.map(func(l): return str(l["text"]))
-	if not texts.any(func(t): return str(t).begins_with("Party  ")) or not texts.any(func(t): return str(t).begins_with(flag)):
+	if not texts.any(func(t): return str(t).begins_with("Standing  ")) or not texts.any(func(t): return str(t).begins_with(flag)):
 		return _fail("the report's Party lines read %s" % [texts])
 	var causes := news.filter(func(l): return str(l.get("name", "")).begins_with("Your laws: ") or str(l.get("name", "")).begins_with("Your base: ") \
 		or str(l.get("name", "")) in ["Your poll rating", "Drift to the party's level", "Ministers resigned"])
@@ -385,7 +385,7 @@ func _course(done: Callable, months: int) -> String:
 		if absf(move - relief) > float(main._party["month_most"]) + 1e-6:
 			return "month %d: standing moved %.1f besides an answer, past the cap of %.1f" % [month, move - relief, float(main._party["month_most"])]
 		var news := _report_lines("Party")
-		var head := news.filter(func(l): return str(l["text"]).begins_with("Party  "))
+		var head := news.filter(func(l): return str(l["text"]).begins_with("Standing  "))
 		if not head.is_empty() and news.size() < 2:
 			return "month %d: the report names the party's move and nothing of why: %s" % [month, news.map(func(l): return str(l["text"]))]
 		if done.call():

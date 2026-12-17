@@ -88,8 +88,9 @@ class Gauge extends Control:
 			elif on_course:
 				draw_rect(fill, Palette.BETTER)
 			else:
+				# Stage S37: the hollow fill inside the track, its edge drawn within the fill's own box.
 				draw_rect(fill, Palette.CARD)
-				draw_rect(fill.grow(-0.75), Palette.WORSE, false, 1.5)
+				draw_rect(Rect2(fill.position + Vector2(0.75, 0.75), fill.size - Vector2(1.5, 1.5)), Palette.WORSE, false, 1.5)
 		# Where it should be by now: an ink tick through the track.
 		var x := clampf(size.x * clampf(line, 0.0, 1.0), 1.0, size.x - 1.0)
 		draw_line(Vector2(x, top - 4.0), Vector2(x, top + h + 4.0), Palette.INK, 2.0)
@@ -137,6 +138,12 @@ class Tracker extends PanelContainer:
 			buttons.clear()
 			for p in pledges:
 				buttons.append(_row(p))
+			# Stage S37: the names in one column as wide as the widest, so the gauges stand in line.
+			var widest := Palette.em(88)
+			for p in pledges:
+				widest = maxf(widest, ceilf(Palette.text(500).get_string_size(str(p["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("caption")).x) + 4.0)
+			for b in buttons:
+				(b.get_child(0).get_node("name") as Control).custom_minimum_size.x = widest
 		for i in pledges.size():
 			_fill(buttons[i], pledges[i])
 		reset_size()
@@ -166,10 +173,6 @@ class Tracker extends PanelContainer:
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(name_label)
-		var gap := Control.new()  # eight between the name and its gauge; four elsewhere
-		gap.custom_minimum_size = Vector2(4, 0)
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_child(gap)
 		var gauge := Gauge.new(32.0)
 		gauge.name = "gauge"
 		gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER

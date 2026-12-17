@@ -2178,6 +2178,8 @@ func _ring_rect() -> Rect2:
 func _open_flag(flag: Dictionary) -> void:
 	if flag.get("cabinet", false):
 		open_overlay("cabinet")  # stage S35: a restless minister
+		if str(flag.get("post", "")) != "" and cabinet_panel != null:
+			cabinet_panel.choose(str(flag["post"]))  # stage S37: an empty post, at its back benches
 	elif flag.get("party", false):
 		open_overlay("parliament")  # stage S36: a challenge coming
 	elif str(flag.get("tone", "")) == "ask":
@@ -4215,7 +4217,15 @@ func _flags() -> Array:
 					text = answer_words(label, str(option.get("label", "")), when)
 		if text != "":
 			answers.append({"key": "dilemma_" + name, "text": text, "tone": "answer", "doc": str(d.get("doc", "")), "dilemma": name, "answer": chosen, "when": when})
-	return asks + out + _cabinet_flags() + _party_flags() + answers
+	# Stage S37: what asks the player to act or warns of a deadline comes first and is never folded
+	# (the strip keeps every pennant marked "urgent"): questions, the cabinet, the party. Then the
+	# situations, bad before good, so good news folds first; the answers given last.
+	var warnings := asks + _cabinet_flags() + _party_flags()
+	for f in warnings:
+		f["urgent"] = true
+	var bad := out.filter(func(f): return str(f["tone"]) == "bad")
+	var good := out.filter(func(f): return str(f["tone"]) != "bad")
+	return warnings + bad + good + answers
 
 
 ## Stage S27: an answer the player gave, in one form wherever it is named (the strip's pennant
@@ -4308,10 +4318,21 @@ func ask_dilemma() -> void:
 			# the year's look follows it (the bridge keeps only the newest look at answers).
 			game.request_answers(name, 1, FIRST_MONTH + tag)
 		else:
-			game.request_answers(name, 12, tag)
+			game.request_answers(name, _answer_months(), tag)
 	sheet.open()
 	Sound.play("question")
 	_update_input()
+
+
+## Stage S37: how far a question's look ahead runs: a year, or to the election if it comes first.
+## Past the election the approval is the new parliament's (it starts again from the vote), so a
+## look across it showed every answer of a bad month as a large gain.
+func _answer_months() -> int:
+	var row := str(play.get("politics", {}).get("months_to_election", ""))
+	var months: Variant = game.latest(row) if row != "" else null
+	if months != null and int(months) >= 1 and int(months) < 12:
+		return int(months)
+	return 12
 
 
 ## Stage S28: a question's sheet is wider than the other dialogs (its answers' words stand beside
@@ -4390,7 +4411,7 @@ func _show_answer_figures(event: Dictionary) -> void:
 	# Stage S30: the first month's look came: kept, and the year's asked for.
 	if str(event.get("tag", "")) == FIRST_MONTH + tag:
 		_answers_first = event
-		game.request_answers(_dilemma_asked, 12, tag)
+		game.request_answers(_dilemma_asked, _answer_months(), tag)
 		return
 	if str(event.get("tag", "")) != tag:
 		return
@@ -4667,7 +4688,12 @@ func _build_report() -> void:
 		# Stage S25: the month's news goes on the line once the report is closed (the line was
 		# empty after a month whose report opened): `_month_news` waits for it.
 		_month_news = news
-		report.reopen()
+		# Stage S37: a month that ends on election night: its report opens once the night's sheet is
+		# put away (it stood half under the sheet, its figures hidden).
+		if _dialog != null and is_instance_valid(_dialog) and _dialog.visible and _election_held_at == game.steps_done():
+			_dialog.closed.connect(func() -> void: report.reopen(), CONNECT_ONE_SHOT)
+		else:
+			report.reopen()
 		# A bill voted down or refused sounds a notice (the report's own lines say which).
 		var setback: bool = bills.any(func(b): return str(b["text"]).contains(": voted down") or str(b["text"]).contains(": refused"))
 		Sound.play("notice" if setback else "month")
@@ -5192,6 +5218,9 @@ func _show_pledges() -> void:
 	var top := BAR_HEIGHT + STRIP_HEIGHT
 	if pledge_tracker.visible:
 		top = pledge_tracker.position.y + pledge_tracker.get_combined_minimum_size().y - 2.0
+	# Stage S37: the board's names keep clear of the tracker (it covered "Planning rules").
+	var clear := [Rect2(pledge_tracker.position - board.position, pledge_tracker.get_combined_minimum_size()).grow(4.0)] if pledge_tracker.visible else []
+	board.keep_clear = clear
 	if not is_equal_approx(report.top_margin, top):
 		report.top_margin = top
 		report.call("_place_soon")
@@ -5577,6 +5606,13 @@ func _cabinet_undo(post: String) -> void:
 ## Stage S35: a pennant for each restless minister in post: "Chancellor may resign in 3 months".
 func _cabinet_flags() -> Array:
 	var out := []
+	if lost:
+		return out  # stage S37: out of office, no post waits for the player
+	# Stage S37: an empty post waits for the player until it is filled (a pick waiting fills it).
+	for p in _cabinet.get("posts", []):
+		if int(p["holder"]) == 0 and not _cabinet_picks.has(str(p["key"])):
+			out.append({"key": "cabinet_empty_" + str(p["key"]), "text": "%s empty" % str(p["label"]), "tone": "ask",
+				"cabinet": true, "post": str(p["key"])})
 	for m in _cabinet.get("ministers", []):
 		if not bool(m["restless"]) or int(m["post"]) < 0:
 			continue
@@ -5620,21 +5656,21 @@ func _cabinet_turns(was: Dictionary, first_change := 0) -> Array:
 		if had > 0:
 			var gone: Dictionary = _cabinet["ministers"][had - 1]
 			if bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)) and let_go and scandal_post != null and int(scandal_post) == i + 1:
-				var line := _report_line(str(gone["name"]), "let go as " + label, "bad", "cabinet", ": ")
+				var line := _report_line(label, str(gone["name"]) + " let go", "bad", "cabinet", ": ")  # stage S37: post left, verdict right, one line
 				line["news"] = true
 				out.append(line)
 			elif bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)):
-				var line := _report_line(str(gone["name"]), "resigned as " + label, "bad", "cabinet", ": ")
+				var line := _report_line(label, str(gone["name"]) + " resigned", "bad", "cabinet", ": ")
 				line["price"] = float(_cabinet["resign_cost"])  # what the resignation took from the capital
 				line["loss"] = true  # stage S35: a signed loss, "−10.0"
 				line["news"] = true
 				out.append(line)
 			elif not bool(gone["out"]) and int(gone["post"]) < 0:
-				var line := _report_line(str(gone["name"]), "to the back benches from " + label, "plain", "cabinet", ": ")
+				var line := _report_line(label, str(gone["name"]) + " replaced", "plain", "cabinet", ": ")
 				line["news"] = true
 				out.append(line)
 		if holder > 0:
-			var line := _report_line(str(_cabinet["ministers"][holder - 1]["name"]), "appointed " + label, "good", "cabinet", ": ")
+			var line := _report_line(label, str(_cabinet["ministers"][holder - 1]["name"]) + " appointed", "good", "cabinet", ": ")
 			line["price"] = float(then.get("price", 0.0))  # the change's price, as the sheet showed it
 			line["loss"] = true  # stage S35: a signed loss, "−10.0"
 			line["news"] = true
@@ -5734,7 +5770,7 @@ func _party_moves() -> Array:
 ## months". It opens the Parliament sheet.
 func _party_flags() -> Array:
 	var words := Party.warning(_party)
-	if words == "":
+	if words == "" or lost:  # stage S37
 		return []
 	return [{"key": "party_challenge_coming", "text": words, "since": " · Party %d" % floori(float(_party["standing"])), "tone": "bad", "party": true}]
 
@@ -5767,14 +5803,15 @@ func _party_turns(was: Dictionary, first_change := 0, first_step := -1) -> Array
 	if bool(_party.get("out", false)):
 		return out  # the party has a new leader: its standing with you is no longer news
 	if absi(now - then) >= PARTY_CLEAR or crossed:
-		var moved := _report_line("Party", "%d → %d" % [then, now], "good" if now > then else "bad", "party", "  ")
+		# Stage S37: "Standing" under the heading "Party" (a row "Party" under "Party" said it twice).
+		var moved := _report_line("Standing", "%d → %d" % [then, now], "good" if now > then else "bad", "party", "  ")
 		moved["news"] = true
 		out.append(moved)
 		if first_step >= 0:
 			for cause in _party_causes(first_step):
 				out.append(_report_line(str(cause[0]), Format.signed(float(cause[1])), "good" if float(cause[1]) > 0.0 else "bad", "party", "  "))
 	var words := Party.warning(_party)
-	if words != "":
+	if words != "" and not lost:  # stage S37: out of office, a challenge to come is no longer news
 		var warn := _report_line(words, "Party %d" % now, "bad", "party", " · ")
 		warn["news"] = Party.warning(was) == ""
 		out.append(warn)

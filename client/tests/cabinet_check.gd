@@ -93,7 +93,11 @@ func _initialize() -> void:
 	await _settle()
 	var card = main.policy_card()
 	var part: Label = card.find_child("minister", true, false) if card != null else null
-	if part == null or not part.visible or not part.text.begins_with("Helen Marsh ") or Palette.verdict_of(part) != "good":
+	# Stage S37: the part is the saving beside the Chancellor's roundel, after the full price struck through.
+	var face: Control = card.find_child("face", true, false) if card != null else null
+	var full: Label = card.find_child("full_price", true, false) if card != null else null
+	if part == null or not part.visible or not part.text.begins_with(Format.MINUS) or Palette.verdict_of(part) != "good" \
+			or face == null or str(face.words) != "HM" or full == null or not full.visible:
 		return _fail("the policy card's cost line does not name the Chancellor's part: %s" % (part.text if part != null else "none"))
 	# The bill's move to each minister's loyalty next month, as the model will apply it.
 	if not await _until(func() -> bool: return not main._next_cells.is_empty(), 600):
@@ -191,11 +195,11 @@ func _initialize() -> void:
 	main.advance(1)
 	await _settle()
 	var news := _report_lines("Cabinet").map(func(l): return str(l["text"]))
-	if not news.has("Alan Petrie: appointed Work and Pensions") or not news.has("Tom Hargreaves: to the back benches from Work and Pensions"):
+	if not news.has("Work and Pensions: Alan Petrie appointed") or not news.has("Work and Pensions: Tom Hargreaves replaced"):
 		return _fail("the report's Cabinet lines read %s" % [news])
 	if not main.report.visible:
 		return _fail("a reshuffle did not open the report")
-	var priced := _priced("Alan Petrie: appointed Work and Pensions")
+	var priced := _priced("Work and Pensions: Alan Petrie appointed")
 	if priced != "":
 		return _fail(priced)
 	main.report.dismiss()
@@ -248,7 +252,7 @@ func _initialize() -> void:
 	_answer_scandals()
 	await _settle()
 	news = _report_lines("Cabinet").map(func(l): return str(l["text"]))
-	if not news.has("%s: let go as %s" % [accused["name"], hit["label"]]) or int(main._cabinet["posts"][at - 1]["holder"]) != 0:
+	if not news.has("%s: %s let go" % [hit["label"], accused["name"]]) or int(main._cabinet["posts"][at - 1]["holder"]) != 0:
 		return _fail("letting the minister go did not empty the post: %s" % [news])
 	main.report.dismiss()
 	# A restless minister: the restless line raised just over the least loyal minister in post.
@@ -284,9 +288,9 @@ func _initialize() -> void:
 		await _settle()
 		main.report.dismiss()
 	news = _report_lines("Cabinet").map(func(l): return str(l["text"]))
-	if not news.has("%s: resigned as %s" % [str(lowest["name"]), str(post["label"])]):
+	if not news.has("%s: %s resigned" % [str(post["label"]), str(lowest["name"])]):
 		return _fail("the report does not say %s resigned: %s" % [lowest["name"], news])
-	priced = _priced("%s: resigned as %s" % [str(lowest["name"]), str(post["label"])])
+	priced = _priced("%s: %s resigned" % [str(post["label"]), str(lowest["name"])])
 	if priced != "":
 		return _fail(priced)
 	post = main._cabinet["posts"][int(lowest["post"])]
@@ -297,7 +301,48 @@ func _initialize() -> void:
 	var empty: Control = panel.find_child("post_" + str(post["key"]), true, false)
 	if _text(empty, "name") != "No minister" or (empty.find_child("change", true, false) as Button).text != "Appoint":
 		return _fail("the empty post reads %s" % _text(empty, "name"))
-	print("cabinet_check: seven posts by C, the Chancellor's part on a policy card, a reshuffle by the keyboard with Esc back, the report's appointment, a scandal naming its minister, a restless minister on the strip and in the report, a resignation and an empty post; the bill's loyalty moves on its card and next month's loyalty on the sheet, last month's moves, the Bills coin, a change kept through a save, losses signed in the report, all six on the back benches")
+	# Stage S37: an empty post waits for the player on the strip, with the questions before every
+	# situation, never folded under "N more" however crowded the strip; it opens its back benches.
+	main.close_overlay()
+	await _settle()
+	var waits := "cabinet_empty_" + str(post["key"])
+	if not main.strip.flag_text(waits).begins_with(str(post["label"]) + " empty"):
+		return _fail("the strip does not show the empty post: %s" % [main.strip.flags.map(func(f): return f["text"])])
+	var crowd: Array = main._flags()
+	for i in 12:
+		crowd.append({"key": "situation_crowd_%d" % i, "text": "A situation to crowd the strip %d" % i, "tone": "good" if i % 2 == 0 else "bad"})
+	main.strip.set_flags(crowd)
+	await _settle()
+	if main.strip.hidden_flags.any(func(f): return f.get("urgent", false)) or main.strip.hidden_flags.is_empty():
+		return _fail("a crowded strip folds %s" % [main.strip.hidden_flags.map(func(f): return f["text"])])
+	var order: Array = main._flags()
+	var last_urgent := -1
+	var first_other := order.size()
+	var last_bad := -1
+	var first_good := order.size()
+	for i in order.size():
+		if order[i].get("urgent", false):
+			last_urgent = i
+		else:
+			first_other = mini(first_other, i)
+		if str(order[i]["key"]).begins_with("situation_"):
+			if str(order[i]["tone"]) == "bad":
+				last_bad = i
+			else:
+				first_good = mini(first_good, i)
+	if last_urgent > first_other or last_bad > first_good:
+		return _fail("the strip's order is %s" % [order.map(func(f): return f["key"])])
+	main.strip.set_flags(order)
+	await _settle()
+	var pennant: Control = main.strip.find_child("flag_" + waits, true, false)
+	if pennant == null or not pennant.visible:
+		return _fail("the empty post's pennant is not in view")
+	pennant.emit_signal("pressed")
+	await _settle()
+	if main.overlay_open() != "cabinet" or panel.choosing != str(post["key"]):
+		return _fail("the empty post's pennant opens %s at %s" % [main.overlay_open(), panel.choosing])
+	main.close_overlay()
+	print("cabinet_check: seven posts by C, the Chancellor's part on a policy card, a reshuffle by the keyboard with Esc back, the report's appointment, a scandal naming its minister, a restless minister on the strip and in the report, a resignation and an empty post, which waits on the strip before every situation and opens its back benches; the bill's loyalty moves on its card and next month's loyalty on the sheet, last month's moves, the Bills coin, a change kept through a save, losses signed in the report, all six on the back benches")
 	quit(0)
 
 
@@ -372,7 +417,7 @@ func _loyalty_line(card: Control) -> String:
 		for x in main._cabinet["ministers"]:
 			if str(x["name"]) == str(m["full"]):
 				number = int(x["number"])
-		var want := "%s%s %s" % [str(m["name"]), " loyalty" if i == 0 else "", Format.signed(roundf(policy[number - 1]))]
+		var want := "%s %s" % [str(m["name"]), Format.signed(roundf(policy[number - 1]))]  # stage S37: one form for all
 		if label.text != want:
 			return "the policy card reads \"%s\", not \"%s\"" % [label.text, want]
 		if Palette.verdict_of(label) != ("bad" if m["worse"] else "neither"):
