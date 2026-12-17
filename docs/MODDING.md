@@ -51,7 +51,8 @@ makes raising it a bill the House of Commons votes on, as a move to the left:
 ```toml
 [lever.dog_licence_fee]
 label = "Dog licence"
-group = "Dog licence"
+group = "Tax"
+icon = "id-card"
 type = "money"
 unit = "GBP/licence"
 default = 0.0
@@ -59,6 +60,19 @@ range = [0, 200]
 leaning = "left"
 doc = "What a year's licence for one dog costs. Nought: no licence is needed"
 ```
+
+`group` names the area the policy stands in on the board: an area of that name if the scenario
+has one ("Tax" puts the dog licence among the taxes), else a new one at the end of the rim.
+`icon` names its pictogram, a file in `client/icons` without `.svg`; without one it takes its
+area's.
+
+**Words.** A `label` is the thing's name on screen, and its `doc` is read by the player: under a
+card's title (up to its first colon or full stop) and to a screen reader. Write
+both for the player, not for whoever reads the model next: what the thing is in the world, what
+moves it or what it moves, and where a figure comes from ("39% in December 2024", "a
+judgement"); a sentence or two, in the game's own words (a party, approval, a question), with no
+stage of the project, no file and no name from a formula. Your reasoning goes in a `# comment`
+above the entry. `tests/test_words.py` holds every model and mod to this.
 
 **Parameters** for your judgements, with a `doc` that says where the number comes from:
 
@@ -68,6 +82,29 @@ doc = "Licences bought a month: one a year for each of about ten million dogs (a
 type = "real"
 unit = "licence/month"
 value = 833333.33
+```
+
+A **var** or **state** of type `real` in the unit `"1"` is shown as a percentage: a share or a
+rate, stored as a fraction (0.043 is "4.3%", and its month's move is in points). One that is a
+number of its own (an index, a score, a count of things kept as a real, hours of congestion)
+says so with `plain`: `plain = true`, or what it is measured in, in words (`plain = "hours"`),
+which the game puts after the figure where it gives a figure's unit ("now 62.0 hours"). The unit stays `"1"`, so the unit checks are as before, and the
+engine never reads it. Without it a business barometer of 39 would read "3900.0%". A lag of a
+plain value, and the value a dilemma's effect leaves, are plain too. Stage S28: a **lever** or
+a **param** of type `real` in the unit `"1"` may be marked `plain` too (what bills spent in
+political capital, the capital's prices). `plain` on a flow, on a whole number, or on a value
+with a unit is refused:
+
+```toml
+[state.dog_licence_queue]
+label = "Dog licence queue"
+doc = "Hours an owner waits at the post office for a licence"
+type = "real"
+unit = "1"
+plain = "hours"
+phase = "spending"
+initial = 0.5
+next = "dog_licence_queue"
 ```
 
 A **flow**: money moving from one sector to another each month. It appears on the Budget
@@ -123,16 +160,22 @@ To find what to patch, use the game itself: click an indicator, and **Why it mov
 month** lists what it is made of. The model's files are in
 `game/models/uk/`; `politics.toml` holds the voters.
 
+A mod patches those files from outside and never edits them. To change the UK model itself,
+note that most of its files are generated (each begins "GENERATED"): such a file is changed in
+its source under `tools/uk/` (a template in `tools/uk/template/`, or the script that writes it)
+and the script is run again, and `tests/test_generated.py` fails when a generated file and its
+source part (stage S26).
+
 ## 4. Try it
 
 Start the game, tick the mod on the start screen and choose New game. The title bar names
-the mods in play. Open the Dog licence policy (its area is at the end of the rim), set the fee to £50 and
+the mods in play. Open the Dog licence policy (it stands among the taxes), set the fee to £50 and
 advance a month: the Budget shows
 about £500m a year of dog licences, and after a year the government's poll rating is about
 a sixth of a point lower than it would have been (two thirds of a point at £200).
 `models/uk/scenarios/dog_licence.toml` runs the same from the command line.
 
-While playing, edit the mod's file and press **Reload model**: the mod is read again with
+While playing, edit the mod's file and press F5: the mod is read again with
 the model, and the change takes effect from the next month.
 
 A saved game remembers its mods. If you load it after removing a mod, it carries on
@@ -227,7 +270,7 @@ dock_strike_walkout = { icon = "megaphone", tone = "brick", beside = ["jobs", "j
 ```
 
 `icon` and `beside` are file names in `client/icons` (without `.svg`); `tone` is one of
-ochre, blue, brick, sage and ink. `election`, `election_lost` and `term` name the plates of
+ochre, blue, brick, sage and ink; the names are read and every plate is drawn in navy. `election`, `election_lost` and `term` name the plates of
 election night and the end of a term.
 
 **A map of the country** stands on the Parliament sheet when the scenario names one:
@@ -245,7 +288,7 @@ and the lines between and around the regions with `a` and `b`, the codes either 
 empty on the coast). The open tool [mapshaper](https://github.com/mbloch/mapshaper) writes
 both from any boundary file; `tools/uk/map.py` holds the whole command for the United
 Kingdom's, and `models/uk/map/README.md` what the result holds. Keep the publisher's
-acknowledgement in the file's `attribution`: the game shows it in How to play.
+acknowledgement in the file's `attribution`: the game shows it on the Keyboard sheet (the menu).
 
 **What the issues measure.** The Parliament sheet shows each issue voters weigh (the
 `issues` measure in `[play.politics]`) as its change since the last election. Issues measured
@@ -258,6 +301,52 @@ issue_measure = "Spending per person served"   # for any issue not named above
 ```
 
 Give neither and the issues stand without a heading.
+
+## One board for every scenario of a country
+
+A country's board, its short names, plates and map are written once, in the scenario the
+start screen offers. Another scenario of the same country (a test of an election, say)
+takes them with `from` and writes only what is its own:
+
+```toml
+[play]
+from = "2025.toml"       # a scenario in the same folder
+term = 24                # this scenario's own; the rest is 2025.toml's [play]
+```
+
+The other file's `[play]` is laid under this one's: tables are merged key by key, this
+file's value winning, and anything else, a list among them (`headline`, the board's
+`[[play.web.areas]]`), is replaced whole. The file must be in the same folder, so that the
+paths in its `[play]` (the map's `"../map/regions.geojson"`) mean the same here, and must not
+itself take from another; a missing file, a chain or a loop stops the scenario loading with
+an error that names it. The start screen still lists a scenario by its own `title` and
+`summary`, never by those it takes. `models/uk/scenarios/hung_parliament.toml` is one.
+
+## Mistakes the game refuses
+
+Stage S29: the game reads every file a modder writes as it is, and says what is wrong with
+one, naming the file and the place, rather than starting without a part of it:
+
+- a key an element does not take (`arnge` for `range`, `lable` for `label`) is refused, as is
+  a `label`, `doc`, `group` or `icon` that is not text, or an empty `label`; so is a key
+  `mod.toml`'s `[mod]` does not take (`fiels`), or a `[mod]` value that is not text;
+- a file a model or a mod names (`files`, an entity's or a value's `data`) must be inside its
+  own folder: a path from the folder, without `..`, never an absolute path; a scenario's
+  `model` is the model's folder, never a file;
+- a scenario's `[scenario]` takes only `model`, `seed`, `steps` (0 to 100,000 months),
+  `preset` (text) and `mods`, and the file only `[scenario]`, `[params]`, `[levers]`,
+  `[[command]]` and `[play]`; a `[params]` or `[levers]` name the model does not have, or a
+  `[[command]]` that sets a lever the model does not have or to a value the lever cannot
+  take, stops the scenario loading;
+- in `[play]`, which the engine does not read, a value of the wrong kind (a text where a list
+  is read, `term` outside 1 to 1,200, a `start` that is not `YYYY-MM`, a `tone` that is not
+  one of the five), a name of a value the model does not have (in `headline`, `politics`,
+  `places`, `stances`, `shelf`), or a `map` outside the model's folder or not GeoJSON, is
+  left out when the game starts, and the player is told which key of which file. The game
+  then uses what it would without the key.
+
+`python3 tools/break_files.py` throws broken copies of the game's files at it, and lists any
+that end otherwise.
 
 ## Limits for now
 

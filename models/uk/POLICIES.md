@@ -70,7 +70,7 @@ election.
 | Policy | Lever (unit) | 2024 setting | Range | Leaning | Capital weight | Area |
 |---|---|---|---|---|---|---|
 | Legal age to buy alcohol | `drinking_age` (years) | 18 | 16 to 21 | right | 0.5 | Law and order |
-| Sentencing | `sentencing` (level) | 2, as now | 0 lenient to 4 tough | right | 0.8 | Law and order |
+| Sentencing | `sentencing` (level) | 2, as in 2024 | 0 lenient to 4 tough | right | 0.8 | Law and order |
 | Cannabis law | `cannabis_law` (level) | 0, illegal | 0 illegal, 1 decriminalised, 2 legal and taxed | left | 0.6 (1.0 before S13.7) | Law and order |
 | Alcohol duty | `alcohol_duty` (multiple of 2024 rates) | 1 | 0.5 to 2 | left | 0.6 | Health |
 | Tobacco duty | `tobacco_duty` (multiple) | 1 | 0.5 to 2 | left | 0.4 | Health |
@@ -83,7 +83,7 @@ election.
 | Ban on new petrol and diesel cars | `petrol_ban_year` (year) | 2030 | 2028 to 2040 | right | 0.6 | Environment and energy |
 | University tuition fee cap | `tuition_fee_cap` (£ a year) | £9,250 | £0 to £15,000 | right | 1.0 | Education |
 | Free school meals | `free_school_meals` (level) | 0, means-tested | 0, 1 all on Universal Credit, 2 all pupils | left | 0.5 | Education |
-| Planning rules | `planning_rules` (level) | 2, as now | 0 very restrictive to 4 very liberal | right | 1.0 | Housing |
+| Planning rules | `planning_rules` (level) | 2, as in 2024 | 0 very restrictive to 4 very liberal | right | 1.0 | Housing |
 | Social housing programme | `social_housing` (£ a month, 2024 prices) | £0 beyond 2024's | up to £6bn a year | left | 0.6 | Housing |
 | Rent controls | `rent_controls` (level) | 0, none | 0 none, 1 capped rises, 2 strict | left | 0.6 (1.0 before S13.7) | Housing |
 | Winter Fuel Payment | `winter_fuel_payment` (level) | 1, means-tested | 0 none, 1 means-tested, 2 universal | left | 1.0 | Welfare |
@@ -579,3 +579,51 @@ Each starts at its published 2024 level in the base month (money as it is held, 
 
 "A wave of strikes" comes on at twice 2024's days lost and goes at one and a half times;
 "Rents soaring" at rent growth above 7% a year, off below 5%.
+
+## Scandals (stage S30)
+
+`scandals.toml` (written by `tools/uk/scandals.py`). From the sixth month, a scandal may strike
+one party with seats each month. A party's chance of being the one goes with the square root of
+its seats. The Northern Ireland parties and the others are not one party each and are never
+struck. A party has one scandal at a time (`scandal_running`, months left by party).
+
+**How often.** A governing party: 2.5% a month, and half a point more for each year the
+government has held office (3% in its first year, 5.2% in its fifth). Ministers long in office
+have done more that can come out, and the press looks harder at a tired government. An
+opposition party: 5% a month. Over the 2025 game, with random answers, 85 seeds gave 2.0
+scandals in the government and 2.6 in opposition a term. These are judgements.
+
+**How large.** A fall in the party's utility (`scandal_effect`). At the start of the game 0.05 is
+about a point of the centre-left's rating. Measured in the 2025 game:
+
+| What happens | Fall in your party's rating | How long |
+|---|---|---|
+| The minister is sacked at once (and 8 political capital) | 1.6 points | fades over 4 months |
+| An inquiry | 2.1 points | held for 6 months, then gone |
+| Standing by, nothing more comes out | none | |
+| Standing by, more comes out (12% a month for 6 months, about one time in two), then the minister goes (and 8 capital) | 2.7 points | fades over 6 months |
+| ... then the government stands firm | 4.6 points | fades over 10 months |
+| An opposition party's scandal | the Greens 1.2 points (a sixth of their vote), the centre-right about 3 | whole for 3 months, then fades over 5 |
+| A coalition partner's: drop the minister (5 capital), stand by them (the partner falls further for 8 months and your party a little), or an inquiry | as above, for the partner | |
+
+A partner's scandal can strike the Liberals, the Greens, the SNP or Plaid. The centre-right and the populist right never govern beside the centre-left: a coalition takes the nearest parties first, and those four always make a majority.
+
+Published cases the sizes are set beside:
+
+- Owen Paterson, November 2021. The government first stood by him, then gave way. The
+  Conservative lead over Labour fell from about five or six points to about one in under two
+  weeks in YouGov's polls for The Times; the Conservatives lost about four points
+  ([PoliticsHome](https://politicshome.com/news/article/owen-paterson-saga-boris-johnson-public-opinion-damage),
+  [The Week](https://theweek.com/news/uk-news/954712/is-sleaze-crisis-turning-point-boris-johnson)).
+  The model's "stand firm" is this size.
+- Dominic Cummings, May 2020. The Prime Minister stood by his adviser. YouGov had the
+  Conservatives down four points to 44% in a week, and the lead cut by nine
+  ([PoliticsHome](https://politicshome.com/news/article/tory-poll-lead-cut-by-nine-points-in-a-week-as-dominic-cummings-row-rumbles-on)).
+- Matt Hancock, June 2021. He resigned the day after the story broke. No clear fall in the
+  Conservative rating was measured; polls that week still had them about eight points ahead
+  ([The London Economic](https://thelondoneconomic.com/?p=278537)). The model's quick sacking is
+  a small fall that fades in four months.
+
+The worst handling (stand by, then stand firm) costs under five points for under a year: a
+scandal alone does not decide an election.
+

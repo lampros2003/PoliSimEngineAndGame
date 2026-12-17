@@ -420,12 +420,29 @@ pub fn serve(args: &[String]) -> Result<ExitCode, String> {
         }
     };
     reply(server.hello())?;
-    for line in std::io::stdin().lock().lines() {
-        let line = line.map_err(|e| format!("cannot read a request: {e}"))?;
-        match server.handle(&line) {
-            Some(json) => reply(json)?,
-            None => break,
+    // Stage S31: a line that is not UTF-8 text is answered with an error, as any other bad
+    // request is; it used to end the session with no reply.
+    let mut input = std::io::stdin().lock();
+    let mut line = Vec::new();
+    loop {
+        line.clear();
+        if input.read_until(b'\n', &mut line).map_err(|e| format!("cannot read a request: {e}"))? == 0 {
+            break;
         }
+        if line.last() == Some(&b'\n') {
+            line.pop();
+            if line.last() == Some(&b'\r') {
+                line.pop();
+            }
+        }
+        let json = match std::str::from_utf8(&line) {
+            Ok(text) => match server.handle(text) {
+                Some(json) => json,
+                None => break,
+            },
+            Err(_) => error("request", "a request must be UTF-8 text"),
+        };
+        reply(json)?;
     }
     Ok(ExitCode::SUCCESS)
 }

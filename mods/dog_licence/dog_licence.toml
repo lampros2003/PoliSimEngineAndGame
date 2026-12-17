@@ -3,34 +3,35 @@
 
 [lever.dog_licence_fee]
 label = "Dog licence"
-group = "Dog licence"
+group = "Tax"        # stands on the board in the scenario's area of that name
+icon = "id-card"     # its pictogram on the board: a file in client/icons, without .svg
 type = "money"
 unit = "GBP/licence"
 default = 0.0
 range = [0, 200]
 leaning = "left"
-doc = "What a year's licence for one dog costs. Nought: no licence is needed"
+doc = "What a year's licence for one dog costs. At zero, no licence is needed"
 
 [param.dog_licence_bought]
-doc = "Licences bought a month: one a year for each of about ten million dogs (a round figure and a judgement: surveys of pet owners put the United Kingdom's dogs at ten to thirteen million)"
+doc = "Licences bought a month: one a year for each of about ten million dogs. Surveys of pet owners put the dogs in the United Kingdom at ten to thirteen million"
 type = "real"
 unit = "licence/month"
 value = 833333.33
 
 [param.dog_licence_owners]
-doc = "The share of voters who live with a dog (a judgement: about three households in ten)"
+doc = "The share of voters who live with a dog, about three households in ten"
 type = "real"
 unit = "1"
 value = 0.3
 
 [param.dog_licence_dear]
-doc = "A fee a dog owner would call dear: the fee at which the licence weighs with an owner as much as `dog_licence_aversion` says"
+doc = "A fee a dog owner would call high. The next setting says how much support the government loses at this fee"
 type = "money"
 unit = "GBP/licence"
 value = 100.00
 
 [param.dog_licence_aversion]
-doc = "How strongly a dog owner holds a dear licence against the government: utility lost at a fee of `dog_licence_dear` (a judgement: about as much as a 2% fall in income)"
+doc = "How much support the government loses among dog owners at the high fee, about as much as a 2% fall in their income"
 type = "real"
 unit = "1"
 value = 0.05

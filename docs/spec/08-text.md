@@ -71,6 +71,5 @@ model has no text in is refused. The run does not change: the same state hashes 
 language. Hot reload reads the text again; a game loaded in the client keeps the language
 it was opened in.
 
-The client offers each language the chosen scenario's model has text in on its start
-screen (`--language=CODE` opens one directly). The client's own words (its buttons and
-headings) are English for now.
+The start screen offers no language: the game is in English. A language is opened with
+`--language=CODE`. The client's own words (its buttons and headings) are English.

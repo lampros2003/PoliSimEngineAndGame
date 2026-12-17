@@ -306,6 +306,9 @@ pub struct Model {
     /// Stage S7.1: what loading the mods is worth telling the player (an element patched
     /// by two mods, for instance).
     pub mod_notes: Vec<String>,
+    /// Stage S29: the file each element is declared in, by "<section> <name>" (`lever
+    /// basic_rate`), for errors found after loading (a formula that does not compile).
+    pub origins: HashMap<String, String>,
     pub id: String,
     pub currency: String,
     /// Minor units per major unit (100 pence per pound).
@@ -397,6 +400,12 @@ impl Model {
         self.sym_index.get(name).map(|i| &self.symbols[*i])
     }
 
+    /// Stage S29: `error` with the file of the element it is about before it, when it is about
+    /// one (a formula that does not compile, found when a run starts).
+    pub fn place(&self, error: Error) -> Error {
+        placed(error, &self.origins)
+    }
+
     pub fn model_hash_hex(&self) -> String {
         pyfmt::hex(&self.model_hash)
     }
@@ -456,9 +465,12 @@ pub fn convert(raw: Raw, ty: Ty, money: bool, minor: i64, what: &str) -> Result<
         if let Raw::Toml(Value::Boolean(b)) = raw {
             return Ok(Val::B(*b));
         }
-        return match text.map(|t| t.trim().to_lowercase()).as_deref() {
-            Some("1" | "true") => Ok(Val::B(true)),
-            Some("0" | "false") => Ok(Val::B(false)),
+        // Stage S31: compared without making a lower-case copy. No other character turns
+        // into an ASCII letter of "true" or "false" when made lower case, so this is the
+        // same test as comparing the lower-case text.
+        return match text.map(str::trim) {
+            Some(t) if t == "1" || t.eq_ignore_ascii_case("true") => Ok(Val::B(true)),
+            Some(t) if t == "0" || t.eq_ignore_ascii_case("false") => Ok(Val::B(false)),
             _ => model_err(format!("{what}: expected true or false, got {}", show(raw))),
         };
     }
@@ -525,21 +537,43 @@ pub fn convert(raw: Raw, ty: Ty, money: bool, minor: i64, what: &str) -> Result<
 /// text that reads back as the same float has the same digits (any shorter decimal differs by
 /// more than half a unit in the last place), so the two agree; the other is far slower.
 fn exact_minor_units_of_text(text: &str, minor: i64) -> Option<Option<i64>> {
-    let negative = text.starts_with('-');
-    let body = text.strip_prefix(['-', '+']).unwrap_or(text);
-    let (whole, fraction) = body.split_once('.').unwrap_or((body, ""));
-    let digits_only = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
-    if whole.is_empty() || (body.contains('.') && fraction.is_empty()) || !digits_only(whole) || !digits_only(fraction)
-    {
+    // Stage S31: one pass over the bytes: a sign, digits, at most one point and digits after
+    // it. Leading zeros do not count, and at most 15 other digits are read, so the value
+    // stays below 10^15.
+    let bytes = text.as_bytes();
+    let negative = bytes.first() == Some(&b'-');
+    let body = if matches!(bytes.first(), Some(b'-' | b'+')) { &bytes[1..] } else { bytes };
+    let (mut value, mut significant) = (0i64, 0usize);
+    let (mut whole, mut fraction, mut point) = (0usize, 0u32, false);
+    for &b in body {
+        match b {
+            b'0'..=b'9' => {
+                if significant > 0 || b != b'0' {
+                    significant += 1;
+                    if significant > 15 {
+                        return None;
+                    }
+                }
+                value = value * 10 + i64::from(b - b'0');
+                if point {
+                    fraction += 1;
+                } else {
+                    whole += 1;
+                }
+            }
+            b'.' if !point => point = true,
+            _ => return None,
+        }
+    }
+    if whole == 0 || (point && fraction == 0) {
         return None;
     }
-    let digits = format!("{whole}{fraction}");
-    if digits.trim_start_matches('0').len() > 15 {
-        return None;
+    let scaled = i128::from(if negative { -value } else { value }).checked_mul(minor as i128)?;
+    let Some(divisor) = 10i128.checked_pow(fraction) else { return Some(None) };
+    // The same sums in 64 bits when they fit, which is quicker than in 128.
+    if let (Ok(scaled), Ok(divisor)) = (i64::try_from(scaled), i64::try_from(divisor)) {
+        return Some(if scaled % divisor != 0 { None } else { Some(scaled / divisor) });
     }
-    let value: i128 = digits.parse().ok()?;
-    let scaled = (if negative { -value } else { value }).checked_mul(minor as i128)?;
-    let Some(divisor) = 10i128.checked_pow(fraction.len() as u32) else { return Some(None) };
     Some(if scaled % divisor != 0 { None } else { i64::try_from(scaled / divisor).ok() })
 }
 
@@ -618,54 +652,24 @@ fn table_of<'a>(value: &'a Value, what: &str) -> Result<&'a Toml> {
 /// A small RFC 4180 reader: commas, optional double quotes, LF or CRLF. Blank lines are skipped.
 fn parse_csv(text: &str) -> Vec<Vec<String>> {
     let mut rows = Vec::new();
-    let mut row: Vec<String> = Vec::new();
-    let mut field = String::new();
-    let mut quoted = false;
-    let mut chars = text.chars().peekable();
-    let end_row = |row: &mut Vec<String>, field: &mut String, rows: &mut Vec<Vec<String>>| {
-        row.push(std::mem::take(field));
-        if !(row.len() == 1 && row[0].is_empty()) {
-            rows.push(std::mem::take(row));
-        }
-        row.clear();
-    };
-    while let Some(c) = chars.next() {
-        if quoted {
-            if c == '"' {
-                if chars.peek() == Some(&'"') {
-                    chars.next();
-                    field.push('"');
-                } else {
-                    quoted = false;
-                }
-            } else {
-                field.push(c);
-            }
-        } else if c == '"' && field.is_empty() {
-            quoted = true;
-        } else if c == ',' {
-            row.push(std::mem::take(&mut field));
-        } else if c == '\n' {
-            end_row(&mut row, &mut field, &mut rows);
-        } else if c == '\r' && chars.peek() == Some(&'\n') {
-            // handled by the line feed that follows
-        } else {
-            field.push(c);
-        }
-    }
-    if !field.is_empty() || !row.is_empty() {
-        end_row(&mut row, &mut field, &mut rows);
-    }
+    each_csv_row(text, |row| {
+        rows.push(row.to_vec());
+        Ok(())
+    })
+    .expect("collecting rows does not fail");
     rows
 }
 
 /// Stage S10: the records of a CSV text, as `parse_csv` reads them, given one at a time with
 /// its fields (one buffer, reused).
+///
+/// Stage S31: text between the characters that matter (comma, line feed, carriage return and
+/// double quote) is copied a run at a time.
 fn each_csv_row(text: &str, mut row: impl FnMut(&[String]) -> Result<()>) -> Result<()> {
+    let bytes = text.as_bytes();
     let mut fields: Vec<String> = Vec::new();
     let mut used = 0usize;
     let mut quoted = false;
-    let mut chars = text.chars().peekable();
     // The field being filled: fields[used], cleared when first used.
     fn field(fields: &mut Vec<String>, used: usize) -> &mut String {
         if fields.len() <= used {
@@ -684,33 +688,43 @@ fn each_csv_row(text: &str, mut row: impl FnMut(&[String]) -> Result<()>) -> Res
         *started = false;
         if blank { Ok(()) } else { row(&fields[..n]) }
     };
-    while let Some(c) = chars.next() {
+    let mut at = 0;
+    while at < bytes.len() {
         if !started {
             field(&mut fields, used).clear();
             started = true;
         }
+        // The run of ordinary text from here (these four characters are ASCII, so the run
+        // ends on a character boundary).
+        let special = |b: &u8| if quoted { *b == b'"' } else { matches!(b, b',' | b'\n' | b'\r' | b'"') };
+        let run = bytes[at..].iter().position(special).unwrap_or(bytes.len() - at);
+        if run > 0 {
+            fields[used].push_str(&text[at..at + run]);
+            at += run;
+            continue;
+        }
+        let c = bytes[at];
+        let next = bytes.get(at + 1).copied();
+        at += 1;
         if quoted {
-            if c == '"' {
-                if chars.peek() == Some(&'"') {
-                    chars.next();
-                    fields[used].push('"');
-                } else {
-                    quoted = false;
-                }
+            // c is a double quote.
+            if next == Some(b'"') {
+                at += 1;
+                fields[used].push('"');
             } else {
-                fields[used].push(c);
+                quoted = false;
             }
-        } else if c == '"' && fields[used].is_empty() {
+        } else if c == b'"' && fields[used].is_empty() {
             quoted = true;
-        } else if c == ',' {
+        } else if c == b',' {
             used += 1;
             started = false;
-        } else if c == '\n' {
+        } else if c == b'\n' {
             end_row(&mut fields, &mut used, &mut started)?;
-        } else if c == '\r' && chars.peek() == Some(&'\n') {
+        } else if c == b'\r' && next == Some(b'\n') {
             // handled by the line feed that follows
         } else {
-            fields[used].push(c);
+            fields[used].push(char::from(c));
         }
     }
     if started || used > 0 {
@@ -732,6 +746,7 @@ fn read_entity(root: &Path, name: &str, spec: &Toml) -> Result<(Entity, Vec<u8>,
     let (Some(data), Some(id), Some(weight)) = (text_of(spec, "data"), text_of(spec, "id"), weight) else {
         return model_err(format!("{what}: needs 'data', 'id' and 'weight'"));
     };
+    inside(data, &format!("{what}: data"))?;
     let path = root.join(data);
     let bytes =
         std::fs::read(&path).map_err(|e| Error::Model(format!("{what}: cannot read {}: {e}", path.display())))?;
@@ -798,6 +813,79 @@ fn read_entity(root: &Path, name: &str, spec: &Toml) -> Result<(Entity, Vec<u8>,
     Ok((entity, bytes, relative_name(data)))
 }
 
+/// Stage S29: the keys each kind of element takes (`HIDDEN_KEYS` are the loader's own, set on
+/// the elements it makes from a situation, a lag or a dilemma).
+const LEVER_KEYS: [&str; 14] = [
+    "label",
+    "doc",
+    "type",
+    "unit",
+    "default",
+    "range",
+    "group",
+    "leaning",
+    "capital_weight",
+    "player",
+    "plain",
+    "icon",
+    "dims",
+    "dilemma",
+];
+const VAR_KEYS: [&str; 14] = [
+    "label",
+    "doc",
+    "type",
+    "unit",
+    "phase",
+    "expr",
+    "dims",
+    "initial",
+    "entity",
+    "plain",
+    "range",
+    "situation",
+    "lag",
+    "dilemma",
+];
+const STATE_KEYS: [&str; 16] = [
+    "label",
+    "doc",
+    "type",
+    "unit",
+    "phase",
+    "initial",
+    "next",
+    "rake",
+    "dims",
+    "entity",
+    "plain",
+    "range",
+    "situation",
+    "lag",
+    "dilemma",
+    "icon",
+];
+const ACCOUNT_KEYS: [&str; 7] = ["label", "doc", "sector", "instrument", "initial", "range", "dims"];
+const COLUMN_KEYS: [&str; 4] = ["label", "doc", "type", "unit"];
+const FLOW_KEYS: [&str; 9] = ["label", "doc", "from", "to", "phase", "expr", "instrument", "financial", "dims"];
+const HIDDEN_KEYS: [&str; 3] = ["situation", "lag", "dilemma"];
+const PARAM_KEYS: [&str; 12] =
+    ["label", "doc", "type", "unit", "dims", "data", "column", "columns", "value", "range", "plain", "group"];
+
+/// Stage S29: a file a model or a mod names must be inside its own folder: a relative path
+/// that never steps up out of it. Before, `files = ["../../../../etc/passwd"]` (or an absolute
+/// path) had the game read any file the player can read, and show its first line in the error.
+fn inside(path: &str, what: &str) -> Result<()> {
+    let parts: Vec<&str> = path.split(['/', '\\']).collect();
+    let absolute = path.starts_with(['/', '\\']) || Path::new(path).is_absolute() || path.contains(':');
+    if path.is_empty() || absolute || parts.contains(&"..") {
+        return model_err(format!(
+            "{what}: {path:?} is not inside the folder (a file must be named from the folder, without \"..\")"
+        ));
+    }
+    Ok(())
+}
+
 /// A relative path as the model hash records it: forward slashes, no `.` components.
 /// Stage S7.1: whether an element's declaration reads a data file of its own.
 fn uses_data(spec: &Value) -> bool {
@@ -836,6 +924,71 @@ impl Loader {
         }
         if self.sym_index.contains_key(name) || self.taken.iter().any(|t| t == name) {
             return model_err(format!("the name {name:?} is used twice"));
+        }
+        // Stage S23: `plain` says a value in no unit is a number of its own (an index, a score,
+        // hours of congestion), not a share or a rate; as text it names what it is measured in.
+        // Presentation only: the engine never reads it, and the unit stays "1".
+        // Stage S28: on a param or a lever too (the political capital's: a trace that showed one
+        // read "0.0% → 3,160.0%").
+        if let Some(plain) = decl.spec.get("plain") {
+            let what = format!("{} {name}", decl.kind.name());
+            if !(plain.is_bool() || plain.as_str().is_some_and(|s| !s.trim().is_empty())) {
+                return model_err(format!("{what}: 'plain' must be true, false or what the number is measured in"));
+            }
+            if !matches!(decl.kind, Kind::Param | Kind::Lever | Kind::Var | Kind::State)
+                || decl.ty != Ty::Real
+                || decl.unit != Unit::one()
+            {
+                return model_err(format!(
+                    "{what}: 'plain' is for a param, lever, var or state of type real in the unit \"1\""
+                ));
+            }
+        }
+        // Stage S29: a key the loader does not know is a mistake (`arnge` for `range`, `lable`
+        // for `label`), which used to be passed over: the element loaded without its range or
+        // its label, and the game started without a word. A param's other keys name presets.
+        let known: &[&str] = match decl.kind {
+            Kind::Lever => &LEVER_KEYS,
+            Kind::Var => &VAR_KEYS,
+            Kind::State => &STATE_KEYS,
+            Kind::Account => &ACCOUNT_KEYS,
+            Kind::Column => &COLUMN_KEYS,
+            Kind::Flow => &FLOW_KEYS,
+            _ => &[],
+        };
+        // A param's preset is a number or a list of numbers; any other value under a key the
+        // loader does not know is a word misspelt (`laebl = "..."`).
+        let preset = |value: &Value| matches!(value, Value::Integer(_) | Value::Float(_) | Value::Array(_));
+        if decl.kind == Kind::Param
+            && let Some((key, _)) = decl.spec.iter().find(|(k, v)| !PARAM_KEYS.contains(&k.as_str()) && !preset(v))
+        {
+            return model_err(format!(
+                "param {name}: unknown key {key:?} (it takes {}, or a number for a preset)",
+                PARAM_KEYS.join(", ")
+            ));
+        }
+        // Words the player reads are text: a number or a table there was passed over, and an
+        // empty label left a card with no name.
+        for key in ["label", "doc", "group", "icon"] {
+            match decl.spec.get(key) {
+                None => {}
+                Some(Value::String(text)) if key != "label" || !text.trim().is_empty() => {}
+                Some(_) => {
+                    return model_err(format!(
+                        "{} {name}: '{key}' must be text in quotes, not empty",
+                        decl.kind.name()
+                    ));
+                }
+            }
+        }
+        if !known.is_empty()
+            && let Some(key) = decl.spec.keys().find(|k| !known.contains(&k.as_str()))
+        {
+            return model_err(format!(
+                "{} {name}: unknown key {key:?} (it takes {})",
+                decl.kind.name(),
+                known.iter().filter(|k| !HIDDEN_KEYS.contains(k)).copied().collect::<Vec<_>>().join(", ")
+            ));
         }
         self.sym_index.insert(decl.name.clone(), self.symbols.len());
         self.symbols.push(decl);
@@ -904,6 +1057,7 @@ impl Loader {
         what: &str,
     ) -> Result<Vec<(String, Vec<String>)>> {
         if !self.cell_files.contains_key(file) {
+            inside(file, &format!("{what}: data"))?;
             let path = self.root.join(file);
             let Ok(bytes) = std::fs::read(&path) else {
                 return model_err(format!("{what}: data file {file} not found"));
@@ -933,12 +1087,30 @@ impl Loader {
             strides[k] = strides[k + 1] * self.dims[dims[k + 1]].size();
         }
         let count: usize = dims.iter().map(|d| self.dims[*d].size()).product();
+        // Stage S31: each list's members by name, so a row's place is found at once (the
+        // first member of a name, as `Dim::position` finds it).
+        let lookups: Vec<HashMap<&str, usize>> = dims
+            .iter()
+            .map(|d| {
+                let mut names = HashMap::new();
+                if self.dims[*d].first.is_none() {
+                    for (pos, member) in self.dims[*d].members.iter().enumerate() {
+                        names.entry(member.as_str()).or_insert(pos);
+                    }
+                }
+                names
+            })
+            .collect();
+        let position = |k: usize, text: &str| match self.dims[dims[k]].first {
+            Some(_) => self.dims[dims[k]].position(text),
+            None => lookups[k].get(text).copied(),
+        };
         let mut out: Vec<Vec<Option<String>>> = vec![vec![None; count]; columns.len()];
         for row in &rows[1..] {
             let mut flat = 0;
             for (k, d) in dims.iter().enumerate() {
                 let text = row.get(dim_cols[k]).map(|t| t.trim()).unwrap_or("");
-                match self.dims[*d].position(text) {
+                match position(k, text) {
                     Some(pos) => flat += pos * strides[k],
                     None => {
                         return model_err(format!(
@@ -956,15 +1128,11 @@ impl Loader {
             }
         }
         let mut result = Vec::new();
-        for (j, c) in columns.iter().enumerate() {
-            let mut cells = Vec::with_capacity(count);
-            for cell in &out[j] {
-                match cell {
-                    Some(text) => cells.push(text.clone()),
-                    None => return model_err(format!("{what}: {file}: some cells are missing")),
-                }
+        for (c, column) in columns.iter().zip(out) {
+            match column.into_iter().collect::<Option<Vec<String>>>() {
+                Some(cells) => result.push((c.clone(), cells)),
+                None => return model_err(format!("{what}: {file}: some cells are missing")),
             }
-            result.push((c.clone(), cells));
         }
         Ok(result)
     }
@@ -1031,6 +1199,18 @@ pub fn read_mod(dir: &Path) -> Result<(ModInfo, Vec<String>, Vec<u8>)> {
     if doc.len() != 1 {
         return model_err(format!("{}: only [mod] belongs here; elements go in the mod's files", file.display()));
     }
+    // Stage S29: a misspelt key (`fiels`) loaded the mod with none of its files, without a word.
+    const MOD_KEYS: [&str; 6] = ["id", "name", "version", "model", "description", "files"];
+    if let Some(key) = head.keys().find(|k| !MOD_KEYS.contains(&k.as_str())) {
+        return model_err(format!(
+            "{}: [mod] has the unknown key {key:?} (it takes {})",
+            file.display(),
+            MOD_KEYS.join(", ")
+        ));
+    }
+    if let Some((key, _)) = head.iter().find(|(k, v)| *k != "files" && !v.is_str()) {
+        return model_err(format!("{}: [mod] {key} must be text in quotes", file.display()));
+    }
     let id = text_of(head, "id").unwrap_or_default().to_string();
     let usable = id.chars().next().is_some_and(|c| c.is_ascii_lowercase())
         && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
@@ -1074,6 +1254,30 @@ pub fn load_model(path: &Path) -> Result<Model> {
 
 /// Stage S7.1: loads a model with mods applied in order (each a folder with `mod.toml`).
 pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> {
+    let mut origins = HashMap::new();
+    load_model_files(path, mod_dirs, &mut origins).map_err(|e| placed(e, &origins))
+}
+
+/// Stage S29: an error about an element ("lever basic_rate: ...") with the file it is declared
+/// in before it ("policies.toml: lever basic_rate: ..."), so that it can be found. `origins`
+/// holds each element's file by "<section> <name>".
+pub(crate) fn placed(error: Error, origins: &HashMap<String, String>) -> Error {
+    let message = error.message();
+    let head = message.split([':', ',']).next().unwrap_or_default();
+    let words: Vec<&str> = head.split_whitespace().take(2).collect();
+    let Some(file) = origins.get(head).or_else(|| origins.get(&words.join(" "))) else { return error };
+    if message.starts_with(file.as_str()) {
+        return error;
+    }
+    let message = format!("{file}: {message}");
+    match error {
+        Error::Model(_) => Error::Model(message),
+        Error::Formula(_) => Error::Formula(message),
+        Error::Sim(_) => Error::Sim(message),
+    }
+}
+
+fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<String, String>) -> Result<Model> {
     let manifest = if path.is_dir() { path.join("model.toml") } else { path.to_path_buf() };
     let root = manifest.parent().map(Path::to_path_buf).unwrap_or_default();
 
@@ -1091,25 +1295,45 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
     let manifest_name = manifest.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let first = read(&manifest, &manifest_name)?;
     let mut documents = vec![];
-    if let Some(Value::Array(files)) = first.get("model").and_then(|m| m.get("files")) {
-        for file in files {
-            let Some(file) = file.as_str() else { return model_err("model.files must be a list of file names") };
-            documents.push(read(&root.join(file), &relative_name(file))?);
+    let mut names = vec![manifest_name.clone()];
+    match first.get("model").and_then(|m| m.get("files")) {
+        None => {}
+        Some(Value::Array(files)) => {
+            for file in files {
+                let Some(file) = file.as_str() else { return model_err("model.files must be a list of file names") };
+                inside(file, "model.files")?;
+                documents.push(read(&root.join(file), &relative_name(file))?);
+                names.push(relative_name(file));
+            }
         }
+        // Stage S29: a single name used to be passed over, and the model loaded without it.
+        Some(_) => return model_err("model.files must be a list of file names"),
     }
     documents.insert(0, first);
 
     let mut merged: Vec<Toml> = SECTIONS.iter().map(|_| Toml::new()).collect();
     let section = |name: &str| SECTIONS.iter().position(|s| *s == name).unwrap();
-    for doc in documents {
+    for (doc, file) in documents.into_iter().zip(names) {
         for (name, content) in doc {
             let Some(index) = SECTIONS.iter().position(|s| *s == name) else {
-                return model_err(format!("unknown section [{name}]"));
+                return model_err(format!("{file}: unknown section [{name}]"));
             };
-            let Value::Table(content) = content else { return model_err(format!("[{name}] must be a table")) };
+            let Value::Table(content) = content else {
+                return model_err(format!("{file}: [{name}] must be a table"));
+            };
             for (key, spec) in content {
                 if index > 1 && merged[index].contains_key(&key) {
-                    return model_err(format!("{name}.{key} is declared twice"));
+                    let first = origins.get(&format!("{name} {key}")).cloned().unwrap_or_default();
+                    return model_err(format!("{file}: {name}.{key} is declared twice (first in {first})"));
+                }
+                if index > 1 {
+                    origins.insert(format!("{name} {key}"), file.clone());
+                    // An entity's columns are named on their own in errors.
+                    if let Some(Value::Table(columns)) = spec.get("columns") {
+                        for column in columns.keys() {
+                            origins.insert(format!("column {column}"), file.clone());
+                        }
+                    }
                 }
                 merged[index].insert(key, spec);
             }
@@ -1140,6 +1364,7 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
         let prefix = format!("{id}_");
         let mut patches: Vec<(String, String, Toml)> = Vec::new();
         for file in &files {
+            inside(file, &format!("mod {id}: files"))?;
             let path = dir.join(file);
             let bytes =
                 std::fs::read(&path).map_err(|e| Error::Model(format!("cannot read {}: {e}", path.display())))?;
@@ -1187,6 +1412,7 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
                     if merged[index].contains_key(&key) {
                         return model_err(format!("{what}: {name}.{key} is declared twice"));
                     }
+                    origins.insert(format!("{name} {key}"), format!("mod {id}, {}", relative_name(file)));
                     merged[index].insert(key, spec);
                 }
             }
@@ -1273,7 +1499,11 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
     let head = &merged[0];
     let format = match head.get("format").and_then(Value::as_integer) {
         Some(f @ (0 | 1)) => f,
-        _ => return model_err("this loader reads model formats 0 and 1"),
+        _ => {
+            return model_err(format!(
+                "{manifest_name}: [model] format must be 0 or 1 (a newer format needs a newer version of the game)"
+            ));
+        }
     };
     if format == 0 && !merged[section("dim")].is_empty() {
         return model_err("dimensions need format = 1");
@@ -1344,7 +1574,7 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
         text_of(head, "step"),
         head.get("phases"),
     ) else {
-        return model_err("[model] needs id, currency, minor_units, step and phases");
+        return model_err(format!("{manifest_name}: [model] needs id, currency, minor_units, step and phases"));
     };
     let phases: Vec<String> = phases.iter().filter_map(|p| p.as_str().map(str::to_string)).collect();
     let step_unit = Unit::parse(step).map_err(|e| Error::Model(format!("[model] step: {e}")))?;
@@ -1771,6 +2001,7 @@ pub fn load_model_with_mods(path: &Path, mod_dirs: &[PathBuf]) -> Result<Model> 
         root,
         mods,
         mod_notes,
+        origins: origins.clone(),
         id: id.to_string(),
         currency: currency.to_string(),
         minor,
@@ -1839,7 +2070,8 @@ fn expand_lags(merged: &mut [Toml]) -> Result<()> {
             let carrier = carrier(merged, "flow", &element, "", &name, &what)?;
             ["type", "unit"].iter().filter_map(|k| carrier.get(*k).map(|v| (k.to_string(), v.clone()))).collect()
         } else {
-            ["type", "unit", "dims", "entity"]
+            // Stage S23: a lag of a plain number is one too.
+            ["type", "unit", "dims", "entity", "plain"]
                 .iter()
                 .filter_map(|k| element.get(*k).map(|v| (k.to_string(), v.clone())))
                 .collect::<Toml>()
@@ -1935,7 +2167,8 @@ fn carrier(merged: &[Toml], kind: &str, element: &Toml, formula: &str, dilemma: 
         out.insert("type".to_string(), Value::String("money".to_string()));
         out.insert("unit".to_string(), Value::String(format!("{unit}/{step}")));
     } else {
-        for key in ["type", "unit", "dims", "entity"] {
+        // Stage S23: and whether it is a plain number, which the value it carries is.
+        for key in ["type", "unit", "dims", "entity", "plain"] {
             if let Some(v) = element.get(key) {
                 out.insert(key.to_string(), v.clone());
             }
@@ -2442,68 +2675,178 @@ pub fn load_scenario_with_mods(path: &Path, extra_mods: &[PathBuf]) -> Result<Sc
     let text =
         std::fs::read_to_string(path).map_err(|e| Error::Model(format!("cannot read {}: {e}", path.display())))?;
     let doc = text.parse::<Toml>().map_err(|e| Error::Model(format!("{}: {e}", path.display())))?;
+    // Stage S29: what is wrong with the scenario file itself is said with its name.
+    let here = |message: String| Error::Model(format!("{}: {message}", path.display()));
+    if let Some(section) = doc.keys().find(|k| !SCENARIO_SECTIONS.contains(&k.as_str())) {
+        return Err(here(format!(
+            "unknown section [{section}] (a scenario has [scenario], [params], [levers], [[command]] and [play])"
+        )));
+    }
     let Some(Value::Table(head)) = doc.get("scenario") else {
-        return model_err("scenario file needs a [scenario] table");
+        return Err(here("a scenario file needs a [scenario] table".to_string()));
     };
+    if let Some(key) = head.keys().find(|k| !["model", "seed", "steps", "preset", "mods"].contains(&k.as_str())) {
+        return Err(here(format!(
+            "[scenario] has the unknown key {key:?} (it takes model, seed, steps, preset and mods)"
+        )));
+    }
     let (Some(model_path), Some(seed), Some(steps)) = (
         text_of(head, "model"),
         head.get("seed").and_then(Value::as_integer),
         head.get("steps").and_then(Value::as_integer),
     ) else {
-        return model_err("[scenario] needs model, seed and steps");
+        return Err(here("[scenario] needs model (a folder, in quotes), seed and steps (whole numbers)".to_string()));
     };
-    let pairs = |key: &str| -> Vec<(String, Value)> {
+    // Stage S29: a negative count of months was run as none, without a word; a count beyond
+    // any game ran for ever.
+    if !(0..=MAX_STEPS).contains(&steps) {
+        return Err(here(format!("[scenario] steps must be a whole number of months from 0 to {MAX_STEPS}")));
+    }
+    let preset = match head.get("preset") {
+        None => "central",
+        Some(Value::String(preset)) => preset.as_str(),
+        Some(_) => return Err(here("[scenario] preset must be the name of a preset, in quotes".to_string())),
+    };
+    let pairs = |key: &str| -> Result<Vec<(String, Value)>> {
         match doc.get(key) {
-            Some(Value::Table(t)) => t.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-            _ => Vec::new(),
+            Some(Value::Table(t)) => Ok(t.iter().map(|(k, v)| (k.clone(), v.clone())).collect()),
+            None => Ok(Vec::new()),
+            Some(_) => Err(here(format!("[{key}] must be a table"))),
         }
     };
     let mut commands = Vec::new();
-    if let Some(Value::Array(items)) = doc.get("command") {
-        for item in items {
-            let item = table_of(item, "command")?;
-            let (Some(step), Some(Value::Table(set))) = (item.get("step").and_then(Value::as_integer), item.get("set"))
-            else {
-                return model_err("each [[command]] needs 'step' and 'set'");
-            };
-            if step < 0 {
-                continue; // can never be reached, so it is never applied
-            }
-            for (lever, value) in set {
-                commands.push((step as u64, lever.clone(), value.clone()));
+    match doc.get("command") {
+        None => {}
+        Some(Value::Array(items)) => {
+            for item in items {
+                let item = table_of(item, "command").map_err(|e| here(e.to_string()))?;
+                let (Some(step), Some(Value::Table(set))) =
+                    (item.get("step").and_then(Value::as_integer), item.get("set"))
+                else {
+                    return Err(here("each [[command]] needs 'step' and 'set'".to_string()));
+                };
+                if step < 0 {
+                    continue; // can never be reached, so it is never applied
+                }
+                for (lever, value) in set {
+                    commands.push((step as u64, lever.clone(), value.clone()));
+                }
             }
         }
+        Some(_) => return Err(here("[[command]] must be a list of tables, each with 'step' and 'set'".to_string())),
     }
     let base = path.parent().unwrap_or(Path::new("."));
     let mut mods: Vec<PathBuf> = match head.get("mods") {
         None => Vec::new(),
-        Some(Value::Array(list)) => {
-            list.iter()
-                .map(|m| m.as_str().map(|m| base.join(m)))
-                .collect::<Option<Vec<_>>>()
-                .ok_or_else(|| Error::Model("[scenario] mods must be a list of folders".to_string()))?
-        }
-        Some(_) => return model_err("[scenario] mods must be a list of folders"),
+        Some(Value::Array(list)) => list
+            .iter()
+            .map(|m| m.as_str().map(|m| base.join(m)))
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(|| here("[scenario] mods must be a list of folders".to_string()))?,
+        Some(_) => return Err(here("[scenario] mods must be a list of folders".to_string())),
     };
     mods.extend(extra_mods.iter().cloned());
+    let play = play_of(path, &doc)?;
+    // Stage S29: the model is a folder; a file named here was read as a manifest, and any file
+    // (`model = "/etc/passwd"`) was read and its first line shown in the error.
+    let folder = base.join(model_path);
+    if folder.is_file() {
+        return Err(here(format!("[scenario] model {model_path:?} must be the model's folder, not a file")));
+    }
+    let model = load_model_with_mods(&folder, &mods)?;
+    let (params, levers) = (pairs("params")?, pairs("levers")?);
+    for (section, list, kind) in [("params", &params, Kind::Param), ("levers", &levers, Kind::Lever)] {
+        if let Some((name, _)) = list.iter().find(|(name, _)| !model.sym(name).is_some_and(|d| d.kind == kind)) {
+            return Err(here(format!("[{section}] {name}: the model has no {} of that name", kind.name())));
+        }
+    }
+    // Stage S29: a scheduled change to a lever the model does not have, or to a value the
+    // lever cannot take, used to be found only in the month it was due (or, in a game, passed
+    // over); it is refused with the scenario.
+    for (step, lever, value) in &commands {
+        let known = model.sym(lever).is_some_and(|d| d.kind == Kind::Lever);
+        if !known {
+            return Err(here(format!("[[command]] at step {step}: the model has no lever {lever:?}")));
+        }
+        if let Err(e) = crate::sim::check_lever(&model, lever, value) {
+            return Err(here(format!("[[command]] at step {step}: {e}")));
+        }
+    }
     Ok(Scenario {
         name: path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
-        model: load_model_with_mods(&base.join(model_path), &mods)?,
+        model,
         seed: seed as u64,
-        steps: steps.max(0) as u64,
-        preset: text_of(head, "preset").unwrap_or("central").to_string(),
-        params: pairs("params"),
-        levers: pairs("levers"),
+        steps: steps as u64,
+        preset: preset.to_string(),
+        params,
+        levers,
         commands,
-        watch: match doc.get("play").and_then(|p| p.get("watch")) {
+        watch: match play.get("watch") {
             Some(Value::Array(items)) => items.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
             _ => Vec::new(),
         },
-        play: match doc.get("play") {
-            Some(Value::Table(table)) => table.clone(),
-            _ => Toml::new(),
-        },
+        play,
     })
+}
+
+/// Stage S29: the sections of a scenario file.
+const SCENARIO_SECTIONS: [&str; 5] = ["scenario", "params", "levers", "command", "play"];
+/// Stage S29: the most months a scenario may ask for (eight thousand years).
+const MAX_STEPS: i64 = 100_000;
+
+/// Stage S23: a scenario file's `[play]` as a game client is given it, for a client that lists
+/// scenario files without loading them: `from` followed, as `load_scenario` follows it.
+pub fn scenario_play(path: &Path) -> Result<Toml> {
+    let text =
+        std::fs::read_to_string(path).map_err(|e| Error::Model(format!("cannot read {}: {e}", path.display())))?;
+    let doc = text.parse::<Toml>().map_err(|e| Error::Model(format!("{}: {e}", path.display())))?;
+    play_of(path, &doc)
+}
+
+/// Stage S23: the scenario's `[play]`. With `from = "<file>"` (a scenario in the same folder,
+/// so that the paths in its `[play]`, which are from that folder, hold here too) it is that
+/// file's `[play]` with this one's laid over it: tables merged key by key, this file's value
+/// winning, anything else (an array among them) replaced whole. The taken file may not itself
+/// take from another, so there is no chain and no loop. `from` is not passed on.
+fn play_of(path: &Path, doc: &Toml) -> Result<Toml> {
+    let mut own = match doc.get("play") {
+        Some(Value::Table(table)) => table.clone(),
+        _ => return Ok(Toml::new()),
+    };
+    let Some(from) = own.remove("from") else {
+        return Ok(own);
+    };
+    let what = format!("{}: [play] from", path.display());
+    let Some(name) = from.as_str().filter(|n| !n.is_empty() && !n.contains(['/', '\\'])) else {
+        return model_err(format!("{what} must be the file name of a scenario in the same folder"));
+    };
+    let file = path.parent().unwrap_or(Path::new(".")).join(name);
+    if file.file_name() == path.file_name() {
+        return model_err(format!("{what} names the scenario itself"));
+    }
+    let text = std::fs::read_to_string(&file).map_err(|e| Error::Model(format!("{what}: cannot read {name}: {e}")))?;
+    let taken = text.parse::<Toml>().map_err(|e| Error::Model(format!("{what}: {name}: {e}")))?;
+    let Some(Value::Table(base)) = taken.get("play") else {
+        return model_err(format!("{what}: {name} has no [play] table"));
+    };
+    if base.contains_key("from") {
+        return model_err(format!("{what}: {name} takes its own [play] from another file; take from that one"));
+    }
+    let mut play = base.clone();
+    merge_play(&mut play, own);
+    Ok(play)
+}
+
+/// Lays `over` on `into`, table by table; any other value replaces.
+fn merge_play(into: &mut Toml, over: Toml) {
+    for (key, value) in over {
+        match (into.get_mut(&key), value) {
+            (Some(Value::Table(existing)), Value::Table(more)) => merge_play(existing, more),
+            (_, value) => {
+                into.insert(key, value);
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -2592,5 +2935,100 @@ mod money_tests {
         assert_eq!(exact_minor_units_of_text("1e5", 100), None);
         assert_eq!(exact_minor_units_of_text("1234567890123456", 100), None);
         assert_eq!(exact_minor_units_of_text("5.", 100), None);
+        // Stage S31: other text that is not a plain decimal.
+        for text in ["", "-", "+", ".5", "1.2.3", "--5", "+-5", "1,5", " 5", "5 ", "0x10", "1_000"] {
+            assert_eq!(exact_minor_units_of_text(text, 100), None, "{text:?}");
+        }
+        assert_eq!(exact_minor_units_of_text("0000000000000000000012.5", 100), Some(Some(1250)));
+        assert_eq!(exact_minor_units_of_text("0.125", 100), Some(None));
+    }
+}
+
+#[cfg(test)]
+mod csv_tests {
+    use super::parse_csv;
+
+    /// The reader as it was before stage S31, one character at a time.
+    fn parse_csv_by_char(text: &str) -> Vec<Vec<String>> {
+        let mut rows = Vec::new();
+        let mut row: Vec<String> = Vec::new();
+        let mut field = String::new();
+        let mut quoted = false;
+        let mut chars = text.chars().peekable();
+        let end_row = |row: &mut Vec<String>, field: &mut String, rows: &mut Vec<Vec<String>>| {
+            row.push(std::mem::take(field));
+            if !(row.len() == 1 && row[0].is_empty()) {
+                rows.push(std::mem::take(row));
+            }
+            row.clear();
+        };
+        while let Some(c) = chars.next() {
+            if quoted {
+                if c == '"' {
+                    if chars.peek() == Some(&'"') {
+                        chars.next();
+                        field.push('"');
+                    } else {
+                        quoted = false;
+                    }
+                } else {
+                    field.push(c);
+                }
+            } else if c == '"' && field.is_empty() {
+                quoted = true;
+            } else if c == ',' {
+                row.push(std::mem::take(&mut field));
+            } else if c == '\n' {
+                end_row(&mut row, &mut field, &mut rows);
+            } else if c == '\r' && chars.peek() == Some(&'\n') {
+                // handled by the line feed that follows
+            } else {
+                field.push(c);
+            }
+        }
+        if !field.is_empty() || !row.is_empty() {
+            end_row(&mut row, &mut field, &mut rows);
+        }
+        rows
+    }
+
+    /// Stage S31: reading in runs gives the rows the old reader gave.
+    #[test]
+    fn runs_read_as_characters_did() {
+        let mut texts: Vec<String> = [
+            "",
+            "\n",
+            "a,b\n1,2\n",
+            "a,b\r\n1,2",
+            "a,\"b,c\"\n\"x\"\"y\",2\n",
+            "\"\",\"\"\n",
+            "a\"b,c\n",
+            "\"a\"b,c",
+            "x\ry,z\r",
+            "\n\n,\n",
+            "é,ü\n\"ß\nq\",1",
+            "\"unclosed,a\nb",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let alphabet = ['a', 'b', ',', '\n', '\r', '"', 'é'];
+        let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
+        for _ in 0..20_000 {
+            let mut text = String::new();
+            for _ in 0..(x % 24) {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                text.push(alphabet[(x % alphabet.len() as u64) as usize]);
+            }
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            texts.push(text);
+        }
+        for text in &texts {
+            assert_eq!(parse_csv(text), parse_csv_by_char(text), "{text:?}");
+        }
     }
 }

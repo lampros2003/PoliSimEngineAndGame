@@ -1,30 +1,281 @@
-"""Run the client's scripted test and compare its state hashes with the runner's.
+"""Run the client's scripted checks and compare the state hashes with the runner's.
 
-    python tools/check_client.py --godot PATH_TO_GODOT
+    python tools/check_client.py --godot PATH_TO_GODOT [--jobs N] [--only NAME,...]
 
 Needs the engine library in client/bin (see tools/build_client.py) and the runner built
-with `cargo build --release`. Exits with status 1 if any step differs.
+with `cargo build --release`. Exits with status 1 if any check fails.
+
+Stage S31: every check runs through one helper (`run_script`). It reads the output as it
+arrives, stops the check at the first SCRIPT ERROR or Parse Error, and stops it at a time
+limit of its own. Each run has its own data folder (XDG_DATA_HOME on Linux, APPDATA on
+Windows), so no check touches the player's settings or another check's. `--jobs N` runs N
+checks at once; perf_check always runs last and alone, as it measures time.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXE = "polisim.exe" if sys.platform == "win32" else "polisim"
 
+# Seconds a check may take. Most take well under a minute; the long ones (docs/S17-PLAN.md,
+# folds_check about three minutes; the full term; the keyboard, text and screen checks) get more.
+DEFAULT_LIMIT = 300
+LONG_LIMIT = {
+    "folds_check": 900, "full_term": 900, "perf_check": 600, "budget_dump": 600,
+    "keyboard_check": 600, "text_check": 600, "focus_check": 600, "feel_check": 600, "ui_run": 600,
+    "web_walk": 600, "people_check": 600, "policies_check": 600, "board_check": 600, "reader_check": 600,
+    "map_check": 600, "contrast_check": 600, "bar_check": 600,
+}
+ERROR_MARKS = ("SCRIPT ERROR", "Parse Error")
+GRACE = 1.0  # seconds to let the rest of an error's lines arrive before the process is stopped
+
+
+@dataclass
+class Run:
+    code: int | None  # None when the process was stopped
+    out: str
+    err: str
+    problem: str  # "" when the check ran clean
+    seconds: float
+
+
+def run_script(godot: str, script: str, args: list[str], limit: float, scale: float = 1.0) -> Run:
+    """Runs one Godot script headless in a data folder of its own. Stops it at the first
+    SCRIPT ERROR or Parse Error on stderr and at the time limit."""
+    data = tempfile.mkdtemp(prefix="polisim_user_")
+    env = dict(os.environ, XDG_DATA_HOME=data, APPDATA=data)
+    command = [godot, "--headless", "--path", str(ROOT / "client"), "--script", script, "--", *args]
+    out_lines: list[str] = []
+    err_lines: list[str] = []
+    bad = threading.Event()
+    started = time.monotonic()
+    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+
+    def read(pipe, lines, watch):
+        for raw in iter(pipe.readline, b""):
+            line = raw.decode("utf-8", "replace").rstrip("\r\n")
+            lines.append(line)
+            if watch and any(mark in line for mark in ERROR_MARKS):
+                bad.set()
+
+    readers = [threading.Thread(target=read, args=(proc.stdout, out_lines, False), daemon=True),
+               threading.Thread(target=read, args=(proc.stderr, err_lines, True), daemon=True)]
+    for reader in readers:
+        reader.start()
+    problem = ""
+    deadline = started + limit * scale
+    try:
+        while proc.poll() is None:
+            if bad.wait(0.1):
+                time.sleep(GRACE)
+                problem = "script error"
+                break
+            if time.monotonic() > deadline:
+                problem = f"no end after {limit * scale:.0f} s"
+                break
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        for reader in readers:
+            reader.join(5)
+        shutil.rmtree(data, ignore_errors=True)
+    out, err = "\n".join(out_lines), "\n".join(err_lines)
+    if not problem and any(mark in err for mark in ERROR_MARKS):
+        problem = "script error"
+    if not problem and proc.returncode != 0:
+        problem = f"exit code {proc.returncode}"
+    return Run(None if problem in ("script error",) or problem.startswith("no end") else proc.returncode,
+               out, err, problem, time.monotonic() - started)
+
+
+@dataclass
+class Outcome:
+    ok: bool
+    lines: list[str]
+    detail: str = ""
+
+
+class Context:
+    def __init__(self, godot: str, runner: Path, folder: Path, scale: float):
+        self.godot, self.runner, self.folder, self.scale = godot, runner, folder, scale
+        self.theirs: list[str] = []
+
+    def scratch(self, name: str) -> Path:
+        path = self.folder / name
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def run(self, script: str, args: list[str], name: str | None = None) -> Run:
+        short = script.rsplit("/", 1)[-1].removesuffix(".gd")
+        return run_script(self.godot, script, args, LONG_LIMIT.get(name or short, DEFAULT_LIMIT), self.scale)
+
+
+def last_line(run: Run) -> str:
+    return run.out.strip().splitlines()[-1] if run.out.strip() else ""
+
+
+def failure(run: Run, script: str, extra: str = "") -> Outcome:
+    detail = "\n".join(part for part in (run.out.strip()[-2000:], run.err.strip()[-3000:],
+                                         f"{script} failed: {run.problem}{extra}") if part)
+    return Outcome(False, [], detail)
+
+
+def plain(script: str, args: list[str]):
+    """A check that must run clean, whose last line is its report."""
+    def check(ctx: Context) -> Outcome:
+        run = ctx.run(f"res://tests/{script}.gd", args)
+        if run.problem:
+            return failure(run, f"res://tests/{script}.gd")
+        return Outcome(True, [last_line(run)])
+    return check
+
+
+def compared(script: str, extra: list[str]):
+    """The bridge or the interface driven through its controls; its hashes must be the runner's."""
+    def check(ctx: Context) -> Outcome:
+        out = ctx.scratch(script) / "client.csv"
+        run = ctx.run(f"res://tests/{script}.gd", [f"--out={out}", *extra])
+        if run.problem or not out.exists():
+            return failure(run, f"res://tests/{script}.gd")
+        ours = out.read_text().splitlines()
+        if ours != ctx.theirs:
+            for number, (a, b) in enumerate(zip(ours, ctx.theirs)):
+                if a != b:
+                    return Outcome(False, [], f"{script}: first difference at line {number + 1}:\n  client {a}\n  runner {b}")
+            return Outcome(False, [], f"{script}: client {len(ours)} lines, runner {len(ctx.theirs)}")
+        return Outcome(True, [last_line(run), f"res://tests/{script}.gd: client and runner agree on all {len(ours) - 1} steps"])
+    return check
+
+
+def reload_check(ctx: Context) -> Outcome:
+    # Hot reload, on a copy of Valmora so the repository's files are never edited.
+    copy = ctx.scratch("reload") / "valmora"
+    shutil.copytree(ROOT / "models" / "valmora", copy)
+    run = ctx.run("res://tests/reload_run.gd", [f"--model-dir={copy}", f"--scenario={copy / 'scenarios' / 'term.toml'}"])
+    return failure(run, "res://tests/reload_run.gd") if run.problem else Outcome(True, [last_line(run)])
+
+
+def language_check(ctx: Context) -> Outcome:
+    # Stage S7.4: Valmora in French, through the start screen and a save.
+    run = ctx.run("res://tests/language_check.gd", [f"--save={ctx.scratch('language') / 'french.psave'}"])
+    return failure(run, "res://tests/language_check.gd") if run.problem else Outcome(True, [last_line(run)])
+
+
+def migration_check(ctx: Context) -> Outcome:
+    # Stage S7.0: a save outlives its model files (another copy of Valmora).
+    problem, lines = check_migration(ctx, ctx.scratch("migrate"))
+    return Outcome(not problem, lines, problem)
+
+
+def budget_check(ctx: Context) -> Outcome:
+    # The UK's budget screen, as the player reads it, against the 2024 public finances.
+    folder = ctx.scratch("budget")
+    dump, breakdowns = folder / "uk_budget.csv", folder / "uk_breakdowns.tsv"
+    run = ctx.run("res://tests/budget_dump.gd", ["--scenario=models/uk/scenarios/2025.toml", f"--out={dump}", f"--breakdowns={breakdowns}"])
+    if run.problem or not dump.exists():
+        # With whether its work was done: a session that ends badly after writing everything
+        # it should is a different fault from one that never got there.
+        return failure(run, "res://tests/budget_dump.gd", f" (exit code {run.code}; budget written: {dump.exists()})")
+    problems = compare_uk_budget(dump.read_text(encoding="utf-8"))
+    if problems:
+        return Outcome(False, [], "\n".join(problems))
+    lines = ["UK budget screen: every line within 1% of the 2024 public finances"]
+    problems = check_uk_breakdowns(breakdowns.read_text(encoding="utf-8") if breakdowns.exists() else "", ctx.runner)
+    if problems:
+        return Outcome(False, lines, "\n".join(problems))
+    lines.append("UK who gains, who loses: every group shown; a basic rate rise hits the upper deciles, not Scotland;"
+                 " jobs by industry start at 2024's")
+    return Outcome(True, lines)
+
+
+UK = ["--scenario=models/uk/scenarios/2025.toml"]
+
+
+def all_checks() -> list[tuple[str, object]]:
+    """(name, check) in the order they are reported. perf_check is last and runs alone."""
+    checks: list[tuple[str, object]] = [
+        ("scripted_run", compared("scripted_run", [])),
+        ("ui_run", compared("ui_run", ["--scenario=models/toy/scenarios/baseline.toml"])),
+        ("reload_run", reload_check),
+        # Stage S7.3: a recession brought on, announced and shown.
+        ("situations_check", plain("situations_check", UK)),
+        # Stage S9.1: a dilemma asked, waited for and answered (Valmora's dock strike mod).
+        ("dilemma_check", plain("dilemma_check", ["--scenario=models/valmora/scenarios/dock_strike.toml"])),
+        # Stage S10.5: a lag in the catalogue, the icon web and Why (Valmora's year-on-year mod).
+        ("lag_check", plain("lag_check", ["--scenario=models/valmora/scenarios/year_on_year.toml"])),
+        ("language_check", language_check),
+        # Stage S7.1: the start screen, with the example mod chosen.
+        ("start_screen", plain("start_screen", [])),
+        ("migrate_check", migration_check),
+        ("second_model", plain("second_model", ["--scenario=models/mini/scenarios/island.toml"])),
+        # Stage S5.4: a bill voted down by a coalition, through the interface.
+        ("bill_vote", plain("bill_vote", ["--scenario=models/uk/scenarios/hung_parliament.toml"])),
+        # Stage S6.1: the model's chain from a lever to the poll rating, walked through the popups.
+        ("web_walk", plain("web_walk", UK)),
+    ]
+    # Stage S5.5: the politics panel, and losing an election.
+    for scenario, expect in (("2025", "office"), ("early_election", "lost"), ("early_election", "run")):
+        checks.append((f"politics_check {scenario} {expect}",
+                       plain("politics_check", [f"--scenario=models/uk/scenarios/{scenario}.toml", f"--expect={expect}"])))
+    # Stage S13.2 to S13.5: the board; political capital; looking ahead; the people; real policies,
+    # introduced and repealed. A full term played as a player would, with a save and a load on the way.
+    for script in ("board_check", "capital_check", "forecast_check", "people_check", "policies_check", "add_search_check",
+                   "full_term", "feel_check"):
+        checks.append((script, plain(script, UK)))
+    # Stage S17.1: contrast measured; every fold of every popup and sheet at two sizes; the keyboard
+    # through every popup and sheet; the top bar's order of giving way. The contrast check starts
+    # from the start screen, so it takes no scenario.
+    for script in ("contrast_check", "folds_check", "focus_check", "bar_check"):
+        checks.append((script, plain(script, [] if script == "contrast_check" else UK)))
+    # Stages S18, S21, S24, S29: the map, the plates, what a month's bills did, the keyboard, what a
+    # screen reader is given, and the size of text.
+    for script in ("map_check", "plates_check", "bills_doing_check", "keyboard_check", "reader_check", "text_check", "state_check"):
+        checks.append((script, plain(script, UK)))
+    checks.append(("budget_dump", budget_check))
+    # Stage S14.1: the speed budget, measured and asserted. Run last and alone.
+    checks.append(("perf_check", plain("perf_check", UK)))
+    return checks
+
 
 def main() -> int:
+    # The checks' lines hold characters a Windows console's own encoding lacks (a true minus
+    # with a word joiner after it, since stage S21's "bills doing" line): say them in UTF-8,
+    # and never fail a run for a character that cannot be written.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--godot", required=True, help="Godot executable (the console one on Windows)")
     parser.add_argument("--runner", type=Path, default=ROOT / "target" / "release" / EXE)
+    parser.add_argument("--jobs", type=int, default=1, help="checks to run at once (perf_check always runs alone)")
+    parser.add_argument("--only", default="", help="run only the checks whose names contain one of these words, comma apart")
+    parser.add_argument("--timeout-scale", type=float, default=1.0, help="multiply every time limit (a busy machine)")
+    parser.add_argument("--list", action="store_true", help="list the checks and stop")
     args = parser.parse_args()
+    checks = all_checks()
+    if args.list:
+        print("\n".join(name for name, _ in checks))
+        return 0
+    if args.only:
+        words = [w.strip() for w in args.only.split(",") if w.strip()]
+        checks = [(n, c) for n, c in checks if any(w in n for w in words)]
+        if not checks:
+            print(f"no check matches {args.only!r}", file=sys.stderr)
+            return 1
 
     # Stage S17.1: the spacing scale, read from the scripts' source.
     problems = check_spacing()
@@ -32,9 +283,15 @@ def main() -> int:
         print("\n".join(problems), file=sys.stderr)
         return 1
     print("spacing: every margin and gap in client/scripts on the scale, or its reason beside it")
+    # Stage S22: two rules of docs/DESIGN.md, read from the scripts' source.
+    problems = check_design()
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        return 1
+    print("design: no signed figure made by hand, no blue but on a link, and no good or bad without its mark, in client/scripts, or its reason beside it")
     with tempfile.TemporaryDirectory() as folder:
-        folder = Path(folder)
-        client_out, runner_out = folder / "client.csv", folder / "runner.csv"
+        ctx = Context(args.godot, args.runner, Path(folder), args.timeout_scale)
+        runner_out = Path(folder) / "runner.csv"
         runner = subprocess.run(
             [str(args.runner), "run", str(ROOT / "models" / "toy" / "scenarios" / "client_check.toml"),
              "--columns", "step,hash", "--out", str(runner_out)],
@@ -42,225 +299,85 @@ def main() -> int:
         if runner.returncode != 0:
             print(runner.stderr.strip(), file=sys.stderr)
             return 1
-        theirs = runner_out.read_text().splitlines()
-        # The bridge driven directly, then the real interface driven through its controls.
-        for script, extra in (("res://tests/scripted_run.gd", []),
-                              ("res://tests/ui_run.gd", ["--scenario=models/toy/scenarios/baseline.toml"])):
-            client_out.unlink(missing_ok=True)
-            client = subprocess.run(
-                [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", script,
-                 "--", f"--out={client_out}", *extra],
-                capture_output=True, encoding="utf-8", timeout=900)
-            print(client.stdout.strip().splitlines()[-1] if client.stdout.strip() else "")
-            if client.returncode != 0 or not client_out.exists():
-                print(client.stderr.strip()[-3000:], file=sys.stderr)
-                print(f"{script} failed", file=sys.stderr)
-                return 1
-            ours = client_out.read_text().splitlines()
-            if ours != theirs:
-                for number, (a, b) in enumerate(zip(ours, theirs)):
-                    if a != b:
-                        print(f"{script}: first difference at line {number + 1}:\n  client {a}\n  runner {b}", file=sys.stderr)
-                        break
-                else:
-                    print(f"{script}: client {len(ours)} lines, runner {len(theirs)}", file=sys.stderr)
-                return 1
-            print(f"{script}: client and runner agree on all {len(ours) - 1} steps")
-        # Hot reload, on a copy of Valmora so the repository's files are never edited.
-        copy = folder / "valmora"
-        shutil.copytree(ROOT / "models" / "valmora", copy)
-        reload = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/reload_run.gd",
-             "--", f"--model-dir={copy}", f"--scenario={copy / 'scenarios' / 'term.toml'}"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if reload.returncode != 0:
-            print(reload.stdout.strip()[-2000:], reload.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/reload_run.gd failed", file=sys.stderr)
-            return 1
-        print(reload.stdout.strip().splitlines()[-1])
-        # Stage S7.3: a recession brought on, announced and shown.
-        situations = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/situations_check.gd",
-             "--", "--scenario=models/uk/scenarios/2025.toml"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if situations.returncode != 0:
-            print(situations.stdout.strip()[-2000:], situations.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/situations_check.gd failed", file=sys.stderr)
-            return 1
-        print(situations.stdout.strip().splitlines()[-1])
-        # Stage S9.1: a dilemma asked, waited for and answered (Valmora's dock strike mod).
-        dilemma = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/dilemma_check.gd",
-             "--", "--scenario=models/valmora/scenarios/dock_strike.toml"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if dilemma.returncode != 0:
-            print(dilemma.stdout.strip()[-2000:], dilemma.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/dilemma_check.gd failed", file=sys.stderr)
-            return 1
-        print(dilemma.stdout.strip().splitlines()[-1])
-        # Stage S10.5: a lag in the catalogue, the icon web and Why (Valmora's year-on-year mod).
-        lag = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/lag_check.gd",
-             "--", "--scenario=models/valmora/scenarios/year_on_year.toml"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if lag.returncode != 0:
-            print(lag.stdout.strip()[-2000:], lag.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/lag_check.gd failed", file=sys.stderr)
-            return 1
-        print(lag.stdout.strip().splitlines()[-1])
-        # Stage S7.4: Valmora in French, through the start screen and a save.
-        language = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/language_check.gd",
-             "--", f"--save={folder / 'french.psave'}"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if language.returncode != 0:
-            print(language.stdout.strip()[-2000:], language.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/language_check.gd failed", file=sys.stderr)
-            return 1
-        print(language.stdout.strip().splitlines()[-1])
-        # Stage S7.1: the start screen, with the example mod chosen.
-        start = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/start_screen.gd"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if start.returncode != 0:
-            print(start.stdout.strip()[-2000:], start.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/start_screen.gd failed", file=sys.stderr)
-            return 1
-        print(start.stdout.strip().splitlines()[-1])
-        # Stage S7.0: a save outlives its model files (another copy of Valmora).
-        problem = check_migration(args.godot, folder)
-        if problem:
-            print(problem, file=sys.stderr)
-            return 1
-        second = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/second_model.gd",
-             "--", "--scenario=models/mini/scenarios/island.toml"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if second.returncode != 0:
-            print(second.stdout.strip()[-2000:], second.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/second_model.gd failed", file=sys.stderr)
-            return 1
-        print(second.stdout.strip().splitlines()[-1])
-        # Stage S5.4: a bill voted down by a coalition, through the interface.
-        bill = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/bill_vote.gd",
-             "--", "--scenario=models/uk/scenarios/hung_parliament.toml"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if bill.returncode != 0:
-            print(bill.stdout.strip()[-2000:], bill.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/bill_vote.gd failed", file=sys.stderr)
-            return 1
-        print(bill.stdout.strip().splitlines()[-1])
-        # Stage S6.1: the model's chain from a lever to the poll rating, walked through the popups.
-        walk = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/web_walk.gd",
-             "--", "--scenario=models/uk/scenarios/2025.toml"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if walk.returncode != 0:
-            print(walk.stdout.strip()[-2000:], walk.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/web_walk.gd failed", file=sys.stderr)
-            return 1
-        print(walk.stdout.strip().splitlines()[-1])
-        # Stage S5.5: the politics panel, and losing an election.
-        for scenario, expect in (("2025", "office"), ("early_election", "lost"), ("early_election", "run")):
-            run = subprocess.run(
-                [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/politics_check.gd",
-                 "--", f"--scenario=models/uk/scenarios/{scenario}.toml", f"--expect={expect}"],
-                capture_output=True, encoding="utf-8", timeout=900)
-            if run.returncode != 0:
-                print(run.stdout.strip()[-2000:], run.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-                print(f"res://tests/politics_check.gd ({expect}) failed", file=sys.stderr)
-                return 1
-            print(run.stdout.strip().splitlines()[-1])
-        # Stage S13.2: the board; political capital. Stage S13.3: looking ahead. Stage S13.4: the people.
-        # Stage S13.5: real policies, introduced and repealed. A full term played as a player would,
-        # with a save and a load on the way; with no script error on the way.
-        for script in ("res://tests/board_check.gd", "res://tests/capital_check.gd", "res://tests/forecast_check.gd",
-                       "res://tests/people_check.gd", "res://tests/policies_check.gd", "res://tests/add_search_check.gd",
-                       "res://tests/full_term.gd"):
-            run = subprocess.run(
-                [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", script,
-                 "--", "--scenario=models/uk/scenarios/2025.toml"],
-                capture_output=True, encoding="utf-8", timeout=900)
-            if run.returncode != 0 or "SCRIPT ERROR" in run.stderr:
-                print(run.stdout.strip()[-2000:], run.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-                print(f"{script} failed", file=sys.stderr)
-                return 1
-            print(run.stdout.strip().splitlines()[-1])
-        # Stage S13.6: the feel: the awaiting state, the month's report, the guide, keys, steady
-        # links, formatting, sound; with no script error on the way.
-        run = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/feel_check.gd",
-             "--", "--scenario=models/uk/scenarios/2025.toml"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if run.returncode != 0 or "SCRIPT ERROR" in run.stderr:
-            print(run.stdout.strip()[-2000:], run.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/feel_check.gd failed", file=sys.stderr)
-            return 1
-        print(run.stdout.strip().splitlines()[-1])
-        # Stage S17.1: the second polish pass, each item with the check that keeps it fixed:
-        # contrast measured (the palette's pairs, and the screens as they stand); every fold
-        # of every popup and every sheet at two sizes, fitted and measured; the keyboard
-        # through every popup and sheet; the top bar's order of giving way. The contrast
-        # check starts from the start screen, so it takes no scenario.
-        for script, scenario in (("res://tests/contrast_check.gd", []),
-                                 ("res://tests/folds_check.gd", ["--scenario=models/uk/scenarios/2025.toml"]),
-                                 ("res://tests/focus_check.gd", ["--scenario=models/uk/scenarios/2025.toml"]),
-                                 ("res://tests/bar_check.gd", ["--scenario=models/uk/scenarios/2025.toml"])):
-            run = subprocess.run(
-                [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", script, "--", *scenario],
-                capture_output=True, encoding="utf-8", timeout=900)
-            if run.returncode != 0 or "SCRIPT ERROR" in run.stderr:
-                print(run.stdout.strip()[-2000:], run.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-                print(f"{script} failed", file=sys.stderr)
-                return 1
-            print(run.stdout.strip().splitlines()[-1])
-        # Stage S18 (docs/S18-PLAN.md): the country as a map on the Parliament sheet; the
-        # game's icon and opening picture, the pictograms' credits and the plates.
-        for script in ("res://tests/map_check.gd", "res://tests/plates_check.gd"):
-            run = subprocess.run(
-                [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", script,
-                 "--", "--scenario=models/uk/scenarios/2025.toml"],
-                capture_output=True, encoding="utf-8", timeout=900)
-            if run.returncode != 0 or "SCRIPT ERROR" in run.stderr:
-                print(run.stdout.strip()[-2000:], run.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-                print(f"{script} failed", file=sys.stderr)
-                return 1
-            print(run.stdout.strip().splitlines()[-1])
-        # Stage S14.1: the speed budget (docs/S14-PLAN.md, "Speed"), measured and asserted.
-        run = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/perf_check.gd",
-             "--", "--scenario=models/uk/scenarios/2025.toml"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if run.returncode != 0 or "SCRIPT ERROR" in run.stderr:
-            print(run.stdout.strip()[-2000:], run.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            print("res://tests/perf_check.gd failed", file=sys.stderr)
-            return 1
-        print(run.stdout.strip().splitlines()[-1])
-        # The UK's budget screen, as the player reads it, against the 2024 public finances.
-        dump, breakdowns = folder / "uk_budget.csv", folder / "uk_breakdowns.tsv"
-        uk = subprocess.run(
-            [args.godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/budget_dump.gd",
-             "--", "--scenario=models/uk/scenarios/2025.toml", f"--out={dump}", f"--breakdowns={breakdowns}"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if uk.returncode != 0 or not dump.exists():
-            print(uk.stdout.strip()[-2000:], uk.stderr.strip()[-3000:], sep="\n", file=sys.stderr)
-            # With the exit code and whether its work was done: a session that ends badly after
-            # writing everything it should is a different fault from one that never got there.
-            print(f"res://tests/budget_dump.gd failed (exit code {uk.returncode}; budget written: {dump.exists()})", file=sys.stderr)
-            return 1
-        problems = compare_uk_budget(dump.read_text(encoding="utf-8"))
-        if problems:
-            print("\n".join(problems), file=sys.stderr)
-            return 1
-        print("UK budget screen: every line within 1% of the 2024 public finances")
-        problems = check_uk_breakdowns(breakdowns.read_text(encoding="utf-8") if breakdowns.exists() else "", args.runner)
-        if problems:
-            print("\n".join(problems), file=sys.stderr)
-            return 1
-        print("UK who gains, who loses: every group shown; a basic rate rise hits the upper deciles, not Scotland;"
-              " jobs by industry start at 2024's")
-        return 0
+        ctx.theirs = runner_out.read_text().splitlines()
+        return run_checks(ctx, checks, max(1, args.jobs))
+
+
+def run_checks(ctx: Context, checks: list[tuple[str, object]], jobs: int) -> int:
+    stop = threading.Event()
+    results: dict[str, tuple[Outcome | None, float]] = {}
+
+    def one(item):
+        name, check = item
+        if stop.is_set():
+            return name, None, 0.0
+        began = time.monotonic()
+        try:
+            outcome = check(ctx)
+        except Exception as error:  # a fault in the check's own code is a failure, not a crash
+            outcome = Outcome(False, [], f"{name}: {type(error).__name__}: {error}")
+        if not outcome.ok:
+            stop.set()
+        return name, outcome, time.monotonic() - began
+
+    def report(name, outcome, seconds):
+        results[name] = (outcome, seconds)
+        if outcome is None:
+            return
+        for line in outcome.lines:
+            print(line)
+        if not outcome.ok:
+            print(outcome.detail, file=sys.stderr)
+        print(f"{'ok' if outcome.ok else 'FAILED'}: {name} ({seconds:.1f} s)", flush=True)
+
+    parallel = [item for item in checks if item[0] != "perf_check"]
+    alone = [item for item in checks if item[0] == "perf_check"]
+    began = time.monotonic()
+    if jobs == 1:
+        for item in parallel:
+            report(*one(item))
+    else:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            for future in [pool.submit(one, item) for item in parallel]:
+                report(*future.result())  # in the order the checks are listed
+    for item in alone:
+        report(*one(item))
+    print("\ncheck                                     seconds  result")
+    for name, _ in checks:
+        outcome, seconds = results.get(name, (None, 0.0))
+        word = "skipped" if outcome is None else ("ok" if outcome.ok else "FAILED")
+        print(f"{name:<40} {seconds:8.1f}  {word}")
+    print(f"{'all, wall time':<40} {time.monotonic() - began:8.1f}  (sum of checks {sum(s for _, s in results.values()):.1f})")
+    return 0 if all(o is not None and o.ok for o, _ in results.values()) and len(results) == len(checks) else 1
+
+
+def check_design() -> list[str]:
+    """Stage S22: two of the rules of docs/DESIGN.md that a reading of the source can hold.
+    Rule 5: every figure goes through format.gd, so a script that puts a sign on a number
+    itself is a fault unless its line says "by hand:" and why. Rule 11: blue text is a link,
+    so a script that sets blue on a control's words is a fault unless its line says "a link:"
+    and what it opens (palette.gd, where the Link styles are made, is not read).
+    Stage S25: rules 10, 17 and 23: good and bad are set with their mark, by Palette.verdict
+    or Palette.draw_verdict alone, so a script that names Palette.GOOD or Palette.BAD itself
+    is a fault unless its line says "said without colour:" and what says it, or "not a
+    verdict:" and what it is (palette.gd and contrast.gd, which make and measure them, are
+    not read)."""
+    scripts = ROOT / "client" / "scripts"
+    by_hand = re.compile(r'"%\+|"\+%|"[−-]%|\("\+" if |"\+" \+ |"−" \+ ')
+    blue = re.compile(r'font(_\w+)?_color"\s*,\s*Palette\.(BLUE|ACCENT)\b')
+    verdict = re.compile(r"Palette\.(GOOD|BAD)\b")
+    faults = []
+    for path in sorted(scripts.glob("*.gd")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            code = line.split("#", 1)[0]
+            if path.name != "format.gd" and by_hand.search(code) and "by hand:" not in line:
+                faults.append(f"{path.name}:{number}: a signed figure made by hand (docs/DESIGN.md, rule 5): {line.strip()[:90]}")
+            if path.name != "palette.gd" and blue.search(code) and "a link:" not in line:
+                faults.append(f"{path.name}:{number}: blue on what is not said to be a link (docs/DESIGN.md, rule 11): {line.strip()[:90]}")
+            if path.name not in ("palette.gd", "contrast.gd") and verdict.search(code) \
+                    and "said without colour:" not in line and "not a verdict:" not in line:
+                faults.append(f"{path.name}:{number}: good or bad set as a colour outside Palette.verdict (docs/DESIGN.md, rules 10 and 17): {line.strip()[:90]}")
+    return faults
 
 
 def check_spacing() -> list[str]:
@@ -315,33 +432,31 @@ def check_spacing() -> list[str]:
     return problems
 
 
-def check_migration(godot: str, folder: Path) -> str:
+def check_migration(ctx: Context, folder: Path) -> tuple[str, list[str]]:
     """Saves a game on a copy of Valmora, changes its files (a new state, a narrower range
-    for the basic rate), and loads the save: res://tests/migrate_check.gd checks the rest."""
+    for the basic rate), and loads the save: res://tests/migrate_check.gd checks the rest.
+    Returns the fault ("" if none) and the lines to report."""
     copy = folder / "valmora_migrate"
     shutil.copytree(ROOT / "models" / "valmora", copy)
     save = folder / "migrate.psave"
     scenario = copy / "scenarios" / "term.toml"
+    lines = []
     for phase in ("save", "load"):
         if phase == "load":
             economy = copy / "economy.toml"
             text = economy.read_text(encoding="utf-8")
             old = '[lever.basic_rate]\nlabel = "Basic income tax rate"\ntype = "real"\nunit = "1"\ndefault = 0.20\nrange = [0, 1]'
             if text.count(old) != 1:
-                return "migration check: the basic rate's range is not where expected in Valmora"
+                return "migration check: the basic rate's range is not where expected in Valmora", lines
             text = text.replace(old, old.replace("range = [0, 1]", "range = [0, 0.25]"))
             text += ('\n[state.months_run]\nlabel = "Months run"\ntype = "int"\nunit = "1"\nphase = "labour"\n'
                      'initial = 0\nnext = "months_run + 1"\n')
             economy.write_text(text, encoding="utf-8", newline="\n")
-        run = subprocess.run(
-            [godot, "--headless", "--path", str(ROOT / "client"), "--script", "res://tests/migrate_check.gd",
-             "--", f"--scenario={scenario}", f"--save={save}", f"--phase={phase}"],
-            capture_output=True, encoding="utf-8", timeout=900)
-        if run.returncode != 0:
-            return "\n".join([run.stdout.strip()[-2000:], run.stderr.strip()[-3000:],
-                              f"res://tests/migrate_check.gd ({phase}) failed"])
-        print(run.stdout.strip().splitlines()[-1])
-    return ""
+        run = ctx.run("res://tests/migrate_check.gd", [f"--scenario={scenario}", f"--save={save}", f"--phase={phase}"], "migrate_check")
+        if run.problem:
+            return failure(run, f"res://tests/migrate_check.gd ({phase})").detail, lines
+        lines.append(last_line(run))
+    return "", lines
 
 
 # Budget screen label -> the 2024 figures (columns of models/uk/data/annual.csv, £ million)

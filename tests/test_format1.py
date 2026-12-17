@@ -61,6 +61,9 @@ class Loading(unittest.TestCase):
     def test_a_parameter_can_take_a_column_per_preset(self):
         low = Simulation(load_model(COHORT), preset="low").rt.C["mortality"]
         high = Simulation(load_model(COHORT), preset="high").rt.C["mortality"]
+        # Stage S31: the two columns are as long as each other and not empty, so the comparison is not vacuous.
+        self.assertEqual(len(low), len(high))
+        self.assertGreater(len(low), 1)
         self.assertTrue(all(a < b for a, b in zip(low[1:], high[1:])))
 
     def test_a_single_value_fills_every_cell(self):

@@ -101,6 +101,66 @@ fn saved_game_continues_exactly() {
     assert!(Session::load(&baseline(), &bytes[..bytes.len() - 3]).is_err());
 }
 
+/// Stage S32: a game opened with a seed of its own draws other chances from the first
+/// month; without one it is the scenario's run; and its save keeps the seed, so the loaded
+/// game goes on month for month as the game it was saved from.
+#[test]
+fn a_seed_of_its_own_gives_another_game_and_its_save_keeps_it() {
+    let mut scenario_seed = Session::open(&baseline()).unwrap();
+    let mut same = Session::open_seeded(&baseline(), &[], None).unwrap();
+    let mut other = Session::open_seeded(&baseline(), &[], Some(987_654_321)).unwrap();
+    play(&mut scenario_seed, 12);
+    play(&mut same, 12);
+    play(&mut other, 12);
+    assert_eq!(same.history().hashes, scenario_seed.history().hashes);
+    assert_ne!(other.history().hashes[0], scenario_seed.history().hashes[0], "another seed, another first month");
+
+    let bytes = other.save();
+    let mut loaded = Session::load(&baseline(), &bytes).unwrap();
+    assert_eq!(loaded.scenario().seed, 987_654_321);
+    for _ in 12..30 {
+        other.step().unwrap();
+        loaded.step().unwrap();
+    }
+    assert_eq!(loaded.history().hashes, other.history().hashes);
+    assert_eq!(loaded.history().series("gdp"), other.history().series("gdp"));
+}
+
+/// Stage S21: a loaded game has every per-record result of the month it was saved in (a
+/// household's disposable income, which no state keeps), as the game had before the save; a
+/// save of an older version still loads, and has them once a month has run.
+#[test]
+fn a_loaded_game_has_the_last_months_records() {
+    let columns = vec!["market_income".to_string(), "disposable_income".to_string()];
+    let mut first = Session::open(&baseline()).unwrap();
+    play(&mut first, 8);
+    first.set_lever("higher_rate", Value::Float(0.45)).unwrap();
+    let before = first.records("household", "", 5, &columns).unwrap();
+    assert_eq!(before.len(), 5);
+    let bytes = first.save();
+
+    let second = Session::load(&baseline(), &bytes).unwrap();
+    assert_eq!(second.records("household", "", 5, &columns).unwrap(), before);
+    assert_eq!(second.save(), bytes, "loading then saving gives the same file");
+
+    // The same game as version 5 wrote it: no run a month before, at the end of the file.
+    let mut older = bytes.clone();
+    older[8..12].copy_from_slice(&5u32.to_le_bytes());
+    let start = bytes.windows(8).rposition(|w| w == b"PSIMSAVE").unwrap();
+    assert!(start > 12, "the run a month before is in the save");
+    older.truncate(start - 9); // the flag and the length before it
+    let mut third = Session::load(&baseline(), &older).unwrap();
+    assert!(third.records("household", "", 5, &columns).is_err(), "an older save has no month's records");
+    third.step().unwrap();
+    let mut straight = Session::load(&baseline(), &bytes).unwrap();
+    straight.step().unwrap();
+    assert_eq!(
+        third.records("household", "", 5, &columns).unwrap(),
+        straight.records("household", "", 5, &columns).unwrap()
+    );
+    assert_eq!(third.history().hashes, straight.history().hashes);
+}
+
 #[test]
 fn catalogue_describes_the_budget() {
     let session = Session::open(&baseline()).unwrap();
@@ -221,4 +281,141 @@ fn catalogue_lists_each_values_inputs() {
     for flow in &account.inputs {
         assert_eq!(entry(flow).kind, Kind::Flow);
     }
+}
+
+/// Stage S21: the last month run again from where it stood before it gives the game again
+/// exactly; without the month's bills, the bills' lever is as it was and the results differ
+/// by what the bills did; a month with no bill gives nothing to run.
+#[test]
+fn the_last_month_without_its_bills() {
+    let mut session = Session::open(&baseline()).unwrap();
+    play(&mut session, 6);
+    assert!(session.last_month_without_bills().is_none(), "no bill in the sixth month");
+    let mut again = session.simulation().before_last_step().unwrap();
+    again.advance().unwrap();
+    assert_eq!(again.state_hash(), session.simulation().state_hash(), "the month run again is the month");
+    play(&mut session, 1); // the seventh month: a basic rate of 25%
+    assert_eq!(session.changes().last().map(|c| c.step), Some(6));
+    let mut without = session.last_month_without_bills().unwrap();
+    assert_eq!(without.steps_done(), 6);
+    without.advance().unwrap();
+    assert_eq!(without.scalar("basic_rate"), Some(Val::F(0.2)));
+    let rows: Vec<(String, Val)> = without.row_names().iter().cloned().zip(without.row_values().unwrap()).collect();
+    let tax = |rows: &[(String, Val)]| rows.iter().find(|(n, _)| n == "income_tax_total").map(|(_, v)| *v).unwrap();
+    let mut with = session.simulation().before_last_step().unwrap();
+    with.advance().unwrap();
+    let with_rows: Vec<(String, Val)> = with.row_names().iter().cloned().zip(with.row_values().unwrap()).collect();
+    assert_eq!(
+        with_rows.iter().map(|(n, v)| (n.clone(), *v)).collect::<Vec<_>>(),
+        session.history().names.iter().map(|n| (n.clone(), session.latest(n).unwrap())).collect::<Vec<_>>()
+    );
+    assert!(matches!((tax(&with_rows), tax(&rows)), (Val::I(a), Val::I(b)) if a > b), "a higher rate raised more");
+}
+
+/// Stage S23: a run of several months run again from a copy kept before it, with the same
+/// commands, ends exactly where the game is; without the bills that took effect in it, their
+/// levers are as they were and the results differ by what they did; a run with no bill
+/// gives nothing to run.
+#[test]
+fn several_months_without_their_bills() {
+    let mut session = Session::open(&baseline()).unwrap();
+    play(&mut session, 5);
+    let before = session.copy_of_run().unwrap();
+    let mut again = session.copy_of_run().unwrap();
+    play(&mut session, 12); // months 5 to 16: a basic rate of 25% in the seventh, more purchases in the sixteenth
+    assert_eq!(session.changes().iter().map(|c| c.step).collect::<Vec<_>>(), [6, 15]);
+    again.set_commands(session.simulation().commands());
+    for _ in 0..12 {
+        again.advance().unwrap();
+    }
+    assert_eq!(again.state_hash(), session.simulation().state_hash(), "the months run again are the months");
+    let mut without = session.months_without_bills(before).unwrap();
+    assert_eq!(without.steps_done(), 5);
+    for _ in 0..12 {
+        without.advance().unwrap();
+    }
+    assert_eq!(without.scalar("basic_rate"), Some(Val::F(0.2)));
+    assert_ne!(without.scalar("gov_purchases"), session.simulation().scalar("gov_purchases"));
+    let tax = |run: &Simulation| {
+        let rows: Vec<(String, Val)> = run.row_names().iter().cloned().zip(run.row_values().unwrap()).collect();
+        rows.into_iter().find(|(n, _)| n == "income_tax_total").map(|(_, v)| v).unwrap()
+    };
+    assert!(matches!((tax(&again), tax(&without)), (Val::I(a), Val::I(b)) if a > b), "a higher rate raised more");
+
+    let quiet = session.copy_of_run().unwrap();
+    play(&mut session, 3);
+    assert!(session.months_without_bills(quiet).is_none(), "no bill in these three months");
+    let later = session.copy_of_run().unwrap();
+    assert!(session.months_without_bills(later).is_none(), "no months since the copy");
+}
+
+fn early_election() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/uk/scenarios/early_election.toml")
+}
+
+/// Stage S23: the UK's months run again with a bill that went to a vote and cost political
+/// capital, across an election: with the bill the game again exactly, without it the bill's
+/// lever as it was.
+#[test]
+fn months_across_an_election_without_their_bill() {
+    let mut session = Session::open(&early_election()).unwrap();
+    session.step().unwrap();
+    let before = session.copy_of_run().unwrap();
+    let mut again = session.copy_of_run().unwrap();
+    session.set_lever("basic_rate", Value::Float(0.21)).unwrap();
+    for _ in 0..3 {
+        session.step().unwrap();
+    }
+    let change = &session.changes()[0];
+    assert!(change.passed && change.cost.is_some(), "{change:?}");
+    assert!(session.last_election().is_some(), "an election in these months");
+    again.set_commands(session.simulation().commands());
+    for _ in 0..3 {
+        again.advance().unwrap();
+    }
+    assert_eq!(again.state_hash(), session.simulation().state_hash());
+    let mut without = session.months_without_bills(before).unwrap();
+    for _ in 0..3 {
+        without.advance().unwrap();
+    }
+    assert_eq!(without.scalar("basic_rate"), Some(Val::F(0.2)));
+    assert_ne!(without.state_hash(), session.simulation().state_hash());
+}
+
+/// Stage S23: the last election is the month the House changed: its seats and who governs
+/// after it and before it, kept in a save; a save of version 6 still loads, without it.
+#[test]
+fn a_save_keeps_the_last_election() {
+    let mut session = Session::open(&early_election()).unwrap();
+    session.step().unwrap();
+    assert!(session.last_election().is_none(), "no election in the first month");
+    for _ in 0..3 {
+        session.step().unwrap();
+    }
+    let election = session.last_election().unwrap().clone();
+    let held = session.history().series("election_now").unwrap();
+    let month = held.iter().position(|v| *v >= 0.5).expect("an election in four months") as u64;
+    assert_eq!(election.steps_done, month + 1, "the month it was held in");
+    assert_eq!(election.cells.keys().collect::<Vec<_>>(), ["governing", "seats"]);
+    let (after, before) = &election.cells["seats"];
+    assert_ne!(after, before, "the seats changed at the election");
+    assert_eq!(after.as_slice(), session.cells("seats").unwrap(), "and not since");
+    assert_eq!(after.iter().sum::<f64>(), 650.0);
+
+    let bytes = session.save();
+    let loaded = Session::load(&early_election(), &bytes).unwrap();
+    assert_eq!(loaded.last_election(), Some(&election));
+    assert_eq!(loaded.save(), bytes, "loading then saving gives the same file");
+
+    // The same game as version 6 wrote it: no election at the end of the file.
+    let kept: usize = election.cells.iter().map(|(name, (a, b))| 2 + name.len() + 16 + 8 * (a.len() + b.len())).sum();
+    let mut older = bytes.clone();
+    older[8..12].copy_from_slice(&6u32.to_le_bytes());
+    // Stage S29: and without the checksum of version 8 after it.
+    older.truncate(bytes.len() - 32 - (1 + 8 + 4 + kept));
+    let old = Session::load(&early_election(), &older).unwrap();
+    assert!(old.last_election().is_none(), "a version 6 save has no election");
+    assert_eq!(old.history().hashes, session.history().hashes);
+    assert_eq!(old.changes(), session.changes());
+    assert!(Session::load(&early_election(), &bytes[..bytes.len() - 5]).is_err(), "a cut election is refused");
 }

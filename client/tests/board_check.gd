@@ -29,8 +29,14 @@ extends SceneTree
 ## the largest size show their figures under their names, as their popups' headlines say them,
 ## inside the names' boxes, at the three sizes; a month changes them and moves no node; a
 ## policy brought in (each in turn, at the three sizes) moves no more than MOVED_MOST other
-## nodes by more than MOVED_PX, every name still with its own node; and early_election.toml
-## (no [play.web]) gets an automatic board whose names keep the same rule at 1440x900.
+## nodes by more than MOVED_PX, every name still with its own node; and the United Kingdom
+## without a [play.web] gets an automatic board whose names keep the same rule at 1440x900
+## (stage S23: dog_licence.toml, no [play] at all; early_election.toml, which this used, now
+## takes the 2025 board).
+## Stage S21: every area's whole name on the rim at every size (`_rim_wrong`: on one line or
+## two, 12 px or more, on the board and clear of every node); with flags on the largest
+## statistics no name stands under a flag; mini's automatic board names no area of its own on
+## the rim and heads no statistic "Policy".
 
 ## Stage S19: the sizes at which every name must belong visibly to its own node.
 const LABEL_SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080)]
@@ -135,6 +141,9 @@ func _initialize() -> void:
 		var found: PackedStringArray = board.overlaps()
 		if not found.is_empty():
 			return _fail("at %dx%d: %s" % [view.x, view.y, ", ".join(found)])
+		var rim_wrong := _rim_wrong(board)
+		if rim_wrong != "":
+			return _fail("at %dx%d %s" % [view.x, view.y, rim_wrong])
 		var labelled := 0
 		var labels := 0
 		var groups_labelled := 0
@@ -156,7 +165,17 @@ func _initialize() -> void:
 		rested.append("%d of %d and %d groups at %dx%d" % [labelled, labels, groups_labelled, view.x, view.y])
 	# Stage S19: every name with its own node, at the sizes people play at; a leader is the
 	# exception (no more than one name in five is on one).
+	# Stage S27: the effects table, so that the links are measured and wear their tones and tags.
+	var waited := Time.get_ticks_msec()
+	while main.effects_running or board.effects.is_empty():
+		await process_frame
+		if Time.get_ticks_msec() - waited > 150000:
+			return _fail("the effects table never arrived")
+	var standing_said = _standing_lines(board)
+	if standing_said is bool:
+		return
 	var named_at := []
+	var lit_said := []
 	for view in LABEL_SIZES:
 		board.size = view - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
 		board.layout()
@@ -172,10 +191,24 @@ func _initialize() -> void:
 		if led * 5 > names:
 			return _fail("at %dx%d %d of %d names are on leaders" % [view.x, view.y, led, names])
 		named_at.append("%dx%d (%d on leaders)" % [view.x, view.y, led])
+		# Stage S24: no two discs' hit circles (each disc and the 4 px round it that node_at takes)
+		# over one another, so each target is whole (WCAG 2.5.8; 1440x900 set Fuel duty's and
+		# Transport's 4 px over each other).
+		var crowded := _hits_crowded(board)
+		if crowded != "":
+			return _fail("at %dx%d %s" % [view.x, view.y, crowded])
 		# Stage S20: the largest statistics show their figures, in their names' boxes.
 		var figures_wrong := _figures_wrong(board)
 		if figures_wrong != "":
 			return _fail("at %dx%d %s" % [view.x, view.y, figures_wrong])
+		var rim_then := _rim_wrong(board)
+		if rim_then != "":
+			return _fail("at %dx%d %s" % [view.x, view.y, rim_then])
+		# Stage S27: what stands round a lit node is readable (S27.1, findings 10 and 12).
+		var lit_wrong := _lit_wrong(board)
+		if lit_wrong != "":
+			return _fail("at %dx%d %s" % [view.x, view.y, lit_wrong])
+		lit_said.append("%dx%d %s" % [view.x, view.y, _lit_said])
 	# Stage S20: the figures follow the month, and the board is not laid out again for it: no
 	# node moves, and only a name whose figure outgrew its room may.
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
@@ -199,6 +232,28 @@ func _initialize() -> void:
 			figures_moved += 1
 	if figures_moved == 0:
 		return _fail("no figure on the board changed when a month ran")
+	# Stage S21: a situation's flag on a node is never under a name (one over Debt to GDP's figure
+	# overprinted it): with every statistic of the largest size flagged, two flags on the first,
+	# each name at rest stands clear of every flag and still with its own node.
+	var flags_were: Dictionary = board.node_flags
+	var flagged := {}
+	for key in board.keys_of("indicator"):
+		if board.nodes[key].get("figured", false):
+			flagged[key] = ["bad", "good"] if flagged.is_empty() else ["bad"]
+	board.node_flags = flagged
+	var under_flag := []
+	for key in board.order:
+		var n: Dictionary = board.nodes[key]
+		if n["kind"] == "centre" or not n.get("rest", false):
+			continue
+		for f in flagged:
+			for i in (flagged[f] as Array).size():
+				if (n["label_rect"] as Rect2).intersects(board.flag_box(board.nodes[f], i)):
+					under_flag.append("%s under a flag of %s" % [key, f])
+	var flag_faults: Dictionary = label_faults(board)
+	board.node_flags = flags_were
+	if not under_flag.is_empty() or not flag_faults.is_empty():
+		return _fail("with flags on the largest statistics at 1440x900: %s %s" % [", ".join(under_flag), "; ".join(fault_lines(flag_faults))])
 	# Stage S20: a policy brought in (its bill put to the Commons, so on the board as a ghost)
 	# leaves every other node where it was, or moves no more than MOVED_MOST of them by more
 	# than MOVED_PX, with every name still with its own node; each policy that can be brought
@@ -284,11 +339,15 @@ func _initialize() -> void:
 	for key in board.order:
 		if board.nodes[key]["pos"] != before[key]:
 			return _fail("%s moved under a drag or the wheel" % key)
-	# Colours: an indicator is green for a good thing, red for a bad one, blue for the rest.
+	# Colours: an indicator's state is green for a good thing, red for a bad one, blue for the rest
+	# (drawn so where a scenario has `rings = "kind"`).
 	for key in board.keys_of("indicator"):
 		var want: String = {"high": "better", "low": "worse"}.get(str(board.nodes[key]["better"]), "steady")
 		if str(board.nodes[key].get("state", "")) != want:
 			return _fail("%s (better %s) is %s" % [key, board.nodes[key]["better"], board.nodes[key].get("state")])
+		# Stage S32: plain rings by default (the scenario names none): every ring whole, in one ink.
+		if not board.rings_plain or board.ring_broken(str(board.nodes[key].get("state", "")), board.rings_plain):
+			return _fail("%s's ring is not plain (plain %s)" % [key, board.rings_plain])
 	main.close_popup()
 	for key in board.order:
 		var kind: String = board.nodes[key]["kind"]
@@ -335,21 +394,82 @@ func _initialize() -> void:
 	await _settle()
 	if board.authored or board.keys_of("policy").size() != 2 or board.keys_of("indicator").is_empty() or not board.overlaps().is_empty() 			or not board.keys_of("group").is_empty():
 		return _fail("mini's automatic board: %d policies, %d indicators, %s" % [board.keys_of("policy").size(), board.keys_of("indicator").size(), board.overlaps()])
-	# Stage S20: the United Kingdom without its [play.web] (a test of elections) gets an
-	# automatic board whose names keep the designed board's rule at 1440x900.
+	# Stage S21: what an automatic board makes itself is named for what it is: its levers have
+	# no group, so their area has no name on the rim (once "POLICY"); a statistic belongs to no
+	# area, so its popup is headed by its kind ("Statistic", "Account"), never "Policy".
+	var rim_named: Array = board.areas.filter(func(a): return not (a.get("rim_lines", PackedStringArray()) as PackedStringArray).is_empty())
+	if not rim_named.is_empty() or not board._rim.is_empty():
+		return _fail("mini's automatic board names its own area on the rim: %s" % [rim_named.map(func(a): return a["rim_lines"])])
+	for key in board.keys_of("indicator"):
+		if str(board.nodes[key]["area"]) != "":
+			return _fail("%s on mini's automatic board stands in the area %s" % [key, board.nodes[key]["area"]])
+	main.open_node(board.keys_of("indicator")[0])
+	await process_frame
+	var headed: Array = main.indicator_card().find_children("*", "Label", true, false).filter(func(l): return (l as Label).text == "POLICY")
+	main.close_popup()
+	if not headed.is_empty():
+		return _fail("a statistic on mini's automatic board is headed POLICY")
+	# Stage S20: the United Kingdom without its [play.web] gets an automatic board whose names
+	# keep the designed board's rule at 1440x900. Stage S23: on dog_licence.toml (the example
+	# mod's test, with no [play]): early_election.toml takes the 2025 board now.
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
-	main.start(main.find_file("models/uk/scenarios/early_election.toml"))
+	main.start(main.find_file("models/uk/scenarios/dog_licence.toml"))
 	await _settle()
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
 	board.layout()
 	var auto_wrong: Dictionary = label_faults(board)
 	var auto_found: PackedStringArray = board.overlaps()
 	if board.authored or not auto_wrong.is_empty() or not auto_found.is_empty():
-		return _fail("early_election's automatic board at 1440x900: %s %s" % ["; ".join(fault_lines(auto_wrong)), ", ".join(auto_found)])
+		return _fail("the UK's automatic board (dog_licence.toml) at 1440x900: %s %s" % ["; ".join(fault_lines(auto_wrong)), ", ".join(auto_found)])
 	var auto_policies: int = board.keys_of("policy").size()
 	var auto_led := Array(board.keys_of("policy") + board.keys_of("indicator")).filter(func(k): return (board.nodes[k]["leader"] as PackedVector2Array).size() == 2).size()
-	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; every name with its own node at %s, the largest statistics with their figures; %s; an automatic board for mini, its middle empty; early_election's automatic board, %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), ", ".join(named_at), kept_place, auto_policies, auto_led])
+	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; %s; every name with its own node at %s, the largest statistics with their figures; round a lit node: %s; %s; an automatic board for mini, its middle empty; the UK's automatic board (dog_licence.toml), %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), standing_said, ", ".join(named_at), "; ".join(lit_said), kept_place, auto_policies, auto_led])
 	quit(0)
+
+
+## Stage S27: what is wrong round the board's nodes as they are now laid out, or "": every
+## statistic's badge stands with its arrow clear of every name at rest and its disc clear of every
+## other node (`badge_clash`); and, with each policy, statistic and group pointed at in turn, no
+## two of the sign tags on its links overlap (S27.1, finding 12: "tiny and pile up on top of each
+## other"); and the tag of GDP and of Unemployment (the readers' pictures 02 and 12) covers none of
+## the names of the nodes its links run to. How many tags were shown, and how many tags of every
+## node pointed at lay on a lit neighbour's name (the rest had no room clear), go in `_lit_said`.
+var _lit_said := ""
+
+
+func _lit_wrong(board) -> String:
+	for key in board.keys_of("indicator"):
+		var clash: String = board.badge_clash(board.nodes[key])
+		if clash != "":
+			return "the badge of %s lies on %s" % [key, clash]
+	var tags := 0
+	var tagged_nodes := 0
+	var covering := []
+	for key in board.keys_of("policy") + board.keys_of("indicator") + board.keys_of("group"):
+		main.hover(key)
+		var boxes: Array = board.link_tag_boxes()
+		tags += boxes.size()
+		tagged_nodes += 1 if not boxes.is_empty() else 0
+		for i in boxes.size():
+			for j in range(i + 1, boxes.size()):
+				if (boxes[i] as Rect2).intersects(boxes[j]):
+					main.hover("")
+					return "pointing at %s two tags on its links overlap: %s and %s" % [key, boxes[i], boxes[j]]
+		var tag: Rect2 = board.tag_box()
+		var covered := []
+		for other in board.linked(key):
+			if other != key and board.nodes[other]["kind"] != "group" and tag.intersects(board.nodes[other]["label_rect"]):
+				covered.append(other)
+		if not covered.is_empty():
+			if key in ["indicator:gdp", "indicator:unemployment_rate"]:
+				main.hover("")
+				return "pointing at %s its tag lies on the names of %s" % [key, covered]
+			covering.append(key)
+	main.hover("")
+	if tags == 0:
+		return "no link wears a sign tag (none neither good nor bad was measured)"
+	_lit_said = "%d sign tags on the links of %d nodes, none over another; %d tags on a lit neighbour's name %s" % [tags, tagged_nodes, covering.size(), covering]
+	return ""
 
 
 func _button(at: Vector2, pressed: bool) -> InputEventMouseButton:
@@ -367,6 +487,85 @@ func _motion(at: Vector2) -> InputEventMouseMotion:
 	return e
 
 
+## Stage S30.3: a law draws a line to a group only while it stands away from where the game began
+## (solid for, dotted against, the way it has moved) or has a change waiting (its preview); an
+## untouched law draws none; a table given by `set_standing` decides the weight. Returns what it
+## found in words, or false after failing.
+func _standing_lines(board) -> Variant:
+	var groups_of := func(p: String) -> Array:
+		return board.links_for(p).filter(func(l): return board.nodes[l["to"]]["kind"] == "group")
+	var untouched := 0
+	for p in board.keys_of("policy"):
+		var n: Dictionary = board.nodes[p]
+		if n.get("ghost", false):
+			continue
+		var stands: bool = not (n.get("away", {}) as Dictionary).is_empty() or not (n.get("ahead", {}) as Dictionary).is_empty()
+		if not stands:
+			untouched += 1
+			if not groups_of.call(p).is_empty():
+				_fail("%s stands where the game began, with nothing waiting, and draws lines to %s" % [p, groups_of.call(p)])
+				return false
+	var p: String = board.policy_of("fuel_duty")
+	var pn: Dictionary = board.nodes[p]
+	var kept := [pn.get("away", {}), pn.get("ahead", {})]
+	var g := ""
+	var step := 0.0
+	for k in board.keys_of("group"):
+		var row := str(board.nodes[k]["row"])
+		var e := float(board.effects.get("fuel_duty", {}).get(row.trim_prefix("-"), 0.0)) * (-1.0 if row.begins_with("-") else 1.0)
+		if absf(e) >= board.LINK_FLOOR and absf(e) > absf(step):
+			g = k
+			step = e
+	if g == "":
+		_fail("fuel duty moves no group in the effects table")
+		return false
+	var said := []
+	pn["away"] = {}
+	pn["ahead"] = {}
+	said.append(groups_of.call(p).size() == 0 and not board.movers(g).any(func(m): return m[0] == p))
+	pn["away"] = {"fuel_duty": 1.0}
+	var up: Array = board.standing_weight(p, g)
+	said.append(not up.is_empty() and signf(up[0]) == signf(step) and groups_of.call(p).any(func(l): return l["to"] == g) and board.movers(g).any(func(m): return m[0] == p))
+	pn["away"] = {"fuel_duty": -1.0}
+	var down: Array = board.standing_weight(p, g)
+	said.append(not down.is_empty() and signf(down[0]) == -signf(step))
+	pn["away"] = {}
+	pn["ahead"] = {"fuel_duty": 1.0}
+	said.append(board.standing_weight(p, g) == up)
+	pn["ahead"] = {}
+	pn["away"] = {"fuel_duty": 1.0}
+	board.set_standing({p: {g: -1.5}})
+	var other: String = board.keys_of("group")[0] if board.keys_of("group")[0] != g else board.keys_of("group")[1]
+	said.append(board.standing_weight(p, g) == [-1.5, true, true] and board.standing_weight(p, other).is_empty()
+		and groups_of.call(p).size() == 1 and groups_of.call(p)[0]["sign"] == -1.0)
+	pn["ahead"] = {"fuel_duty": 1.0}
+	said.append(board.standing_weight(p, g) == up)  # a change waiting shows its preview, table or none
+	# Stage S30.3: the card's rule: a figure that prints as nought (under 0.05 pts) draws no line.
+	pn["ahead"] = {}
+	board.set_standing({p: {g: 0.049}})
+	said.append(board.standing_weight(p, g).is_empty() and groups_of.call(p).is_empty())
+	board.set_standing({p: {g: -0.05}})
+	said.append(board.standing_weight(p, g) == [-0.05, true, true])
+	# Stage S32: from the table, lines to the five groups it moves most, the card's five, no more.
+	var seven := {}
+	var groups_all: Array = board.keys_of("group")
+	for i in mini(7, groups_all.size()):
+		seven[groups_all[i]] = (0.1 + 0.2 * i) * (1.0 if i % 2 == 0 else -1.0)
+	board.set_standing({p: seven})
+	var drawn: Array = groups_of.call(p).map(func(l): return l["to"])
+	drawn.sort()
+	var strongest: Array = groups_all.slice(2, 7)
+	strongest.sort()
+	said.append(drawn == strongest)
+	board.set_standing({})
+	pn["away"] = kept[0]
+	pn["ahead"] = kept[1]
+	if said.has(false):
+		_fail("lines from fuel duty to %s: untouched, moved up, moved down, waiting, table, table and waiting, 0.049 pts, 0.05 pts, five of seven: %s" % [g, said])
+		return false
+	return "%d untouched laws with no line to a group; fuel duty's line to %s only once moved or waiting, signed by the way it moved, its weight from a table when given, none under 0.05 pts, five at most" % [untouched, g]
+
+
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
@@ -379,6 +578,31 @@ func _settle() -> void:
 		await process_frame
 	for i in 4:
 		await process_frame
+
+
+# ---------------------------------------------------------------------------- stage S21: the rim
+
+## Stage S21: what is wrong with the areas' names on the rim, or "": each area's whole name is
+## set (on one line or two, the words in order: never a shorter word, as LAW for Law and order
+## once was in a larger window), in letters of 12 pixels or more, every letter on the board and
+## clear of every node.
+func _rim_wrong(board) -> String:
+	for a in board.areas:
+		var lines: PackedStringArray = a.get("rim_lines", PackedStringArray())
+		if " ".join(lines) != str(a["name"]).to_upper():
+			return "the area %s is named %s on the rim" % [a["name"], " / ".join(lines)]
+	var whole := Rect2(Vector2.ZERO, board.size)
+	for g in board._rim:
+		var box: Rect2 = board._glyph_box(g)
+		if int(g[4]) < 12:
+			return "a letter of an area's name on the rim is %d px" % int(g[4])
+		if not whole.encloses(box.grow(-2.0)):
+			return "the letter %s of an area's name is off the board" % g[0]
+		for key in board.order:
+			var n: Dictionary = board.nodes[key]
+			if board._rect_circle(box.grow(-2.0), n["pos"], board.node_reach(n)):
+				return "the letter %s of an area's name is on %s" % [g[0], key]
+	return ""
 
 
 # ---------------------------------------------------------------------------- stage S20: figures
@@ -549,3 +773,16 @@ static func _segment_in_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
 		if Geometry2D.segment_intersects_segment(a, b, corners[k], corners[(k + 1) % 4]) != null:
 			return true
 	return false
+
+
+## Stage S24: the first two policies or statistics whose hit circles overlap, or "".
+func _hits_crowded(board: Control) -> String:
+	var keys: Array = Array(board.order).filter(func(k): return board.nodes[k]["kind"] in ["policy", "indicator"])
+	for i in keys.size():
+		var a: Dictionary = board.nodes[keys[i]]
+		for j in range(i + 1, keys.size()):
+			var b: Dictionary = board.nodes[keys[j]]
+			var gap: float = (a["pos"] as Vector2).distance_to(b["pos"]) - float(a["r"]) - float(b["r"]) - 8.0
+			if gap < 0.0:
+				return "the hit circles of %s and %s overlap by %.1f px" % [keys[i], keys[j], -gap]
+	return ""

@@ -49,8 +49,8 @@ STANCES = {
     "trade_barrier_china": (0.05, {"nation": 0.4}), "trade_barrier_rest_of_world": (0.05, {"nation": 0.4}),
     "transfers_abroad_bill": (TEN, {"nation": -0.7}), "spending_defence": (TEN, {"nation": 0.7}),
 }
-NAMES = {"state": ("The state against the market", "positive toward the state, negative toward the market"),
-         "order": ("Liberty against order", "positive toward order, negative toward liberty"),
+NAMES = {"state": ("State or market", "positive toward the state, negative toward the market"),
+         "order": ("Liberty or order", "positive toward order, negative toward liberty"),
          "green": ("Green", "positive greener, negative less green"),
          "nation": ("The nation", "positive toward the nation, negative toward the world")}
 
@@ -94,18 +94,22 @@ def write(out_dir: Path) -> str:
         for stance, w in weights.items():
             terms[stance].append(f"{w!r} * ({lever} - stance_base_{lever}) / stance_step_{lever}")
     for stance, (label, sense) in NAMES.items():
-        out += [f"[var.stance_{stance}]", f'label = "Stance: {label}"',
+        out += [f"[var.stance_{stance}]", f'label = "{label}"',
                 f'doc = "Clear moves of policy since 2024, net, {sense}"', 'type = "real"', 'unit = "1"',
-                'phase = "politics"', f'expr = "{" + ".join(terms[stance])}"', ""]
+                'plain = true', 'phase = "politics"', f'expr = "{" + ".join(terms[stance])}"', ""]
+    # Stage S30: the share divided by is the group's share without its drift
+    # (group_undrifted_share), so each side's mean over the electorate is its drift: a group that
+    # has grown with policy counts for more, and one that has shrunk for less.
     # Each group's membership over its share of all adults: above one where the group is
     # over-represented, so a stance pleases the types where its friends are many and its
     # opponents few, and the country as a whole hardly moves.
     # A stance's pull saturates at SATURATION clear moves (S s / (S + |s|)). Each side is counted by
     # its membership over its share of adults, whose mean over the electorate is one, so the
     # electorate's mean reaction to any stance move is nil: a stance moves support from one side
-    # to the other and hands out no votes of its own.
+    # to the other and hands out no votes of its own. Stage S30: that holds while no group has
+    # drifted; a side that has grown by a tenth gains a tenth more than the other side loses.
     pull = {s: f"({SATURATION!r} * stance_{s} / ({SATURATION!r} + abs(stance_{s})))" for s in REACTIONS}
-    belief = " + ".join(f"{pull[s]} * ({' + '.join(f'{w!r} * group_member[group: {g}] / group_share[group: {g}]' for g, w in groups)})"
+    belief = " + ".join(f"{pull[s]} * ({' + '.join(f'{w!r} * group_member[group: {g}] / group_undrifted_share[group: {g}]' for g, w in groups)})"
                         for s, groups in REACTIONS.items())
     out += [
         "[param.belief_effect]",
@@ -116,7 +120,12 @@ def write(out_dir: Path) -> str:
         'unit = "GBP/month"', "value = {{public_pay_2024}}", "",
         "[var.belief_standing]",
         'label = "Where the government stands"',
-        'doc = "Belief groups: belief_effect times the stances, by membership. Town and countryside, each by membership less its share of adults so the mean over the electorate is nil: fuel duty (countryside -0.004 a penny above 2024, towns +0.001), cheaper buses (towns +0.01 a pound off the cap), planning (each step liberal: towns +0.005, countryside -0.008), roads and railways (towns +0.05, countryside +0.02 a unit). Judgements, nil at the 2024 settings"',
+        '# In full: Belief groups: belief_effect times the stances, by membership. Town and countryside,',
+        '# each by membership less its share of adults so the mean over the electorate is nil: fuel duty',
+        '# (countryside -0.004 a penny above 2024, towns +0.001), cheaper buses (towns +0.01 a pound off',
+        '# the cap), planning (each step liberal: towns +0.005, countryside -0.008), roads and railways',
+        '# (towns +0.05, countryside +0.02 a unit). Judgements, nil at the 2024 settings',
+        'doc = "What the belief groups, town and countryside think of where the government stands, and of fuel duty, bus fares, planning and roads and railways (judgements, nil at the 2024 settings)"',
         'type = "real"', 'unit = "1"', 'phase = "politics"', 'dims = ["voter_type"]',
         'expr = "belief_effect * (' + belief + ')'
         ' + (0.001 * (group_member[group: town] - group_share[group: town]) - 0.004 * (group_member[group: countryside] - group_share[group: countryside])) * (fuel_duty - fuel_duty_2024) / fuel_penny'
@@ -124,12 +133,20 @@ def write(out_dir: Path) -> str:
         ' + (0.005 * (group_member[group: town] - group_share[group: town]) - 0.008 * (group_member[group: countryside] - group_share[group: countryside])) * (planning_rules - 2)'
         ' + (0.05 * (group_member[group: town] - group_share[group: town]) + 0.02 * (group_member[group: countryside] - group_share[group: countryside])) * (spending_transport / spending_transport_2024 - 1.0)"', "",
         "[var.voter_conditions]",
-        'label = "What the new groups of work and place feel of their conditions"',
-        'doc = "Public sector workers: public pay against prices (0.5 a unit) and the public pay bill, which sets their jobs (0.2 a unit); trade unionists 0.3 and 0.1; farmers: farm incomes (0.05 a unit); each times the membership of the group over its share of adults, so the types where it is over-represented feel it. Renters: real rents (-0.2 a unit); home owners: real house prices (+0.1 a unit); motorists: congestion (-0.05 a unit); low incomes and pensioners: energy bills (-0.1 a unit); everyone: strikes (-0.005 for each multiple of the 2024 level). Judgements, each against 2024 and so nil in the base month; a fundamental like jobs and prices, not a reaction to a decision"',
+        'label = "What groups of work and place feel of their conditions"',
+        '# In full: Public sector workers: public pay against prices (0.5 a unit) and the public pay bill,',
+        '# which sets their jobs (0.2 a unit); trade unionists 0.3 and 0.1; farmers: farm incomes (0.05 a',
+        '# unit); each times the membership of the group over its share of adults, so the types where it is',
+        '# over-represented feel it. Renters: real rents (-0.2 a unit); home owners: real house prices',
+        '# (+0.1 a unit); motorists: congestion (-0.05 a unit); low incomes and pensioners: energy bills',
+        '# (-0.1 a unit); everyone: strikes (-0.005 for each multiple of the 2024 level). Judgements, each',
+        '# against 2024 and so nil in the base month; a fundamental like jobs and prices, not a reaction to',
+        '# a decision',
+        'doc = "What groups of work and place feel of their own conditions: pay and jobs, farm incomes, rents, house prices, congestion, energy bills and strikes, each against 2024 (judgements)"',
         'type = "real"', 'unit = "1"', 'phase = "politics"', 'dims = ["voter_type"]',
-        'expr = "group_member[group: public_sector] / group_share[group: public_sector] * (0.5 * (public_real_pay - 1.0)'
-        ' + 0.2 * (public_pay_bill / public_pay_2024 - 1.0)) + group_member[group: trade_unionists] / group_share[group: trade_unionists] * (0.3 * (public_real_pay - 1.0)'
-        ' + 0.1 * (public_pay_bill / public_pay_2024 - 1.0)) + 0.05 * group_member[group: farmers] / group_share[group: farmers] * (farm_income_change)'
+        'expr = "group_member[group: public_sector] / group_undrifted_share[group: public_sector] * (0.5 * (public_real_pay - 1.0)'
+        ' + 0.2 * (public_pay_bill / public_pay_2024 - 1.0)) + group_member[group: trade_unionists] / group_undrifted_share[group: trade_unionists] * (0.3 * (public_real_pay - 1.0)'
+        ' + 0.1 * (public_pay_bill / public_pay_2024 - 1.0)) + 0.05 * group_member[group: farmers] / group_undrifted_share[group: farmers] * (farm_income_change)'
         ' - 0.2 * group_member[group: renters] * (real_rents - 1.0)'
         ' + 0.1 * group_member[group: home_owners] * (house_price_change)'
         ' - 0.05 * group_member[group: motorists] * (congestion / congestion_2024 - 1.0)'

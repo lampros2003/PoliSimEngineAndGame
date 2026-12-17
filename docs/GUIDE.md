@@ -14,15 +14,14 @@ puts a question to you in the third month.
 
 On Windows, unpack the download and run `PoliSim.bat`. Windows may warn that the
 publisher is unknown, because the build is not signed: choose "More info", then "Run
-anyway". The start screen offers the United Kingdom and Valmora, and the mods there are
-for the country you pick: tick any you want and choose **New game**, or **Continue saved
-game**. Valmora can also be played in French (a test translation); the game's own buttons
-stay in English. The UK opens at the start of January 2025, with the first month already
-played so that every figure has a value. (`PoliSim Valmora.bat` goes straight to Valmora.)
+anyway". The start screen shows the country's map on the left, in navy, and on the right a card
+with the United Kingdom and its mods: tick any you want and
+choose **New game**, or choose **Load** to open your saved game. The game is in English. Each
+new game has a seed of its own, so its chance events (a scandal, a flood) fall in other
+months from game to game; a saved game keeps its seed. The UK opens at the start of January 2025, with the first month already
+played so that every figure has a value. (`PoliSim Valmora.bat` starts Valmora, which the start screen does not list.)
 
-On your first game a guide of up to five steps points at the centre of the board, a
-policy, an indicator, a group and **Next month**. Esc skips it. **Menu**, then **Show the
-guide again**, brings it back, and **Menu**, then **Keyboard**, lists the keys.
+**Menu**, then **Keyboard**, lists the keys.
 
 ## The board
 
@@ -37,8 +36,8 @@ report, the notices and the popups float over it.
 |---|---|
 | Outer rim | **Policies**, as discs, in arcs by area: Economy, Tax, Welfare, Health, Education, Law and order, Transport, Environment and energy, Housing, Foreign and trade. The area's name is set along the rim |
 | Middle | **Indicators** (statistics), as rings: the figures your policies move, in the sector of their area (in two rows where the sector is crowded). They run from GDP and unemployment to crime, school results, homelessness, rents and energy bills |
-| Group ring | **Groups** of voters: one circle of arcs round the centre, one arc a group, 26 in seven families (Beliefs, Work, Homes and places, Ages, Incomes, Families, Ways of life), the families apart and named once inside the circle. Within its family, an arc is as long as the group's share of the electorate, and never too short for its pictogram |
-| Centre | The government: its approval (your party's poll rating) and its change, the months to the election and your political capital. Click it to open Parliament |
+| Group ring | **Groups** of voters: one circle of arcs round the centre, one arc a group, 27 in seven families (Beliefs, Work, Homes and places, Ages, Incomes, Families, Ways of life), the families apart and named once inside the circle. Within its family, an arc is as long as the group's share of the electorate, and never too short for its pictogram |
+| Centre | The government: its approval (your party's poll rating) and its change, and the months to the election, then the seats your government would win if an election were held now against the 326 it takes ("411 seats now · 326 to win", with a green dot when you are at or above it and a red ring when below). Its rim fills as the term passes, and with one month left the election line reads "Election next month" in yellow. Click it to open Parliament |
 | The strip under the top bar | **Situations** in force (a recession, a record waiting list) as pennants, and questions put to you and your answers while they last. A situation also flies a small pennant on the statistic that set it off |
 
 The UK starts with 40 policies in force on the rim and 41 statistics inside them. The 15
@@ -49,32 +48,37 @@ most (income tax, GDP, the NHS). Every policy and indicator is named at rest fro
 of 1366 by 768 up. A group's name shows when you point at it, with its approval and last
 month's change; point at any node to see its value.
 
+The ground is light grey and the cards are white. The main button, **Next month**, and the
+line under the top bar are navy. Links are blue. Yellow, always with a dark edge, means
+something is waiting for you.
+
 Colour says what a thing is, and does not change in play:
 
-- An **indicator**'s ring is green for a good thing, the more the better (output, pay,
-  productivity, homes built), red for a bad thing, the less the better (unemployment, crime,
-  poverty, homelessness, the gilt yield), and blue for a figure that is neither (Bank Rate,
-  the mortgage rate). A small triangle on a badge says it rose or fell last month: green
-  when that was for the better, red when for the worse, ink when neither can be said. Nodes
-  that moved noticeably pulse after each month.
+- An **indicator**'s ring is one plain ink. A small triangle on a badge says it rose or fell
+  last month: green when that was for the better (output, pay, productivity and homes built
+  up; unemployment, crime, poverty, homelessness and the government borrowing rate down),
+  red when for the worse, ink when neither can be said (Bank Rate, the mortgage rate).
+  Nodes that moved noticeably pulse in navy after each month. When a month turns, the
+  gauges, figures, badges and approval move to their new values over about a third of a
+  second, and the figures on the top bar count up or down.
 - A **group**'s approval is a gauge just outside its arc: the share of its likely voters
   who back the governing blocs, filled from the start of the arc and full at 60% (approvals
   sit between about 20% and 50%, so a gauge to 100% would make them all look alike). It is
-  green from 38%, red under 28% and mustard between; grey when there is no figure.
+  green from 38%, red under 28% and slate blue between; pale grey when there is no figure.
 - A **policy**'s gauge is a pale arc round its edge, filled to where its setting sits in its
   range (for a policy of several controls, the first, such as the basic rate for Income
-  tax). An ochre mark and a short line on the gauge show a change waiting for a vote. A
+  tax). A yellow mark and a short line on the gauge show a change waiting for a vote. A short tick on the gauge marks the 2024 setting once the law has moved from it. A
   policy whose bill to introduce it is waiting stands as a **ghost**, with a dashed edge,
   until the vote.
 - A **situation**'s pennant is green if it is good (strong growth) and red if it is bad
-  (a recession), on the strip and on its statistic; an answer you gave is blue while it
-  lasts, and a question waiting for you is ochre.
+  (a recession), on the strip and on its statistic; an answer you gave is white with a dark
+  edge while it lasts, and a question waiting for you is yellow.
 
-**Situations belong to a statistic.** Strong growth and a recession belong to Growth, a
-record NHS waiting list to the waiting list, a wave of strikes to Days lost to strikes,
-soaring rents to Rents, and so on. While one lasts, its statistic wears a small pennant. Clicking the
+**Situations belong to a statistic.** Strong growth and Recession belong to Growth, Record
+NHS waiting list to the waiting list, A wave of strikes to Days lost to strikes,
+Rents rising fast to Rents, and so on. While one lasts, its statistic wears a small pennant. Clicking the
 situation's pennant on the strip (or its line in the month's report, or finding it by
-search) lights its statistic with an ochre ring and opens the situation's own popup: in
+search) lights its statistic with a yellow ring and opens the situation's own popup: in
 force since when, and **Set off by**, the statistic as it stands now, which opens that
 statistic's popup.
 
@@ -86,11 +90,14 @@ the arrowhead says whether it rises or falls, and a thicker, faster-flowing line
 stronger effect. The links are not drawn from a diagram: each policy is nudged by one step,
 the model is run twelve months ahead, and the links are what moved. That table is measured
 again after each month, starting with the policy under the pointer; meanwhile the last
-month's links stay, and a node not yet measured says "measuring its effects" and has its
+month's links stay, and a node not yet measured shows its name and detail and has its
 links drawn grey, from the model's formulas, until the measured ones replace them. A loaded
 game has its links at once, from the table kept in the save. Only the strongest are drawn:
-up to seven indicators and three groups for a policy, and always the budget balance if the
-policy moves it.
+up to seven indicators for a policy, and always the budget balance if the policy moves it.
+A line from a policy to a group is drawn only while the law stands away from its 2024
+setting or has a change waiting; a law you have not touched has no line to any group.
+A thicker line means more points of the group's approval, and at most five groups are
+shown, the same five the policy's card lists.
 
 **The key** ("?" on the top bar, or K, or **Menu**, then **The key**) is one page on what
 every shape, colour and arc means, drawn by the board's own code.
@@ -101,8 +108,8 @@ The field on the top bar ("/" or Ctrl+F to jump to it) finds policies, statistic
 situations and policies not in force, by their name, by the model's own name for them and by
 the words of their description: "growth" finds Growth and the situation Strong growth,
 "fuel" finds Fuel duty. As you type, a list under the field shows the matches by kind, the
-best first, and the board dims to the nodes that match; the chosen match's node wears an
-ochre ring. The arrow keys move through the list, Enter opens the chosen match (a situation
+best first, and the board dims to the nodes that match; the chosen match's node wears a
+yellow ring. The arrow keys move through the list, Enter opens the chosen match (a situation
 opens on its statistic; a policy not in force opens the Add policy sheet at it), and Esc
 clears the search. On a window too narrow for everything on the top bar the field shuts to
 a button, a magnifying glass, before any of the figures gives way: click it, or press "/",
@@ -113,12 +120,12 @@ and it opens to type in.
 Click a policy to open its popup. It names the policy and its area, says what it is, and
 opens with its main control (Income tax opens with its three rates): a slider and a field
 for a number, or a row of named steps for a policy that works in levels (sentencing runs
-from Lenient to Tough). Further controls, such as thresholds and allowances, wait under
+from Much lighter to Much tougher). Further controls, such as thresholds and allowances, wait under
 **More**. Rates are typed in percent, money in pounds (or with `m` or `bn` for millions and
 billions), an age or a year as a whole number. Menu, **Amounts a year**, chooses whether money flows are
 shown a year or a month.
 
-A change is a **bill**. It waits, in ochre, and the House of Commons votes on it at the
+A change is a **bill**. It waits, in yellow, and the House of Commons votes on it at the
 start of the next month; **Undo** takes it back before then. The leading governing bloc
 always votes for its own bills; the others vote for a move towards where they stand (a tax
 rise is a move to the left, a tax cut to the right). With 411 seats you pass everything. If
@@ -134,7 +141,7 @@ point on the basic rate costs 6.2 and a quarter off the NHS 27.5. You start with
 below, all of it at 40%; in a coalition only your party's rating counts) and 2 more in the
 first year of a parliament, up to 100: about 4 a month at 30%. Your capital is always on
 the top bar, beside your approval, with what the bills waiting will cost; it turns red when
-they cost more than there is. The centre of the board shows it too. The popup says what the
+they cost more than there is. The popup says what the
 bill costs and what it would leave; a bill that costs more than is left when its turn comes is not put to the
 Commons, and the game tells you in the month's report.
 
@@ -143,9 +150,9 @@ move a control, **In a year** takes its place: the game is run twelve months ahe
 your waiting change and without it, and the table lists the difference. It starts with the
 budget balance, then up to three lines of the budget and up to six indicators, whichever
 move most for their size, then the five groups whose approval it moves most. Bars are
-sage where the change is for the better and brick where it is for the worse. Click any row
-to open that indicator or group. The forecast takes about half a second; while it works
-the last figures stay, greyed, marked "measuring".
+solid green where the change is for the better and hollow red where it is for the worse. Click any row
+to open that indicator or group. While the forecast works, the last figures stay, greyed,
+marked "measuring".
 
 ## Adding and repealing policies
 
@@ -153,9 +160,9 @@ A policy that is not in force is not on the board. **Add policy** on the top bar
 opens one sheet: the areas down the side, each with how many policies it has to add (greyed
 when it has none), and for the area chosen, each policy not in force with a line on what it
 does, what the smallest step in would cost in political capital, how the Commons would vote
-on it, and who would **cheer** and who would **boo**: the three groups it would raise most
-and the three it would lower most, from the same measured table as the links (while that
-table is still being measured the row says so). Choose one and the sheet closes and its
+on it ("Commons", a tick or cross and the count), and the groups **For** and **Against**: the three it would raise most
+and the three it would lower most, from the same measured table as the links. Each row ends in an **Add** button with its
+price in political capital. Choose one and the sheet closes and its
 popup opens set to its smallest step: change the setting if you like, read **In a year**
 and the vote, and press **Put to the Commons**. The policy stands on the board as a ghost
 until the vote, and when the bill passes it grows onto the board. If the bill is voted down,
@@ -179,11 +186,11 @@ Stage S15 added ten more, each neutral until introduced:
 | Identity cards | Law and order | A national identity card for every adult |
 | Public ownership of rail | Transport | Take the railways into public ownership, with fares cut |
 | Congestion charging | Transport | Charge cars entering the centre of every large city |
-| Onshore wind | Environment and energy | Support for new wind farms on land: cheaper power, turbines in the countryside |
+| Onshore wind | Environment and energy | Support for new wind farms on land |
 | Farm support | Environment and energy | Payments to farmers beyond today's schemes |
 
 Two more are in force from the start at today's settings, in Economy: **Public sector pay**
-(the settlement against the plans) and **Trade union law** (stronger unions, as now, or
+(the settlement against the plans) and **Trade union law** (stronger unions, as in 2024, or
 tighter ballots and notice). Nineteen real-life
 policies were added to the model in real units or named levels, among them the legal age to
 buy alcohol, fuel, alcohol and tobacco duty, a soft drinks levy, the prescription charge,
@@ -232,16 +239,23 @@ Homes' emissions (emissions). It added twelve:
 ## The people
 
 Click a group to meet it. Its popup shows its approval and the month's change, its history
-against the country's, its share of the electorate as a hundred figures, **What is moving
-them** (eight drivers of its vote: their incomes, jobs where they live, prices and time in
-office, public services and the climate, the government's decisions, the public finances,
-where the government stands, and rents, bills, pay and farm incomes) and **Policies that
-matter most to them**. Under **Households** stand eight households drawn from the group, as
+against the country's, its share of the electorate as a hundred figures. **What is moving
+them** lists what is pulling on its approval, strongest first, each with a bar and its
+figure in points of approval: the laws you have moved from their 2024 setting (each a link to
+its card), your answers to questions, and the other drivers of its vote (their incomes, jobs
+where they live, prices and time in office, public services and the climate, the public
+finances, and rents, bills, pay and farm incomes). A law weighs on a group only by how far you
+have moved it from its 2024 setting, and for as long as it stays there; put back, it weighs
+nothing. With more than five laws the rest fold under "N more laws". Some groups grow or
+shrink slowly with your laws (smokers, public sector workers, trade unionists, home owners,
+renters, socialists and capitalists). The heading **Share of voters** then shows the share now
+and the share it is heading for ("23.5%, heading for 24.5%"), and the card says what moves it and charts
+the share over time. Under it, **One step up in** lists up to five laws whose next step up would move the group most, each with the size of the step and its effect in points in a year. Under **Households** stand eight households drawn from the group, as
 figures for adults and children; click one for its account for the year: earnings,
 pensions, income tax, National Insurance, benefits and net income, before housing costs.
 The households are synthetic, so they stand for the group and are not real people.
 
-The 26 groups, in their seven families:
+The 27 groups, in their seven families:
 
 | Family | Groups | What moves them most |
 |---|---|---|
@@ -251,19 +265,19 @@ The 26 groups, in their seven families:
 | Ages | The young, Mid-life, Pensioners | Pensioners, with low incomes: energy bills |
 | Incomes | Low, Middle and High incomes | |
 | Families | Parents, Lone parents | |
-| Ways of life | Motorists, Drinkers | Motorists: congestion, and the green stance |
+| Ways of life | Motorists, Drinkers, Smokers | Motorists: congestion, and the green stance; smokers: tobacco duty |
 
-Fifteen groups have no households: the six belief groups, public sector workers, trade
-unionists, farmers, home owners, renters, town and city, the countryside, motorists and
-drinkers. The model has no household records for those, so each is estimated from published
+Sixteen groups have no households: the six belief groups, public sector workers, trade
+unionists, farmers, home owners, renters, town and city, the countryside, motorists,
+drinkers and smokers. The model has no household records for those, so each is estimated from published
 shares by voter type (age, income, work, region), and its popup says where from. A voter
 can be in several groups. The shares of the belief groups are judgements shaped on British
 Social Attitudes and the British Election Study (`models/uk/politics/README.md`, "Beliefs,
 work and places").
 
 The seven regions (Scotland, Wales, Northern Ireland, London, the North, the Midlands, the
-South) and the smokers left the ring in stage S15: they stay in the model, and the regions
-are in Parliament, under **The country by place**.
+South) are not on the ring. They stay in the model, and are in Parliament, under **The country
+by place**.
 
 **Where the government stands.** A belief group answers less to how its members are doing
 than to where the government stands. Four **stances** count the government's clear moves of
@@ -272,8 +286,8 @@ spending line, or a step of a level policy):
 
 | Stance | One end | The other end |
 |---|---|---|
-| The state against the market | The market: Capitalists | The state: Socialists |
-| Liberty against order | Liberty: Liberals | Order: Conservatives |
+| State or market | The market: Capitalists | The state: Socialists |
+| Liberty or order | Liberty: Liberals | Order: Conservatives |
 | Green | Less green | Greener: Environmentalists |
 | The nation | The world | The nation: Patriots |
 
@@ -287,24 +301,27 @@ law and order a winning strategy on its own.
 ## The Budget and Parliament
 
 **Budget** in the top bar opens a sheet with every payment into the government (revenue) and
-out of it (spending), this month and last. Click a line for its popup.
+out of it (spending), this month and last, with the change between them and the change
+since the game began, and the Budget balance on the last row. Click a line for its popup.
 
 **Parliament**, from the top bar or the centre of the board, opens the
 House of Commons as rows of seats by bloc, the polls for the nine blocs with their change on
 last month and the seats each would win if an election were held now, the month of the next
 general election, the issues voters weigh beyond the economy (health, education, policing,
 the environment) against the last election, and the country by group; click a group's row
-for its popup. It opens on **Where the government stands**: the four stances as scales, each
-with its marker where the government stands now, its ends named with their belief groups and
+for its popup. In the list of the parties, each one with 5% or more has a bar under the heading Core, all on one scale. The solid part of the bar is the party's core,
+the voters who never leave it, whatever you do; the lighter part is the rest of its support. A party with a scandal
+running wears a megaphone and "Scandal · 3 mo left" (the months it has left). It opens on **Where the government stands**: the four stances as scales, each
+with its marker where the government stands now, its middle marked "2024", its ends named with their belief groups and
 their approval, and what moved it last ("last moved by Sentencing, March 2025"). **The country
 by place** lists the seven regions with their share of adults, their backing for the
 government and last month's change (for Northern Ireland, where the governing party does
 not stand, a note in place of the figure). On the right of the sheet is **the map**: the country
-printed darker where more back the government, in five bands from nought to a half, with
+printed darker where more back the government, in five bands (from nought to a half, or from nought to 100 when any place is above a half), with
 Northern Ireland hatched. Point at a place for its name and figure; click it to open the
 table at that place. In a month with an election a sheet gives the results and the new
-government. If your bloc is out of government the game is over: time stops, and a saved game
-can still be loaded.
+government. If your bloc is out of government the game is over: time stops, the main button reads **New game**, and a saved game
+can still be loaded. In the month after a change of government the approval figures show no change.
 
 The blocs are not real parties: they are named for where they stand (centre-left,
 centre-right, liberal, populist right, green, the Scottish and Welsh nationalists,
@@ -325,12 +342,12 @@ You do not set interest rates; the Bank of England does, and you live with them.
   towards what a rule asks: higher when inflation runs above 2%, lower when unemployment
   runs above its natural rate, never below 0.1% or above 15%. A borrowed boom brings dearer
   money; a tight budget brings cheaper.
-- **The gilt yield** (Economy, red) is what new government borrowing costs. It moves half
+- **The government borrowing rate** (Economy, red) is what new government borrowing costs. It moves half
   as much as Bank Rate, and on top of that lenders ask a premium when borrowing runs above
   its level at the start of the game, and give a little back when it runs below. The
   interest on the debt follows it over the years.
 - **The mortgage rate** (Housing, blue) starts at 3.8%. New mortgages follow Bank Rate and
-  the gilt yield half and half, and the rate on all mortgages follows them over about two
+  the government borrowing rate half and half, and the rate on all mortgages follows them over about two
   and a half years, as fixed deals end. Households pay the change on £1.65 trillion of
   mortgages, by age and income, out of their real income, and their votes show it; firms
   pay Bank Rate's change on their loans, and invest less when borrowing is dear.
@@ -338,7 +355,7 @@ You do not set interest rates; the Bank of England does, and you live with them.
   each month that rises with borrowing above the start: about 2% at a point of output above
   it, 10% at two and 22% at three, so near certain within a year at three. Then you must
   choose between an emergency budget, paying what lenders ask, or asking the Bank of England
-  to buy the gilts with new money.
+  to buy government bonds with new money.
 - **Slumps last.** Firms and the state shed staff slowly when they want fewer (about 8% of
   the gap a month) and hire faster when they want more. Long unemployment raises the
   natural rate for a time and slows hiring, and pay falls more slowly than it rises, so a
@@ -353,7 +370,8 @@ You do not set interest rates; the Bank of England does, and you live with them.
 
 ## Advancing time and the month's report
 
-**Next month**, **3 months** and **Year** in the top bar run the game on. A run of several
+**Next month**, **3 mo** and **1 yr** on the top bar are one control. They run the game on
+(on a wide window the buttons read "3 months" and "Year"). A run of several
 months stops at a month in which a question is put to you.
 
 When the months you played have something to tell (a bill passed, voted down or refused for
@@ -368,46 +386,84 @@ refused) use the same line; a problem stays there, in red, until clicked.
 
 ### Questions put to you
 
-Sometimes the government must decide: a strike, a crisis. A dialog puts the question with
-two or more answers, each saying what it does. No month runs until you answer; you can
-close the dialog to look at the board first, and the ochre pennant **Decide** on the strip
-under the top bar (or the month buttons) asks again. Your answer takes effect the next
-month, for good or for the months it says, and shows as a pennant while it lasts. The UK has fifteen: the public sector
+Sometimes the government must decide: a strike, a crisis. A sheet puts the question with
+two or more answers. Each answer says what it does, and beside it are its figures: where it
+would leave approval (always) and, where the answers differ in them, the Budget balance,
+political capital and the two groups they move most, by the month the game would next stop to ask you something ("By September 2025"; "In a year"
+when nothing would stop it). They are the engine's own look ahead, and arrive a moment
+after the sheet; you can answer before they do. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
+month runs until you answer; you can close the sheet to look at the board first, and
+**Decide** (the yellow pennant on the strip, and the Next month button while a question
+waits) asks again. Your answer takes effect the next month, for good or for the months it
+says, and shows as a pennant, "Your answer to …", while it lasts. The UK has twenty-four: the public sector
 pay round in July 2025, an NHS winter crisis once the waiting list breaks its record, the
 allies' defence summit, full prisons, a climate warning, and chances (a steelworks closing,
 a chip maker choosing a site, an energy price shock, floods, a failing water company or
-universities, and from 2028 fuel protests and small boats) whose months the game's random
-seed decides; a bank in trouble comes only with a slump, and lenders refusing the gilts only
-with heavy borrowing. In this build every new game of a scenario has the same seed, so the chances
-come in the same months each time.
+universities, and from 2028 fuel protests and small boats) whose months the game's seed
+decides; a bank in trouble comes only with a slump, and lenders refusing government debt only
+with heavy borrowing. Scandals are chances too. When one strikes your own government or a
+partner of it, the question is "Decide: …" (an expenses claim, a contract, messages, a
+minister's conduct, or a partner's minister), and your answer shows as "Your answer to …".
+When an opposition party has a scandal it is good news: the strip and the month's report say
+so, and Parliament marks that party's row with a megaphone and "Scandal · 3 mo left", the months it
+has left. Each new game has its own seed, so the chances come in other months in other games.
 
 ## Keys
 
 | Key | Does |
 |---|---|
-| Space or Enter | Next month (not while a question waits, and not in a field you are typing in) |
+| Space | Next month. While a question waits it brings the question back. On a control that has the keyboard, Space presses that control |
+| Enter | Presses what has the keyboard; it never runs a month |
+| Arrow keys (on the board) | Light the nearest policy, statistic or group of voters that way; Enter opens it, Esc puts it out, Home goes to the centre |
+| Arrow keys (on a chart, on the map) | Step through the months, or the places |
+| R | Open or close the month's report (the date on the top bar does the same) |
+| Ctrl and +, Ctrl and −, Ctrl and 0 | The size of the screen: larger, smaller, Automatic |
 | B, P | Open or close the Budget, Parliament |
 | A | Open or close the Add policy sheet |
 | / or Ctrl+F | Go to search |
 | Up, Down, Enter, Esc (in search) | Move through the matches, open the chosen one, clear the search |
 | K | Open or close the key |
 | F11 | The whole screen, or back to a window (also Menu, Full screen); the game remembers which |
-| Tab, Shift+Tab | Inside a popup or a sheet: to the next control, or the one before; the one that has the keyboard wears a dark ochre ring. Space or Enter presses it |
-| Esc | Close what is on top: the popup, then the month's report, then the sheet; skip the guide. The keyboard goes back to where it was |
+| F5 | Read the model's files again (for people who edit them; see "Changing the model while playing") |
+| Tab, Shift+Tab | To the next control, or the one before, on the top bar, the strip, a popup or a sheet; the one that has the keyboard wears a dark ring and shows what the pointer would show. Space or Enter presses it |
+| Esc | Close what is on top: the popup, then the month's report, then the sheet. The keyboard goes back to where it was |
 
-The single-letter keys and Space do nothing while you are typing in a field.
+The single-letter keys and Space do nothing while you are typing in a field, and the letters
+can be turned off altogether (Menu, Letter keys).
 
 ## Settings
 
-**Menu** holds Save, Load, Reload model, **Amounts a year**, **Size of the screen**,
-**Sound**, **Volume**, Show the guide again, The key, Keyboard and New game.
+**Menu** holds Save, Load, **Amounts a year**, **Size of the screen**, **Size of the text**,
+**Full screen**, **Sound**, **Volume**, **Music**, The key, Keyboard, Credits, **Letter keys** and New game.
 
-- **Size of the screen** is Automatic (chosen from the window's height) or 100% to 200%.
-  The board is designed for windows from 1366 by 768 up.
+- **Size of the screen** is Automatic (chosen from the window's height) or 100% to 200%,
+  as far as the window can hold: a size it cannot hold is greyed. The board is designed for
+  windows from 1366 by 768 up.
+- **Size of the text** makes what you read at length larger: cards, sheets, the month's
+  report, tooltips (100% to 150%). It works on a small screen too, where the size of the
+  screen cannot grow; the board's own names stay as they are.
+- **Letter keys** turns the single-letter keys (B, P, A, K, R, /) on or off.
 - **Sound** switches the interface's few sounds on or off, and **Volume** sets them at 25%
-  to 100%.
+  to 100%. **Music** switches on a quiet looped track ("Waiting II" by Kistol, CC0); it
+  follows Volume.
 
-Both are kept between games.
+These settings are kept between games.
+
+## Playing without a mouse, without colour, or with a screen reader
+
+- **Keys alone**: the whole game can be played from the keyboard (the table above).
+- **Colour**: nothing is told by red against green alone. A change for the better has a
+  dot before its figure and a solid bar; one for the worse a ring and a hollow bar; one that
+  is neither has no mark. A statistic where less is better has a broken ring, and a move for
+  the worse a hollow badge. The colours of the blocs were chosen to be told apart by readers who
+  do not see red from green.
+- **Larger**: Menu, Size of the text, for cards, sheets and the report on any screen; and
+  Menu, Size of the screen (or Ctrl and +) for everything, where the window has room.
+- **A screen reader** hears the name of every control, each card as it opens, the month's
+  news, a question and an election's result. The board's own nodes are reached with the
+  arrow keys and named as they light. This has been checked by script, not yet with a
+  reader.
+- **Sound** carries nothing the screen does not show.
 
 ## Things to try
 
@@ -420,7 +476,7 @@ Both are kept between games.
    set £3,000 a car). It costs about £1.8bn in the first year, and in a year the
    electric share of new cars about 2.6 points higher. Put it to the Commons, play a month,
    and watch the policy grow onto the board.
-3. **Make sentencing tougher** (Law and order, Sentencing: choose Tough). The prison
+3. **Make sentencing tougher** (Law and order, Sentencing: choose Much tougher). The prison
    population rises over two years, by about 12,600 once it has settled, and costs about
    £0.8bn a year more; crime falls about 2% over five years. Pensioners approve and the
    young do not. In a year only the start of this shows.
@@ -443,10 +499,10 @@ Both are kept between games.
 8. **Make sentencing tougher and watch the beliefs split** (Law and order, Sentencing:
    choose Tougher, one step). In a year the Conservatives are about 0.6 points warmer to the
    government and the Liberals about 0.7 points cooler, the Patriots about 0.6 warmer, and
-   the country barely moves (+0.04). Open Parliament: the Liberty against order scale has
+   the country barely moves (+0.04). Open Parliament: the Liberty or order scale has
    moved one step toward Order, "last moved by Sentencing".
-9. **Help with energy bills** (**Add policy**, Welfare: £300 a household a year). Cheer and
-   boo show on its row before you choose it. In a year Energy bills are about £300 a year
+9. **Help with energy bills** (**Add policy**, Welfare: £300 a household a year). The groups
+   For and Against show on its row before you choose it. In a year Energy bills are about £300 a year
    lower (£1,772 to £1,473), Low incomes are about 2.8 points warmer and Pensioners 0.5,
    High incomes about 1.4 points cooler, the country about 0.3 points warmer, and the
    budget balance about £5bn a year worse.
@@ -472,18 +528,14 @@ A mod adds to the model or changes it: the example, "A dog licence", adds a leve
 own group, which stands on the board as a policy in an area of that name, a line in the
 budget and a reaction among voters. Mods live in the game's `mods` folder and
 in your own, which the start screen names. A saved game remembers its mods. To make one,
-see `docs/MODDING.md` in the repository: it builds the dog licence step by step. (Until stage
-S17 the example was a wealth tax; the UK has had a wealth tax of its own since stage S15, on
-the Add policy sheet under Tax, so the start screen no longer offers one as a mod.)
+see `docs/MODDING.md` in the repository: it builds the dog licence step by step.
 
 ## Changing the model while playing
 
 The UK is written in text files in `game/models/uk/` (the formats are in `docs/spec/` of
 the repository). Most of them are generated from the published data by the tools in
-`tools/uk/`, but you can edit any number or formula, save the file and press **Reload
-model** in the menu: the change takes effect from the next month, with everything else
-carried over. If the file has a mistake, the game says what and where and carries on with
-the previous version.
+`tools/uk/`, but you can edit any number or formula, save the file and press F5. The game reloads the files and goes on.
+If the file has a mistake, the game says what and where.
 
 The board's layout, its policies' places and the groups are described by the scenario file,
 `models/uk/scenarios/2025.toml`, under `[play.web]`, which its comment block explains. A

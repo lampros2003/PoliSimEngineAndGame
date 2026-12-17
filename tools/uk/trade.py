@@ -81,7 +81,7 @@ type = "real"
 unit = "1"
 default = 0.0
 range = [0.0, 0.5]
-doc = "Tariffs and other barriers on imports from this partner, as a share of their price; it retaliates in kind"
+doc = "Tariffs and other barriers on imports from this partner, as a share of their price. It retaliates in kind"
 '''
     barrier = "trade_barrier_" + PARTNERS[-1][0]
     for k in range(len(PARTNERS) - 2, -1, -1):

@@ -79,7 +79,7 @@ def write(out_dir: Path, people_in_work: float) -> dict[str, str]:
     added = 0.0
     for s in shares:
         added += s
-    assert added == 1.0, added
+    assert abs(added - 1.0) < 1e-12, added  # Stage S31: was `== 1.0`, which depends on the order of float sums
     folder = out_dir / "industries"
     folder.mkdir(parents=True, exist_ok=True)
     lines = ["industry,jobs,employees"] + [

@@ -1,6 +1,6 @@
 """Which of the UK model's uncertain parameters matter (stage S6.0).
 
-    python tools/uk/screen.py [--trajectories 10] [--months 60]
+    python tools/uk/screen.py [--trajectories 10] [--months 60] [--out DIR]
 
 Every parameter of the UK model with `low` and `high` presets is a factor (the household
 spending pair, whose share of income is derived from its wealth effect, moves together).
@@ -86,6 +86,8 @@ def main() -> int:
     parser.add_argument("--trajectories", type=int, default=10)
     parser.add_argument("--months", type=int, default=60)
     parser.add_argument("--engine", type=Path, default=ROOT / "target" / "release" / EXE)
+    # Stage S26: --out writes SENSITIVITY.md elsewhere, to compare with what is committed.
+    parser.add_argument("--out", type=Path, default=ROOT / "models" / "uk", help="folder for SENSITIVITY.md")
     args = parser.parse_args()
     from engine import load_model
     space = factors(load_model(ROOT / "models" / "uk"))
@@ -181,9 +183,10 @@ def main() -> int:
               "counting in the base month. Screening moves the time-in-office effect alone, so its rows include a "
               "small shift of the base month's polls (about 0.15 points for a step of one level); the presets "
               "themselves reproduce the base month exactly.", ""]
-    out = ROOT / "models" / "uk" / "SENSITIVITY.md"
+    args.out.mkdir(parents=True, exist_ok=True)
+    out = args.out / "SENSITIVITY.md"
     out.write_text("\n".join(lines), encoding="utf-8", newline="\n")
-    print(f"wrote {out.relative_to(ROOT)}: {len(names)} factors, {len(designs)} runs")
+    print(f"wrote {out}: {len(names)} factors, {len(designs)} runs")
     return 0
 
 

@@ -5,6 +5,14 @@ extends SceneTree
 ## a third, and checks that the House of Commons voted it down 324 to 326: the rate kept its
 ## value, the change is recorded as defeated with its vote, the player is told, and the
 ## chart marks nothing. Stage S13.2: through the basic rate's popup on the board.
+## Stage S23: first a cut in the basic rate, which passes easily, whose popup names no bloc
+## against it; then the rise, which falls, whose popup does.
+## Stage S27: a bill that falls costs nothing (the engine spends capital only on a bill that
+## passes): the rise, typed as a player types it, leaves the top bar's capital as it is (no "→"),
+## its price on the card is struck through, muted, and said to cost nothing; after the month its
+## report line carries a price of nought and the capital's account spends nothing on bills.
+## Stage S31: that third month follows the election that made the coalition: the approval on the
+## top bar and the centre show no change, and the month's "Moved most" has no backing figures.
 
 var main: Control
 
@@ -15,6 +23,16 @@ func _initialize() -> void:
 	await _settle()
 	if main.failed or not main.catalogue.get("legislature", false):
 		return _fail("the game did not start with a legislature")
+	# Stage S23: the scenario takes the 2025 scenario's board ([play] from = "2025.toml"): its
+	# areas, and its short names on the board and the top bar ("GDP", not "Output (GDP)").
+	var areas: Array = main.board.areas.map(func(a): return str(a["name"]))
+	if not main.board.authored or areas != ["Economy", "Tax", "Welfare", "Health", "Education", "Law and order", "Transport", "Environment and energy", "Housing", "Foreign and trade"]:
+		return _fail("the hung parliament's board is not the 2025 board: authored %s, areas %s" % [main.board.authored, areas])
+	var named: Array = Array(main.board.order).filter(func(k): return str(main.board.nodes[k]["label"]) in ["GDP", "Output (GDP)"]).map(func(k): return str(main.board.nodes[k]["label"]))
+	var chip: Control = main._chip.get("gdp", {}).get("button")
+	var on_bar: Array = [] if chip == null else chip.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+	if named != ["GDP"] or not "GDP" in on_bar:
+		return _fail("the hung parliament says GDP as %s on the board and %s on the top bar" % [named, on_bar])
 	main.open_node(main.board.policy_of("basic_rate"))
 	if main.policy_card() == null:
 		return _fail("the policy's popup did not open")
@@ -22,10 +40,65 @@ func _initialize() -> void:
 	await _settle()
 	if main.lost:
 		return _fail("the player lost office at the election")
-	var refused: String = main.game.set_lever("basic_rate", 0.21)
-	if refused != "":
-		return _fail(refused)
+	# Stage S31: the election month's figures are the old government's (one party), so its report
+	# names a group's share "approval", not "coalition approval".
+	while main.game.is_busy() or main.advance_queued():
+		await process_frame
 	await _settle()
+	var named_coalition: Array = Array(main.report.lines_shown).filter(func(l): return str(l).contains("coalition approval"))
+	if not named_coalition.is_empty() or main._backing_words() != "approval" or main.politics.approval_words() != "coalition approval":
+		return _fail("the election month's report names the old government's figures as the coalition's: '%s', %s" % [main._backing_words(), named_coalition])
+	# Stage S23: a bill that passes easily (a cut, which the Liberals' votes carry) does not name
+	# the blocs against it under the pointer: only one that falls or passes narrowly does.
+	var easy: Dictionary = main.game.vote_preview("basic_rate", 0.19)
+	var easy_noes: Array = easy.get("blocs", []).filter(func(b): return not b["aye"] and int(b["seats"]) > 0)
+	if not easy.get("passes", false) or easy_noes.is_empty() or int(easy["votes_for"]) * 2 - int(easy["seats"]) < int(easy["seats"]) / 10:
+		return _fail("a cut in the basic rate is not a bill that passes easily with blocs against it: %s" % [easy])
+	var cut: String = main.game.set_lever("basic_rate", 0.19)
+	if cut != "":
+		return _fail(cut)
+	await _settle()
+	main.open_node(main.board.policy_of("basic_rate"))
+	await _settle()
+	var easy_said: String = main.policy_card().bill_said("basic_rate") if main.policy_card() != null else ""
+	if not easy_said.contains("would pass it") or easy_said.contains("Against"):
+		return _fail("the popup of a bill that passes %d to %d says: %s" % [int(easy["votes_for"]), int(easy["seats"]) - int(easy["votes_for"]), easy_said])
+	main.close_popup()
+	await _settle()
+	main.type_lever("basic_rate", 21.0)
+	await _settle()
+	if not is_equal_approx(float(main.game.pending().get("basic_rate", 0.0)), 0.21):
+		return _fail("the rise was not put: %s" % [main.game.pending()])
+	# Stage S27: the capital owes nothing for a bill that falls.
+	var bar_change: Label = main._capital.get_meta("change")
+	if bar_change.text.begins_with("→") or main.capital_text().contains("for bills waiting") or str(main.board.centre.get("capital", "")).contains("→"):
+		return _fail("a bill that falls is charged: the top bar reads '%s', '%s', the centre '%s'" % [bar_change.text, main.capital_text(), main.board.centre.get("capital", "")])
+	# Stage S21: the popup says, under the pointer, which blocs vote against the bill that falls.
+	main.open_node(main.board.policy_of("basic_rate"))
+	await _settle()
+	var said: String = main.policy_card().bill_said("basic_rate") if main.policy_card() != null else ""
+	var preview: Dictionary = main.game.vote_preview("basic_rate", 0.21)
+	var noes: Array = preview.get("blocs", []).filter(func(b): return not b["aye"] and int(b["seats"]) > 0)
+	if noes.is_empty() or str(noes[0]["label"]) == "" or not said.contains("Against: ") or not said.contains(str(noes[0]["label"])):
+		return _fail("the popup of the bill that falls names no bloc against: %s (%s)" % [said, preview.get("blocs", [])])
+	# Stage S25: on the card, who votes against is a line of its own under the vote's row, whole
+	# (wrapped, never cut short), and the row no longer says what the capital leaves (the top bar
+	# says "x → y" while a bill waits: capital_check holds that).
+	var marks: Control = main.policy_card()._rows["basic_rate"]["marks"]
+	var against: Label = marks.against
+	var largest := noes.duplicate()
+	largest.sort_custom(func(a, b): return int(a["seats"]) > int(b["seats"]))
+	var whole: String = "Against: " + ", ".join(largest.map(func(b): return "%s %d" % [str(b["label"]), int(b["seats"])]))
+	if not against.is_visible_in_tree() or against.text != whole or marks.is_ancestor_of(against) or against.clip_text \
+			or against.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING or against.get_visible_line_count() < against.get_line_count():
+		return _fail("who votes against on the card: shown %s, '%s' (want '%s'), in the row %s, cut %s" % [against.is_visible_in_tree(), against.text, whole, marks.is_ancestor_of(against), against.clip_text])
+	var against_said := against.text
+	if not marks.falls or marks.cost.get_theme_color("font_color") != main.Palette.MUTED or not marks.cost.tooltip_text.begins_with("The Commons would vote this down"):
+		return _fail("the card shows the price of a bill that falls as if it will be paid: falls %s, '%s'" % [marks.falls, marks.cost.tooltip_text])
+	var row_words: Array = marks.find_children("*", "Label", true, false).filter(func(l): return (l as Label).is_visible_in_tree()).map(func(l): return (l as Label).text)
+	if row_words.any(func(w): return str(w).ends_with(" left")):
+		return _fail("the vote's row still says what the capital leaves: %s" % [row_words])
+	main.close_popup()
 	main.advance(1)
 	await _settle()
 	var changes: Array = main.game.changes()
@@ -34,14 +107,56 @@ func _initialize() -> void:
 	if absf(float(main.game.latest("basic_rate")) - 0.2) > 1e-12:
 		return _fail("the basic rate changed although the bill was defeated")
 	# Stage S14.1: told once, in the month's report, not also in a notice.
-	var told := Array(main.report.lines_shown).filter(func(l): return str(l).contains(": voted down, 324 to 326"))
+	# Stage S26: the count in its one form, Format.vote ("324–326"), as the card says it.
+	var told := Array(main.report.lines_shown).filter(func(l): return str(l).contains(": voted down, 324\u2013326"))
 	if not main.report.visible or told.size() != 1 or main.notice_text().contains("voted down"):
 		return _fail("the player was not told once: report %s %s, notice %s" % [main.report.visible, main.report.lines_shown, main.notice_text()])
+	# Stage S31: this is the month after the election changed who governs (the centre-left alone, then
+	# its coalition): backing for the government is not set against the old government's. The top
+	# bar's approval and the centre show no change, and "Moved most" leaves out the approval, the
+	# coalition's total and the groups' shares.
+	var approval_key: String = main._approval_key()
+	var moved_most: Array = []
+	for section in main.report._sections:
+		if str(section[0]) == "Moved most":
+			moved_most = section[1]
+	var backing: Array = moved_most.filter(func(l): return main.backs_government(str(l.get("row", ""))))
+	var bar_moved: String = main._chip[approval_key]["button"].get_meta("change").text
+	if not main.government_changed_since(main.game.steps_done() - 1) or bar_moved != "" or main.board.centre.has("change") \
+			or not backing.is_empty() or main._chip[approval_key]["button"].accessibility_name.contains("last month"):
+		return _fail("the month after the change of government sets its approval against the last one's: top bar '%s', centre '%s', moved most %s" % [bar_moved, main.board.centre.get("change", ""), moved_most.map(func(l): return l["text"])])
+	# Stage S27: the bill's line costs nought, and the capital's account spends nothing on bills.
+	var bill_line: Array = main.report._sections[0][1]
+	var account: Array = main.report._sections[1][1] if str(main.report._sections[1][0]) == "Political capital" else []
+	if bill_line.is_empty() or float(bill_line[0].get("price", -1.0)) != 0.0 or account.is_empty() or str(account[0]["name"]).contains("bills"):
+		return _fail("the report charges a bill that fell: %s / %s" % [bill_line, account])
+	# Stage S26: in the coalition the election made, "Approval" at Parliament's head is the top
+	# bar's (the player's party), and the governing parties' total is "Coalition", another figure;
+	# the player's party's change in the parties' table wears its verdict, as on the top bar.
+	main.open_overlay("parliament")  # refreshed while it is open
+	await _settle()
+	var figures: Dictionary = main.politics.figures_shown
+	var chip_value: String = main.fmt.percent(float(main.latest_value(main._approval_key())))  # the top bar's, as it ends
+	if not main.politics.coalition or str(figures.get("polls", "")) != chip_value or not figures.has("coalition") \
+			or str(figures["coalition"]) == str(figures["polls"]) or main.politics.approval_word() != "Coalition" \
+			or main.Web.group_word != "Coalition" or not main.board.tag_detail(main.board.nodes["group:young"]).begins_with("Coalition "):
+		return _fail("the coalition's head reads %s beside the top bar's %s" % [figures, chip_value])
+	# Stage S31: Parliament's sheet in the month after the change of government: no change on the
+	# approval, the coalition's total, any party, group or place ("–" in the tables), as on the top bar.
+	var tiles_moved: Array = main.politics.find_children("*", "Label", true, false).filter(func(l): return (l as Label).is_visible_in_tree() and (l as Label).text.ends_with(" pts"))
+	var rows_moved: Array = (main.politics._group_rows + main.politics._place_rows).filter(func(g): return str(g["cells"][3].text) != "–")
+	if not tiles_moved.is_empty() or not rows_moved.is_empty():
+		return _fail("Parliament sets the new government's figures against the old: %s; rows %s" % [tiles_moved.map(func(l): return l.text), rows_moved.map(func(g): return g["cells"][3].text)])
+	var own_change: Label = main.politics._rows[0]["cells"][2]
+	if main.Palette.verdict_of(own_change) not in ["good", "bad", "nothing"] or main.Palette.verdict_of(main.politics._rows[1]["cells"][2]) not in ["", "neither", "nothing"]:
+		return _fail("the parties' changes: the player's party's is '%s', another's '%s'" % [main.Palette.verdict_of(own_change), main.Palette.verdict_of(main.politics._rows[1]["cells"][2])])
+	main.close_overlay()
+	await _settle()
 	main.open_node(main.board.policy_of("basic_rate"))
 	await _settle()
 	if not main.policy_card().chart.markers.is_empty():
 		return _fail("the chart marks a change that never took effect")
-	print("bill vote: the basic rate rise was voted down 324 to 326, the rate kept, the player told")
+	print("bill vote: the basic rate rise was voted down 324–326, the rate kept, the player told; the coalition's approval and its total named apart; the popup said: %s; on the card, a line of its own: %s" % [said, against_said])
 	quit(0)
 
 

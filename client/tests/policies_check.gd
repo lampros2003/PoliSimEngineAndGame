@@ -65,8 +65,9 @@ func _initialize() -> void:
 	if not year.get("Electric cars", 0.0) > 0.0 or not year.get("Budget balance", 0.0) < 0.0:
 		return _fail("introducing the grant, in a year: %s" % [card.year_shown])
 	var electric: float = year["Electric cars"]
-	if not card.year_heading.contains("£2,500 A CAR"):
-		return _fail("the year's heading: " + card.year_heading)
+	# Stage S21: one heading, "In a year"; the setting it is for is the one the field shows.
+	if card.year_heading != "IN A YEAR" or card.field_text("ev_grant") != "£2,500":
+		return _fail("the year's heading: %s, for %s" % [card.year_heading, card.field_text("ev_grant")])
 	# Stage S19: the vote is a tick and its count; in words under the pointer.
 	var vote: String = card._rows["ev_grant"]["vote"].tooltip_text
 	if not vote.begins_with("The Commons would pass it"):
@@ -108,7 +109,7 @@ func _initialize() -> void:
 	await process_frame
 	card = main.policy_card()
 	var names: PackedStringArray = card.level_names("planning_rules")
-	if names != PackedStringArray(["Very restrictive", "Restrictive", "As now", "Liberal", "Very liberal"]) or card.field_text("planning_rules") != "As now":
+	if names != PackedStringArray(["Very restrictive", "Restrictive", "As in 2024", "Liberal", "Very liberal"]) or card.field_text("planning_rules") != "As in 2024":
 		return _fail("planning rules offer %s, at %s" % [names, card.field_text("planning_rules")])
 	card.find_child("level_planning_rules_3", true, false).pressed.emit()
 	await _settle()
@@ -139,7 +140,7 @@ func _initialize() -> void:
 	var groups := {}
 	for g in card.year_all_groups:
 		groups[g[0]] = g[1]
-	if not groups.get("The young", 0.0) < 0.0 or not card.year_heading.contains("21 YEARS"):
+	if not groups.get("The young", 0.0) < 0.0 or card.year_heading != "IN A YEAR" or card.field_text("drinking_age") != "21 years":
 		return _fail("a drinking age of 21, in a year: %s; %s (waiting %s; %s)" % [card.year_all_groups, card.year_heading, main.game.pending(), main.notice_text()])
 	var young: float = groups["The young"]
 	main.game.cancel_lever("drinking_age")
@@ -159,19 +160,20 @@ func _initialize() -> void:
 	if not groups.get("Motorists", 0.0) < 0.0 or not receipts > 0.0 or card.field_text("fuel_duty") != "62.95p":
 		return _fail("fuel duty at 62.95p, in a year: %s; groups %s" % [card.year_shown, card.year_all_groups])
 	main.game.cancel_lever("fuel_duty")
+	main._refresh()  # stage S30.3: the board as the screen shows it once nothing waits (the engine was asked directly)
 	main.close_popup()
 	await _settle()
 	var until := Time.get_ticks_msec() + 120000
 	while not (main.board.effects.has("fuel_duty") and not main.effects_running) and Time.get_ticks_msec() < until:
 		await process_frame
-	# Pointing at it shows what it measurably moves: prices, emissions, and groups. (Motorists
-	# are four adults in five, so their approval moves much as everyone's does: the table does
-	# not single them out.)
+	# Pointing at it shows what it measurably moves: prices and emissions. Stage S30.3: and no
+	# group, since it stands where the game began with nothing waiting (a law moves a group only
+	# by its distance from there).
 	main.hover("policy:fuel_duty")
 	var fuel_links: PackedStringArray = board.linked("policy:fuel_duty")
 	main.hover("")
 	if not fuel_links.has("indicator:consumer_inflation_annual") or not (fuel_links.has("indicator:emissions") or fuel_links.has("indicator:household_emissions")) \
-			or not Array(fuel_links).any(func(k): return str(k).begins_with("group:")):
+			or Array(fuel_links).any(func(k): return str(k).begins_with("group:")):
 		return _fail("pointing at fuel duty links %s" % [fuel_links])
 	# An introduction the government cannot afford: refused, the ghost gone, the notice.
 	main.type_lever("basic_rate", 80.0)
@@ -195,9 +197,9 @@ func _initialize() -> void:
 	for i in 30:
 		await process_frame
 	var group = main.group_card()
-	var note: Label = group.find_child("estimate_note", true, false)
-	if group == null or group.estimate == "" or not group.records.is_empty() or note == null or not note.text.contains("estimate"):
-		return _fail("the motorists' popup does not say it is an estimate")
+	# Stage S31: the note "An estimate, from ..." is gone; the group still has no households.
+	if group == null or group.estimate == "" or not group.records.is_empty() or group.find_child("estimate_note", true, false) != null:
+		return _fail("the motorists' popup is not an estimate without households and without a note")
 	main.close_popup()
 	while main.effects_running:
 		await process_frame

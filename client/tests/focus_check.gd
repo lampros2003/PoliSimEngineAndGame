@@ -8,7 +8,8 @@ extends SceneTree
 ## to the first; Shift+Tab goes back), and each control that holds it shows a ring that can
 ## be seen (2 px, 3 to 1 against the ground round it). Esc then closes the card and Next
 ## month has the keyboard again (a question too: it waits on the strip, and no month runs
-## until it is answered).
+## until it is answered). Stage S24: where the last control shows its tooltip (a key gave it the
+## keyboard), the first Esc puts the tooltip away and leaves the card open, the second closes it.
 
 const Focus := preload("res://scripts/focus.gd")
 
@@ -16,6 +17,7 @@ var main: Control
 var _home: Control
 var _walked := PackedStringArray()
 var _controls := 0
+var _tooltips := 0  # stage S24: cards whose last control showed its tooltip, put away by Esc first
 
 
 func _initialize() -> void:
@@ -92,8 +94,8 @@ func _initialize() -> void:
 		await _settle()
 	while main.effects_running:
 		await process_frame
-	print("focus: Tab through %s: %d controls, each reached once in the order its card is built, ringed, and never left for the board; Shift+Tab back; Esc closes each and Next month has the keyboard again; a popup over The Budget closes first, back to its line; a question %s" % [
-		", ".join(_walked), _controls, "walked the same way" if asked else "did not come in 14 months"])
+	print("focus: Tab through %s: %d controls, each reached once in the order its card is built, ringed, and never left for the board; Shift+Tab back; Esc closes each and Next month has the keyboard again; a popup over The Budget closes first, back to its line; a question %s; %d tooltip%s shown by Shift+Tab, put away by Esc with the card left open" % [
+		", ".join(_walked), _controls, "walked the same way" if asked else "did not come in 14 months", _tooltips, "" if _tooltips == 1 else "s"])
 	quit(0)
 
 
@@ -137,6 +139,14 @@ func _walk(what: String, open: Callable, card_of: Callable, is_open: Callable, c
 	await _key(KEY_TAB, true)
 	if root.gui_get_focus_owner() != list[-1]:
 		return "%s: Shift+Tab from the first control is on %s, not the last" % [what, _name(card, root.gui_get_focus_owner())]
+	# Stage S24: a control a key gives the keyboard shows its tooltip (focus.gd); Esc then puts the
+	# tooltip away and nothing else: the card stays open with the keyboard where it was.
+	if Focus.showing_for() != null:
+		await _key(KEY_ESCAPE)
+		await _frames(4)
+		if Focus.showing_for() != null or not is_open.call() or root.gui_get_focus_owner() != list[-1]:
+			return "%s: Esc over a tooltip: tooltip showing %s, card open %s, the keyboard on %s" % [what, Focus.showing_for() != null, is_open.call(), _name(card, root.gui_get_focus_owner())]
+		_tooltips += 1
 	await _key(KEY_ESCAPE)
 	await _frames(6)
 	if closes:

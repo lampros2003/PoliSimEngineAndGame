@@ -12,21 +12,8 @@ preset = "central"
 parliament_months = 7
 vote_tenure_effect = -0.9
 
+# Stage S23: the game's board and words are the 2025 scenario's (its [play], laid under this
+# file's own entries, of which there are none: the election month and the weight of time in
+# office are the [params] above, which are this test's own).
 [play]
-country = "United Kingdom"
-currency_symbol = "£"
-start = "2025-01"
-amounts = "year"
-headline = ["gdp", "unemployment_rate", "government_support"]
-
-[play.politics]
-intention = "vote_intention"
-seats = "seats"
-projected = "projected_seats"
-governing = "governing"
-support = "government_support"
-turnout = "turnout"
-election = "election_now"
-months_to_election = "months_to_election"
-player = "player_governs"
-majority = 326
+from = "2025.toml"

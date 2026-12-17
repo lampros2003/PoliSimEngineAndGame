@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
-from engine import Simulation, load_model  # noqa: E402
+from engine import Simulation, load_model, run_side_by_side  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 UK = ROOT / "models" / "uk"
@@ -193,10 +193,12 @@ class BorrowingCliff(unittest.TestCase):
     def test_borrowing_just_under_the_old_line_no_longer_escapes(self):
         # Pensions and benefits a fifth higher, borrowed: about 1.1 points above the start by the
         # third year, under S13.8's line of 1.2. Most seeds now meet the crisis before the election.
+        # Stage S31: the twelve seeds are independent, so they run side by side (three served
+        # processes); the asserts are as before, in the order of the seeds.
+        commands = {1: {"benefits_bill": setting("benefits_bill", 1.22)}}
+        runs = run_side_by_side(UK, range(1, 13), lambda m, seed: Simulation(m, seed=seed, params=PARAMS, commands=commands).run(54))
         met = 0
-        for seed in range(1, 13):
-            sim = Simulation(model(), seed=seed, params=PARAMS, commands={1: {"benefits_bill": setting("benefits_bill", 1.22)}})
-            rows = sim.run(54)
+        for rows in runs:
             self.assertLess(max(r["borrowing_gap"] for r in rows), 0.012)
             met += any(r["gilt_crisis_open"] for r in rows)
         self.assertGreaterEqual(met, 6)

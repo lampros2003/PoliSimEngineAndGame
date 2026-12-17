@@ -1,8 +1,10 @@
 extends SceneTree
-## Stage S7.4: a game in another language. From the start screen, picks Valmora, which
-## has a French text (models/valmora/text/fr.toml), and French; checks that the budget and
-## the policy panel use the French words, that the UK offers no French, and that a saved
-## game loads in French too. --save=PATH is where the test saves.
+## Stage S7.4: a game in another language. Starts Valmora, which has a French text
+## (models/valmora/text/fr.toml), in French; checks that the budget and the policy panel use
+## the French words, and that a saved game loads in French too. --save=PATH is where the test
+## saves. Stage S32: the game is English and the start screen offers no language, so the check
+## passes French itself, through the start screen's signal, with Valmora's path (Valmora is
+## not listed).
 
 var main: Control
 
@@ -18,13 +20,9 @@ func _initialize() -> void:
 	var screen = main.start_screen
 	if screen == null:
 		return _fail("the start screen is not shown")
-	if screen.choose_language("fr"):
-		return _fail("French is offered for the UK, which has no French text")
-	screen._choice.select(1)
-	screen._choice.item_selected.emit(1)
-	if not screen._language.visible or not screen.choose_language("fr"):
-		return _fail("French is not offered for Valmora")
-	screen._new.pressed.emit()
+	if screen.find_child("language_choice", true, false) != null:
+		return _fail("the start screen offers a language")
+	screen.chosen.emit(main.find_file("models/valmora/scenarios/term.toml"), PackedStringArray(), false, "fr")
 	await _settle()
 	if not main.started:
 		return _fail("the game did not start: %s" % main.notice_text())
@@ -41,7 +39,7 @@ func _initialize() -> void:
 	await _settle()
 	if not _budget_says("Impôt sur le revenu"):
 		return _fail("the loaded game is not in French")
-	print("language: Valmora in French from the start screen, budget and policy panel, and after a load")
+	print("language: no language on the start screen; Valmora in French, budget and policy panel, and after a load")
 	quit(0)
 
 

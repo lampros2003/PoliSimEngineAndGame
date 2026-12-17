@@ -1,6 +1,7 @@
 """The statistics audit (stage S15.2, docs/S15-PLAN.md, "Statistics").
 
     python tools/uk/audit.py            writes models/uk/STATISTICS.md
+    python tools/uk/audit.py --out DIR  writes DIR/STATISTICS.md instead
 
 For every indicator on the 2025 board ([play.web]): how many of the player's policies move it
 by a noticeable amount in a year, and what it feeds. Each policy (its first lever) is moved
@@ -88,6 +89,11 @@ def feeds(model, rows):
 
 
 def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    # Stage S26: --out writes elsewhere, so tests/test_generated.py can compare with what is committed.
+    parser.add_argument("--out", type=Path, default=ROOT / "models" / "uk", help="folder for STATISTICS.md")
+    args = parser.parse_args()
     scenario = load_scenario(SCENARIO)
     model = scenario.model
     rows, policies = board()
@@ -116,7 +122,8 @@ def main() -> None:
              "| Area | Statistic | Policies that move it | Which (first five) | Feeds |", "|---|---|---:|---|---|"]
     for area, r in rows:
         lines.append(f"| {area} | `{r}` | {len(movers[r])} | {', '.join(movers[r][:5])} | {', '.join(fed[r]) or 'nothing'} |")
-    out = ROOT / "models" / "uk" / "STATISTICS.md"
+    args.out.mkdir(parents=True, exist_ok=True)
+    out = args.out / "STATISTICS.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
 

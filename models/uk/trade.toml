@@ -44,7 +44,7 @@ type = "real"
 unit = "1"
 default = 0.0
 range = [0.0, 0.5]
-doc = "Tariffs and other barriers on imports from this partner, as a share of their price; it retaliates in kind"
+doc = "Tariffs and other barriers on imports from this partner, as a share of their price. It retaliates in kind"
 
 [lever.trade_barrier_united_states]
 label = "Trade barriers with the United States"
@@ -53,7 +53,7 @@ type = "real"
 unit = "1"
 default = 0.0
 range = [0.0, 0.5]
-doc = "Tariffs and other barriers on imports from this partner, as a share of their price; it retaliates in kind"
+doc = "Tariffs and other barriers on imports from this partner, as a share of their price. It retaliates in kind"
 
 [lever.trade_barrier_china]
 label = "Trade barriers with China"
@@ -62,7 +62,7 @@ type = "real"
 unit = "1"
 default = 0.0
 range = [0.0, 0.5]
-doc = "Tariffs and other barriers on imports from this partner, as a share of their price; it retaliates in kind"
+doc = "Tariffs and other barriers on imports from this partner, as a share of their price. It retaliates in kind"
 
 [lever.trade_barrier_rest_of_world]
 label = "Trade barriers with the rest of the world"
@@ -71,7 +71,7 @@ type = "real"
 unit = "1"
 default = 0.0
 range = [0.0, 0.5]
-doc = "Tariffs and other barriers on imports from this partner, as a share of their price; it retaliates in kind"
+doc = "Tariffs and other barriers on imports from this partner, as a share of their price. It retaliates in kind"
 
 [state.partner_index]
 label = "Demand for UK exports by partner (first month = 1)"

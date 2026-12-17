@@ -12,6 +12,7 @@
 //!
 //! `polisim serve` drives one run line by line for tests and tools (docs/spec/09-serve.md).
 
+mod game;
 mod json;
 mod play;
 mod serve;
@@ -29,6 +30,7 @@ usage: polisim run <scenario.toml> [options]
        polisim play <scenario.toml> [--seed N] [--resume FILE]
        polisim serve <scenario.toml | model folder> [--mod DIR]... [--seed N] [--preset P]
        polisim text <scenario.toml> [LANGUAGE]
+       polisim game <scenario.toml> [--mod DIR]... [--language L] [--load FILE] [--steps N] [--save FILE]
        polisim version
 
 options:
@@ -53,7 +55,11 @@ Values are TOML. An error is {\"error\": message, \"kind\": model|formula|run|re
 See docs/spec/09-serve.md.
 
 polisim text lists the languages a scenario's model and mods have text in, or, given one,
-what the model has words for that the language does not translate (exit 1 if anything).";
+what the model has words for that the language does not translate (exit 1 if anything).
+
+polisim game plays a game as the client does (a saved game of the client's, mods chosen,
+a language): it opens the scenario or loads FILE, runs N months, prints each month's state
+hash, and saves the game.";
 
 #[derive(Default)]
 struct Options {
@@ -139,7 +145,9 @@ fn run(options: Options) -> Result<ExitCode, String> {
                 return Err("--seed cannot be combined with --resume: the seed comes from the save".to_string());
             }
             let bytes = std::fs::read(file).map_err(|e| format!("cannot read {}: {e}", file.display()))?;
-            let mut sim = Simulation::resume(Arc::clone(&model), &bytes).map_err(|e| e.to_string())?;
+            // Stage S29: the refusal names the save file.
+            let mut sim =
+                Simulation::resume(Arc::clone(&model), &bytes).map_err(|e| format!("{}: {e}", file.display()))?;
             sim.set_commands(scenario.commands.clone());
             sim
         }
@@ -156,7 +164,9 @@ fn run(options: Options) -> Result<ExitCode, String> {
         sim.set_profiling(true);
     }
     let steps = options.steps.unwrap_or(scenario.steps);
-    let mut rows = Vec::with_capacity(steps as usize);
+    // Stage S29: a scenario's `steps` is read from a file, so it does not size the allocation
+    // (a scenario asking for 10^18 steps runs until it fails, never aborts for want of memory).
+    let mut rows = Vec::with_capacity(steps.min(10_000) as usize);
     let mut failure = None;
     let started = Instant::now();
     for _ in 0..steps {
@@ -270,6 +280,7 @@ fn main() -> ExitCode {
         Some("play") => parse_options(&args[1..]).and_then(play_session).map(|()| ExitCode::SUCCESS),
         Some("serve") => serve::serve(&args[1..]),
         Some("text") => text_check(&args[1..]),
+        Some("game") => game::game(&args[1..]),
         Some("version") => {
             println!("polisim {}", polisim_core::VERSION);
             Ok(ExitCode::SUCCESS)

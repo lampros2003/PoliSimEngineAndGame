@@ -20,6 +20,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      # Stage S31: the build products of the dependencies are kept between runs.
+      - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -32,13 +34,13 @@ jobs:
       - name: Build the runner
         run: cargo build --release
       - name: Behaviour tests on the engine
-        run: python -m unittest discover -s tests
+        # Stage S31: the test modules run in parallel processes (tools/run_tests.py); the
+        # plain `python -m unittest discover -s tests` runs the same tests one after another.
+        run: python tools/run_tests.py
       - name: The recorded state hashes, through the runner
         run: python tools/record_goldens.py --check
-      - name: The UK hindcast reproduces its committed results
-        # Its inputs use the platform's exp and log, so it is checked on one platform.
-        if: runner.os == 'Linux'
-        run: python tools/uk/hindcast.py --check
+      # Stage S31: the UK hindcast's committed results are checked by tests/test_generated.py
+      # (on Linux, where its exp and log agree), so it has no step of its own.
 
   client:
     # The game client: build the engine library, let Godot register it, play 60 scripted
@@ -53,6 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -97,5 +100,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bench/s0
       - name: Build and run
         run: cargo run --release --manifest-path bench/s0/Cargo.toml

@@ -41,6 +41,9 @@ pub struct Entry {
     pub player: bool,
     /// The `group` key: where a policy panel lists it (empty for none).
     pub group: String,
+    /// The `icon` key: the pictogram a client may draw it with, by name (empty for none).
+    /// Presentation only: the engine never reads it.
+    pub icon: String,
     /// Format 1 (S5.4): "left" or "right" for a lever whose changes are bills, else "".
     pub leaning: String,
     /// Stage S7.3: "good" or "bad" for a situation, else "".
@@ -51,6 +54,12 @@ pub struct Entry {
     /// Stage S10.5: for an element a lag makes (its var and its chain of states), the
     /// lag's name, else "". Interfaces show the var and may leave the states out.
     pub lag: String,
+    /// Stage S23: the `plain` key: a value in no unit that is a number of its own (an index,
+    /// a score), not a share or a rate, which interfaces show as a percentage. Presentation
+    /// only, like `icon`.
+    pub plain: bool,
+    /// Stage S23: what a plain number is measured in, when `plain` names it ("hours"), else "".
+    pub measure: String,
     /// Format 1: the value's dimensions, by name.
     pub dims: Vec<String>,
     /// Stage S6.1: what this value's formula reads this step, and through `prev()`; for an
@@ -255,10 +264,13 @@ impl Catalogue {
                     && !d.spec.contains_key("dilemma")
                     && d.spec.get("player").and_then(|v| v.as_bool()).unwrap_or(true),
                 group: text("group").unwrap_or_default(),
+                icon: text("icon").unwrap_or_default(),
                 leaning: text("leaning").unwrap_or_default(),
                 situation: if d.kind == Kind::State { text("situation").unwrap_or_default() } else { String::new() },
                 dilemma: text("dilemma").unwrap_or_default(),
                 lag: text("lag").unwrap_or_default(),
+                plain: d.spec.get("plain").is_some_and(|v| v.as_bool().unwrap_or(true)),
+                measure: text("plain").map(|m| m.trim().to_string()).unwrap_or_default(),
                 dims: d.dims.iter().map(|x| model.dims[*x].name.clone()).collect(),
                 inputs: Vec::new(),
                 lagged_inputs: Vec::new(),

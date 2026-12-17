@@ -150,7 +150,43 @@ impl<'a> Builder<'a> {
                 (dstrides[at], self.model.dims[*d].size(), tstrides[k])
             })
             .collect();
-        (0..cells).map(|c| parts.iter().map(|(ds, size, ts)| ((c / ds) % size) * ts).sum::<usize>() as u32).collect()
+        // Stage S31: cell c's position along a dimension is (c / stride) % size; it is counted
+        // up cell by cell instead of divided out.
+        let mut flat = vec![0usize; cells];
+        for &(ds, size, ts) in &parts {
+            let (mut pos, mut run) = (0usize, 0usize);
+            for f in flat.iter_mut() {
+                *f += pos * ts;
+                run += 1;
+                if run == ds {
+                    run = 0;
+                    pos += 1;
+                    if pos == size {
+                        pos = 0;
+                    }
+                }
+            }
+        }
+        flat.into_iter().map(|f| f as u32).collect()
+    }
+
+    /// Stage S31: for each of `cells` cells, its member along a dimension of `size` members
+    /// from `first` with stride `stride` in the scope, as `coord()` gives it.
+    fn coords_over_scope(cells: usize, stride: usize, size: usize, first: i64) -> Vec<i64> {
+        let mut table = Vec::with_capacity(cells);
+        let (mut pos, mut run) = (0usize, 0usize);
+        for _ in 0..cells {
+            table.push(first + pos as i64);
+            run += 1;
+            if run == stride {
+                run = 0;
+                pos += 1;
+                if pos == size {
+                    pos = 0;
+                }
+            }
+        }
+        table
     }
 
     fn push_table<T>(list: &mut Vec<T>, item: T) -> Check<u16> {
@@ -872,7 +908,7 @@ impl<'a> Builder<'a> {
                 let (size, first) = (info.size(), info.first.unwrap_or(0));
                 let stride = self.strides(&self.scope)[at];
                 let cells = self.model.cell_count(&self.scope);
-                let table: Vec<i64> = (0..cells).map(|c| first + ((c / stride) % size) as i64).collect();
+                let table = Self::coords_over_scope(cells, stride, size, first);
                 let index = Self::push_table(&mut self.coords, table)?;
                 let d = self.reg(Ty::Int);
                 self.ops.push(Op::Coord(d, index));

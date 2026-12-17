@@ -3,6 +3,7 @@ extends PanelContainer
 ## the player follow any input to its own causes.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 const Bar := preload("res://scripts/bar.gd")
 const LeverPanel := preload("res://scripts/lever_panel.gd")  # stage S20: its pictogram helpers
 
@@ -14,6 +15,11 @@ signal changed
 
 ## The width kept for "Compare" at the end of a row, so the figures before it line up.
 const COMPARE_WIDTH := 72.0
+## Stage S30: a row's name (it wraps onto two lines), the least of its bar and its figure, so the
+## card fits beside the board's centre (popup.gd NARROWEST).
+const NAME_WIDTH := 208.0
+const BAR_LEAST := 88.0
+const FIGURE_WIDTH := 88.0
 
 var fmt: RefCounted
 var entries := {}  # name -> catalogue entry
@@ -68,7 +74,7 @@ func _init() -> void:
 	head.visible = false
 	_crumbs = Label.new()
 	_crumbs.add_theme_color_override("font_color", Palette.MUTED)
-	_crumbs.add_theme_font_size_override("font_size", Palette.SMALL)
+	Palette.set_type(_crumbs, "caption")  # stage S29: by its kind
 	_crumbs.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_crumbs.visible = false
 	box.add_child(_crumbs)
@@ -87,7 +93,7 @@ func _init() -> void:
 	_effect_on.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_columns.add_child(_effect_on)
 	_compare_gap = Control.new()
-	_compare_gap.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
+	_compare_gap.custom_minimum_size = Vector2(Palette.em(COMPARE_WIDTH), 0)
 	_columns.add_child(_compare_gap)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -96,13 +102,23 @@ func _init() -> void:
 	_note = Label.new()
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.add_theme_color_override("font_color", Palette.MUTED)
-	_note.add_theme_font_size_override("font_size", Palette.SMALL)
+	Palette.set_type(_note, "caption")
 	_note.visible = false
 	box.add_child(_note)
 
 
+## Stage S21: a statistic by the name the board gives it ("GDP", "The young"), where the board
+## shows it; else by the model's ("Output (GDP)" stood under a popup titled "GDP").
 func label_of(name: String) -> String:
-	return str(entries.get(name, {}).get("label", name))
+	if _board_names.is_empty():
+		for node in LeverPanel._board_nodes(self).values():
+			if str(node.get("kind", "")) in ["indicator", "group"] and str(node.get("name", "")) != "":
+				_board_names[str(node["name"])] = str(node.get("label", ""))
+	var shown := str(_board_names.get(name, ""))
+	return shown if shown != "" else str(entries.get(name, {}).get("label", name))
+
+
+var _board_names := {}  # entry name -> the board's label for it (filled once on the screen)
 
 
 ## Stage S10.5: for `x__k`, a state a lag `x` makes, what the lag follows and `k`: the
@@ -119,7 +135,7 @@ func lag_part(symbol: String) -> Array:
 
 func show_waiting(name: String) -> void:
 	_title.text = label_of(name)
-	_say("Working it out…", false)
+	_say("Loading…", false)
 
 
 func show_error(name: String, message: String) -> void:
@@ -186,7 +202,7 @@ func show_explanation(e: Dictionary) -> void:
 			# Stage S19: a level that builds on itself (a waiting list, a debt) has its own earlier
 			# move among its inputs: what it would have done with everything else as the month
 			# before. Under the statistic's own name that read as the headline said twice.
-			line["text"] = "Carried over"
+			line["text"] = "Unchanged"
 		elif symbol != "":
 			line["follow"] = str(input_entry.get("kind", "")) in ["var", "flow", "state", "account"]
 			# Stage S20: a policy's setting is named by what changed in it ("Basic rate 20.0% →
@@ -195,7 +211,7 @@ func show_explanation(e: Dictionary) -> void:
 			if str(input_entry.get("kind", "")) == "lever" and lagged.is_empty() and not part["lagged"] and part["now"] != null and part["before"] != null \
 					and not is_equal_approx(float(part["now"]), float(part["before"])):
 				line["text"] = "%s %s → %s" % [label_of(symbol), fmt.value(input_entry, part["before"], false, false), fmt.value(input_entry, part["now"], false, false)]
-			line["tip"] = "%s\nnow %s, before %s" % [str(input_entry.get("doc", "")), fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
+			line["tip"] = "Now %s, before %s" % [fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
 			line["row"] = str(input_entry.get("row", ""))
 		line["symbol"] = symbol
 		lines.append(line)
@@ -206,11 +222,13 @@ func show_explanation(e: Dictionary) -> void:
 		lines.append({"text": "Other", "symbol": "", "effect": rest, "tip": "", "follow": false, "row": ""})
 		biggest = maxf(biggest, absf(rest))
 	var comparing := lines.any(func(l): return l["row"] != "")
-	var widest := 110.0
+	var widest := Palette.em(FIGURE_WIDTH)  # stage S30: as a group card's figures (was 110)
 	if is_inside_tree():
 		var font := get_theme_font("font", "Label")
 		for line in lines:
-			widest = maxf(widest, ceilf(font.get_string_size(fmt.change_in(entry, line["effect"], unit), HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "Label")).x))
+			# Stage S25: and the room of the verdict's mark before it (Palette.verdict), inside the column.
+			widest = maxf(widest, ceilf(font.get_string_size(fmt.change_in(entry, line["effect"], unit), HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "Label")).x)
+				+ Palette.mark_room(get_theme_font_size("font_size", "Label")))
 	for line in lines:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
@@ -219,17 +237,18 @@ func show_explanation(e: Dictionary) -> void:
 		name_button.theme_type_variation = "ReportLine"  # stage S13.6: tinted under the pointer
 		name_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Stage S14.5: a long name wraps onto a second line, never cut.
-		name_button.custom_minimum_size = Vector2(230, 0)
-		name_button.size_flags_horizontal = Control.SIZE_FILL
+		name_button.custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)  # stage S29: columns in ems
+		name_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # stage S30: the room a wider card has, shared with the bar
 		name_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_button.disabled = not line["follow"]
-		name_button.tooltip_text = line["tip"]
+		Focus.tip(name_button, line["tip"])
+		name_button.accessibility_name = "%s, %s" % [line["text"], fmt.change_in(entry, line["effect"], unit)]  # stage S24: with its figure
 		if line["follow"]:
 			# Stage S20: a row that opens its own causes is in the blue of a link (in ink it read
 			# as a label, beside "Other" and "Carried over", which open nothing).
-			name_button.add_theme_color_override("font_color", Palette.BLUE)
+			name_button.add_theme_color_override("font_color", Palette.BLUE)  # a link: the row opens its own causes
 			name_button.add_theme_color_override("font_hover_color", Palette.LINK_HOVER)
-			name_button.add_theme_color_override("font_focus_color", Palette.BLUE)
+			name_button.add_theme_color_override("font_focus_color", Palette.BLUE)  # a link: the row opens its own causes
 			name_button.add_theme_color_override("font_pressed_color", Palette.LINK_HOVER)
 			var target: String = line["symbol"]
 			name_button.pressed.connect(func() -> void: follow.emit(target))
@@ -238,7 +257,7 @@ func show_explanation(e: Dictionary) -> void:
 			LeverPanel.with_pictogram(name_button, LeverPanel.group_pictogram(self, line["symbol"]))
 		row.add_child(name_button)
 		var bar := Bar.new()
-		bar.custom_minimum_size = Vector2(100, 18)
+		bar.least = Palette.em(BAR_LEAST)  # stage S30: not bar.gd's 160, which made the card 664 wide
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.set_better(better)
@@ -251,25 +270,28 @@ func show_explanation(e: Dictionary) -> void:
 		amount.clip_text = true
 		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		amount.text = fmt.change_in(entry, line["effect"], unit)
+		# Stage S22: the figure in its bar's colour, and again when `better` comes (bar.gd).
+		bar.figure = amount
 		row.add_child(amount)
 		if line["row"] != "":
 			var plot := Button.new()
 			plot.text = "Compare"
+			plot.accessibility_name = "Compare with %s" % line["text"]  # stage S24: which, to a reader hearing one of many
 			plot.theme_type_variation = "Link"
-			plot.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
+			plot.custom_minimum_size = Vector2(Palette.em(COMPARE_WIDTH), 0)
 			plot.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			var input_row: String = line["row"]
 			plot.pressed.connect(func() -> void: chart.emit(input_row))
 			row.add_child(plot)
 		elif comparing:
 			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(COMPARE_WIDTH, 0)
+			gap.custom_minimum_size = Vector2(Palette.em(COMPARE_WIDTH), 0)
 			row.add_child(gap)
 		_rows.add_child(row)
 	_effect_on.text = ("Effect on " + (subject if subject != "" else label_of(name))).to_upper()
 	_compare_gap.visible = comparing
 	_columns.visible = not lines.is_empty()
-	_note.text = "This is %s." % e["note"] if str(e.get("note", "")) != "" else ""
+	_note.text = ""  # Stage S31: the note "This is ..." is no longer shown
 	_note.visible = _note.text != ""
 	worth_showing = not lines.is_empty() or _note.visible
 	changed.emit()

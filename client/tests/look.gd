@@ -8,7 +8,7 @@ extends SceneTree
 ## popup first (and --then=N plays N more months), --dilemma=1 leaves the question on screen, --effects=1 waits for the measured
 ## effects table first (for hover links). Stage S13.4: --node=group:KEY opens a group's
 ## popup, and --household=N then opens its Nth household's account. Stage S13.6: --report=1
-## shows the month's report, --guide=N the guide's Nth step. Stage S14.1: --key=1 the key.
+## shows the month's report. Stage S14.1: --key=1 the key.
 ## Stage S15.1: --add=1|KEY the Add policy sheet, --search=WORDS (+ for a space) the search,
 ## --situation=NAME a situation lit on its node. Stage S13.5: --introduce and
 ## --draft (below). For a person to look at; needs a
@@ -91,7 +91,7 @@ func _initialize() -> void:
 		main.open_indicator(str(args["entry"]))
 	if args.has("hover"):
 		main.hover(str(args["hover"]))
-	# Stage S13.6: --report=1 shows the last month's report, --guide=N the guide's Nth step.
+	# Stage S13.6: --report=1 shows the last month's report.
 	if args.has("report"):
 		main.report.reopen()
 	# Stage S15.1: --add=1 (or --add=KEY) the Add policy sheet; --search=WORDS the search
@@ -115,10 +115,6 @@ func _initialize() -> void:
 	# Stage S14.1: --key=1 shows the key.
 	if args.has("key"):
 		main.show_key()
-	if args.has("guide"):
-		main.show_guide(false)
-		for i in int(args["guide"]) - 1:
-			main.guide.next()
 	await _settle()
 	for i in 60:
 		await process_frame

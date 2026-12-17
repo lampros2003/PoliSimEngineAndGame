@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
-from engine import Simulation, load_model  # noqa: E402
+from engine import Simulation, load_model, run_side_by_side  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 UK = ROOT / "models" / "uk"
@@ -50,13 +50,6 @@ def model():
 def run(name: str, steps: int = YEAR):
     """The simulation and its rows with a run's policies set from the start."""
     sim = Simulation(model(), seed=SEED, levers=dict(RUNS[name]) or None)
-    return sim, sim.run(steps)
-
-
-@functools.lru_cache(maxsize=None)
-def extreme(end: int, steps: int = FIVE_YEARS):
-    """Every policy at one end of its range (0 the bottom, 1 the top) for five years."""
-    sim = Simulation(model(), seed=SEED, levers={k: spec["range"][end] for k, spec in LEVERS.items()})
     return sim, sim.run(steps)
 
 
@@ -255,8 +248,10 @@ class Extremes(unittest.TestCase):
     (the engine checks them), the levers stay put, and the indicators stay in bounds."""
 
     def test_nothing_explodes(self):
-        for end in (0, 1):
-            sim, rows = extreme(end)
+        # Stage S31: the two ends are independent runs, so they run side by side.
+        both = run_side_by_side(UK, (0, 1), lambda m, end: Simulation(
+            m, seed=SEED, levers={k: spec["range"][end] for k, spec in LEVERS.items()}).run(FIVE_YEARS))
+        for end, rows in zip((0, 1), both):
             self.assertEqual(len(rows), FIVE_YEARS)
             for name, spec in LEVERS.items():
                 expected = spec["range"][end]

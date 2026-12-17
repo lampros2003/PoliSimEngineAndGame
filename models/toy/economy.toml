@@ -302,7 +302,7 @@ type = "money"
 unit = "GBP/month"
 phase = "firms"
 expr = "consumption_total + gov_spending"
-doc = "Expenditure measure at market prices"
+doc = "The value of everything the country makes, counted as spending"
 
 # ================================================================= phase: government
 

@@ -8,7 +8,7 @@
 //! Session file, all integers little-endian, text as a `u16` length plus UTF-8:
 //!
 //! ```text
-//! "PSIMSESS"   format u32 (4)
+//! "PSIMSESS"   format u32 (7)
 //! mods         version 3: u32 count; each mod the player chose beyond the scenario's own,
 //!              as its folder (text)
 //! engine save  u64 length + bytes (see save.rs)
@@ -25,7 +25,16 @@
 //!              u32 lever count; per lever: lever text, step f64, then u8 0 and the changed
 //!              outlook, or u8 1, 2 or 3 (a model, formula or run error) and its text
 //! outlook      hash 32 bytes; one value per row name; then each cell, f64
+//! before       version 6: u8 0 (none) or 1, then u64 length + an engine save of the run
+//!              one step before (see save.rs), which loading steps once again
+//! election     version 7: u8 0 (none) or 1, then: steps done after it u64; u32 count; each
+//!              name text, then the cells after it and before it, each u64 length, f64 each
+//! checksum     version 8 (stage S29): 32 bytes, SHA-256 of every byte before it
 //! ```
+//!
+//! Stage S29: a saved game's history, latest values and changes are shown as they are read,
+//! so a bit turned in one of them used to show a wrong figure without a word; the checksum
+//! refuses any change, and a file cut short anywhere.
 //!
 //! A raw value is a tag (0 whole number, 1 real, 2 true/false, 3 text) and its bytes; a
 //! value is a tag (0 whole number, 1 real, 2 true/false) and its bytes.
@@ -34,6 +43,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+use rayon::prelude::*;
+use sha2::{Digest, Sha256};
 
 use toml::{Table as Toml, Value};
 
@@ -50,8 +62,21 @@ const MAGIC: &[u8; 8] = b"PSIMSESS";
 /// 0: before S4.5; 1 adds dimensioned values' cells (a version 0 game loads without them);
 /// 2 adds each policy change's vote in the legislature (S5.4; older games count every
 /// change as passed). 3 adds the mods chosen; 4 each change's cost in political capital and whether
-/// it was refused (S12.4); 5 the effects table kept (S14.3; older games load without one).
-const SAVE_VERSION: u32 = 5;
+/// it was refused (S12.4); 5 the effects table kept (S14.3; older games load without one);
+/// 6 the run a month before the save (S21; older games load without the last month's
+/// per-record results until a month has run); 7 the legislature as the last election left it
+/// (S23; older games load without it); 8 a checksum of the file at its end (S29).
+const SAVE_VERSION: u32 = 8;
+
+/// Stage S23: the last election, for what the end of a term says of it after a load: the
+/// month it was held in (as steps done after it) and the legislature's seats and who governs,
+/// as cells after that month and before it. An election is a month in which either changed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Election {
+    pub steps_done: u64,
+    /// The legislature's `seats` and `governing` values, by name: (after, before).
+    pub cells: BTreeMap<String, (Vec<f64>, Vec<f64>)>,
+}
 
 /// A lever change that has taken effect.
 #[derive(Clone, Debug, PartialEq)]
@@ -186,6 +211,22 @@ pub struct Forecast {
     pub changed: Outlook,
 }
 
+/// Stage S28: what each answer to a question open now would do, played as the game would play
+/// it: each answer given (with the changes waiting, as any look ahead applies them) and the
+/// months run, every answer on a copy of the game of its own, month by month together, until
+/// the months asked for have run or, after a month, a question is open that nobody has answered
+/// in any of them: there the game would stop and ask it, so the figures stop there too, the
+/// same month for every answer (a later question's answer is never assumed). `months` is how
+/// many ran: 0 when another question waits now, unanswered, besides this one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Answers {
+    pub months: u64,
+    /// The question that would stop the game after `months` ("" when every month asked for ran).
+    pub next: String,
+    /// One outlook per answer, in the order of the answers (none when `months` is 0).
+    pub outlooks: Vec<Outlook>,
+}
+
 /// Stage S13.1: one line of the effects table: a lever, the signed step it was moved by
 /// (stored units: money in minor units; a true/false lever 1 or -1), and the forecast, or
 /// why there is none.
@@ -290,6 +331,80 @@ impl Fork {
         Ok(Some(Forecast { months, as_is, changed }))
     }
 
+    /// Stage S28: [`Answers`] for the question `dilemma`, open now, from this fork; `None` once
+    /// `stop` says so (asked before each month).
+    pub fn answers(self, dilemma: &str, months: u64, stop: &(dyn Fn() -> bool + Sync)) -> Result<Option<Answers>> {
+        if months == 0 {
+            return sim_err("a look ahead needs at least one month");
+        }
+        let model = self.sim.model();
+        let Some(question) = model.dilemmas.iter().find(|d| d.name == dilemma) else {
+            return model_err(format!("{dilemma:?} is not a question"));
+        };
+        if self.sim.scalar(&format!("{dilemma}_open")) != Some(Val::B(true)) {
+            return sim_err(format!("dilemma {dilemma} is not open"));
+        }
+        let count = question.options.len() as i64;
+        let mut given = self.waiting.clone();
+        given.retain(|(l, _)| l != dilemma);
+        given.push((dilemma.to_string(), Val::I(1)));
+        // Another question waiting now, unanswered: the game runs no month until it is answered.
+        if let Some(other) = Fork::question_waiting(&self.sim, &given) {
+            return Ok(Some(Answers { months: 0, next: other, outlooks: Vec::new() }));
+        }
+        let mut branches = Vec::with_capacity(count as usize);
+        for k in 1..=count {
+            let mut sim = self.sim.fork();
+            *given.last_mut().expect("the answer") = (dilemma.to_string(), Val::I(k));
+            sim.put_levers(&given)?;
+            branches.push(sim);
+        }
+        let (mut ran, mut next) = (0, String::new());
+        while ran < months {
+            if ran > 0
+                && let Some(question) = branches.iter().find_map(|sim| Fork::question_waiting(sim, &[]))
+            {
+                next = question;
+                break;
+            }
+            if stop() {
+                return Ok(None);
+            }
+            // Stage S31: a month stopped part-way in any branch stops the look ahead.
+            let ran_all = branches
+                .par_iter_mut()
+                .map(|sim| {
+                    if !sim.advance_until(stop)? {
+                        return Ok(false);
+                    }
+                    sim.row_values()?;
+                    Ok(true)
+                })
+                .collect::<Result<Vec<bool>>>()?;
+            if ran_all.contains(&false) {
+                return Ok(None);
+            }
+            ran += 1;
+        }
+        let outlooks = branches.iter().map(Fork::outlook).collect::<Result<Vec<_>>>()?;
+        Ok(Some(Answers { months: ran, next, outlooks }))
+    }
+
+    /// Stage S28: the first question (in the model's order) open in `sim` with no answer for its
+    /// next step, among `given` (levers set at once) or its commands: one the game would stop for.
+    fn question_waiting(sim: &Simulation, given: &[(String, Val)]) -> Option<String> {
+        let next = sim.steps_done();
+        let commands = sim.commands();
+        sim.model()
+            .dilemmas
+            .iter()
+            .filter(|d| sim.scalar(&format!("{}_open", d.name)) == Some(Val::B(true)))
+            .find(|d| {
+                !given.iter().any(|(l, _)| *l == d.name) && !commands.iter().any(|(s, l, _)| *s == next && *l == d.name)
+            })
+            .map(|d| d.name.clone())
+    }
+
     fn go(
         mut sim: Simulation,
         waiting: &[(String, Val)],
@@ -307,14 +422,20 @@ impl Fork {
         }
         sim.put_levers(&now)?;
         for _ in 0..months {
-            if stop() {
+            // Stage S31: asked within the month too, so a look ahead nobody wants any more
+            // gives its threads back at once.
+            if stop() || !sim.advance_until(stop)? {
                 return Ok(None);
             }
-            sim.advance()?;
             // Stage S14.3: the month's row is checked as a step checks it, and only the
             // last month's state hash is made.
             sim.row_values()?;
         }
+        Fork::outlook(&sim).map(Some)
+    }
+
+    /// Where a look ahead ends: its rows, cells and state hash after its last month.
+    fn outlook(sim: &Simulation) -> Result<Outlook> {
         let model = sim.model();
         let cells = model
             .symbols
@@ -324,7 +445,7 @@ impl Fork {
             .filter_map(|d| sim.column(&d.name).map(|c| (d.name.clone(), reals(c))))
             .collect();
         let rows = sim.row_names().iter().cloned().zip(sim.row_values()?).collect();
-        Ok(Some(Outlook { hash: sim.state_hash(), rows, cells }))
+        Ok(Outlook { hash: sim.state_hash(), rows, cells })
     }
 
     /// One step up in a lever, from the value it has in the "as is" branch: for a real
@@ -479,6 +600,8 @@ pub struct Session {
     /// Stage S14.3: an effects table of the game as it is now (months, effects), kept in
     /// its save; anything that changes the game drops it.
     effects: Option<(u64, Vec<Effect>)>,
+    /// Stage S23: the last election of this game, kept in its save.
+    election: Option<Election>,
 }
 
 impl Session {
@@ -489,7 +612,16 @@ impl Session {
 
     /// Stage S7.1: starts a new game with mods the player chose, after the scenario's own.
     pub fn open_with_mods(path: &Path, mods: &[PathBuf]) -> Result<Session> {
-        let scenario = load_scenario_with_mods(path, mods)?;
+        Session::open_seeded(path, mods, None)
+    }
+
+    /// Stage S32: starts a new game with its own seed (`None` for the scenario's), so that
+    /// its chance events fall in other months. The seed is kept in the save.
+    pub fn open_seeded(path: &Path, mods: &[PathBuf], seed: Option<u64>) -> Result<Session> {
+        let mut scenario = load_scenario_with_mods(path, mods)?;
+        if let Some(seed) = seed {
+            scenario.seed = seed;
+        }
         let model = Arc::new(scenario.model.clone());
         let mut sim = Simulation::new(Arc::clone(&model), scenario.config())?;
         sim.set_tracing(true);
@@ -521,6 +653,7 @@ impl Session {
             language: String::new(),
             play_written: Toml::new(),
             effects: None,
+            election: None,
         };
         session.play_written = session.scenario.play.clone();
         // Lever settings are known before any step.
@@ -593,6 +726,11 @@ impl Session {
 
     pub fn model(&self) -> &Model {
         &self.model
+    }
+
+    /// Stage S31: the model, shared (a copy of it takes several milliseconds).
+    pub fn shared_model(&self) -> Arc<Model> {
+        Arc::clone(&self.model)
     }
 
     pub fn catalogue(&self) -> &Catalogue {
@@ -690,6 +828,7 @@ impl Session {
             }
         }
         self.latest = named.into_iter().collect();
+        self.note_election();
         // Remove duplicates of one lever in one step: the last one is what applied.
         let mut seen: Vec<String> = Vec::new();
         for (lever, value) in applying.into_iter().rev() {
@@ -702,6 +841,29 @@ impl Session {
             }
         }
         Ok(())
+    }
+
+    /// Stage S23: after a step, keeps it as the last election when it changed the legislature's
+    /// seats or who governs (the cells of a step and the one before it are both known).
+    fn note_election(&mut self) {
+        let Some(l) = self.model.legislature else { return };
+        let mut cells = BTreeMap::new();
+        for id in [l.seats, l.governing] {
+            let name = &self.model.symbols[id].name;
+            let (Some(after), Some(before)) = (self.latest_cells.get(name), self.previous_cells.get(name)) else {
+                return;
+            };
+            cells.insert(name.clone(), (after.clone(), before.clone()));
+        }
+        if cells.values().any(|(after, before)| after != before) {
+            self.election = Some(Election { steps_done: self.sim.steps_done(), cells });
+        }
+    }
+
+    /// Stage S23: the last election of this game (see [`Election`]), if one was held since the
+    /// game began; `None` too in a game saved before version 7 until its next election.
+    pub fn last_election(&self) -> Option<&Election> {
+        self.election.as_ref()
     }
 
     /// Schedules a lever change for the next step. Returns the value as it will be stored.
@@ -784,6 +946,68 @@ impl Session {
         let fork = self.fork()?;
         let changes = self.checked(changes)?;
         fork.forecast(None, &changes, months, &|| false).map(|f| f.expect("never stopped"))
+    }
+
+    /// Stage S28: what each answer to the question `dilemma`, open now, would do (see
+    /// [`Answers`]): at most `months` ahead, fewer where a question would stop the game.
+    pub fn answers(&self, dilemma: &str, months: u64) -> Result<Answers> {
+        self.fork()?.answers(dilemma, months, &|| false).map(|a| a.expect("never stopped"))
+    }
+
+    /// Stage S21: the game's last month, ready to run again from where it stood before it
+    /// without the bills put in it (every lever change of that month but a dilemma's
+    /// answer), when at least one of them took effect; `None` when none did, or the state
+    /// before the month is not kept (the first month of a loaded game of an older version).
+    /// Run with [`Simulation::advance`], its rows against the game's are what those bills
+    /// did in that month: the month's random draws are the same, so nothing else differs.
+    pub fn last_month_without_bills(&self) -> Option<Simulation> {
+        if self.broken {
+            return None;
+        }
+        // Stage S31: the copy of the month before costs about 10 ms; it is made only when a
+        // bill took effect in the month.
+        let to = self.sim.steps_done();
+        if !self.bills_between(to.checked_sub(1)?, to).iter().any(|c| c.passed && !c.refused) {
+            return None;
+        }
+        self.months_without_bills(self.sim.before_last_step()?)
+    }
+
+    /// Stage S31: the lever changes of the months from `from` up to `to` (not included) that
+    /// were bills (every one but a dilemma's answer).
+    fn bills_between(&self, from: u64, to: u64) -> Vec<&Change> {
+        let is_bill = |lever: &str| self.model.sym(lever).is_some_and(|d| !d.spec.contains_key("dilemma"));
+        self.changes.iter().filter(|c| (from..to).contains(&c.step) && is_bill(&c.lever)).collect()
+    }
+
+    /// Stage S23: a copy of the game as it stands now (as [`Simulation::fork`] makes one), to
+    /// keep before a run of several months for [`Session::months_without_bills`]; `None` after
+    /// a step failed part-way.
+    pub fn copy_of_run(&self) -> Option<Simulation> {
+        (!self.broken).then(|| self.sim.fork())
+    }
+
+    /// Stage S23: the months since `before` (a copy of this game from an earlier month, from
+    /// [`Session::copy_of_run`] or [`Simulation::before_last_step`]), ready to run again from
+    /// it without the bills put in them (every lever change of those months but a dilemma's
+    /// answer), with every other command the same, answers among them; `None` when no bill
+    /// took effect in them, or `before` is not earlier than the game. Run with
+    /// [`Simulation::advance`] as many times as there are months, its rows against the game's
+    /// are what those bills did: with the same commands it ends exactly where the game is.
+    pub fn months_without_bills(&self, before: Simulation) -> Option<Simulation> {
+        let (from, to) = (before.steps_done(), self.sim.steps_done());
+        if self.broken || from >= to {
+            return None;
+        }
+        let bills = self.bills_between(from, to);
+        if !bills.iter().any(|c| c.passed && !c.refused) {
+            return None;
+        }
+        let mut run = before;
+        let mut commands = self.sim.commands();
+        commands.retain(|(step, lever, _)| !bills.iter().any(|c| c.step == *step && &c.lever == lever));
+        run.set_commands(commands);
+        Some(run)
     }
 
     /// Stage S14.3: lever changes as a person types them, as they would be stored.
@@ -956,6 +1180,37 @@ impl Session {
             }
             None => out.push(0),
         }
+        // Version 6 (stage S21): the run as it stood a month earlier, so that a loaded game
+        // can run its last month again and have every value of it, not only the lasting ones.
+        match self.sim.save_before() {
+            Some(before) => {
+                out.push(1);
+                out.extend_from_slice(&(before.len() as u64).to_le_bytes());
+                out.extend_from_slice(&before);
+            }
+            None => out.push(0),
+        }
+        // Version 7 (stage S23): the last election, for the end of the term after a load.
+        match &self.election {
+            Some(election) => {
+                out.push(1);
+                out.extend_from_slice(&election.steps_done.to_le_bytes());
+                out.extend_from_slice(&(election.cells.len() as u32).to_le_bytes());
+                for (name, (after, before)) in &election.cells {
+                    put_text(&mut out, name);
+                    for cells in [after, before] {
+                        out.extend_from_slice(&(cells.len() as u64).to_le_bytes());
+                        for v in cells {
+                            out.extend_from_slice(&v.to_bits().to_le_bytes());
+                        }
+                    }
+                }
+            }
+            None => out.push(0),
+        }
+        // Version 8 (stage S29): the checksum.
+        let checksum: [u8; 32] = Sha256::digest(&out).into();
+        out.extend_from_slice(&checksum);
         out
     }
 
@@ -963,14 +1218,31 @@ impl Session {
     /// model files have changed since the save, the game continues on the new model with
     /// what still fits (stage S7.0; [`Session::migration`] says what).
     pub fn load(path: &Path, bytes: &[u8]) -> Result<Session> {
-        let mut r = Reader { bytes, pos: 0 };
-        if r.take(8)? != MAGIC {
+        if bytes.len() < MAGIC.len() || &bytes[..MAGIC.len()] != MAGIC {
             return model_err("this is not a PoliSim saved game");
         }
-        let version = r.u32()?;
+        let version = Reader { bytes, pos: MAGIC.len() }.u32()?;
         if version > SAVE_VERSION {
-            return model_err("this saved game was made by a newer version");
+            return model_err(format!(
+                "this saved game was made by a newer version of the game (version {version}; this version reads \
+                 versions up to {SAVE_VERSION})"
+            ));
         }
+        // Stage S29: from version 8 the file ends in a checksum of the rest, checked before
+        // anything is read from it.
+        let bytes = if version >= 8 {
+            let Some(body) = bytes.len().checked_sub(32).filter(|n| *n >= MAGIC.len() + 4) else {
+                return model_err("the saved game is cut short");
+            };
+            let checksum: [u8; 32] = Sha256::digest(&bytes[..body]).into();
+            if checksum[..] != bytes[body..] {
+                return model_err("the saved game is damaged or cut short (its checksum does not match)");
+            }
+            &bytes[..body]
+        } else {
+            bytes
+        };
+        let mut r = Reader { bytes, pos: MAGIC.len() + 4 };
         let mut extra_mods = Vec::new();
         let mut missing_mods = Vec::new();
         for _ in 0..if version >= 3 { r.u32()? } else { 0 } {
@@ -1001,6 +1273,9 @@ impl Session {
         sim.set_commands(commands);
         sim.set_tracing(true);
         let mut session = Session::assemble(path, scenario, Arc::clone(&model), sim);
+        // Stage S32: the game goes on with the seed it was saved with, which may not be the
+        // scenario's.
+        session.scenario.seed = session.sim.seed();
         for _ in 0..r.u32()? {
             let step = r.u64()?;
             let lever = r.text()?;
@@ -1021,9 +1296,9 @@ impl Session {
             history.names.push(r.text()?);
         }
         let steps = r.u32()? as usize;
-        if steps > bytes.len() {
-            return Err(damaged());
-        }
+        // Stage S29: a count is held to what the rest of the file can hold before anything
+        // is allocated for it (each step takes 40 bytes, and 8 more for each name).
+        r.fits(steps, 40 + 8 * history.names.len())?;
         for _ in 0..steps {
             history.steps.push(r.u64()?);
             history.hashes.push(r.take(32)?.try_into().expect("32 bytes"));
@@ -1054,9 +1329,7 @@ impl Session {
             for _ in 0..r.u32()? {
                 let name = r.text()?;
                 let count = usize::try_from(r.u64()?).map_err(|_| damaged())?;
-                if count > bytes.len() {
-                    return Err(damaged());
-                }
+                r.fits(count, 8)?;
                 let mut cells = Vec::with_capacity(count);
                 for _ in 0..count {
                     cells.push(f64::from_bits(r.u64()?));
@@ -1072,8 +1345,45 @@ impl Session {
         if version >= 5 && r.take(1)?[0] == 1 {
             session.effects = Some(read_table(&mut r)?);
         }
+        let mut before = None;
+        if version >= 6 && r.take(1)?[0] == 1 {
+            let length = usize::try_from(r.u64()?).map_err(|_| damaged())?;
+            before = Some(r.take(length)?);
+        }
+        if version >= 7 && r.take(1)?[0] == 1 {
+            let steps_done = r.u64()?;
+            let mut cells = BTreeMap::new();
+            for _ in 0..r.u32()? {
+                let name = r.text()?;
+                let mut pair = [Vec::new(), Vec::new()];
+                for side in &mut pair {
+                    let count = usize::try_from(r.u64()?).map_err(|_| damaged())?;
+                    r.fits(count, 8)?;
+                    for _ in 0..count {
+                        side.push(f64::from_bits(r.u64()?));
+                    }
+                }
+                let [after, before] = pair;
+                cells.insert(name, (after, before));
+            }
+            session.election = Some(Election { steps_done, cells });
+        }
         if r.pos != bytes.len() {
             return Err(damaged());
+        }
+        // Stage S21: the last month run again from the state a month before, with the same
+        // commands, gives every value of that month (each household's results among them),
+        // which a save does not keep. It is used only when it ends in exactly the saved
+        // state; otherwise (an older save, other model files) the game goes on without them
+        // until a month has run, as before.
+        if let (None, Some(before)) = (&migration, before)
+            && let Ok(mut run) = Simulation::resume(Arc::clone(&model), before)
+        {
+            run.set_commands(session.sim.commands());
+            run.set_tracing(true);
+            if run.advance().is_ok() && run.state_hash() == session.sim.state_hash() {
+                session.sim = run;
+            }
         }
         if migration.is_some() {
             // An effects table of other model files says nothing about this one.
@@ -1084,6 +1394,12 @@ impl Session {
             session.previous.retain(|name, _| known(name));
             session.latest_cells.retain(|name, _| known(name));
             session.previous_cells.retain(|name, _| known(name));
+            // Stage S23: the last election as it was, if the model still names its values.
+            if let Some(election) = &session.election
+                && !election.cells.keys().all(known)
+            {
+                session.election = None;
+            }
             for entry in session.catalogue.entries.iter().filter(|e| e.kind == Kind::Lever) {
                 if let Some(value) = session.sim.scalar(&entry.name) {
                     session.latest.insert(entry.name.clone(), value);
@@ -1174,9 +1490,7 @@ fn read_table(r: &mut Reader) -> Result<(u64, Vec<Effect>)> {
     for _ in 0..r.u32()? {
         let name = r.text()?;
         let count = usize::try_from(r.u64()?).map_err(|_| damaged())?;
-        if count > r.bytes.len() {
-            return Err(damaged());
-        }
+        r.fits(count, 8)?;
         cells.push((name, count));
     }
     let outlook = |r: &mut Reader| -> Result<Outlook> {
@@ -1260,6 +1574,14 @@ impl<'a> Reader<'a> {
         let slice = &self.bytes[self.pos..end];
         self.pos = end;
         Ok(slice)
+    }
+
+    /// Stage S29: whether `count` items of `size` bytes each fit in what is left of the file.
+    fn fits(&self, count: usize, size: usize) -> Result<()> {
+        match count.checked_mul(size) {
+            Some(n) if n <= self.bytes.len() - self.pos => Ok(()),
+            _ => Err(damaged()),
+        }
     }
 
     fn u32(&mut self) -> Result<u32> {

@@ -543,34 +543,38 @@ unit = "GBP/month"
 value = 375051171
 
 [var.stance_state]
-label = "Stance: The state against the market"
+label = "State or market"
 doc = "Clear moves of policy since 2024, net, positive toward the state, negative toward the market"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "1.0 * (basic_rate - stance_base_basic_rate) / stance_step_basic_rate + 0.5 * (higher_rate - stance_base_higher_rate) / stance_step_higher_rate + 0.5 * (additional_rate - stance_base_additional_rate) / stance_step_additional_rate + 0.7 * (ni_main_rate - stance_base_ni_main_rate) / stance_step_ni_main_rate + 1.0 * (corporation_tax_rate - stance_base_corporation_tax_rate) / stance_step_corporation_tax_rate + 0.5 * (vat_rate - stance_base_vat_rate) / stance_step_vat_rate + 1.0 * (spending_health - stance_base_spending_health) / stance_step_spending_health + 1.0 * (spending_education - stance_base_spending_education) / stance_step_spending_education + 0.5 * (spending_social_care - stance_base_spending_social_care) / stance_step_spending_social_care + 0.3 * (spending_general - stance_base_spending_general) / stance_step_spending_general + 0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + 0.3 * (spending_transport - stance_base_spending_transport) / stance_step_spending_transport + 0.2 * (spending_culture - stance_base_spending_culture) / stance_step_spending_culture + 1.0 * (public_investment_bill - stance_base_public_investment_bill) / stance_step_public_investment_bill + 0.3 * (subsidies_bill - stance_base_subsidies_bill) / stance_step_subsidies_bill + 1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + 0.7 * (uc_single - stance_base_uc_single) / stance_step_uc_single + 0.3 * (child_benefit_eldest - stance_base_child_benefit_eldest) / stance_step_child_benefit_eldest + 1.0 * (social_housing - stance_base_social_housing) / stance_step_social_housing + 1.0 * (rent_controls - stance_base_rent_controls) / stance_step_rent_controls + 0.5 * (free_school_meals - stance_base_free_school_meals) / stance_step_free_school_meals + -0.5 * (tuition_fee_cap - stance_base_tuition_fee_cap) / stance_step_tuition_fee_cap + -0.3 * (prescription_charge - stance_base_prescription_charge) / stance_step_prescription_charge + 0.5 * (winter_fuel_payment - stance_base_winter_fuel_payment) / stance_step_winter_fuel_payment + -0.3 * (planning_rules - stance_base_planning_rules) / stance_step_planning_rules + 1.5 * (net_wealth_tax - stance_base_net_wealth_tax) / stance_step_net_wealth_tax + 1.5 * (rail_ownership - stance_base_rail_ownership) / stance_step_rail_ownership + 0.3 * (rd_grants - stance_base_rd_grants) / stance_step_rd_grants + 0.5 * (energy_bill_help - stance_base_energy_bill_help) / stance_step_energy_bill_help + 0.7 * (free_childcare - stance_base_free_childcare) / stance_step_free_childcare + 0.3 * (farm_support - stance_base_farm_support) / stance_step_farm_support + 0.7 * (public_pay_settlement - stance_base_public_pay_settlement) / stance_step_public_pay_settlement + -1.0 * (trade_union_law - stance_base_trade_union_law) / stance_step_trade_union_law + -0.5 * (strike_limits - stance_base_strike_limits) / stance_step_strike_limits"
 
 [var.stance_order]
-label = "Stance: Liberty against order"
+label = "Liberty or order"
 doc = "Clear moves of policy since 2024, net, positive toward order, negative toward liberty"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "0.5 * (trade_union_law - stance_base_trade_union_law) / stance_step_trade_union_law + 0.7 * (strike_limits - stance_base_strike_limits) / stance_step_strike_limits + 1.0 * (sentencing - stance_base_sentencing) / stance_step_sentencing + 0.5 * (drinking_age - stance_base_drinking_age) / stance_step_drinking_age + -1.0 * (cannabis_law - stance_base_cannabis_law) / stance_step_cannabis_law + 0.7 * (spending_public_order - stance_base_spending_public_order) / stance_step_spending_public_order + 0.5 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold + 1.5 * (identity_cards - stance_base_identity_cards) / stance_step_identity_cards"
 
 [var.stance_green]
-label = "Stance: Green"
+label = "Green"
 doc = "Clear moves of policy since 2024, net, positive greener, negative less green"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + 1.0 * (carbon_price - stance_base_carbon_price) / stance_step_carbon_price + 0.5 * (fuel_duty - stance_base_fuel_duty) / stance_step_fuel_duty + -1.0 * (petrol_ban_year - stance_base_petrol_ban_year) / stance_step_petrol_ban_year + 0.5 * (ev_grant - stance_base_ev_grant) / stance_step_ev_grant + 0.7 * (insulation_programme - stance_base_insulation_programme) / stance_step_insulation_programme + -0.3 * (bus_fare_cap - stance_base_bus_fare_cap) / stance_step_bus_fare_cap + 1.0 * (onshore_wind - stance_base_onshore_wind) / stance_step_onshore_wind + 0.7 * (congestion_charge - stance_base_congestion_charge) / stance_step_congestion_charge"
 
 [var.stance_nation]
-label = "Stance: The nation"
+label = "The nation"
 doc = "Clear moves of policy since 2024, net, positive toward the nation, negative toward the world"
 type = "real"
 unit = "1"
+plain = true
 phase = "politics"
 expr = "0.3 * (farm_support - stance_base_farm_support) / stance_step_farm_support + 0.7 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold + 0.5 * (identity_cards - stance_base_identity_cards) / stance_step_identity_cards + 0.4 * (trade_barrier_eu - stance_base_trade_barrier_eu) / stance_step_trade_barrier_eu + 0.4 * (trade_barrier_united_states - stance_base_trade_barrier_united_states) / stance_step_trade_barrier_united_states + 0.4 * (trade_barrier_china - stance_base_trade_barrier_china) / stance_step_trade_barrier_china + 0.4 * (trade_barrier_rest_of_world - stance_base_trade_barrier_rest_of_world) / stance_step_trade_barrier_rest_of_world + -0.7 * (transfers_abroad_bill - stance_base_transfers_abroad_bill) / stance_step_transfers_abroad_bill + 0.7 * (spending_defence - stance_base_spending_defence) / stance_step_spending_defence"
 
@@ -588,21 +592,34 @@ value = 24217000000
 
 [var.belief_standing]
 label = "Where the government stands"
-doc = "Belief groups: belief_effect times the stances, by membership. Town and countryside, each by membership less its share of adults so the mean over the electorate is nil: fuel duty (countryside -0.004 a penny above 2024, towns +0.001), cheaper buses (towns +0.01 a pound off the cap), planning (each step liberal: towns +0.005, countryside -0.008), roads and railways (towns +0.05, countryside +0.02 a unit). Judgements, nil at the 2024 settings"
+# In full: Belief groups: belief_effect times the stances, by membership. Town and countryside,
+# each by membership less its share of adults so the mean over the electorate is nil: fuel duty
+# (countryside -0.004 a penny above 2024, towns +0.001), cheaper buses (towns +0.01 a pound off
+# the cap), planning (each step liberal: towns +0.005, countryside -0.008), roads and railways
+# (towns +0.05, countryside +0.02 a unit). Judgements, nil at the 2024 settings
+doc = "What the belief groups, town and countryside think of where the government stands, and of fuel duty, bus fares, planning and roads and railways (judgements, nil at the 2024 settings)"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "belief_effect * ((1.0 * stance_state / (1.0 + abs(stance_state))) * (1.0 * group_member[group: socialists] / group_share[group: socialists] + -1.0 * group_member[group: capitalists] / group_share[group: capitalists]) + (1.0 * stance_order / (1.0 + abs(stance_order))) * (1.0 * group_member[group: conservatives] / group_share[group: conservatives] + -1.0 * group_member[group: liberals] / group_share[group: liberals]) + (1.0 * stance_green / (1.0 + abs(stance_green))) * (1.0 * group_member[group: environmentalists] / group_share[group: environmentalists] + -1.0 * group_member[group: motorists] / group_share[group: motorists]) + (1.0 * stance_nation / (1.0 + abs(stance_nation))) * (1.0 * group_member[group: patriots] / group_share[group: patriots] + -1.0 * group_member[group: liberals] / group_share[group: liberals])) + (0.001 * (group_member[group: town] - group_share[group: town]) - 0.004 * (group_member[group: countryside] - group_share[group: countryside])) * (fuel_duty - fuel_duty_2024) / fuel_penny + 0.01 * (group_member[group: town] - group_share[group: town]) * (bus_fare_cap_2024 - bus_fare_cap) / bus_pound + (0.005 * (group_member[group: town] - group_share[group: town]) - 0.008 * (group_member[group: countryside] - group_share[group: countryside])) * (planning_rules - 2) + (0.05 * (group_member[group: town] - group_share[group: town]) + 0.02 * (group_member[group: countryside] - group_share[group: countryside])) * (spending_transport / spending_transport_2024 - 1.0)"
+expr = "belief_effect * ((1.0 * stance_state / (1.0 + abs(stance_state))) * (1.0 * group_member[group: socialists] / group_undrifted_share[group: socialists] + -1.0 * group_member[group: capitalists] / group_undrifted_share[group: capitalists]) + (1.0 * stance_order / (1.0 + abs(stance_order))) * (1.0 * group_member[group: conservatives] / group_undrifted_share[group: conservatives] + -1.0 * group_member[group: liberals] / group_undrifted_share[group: liberals]) + (1.0 * stance_green / (1.0 + abs(stance_green))) * (1.0 * group_member[group: environmentalists] / group_undrifted_share[group: environmentalists] + -1.0 * group_member[group: motorists] / group_undrifted_share[group: motorists]) + (1.0 * stance_nation / (1.0 + abs(stance_nation))) * (1.0 * group_member[group: patriots] / group_undrifted_share[group: patriots] + -1.0 * group_member[group: liberals] / group_undrifted_share[group: liberals])) + (0.001 * (group_member[group: town] - group_share[group: town]) - 0.004 * (group_member[group: countryside] - group_share[group: countryside])) * (fuel_duty - fuel_duty_2024) / fuel_penny + 0.01 * (group_member[group: town] - group_share[group: town]) * (bus_fare_cap_2024 - bus_fare_cap) / bus_pound + (0.005 * (group_member[group: town] - group_share[group: town]) - 0.008 * (group_member[group: countryside] - group_share[group: countryside])) * (planning_rules - 2) + (0.05 * (group_member[group: town] - group_share[group: town]) + 0.02 * (group_member[group: countryside] - group_share[group: countryside])) * (spending_transport / spending_transport_2024 - 1.0)"
 
 [var.voter_conditions]
-label = "What the new groups of work and place feel of their conditions"
-doc = "Public sector workers: public pay against prices (0.5 a unit) and the public pay bill, which sets their jobs (0.2 a unit); trade unionists 0.3 and 0.1; farmers: farm incomes (0.05 a unit); each times the membership of the group over its share of adults, so the types where it is over-represented feel it. Renters: real rents (-0.2 a unit); home owners: real house prices (+0.1 a unit); motorists: congestion (-0.05 a unit); low incomes and pensioners: energy bills (-0.1 a unit); everyone: strikes (-0.005 for each multiple of the 2024 level). Judgements, each against 2024 and so nil in the base month; a fundamental like jobs and prices, not a reaction to a decision"
+label = "What groups of work and place feel of their conditions"
+# In full: Public sector workers: public pay against prices (0.5 a unit) and the public pay bill,
+# which sets their jobs (0.2 a unit); trade unionists 0.3 and 0.1; farmers: farm incomes (0.05 a
+# unit); each times the membership of the group over its share of adults, so the types where it is
+# over-represented feel it. Renters: real rents (-0.2 a unit); home owners: real house prices
+# (+0.1 a unit); motorists: congestion (-0.05 a unit); low incomes and pensioners: energy bills
+# (-0.1 a unit); everyone: strikes (-0.005 for each multiple of the 2024 level). Judgements, each
+# against 2024 and so nil in the base month; a fundamental like jobs and prices, not a reaction to
+# a decision
+doc = "What groups of work and place feel of their own conditions: pay and jobs, farm incomes, rents, house prices, congestion, energy bills and strikes, each against 2024 (judgements)"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "group_member[group: public_sector] / group_share[group: public_sector] * (0.5 * (public_real_pay - 1.0) + 0.2 * (public_pay_bill / public_pay_2024 - 1.0)) + group_member[group: trade_unionists] / group_share[group: trade_unionists] * (0.3 * (public_real_pay - 1.0) + 0.1 * (public_pay_bill / public_pay_2024 - 1.0)) + 0.05 * group_member[group: farmers] / group_share[group: farmers] * (farm_income_change) - 0.2 * group_member[group: renters] * (real_rents - 1.0) + 0.1 * group_member[group: home_owners] * (house_price_change) - 0.05 * group_member[group: motorists] * (congestion / congestion_2024 - 1.0) - 0.1 * (group_member[group: low_income] + group_member[group: pensioner]) * (energy_bill_change) - 0.005 * (strike_days / strike_days_2024 - 1.0)"
+expr = "group_member[group: public_sector] / group_undrifted_share[group: public_sector] * (0.5 * (public_real_pay - 1.0) + 0.2 * (public_pay_bill / public_pay_2024 - 1.0)) + group_member[group: trade_unionists] / group_undrifted_share[group: trade_unionists] * (0.3 * (public_real_pay - 1.0) + 0.1 * (public_pay_bill / public_pay_2024 - 1.0)) + 0.05 * group_member[group: farmers] / group_undrifted_share[group: farmers] * (farm_income_change) - 0.2 * group_member[group: renters] * (real_rents - 1.0) + 0.1 * group_member[group: home_owners] * (house_price_change) - 0.05 * group_member[group: motorists] * (congestion / congestion_2024 - 1.0) - 0.1 * (group_member[group: low_income] + group_member[group: pensioner]) * (energy_bill_change) - 0.005 * (strike_days / strike_days_2024 - 1.0)"
 
 [param.bus_pound]
 type = "money"

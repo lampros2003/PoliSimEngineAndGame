@@ -11,6 +11,8 @@
 //! Units: values read back are as the engine stores them (money in minor units, such as
 //! pence). Lever settings are written as a person types them (money in major units).
 
+mod play;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -21,8 +23,11 @@ use std::thread::JoinHandle;
 use godot::prelude::*;
 use polisim_core::describe::Catalogue;
 use polisim_core::model::Kind;
-use polisim_core::session::{Change, Effect, Forecast, History, MIRRORED_CELLS, Outlook, Record};
-use polisim_core::{Chamber, Explanation, Link, Migration, Model, Num, RawValue, Session, Ty, Val, check_lever, pyfmt};
+use polisim_core::session::{Answers, Change, Effect, Election, Forecast, History, MIRRORED_CELLS, Outlook, Record};
+use polisim_core::{
+    Chamber, Error, Explanation, Levels, Link, Migration, Model, Num, RawValue, Session, Simulation, Ty, Val,
+    check_lever, pyfmt, triggers,
+};
 
 struct PoliSimExtension;
 
@@ -45,12 +50,30 @@ enum Request {
     Effects(Vec<String>, u64),
     /// Stage S13.1: entity, condition, count, columns, tag.
     Records(String, String, usize, Vec<String>, String),
+    /// Stage S28: a question open now, months, tag.
+    Answers(String, u64, String),
 }
 
 /// Stage S14.3: how many levers of the effects table are computed at a time: every core
 /// but one (left for the game's own month and the interface), at most sixteen.
+/// Stage S31: every core where the table's threads run at a low priority (see
+/// [`lower_priority`]): the month and the interface then take the cores they need first.
 fn effect_threads() -> usize {
-    std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).clamp(1, 16)
+    let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
+    let spare = if cfg!(target_os = "linux") { 0 } else { 1 };
+    cores.saturating_sub(spare).clamp(1, 16)
+}
+
+/// Stage S31: the calling thread, and the threads it starts from now on, run at a low
+/// priority (Linux keeps a priority for each thread, and a new thread takes its creator's).
+/// For the threads that look ahead without being asked (the effects table, a month without
+/// its bills), so they never slow the month the player asked for. Elsewhere it does nothing.
+fn lower_priority() {
+    #[cfg(target_os = "linux")]
+    // SAFETY: setpriority reads no memory of ours; `who` 0 is the calling thread on Linux.
+    unsafe {
+        libc::setpriority(libc::PRIO_PROCESS, 0, 10);
+    }
 }
 
 /// Stage S14.3: an effects table: generation, months, effects so far, complete.
@@ -65,6 +88,8 @@ struct Looks {
     state: AtomicU64,
     /// The newest forecast asked for; older ones stop.
     forecast: AtomicU64,
+    /// Stage S28: the newest look at a question's answers asked for; older ones stop.
+    answers: AtomicU64,
     /// Forecasts running: the effects table waits for them between months.
     forecasting: AtomicUsize,
     /// Threads looking ahead (forecasts and effects tables) that have not ended yet: a game
@@ -158,6 +183,13 @@ struct View {
     capital_prices: Option<(f64, f64)>,
     /// Stage S13.1: what a vote reads, so `vote_preview` never waits for the worker.
     chamber: Option<Chamber>,
+    /// Stage S21: each situation's value and thresholds, for those that are a threshold on
+    /// one value.
+    levels: BTreeMap<String, Levels>,
+    /// Stage S23: the game's last election, which a save keeps.
+    election: Option<Election>,
+    /// Stage S31: the questions open now, which an answer may be given to.
+    open: Vec<String>,
 }
 
 /// Sent when the model changes: on opening, loading and reloading.
@@ -173,6 +205,9 @@ struct MonthState {
     cells: BTreeMap<String, (Vec<f64>, Vec<f64>)>,
     capital_prices: Option<(f64, f64)>,
     chamber: Option<Chamber>,
+    levels: BTreeMap<String, Levels>,
+    election: Option<Election>,
+    open: Vec<String>,
 }
 
 /// Stage S14.3: the mirror's change after a request: always the small parts; what a month
@@ -197,7 +232,8 @@ impl View {
         if let Some(m) = u.month {
             let m = *m;
             (self.latest, self.previous, self.cells) = (m.latest, m.previous, m.cells);
-            (self.capital_prices, self.chamber) = (m.capital_prices, m.chamber);
+            (self.capital_prices, self.chamber, self.levels) = (m.capital_prices, m.chamber, m.levels);
+            (self.election, self.open) = (m.election, m.open);
         }
         if u.reset {
             self.history = u.history;
@@ -335,6 +371,19 @@ enum EventData {
         tag: String,
         result: Result<Vec<Record>, String>,
     },
+    /// Stage S28: what each answer to a question would do.
+    Answers {
+        tag: String,
+        dilemma: String,
+        asked: u64,
+        result: Result<Box<Answers>, String>,
+    },
+    /// Stage S21: the rows of the month that ended with `steps_done` months run, as they
+    /// would have been without the bills put in it.
+    WithoutBills {
+        steps_done: u64,
+        rows: Vec<(String, Val)>,
+    },
 }
 
 /// The whole mirror, for a new game.
@@ -365,20 +414,70 @@ fn month_state(session: &Session) -> MonthState {
             previous.insert(row.clone(), v);
         }
     }
+    // Stage S21: a tenth of a millisecond for the UK's 25 situations, so the month does not
+    // wait noticeably for it.
+    let sim = session.simulation();
+    let levels = triggers(sim.model())
+        .iter()
+        .filter_map(|t| sim.trigger_levels(t).ok().map(|l| (t.situation.clone(), l)))
+        .collect();
     MonthState {
         latest,
         previous,
         cells,
         capital_prices: session.capital_prices(),
-        chamber: session.simulation().chamber(),
+        chamber: sim.chamber(),
+        levels,
+        election: session.last_election().cloned(),
+        open: sim
+            .model()
+            .dilemmas
+            .iter()
+            .filter(|d| sim.scalar(&format!("{}_open", d.name)) == Some(Val::B(true)))
+            .map(|d| d.name.clone())
+            .collect(),
     }
+}
+
+/// Stage S31: what the engine would refuse in a lever change that the model alone allows
+/// (`check_lever`), from the mirror: the capital the bills spent, which the engine sets, and
+/// an answer to a question that is not open, or that is not one of its answers. Without
+/// this the change showed as waiting until the worker's reply took it away.
+fn refusal(model: &Model, view: &View, name: &str, value: Val) -> Option<String> {
+    if model.legislature.and_then(|l| l.capital).is_some_and(|c| model.symbols[c.spent].name == name) {
+        return Some(format!("lever {name}: the engine sets it (the capital bills spent)"));
+    }
+    let d = model.sym(name)?;
+    if !d.spec.contains_key("dilemma") {
+        return None;
+    }
+    if !view.open.iter().any(|q| q == name) {
+        return Some(format!("dilemma {name} is not open"));
+    }
+    let count = d.range.map_or(0.0, |(_, hi)| hi);
+    if !matches!(value, Val::I(v) if v >= 1 && v as f64 <= count) {
+        return Some(format!("dilemma {name}: the answer must be from 1 to {count}"));
+    }
+    None
+}
+
+/// Stage S32: whether the start screen offers a scenario: not when its `[play]` says
+/// `listed = false` (Valmora, the test country, which still opens by its path).
+fn listed(play: &polisim_core::RawTable) -> bool {
+    play.get("listed").and_then(|l| l.as_bool()) != Some(false)
 }
 
 /// Stage S7.1: a scenario file as the start screen lists it, if it has a `[play] title`.
 fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     let doc: polisim_core::RawTable = std::fs::read_to_string(path).ok()?.parse().ok()?;
-    let play = doc.get("play")?.as_table()?;
-    let title = play.get("title")?.as_str()?;
+    // Stage S23: listed by its own title and summary (taken with `[play] from` they would
+    // describe the other scenario); the rest as the game is given it, `from` followed.
+    let own = doc.get("play")?.as_table()?;
+    let title = own.get("title")?.as_str()?;
+    if !listed(own) {
+        return None;
+    }
+    let play = polisim_core::scenario_play(path).ok()?;
     let model = doc.get("scenario")?.as_table()?.get("model")?.as_str()?;
     let manifest = path.parent()?.join(model).join("model.toml");
     let head: polisim_core::RawTable = std::fs::read_to_string(manifest).ok()?.parse().ok()?;
@@ -388,7 +487,7 @@ fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     d.set("title", title);
     d.set("country", play.get("country").and_then(|c| c.as_str()).unwrap_or(title));
     d.set("start", play.get("start").and_then(|c| c.as_str()).unwrap_or(""));
-    d.set("summary", play.get("summary").and_then(|c| c.as_str()).unwrap_or(""));
+    d.set("summary", own.get("summary").and_then(|c| c.as_str()).unwrap_or(""));
     d.set("model", id);
     // Stage S7.4: the languages the model has text in, without loading it.
     let mut languages = VarArray::new();
@@ -418,7 +517,7 @@ fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
 }
 
 fn model_info(session: &Session) -> ModelInfo {
-    ModelInfo { model: Arc::new(session.model().clone()), catalogue: session.catalogue().clone() }
+    ModelInfo { model: session.shared_model(), catalogue: session.catalogue().clone() }
 }
 
 fn worker(
@@ -433,7 +532,16 @@ fn worker(
     let language = session.language().to_string();
     let mut failed: Option<String> = None;
     let mut sent = Sent::of(&session);
-    let mut work = Work { replies: replies.clone(), generation, looks, table: None, send_saved: false };
+    let mut work = Work {
+        replies: replies.clone(),
+        generation,
+        looks,
+        table: None,
+        send_saved: false,
+        without_bills: false,
+        before_run: None,
+        restart: false,
+    };
     for request in requests {
         let mut reset = matches!(request, Request::Load(_) | Request::Reload);
         // Stage S10: a panic in the engine must not leave the game waiting for a thread that
@@ -466,7 +574,15 @@ fn worker(
         if std::mem::take(&mut work.send_saved) {
             work.saved_table(&session);
         }
+        // Stage S31: the table a lever change stopped, once no request waits.
+        work.restart(&session, outstanding.load(Ordering::SeqCst).saturating_sub(1));
         outstanding.fetch_sub(1, Ordering::SeqCst);
+        // Stage S21: after the month's update and event, so "Next month" never waits for it.
+        // Stage S31: and after the request is counted done, so the screen does not wait for
+        // the copy of the month either (a request sent meanwhile waits for it here).
+        if std::mem::take(&mut work.without_bills) {
+            work.without_bills(&session);
+        }
     }
 }
 
@@ -485,6 +601,9 @@ fn handle(
                 work.new_month();
                 let mut done = 0;
                 let mut error = None;
+                // Stage S23: before a run of several months, the game as it stands, to run the
+                // months again without their bills (a month alone has its copy in the engine).
+                work.before_run = if count > 1 { session.copy_of_run() } else { None };
                 if let Some(message) = failed.as_ref() {
                     error = Some(message.clone());
                 } else {
@@ -503,6 +622,10 @@ fn handle(
                         }
                     }
                 }
+                work.without_bills = done > 0 && error.is_none();
+                if !work.without_bills {
+                    work.before_run = None;
+                }
                 match error {
                     Some(message) => Some(EventData::Failed(message)),
                     None => Some(EventData::Stepped { count: done }),
@@ -511,11 +634,11 @@ fn handle(
             Request::SetLever(name, raw) => {
                 // Already checked on the interface thread; a refusal here changes nothing.
                 let _ = session.set_lever(&name, raw);
-                work.lever_changed(session, &name)
+                work.lever_changed(&name)
             }
             Request::CancelLever(name) => {
                 session.cancel_lever(&name);
-                work.lever_changed(session, &name)
+                work.lever_changed(&name)
             }
             Request::Explain(name) => {
                 let result = session.explain(&name).map(Box::new).map_err(|e| e.to_string());
@@ -529,7 +652,10 @@ fn handle(
             Request::Load(path) => {
                 let loaded = std::fs::read(&path)
                     .map_err(|e| format!("cannot read {}: {e}", path.display()))
-                    .and_then(|bytes| Session::load(session.scenario_path(), &bytes).map_err(|e| e.to_string()));
+                    // Stage S29: a refusal names the saved game's file.
+                    .and_then(|bytes| {
+                        Session::load(session.scenario_path(), &bytes).map_err(|e| format!("{}: {e}", path.display()))
+                    });
                 match loaded {
                     Ok(mut next) => {
                         if !language.is_empty() {
@@ -568,6 +694,7 @@ fn handle(
                 Some(EventData::Records { tag, result })
             }
             Request::Effects(levers, months) => work.effects(session, levers, months),
+            Request::Answers(dilemma, months, tag) => work.answers(session, dilemma, months, tag),
         }
     }
 }
@@ -583,6 +710,14 @@ struct Work {
     table: Option<(Vec<String>, u64)>,
     /// Stage S14.3: a game was just loaded: send its saved effects table, if it has one.
     send_saved: bool,
+    /// Stage S21: a month has just run: work out, on a thread of its own, what it would
+    /// have been without its bills.
+    without_bills: bool,
+    /// Stage S23: the game before the run of several months just asked for, if it was one.
+    before_run: Option<Simulation>,
+    /// Stage S31: a lever change stopped the effects table asked for this month; it starts
+    /// again from `table` when no request waits.
+    restart: bool,
 }
 
 impl Work {
@@ -592,28 +727,48 @@ impl Work {
         self.looks.month.fetch_add(1, Ordering::SeqCst);
         self.looks.state.fetch_add(1, Ordering::SeqCst);
         self.table = None;
+        self.restart = false;
     }
 
     /// Stage S14.3: a lever change alters the "as is" branch, so an effects table asked
     /// for this month starts again, with that lever first.
-    fn lever_changed(&mut self, session: &Session, lever: &str) -> Option<EventData> {
+    ///
+    /// Stage S31: the table running stops at once, and the new one starts when no other
+    /// request waits (see [`Work::restart`]): a run of changes, as a slider is dragged,
+    /// starts one table, not one for each change.
+    fn lever_changed(&mut self, lever: &str) -> Option<EventData> {
         self.looks.state.fetch_add(1, Ordering::SeqCst);
-        let Some((mut levers, months)) = self.table.take() else {
-            // No table asked for this month: one already made (a saved one) is stale.
-            self.generation.fetch_add(1, Ordering::SeqCst);
-            return None;
-        };
-        if let Some(k) = levers.iter().position(|l| l == lever) {
+        // No table asked for this month: one already made (a saved one) is stale. One being
+        // made stops.
+        self.generation.fetch_add(1, Ordering::SeqCst);
+        if let Some((levers, _)) = self.table.as_mut()
+            && let Some(k) = levers.iter().position(|l| l == lever)
+        {
             let first = levers.remove(k);
             levers.insert(0, first);
         }
-        self.effects(session, levers, months)
+        self.restart = self.table.is_some();
+        None
+    }
+
+    /// Stage S31: the effects table a lever change stopped, started again once the worker
+    /// has nothing else waiting (`waiting` requests besides the one just done).
+    fn restart(&mut self, session: &Session, waiting: usize) {
+        if waiting > 0 || !std::mem::take(&mut self.restart) {
+            return;
+        }
+        if let Some((levers, months)) = self.table.take()
+            && let Some(event) = self.effects(session, levers, months)
+        {
+            let _ = self.replies.send(Reply::Event(event));
+        }
     }
 
     /// Stage S13.1: a new table makes any earlier one stale. The worker only copies the
     /// game; the table is computed on threads of its own (stage S14.3: every core but one,
     /// pausing between months while a forecast runs), so the next month never waits for it.
     fn effects(&mut self, session: &Session, levers: Vec<String>, months: u64) -> Option<EventData> {
+        self.restart = false;
         let mine = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         self.table = Some((levers.clone(), months));
         let state = self.looks.state.load(Ordering::SeqCst);
@@ -626,6 +781,7 @@ impl Work {
         let alive = Alive::start(&self.looks);
         let spawned = std::thread::Builder::new().name("polisim-effects".to_string()).spawn(move || {
             let _alive = alive;
+            lower_priority();
             let stale = || generation.load(Ordering::SeqCst) != mine;
             let stop = || {
                 while looks.forecasting.load(Ordering::SeqCst) > 0 && !stale() {
@@ -729,6 +885,79 @@ impl Work {
         spawned.err().map(|e| EventData::Failed(format!("cannot start the forecast thread: {e}")))
     }
 
+    /// Stage S28: what each answer to the question `dilemma` would do, on a thread of its own
+    /// (see `Fork::answers`): the newest request wins, and a month, a load or a reload stops it.
+    /// It counts as a forecast, so the effects table waits for it between months.
+    fn answers(&mut self, session: &Session, dilemma: String, months: u64, tag: String) -> Option<EventData> {
+        let looks = &self.looks;
+        let mine = looks.answers.fetch_add(1, Ordering::SeqCst) + 1;
+        let fork = match session.fork() {
+            Ok(fork) => fork,
+            Err(e) => return Some(EventData::Answers { tag, dilemma, asked: months, result: Err(e.to_string()) }),
+        };
+        let month = looks.month.load(Ordering::SeqCst);
+        let running = Running::start(looks);
+        let alive = Alive::start(looks);
+        let (replies, looks) = (self.replies.clone(), Arc::clone(looks));
+        let spawned = std::thread::Builder::new().name("polisim-answers".to_string()).spawn(move || {
+            let _running = running;
+            let _alive = alive;
+            let stale = || looks.answers.load(Ordering::SeqCst) != mine || looks.month.load(Ordering::SeqCst) != month;
+            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fork.answers(&dilemma, months, &stale)));
+            let result = match ran {
+                Ok(Ok(Some(answers))) => Ok(Box::new(answers)),
+                Ok(Ok(None)) => return,
+                Ok(Err(e)) => Err(e.to_string()),
+                Err(_) => Err("internal error in the engine while looking ahead".to_string()),
+            };
+            if !stale() {
+                let _ = replies.send(Reply::Event(EventData::Answers { tag, dilemma, asked: months, result }));
+            }
+        });
+        spawned.err().map(|e| EventData::Failed(format!("cannot start the answers thread: {e}")))
+    }
+
+    /// Stage S21: the last month run again, from where it stood before it, without the
+    /// bills put in it, on a thread of its own (one month of the model, not counted by
+    /// `is_busy`); its rows go to the interface unless another month, a load or a reload
+    /// has come first. Nothing when no bill took effect in the month.
+    /// Stage S23: and of a run of several months, from the copy kept before it: the months run
+    /// again with the same commands but the bills, on the same thread, about 75 ms a month.
+    fn without_bills(&mut self, session: &Session) {
+        let ran = match self.before_run.take() {
+            Some(before) => {
+                let months = session.steps_done().saturating_sub(before.steps_done());
+                session.months_without_bills(before).map(|run| (run, months))
+            }
+            None => session.last_month_without_bills().map(|run| (run, 1)),
+        };
+        let Some((mut run, months)) = ran else { return };
+        let steps_done = session.steps_done();
+        let month = self.looks.month.load(Ordering::SeqCst);
+        let alive = Alive::start(&self.looks);
+        let (replies, looks) = (self.replies.clone(), Arc::clone(&self.looks));
+        let _ = std::thread::Builder::new().name("polisim-without-bills".to_string()).spawn(move || {
+            let _alive = alive;
+            lower_priority();
+            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                // Another month run, a load or a reload: the answer would be stale (stage S31:
+                // asked within each month too).
+                let stale = || looks.month.load(Ordering::SeqCst) != month;
+                for _ in 0..months {
+                    if stale() || !run.advance_until(&stale)? {
+                        return Err(Error::Sim("stale".to_string()));
+                    }
+                }
+                run.row_values().map(|values| run.row_names().iter().cloned().zip(values).collect::<Vec<_>>())
+            }));
+            if let Ok(Ok(rows)) = ran
+                && looks.month.load(Ordering::SeqCst) == month
+            {
+                let _ = replies.send(Reply::Event(EventData::WithoutBills { steps_done, rows }));
+            }
+        });
+    }
+
     /// Stage S14.3: a save keeps the effects table when it is complete and of the game as
     /// it is now.
     fn keep_table(&self, session: &mut Session) {
@@ -828,7 +1057,10 @@ fn kind_name(kind: Kind) -> &'static str {
     kind.name()
 }
 
-fn catalogue_dict(catalogue: &Catalogue) -> VarDictionary {
+fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> VarDictionary {
+    // Stage S21: a situation that is a threshold on one value says on which side it starts.
+    let sides: BTreeMap<String, bool> =
+        model.map(triggers).unwrap_or_default().into_iter().map(|t| (t.situation, t.above)).collect();
     let mut entries = VarArray::new();
     for e in &catalogue.entries {
         let mut d = VarDictionary::new();
@@ -864,10 +1096,22 @@ fn catalogue_dict(catalogue: &Catalogue) -> VarDictionary {
         d.set("financial", e.financial);
         d.set("player", e.player);
         d.set("group", e.group.as_str());
+        d.set("icon", e.icon.as_str());
         d.set("leaning", e.leaning.as_str());
         d.set("situation", e.situation.as_str());
+        d.set(
+            "trigger",
+            match sides.get(&e.name) {
+                Some(true) => "above",
+                Some(false) => "below",
+                None => "",
+            },
+        );
         d.set("dilemma", e.dilemma.as_str());
         d.set("lag", e.lag.as_str());
+        // Stage S23: the model says which values in no unit are plain numbers, not shares.
+        d.set("plain", e.plain);
+        d.set("measure", e.measure.as_str());
         d.set("dims", &strings(&e.dims));
         d.set("inputs", &strings(&e.inputs));
         d.set("lagged_inputs", &strings(&e.lagged_inputs));
@@ -1023,6 +1267,29 @@ fn event_dict(event: EventData) -> VarDictionary {
             d.set("months", months as i64);
             look_ahead(&mut d, result.as_deref().map_err(String::as_str));
         }
+        EventData::Answers { tag, dilemma, asked, result } => {
+            // Stage S28: `rows`, each row name to one value per answer, in the answers' order.
+            d.set("kind", "answers");
+            d.set("tag", tag.as_str());
+            d.set("dilemma", dilemma.as_str());
+            d.set("asked", asked as i64);
+            let mut rows = VarDictionary::new();
+            if let Ok(answers) = &result {
+                d.set("months", answers.months as i64);
+                d.set("next", answers.next.as_str());
+                if let Some(first) = answers.outlooks.first() {
+                    for (i, (name, _)) in first.rows.iter().enumerate() {
+                        let values: VarArray = answers.outlooks.iter().map(|o| val(o.rows[i].1)).collect();
+                        rows.set(name.as_str(), &values);
+                    }
+                }
+            } else {
+                d.set("months", 0i64);
+                d.set("next", "");
+            }
+            d.set("rows", &rows);
+            d.set("error", result.as_ref().err().map(String::as_str).unwrap_or_default());
+        }
         EventData::Effect { effect, .. } => {
             d.set("kind", "effects");
             d.set("lever", effect.lever.as_str());
@@ -1049,6 +1316,15 @@ fn event_dict(event: EventData) -> VarDictionary {
             }
             d.set("records", &records);
             d.set("error", result.err().unwrap_or_default().as_str());
+        }
+        EventData::WithoutBills { steps_done, rows } => {
+            d.set("kind", "without_bills");
+            d.set("steps_done", steps_done as i64);
+            let mut values = VarDictionary::new();
+            for (name, value) in rows {
+                values.set(name.as_str(), &val(value));
+            }
+            d.set("rows", &values);
         }
     }
     // Stage S13.1: the S13 client reads `type`; earlier clients read `kind`.
@@ -1097,6 +1373,9 @@ pub struct PoliSim {
     model: Option<Arc<Model>>,
     catalogue: Option<Catalogue>,
     play: VarDictionary,
+    /// Stage S29: what checking the scenario's `[play]` left out (play.rs), shown with the
+    /// mods' notes.
+    play_notes: Vec<String>,
     scenario_name: String,
     view: View,
     /// Lever changes shown in the mirror that the worker has yet to confirm.
@@ -1117,6 +1396,7 @@ impl IRefCounted for PoliSim {
             model: None,
             catalogue: None,
             play: VarDictionary::new(),
+            play_notes: Vec::new(),
             scenario_name: String::new(),
             view: View::default(),
             unseen: Unseen::default(),
@@ -1183,10 +1463,34 @@ impl PoliSim {
     /// the model's `text/` folder; "" for the model's own).
     #[func]
     fn open_game(&mut self, scenario_path: GString, mods: PackedStringArray, language: GString) -> GString {
+        self.start_game(scenario_path, mods, language, None)
+    }
+
+    /// Stage S32: as `open_game`, with a seed of the game's own (any whole number; its 64 bits
+    /// are the seed), so that its chance events fall in other months. The save keeps it.
+    #[func]
+    fn open_seeded(
+        &mut self,
+        scenario_path: GString,
+        mods: PackedStringArray,
+        language: GString,
+        seed: i64,
+    ) -> GString {
+        self.start_game(scenario_path, mods, language, Some(seed as u64))
+    }
+
+    /// Starts a game: the scenario's seed when `seed` is `None`.
+    fn start_game(
+        &mut self,
+        scenario_path: GString,
+        mods: PackedStringArray,
+        language: GString,
+        seed: Option<u64>,
+    ) -> GString {
         self.close();
         let path = PathBuf::from(scenario_path.to_string());
         let mods: Vec<PathBuf> = mods.as_slice().iter().map(|m| PathBuf::from(m.to_string())).collect();
-        let mut session = match Session::open_with_mods(&path, &mods) {
+        let mut session = match Session::open_seeded(&path, &mods, seed) {
             Ok(s) => s,
             Err(e) => return e.to_string().as_str().into(),
         };
@@ -1196,8 +1500,24 @@ impl PoliSim {
             return e.to_string().as_str().into();
         }
         self.scenario_name = session.scenario().name.clone();
+        // Stage S29: the `[play]` the client reads, in the language chosen, held to the shapes it
+        // reads (play.rs); what does not fit is left out and said.
+        let mut checked = session.scenario().play.clone();
+        let mut file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        if !language.is_empty() {
+            // A language's text file may replace `[play]` keys (docs/spec/08-text.md).
+            file = format!("{file} (or its text in {language})");
+        }
+        let model = session.model();
+        let known = |name: &str| play::known(model, name);
+        let places = play::Places {
+            scenario_dir: path.parent().map(PathBuf::from).unwrap_or_default(),
+            model_root: model.root.clone(),
+            known: &known,
+        };
+        self.play_notes = play::mend(&mut checked, &file, &places);
         let mut play = VarDictionary::new();
-        for (k, v) in &session.scenario().play {
+        for (k, v) in &checked {
             play.set(k.as_str(), &toml_to_variant(v));
         }
         self.play = play;
@@ -1282,6 +1602,9 @@ impl PoliSim {
         let Some(raw) = raw_from_variant(&value) else { return "not a number or true/false".into() };
         match check_lever(model, &name, &raw) {
             Ok(checked) => {
+                if let Some(refused) = refusal(model, &self.view, &name, checked) {
+                    return refused.as_str().into();
+                }
                 if self.send(Request::SetLever(name.clone(), raw)) {
                     self.unseen.lever(&mut self.view, &name, Some(checked));
                 }
@@ -1330,14 +1653,7 @@ impl PoliSim {
             Some(chamber) => {
                 chamber.preview(model, &name, new, |l| self.view.latest.get(l).copied(), &self.view.pending)
             }
-            None => polisim_core::VotePreview {
-                bill: false,
-                votes_for: 0,
-                seats: 0,
-                passes: true,
-                cost: None,
-                affordable: true,
-            },
+            None => polisim_core::VotePreview::none(),
         };
         d.set("bill", preview.bill);
         d.set("votes_for", preview.votes_for);
@@ -1345,6 +1661,23 @@ impl PoliSim {
         d.set("passes", preview.passes);
         d.set("cost", preview.cost.unwrap_or(-1.0));
         d.set("affordable", preview.affordable);
+        // Stage S21: each bloc, as the catalogue names the legislature's dimension's members,
+        // with its seats and whether it votes for the bill.
+        if let (Some(chamber), Some(legislature)) = (&self.view.chamber, model.legislature) {
+            let dim = model.symbols[legislature.seats].dims.first().map(|i| model.dims[*i].name.as_str());
+            let catalogue = self.catalogue.as_ref();
+            let labels =
+                catalogue.and_then(|c| c.dims.iter().find(|x| Some(x.name.as_str()) == dim)).map(|x| &x.labels);
+            let mut blocs = VarArray::new();
+            for (b, aye) in preview.ayes.iter().enumerate() {
+                let mut x = VarDictionary::new();
+                x.set("label", labels.and_then(|l| l.get(b)).map(String::as_str).unwrap_or_default());
+                x.set("seats", chamber.seats.get(b).copied().unwrap_or(0));
+                x.set("aye", *aye);
+                blocs.push(&x.to_variant());
+            }
+            d.set("blocs", &blocs);
+        }
         d
     }
 
@@ -1358,6 +1691,16 @@ impl PoliSim {
             .map(|(k, v)| (k.to_string(), raw_from_variant(&v).unwrap_or_else(|| RawValue::String(v.to_string()))))
             .collect();
         self.send(Request::Forecast(changes, months.max(0) as u64, tag.to_string()))
+    }
+
+    /// Stage S28: what each answer to the question `dilemma`, open now, would do: an "answers"
+    /// event with this `tag`, `dilemma`, `asked` (`months`), `months` (the months run: fewer
+    /// where a question would stop the game first, 0 when another question waits now), `next`
+    /// (that question, "" when every month ran), `rows` (each result row to an array of one
+    /// value per answer, in order, as `latest()` gives them) and `error` ("" when it ran).
+    #[func]
+    fn request_answers(&mut self, dilemma: GString, months: i64, tag: GString) -> bool {
+        self.send(Request::Answers(dilemma.to_string(), months.max(0) as u64, tag.to_string()))
     }
 
     /// Stage S13.1: the effects table: one "effects" event per lever (each nudged one step,
@@ -1536,7 +1879,9 @@ impl PoliSim {
     #[func]
     fn mod_notes(&self) -> PackedStringArray {
         let Some(model) = &self.model else { return PackedStringArray::new() };
-        strings(&model.mod_notes)
+        // Stage S29: and what checking the scenario's `[play]` left out.
+        let notes: Vec<String> = model.mod_notes.iter().chain(&self.play_notes).cloned().collect();
+        strings(&notes)
     }
 
     #[func]
@@ -1553,7 +1898,8 @@ impl PoliSim {
     /// Everything the interface needs to know about the model: see `describe.rs`.
     #[func]
     fn catalogue(&self) -> VarDictionary {
-        self.catalogue.as_ref().map(catalogue_dict).unwrap_or_default()
+        let model = self.model.as_deref();
+        self.catalogue.as_ref().map(|c| catalogue_dict(c, model)).unwrap_or_default()
     }
 
     #[func]
@@ -1589,12 +1935,55 @@ impl PoliSim {
         let name = name.to_string();
         let Some((now, before)) = self.view.cells.get(&name) else { return d };
         let catalogue = self.catalogue.as_ref();
-        let dim = catalogue.and_then(|c| c.entries.iter().find(|e| e.name == name)).map(|e| e.dims[0].clone());
+        // Stage S31: an entry with no dimension (a model reloaded, its catalogue in before the
+        // month's cells) gives no dimension, not a panic.
+        let dim =
+            catalogue.and_then(|c| c.entries.iter().find(|e| e.name == name)).and_then(|e| e.dims.first().cloned());
         let labels = dim.as_ref().and_then(|n| catalogue.and_then(|c| c.dims.iter().find(|x| &x.name == n)));
         d.set("values", &PackedFloat64Array::from(now.as_slice()));
         d.set("previous", &PackedFloat64Array::from(before.as_slice()));
         d.set("dim", dim.unwrap_or_default().as_str());
         d.set("labels", &strings(labels.map(|x| x.labels.as_slice()).unwrap_or_default()));
+        d
+    }
+
+    /// Stage S23: the game's last election, which a save keeps: `steps_done`, the months done
+    /// after it, and `cells`, the legislature's seats and who governs by name, each as
+    /// `cells()` gives a value (`values` after the election, `previous` before it, `labels`).
+    /// Empty when there has been none (or in a game saved before stage S23, until its next).
+    #[func]
+    fn last_election(&self) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let Some(election) = &self.view.election else { return d };
+        let catalogue = self.catalogue.as_ref();
+        let mut cells = VarDictionary::new();
+        for (name, (after, before)) in &election.cells {
+            let mut c = VarDictionary::new();
+            let dim = catalogue.and_then(|c| c.entry(name)).and_then(|e| e.dims.first().cloned()).unwrap_or_default();
+            let labels = catalogue.and_then(|c| c.dims.iter().find(|x| x.name == dim));
+            c.set("values", &PackedFloat64Array::from(after.as_slice()));
+            c.set("previous", &PackedFloat64Array::from(before.as_slice()));
+            c.set("dim", dim.as_str());
+            c.set("labels", &strings(labels.map(|x| x.labels.as_slice()).unwrap_or_default()));
+            cells.set(name.as_str(), &c);
+        }
+        d.set("steps_done", election.steps_done as i64);
+        d.set("cells", &cells);
+        d
+    }
+
+    /// Stage S21: a situation that is a threshold on one value (its catalogue entry's
+    /// `trigger` is "above" or "below"): `value`, the value now, and `start` and `end`, the
+    /// thresholds at which it starts and ends, after the last step, as the engine stores
+    /// them. Empty for any other situation or name.
+    #[func]
+    fn trigger(&self, name: GString) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        if let Some(l) = self.view.levels.get(&name.to_string()) {
+            d.set("value", l.value);
+            d.set("start", l.start);
+            d.set("end", l.end);
+        }
         d
     }
 
@@ -1752,5 +2141,114 @@ mod tests {
         unseen.lever(&mut view, "basic_rate", Some(Val::F(0.5)));
         unseen.answer(&mut view, update(&[]));
         assert!(view.pending.is_empty());
+    }
+
+    fn root() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    }
+
+    /// Stage S31: an answer to a question that is not open, or that is not one of its
+    /// answers, is refused at once, as the engine refuses it; it was put among the changes
+    /// waiting and shown as "Your answer to ..." until the worker's reply took it away. The
+    /// capital the bills spent, which the engine sets, is refused too.
+    #[test]
+    fn an_answer_to_a_question_not_open_is_refused() {
+        let mut session = Session::open(&root().join("models/uk/scenarios/2025.toml")).unwrap();
+        let mut view = view_of(&session);
+        let model = session.model().clone();
+        let question = model.dilemmas.iter().map(|d| d.name.clone()).find(|q| !view.open.contains(q)).unwrap();
+        let count = model.sym(&question).unwrap().range.unwrap().1;
+        // The engine refuses it.
+        assert!(session.set_lever(&question, RawValue::Integer(1)).is_err());
+        assert!(session.pending().is_empty());
+        // So does the bridge.
+        let checked = check_lever(&model, &question, &RawValue::Integer(1)).unwrap();
+        assert_eq!(refusal(&model, &view, &question, checked), Some(format!("dilemma {question} is not open")));
+        // Open, an answer is taken; a number that is no answer is not.
+        view.open.push(question.clone());
+        assert_eq!(refusal(&model, &view, &question, Val::I(1)), None);
+        assert_eq!(refusal(&model, &view, &question, Val::I(count as i64)), None);
+        let range = format!("dilemma {question}: the answer must be from 1 to {count}");
+        assert_eq!(refusal(&model, &view, &question, Val::I(0)), Some(range));
+        // A policy is not a question.
+        assert_eq!(refusal(&model, &view, "vat_rate", Val::F(0.2)), None);
+        // The capital spent is the engine's.
+        let spent = &model.symbols[model.legislature.unwrap().capital.unwrap().spent].name;
+        assert!(session.set_lever(spent, RawValue::Float(0.0)).is_err());
+        assert!(refusal(&model, &view, spent, Val::F(0.0)).is_some());
+    }
+
+    /// Stage S31: the mirror knows the questions open after a month, as the engine has them.
+    #[test]
+    fn the_mirror_knows_the_questions_open() {
+        let mut session = Session::open(&root().join("models/uk/scenarios/2025.toml")).unwrap();
+        for _ in 0..24 {
+            let view = view_of(&session);
+            let mut open = session.unanswered_dilemmas();
+            open.sort();
+            let mut mirrored = view.open.clone();
+            mirrored.sort();
+            assert_eq!(mirrored, open);
+            for question in &open {
+                session.set_lever(question, RawValue::Integer(1)).unwrap();
+            }
+            session.step().unwrap();
+        }
+    }
+
+    /// Stage S31: an effects table that lever changes stop starts again once, after the last
+    /// of them, and ends with every lever measured against the game as it is then.
+    #[test]
+    fn valmora_is_not_listed_and_the_uk_is() {
+        let own = |scenario: &str| {
+            let doc: polisim_core::RawTable = std::fs::read_to_string(root().join(scenario)).unwrap().parse().unwrap();
+            doc["play"].as_table().unwrap().clone()
+        };
+        assert!(listed(&own("models/uk/scenarios/2025.toml")));
+        assert!(!listed(&own("models/valmora/scenarios/term.toml")));
+    }
+
+    #[test]
+    fn a_run_of_lever_changes_starts_one_table() {
+        let session = Session::open(&root().join("models/valmora/scenarios/term.toml")).unwrap();
+        let (request_tx, request_rx) = channel();
+        let (reply_tx, reply_rx) = channel();
+        let outstanding = Arc::new(AtomicUsize::new(0));
+        let generation = Arc::new(AtomicU64::new(0));
+        let looks = Arc::new(Looks::default());
+        let (o, g, l) = (Arc::clone(&outstanding), Arc::clone(&generation), Arc::clone(&looks));
+        let thread = std::thread::spawn(move || worker(session, request_rx, reply_tx, o, g, l));
+        let send = |r: Request| {
+            outstanding.fetch_add(1, Ordering::SeqCst);
+            request_tx.send(r).unwrap();
+        };
+        let levers = vec!["vat_rate".to_string(), "basic_rate".to_string()];
+        send(Request::Effects(levers.clone(), 2));
+        for k in 0..5 {
+            send(Request::SetLever("vat_rate".to_string(), RawValue::Float(0.2 + 0.01 * k as f64)));
+        }
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        let mut done = None;
+        let mut effects = BTreeMap::new();
+        while done.is_none() && std::time::Instant::now() < until {
+            match reply_rx.recv_timeout(std::time::Duration::from_millis(100)) {
+                Ok(Reply::Event(EventData::Effect { generation: g, effect })) => {
+                    effects.insert(effect.lever.clone(), g);
+                }
+                Ok(Reply::Event(EventData::EffectsDone { generation: g, count }))
+                    if g == generation.load(Ordering::SeqCst) =>
+                {
+                    done = Some((g, count));
+                }
+                _ => {}
+            }
+        }
+        let (last, count) = done.expect("the table ends");
+        assert_eq!(count, 2);
+        // The lever changed comes first, and both are of the last table.
+        assert!(levers.iter().all(|l| effects.get(l) == Some(&last)));
+        assert_eq!(outstanding.load(Ordering::SeqCst), 0);
+        drop(request_tx);
+        thread.join().unwrap();
     }
 }

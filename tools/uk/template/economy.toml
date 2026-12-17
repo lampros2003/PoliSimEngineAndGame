@@ -61,6 +61,7 @@ expr = "{{benefits_expr}}"
 label = "Firms' payout relative to {{base_year}}"
 type = "real"
 unit = "1"
+plain = true
 phase = "income"
 doc = "Firms pay out more when their cash is above its usual share of sales, less when below"
 expr = "clamp(1.0 + payout_sensitivity * (firm_money / (cash_target_months * prev(private_demand)) - 1.0), 0.25, 1.75)"
@@ -259,11 +260,12 @@ label = "Budget balance"
 type = "money"
 unit = "GBP/month"
 phase = "finance"
-doc = "Receipts less spending: public sector net borrowing with the sign reversed"
+# Public sector net borrowing with the sign reversed.
+doc = "Public sector income less spending. A positive figure is a surplus and a negative one is borrowing"
 expr = "public_receipts - public_spending"
 
 [var.borrowing]
-label = "Public sector net borrowing"
+label = "Government borrowing"
 type = "money"
 unit = "GBP/month"
 phase = "finance"
@@ -277,7 +279,7 @@ phase = "finance"
 expr = "min(max(budget_balance, 0), per_step(bank_gilts + foreign_gilts))"
 
 [flow.gilt_sales_abroad]
-label = "Gilts sold abroad"
+label = "Government bonds sold abroad"
 from = "government"
 to = "rest_of_world"
 instrument = "gilts"
@@ -285,7 +287,7 @@ phase = "finance"
 expr = "round(gilts_abroad_share * borrowing)"
 
 [flow.gilt_sales_banks]
-label = "Gilts sold in the UK"
+label = "Government bonds sold in the UK"
 from = "government"
 to = "banks"
 instrument = "gilts"
@@ -294,7 +296,7 @@ expr = "borrowing - gilt_sales_abroad"
 
 [flow.gilt_payment_abroad]
 financial = true
-label = "Payment for gilts from abroad"
+label = "Payment for government bonds from abroad"
 from = "rest_of_world"
 to = "government"
 phase = "finance"
@@ -302,14 +304,14 @@ expr = "gilt_sales_abroad"
 
 [flow.gilt_payment_banks]
 financial = true
-label = "Payment for gilts in the UK"
+label = "Payment for government bonds in the UK"
 from = "banks"
 to = "government"
 phase = "finance"
 expr = "gilt_sales_banks"
 
 [flow.gilt_buyback_abroad]
-label = "Gilts bought back from abroad"
+label = "Government bonds bought back from abroad"
 from = "rest_of_world"
 to = "government"
 instrument = "gilts"
@@ -317,7 +319,7 @@ phase = "finance"
 expr = "round(gilts_abroad_share * repayment)"
 
 [flow.gilt_buyback_banks]
-label = "Gilts bought back in the UK"
+label = "Government bonds bought back in the UK"
 from = "banks"
 to = "government"
 instrument = "gilts"
@@ -326,7 +328,7 @@ expr = "repayment - gilt_buyback_abroad"
 
 [flow.buyback_payment_abroad]
 financial = true
-label = "Payment for gilts bought back from abroad"
+label = "Payment for government bonds bought back from abroad"
 from = "government"
 to = "rest_of_world"
 phase = "finance"
@@ -334,7 +336,7 @@ expr = "gilt_buyback_abroad"
 
 [flow.buyback_payment_banks]
 financial = true
-label = "Payment for gilts bought back in the UK"
+label = "Payment for government bonds bought back in the UK"
 from = "government"
 to = "banks"
 phase = "finance"
@@ -387,7 +389,8 @@ label = "Output (GDP)"
 type = "money"
 unit = "GBP/month"
 phase = "accounts"
-doc = "Gross domestic product at market prices, current prices"
+# At market prices, current prices.
+doc = "Gross domestic product: everything the economy produces, at today's prices"
 expr = "consumption + dwellings + business_investment + public_investment + procurement + public_pay + exports - imports + round(gdp_adjustment_share * private_demand)"
 
 [var.real_gdp]
@@ -406,6 +409,7 @@ expr = "private_employment + public_employment"
 
 [var.unemployment_rate]
 label = "Unemployment rate"
+doc = "The share of the labour force out of work and looking for it"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -447,6 +451,7 @@ expr = "0 - gilts_issued + times_step(gilt_sales_banks + gilt_sales_abroad - gil
 
 [var.debt_to_gdp]
 label = "Debt as a share of GDP"
+doc = "Public sector net debt as a share of a year's output"
 type = "real"
 unit = "1"
 phase = "accounts"

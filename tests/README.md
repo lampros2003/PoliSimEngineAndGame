@@ -9,7 +9,8 @@ cargo build --release
 python -m unittest discover -s tests
 ```
 
-The suite takes one to two minutes (179 tests; 42 s to 112 s on one Windows PC). Each model is loaded
+The suite takes one to two minutes (247 tests, one skipped: about 95 s on Linux in stage
+S26; 179 tests took 42 s to 112 s on one Windows PC). Each model is loaded
 once per test module and every simulation is a run inside its process.
 
 Stage S14.5 added `test_economy.py` (22 tests): the tax rise and the State Pension spread,
@@ -19,6 +20,33 @@ eight strategies of `docs/S13-BALANCE.md` are played by `python tools/uk/strateg
 Stage S15.2 added `test_beliefs.py` (24 tests): the new groups' shares, the stances and the
 belief groups' reactions, each new policy and statistic, the situations' statistics and the
 board's size. `python tools/uk/audit.py` writes the statistics audit (`models/uk/STATISTICS.md`).
+
+Stage S26 added `test_generated.py` (5 tests and one skipped, about 25 s): a generated file
+under `models/uk` is changed in its source under `tools/uk` (a template in
+`tools/uk/template/`, or the script that writes it), never in place. The test runs every
+generator that needs no download (`calibrate.py`, `make_rules.py`, `pipeline.py check`,
+`audit.py`, `hindcast.py --check`) into a temporary folder, each with `--out DIR`, and fails,
+naming the file and showing the first lines where they part, when what it writes is not the
+committed file byte for byte (the voters' fitted intercepts within the fit's 1e-12). The
+scripts that read downloads and `screen.py` (four minutes) are listed in its skipped test. It
+runs on Linux only: the generators use the platform's exp and log, whose last digits differ
+between platforms, which is also why CI checks the hindcast on Linux alone.
+
+Stage S30 added `test_core_and_drift.py` (10 tests, about 30 s): each party keeps a core vote
+that never leaves it, under the worst government that can be scripted and the most popular; the
+first month is as before to the last digit; a small change moves the vote as the fitted model
+does; over three terms of a steady lean each way each drifting group moves its way and stays
+within its range, drifts back when the policy is undone, and counts for more when it has grown.
+
+Stage S29 added `test_break_files.py` (1 test, about 7 s): `tools/break_files.py --quick`
+makes about 680 broken files from a fixed seed (29), each from a recipe (kind of damage,
+file, place): saves cut short, with a bit turned, a count made huge or a newer version;
+model files, scenarios, mods, language files and data with keys removed or misspelt, values
+of the wrong kind, names that point at nothing and paths out of their folder. It runs
+`polisim run` or `polisim game` on each, under 2 GB of memory and 30 seconds, and fails,
+naming the recipe, on a panic, a hang, exit 0 on a file that must be refused, or a damaged
+save that loads without a word and plays on differently. `python3 tools/break_files.py`
+runs every case (about 1,500); `--keep DIR` keeps the files of any that end badly.
 
 ## Where the reference implementation's tests went
 

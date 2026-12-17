@@ -159,6 +159,7 @@ high = {r["high"]!r}
 doc = "Real health spending against the first month, as the service has adjusted to it"
 type = "real"
 unit = "1"
+plain = true
 phase = "accounts"
 expr = "service_level[function: health] * health_need / people_served_first[function: health]"
 
@@ -172,7 +173,7 @@ expr = "referrals_2024 * health_need / people_served_first[function: health] * h
 
 [var.treatments]
 label = "Treatments"
-doc = "Waits that ended in treatment this month, in England; they follow real health spending, cuts biting harder than rises help"
+doc = "Waits that ended in treatment this month, in England. They follow real health spending: cuts reduce treatments more than rises raise them"
 type = "real"
 unit = "person/month"
 phase = "accounts"
@@ -193,7 +194,7 @@ points = [{{ x = 0.0, y = 0.0 }}, {{ x = 0.5, y = "1.0 - 0.6 * treatment_respons
 
 [state.waiting_list]
 label = "NHS waiting list"
-doc = "People waiting for planned hospital treatment in England (NHS England's referral-to-treatment measure)"
+doc = "People waiting for planned hospital treatment in England. NHS England counts them from referral to treatment"
 type = "int"
 unit = "person"
 phase = "accounts"

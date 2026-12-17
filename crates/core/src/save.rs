@@ -38,7 +38,14 @@
 //!   kind                          u8: 0 var or flow, 1 lever, 2 account, 3 state
 //!   entity                        u32 index into the entities, or u32::MAX for none
 //!   dimension count, dimensions   u8, then each as a u32 index into the dimensions
+//! format 2 (stage S29):
+//! checksum                        32 bytes: SHA-256 of every byte before it
 //! ```
+//!
+//! Stage S29: the state hash covers the state but not the parameters, so a bit turned in a
+//! parameter's value, or in a value a changed model takes over without the state hash, used
+//! to load without a word. The checksum refuses any change to the file; every count read
+//! from it is held to what the rest of the file can hold before anything is allocated.
 //!
 //! A save loads into the model it was made with exactly ([`Simulation::resume`]). Into a
 //! changed model, [`Simulation::migrate`] carries what still fits and reports the rest.
@@ -46,6 +53,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use sha2::{Digest, Sha256};
 use toml::Value;
 
 use crate::error::{Error, Result};
@@ -54,7 +62,7 @@ use crate::program::{Col, Val};
 use crate::sim::{Before, Computed, Params, Simulation, family, ids_hash};
 
 const MAGIC: &[u8; 8] = b"PSIMSAVE";
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
 
 /// Stage S7.0: what loading a save into a changed model did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -128,7 +136,7 @@ struct Reader<'a> {
 impl<'a> Reader<'a> {
     fn take(&mut self, count: usize) -> Result<&'a [u8]> {
         let end = self.pos.checked_add(count).filter(|end| *end <= self.bytes.len());
-        let Some(end) = end else { return Err(Error::Model("the save file is cut short".to_string())) };
+        let Some(end) = end else { return Err(cut_short()) };
         let slice = &self.bytes[self.pos..end];
         self.pos = end;
         Ok(slice)
@@ -160,8 +168,18 @@ impl<'a> Reader<'a> {
         Ok(text.to_string())
     }
 
+    /// Stage S29: whether `count` items of `size` bytes each fit in what is left of the file,
+    /// checked before anything is allocated for them.
+    fn fits(&self, count: usize, size: usize) -> Result<()> {
+        match count.checked_mul(size) {
+            Some(n) if n <= self.bytes.len() - self.pos => Ok(()),
+            _ => Err(cut_short()),
+        }
+    }
+
     /// `count` values of type `tag` (0 whole, 1 real, 2 true/false).
     fn column(&mut self, tag: u8, count: usize) -> Result<Col> {
+        self.fits(count, if tag == 2 { 1 } else { 8 })?;
         Ok(match tag {
             0 => Col::I((0..count).map(|_| self.u64().map(|v| v as i64)).collect::<Result<_>>()?),
             1 => Col::F((0..count).map(|_| self.u64().map(f64::from_bits)).collect::<Result<_>>()?),
@@ -182,6 +200,10 @@ impl<'a> Reader<'a> {
 
 fn corrupt() -> Error {
     Error::Model("the save file is damaged".to_string())
+}
+
+fn cut_short() -> Error {
+    Error::Model("the save file is cut short".to_string())
 }
 
 impl Simulation {
@@ -264,6 +286,9 @@ impl Simulation {
                 out.extend_from_slice(&(dim as u32).to_le_bytes());
             }
         }
+        // Format 2: the checksum.
+        let checksum: [u8; 32] = Sha256::digest(&out).into();
+        out.extend_from_slice(&checksum);
         out
     }
 
@@ -347,16 +372,35 @@ impl Simulation {
     }
 }
 
-/// Reads a save file of format 0 or 1.
+/// Reads a save file of format 0, 1 or 2.
 fn read(bytes: &[u8]) -> Result<Snapshot> {
-    let mut r = Reader { bytes, pos: 0 };
-    if r.take(8)? != MAGIC {
+    if bytes.len() < MAGIC.len() || &bytes[..MAGIC.len()] != MAGIC {
         return Err(Error::Model("this is not a PoliSim save file".to_string()));
     }
-    let format = r.u32()?;
+    let format = Reader { bytes, pos: MAGIC.len() }.u32()?;
     if format > FORMAT {
-        return Err(Error::Model(format!("save format {format} is not supported by this engine")));
+        return Err(Error::Model(format!(
+            "this save file was made by a newer version of the game (save format {format}; this version reads \
+             formats up to {FORMAT})"
+        )));
     }
+    // Stage S29: from format 2 the file ends in a checksum of the rest, checked before
+    // anything else is read from it.
+    let bytes = if format >= 2 {
+        let Some(body) = bytes.len().checked_sub(32).filter(|n| *n >= MAGIC.len() + 4) else {
+            return Err(cut_short());
+        };
+        let checksum: [u8; 32] = Sha256::digest(&bytes[..body]).into();
+        if checksum[..] != bytes[body..] {
+            return Err(Error::Model(
+                "the save file is damaged or cut short (its checksum does not match)".to_string(),
+            ));
+        }
+        &bytes[..body]
+    } else {
+        bytes
+    };
+    let mut r = Reader { bytes, pos: MAGIC.len() + 4 };
     let _engine = r.name()?;
     let model_hash = r.hash()?;
     let seed = r.u64()?;
@@ -371,9 +415,6 @@ fn read(bytes: &[u8]) -> Result<Snapshot> {
             0..=2 => Computed::One(r.val(tag)?),
             3..=5 => {
                 let count = usize::try_from(r.u64()?).map_err(|_| corrupt())?;
-                if count > bytes.len() {
-                    return Err(corrupt());
-                }
                 Computed::Each(r.column(tag - 3, count)?)
             }
             _ => return Err(corrupt()),
@@ -385,10 +426,6 @@ fn read(bytes: &[u8]) -> Result<Snapshot> {
         let name = r.name()?;
         let (tag, shape) = (r.u8()?, r.u8()?);
         let count = usize::try_from(r.u64()?).map_err(|_| corrupt())?;
-        // Each value takes at least one byte, so a count beyond the file is damage.
-        if count > bytes.len() {
-            return Err(corrupt());
-        }
         let value = match (shape, tag) {
             (0, _) if count == 1 => Computed::One(r.val(tag)?),
             (1, 0..=2) => Computed::Each(r.column(tag, count)?),
@@ -402,9 +439,8 @@ fn read(bytes: &[u8]) -> Result<Snapshot> {
         for _ in 0..r.u32()? {
             let name = r.name()?;
             let count = r.u32()? as usize;
-            if count > bytes.len() {
-                return Err(corrupt());
-            }
+            // Each member's name takes two bytes at least.
+            r.fits(count, 2)?;
             let members = (0..count).map(|_| r.name()).collect::<Result<Vec<_>>>()?;
             dims.push((name, members));
         }

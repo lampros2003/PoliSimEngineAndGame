@@ -10,6 +10,8 @@ extends HBoxContainer
 ## Commons' vote as its count with a tick or a cross. They were three lines of words.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
+const Format := preload("res://scripts/format.gd")
 
 signal chosen(key: String)
 
@@ -40,7 +42,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 	_areas = VBoxContainer.new()
 	_areas.name = "areas"
 	_areas.add_theme_constant_override("separation", 4)
-	_areas.custom_minimum_size.x = 230
+	_areas.custom_minimum_size.x = Palette.em(230)  # stage S29: columns in ems
 	add_child(_areas)
 	var group := ButtonGroup.new()
 	for a in areas:
@@ -51,6 +53,10 @@ func build(areas: Array, by_area: Dictionary) -> void:
 		button.theme_type_variation = "ReportLine"
 		button.toggle_mode = true
 		button.button_group = group
+		# Stage S22: the area chosen is drawn as every chosen item is (a menu's row, the search's
+		# match, Parliament's tab): Palette.chosen_row, with its ink edge.
+		for state in ["pressed", "hover_pressed"]:
+			button.add_theme_stylebox_override(state, Palette.chosen_row(8, 4))
 		button.icon = a[1]
 		button.expand_icon = false
 		button.add_theme_constant_override("icon_max_width", 22)
@@ -59,7 +65,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 		button.text = "%s   %d" % [name, count] if count > 0 else name
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.disabled = count == 0
-		button.tooltip_text = "%d %s to add" % [count, "policy" if count == 1 else "policies"] if count > 0 else "Every policy of this area is in force"
+		Focus.tip(button, "%d %s to add" % [count, "policy" if count == 1 else "policies"] if count > 0 else "Every policy of this area is in force")
 		button.pressed.connect(func() -> void: show_area(name))
 		_areas.add_child(button)
 		_area_buttons[name] = button
@@ -70,7 +76,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 	add_child(right)
 	_title = Label.new()
 	_title.theme_type_variation = "Title"
-	_title.add_theme_font_size_override("font_size", 22)
+	Palette.set_type(_title, "subtitle")  # stage S29: sizes by kind
 	right.add_child(_title)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -104,7 +110,7 @@ var _room := 600.0
 
 func _fit_list() -> void:
 	var tall := maxf(_list.get_combined_minimum_size().y, _areas.get_combined_minimum_size().y - 90.0)
-	var want := Vector2(560, minf(tall + 4.0, _room))
+	var want := Vector2(Palette.em(560), minf(tall + 4.0, _room))
 	if want.is_equal_approx(_scroll.custom_minimum_size):
 		return
 	_scroll.custom_minimum_size = want
@@ -127,7 +133,7 @@ func show_area(name: String) -> void:
 		none.text = "All in force."
 		none.theme_type_variation = "Muted"
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		none.custom_minimum_size.x = 520
+		none.custom_minimum_size.x = Palette.em(520)
 		_list.add_child(none)
 	for item in list:
 		keys.append(str(item["key"]))
@@ -192,14 +198,14 @@ func _row(item: Dictionary) -> Button:
 	var name := Label.new()
 	name.text = str(item["label"])
 	name.add_theme_font_override("font", Palette.display(500))
-	name.add_theme_font_size_override("font_size", 19)
+	Palette.set_type(name, "row_name")
 	words.add_child(name)
 	var line := Label.new()
 	line.text = str(item["line"])
 	line.theme_type_variation = "Muted"
 	line.set_meta("content", true)  # the model's own line on the policy
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.custom_minimum_size.x = 240
+	line.custom_minimum_size.x = Palette.em(240)
 	words.add_child(line)
 	var cheer: Array = item.get("cheer", [])
 	var boo: Array = item.get("boo", [])
@@ -209,14 +215,13 @@ func _row(item: Dictionary) -> Button:
 		who.fit_content = true
 		who.scroll_active = false
 		who.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		who.add_theme_font_size_override("normal_font_size", Palette.SMALL)
-		who.add_theme_font_size_override("bold_font_size", Palette.SMALL)
+		Palette.set_type(who, "caption")
 		# Stage S15.3: each on a line of its own, never broken after its heading. Stage S20: each
 		# group's own pictogram, small, before its name, in ink as the board's ring and
 		# Parliament's table wear it: the board shows the groups only as pictograms, and here the
 		# two teach each other.
 		var icons: Dictionary = item.get("icons", {})
-		for part in [["Cheer:", cheer, Palette.GOOD], ["Boo:", boo, Palette.BAD]]:
+		for part in [["For:", cheer, Palette.GOOD], ["Against:", boo, Palette.BAD]]:  # said without colour: the words For and Against
 			var names: Array = part[1]
 			if names.is_empty():
 				continue
@@ -236,9 +241,13 @@ func _row(item: Dictionary) -> Button:
 			who.pop()
 		words.add_child(who)
 	elif bool(item.get("pending", false)):
-		var wait := Label.new()
-		wait.text = "Measuring…"
-		wait.theme_type_variation = "Muted"
+		# Stage S31: no word while the figures are worked out ("Measuring…" read as stuck); the
+		# room of a line stays, so the row does not jump when they come.
+		var wait := Control.new()
+		wait.name = "waiting"
+		wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wait.ready.connect(func() -> void:
+			wait.custom_minimum_size.y = wait.get_theme_font("font", "Label").get_height(wait.get_theme_font_size("font_size", "Label")))
 		words.add_child(wait)
 	# Stage S19: the price on a button, the vote under it.
 	var side := VBoxContainer.new()
@@ -249,10 +258,26 @@ func _row(item: Dictionary) -> Button:
 	side.add_child(_price(item, button))
 	var said := PackedStringArray([str(item.get("cost", ""))] if str(item.get("cost", "")) != "" else [])
 	var votes: Array = item.get("votes", [])
-	if votes.size() == 2:
+	# Stage S26: a bill the capital cannot pay is refused before the vote: a cross and what it lacks
+	# stand in the vote's place, as on its card ("✕ 35.0 short"; a tick and the count stood here).
+	if item.has("short"):
+		side.add_child(_vote(0, 0, false, Format.short(float(item["short"]))))
+		said.append("%.1f political capital short" % float(item["short"]))
+	elif votes.size() == 2:
 		side.add_child(_vote(int(votes[0]), int(votes[1]), bool(item.get("passes", true))))
-		said.append(("The Commons would pass it, %d to %d" if item.get("passes", true) else "The Commons would vote it down, %d to %d") % [int(votes[0]), int(votes[1])])
-	button.tooltip_text = "\n".join(said)
+		said.append(("The Commons would pass it, %s" if item.get("passes", true) else "The Commons would vote it down, %s") % Format.vote(int(votes[0]), int(votes[1])))
+		# Stage S27: a bill that falls costs nothing, as its struck price shows.
+		if not bool(item.get("passes", true)) and float(item.get("price", -1.0)) >= 0.0 and not said.is_empty():
+			said[0] = "The Commons would vote this down."
+	Focus.tip(button, "\n".join(said))
+	# Stage S24: the row is a button of pictures and labels: a screen reader is told its words.
+	var spoken := PackedStringArray([str(item["label"]), str(item["line"])])
+	# Stage S27: what its button says, the verb and the price.
+	spoken.append("Add" + (", %.1f political capital" % float(item["price"]) if float(item.get("price", -1.0)) >= 0.0 else ""))
+	for part in [["For", cheer], ["Against", boo]]:
+		if not (part[1] as Array).is_empty():
+			spoken.append("%s: %s" % [part[0], ", ".join(part[1])])
+	button.accessibility_name = ". ".join(spoken)
 	# A rule under every row but the last, as in the sheets' tables.
 	button.draw.connect(func() -> void:
 		if button.get_index() < button.get_parent().get_child_count() - 1:
@@ -268,6 +293,9 @@ func _row(item: Dictionary) -> Button:
 ## shadow; lighter under the pointer, sunk when pressed): the coin and the price of the
 ## smallest step in. Greyed, flat and without its shadow when the capital cannot pay for it.
 ## The row itself takes the press, so a click anywhere on it does the same.
+## Stage S27: the button says what it does, its verb before the coin and the price ("Add  🪙 23.0"):
+## two readers guessed that the boxed price was the thing to press, and what it did. A bill the
+## Commons would vote down costs nothing, so its price is struck through, muted, as on its card.
 func _price(item: Dictionary, row: Button) -> PanelContainer:
 	var affordable: bool = item.get("affordable", true)
 	var price := float(item.get("price", -1.0))
@@ -275,11 +303,11 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	chip.name = "price"
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.size_flags_horizontal = Control.SIZE_SHRINK_END
-	chip.custom_minimum_size.x = 96
+	chip.custom_minimum_size.x = Palette.em(96)
 	var states := {
 		"rest": Palette._flat(Palette.CARD, Palette.INK, 2, 12, 8, 3),
 		"hover": Palette._flat(Palette.HOVER, Palette.INK, 2, 12, 8, 3),
-		"pressed": Palette._flat(Palette.CARD_DEEP, Palette.INK, 2, 12, 8, 0),
+		"pressed": Palette._flat(Palette.PRESSED, Palette.INK, 2, 12, 8, 0),
 		"off": Palette._flat(Palette.PAPER, Palette.LINE, 2, 12, 8, 0),
 	}
 	var show := func(state: String) -> void:
@@ -295,6 +323,13 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(line)
 	var ink := Palette.INK if affordable else Palette.MUTED
+	var verb := Label.new()
+	verb.name = "verb"
+	verb.text = "Add"
+	verb.add_theme_font_override("font", Palette.display(600))
+	Palette.set_type(verb, "price")
+	verb.add_theme_color_override("font_color", ink)
+	line.add_child(verb)
 	if price >= 0.0:
 		var coin := TextureRect.new()
 		coin.texture = Palette.icon("capital", 20)
@@ -307,23 +342,37 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 		line.add_child(coin)
 	var figure := Label.new()
 	figure.name = "figure"
-	figure.text = "%.1f" % price if price >= 0.0 else "Add"  # a model without political capital has no price
+	figure.text = "%.1f" % price if price >= 0.0 else ""  # a model without political capital has no price
+	figure.visible = price >= 0.0
 	figure.add_theme_font_override("font", Palette.display(600))
-	figure.add_theme_font_size_override("font_size", 17)
-	figure.add_theme_color_override("font_color", ink)
+	Palette.set_type(figure, "price")
+	var falls := affordable and item.has("votes") and not bool(item.get("passes", true))
+	figure.add_theme_color_override("font_color", Palette.MUTED if falls else ink)
+	if falls:
+		figure.draw.connect(func() -> void:
+			var y := roundf(figure.size.y * 0.55) + 0.5
+			figure.draw_line(Vector2(-1.0, y), Vector2(figure.size.x + 1.0, y), Palette.MUTED, 1.5))
 	line.add_child(figure)
 	return chip
 
 
 ## Stage S19: the Commons' vote on the smallest step in: a tick or a cross, and the count
-## ("633–17"), in the colour of each.
-func _vote(ayes: int, noes: int, passes: bool) -> HBoxContainer:
-	var tone := Palette.GOOD if passes else Palette.BAD
+## ("633–17", Format.vote), in the colour of each. Stage S26: or, given `words`, a cross and
+## those words (a shortfall, "35.0 short").
+func _vote(ayes: int, noes: int, passes: bool, words := "") -> HBoxContainer:
+	var tone := Palette.GOOD if passes else Palette.BAD  # said without colour: the tick or the cross before the count
 	var vote := HBoxContainer.new()
 	vote.name = "vote"
 	vote.add_theme_constant_override("separation", 4)
 	vote.alignment = BoxContainer.ALIGNMENT_END
 	vote.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Stage S31: "Commons" before the mark and the count, so the count reads as a vote.
+	if words == "":
+		var house := Label.new()
+		house.text = "Commons"
+		house.theme_type_variation = "Muted"
+		Palette.set_type(house, "body")
+		vote.add_child(house)
 	var mark := Control.new()
 	mark.custom_minimum_size = Vector2(14, 14)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -336,9 +385,9 @@ func _vote(ayes: int, noes: int, passes: bool) -> HBoxContainer:
 			mark.draw_line(Vector2(11.5, 2.5), Vector2(2.5, 11.5), tone, 2.2, true))
 	vote.add_child(mark)
 	var count := Label.new()
-	count.text = "%d–%d" % [ayes, noes]
+	count.text = words if words != "" else Format.vote(ayes, noes)
 	count.add_theme_font_override("font", Palette.text(600))
-	count.add_theme_font_size_override("font_size", Palette.SMALL)
+	Palette.set_type(count, "caption")
 	count.add_theme_color_override("font_color", tone)
 	vote.add_child(count)
 	return vote

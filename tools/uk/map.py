@@ -2,6 +2,7 @@
 
     python tools/uk/map.py            make models/uk/map/regions.geojson from the cached download
     python tools/uk/map.py --fetch    download the boundaries first
+    python tools/uk/map.py --out F    write the map to F instead
 
 Reads the Office for National Statistics' International Territorial Level 1 boundaries of
 January 2025 (the nine English regions, Scotland, Wales and Northern Ireland), ultra
@@ -62,7 +63,7 @@ def fetch() -> None:
     print(f"fetched the boundaries: {len(data):,} bytes")
 
 
-def make() -> int:
+def make(out: Path = OUT) -> int:
     if not SOURCE.exists():
         raise SystemExit(f"no {SOURCE.relative_to(ROOT)}: run with --fetch first")
     npx = shutil.which("npx")
@@ -104,10 +105,10 @@ def make() -> int:
     text = json.dumps(head, ensure_ascii=False, indent=0)[:-2] + ',\n"features": [\n'
     text += ",\n".join(json.dumps(f, ensure_ascii=False, separators=(",", ":")) for f in regions + lines)
     text += "\n]}\n"
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(text, encoding="utf-8", newline="\n")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8", newline="\n")
     points = sum(_count(f["geometry"]["coordinates"]) for f in regions)
-    print(f"wrote {OUT.relative_to(ROOT)}: {len(regions)} regions of {points:,} points, {len(lines)} lines, {len(text):,} bytes")
+    print(f"wrote {out}: {len(regions)} regions of {points:,} points, {len(lines)} lines, {len(text):,} bytes")
     return 0
 
 
@@ -120,7 +121,9 @@ def _count(coordinates: list) -> int:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--fetch", action="store_true", help="download the boundaries first")
+    # Stage S26: --out writes the map elsewhere, to compare with what is committed.
+    parser.add_argument("--out", type=Path, default=OUT, help="file to write (default models/uk/map/regions.geojson)")
     arguments = parser.parse_args()
     if arguments.fetch:
         fetch()
-    raise SystemExit(make())
+    raise SystemExit(make(arguments.out))

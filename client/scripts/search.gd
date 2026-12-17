@@ -11,6 +11,7 @@ extends LineEdit
 ## beyond that the last row opens the rest; each heading names its rows.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 
 ## The query changed: the matches, best first, each {key, kind, label, icon, node}.
 signal searched(found: Array)
@@ -25,7 +26,7 @@ const NARROW := 150.0
 const BUTTON := 40.0
 
 const KINDS := {"policy": "Policies", "statistic": "Statistics", "group": "Groups", "situation": "Situations", "add": "Policies not in force",
-	"shelf": "Statistics off the board"}
+	"shelf": "Other statistics"}
 ## The matches listed at first; up to SPARE more are listed with them sooner than hidden
 ## behind a row that says only how many they are.
 const SHOWN := 10
@@ -67,7 +68,8 @@ func _ready() -> void:
 	focus_exited.connect(_fit)
 	add_theme_color_override("font_placeholder_color", Color(Palette.INK, 0.7))  # stage S17.1: 4.5 to 1 on the field
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tooltip_text = "Find a policy, a statistic, a group or a situation (/ or Ctrl+F)"
+	Focus.tip(self, "Search (/)")
+	accessibility_name = "Search"  # stage S24: a reader is told what the field is for
 	results = PanelContainer.new()
 	results.name = "search_results"
 	results.add_theme_stylebox_override("panel", Palette.card(8, 5, 2))
@@ -115,7 +117,12 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		KEY_ESCAPE:
 			clear_search()
-			release_focus()
+			# Stage S25: the keyboard goes where a card closed by a key leaves it (Next month, with its
+			# ring), not nowhere.
+			if Focus.home.is_valid():
+				Focus.home.call()
+			if has_focus():
+				release_focus()
 			accept_event()
 
 
@@ -146,8 +153,13 @@ func _fit(tell := true) -> void:
 	# A field keeps room for four characters; its button needs none.
 	if button:
 		add_theme_constant_override("minimum_character_width", 0)
+		remove_theme_stylebox_override("normal")
 	else:
 		remove_theme_constant_override("minimum_character_width")
+		# Stage S31: the typed words stand clear of the field's edge and the keyboard's ring.
+		var box := get_theme_stylebox("normal").duplicate() as StyleBox
+		box.content_margin_left = 12
+		add_theme_stylebox_override("normal", box)
 	if custom_minimum_size.x != wide:
 		custom_minimum_size.x = wide
 		if tell:
@@ -272,7 +284,7 @@ func _fill() -> void:
 		return
 	if found.is_empty():
 		var none := Label.new()
-		none.text = "Nothing called that."
+		none.text = "No match."
 		none.theme_type_variation = "Muted"
 		_rows.add_child(none)
 	# The matches shown, grouped by kind in the order they rank: all of them when the rest

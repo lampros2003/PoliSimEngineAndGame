@@ -248,6 +248,7 @@ name = "polisim-godot"
 version = "0.1.0"
 dependencies = [
  "godot",
+ "libc",
  "polisim-core",
 ]
 

@@ -12,6 +12,7 @@ look a value up by their region. The numbers are invented: smooth curves, not da
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -220,7 +221,8 @@ entity = "town"
 expr = "local_rate[region: region_code] * (1.0 + migration_rate[region: region_code])"
 
 [var.rate_by_region]
-doc = "Format 1 (S4.0): the towns' weighted rates summed by the region they are in"
+# Format 1 (S4.0).
+doc = "The towns' weighted rates summed by the region they are in"
 type = "real"
 unit = "town"
 phase = "summary"
@@ -262,6 +264,10 @@ preset = "central"
 
 
 def main() -> None:
+    # Stage S31: `--out DIR` writes the model there (tests/test_generated.py checks it against models/cohort).
+    global OUT
+    if "--out" in sys.argv:
+        OUT = Path(sys.argv[sys.argv.index("--out") + 1])
     (OUT / "data").mkdir(parents=True, exist_ok=True)
     (OUT / "scenarios").mkdir(parents=True, exist_ok=True)
     (OUT / "model.toml").write_text(MODEL, encoding="utf-8", newline="\n")
@@ -297,7 +303,7 @@ def main() -> None:
 
     lines = ["id,weight,region_code", "1,40,0", "2,25,1", "3,60,2", "4,10,2"]
     (OUT / "data" / "towns.csv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    print(f"wrote {OUT.relative_to(ROOT)}")
+    print(f"wrote {OUT}")
 
 
 if __name__ == "__main__":

@@ -8,10 +8,53 @@ name = "Français"
 
 [play]
 currency_name = "couronnes"
+# The headline's own name, as every Valmora scenario's [play.labels] gives it in English. A
+# [play] key in a text file replaces the scenario's whole key, so this is the whole table.
+labels = { "-gov_money" = "Dette publique" }
 
 [scenario.term]
 title = "Valmora (un pays d'essai)"
 summary = "Un petit pays imaginaire de huit millions de ménages, où le jeu a d'abord été construit : une économie et un budget, sans parlement ni élections."
+
+# The board of scenarios/term.toml with its areas' names in French. A text file replaces a
+# [play] key whole, so this is a copy of that board: tests/test_words.py fails if the two
+# differ in anything but the areas' names.
+[scenario.term.web]
+balance = "gov_balance"
+
+[[scenario.term.web.areas]]
+name = "Économie"
+icon = "economy"
+policies = [
+  { key = "gov_purchases", icon = "government", size = 3, levers = ["gov_purchases"] },
+]
+indicators = [
+  { row = "gdp", icon = "gdp", size = 3, better = "high" },
+  { row = "unemployment_rate", icon = "unemployment", size = 3, better = "low" },
+  { row = "consumption_total", icon = "prices", size = 2 },
+  { row = "hh_money.total", icon = "bank", size = 2 },
+]
+
+[[scenario.term.web.areas]]
+name = "Impôts"
+icon = "tax"
+policies = [
+  { key = "basic_rate", icon = "income-tax", size = 3, levers = ["basic_rate"] },
+  { key = "higher_rate", icon = "wealth-tax", size = 2, levers = ["higher_rate"] },
+  { key = "personal_allowance", icon = "net-income", size = 2, levers = ["personal_allowance"] },
+  { key = "vat_rate", icon = "vat", size = 3, levers = ["vat_rate"] },
+]
+indicators = [
+  { row = "gov_balance", icon = "balance", size = 3, better = "high" },
+  { row = "-gov_money", icon = "debt", size = 3, better = "low" },
+]
+
+[[scenario.term.web.areas]]
+name = "Protection sociale"
+icon = "welfare"
+policies = [
+  { key = "benefit_rate", icon = "jobseekers", size = 2, levers = ["benefit_rate"] },
+]
 
 [sector.households]
 label = "Ménages"

@@ -24,6 +24,7 @@ extends VBoxContainer
 ## those of one unit together on one scale and in order of size.
 
 const Palette := preload("res://scripts/palette.gd")
+const Focus := preload("res://scripts/focus.gd")
 const Chart := preload("res://scripts/chart.gd")
 const Bar := preload("res://scripts/bar.gd")
 const Format := preload("res://scripts/format.gd")
@@ -49,8 +50,14 @@ var key := ""  # the board's policy key
 var levers: PackedStringArray = []
 ## Stage S14.1: unused; a policy's popup is always one column.
 var wide := false
-var capital_note: Label
 var chart: Chart
+## Stage S21: the bills waiting as the engine votes them, in order, [lever, cost]; the capital
+## there is; and whether each of this policy's would carry (from show_vote). A bill is paid
+## for from what the bills before it leave, so only those that come after the money runs out
+## are short (each was said to be short, whichever came first, once the total passed the capital).
+var _bills: Array = []
+var _capital := -1.0
+var _carries := {}
 var _rows := {}  # name -> {entry, spin, slider, now, pending, cancel, vote}
 var _units := {}  # name -> amount one unit of a money input stands for: 1, 1e6 or 1e9
 var _dragging := ""
@@ -78,7 +85,16 @@ var _title_words := ""
 var _controls: VBoxContainer
 var _holder: VBoxContainer  # where the next lever's row goes: the main controls or "More"
 var _more: VBoxContainer
+## Stage S31: the levers under "More", whose rows are built when first needed (the fold opened,
+## a change to one of them waiting, or a call that reaches one), and what to show in them then.
+var _rest: Array = []
+var _start_of: Callable
+var _last_refresh: Array = []
+var _last_votes := {}  # name -> [preview, left], for a row not built yet
 var _history: VBoxContainer
+## Stage S23: the history has a change in it: the line moves, or a change of the player's is
+## marked (a policy never changed drew a flat line, which showed nothing).
+var history_changed := false
 var _year: VBoxContainer
 var _year_title: Label
 var _year_note: Label
@@ -86,6 +102,17 @@ var _year_rows: GridContainer
 var _group_title: Label
 var _group_rows: GridContainer
 var _figure_title: Label
+## Stage S30: "Groups now": the groups the law moves most while it stands away from 2024.
+const GROUPS_NOW := "Groups now"
+const GROUPS_NOW_MOST := 5
+## Stage S30: the tables' name and figure columns, as a group card's (group_card.gd NAME_WIDTH,
+## FIGURE_WIDTH), so a card beside the board's centre keeps its rows.
+const NAME_COLUMN := 224.0
+const FIGURE_COLUMN := 88.0
+var _now: VBoxContainer
+var _now_rows: GridContainer
+## For the checks: the rows of "Groups now" as shown, [label, points as a fraction]; [] when none.
+var groups_now: Array = []
 
 
 ## A lever's exact field: the number as people write it, read back however it is typed
@@ -102,7 +129,7 @@ class Field extends LineEdit:
 	## For money: the amount one unit of the value stands for (1, a million or a billion);
 	## the field shows the amount itself, short (£125,140, £812.4m, £12.38bn).
 	var money_unit := 0.0
-	## Stage S13.5: "+" before a rise, words for nought ("as now"), a year without separators.
+	## Stage S13.5: "+" before a rise, words for nought ("2024 rates"), a year without separators.
 	var signed := false
 	var zero_text := ""
 	var plain := false
@@ -113,6 +140,9 @@ class Field extends LineEdit:
 	func _ready() -> void:
 		text_submitted.connect(func(_t: String) -> void: _read())
 		focus_exited.connect(_read)
+		# Stage S25: taking the keyboard, the whole value is chosen, so what is typed replaces it
+		# ("21" typed after Tab read "2120.1%", and Enter set 100.0%).
+		select_all_on_focus = true
 		_show()
 
 	## Sets the value; `notify` sends value_changed when it changed.
@@ -125,6 +155,10 @@ class Field extends LineEdit:
 			value_changed.emit(value)
 
 	func _read() -> void:
+		# Stage S30: the words for nought hold a year ("2024 rates"): they are nought, not 2024.
+		if zero_text != "" and text.strip_edges().to_lower() == zero_text.to_lower():
+			apply(0.0)
+			return
 		var digits := ""
 		for ch in text.replace("−", "-"):
 			if ch in "0123456789.-":
@@ -153,7 +187,7 @@ class Field extends LineEdit:
 			if is_equal_approx(snappedf(value, pow(10.0, -d)), value):
 				break
 		var body := "%d" % int(roundf(value)) if plain else Format.grouped(value, places)
-		text = ("+" if signed and value > 0.0 else "") + prefix + body + suffix
+		text = ("+" if signed and value > 0.0 else "") + prefix + body + suffix  # by hand: a field's own text, as it is typed
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and event.keycode in [KEY_UP, KEY_DOWN]:
@@ -165,14 +199,34 @@ class Field extends LineEdit:
 ## coin beside the cost in political capital (red, with what is left, when it cannot be paid
 ## for), and a tick or a cross beside the Commons vote, ayes first ("428–222"). The pointer is
 ## told each in words.
+## Stage S21: a bill the capital left does not pay for is refused before any vote, so its own
+## marks say so where the vote stood: a cross and what it lacks ("✕ 9.5 short"), in the bad
+## colour. (It read "41.0 · 31.5 left ✓ 428–222", a tick for a bill refused the next month.)
 class BillMarks extends HBoxContainer:
 	var cost: Label
 	var vote: Label
 	## True when the capital left does not pay for the bill.
 	var short := false
 	var passes := true
+	## Stage S21: what the capital left lacks to pay for the bill (while `short`).
+	var lack := 0.0
+	## Stage S27: true when the Commons would vote the bill down: it then costs nothing (the engine
+	## spends capital only on a bill that passes), and its price is struck through, muted, coin and
+	## all, beside the cross and the count: the readers asked whether a bill that falls still costs.
+	var falls := false
+	## Stage S27: the price is shown on the button that puts the bill, not in this row.
+	var price_elsewhere := false
 	var _coin: TextureRect
 	var _mark: Control
+	var _house: Label  # stage S31: "Commons" before the mark and the count
+	var _known := false  # a vote has been shown (show_vote)
+	var _ayes := 0
+	var _noes := 0
+	var _against := ""  # stage S21: who votes against, when the preview says
+	## Stage S24: who votes against, shown. Stage S25: on a line of its own under the row, which
+	## the row's maker places (`against` is not in the row); what the capital leaves is the top
+	## bar's ("50.7 → 44.5", while a bill waits) and is no longer said in the row.
+	var against: Label
 
 	func _init() -> void:
 		add_theme_constant_override("separation", 16)
@@ -190,17 +244,36 @@ class BillMarks extends HBoxContainer:
 		price.add_child(_coin)
 		cost = _figure()
 		price.add_child(cost)
+		cost.draw.connect(func() -> void:
+			if falls:
+				var y := roundf(cost.size.y * 0.55) + 0.5
+				cost.draw_line(Vector2(-1.0, y), Vector2(cost.size.x + 1.0, y), Palette.MUTED, 1.5))
+		# Stage S25: "39.6 of 47.0 left" (stage S24) is gone from the row: the top bar's capital
+		# says it while a bill waits ("47.0 → 39.6"), and the row was cut short for want of room.
 		var count := HBoxContainer.new()
 		count.add_theme_constant_override("separation", 4)
 		add_child(count)
+		# Stage S31: the word Commons before the mark and the count, so a new player can tell the
+		# count is the vote there.
+		_house = Label.new()
+		_house.name = "commons"
+		_house.text = "Commons"
+		_house.theme_type_variation = "Muted"
+		Palette.set_type(_house, "body")
+		_house.visible = false
+		_house.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_house.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		count.add_child(_house)
+		count.add_child(Control.new())  # stage S31: 4 px more between the word and the mark
 		_mark = Control.new()
 		_mark.custom_minimum_size = Vector2(14, 14)
 		_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_mark.visible = false
 		_mark.draw.connect(func() -> void:
-			var tone := Palette.GOOD if passes else Palette.BAD
-			if passes:
+			var ticked := passes and not short
+			var tone := Palette.GOOD if ticked else Palette.BAD  # said without colour: the tick or the cross itself
+			if ticked:
 				_mark.draw_polyline(PackedVector2Array([Vector2(1.5, 7.5), Vector2(5.5, 11.5), Vector2(12.5, 2.5)]), tone, 2.2, true)
 			else:
 				_mark.draw_line(Vector2(2.5, 2.5), Vector2(11.5, 11.5), tone, 2.2, true)
@@ -209,49 +282,144 @@ class BillMarks extends HBoxContainer:
 		vote = _figure()
 		vote.visible = false
 		# The screen hides the vote by its figure: the mark goes with it.
-		vote.visibility_changed.connect(func() -> void: _mark.visible = vote.visible)
+		vote.visibility_changed.connect(func() -> void:
+			_mark.visible = vote.visible
+			_house.visible = vote.visible and _known and not short
+			if not vote.visible and against != null:
+				against.visible = false)
 		count.add_child(vote)
+		# Stage S24: who votes against a bill that falls or passes narrowly, on the card (it was
+		# said only under the pointer, which a keyboard or a touch screen never brings). Stage S25:
+		# on a line of its own under the row, whole, wrapped where it must be (in the row it was
+		# cut to "Against: Centre-right …"). The blocs' names and seats are the model's own words.
+		against = Label.new()
+		against.name = "against"
+		against.theme_type_variation = "Muted"
+		Palette.set_type(against, "caption")  # stage S29: by its kind
+		against.visible = false
+		against.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		against.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		against.set_meta("content", true)
 
 	func _figure() -> Label:
 		var label := Label.new()
 		label.add_theme_font_override("font", Palette.text(600))
-		label.add_theme_font_size_override("font_size", Palette.SMALL)
+		Palette.set_type(label, "caption")
 		label.mouse_filter = Control.MOUSE_FILTER_PASS  # for its words under the pointer
 		return label
 
 	## The cost (none below nought: a model without political capital), with `left`, what the
 	## other bills waiting leave to pay it with, and `capital`, all there is (below nought: not known).
 	func show_cost(amount: float, left := -1.0, capital := -1.0) -> void:
-		cost.get_parent().visible = amount >= 0.0
+		var was_short := short
+		cost.get_parent().visible = amount >= 0.0 and not price_elsewhere
 		short = amount >= 0.0 and left >= 0.0 and amount > left + 1e-9
+		lack = amount - left if short else 0.0
 		if amount < 0.0:
+			if was_short:
+				vote.visible = false  # the shortfall stood where the vote does: it goes with the bill
 			return
-		cost.text = "%.1f" % amount + (" · %.1f left" % left if short else "")
-		cost.tooltip_text = "Costs %.1f political capital" % amount + (", more than the %.1f left" % left if short \
-			else ("" if left < 0.0 or capital < 0.0 else ", %.1f of %.1f left" % [left - amount, capital]))
-		var tone := Palette.BAD if short else Palette.PENDING
-		cost.add_theme_color_override("font_color", tone)
-		_coin.self_modulate = tone
+		# Stage S21: the cost alone; what it lacks stands in the vote's place (_paint).
+		cost.text = "%.1f" % amount
+		Focus.tip(cost, "Costs %.1f political capital" % amount + (", more than the %.1f left" % left if short \
+			else ("" if left < 0.0 or capital < 0.0 else ", %.1f of %.1f left" % [left - amount, capital])))
+		# Stage S25: in the verdict's ink, the coin with it, but without a mark of its own: a cost too
+		# high is said beside it by the cross and "28.1 short" in the vote's place (_paint), and a
+		# ring here as well marked one shortfall twice in one row.
+		# Stage S26: a price is not a verdict: the cost in ink with the coin as it is everywhere else
+		# (in ink); the shortfall beside it ("✕ 35.0 short", in the vote's place) is the verdict.
+		cost.add_theme_color_override("font_color", Palette.INK)
+		_coin.self_modulate = Palette.INK
+		if short or was_short:
+			_paint()
+		_price_look()
+
+	## Stage S27: the price as it will be paid, or struck through, muted, when the bill would be
+	## voted down and so cost nothing.
+	func _price_look() -> void:
+		var was := falls
+		falls = _known and not passes and not short
+		if falls:
+			cost.add_theme_color_override("font_color", Palette.MUTED)
+			_coin.self_modulate = Palette.MUTED
+			Focus.tip(cost, "The Commons would vote this down.")
+		elif was:
+			cost.add_theme_color_override("font_color", Palette.INK)
+			_coin.self_modulate = Palette.INK
+			Focus.tip(cost, "Costs %s political capital" % cost.text)
+		if falls != was:
+			cost.queue_redraw()
 
 	## The vote, from the bridge's vote_preview; none for a change that is no bill (`bill` is
 	## what a preview that does not say is taken to be).
 	func show_vote(preview: Dictionary, bill := true) -> void:
-		if preview.is_empty() or not preview.get("bill", bill):
+		_known = not preview.is_empty() and preview.get("bill", bill)
+		if _known:
+			_ayes = int(preview.get("votes_for", 0))
+			_noes = int(preview.get("seats", 0)) - _ayes
+			passes = preview.get("passes", false)
+			_against = blocs_against(preview)
+		_paint()
+
+	## Stage S21: the vote's place: what the bill lacks in capital while it cannot be paid for
+	## (it is refused before any vote), else the vote; nothing when neither is known.
+	func _paint() -> void:
+		against.visible = false
+		if short:
+			vote.text = Format.short(lack)  # stage S26: the one form, as Add policy and the top bar say it
+			var told := "%.1f political capital short" % lack
+			if _known:
+				told += ". The Commons would %s, %s" % ["pass it" if passes else "vote it down", Format.vote(_ayes, _noes)]
+			Focus.tip(vote, told)
+			vote.add_theme_color_override("font_color", Palette.BAD)  # said without colour: the tick or the cross before it
+			vote.visible = true
+		elif _known:
+			# Stage S26: the count in its one form (Format.vote), on the card and in its words alike.
+			vote.text = Format.vote(_ayes, _noes)
+			var told := ("The Commons would pass it, %s" if passes else "The Commons would vote it down, %s") % Format.vote(_ayes, _noes)
+			var needed := (_ayes + _noes) / 2 + 1
+			if not passes and _ayes < needed:
+				# Stage S21: why it falls: how far short of a majority, and who votes against when the
+				# bridge says (its vote_preview gives no blocs yet: see blocs_against).
+				told += ", %d short of the %d it needs" % [needed - _ayes, needed]
+				# Stage S24: on the card, as Parliament says a government's shortfall ("19 short of 326").
+				vote.text += "  ·  %d short of %d" % [needed - _ayes, needed]
+			# Stage S23: who votes against only where it matters: a bill that falls, or one that
+			# passes narrowly (see `narrow`); on one that passes easily the list told nothing.
+			if _against != "" and (not passes or narrow(_ayes, _noes)):
+				told += ". Against: " + _against
+				against.text = "Against: " + _against
+				against.visible = true
+			Focus.tip(vote, told)
+			vote.add_theme_color_override("font_color", Palette.GOOD if passes else Palette.BAD)  # said without colour: the tick or the cross before it
+			vote.visible = true
+		else:
 			vote.visible = false
-			return
-		var ayes := int(preview.get("votes_for", 0))
-		var noes := int(preview.get("seats", 0)) - ayes
-		passes = preview.get("passes", false)
-		vote.text = "%d–%d" % [ayes, noes]
-		vote.tooltip_text = ("The Commons would pass it, %d to %d" if passes else "The Commons would vote it down, %d to %d") % [ayes, noes]
-		vote.add_theme_color_override("font_color", Palette.GOOD if passes else Palette.BAD)
-		vote.visible = true
+		_house.visible = vote.visible and _known and not short
 		_mark.queue_redraw()
+		_price_look()
+
+	## Stage S23: a vote won by fewer than a tenth of the House (the ayes' lead over the noes
+	## under 65 of 650 seats): a twentieth of the members changing sides would lose it, so who
+	## votes against is worth knowing.
+	static func narrow(ayes: int, noes: int) -> bool:
+		return ayes - noes < (ayes + noes) / 10.0
+
+	## Stage S21: the blocs that vote against, largest first with their seats ("Liberal 73,
+	## Green 4"), from a preview's `blocs` ([{label, seats, aye}]) where the bridge gives them;
+	## "" where it does not (the bridge's vote_preview has only the totals).
+	static func blocs_against(preview: Dictionary) -> String:
+		var noes: Array = []
+		for bloc in preview.get("blocs", []):
+			if bloc is Dictionary and not bloc.get("aye", true) and int(bloc.get("seats", 0)) > 0:
+				noes.append(bloc)
+		noes.sort_custom(func(a, b): return int(a["seats"]) > int(b["seats"]))
+		return ", ".join(noes.map(func(b): return "%s %d" % [str(b.get("label", "")), int(b["seats"])]))
 
 	## For the checks: the cost and the vote in words, as the pointer is told them.
 	func said() -> String:
 		var words := PackedStringArray()
-		if cost.get_parent().visible:
+		if cost.get_parent().visible or (price_elsewhere and cost.text != ""):
 			words.append(cost.tooltip_text + ".")
 		if vote.visible:
 			words.append(vote.tooltip_text + ".")
@@ -320,6 +488,8 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(titles)
+	# Stage S21: the pictogram and the title stay above the part of the popup that scrolls.
+	set_meta("head", [head])
 	titles.add_child(Palette.caps(str(node.get("area", "Policy")) + (" · not in force" if introducing else "")))
 	var title := Label.new()
 	title.text = str(node.get("long_label", node.get("label", "")))
@@ -330,13 +500,13 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	if entries.size() == 1 and str(entries[0].get("doc", "")) != "":
 		var doc := str(entries[0]["doc"])
 		# Stage S20: a policy of levels whose description is the list of its levels, numbered as
-		# the engine stores them ("none (0), ... (2)"), says what its steps already say, with the
-		# engine's codes besides: it stays under the pointer, on the title and the steps.
-		if lists_levels(entries[0], Palette.lead(doc)):
-			title.tooltip_text = doc
-			title.mouse_filter = Control.MOUSE_FILTER_PASS
-		else:
-			add_child(Palette.content(_muted(Palette.lead(doc)), doc))
+		# the engine stores them ("none (0), ... (2)"), says what its steps already say: it is left out.
+		# Stage S31: the first part stands under the title; the rest of the doc is not shown.
+		if not lists_levels(entries[0], Palette.lead(doc)):
+			# Stage S31: a reader hears the lead alone, as it is shown. The rest of the doc holds
+			# sources and notes for people who write models.
+			var lead := Palette.content(_muted(Palette.lead(doc)))
+			add_child(lead)
 	_controls = VBoxContainer.new()
 	_controls.add_theme_constant_override("separation", 8)
 	add_child(_controls)
@@ -355,6 +525,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var words := "More: %s" % ", ".join(rest.map(func(e): return str(e.get("label", e["name"])).to_lower()))
 		more.text = "▶  " + (words if words.length() <= 70 else "%d more settings" % rest.size())
+		more.accessibility_name = more.text.trim_prefix("▶  ") + ", collapsed"  # stage S24: its state in words
 		_controls.add_child(more)
 		_more = VBoxContainer.new()
 		_more.name = "more_controls"
@@ -363,12 +534,15 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		_controls.add_child(_more)
 		var shown_words := more.text.trim_prefix("▶  ")
 		more.pressed.connect(func() -> void:
+			_build_more()
 			_more.visible = not _more.visible
 			more.text = ("▼  " if _more.visible else "▶  ") + shown_words  # the folds' own triangles
+			more.accessibility_name = shown_words + (", expanded" if _more.visible else ", collapsed")
 			more_toggled.emit())
-		for entry in rest:
-			_holder = _more
-			_lever_row(entry, start_of.call(str(entry["name"])))
+		# Stage S31: the rows themselves are built when first needed (_build_more): they were
+		# most of a card's nodes, and entering the tree hidden still cost time on every opening.
+		_rest = rest
+		_start_of = start_of
 	# Stage S13.5: the bill that brings the policy in, or the one that repeals it.
 	if introducing and not levers.is_empty():
 		put_button = Button.new()
@@ -382,6 +556,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 			if draft.has(first):
 				lever_changed.emit(first, str(draft[first][0])))
 		_controls.add_child(put_button)
+		_build_put_price()
 	elif off_stored != null and not levers.is_empty():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
@@ -395,11 +570,19 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		repeal_marks = BillMarks.new()
 		row.add_child(repeal_marks)
 		_controls.add_child(row)
-	capital_note = _muted("")
-	capital_note.name = "capital_note"
-	capital_note.visible = false
-	_controls.add_child(capital_note)
-	_year = VBoxContainer.new()
+		_controls.add_child(repeal_marks.against)  # stage S25: on a line of its own, under the row
+	# Stage S30: what the law does to the groups now, while it stands away from 2024 (show_groups_now).
+	_now = VBoxContainer.new()
+	_now.name = "groups_now"
+	_now.add_theme_constant_override("separation", 8)
+	_now.visible = false
+	add_child(_now)
+	var now_title := Palette.caps(GROUPS_NOW)
+	now_title.add_theme_color_override("font_color", Palette.INK)  # a section's own heading, as "In a year"
+	_now.add_child(now_title)
+	_now_rows = _table()
+	_now.add_child(_now_rows)
+	_year =VBoxContainer.new()
 	_year.name = "in_a_year"
 	_year.add_theme_constant_override("separation", 8)
 	_year.visible = false
@@ -417,7 +600,8 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	_year.add_child(_group_title)
 	_group_rows = _table()
 	_year.add_child(_group_rows)
-	_figure_title = Palette.caps("The figures it moves most")
+	# Stage S22: "statistics", the one name search, the key and a popup's kind give them.
+	_figure_title = Palette.caps("The statistics it moves most")
 	_figure_title.visible = false
 	_year.add_child(_figure_title)
 	_year_rows = _table()
@@ -425,17 +609,96 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	_chart_lever = levers[0] if not levers.is_empty() else ""
 	# Stage S13.5: a policy not in force has no history to show, and a level policy's names
 	# do not fit a chart's axis (its setting and its changes are told above).
-	if introducing or (_chart_lever != "" and _rows[_chart_lever]["entry"].has("levels")):
+	if introducing or (_chart_lever != "" and _row_of(_chart_lever)["entry"].has("levels")):
 		return
 	_history = VBoxContainer.new()
 	_history.add_theme_constant_override("separation", 8)
 	add_child(_history)
-	_history.add_child(Palette.caps("History" if levers.size() == 1 else "History: " + str(_rows[_chart_lever]["entry"].get("label", _chart_lever))))
+	_history.add_child(Palette.caps("History" if levers.size() == 1 else "History: " + str(_row_of(_chart_lever)["entry"].get("label", _chart_lever))))
 	chart = Chart.new()
 	chart.fmt = fmt
-	chart.custom_minimum_size = Vector2(0, 160)
+	chart.custom_minimum_size = Vector2(0, Palette.em(160))  # stage S29: taller with its words
 	_history.add_child(chart)
 	_history.visible = false  # stage S20: until show_history gives it two months
+
+
+## Stage S27: the bill's price on the button that puts it, after its verb, as Add policy's rows
+## have it ("Put to the Commons  🪙 23.0"): the price no longer stands apart above it in the
+## vote's row. Struck through, muted, when the Commons would vote the bill down (it then costs
+## nothing). The button's own ink, greyed with it while it cannot be pressed.
+var put_price: Label
+var _put_coin: TextureRect
+var _put_box: HBoxContainer
+
+
+func _build_put_price() -> void:
+	_put_box = HBoxContainer.new()
+	_put_box.name = "put_price"
+	_put_box.add_theme_constant_override("separation", 4)
+	_put_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put_box.visible = false
+	_put_coin = TextureRect.new()
+	_put_coin.texture = Palette.icon("capital", 18)
+	_put_coin.custom_minimum_size = Vector2(18, 18)
+	_put_coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_put_coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_put_coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_put_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put_box.add_child(_put_coin)
+	put_price = Label.new()
+	put_price.name = "price"
+	put_price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put_price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	put_price.draw.connect(func() -> void:
+		if put_price.has_meta("struck"):
+			var y := roundf(put_price.size.y * 0.55) + 0.5
+			put_price.draw_line(Vector2(-1.0, y), Vector2(put_price.size.x + 1.0, y), put_price.get_theme_color("font_color"), 1.5))
+	_put_box.add_child(put_price)
+	put_button.add_child(_put_box)
+	put_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# The price in the button's own face and ink, whatever its state.
+	put_button.draw.connect(func() -> void:
+		if put_price == null:
+			return
+		put_price.add_theme_font_override("font", put_button.get_theme_font("font"))
+		Palette.same_type(put_price, put_button)
+		var ink := put_button.get_theme_color("font_disabled_color" if put_button.disabled else "font_color")
+		if put_price.has_meta("struck") and not put_button.disabled:
+			ink = Palette.MUTED
+		put_price.add_theme_color_override("font_color", ink)
+		_put_coin.self_modulate = ink)
+
+
+## Stage S27: sets the price on the button that puts the bill (none below nought), struck when
+## the bill would fall.
+func _show_put_price() -> void:
+	if put_button == null or _put_box == null:
+		return
+	var first := levers[0] if not levers.is_empty() else ""
+	var falls: bool = _rows.has(first) and (_rows[first]["marks"] as BillMarks).falls
+	var shown := draft_cost >= 0.0 and draft.has(first)
+	_put_box.visible = shown
+	put_price.text = "%.1f" % draft_cost if shown else ""
+	if falls:
+		put_price.set_meta("struck", true)
+	else:
+		put_price.remove_meta("struck")
+	var face := put_button.get_theme_font("font")
+	var px := put_button.get_theme_font_size("font_size")
+	var words := ceilf(face.get_string_size(put_button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var priced := ceilf(face.get_string_size(put_price.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 18.0 + 4.0 if shown else 0.0
+	var box := put_button.get_theme_stylebox("normal")
+	put_button.custom_minimum_size.x = words + (16.0 + priced if shown else 0.0) + box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT)
+	_put_box.anchor_left = 1.0
+	_put_box.anchor_right = 1.0
+	_put_box.anchor_top = 0.0
+	_put_box.anchor_bottom = 1.0
+	_put_box.offset_right = -box.get_margin(SIDE_RIGHT)
+	_put_box.offset_left = -box.get_margin(SIDE_RIGHT) - priced
+	_put_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	Focus.tip(put_button, ("The Commons would vote this down." if falls else "Costs %.1f political capital" % draft_cost) if shown else "")
+	put_button.accessibility_name = put_button.text + (", %.1f political capital" % draft_cost if shown else "")
+	put_button.queue_redraw()
 
 
 ## Stage S20: true when `words` (a lever's description) gives one of the lever's levels by its
@@ -461,7 +724,7 @@ static func lists_levels(entry: Dictionary, words: String) -> bool:
 func _show_year_part(on: bool) -> void:
 	_year.visible = on
 	if _history != null:
-		_history.visible = not on and chart.worth_showing()
+		_history.visible = not on and chart.worth_showing() and history_changed
 
 
 func _table() -> GridContainer:
@@ -482,7 +745,7 @@ func _muted(words: String) -> Label:
 	label.text = words
 	label.theme_type_variation = "Muted"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(420, 0)
+	label.custom_minimum_size = Vector2(Palette.em(420), 0)  # stage S29: in ems
 	return label
 
 
@@ -501,8 +764,6 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	var label := Label.new()
 	# Stage S19: a policy of one setting does not say its name twice ("Fuel duty" under "Fuel duty").
 	label.text = "" if _alone and str(entry["label"]).to_lower() == _title_words.to_lower() else str(entry["label"])
-	label.tooltip_text = str(entry.get("doc", ""))
-	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	label.add_theme_font_override("font", Palette.text(600))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(label)
@@ -523,7 +784,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 			var step := Button.new()
 			step.name = "level_%s_%d" % [name, i]
 			step.text = str(levels[i])
-			step.tooltip_text = str(entry.get("doc", ""))  # stage S20: what each level means, in full
+			step.accessibility_name = "%s: %s" % [str(entry["label"]), str(levels[i])]  # stage S24: the setting's name too
 			step.theme_type_variation = "Step"
 			step.toggle_mode = true
 			step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -543,9 +804,12 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.custom_minimum_size = Vector2(200, 24)
+	# Stage S31: the wheel scrolls the card. Over a slider it moved the setting and put a bill to
+	# the Commons that the player never meant.
+	slider.scrollable = false
 	controls.add_child(slider)
 	var spin := Field.new()
-	spin.custom_minimum_size = Vector2(150, 0)
+	spin.custom_minimum_size = Vector2(Palette.em(150), 0)
 	spin.name = "lever_" + name
 	spin.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var scale := _scale(entry)
@@ -561,7 +825,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		spin.arrow_step = 5.0
 		spin.suffix = "%"
 		spin.signed = true
-		spin.zero_text = "as now"
+		spin.zero_text = Format.AT_2024
 	elif as_shown == "pence":
 		spin.step = 0.01
 		spin.arrow_step = 1.0
@@ -584,7 +848,11 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		spin.money_unit = unit
 	else:
 		spin.step = 1.0
-	spin.tooltip_text = str(entry.get("doc", ""))
+	# Stage S24: a screen reader names the field and the slider by their setting, the slider with
+	# its value as the field says it (the label beside them is not theirs to a reader).
+	spin.accessibility_name = str(entry["label"])
+	slider.accessibility_name = str(entry["label"])
+	spin.value_changed.connect(func(_v: float) -> void: _name_slider(slider, entry, spin))
 	spin.value_changed.connect(func(value: float) -> void: _typed(name, value))
 	controls.add_child(spin)
 	# The slider spans the lever's range, or nought to twice where it began when the range
@@ -597,7 +865,8 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	slider.step = spin.step
 	slider.value_changed.connect(func(value: float) -> void:
 		Sound.play("change")
-		spin.apply(value, _dragging != name))
+		spin.apply(value, _dragging != name)
+		_name_slider(slider, entry, spin))
 	slider.drag_started.connect(func() -> void: _dragging = name)
 	slider.drag_ended.connect(func(changed: bool) -> void:
 		_dragging = ""
@@ -605,17 +874,60 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 			_typed(name, spin.value))
 	# Stage S19: a tick on the track at the setting in force (the meta "in_force", in the
 	# slider's own terms): the grabber stands on it until it is moved, and leaves it behind.
+	# Stage S30: and a muted tick at the 2024 setting (the meta "at_2024", set only while the
+	# setting in force stands away from it), captioned "2024" under the track (`caption`).
 	slider.draw.connect(func() -> void:
-		var in_force: Variant = slider.get_meta("in_force") if slider.has_meta("in_force") else null
-		var span := slider.max_value - slider.min_value
-		if in_force == null or span <= 0.0 or float(in_force) < slider.min_value or float(in_force) > slider.max_value:
-			return
-		var grabber := float(slider.get_theme_icon("grabber").get_width())
-		var x := roundf((float(in_force) - slider.min_value) / span * (slider.size.x - grabber) + grabber / 2.0)
-		var held := roundf(slider.ratio * (slider.size.x - grabber) + grabber / 2.0)
-		if absf(x - held) > grabber / 2.0 - 2.0:  # clear of the grabber's own block
+		var held := roundf(slider.ratio * (slider.size.x - _grabber(slider)) + _grabber(slider) / 2.0)
+		var at_2024: Variant = slider.get_meta("at_2024") if slider.has_meta("at_2024") else null
+		var x24 := _tick_x(slider, at_2024)
+		if x24 >= 0.0 and absf(x24 - held) > _grabber(slider) / 2.0 - 2.0:
+			slider.draw_rect(Rect2(x24 - 1.0, slider.size.y / 2.0 - 8.0, 2.0, 16.0), Palette.MUTED)
+		var x := _tick_x(slider, slider.get_meta("in_force") if slider.has_meta("in_force") else null)
+		if x >= 0.0 and absf(x - held) > _grabber(slider) / 2.0 - 2.0:  # clear of the grabber's own block
 			slider.draw_rect(Rect2(x - 1.0, slider.size.y / 2.0 - 8.0, 2.0, 16.0), Palette.INK))
+	# Stage S30: the caption of the 2024 tick, on a strip under the row of the slider and the field.
+	var caption := Control.new()
+	caption.name = "caption_2024_" + name
+	caption.custom_minimum_size = Vector2(0, Palette.em(12))
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.visible = false
+	caption.draw.connect(func() -> void:
+		var x := _tick_x(slider, slider.get_meta("at_2024") if slider.has_meta("at_2024") else null)
+		if x < 0.0:
+			return
+		var face := Palette.text(600)
+		var px := Palette.type_size("caption")
+		var wide := face.get_string_size(CAPTION_2024, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var left := clampf(slider.position.x + x - wide / 2.0, 0.0, maxf(caption.size.x - wide, 0.0))
+		caption.draw_string(face, Vector2(left, face.get_ascent(px) - 4.0), CAPTION_2024, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED))
+	box.add_child(caption)
+	slider.draw.connect(caption.queue_redraw)
 	_finish_row(name, entry, box, spin, slider, [])
+	_rows[name]["caption"] = caption
+	_rows[name]["start"] = start
+
+
+## Stage S30: the words under the tick of the 2024 setting.
+const CAPTION_2024 := "2024"
+
+
+## Stage S30: the width of a slider's grabber.
+static func _grabber(slider: HSlider) -> float:
+	return float(slider.get_theme_icon("grabber").get_width())
+
+
+## Stage S30: where on `slider` the value `at` (in the slider's own terms) stands, from its left
+## edge; -1 for none or off the track.
+static func _tick_x(slider: HSlider, at: Variant) -> float:
+	var span := slider.max_value - slider.min_value
+	if at == null or span <= 0.0 or float(at) < slider.min_value or float(at) > slider.max_value:
+		return -1.0
+	return roundf((float(at) - slider.min_value) / span * (slider.size.x - _grabber(slider)) + _grabber(slider) / 2.0)
+
+
+## Stage S24: a slider's name for a screen reader: its setting and the value its field shows.
+static func _name_slider(slider: HSlider, entry: Dictionary, spin: Field) -> void:
+	slider.accessibility_name = "%s, %s" % [str(entry["label"]), spin.text]
 
 
 ## The rest of a lever's row: the change waiting, what it costs and the vote it would get, on
@@ -629,12 +941,14 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	var pending := Label.new()
 	pending.add_theme_color_override("font_color", Palette.PENDING)
 	pending.add_theme_font_override("font", Palette.text(600))
-	pending.add_theme_font_size_override("font_size", Palette.SMALL)
+	Palette.set_type(pending, "caption")
 	bottom.add_child(pending)
 	var marks := BillMarks.new()
+	marks.price_elsewhere = introducing  # stage S27: on the button that puts the bill
 	bottom.add_child(marks)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.size_flags_stretch_ratio = 0.0
 	bottom.add_child(gap)
 	var cancel := Button.new()
 	cancel.text = "Undo"
@@ -642,6 +956,7 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	cancel.visible = false
 	cancel.pressed.connect(func() -> void: lever_cancelled.emit(name))
 	bottom.add_child(cancel)
+	box.add_child(marks.against)  # stage S25: who votes against, on a line of its own under the row
 	_holder.add_child(box)
 	_rows[name] = {"entry": entry, "spin": spin, "slider": slider, "steps": steps, "top": top, "label": top.get_child(0), "now": now,
 		"pending": pending, "cancel": cancel, "marks": marks, "cost": marks.cost, "vote": marks.vote}
@@ -682,8 +997,38 @@ func _typed(name: String, value: float) -> void:
 	lever_changed.emit(name, raw)
 
 
+## Stage S31: true for a lever whose row stands under "More".
+func _is_rest(name: String) -> bool:
+	return _rest.any(func(e): return str(e["name"]) == name)
+
+
+## Stage S31: the row of a lever, built first when it stands under "More" and is not built yet.
+## Every call that reaches a lever's row goes through here, so a row built late is the same.
+func _row_of(name: String) -> Dictionary:
+	if not _rows.has(name) and _is_rest(name):
+		_build_more()
+	return _rows.get(name, {})
+
+
+## Stage S31: builds the rows under "More", once, and shows in them what the card was last told.
+func _build_more() -> void:
+	if _more == null or _rest.is_empty() or _more.get_child_count() > 0:
+		return
+	var holder_was := _holder
+	for entry in _rest:
+		_holder = _more
+		_lever_row(entry, _start_of.call(str(entry["name"])))
+	_holder = holder_was
+	if not _last_refresh.is_empty():
+		refresh(_last_refresh[0], _last_refresh[1], _last_refresh[2], _last_refresh[3])
+	for name in _last_votes:
+		show_vote(name, _last_votes[name][0], _last_votes[name][1])
+	_last_votes.clear()
+
+
 ## Stage S15.1: a policy being introduced, set to `raw` (as a bill takes it) as if picked.
 func preset(name: String, raw: String) -> void:
+	_row_of(name)
 	if not introducing or not _rows.has(name):
 		return
 	var entry: Dictionary = _rows[name]["entry"]
@@ -697,9 +1042,16 @@ func preset(name: String, raw: String) -> void:
 ## `costs`: each waiting change's cost in political capital (stage S12.5); `capital`: what
 ## there is to spend, or -1 for a model without it.
 func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.0) -> void:
-	var waiting_total := 0.0
-	for c in costs.values():
-		waiting_total += maxf(float(c), 0.0)
+	# Stage S31: a change waiting to a lever under "More" needs its row.
+	_last_refresh = [current, pending, costs, capital]
+	if not _rest.is_empty() and _rest.any(func(e): return pending.has(str(e["name"])) or draft.has(str(e["name"]))):
+		_build_more()
+	# Stage S21: the bills in the order they are voted (the changes waiting keep it).
+	_capital = capital
+	_bills.clear()
+	for name in pending:
+		if float(costs.get(name, -1.0)) >= 0.0:
+			_bills.append([str(name), float(costs[name])])
 	for name in _rows:
 		var row: Dictionary = _rows[name]
 		var entry: Dictionary = row["entry"]
@@ -709,11 +1061,12 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			shown = draft[name][1] if draft.has(name) else off_stored
 		# Stage S19: the setting in force is the tick on the slider's track (the step pressed, for
 		# levels); it is said in words only once the control has left it, and not at all where
-		# its own name says it ("Means-tested, as now" is on its step). A policy not in force
-		# says so once, in its heading.
+		# its own name said it ("as now"). A policy not in force says so once, in its heading.
+		# Stage S30: no step and no field says "as now" any more ("As in 2024", "2024 rates"), so the
+		# setting in force is said whenever the control has left it ("now 2024 rates").
 		var moved: bool = not introducing and value != null and shown != null and not is_equal_approx(float(shown), float(value))
 		var said: String = fmt.value(entry, value, false, false) if moved else ""
-		row["now"].text = "" if not moved or said.to_lower().contains("as now") else "now " + said
+		row["now"].text = "now " + said if moved else ""
 		row["top"].visible = row["label"].text != "" or row["now"].text != ""
 		var spin: Field = row["spin"]
 		var at: float = (float(shown) - _offset(entry)) * _scale(entry) if shown != null else 0.0
@@ -721,20 +1074,30 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			spin.apply(at, false)
 		if spin != null and shown != null and _dragging != name:
 			row["slider"].set_value_no_signal(at)
+		if spin != null:
+			_name_slider(row["slider"], entry, spin)
 		if row["slider"] != null:
 			var slider: HSlider = row["slider"]
 			# A policy not in force has no setting to mark (a meta set to null is taken away).
 			slider.set_meta("in_force", null if introducing or value == null else (float(value) - _offset(entry)) * _scale(entry))
+			# Stage S30: the 2024 setting, marked and captioned only while the setting in force stands
+			# away from it (at the start the two are one tick).
+			var start: Variant = row.get("start")
+			var away: bool = not introducing and value != null and start != null and typeof(start) in [TYPE_INT, TYPE_FLOAT] \
+				and not is_equal_approx(float(start), float(value))
+			slider.set_meta("at_2024", (float(start) - _offset(entry)) * _scale(entry) if away else null)
+			if row.has("caption"):
+				(row["caption"] as Control).visible = away
 			slider.queue_redraw()  # set without a signal, the slider does not draw itself again
 		var steps: Array = row["steps"]
 		for i in steps.size():
 			var chosen: bool = shown != null and int(roundf(float(shown) - float(entry.get("min", 0.0)))) == i
 			var step: Button = steps[i]
 			step.set_pressed_no_signal(chosen)
-			# A step chosen but not yet in force is ochre, the colour of what waits.
+			# Stage S31: a step chosen but not yet in force is yellow, the colour of what waits.
 			var waits: bool = chosen and (introducing or pending.has(name))
 			if waits:
-				step.add_theme_stylebox_override("pressed", Palette._flat(Palette.OCHRE, Palette.INK, 2, 4, 8, 0))
+				step.add_theme_stylebox_override("pressed", Palette._flat(Palette.WAITING, Palette.INK, 2, 4, 8, 0))
 				step.add_theme_color_override("font_pressed_color", Palette.INK)
 			else:
 				step.remove_theme_stylebox_override("pressed")
@@ -747,51 +1110,79 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 		# Stage S20: the new setting is not said again under the control that shows it ("→ 23.0%"
 		# under a field reading 23.0%, "→ Minimum service levels" under the step pressed): the
 		# line has the cost, the vote and Undo. Only a repeal is said, which no control shows.
-		var cost := -1.0
-		var others := waiting_total
 		var waiting := false
 		row["pending"].text = ""
 		if introducing:
 			waiting = draft.has(name)
-			cost = draft_cost if waiting else -1.0
 			row["cancel"].visible = false
 		elif pending.has(name):
 			waiting = true
 			row["pending"].text = "→ repealed" if repeal else ""
-			cost = float(costs.get(name, -1.0))
-			others -= maxf(cost, 0.0)
 			row["cancel"].visible = true
 		else:
 			row["cancel"].visible = false
 			row["vote"].visible = false
 		row["pending"].visible = row["pending"].text != ""
-		(row["marks"] as BillMarks).show_cost(cost, capital - others if capital >= 0.0 else -1.0, capital)
 		# Stage S14.1: no empty line under a control with nothing waiting.
 		row["pending"].get_parent().visible = waiting
-	# Stage S16.1: the capital there is, and what the bills waiting (and this one) would leave.
-	capital_note.visible = capital >= 0.0
-	if capital >= 0.0:
-		var spend := waiting_total + (maxf(draft_cost, 0.0) if introducing and not draft.is_empty() else 0.0)
-		var short := spend > capital + 1e-9
-		# Stage S19: said only when the bills waiting cost more than there is (the top bar has the
-		# capital itself, each bill's own line its cost).
-		var whose := "With this bill, the bills waiting cost" if introducing else "The bills waiting cost"
-		capital_note.visible = short
-		capital_note.text = ("%s %.1f, %.1f more than there is: the bills that come last are refused." % [whose, spend, spend - capital]) if short \
-			else "%s %.1f of %.1f political capital." % [whose, spend, capital]
-		capital_note.add_theme_color_override("font_color", Palette.BAD if short else Palette.MUTED)
+	# Stage S16.1: the capital there is, and what the bills before each leave to pay for it: its
+	# cost in red, and what it lacks in its vote's place, when that is not enough. Stage S21: the
+	# sentence under the controls ("The bills waiting cost 48.4, 9.5 more than there is: the bills
+	# that come last are refused") went: the marks of the bill that is refused say it.
+	_settle_costs()
+
+
+## Stage S21: what the bills before each of this policy's leave to pay for it, as the engine
+## votes them: in order, each paid for out of what is left if it carries and the capital left
+## covers it, the next from the rest. A policy being introduced comes after every bill waiting.
+## `_carries` says which of this policy's bills the Commons would pass; another policy's bill is
+## taken to (its vote is not known here), so what is left is never said to be more than it is.
+func _settle_costs() -> void:
+	var spent := 0.0
+	var left_for := {}
+	for bill in _bills:
+		var left := _capital - spent
+		left_for[bill[0]] = left
+		if float(bill[1]) <= left + 1e-9 and _carries.get(bill[0], true):
+			spent += float(bill[1])
+	for name in _rows:
+		var marks: BillMarks = _rows[name]["marks"]
+		if introducing:
+			var cost := draft_cost if draft.has(name) else -1.0
+			marks.show_cost(cost, _capital - spent if _capital >= 0.0 else -1.0, _capital)
+		elif left_for.has(name):
+			var cost: float = _bills.filter(func(b): return b[0] == name)[0][1]
+			marks.show_cost(cost, float(left_for[name]) if _capital >= 0.0 else -1.0, _capital)
+		else:
+			marks.show_cost(-1.0)
+	_show_put_price()
 
 
 ## The Commons vote a waiting change would get (the bridge's vote_preview), and whether the
 ## political capital left (`left`, after the other bills waiting) pays for it.
 func show_vote(name: String, preview: Dictionary, left := -1.0) -> void:
+	if not _rows.has(name) and _is_rest(name):
+		_last_votes[name] = [preview, left]  # stage S31: shown when its row is built
+		return
 	if not _rows.has(name) or preview.is_empty():
 		return
 	var marks: BillMarks = _rows[name]["marks"]
 	marks.show_vote(preview)
 	var cost := float(preview.get("cost", -1.0))
-	if preview.get("bill", true) and not preview.get("affordable", true) and cost >= 0.0:
-		marks.show_cost(cost, maxf(left, 0.0))
+	if introducing:
+		# The setting picked goes after every bill waiting, as the preview has it: the engine's
+		# word on whether it is paid for stands (`left` may count a bill that will be voted down).
+		if preview.get("bill", true) and cost >= 0.0:
+			var affordable: bool = preview.get("affordable", true)
+			marks.show_cost(cost, maxf(left, cost) if affordable else clampf(left, 0.0, cost - 0.05), _capital)
+		_show_put_price()
+		return
+	# Stage S21: a bill already waiting keeps its place in the order, where the preview puts it
+	# last: whether it is paid for is worked out in order (_settle_costs), with this vote.
+	var carries: bool = not preview.get("bill", true) or preview.get("passes", true)
+	if _carries.get(name, true) != carries:
+		_carries[name] = carries
+		_settle_costs()
 
 
 ## Stage S13.5: what repealing the policy would cost in political capital and the vote it
@@ -816,7 +1207,7 @@ func show_repeal(cost: float, preview: Dictionary, left := -1.0) -> void:
 ## Stage S19: a bar's length is the change itself, on one scale for all the rows of a unit:
 ## the figures stand in blocks, one to a unit (money a year, points, people...), each in order
 ## of size, so a longer bar is a larger change wherever two can be compared.
-func show_year(rows: Dictionary, shown: Array, working := false, heading := "") -> void:
+func show_year(rows: Dictionary, shown: Array, working := false, _heading := "") -> void:
 	_show_year_part(true)
 	var parts := [_group_title, _group_rows, _figure_title, _year_rows]
 	if working:
@@ -824,7 +1215,7 @@ func show_year(rows: Dictionary, shown: Array, working := false, heading := "") 
 		# new ones replace them; nothing jumps or goes blank while the engine works.
 		measuring = true
 		var any := _year_rows.get_child_count() > 0
-		_year_title.text = (year_heading if any and year_heading != "" else "IN A YEAR") + "  ·  MEASURING…"
+		_year_title.text = "IN A YEAR  ·  MEASURING…"
 		_year_note.visible = false  # stage S19: the heading says it is being measured
 		for part in parts:
 			part.modulate.a = 0.4
@@ -839,8 +1230,10 @@ func show_year(rows: Dictionary, shown: Array, working := false, heading := "") 
 			child.queue_free()
 	_group_title.visible = false
 	_figure_title.visible = false
-	# Stage S13.5: the heading says the setting in the policy's own words ("at £2,500 a car").
-	_year_title.text = ("IN A YEAR, " + heading if heading != "" else "IN A YEAR, WITH THE CHANGE").to_upper()
+	# Stage S21: one heading, "In a year", whatever the change: the marks above it show what is
+	# waiting (it was "In a year, at 35.0%", "..., with the change" or "..., repealed"). The
+	# `heading` the screen passes is not used.
+	_year_title.text = "IN A YEAR"
 	year_heading = _year_title.text
 	var items := []
 	for given in shown:
@@ -915,6 +1308,11 @@ func _scaled(rows: Array, keep: Variant = null) -> Array:
 	for it in rows:
 		it["said"] = _change_words(it["item"][2], it["d"], top)
 		var nought: bool = it["said"] == "no change"
+		if nought:
+			# Stage S22: a row kept with nothing to show (the budget balance) has a nought in its
+			# column's form, as a column says nothing ("no change" is for running words).
+			var unit: Dictionary = fmt.column(it["item"][2], top / maxf(fmt.factor(it["item"][2]), 1e-9))
+			it["nought"] = fmt.nought_in(it["item"][2], unit)
 		it["fraction"] = 0.0 if nought or full <= 0.0 else it["shown"] / full * signf(it["d"])
 		if not nought or is_same(it, keep):
 			out.append(it)
@@ -971,10 +1369,13 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			# cheer), so their bars start from one line; a longer name is cut short, whole in its tooltip.
 			# Stage S20: 300 px, for the Budget's lines named as money ("Spending on debt interest to
 			# UK holders") whole.
-			name.custom_minimum_size = Vector2(300, 0)
+			# Stage S30: 224 at least (group_card.gd NAME_WIDTH) and the column's share of the card's room beyond, so a card made
+			# narrow to keep clear of the board's centre (popup.gd) still holds its rows.
+			name.custom_minimum_size = Vector2(Palette.em(NAME_COLUMN), 0)  # stage S29: columns in ems
+			name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			name.clip_text = true
 			name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			name.tooltip_text = str(item[1])
+			Focus.tip(name, str(item[1]))
 			var target := str(item[6]) if item.size() > 6 else str(item[2].get("name", ""))
 			# Stage S20: a group of voters is named after its own pictogram, as the board draws it.
 			if it["kind"] == "group":
@@ -982,7 +1383,7 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			name.pressed.connect(func() -> void: follow.emit(target))
 			grid.add_child(name)
 			var bar := Bar.new()
-			bar.custom_minimum_size = Vector2(150, 18)
+			bar.custom_minimum_size = Vector2(Palette.em(150), 18)
 			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			# Stage S17.1: no bar beside "no change" (a move too small to show had a sliver of one).
 			bar.fraction = it["fraction"]
@@ -991,9 +1392,12 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			bar.set_better(str(item[5]) if item.size() > 5 else "")
 			grid.add_child(bar)
 			var amount := Label.new()
-			amount.text = it["said"]
+			amount.text = str(it.get("nought", it["said"]))
 			amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			amount.custom_minimum_size = Vector2(110, 0)
+			amount.custom_minimum_size = Vector2(Palette.em(FIGURE_COLUMN), 0)  # stage S30: as a group card's figures
+			# Stage S22: the figure in its bar's colour (GOOD, BAD or ink; muted with no bar): the
+			# verdict was in the bar alone, beside a figure in ink.
+			bar.figure = amount
 			grid.add_child(amount)
 
 
@@ -1055,6 +1459,31 @@ static func with_pictogram(button: Button, picture: Texture2D) -> void:
 		button.add_theme_color_override(state, Palette.INK)
 
 
+## Stage S30: what the law does to the groups now, by how far it stands from its 2024 setting:
+## `rows` [[group key, label, signed points as a fraction]], strongest first, at most five shown;
+## `entry` a group's approval (the unit of the figures). No rows, no section.
+func show_groups_now(rows: Array, entry: Dictionary) -> void:
+	groups_now = []
+	for child in _now_rows.get_children():
+		_now_rows.remove_child(child)
+		child.queue_free()
+	var shown: Array = rows.slice(0, GROUPS_NOW_MOST)
+	var top := 0.0
+	for r in shown:
+		top = maxf(top, absf(float(r[2])))
+	var unit: Dictionary = fmt.column(entry, top)
+	var items := []
+	for r in shown:
+		var d := float(r[2])
+		if fmt.too_small(entry, d, unit):
+			continue
+		items.append({"item": [str(r[0]), str(r[1]), entry, "group", 0, "high", str(r[0])], "kind": "group", "d": d,
+			"said": fmt.change_in(entry, d, unit), "fraction": d / maxf(top, Format.POINTS_FULL)})
+		groups_now.append([str(r[1]), d])
+	_now.visible = not items.is_empty()
+	_fill(_now_rows, [items])
+
+
 func hide_year() -> void:
 	_show_year_part(false)
 	for grid in [_year_rows, _group_rows]:
@@ -1070,13 +1499,19 @@ func hide_year() -> void:
 func show_history(steps: PackedInt64Array, values: PackedFloat64Array, markers: Array) -> void:
 	if _chart_lever == "" or chart == null:
 		return
-	var entry: Dictionary = _rows[_chart_lever]["entry"]
+	var entry: Dictionary = _row_of(_chart_lever)["entry"]
 	var k: float = fmt.factor(entry)
 	for i in values.size():
 		values[i] *= k
 	chart.entry = entry
-	chart.series = [{"row": _chart_lever, "label": str(entry.get("label", _chart_lever)), "values": values, "color": Palette.BLUE}]
+	# Stage S23: a setting changes on a day, so its history is drawn as steps (chart.gd).
+	chart.series = [{"row": _chart_lever, "label": str(entry.get("label", _chart_lever)), "values": values, "color": Palette.BLUE, "stepped": true}]
 	chart.set_data(steps, markers)
+	history_changed = not markers.is_empty()
+	for v in values:
+		if not is_nan(v) and not is_nan(values[0]) and absf(v - values[0]) > 1e-9 * maxf(1.0, absf(values[0])):
+			history_changed = true
+			break
 	_show_year_part(_year.visible)
 
 
@@ -1087,6 +1522,7 @@ func chart_lever() -> String:
 ## For tests: types a value into a lever's input as a player would. The value is in the
 ## lever's own terms: money in major units a step, rates in percent.
 func type_value(name: String, value: float) -> void:
+	_row_of(name)
 	var entry: Dictionary = _rows[name]["entry"]
 	var spin: Field = _rows[name]["spin"]
 	if spin == null:
@@ -1103,6 +1539,7 @@ func type_value(name: String, value: float) -> void:
 
 ## For tests: what a lever's field reads.
 func field_text(name: String) -> String:
+	_row_of(name)
 	if not _rows.has(name):
 		return ""
 	if _rows[name]["spin"] == null:
@@ -1115,6 +1552,7 @@ func field_text(name: String) -> String:
 
 ## Stage S13.5: the names on a level policy's steps, in order.
 func level_names(name: String) -> PackedStringArray:
+	_row_of(name)
 	var out := PackedStringArray()
 	for step in _rows.get(name, {}).get("steps", []):
 		out.append(step.text)
@@ -1122,6 +1560,7 @@ func level_names(name: String) -> PackedStringArray:
 
 
 func pending_text(name: String) -> String:
+	_row_of(name)
 	return str(_rows[name]["pending"].text) if _rows.has(name) else ""
 
 
@@ -1129,4 +1568,5 @@ func pending_text(name: String) -> String:
 ## is told them ("Costs 7.4 political capital, 39.6 of 47.0 left. The Commons would pass it,
 ## 428 to 222.").
 func bill_said(name: String) -> String:
+	_row_of(name)
 	return (_rows[name]["marks"] as BillMarks).said() if _rows.has(name) else ""

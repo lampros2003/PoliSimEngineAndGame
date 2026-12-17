@@ -30,7 +30,7 @@ is read from the model's formulas, through the values in between.
 | Welfare | `inequality` | 5 | Income tax, National Insurance, Universal Credit, Child Benefit, Pensions and benefits | nothing |
 | Health | `waiting_list` | 1 | The NHS | situation waiting_list_falling, situation waiting_list_record |
 | Health | `healthy_life_expectancy` | 0 |  | gdp, productivity, situation healthy_life_falling, unemployment_rate |
-| Health | `smoking_prevalence` | 1 | Tobacco duty | healthy_life_expectancy, waiting_list |
+| Health | `smoking_prevalence` | 1 | Tobacco duty | healthy_life_expectancy, voters, waiting_list |
 | Health | `alcohol_deaths` | 1 | Alcohol duty | nothing |
 | Education | `school_attainment` | 1 | Schools and universities | gdp, productivity, unemployment_rate |
 | Education | `service_level_overall` | 5 | The NHS, Social care, Schools and universities, Police, courts and prisons, Defence | situation services_improving |

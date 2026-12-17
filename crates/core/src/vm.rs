@@ -6,7 +6,7 @@
 //! anywhere fails the whole formula.
 
 use crate::model::Entity;
-use crate::program::{Agg, AggBy, AggKind, Cmp, Col, Hoisted, Op, Program, Rounding, Src, SubKind, Ty, Val};
+use crate::program::{Agg, AggBy, AggKind, Cmp, Col, Hoisted, Op, Program, R, Rounding, Src, SubKind, Ty, Val};
 use crate::rng::uniform;
 use rayon::prelude::*;
 
@@ -275,7 +275,11 @@ fn run_once<'p>(prog: &'p Program, cx: &EvalCtx, count: usize, prepared: &Prepar
         return None;
     }
     let mut regs = Regs::take(prog, 1);
-    let ran = run_block(prog, &hoisted.once, cx, None, 0, 1, &mut regs, prepared);
+    let mut views = Views::new(prog);
+    let ran = run_block(prog, &hoisted.once, cx, None, 0, 1, &mut regs, prepared, &mut views);
+    for &(ty, r) in &hoisted.fills {
+        views.settle(&mut regs, ty, r, 1);
+    }
     let values = ran.ok().map(|()| {
         hoisted
             .fills
@@ -333,37 +337,41 @@ fn eval_into(
     once: Option<(&Hoisted, &[Val])>,
     task: usize,
 ) -> Option<Col> {
+    /// Stage S31: the column is written once, straight from the registers, without being
+    /// set to zero first.
     fn fill<T: Copy + Send>(
-        out: &mut [T],
+        count: usize,
         task: usize,
-        register: impl Fn(&Regs, usize) -> &[T] + Sync,
+        register: impl Fn(&Regs) -> &[T] + Sync,
         run: impl Fn(usize, usize, &mut dyn FnMut(&Regs, usize)) -> bool + Sync,
-    ) -> bool {
-        out.par_chunks_mut(task).enumerate().all(|(k, chunk)| {
+    ) -> Option<Vec<T>> {
+        let mut out: Vec<T> = Vec::with_capacity(count);
+        let written = out.spare_capacity_mut()[..count].par_chunks_mut(task).enumerate().all(|(k, chunk)| {
             let mut at = 0;
-            run(k * task, chunk.len(), &mut |regs, len| {
-                chunk[at..at + len].copy_from_slice(&register(regs, len)[..len]);
+            let ran = run(k * task, chunk.len(), &mut |regs, len| {
+                for (cell, value) in chunk[at..at + len].iter_mut().zip(&register(regs)[..len]) {
+                    cell.write(*value);
+                }
                 at += len;
-            })
-        })
+            });
+            ran && at == chunk.len()
+        });
+        if !written {
+            return None;
+        }
+        // SAFETY: the chunks cover the first `count` places and each was written in full
+        // (`at == chunk.len()` for every one), so all `count` values are initialised.
+        unsafe { out.set_len(count) };
+        Some(out)
     }
     let r = prog.result as usize;
     let run = |start: usize, len: usize, sink: &mut dyn FnMut(&Regs, usize)| {
         run_range(prog, cx, entity, start, start + len, prepared, once, sink).is_ok()
     };
     match prog.ty {
-        Ty::Int => {
-            let mut out = vec![0i64; count];
-            fill(&mut out, task, |regs, _| &regs.i[r], run).then_some(Col::I(out))
-        }
-        Ty::Real => {
-            let mut out = vec![0.0f64; count];
-            fill(&mut out, task, |regs, _| &regs.f[r], run).then_some(Col::F(out))
-        }
-        Ty::Bool => {
-            let mut out = vec![false; count];
-            fill(&mut out, task, |regs, _| &regs.b[r], run).then_some(Col::B(out))
-        }
+        Ty::Int => fill(count, task, |regs| &regs.i[r], run).map(Col::I),
+        Ty::Real => fill(count, task, |regs| &regs.f[r], run).map(Col::F),
+        Ty::Bool => fill(count, task, |regs| &regs.b[r], run).map(Col::B),
     }
 }
 
@@ -522,7 +530,9 @@ fn finish_sub(kind: SubKind, column: Col) -> Check<Col> {
 pub fn eval_scalar(prog: &Program, cx: &EvalCtx) -> Check<Val> {
     let prepared = prepare(prog, cx)?;
     let mut regs = Regs::take(prog, 1);
-    let ran = run_block(prog, &prog.ops, cx, None, 0, 1, &mut regs, &prepared);
+    let mut views = Views::new(prog);
+    let ran = run_block(prog, &prog.ops, cx, None, 0, 1, &mut regs, &prepared, &mut views);
+    views.settle(&mut regs, prog.ty, prog.result, 1);
     let r = prog.result as usize;
     let value = match prog.ty {
         Ty::Int => Val::I(regs.i[r][0]),
@@ -583,6 +593,7 @@ fn run_range(
 ) -> Result<(), (usize, String)> {
     let count = end - start;
     let mut regs = Regs::take(prog, BLOCK.min(count.max(1)));
+    let mut views = Views::new(prog);
     let mut at = start;
     let ops = once.map_or(prog.ops.as_slice(), |(h, _)| h.each.as_slice());
     while at < end {
@@ -596,10 +607,11 @@ fn run_range(
                 }
             }
         }
-        if let Err(e) = run_block(prog, ops, cx, entity, at, len, &mut regs, prepared) {
+        if let Err(e) = run_block(prog, ops, cx, entity, at, len, &mut regs, prepared, &mut views) {
             regs.put();
             return Err((at, e));
         }
+        views.settle(&mut regs, prog.ty, prog.result, len);
         sink(&regs, len);
         at += len;
     }
@@ -787,6 +799,50 @@ pub fn marginal_amount(x: i64, lows: &[i64], rates: &[f64]) -> Check<i64> {
     real_to_int(acc, Rounding::Round)
 }
 
+/// Stage S31: [`marginal_amount`] for a block of records, band by band over the whole block
+/// (each record's amount adds its bands in the same order, from 0.0, so it is the same
+/// bits). False if anything would fail or might not fit in 64 bits; the caller then works
+/// record by record, which gives the values or the error exactly.
+fn marginal_block(d: &mut [i64], x: &[i64], lows: &[i64], rates: &[f64]) -> bool {
+    let mut acc = [0.0f64; BLOCK];
+    let Some(acc) = acc.get_mut(..x.len()) else { return false };
+    let last = lows.len() - 1;
+    for (k, &low) in lows.iter().enumerate() {
+        let rate = rates[k];
+        if k < last {
+            let Ok(width) = i64::try_from(lows[k + 1] as i128 - low as i128) else { return false };
+            if width < 0 {
+                return false;
+            }
+            // x - low, held at 0 below and at the width above. A difference past the range
+            // of 64 bits saturates, and then lies outside [0, width] on the same side.
+            for (a, x) in acc.iter_mut().zip(x) {
+                let part = x.saturating_sub(low).clamp(0, width);
+                *a += rate * part as f64;
+            }
+        } else {
+            let mut fits = true;
+            for (a, x) in acc.iter_mut().zip(x) {
+                let part = x.saturating_sub(low).max(0);
+                fits &= part != i64::MAX;
+                *a += rate * part as f64;
+            }
+            if !fits {
+                return false;
+            }
+        }
+    }
+    to_ints(d, acc, round_half_even)
+}
+
+/// Stage S31: `d[j] = v[map[j]]`.
+#[inline]
+fn gather<T: Copy>(d: &mut [T], v: &[T], map: &[u32]) {
+    for (d, m) in d.iter_mut().zip(map) {
+        *d = v[*m as usize];
+    }
+}
+
 /// Stage S11.1: a curve through the points (xs[k], ys[k]), xs strictly ascending (checked by
 /// the caller), as docs/spec/02 defines it.
 pub fn curve_value(x: f64, xs: &[f64], ys: &[f64]) -> f64 {
@@ -808,20 +864,47 @@ pub fn curve_value(x: f64, xs: &[f64], ys: &[f64]) -> f64 {
     ys[k] + (ys[k + 1] - ys[k]) * ((x - xs[k]) / (xs[k + 1] - xs[k]))
 }
 
+/// Stage S31: `x.round_ties_even()` without the call into the maths library that the
+/// target's instruction set needs for it: below 2^52 in size, adding and taking away 2^52
+/// rounds to a whole number, half to even (the default rounding of IEEE 754); a larger value
+/// is whole already, and a value that is not a number is given back. The sign is kept, so
+/// -0.4 gives -0.0 as `round_ties_even` does.
+#[inline]
+fn round_half_even(x: f64) -> f64 {
+    const TWO_POW_52: f64 = 4_503_599_627_370_496.0;
+    let size = x.abs();
+    if size < TWO_POW_52 { ((size + TWO_POW_52) - TWO_POW_52).copysign(x) } else { x }
+}
+
+/// Stage S31: `d[j]` is `round(a[j])` as a whole number; false if any value is not finite or
+/// does not fit in 64 bits (those places then hold 0).
+#[inline]
+fn to_ints(d: &mut [i64], a: &[f64], round: impl Fn(f64) -> f64) -> bool {
+    let mut fits = true;
+    for (d, a) in d.iter_mut().zip(a) {
+        let r = round(*a);
+        // Also false for not-a-number.
+        let ok = (-TWO_POW_63..TWO_POW_63).contains(&r);
+        *d = if ok { r as i64 } else { 0 };
+        fits &= ok;
+    }
+    fits
+}
+
 /// `round` is half to even, `floor` is toward minus infinity, `ceil` toward plus infinity.
 #[inline]
 pub fn real_to_int(x: f64, mode: Rounding) -> Check<i64> {
     let r = match mode {
-        Rounding::Round => x.round_ties_even(),
+        Rounding::Round => round_half_even(x),
         Rounding::Floor => x.floor(),
         Rounding::Ceil => x.ceil(),
     };
     // Also false for not-a-number.
-    if (-TWO_POW_63..TWO_POW_63).contains(&r) {
-        Ok(r as i64)
-    } else {
-        Err("conversion to a whole number of a value that is not finite or does not fit in 64 bits".to_string())
-    }
+    if (-TWO_POW_63..TWO_POW_63).contains(&r) { Ok(r as i64) } else { unfit() }
+}
+
+fn unfit<T>() -> Check<T> {
+    Err("conversion to a whole number of a value that is not finite or does not fit in 64 bits".to_string())
 }
 
 fn scalar<'a>(cx: &'a EvalCtx, src: Src) -> &'a Val {
@@ -838,47 +921,117 @@ fn column<'a>(cx: &'a EvalCtx, src: Src) -> &'a Col {
     if src.lagged { &cx.prev_cols[src.sym as usize] } else { &cx.cols[src.sym as usize] }
 }
 
+/// The destination register for the block, and the sources' values (stage S31: read in
+/// place for a register that is a view).
 macro_rules! pick {
-    ($file:expr, $len:expr, $d:expr, $a:expr) => {{
+    ($file:expr, $views:expr, $len:expr, $d:expr, $a:expr) => {{
         let Ok([d, a]) = $file.get_disjoint_mut([$d as usize, $a as usize]) else { return internal("register clash") };
-        (&mut d[..$len], &a[..$len])
+        (&mut d[..$len], &$views[$a as usize].unwrap_or(a)[..$len])
     }};
-    ($file:expr, $len:expr, $d:expr, $a:expr, $b:expr) => {{
+    ($file:expr, $views:expr, $len:expr, $d:expr, $a:expr, $b:expr) => {{
         let Ok([d, a, b]) = $file.get_disjoint_mut([$d as usize, $a as usize, $b as usize]) else {
             return internal("register clash");
         };
-        (&mut d[..$len], &a[..$len], &b[..$len])
+        (&mut d[..$len], &$views[$a as usize].unwrap_or(a)[..$len], &$views[$b as usize].unwrap_or(b)[..$len])
     }};
-    ($file:expr, $len:expr, $d:expr, $a:expr, $b:expr, $c:expr) => {{
+    ($file:expr, $views:expr, $len:expr, $d:expr, $a:expr, $b:expr, $c:expr) => {{
         let Ok([d, a, b, c]) = $file.get_disjoint_mut([$d as usize, $a as usize, $b as usize, $c as usize]) else {
             return internal("register clash");
         };
-        (&mut d[..$len], &a[..$len], &b[..$len], &c[..$len])
+        (
+            &mut d[..$len],
+            &$views[$a as usize].unwrap_or(a)[..$len],
+            &$views[$b as usize].unwrap_or(b)[..$len],
+            &$views[$c as usize].unwrap_or(c)[..$len],
+        )
     }};
 }
 
+/// Stage S31: register `r`'s values for the block, read in place if it is a view.
 #[inline]
-fn compare<T: PartialOrd>(cmp: Cmp, x: T, y: T) -> bool {
+fn view<'a, T>(file: &'a [Vec<T>], views: &[Option<&'a [T]>], r: R, len: usize) -> &'a [T] {
+    &views[r as usize].unwrap_or(&file[r as usize])[..len]
+}
+
+/// Stage S31: `d[j] = a[j] <cmp> b[j]`, the comparison chosen once for the block.
+fn compare<T: PartialOrd + Copy>(cmp: Cmp, d: &mut [bool], a: &[T], b: &[T]) {
+    fn each<T: Copy>(d: &mut [bool], a: &[T], b: &[T], f: impl Fn(T, T) -> bool) {
+        for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
+            *d = f(*a, *b);
+        }
+    }
     match cmp {
-        Cmp::Lt => x < y,
-        Cmp::Le => x <= y,
-        Cmp::Gt => x > y,
-        Cmp::Ge => x >= y,
-        Cmp::Eq => x == y,
-        Cmp::Ne => x != y,
+        Cmp::Lt => each(d, a, b, |x, y| x < y),
+        Cmp::Le => each(d, a, b, |x, y| x <= y),
+        Cmp::Gt => each(d, a, b, |x, y| x > y),
+        Cmp::Ge => each(d, a, b, |x, y| x >= y),
+        Cmp::Eq => each(d, a, b, |x, y| x == y),
+        Cmp::Ne => each(d, a, b, |x, y| x != y),
+    }
+}
+
+/// Stage S31: `d[j] = f(a[j], b[j])` for whole numbers; true if any result overflowed.
+#[inline]
+fn checked_ints(d: &mut [i64], a: &[i64], b: &[i64], f: impl Fn(i64, i64) -> (i64, bool)) -> bool {
+    let mut bad = false;
+    for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
+        let (v, o) = f(*a, *b);
+        *d = v;
+        bad |= o;
+    }
+    bad
+}
+
+/// Stage S31: for each register, its values for the block when they are read where they
+/// already are (a column, a coordinate table or a sub-program's result) instead of being
+/// copied into it. Only the instruction that writes a register sets its view, and that
+/// instruction runs in every block before anything reads the register.
+struct Views<'v> {
+    i: Vec<Option<&'v [i64]>>,
+    f: Vec<Option<&'v [f64]>>,
+    b: Vec<Option<&'v [bool]>>,
+}
+
+impl<'v> Views<'v> {
+    fn new(prog: &Program) -> Views<'v> {
+        Views { i: vec![None; prog.n_i as usize], f: vec![None; prog.n_f as usize], b: vec![None; prog.n_b as usize] }
+    }
+
+    /// Copies register `r`'s values into it if they are read in place, for what reads the
+    /// registers after a block (the result, or the values a hoisted program fills in).
+    fn settle(&self, regs: &mut Regs, ty: Ty, r: R, len: usize) {
+        let r = r as usize;
+        match ty {
+            Ty::Int => {
+                if let Some(v) = self.i[r] {
+                    regs.i[r][..len].copy_from_slice(v);
+                }
+            }
+            Ty::Real => {
+                if let Some(v) = self.f[r] {
+                    regs.f[r][..len].copy_from_slice(v);
+                }
+            }
+            Ty::Bool => {
+                if let Some(v) = self.b[r] {
+                    regs.b[r][..len].copy_from_slice(v);
+                }
+            }
+        }
     }
 }
 
 #[allow(clippy::too_many_arguments)]
-fn run_block(
-    prog: &Program,
+fn run_block<'v>(
+    prog: &'v Program,
     ops: &[Op],
-    cx: &EvalCtx,
+    cx: &'v EvalCtx,
     entity: Option<usize>,
     start: usize,
     len: usize,
     regs: &mut Regs,
-    prepared: &Prepared,
+    prepared: &'v Prepared,
+    views: &mut Views<'v>,
 ) -> Check<()> {
     let end = start + len;
     for op in ops {
@@ -898,50 +1051,45 @@ fn run_block(
                 Val::B(v) => regs.b[d as usize][..len].fill(*v),
                 _ => return internal("true/false load of another type"),
             },
+            // Stage S31: a column, a coordinate table or a sub-program's result is read where
+            // it is, not copied into the register.
             Op::LoadCI(d, src) => match column(cx, src) {
-                Col::I(v) if v.len() >= end => regs.i[d as usize][..len].copy_from_slice(&v[start..end]),
+                Col::I(v) if v.len() >= end => views.i[d as usize] = Some(&v[start..end]),
                 _ => return internal("whole-number column load"),
             },
             Op::LoadCF(d, src) => match column(cx, src) {
-                Col::F(v) if v.len() >= end => regs.f[d as usize][..len].copy_from_slice(&v[start..end]),
+                Col::F(v) if v.len() >= end => views.f[d as usize] = Some(&v[start..end]),
                 _ => return internal("real column load"),
             },
             Op::LoadCB(d, src) => match column(cx, src) {
-                Col::B(v) if v.len() >= end => regs.b[d as usize][..len].copy_from_slice(&v[start..end]),
+                Col::B(v) if v.len() >= end => views.b[d as usize] = Some(&v[start..end]),
                 _ => return internal("true/false column load"),
             },
             Op::LoadGI(d, src, g) => {
-                let map = &prog.gathers[g as usize][start..end];
                 let Col::I(v) = column(cx, src) else { return internal("whole-number gather") };
-                for (d, m) in regs.i[d as usize][..len].iter_mut().zip(map) {
-                    *d = v[*m as usize];
-                }
+                gather(&mut regs.i[d as usize][..len], v, &prog.gathers[g as usize][start..end]);
             }
             Op::LoadGF(d, src, g) => {
-                let map = &prog.gathers[g as usize][start..end];
                 let Col::F(v) = column(cx, src) else { return internal("real gather") };
-                for (d, m) in regs.f[d as usize][..len].iter_mut().zip(map) {
-                    *d = v[*m as usize];
-                }
+                gather(&mut regs.f[d as usize][..len], v, &prog.gathers[g as usize][start..end]);
             }
             Op::LoadGB(d, src, g) => {
-                let map = &prog.gathers[g as usize][start..end];
                 let Col::B(v) = column(cx, src) else { return internal("true/false gather") };
-                for (d, m) in regs.b[d as usize][..len].iter_mut().zip(map) {
-                    *d = v[*m as usize];
-                }
+                gather(&mut regs.b[d as usize][..len], v, &prog.gathers[g as usize][start..end]);
             }
-            Op::Coord(d, c) => regs.i[d as usize][..len].copy_from_slice(&prog.coords[c as usize][start..end]),
+            Op::Coord(d, c) => views.i[d as usize] = Some(&prog.coords[c as usize][start..end]),
             Op::IndexI(d, u) | Op::IndexF(d, u) | Op::IndexB(d, u) => {
                 let usage = &prog.indexes[u as usize];
-                let mut flats = vec![0usize; len];
+                // Stage S31: on the stack (a block has at most BLOCK records).
+                let mut flats = [0usize; BLOCK];
+                let flats = &mut flats[..len];
                 if !usage.base.is_empty() {
                     for (f, b) in flats.iter_mut().zip(&usage.base[start..end]) {
                         *f = *b as usize;
                     }
                 }
                 for fixed in &usage.fixed {
-                    let coords = &regs.i[fixed.reg as usize][..len];
+                    let coords = view(&regs.i, &views.i, fixed.reg, len);
                     for (f, v) in flats.iter_mut().zip(coords) {
                         let pos = v.checked_sub(fixed.first).filter(|p| (0..fixed.size as i64).contains(p));
                         let Some(pos) = pos else {
@@ -953,45 +1101,32 @@ fn run_block(
                         *f += pos as usize * fixed.stride as usize;
                     }
                 }
+                fn pick_at<T: Copy>(d: &mut [T], v: &[T], flats: &[usize]) {
+                    for (d, f) in d.iter_mut().zip(flats) {
+                        *d = v[*f];
+                    }
+                }
                 match (op, column(cx, usage.src)) {
-                    (Op::IndexI(..), Col::I(v)) => {
-                        for (d, f) in regs.i[d as usize][..len].iter_mut().zip(&flats) {
-                            *d = v[*f];
-                        }
-                    }
-                    (Op::IndexF(..), Col::F(v)) => {
-                        for (d, f) in regs.f[d as usize][..len].iter_mut().zip(&flats) {
-                            *d = v[*f];
-                        }
-                    }
-                    (Op::IndexB(..), Col::B(v)) => {
-                        for (d, f) in regs.b[d as usize][..len].iter_mut().zip(&flats) {
-                            *d = v[*f];
-                        }
-                    }
+                    (Op::IndexI(..), Col::I(v)) => pick_at(&mut regs.i[d as usize][..len], v, flats),
+                    (Op::IndexF(..), Col::F(v)) => pick_at(&mut regs.f[d as usize][..len], v, flats),
+                    (Op::IndexB(..), Col::B(v)) => pick_at(&mut regs.b[d as usize][..len], v, flats),
                     _ => return internal("index of another type"),
                 }
             }
             Op::LoadAggByI(d, k, g) => {
-                let map = &prog.gathers[g as usize][start..end];
                 let Col::I(v) = &prepared.aggs_by[k as usize] else { return internal("grouped aggregate type") };
-                for (d, m) in regs.i[d as usize][..len].iter_mut().zip(map) {
-                    *d = v[*m as usize];
-                }
+                gather(&mut regs.i[d as usize][..len], v, &prog.gathers[g as usize][start..end]);
             }
             Op::LoadAggByF(d, k, g) => {
-                let map = &prog.gathers[g as usize][start..end];
                 let Col::F(v) = &prepared.aggs_by[k as usize] else { return internal("grouped aggregate type") };
-                for (d, m) in regs.f[d as usize][..len].iter_mut().zip(map) {
-                    *d = v[*m as usize];
-                }
+                gather(&mut regs.f[d as usize][..len], v, &prog.gathers[g as usize][start..end]);
             }
             Op::LoadSubI(d, k) => match &prepared.subs[k as usize] {
-                Col::I(v) => regs.i[d as usize][..len].copy_from_slice(&v[start..end]),
+                Col::I(v) => views.i[d as usize] = Some(&v[start..end]),
                 _ => return internal("sub-program type"),
             },
             Op::LoadSubF(d, k) => match &prepared.subs[k as usize] {
-                Col::F(v) => regs.f[d as usize][..len].copy_from_slice(&v[start..end]),
+                Col::F(v) => views.f[d as usize] = Some(&v[start..end]),
                 _ => return internal("sub-program type"),
             },
             Op::LoadAggI(d, k) => match prepared.aggs[k as usize] {
@@ -1003,7 +1138,7 @@ fn run_block(
                 _ => return internal("aggregate type"),
             },
             Op::NegI(d, a) => {
-                let (d, a) = pick!(regs.i, len, d, a);
+                let (d, a) = pick!(regs.i, views.i, len, d, a);
                 let mut bad = false;
                 for (d, a) in d.iter_mut().zip(a) {
                     let (v, o) = a.overflowing_neg();
@@ -1015,135 +1150,134 @@ fn run_block(
                 }
             }
             Op::NegF(d, a) => {
-                let (d, a) = pick!(regs.f, len, d, a);
+                let (d, a) = pick!(regs.f, views.f, len, d, a);
                 for (d, a) in d.iter_mut().zip(a) {
                     *d = -*a;
                 }
             }
             Op::NotB(d, a) => {
-                let (d, a) = pick!(regs.b, len, d, a);
+                let (d, a) = pick!(regs.b, views.b, len, d, a);
                 for (d, a) in d.iter_mut().zip(a) {
                     *d = !*a;
                 }
             }
-            Op::AddI(d, a, b) | Op::SubI(d, a, b) | Op::MulI(d, a, b) => {
-                let (d, a, b) = pick!(regs.i, len, d, a, b);
-                let mut bad = false;
-                for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
-                    let (v, o) = match op {
-                        Op::AddI(..) => a.overflowing_add(*b),
-                        Op::SubI(..) => a.overflowing_sub(*b),
-                        _ => a.overflowing_mul(*b),
-                    };
-                    *d = v;
-                    bad |= o;
+            // Stage S31: one loop per operation, so that no choice is made per record.
+            Op::AddI(d, a, b) => {
+                let (d, a, b) = pick!(regs.i, views.i, len, d, a, b);
+                if checked_ints(d, a, b, i64::overflowing_add) {
+                    return overflow();
                 }
-                if bad {
+            }
+            Op::SubI(d, a, b) => {
+                let (d, a, b) = pick!(regs.i, views.i, len, d, a, b);
+                if checked_ints(d, a, b, i64::overflowing_sub) {
+                    return overflow();
+                }
+            }
+            Op::MulI(d, a, b) => {
+                let (d, a, b) = pick!(regs.i, views.i, len, d, a, b);
+                if checked_ints(d, a, b, i64::overflowing_mul) {
                     return overflow();
                 }
             }
             Op::AddF(d, a, b) => {
-                let (d, a, b) = pick!(regs.f, len, d, a, b);
+                let (d, a, b) = pick!(regs.f, views.f, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = *a + *b;
                 }
             }
             Op::SubF(d, a, b) => {
-                let (d, a, b) = pick!(regs.f, len, d, a, b);
+                let (d, a, b) = pick!(regs.f, views.f, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = *a - *b;
                 }
             }
             Op::MulF(d, a, b) => {
-                let (d, a, b) = pick!(regs.f, len, d, a, b);
+                let (d, a, b) = pick!(regs.f, views.f, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = *a * *b;
                 }
             }
             Op::DivF(d, a, b) => {
                 // IEEE 754 division: x/0 is an infinity or not-a-number, never a trap.
-                let (d, a, b) = pick!(regs.f, len, d, a, b);
+                let (d, a, b) = pick!(regs.f, views.f, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = *a / *b;
                 }
             }
             Op::IToF(d, a) => {
-                for (d, a) in regs.f[d as usize][..len].iter_mut().zip(&regs.i[a as usize][..len]) {
+                for (d, a) in regs.f[d as usize][..len].iter_mut().zip(view(&regs.i, &views.i, a, len)) {
                     *d = *a as f64;
                 }
             }
             Op::CmpI(cmp, d, a, b) => {
-                let (a, b) = (&regs.i[a as usize][..len], &regs.i[b as usize][..len]);
-                for ((d, a), b) in regs.b[d as usize][..len].iter_mut().zip(a).zip(b) {
-                    *d = compare(cmp, *a, *b);
-                }
+                let (a, b) = (view(&regs.i, &views.i, a, len), view(&regs.i, &views.i, b, len));
+                compare(cmp, &mut regs.b[d as usize][..len], a, b)
             }
             Op::CmpF(cmp, d, a, b) => {
-                let (a, b) = (&regs.f[a as usize][..len], &regs.f[b as usize][..len]);
-                for ((d, a), b) in regs.b[d as usize][..len].iter_mut().zip(a).zip(b) {
-                    *d = compare(cmp, *a, *b);
-                }
+                let (a, b) = (view(&regs.f, &views.f, a, len), view(&regs.f, &views.f, b, len));
+                compare(cmp, &mut regs.b[d as usize][..len], a, b)
             }
             Op::CmpB(equal, d, a, b) => {
-                let (d, a, b) = pick!(regs.b, len, d, a, b);
+                let (d, a, b) = pick!(regs.b, views.b, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = (*a == *b) == equal;
                 }
             }
             Op::AndB(d, a, b) => {
-                let (d, a, b) = pick!(regs.b, len, d, a, b);
+                let (d, a, b) = pick!(regs.b, views.b, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
-                    *d = *a && *b;
+                    *d = *a & *b;
                 }
             }
             Op::OrB(d, a, b) => {
-                let (d, a, b) = pick!(regs.b, len, d, a, b);
+                let (d, a, b) = pick!(regs.b, views.b, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
-                    *d = *a || *b;
+                    *d = *a | *b;
                 }
             }
             // min(a, b) is b if b < a, else a; max(a, b) is b if b > a, else a.
             Op::MinI(d, a, b) => {
-                let (d, a, b) = pick!(regs.i, len, d, a, b);
+                let (d, a, b) = pick!(regs.i, views.i, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = if *b < *a { *b } else { *a };
                 }
             }
             Op::MaxI(d, a, b) => {
-                let (d, a, b) = pick!(regs.i, len, d, a, b);
+                let (d, a, b) = pick!(regs.i, views.i, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = if *b > *a { *b } else { *a };
                 }
             }
             Op::MinF(d, a, b) => {
-                let (d, a, b) = pick!(regs.f, len, d, a, b);
+                let (d, a, b) = pick!(regs.f, views.f, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = if *b < *a { *b } else { *a };
                 }
             }
             Op::MaxF(d, a, b) => {
-                let (d, a, b) = pick!(regs.f, len, d, a, b);
+                let (d, a, b) = pick!(regs.f, views.f, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = if *b > *a { *b } else { *a };
                 }
             }
             // clamp(x, lo, hi) is min(max(x, lo), hi) with the definitions above.
             Op::ClampI(d, x, lo, hi) => {
-                let (d, x, lo, hi) = pick!(regs.i, len, d, x, lo, hi);
+                let (d, x, lo, hi) = pick!(regs.i, views.i, len, d, x, lo, hi);
                 for j in 0..len {
                     let m = if lo[j] > x[j] { lo[j] } else { x[j] };
                     d[j] = if hi[j] < m { hi[j] } else { m };
                 }
             }
             Op::ClampF(d, x, lo, hi) => {
-                let (d, x, lo, hi) = pick!(regs.f, len, d, x, lo, hi);
+                let (d, x, lo, hi) = pick!(regs.f, views.f, len, d, x, lo, hi);
                 for j in 0..len {
                     let m = if lo[j] > x[j] { lo[j] } else { x[j] };
                     d[j] = if hi[j] < m { hi[j] } else { m };
                 }
             }
             Op::AbsI(d, a) => {
-                let (d, a) = pick!(regs.i, len, d, a);
+                let (d, a) = pick!(regs.i, views.i, len, d, a);
                 let mut bad = false;
                 for (d, a) in d.iter_mut().zip(a) {
                     let (v, o) = a.overflowing_abs();
@@ -1155,68 +1289,76 @@ fn run_block(
                 }
             }
             Op::AbsF(d, a) => {
-                let (d, a) = pick!(regs.f, len, d, a);
+                let (d, a) = pick!(regs.f, views.f, len, d, a);
                 for (d, a) in d.iter_mut().zip(a) {
                     *d = a.abs();
                 }
             }
             Op::Exp(d, a) => {
-                let (d, a) = pick!(regs.f, len, d, a);
+                let (d, a) = pick!(regs.f, views.f, len, d, a);
                 for (d, a) in d.iter_mut().zip(a) {
                     *d = crate::program::exp_fixed(*a);
                 }
             }
             Op::Ln(d, a) => {
-                let (d, a) = pick!(regs.f, len, d, a);
+                let (d, a) = pick!(regs.f, views.f, len, d, a);
                 for (d, a) in d.iter_mut().zip(a) {
                     *d = crate::program::ln_fixed(*a);
                 }
             }
             Op::Sqrt(d, a) => {
-                let (d, a) = pick!(regs.f, len, d, a);
+                let (d, a) = pick!(regs.f, views.f, len, d, a);
                 for (d, a) in d.iter_mut().zip(a) {
                     *d = crate::program::sqrt_fixed(*a);
                 }
             }
             Op::Pow(d, a, b) => {
-                let (d, a, b) = pick!(regs.f, len, d, a, b);
+                let (d, a, b) = pick!(regs.f, views.f, len, d, a, b);
                 for ((d, a), b) in d.iter_mut().zip(a).zip(b) {
                     *d = crate::program::pow_fixed(*a, *b);
                 }
             }
             Op::ToInt(mode, d, a) => {
-                for (d, a) in regs.i[d as usize][..len].iter_mut().zip(&regs.f[a as usize][..len]) {
-                    *d = real_to_int(*a, mode)?;
+                // Stage S31: the rounding is chosen once for the block, and a value that does
+                // not fit fails the block after the loop (the error is the same for any value).
+                let (d, a) = (&mut regs.i[d as usize][..len], view(&regs.f, &views.f, a, len));
+                let fits = match mode {
+                    Rounding::Round => to_ints(d, a, round_half_even),
+                    Rounding::Floor => to_ints(d, a, f64::floor),
+                    Rounding::Ceil => to_ints(d, a, f64::ceil),
+                };
+                if !fits {
+                    return unfit();
                 }
             }
             Op::SelI(d, c, a, b) => {
-                let c = &regs.b[c as usize][..len];
-                let (d, a, b) = pick!(regs.i, len, d, a, b);
+                let c = view(&regs.b, &views.b, c, len);
+                let (d, a, b) = pick!(regs.i, views.i, len, d, a, b);
                 for j in 0..len {
                     d[j] = if c[j] { a[j] } else { b[j] };
                 }
             }
             Op::SelF(d, c, a, b) => {
-                let c = &regs.b[c as usize][..len];
-                let (d, a, b) = pick!(regs.f, len, d, a, b);
+                let c = view(&regs.b, &views.b, c, len);
+                let (d, a, b) = pick!(regs.f, views.f, len, d, a, b);
                 for j in 0..len {
                     d[j] = if c[j] { a[j] } else { b[j] };
                 }
             }
             Op::SelB(d, c, a, b) => {
-                let (d, c, a, b) = pick!(regs.b, len, d, c, a, b);
+                let (d, c, a, b) = pick!(regs.b, views.b, len, d, c, a, b);
                 for j in 0..len {
                     d[j] = if c[j] { a[j] } else { b[j] };
                 }
             }
             Op::SafeDiv(d, a, b, fallback) => {
-                let (d, a, b, fallback) = pick!(regs.f, len, d, a, b, fallback);
+                let (d, a, b, fallback) = pick!(regs.f, views.f, len, d, a, b, fallback);
                 for j in 0..len {
                     d[j] = if b[j] == 0.0 { fallback[j] } else { a[j] / b[j] };
                 }
             }
             Op::MulDiv(d, a, b, c) => {
-                let (d, a, b, c) = pick!(regs.i, len, d, a, b, c);
+                let (d, a, b, c) = pick!(regs.i, views.i, len, d, a, b, c);
                 for j in 0..len {
                     if c[j] <= 0 {
                         return Err("muldiv(): the divisor must be positive".to_string());
@@ -1228,7 +1370,7 @@ fn run_block(
             }
             Op::DivI(d, a, b) | Op::ModI(d, a, b) => {
                 let div = matches!(op, Op::DivI(..));
-                let (d, a, b) = pick!(regs.i, len, d, a, b);
+                let (d, a, b) = pick!(regs.i, views.i, len, d, a, b);
                 for j in 0..len {
                     if b[j] <= 0 {
                         let name = if div { "div" } else { "mod" };
@@ -1240,9 +1382,13 @@ fn run_block(
             }
             Op::Marginal(d, x, k) => {
                 let (lows, rates) = &prepared.tables[k as usize];
-                let (d, x) = pick!(regs.i, len, d, x);
-                for (d, x) in d.iter_mut().zip(x) {
-                    *d = marginal_amount(*x, lows, rates)?;
+                let (d, x) = pick!(regs.i, views.i, len, d, x);
+                if !marginal_block(d, x, lows, rates) {
+                    // Something does not fit: record by record, for the error one record after
+                    // another meets first.
+                    for (d, x) in d.iter_mut().zip(x) {
+                        *d = marginal_amount(*x, lows, rates)?;
+                    }
                 }
             }
             Op::Curve(d, x, k) => {
@@ -1251,7 +1397,7 @@ fn run_block(
                 if xs.windows(2).any(|w| w[0].partial_cmp(&w[1]) != Some(std::cmp::Ordering::Less)) {
                     return Err("curve(): a curve's points must have ascending x".to_string());
                 }
-                let (d, x) = pick!(regs.f, len, d, x);
+                let (d, x) = pick!(regs.f, views.f, len, d, x);
                 for (d, x) in d.iter_mut().zip(x) {
                     *d = curve_value(*x, xs, ys);
                 }
@@ -1272,4 +1418,96 @@ fn run_block(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BLOCK, marginal_amount, marginal_block, round_half_even};
+
+    /// Stage S31: a block of marginal amounts is the records' amounts one by one, and a block
+    /// with anything that fails or does not fit is handed back.
+    #[test]
+    fn marginal_block_is_marginal_amount() {
+        let tables: Vec<(Vec<i64>, Vec<f64>)> = vec![
+            (vec![0], vec![0.2]),
+            (vec![0, 1_257_000, 5_027_000, 12_514_000], vec![0.0, 0.2, 0.4, 0.45]),
+            (vec![-500, 0, 300], vec![0.1, 0.33, 0.7]),
+            (vec![i64::MIN, 0, i64::MAX], vec![0.5, 0.25, 1.0]),
+            (vec![0, 10, 5], vec![0.1, 0.2, 0.3]),
+            (vec![0, 100], vec![1e300, 1e300]),
+        ];
+        let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut next = || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        };
+        for (lows, rates) in &tables {
+            for round in 0..200 {
+                let len = 1 + (next() as usize) % BLOCK;
+                let xs: Vec<i64> = (0..len)
+                    .map(|_| match (next() % 4, round % 2) {
+                        (0, 0) => next() as i64,
+                        (0, _) => [i64::MIN, i64::MAX, 0, -1][(next() % 4) as usize],
+                        _ => (next() % 40_000_000) as i64 - 10_000_000,
+                    })
+                    .collect();
+                let one_by_one: Result<Vec<i64>, String> =
+                    xs.iter().map(|v| marginal_amount(*v, lows, rates)).collect();
+                let mut block = vec![0; len];
+                if marginal_block(&mut block, &xs, lows, rates) {
+                    assert_eq!(Ok(block), one_by_one, "{lows:?}");
+                }
+            }
+        }
+        // A block of plain amounts is never handed back.
+        let xs: Vec<i64> = (0..BLOCK as i64).map(|k| k * 100_003).collect();
+        assert!(marginal_block(&mut [0; BLOCK], &xs, &tables[1].0, &tables[1].1));
+    }
+
+    /// Stage S31: the rounding gives the bits `round_ties_even` gives.
+    #[test]
+    fn round_half_even_is_round_ties_even() {
+        let mut values = vec![
+            0.0,
+            -0.0,
+            0.4,
+            -0.4,
+            0.5,
+            -0.5,
+            1.5,
+            2.5,
+            -2.5,
+            4_503_599_627_370_495.5,
+            4_503_599_627_370_496.0,
+            9_007_199_254_740_993.0,
+            1e300,
+            f64::MIN_POSITIVE,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+        ];
+        let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
+        for _ in 0..100_000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            values.push(f64::from_bits(x));
+            values.push((x % 2_000_001) as f64 / 4.0 - 250_000.0);
+        }
+        // A signalling not-a-number is the one input on which targets differ: the maths library
+        // of some sets its quiet bit (Windows), others give it back as it is (Linux). Ours gives
+        // it back as it is on every target. Arithmetic never makes one, so no run meets it.
+        const QUIET: u64 = 1 << 51;
+        for v in values {
+            let ours = round_half_even(v);
+            if v.is_nan() && v.to_bits() & QUIET == 0 {
+                assert_eq!(ours.to_bits(), v.to_bits(), "{v:e}");
+                assert!(v.round_ties_even().is_nan(), "{v:e}");
+            } else {
+                assert_eq!(ours.to_bits(), v.round_ties_even().to_bits(), "{v:e}");
+            }
+        }
+    }
 }

@@ -32,6 +32,11 @@ var _heads: Array = []  # the headings over the columns
 var _all_cells: Array = []
 var _all_bar: Bar
 var _source: Array = []  # [cells_of, latest, previous] from the last refresh
+## Stage S30: the rows' names (they wrap onto two lines) and the least of a bar, so the card fits
+## beside the board's centre (popup.gd NARROWEST); they were 190 and 160.
+const NAME_WIDTH := 160.0
+const BAR_LEAST := 88.0
+const CHANGE_WIDTH := 88.0
 
 
 ## Built at once (stage S13.2), so a popup can fill it before it is on screen.
@@ -42,6 +47,7 @@ func _init() -> void:
 	add_child(box)
 	_choice = OptionButton.new()
 	_choice.name = "breakdown_choice"
+	_choice.accessibility_name = "Broken down by"  # stage S24: a list is named by what it chooses
 	_choice.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_choice.item_selected.connect(func(_i: int) -> void:
 		_clear()
@@ -52,22 +58,23 @@ func _init() -> void:
 	# figure. The columns' headings and the rows' names say what the table is of.
 	_grid = GridContainer.new()
 	_grid.columns = 5
-	_grid.add_theme_constant_override("h_separation", 16)
+	_grid.add_theme_constant_override("h_separation", 12)  # stage S30: was 16; the card keeps clear of the board's centre
 	_grid.add_theme_constant_override("v_separation", 8)
 	Palette.rule_rows(_grid)
 	box.add_child(_grid)
 
 
-func _cell(text: String, color := Palette.TEXT, right := true, size := Palette.FONT_SIZE) -> Label:
+func _cell(text: String, color := Palette.TEXT, right := true, kind := "body") -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_font_size_override("font_size", size)
-	if size == Palette.SMALL:
+	Palette.set_type(label, kind)  # stage S29: by its kind
+	if kind == "caption":
 		label.theme_type_variation = "Heading"
 	if right:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(100, 0)
+		# Stage S30: a figure's column as wide as its widest figure (it was 100 ems), so the card
+		# fits beside the board's centre.
 	return label
 
 
@@ -152,7 +159,7 @@ func _build_rows(name: String, labels: PackedStringArray, total: bool) -> void:
 	# Stage S19: a heading of a word over each column of figures ("This month" stood over
 	# figures at an annual rate, and nothing over the third column); _fit_columns names them.
 	for i in 5:
-		var head := _cell("", Palette.MUTED, false, Palette.SMALL)
+		var head := _cell("", Palette.MUTED, false, "caption")
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_heads.append(head)
 		_grid.add_child(head)
@@ -169,10 +176,14 @@ func _build_rows(name: String, labels: PackedStringArray, total: bool) -> void:
 
 func _row(text: String, colour: Color) -> Dictionary:
 	var cells := [_cell(text, colour, false), _cell("–"), _cell("–"), _cell("", Palette.MUTED)]
-	cells[0].custom_minimum_size = Vector2(190, 0)
+	cells[0].custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)
+	cells[0].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # stage S30: a long name takes two lines
 	for c in cells:
 		_grid.add_child(c)
 	var bar := Bar.new()
+	bar.least = Palette.em(BAR_LEAST)  # stage S30: not bar.gd's 160
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # stage S30: one line tall beside a name on two
 	_grid.add_child(bar)
 	return {"cells": cells, "bar": bar}
 
@@ -185,13 +196,14 @@ func _fit_columns(change: bool, percent: bool) -> void:
 	var words := ["", "Now", "Change" if change else "", "%" if percent else "", ""]
 	for i in _heads.size():
 		_heads[i].text = words[i]
-		_heads[i].custom_minimum_size = Vector2(100 if words[i] != "" else 0, 0)
+		_heads[i].custom_minimum_size = Vector2.ZERO  # stage S30: as wide as its words or its figures
 	var lines := _rows.duplicate()
 	if not _all_cells.is_empty():
 		lines.append({"cells": _all_cells, "bar": _all_bar})
 	for line in lines:
-		line["cells"][2].custom_minimum_size = Vector2(100 if change else 0, 0)
-		line["cells"][3].custom_minimum_size = Vector2(100 if percent else 0, 0)
+		# Stage S30: a column is as wide as its widest figure, and an empty one has no width; the
+		# change's at least CHANGE_WIDTH, the room of its verdict's mark before the figure.
+		line["cells"][2].custom_minimum_size = Vector2(Palette.em(CHANGE_WIDTH) if change else 0.0, 0)
 		line["bar"].marked = change
 
 
@@ -298,19 +310,23 @@ func _show(cells: Array, bar: Bar, entry: Dictionary, now: Variant, before: Vari
 	cells[3].text = ""
 	if now == null or before == null:
 		cells[2].text = "–" if changes else ""
-		cells[2].add_theme_color_override("font_color", Palette.MUTED)
+		Palette.verdict(cells[2], "nothing")
 		return
 	var move := float(now) - float(before)
 	var none: bool = fmt.too_small(entry, move, _change_unit)
 	cells[2].text = fmt.change_in(entry, move, _change_unit)
+	if cells[2].text == "no change":
+		# Stage S22: nothing in a column is a muted nought in the column's own form ("0.00 pts").
+		cells[2].text = fmt.nought_in(entry, _change_unit) if not _change_unit.is_empty() else fmt.nought(entry, now)
 	if not fmt.is_rate(entry) and length != null:
-		var share := "%.2f" % (absf(length) * 100.0)
-		cells[3].text = ("" if Format.is_nought(share) else ("+" if length > 0.0 else Format.MINUS)) + share + "%"
+		# Stage S23: a share's change in per cent by format's rule, the sign from the side its bar is on.
+		cells[3].text = Format.percent_change(float(length), 2)
 	# Stage S19: green when the change is good for the popup's statistic, red when bad, ink
 	# where neither can be said; the side of the centre line the bar is on says which way.
-	var colour := Palette.MUTED
+	# Stage S25: with the sign that is not colour, by the bar's own rule (Palette.verdict, Bar.verdict).
+	var tone := "nothing"
 	if not none:
-		colour = Palette.TEXT if better == "" else (Palette.GOOD if (move > 0.0) == (better == "high") else Palette.BAD)
+		tone = Bar.verdict(better, move)
 		bar.fraction = 0.0 if length == null else float(length) / widest
-	cells[2].add_theme_color_override("font_color", colour)
+	Palette.verdict(cells[2], tone)
 	bar.queue_redraw()

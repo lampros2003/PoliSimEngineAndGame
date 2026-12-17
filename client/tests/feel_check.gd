@@ -2,8 +2,7 @@ extends SceneTree
 ## Stage S13.6: the feel of the game, through the interface (models/uk/scenarios/2025.toml).
 ## At step 0 (a --scenario game) every figure shows the awaiting state, and every popup kind,
 ## the Budget and Parliament open with no "nan"; no change too small to show reads as a
-## negative nought or "+0.00"; the guide is wanted on a first game from the start screen,
-## never with --scenario or headless, and its steps point at real things; a bill refused
+## negative nought or "+0.00"; a bill refused
 ## for want of political capital and one passed appear in the month's report, with the
 ## figures that moved most, and Space ran that month; the links of a node held under the
 ## pointer while the effects table arrives change at most once (from the formulas' to the
@@ -14,10 +13,18 @@ extends SceneTree
 ## size it leaves alone, and the date opens it again; K opens the key, drawn by the board's own
 ## code; Esc closes the report. Stage S14.4: a loaded game has its links on the first hover,
 ## from the table saved with it, and asks for no other; the report never covers the centre and
-## is gone the moment the next month is asked for.
+## is gone the moment the next month is asked for. Stage S25: Enter runs no month, Space does;
+## the month's news is on the line once its report is closed; the line keeps its first figure whole
+## when the pennants are more than the room. Stage S27: a report of fifteen lines at 1366x768
+## stays inside the window, its lines scrolling under its head with the sign of more below.
+## Stage S32: the centre without political capital, its rim the term gone; plain rings by default;
+## no motion without a display; a figure counted part-way; the paper's grain, faint. The election
+## line: "Election in N months", "Election next month" on the waiting yellow (the early election),
+## "Out of office" once lost; none and no seats line in Valmora, which has no election.
 
 const Format := preload("res://scripts/format.gd")
 const Sound := preload("res://scripts/sound.gd")
+const Palette := preload("res://scripts/palette.gd")
 
 var main: Control
 
@@ -76,12 +83,16 @@ func _initialize() -> void:
 			return _fail("%s: a tiny change reads %s" % [name, fmt.change(entry, -1e-9)])
 	if Format.percent(-0.00001) != "0.0%" and Format.percent(-0.00001) != "0%":
 		return _fail("a tiny negative share reads %s" % Format.percent(-0.00001))
-	# The guide: wanted on a first game from the start screen only.
-	if not main.should_guide(true, false, false) or main.should_guide(false, false, false) or main.should_guide(true, true, false) \
-			or main.should_guide(true, false, true):
-		return _fail("the guide is wanted in the wrong cases")
-	if main.guide.visible:
-		return _fail("the guide shows for a --scenario game")
+	# Stage S23: the model says which values in no unit are plain numbers. Business confidence
+	# (39 in 2024) reads "39.0" and moves in its own points, never "3900.0%" or "+150.0 pts", and
+	# from the model's mark, before any value of it is seen: no guess from its size is left, so
+	# a share the model leaves a share reads as one at any size.
+	var confidence: Dictionary = main.entries.get("business_confidence", {})
+	var unemployment: Dictionary = main.entries.get("unemployment_rate", {})
+	var plain_said := [fmt.value(confidence, 39.0, true, false), fmt.change(confidence, 1.5), fmt.value(unemployment, 3.0, true, false)]
+	if not confidence.get("plain", false) or unemployment.get("plain", true) or plain_said != ["39.0", "+1.5", "300.0%"]:
+		return _fail("plain numbers: business confidence %s (marked %s), unemployment %s" % [plain_said, confidence.get("plain"), unemployment.get("plain")])
+	# Stage S31: the guide is gone; a --scenario game opens on the board.
 	# The base month, by the keyboard; then a month with a big change: a VAT rate the capital
 	# cannot pay for, and a basic rate it can.
 	_key(KEY_SPACE)
@@ -92,13 +103,20 @@ func _initialize() -> void:
 	main.type_lever("basic_rate", 23.0)
 	main.close_popup()
 	await _settle()
+	# Stage S25: Space runs a month; Enter never does (it pressed things and ran months by accident).
+	if root.gui_get_focus_owner() != null:
+		root.gui_get_focus_owner().release_focus()
 	_key(KEY_ENTER)
 	await _settle()
+	if main.game.steps_done() != 1:
+		return _fail("Enter with nothing holding the keyboard ran a month (%d steps)" % main.game.steps_done())
+	_key(KEY_SPACE)
+	await _settle()
 	if main.game.steps_done() != 2:
-		return _fail("Enter did not run the month (%d steps)" % main.game.steps_done())
+		return _fail("Space did not run the month (%d steps)" % main.game.steps_done())
 	var lines: PackedStringArray = main.report.lines_shown.duplicate()
 	# The capital pays for the first bill in line, and not then for the second.
-	var refused := Array(lines).filter(func(l): return l.contains(": refused, it needed"))
+	var refused := Array(lines).filter(func(l): return l.contains(": refused, "))  # stage S22: "refused, 9.5 short"
 	var passed := Array(lines).filter(func(l): return l.ends_with(": passed"))
 	# Stage S19: a figure that moved is its name and its signed change (an arrow stood between).
 	var moves := Array(lines).filter(func(l): return l.contains("  +") or l.contains("  −"))
@@ -113,6 +131,27 @@ func _initialize() -> void:
 	await _settle()
 	if board.size != board_size or board.nodes["centre"]["pos"] != spot:
 		return _fail("the board changed with the report: %s to %s" % [board_size, board.size])
+	# Stage S25: in a month whose report opened, the line has the month's news once it is closed
+	# (it was empty then).
+	if not main.notice_text().begins_with(main.report.title + ": "):
+		return _fail("the report of %s closed, the line reads '%s'" % [main.report.title, main.notice_text()])
+	# Stage S25: the strip never cuts its line short of its first figure: with more pennants than
+	# room, one more goes behind "+N" first.
+	var strip: Control = main.strip
+	var kept_flags: Array = strip.flags
+	var many := []
+	for i in 9:
+		many.append({"key": "probe_%d" % i, "text": "Emissions above the path %d" % i, "since": "", "tone": "bad", "doc": ""})
+	strip.set_flags(many)
+	strip.show_line("April 2029: Business confidence +0.16, Business investment +£1.47bn", false, 0.0)
+	await process_frame
+	await process_frame
+	var line: Label = strip.get("_line")
+	var first_wide: float = line.get_theme_font("font").get_string_size("April 2029: Business confidence +0.16", HORIZONTAL_ALIGNMENT_LEFT, -1, line.get_theme_font_size("font_size")).x
+	if line.size.x < first_wide or strip.hidden_flags.is_empty():
+		return _fail("the strip with nine pennants keeps %.0f px for its line, its first figure needs %.0f (%d behind +N)" % [line.size.x, first_wide, strip.hidden_flags.size()])
+	strip.hide_line()
+	strip.set_flags(kept_flags)
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
@@ -125,6 +164,25 @@ func _initialize() -> void:
 	_key(KEY_ESCAPE)
 	if main.report.visible:
 		return _fail("Esc did not close the report")
+	# Stage S27: a report of fifteen lines at 1366x768 stays inside the window: its lines scroll
+	# under its head with the sign that there is more below (it ran off the foot of the screen).
+	var kept := [main.report.title, main.report.get("_sections"), main.report.cut_short()]
+	var many_lines := []
+	for i in 15:
+		many_lines.append({"text": "Line %d" % i, "name": "A statistic of the month %d" % (i + 1), "figure": "+0.%d pts" % i, "tone": "good", "key": "indicator:gdp", "aside": "from your bills +0.%d pts" % i})
+		if i >= 8:  # a bill: its price under what became of it
+			many_lines[i]["price"] = 8.6
+	main.report.set_report("March 2026", [["What moved", many_lines.slice(0, 8), ""], ["Your bills", many_lines.slice(8, 15), ""]])
+	main.report.reopen()
+	await _settle()
+	var report_rect: Rect2 = main.report.get_rect()
+	if report_rect.end.y > main.size.y + 0.5 or not main.report.more_below():
+		return _fail("a report of fifteen lines at %s ends at %.0f, the sign of more below %s" % [main.size, report_rect.end.y, main.report.more_below()])
+	var report_head: Control = main.report.find_child("close", true, false)
+	if report_head == null or not report_head.is_visible_in_tree() or report_head.get_global_rect().end.y > main.report.find_child("lines", true, false).get_global_rect().position.y + 0.5:
+		return _fail("the long report's Close is not above its lines")
+	main.report.dismiss()
+	main.report.set_report(kept[0], kept[1], false, kept[2])
 	if not Sound.asked.has("bill") or not Sound.asked.has("notice"):
 		return _fail("sounds asked for: %s" % [Sound.asked])
 	# A node held under the pointer while the effects table arrives: one change at most.
@@ -200,21 +258,9 @@ func _initialize() -> void:
 		return _fail("Space in a field ran a month")
 	main.close_popup()
 	await _settle()
-	# The guide's steps point at real things.
-	main.show_guide(false)
-	var titles := PackedStringArray()
-	while main.guide.visible and titles.size() < 8:
-		var target: Rect2 = main.guide.target()
-		if target.size.x < 10.0 or not Rect2(Vector2.ZERO, main.size).grow(8.0).encloses(target):
-			return _fail("the guide's step %s points at %s" % [main.guide.step_title(), target])
-		titles.append(main.guide.step_title())
-		main.guide.next()
-	if titles.size() != 4:  # stage S20: the step on the centre is gone
-		return _fail("the guide's steps: %s" % [titles])
-	main.show_guide(false)
-	_key(KEY_ESCAPE)
-	if main.guide.visible:
-		return _fail("Esc did not skip the guide")
+	# Stage S31: the guide's steps, their pointers and Esc to skip it are gone with the guide.
+	main.size = Vector2(1366, 768)
+	await _settle()
 	# The next month closes the report at once, and is asked for at once.
 	main.report.reopen()
 	var asked_at: int = main.game.steps_done()
@@ -227,10 +273,39 @@ func _initialize() -> void:
 	# A new game from the start screen: its opening month played, every figure filled.
 	main.start_from_screen(main.find_file("models/uk/scenarios/2025.toml"), PackedStringArray(), false)
 	await _settle()
-	if main.game.steps_done() != 1 or main.guide.visible or main.report.visible:
-		return _fail("the start screen's game: %d steps, guide %s, report %s" % [main.game.steps_done(), main.guide.visible, main.report.visible])
-	if str(board.centre.get("figure", "–")) == "–" or str(board.centre.get("election", "")) == "" or str(board.centre.get("capital", "")) == "":
+	if main.game.steps_done() != 1 or main.report.visible:
+		return _fail("the start screen's game: %d steps, report %s" % [main.game.steps_done(), main.report.visible])
+	if str(board.centre.get("figure", "–")) == "–" or str(board.centre.get("election", "")) == "":
 		return _fail("the centre after the opening month: %s" % [board.centre])
+	# Stage S32: the centre says approval and the election only (the top bar keeps political
+	# capital), and its rim how much of the term has gone; the rings are plain unless a scenario
+	# asks for them by kind; without a display a month's change is in place at once; a figure
+	# counts up in the form of its new value, and two of different forms do not count; the paper's
+	# grain is there and faint.
+	# The goal: the seats if held now against the seats to win, with its verdict.
+	var seats_said := str(board.centre.get("seats", ""))
+	if not seats_said.ends_with("326 to win") or not str(board.centre.get("seats_tone", "")) in ["good", "bad"] or board.centre.get("election_soon", true):
+		return _fail("the centre's seats: '%s' (%s), soon %s" % [seats_said, board.centre.get("seats_tone"), board.centre.get("election_soon")])
+	if board.spoken("centre").contains("Capital") or board.term_gone() <= 0.0 or board.term_gone() >= 1.0:
+		return _fail("the centre: '%s', the term gone %.2f" % [board.spoken("centre"), board.term_gone()])
+	if not board.rings_plain or not board.plain_rings({}) or board.plain_rings({"rings": "kind"}) or not board.plain_rings({"rings": "plain"}):
+		return _fail("the rings: plain %s by default" % board.rings_plain)
+	main.advance(1)
+	await _settle()
+	if board.in_motion():
+		return _fail("a month's change moves on a board with no display")
+	var counted := [board.count_between("33.1%", "33.9%", 0.5), board.count_between("9,200,000", "9,200,418", 0.5),
+		board.count_between("£980m", "£1.02bn", 0.5), board.count_between(Format.MINUS + "0.5%", "0.5%", 0.5), board.count_between("1.0%", "2.0%", 1.0)]
+	if counted != ["33.5%", "9,200,209", "£1.02bn", "0.0%", "2.0%"]:
+		return _fail("figures counted half-way: %s" % [counted])
+	var grain = main.find_child("grain", true, false)
+	var tile: Image = Palette.paper_grain_image()
+	var darkest := 0.0
+	for y in range(0, tile.get_height(), 4):
+		for x in range(0, tile.get_width(), 4):
+			darkest = maxf(darkest, tile.get_pixel(x, y).a)
+	if not grain is TextureRect or darkest <= 0.0 or darkest > Palette.GRAIN + 0.01:
+		return _fail("the paper's grain: %s, darkest %.3f" % [grain, darkest])
 	for key in main._chip:
 		if main._chip[key]["button"].get_meta("value").text == "–":
 			return _fail("the top bar's %s is blank after the opening month" % key)
@@ -239,8 +314,42 @@ func _initialize() -> void:
 			return _fail("%s is blank after the opening month" % key)
 	if Sound.players() != 0:
 		return _fail("a sound player was made in a headless run")
-	print("feel: the awaiting state at step 0 everywhere; no negative noughts; the guide only on a first game, its %d steps on real things; Space ran a month whose report lists %d lines (%s); links held steady under the pointer (%d change); the report floats and is told once; B, P, Esc, K and a focused field behave; a start-screen game opens with its first month played; %d sounds asked for, none played headless" % [
-		titles.size(), lines.size(), " / ".join(lines.slice(0, 3)), changes, Sound.asked.size()])
+	# Stage S32: the centre's election line. Many months left: "Election in N months", not waiting.
+	var far := str(board.centre.get("election", ""))
+	if not RegEx.create_from_string("^Election in [0-9]+ months$").search(far) or board.centre.get("election_soon", true):
+		return _fail("the centre's election with many months left: '%s', soon %s" % [far, board.centre.get("election_soon")])
+	# One left (the early election, which falls in the game's second month): "Election next month",
+	# drawn on the waiting yellow. Once it is held and lost: "Out of office", with no seats line.
+	# "Election this month" stands only for a month whose election is not yet held, which play does
+	# not reach (the month that holds it shows its result).
+	main.start(main.find_file("models/uk/scenarios/early_election.toml"))
+	await _settle()
+	main.advance(1)
+	await _settle()
+	if str(board.centre.get("election", "")) != "Election next month" or not board.centre.get("election_soon", false) \
+			or int(board.centre.get("months", -1)) != 1 or board.term_gone() >= 1.0 and false:
+		return _fail("the centre one month before the election: %s" % [board.centre])
+	for i in 6:
+		var put: Array = main.unanswered_dilemmas()
+		if put.is_empty():
+			break
+		main.answer_dilemma(str(put[0]["name"]), 1)
+		await _settle()
+	main.advance(1)
+	await _settle()
+	var after := str(board.centre.get("election", ""))
+	if board.centre.get("election_soon", false) or board.centre.has("seats") != (after != "Out of office") \
+			or not (after == "Out of office" or RegEx.create_from_string("^Election in [0-9]+ months$").search(after)):
+		return _fail("the centre after the election month: %s" % [board.centre])
+	# A model with no election: no election line and no seats line.
+	main.start(main.find_file("models/valmora/scenarios/term.toml"))
+	await _settle()
+	main.advance(1)
+	await _settle()
+	if board.centre.has("election") or board.centre.has("seats") or board.centre.get("election_soon", false):
+		return _fail("Valmora's centre: %s" % [board.centre])
+	print("feel: the awaiting state at step 0 everywhere; no negative noughts; Space ran a month whose report lists %d lines (%s); links held steady under the pointer (%d change); the report floats and is told once; B, P, Esc, K and a focused field behave; a start-screen game opens with its first month played; %d sounds asked for, none played headless" % [
+		lines.size(), " / ".join(lines.slice(0, 3)), changes, Sound.asked.size()])
 	while main.effects_running:
 		await process_frame
 	quit(0)
@@ -285,3 +394,5 @@ func _settle() -> void:
 		await process_frame
 	for i in 4:
 		await process_frame
+
+

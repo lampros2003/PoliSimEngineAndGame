@@ -39,9 +39,9 @@ FUNCTIONS = [
     ("public_order", "Police, courts and prisons", "Public order and safety: the police, fire services, courts and prisons",
      ["3."], []),
     ("transport", "Transport", "Roads, railways and the rest of transport", [], ["of which: transport"]),
-    ("social_care", "Social care", "Adult and children's social care and the other services of social protection "
-     "(not benefits, which are separate)", ["10."], []),
-    ("environment_housing", "Environment and housing", "Waste, pollution and nature; housing and local amenities",
+    ("social_care", "Social care", "Adult and children's social care and related services "
+     "(benefits are separate)", ["10."], []),
+    ("environment_housing", "Environment and housing", "Waste, pollution, nature, housing and local amenities",
      ["5.", "6."], []),
     ("culture", "Culture, sport and recreation", "Museums, libraries, sport, broadcasting and the arts", ["8."], []),
     ("general", "Government and the economy", "Running government, foreign affairs, and support for business, "
@@ -227,7 +227,8 @@ unit = "GBP/month"
 default = {s}
 range = [0, {2 * s}]
 leaning = "left"
-doc = "{doc}, in 2024 prices; its pay and purchases keep their 2024 split (HM Treasury, PESA 2025)"
+# Its pay and purchases keep their 2024 split.
+doc = "{doc}, in 2024 prices"
 '''
         if name in BIG_LINES:
             levers += f"capital_weight = {BIG_LINES[name]}\n"
@@ -406,7 +407,8 @@ initial = 1.0
 
 [var.service_level_overall]
 label = "Service level, all public services"
-doc = "The functions' service levels, weighted by their spending in 2024"
+# The functions' service levels, weighted by their spending in 2024.
+doc = "Spending per person served, after prices, compared with the first month"
 type = "real"
 unit = "1"
 phase = "accounts"

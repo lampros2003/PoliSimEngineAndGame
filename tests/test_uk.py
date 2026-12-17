@@ -591,7 +591,11 @@ class Dilemmas(unittest.TestCase):
             # Stage S13.7: two chance questions from 2028.
             "fuel_protest", "small_boats",
             # Stage S13.8: lenders refuse the gilts.
-            "gilt_crisis"])
+            "gilt_crisis",
+            # Stage S30: scandals (scandals.toml): four kinds in your own party, the scandal that
+            # grows, and one for each party that may govern beside yours.
+            "scandal_expenses", "scandal_contract", "scandal_messages", "scandal_conduct", "scandal_grows",
+            "scandal_partner_liberal", "scandal_partner_green", "scandal_partner_scottish_nationalist", "scandal_partner_welsh_nationalist"])
         for d in model().dilemmas:
             self.assertTrue(2 <= len(d["options"]) <= 3, d["name"])
             self.assertTrue(d["doc"] and all(o["doc"] for o in d["options"]), d["name"])

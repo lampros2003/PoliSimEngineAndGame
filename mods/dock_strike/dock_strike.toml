@@ -17,13 +17,13 @@ start = "dock_strike_month >= 2"
 [[dilemma.dock_strike_walkout.option]]
 name = "settle"
 label = "Pay the dockers"
-doc = "The government meets the claim: its purchases rise by a fifth for six months"
+doc = "The government meets the claim. Its purchases rise by a fifth for six months"
 months = 6
 effect = { gov_spending = "round({base} * 1.2)" }
 
 [[dilemma.dock_strike_walkout.option]]
 name = "wait"
 label = "Wait them out"
-doc = "The ports stay shut for three months: firms' sales fall by a tenth"
+doc = "The ports stay shut for three months. Firms' sales fall by a tenth"
 months = 3
 effect = { net_sales = "round({base} * 0.9)" }

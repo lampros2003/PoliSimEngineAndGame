@@ -29,6 +29,7 @@ pub mod session;
 pub mod sim;
 pub mod syntax;
 pub mod text;
+pub mod trigger;
 pub mod units;
 pub mod vm;
 
@@ -37,17 +38,18 @@ pub use error::{Error, Result};
 pub use explain::{Explanation, Num, Part};
 pub use model::{
     DilemmaInfo, DilemmaOption, ModInfo, Model, Scenario, load_model, load_model_with_mods, load_scenario,
-    load_scenario_with_mods, read_mod,
+    load_scenario_with_mods, read_mod, scenario_play,
 };
 pub use program::{Col, Ty, Val};
 pub use save::Migration;
-pub use session::{Effect, Forecast, Fork, Outlook, Record, Session};
+pub use session::{Answers, Effect, Election, Forecast, Fork, Outlook, Record, Session};
 pub use sim::{Ballot, Chamber, Computed, Row, RunConfig, Simulation, Vote, VotePreview, bill_cost, check_lever};
 pub use text::{Text, languages, load_text};
 /// A parsed TOML document, for clients that read scenario files themselves.
 pub use toml::Table as RawTable;
 /// A raw value as written in a model or scenario file, before it is given a type.
 pub use toml::Value as RawValue;
+pub use trigger::{Levels, Trigger, triggers};
 
 /// Engine version, recorded in save files.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

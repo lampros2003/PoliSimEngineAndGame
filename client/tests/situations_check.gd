@@ -30,8 +30,82 @@ func _initialize() -> void:
 	var text: String = main.flag_text("situation_recession")
 	if text != "Recession · since February 2025":
 		return _fail("the flag shows %s" % text)
-	print("situations: a third off health spending brings a recession, announced and shown: %s" % text)
+	# Stage S21: the recession's popup draws output growth as a mark on a line against the two
+	# thresholds, the start (−0.5%) right of the mark, the end (+0.5%) right of that, the mark
+	# in the recession's red; strong growth, which does not hold, has its mark in ink, short
+	# of its start.
+	var marks := []
+	for name in ["recession", "strong_growth"]:
+		main.open_situation(name)
+		await process_frame
+		var card = main.indicator_card()
+		var line = null if card == null else card.find_child("trigger_line", false, false)
+		if card == null or line == null or card.trigger_shown.is_empty():
+			return _fail("%s's popup has no trigger line" % name)
+		var on: bool = main.game.latest(name) == true
+		var levels: Dictionary = card.trigger_shown
+		if not is_equal_approx(float(levels["value"]), float(main.game.latest("output_growth"))):
+			return _fail("%s's mark stands at %s, output growth is %s" % [name, levels["value"], main.game.latest("output_growth")])
+		var x_value: float = line.x_of(line.value)
+		var x_start: float = line.x_of(line.start)
+		var x_end: float = line.x_of(line.end)
+		if name == "recession":
+			if not on or line.above or not (x_value < x_start and x_start < x_end) or line.mark != main.Palette.WORSE:  # stage S26: a drawn mark takes its fill (BAD is the text shade)
+				return _fail("the recession's line: mark %s, start %s, end %s, colour %s" % [x_value, x_start, x_end, line.mark])
+		else:
+			if on or not line.above or not (x_value < x_end and x_end < x_start) or line.mark != main.Palette.INK:
+				return _fail("strong growth's line: mark %s, start %s, end %s, colour %s" % [x_value, x_start, x_end, line.mark])
+		if line.get_rect().size.x > card.size.x + 1.0:
+			return _fail("%s's line is wider than its popup" % name)
+		marks.append("%s %.1f%% against %.1f%% and %.1f%%" % [name, 100.0 * line.value, 100.0 * line.start, 100.0 * line.end])
+		main.close_popup()
+	print("situations: a third off health spending brings a recession, announced and shown: %s; trigger lines: %s" % [text, ", ".join(marks)])
+	var problem: String = await _opposition_scandal()
+	if problem != "":
+		return _fail(problem)
 	quit(0)
+
+
+## Stage S30: an opposition party's scandal is good news. In the scandals test (a Liberal scandal
+## sure to strike in the second month, news from the third), after three months: the report says
+## "Liberal scandal began" in the good tone, the strip flies it as a good pennant, and Parliament's
+## row for the Liberals wears the scandal's mark with the months it has left; no other row does.
+func _opposition_scandal() -> String:
+	main.start(main.find_file("models/uk/scenarios/scandals.toml"), PackedStringArray(), "")
+	await _settle()
+	for i in 3:
+		main.advance(1)
+		await _settle()
+	var began := false
+	for section in main._report_args[1] if not main._report_args.is_empty() else []:
+		for line in section[1]:
+			if str(line.get("text", "")).begins_with("Liberal scandal") and str(line.get("figure", "")) == "began":
+				began = str(line.get("tone", "")) == "good"
+	if not began or not Array(main.report.lines_shown).has("Liberal scandal began"):
+		return "the Liberal scandal is not good news in the report: %s" % [main.report.lines_shown]
+	var flag: Array = main.strip.flags.filter(func(f): return str(f["key"]) == "situation_scandal_liberal")
+	if flag.is_empty() or str(flag[0]["tone"]) != "good" or str(flag[0]["text"]) != "Liberal scandal":
+		return "the strip's pennant for the Liberal scandal: %s" % [main.strip.flags]
+	main.open_overlay("parliament")
+	await _settle()
+	var left: PackedFloat64Array = main.game.cells("scandal_running").get("values", PackedFloat64Array())
+	var labels: PackedStringArray = main.game.cells("scandal_running").get("labels", PackedStringArray())
+	var liberal := labels.find("Liberal")
+	if liberal < 0 or left[liberal] < 1.0:
+		return "no scandal runs for the Liberals: %s %s" % [labels, left]
+	var shown: Dictionary = main.politics.scandals_shown
+	if shown.size() != 1 or int(shown.get("Liberal", 0)) != int(left[liberal]):
+		return "Parliament's scandal marks %s, the model's months left %s" % [shown, left]
+	var marks := []
+	for row in main.politics._rows:
+		var mark: Control = row["scandal"]
+		if mark.visible:
+			marks.append([str(row["cells"][0].text), str(mark.get_node("months").text)])
+	if marks != [["Liberal", "Scandal · %d mo left" % int(left[liberal])]]:
+		return "the rows wearing a scandal's mark: %s" % [marks]
+	main.close_overlay()
+	print("situations: the Liberal scandal began (good), flies as a good pennant and marks its row: %s" % [marks[0]])
+	return ""
 
 
 func _fail(message: String) -> void:

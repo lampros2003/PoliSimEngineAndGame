@@ -15,13 +15,14 @@ var body: VBoxContainer
 var closable := true
 ## Space kept clear at the top of the window (the top bar).
 var top_margin := 0.0
-var width := 860.0
+var width := 860.0  # stage S29: at 100%; the card is `card_width()`, in ems
 var card: PanelContainer
 var _scroll: ScrollContainer
 var _title: Label
 var _close: Button
 var _buttons: HBoxContainer
 var _tween: Tween
+var _rise := 0.0  # stage S31: how far below its place the card still is while it opens
 ## Stage S17.1: what had the keyboard before the sheet opened; it gets it back.
 var _focus_before: Control
 ## Stage S20: where the card's top stands while the sheet is open (-1 until it is first placed):
@@ -40,17 +41,19 @@ func _init(heading: String, card_width := 860.0) -> void:
 ## Stage S17.1: Tab stays inside the sheet while it is open.
 func _input(event: InputEvent) -> void:
 	if visible and card != null:
-		Focus.kept_inside(card, event)
+		if not Focus.tooltip_away(get_viewport(), event):  # stage S24: Esc on a tooltip puts it away only
+			Focus.kept_inside(card, event)
 
 
 func _ready() -> void:
 	add_to_group("popups")  # stage S14.1: a section opened inside asks it to fit again
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var veil := ColorRect.new()
-	veil.color = Color(Palette.INK, 0.3)
+	veil.color = Color(Palette.INK, 0.16)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Stage S31: as a popup's: the second press of a double click does not shut what the first opened.
 	veil.gui_input.connect(func(event: InputEvent) -> void:
-		if closable and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if closable and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not event.double_click:
 			close())
 	add_child(veil)
 	card = PanelContainer.new()
@@ -70,23 +73,23 @@ func _ready() -> void:
 	_title = Label.new()
 	_title.text = title
 	_title.theme_type_variation = "Title"
-	_title.add_theme_font_size_override("font_size", 32)
+	Palette.set_type(_title, "sheet_title")  # stage S29: by its kind
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head.add_child(_title)
 	_close = Button.new()
 	_close.text = "Close  ✕"
+	_close.accessibility_name = "Close"  # stage S24: not "Close multiplication sign"
 	_close.theme_type_variation = "Link"
 	_close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_close.pressed.connect(close)
 	_close.visible = closable
 	head.add_child(_close)
-	# A double ink rule under the title, as on a printed sheet.
+	# Stage S31: one hairline under the title (it was a double ink rule).
 	var rules := Control.new()
 	rules.custom_minimum_size = Vector2(0, 8)
 	rules.draw.connect(func() -> void:
-		rules.draw_line(Vector2(32, 1), Vector2(rules.size.x - 32, 1), Palette.INK, 2.0)
-		rules.draw_line(Vector2(32, 6), Vector2(rules.size.x - 32, 6), Palette.INK, 1.0))
+		rules.draw_line(Vector2(32, 4), Vector2(rules.size.x - 32, 4), Palette.RULE, 1.0))
 	column.add_child(rules)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -101,7 +104,7 @@ func _ready() -> void:
 	_scroll.add_child(margin)
 	body = VBoxContainer.new()
 	body.add_theme_constant_override("separation", 16)
-	body.custom_minimum_size = Vector2(width - 64.0, 0)
+	body.custom_minimum_size = Vector2(card_width() - 64.0, 0)
 	margin.add_child(body)
 	_buttons = HBoxContainer.new()
 	_buttons.add_theme_constant_override("separation", 12)
@@ -125,6 +128,13 @@ func set_closable(on: bool) -> void:
 		_close.visible = on
 
 
+## Stage S24: the title is read out by a screen reader when the sheet comes without the player's
+## hand (a question put after a month has run).
+func announce() -> void:
+	if _title != null:
+		_title.accessibility_live = AccessibilityServer.LIVE_POLITE
+
+
 ## Adds a button under the body (the answers to a question).
 func add_action(text: String, action: Callable, primary := false) -> Button:
 	var button := Button.new()
@@ -143,10 +153,21 @@ func add_text(bbcode: String) -> RichTextLabel:
 	text.fit_content = true
 	text.scroll_active = false
 	text.selection_enabled = true
+	# Stage S25: words take no Tab stop (a question's took the one before its answers: the first
+	# answer was the third Tab); the pointer can still select them.
+	text.focus_mode = Control.FOCUS_NONE
 	text.text = bbcode
-	text.custom_minimum_size = Vector2(width - 64.0, 0)
+	text.custom_minimum_size = Vector2(card_width() - 64.0, 0)
+	text.set_meta("sheet_wide", true)  # stage S29: as wide as the body, whatever the size of text
 	body.add_child(text)
 	return text
+
+
+## Stage S29: the card's width: `width` in ems of the size of text, to the window less 16 px a
+## side at most. Its body, and the words added with add_text, are as wide less the margins.
+func card_width() -> float:
+	var view := get_viewport_rect().size.x if is_inside_tree() else 1e9
+	return minf(Palette.em(width), view - 32.0)
 
 
 func open() -> void:
@@ -164,8 +185,14 @@ func open() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	modulate.a = 0.0
-	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", 1.0, 0.14)
+	_tween = create_tween().set_parallel(true)
+	_tween.tween_property(self, "modulate:a", 1.0, 0.12)
+	# Stage S31: and the card rises 8 px as it fades in, when the sheet was shut.
+	if not was_open:
+		_tween.tween_method(func(v: float) -> void:
+			_rise = v
+			if card != null and _top >= 0.0:
+				card.position.y = _top + v, 8.0, 0.0, 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _place() -> void:
@@ -177,7 +204,17 @@ func _place() -> void:
 	var head: float = _scroll.position.y if _scroll.position.y > 0.0 else 100.0
 	var foot: float = _buttons.get_parent().get_combined_minimum_size().y if _buttons.get_parent().visible else 0.0
 	var room: float = view.y - top_margin - 36.0 - head - foot
-	_scroll.custom_minimum_size = Vector2(width, minf(body.get_combined_minimum_size().y + 44.0, room))
+	var wide := card_width()
+	if not is_equal_approx(body.custom_minimum_size.x, wide - 64.0):
+		body.custom_minimum_size.x = wide - 64.0
+		for child in body.get_children():
+			if child.has_meta("sheet_wide"):
+				(child as Control).custom_minimum_size.x = wide - 64.0
+	# Stage S31: a body taller than the room ends in a gap between rows, the scroll bar shown.
+	var tall := body.get_combined_minimum_size().y + 44.0
+	var over := tall > room
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS if over else ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.custom_minimum_size = Vector2(wide, PopupCard.cut_at_row(_scroll, room) if over else tall)
 	card.reset_size()
 	var box := card.get_combined_minimum_size()
 	card.size = box
@@ -188,7 +225,7 @@ func _place() -> void:
 	elif _top >= 0.0 and visible:
 		y = maxf(highest, minf(_top, view.y - 18.0 - box.y))
 	_top = y
-	card.position = Vector2(roundf((view.x - box.x) / 2.0), y)
+	card.position = Vector2(roundf((view.x - box.x) / 2.0), y + _rise)
 
 
 ## Places the card again a frame from now, once (stage S15.1: never twice for one frame).

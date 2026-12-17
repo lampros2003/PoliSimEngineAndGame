@@ -44,7 +44,7 @@ func _initialize() -> void:
 	if main.game.steps_done() != 4:
 		return _fail("the saved game did not load: %d months, message %s" % [main.game.steps_done(), main.notice_text()])
 	var said: String = main.notice_text()
-	for words in ["earlier version of the model", "Months run", "Basic income tax rate"]:
+	for words in ["This save is from an older version", "Months run", "Basic income tax rate"]:  # Stage S31: the new words
 		if not said.contains(words):
 			return _fail("the player was not told %s: %s" % [words, said])
 	if absf(float(main.game.latest("basic_rate")) - 0.25) > 1e-12:

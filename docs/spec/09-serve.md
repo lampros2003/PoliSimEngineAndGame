@@ -55,6 +55,7 @@ writes. Booleans are `true` and `false`.
 A request that fails is answered with `{"error":MESSAGE,"kind":KIND}` and the session
 carries on. KIND is the engine's: `model` (the model or the settings are inconsistent),
 `formula` (a formula is malformed), `run` (a step or an evaluation produced an illegal
-value), or `request` (the request itself: an unknown request, name or run number). A
+value), or `request` (the request itself: an unknown request, name or run number, or a line
+that is not UTF-8 text, answered with "a request must be UTF-8 text"). A
 failed `step N` also gives the rows of the steps completed before the failure, as
 `"rows"`. The engine's messages are the ones `polisim run` prints.

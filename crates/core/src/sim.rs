@@ -96,12 +96,14 @@ pub struct Chamber {
 
 /// Stage S13.1: how a bill would fare: the seats for it and in all, its cost in political
 /// capital (`None` without capital), and whether that cost is within what is left.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Ballot {
     pub votes_for: i128,
     pub seats: i128,
     pub cost: Option<f64>,
     pub affordable: bool,
+    /// Stage S21: whether each bloc votes for it, in the blocs' order.
+    pub ayes: Vec<bool>,
 }
 
 impl Ballot {
@@ -113,7 +115,7 @@ impl Ballot {
 
 /// Stage S13.1: what the legislature would do with a change to a lever next step, if it
 /// were made now (see [`Simulation::vote_preview`]).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct VotePreview {
     /// The change is a bill: there is a legislature, the lever has a leaning, the value moves.
     pub bill: bool,
@@ -126,6 +128,9 @@ pub struct VotePreview {
     /// The capital now, less what the bills already waiting would spend before it, covers
     /// the cost (true without capital or when it is no bill).
     pub affordable: bool,
+    /// Stage S21: whether each bloc would vote for it, in the blocs' order (the members of
+    /// the legislature's dimension); empty when it is no bill.
+    pub ayes: Vec<bool>,
 }
 
 /// Stage S13.1: a lever change that would be a bill: the lever has a leaning.
@@ -165,12 +170,15 @@ impl Chamber {
         }
         let here = leader.map_or(0.0, |l| self.position[l]);
         let mut votes_for: i128 = 0;
+        let mut ayes = Vec::with_capacity(self.seats.len());
         for (b, (n, p)) in self.seats.iter().zip(&self.position).enumerate() {
-            if Some(b) == leader || (left && *p < here) || (!left && *p > here) {
+            let aye = Some(b) == leader || (left && *p < here) || (!left && *p > here);
+            if aye {
                 votes_for += *n as i128;
             }
+            ayes.push(aye);
         }
-        Some(Ballot { votes_for, seats: everyone, cost, affordable })
+        Some(Ballot { votes_for, seats: everyone, cost, affordable, ayes })
     }
 
     /// Stage S13.1: the vote a change of `lever` to `new` would get next step if it were
@@ -199,7 +207,7 @@ impl Chamber {
         }
         let ballot = model.sym(lever).zip(current(lever)).and_then(|(d, old)| self.ballot(d, new, old, spent));
         let Some(b) = ballot else {
-            return VotePreview { bill: false, votes_for: 0, seats: 0, passes: true, cost: None, affordable: true };
+            return VotePreview::none();
         };
         let whole = |n: i128| i64::try_from(n).unwrap_or(i64::MAX);
         VotePreview {
@@ -209,6 +217,22 @@ impl Chamber {
             passes: b.carried(),
             cost: b.cost,
             affordable: b.affordable,
+            ayes: b.ayes,
+        }
+    }
+}
+
+impl VotePreview {
+    /// Stage S21: no bill: nothing to vote on.
+    pub fn none() -> VotePreview {
+        VotePreview {
+            bill: false,
+            votes_for: 0,
+            seats: 0,
+            passes: true,
+            cost: None,
+            affordable: true,
+            ayes: Vec::new(),
         }
     }
 }
@@ -232,7 +256,9 @@ pub struct Simulation {
     cols: Vec<Col>,
     prev_scal: Vec<Val>,
     prev_cols: Vec<Col>,
-    progs: Vec<Option<Program>>,
+    /// Stage S31: shared by a run and its forks (a copy of the game to look ahead with),
+    /// which never change them.
+    progs: Arc<Vec<Option<Program>>>,
     plan: Vec<Phase>,
     /// Per symbol: read through `prev()` by some formula of the model.
     lagged: Vec<bool>,
@@ -264,7 +290,8 @@ pub struct Simulation {
     /// Stage S12.4: political capital the step's bills have spent so far.
     spent: f64,
     /// Per symbol: the compiled rake of a weight state that has one.
-    rakes: Vec<Option<RakeProg>>,
+    /// Stage S31: shared with forks, as `progs` is.
+    rakes: Arc<Vec<Option<RakeProg>>>,
 }
 
 /// A margin's pairs grouped by cell: cell `c` holds `records[offsets[c]..offsets[c + 1]]`
@@ -470,6 +497,18 @@ impl Simulation {
         levers: Vec<(String, Value)>,
         commands: Vec<(u64, String, Value)>,
     ) -> Result<Simulation> {
+        // Stage S29: an error about an element names the file it is declared in.
+        let place = Arc::clone(&model);
+        Simulation::build_named(model, seed, params, levers, commands).map_err(|e| place.place(e))
+    }
+
+    fn build_named(
+        model: Arc<Model>,
+        seed: u64,
+        params: Params,
+        levers: Vec<(String, Value)>,
+        commands: Vec<(u64, String, Value)>,
+    ) -> Result<Simulation> {
         let count = model.symbols.len();
         let mut simulation = Simulation {
             model: Arc::clone(&model),
@@ -479,7 +518,7 @@ impl Simulation {
             cols: vec![Col::I(Vec::new()); count],
             prev_scal: vec![Val::I(0); count],
             prev_cols: vec![Col::I(Vec::new()); count],
-            progs: vec![None; count],
+            progs: Arc::new(vec![None; count]),
             plan: Vec::new(),
             lagged: vec![false; count],
             hashed: Vec::new(),
@@ -498,7 +537,7 @@ impl Simulation {
             votes: Vec::new(),
             defeated: 0,
             spent: 0.0,
-            rakes: (0..count).map(|_| None).collect(),
+            rakes: Arc::new((0..count).map(|_| None).collect()),
         };
         let m = &*model;
         let minor = m.minor;
@@ -508,6 +547,19 @@ impl Simulation {
             Params::Scenario { preset, overrides } => (preset, overrides, None),
             Params::Resolved(values) => (String::new(), Vec::new(), Some(values)),
         };
+        // Stage S31: the record columns are read from their text on several threads first;
+        // each is stored in its turn below, so any error is the one met first, as before.
+        let mut columns: Vec<Option<Result<Col>>> = m
+            .symbols
+            .par_iter()
+            .map(|d| {
+                (d.kind == Kind::Column).then(|| {
+                    let entity = &m.entities[d.entity.expect("columns belong to an entity")];
+                    let cells = entity.column(&d.name).expect("checked by the loader");
+                    text_column(cells.iter(), d, minor, &format!("column {}", d.name))
+                })
+            })
+            .collect();
         for (id, d) in m.symbols.iter().enumerate() {
             match d.kind {
                 Kind::Param => {
@@ -564,9 +616,7 @@ impl Simulation {
                     }
                 }
                 Kind::Column => {
-                    let entity = &m.entities[d.entity.expect("columns belong to an entity")];
-                    let cells = entity.column(&d.name).expect("checked by the loader");
-                    let column = text_column(cells.iter(), d, minor, &format!("column {}", d.name))?;
+                    let column = columns[id].take().expect("read above")?;
                     simulation.store(id, Computed::Each(column))?;
                 }
                 _ => {}
@@ -623,7 +673,7 @@ impl Simulation {
             }
             deps[id] = compiled.deps;
             simulation.lagged_deps[id] = compiled.lagged;
-            simulation.progs[id] = Some(compiled.prog);
+            Arc::make_mut(&mut simulation.progs)[id] = Some(compiled.prog);
         }
         for (id, d) in m.symbols.iter().enumerate() {
             if d.rake.is_some() {
@@ -633,7 +683,7 @@ impl Simulation {
                 }
                 deps[id] = used;
                 simulation.lagged_deps[id] = lagged;
-                simulation.rakes[id] = Some(rake);
+                Arc::make_mut(&mut simulation.rakes)[id] = Some(rake);
             }
         }
         simulation.plan = plan(m, &deps)?;
@@ -929,7 +979,7 @@ impl Simulation {
             .collect();
         Ok(match self.chamber() {
             Some(chamber) => chamber.preview(&self.model, name, new, |l| self.scalar(l), &waiting),
-            None => VotePreview { bill: false, votes_for: 0, seats: 0, passes: true, cost: None, affordable: true },
+            None => VotePreview::none(),
         })
     }
 
@@ -945,7 +995,7 @@ impl Simulation {
             cols: self.cols.clone(),
             prev_scal: self.prev_scal.clone(),
             prev_cols: self.prev_cols.clone(),
-            progs: self.progs.clone(),
+            progs: Arc::clone(&self.progs),
             plan: self.plan.clone(),
             lagged: self.lagged.clone(),
             hashed: self.hashed.clone(),
@@ -964,8 +1014,33 @@ impl Simulation {
             votes: Vec::new(),
             defeated: 0,
             spent: 0.0,
-            rakes: self.rakes.clone(),
+            rakes: Arc::clone(&self.rakes),
         }
+    }
+
+    /// Stage S21: the run as it stood one step ago, written as [`Simulation::save`] writes
+    /// it, from the copy kept while tracing; `None` before the first step or without one.
+    /// Resumed and stepped once with the same commands, it gives this run again, with every
+    /// value of the last step (a save keeps only the lasting ones).
+    pub fn save_before(&self) -> Option<Vec<u8>> {
+        self.before_last_step().map(|run| run.save())
+    }
+
+    /// Stage S21: a copy of the run as it stood one step ago (as [`Simulation::fork`]
+    /// makes one: tracing off, no votes kept), from the copy kept while tracing; stepped
+    /// with the same commands it ends exactly where this run is. `None` before the first
+    /// step or without one.
+    pub fn before_last_step(&self) -> Option<Simulation> {
+        let before = self.step.checked_sub(1)?;
+        let copy = self.snapshots.iter().find(|s| s.steps_done == before)?;
+        let mut run = self.fork();
+        run.step = before;
+        run.scal.clone_from(&copy.scal);
+        run.cols.clone_from(&copy.cols);
+        // What `prev()` reads, and the weights, as they were at the end of that step.
+        run.remember();
+        run.sync_weights().ok()?;
+        Some(run)
     }
 
     /// Stage S13.1: sets levers to these stored values at once, unvoted and uncharged, as a
@@ -1238,9 +1313,17 @@ impl Simulation {
     /// ahead that reads only the last month. The state is exactly as after [`Simulation::step`];
     /// [`Simulation::state_hash`] gives the same hash when it is asked for.
     pub fn advance(&mut self) -> Result<()> {
+        self.advance_until(&|| false).map(|_| ())
+    }
+
+    /// Stage S31: as [`Simulation::advance`], asking `stop` between the groups of values a
+    /// month works out; false once it says so. A month stopped part-way leaves the run
+    /// half-way through it, fit only to be thrown away (a look ahead nobody wants any more).
+    pub fn advance_until(&mut self, stop: &dyn Fn() -> bool) -> Result<bool> {
         let index = self.step;
-        match self.step_inner() {
-            Ok(()) => {}
+        match self.step_inner(stop) {
+            Ok(true) => {}
+            Ok(false) => return Ok(false),
             Err(Error::Sim(message)) => return sim_err(format!("step {index}: {message}")),
             Err(other) => return Err(other),
         }
@@ -1249,7 +1332,7 @@ impl Simulation {
         if self.tracing {
             self.take_snapshot();
         }
-        Ok(())
+        Ok(true)
     }
 
     /// After a step fails part-way, puts every value back as it was at the end of the last
@@ -1325,17 +1408,22 @@ impl Simulation {
 
     /// Stage S10: the phase's vars and flows, level by level; false if any failed (to be
     /// run again in plan order).
-    fn run_levels(&mut self, phase: usize) -> bool {
+    ///
+    /// Stage S31: `None` once `stop` says so (asked before each level).
+    fn run_levels(&mut self, phase: usize, stop: &dyn Fn() -> bool) -> Option<bool> {
         for level in 0..self.plan[phase].levels.len() {
+            if stop() {
+                return None;
+            }
             let ids = self.plan[phase].levels[level].clone();
-            let Some(values) = self.compute_all(&ids) else { return false };
+            let Some(values) = self.compute_all(&ids) else { return Some(false) };
             for (id, value) in values {
                 if self.store(id, value).is_err() {
-                    return false;
+                    return Some(false);
                 }
             }
         }
-        true
+        Some(true)
     }
 
     /// Stage S10: computes symbols that do not read one another: at the same time when at
@@ -1387,7 +1475,8 @@ impl Simulation {
         names.zip(self.phase_time.iter().copied()).collect()
     }
 
-    fn step_inner(&mut self) -> Result<()> {
+    /// Stage S31: false when `stop` ended it part-way.
+    fn step_inner(&mut self, stop: &dyn Fn() -> bool) -> Result<bool> {
         self.defeated = 0;
         self.spent = 0.0;
         let spent = self.spent_lever();
@@ -1411,7 +1500,11 @@ impl Simulation {
             // only on what it reads, so the values are those of the plan order; if anything
             // fails, the phase runs again in plan order, which stops at the error one thread
             // would have met first.
-            if !self.run_levels(phase) {
+            let ran = self.run_levels(phase, stop);
+            if ran.is_none() || stop() {
+                return Ok(false);
+            }
+            if ran == Some(false) {
                 for position in 0..self.plan[phase].order.len() {
                     let id = self.plan[phase].order[position];
                     let value = self.compute_timed(id)?;
@@ -1450,7 +1543,7 @@ impl Simulation {
             let id = model.sym_index[&dilemma.name];
             self.store(id, Computed::One(Val::I(0)))?;
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Double entry: every flow leaves one account and enters another (contract, section 4).
@@ -1615,6 +1708,14 @@ impl Simulation {
             None => vm::eval_scalar(&compiled.prog, &cx).map(Computed::One).map_err(Error::Sim),
             Some(entity) => vm::eval_column(&compiled.prog, entity, &cx).map(Computed::Each).map_err(Error::Sim),
         }
+    }
+
+    /// Stage S21: a one-off formula of one real value in `unit` (a whole number is made
+    /// real), as [`Simulation::evaluate`] works it out.
+    pub(crate) fn evaluate_in(&self, src: &str, unit: &Unit) -> Result<Computed> {
+        let compiled = compile_formula(&self.model, src, None, &[], Ty::Real, unit, "evaluate")?;
+        let cx = EvalCtx { prev_scal: &self.scal, prev_cols: &self.cols, ..self.ctx() };
+        vm::eval_scalar(&compiled.prog, &cx).map(Computed::One).map_err(Error::Sim)
     }
 
     /// The same run on a changed model: the new model's formulas and parameters, with the

@@ -4,5 +4,5 @@ id = "yoy"
 name = "Growth over the year"
 version = "1.0"
 model = "valmora"
-description = "Shows how much Valmora's output has grown over the last twelve months."
+description = "Shows how much Valmora's output grew in the last twelve months."
 files = ["growth.toml"]

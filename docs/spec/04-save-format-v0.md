@@ -1,4 +1,10 @@
-# Save formats 0 and 1
+# Save formats 0, 1 and 2
+
+Format 2 (stage S29) is format 1 followed by a SHA-256 of all that precedes it. It is checked
+before anything is read, so a save that is cut short or has a bit turned is refused; formats
+0 and 1 still load. Every count in a save is checked against the bytes left in the file
+before anything is allocated (`Reader::fits`). The rest of this page describes what all three
+hold.
 
 A save is a snapshot taken between two steps. It holds everything needed to continue the
 run, and nothing that can be recomputed. The implementation that defines it is

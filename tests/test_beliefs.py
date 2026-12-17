@@ -78,11 +78,14 @@ class Groups(unittest.TestCase):
         self.assertEqual(share("countryside", 6), 0.0)
         self.assertGreater(share("liberals", 6), share("liberals", 2))
 
-    def test_the_regions_and_smokers_leave_the_ring_but_stay_in_the_model(self):
+    def test_the_regions_leave_the_ring_but_stay_in_the_model_and_smokers_are_on_it(self):
+        # Stage S30: smokers came back to the ring; their share drifts with the tobacco duty.
         ring = [g["key"] for g in SCENARIO["play"]["web"]["groups"]]
-        for key in ("scotland", "wales", "london", "north", "smokers"):
+        for key in ("scotland", "wales", "london", "north"):
             self.assertNotIn(key, ring)
             self.assertIn(f"approval_{key}", run(steps=1)[1][0])
+        self.assertIn("smokers", ring)
+        self.assertIn("approval_smokers", run(steps=1)[1][0])
         for key in NEW_GROUPS:
             self.assertIn(key, ring)
 
@@ -151,21 +154,38 @@ class Stances(unittest.TestCase):
     def test_a_stance_move_leaves_the_electorates_mean_reaction_nil(self):
         # Each side counts by membership over its share of adults, and town and countryside by
         # membership less share, so the mean over the electorate is nil whatever the move.
+        # Stage S30: each side counts by its share without its drift, so its mean is its drift.
+        # The mean is nil while no group has drifted, and a group's drift less one after.
+        groups = model().dims["group"].members
+        sides = {"state": [("socialists", 1.0), ("capitalists", -1.0)],
+                 "order": [("conservatives", 1.0), ("liberals", -1.0)],
+                 "green": [("environmentalists", 1.0), ("motorists", -1.0)],
+                 "nation": [("patriots", 1.0), ("liberals", -1.0)]}
         for move in ((("sentencing", 4), ("visa_threshold", 50000)), (("basic_rate", 0.3), ("fuel_duty", 70.0)),
                      (("carbon_price", 100), ("planning_rules", 4), ("trade_barrier_eu", 0.2))):
-            sim, _ = run(move)
+            sim, rows = run(move)
             voters, belief = sim.column("voters"), sim.column("belief_standing")
+            # The month's drift, as its shares hold it (the state itself already holds the next month's).
+            drift = [a / b for a, b in zip(sim.column("group_share"), sim.column("group_undrifted_share"))]
             self.assertNotEqual(max(abs(b) for b in belief), 0.0)
             mean = sum(v * b for v, b in zip(voters, belief)) / sum(voters)
-            self.assertLess(abs(mean), 1e-12, move)
+            pull = {s: rows[-1][f"stance_{s}"] / (1.0 + abs(rows[-1][f"stance_{s}"])) for s in sides}
+            expected = sim.evaluate("belief_effect") * sum(
+                pull[s] * sum(w * (drift[groups.index(g)] - 1.0) for g, w in side) for s, side in sides.items())
+            self.assertAlmostEqual(mean, expected, delta=1e-12, msg=move)
+        sim, _ = run((("sentencing", 4), ("visa_threshold", 50000)))
+        self.assertEqual(set(sim.column("group_drift")), {1.0})  # no group drifts on order and the nation
 
 
 class Strategies(unittest.TestCase):
     def test_the_reformer_does_not_lose_to_doing_nothing(self):
         sys.path.insert(0, str(ROOT / "tools" / "uk"))
         import strategies
-        scenario = strategies.load_scenario(strategies.SCENARIO)
-        seats = {k: strategies.play(scenario, k)["election"][1][0] for k in ("a", "e")}
+        # Stage S31: the two plays are independent and each has a scenario (so a served process) of its own.
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            played = list(pool.map(lambda k: strategies.play(strategies.load_scenario(strategies.SCENARIO), k), ("a", "e")))
+        seats = {k: p["election"][1][0] for k, p in zip(("a", "e"), played)}
         self.assertGreaterEqual(seats["e"], seats["a"])
 
 
@@ -186,7 +206,7 @@ class Policies(unittest.TestCase):
             self.assertIn("capital_weight", model().symbols[name].spec, name)
 
     def test_the_wealth_tax_raises_receipts_and_the_rich_dislike_it(self):
-        sim, rows = run((("net_wealth_tax", 0.01),))
+        _, rows = run((("net_wealth_tax", 0.01),))
         self.assertGreater(rows[-1]["tax_burden"], run()[1][-1]["tax_burden"])
         self.assertLess(rows[-1]["inequality"], run()[1][-1]["inequality"])
         self.assertLess(approval((("net_wealth_tax", 0.01),), "high_income"), approval((("net_wealth_tax", 0.01),), "low_income"))
@@ -237,7 +257,7 @@ class Statistics(unittest.TestCase):
         self.assertAlmostEqual(row["trade_balance"] * 12 / 100 / 1e9, 882.4 - 903.5, delta=0.5)
 
     def test_the_gini_comes_from_the_households(self):
-        sim, rows = run(steps=1)
+        _, rows = run(steps=1)
         self.assertGreater(rows[0]["gini_households"], 0.25)
         self.assertLess(rows[0]["gini_households"], 0.45)
         # A higher Universal Credit and a higher top rate narrow it.
