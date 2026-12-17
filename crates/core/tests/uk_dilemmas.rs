@@ -121,12 +121,16 @@ fn recipe(dilemma: &str) -> (u64, i64) {
         _ => (2025, 1),
     }
 }
+/// Parameters to set before a run, by name.
+type Params = Vec<(String, Value)>;
+/// Levers to set in a run: the step, the lever and its value.
+type Moves = Vec<(u64, String, Value)>;
 
 /// Stage S30: the parameters and answers that make a scandal question open: no chance
 /// scandals, one sure to strike, and for a partner an early election that leaves the
 /// centre-left leading a coalition. For the scandal growing, the minister stood by in
 /// month 6 and more sure to come out.
-fn scandal_setup(dilemma: &str) -> (Vec<(String, Value)>, Vec<(u64, String, Value)>) {
+fn scandal_setup(dilemma: &str) -> (Params, Moves) {
     if !dilemma.starts_with("scandal_") {
         return (vec![], vec![]);
     }

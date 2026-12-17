@@ -2801,14 +2801,15 @@ func _group_drift(group_key: String) -> Dictionary:
 	if not out.has("drift") or not out.has("target"):
 		return {}
 	# The limits are parameters, which the bridge's cells() does not give: where they are missing,
-	# a group drifts when [play.web] group_drift_movers names what moves it.
-	var mover := str(web.get("group_drift_movers", {}).get(group_key.trim_prefix("group:"), ""))
+	# a group drifts when [play.web] group_drift_movers has it (an empty mover: no one law moves it).
+	var movers: Dictionary = web.get("group_drift_movers", {})
+	var mover := str(movers.get(group_key.trim_prefix("group:"), ""))
 	if out.has("least") and out.has("most") and absf(float(out["most"]) - float(out["least"])) < 1e-9:
 		return {}
-	if mover == "" and not (out.has("least") and out.has("most")):
+	if not movers.has(group_key.trim_prefix("group:")) and not (out.has("least") and out.has("most")):
 		return {}
 	out["mover"] = ["", ""]
-	if board.policy_node("policy:" + mover).size() > 0:
+	if mover != "" and board.policy_node("policy:" + mover).size() > 0:
 		var p := "policy:" + mover
 		out["mover"] = [str(board.policy_node(p).get("label", mover)), p if board.nodes.has(p) else ""]
 	else:

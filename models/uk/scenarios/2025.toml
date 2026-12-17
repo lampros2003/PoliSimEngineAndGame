@@ -236,11 +236,12 @@ group_laws = { aid = "group_law_aid", alcohol_duty = "group_law_alcohol_duty", b
 group_answers = "group_answers"
 group_slope = "group_slope"
 # Stage S30: the slow drift and the core vote (models/uk/politics/README.md, "A core vote and a
-# slow drift"). Public sector workers follow public employment, which follows the spending on
-# services; the NHS is the entry that weighs most in the public pay bill. The range is least and
-# most, since low and high under [play] are words on screen.
+# slow drift"). Public sector workers follow public employment, which follows the public pay bill:
+# the spending on every service and public sector pay all move it, so no one law does, and their
+# mover is empty. An empty mover means no one law moves the group. The range is least and most,
+# since low and high under [play] are words on screen.
 group_drift = { drift = "group_drift", target = "drift_target", least = "drift_low", most = "drift_high" }
-group_drift_movers = { smokers = "tobacco_duty", public_sector = "nhs", trade_unionists = "trade_union_law", home_owners = "planning_rules", renters = "planning_rules", socialists = "stance_state", capitalists = "stance_state" }
+group_drift_movers = { smokers = "tobacco_duty", public_sector = "", trade_unionists = "trade_union_law", home_owners = "planning_rules", renters = "planning_rules", socialists = "stance_state", capitalists = "stance_state" }
 core_vote = "core_vote"
 # Stage S14.1: a group's approval arc is green from approval_good, red below approval_bad,
 # mustard between (the share of its likely voters who back the government).

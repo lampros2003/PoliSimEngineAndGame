@@ -35,7 +35,7 @@ report, the notices and the popups float over it.
 |---|---|
 | Outer rim | **Policies**, as discs, in arcs by area: Economy, Tax, Welfare, Health, Education, Law and order, Transport, Environment and energy, Housing, Foreign and trade. The area's name is set along the rim |
 | Middle | **Indicators** (statistics), as rings: the figures your policies move, in the sector of their area (in two rows where the sector is crowded). They run from GDP and unemployment to crime, school results, homelessness, rents and energy bills |
-| Group ring | **Groups** of voters: one circle of arcs round the centre, one arc a group, 26 in seven families (Beliefs, Work, Homes and places, Ages, Incomes, Families, Ways of life), the families apart and named once inside the circle. Within its family, an arc is as long as the group's share of the electorate, and never too short for its pictogram |
+| Group ring | **Groups** of voters: one circle of arcs round the centre, one arc a group, 27 in seven families (Beliefs, Work, Homes and places, Ages, Incomes, Families, Ways of life), the families apart and named once inside the circle. Within its family, an arc is as long as the group's share of the electorate, and never too short for its pictogram |
 | Centre | The government: its approval (your party's poll rating) and its change, and the months to the election; its rim fills as the term passes. Click it to open Parliament |
 | The strip under the top bar | **Situations** in force (a recession, a record waiting list) as pennants, and questions put to you and your answers while they last. A situation also flies a small pennant on the statistic that set it off |
 
@@ -189,7 +189,7 @@ Stage S15 added ten more, each neutral until introduced:
 | Farm support | Environment and energy | Payments to farmers beyond today's schemes |
 
 Two more are in force from the start at today's settings, in Economy: **Public sector pay**
-(the settlement against the plans) and **Trade union law** (stronger unions, as now, or
+(the settlement against the plans) and **Trade union law** (stronger unions, as in 2024, or
 tighter ballots and notice). Nineteen real-life
 policies were added to the model in real units or named levels, among them the legal age to
 buy alcohol, fuel, alcohol and tobacco duty, a soft drinks levy, the prescription charge,
@@ -238,16 +238,23 @@ Homes' emissions (emissions). It added twelve:
 ## The people
 
 Click a group to meet it. Its popup shows its approval and the month's change, its history
-against the country's, its share of the electorate as a hundred figures, **What is moving
-them** (eight drivers of its vote: their incomes, jobs where they live, prices and time in
-office, public services and the climate, the government's decisions, the public finances,
-where the government stands, and rents, bills, pay and farm incomes) and **Policies that
-matter most to them**. Under **Households** stand eight households drawn from the group, as
+against the country's, its share of the electorate as a hundred figures. **What is moving
+them** lists what is pulling on its approval, strongest first, each with a bar and its
+figure in points of approval: the laws you have moved from their 2024 setting (each a link to
+its card), your answers to questions, and the other drivers of its vote (their incomes, jobs
+where they live, prices and time in office, public services and the climate, the public
+finances, and rents, bills, pay and farm incomes). A law weighs on a group only by how far you
+have moved it from its 2024 setting, and for as long as it stays there; put back, it weighs
+nothing. With more than five laws the rest fold under "N more laws". Some groups grow or
+shrink slowly with your laws (smokers, public sector workers, trade unionists, home owners,
+renters, socialists and capitalists). The heading **Share of voters** then shows the share now
+and the share it is heading for ("22.9% → 22.1%"), and the card says what moves it and charts
+the share over time. Under **Households** stand eight households drawn from the group, as
 figures for adults and children; click one for its account for the year: earnings,
 pensions, income tax, National Insurance, benefits and net income, before housing costs.
 The households are synthetic, so they stand for the group and are not real people.
 
-The 26 groups, in their seven families:
+The 27 groups, in their seven families:
 
 | Family | Groups | What moves them most |
 |---|---|---|
@@ -257,19 +264,19 @@ The 26 groups, in their seven families:
 | Ages | The young, Mid-life, Pensioners | Pensioners, with low incomes: energy bills |
 | Incomes | Low, Middle and High incomes | |
 | Families | Parents, Lone parents | |
-| Ways of life | Motorists, Drinkers | Motorists: congestion, and the green stance |
+| Ways of life | Motorists, Drinkers, Smokers | Motorists: congestion, and the green stance; smokers: tobacco duty |
 
-Fifteen groups have no households: the six belief groups, public sector workers, trade
-unionists, farmers, home owners, renters, town and city, the countryside, motorists and
-drinkers. The model has no household records for those, so each is estimated from published
+Sixteen groups have no households: the six belief groups, public sector workers, trade
+unionists, farmers, home owners, renters, town and city, the countryside, motorists,
+drinkers and smokers. The model has no household records for those, so each is estimated from published
 shares by voter type (age, income, work, region), and its popup says where from. A voter
 can be in several groups. The shares of the belief groups are judgements shaped on British
 Social Attitudes and the British Election Study (`models/uk/politics/README.md`, "Beliefs,
 work and places").
 
 The seven regions (Scotland, Wales, Northern Ireland, London, the North, the Midlands, the
-South) and the smokers left the ring in stage S15: they stay in the model, and the regions
-are in Parliament, under **Approval by place**.
+South) are not on the ring. They stay in the model, and are in Parliament, under **The country
+by place**.
 
 **Where the government stands.** A belief group answers less to how its members are doing
 than to where the government stands. Four **stances** count the government's clear moves of
@@ -302,7 +309,8 @@ last month and the seats each would win if an election were held now, the month 
 general election, the issues voters weigh beyond the economy (health, education, policing,
 the environment) against the last election, and the country by group; click a group's row
 for its popup. In the list of the parties, each one with 5% or more has a thin bar: pale up to its
-core vote, solid above it, with a tick at the core, all on one scale. A party with a scandal
+core vote, solid above it, with a tick at the core, all on one scale. Each party has a core
+of voters that never leaves it, whatever you do, so no party falls below its tick. A party with a scandal
 running wears a megaphone and "Scandal N mo". It opens on **Where the government stands**: the four stances as scales, each
 with its marker where the government stands now, its middle marked "2024", its ends named with their belief groups and
 their approval, and what moved it last ("last moved by Sentencing, March 2025"). **The country

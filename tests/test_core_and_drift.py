@@ -284,4 +284,8 @@ class TheScreens(unittest.TestCase):
         self.assertEqual(set(movers), DRIFTING | {"renters"})
         for group, mover in movers.items():
             self.assertIn(group, groups())
+            # Stage S30: an empty mover means no one law moves the group (public sector workers).
+            if group == "public_sector":
+                self.assertEqual(mover, "", group)
+                continue
             self.assertIn(mover, entries | stances, group)

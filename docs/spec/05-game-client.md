@@ -355,9 +355,10 @@ lever, with its setting now and any change waiting (in the dark yellow of waitin
   million or ten billion in the units shown; a lever whose unit is per step follows the
   "Amounts a year" choice, so a monthly amount is typed as a yearly figure and divided by
   twelve, to the penny, when it is sent to the engine. An age or a year is whole; with a
-  `unit` of `multiple` the field reads as a change on 2024's rates; with `per`, the amount
+  `unit` of `multiple` the field reads as a change on 2024's rates, and nought as "2024 rates"; with `per`, the amount
   is followed by it.
-- A policy with `levels` is a row of named steps, from the lever's minimum.
+- A policy with `levels` is a row of named steps, from the lever's minimum (the step at 2024 is named "As in 2024", or for example "Means-tested, as in 2024").
+- While the law in force stands away from its 2024 setting, a muted tick on the slider's track marks that setting, captioned "2024". Then, under the controls, **Groups now** lists up to five groups the law moves most, each with a link, a bar and its figure in points (`show_groups_now`). A law at its 2024 setting shows neither.
 
 A change is a bill: the bridge's `set_lever` takes it and `bill_cost` prices it. The popup
 shows the cost in political capital of the bills waiting against the capital there is (and
@@ -419,10 +420,22 @@ a mark on a short ink line against its two thresholds, each a tick named "starts
 
 **Group** (`group_card.gd`). The approval row's figure and change (a dash for a group whose
 `note` applies, with the note); its history against the national rating; its share of the
-electorate as a hundred figures; **What is moving them**, each driver of `group_drivers` as a
-signed bar, read from `cells()` at the group's place in the group dimension (the member
-whose `group_share` is nearest the group's share); **Policies that matter most to them**,
-from the effects table; and **Households**: the bridge's `request_records(entity, flag, 8,
+electorate as a hundred figures; **What is moving them**: one row for each law the player has
+moved from its 2024 setting that moves the group (the law's name, a link to its card, a bar and a
+figure in points of approval: the group's `group_slope` for the law times how far the law has
+moved times 100), then, when it is not nought, one row "Your answers", then each other driver of
+`group_drivers` as a signed bar with its figure in points, read from `cells()` at the group's
+place in the group dimension (the member whose `group_share` is nearest the group's share). All
+rows share one bar scale, the strongest first; a row too small to print is hidden. With more than
+five laws the strongest four show and the rest fold under "N more laws". There is no total and
+no row for the lumps "The government's decisions" and "Where the government stands". The built
+table comes from `main._group_drivers` and `main._law_table`. A group in
+`group_drift_movers` has its "Share of voters" heading read "22.9% → 22.1%" (the share now and
+the share it is heading for) when they differ in a printed digit; inside are "Moved by" with the
+law as a link, or the stance as a link that opens Parliament at "Where the government stands"
+(the target "parliament:<section>", `PoliticsPanel.open_section`), then a chart of the share over
+time. A group with no mover (the public sector workers) has no "Moved by" row. A group that does
+not drift shows its share alone. and **Households**: the bridge's `request_records(entity, flag, 8,
 columns, key)` for the group's `households` flag, with the columns `household` names, shown
 as eight pictograms (adults and children), each with a tooltip, which open **a household's
 account**: the lines of `household.account` for the year (a leading `-` takes the amount
@@ -1129,7 +1142,7 @@ stage S13.5:
 | `levels` | The names of a level policy's settings, in order from the lever's minimum; chosen by name, never as a number |
 | `off` | The setting, as typed (pounds for money), at which the policy is not in force: off the board, offered by the Add policy sheet, and repealable when in force. Only for a policy of one lever |
 | `line` | One line on what the policy does, on the Add policy sheet |
-| `unit` | How the value reads: `years` (an age: "18 years"), `year` (a calendar year: "2030"), `multiple` (of 2024's rates: "as now", "+20%"), `pence` ("52.95p"), `count` (a plain number) |
+| `unit` | How the value reads: `years` (an age: "18 years"), `year` (a calendar year: "2030"), `multiple` (of 2024's rates: "2024 rates" at nought, "+20%"), `pence` ("52.95p"), `count` (a plain number) |
 | `per` | What an amount is for: `"a car"` reads "£2,500 a car" |
 
 An **indicator** has `row` (a national result row, a leading `-` showing it negated),
@@ -1147,7 +1160,7 @@ the board.
 
 The UK scenario (`models/uk/scenarios/2025.toml`) has ten areas, 55 policies (40 in force
 at the start, 15 on the Add policy sheet), 41 indicators (stage S15.2 took nine off the board
-and added twelve; `models/uk/STATISTICS.md`), 26 groups in seven families (Beliefs, Work,
+and added twelve; `models/uk/STATISTICS.md`), 27 groups in seven families (Beliefs, Work,
 Homes and places, Ages, Incomes, Families, Ways of life), four stances and seven places;
 its comment block documents the table in place, up to stage S14.1 (the keys new in S15 are
 documented here).
@@ -1385,7 +1398,7 @@ run only those).
 | `tests/capital_check.gd` | Stage S12.5: after a month the capital shows on the top bar; a basic rate of 22% costs 7.4; two big bills in one month leave the second refused, and the player is told |
 | `tests/board_check.gd` | Stage S13.2: every pictogram `[play.web]` names exists in `client/icons` (stage S15.3); the UK board is built from `[play.web]` with exact counts, all read from the scenario (its areas; the policies in force; those not in force kept off it, at least one, each area offering exactly its own; the indicators; the groups in the scenario's order and families); the board holds only centre, group, indicator and policy nodes (no `introduce` node); every lever is on the board or available to introduce. At 1366x768, 1920x1080 and 2560x1440 (the board's size being the window less the top bar and the strip): no two nodes and no labels shown at rest overlap, no node or label is off the board, no node or label but a group's own lies in the group ring or on the rim's area names, and the ring has no faults (an arc running into the next, shorter than its pictogram needs, or out of its family's order; `ring_problems()`); the ring is a circle; every policy and indicator is labelled at rest; the groups' names are at rest all or none. Stage S15.1: the ring grown to thirty groups (the scenario's, its last family filled with copies) at 1366x768 still has no overlap and no fault, its names all at rest or none. A drag and the wheel move no node; every indicator's colour follows its `better`; every node kind opens the right popup (the centre opens Parliament); a basic rate typed in Income tax's popup waits with its cost; pointing at a policy shows links, none passing under the centre; the Budget's lines open popups. Then `models/mini` gets an automatic board. Stage S32: rings are whole and one ink by default. Stage S30: a law draws a line to a group only while it stands away from its 2024 setting or has a change waiting. |
 | `tests/forecast_check.gd` | Stage S13.3: after a month a basic rate of 21% shows, under "In a year", income tax and the budget balance up, and the Commons vote line says it would pass; once the effects table has arrived, Income tax's links are measured and point the way the table has the rate move them; a VAT rise typed after an expensive income tax bill says there is not enough capital |
-| `tests/people_check.gd` | Stage S13.4: after three months a group's popup shows the model's approval and as many drivers as the scenario names; Northern Ireland shows a dash (only while it is on the ring; it left in S15.2); stage S15.3: the Socialists' popup lists "Where the government stands" among its drivers and names "State or market"; Sentencing set to Tougher shows, in "In a year", the Conservatives' approval up and the Liberals' down, and in the effects table the order stance up; eight households are shown for a group, each in it, and a household's account adds up to its net income; stage S21: saved and loaded at once, the group shows the same eight households with the same figures, and no note; a basic rate of 21% lowers high incomes' approval by more than low incomes' in "In a year"; pointing at Income tax links the budget balance and unemployment, both up (green and red by what is good for each). Valmora, which has no groups, gets a board with an empty middle |
+| `tests/people_check.gd` | Stage S13.4: after three months a group's popup shows the model's approval and as many drivers as the scenario names; Northern Ireland shows a dash (only while it is on the ring; it left in S15.2); stage S15.3: the Socialists' popup lists "Where the government stands" among its drivers and names "State or market"; Sentencing set to Tougher shows, in "In a year", the Conservatives' approval up and the Liberals' down, and in the effects table the order stance up; eight households are shown for a group, each in it, and a household's account adds up to its net income; stage S21: saved and loaded at once, the group shows the same eight households with the same figures, and no note; a basic rate of 21% lowers high incomes' approval by more than low incomes' in "In a year"; pointing at Income tax links the budget balance and unemployment, both up (green and red by what is good for each). Valmora, which has no groups, gets a board with an empty middle. Stage S30: in a new game no law has a row; a moved law's row equals its slope times its row times 100; a law put back leaves no row; the smokers' share falls with tobacco duty up and links tobacco duty; the socialists' stance link opens Parliament. |
 | `tests/policies_check.gd` | Stage S13.5: each area's list on the Add policy sheet (stage S15.1) holds exactly its policies not in force; the new indicators have figures; the electric car grant introduced at £2,500 shows the electric share up and the balance down, puts a ghost on the board and spends capital, is in force after the month and in the report, and leaves the board when repealed; a level policy offers its named levels and stores the level chosen; the drinking age reads in years and raising it lowers the young's approval in a year; a higher fuel duty shows motorists against and receipts up, and pointing at it draws no line to motorists until the duty has moved from its 2024 setting (then it does); an unaffordable introduction is refused, its ghost goes and the report says why; an estimated group's popup says so and shows no households |
 | `tests/add_search_check.gd` | Stage S15.1: after a month, no "New policy" node on the board; A opens the Add policy sheet, and every area lists exactly its policies not in force (an area with none greyed); choosing one closes the sheet and opens its popup at its first step, ready to put to the Commons; put, it waits on the board as a ghost, and after the month it is in force (or the report says why not). "/" focuses search; "strong growth" finds the situation and lights the Growth node; "fuel" finds Fuel duty first and Enter opens it; Esc clears; a situation's pennant lights its node and opens it with "Set off by"; a situation in force flags its node |
 | `tests/full_term.gd` | Stage S13.6: all sixty months of the UK's term played through `main.gd`'s methods with nineteen decisions (taxes, spending, three introductions, level policies, a repeal), every question answered, each kind of popup and both sheets opened; no month fails; each bill's fate is what the report said, a third bill in one month is refused for capital, and capital adds up and never goes below zero; the report after every month (open for a month with bills, else its line under the date); the election comes in July 2029 and its result is announced; a game saved in month 24 and loaded gives the same state hashes to month 36 |

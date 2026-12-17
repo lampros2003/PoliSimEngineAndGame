@@ -353,19 +353,20 @@ func _drift_shown() -> Variant:
 		return false
 	main.close_overlay()
 	await _settle()
-	# The public sector workers' mover opens the NHS's card.
+	# The public sector workers drift, but no one law moves them: their share and its chart, and no
+	# "Moved by" row.
 	main.open_node("group:public_sector")
 	await _settle()
-	var nhs: Button = main.group_card().find_child("drift_mover", true, false).get_child(1)
-	var nhs_words := nhs.text
-	nhs.pressed.emit()
-	await _settle()
-	if main.popup_kind() != "policy" or main.policy_card().key != "policy:nhs":
-		_fail("the public sector workers' mover %s opened %s" % [nhs_words, main.popup_kind()])
+	var public = main.group_card()
+	var public_said: String = public.share_text
+	var public_ok: bool = not public.drift.is_empty() and not (public.find_child("drift_mover", true, false) as Control).visible \
+		and (public.find_child("share_chart", true, false) as Control).visible and public_said.ends_with("%")
+	if not public_ok:
+		_fail("the public sector workers' card: drift %s, share %s, a Moved by row %s" % [public.drift, public_said, (public.find_child("drift_mover", true, false) as Control).visible])
 		return false
 	main.close_popup()
 	await _settle()
-	return "tobacco duty 50%% up two years: the smokers' share %s (from %s), moved by Tobacco duty; the pensioners' share alone; the socialists' %s opens Parliament's scales, the public sector's %s its card" % [said, main.fmt.percent(first), stance_words, nhs_words]
+	return "tobacco duty 50%% up two years: the smokers' share %s (from %s), moved by Tobacco duty; the pensioners' share alone; the socialists' %s opens Parliament's scales, the public sector's share %s with no mover" % [said, main.fmt.percent(first), stance_words, public_said]
 
 
 ## Runs a month, answering any question first.
