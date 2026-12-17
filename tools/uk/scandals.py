@@ -36,6 +36,11 @@ PARTIES = [
     ("welsh_nationalist", 6, "Welsh nationalist", "the Welsh nationalists", "Welsh nationalist scandal"),
 ]
 
+# Parties that never govern beside the centre-left. A coalition takes the parties nearest the
+# leader first: the SNP, Plaid, the Greens and the Liberals always make a majority before
+# the centre-right or the populist right are needed. So they get no partner question.
+NEVER_PARTNERS = ("centre_right", "populist_right")
+
 # The player's own party's four kinds: (name, label, what happened, sack, stand by, inquiry,
 # and an extra effect on government_standing for one answer, as (answer, formula, words)).
 KINDS = [
@@ -469,6 +474,8 @@ def write() -> str:
     out += "\n# ---------------------------------------------------------------- a coalition partner's scandal\n"
     out += "# One question for each party that may govern beside yours, with the party named.\n"
     for bloc, k, adjective, party, _ in PARTIES[1:]:
+        if bloc in NEVER_PARTNERS:
+            continue
         out += partner(bloc, k, adjective, party)
     out += "\n# ---------------------------------------------------------------- an opposition party's scandal\n"
     out += "# News: one situation for each party, good for the player.\n"

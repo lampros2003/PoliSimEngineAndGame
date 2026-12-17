@@ -9,6 +9,9 @@ extends VBoxContainer
 ## so the heading names that month ("By September 2025"), or says "In a year". While they are
 ## worked out the columns stand with dashes (not yet known) under "Measuring…", as a policy's
 ## card does; the answers' buttons work all the while.
+## Stage S30: where an answer costs or earns political capital (sacking a minister), a column
+## "Political capital" with each answer's figure in whole capital, the change in what the month
+## earns (`set_capital`); a cost larger than the capital the player has is marked (`short`).
 
 const Palette := preload("res://scripts/palette.gd")
 const Bar := preload("res://scripts/bar.gd")
@@ -33,6 +36,12 @@ var measuring := true
 var months := 0
 var _grid: GridContainer
 var _width := 0.0
+## Stage S30: false in a game without political capital: no capital column ever.
+var _capital_on := true
+## Stage S30: the capital column for the next fill ({} for none): {given, d, texts}; and, for the
+## checks and main, which answers cost more capital than the player has.
+var _capital_item := {}
+var short: Array = []
 
 
 func _init() -> void:
@@ -41,7 +50,9 @@ func _init() -> void:
 
 
 ## `width`: the room the table has across.
-func setup(labels: PackedStringArray, docs: PackedStringArray, format: RefCounted, width: float, _capital := true) -> void:
+## `capital`: whether the game has political capital.
+func setup(labels: PackedStringArray, docs: PackedStringArray, format: RefCounted, width: float, capital := true) -> void:
+	_capital_on = capital
 	answers = labels
 	words = docs
 	fmt = format
@@ -68,6 +79,29 @@ func awaiting(first: Array) -> void:
 			texts.append("–")
 		columns.append({"given": given, "texts": texts, "d": []})
 	_lay_out(columns, true)
+
+
+## Stage S30: what each answer does to the political capital in the month it is given: `d` the
+## change, one an answer, in what the month earns (a cost is negative), `have` the capital the
+## player has to spend (with the bills waiting paid). Whole figures: the costs are whole. No column
+## when every answer says the same (an answer that neither costs nor earns). Call before fill.
+func set_capital(d: Array, have: float, label := "Political capital") -> void:
+	_capital_item = {}
+	short = []
+	if not _capital_on or d.size() != answers.size():
+		return
+	var texts := PackedStringArray()
+	for x in d:
+		texts.append(Format.signed(roundf(float(x)), 0))
+	if not Array(texts).any(func(t): return t != texts[0]):
+		return
+	for x in d:
+		var cost := roundf(-float(x))
+		short.append(cost > 0.0 and cost > have + 1e-9)
+	# Every answer short: the question must still be answered, so none is marked.
+	if not short.has(false):
+		short = []
+	_capital_item = {"given": ["capital_earned", label, {}, "capital", 3, "high"], "d": d, "texts": texts, "capital": true}
 
 
 ## The figures arrived: `rows` row name to one value per answer (the bridge's "answers" event),
@@ -111,6 +145,9 @@ func fill(rows: Dictionary, candidates: Array, always: int, now: Callable, ran: 
 		item["rank"] = size * tier * tier
 		rest.append(item)
 	rest.sort_custom(func(a, b): return a["rank"] > b["rank"])
+	# Stage S30: the capital column stands after the ones always shown, before the rest.
+	if not _capital_item.is_empty():
+		kept.append(_capital_item)
 	var columns: Array = kept + rest.slice(0, maxi(COLUMNS_MOST - kept.size(), 0))
 	if columns.is_empty():
 		visible = false
@@ -182,6 +219,10 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 			var better := str(given[5]) if given.size() > 5 else ""
 			var tone := "nothing" if waiting or Format.is_nought(texts[i]) else Bar.verdict(better, float(d[i]))
 			Palette.verdict(figure, tone)
+			# Stage S30: a cost the player cannot pay: the figure in weight, its answer's button off (main).
+			if item.get("capital", false) and i < short.size() and short[i]:
+				figure.add_theme_font_override("font", Palette.text(700))
+				figure.name = "short_%d" % (i + 1)
 			# What a screen reader says of it: the answer, the figure and the change in words.
 			figure.accessibility_name = "%s, %s: %s" % [answers[i], str(given[1]), "not yet known" if waiting else Format.spoken_change(texts[i])]
 			if waiting:

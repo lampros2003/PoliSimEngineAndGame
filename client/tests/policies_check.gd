@@ -160,19 +160,20 @@ func _initialize() -> void:
 	if not groups.get("Motorists", 0.0) < 0.0 or not receipts > 0.0 or card.field_text("fuel_duty") != "62.95p":
 		return _fail("fuel duty at 62.95p, in a year: %s; groups %s" % [card.year_shown, card.year_all_groups])
 	main.game.cancel_lever("fuel_duty")
+	main._refresh()  # stage S30.3: the board as the screen shows it once nothing waits (the engine was asked directly)
 	main.close_popup()
 	await _settle()
 	var until := Time.get_ticks_msec() + 120000
 	while not (main.board.effects.has("fuel_duty") and not main.effects_running) and Time.get_ticks_msec() < until:
 		await process_frame
-	# Pointing at it shows what it measurably moves: prices, emissions, and groups. (Motorists
-	# are four adults in five, so their approval moves much as everyone's does: the table does
-	# not single them out.)
+	# Pointing at it shows what it measurably moves: prices and emissions. Stage S30.3: and no
+	# group, since it stands where the game began with nothing waiting (a law moves a group only
+	# by its distance from there).
 	main.hover("policy:fuel_duty")
 	var fuel_links: PackedStringArray = board.linked("policy:fuel_duty")
 	main.hover("")
 	if not fuel_links.has("indicator:consumer_inflation_annual") or not (fuel_links.has("indicator:emissions") or fuel_links.has("indicator:household_emissions")) \
-			or not Array(fuel_links).any(func(k): return str(k).begins_with("group:")):
+			or Array(fuel_links).any(func(k): return str(k).begins_with("group:")):
 		return _fail("pointing at fuel duty links %s" % [fuel_links])
 	# An introduction the government cannot afford: refused, the ghost gone, the notice.
 	main.type_lever("basic_rate", 80.0)

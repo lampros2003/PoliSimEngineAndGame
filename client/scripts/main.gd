@@ -1868,8 +1868,8 @@ func _capital_room(change: Label) -> void:
 
 ## The centre of the board: the government's approval (the own bloc's or the poll rating named in
 ## [play.politics]; for a model without politics, the first headline figure), the months to
-## the election and the political capital.
-func _show_centre(capital: float) -> void:
+## the election. Stage S32: no political capital (the top bar has it); the caller still hands it.
+func _show_centre(_capital: float) -> void:
 	var settings: Dictionary = play.get("politics", {})
 	var key := _approval_key()
 	var title := "APPROVAL"
@@ -1902,15 +1902,13 @@ func _show_centre(capital: float) -> void:
 		if to_next <= 0 and (_election_held_at == game.steps_done() or game.latest(str(settings.get("election", ""))) == true):
 			to_next = term
 		centre["election"] = "Election in %d month%s" % [to_next, "" if to_next == 1 else "s"] if to_next > 0 else "Election this month"
+		centre["months"] = maxi(to_next, 0)  # stage S32: for the centre's rim, the term gone
 	# Stage S20: once the election is lost, the centre says so (it went on reading "Election this
 	# month" under the sheet's verdict).
 	if lost:
 		centre["election"] = "Out of office"
-	if capital >= 0.0:
-		var waiting := _spending()  # stage S27: a bill that would fall costs nothing
-		var leaves := _leaves(capital - waiting)
-		centre["capital"] = "Capital %.1f%s" % [capital, ((" · " if leaves.ends_with(" short") else " ") + leaves) if waiting > 0.0 else (" full" if _capital_full() else "")]  # stage S20: as on the top bar
-		centre["capital_tone"] = "bad" if waiting > capital else ("waiting" if waiting > 0.0 else "neither")  # stage S25: a verdict's word
+		centre.erase("months")
+	# Stage S32: the centre shows approval and the election only; the top bar keeps the capital.
 	board.centre = centre
 
 
@@ -3944,6 +3942,10 @@ func ask_dilemma() -> void:
 		var tag := _answers_tag(name)
 		if _answers_kept.get("tag", "") == tag:
 			_show_answer_figures(_answers_kept)
+		elif str(catalogue.get("capital", "")) != "" and _answers_first.get("tag", "") != FIRST_MONTH + tag:
+			# Stage S30: the first month alone first, for what each answer costs in capital at once;
+			# the year's look follows it (the bridge keeps only the newest look at answers).
+			game.request_answers(name, 1, FIRST_MONTH + tag)
 		else:
 			game.request_answers(name, 12, tag)
 	sheet.open()
@@ -3972,6 +3974,10 @@ func _question_plate(name: String, tone: String) -> Control:
 var answer_figures: Control
 var answer_buttons: Array = []
 var _answers_kept := {}
+## Stage S30: the look at the answers' first month (what each costs in political capital), kept as
+## `_answers_kept` is; its tag is the question's own after FIRST_MONTH.
+var _answers_first := {}
+const FIRST_MONTH := "first:"
 
 
 ## Stage S28: what a look at a question's answers is asked and known by: the question, the month
@@ -3983,9 +3989,8 @@ func _answers_tag(name: String) -> String:
 ## Stage S28: the rows the figures may show ([row, label, entry, kind, tier, better]) and how many
 ## of the first are shown whatever (approval and the Budget balance); the rest are "In a year"'s,
 ## the board's statistics, groups and Budget lines (named as the money they are), of which the
-## figures show the two the answers differ on most. The political capital is not among them: an
-## answer costs none, and what the capital does in the months ahead is what it earns by approval
-## (the table's first column) on top of what it would earn anyway.
+## figures show the two the answers differ on most. Stage S30: the political capital is not among
+## them; an answer that costs capital has a column of its own (`_answer_capital`).
 func _answer_rows() -> Array:
 	var first := []
 	var seen := {}
@@ -4010,7 +4015,15 @@ func _answer_rows() -> Array:
 
 ## Stage S28: the figures of an "answers" event on the question's sheet, when they are its own.
 func _show_answer_figures(event: Dictionary) -> void:
-	if answer_figures == null or not is_instance_valid(answer_figures) or str(event.get("tag", "")) != _answers_tag(_dilemma_asked):
+	if answer_figures == null or not is_instance_valid(answer_figures):
+		return
+	var tag := _answers_tag(_dilemma_asked)
+	# Stage S30: the first month's look came: kept, and the year's asked for.
+	if str(event.get("tag", "")) == FIRST_MONTH + tag:
+		_answers_first = event
+		game.request_answers(_dilemma_asked, 12, tag)
+		return
+	if str(event.get("tag", "")) != tag:
 		return
 	_answers_kept = event
 	if str(event.get("error", "")) != "" or int(event.get("months", 0)) <= 0:
@@ -4018,14 +4031,39 @@ func _show_answer_figures(event: Dictionary) -> void:
 	else:
 		var parts := _answer_rows()
 		var ran := int(event["months"])
+		_answer_capital()
 		answer_figures.fill(event.get("rows", {}), parts[0] + parts[2], int(parts[1]), latest_value, ran, int(event.get("asked", 12)),
 			fmt.month_name(game.steps_done() + ran - 1))
 		for i in answer_buttons.size():
 			var button: Button = answer_buttons[i]
 			if is_instance_valid(button):
 				button.accessibility_description = Focus.plain(answer_figures.said_of(i))
+				# Stage S30: an answer that costs more political capital than there is cannot be given.
+				# (The engine would take it and stop the capital at nought, the rest unpaid.)
+				var short: Array = answer_figures.short
+				button.disabled = i < short.size() and bool(short[i])
 	if dilemma_dialog != null and is_instance_valid(dilemma_dialog):
 		dilemma_dialog.relayout()
+
+
+## Stage S30: each answer's change in the political capital the first month earns (the model's
+## `capital_earned`, or the row [play.politics] `capital_earned` names), from the first month's
+## look, handed to the figures with the capital there is to spend (the bills waiting paid). The
+## capital itself is not used: it stops at its most, which would hide a cost.
+func _answer_capital() -> void:
+	var row := str(play.get("politics", {}).get("capital_earned", "capital_earned"))
+	var capital := str(catalogue.get("capital", ""))
+	var now: Variant = game.latest(row)
+	var have: Variant = game.latest(str(entries.get(capital, {}).get("row", capital))) if capital != "" else null
+	var values: Variant = _answers_first.get("rows", {}).get(row)
+	if now == null or have == null or not values is Array or _answers_first.get("tag", "") != FIRST_MONTH + _answers_tag(_dilemma_asked) \
+			or int(_answers_first.get("months", 0)) < 1:
+		answer_figures.set_capital([], 0.0)
+		return
+	var d := []
+	for v in values:
+		d.append(float(v) - float(now))
+	answer_figures.set_capital(d, float(have) - _spending())
 
 
 ## The title of the question on screen, or "" when none is.
@@ -4202,7 +4240,12 @@ func _build_report() -> void:
 	# line opens it: the report of five months asked for as a year said nothing of why.
 	var stopped := []
 	var waiting := unanswered_dilemmas()
-	if months > 1 and not waiting.is_empty() and not lost:
+	# Stage S30: a scandal that struck the player's government in a single month is named too, as a
+	# question waiting (the model's scandals are the questions named "scandal_..."); an opposition
+	# party's is a situation, and "began" under Situations.
+	if months == 1 and not lost:
+		waiting = waiting.filter(func(d): return str(d["name"]).begins_with("scandal_"))
+	if not waiting.is_empty() and not lost:
 		stopped.append({"text": "Decide: " + str(waiting[0].get("label", waiting[0]["name"])), "tone": "ask", "key": "question", "dilemma": str(waiting[0]["name"])})
 	# Stage S27: a run cut short says so in its kicker ("5 of 12 months") and puts what stopped it
 	# first ("Stopped by a question"); only a question stops a run (the bridge runs every month

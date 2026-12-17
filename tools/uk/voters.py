@@ -1253,6 +1253,24 @@ phase = "politics"
 dims = ["voter_type", "option"]
 expr = "select(core_taken, core_weight * core_choice + (1.0 - core_weight) * weight_of_option / weight_of_type, weight_of_option / weight_of_type)"
 
+[var.free_governing_choice]
+# Stage S30: for the rate of approval per unit of utility (group_laws.toml).
+doc = "The free part of each voter type's choice, the part that is not core: its share choosing a governing bloc"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "select(core_taken, (governing_choice - core_weight * sum(select(governing, core_choice[option: coord(bloc)], 0.0), bloc)) / (1.0 - core_weight), governing_choice)"
+
+[var.free_abstain_choice]
+# Stage S30.
+doc = "The free part of each voter type's choice: its share not voting"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "select(core_taken, (choice[option: abstain] - core_weight * core_choice[option: abstain]) / (1.0 - core_weight), choice[option: abstain])"
+
 [var.core_vote]
 label = "Core vote"
 # Stage S30.

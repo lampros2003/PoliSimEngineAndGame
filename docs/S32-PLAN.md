@@ -45,7 +45,47 @@ stages.
 
 | # | Status |
 |---|---|
-| S32.1 | In progress |
-| S32.2 | In progress |
+| S32.1 | Built. Being judged with the rest (S32.3) |
+| S32.2 | Built. Being judged with the rest (S32.3) |
 | S32.3 | |
 | S32.4 | |
+
+## Record
+
+### S32.1 The board
+
+- **Rings.** Every statistic's ring is plain by default (`Web.plain_rings`). A scenario can
+  still ask for `rings = "kind"`. The key page follows. Checks: `board_check` (every ring whole
+  and plain), `feel_check`.
+- **The centre.** Approval, its change, and the months to the election. Political capital is
+  gone from it and stays on the top bar. The inside of the centre's rim fills from the top as
+  the term passes, so the distance to the election is drawn as well as written. Check:
+  `feel_check`.
+- **Motion.** When a month turns, the group gauges, the statistics' figures, the badges, the
+  approval figure and the rim move to their new values over 0.35 s (cubic ease out). Nothing
+  waits for it. A month that comes mid-move starts from what is on screen. A run with no
+  display skips it. At rest the board redraws nothing. The top bar's figures count the same
+  way (S32.2).
+- **The paper.** A faint grain lies over the ground (`Palette.paper_grain`, a 256 px tile made
+  once from the engine's own noise, at most 4.5% ink). Cards stay white.
+- Pictures judged: the board with a change waiting, the key page, and one month's change in
+  three frames. They read well.
+- Found in the pictures and passed to S32.3: the pulse on a statistic that moved much was
+  drawn in the yellow that means "something waits for you".
+
+### S32.2 The shell
+
+- **A new seed each game.** `Session::open_seeded` (engine and bridge). A new game draws a
+  seed; the save keeps it, so a loaded game plays on as it would have. Scripted runs and the
+  checks keep the scenario's seed unless `--seed=N` is given, so nothing recorded moved.
+  Tests: `a_seed_of_its_own_gives_another_game_and_its_save_keeps_it` (Rust), `state_check`
+  cases 15 and 16.
+- **The start screen.** No language choice. One country, shown as its name and summary, so
+  there is no list of one. Valmora is marked `listed = false` in its scenario (`[play]`); the
+  bridge leaves unlisted scenarios off the list, and the checks load it by its path. Tests:
+  `listed_is_true_or_false`, `valmora_is_not_listed_and_the_uk_is`, `start_screen`,
+  `language_check`.
+- **Music.** "Waiting II" by Kistol (Joseph Gilbert), CC0, from opengameart.org, looped low
+  under the game. A "Music" switch in the Menu; it follows the Volume setting; silent with no
+  display. Credit in `client/sounds/CREDITS.md`.
+- Pictures judged: the start screen and the Menu at 1366 by 768. They read well.

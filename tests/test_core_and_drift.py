@@ -234,3 +234,54 @@ class TheDrift(unittest.TestCase):
         mean = sum(v * b for v, b in zip(voters, belief)) / sum(voters)
         self.assertLess(months[-1]["row"]["stance_state"], -1.0)
         self.assertLess(mean, -0.01)
+
+    def test_the_laws_rows_add_up_where_groups_have_drifted(self):
+        """Stage S30: after four years of the right lean, with groups up to a tenth bigger or
+        smaller, each group's law rows (group_laws.toml) still add up to its mean of the policies'
+        standing and the stances, worked out from the voter types."""
+        import tomllib
+        web = tomllib.loads((UK / "scenarios" / "2025.toml").read_text(encoding="utf-8"))["play"]["web"]
+        sim, _ = term(tuple(leans()["right"].items()), 49)
+        self.assertGreater(max(abs(d - 1.0) for d in sim.column("drift_target")), 0.09)
+        laws = [sum(cells) for cells in zip(*(sim.column(row) for row in web["group_laws"].values()))]
+        voters, member = sim.column("voters"), sim.column("group_member")
+        by_type = [p + b for p, b in zip(sim.column("policy_standing"), sim.column("belief_standing"))]
+        count = len(member) // len(voters)
+        for g, law in enumerate(laws):
+            weights = [voters[t] * member[t * count + g] for t in range(len(voters))]
+            mean = sum(w * x for w, x in zip(weights, by_type)) / sum(weights)
+            self.assertAlmostEqual(law, mean, delta=1e-12, msg=groups()[g])
+
+
+class TheSlope(unittest.TestCase):
+    def test_the_groups_slope_holds_under_the_core_after_a_large_fall(self):
+        """Stage S30: group_slope (group_laws.toml) reads the free part of each choice. After two
+        years of the worst government, a tiny rise in every voter type's governing term moves each
+        group's approval by the slope times the rise, to a thousandth."""
+        def go(wear):
+            sim = Simulation(model(), seed=SEED, params={**FREE, "vote_wear_effect": wear}, commands={1: dict(WORST)})
+            sim.run(25)
+            return sim
+        a, b = go(0.0), go(1e-6)
+        rise = [y - x for x, y in zip(a.column("governing_term"), b.column("governing_term"))]
+        self.assertLess(max(rise) - min(rise), 1e-15)  # the same rise for every voter type
+        slope = a.column("group_slope")
+        for g, (x, y) in enumerate(zip(a.column("group_approval"), b.column("group_approval"))):
+            self.assertAlmostEqual((y - x) / rise[0], slope[g], delta=1e-3 * abs(slope[g]), msg=groups()[g])
+
+
+class TheScreens(unittest.TestCase):
+    def test_the_2025_scenario_names_the_drift_and_the_core_for_the_client(self):
+        import tomllib
+        web = tomllib.loads((UK / "scenarios" / "2025.toml").read_text(encoding="utf-8"))["play"]["web"]
+        symbols = model().symbols
+        for part in ("drift", "target", "least", "most"):
+            self.assertEqual(symbols[web["group_drift"][part]].dims, ["group"], part)
+        self.assertEqual(symbols[web["core_vote"]].dims, ["bloc"])
+        entries = {p["key"] for area in web["areas"] for p in area.get("policies", [])}
+        stances = {s["row"] for s in web["stances"]}
+        movers = web["group_drift_movers"]
+        self.assertEqual(set(movers), DRIFTING | {"renters"})
+        for group, mover in movers.items():
+            self.assertIn(group, groups())
+            self.assertIn(mover, entries | stances, group)

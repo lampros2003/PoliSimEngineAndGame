@@ -63,6 +63,41 @@ const EXPECT: &[Answer] = &[
     ("gilt_crisis", "budget", &[("procurement", '-'), ("public_investment", '-'), ("government_standing", '-')]),
     ("gilt_crisis", "hold", &[("gilt_premium", '+'), ("inflation", '+'), ("government_standing", '-')]),
     ("gilt_crisis", "bank", &[("gilt_premium", '-'), ("inflation", '+'), ("government_standing", '-')]),
+    // Stage S30: scandals. A sacking costs capital; standing by keeps the story alive.
+    ("scandal_expenses", "sack", &[("scandal_effect", '-'), ("scandal_running", '+'), ("capital_earned", '-')]),
+    ("scandal_expenses", "stand", &[("scandal_running", '+'), ("scandal_watch", '+')]),
+    ("scandal_expenses", "inquiry", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    ("scandal_contract", "sack", &[("scandal_effect", '-'), ("scandal_running", '+'), ("capital_earned", '-')]),
+    ("scandal_contract", "stand", &[("scandal_running", '+'), ("scandal_watch", '+')]),
+    ("scandal_contract", "inquiry", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    ("scandal_messages", "sack", &[("scandal_effect", '-'), ("scandal_running", '+'), ("capital_earned", '-')]),
+    ("scandal_messages", "stand", &[("scandal_running", '+'), ("scandal_watch", '+'), ("government_standing", '-')]),
+    ("scandal_messages", "inquiry", &[("scandal_effect", '-'), ("scandal_running", '+'), ("government_standing", '-')]),
+    ("scandal_conduct", "sack", &[("scandal_effect", '-'), ("scandal_running", '+'), ("capital_earned", '-')]),
+    ("scandal_conduct", "stand", &[("scandal_running", '+'), ("scandal_watch", '+'), ("government_standing", '-')]),
+    ("scandal_conduct", "inquiry", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    ("scandal_grows", "sack", &[("scandal_effect", '-'), ("scandal_watch", '-'), ("capital_earned", '-')]),
+    ("scandal_grows", "firm", &[("scandal_effect", '-'), ("scandal_running", '+'), ("scandal_watch", '-')]),
+    ("scandal_partner_liberal", "drop", &[("scandal_effect", '-'), ("scandal_running", '+'), ("capital_earned", '-')]),
+    ("scandal_partner_liberal", "stand", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    ("scandal_partner_liberal", "inquiry", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    ("scandal_partner_green", "drop", &[("scandal_effect", '-'), ("scandal_running", '+'), ("capital_earned", '-')]),
+    ("scandal_partner_green", "stand", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    ("scandal_partner_green", "inquiry", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    (
+        "scandal_partner_scottish_nationalist",
+        "drop",
+        &[("scandal_effect", '-'), ("scandal_running", '+'), ("capital_earned", '-')],
+    ),
+    ("scandal_partner_scottish_nationalist", "stand", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    ("scandal_partner_scottish_nationalist", "inquiry", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    (
+        "scandal_partner_welsh_nationalist",
+        "drop",
+        &[("scandal_effect", '-'), ("scandal_running", '+'), ("capital_earned", '-')],
+    ),
+    ("scandal_partner_welsh_nationalist", "stand", &[("scandal_effect", '-'), ("scandal_running", '+')]),
+    ("scandal_partner_welsh_nationalist", "inquiry", &[("scandal_effect", '-'), ("scandal_running", '+')]),
 ];
 
 /// The seed of a run in which the dilemma opens, and the spending levers' factor from the
@@ -74,8 +109,49 @@ fn recipe(dilemma: &str) -> (u64, i64) {
         "bank_rescue" => (2025, -3),
         // Stage S13.8: sustained heavy borrowing: every public service up by a third.
         "gilt_crisis" => (2025, 3),
+        // Stage S30: a scandal sure to strike in month 6 (own party) or 10 (a partner); the
+        // seed draws the kind or the partner.
+        "scandal_expenses" => (2028, 1),
+        "scandal_contract" => (2029, 1),
+        "scandal_messages" => (2026, 1),
+        "scandal_conduct" | "scandal_grows" | "scandal_partner_liberal" => (2025, 1),
+        "scandal_partner_scottish_nationalist" => (2029, 1),
+        "scandal_partner_welsh_nationalist" => (2031, 1),
+        "scandal_partner_green" => (2045, 1),
         _ => (2025, 1),
     }
+}
+
+/// Stage S30: the parameters and answers that make a scandal question open: no chance
+/// scandals, one sure to strike, and for a partner an early election that leaves the
+/// centre-left leading a coalition. For the scandal growing, the minister stood by in
+/// month 6 and more sure to come out.
+fn scandal_setup(dilemma: &str) -> (Vec<(String, Value)>, Vec<(u64, String, Value)>) {
+    if !dilemma.starts_with("scandal_") {
+        return (vec![], vec![]);
+    }
+    let real = |name: &str, x: f64| (name.to_string(), Value::Float(x));
+    let int = |name: &str, n: i64| (name.to_string(), Value::Integer(n));
+    let mut params = vec![
+        real("scandal_odds_government", 0.0),
+        real("scandal_odds_per_year", 0.0),
+        real("scandal_odds_opposition", 0.0),
+    ];
+    let mut answers = vec![];
+    if dilemma.starts_with("scandal_partner_") {
+        params.extend([
+            int("scandal_sure_government_month", 10),
+            int("parliament_months", 7),
+            real("vote_tenure_effect", -0.3),
+        ]);
+    } else {
+        params.push(int("scandal_sure_government_month", 6));
+    }
+    if dilemma == "scandal_grows" {
+        params.push(real("scandal_grows_odds", 1.0));
+        answers.push((6, "scandal_conduct".to_string(), Value::Integer(2)));
+    }
+    (params, answers)
 }
 
 /// Every cell of a value after the last step, as reals.
@@ -116,6 +192,10 @@ fn opened(model: &Arc<Model>, base: &RunConfig, dilemma: &str) -> Vec<u8> {
             })
             .collect();
     }
+    let (params, answers) = scandal_setup(dilemma);
+    config.params.retain(|(name, _)| !params.iter().any(|(p, _)| p == name));
+    config.params.extend(params);
+    config.commands.extend(answers);
     let mut sim = Simulation::new(Arc::clone(model), config).unwrap();
     for _ in 0..60 {
         sim.step().unwrap();

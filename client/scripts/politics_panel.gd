@@ -88,6 +88,8 @@ var _issues: VBoxContainer  # stage S31: a head over one row
 ## For the checks: what voters weigh beyond the economy, each against the last election, as
 ## the words on screen, by name.
 var issues_shown := {}
+## Stage S30: for the checks: each party with a scandal running, by its label, to the months left.
+var scandals_shown := {}
 var _election: Label
 var _bar: Control
 var _grid: GridContainer
@@ -134,6 +136,9 @@ var new_government := false
 ## columns of figures in its table of results.
 const PLATE_SIDE := 120.0
 const RESULT_COLUMN := 56.0
+## Stage S30: the caption under a stance's middle: the 2024 settings, from which a stance counts
+## (a stance of [play.web] may name its own, `middle`).
+const MIDDLE := "2024"
 
 
 func _ready() -> void:
@@ -453,7 +458,8 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	for k in range(-int(span), int(span) + 1):
 		var x := lerpf(x0, x1, (float(k) + span) / (2.0 * span))
 		c.draw_line(Vector2(x, y - (7.0 if k == 0 else 4.0)), Vector2(x, y + (7.0 if k == 0 else 4.0)), Palette.INK if k == 0 else Color(Palette.INK, 0.5), 1.5 if k == 0 else 1.0)
-	c.draw_string(body, Vector2((x0 + x1) / 2.0 - 20.0, y + roundf(21.0 * em)), "0", HORIZONTAL_ALIGNMENT_CENTER, 40.0, caps_px, Palette.MUTED)
+	# Stage S30: the middle is the 2024 settings, and says so ("0" was read as nothing done).
+	c.draw_string(body, Vector2((x0 + x1) / 2.0 - 40.0, y + roundf(21.0 * em)), str(item.get("middle", MIDDLE)), HORIZONTAL_ALIGNMENT_CENTER, 80.0, caps_px, Palette.MUTED)
 	c.draw_string(body, Vector2(x0 - numbered, y + roundf(5.0 * em)), Format.signed(-span), HORIZONTAL_ALIGNMENT_RIGHT, numbered - 8.0, caps_px, Palette.MUTED)
 	c.draw_string(body, Vector2(x1 + 8.0, y + roundf(5.0 * em)), Format.signed(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, caps_px, Palette.MUTED)
 	var mx := lerpf(x0, x1, (clampf(value, -span, span) + span) / (2.0 * span))
@@ -461,7 +467,7 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	c.draw_colored_polygon(marker, Palette.WAITING)
 	marker.append(marker[0])
 	c.draw_polyline(marker, Palette.INK, 1.5, true)
-	# Where the marker stands, beside it (at nought the scale's own "0" says it).
+	# Where the marker stands, beside it (at nought the scale's own "2024" says it).
 	if absf(value) >= 0.05:
 		var stands := Format.signed(value, 1)  # stage S23: steps along a stance have no unit
 		var stands_w := strong.get_string_size(stands, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -697,13 +703,45 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		swatch.add_child(dot)
 		var name := _cell(labels[i], Palette.TEXT, false)
-		name.custom_minimum_size = Vector2(Palette.em(190), 0)
+		# Stage S30: the column's width is the row's, so a scandal's mark stands right after the name.
+		swatch.custom_minimum_size.x = 18.0 + Palette.em(190)
+		name.size_flags_horizontal = Control.SIZE_FILL
 		swatch.add_child(name)
+		var mark := _scandal_mark()
+		swatch.add_child(mark)
 		_grid.add_child(swatch)
 		var cells := [name, _cell("–"), _cell("–", Palette.MUTED), _cell("–"), _cell("–", Palette.MUTED)]
 		for c in cells.slice(1):
 			_grid.add_child(c)
-		_rows.append({"swatch": swatch, "cells": cells})
+		_rows.append({"swatch": swatch, "cells": cells, "scandal": mark})
+
+
+## Stage S30: the mark of a scandal running on a party's row: the megaphone, "Scandal" and the
+## months it has left ("Scandal 3 mo", as the top bar names a run of months). Ink: a scandal is
+## neither good nor bad for the row (it is good news for the player only when the party is not
+## theirs, and the strip says so). Hidden while none runs.
+func _scandal_mark() -> HBoxContainer:
+	var mark := HBoxContainer.new()
+	mark.name = "scandal"
+	mark.add_theme_constant_override("separation", 4)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.visible = false
+	var icon := TextureRect.new()
+	icon.texture = Palette.icon("megaphone", 18)
+	icon.custom_minimum_size = Vector2(18, 18)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.self_modulate = Palette.INK
+	mark.add_child(icon)
+	var words := Label.new()
+	words.name = "months"
+	words.add_theme_font_override("font", Palette.text(600))
+	words.add_theme_color_override("font_color", Palette.INK)
+	Palette.set_type(words, "caption")
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.add_child(words)
+	return mark
 
 
 ## `cells_of(name)` is the bridge's cells(); `latest` and `previous` read result rows.
@@ -729,6 +767,10 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	_seats = seats.get("values", PackedFloat64Array())
 	_governing = governing.get("values", PackedFloat64Array())
 	var held_now: PackedFloat64Array = projected.get("values", PackedFloat64Array())
+	# Stage S30: the months each party's scandal has left (the model's `scandal_running`, or the row
+	# [play.politics] `scandal` names); none in a model without scandals.
+	var scandal: PackedFloat64Array = cells_of.call(str(settings.get("scandal", "scandal_running"))).get("values", PackedFloat64Array())
+	scandals_shown = {}
 	var total := 0.0
 	for s in _seats:
 		total += s
@@ -780,6 +822,12 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 				Palette.verdict(cells[2], "nothing")
 			else:
 				cells[2].add_theme_color_override("font_color", Palette.MUTED)
+		var left := roundi(scandal[i]) if i < scandal.size() else 0
+		var mark: HBoxContainer = line["scandal"]
+		mark.visible = left > 0 and line["swatch"].visible
+		if mark.visible:
+			(mark.get_node("months") as Label).text = "Scandal %d mo" % left
+			scandals_shown[labels[i]] = left
 		cells[3].text = "%d" % int(seat_count)
 		cells[4].text = "%d" % int(held_now[i]) if i < held_now.size() else "–"
 		if in_government:
