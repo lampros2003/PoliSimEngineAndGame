@@ -200,6 +200,27 @@ DRIVERS = [
     # Stage S33: the player's pledges, over the last year before the election (pledges.toml).
     ("pledges", "your pledges", "pledge_effect"),
 ]
+# Stage S37: the causes of your party's approval, over the whole electorate: each a term of its
+# utility, by voter type, as (key, name, term, whose). "government" terms are added to every
+# governing party's utility, "own" terms to your party's alone. `{tenure}` is the base month's
+# time in office, which the intercepts were fitted with.
+APPROVAL_PARTS = [
+    ("finances", "Borrowing since the election", "voter_finances", "government"),
+    ("time", "Time in office",
+     "vote_tenure_effect * months_in_office / 12.0 - {tenure} + vote_wear_effect * max(months_in_office - {months}, 0) / 12.0",
+     "government"),
+    ("inflation", "Inflation since the election",
+     "select(inflation_at_election < -0.5, 0.0, vote_inflation_effect * (consumer_inflation_annual - inflation_at_election))",
+     "government"),
+    ("income", "Incomes", "vote_income_effect * voter_income_change", "government"),
+    ("jobs", "Jobs", "voter_jobs", "government"),
+    ("services", "Public services and the climate", "voter_services", "government"),
+    ("standing", "Your decisions", "(government_standing - belief_standing)", "government"),
+    ("stances", "Where you stand", "belief_standing", "government"),
+    ("conditions", "Rents, bills and pay", "voter_conditions", "government"),
+    ("scandals", "Scandals", "scandal_effect[bloc: centre_left]", "own"),
+    ("pledges", "Pledges", "pledge_effect", "own"),
+]
 
 ASSUMPTIONS = {
     # Age effects on utility (35 to 49 is the reference), by option. The 2024 election's
@@ -659,6 +680,52 @@ dims = ["group"]
 expr = "sum(voters * group_member * governing_choice, voter_type) / sum(voters * group_member * (1.0 - choice[option: abstain]), voter_type)"
 '''
     tenure = f"vote_tenure_effect * {ASSUMPTIONS['months_in_office']} / 12.0"
+    # Stage S37: each cause of your party's approval in points of its share, honestly: the term
+    # times how fast your share moves with it, voter type by voter type, at the shares now (the
+    # derivative of the logit: a term on every governing party moves your share by
+    # p (g - G) and the share not voting by -a G, a term on yours alone by p (1 - p) and -a p,
+    # where p is your party's share of the type, G the governing parties', a the share not voting
+    # and g whether yours governs), over the likely voters. The causes add up, near enough, to
+    # how far your approval stands from the first month's.
+    out += '''
+[var.own_likely_voters]
+# Stage S37.
+doc = "The adults who would vote, over whom your party's approval is taken"
+type = "real"
+unit = "person"
+phase = "politics"
+expr = "sum(voters * (1.0 - choice[option: abstain]), voter_type)"
+
+[var.own_slope_government]
+# Stage S37.
+doc = "How much your party's approval moves for one unit of utility for every governing party, by voter type: its part of the whole"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "voters * (choice[option: centre_left] * (select(governing[bloc: centre_left], 1.0, 0.0) - governing_choice) - own_support * choice[option: abstain] * governing_choice) / own_likely_voters"
+
+[var.own_slope_own]
+# Stage S37.
+doc = "How much your party's approval moves for one unit of utility for your party alone, by voter type: its part of the whole"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "voters * choice[option: centre_left] * (1.0 - choice[option: centre_left] - own_support * choice[option: abstain]) / own_likely_voters"
+'''
+    for key, words, term, whose in APPROVAL_PARTS:
+        term = term.format(tenure=tenure, months=ASSUMPTIONS["months_in_office"])
+        out += f'''
+[var.approval_part_{key}]
+label = "{words}"
+# Stage S37.
+doc = "What this term of the vote does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "sum(({term}) * own_slope_{whose}, voter_type)"
+'''
     for key, words, term in DRIVERS:
         if term is None:
             expr = f"fundamentals - {tenure}"
@@ -1121,6 +1188,15 @@ type = "real"
 unit = "1"
 value = 0.0
 
+# Stage S37: the curve has no end, so a long course of borrowing went on costing more without
+# limit (about -1.1 by the fourth year of one played course); no kind of voter now marks the
+# government down for it by more than this.
+[param.vote_finances_most]
+doc = "The most the public finances can take from the governing blocs' utility with any kind of voter (a judgement: what a rise of two points of output costs a voter who weighs it as much as most do)"
+type = "real"
+unit = "1"
+value = 0.4
+
 # Utility for the government against the rise in smoothed borrowing since the last election,
 # in shares of output: 0.1 times the square of the rise in points, so half a point costs
 # 0.025, a point 0.1, one and a half 0.225 (as before), two 0.4 and three 0.9, steepening
@@ -1141,13 +1217,13 @@ dims = ["voter_type"]
 expr = "0.5 + 0.5 * select(type_age == 4, 1.0, 0.0) + 0.5 * group_member[group: home_owners] + 0.5 * select(type_quintile == 4, 1.0, 0.0)"
 
 [var.voter_finances]
-# Stage S13.8.
+# Stage S13.8. Stage S37: no less than -vote_finances_most.
 doc = "Borrowing against the last election, on the government's utility: a driver of approval"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "select(borrowing_at_election < -0.5 or borrowing_smoothed < -0.5, 0.0, vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction))"
+expr = "select(borrowing_at_election < -0.5 or borrowing_smoothed < -0.5, 0.0, max(vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction), -vote_finances_most))"
 
 [var.voter_fundamentals]
 doc = "The fundamentals for each voter type: inflation, time in office, its own region's unemployment, the issues it weighs, the public finances, and answers to dilemmas"

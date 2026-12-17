@@ -124,19 +124,23 @@ class MoreBelow extends Control:
 ## back to fall in the gap after the last whole row that fits, so no row is cut in half at the
 ## bottom edge. A row is a child of a column (a VBox, and the columns inside it) or a row of a
 ## grid. The room itself where no gap lies in its lower half.
+## Stage S37: the columns side by side in an HBox are looked into too (Parliament's sheet is its
+## sections beside the map, and no gap was found, so its last row was cut through), and a gap is
+## taken only where it cuts no single thing on any column (a label, a drawing).
 static func cut_at_row(scroll: ScrollContainer, room: float) -> float:
 	if scroll.get_child_count() == 0 or not scroll.get_child(0) is Control:
 		return room
 	var root: Control = scroll.get_child(0)
 	var to_root := root.get_global_transform().affine_inverse()
-	var best := 0.0
+	var cuts: Array = []
+	var things: Array = []  # [top, bottom] of each single thing that is not a container
 	var columns: Array = [root]
 	while not columns.is_empty():
 		var column: Control = columns.pop_back()
 		var spans: Array = []  # [top, bottom] of each row, in the order they stand
+		var cells: Array = column.get_children().filter(func(c): return c is Control and (c as Control).visible)
 		if column is GridContainer:
 			var across := maxi(1, (column as GridContainer).columns)
-			var cells: Array = column.get_children().filter(func(c): return c is Control and (c as Control).visible)
 			for i in range(0, cells.size(), across):
 				var top := INF
 				var bottom := -INF
@@ -145,20 +149,25 @@ static func cut_at_row(scroll: ScrollContainer, room: float) -> float:
 					top = minf(top, r.position.y)
 					bottom = maxf(bottom, r.end.y)
 				spans.append([top, bottom])
-		else:
-			for child in column.get_children():
-				if not child is Control or not (child as Control).visible:
-					continue
-				var r := to_root * (child as Control).get_global_rect()
+		for child in cells:
+			var r := to_root * (child as Control).get_global_rect()
+			if column is VBoxContainer or column is MarginContainer or column is PanelContainer or column == root:
 				spans.append([r.position.y, r.end.y])
-				if child is VBoxContainer or child is GridContainer or child is MarginContainer or child is PanelContainer:
-					columns.append(child)
+			if child is Container and not child is ScrollContainer:
+				columns.append(child)
+			else:
+				things.append([r.position.y, r.end.y])
 		for i in spans.size() - 1:
 			var end: float = spans[i][1]
 			var next: float = spans[i + 1][0]
-			var cut := floorf(end + maxf(next - end, 0.0) / 2.0)
-			if cut <= room and next >= cut:
-				best = maxf(best, cut)
+			if next >= end:
+				cuts.append(floorf(end + (next - end) / 2.0))
+	var best := 0.0
+	for cut in cuts:
+		if cut > room or cut <= best:
+			continue
+		if not things.any(func(t): return float(t[0]) < cut - 0.5 and float(t[1]) > cut + 0.5):
+			best = cut
 	return best if best >= room / 2.0 else room
 
 

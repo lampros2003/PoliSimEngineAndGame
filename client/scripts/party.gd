@@ -140,6 +140,11 @@ class Block extends HFlowContainer:
 		head.add_child(Palette.caps("Your party"))
 		standing.add_child(head)
 		var meter := Cabinet.Words.meter(float(data["standing"]), float(data["was"]), float(data["line"]), coming, "Party")
+		# Stage S37: "Last month" and "Next" over their figures, as on the Cabinet sheet.
+		var moves := meter.find_child("moved", false, false) != null
+		var ahead := meter.find_child("next", false, false) != null
+		if moves or ahead:
+			standing.add_child(Cabinet.Words.meter_head("", moves, ahead))
 		standing.add_child(meter)
 		Focus.tip(meter, "Party %d · challenge below %d" % [floori(float(data["standing"])), roundi(float(data["line"]))])
 		meter.mouse_filter = Control.MOUSE_FILTER_PASS

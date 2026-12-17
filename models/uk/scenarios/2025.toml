@@ -130,6 +130,23 @@ issues_at_election = "issue_at_election"
 # measured alike on the Parliament sheet: the three services' real spending per person
 # served, and the path to net zero over actual emissions.
 issue_measures = { "Health" = "Spending per person served", "Education" = "Spending per person served", "Policing" = "Spending per person served", "The environment" = "Path to net zero" }
+# Stage S37: what holds your party's approval where it stands: each a term of the vote, in shares
+# of likely voters against the first month (tools/uk/voters.py writes the rows), and the board's
+# statistic it follows, if any. On Parliament's sheet, and in the month's report when approval
+# moved clearly.
+approval_causes = [
+  { row = "approval_part_finances", see = "budget_balance" },
+  { row = "approval_part_time" },
+  { row = "approval_part_inflation", see = "consumer_inflation_annual" },
+  { row = "approval_part_income" },
+  { row = "approval_part_jobs", see = "unemployment_rate" },
+  { row = "approval_part_services" },
+  { row = "approval_part_standing" },
+  { row = "approval_part_stances" },
+  { row = "approval_part_conditions" },
+  { row = "approval_part_scandals" },
+  { row = "approval_part_pledges" },
+]
 
 # Stage S13.2: the board, the game's one screen. Read by the client only; the engine
 # ignores it, so no model hash changes with the layout.

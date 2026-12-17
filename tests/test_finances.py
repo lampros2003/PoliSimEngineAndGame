@@ -100,5 +100,45 @@ class Crisis(unittest.TestCase):
         self.assertFalse(any(row["gilt_crisis_open"] for row in base))
 
 
+# Stage S37: large unfunded tax cuts: the basic rate and VAT both to 15%.
+TAX_CUTS = (("basic_rate", 0.15), ("vat_rate", 0.15))
+THREE_YEARS = 37
+
+
+class Cap(unittest.TestCase):
+    """Stage S37: the most borrowing can cost with any kind of voter is vote_finances_most."""
+
+    def test_large_unfunded_tax_cuts_bottom_out(self):
+        sim, rows = run(TAX_CUTS, steps=THREE_YEARS)
+        most = model().symbols["vote_finances_most"].spec["value"]
+        self.assertEqual(most, 0.4)
+        last = rows[-1]
+        # Borrowing has risen by nearly two points of output, where the curve alone takes about
+        # 0.39 and those who weigh it most would lose 0.78: the cap binds.
+        self.assertGreater(last["borrowing_smoothed"] - last["borrowing_at_election"], 0.019)
+        self.assertAlmostEqual(min(sim.column("voter_finances")), -most, places=12)
+        # The electorate's mean bottoms out above the cap: -0.35 after three years (-0.41
+        # without it), and the borrowing row of your approval at about -6.4 points (-7.2).
+        self.assertGreater(mean_finances(sim), -most)
+        self.assertLess(mean_finances(sim), -0.3)
+        self.assertGreater(last["approval_part_finances"], -0.07)
+        self.assertLess(last["approval_part_finances"], -0.05)
+
+    def test_a_balanced_course_is_unchanged_to_the_last_digit(self):
+        _, capped = run()
+        sim = Simulation(model(), seed=SEED, params={**PARAMS, "vote_finances_most": 1e9})
+        self.assertEqual(sim.run(TWO_YEARS), capped)
+
+    def test_the_causes_of_approval_add_up_to_its_move(self):
+        _, rows = run(TAX_CUTS, steps=THREE_YEARS)
+        parts = [k for k in rows[0] if k.startswith("approval_part_")]
+        self.assertGreaterEqual(len(parts), 10)
+        self.assertEqual({rows[0][k] for k in parts}, {0.0})
+        for row in rows[12::12]:
+            moved = row["own_support"] - rows[0]["own_support"]
+            # A first-order account of a logit: near the move, not exactly it.
+            self.assertAlmostEqual(sum(row[k] for k in parts), moved, delta=0.1 * abs(moved) + 0.003)
+
+
 if __name__ == "__main__":
     unittest.main()

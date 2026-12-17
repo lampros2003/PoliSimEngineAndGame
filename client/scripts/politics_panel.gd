@@ -77,6 +77,8 @@ const BAR_FULL := 0.5
 
 ## A group's row was pressed: its board key, and where on screen.
 signal group_pressed(key: String, origin: Rect2)
+## Stage S37: a cause of approval was pressed: the board key of the statistic it follows.
+signal cause_pressed(key: String, origin: Rect2)
 
 var fmt: RefCounted
 var settings := {}
@@ -86,6 +88,10 @@ var _figures: HBoxContainer
 ## marked on the House below.
 var figures_shown := {}
 var _issues: VBoxContainer  # stage S31: a head over one row
+## Stage S37: what holds your approval where it stands, the vote's own terms: a head over the
+## rows. For the checks: each row as shown, [name, figure].
+var _causes: VBoxContainer
+var causes_shown: Array = []
 ## For the checks: what voters weigh beyond the economy, each against the last election, as
 ## the words on screen, by name.
 var issues_shown := {}
@@ -178,6 +184,11 @@ func _ready() -> void:
 	_figures.name = "figures"
 	_figures.add_theme_constant_override("separation", 32)
 	box.add_child(_figures)
+	_causes = VBoxContainer.new()
+	_causes.name = "approval_causes"
+	_causes.add_theme_constant_override("separation", 4)
+	_causes.visible = false
+	box.add_child(_causes)
 	_issues = VBoxContainer.new()
 	_issues.name = "issues"
 	_issues.add_theme_constant_override("separation", 4)
@@ -1075,6 +1086,64 @@ func _show_issues(cells_of: Callable) -> void:
 			tile.accessibility_description = measure
 		run.add_child(tile)
 		issues_shown[labels[i]] = words
+
+
+## Stage S37: the causes of your approval, the vote's own terms in points against `since` (a
+## month's name): each [name, points, board key or ""], largest first, in two columns read down.
+## A cause with a statistic on the board is a link to it.
+const CAUSES_SHOWN := 8
+
+
+func show_causes(causes: Array, since: String) -> void:
+	for child in _causes.get_children():
+		_causes.remove_child(child)
+		child.queue_free()
+	causes_shown.clear()
+	var rows := causes.slice(0, CAUSES_SHOWN)
+	_causes.visible = not rows.is_empty()
+	if rows.is_empty():
+		return
+	_causes.add_child(Palette.caps("Approval since " + since))
+	var grid := GridContainer.new()
+	grid.name = "causes"
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 4)
+	_causes.add_child(grid)
+	var down := ceili(rows.size() / 2.0)
+	for i in down:
+		for j in [i, i + down]:
+			if j == i + down:
+				var gap := Control.new()
+				gap.custom_minimum_size.x = 12.0
+				grid.add_child(gap)
+			if j >= rows.size():
+				grid.add_child(Control.new())
+				grid.add_child(Control.new())
+				continue
+			var cause: Array = rows[j]
+			var points := float(cause[1])
+			var figure := Format.signed(points, 1) + " pts"
+			var name: Control
+			if str(cause[2]) != "":
+				var link := Button.new()
+				link.text = str(cause[0])
+				link.theme_type_variation = "LinkRow"
+				link.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				var key := str(cause[2])
+				link.pressed.connect(func() -> void: cause_pressed.emit(key, link.get_global_rect()))
+				name = link
+			else:
+				name = _cell(str(cause[0]), Palette.TEXT, false)
+			name.name = "cause_%d" % j
+			name.custom_minimum_size.x = Palette.em(220)
+			grid.add_child(name)
+			var number := _cell(figure, "good" if points > 0.0 else "bad")
+			number.name = "cause_figure_%d" % j
+			grid.add_child(number)
+	# Read in the order shown, down the first column and then the second.
+	for cause in rows:
+		causes_shown.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
 
 
 ## Stage S19: the figures at the head of the sheet: each [key, name, figure, change, the

@@ -7,6 +7,12 @@ extends SceneTree
 ##   --expect=run     (stage S17, the same scenario) a year asked for in one go runs across
 ##                    that election: it is announced all the same, the player has lost
 ##                    office, no question is put, and time stops.
+## Stage S37: with --expect=office, then a large unfunded tax cut (the basic rate and VAT to 15%)
+## and a year waited: Parliament names the causes of approval, largest first, borrowing among them
+## at the model's own figure (approval_part_finances in points) and a link to the Budget balance;
+## the year's report names the move and its three largest causes.
+
+const Format := preload("res://scripts/format.gd")
 
 var main: Control
 
@@ -62,7 +68,11 @@ func _initialize() -> void:
 		for cell in panel._grid.get_children():
 			if cell is Label and (cell as Label).text == "Core":
 				return _fail("the parties' table still has a Core column")
-		print("politics: the 2024 House, the government's poll rating, the July 2029 election and the issues shown; %d stances as scales; %d places" % [want_stances, panel._place_rows.size()])
+		var causes := await _approval_causes()
+		if causes != "":
+			return _fail(causes)
+		print("politics: the 2024 House, the government's poll rating, the July 2029 election and the issues shown; %d stances as scales; %d places; after a year of unfunded tax cuts the causes of approval named (%s)" % [
+			want_stances, panel._place_rows.size(), ", ".join(panel.causes_shown.map(func(c): return "%s %s" % c))])
 	else:
 		# Stage S22: the sheet is "Election night" either way; its verdict says the office is lost.
 		var said: Array = main._dialog.find_children("verdict", "Label", true, false) if main._dialog != null else []
@@ -107,6 +117,71 @@ func _initialize() -> void:
 			return _fail("the main button's New game did not go to the start screen")
 		print("politics: election night announced%s, the player out of office, the game over; the main button reads New game and only its press starts one" % (" after a run of %d months across it" % steps if expect == "run" else ""))
 	quit(0)
+
+
+## Stage S37: a large unfunded tax cut, a year waited (every question answered, a leadership vote
+## never faced), and the causes of approval checked on Parliament's sheet and in the report.
+## "" when all is well, else what is wrong.
+func _approval_causes() -> String:
+	main.close_overlay()
+	await _settle()
+	for lever in ["basic_rate", "vat_rate"]:
+		main.type_lever(lever, 15.0)
+		await _settle()
+	main.close_popup()
+	await _settle()
+	var cut: int = main.game.steps_done()
+	for month in 12:
+		for i in 6:
+			if main.unanswered_dilemmas().is_empty():
+				break
+			var d: Dictionary = main.unanswered_dilemmas()[0]
+			var answer := 1
+			var options: Array = d.get("options", [])
+			for k in options.size():
+				if not str(options[k].get("label", "")).to_lower().contains("vote"):
+					answer = k + 1
+					break
+			main.answer_dilemma(str(d["name"]), answer)
+			await _settle()
+		main.advance(1)
+		await _settle()
+		if main.lost:
+			return "the government fell in the year after the tax cut"
+	if float(main.game.latest("basic_rate")) > 0.151 or float(main.game.latest("vat_rate")) > 0.151:
+		return "the tax cut did not pass: the basic rate %s, VAT %s" % [main.game.latest("basic_rate"), main.game.latest("vat_rate")]
+	if main.report.visible:
+		main.report.dismiss()
+	main.open_overlay("parliament")
+	await _settle()
+	var panel = main.politics
+	var shown: Array = panel.causes_shown
+	var borrowing := float(main.game.latest("approval_part_finances")) * 100.0
+	var want := Format.signed(borrowing, 1) + " pts"
+	var row := shown.filter(func(c): return str(c[0]) == "Borrowing since the election")
+	if row.is_empty() or str(row[0][1]) != want or borrowing > -0.5:
+		return "Parliament's causes of approval read %s; borrowing is %s" % [shown, want]
+	var sizes := shown.map(func(c): return absf(str(c[1]).replace(Format.MINUS, "-").replace(" pts", "").to_float()))
+	for i in sizes.size() - 1:
+		if sizes[i] < sizes[i + 1]:
+			return "Parliament's causes of approval are not largest first: %s" % [shown]
+	var link: Button = panel.find_child("cause_%d" % shown.find(row[0]), true, false) as Button
+	if link == null or not link.is_visible_in_tree():
+		return "the borrowing row is no link to the Budget balance"
+	link.pressed.emit()
+	await _settle()
+	var card = main.indicator_card()
+	if card == null or str(card.row) != "budget_balance":
+		return "the borrowing row did not open the Budget balance's card"
+	main.close_popup()
+	main.close_overlay()
+	await _settle()
+	var lines: Array = main._approval_turns(cut + 1)
+	if lines.size() < 2 or str(lines[0]["name"]) != "Your party" \
+			or not lines.slice(1).any(func(l): return str(l["name"]) == "Borrowing since the election" and str(l["key"]) == "indicator:budget_balance") \
+			or lines.size() > 4:
+		return "the year's report on approval reads %s" % [lines.map(func(l): return l["text"])]
+	return ""
 
 
 func _fail(message: String) -> void:

@@ -191,6 +191,17 @@ var node_flags := {}:
 			_relabel()
 			queue_layers()
 
+## Stage S37: boxes over the board (in its own coordinates) that the names keep clear of: the
+## pledge tracker in the corner. Changed a few times a game; the names are placed again then.
+var keep_clear: Array = []:
+	set(value):
+		if value == keep_clear:
+			return
+		keep_clear = value
+		if not nodes.is_empty() and size.x >= 10.0 and size.y >= 10.0 and not demo:
+			_relabel()
+			queue_layers()
+
 var _entries := {}
 var _consumers := {}
 var _reach := {}
@@ -1404,6 +1415,8 @@ func _place_labels(keep := false) -> void:
 		names.rim = Vector2(_rim_ring.rx, _rim_ring.ry)
 	for g in _rim:
 		names.letters.append(_glyph_box(g).grow(3.0))
+	for box in keep_clear:
+		names.letters.append(box)  # stage S37
 	for key in node_flags:
 		if nodes.has(key) and not _plain:
 			for i in (node_flags[key] as Array).size():

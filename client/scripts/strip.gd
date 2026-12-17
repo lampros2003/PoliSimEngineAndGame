@@ -228,7 +228,8 @@ func _fit() -> void:
 		for i in pennants.size():
 			var more_wide := Pennant.width_of({"text": more_words(pennants.size() - i - 1), "tone": "more"})
 			var next: float = used + (GAP if used > 0.0 else 0.0) + float(widths[i])
-			if next + GAP + more_wide > room:
+			# Stage S37: a pennant that asks or warns of a deadline is never folded (they come first).
+			if next + GAP + more_wide > room and not bool(pennants[i].flag.get("urgent", false)):
 				break
 			used = next
 			shown = i + 1

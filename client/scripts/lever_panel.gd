@@ -28,6 +28,7 @@ const Focus := preload("res://scripts/focus.gd")
 const Chart := preload("res://scripts/chart.gd")
 const Bar := preload("res://scripts/bar.gd")
 const Format := preload("res://scripts/format.gd")
+const Cabinet := preload("res://scripts/cabinet.gd")  # stage S37: a minister's roundel beside their saving
 const Sound := preload("res://scripts/sound.gd")
 
 signal lever_changed(name: String, raw: String)
@@ -225,6 +226,8 @@ class BillMarks extends HBoxContainer:
 	## part of the cost is named after the price ("Helen Marsh −1.5").
 	var minister := {}
 	var _minister: Label
+	var _minister_part: HBoxContainer  # stage S37: the minister's roundel and their part of the price
+	var _full: Label  # stage S37: the price with a middling minister, struck through, before the price paid
 	var _coin: TextureRect
 	var _mark: Control
 	var _house: Label  # stage S31: "Commons" before the mark and the count
@@ -252,6 +255,16 @@ class BillMarks extends HBoxContainer:
 		_coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		price.add_child(_coin)
+		# Stage S37: a minister's part of the price reads as a discount: the full price struck
+		# through, then the price paid, then the minister's roundel with the saving.
+		_full = _figure()
+		_full.name = "full_price"
+		_full.add_theme_color_override("font_color", Palette.MUTED)
+		_full.visible = false
+		_full.draw.connect(func() -> void:
+			var y := roundf(_full.size.y * 0.55) + 0.5
+			_full.draw_line(Vector2(-1.0, y), Vector2(_full.size.x + 1.0, y), Palette.MUTED, 1.5))
+		price.add_child(_full)
 		cost = _figure()
 		price.add_child(cost)
 		cost.draw.connect(func() -> void:
@@ -259,10 +272,16 @@ class BillMarks extends HBoxContainer:
 				var y := roundf(cost.size.y * 0.55) + 0.5
 				cost.draw_line(Vector2(-1.0, y), Vector2(cost.size.x + 1.0, y), Palette.MUTED, 1.5))
 		# Stage S35: the minister's part of the cost, after the price.
+		_minister_part = HBoxContainer.new()
+		_minister_part.name = "minister_part"
+		_minister_part.add_theme_constant_override("separation", 4)
+		_minister_part.visible = false
+		add_child(_minister_part)
 		_minister = _figure()
 		_minister.name = "minister"
 		_minister.visible = false
-		add_child(_minister)
+		_minister.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_minister_part.add_child(_minister)
 		# Stage S25: "39.6 of 47.0 left" (stage S24) is gone from the row: the top bar's capital
 		# says it while a bill waits ("47.0 → 39.6"), and the row was cut short for want of room.
 		var count := HBoxContainer.new()
@@ -356,9 +375,22 @@ class BillMarks extends HBoxContainer:
 		var factor := float(minister.get("factor", 1.0))
 		var part := amount - amount / maxf(factor, 0.01) if amount >= 0.0 else 0.0
 		_minister.visible = not minister.is_empty() and amount >= 0.0 and absf(part) >= 0.05
+		_minister_part.visible = _minister.visible
+		_full.visible = _minister.visible and not price_elsewhere
 		if not _minister.visible:
 			return
-		_minister.text = "%s %s" % [str(minister["name"]), Format.signed(part, 1)]
+		_full.text = "%.1f" % (amount / maxf(factor, 0.01))
+		var face := _minister_part.get_node_or_null("face")
+		if face == null or str(face.get_meta("who", "")) != str(minister["name"]):
+			if face != null:
+				_minister_part.remove_child(face)
+				face.queue_free()
+			face = Cabinet.Roundel.new(str(minister["name"]), 22.0)
+			face.name = "face"
+			face.set_meta("who", str(minister["name"]))
+			_minister_part.add_child(face)
+			_minister_part.move_child(face, 0)
+		_minister.text = Format.signed(part, 1)
 		Palette.verdict(_minister, "good" if part < 0.0 else "bad")
 		Focus.tip(_minister, "%s, %s: bills here cost %s" % [str(minister["name"]), str(minister["post"]),
 			Format.percent_change(factor - 1.0, 0)])
@@ -378,6 +410,7 @@ class BillMarks extends HBoxContainer:
 			Focus.tip(cost, "Costs %s political capital" % cost.text)
 		if falls != was:
 			cost.queue_redraw()
+		_full.visible = _minister.visible and not price_elsewhere and not falls  # stage S37: one price struck at a time
 
 	## The vote, from the bridge's vote_preview; none for a change that is no bill (`bill` is
 	## what a preview that does not say is taken to be).
@@ -1284,7 +1317,8 @@ func show_loyalty(moves: Array) -> void:
 			head.name = "cabinet_head"
 			head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			_loyalty.add_child(head)
-		var item := _loyalty_item(m, "%s%s %s" % [str(m["name"]), " loyalty" if first else "", Format.signed(float(m["move"]))])
+		# Stage S37: every minister reads the same way under the Cabinet heading ("Marsh −7").
+		var item := _loyalty_item(m, "%s %s" % [str(m["name"]), Format.signed(float(m["move"]))])
 		item.name = "minister_%d" % i
 		Focus.tip(item, "%s: loyalty %s next month%s" % [str(m["full"]), Format.signed(float(m["move"])),
 			", below the restless line" if m.get("worse", false) else ""])

@@ -124,6 +124,7 @@ class Words:
 		figure.text = "%d" % floori(value)  # 34.6 is below a line at 35: "34", not "35"
 		Palette.set_type(figure, "caption")
 		figure.add_theme_font_override("font", Palette.text(600))
+		figure.custom_minimum_size.x = slots()[0]  # stage S37: in a column, under its heading
 		top.add_child(figure)
 		var moved := floori(value) - floori(was)
 		if moved != 0:
@@ -133,7 +134,10 @@ class Words:
 			Palette.set_type(move, "caption")
 			Palette.verdict(move, "good" if moved > 0 else "bad")
 			Focus.tip(move, "%s %s on last month" % [what, move.text])
+			move.custom_minimum_size.x = slots()[1]
 			top.add_child(move)
+		else:
+			top.add_child(_room(slots()[1]))
 		if next >= 0.0 and floori(next) != floori(value):
 			gauge.next = next
 			var coming := Label.new()
@@ -142,8 +146,33 @@ class Words:
 			Palette.set_type(coming, "caption")
 			Palette.verdict(coming, "bad" if next < line and value >= line else "waiting")
 			Focus.tip(coming, "%s next month with the changes waiting" % what)
+			coming.custom_minimum_size.x = slots()[2]
 			top.add_child(coming)
 		return top
+
+	## Stage S37: the widths of the meter's figure, last month's move and next month's value, so a
+	## column of meters lines up under `meter_head`.
+	static func slots() -> Array:
+		return [Palette.em(28), Palette.em(80), Palette.em(40)]
+
+	static func _room(width: float) -> Control:
+		var room := Control.new()
+		room.custom_minimum_size = Vector2(width, 0)
+		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return room
+
+	## Stage S37: the headings over a column of meters: `first` over the gauge and its figure, then
+	## "Last month" and "Next" over those figures where any meter shows one.
+	static func meter_head(first: String, moves: bool, coming: bool) -> HBoxContainer:
+		var head := HBoxContainer.new()
+		head.name = "meter_head"
+		head.add_theme_constant_override("separation", 8)
+		var titles := [[first, Palette.em(96) + 8.0 + float(slots()[0])], ["Last month" if moves else "", slots()[1]], ["Next" if coming else "", slots()[2]]]
+		for t in titles:
+			var label := Palette.column_head(str(t[0]))
+			label.custom_minimum_size = Vector2(float(t[1]), 0)
+			head.add_child(label)
+		return head
 
 
 ## A minister's face: a roundel with their initials. An empty post's is a ring with nothing in it.
@@ -309,7 +338,8 @@ class Sheet extends VBoxContainer:
 			child.queue_free()
 		if data.is_empty():
 			return
-		_widths = {"name": Palette.em(232), "ability": 60.0, "loyalty": Palette.em(200), "side": Palette.em(112),
+		# Stage S37: the loyalty column holds its figures under headings of their own.
+		_widths = {"name": Palette.em(216), "ability": 60.0, "loyalty": Palette.em(96) + 32.0 + float(Words.slots().reduce(func(a, b): return a + b, 0.0)), "side": Palette.em(112),
 			"cost": Palette.em(72)}
 		if choosing == "":
 			_posts()
@@ -337,7 +367,19 @@ class Sheet extends VBoxContainer:
 		room.custom_minimum_size = Vector2(40, 0)
 		head.add_child(room)
 		var titles := [[first, "name"], ["Ability", "ability"], ["Loyalty", "loyalty"], ["Leans to", "side"]]
+		# Stage S37: over the loyalty figures, "Last month" and "Next" where a row shows one.
+		var moves := false
+		var coming := false
+		for m in data["ministers"]:
+			moves = moves or floori(float(m["loyalty"])) != floori(float(m["was"]))
+			var n := float(next.get(int(m["number"]), -1.0))
+			coming = coming or (n >= 0.0 and floori(n) != floori(float(m["loyalty"])))
 		for t in titles:
+			if t[1] == "loyalty":
+				var over := Words.meter_head("Loyalty", moves, coming)
+				over.custom_minimum_size = Vector2(_widths["loyalty"], 0)
+				head.add_child(over)
+				continue
 			var label := Palette.column_head(t[0])
 			label.custom_minimum_size = Vector2(_widths[t[1]], 0)
 			head.add_child(label)

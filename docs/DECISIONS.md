@@ -39,7 +39,8 @@ nothing.
 
 ## Asked in the session, not on the page
 
-- Nothing open here.
+- 23. Whether the cap on the borrowing penalty is the right size (`docs/S37-PLAN.md`): the
+  most that borrowing above the last election's can cost is about 7 points of approval.
 
 ## Settled
 
