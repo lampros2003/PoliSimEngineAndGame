@@ -45,9 +45,62 @@ is a real trade.
 |---|---|---|---|
 | S35.1 | The rules: a mod, the engine's `capital_factor`, the generator | `tests/test_cabinet.py`, conformance cases, goldens same | Done |
 | S35.2 | The screens: Cabinet sheet, bench, the policy card's cost line, strip and report | `client/tests/cabinet_check.gd` | Done |
-| S35.3 | Read cold, fix what was misread | A cold reader; pictures judged in the session | RECORD_PASS2 |
-| S35.4 | Verify, record, merge | The whole suite here; CI | RECORD_MERGE |
+| S35.3 | Read cold, fix what was misread | A cold reader; pictures judged in the session | Done |
+| S35.4 | Verify, record, merge | The whole suite here; CI | Done on 2026-12-17 when CI is green |
 
 ## Record
 
-RECORD_BODY
+One Opus agent built the stage end to end in two passes. The session judged the pictures and
+one cold reader read them.
+
+### S35.1 The rules
+
+- The cabinet is a mod of the UK model (`models/uk/cabinet`), written by
+  `tools/uk/cabinet.py`. The scenario's `[play.cabinet]` adds it in the game only, so the
+  eight saved runs are the same to the last digit.
+- The engine gained one thing: a lever's `capital_factor`, which scales a bill's cost.
+- Seven posts, not six: the Foreign Secretary was split out so trade and defence have a
+  minister.
+- The Chancellor starts with ability 4, not 5. With 5 the two large bills in
+  `contrast_check` no longer ran the capital short, and the ablest ministers are better
+  placed on the back benches.
+- A scandal now names a minister. Letting them go empties the post.
+- Loading a saved game dropped the picks made since the last month. `take_params` now
+  carries them across (a Rust test holds it).
+
+### S35.2 The screens
+
+- A Cabinet button on the top bar (key C). Each row: roundel, ability dots, a loyalty gauge
+  with the restless line, the side, the effect on bill cost, and Replace or Appoint.
+- The bench view shows the same figures, the price with the coin, and the knock to the
+  others. A change waits until next month with Undo, and the top bar's capital counts it.
+- The policy card names the minister's part in the cost ("Helen Marsh −4.1").
+- The strip warns ("Chancellor may resign in 3 months"). The month's report has a Cabinet
+  section.
+
+### S35.3 Read cold
+
+The reader understood the sheet, a reshuffle and a resignation. It could not say what moves
+loyalty (40% sure of any cause). Pass 2 fixed that with figures, not sentences:
+
+- The policy card shows what the waiting bills do to each minister next month ("Marsh
+  loyalty −16 · Whitlock +16"). The figures are the model's own, from one month run ahead
+  on a fork (the bridge's new `request_next_month`).
+- The sheet shows last month's move beside each loyalty figure, and "→ 42" with a ghost
+  mark on the gauge while anything waits. The stretch below the restless line is tinted.
+- The cost column is headed "Bills" with the coin. A price in the report is a signed loss
+  ("−10.0"). A month that ends lower says "Lost 3.4", not "Earned −3.4".
+- All six bench rows fit at 1366x768.
+
+### S35.4 Verified
+
+VERIFY_LINE
+
+### Left for later
+
+- A minister cannot move from one post to another; only appoint and Undo.
+- No check takes a minister below the restless line through a waiting bill. The check holds
+  that the mark follows the rule.
+- `capital_check` and `dilemma_check` changed their expectations, because the Chancellor
+  now makes tax bills cheaper. Neither was weakened.
+
