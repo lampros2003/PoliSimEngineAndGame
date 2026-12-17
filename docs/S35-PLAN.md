@@ -94,7 +94,9 @@ loyalty (40% sure of any cause). Pass 2 fixed that with figures, not sentences:
 
 ### S35.4 Verified
 
-VERIFY_LINE
+Run in the session on 2026-12-17: `cargo fmt` and `clippy` clean; 159 Rust tests; 304 Python
+tests; the eight saved runs the same; the client built; 38 client checks, `cabinet_check`
+among them.
 
 ### Left for later
 
