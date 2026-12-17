@@ -48,7 +48,7 @@ stages.
 | S32.1 | Done |
 | S32.2 | Done |
 | S32.3 | Done: three cold readers, then one pass of fixes by four agents and a second by one |
-| S32.4 | In progress |
+| S32.4 | Done here on 2026-12-17; CI is the last gate (the result is added below when it is in) |
 
 ## Record
 
@@ -121,6 +121,11 @@ What was changed, each with its check:
   (`docs/S30-PLAN.md`, S30.3).
 - The pulse on a statistic that moved much is navy. Yellow keeps its one meaning.
 
+The games reviewer's verdict on the whole was "a polished prototype or a data tool, not yet
+a game". The seats line and the election warning answer the part of it that was about the
+goal. The rest is a matter of what a term is for, and is put to the owner as decision 19
+(`docs/DECISIONS.md`): pledges, a cabinet, or more questions and events.
+
 Left as they are, by choice:
 
 - The marks on the board are explained only in the Key. The owner chose to keep the marks
@@ -128,4 +133,34 @@ Left as they are, by choice:
 - A policy still draws up to seven lines to statistics when pointed at. The rest of the board
   dims while it does.
 - The board is dense. It is the game's one screen by the owner's choice in S16.
+
+### S32.4 Verify
+
+Run on the whole tree, S32 and S30 together, one heavy job at a time.
+
+| Check | Result |
+|---|---|
+| `cargo fmt --all --check` | Clean |
+| `cargo clippy --workspace --all-targets --release -- -D warnings` | Clean |
+| `cargo test --release --workspace` | 156 tests in 32 suites, all pass |
+| `python3 tools/run_tests.py` | 283 tests, all pass (1 skipped) |
+| `python3 tools/record_goldens.py --check` | All 8 runs the same |
+| `python3 tools/build_client.py` | Builds, and Godot loads the bridge |
+| `python3 tools/check_client.py` | All 36 checks pass |
+
+Speed, from `perf_check` (ms, with its budget): open 83.5 (120), close 34.8 (80), a month
+51.9 (150), a year 364.1 (1000), the forecast 314.2 (600), a keystroke 2.0 (4), redraws at
+rest 0. The motion, the grain and the new rows cost nothing that the budgets notice.
+
+The first whole run found one failure. `focus_check` lost the keyboard on a group's card:
+the "One step up in" rows were built again every half second, and a link that held the
+keyboard went with the old rows. The rows are now made once and filled in place, and no row
+comes or goes while the keyboard is inside the card. One thing follows from that: a player
+who opens a group's card and uses only the keyboard may see that fold only after the card
+is closed and opened again.
+
+The documents (`docs/GUIDE.md`, `docs/DESIGN.md`, `docs/spec/05-game-client.md`,
+`docs/spec/08-text.md`) were brought up to date by a Sonnet agent in three passes. The
+decision page shows what the twelve answers became and asks three new things: the size of
+the core vote (17), the music (18) and what to build next (19).
 

@@ -389,7 +389,7 @@ func _ends_row(over_figures := "") -> HBoxContainer:
 ## Stage S30: a step's name as wide as its words, short of the column less its step ("+3p").
 static func _fit_name(name: HBoxContainer) -> void:
 	var link := name.get_child(0) as Control
-	if not link is Button:
+	if not link is Button or name.size.x <= 0.0:
 		return
 	var words: float = link.get_theme_font("font").get_string_size((link as Button).text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		link.get_theme_font_size("font_size")).x + link.get_theme_stylebox("normal").get_minimum_size().x
@@ -407,61 +407,106 @@ func _update_steps() -> void:
 	var found: Array = steps_of.call()
 	if found == _steps_had:
 		return
-	_steps_had = found
-	for child in _steps.get_children():
-		_steps.remove_child(child)
-		child.queue_free()
-	steps_listed.clear()
 	var top := 0.0
 	for step in found:
 		top = maxf(top, absf(float(step[3])))
 	var unit: Dictionary = fmt.column(entry, top)
 	var full := maxf(top, Format.POINTS_FULL)
+	var shown := []
 	for step in found:
-		var d := float(step[3])
-		if not unit.is_empty() and fmt.too_small(entry, d, unit):
+		if unit.is_empty() or not fmt.too_small(entry, float(step[3]), unit):
+			shown.append(step)
+	# Stage S30: while the player walks the card by the keyboard, no row or section comes or goes
+	# (the order Tab follows stays as it was); the rows there are filled again, the rest waits.
+	var rows_now := _step_rows.filter(func(r): return (r["line"] as Control).visible).size()
+	if (shown.size() != rows_now or _steps_fold.visible == shown.is_empty()) and _keys_inside():
+		if shown.size() < rows_now or rows_now == 0:
+			return
+		shown = shown.slice(0, rows_now)
+	else:
+		_steps_had = found
+	steps_listed.clear()
+	# Stage S30: the rows are kept and filled again in place (they were built anew each time the
+	# effects table moved, and a row's link that held the keyboard went with them).
+	while _step_rows.size() < shown.size():
+		_step_rows.append(_step_row())
+	for i in _step_rows.size():
+		var row: Dictionary = _step_rows[i]
+		var keep := i < shown.size()
+		(row["line"] as Control).visible = keep
+		if not keep:
 			continue
+		var step: Array = shown[i]
+		var d := float(step[3])
 		var said: String = fmt.change_in(entry, d, unit) if not unit.is_empty() else fmt.change(entry, d)
-		var name := HBoxContainer.new()
-		name.add_theme_constant_override("separation", 8)
-		name.clip_contents = true  # a long name is cut at the column's edge, the bars kept in line
 		var label := str(step[1])
-		var target := str(step[0]) if step.size() < 5 or step[4] else ""
-		if target != "":
-			var button := Button.new()
-			button.theme_type_variation = "LinkRow"
-			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			button.text = label
-			button.clip_text = true
-			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			Focus.tip(button, label)
-			button.pressed.connect(func() -> void: follow.emit(target))
-			name.add_child(button)
-		else:
-			var words := Label.new()
-			words.text = label
-			name.add_child(words)
-		var amount := _muted(str(step[2]))
-		amount.name = "step"
-		if step.size() > 5 and str(step[5]) != "":
-			amount.mouse_filter = Control.MOUSE_FILTER_PASS
-			Focus.tip(amount, "To " + str(step[5]))  # stage S30: "+1 step" says no setting: its tip does
-		amount.autowrap_mode = TextServer.AUTOWRAP_OFF
-		amount.custom_minimum_size = Vector2.ZERO
-		amount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		name.add_child(amount)
-		var line := _bar_line(name, _steps)
-		name.resized.connect(_fit_name.bind(name))
-		(line["line"] as Control).visible = true
-		var bar: Bar = line["bar"]
+		var link: Button = row["link"]
+		link.text = label
+		link.set_meta("target", str(step[0]) if step.size() < 5 or step[4] else "")
+		link.disabled = str(link.get_meta("target")) == ""
+		Focus.tip(link, label)
+		var amount: Label = row["amount"]
+		amount.text = str(step[2])
+		Focus.tip(amount, "To " + str(step[5]) if step.size() > 5 and str(step[5]) != "" else "")  # "+1 step" says no setting: its tip does
+		var bar: Bar = row["bar"]
 		bar.fraction = d / full
-		(line["figure"] as Label).text = said
+		bar.queue_redraw()
+		(row["figure"] as Label).text = said
 		Focus.tip(bar, said)
+		_fit_name(row["name"])
 		steps_listed.append([label, str(step[2]), d, said])
+	# A row hidden while it held the keyboard hands it to the fold's heading.
+	var owner := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if owner != null and _steps.is_ancestor_of(owner) and not owner.is_visible_in_tree():
+		(_steps_fold.get_child(0) as Control).grab_focus()
 	_show_fold(_steps_fold, not steps_listed.is_empty())
 	if is_inside_tree():
 		get_tree().call_group("popups", "relayout")
+
+
+## Stage S30: true while the keyboard, moved by keys, is in the popup that holds this card.
+func _keys_inside() -> bool:
+	if not is_inside_tree() or not Focus.keys_last:
+		return false
+	var owner := get_viewport().gui_get_focus_owner()
+	var up: Node = self
+	while up != null and not up.is_in_group("popups"):
+		up = up.get_parent()
+	return owner != null and up != null and (up == owner or up.is_ancestor_of(owner))
+
+
+## Stage S30: one row of "One step up in", hidden until filled: a link to the law's card, its
+## step, a bar and the figure.
+var _step_rows: Array = []
+
+
+func _step_row() -> Dictionary:
+	var name := HBoxContainer.new()
+	name.add_theme_constant_override("separation", 8)
+	name.clip_contents = true  # a long name is cut at the column's edge, the bars kept in line
+	var link := Button.new()
+	link.theme_type_variation = "LinkRow"
+	link.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	link.clip_text = true
+	link.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	link.pressed.connect(func() -> void:
+		if str(link.get_meta("target", "")) != "":
+			follow.emit(str(link.get_meta("target"))))
+	name.add_child(link)
+	var amount := _muted("")
+	amount.name = "step"
+	amount.mouse_filter = Control.MOUSE_FILTER_PASS
+	amount.autowrap_mode = TextServer.AUTOWRAP_OFF
+	amount.custom_minimum_size = Vector2.ZERO
+	amount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name.add_child(amount)
+	var line := _bar_line(name, _steps)
+	name.resized.connect(_fit_name.bind(name))
+	line["name"] = name
+	line["link"] = link
+	line["amount"] = amount
+	return line
 
 
 ## Stage S19: a figure beside a fold's heading, where it is read with the section open or

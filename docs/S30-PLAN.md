@@ -64,7 +64,7 @@ Asked the same day, each point with its three readings, the owner chose:
 | S30.1 | Done. The first try, on 2026-12-13, was stopped by a usage limit after seven lines; those were set aside and the work started again on 2026-12-16 |
 | S30.2 | Done |
 | S30.3 | Done: a reader from Democracy 3, given pictures only, worked out the rule |
-| S30.4 | In progress |
+| S30.4 | Done here on 2026-12-17 with S32; CI is the last gate (`docs/S32-PLAN.md`, S32.4) |
 
 On 2026-12-16 the owner asked for stage S31 (speed, bugs, look and text). S30 is built after
 it.
@@ -204,4 +204,13 @@ That meets this stage's test. Two more readers took the scandal screens and the 
   `situations_check`.
 - **The core.** The parties table has a "Core" column. The core is the solid part of a
   party's bar and the rest of its support is lighter. Check: `politics_check`.
+
+### S30.4 Verify
+
+Verified with S32, on one tree: `docs/S32-PLAN.md`, S32.4 has the table. For this stage's
+own parts: `tests/test_scandals.py`, `tests/test_core_and_drift.py`,
+`tests/test_group_laws.py` and `crates/core/tests/uk_dilemmas.rs` pass; the four UK runs'
+hashes, recorded again for the core and the drift, are the same on a second run; the client
+checks that hold this stage's screens (`dilemma_check`, `situations_check`,
+`politics_check`, `people_check`, `policies_check`, `board_check`) pass.
 

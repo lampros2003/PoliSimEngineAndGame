@@ -1,7 +1,8 @@
 # Open decisions
 
 Everything that waits on the owner, in one place, as it stands on 2026-12-17 (after S32, which
-built his answers on the page, and S30, which added the seventeenth and eighteenth).
+built his answers on the page, and S30, which added the seventeenth and eighteenth; the
+nineteenth asks what to build next).
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a
 record, and is acted on when he says so in the session).
@@ -19,6 +20,7 @@ nothing.
 | 16 | **Whether the first-game guide stays out.** S31 removed its five steps and its Menu item, and tooltips no longer show the model's notes. The key behind the ? button is still there | Keep it out; bring back a short one, two or three steps shown once | Out (S31) | Keep it out: S31's readers found their way round the board without it |
 | 17 | **How large a party's core vote is.** S30 gave each party a core that never leaves it. As built it is 10% of the youngest voters' first choice rising to 30% of the oldest: about a fifth of a party's vote. The worst government that could be scripted falls to 11%, with its core at 7.5%. In ordinary play a party stays far above its core, so the floor is seldom felt (`models/uk/politics/README.md`) | About a fifth, as built; about a third (the Liberal Democrats kept a third of their vote in 2015, the largest fall on record); or none | About a fifth (S30) | As built: it is under every fall on record, so the past elections still fit. A third is the most the record allows |
 | 18 | **The music.** S32 added one piece, "Waiting II" by Kistol (CC0), looped low, with a switch in the Menu | Keep it; another piece; or off until he turns it on | On, this piece (S32) | Keep it until he has heard it in play |
+| 19 | **What the next stage builds.** S32's games reviewer, shown the whole game cold, called it a polished prototype: the board reads well, but a term has no aim of the player's own beyond staying in office (`docs/S32-PLAN.md`, S32.3) | Pledges: three promises chosen at the start of a term, tracked on the board, counted at the election; a cabinet: ministers who help or hinder and can resign; more questions and events, so two terms differ more; something else | Nothing is planned | Pledges: they give a term a goal, a measure of progress and a cost for missing it, with what the model already has |
 
 ## After he has played
 
