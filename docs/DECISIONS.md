@@ -43,6 +43,8 @@ nothing.
   most that borrowing above the last election's can cost is about 7 points of approval.
 - 24. How often questions come (`docs/S38-PLAN.md`): about two months in three now, 30 to 42
   a term. Fewer or more is one parameter set.
+- 25. Whether the opposition's campaign is the right size (`docs/S39-PLAN.md`): one campaign
+  can cost 2.5 points of approval and gain 1.
 
 ## Settled
 

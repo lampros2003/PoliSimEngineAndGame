@@ -41,7 +41,7 @@ a mod.
 | `conformance/` | Frozen fixtures the engine's Rust tests read: formulas with their results, shared cases, random whole models with their hashes |
 | `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (put the bridge in the client in one step; run the client's scripted checks, each with a time limit and its own data folder), and `run_tests.py` (runs the Python tests in parallel) |
 | `bench/s0/` | Stage S0 micro-benchmarks and their recorded results |
-| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S38-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
+| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S39-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
 | `docs/data/` | Licence status of the data sources for the first real country |
 | `reports/`, `research_notes/` | The architecture research report and the notes it was written from |
 
@@ -156,10 +156,11 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S38 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
+Stages S0 to S39 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
 open decision: the business decisions of S7, the licence pages, and questions from his play
 tests): `docs/PLAN.md` says where each stage stands and what is needed from him, and
-`docs/S3-PLAN.md` to `docs/S38-PLAN.md` hold their milestones. Stage S38 (2026-12-18) added 29 questions about the cabinet, the party, the pledges and the country,
+`docs/S3-PLAN.md` to `docs/S39-PLAN.md` hold their milestones. Stage S39 (2026-12-18) gave the opposition a named leader who campaigns on a figure
+that has got worse. Stage S38 (2026-12-18) added 29 questions about the cabinet, the party, the pledges and the country,
 and the question sheet now shows what each answer itself does. Stage S37 (2026-12-17) played a whole term, fixed what it showed and
 named approval's causes on screen. Stage S36 (2026-12-17) gave each party a base: the governing
 party's standing with its leader, rebels in the Commons, and a leadership challenge. Stage S35 (2026-12-17) added a cabinet: seven ministers whose ability
