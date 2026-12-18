@@ -1,6 +1,6 @@
 bloc,value
-centre_left,true
-centre_right,false
+centre_left,false
+centre_right,true
 liberal,false
 populist_right,false
 green,false

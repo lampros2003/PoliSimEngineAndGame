@@ -15,11 +15,19 @@ puts a question to you in the third month.
 On Windows, unpack the download and run `PoliSim.bat`. Windows may warn that the
 publisher is unknown, because the build is not signed: choose "More info", then "Run
 anyway". The start screen shows the country's map on the left, in Commons green, and on the right a card
-with the United Kingdom and its mods: tick any you want and
+with a list of games and their mods: pick a game, tick any mods you want and
 choose **New game**, or choose **Load** to open your saved game. The game is in English. Each
 new game has a seed of its own, so its chance events (a scandal, a flood) fall in other
 months from game to game; a saved game keeps its seed. The UK opens at the start of January 2025, with the first month already
-played so that every figure has a value. (`PoliSim Valmora.bat` starts Valmora, which the start screen does not list.)
+played so that every figure has a value.
+
+The list has two more games: the United Kingdom in 2017, as the Conservatives or as Labour. Each
+opens in May 2017, in the last month of the 2015 Parliament, and the next month is the general
+election of June 2017. Its result is the same in every game. As the Conservatives you win 317
+seats, short of a majority, and govern with the support of the DUP's 10. As Labour you win 300
+and govern with the support of the Liberal Democrats and the SNP. Sinn Féin's seven MPs do not
+take their seats, so 322 is enough to win a vote. These games have the cabinet and the party
+but no pledges and no extra questions yet. (`PoliSim Valmora.bat` starts Valmora, which the start screen does not list.)
 
 **Menu**, then **Keyboard**, lists the keys.
 

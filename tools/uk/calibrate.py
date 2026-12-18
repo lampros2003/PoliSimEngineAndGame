@@ -563,7 +563,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         if (out_dir / "households" / "households.csv").resolve() != source.resolve():
             (out_dir / "households" / "households.csv").write_bytes(source.read_bytes())
         import voters
-        politics, fit = voters.write(out_dir, source)
+        politics, fit = voters.write(out_dir, source, year)
         if fit > 1e-9:
             raise SystemExit(f"the voters' intercepts do not reproduce the 2024 election: error {fit}")
         (out_dir / "politics.toml").write_text(politics, encoding="utf-8", newline="\n")
@@ -653,9 +653,13 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         if "{{" in text.replace("{{double braces}}", ""):
             raise SystemExit(f"{name}: a placeholder was not filled")
         (out_dir / name).write_text(text, encoding="utf-8", newline="\n")
+    if people and year != STOCKS_YEAR:
+        # Stage S43.2: the year's edits go in before the stances, the groups' laws and the scandals
+        # read the policies, so that their zero is the year's own settings (it was 2024's).
+        apply_edits(year, out_dir, ["model.toml", *files])
     if people:  # Stage S30: scandals, a chance each month that a party is hit (tools/uk/scandals.py)
         import scandals
-        (out_dir / "scandals.toml").write_text(scandals.write(), encoding="utf-8", newline="\n")
+        (out_dir / "scandals.toml").write_text(scandals.write(year), encoding="utf-8", newline="\n")
     if people:  # Stage S33: pledges, the player's own aims for a term (tools/uk/pledges.py)
         import pledges
         (out_dir / "pledges.toml").write_text(pledges.write(), encoding="utf-8", newline="\n")
@@ -666,22 +670,22 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     if people:  # Stage S30.3: what each law does to each group now (tools/uk/group_laws.py)
         import group_laws
         (out_dir / "group_laws.toml").write_text(group_laws.write(out_dir), encoding="utf-8", newline="\n")
-    # Stage S43.1: the cabinet, the party and the deck of questions are 2025's; another year's
-    # come in later stages (docs/S43-PLAN.md, S43.3 and S43.5).
-    mods = people and year == STOCKS_YEAR
+    # Stage S43.2: 2017 has the cabinet and the party, for either side (player_bloc); the deck of
+    # questions is 2025's alone for now (docs/S43-PLAN.md, S43.5).
+    mods = people and year in (STOCKS_YEAR, "2017")
     if mods:  # Stage S35: the cabinet, a mod the game adds (tools/uk/cabinet.py)
         import cabinet
-        mod, cabinet_toml = cabinet.write(out_dir)
+        mod, cabinet_toml = cabinet.write(out_dir, year)
         (out_dir / "cabinet").mkdir(parents=True, exist_ok=True)
         (out_dir / "cabinet" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
         (out_dir / "cabinet" / "cabinet.toml").write_text(cabinet_toml, encoding="utf-8", newline="\n")
     if mods:  # Stage S36: the party's base, a mod the game adds after the cabinet (tools/uk/party_base.py)
         import party_base
-        mod, party_toml = party_base.write(out_dir)
+        mod, party_toml = party_base.write(out_dir, year)
         (out_dir / "party").mkdir(parents=True, exist_ok=True)
         (out_dir / "party" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
         (out_dir / "party" / "party.toml").write_text(party_toml, encoding="utf-8", newline="\n")
-    if mods:  # Stage S38: more questions at a steady pace, a mod the game adds after the party (tools/uk/events.py)
+    if mods and year == STOCKS_YEAR:  # Stage S38: more questions at a steady pace, a mod the game adds after the party (tools/uk/events.py)
         import events
         mod, events_toml = events.write(out_dir)
         (out_dir / "events").mkdir(parents=True, exist_ok=True)
@@ -691,18 +695,18 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         # Stage S43.1: the calendar month, for questions and events dated in the year.
         with open(out_dir / "emissions.toml", "a", encoding="utf-8", newline="\n") as handle:
             handle.write(CALENDAR)
-        apply_edits(year, out_dir, ["model.toml", *files])
     return v
 
 
 # Stage S43.1: the month of the year each month of a run falls in, 0 for January. 2025's
-# questions count months from January (months_elapsed); another start reads this.
+# questions count months from January (months_elapsed); another start reads this. Stage S43.2:
+# May, so that the 2017 games' first month after the start is the general election of June.
 CALENDAR = """
 [param.start_month]
 doc = "The calendar month of the first month of a run: 0 for January"
 type = "int"
 unit = "1"
-value = 6
+value = 4
 
 [var.calendar_month]
 label = "Month of the year"

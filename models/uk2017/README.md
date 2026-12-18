@@ -9,14 +9,37 @@ python3 tools/uk/regions.py --year 2017
 python3 tools/uk/households.py --targets 2017
 python3 tools/uk/households.py --carry-back 2017
 python3 tools/uk/make_rules.py --year 2017
+python3 -I tools/uk/elections.py --year 2017 --cache DOWNLOADS
 python3 tools/uk/calibrate.py --base-year 2017
 ```
+
+`elections.py --year 2017` needs the four results files named in `tools/uk/sources.toml`
+(`ge2015`, `ge2015parties`, `ge2017`, `ge2017parties`) in the folder `DOWNLOADS`. It writes
+`data/elections/ge2015.csv`, `ge2017.csv` and `ELECTIONS.md`, which are committed.
 
 What differs from 2024 is held in `tools/uk/years/2017.toml`: a few assumptions, and edits to
 the written files (each old text must occur once). Do not edit the files here by hand.
 
 The first month is one twelfth of 2017's national accounts and public finances. The run starts in
-July 2017 (`start_month` is 6). The model has no politics of 2017 yet, and no Brexit.
+May 2017 (`start_month` is 4). There is no Brexit yet.
+
+## The 2017 Parliament
+
+The run opens in the 2015 Parliament: 232 Labour, 330 Conservative and the rest, with Sinn
+Féin's four seats left out. The second month is the general election of June 2017. The polls it
+counts are the base month's, which reproduce the 2017 result. Sinn Féin does not take its seats,
+so 643 seats sit and 322 is a working majority.
+
+Two scenarios play it:
+
+- `scenarios/2017_conservative.toml`: the result as it was, 317 Conservative seats. The
+  Conservatives govern with the DUP (327).
+- `scenarios/2017_labour.toml`: `side_swing` 0.05 moves every voter from the Conservatives to
+  Labour. Labour wins 300 seats to 284 and governs with the Liberal Democrats and the SNP (343).
+
+`player_bloc` names the player's party (0 Labour, 1 Conservative). `partner_first` and
+`partner_second` name the parties that support it when it is the largest. The cabinet and the
+party's base work for either side. The deck of extra questions is not in the 2017 game yet.
 
 ## Real 2017 data
 
@@ -39,9 +62,10 @@ July 2017 (`start_month` is 6). The model has no politics of 2017 yet, and no Br
   in work by region. `households/HOUSEHOLDS.md` has every target.
 - Input-output tables (2023), trade by partner, the split of spending by function, emissions,
   jobs by industry, the segments and the hand-set group shares. They are scaled to 2017's totals.
-- The politics block. It is the 2024 Parliament and voters, refitted on the 2017 households. It
-  is a stand-in so the tree runs. The 2017 Parliament replaces it.
-- Pledges, dilemmas, scandals, beliefs and group laws, as written for 2025.
+- The voters' model: its groups, issues and weights are 2024's, refitted on the 2017 households
+  to the 2017 result by region.
+- Dilemmas, beliefs and group laws, as written for 2025. Pledges are written but the 2017
+  scenarios offer none.
 - Some policy settings stay at their 2024 values: the electric car grant, childcare, winter
   fuel, strike law, trade union law and onshore wind.
 - The receipts behind the alcohol, tobacco and sugar levers.

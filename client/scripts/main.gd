@@ -4240,6 +4240,15 @@ func _player_lost() -> bool:
 	return (name != "" and game.latest(name) == false) or game.latest("party_out") == true
 
 
+## Stage S43.2: the player's party by its place in the list of blocs, from the scenario's
+## [play.politics] `own_bloc` row; -1 where it names none (election night then takes the largest
+## party that governed before).
+func _own_bloc() -> int:
+	var row := str(play.get("politics", {}).get("own_bloc", ""))
+	var value: Variant = game.latest(row) if row != "" else null
+	return int(value) if value is float or value is int else -1
+
+
 ## Stage S5.5: election night. The results, and the end of the game if the player lost.
 ## Stage S17: a run of months ("3 months", "Year") arrives as one event, so an election in any
 ## of its months counts, not only one in its last: a year run across an election the player
@@ -4272,7 +4281,7 @@ func _announce_election() -> void:
 	# stood at the head of the sheet, and the panel reached for it there).
 	_show_dialog("Election night", "")
 	var plate := plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue")
-	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost, plate))
+	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost, plate, _own_bloc()))
 	var pledged := _pledge_verdicts()  # stage S33: which were kept and which broken
 	if pledged != null:
 		_dialog.body.add_child(pledged)
@@ -4301,7 +4310,7 @@ func _restore_election() -> void:
 	if held.is_empty() or play.get("politics", {}).is_empty():
 		return
 	var kept: Dictionary = held.get("cells", {})
-	var night: Control = politics.election_night(func(name: String) -> Dictionary: return kept.get(name, game.cells(name)), not lost)
+	var night: Control = politics.election_night(func(name: String) -> Dictionary: return kept.get(name, game.cells(name)), not lost, null, _own_bloc())
 	night.free()
 	_election_held_at = int(held["steps_done"])
 

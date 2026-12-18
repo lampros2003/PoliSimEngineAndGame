@@ -1,0 +1,29 @@
+# The 2017 Parliament from Labour's side (stage S43.2, docs/S43-PLAN.md): the run starts in May
+# 2017 and its next month is the general election of June 2017. The election's result is set:
+# a swing from the Conservatives to Labour (side_swing) makes Labour the largest party, short of a
+# majority, and it governs with the support of the Liberal Democrats and the Scottish National
+# Party. Sinn Féin's seven seats are not taken, so 322 is a working majority.
+
+[scenario]
+model = ".."
+seed = 2017
+steps = 60
+preset = "central"
+
+# The player's party and its partners in government, by place in the list of blocs
+# (models/uk2017/politics.toml): Labour, with the Liberal Democrats and the SNP. A swing of
+# 0.05 in every voter's utility gives Labour 300 seats to the Conservatives' 284; 0.04 left the
+# two level and 0.07 made the SNP's support unneeded (docs/S43-PLAN.md, "S43.2, as built").
+[params]
+player_bloc = 0
+partner_first = 2
+partner_second = 5
+side_swing = 0.05
+lender_premium_effect = 0.75
+vote_finances_effect = 1.0
+
+# The game's board and words are the Conservative side's; its own title and summary.
+[play]
+from = "2017_conservative.toml"
+title = "The United Kingdom, 2017: Labour"
+summary = "Fight the general election of June 2017 as Labour, then govern as the largest party with the support of the Liberal Democrats and the SNP. The next general election is due in May 2022."

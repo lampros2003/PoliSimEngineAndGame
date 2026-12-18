@@ -36,6 +36,22 @@ PARTIES = [
     ("welsh_nationalist", 6, "Welsh nationalist", "the Welsh nationalists", "Welsh nationalist scandal"),
 ]
 
+# Stage S43.2: the 2017 model's parties, by their own names. The player is Labour or the
+# Conservatives (player_bloc), so a scandal may strike either as the player's own or as another
+# party; the DUP is one party, and may be struck. UKIP has no seats and is never a partner.
+# (bloc, position, adjective, article, the party in a sentence, the situation's label)
+PARTIES_2017 = [
+    ("centre_left", 0, "Labour", "A", "Labour", "Labour scandal"),
+    ("centre_right", 1, "Conservative", "A", "the Conservatives", "Conservative scandal"),
+    ("liberal", 2, "Liberal Democrat", "A", "the Liberal Democrats", "Liberal Democrat scandal"),
+    ("populist_right", 3, "UKIP", "A", "UKIP", "UKIP scandal"),
+    ("green", 4, "Green", "A", "the Greens", "Green scandal"),
+    ("scottish_nationalist", 5, "SNP", "An", "the SNP", "SNP scandal"),
+    ("welsh_nationalist", 6, "Plaid Cymru", "A", "Plaid Cymru", "Plaid Cymru scandal"),
+    ("northern_ireland", 7, "DUP", "A", "the DUP", "DUP scandal"),
+]
+NEVER_PARTNERS_2017 = ("populist_right",)
+
 # Parties that never govern beside the centre-left. A coalition takes the parties nearest the
 # leader first: the SNP, Plaid, the Greens and the Liberals always make a majority before
 # the centre-right or the populist right are needed. So they get no partner question.
@@ -422,14 +438,16 @@ effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_grows_
 '''
 
 
-def partner(bloc: str, k: int, adjective: str, party: str) -> str:
+def partner(bloc: str, k: int, adjective: str, party: str, a: str = "", mine: str = "", me: str = "0") -> str:
+    """Stage S43.2: `a` is the article ("An SNP"), `mine` more to the start (not the player's own
+    party) and `me` the player's party in a formula."""
     name = f"scandal_partner_{bloc}"
-    a = "An" if adjective[0].lower() in "aeiou" else "A"
+    a = a or ("An" if adjective[0].lower() in "aeiou" else "A")
     return f'''
 [dilemma.{name}]
 label = "{a} {adjective} minister accused"
 doc = "{a} {adjective} minister in your coalition is accused of steering public money to a friend's firm. {party[0].upper() + party[1:]} wait to see what you do"
-start = "scandal_strikes[bloc: {bloc}] and governing[bloc: {bloc}]"
+start = "scandal_strikes[bloc: {bloc}] and governing[bloc: {bloc}]{mine}"
 again_after = 1
 
 [[dilemma.{name}.option]]
@@ -442,7 +460,7 @@ effect = {{ scandal_effect = "{{base}} - select(coord(bloc) == {k} and {name}_ag
 name = "stand"
 label = "Stand by them"
 doc = "The minister stays. {party[0].upper() + party[1:]} fall further, for eight months, and your own party falls a little with them"
-effect = {{ scandal_effect = "{{base}} - select(coord(bloc) == {k} and {name}_age < 8, scandal_fall_partner_stand * (8 - {name}_age) / 8.0, 0.0) - select(coord(bloc) == 0 and {name}_age < 8, scandal_fall_shared * (8 - {name}_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == {k} and {name}_age == 0, 7, {{base}})" }}
+effect = {{ scandal_effect = "{{base}} - select(coord(bloc) == {k} and {name}_age < 8, scandal_fall_partner_stand * (8 - {name}_age) / 8.0, 0.0) - select(coord(bloc) == {me} and {name}_age < 8, scandal_fall_shared * (8 - {name}_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == {k} and {name}_age == 0, 7, {{base}})" }}
 
 [[dilemma.{name}.option]]
 name = "inquiry"
@@ -463,7 +481,9 @@ end = "scandal_running[bloc: {bloc}] == 0 or governing[bloc: {bloc}]"
 '''
 
 
-def write() -> str:
+def write(year: str = "2024") -> str:
+    if year != "2024":
+        return write_2017()
     out = HEAD
     out += "\n# ---------------------------------------------------------------- your own party's scandals\n"
     out += "# Four kinds, one drawn at random. Each answer costs something: capital and a small fall,\n"
@@ -483,6 +503,35 @@ def write() -> str:
         out += situation(bloc, label, party)
     return out
 
+
+
+def write_2017() -> str:
+    """Stage S43.2: the 2017 model's scandals. The player's party is player_bloc (politics.toml),
+    every party has its own name, and the DUP may be struck."""
+    if HEAD.count("coord(bloc) <= 6 and") != 1:
+        raise SystemExit("scandals: the parties a scandal may strike are not where write_2017 looks")
+    head = HEAD.replace("coord(bloc) <= 6 and", "coord(bloc) <= 7 and")
+    own = ""
+    for k, kind in enumerate(KINDS, start=1):
+        own += own_kind(k, kind)
+    own += GROWS
+    for old, new in (("[bloc: centre_left]", "[bloc: player_bloc]"), ("coord(bloc) == 0 ", "coord(bloc) == player_bloc ")):
+        if old not in own:
+            raise SystemExit(f"scandals: {old!r} is not in the text")
+        own = own.replace(old, new)
+    out = head + "\n# ---------------------------------------------------------------- your own party's scandals\n"
+    out += "# Four kinds, one drawn at random. Each answer costs something: capital and a small fall,\n"
+    out += "# a risk of a larger fall later, or a longer fall now.\n" + own
+    out += "\n# ---------------------------------------------------------------- a coalition partner's scandal\n"
+    out += "# One question for each party that may govern beside yours, with the party named.\n"
+    for bloc, k, adjective, article, party, _ in PARTIES_2017:
+        if bloc not in NEVER_PARTNERS_2017:
+            out += partner(bloc, k, adjective, party, article, f" and player_bloc != {k}", "player_bloc")
+    out += "\n# ---------------------------------------------------------------- an opposition party's scandal\n"
+    out += "# News: one situation for each party, good for the player.\n"
+    for bloc, _, _, _, party, label in PARTIES_2017:
+        out += situation(bloc, label, party)
+    return out
 
 if __name__ == "__main__":
     from pathlib import Path

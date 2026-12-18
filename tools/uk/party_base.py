@@ -99,6 +99,14 @@ PLACES = {
     "other": (0.0, 0.0, 0.0, 0.0),
 }
 
+# Stage S43.2: the 2017 model's places. State or market is five times the party's place on the
+# left-right axis of 2017 (tools/uk/voters.py, POLITICS_2017), with the sign turned: Labour at -0.6
+# stands three clear moves towards the state, the DUP at 0.5 two and a half towards the market. The
+# other three stances are 2024's judgements until the wings come (docs/S43-PLAN.md, S43.5).
+PLACES_2017 = dict(PLACES, centre_left=(3.0, 0.5, 1.5, 0.0), green=(4.0, -2.0, 4.0, -2.0),
+                   scottish_nationalist=(3.5, -0.5, 1.5, -1.0), welsh_nationalist=(3.5, -0.5, 1.5, -0.5),
+                   northern_ireland=(-2.5, 1.5, -0.5, 1.5))
+
 # The rules' sizes (judgements; tests/test_party_base.py holds what they do over a term).
 PARAMS = [
     ("level", "real", 70.0, "Your party's own level of standing with you, which it drifts back to"),
@@ -177,18 +185,26 @@ def bills(out_dir: Path) -> list[tuple[str, str, float, float, float]]:
     return out
 
 
-def write(out_dir: Path) -> tuple[str, str]:
-    """The text of the mod's mod.toml and party.toml."""
+def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
+    """The text of the mod's mod.toml and party.toml. Stage S43.2: in the 2017 model the player's
+    party is the parameter player_bloc (Labour or the Conservatives), read when the game runs."""
+    places = PLACES_2017 if year == "2017" else PLACES
     politics = tomllib.loads((out_dir / "politics.toml").read_text(encoding="utf-8"))
     blocs = politics["dim"]["bloc"]["members"]
     groups = politics["dim"]["group"]["members"]
-    if sorted(blocs) != sorted(BASES) or sorted(blocs) != sorted(PLACES):
+    if sorted(blocs) != sorted(BASES) or sorted(blocs) != sorted(places):
         raise SystemExit(f"party_base: the blocs are {blocs}")
     for bloc, names in BASES.items():
         for g in names:
             if g not in groups:
                 raise SystemExit(f"party_base: {bloc}'s base group {g} is not a group of the model")
     me = blocs.index(PLAYER)
+    # Stage S43.2: your party in a formula, the count of its base groups, and the groups that may be
+    # in it (one cause each for the report).
+    own = "player_bloc" if year == "2017" else PLAYER
+    count = "party_base_count" if year == "2017" else f"{len(BASES[PLAYER])}.0"
+    possible = (sorted({g for b in ("centre_left", "centre_right") for g in BASES[b]}, key=groups.index)
+                if year == "2017" else BASES[PLAYER])
     lines = [HEAD]
 
     def add(kind: str, name: str, **spec) -> None:
@@ -229,7 +245,7 @@ def write(out_dir: Path) -> tuple[str, str]:
 
     lines.append("# ---------------------------------------------------------------- each party's places\n")
     for bloc in blocs:
-        for (key, _, label), place in zip(STANCES, PLACES[bloc]):
+        for (key, _, label), place in zip(STANCES, places[bloc]):
             add("param", f"place_{bloc}_{key}", doc=f"Where the {bloc} bloc stands on {label}, in clear moves from the 2024 laws",
                 type="real", unit="1", value=float(place))
     var("place", "real", chain([chain([f"party_place_{bloc}_{key}" for key, _, _ in STANCES], "party_stance")
@@ -250,7 +266,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("bases", "int", chain([str(m) for m in masks], "group"),
         "Whose core constituency each group is in: the sum of 2 to the power of each such party's place in the list of blocs",
         dims=["group"])
-    var("player", "int", str(me), "Your party's place in the list of blocs, from 0")
+    var("player", "int", own if year == "2017" else str(me), "Your party's place in the list of blocs, from 0")
     lines.append("# The rules' sizes the screen shows, as results (a game reads results, not parameters).")
     for name, what in (("line", "The standing below which the party starts the count to a challenge"),
                        ("warning", "The months below the line before the party challenges you"),
@@ -263,26 +279,33 @@ def write(out_dir: Path) -> tuple[str, str]:
         var(f"shown_{name}", "real", f"1.0 * party_{name}", what)
     add("var", "base", label="Core constituency", doc="Whether each group is part of each party's core constituency", type="bool", unit="1",
         phase="politics", dims=["bloc", "group"], expr=chain([f"({c})" for c in cases], "bloc"))
+    if year == "2017":
+        var("base_count", "real", f"max(sum(select(party_base[bloc: {own}], 1.0, 0.0), group), 1.0)",
+            "The number of groups in your party's core constituency")
 
     lines.append("# ---------------------------------------------------------------- approval since the start\n")
+    # Stage S43.2: a 2017 game opens with the general election, so the start is taken again in the
+    # first month of the new government (the third of the run), when approval is of it, and that
+    # month counts no change.
+    again = " or months_elapsed == 3" if year == "2017" else ""
     add("state", "approval_start", doc="Each group's approval in the first month (-1 until it is known)", type="real",
         unit="1", phase="politics", dims=["group"], initial=-1.0,
-        next="select(party_approval_start < 0.0, group_approval, party_approval_start)")
+        next=f"select(party_approval_start < 0.0{again}, group_approval, party_approval_start)")
     add("state", "support_start", doc="Your party's poll rating in the first month (-1 until it is known)", type="real",
-        unit="1", phase="politics", initial=-1.0, next="select(party_support_start < 0.0, own_support, party_support_start)")
+        unit="1", phase="politics", initial=-1.0, next=f"select(party_support_start < 0.0{again}, own_support, party_support_start)")
     var("group_change", "real",
-        "select(party_approval_start < 0.0, 0.0, 100.0 * (group_approval - party_approval_start))",
+        f"select(party_approval_start < 0.0{again}, 0.0, 100.0 * (group_approval - party_approval_start))",
         "Each group's approval now less in the first month, in points", "Approval since the start", ["group"], plain=True)
-    count = len(BASES[PLAYER])
     var("base_change", "real",
-        f"sum(select(party_base[bloc: {PLAYER}], party_group_change, 0.0), group) / {count}.0",
+        f"sum(select(party_base[bloc: {own}], party_group_change, 0.0), group) / {count}",
         "Your core constituency's approval now less in the first month, in points, on average", "Core constituency approval since the start",
         plain=True)
-    var("all_change", "real", "select(party_support_start < 0.0, 0.0, 100.0 * (own_support - party_support_start))",
+    var("all_change", "real", f"select(party_support_start < 0.0{again}, 0.0, 100.0 * (own_support - party_support_start))",
         "Your party's poll rating now less in the first month, in points", plain=True)
 
     lines.append("# ---------------------------------------------------------------- your laws against the party's places\n")
-    var("mine", "real", chain([f"party_place_{PLAYER}_{key}" for key, _, _ in STANCES], "party_stance"),
+    var("mine", "real", "party_place[bloc: player_bloc]" if year == "2017"
+        else chain([f"party_place_{PLAYER}_{key}" for key, _, _ in STANCES], "party_stance"),
         "Where your party stands on each stance", dims=["party_stance"])
     var("away", "real", "abs(party_laws - party_mine) - abs(party_mine)",
         "How much further each stance stands from your party's place than the 2024 laws did, in clear moves (below 0: nearer)",
@@ -315,7 +338,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("raw_level", "real", "party_pace * (party_level - party_standing)",
         "The drift back to the party's own level, before the cap")
     var("raw_base", "real",
-        f"select(party_base[bloc: {PLAYER}], party_pace * party_approval_weight * 2.0 * party_group_change / {count}.0, 0.0)",
+        f"select(party_base[bloc: {own}], party_pace * party_approval_weight * 2.0 * party_group_change / {count}, 0.0)",
         "What the approval of each group in your core constituency since the start does, before the cap", dims=["group"])
     var("raw_poll", "real", "party_pace * party_approval_weight * party_all_change",
         "What your party's poll rating since the start does, before the cap")
@@ -337,7 +360,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("part_level", "real", "select(party_begun, party_scale * party_raw_level, 0.0)",
         "The drift back to the party's own level this month", "Drift to its level", plain=True)
     glabels = dict(zip(groups, politics["dim"]["group"]["labels"]))
-    for g in BASES[PLAYER]:  # one each, for the report's months (the game reads a series of one)
+    for g in possible:  # one each, for the report's months (the game reads a series of one)
         var(f"part_base_{g}", "real", f"select(party_begun, party_scale * party_raw_base[group: {g}], 0.0)",
             f"What {glabels[g].lower()}' approval since the start did to standing this month (part of your core constituency)",
             glabels[g], plain=True)
@@ -428,7 +451,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         type="bool", unit="1", phase="politics", expr="party_ousted or party_vote_lost")
 
     lines.append("# ---------------------------------------------------------------- the question\n")
-    lines += [
+    question = [
         "[dilemma.party_challenge]",
         'label = "Leadership challenge"',
         'doc = "Enough of your own MPs have signed to force a vote on your leadership. The unions and the members want a change of course"',
@@ -454,6 +477,11 @@ def write(out_dir: Path) -> tuple[str, str]:
         'effect = { capital_earned = "{base} - select(party_challenge_age == 0, party_buy_capital, 0.0)", party_relief = "{base} + select(party_challenge_age == 0, party_buy_relief, 0.0)" }',
         "",
     ]
+    if year == "2017":  # Stage S43.2: words for either party
+        question = [line.replace("The unions and the members want a change of course",
+                                 "Your back benchers and members want a change of course")
+                    .replace('label = "Give the unions a pay rise"', 'label = "Raise public sector pay"') for line in question]
+    lines += question
 
     lines.append("# ---------------------------------------------------------------- into the model\n")
     lines.append("[patch.var.capital_earned]\nexpr = \"{base} + party_funds - party_capital_slowed\"\n")

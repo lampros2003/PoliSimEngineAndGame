@@ -13,6 +13,10 @@ extends SceneTree
 ## report line carries a price of nought and the capital's account spends nothing on bills.
 ## Stage S31: that third month follows the election that made the coalition: the approval on the
 ## top bar and the centre show no change, and the month's "Most affected" has no backing figures.
+## Stage S43.2: --bill=LEVER:VALUE (a 2017 scenario, models/uk2017/scenarios) plays the opening
+## election, puts the bill through the lever's popup, plays a month, and checks that the Commons
+## passed it by the count the popup gave, with --ayes=N votes for it (the parties named in
+## --with=A+B among them), and that the policy took its new setting.
 
 var main: Control
 
@@ -21,6 +25,15 @@ func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _settle()
+	var given := {}
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--") and arg.contains("="):
+			given[arg.substr(2, arg.find("=") - 2)] = arg.substr(arg.find("=") + 1)
+	if given.has("bill"):
+		var problem: String = await _bill(given)
+		if problem != "":
+			return _fail(problem)
+		return quit(0)
 	if main.failed or not main.catalogue.get("legislature", false):
 		return _fail("the game did not start with a legislature")
 	# Stage S23: the scenario takes the 2025 scenario's board ([play] from = "2025.toml"): its
@@ -168,6 +181,48 @@ func _initialize() -> void:
 		return _fail("the chart marks a change that never took effect")
 	print("bill vote: the basic rate rise was voted down 324–326, the rate kept, the player told; the coalition's approval and its total named apart; the popup said: %s; on the card, a line of its own: %s" % [said, against_said])
 	quit(0)
+
+
+## Stage S43.2: a bill the player's government carries in the 2017 Parliament. "" when all is well.
+func _bill(given: Dictionary) -> String:
+	var parts: PackedStringArray = str(given["bill"]).split(":")
+	var lever := parts[0]
+	var typed := float(parts[1])
+	main.advance(2)
+	await _settle()
+	if main.lost or main._dialog == null or main._dialog.title != "Election night":
+		return "the opening election was not won"
+	main._dialog.close()
+	await _settle()
+	main.open_node(main.board.policy_of(lever))
+	await _settle()
+	if main.policy_card() == null:
+		return "the popup of %s did not open" % lever
+	main.type_lever(lever, typed)
+	await _settle()
+	var value := float(main.game.pending().get(lever, NAN))
+	if is_nan(value):
+		return "the bill was not put: %s" % [main.game.pending()]
+	var preview: Dictionary = main.game.vote_preview(lever, value)
+	var said: String = main.policy_card().bill_said(lever)
+	var ayes: Array = preview.get("blocs", []).filter(func(b): return b["aye"] and int(b["seats"]) > 0).map(func(b): return str(b["label"]))
+	for party in str(given.get("with", "")).replace("+", " ").split(","):
+		if party != "" and not party in ayes:
+			return "%s does not vote for the bill: the ayes are %s" % [party, ayes]
+	if not preview.get("passes", false) or int(preview["votes_for"]) != int(given.get("ayes", "-1")) or not said.contains("would pass it"):
+		return "the popup's vote: %s; it says %s" % [preview, said]
+	main.close_popup()
+	await _settle()
+	main.advance(1)
+	await _settle()
+	var changes: Array = main.game.changes()
+	if changes.size() != 1 or not changes[0]["passed"] or int(changes[0]["votes_for"]) != int(preview["votes_for"]):
+		return "the bill was not passed by the popup's count %d: %s" % [int(preview["votes_for"]), changes]
+	if absf(float(main.game.latest(lever)) - value) > 1e-9:
+		return "the policy did not take its new setting: %s" % main.game.latest(lever)
+	print("bill vote: %s to %s passed %d–%d, as the popup said (%s); for it %s" % [
+		lever, parts[1], int(changes[0]["votes_for"]), int(changes[0]["seats"]) - int(changes[0]["votes_for"]), said, ", ".join(ayes)])
+	return ""
 
 
 func _fail(message: String) -> void:

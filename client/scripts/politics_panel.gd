@@ -1517,7 +1517,7 @@ static func _largest(flags: PackedFloat64Array, seats: PackedFloat64Array) -> in
 ## beside it (its "307 seats · 19 short of 326" in red stood over a coalition's majority).
 ## Stage S23: `plate`, the sheet's plate, stands beside the verdicts; with none (a verdict
 ## rebuilt after a load) the place stays out of sight.
-func election_night(cells_of: Callable, player_governs: bool, plate: Control = null) -> VBoxContainer:
+func election_night(cells_of: Callable, player_governs: bool, plate: Control = null, own_party := -1) -> VBoxContainer:
 	var seats: Dictionary = cells_of.call(str(settings.get("seats", "")))
 	var governing: Dictionary = cells_of.call(str(settings.get("governing", "")))
 	var intention: Dictionary = cells_of.call(str(settings.get("intention", "")))
@@ -1531,8 +1531,10 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	for n in now:
 		total += int(n)
 	var majority := int(settings.get("majority", total / 2 + 1))
-	# The player's party: the largest of those that governed before the election.
-	var own := _largest(gov_before, before)
+	# The player's party: `own_party` where the scenario names it (stage S43.2: [play.politics]
+	# `own_bloc`, for a 2017 game may be played from opposition), else the largest of those that
+	# governed before.
+	var own := own_party if own_party >= 0 and own_party < labels.size() else _largest(gov_before, before)
 	if own < 0:
 		own = _largest(gov, now)
 	var in_government := []

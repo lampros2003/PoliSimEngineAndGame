@@ -612,3 +612,103 @@ yet checked against the publisher. S43.7 replaces the carried-back data.
 2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (366, 1 skipped),
 9 goldens the same, the client built, 40 client checks. `perf_check` failed once in the full run
 and passed twice alone; this stage changes nothing in the client.
+
+## S43.2, as built
+
+### What was built
+
+- `tools/uk/elections.py --year 2017`: the 2015 and 2017 results by constituency, from the House
+  of Commons Library's files (`ge2015`, `ge2017` and their party totals, in `sources.toml`).
+  Each party's votes and seats are checked against the published totals. It writes
+  `models/uk2017/data/elections/ge2015.csv`, `ge2017.csv` and `ELECTIONS.md`. In Northern Ireland
+  only the DUP is its own bloc; Sinn Féin is marked, as its seats are not taken.
+- `tools/uk/voters.py`, for 2017: real party names as the blocs' labels, 2017 positions, steeper
+  age effects, intercepts fitted to the 2017 shares by region, and the 2015 seats as the House at
+  the start. The 2017 edits (`EDITS_2017`) add:
+  - `player_bloc` in place of `centre_left` wherever the player's party is meant;
+  - `side_swing`, utility added to Labour and taken from the Conservatives with every voter;
+  - `campaign_polls`: the opening election counts the base month's polls;
+  - `tenure_before`: a new government's time in office starts at nought, and the old one's
+    fitted years stop counting against the party that held them;
+  - `partner_first` and `partner_second`: the parties that support the player's when it is the
+    largest. Without the player leading, formation is as before (largest, then nearest);
+  - Sinn Féin's seats left out of the count: 643 sit, 322 is a working majority.
+- `tools/uk/scandals.py`, `cabinet.py`, `party_base.py`: the player's party is `player_bloc` in
+  2017. The scandals name real parties; any party but UKIP can be a partner. The party's base for
+  2017 is the base of whichever side is played; the leadership question's words fit either side.
+  The start of "approval since the start" is taken again in the new government's first month.
+- `tools/uk/calibrate.py`: writes the cabinet and the party mods for 2017 (not the deck of extra
+  questions), applies the year's edits before the beliefs are written, and sets `start_month` to
+  May.
+- `models/uk2017/scenarios/2017_conservative.toml` (the 2025 board, written once from
+  `2025.toml`) and `2017_labour.toml` (`[play] from` the Conservative one). No pledges; the
+  cabinet and the party on; `own_bloc` names the player's party for election night.
+- Client: election night names the scenario's `own_bloc` party, so a game that starts out of
+  office shows its own party. `tests/look.gd --choose=N` picks a scenario on the start screen.
+- Checks: `tests/test_uk2017_politics.py` (8 tests through `polisim serve`); in
+  `tools/check_client.py`, `start_screen` on each side (`--start=TITLE`), `politics_check
+  --expect=elected` and `bill_vote --bill=...` on each side, and the main `start_screen` check now
+  expects three scenarios in a list; goldens `models/uk2017/golden/2017_conservative` and
+  `2017_labour` (24 months each); `test_generated` now holds the 2017 cabinet and party too.
+
+### How it differs from the plan, and why
+
+- Real party names are in the 2017 tree only. The 2025 tree keeps its bloc names, so its files
+  and goldens are unchanged.
+- The election is in the second month, not the first: the client's first month is the run's
+  step 0, May 2017. Election night is June 2017.
+- The Labour swing is 0.05 of utility with every voter, not about 2.5 points by proportional
+  swing. It moves the vote 1.8 points from the Conservatives to Labour. 0.04 left the two level
+  (292 to 291) and 0.07 made the SNP's support unneeded.
+- The formation rule needed a param naming the partners, as the plan feared: by position alone
+  Labour, nearest the SNP, would govern with the SNP only, and the Liberal Democrats would stay
+  out. Labour takes the Liberal Democrats first, then the SNP.
+- No start questions (the supply deal). The deck of extra questions (`events.py`) stays off for
+  2017. Pledges are offered by neither side, as the election comes before a term's aims.
+- The opening polls are held for the election month (`campaign_polls`). Without it the month's
+  own changes moved one or two seats and the result was not exact.
+
+### Measured
+
+The opening election, at the second month (`polisim serve`, the same every game):
+
+| Party | Real 2017 seats | Conservative side | Labour side | Real 2017 vote | Conservative side | Labour side |
+|---|---:|---:|---:|---:|---:|---:|
+| Labour | 262 | 262 | 300 | 39.99% | 40.16% | 41.94% |
+| Conservative | 317 | 317 | 284 | 42.33% | 42.18% | 40.41% |
+| Liberal Democrats | 12 | 12 | 15 | 7.37% | 7.39% | 7.39% |
+| UKIP | 0 | 0 | 0 | 1.84% | 1.84% | 1.84% |
+| Green | 1 | 1 | 1 | 1.61% | 1.62% | 1.61% |
+| SNP | 35 | 35 | 28 | 3.04% | 2.97% | 2.96% |
+| Plaid Cymru | 4 | 4 | 3 | 0.51% | 0.49% | 0.48% |
+| DUP | 10 | 10 | 10 | 0.91% | 0.93% | 0.93% |
+| Others | 9 (Sinn Féin 7) | 2 | 2 | 2.41% | 2.44% | 2.43% |
+
+Votes are shares of the valid vote in the United Kingdom; the Conservatives' real share leaves out
+their few votes in Northern Ireland, which count as "Others" (42.34% with them). Turnout 68.8%
+(real 68.8%).
+
+- Conservative side: the Conservatives and the DUP, 327 of 643, a majority of 11.
+- Labour side: Labour, the Liberal Democrats and the SNP, 343 of 643, a majority of 43.
+- Polls hold after the election: Labour 41.9% to 41.6% over eight months on its side, the
+  Conservatives 42.2% to 42.0% on theirs.
+- Bills: a Conservative cut in the basic rate to 19% passes 327 to 316 with the DUP. A Labour rise
+  to 21% passes 332 to 311 with the SNP, Plaid Cymru and the Green; the Liberal Democrats vote
+  against it.
+
+### What is left
+
+- The supply deal as a start question, for each side.
+- The deck of extra questions for 2017 (S43.5), and wings (S43.5).
+- Brexit (S43.3 on).
+- Parliament and election night call a supply arrangement a "Coalition".
+- `models/uk/data/MANIFEST.toml` does not yet list the two new party-total datasets; it is
+  written by `pipeline.py extract` from the full download cache, which is not here.
+- The 2017 dilemmas are still 2025's (with their dates), as in S43.1.
+
+### Verified
+
+2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (374, 1 skipped),
+11 goldens the same, the client built, 46 client checks. The six new client checks take about
+12 seconds and the new Python tests under one. `models/uk` is byte for byte as before (its
+intercepts differ from a fresh run by at most 1.3e-15, as before this stage).
