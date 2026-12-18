@@ -109,6 +109,10 @@ events_tech_layoffs = { icon = "processor", tone = "brick", beside = ["jobs", "j
 events_heatwave = { icon = "thermometer", tone = "brick", beside = ["tap", "hospital"] }
 events_council_bust = { icon = "council-tax", tone = "brick", beside = ["housing", "housing"] }
 events_builder_bust = { icon = "homes-built", tone = "brick", beside = ["mortgage-rate", "mortgage-rate"] }
+# Stage S39: the opposition's questions (models/uk/opposition, tools/uk/opposition.py).
+opposition_challenge = { icon = "megaphone", tone = "brick", beside = ["parliament", "parliament"] }
+opposition_offer_pensions = { icon = "pensioner", tone = "brick", beside = ["pensions", "pensions"] }
+opposition_offer_rents = { icon = "rents", tone = "brick", beside = ["social-housing", "social-housing"] }
 election = { icon = "vote", tone = "blue", beside = ["parliament", "parliament"] }
 election_lost = { icon = "vote", tone = "brick" }
 term = { icon = "laurels", tone = "sage" }
@@ -142,7 +146,14 @@ mod = "../party"
 # whose answer can go wrong by chance, the words for each outcome: as hoped, then gone wrong.
 [play.events]
 mod = "../events"
-outcomes = { events_by_election = ["Seat held", "Seat lost"], events_donor = ["Kept quiet", "It came out"] }
+outcomes = { events_by_election = ["Seat held", "Seat lost"], events_donor = ["Kept quiet", "It came out"], opposition_challenge = ["It worked", "It backfired"] }
+
+# Stage S39: the opposition acts (models/uk/opposition, a mod written by tools/uk/opposition.py), which a
+# game of this scenario runs with after the events: its questions join their deck. `see` gives, for
+# each subject of a campaign (its pennant's key), the statistic on the board its card opens.
+[play.opposition]
+mod = "../opposition"
+see = { opposition_waiting_list = "waiting_list", opposition_crime = "crime_incidents", opposition_cost_of_living = "consumer_inflation_annual", opposition_borrowing = "budget_balance", opposition_net_migration = "net_migration_annual", opposition_homes_built = "homes_built", opposition_unemployment = "unemployment_rate", opposition_tax = "tax_burden" }
 
 # Stage S5.5: the politics panel and election night.
 [play.politics]
@@ -183,6 +194,8 @@ approval_causes = [
   { row = "approval_part_conditions" },
   { row = "approval_part_scandals" },
   { row = "approval_part_pledges" },
+  # Stage S39: the opposition's campaigns (models/uk/opposition); a game without the mod has no such row.
+  { row = "opposition_approval" },
 ]
 
 # Stage S13.2: the board, the game's one screen. Read by the client only; the engine

@@ -33,6 +33,7 @@ A monthly stock-flow model of the UK economy and public finances in model format
 | `cabinet/` | Stage S35: the cabinet, a mod the 2025 scenario's `[play.cabinet]` adds in the game: seven posts, thirteen ministers, their ability, side and loyalty, resignations and reshuffles (`POLICIES.md`, "The cabinet") | Written by `tools/uk/cabinet.py`, called by `tools/uk/calibrate.py` |
 | `party/` | Stage S36: the party's base, a mod the 2025 scenario's `[play.party]` adds in the game, after the cabinet: each party's base groups and place on each stance, your party's standing, rebels on bills, the base's part of the capital and a leadership challenge (below, "The party's base") | Written by `tools/uk/party_base.py`, called by `tools/uk/calibrate.py` |
 | `events/` | Stage S38: more questions, a mod the 2025 scenario's `[play.events]` adds in the game, after the party: 29 questions and the pacing of all of them (below, "More questions") | Written by `tools/uk/events.py`, called by `tools/uk/calibrate.py` |
+| `opposition/` | Stage S39: the opposition, a mod the 2025 scenario's `[play.opposition]` adds in the game, after the events: a named leader, a campaign on one subject at a time that moves your approval, and three questions in the events' deck (below, "The opposition") | Written by `tools/uk/opposition.py`, called by `tools/uk/calibrate.py` |
 | `group_laws.toml` | What each law moved from its 2024 setting does to each group now, one row a law; the rest of the standing (answers); and approval per unit of utility. Named in the 2025 scenario's `[play.web]` | Written by `tools/uk/group_laws.py`, called by `tools/uk/calibrate.py` |
 | `STATISTICS.md` | Stage S15.2: the statistics audit (below) | `python tools/uk/audit.py` |
 | `statistics.toml` | Stage S14.5: homelessness and productivity; stage S15.2: twelve more (below, and `POLICIES.md`) | Copied from `tools/uk/template/statistics.toml` by `tools/uk/calibrate.py` |
@@ -444,6 +445,41 @@ element it names moves the way its text says.
 | A heatwave | country | June to August; emissions above their path | Reservoirs: public investment 1% for a year. Cool the schools and care homes: procurement 0.3% for three months, over 65s more pleased. Bans and slow trains: confidence 2 points lower and over 50s less pleased for three months |
 | A council goes bust | country | local services worse, homelessness | Bail out: procurement 0.2% for a year. Council tax: the cities less pleased. Commissioners: 6 capital, council services 3% worse for a year |
 | A house builder goes bust | country | homes built below 2024's, mortgage rates above 4% | Finish the homes: public investment 1% and homes 3% for a year. Deposits: subsidies 2% for six months. The market: homes 4% fewer, the young less pleased |
+
+## The opposition (stage S39)
+
+`opposition/` is a mod, added only by the game, so the recorded runs are the model without it.
+`tools/uk/opposition.py` says each rule and its size; every size is a judgement.
+
+- **The leader.** The largest party with seats out of government leads the opposition. Each
+  party has an invented leader (the dim `opposition_leader`): Rachel Thorne (centre-left), Edward
+  Hale (centre-right), Imogen Shaw (liberal), Craig Dunmore (populist right), Maya Ellison (green),
+  Fraser Lennox (Scottish nationalist), Rhian Morgan (Welsh nationalist).
+- **The campaign.** From the fourth month the opposition always runs one campaign, on one of
+  eight subjects, for 6 to 9 months, then picks again. Each subject follows a statistic, and a
+  step is how far it must move to count: the NHS waiting list (5%), crime (3%), inflation (1
+  point), borrowing (1 point of GDP), net migration (10%), homes built (8% fewer), unemployment
+  (half a point) and the tax burden (0.4 points). Each subject weighs 0.4 in the pick, and 2 more
+  for each step its statistic has got worse since the election (three at most); the subject just
+  run is left out.
+- **What it costs.** Each month the campaign's score is half the steps its statistic has moved
+  since the campaign began and half since the election (between −1 and 1). Worse costs up to
+  0.25 points of approval a month, better gains up to 0.15; one campaign moves at most 2.5 points
+  down and 1 up. When it ends, what it moved fades over 6 months. The points become a term of your
+  party's utility, and `opposition_approval` gives them back as a cause of approval ("Opposition
+  campaign").
+- **Stops.** A scandal in the opposition's party stops its campaign, and the next starts 3 months
+  later; an election stops it too. While your party does not govern no campaign runs.
+- **Questions** (in the events' deck, paced by it):
+
+| Question | Comes | Answers |
+|---|---|---|
+| The opposition attacks | months 3 to 5 of a campaign whose statistic stands worse; again only 30 months on | Announce money for it: procurement 0.6% higher for a year, half a point of approval back, the campaign costs half as much for the rest of its run. Attack their record: 8 capital, party +4, a point of approval back, or a point lost if it backfires (the risk is 30% at 34% approval, 2 points more for each point less, 15% to 60%). Say nothing |
+| The opposition's offer to pensioners | the last year before the election (not the last 2 months); one offer a term, more often when the opposition is the centre-right or populist right | Match: benefits 1% higher for good. Say it cannot be paid for: 10 capital, over 65s think a little less of the government until the election. Ignore it: they think less of it |
+| The opposition's offer to renters | as above, more often when the opposition is the liberals or the greens | Match: public investment 2% higher for good, homes 5% more. Say it cannot be paid for: 10 capital, under 35s a little less. Ignore it: they think less of it |
+
+`tests/test_opposition.py` plays 12 terms with random answers. A term left alone ends with your
+approval at the election 0.7 points lower on average than without the mod (8 seeds; 1.8 at most).
 
 ## The party's base (stage S36)
 

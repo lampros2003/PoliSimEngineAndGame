@@ -1233,6 +1233,46 @@ The client takes `--params=name=value,...` on the command line and sets those pa
 game opens (a model without one leaves it). The checks that play months for something else pass
 `--params=events_pace_first=0,events_pace_step=0`, the deck at rest (`tools/check_client.py`, `REST`).
 
+## The opposition (stage S39)
+
+A scenario whose `[play.opposition]` names a mod plays with it, after the events (the UK:
+`models/uk/opposition`, written by `tools/uk/opposition.py`), whose deck its questions join. The
+model holds all of it, and the client reads it with `latest()` and the catalogue's dims
+(`client/scripts/opposition.gd`, `read`): `opposition_party` (the largest party with seats out of
+government, its place among the blocs), its leader's name (the label of that place in the dim
+`opposition_leader`), its share in the polls (`[play.politics] intention`), and the campaign:
+`opposition_subject_new` (its subject from next month, from 1, in the dim `opposition_topic`),
+`opposition_value_<s>` (the statistic), `opposition_base_<s>` (its value at the election),
+`opposition_worse_<s>`, `opposition_shown_moved` (the approval moved so far) and
+`opposition_months_left`. `read` gives nothing while your party does not govern.
+
+- **The pennant.** A campaign is the situation `opposition_<s>`, "Opposition campaign: NHS waiting
+  list", in the bad tone. `[play.opposition] see` maps each to the node its statistic stands for
+  (`waiting_list`, and `budget_balance` for borrowing). It opens the campaign's card: headed
+  "Opposition campaign" and the subject, with the megaphone; the headline's line ends with the
+  month the campaign ends ("since March 2025 · until December 2025"); under the head, the leader
+  (the party's colour, the name, the party) and three tiles: "At the election", the last month
+  played ("July 2025", in the bad or good tone as the statistic stands against the election) and
+  "Approval so far" ("−0.35 pts").
+- **The Parliament sheet.** Under your party's block, "Leader of the Opposition": the leader, "In the
+  polls" and "Campaign", a link (`campaign_link`) to the campaign's card. The causes of approval
+  (`[play.politics] approval_causes`) gain the row `opposition_approval`, "Opposition campaign",
+  on the sheet and in the month's report.
+- **The questions.** Three, of kind "opposition", numbered after the events' own for
+  `events_force`: `opposition_challenge` ("The opposition attacks", in the middle of a campaign
+  whose statistic is worse), `opposition_offer_pensions` and `opposition_offer_rents` (in the last
+  year before the election, one a term). Their stated figures are named as the events' are
+  (`<q>_party_<k>`, `_capital_<k>`, `_chance_<k>`, "Risk"), so the sheet and the report read them
+  the same way (`_deck_question`). The minister line names the leader ("**Edward Hale**, Leader of
+  the Opposition · Centre-right", and for the challenge "· Campaign: Unemployment").
+
+The check is `client/tests/opposition_check.gd`. It forces the subject
+(`--params=opposition_force_subject=7`, unemployment) with the deck at rest, and finds the
+pennant by the fourth month, the card's figures as the model has them, the leader and the
+campaign on Parliament, the causes row at the model's figure, and every answer to the three
+questions with no answer beaten everywhere and each report as its sheet said. The checks at
+rest (`REST`) run with the campaigns, which leave the deck's pace alone.
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -1496,7 +1536,7 @@ without opening anything; `active_mods()` and `mod_notes()` describe the game in
 `loaded` event adds `missing_mods`, and, when the save was made with other model files,
 `migrated` with what was `carried`, `reset`, `clamped`, `dropped` and `renamed` (stage
 S7.0). Stage S35: a mod the scenario's `[play.cabinet]` adds is marked `play` in `active_mods()`
-(stage S36: and `[play.party]`'s; stage S38: and `[play.events]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
+(stage S36: and `[play.party]`'s; stage S38: and `[play.events]`'s; stage S39: and `[play.opposition]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
 
 Stage S32: `open_seeded(scenario_path, mods, language, seed)` opens a game with a seed of its own (the
 engine's `Session::open_seeded`), and the save keeps it; `scenarios(base)` leaves out a scenario
