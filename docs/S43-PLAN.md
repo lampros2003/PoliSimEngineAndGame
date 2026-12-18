@@ -840,3 +840,13 @@ line passes by about 7. A Labour referendum after a lost vote stopped Brexit in 
 11 goldens the same (2017's not re-recorded), the client built, 48 client checks. The new checks
 add about 155 seconds of Python (`test_brexit`, a group of its own) and about 136 seconds of
 client checks. `models/uk` and its goldens are unchanged.
+
+## Verified (S43.3)
+
+Run on the tree with the S44 arrows merged in, 2026-12-18:
+
+- `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
+- The Python tests pass (382, 1 skipped). `test_brexit` has 8 tests.
+- All 11 goldens are the same.
+- All 48 client checks pass, with `brexit_check` for both sides.
+- The question sheets, the vote report and the endings were looked at in pictures.
