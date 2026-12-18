@@ -1,9 +1,11 @@
 """More questions at a steady pace (stage S38, models/uk/events, a mod written by tools/uk/events.py).
 
 Over 24 games of a term (seeds 1000 to 1023, three pledges drawn for each, every question answered
-at random as it comes) the tests hold the pace: about two months in three bring a question, a run
-of quiet months is rarely longer than three, two questions in a month are rare and three never
-come; terms differ in which questions they bring; and each question comes only when its trigger
+at random as it comes) the tests hold the pace: stage S40, about one month in three or four brings
+a question (14 to 21 a term, the model's own included), a run of quiet months is never longer than
+seven, two questions in a month are rare and three never come; terms differ in which questions
+they bring. Over the same games and 24 more at the busier pace of stage S38 (where every question
+comes in some game), each question comes only when its trigger
 holds (the conference in September, a heatwave in summer, a pledge's review only from halfway
 through the term and only when that pledge is made and off course, once a pledge and twice a term
 at most, a pact only after rebels put a vote at risk in the last year, a royal commission or a
@@ -35,15 +37,17 @@ SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
 UK = ROOT / "models" / "uk"
 MODS = [UK / "cabinet", UK / "party", UK / "events"]
 SEEDS = range(1000, 1024)
+# Stage S40: the pace of stage S38, two months in three: the games at it bring every question.
+BUSY = {"events_pace_first": 0.45, "events_pace_step": 0.3}
 MONTHS = 54  # a term: the election is in July 2029, the 55th month
 PLEDGE_KEYS = [p[0] for p in PLEDGES]
 
 
-def play(model: Model, scenario, seed: int, rows_kept=()) -> dict:
+def play(model: Model, scenario, seed: int, rows_kept=(), extra=None) -> dict:
     """A term with three pledges drawn by the seed and every question answered at random as it
     comes: {month: [questions put]}, the rows (only `rows_kept` of each) and the pledges."""
     rng = random.Random(seed)
-    params = dict(scenario.params)
+    params = {**scenario.params, **(extra or {})}
     pledges = rng.sample(PLEDGE_KEYS, 3)
     for k in pledges:
         params[f"pledge_{k}"] = True
@@ -83,31 +87,34 @@ class Events(unittest.TestCase):
         kept += [f"pledge_{k}_on_course" for k in PLEDGE_KEYS] + ["pledge_judged"]
         cls.games = [play(cls.model, cls.scenario, seed, kept) for seed in SEEDS]
         cls.paces = [pace(g) for g in cls.games]
+        cls.busy = [play(cls.model, cls.scenario, seed, kept, BUSY) for seed in SEEDS]
         before = Model(SCENARIO, mods=MODS[:2])
         cls.before = [pace(play(before, cls.scenario, seed)) for seed in SEEDS]
 
     # ------------------------------------------------------------------ the pace
 
-    def test_two_months_in_three_bring_a_question(self):
+    def test_one_month_in_three_or_four_brings_a_question(self):
+        # Stage S40: the owner asked for fewer, "about every 4 months"; it was two months in three.
         asked = statistics.mean(1 - p["quiet"] / MONTHS for p in self.paces)
         was = statistics.mean(1 - p["quiet"] / MONTHS for p in self.before)
-        self.assertGreater(asked, 0.58, asked)
-        self.assertLess(asked, 0.75, asked)
-        self.assertLess(was, 0.3, was)  # the game before: about a month in four
+        self.assertGreater(asked, 0.24, asked)
+        self.assertLess(asked, 0.36, asked)
+        self.assertLess(was, 0.25, was)  # the game before: under a month in four
         questions = statistics.mean(p["questions"] for p in self.paces)
-        self.assertGreater(questions, 30, questions)
-        self.assertLess(questions, 42, questions)
+        self.assertGreater(questions, 14, questions)
+        self.assertLess(questions, 21, questions)
 
     def test_quiet_runs_are_short(self):
+        # Stage S40: the deck fills the quiet the model's own questions leave; it waited for none.
         longest = [p["longest"] for p in self.paces]
-        self.assertLessEqual(max(longest), 5, longest)
-        self.assertLessEqual(sum(1 for n in longest if n > 3), len(longest) // 6, longest)
-        self.assertGreaterEqual(statistics.mean(p["longest"] for p in self.before), 7)
+        self.assertLessEqual(max(longest), 7, longest)
+        self.assertLessEqual(statistics.mean(longest), 6.5, longest)
+        self.assertGreaterEqual(statistics.mean(p["longest"] for p in self.before), 9)
 
     def test_no_flood(self):
         self.assertEqual(sum(p["three"] for p in self.paces), 0)
         self.assertLessEqual(statistics.mean(p["two"] for p in self.paces), 3.0)
-        for game in self.games:
+        for game in self.games + self.busy:
             for month, names in game["asked"].items():
                 new = [n for n in names if n.startswith("events_")]
                 self.assertLessEqual(len(new), 1, (month, names))
@@ -118,7 +125,7 @@ class Events(unittest.TestCase):
         # Stage S40: a month that starts with two things the cabinet and the party ask (an empty
         # post, a minister who may resign, a challenge to come) gets no question from the deck.
         busy = 0
-        for game in self.games:
+        for game in self.games + self.busy:
             for t, row in enumerate(game["rows"]):
                 if row["events_asking"] >= 2:
                     busy += 1
@@ -133,7 +140,7 @@ class Events(unittest.TestCase):
                               for a, b in itertools.combinations(self.before, 2))
         self.assertLess(common, 0.58, common)
         self.assertLess(common, was - 0.08, (common, was))
-        seen = set().union(*(p["set"] for p in self.paces))
+        seen = set().union(*(pace(g)["set"] for g in self.busy))  # stage S40: at the busier pace
         for q in QUESTIONS:
             with self.subTest(question=q["name"]):
                 self.assertIn(f"events_{q['name']}", seen)
@@ -142,7 +149,7 @@ class Events(unittest.TestCase):
 
     def opened(self, name: str):
         """(game, the row of the month before it was put) for each time the question came."""
-        for game in self.games:
+        for game in self.games + self.busy:
             for row in game["rows"]:
                 if row[f"events_{name}_open"] and not self.before_open(game, row, name):
                     yield game, row
@@ -179,7 +186,7 @@ class Events(unittest.TestCase):
             if subject_of(q):
                 subjects.setdefault(subject_of(q), set()).add(f"events_{q['name']}")
         reviews = {f"events_review_{k}" for k in PLEDGE_KEYS}
-        for game in self.games:
+        for game in self.games + self.busy:
             put = [n for names in game["asked"].values() for n in names]
             with self.subTest(pledges=game["pledges"]):
                 self.assertLessEqual(sum(1 for n in put if n in reviews), 2)  # two reviews a term at most
@@ -264,7 +271,7 @@ class Events(unittest.TestCase):
         key = self.model.dims["cabinet_minister"].members[minister - 1]
         self.assertEqual(done[f"events_loyalty_{key}"], 12.0)
         asked, done = self.forced("events_trade_deal", 1)
-        self.assertEqual(done["events_capital_now"], -15.0)
+        self.assertEqual(done["events_capital_now"], -10.0)  # stage S40: 15 before; the deal now buys more for less
         asked, done = self.forced("events_conference", 1)
         self.assertEqual(done["events_party_now"], 10.0)
 

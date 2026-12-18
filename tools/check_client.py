@@ -259,8 +259,6 @@ def all_checks() -> list[tuple[str, object]]:
     # Stage S36: the party's base: the Parliament sheet's block, rebels on a bill, the warning, the challenge.
     checks.append(("party_check", plain("party_check", UK + REST)))
     checks.append(("events_check", plain("events_check", UK)))  # stage S38
-    # Stage S39: the opposition: the campaign's pennant and card, the leader on Parliament, its questions.
-    checks.append(("opposition_check", plain("opposition_check", UK)))
     checks.append(("budget_dump", budget_check))
     # Stage S14.1: the speed budget, measured and asserted. Run last and alone.
     checks.append(("perf_check", plain("perf_check", UK)))

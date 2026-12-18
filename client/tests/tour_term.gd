@@ -5,9 +5,8 @@ extends SceneTree
 ## point where the game asks something of the player or tells them something, and a LOG.md of each
 ## month, into DIR (user://tour_term if none is given). Beside tour.gd, which photographs screens.
 ##
-## Stage S40: with the events and the opposition too: it photographs the opposition's campaign card
-## the first time one runs and Parliament's block on the opposition, fills a post left empty as a
-## player would, and counts what asks the player each month without counting a question twice.
+## Stage S40: with the events too: it fills a post left empty as a player would, and counts what
+## asks the player each month without counting a question twice.
 ##
 ## Run from the repository's root (about 7 minutes; G is the Godot binary):
 ##   xvfb-run -a -s "-screen 0 2800x1600x24" $G --rendering-driver opengl3 --resolution 1366x768 \
@@ -356,27 +355,6 @@ func _after_month(now: int, reported: bool) -> void:
 		_most_flags = flags.size()
 	if now in [12, 24, 36, 48]:
 		await _shot(now, "board")
-	# Stage S40: the opposition's campaign: its card the first time one runs, and Parliament's block.
-	if not _campaign_seen:
-		for f in flags:
-			if str(f.get("key", "")).begins_with("situation_opposition_"):
-				_campaign_seen = true
-				main.strip.flag_pressed.emit(f)
-				await _open()
-				await _frames(10)
-				await _shot(now, "opposition-campaign-card", main.popup.is_open())
-				main.close_popup()
-				await _settle()
-				main._parliament_button.pressed.emit()
-				await _open()
-				var scroll: Array = main.politics.find_children("*", "ScrollContainer", true, false)
-				if not scroll.is_empty():
-					(scroll[0] as ScrollContainer).scroll_vertical = 100000
-				await _frames(10)
-				await _shot(now, "parliament-opposition", main.overlay_open() == "parliament")
-				main.close_overlay()
-				await _settle()
-				break
 	if _pledge_sheet_open():
 		await _pick_pledges("pledge-choice-again")
 
@@ -497,7 +475,6 @@ func _log_month(now: int, reported: bool, rows: int, titles: Array) -> void:
 var _decide: Array = []
 var _month_asks := 0
 var _filled := 0
-var _campaign_seen := false
 var _approval: PackedStringArray = []
 var _approval_shots := 0
 var _things: Array = []

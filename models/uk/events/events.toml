@@ -68,16 +68,16 @@ unit = "1"
 value = 2
 
 [param.events_pace_first]
-doc = "The chance the deck puts a question in the month after one was put"
+doc = "The chance the deck puts a question in the month after one was put; below nought, the deck waits for quiet months first"
 type = "real"
 unit = "1"
-value = 0.45
+value = -0.45
 
 [param.events_pace_step]
 doc = "How much that chance grows for each month in a row with no question"
 type = "real"
 unit = "1"
-value = 0.3
+value = 0.2
 
 [param.events_pace_most]
 doc = "The most that chance can be"
@@ -306,7 +306,7 @@ doc = "The chance the deck puts a question next month"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(months_elapsed >= events_first_month, min(events_pace_first + events_pace_step * events_quiet, events_pace_most), 0.0)"
+expr = "select(months_elapsed >= events_first_month, clamp(events_pace_first + events_pace_step * events_quiet, 0.0, events_pace_most), 0.0)"
 
 # ---------------------------------------------------------------- what the questions read
 
@@ -1494,7 +1494,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "3.0"
+expr = "5.0"
 
 [var.events_bench_ask_party_2]
 label = "Party"
@@ -1521,7 +1521,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_bench_ask_age == 0, select(events_bench_ask_choice == 1, 3.0, select(events_bench_ask_choice == 2, -2.0, select(events_bench_ask_choice == 3, 0.0, 0.0))), 0.0)"
+expr = "select(events_bench_ask_age == 0, select(events_bench_ask_choice == 1, 5.0, select(events_bench_ask_choice == 2, -2.0, select(events_bench_ask_choice == 3, 0.0, 0.0))), 0.0)"
 
 [var.events_bench_ask_capital_1]
 label = "Political capital"
@@ -2771,7 +2771,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "-1.125"
+expr = "-0.75"
 
 [var.events_pledge_attack_election_3]
 label = "Each pledge missed at the election"
@@ -2789,7 +2789,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_pledge_attack_age == 0, select(events_pledge_attack_choice == 1, -2.25, select(events_pledge_attack_choice == 2, -1.125, select(events_pledge_attack_choice == 3, -1.5, 0.0))), 0.0)"
+expr = "select(events_pledge_attack_age == 0, select(events_pledge_attack_choice == 1, -2.25, select(events_pledge_attack_choice == 2, -0.75, select(events_pledge_attack_choice == 3, -1.5, 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- Tax receipts above forecast
 
@@ -2816,7 +2816,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "-15.0"
+expr = "-10.0"
 
 [var.events_trade_deal_capital_2]
 label = "Political capital"
@@ -2825,7 +2825,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "-6.0"
+expr = "-4.0"
 
 [var.events_trade_deal_capital_3]
 label = "Political capital"
@@ -2843,7 +2843,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_trade_deal_age == 0, select(events_trade_deal_choice == 1, -15.0, select(events_trade_deal_choice == 2, -6.0, select(events_trade_deal_choice == 3, 0.0, 0.0))), 0.0)"
+expr = "select(events_trade_deal_age == 0, select(events_trade_deal_choice == 1, -10.0, select(events_trade_deal_choice == 2, -4.0, select(events_trade_deal_choice == 3, 0.0, 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- A royal commission
 
@@ -3142,7 +3142,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "-12.0"
+expr = "-10.0"
 
 [var.events_hospital_trust_capital_done]
 label = "Political capital"
@@ -3151,7 +3151,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_hospital_trust_age == 0, select(events_hospital_trust_choice == 1, 0.0, select(events_hospital_trust_choice == 2, 0.0, select(events_hospital_trust_choice == 3, -12.0, 0.0))), 0.0)"
+expr = "select(events_hospital_trust_age == 0, select(events_hospital_trust_choice == 1, 0.0, select(events_hospital_trust_choice == 2, 0.0, select(events_hospital_trust_choice == 3, -10.0, 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- A tech firm cuts jobs
 
@@ -3780,8 +3780,8 @@ effect = { government_standing = "{base} + select(events_pledge_attack_age < 6, 
 [[dilemma.events_pledge_attack.option]]
 name = "admit"
 label = "Admit it is behind"
-doc = "Voters think a little less of the government for six months. Each pledge still off course at the election then costs a quarter less"
-effect = { government_standing = "{base} - select(events_pledge_attack_age < 6, 0.01, 0.0)", events_promised = "select(months_since_election > events_pledge_attack_age, -0.5, {base})" }
+doc = "Voters think a little less of the government for six months. Each pledge still off course at the election then costs half as much"
+effect = { government_standing = "{base} - select(events_pledge_attack_age < 6, 0.01, 0.0)", events_promised = "select(months_since_election > events_pledge_attack_age, -1.0, {base})" }
 
 [[dilemma.events_pledge_attack.option]]
 name = "blame"
@@ -3826,14 +3826,14 @@ again_after = 36
 [[dilemma.events_trade_deal.option]]
 name = "full"
 label = "Push for a full deal"
-doc = "Exports are 0.5% higher for good. Their farm goods come in: farmers think less of the government for a year"
-effect = { exports = "round({base} * 1.005)", government_standing = "{base} - select(events_trade_deal_age < 12, 0.03 * group_member[group: farmers], 0.0)" }
+doc = "Exports are 1.5% higher for good. Their farm goods come in: farmers think less of the government for a year"
+effect = { exports = "round({base} * 1.015)", government_standing = "{base} - select(events_trade_deal_age < 12, 0.03 * group_member[group: farmers], 0.0)" }
 
 [[dilemma.events_trade_deal.option]]
 name = "small"
 label = "A smaller deal"
-doc = "Exports are 0.2% higher for good. Farm goods are left out"
-effect = { exports = "round({base} * 1.002)" }
+doc = "Exports are 0.6% higher for good. Farm goods are left out"
+effect = { exports = "round({base} * 1.006)" }
 
 [[dilemma.events_trade_deal.option]]
 name = "later"
@@ -3876,14 +3876,14 @@ name = "young"
 label = "Aim it at the young"
 doc = "Voters under 35 think better of the government for a year. Voters of 65 and over feel passed over"
 months = 12
-effect = { government_standing = "{base} + select(type_age <= 1, 0.03, select(type_age == 4, -0.01, 0.0))" }
+effect = { government_standing = "{base} + select(type_age <= 1, 0.11, select(type_age == 4, -0.01, 0.0))" }
 
 [[dilemma.events_campaign.option]]
 name = "older"
 label = "Aim it at pensioners"
 doc = "Voters of 65 and over think better of the government for a year. Voters under 35 feel passed over"
 months = 12
-effect = { government_standing = "{base} + select(type_age == 4, 0.03, select(type_age <= 1, -0.01, 0.0))" }
+effect = { government_standing = "{base} + select(type_age == 4, 0.11, select(type_age <= 1, -0.01, 0.0))" }
 
 [[dilemma.events_campaign.option]]
 name = "none"
@@ -3931,9 +3931,9 @@ effect = { treatments = "{base} * 0.98", government_standing = "{base} - select(
 [[dilemma.events_hospital_trust.option]]
 name = "team"
 label = "Send in a rescue team"
-doc = "Managers from outside take over. Hospitals treat 1% more patients for a year. Public sector workers think less of the government for six months"
+doc = "Managers from outside take over. Hospitals treat 3% more patients for a year. Public sector workers think less of the government for six months"
 months = 12
-effect = { treatments = "{base} * 1.01", government_standing = "{base} - select(events_hospital_trust_age < 6, 0.02 * group_member[group: public_sector], 0.0)" }
+effect = { treatments = "{base} * 1.03", government_standing = "{base} - select(events_hospital_trust_age < 6, 0.02 * group_member[group: public_sector], 0.0)" }
 
 [dilemma.events_tech_layoffs]
 label = "A tech firm cuts jobs"

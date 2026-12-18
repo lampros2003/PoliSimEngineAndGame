@@ -39,12 +39,14 @@ nothing.
 
 ## Asked in the session, not on the page
 
-- 23. Whether the cap on the borrowing penalty is the right size (`docs/S37-PLAN.md`): the
-  most that borrowing above the last election's can cost is about 7 points of approval.
-- 24. How often questions come (`docs/S38-PLAN.md`): about two months in three now, 30 to 42
+- 23. Decided in stage S40: the owner chose a higher cap on the borrowing penalty. Up to two
+  points of output above the election's level it costs what it did (about 7 points of approval at
+  most); past that it grows, to about 16 points at four and a half.
+- 24. Decided in stage S40: the owner chose fewer questions, about one month in three or four
+  (about 17 a term). It was (`docs/S38-PLAN.md`): about two months in three, 30 to 42
   a term. Fewer or more is one parameter set.
-- 25. Whether the opposition's campaign is the right size (`docs/S39-PLAN.md`): one campaign
-  can cost 2.5 points of approval and gain 1.
+- 25. Decided in stage S40: the owner had the opposition of stage S39 taken out as needlessly
+  complex. Its look-ahead rule stays.
 
 ## Settled
 

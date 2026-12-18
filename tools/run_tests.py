@@ -29,6 +29,7 @@ GROUPS = [
     ["test_beliefs"],
     ["test_generated", "test_break_files"],
     ["test_uk", "test_policies"],
+    ["test_deck_balance"],  # stage S40: plays many terms, the careful ones looking ahead; on its own
 ]
 
 

@@ -106,7 +106,8 @@ THREE_YEARS = 37
 
 
 class Cap(unittest.TestCase):
-    """Stage S37: the most borrowing can cost with any kind of voter is vote_finances_most."""
+    """Stage S37: the most borrowing can cost with any kind of voter is vote_finances_most. Stage
+    S40: while borrowing has risen by no more than vote_finances_from; past it, see below."""
 
     def test_large_unfunded_tax_cuts_bottom_out(self):
         sim, rows = run(TAX_CUTS, steps=THREE_YEARS)
@@ -123,6 +124,32 @@ class Cap(unittest.TestCase):
         self.assertLess(mean_finances(sim), -0.3)
         self.assertGreater(last["approval_part_finances"], -0.07)
         self.assertLess(last["approval_part_finances"], -0.05)
+
+    def test_reckless_borrowing_can_sink_a_government(self):
+        """Stage S40: past two points of output the limit deepens, to vote_finances_worst at five.
+        Cutting the basic rate and VAT to 10% raises borrowing by about four and a half points in
+        four years: it then costs about 16 points of approval (8 under the old cap), and no kind
+        of voter is marked down by more than the deepened limit."""
+        symbols = model().symbols
+        most, worst = symbols["vote_finances_most"].spec["value"], symbols["vote_finances_worst"].spec["value"]
+        low, high = symbols["vote_finances_from"].spec["value"], symbols["vote_finances_reckless"].spec["value"]
+        self.assertEqual((most, worst, low, high), (0.4, 1.0, 0.02, 0.05))
+        reckless = (("basic_rate", 0.10), ("vat_rate", 0.10))
+        sim, rows = run(reckless, steps=49)
+        last = rows[-1]
+        rise = last["borrowing_smoothed"] - last["borrowing_at_election"]
+        self.assertGreater(rise, 0.04)
+        limit = most + (worst - most) * min(max((rise - low) / (high - low), 0.0), 1.0)
+        self.assertAlmostEqual(min(sim.column("voter_finances")), -limit, places=12)
+        sim_off = Simulation(model(), seed=SEED, params={**PARAMS, "vote_finances_effect": 0.0},
+                             commands=sim.commands)
+        sim_off_rows = sim_off.run(49)
+        cost = sim_off_rows[-1]["own_support"] - last["own_support"]
+        self.assertGreater(cost, 0.13)
+        self.assertLess(cost, 0.19)
+        old = Simulation(model(), seed=SEED, params={**PARAMS, "vote_finances_worst": most}, commands=sim.commands)
+        old_cost = sim_off_rows[-1]["own_support"] - old.run(49)[-1]["own_support"]
+        self.assertLess(old_cost, 0.09)  # under the old cap about 8 points at most
 
     def test_a_balanced_course_is_unchanged_to_the_last_digit(self):
         _, capped = run()

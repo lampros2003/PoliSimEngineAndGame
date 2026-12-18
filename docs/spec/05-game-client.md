@@ -942,7 +942,7 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   sheet as it is when it works, the chance column gives the odds, and the answer's words say what
   going wrong costs. When it goes wrong in play (`<question>_lost`), the report of the sheet's
   month gives the answer's part as the sheet said it, then a line of its own, the outcome's words
-  and the odds ("It backfired  34% chance"), and under it what going wrong did to each figure. The capital column is each answer's change in the model's `capital_earned` in
+  and the odds ("It came out  34% chance"), and under it what going wrong did to each figure. The capital column is each answer's change in the model's `capital_earned` in
   the first month (a cost is negative), in whole figures. An answer that costs more capital than
   is left, with the bills waiting paid, has its cost in bold red and its button off, and the capital
   column's heading gets a second line with what is left ("6.0 left"); when every answer would, none is marked. The other buttons work at once. An answer is
@@ -1201,8 +1201,11 @@ pledges (a review of each pledge off course halfway through, an attack from the 
 a windfall), openings that cost political capital, and the country (each tied to a figure).
 
 - **Pacing.** The mod paces all questions, its own and the model's. A month with no question
-  raises the chance of one next month (`events_pace`: 0.45 after a month with a question, then
-  0.3 more for each quiet month, at most 0.95; `events_quiet` counts the quiet months). Only a
+  raises the chance of one next month (`events_pace`: `events_pace_first` after a month with a
+  question, then `events_pace_step` more for each quiet month, at most 0.95 and never below
+  nought; `events_quiet` counts the quiet months). Stage S40: fewer questions, −0.45 and 0.2 (they
+  were 0.45 and 0.3): the deck waits three quiet months, then fills the quiet, so a term brings
+  about 17 questions in all, a month in three or four, and no quiet run longer than about 6. Only a
   month the model's own questions leave empty draws. The mod draws one
   of its questions by weight (`events_pick`); a question's weight follows its figures (the
   waiting list for the Health Secretary's bid, capital for a summit deal). No question of the
@@ -1233,7 +1236,7 @@ a windfall), openings that cost political capital, and the country (each tied to
   by-election not in the last six months; and no two questions on one subject in a term
   (`events_subject_<s>`: the NHS's money, a costly bill, the party against business; any other
   question is its own subject), the same question again only 30 months on (`AGAIN_IN_TERM`;
-  the conference comes each September).
+  the conference may come each September).
 - **No answer best everywhere.** Each strong answer has a cost on the sheet: capital, the Budget,
   a minister's loyalty, the party or a group's view of the government.
 - **The report** under each answer gives what it did: "Party +8", "Marsh loyalty +5",
@@ -1247,54 +1250,9 @@ The client takes `--params=name=value,...` on the command line and sets those pa
 game opens (a model without one leaves it). The checks that play months for something else pass
 `--params=events_pace_first=0,events_pace_step=0`, the deck at rest (`tools/check_client.py`, `REST`).
 
-## The opposition (stage S39)
-
-A scenario whose `[play.opposition]` names a mod plays with it, after the events (the UK:
-`models/uk/opposition`, written by `tools/uk/opposition.py`), whose deck its questions join. The
-model holds all of it, and the client reads it with `latest()` and the catalogue's dims
-(`client/scripts/opposition.gd`, `read`): `opposition_party` (the largest party with seats out of
-government, its place among the blocs), its leader's name (the label of that place in the dim
-`opposition_leader`), its share in the polls (`[play.politics] intention`), and the campaign:
-`opposition_subject_new` (its subject from next month, from 1, in the dim `opposition_topic`),
-`opposition_value_<s>` (the statistic), `opposition_base_<s>` (its value at the election),
-`opposition_worse_<s>`, `opposition_shown_moved` (the approval moved so far) and
-`opposition_months_left`. `read` gives nothing while your party does not govern.
-
-- **The pennant.** A campaign is the situation `opposition_<s>`, "Opposition campaign: NHS waiting
-  list", in the bad tone. `[play.opposition] see` maps each to the node its statistic stands for
-  (`waiting_list`, and `budget_balance` for borrowing). It opens the campaign's card: headed
-  "Opposition campaign" and the subject, with the megaphone; the headline's line ends with the
-  month the campaign ends ("since March 2025 · until December 2025"); under the head, the leader
-  (the party's colour, the name, the party) and three tiles: "At the election", the last month
-  played ("July 2025", in the bad or good tone as the statistic stands against the election) and
-  "Approval so far" ("−0.35 pts").
-- **The Parliament sheet.** Under your party's block, "Leader of the Opposition": the leader, "In the
-  polls" and "Campaign", a link (`campaign_link`) to the campaign's card. The causes of approval
-  (`[play.politics] approval_causes`) gain the row `opposition_approval`, "Opposition campaign",
-  on the sheet and in the month's report.
-- **The questions.** Three, of kind "opposition", numbered after the events' own for
-  `events_force`: `opposition_challenge` ("The opposition attacks", in the middle of a campaign
-  whose statistic is worse), `opposition_offer_pensions` and `opposition_offer_rents` (in the last
-  year before the election, one a term). Their stated figures are named as the events' are
-  (`<q>_party_<k>`, `_capital_<k>`, `_chance_<k>`, "Risk"), so the sheet and the report read them
-  the same way (`_deck_question`). The minister line names the leader ("**Edward Hale**, Leader of
-  the Opposition · Centre-right", and for the challenge "· Campaign: Unemployment"). Stage S39
-  pass 2: the attack's lead names the subject ("attacks your record on unemployment",
-  `Opposition.lead`), from the words of the campaign's situation ("The opposition campaigns on
-  unemployment"); without a campaign it reads as the model words it.
-
-The check is `client/tests/opposition_check.gd`. It forces the subject
-(`--params=opposition_force_subject=7`, unemployment) with the deck at rest, and finds the
-pennant by the fourth month, the card's figures as the model has them, the leader and the
-campaign on Parliament, the causes row at the model's figure, and every answer to the three
-questions with no answer beaten everywhere and each report as its sheet said. Stage S39 pass 2:
-then from the save, a month or more on, it puts the attack until one backfires, and finds the
-sheet's figure under the answer and the backfire on a line of its own. The checks at
-rest (`REST`) run with the campaigns, which leave the deck's pace alone.
-
 ## A whole term, played with everything on (stage S40)
 
-A term was played with the pledges, the cabinet, the party, the events and the opposition on
+A term was played with the pledges, the cabinet, the party and the events on
 (`client/tests/tour_term.gd`, a tool). What it showed changed these. Where an older section
 differs, this holds:
 
@@ -1304,8 +1262,6 @@ differs, this holds:
   as before. A load puts it at once.
 - **An answer's pennant** shows for its first three months (`ANSWER_SHOWN`), "until <month>"; an
   answer for good, in its first month only. The report of its month and its sheet keep it.
-- **The strip's order** is what asks (questions, the cabinet, the party), the opposition's
-  campaign, the bad situations, the good, the answers.
 - **The month's report** reads by importance: Election, Approval, Bills, Your answers, Your
   pledges, Party, Cabinet, Situations, Political capital, Moved most, Question. A run cut short
   and a leadership vote lost still lead.
@@ -1314,6 +1270,13 @@ differs, this holds:
   holding near the top cost ("near the top −2.4", `party_capital_slowed`).
 - **Figures**: what a pledge missed costs at the election reads "−1.5 pts"; the party block's
   "Since start" reads "−8.6 pts".
+- **The balance of the deck** (pass 2). The owner chose fewer questions (pacing, above) and had
+  the opposition of stage S39 taken out. The deck's answers were then sized so that, against the
+  same courses with no deck, random answers cost at most about a point and careful ones gain about
+  half a point to a point and a half: admitting a pledge is behind halves what each pledge still
+  off course costs at the election, and each capital price buys something the player sees (a
+  campaign about half a point of approval while it runs; a full trade deal 1.5% more exports for
+  10 capital). `tests/test_deck_balance.py` holds it.
 
 ## Plates (stage S18.3)
 
@@ -1578,7 +1541,7 @@ without opening anything; `active_mods()` and `mod_notes()` describe the game in
 `loaded` event adds `missing_mods`, and, when the save was made with other model files,
 `migrated` with what was `carried`, `reset`, `clamped`, `dropped` and `renamed` (stage
 S7.0). Stage S35: a mod the scenario's `[play.cabinet]` adds is marked `play` in `active_mods()`
-(stage S36: and `[play.party]`'s; stage S38: and `[play.events]`'s; stage S39: and `[play.opposition]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
+(stage S36: and `[play.party]`'s; stage S38: and `[play.events]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
 
 Stage S32: `open_seeded(scenario_path, mods, language, seed)` opens a game with a seed of its own (the
 engine's `Session::open_seeded`), and the save keeps it; `scenarios(base)` leaves out a scenario

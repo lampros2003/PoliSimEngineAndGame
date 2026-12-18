@@ -160,7 +160,8 @@ Stages S0 to S39 are done, except what waits for the owner (`docs/DECISIONS.md` 
 open decision: the business decisions of S7, the licence pages, and questions from his play
 tests): `docs/PLAN.md` says where each stage stands and what is needed from him, and
 `docs/S3-PLAN.md` to `docs/S39-PLAN.md` hold their milestones. Stage S39 (2026-12-18) gave the opposition a named leader who campaigns on a figure
-that has got worse. Stage S38 (2026-12-18) added 29 questions about the cabinet, the party, the pledges and the country,
+that has got worse; stage S40 took that out again at the owner's word, and kept its rule that a
+look-ahead never shows how a roll will fall. Stage S38 (2026-12-18) added 29 questions about the cabinet, the party, the pledges and the country,
 and the question sheet now shows what each answer itself does. Stage S37 (2026-12-17) played a whole term, fixed what it showed and
 named approval's causes on screen. Stage S36 (2026-12-17) gave each party a base: the governing
 party's standing with its leader, rebels in the Commons, and a leadership challenge. Stage S35 (2026-12-17) added a cabinet: seven ministers whose ability

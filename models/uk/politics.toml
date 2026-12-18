@@ -424,10 +424,31 @@ value = 0.0
 # limit (about -1.1 by the fourth year of one played course); no kind of voter now marks the
 # government down for it by more than this.
 [param.vote_finances_most]
-doc = "The most the public finances can take from the governing blocs' utility with any kind of voter (a judgement: what a rise of two points of output costs a voter who weighs it as much as most do)"
+doc = "The most the public finances can take from the governing blocs' utility with any kind of voter while borrowing has risen by no more than vote_finances_from (a judgement: what a rise of two points of output costs a voter who weighs it as much as most do)"
 type = "real"
 unit = "1"
 value = 0.4
+
+# Stage S40: the owner wanted borrowing able to sink a government, as it can in life. Up to
+# vote_finances_from the limit is vote_finances_most, as before; past it the limit deepens in a
+# straight line to vote_finances_worst at vote_finances_reckless, and stays there.
+[param.vote_finances_from]
+doc = "The rise in smoothed borrowing since the election, as a share of output, past which the limit on what it costs deepens"
+type = "real"
+unit = "1"
+value = 0.02
+
+[param.vote_finances_reckless]
+doc = "The rise in smoothed borrowing since the election, as a share of output, at which the limit reaches vote_finances_worst"
+type = "real"
+unit = "1"
+value = 0.05
+
+[param.vote_finances_worst]
+doc = "The most the public finances can take from the governing blocs' utility with any kind of voter, at reckless borrowing (a judgement: enough to sink a government)"
+type = "real"
+unit = "1"
+value = 1.0
 
 # Utility for the government against the rise in smoothed borrowing since the last election,
 # in shares of output: 0.1 times the square of the rise in points, so half a point costs
@@ -438,7 +459,7 @@ value = 0.4
 kind = "curve"
 x_unit = "1"
 unit = "1"
-points = [{ x = -0.04, y = 0.12 }, { x = -0.02, y = 0.07 }, { x = 0.0, y = 0.0 }, { x = 0.0025, y = -0.00625 }, { x = 0.005, y = -0.025 }, { x = 0.0075, y = -0.05625 }, { x = 0.01, y = -0.1 }, { x = 0.0125, y = -0.15625 }, { x = 0.015, y = -0.225 }, { x = 0.0175, y = -0.30625 }, { x = 0.02, y = -0.4 }, { x = 0.025, y = -0.625 }, { x = 0.03, y = -0.9 }, { x = 0.04, y = -1.6 }]
+points = [{ x = -0.04, y = 0.12 }, { x = -0.02, y = 0.07 }, { x = 0.0, y = 0.0 }, { x = 0.0025, y = -0.00625 }, { x = 0.005, y = -0.025 }, { x = 0.0075, y = -0.05625 }, { x = 0.01, y = -0.1 }, { x = 0.0125, y = -0.15625 }, { x = 0.015, y = -0.225 }, { x = 0.0175, y = -0.30625 }, { x = 0.02, y = -0.4 }, { x = 0.025, y = -0.625 }, { x = 0.03, y = -0.9 }, { x = 0.04, y = -1.6 }, { x = 0.05, y = -2.5 }, { x = 0.06, y = -3.6 }]
 
 [var.finances_weight]
 doc = "How much each voter type weighs the public finances: a half, and a half more each for pensioners, home owners and the richest fifth (a judgement)"
@@ -449,13 +470,14 @@ dims = ["voter_type"]
 expr = "0.5 + 0.5 * select(type_age == 4, 1.0, 0.0) + 0.5 * group_member[group: home_owners] + 0.5 * select(type_quintile == 4, 1.0, 0.0)"
 
 [var.voter_finances]
-# Stage S13.8. Stage S37: no less than -vote_finances_most.
+# Stage S13.8. Stage S37: no less than -vote_finances_most. Stage S40: a limit that deepens with
+# reckless borrowing (vote_finances_from to vote_finances_reckless).
 doc = "Borrowing against the last election, on the government's utility: a driver of approval"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "select(borrowing_at_election < -0.5 or borrowing_smoothed < -0.5, 0.0, max(vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction), -vote_finances_most))"
+expr = "select(borrowing_at_election < -0.5 or borrowing_smoothed < -0.5, 0.0, max(vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction), -(vote_finances_most + (vote_finances_worst - vote_finances_most) * clamp((borrowing_smoothed - borrowing_at_election - vote_finances_from) / (vote_finances_reckless - vote_finances_from), 0.0, 1.0))))"
 
 [var.voter_fundamentals]
 doc = "The fundamentals for each voter type: inflation, time in office, its own region's unemployment, the issues it weighs, the public finances, and answers to dilemmas"

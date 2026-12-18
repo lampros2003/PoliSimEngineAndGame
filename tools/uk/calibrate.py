@@ -647,12 +647,6 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         (out_dir / "events").mkdir(parents=True, exist_ok=True)
         (out_dir / "events" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
         (out_dir / "events" / "events.toml").write_text(events_toml, encoding="utf-8", newline="\n")
-    if people:  # Stage S39: the opposition's campaigns, a mod the game adds after the events (tools/uk/opposition.py)
-        import opposition
-        mod, opposition_toml = opposition.write(out_dir)
-        (out_dir / "opposition").mkdir(parents=True, exist_ok=True)
-        (out_dir / "opposition" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
-        (out_dir / "opposition" / "opposition.toml").write_text(opposition_toml, encoding="utf-8", newline="\n")
     return v
 
 

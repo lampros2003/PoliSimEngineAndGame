@@ -12,7 +12,10 @@ questions here are drawn from one deck instead:
 
 - Each month the deck may put one question. It does so with a chance that grows with the months
   in a row in which no question was put (`events_pace_first` after a month with one, and
-  `events_pace_step` more for each quiet month after it, at most `events_pace_most`).
+  `events_pace_step` more for each quiet month after it, at most `events_pace_most`, never below
+  nought). Stage S40: the owner asked for fewer questions, about one month in three or four in
+  all; the deck now waits three quiet months and then fills the quiet, so a term brings about 17
+  questions, the model's own included, and no quiet run of more than about 6 months.
 - It puts none in a month in which another question opens (one of the model's own, a scandal or
   a leadership challenge): the deck reads their starts, so no month brings more than the model's
   own questions, or one of them and one of these.
@@ -82,8 +85,10 @@ STAKE = 100.0 * tomllib.loads((ROOT / "models" / "uk" / "scenarios" / "2025.toml
 # The deck's sizes (judgements; tests/test_events.py measures what they give over many games).
 PARAMS = [
     ("first_month", "int", 2, "The first month (months_elapsed) in which the deck may put a question"),
-    ("pace_first", "real", 0.45, "The chance the deck puts a question in the month after one was put"),
-    ("pace_step", "real", 0.3, "How much that chance grows for each month in a row with no question"),
+    # Stage S40: fewer questions (the owner: "about every 4 months"). The deck now fills the quiet:
+    # no question for three quiet months, then a chance that grows by a fifth each month.
+    ("pace_first", "real", -0.45, "The chance the deck puts a question in the month after one was put; below nought, the deck waits for quiet months first"),
+    ("pace_step", "real", 0.2, "How much that chance grows for each month in a row with no question"),
     ("pace_most", "real", 0.95, "The most that chance can be"),
     ("dealt", "real", 0.75, "The share of the questions a game is dealt when it starts; the rest never come in that game"),
     ("force", "int", 0, "For the checks: a question's number (from 1) that the deck puts next month, whatever the weights; 0 for none"),
@@ -150,7 +155,7 @@ QUESTIONS = [
      "weight": "select(events_bench_ask_best > 0, 1.0, 0.0)", "again": 24,
      "plate": {"icon": "parliament", "tone": "ink", "beside": ["people", "people"]},
      "options": [
-         O("junior", "A junior post now", "A junior minister's job, made for them", party=3.0, loyalty=20.0, capital=8.0),
+         O("junior", "A junior post now", "A junior minister's job, made for them", party=5.0, loyalty=20.0, capital=8.0),
          O("promise", "Promise a post later", "Others on the back benches hear of the promise", party=-2.0, loyalty=8.0),
          O("no", "Not now", "They stay on the back benches", loyalty=-15.0)]},
     {"name": "carry_bill", "kind": "cabinet", "post": "drawn",
@@ -225,12 +230,13 @@ QUESTIONS = [
      "weight": "select(months_to_election >= 6 and events_off_course > 0, 1.0 + events_off_course, 0.0)", "again": 18,
      "plate": {"icon": "megaphone", "tone": "brick", "beside": ["parliament", "parliament"]},
      # What each pledge still off course costs at the election after each answer, in points.
-     "stated": [("election", "Each pledge missed at the election", [-1.5 * STAKE, -0.75 * STAKE, -STAKE])],
+     # Stage S40: admitting it halves what each pledge still off course costs (a quarter less before).
+     "stated": [("election", "Each pledge missed at the election", [-1.5 * STAKE, -0.5 * STAKE, -STAKE])],
      "options": [
          O("promise", "Say it will be kept", "Voters think a little better of the government for six months. Each pledge still off course at the election then costs half as much again",
            {"government_standing": "{base} + select({age} < 6, 0.01, 0.0)", "events_promised": "select(months_since_election > {age}, 1.0, {base})"}),
-         O("admit", "Admit it is behind", "Voters think a little less of the government for six months. Each pledge still off course at the election then costs a quarter less",
-           {"government_standing": "{base} - select({age} < 6, 0.01, 0.0)", "events_promised": "select(months_since_election > {age}, -0.5, {base})"}),
+         O("admit", "Admit it is behind", "Voters think a little less of the government for six months. Each pledge still off course at the election then costs half as much",
+           {"government_standing": "{base} - select({age} < 6, 0.01, 0.0)", "events_promised": "select(months_since_election > {age}, -1.0, {base})"}),
          O("blame", "Blame the last government", "The members like it. Voters under 35 think a little less of the government for six months",
            {"government_standing": "{base} - select(type_age <= 1, 0.01, 0.0)"}, months=6, party=4.0)]},
     {"name": "windfall", "kind": "pledges",
@@ -251,9 +257,9 @@ QUESTIONS = [
      "weight": "1.0 + clamp((political_capital - 30.0) / 30.0, 0.0, 2.0)", "again": 36,
      "plate": {"icon": "trade", "tone": "sage", "beside": ["exports", "exports"]},
      "options": [
-         O("full", "Push for a full deal", "Exports are 0.5% higher for good. Their farm goods come in: farmers think less of the government for a year",
-           {"exports": "round({base} * 1.005)", "government_standing": "{base} - select({age} < 12, 0.03 * group_member[group: farmers], 0.0)"}, capital=15.0),
-         O("small", "A smaller deal", "Exports are 0.2% higher for good. Farm goods are left out", {"exports": "round({base} * 1.002)"}, capital=6.0),
+         O("full", "Push for a full deal", "Exports are 1.5% higher for good. Their farm goods come in: farmers think less of the government for a year",
+           {"exports": "round({base} * 1.015)", "government_standing": "{base} - select({age} < 12, 0.03 * group_member[group: farmers], 0.0)"}, capital=10.0),
+         O("small", "A smaller deal", "Exports are 0.6% higher for good. Farm goods are left out", {"exports": "round({base} * 1.006)"}, capital=4.0),
          O("later", "Not now", "No deal")]},
     {"name": "royal_commission", "kind": "openings", "post": "drawn",
      "label": "A royal commission",
@@ -271,9 +277,9 @@ QUESTIONS = [
      "plate": {"icon": "megaphone", "tone": "blue", "beside": ["people", "people"]},
      "options": [
          O("young", "Aim it at the young", "Voters under 35 think better of the government for a year. Voters of 65 and over feel passed over",
-           {"government_standing": "{base} + select(type_age <= 1, 0.03, select(type_age == 4, -0.01, 0.0))"}, months=12, capital=10.0),
+           {"government_standing": "{base} + select(type_age <= 1, 0.11, select(type_age == 4, -0.01, 0.0))"}, months=12, capital=10.0),
          O("older", "Aim it at pensioners", "Voters of 65 and over think better of the government for a year. Voters under 35 feel passed over",
-           {"government_standing": "{base} + select(type_age == 4, 0.03, select(type_age <= 1, -0.01, 0.0))"}, months=12, capital=10.0),
+           {"government_standing": "{base} + select(type_age == 4, 0.11, select(type_age <= 1, -0.01, 0.0))"}, months=12, capital=10.0),
          O("none", "No campaign", "Nothing spent")]},
     {"name": "pact", "kind": "openings",
      "label": "A pact with a smaller party",
@@ -295,8 +301,8 @@ QUESTIONS = [
          O("bail", "Pay its debts", "Public purchases are 0.3% higher for a year, about £1bn", {"procurement": "round({base} * 1.003)"}, months=12),
          O("merge", "Merge it with its neighbour", "Hospitals treat 2% fewer patients for six months. Voters of 65 and over are unhappy",
            {"treatments": "{base} * 0.98", "government_standing": "{base} - select(type_age == 4, 0.01, 0.0)"}, months=6),
-         O("team", "Send in a rescue team", "Managers from outside take over. Hospitals treat 1% more patients for a year. Public sector workers think less of the government for six months",
-           {"treatments": "{base} * 1.01", "government_standing": "{base} - select({age} < 6, 0.02 * group_member[group: public_sector], 0.0)"}, months=12, capital=12.0)]},
+         O("team", "Send in a rescue team", "Managers from outside take over. Hospitals treat 3% more patients for a year. Public sector workers think less of the government for six months",
+           {"treatments": "{base} * 1.03", "government_standing": "{base} - select({age} < 6, 0.02 * group_member[group: public_sector], 0.0)"}, months=12, capital=10.0)]},
     {"name": "tech_layoffs", "kind": "country",
      "label": "A tech firm cuts jobs",
      "doc": "A large technology firm plans to close its British offices and cut thousands of jobs",
@@ -484,7 +490,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     state("events_quiet", "int", 0, "select(events_others > 0 or events_fire, 0, events_quiet + 1)",
           doc="The months in a row in which no question was put, after this one")
     var("events_pace", "real",
-        "select(months_elapsed >= events_first_month, min(events_pace_first + events_pace_step * events_quiet, events_pace_most), 0.0)",
+        "select(months_elapsed >= events_first_month, clamp(events_pace_first + events_pace_step * events_quiet, 0.0, events_pace_most), 0.0)",
         doc="The chance the deck puts a question next month", label="Chance of a question")
 
     # ------------------------------------------------------------------ shared figures

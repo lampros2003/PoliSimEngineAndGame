@@ -40,7 +40,6 @@ const Settings := preload("res://scripts/settings.gd")  # stage S29: every setti
 const Pledges := preload("res://scripts/pledges.gd")  # stage S33
 const Cabinet := preload("res://scripts/cabinet.gd")  # stage S35
 const Party := preload("res://scripts/party.gd")  # stage S36
-const Opposition := preload("res://scripts/opposition.gd")  # stage S39
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
@@ -141,10 +140,6 @@ var _next_rows := {}  # stage S36: next month's result rows, with the cells
 ## and what the Parliament sheet last showed of it.
 var _party := {}
 var _party_shown: Array = []
-## Stage S39: the opposition as the model has it after the last month ({} for none), and as the
-## Parliament sheet last showed it.
-var _opposition := {}
-var _opposition_shown: Variant = null
 var _next_asked: Array = []
 var _next_tag := 0
 var _params_set := 0
@@ -706,7 +701,6 @@ func _build_layout() -> void:
 	politics.fmt = fmt
 	politics.group_pressed.connect(open_node)
 	politics.cause_pressed.connect(open_node)  # stage S37: a cause of approval, to its statistic
-	politics.campaign_pressed.connect(func(situation: String, _origin: Rect2) -> void: open_situation(situation))  # stage S39
 	_parliament_sheet = _new_sheet("Parliament", 1000.0)
 	_parliament_sheet.body.add_child(politics)
 	# Stage S35: the Cabinet sheet.
@@ -1480,8 +1474,6 @@ func _model_changed() -> void:
 	_party = _read_party()  # stage S36
 	_next_rows.clear()
 	_party_shown = []
-	_opposition = _read_opposition()  # stage S39
-	_opposition_shown = null
 
 
 func _headline_keys() -> Array:
@@ -1675,7 +1667,6 @@ func _refresh(stepped := false) -> void:
 		_cabinet_button.visible = not _cabinet.is_empty()  # none before the first month is in
 		_party = _read_party()  # stage S36: before the strip, whose flags warn of a challenge
 		_next_rows.clear()
-		_opposition = _read_opposition()  # stage S39
 	_ask_next_month()
 	strip.set_flags(_flags())
 	# Stage S15.1: each situation in force flags its node.
@@ -2299,10 +2290,7 @@ func open_situation(name: String) -> void:
 		var onset := situation_onset(str(entry.get("row", "")))
 		card.since = "since " + fmt.month_name(onset) if game.latest(str(entry.get("row", ""))) == true and onset >= 0 else ""
 		card.refresh(latest_value, previous_value, "")
-	if card != null and Opposition.is_campaign(name, entries):
-		_opposition_card(card, name)  # stage S39: its own figures say what the statistic is now
-		card.refresh(latest_value, previous_value, "")
-	elif card != null and key != "":
+	if card != null and key != "":
 		var n: Dictionary = board.nodes[key]
 		card.set_off_by("%s %s" % [n["label"], n["value"]], key)
 	if card != null:
@@ -2330,8 +2318,7 @@ func situation_node(name: String) -> String:
 ## board.
 func _map_situations() -> void:
 	_situation_nodes.clear()
-	var given: Dictionary = play.get("web", {}).get("situations", {}).duplicate()
-	given.merge(play.get("opposition", {}).get("see", {}))  # stage S39: a campaign's statistic
+	var given: Dictionary = play.get("web", {}).get("situations", {})
 	var by_name := {}
 	for k in board.keys_of("indicator"):
 		by_name[str(board.nodes[k]["name"])] = k
@@ -2546,12 +2533,6 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 	card.fmt = fmt
 	card.name = "indicator_card"
 	var label := _key_label(row_key) if row_key != "" and not _key_entry(row_key).is_empty() else str(entry.get("label", name))
-	var area := str(node.get("area", ""))
-	# Stage S39: an opposition campaign is headed by its kind and named by its subject.
-	var campaign := Opposition.is_campaign(name, entries) and str(_opposition.get("campaign", {}).get("situation", "")) == name
-	if campaign:
-		area = "Opposition campaign"
-		label = str(_opposition["campaign"]["label"])
 	var compare := []
 	for k in board.keys_of("indicator"):
 		var other: Dictionary = board.nodes[k]
@@ -2574,10 +2555,7 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 	var capital := name == str(catalogue.get("capital", "")) and name != ""
 	if capital:
 		icon = Palette.icon("capital")
-	# Stage S39: a campaign wears the megaphone, as the opposition's questions do.
-	if campaign:
-		icon = Palette.icon("megaphone")
-	card.build(name, row_key, entry, label, area, icon, entries, play, _breakdowns_of(name), compare, movers)
+	card.build(name, row_key, entry, label, str(node.get("area", "")), icon, entries, play, _breakdowns_of(name), compare, movers)
 	if capital:
 		_capital_card(card)
 		return card
@@ -4276,8 +4254,8 @@ func _flags() -> Array:
 						text = answer_words(label, str(option.get("label", "")))
 				elif last >= game.steps_done() and int(age) < ANSWER_SHOWN:
 					# Stage S40: in its first months only (an answer of two years kept its pennant for two
-					# years, and six such pennants pushed the opposition's campaign and good news under
-					# "8 more"). The report of its month and its question's sheet keep it.
+					# years, and six such pennants pushed good news under "8 more"). The report of its
+					# month and its question's sheet keep it.
 					when = "until " + fmt.month_name(last)
 					text = answer_words(label, str(option.get("label", "")), when)
 		if text != "":
@@ -4288,12 +4266,9 @@ func _flags() -> Array:
 	var warnings := asks + _cabinet_flags() + _party_flags()
 	for f in warnings:
 		f["urgent"] = true
-	# Stage S40: the opposition's campaign comes first of them: it is the one chance the player is
-	# told of and can answer, and it folded under "N more" behind situations that came earlier.
-	var campaign := out.filter(func(f): return Opposition.is_campaign(str(f["name"]), entries))
-	var bad := out.filter(func(f): return str(f["tone"]) == "bad" and not campaign.has(f))
-	var good := out.filter(func(f): return str(f["tone"]) != "bad" and not campaign.has(f))
-	return warnings + campaign + bad + good + answers
+	var bad := out.filter(func(f): return str(f["tone"]) == "bad")
+	var good := out.filter(func(f): return str(f["tone"]) != "bad")
+	return warnings + bad + good + answers
 
 
 ## Stage S40: the months an answer given keeps its pennant on the strip, from the month it takes effect.
@@ -4368,7 +4343,7 @@ func ask_dilemma() -> void:
 	answer_figures = null
 	if game.has_method("request_answers"):
 		if str(d.get("doc", "")) != "":
-			sheet.add_text(Opposition.lead(name, str(d["doc"]), _opposition, entries) + ".")  # stage S39 pass 2
+			sheet.add_text(str(d["doc"]) + ".")
 		answer_figures = AnswerFigures.new()
 		answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
 		sheet.body.add_child(answer_figures)
@@ -5936,30 +5911,6 @@ func _read_party() -> Dictionary:
 	return Party.read(game, catalogue)
 
 
-## Stage S39: the opposition as the model has it after the last month ({} for a game without it, or
-## while your party does not govern).
-func _read_opposition() -> Dictionary:
-	if game == null or lost:
-		return {}
-	return Opposition.read(game, catalogue, str(play.get("politics", {}).get("intention", "")))
-
-
-## Stage S39: an opposition campaign's figures on its card, under the head: the leader, then the
-## statistic at the election and in the last month played, and the approval it has moved so far.
-func _opposition_card(card: IndicatorCard, name: String) -> void:
-	var campaign: Dictionary = _opposition.get("campaign", {})
-	if campaign.is_empty() or str(campaign["situation"]) != name:
-		return
-	var entry: Dictionary = entries.get(str(campaign["row"]), {})
-	var section := Opposition.card_section(_opposition, PoliticsPanel.BLOC_COLOURS[int(_opposition["party"]) % PoliticsPanel.BLOC_COLOURS.size()],
-		func(v: float) -> String: return fmt.value(entry, v), fmt.month_name(game.steps_done() - 1))
-	card.add_child(section)
-	card.move_child(section, card._after_head())
-	var left := int(campaign["months_left"])
-	if left >= 1:
-		card.since += " · until " + fmt.month_name(game.steps_done() + left - 1)
-
-
 ## Stage S36: where the party's standing will be next month with the changes waiting (below 0
 ## while none waits, or next month is not in yet).
 func _party_next() -> float:
@@ -5975,10 +5926,6 @@ func _party_next() -> float:
 func _show_party() -> void:
 	if politics == null or politics.party_block == null:
 		return
-	# Stage S39: the Leader of the Opposition under the party's block, drawn again when it changes.
-	if _opposition != _opposition_shown:
-		_opposition_shown = _opposition.duplicate(true)
-		politics.show_opposition(_opposition)
 	var now := [_party, _party_next()]
 	if now == _party_shown:
 		return
@@ -6185,7 +6132,7 @@ func _party_answers(name: String) -> Array:
 ## writes each as `<question>_<kind>_<answer>`; [] for a question with none.
 func _event_answers(name: String, count: int) -> Array:
 	var out := []
-	if not _deck_question(name) or game == null:
+	if not name.begins_with(EVENTS) or game == null:
 		return out
 	for kind in EVENT_KINDS:
 		if game.latest("%s_%s_1" % [name, kind]) == null:
@@ -6204,12 +6151,6 @@ func _event_answers(name: String, count: int) -> Array:
 
 ## Stage S38: the questions of models/uk/events, and the kinds of figure the model states for them.
 const EVENTS := "events_"
-
-
-## Stage S39: a question of the events' deck: the events' own, or the opposition's, which the model
-## states in the same way.
-static func _deck_question(name: String) -> bool:
-	return name.begins_with(EVENTS) or name.begins_with(Opposition.PREFIX)
 const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election"]
 
 
@@ -6254,8 +6195,6 @@ func _event_minister(name: String, second := false) -> String:
 ## Stage S38: the ministers a question names, as a scandal's are named: "[b]Sam Whitlock[/b], Health
 ## Secretary", and a second after " · "; one not in post is "on the back benches". "" for none.
 func event_ministers(name: String) -> String:
-	if name.begins_with(Opposition.PREFIX):
-		return Opposition.named(_opposition, name == "opposition_challenge")  # stage S39: the leader who asks
 	if not name.begins_with(EVENTS) or _cabinet.is_empty():
 		return ""
 	var said := PackedStringArray()
@@ -6277,7 +6216,7 @@ func event_ministers(name: String) -> String:
 ## fell ("Seat held  30% chance"). The same figures the question's sheet stated.
 func _event_outcomes(name: String, answer: int, step: int) -> Array:
 	var out := []
-	if not _deck_question(name):
+	if not name.begins_with(EVENTS):
 		return out
 	var at := func(row: String) -> Variant:
 		var values: PackedFloat64Array = game.series(row)
