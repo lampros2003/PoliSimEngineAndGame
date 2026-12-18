@@ -41,6 +41,8 @@ nothing.
 
 - 23. Whether the cap on the borrowing penalty is the right size (`docs/S37-PLAN.md`): the
   most that borrowing above the last election's can cost is about 7 points of approval.
+- 24. How often questions come (`docs/S38-PLAN.md`): about two months in three now, 30 to 42
+  a term. Fewer or more is one parameter set.
 
 ## Settled
 
