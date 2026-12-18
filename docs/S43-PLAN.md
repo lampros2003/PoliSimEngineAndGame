@@ -712,3 +712,8 @@ their few votes in Northern Ireland, which count as "Others" (42.34% with them).
 11 goldens the same, the client built, 46 client checks. The six new client checks take about
 12 seconds and the new Python tests under one. `models/uk` is byte for byte as before (its
 intercepts differ from a fresh run by at most 1.3e-15, as before this stage).
+
+### Verified (S43.2)
+
+2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (374, 1 skipped),
+11 goldens the same, the client built, 46 client checks.
