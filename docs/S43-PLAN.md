@@ -606,3 +606,9 @@ function, emissions, jobs by industry, segments and group shares, politics, and 
 settings (the electric car grant, childcare, winter fuel, strike and trade union law, onshore
 wind). Many starting values in `tools/uk/years/2017.toml` are marked "remembered" and are not
 yet checked against the publisher. S43.7 replaces the carried-back data.
+
+### Verified
+
+2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (366, 1 skipped),
+9 goldens the same, the client built, 40 client checks. `perf_check` failed once in the full run
+and passed twice alone; this stage changes nothing in the client.
