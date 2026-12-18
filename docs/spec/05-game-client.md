@@ -1165,6 +1165,9 @@ the party's level, resignations), and they add up to the move.
 - **Money.** `party_funds` (up to 15% of what the month earns, either way, with the base's
   approval) is part of `capital_earned`; the report's capital line names it ("Earned +4.8 (your
   base −0.1)"), and buying off the rebels too ("Lost 11.3 (your answer −15.0, your base −0.4)").
+  Stage S40: above `party_capital_slow_from` (50) what is earned, the base's part with it, slows
+  in a straight line to none at `capital_most`; `party_capital_slowed` is what it held back, taken
+  from `capital_earned` and named in the report ("near the top −2.4").
 - **A challenge.** Below the line, the strip flies "Leadership challenge in 3 months" (it opens
   the Parliament sheet; the top bar adds nothing) and the report's section "Party" says so, with
   the standing where it moved by 3 or more or crossed the line ("Party 30 → 28") and under it what
@@ -1205,7 +1208,9 @@ a windfall), openings that cost political capital, and the country (each tied to
   waiting list for the Health Secretary's bid, capital for a summit deal). No question of the
   mod is put beside a scandal or another question. Each of the model's own questions has a
   `<name>_room` var: the mod patches it to "fewer than two other questions put this month", so
-  no month brings three. Without the mod every room is true.
+  no month brings three. Without the mod every room is true. Stage S40: the deck also draws
+  nothing in a month that starts with two or more things the cabinet and the party ask
+  (`events_asking`: empty posts, restless ministers, a challenge to come).
 - **Stated columns.** As for a challenge, the model states what each answer gives
   (`events_<name>_party_<k>`, `_capital_<k>`, `_loyalty_<k>`, `_loyalty2_<k>`, `_bills_<k>`,
   `_chance_<k>`, `_election_<k>`, `_rebels_<k>`), and the sheet adds them as columns with
@@ -1286,6 +1291,29 @@ questions with no answer beaten everywhere and each report as its sheet said. St
 then from the save, a month or more on, it puts the attack until one backfires, and finds the
 sheet's figure under the answer and the backfire on a line of its own. The checks at
 rest (`REST`) run with the campaigns, which leave the deck's pace alone.
+
+## A whole term, played with everything on (stage S40)
+
+A term was played with the pledges, the cabinet, the party, the events and the opposition on
+(`client/tests/tour_term.gd`, a tool). What it showed changed these. Where an older section
+differs, this holds:
+
+- **The question waits behind the report.** After a month whose report opens, the question
+  waiting is not put at once (`_ask_after_month`): the main button reads Decide, its yellow
+  pennant leads the strip, and Decide (or Space) puts it. A month with no report puts it at once,
+  as before. A load puts it at once.
+- **An answer's pennant** shows for its first three months (`ANSWER_SHOWN`), "until <month>"; an
+  answer for good, in its first month only. The report of its month and its sheet keep it.
+- **The strip's order** is what asks (questions, the cabinet, the party), the opposition's
+  campaign, the bad situations, the good, the answers.
+- **The month's report** reads by importance: Election, Approval, Bills, Your answers, Your
+  pledges, Party, Cabinet, Situations, Political capital, Moved most, Question. A run cut short
+  and a leadership vote lost still lead.
+- **The capital's account** names what answers to any question added or took ("your answer
+  −10.0", from `events_capital_now` as well as the party's challenge) and, in the UK game, what
+  holding near the top cost ("near the top −2.4", `party_capital_slowed`).
+- **Figures**: what a pledge missed costs at the election reads "−1.5 pts"; the party block's
+  "Since start" reads "−8.6 pts".
 
 ## Plates (stage S18.3)
 

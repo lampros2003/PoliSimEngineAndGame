@@ -33,8 +33,9 @@ func _initialize() -> void:
 			or first_heading.text != "STOPPED BY A QUESTION" or main.report.lines_shown.is_empty() or main.report.lines_shown[0] != "Decide: Dock strike":
 		return _fail("the report of the run cut short: kicker '%s', first '%s', lines %s" % [main.report._kicker.text, first_heading.text, main.report.lines_shown])
 	purchases = int(main.game.latest("gov_spending"))
-	if main.dilemma_title() != "Dock strike":
-		return _fail("the strike was not put to the player")
+	# Stage S40: the question waits behind the report (it opened over it and hid it); Decide puts it.
+	if main.dilemma_title() != "" or not main.report.visible:
+		return _fail("the strike's sheet opened over the month's report: '%s'" % main.dilemma_title())
 	if main.can_advance():
 		return _fail("the month buttons are on while the strike waits for an answer")
 	if main.flag_text("dilemma_dock_strike_walkout") != "Decide: Dock strike":
@@ -43,6 +44,8 @@ func _initialize() -> void:
 	await _settle()
 	if main.game.steps_done() != 3:
 		return _fail("a month ran without an answer")
+	if main.dilemma_title() != "Dock strike":
+		return _fail("the strike was not put to the player")
 	main.answer_dilemma("dock_strike_walkout", 1)
 	await _settle()
 	if main.dilemma_title() != "" or not main.can_advance():
@@ -68,6 +71,16 @@ func _initialize() -> void:
 	var flag: Array = main.strip.flags.filter(func(f): return str(f["key"]) == "dilemma_dock_strike_walkout")
 	if text != "Your answer to Dock strike: Pay the dockers · until September 2027" or flag.is_empty() or str(flag[0]["tone"]) != "answer":
 		return _fail("the flag shows %s (%s)" % [text, flag])
+	# Stage S40: the answer's pennant stays for its first three months only (it runs until September 2027).
+	for i in 3:
+		if main.flag_text("dilemma_dock_strike_walkout") == "":
+			return _fail("the answer's pennant left after %d months" % i)
+		for d in main.unanswered_dilemmas():
+			main.answer_dilemma(str(d["name"]), 1)
+		main.advance(1)
+		await _settle()
+	if main.flag_text("dilemma_dock_strike_walkout") != "":
+		return _fail("the answer's pennant stays after three months: %s" % main.flag_text("dilemma_dock_strike_walkout"))
 	print("dilemma: the strike stopped a year's run after three months, was asked, and paying the dockers raised purchases a fifth: %s" % text)
 	# The same mod in French.
 	main.start(main.scenario_path, PackedStringArray(), "fr")
@@ -94,6 +107,10 @@ func _uk_figures() -> String:
 	await _settle()
 	main.advance(12)
 	await _settle()
+	# Stage S40: the run's report shows first; Decide puts the question that stopped it.
+	if main.dilemma_title() == "" and main.report.visible:
+		main.advance(1)
+		await _settle()
 	if main.dilemma_title() != "Public sector pay claim":
 		return "the UK's first question was not put: '%s' after %d months" % [main.dilemma_title(), main.game.steps_done()]
 	var figures: Control = main.answer_figures
@@ -209,6 +226,10 @@ func _scandal_capital() -> String:
 		return "a new game kept the last game's look at a question's answers"
 	await _settle()
 	for i in 4:
+		main.advance(1)
+		await _settle()
+	# Stage S40: the month's report shows first; Decide puts the scandal.
+	if main.dilemma_title() == "" and main.report.visible and not main.unanswered_dilemmas().is_empty():
 		main.advance(1)
 		await _settle()
 	var name: String = main._dilemma_asked

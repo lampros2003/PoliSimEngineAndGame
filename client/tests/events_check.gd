@@ -98,6 +98,9 @@ func _initialize() -> void:
 						texts[k] = ""
 				if not shown.has(label) or PackedStringArray(shown[label]) != texts:
 					return _fail("%s: the column %s reads %s, the model states %s" % [name, label, shown.get(label), texts])
+				# Stage S40: the vote a pledge missed costs is in points of approval, "pts" as everywhere.
+				if label.ends_with("at the election") and Array(texts).any(func(t): return t != "" and not str(t).ends_with(" pts")):
+					return _fail("%s: the column %s reads %s" % [name, label, texts])
 			if main.game.latest(name + "_chance_1") != null:
 				var label := str(main.entries.get(name + "_chance_1", {}).get("label", ""))
 				for k in options.size():
@@ -161,6 +164,10 @@ func _initialize() -> void:
 				var found := str(under.get("Political capital", ""))
 				if Format.is_nought(want) != (found == "") or (found != "" and found != want):
 					return _fail("%s, answer %d: the sheet promised capital %s, the report shows %s" % [name, answer, want, found])
+				# Stage S40: and the capital's own account names what answers cost ("Lost 10.2" said nothing of it).
+				var account := _report_lines("Political capital")
+				if not Format.is_nought(want) and (account.is_empty() or not str(account[0]["name"]).contains("your answer ")):
+					return _fail("%s, answer %d: the capital's account does not name the answer's %s: %s" % [name, answer, want, account.map(func(l): return str(l["text"]))])
 			# The month the sheet's figures reach: the answer's own part of each, as the sheet said it.
 			var part: Dictionary = main._answer_part.duplicate(true)
 			if part.is_empty():

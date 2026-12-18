@@ -16,6 +16,9 @@ questions here are drawn from one deck instead:
 - It puts none in a month in which another question opens (one of the model's own, a scandal or
   a leadership challenge): the deck reads their starts, so no month brings more than the model's
   own questions, or one of them and one of these.
+- Stage S40: it puts none either in a month that starts with two or more things the cabinet and
+  the party ask (an empty post, a minister who may resign, a challenge to come), so the deck never
+  makes a month ask three things.
 - Which question: each has a weight that follows the state of the game (more often when its
   statistic is bad, nought when it cannot be put), and the deck draws one by weight.
 - `events_force` (a question's number in QUESTIONS order, from 1) makes the deck put that one in
@@ -467,6 +470,14 @@ def write(out_dir: Path) -> tuple[str, str]:
             rooms.append((name, " + ".join(terms) or "0"))
         terms.append(f"events_opens_{name}")
     var("events_others", "int", " + ".join(terms), doc="How many of the game's other questions are put next month")
+    # Stage S40: the cabinet and the party ask too: an empty post, a minister who may resign, a
+    # challenge to come. The deck puts no question in a month that starts with two of them, so it
+    # never makes a month ask three things. (With one it still asks: an ask left unanswered would
+    # otherwise stop the deck for good.)
+    var("events_asking", "int",
+        "sum(select(cabinet_holder == 0, 1, 0), cabinet_post) + sum(select(cabinet_restless, 1, 0), cabinet_minister)"
+        " + select(party_months_left > 0, 1, 0)",
+        doc="How many things the cabinet and the party ask of the government next month")
 
     # ------------------------------------------------------------------ the pace
     lines.append("# ---------------------------------------------------------------- the pace\n")
@@ -536,7 +547,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         cum = f"{n}_from + {n}_weight"
     var("events_total", "real", cum, doc="The weights of the questions the deck can put, added up")
     var("events_fire", "bool",
-        "select(events_force > 0, true, events_others == 0 and events_total > 0.0 and rand(events_draw) < events_pace)",
+        "select(events_force > 0, true, events_others == 0 and events_asking < 2 and events_total > 0.0 and rand(events_draw) < events_pace)",
         doc="Whether the deck puts a question next month")
     var("events_pick", "real", "rand(events_which) * events_total", doc="Where the draw falls among the weights")
     reviews = " + ".join(f"select(events_{q['name']}_starts, 1, 0)" for q in QUESTIONS if q.get("pledge")) or "0"

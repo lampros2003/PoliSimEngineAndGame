@@ -58,6 +58,10 @@ func _initialize() -> void:
 		return _fail("the pennant reads %s (%s)" % [flag["text"], flag["tone"]])
 	if main._opposition.is_empty() or (main._opposition["campaign"] as Dictionary).is_empty():
 		return _fail("the game reads no campaign")
+	# Stage S40: the campaign comes first of the situations, after only what asks the player to act.
+	var before: Array = main.strip.flags.slice(0, main.strip.flags.find(flag))
+	if main.strip.flags.find(flag) < 0 or before.any(func(f): return not bool(f.get("urgent", false))):
+		return _fail("the campaign's pennant stands behind %s" % [before.map(func(f): return str(f["text"]))])
 	await _shot("pennant")
 	# A few months on, so the campaign has moved approval.
 	while int(main.game.steps_done()) < SAVE_AT - 1:

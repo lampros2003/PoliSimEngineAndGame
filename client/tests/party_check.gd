@@ -63,6 +63,11 @@ func _initialize() -> void:
 	names.sort()
 	if names != ["base_public_sector", "base_trade_unionists"]:
 		return _fail("the party's base groups read %s" % [names])
+	# Stage S40: the base's change since the start is in points of approval, with its unit.
+	var grid: Control = block.find_child("base", true, false)
+	var moves: Array = grid.get_children().filter(func(c): return c is Label).slice(3).filter(func(l): return str((l as Label).text).ends_with(" pts"))
+	if moves.size() != 2:
+		return _fail("the base's change since the start reads %s" % [grid.get_children().filter(func(c): return c is Label).map(func(l): return l.text)])
 	var bases: Control = main.politics.find_child("bases", true, false)
 	main.politics.open_section("The parties")
 	await _settle()

@@ -4274,7 +4274,10 @@ func _flags() -> Array:
 				if months == 0:
 					if int(age) == 0:
 						text = answer_words(label, str(option.get("label", "")))
-				elif last >= game.steps_done():
+				elif last >= game.steps_done() and int(age) < ANSWER_SHOWN:
+					# Stage S40: in its first months only (an answer of two years kept its pennant for two
+					# years, and six such pennants pushed the opposition's campaign and good news under
+					# "8 more"). The report of its month and its question's sheet keep it.
 					when = "until " + fmt.month_name(last)
 					text = answer_words(label, str(option.get("label", "")), when)
 		if text != "":
@@ -4285,9 +4288,16 @@ func _flags() -> Array:
 	var warnings := asks + _cabinet_flags() + _party_flags()
 	for f in warnings:
 		f["urgent"] = true
-	var bad := out.filter(func(f): return str(f["tone"]) == "bad")
-	var good := out.filter(func(f): return str(f["tone"]) != "bad")
-	return warnings + bad + good + answers
+	# Stage S40: the opposition's campaign comes first of them: it is the one chance the player is
+	# told of and can answer, and it folded under "N more" behind situations that came earlier.
+	var campaign := out.filter(func(f): return Opposition.is_campaign(str(f["name"]), entries))
+	var bad := out.filter(func(f): return str(f["tone"]) == "bad" and not campaign.has(f))
+	var good := out.filter(func(f): return str(f["tone"]) != "bad" and not campaign.has(f))
+	return warnings + campaign + bad + good + answers
+
+
+## Stage S40: the months an answer given keeps its pennant on the strip, from the month it takes effect.
+const ANSWER_SHOWN := 3
 
 
 ## Stage S27: an answer the player gave, in one form wherever it is named (the strip's pennant
@@ -4310,6 +4320,16 @@ func unanswered_dilemmas() -> Array:
 		if game.latest(name + "_open") == true and not pending.has(name):
 			out.append(d)
 	return out
+
+
+## Stage S40: after a month, the question waiting is put at once only when the month's report did
+## not open. When it did, the question waits behind Decide, its yellow pennant and the report's
+## last line, so the player reads what the month did before deciding. (The sheet opened over the
+## report in most months of a term, and hid it.)
+func _ask_after_month() -> void:
+	if report.visible:
+		return
+	ask_dilemma()
 
 
 ## Stage S9.1: puts the first dilemma waiting for an answer to the player, on a sheet with
@@ -4728,9 +4748,12 @@ func _build_report() -> void:
 	var pledged := _pledge_turns(from.get("pledges", {}))  # stage S33
 	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))  # stage S35
 	var party_news := _party_turns(from.get("party", {}), int(from["changes"]), int(from["step"]))  # stage S36
-	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Approval", _approval_turns(int(from["step"]))],
-		["Cabinet", cabinet_news], ["Party", party_news], ["Your pledges", pledged], ["Election", elections],
-		["Your answers", _with_answer_part(decisions)], ["Moved most", top], ["Question", stopped]]
+	# Stage S40: by importance, top down: the election and approval (the goal), then what the player
+	# did and what came of it, then the rest. Political capital stood second and pushed approval
+	# under the fold at 1366x768.
+	var sections := [["Election", elections], ["Approval", _approval_turns(int(from["step"]))], ["Bills", bills],
+		["Your answers", _with_answer_part(decisions)], ["Your pledges", pledged], ["Party", party_news], ["Cabinet", cabinet_news],
+		["Situations", sits], ["Political capital", _capital_account(from)], ["Moved most", top], ["Question", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
 		sections.push_front(["Stopped by a question", stopped])
@@ -5001,7 +5024,7 @@ func _capital_ledger(first: int) -> Array:
 
 ## Stage S27: the ledger's middle in words, as the report and the capital's card say it: "Earned
 ## +6.7, bills −31.6" (either part alone when the other is nought).
-static func _earned_words(earned: float, spent: float, base := 0.0, answer := 0.0) -> String:
+static func _earned_words(earned: float, spent: float, base := 0.0, answer := 0.0, slowed := 0.0) -> String:
 	var parts := PackedStringArray()
 	# Stage S35: a month that took more than it gave "lost 5.6" ("earned −5.6" read as a slip).
 	if not Format.is_nought(Format.signed(earned, 1)):
@@ -5013,6 +5036,9 @@ static func _earned_words(earned: float, spent: float, base := 0.0, answer := 0.
 		of_it.append("your answer " + Format.signed(answer, 1))
 	if not Format.is_nought(Format.signed(base, 1)):
 		of_it.append("your base " + Format.signed(base, 1))
+	# Stage S40: and what holding near the top cost ("near the top −2.4").
+	if not Format.is_nought(Format.signed(-slowed, 1)):
+		of_it.append("near the top " + Format.signed(-slowed, 1))
 	if not of_it.is_empty():
 		if parts.is_empty():
 			parts.append(", ".join(of_it))
@@ -5035,8 +5061,21 @@ func _capital_account(from: Dictionary) -> Array:
 		return []
 	# Stage S36: and the part of what was earned that your base added or took ("your base −0.4").
 	var base := _party_funds(int(from["step"]))
-	var answer := _party_bought(int(from["changes"]))
-	return [_report_line(_earned_words(float(ledger[1]), float(ledger[2]), base, answer), "%.1f → %.1f" % [float(ledger[0]), float(ledger[3])], "plain", "capital", "  ")]
+	# Stage S40: an answer to any question that cost capital is named (the pact's 10 read "Lost 10.2").
+	var answer := _party_bought(int(from["changes"])) + _summed("events_capital_now", int(from["step"]))
+	var slowed := _summed("party_capital_slowed", int(from["step"]))
+	return [_report_line(_earned_words(float(ledger[1]), float(ledger[2]), base, answer, slowed), "%.1f → %.1f" % [float(ledger[0]), float(ledger[3])], "plain", "capital", "  ")]
+
+
+## Stage S40: a row of the model added up from month `first` to the last one run; 0 for a game
+## without it.
+func _summed(row: String, first: int) -> float:
+	var values: PackedFloat64Array = game.series(row)
+	var total := 0.0
+	for i in range(maxi(first, 0), mini(game.steps_done(), values.size())):
+		if not is_nan(values[i]):
+			total += values[i]
+	return snappedf(total, 0.1)
 
 
 ## Stage S36 pass 2: what buying off the rebels took from the political capital earned in the
@@ -5482,7 +5521,7 @@ func _process(_delta: float) -> void:
 				effects_running = false
 				_announce_election()
 				_announce_leadership()  # stage S36
-				ask_dilemma.call_deferred()
+				_ask_after_month.call_deferred()  # stage S40
 				if game.steps_done() >= term and not term_announced:
 					_announce_term.call_deferred()
 			"failed":
@@ -6175,12 +6214,12 @@ const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance
 
 
 ## Stage S38: one figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
-## costs, or the rebels on a bill), "30%" (a chance), "−1.5 points" (the vote a pledge missed at the election costs).
+## costs, or the rebels on a bill), "30%" (a chance), "−1.5 pts" (the vote a pledge missed at the election costs).
 static func _event_figure(kind: String, v: float) -> String:
 	match kind:
 		"election":
 			var said := Format.signed(v, 1)
-			return said if Format.is_nought(said) else said + " points"
+			return said if Format.is_nought(said) else said + " pts"  # stage S40: "pts", as every point of approval reads
 		"bills", "rebels":
 			return Format.signed(roundf(v * 100.0), 0) + "%"
 		"chance":

@@ -283,6 +283,13 @@ unit = "1"
 phase = "politics"
 expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + events_opens_small_boats + events_opens_gilt_crisis"
 
+[var.events_asking]
+doc = "How many things the cabinet and the party ask of the government next month"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "sum(select(cabinet_holder == 0, 1, 0), cabinet_post) + sum(select(cabinet_restless, 1, 0), cabinet_minister) + select(party_months_left > 0, 1, 0)"
+
 # ---------------------------------------------------------------- the pace
 
 [state.events_quiet]
@@ -1013,7 +1020,7 @@ doc = "Whether the deck puts a question next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, true, events_others == 0 and events_total > 0.0 and rand(events_draw) < events_pace)"
+expr = "select(events_force > 0, true, events_others == 0 and events_asking < 2 and events_total > 0.0 and rand(events_draw) < events_pace)"
 
 [var.events_pick]
 doc = "Where the draw falls among the weights"

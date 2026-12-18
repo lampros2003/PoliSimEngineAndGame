@@ -97,7 +97,8 @@ Colour says what a thing is, and does not change in play:
   until the vote.
 - A **situation**'s pennant is green if it is good (strong growth) and red if it is bad
   (a recession), on the strip and on its statistic; an answer you gave is white with a dark
-  edge while it lasts, and a question waiting for you is yellow.
+  edge for its first three months, and a question waiting for you is yellow. An opposition
+  campaign comes first of the situations.
 
 **Situations belong to a statistic.** Strong growth and Recession belong to Growth, Record
 NHS waiting list to the waiting list, A wave of strikes to Days lost to strikes,
@@ -164,7 +165,9 @@ lines (the NHS, schools, social care, police, pensions and benefits, public inve
 point on the basic rate costs 6.2 and a quarter off the NHS 27.5. You start with 40 and earn
 1.5 a month, up to 5 more the higher your own party's poll rating (nothing extra at 20% or
 below, all of it at 40%; in a coalition only your party's rating counts) and 2 more in the
-first year of a parliament, up to 100: about 4 a month at 30%. Your capital is always on
+first year of a parliament, up to 100: about 4 a month at 30%. In the UK game what you earn
+slows above 50, to none at 100, so capital held back costs what it would have earned; the
+month's report names that part ("near the top −2.4"). Your capital is always on
 the top bar, beside your approval, with what the bills waiting will cost; it turns red when
 they cost more than there is. The popup says what the
 bill costs and what it would leave; a bill that costs more than is left when its turn comes is not put to the
@@ -376,7 +379,8 @@ is shaded red. A base group's card wears a tag ("Centre-left base").
   at most a third of them. The card shows them on the vote line ("✓ 615–35 · 18 rebels"); enough
   of them can vote a bill down ("✕ 310–340 · 118 rebels").
 - **Money.** A base that likes you adds up to 15% to the political capital you earn each month,
-  and one that does not takes as much away. The month's report says so ("your base −0.1").
+  and one that does not takes as much away. The month's report says so ("your base −0.1"), and
+  names what answers to questions cost ("your answer −10.0").
 - **A challenge.** Below 30, the strip warns "Leadership challenge in 3 months". If standing is
   still below the line when the months run out, the party challenges you. Give the unions a pay
   rise (3% for good, about £9bn a year; standing +30), face the vote (the sheet gives the chance
@@ -492,7 +496,9 @@ months stops at a month in which a question is put to you.
 When the months you played have something to tell (a bill passed, voted down or refused for
 want of capital, a policy come into force, a situation begun or ended, an election, a
 question answered), the **month's report** opens as a window over the board, under the
-date: those, and the four figures that moved most against their own usual movement. Several
+date: those, and the four figures that moved most against their own usual movement. It reads
+from the top by importance: the election and approval first, then your bills and answers, your
+pledges, the party and the cabinet, situations, political capital, and what moved most. Several
 months played at once give one report. Click a line to open its popup. The report stays
 until you close it (Close, Esc, a line clicked, or the next month); a click on the date in
 the top bar brings it back. An ordinary month opens no report: one line under the date says
@@ -514,10 +520,12 @@ come out, a by-election, an attack that may backfire) shows as it is when it wor
 odds in their own column and what going wrong costs in its words; an answer with no chance
 leaves that column empty. If it does go wrong, the month's report says so on a line of its own
 ("It backfired  34% chance"), with what that did under it. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
-month runs until you answer; you can close the sheet to look at the board first, and
+month runs until you answer. When the month's report opens, the question waits behind it until
+you press **Decide**, so you can read what the month did first. You can close the sheet to look at the board first, and
 **Decide** (the yellow pennant on the strip, and the Next month button while a question
 waits) asks again. Your answer takes effect the next month, for good or for the months it
-says, and shows as a pennant, "Your answer to …", while it lasts. The UK has twenty-four: the public sector
+says, and shows as a pennant, "Your answer to …", for its first three months (the report of its
+month and its sheet keep it after that). The UK has twenty-four: the public sector
 pay round in July 2025, an NHS winter crisis once the waiting list breaks its record, the
 allies' defence summit, full prisons, a climate warning, and chances (a steelworks closing,
 a chip maker choosing a site, an energy price shock, floods, a failing water company or
@@ -542,7 +550,9 @@ figures add columns the model states: "Party", "Loyalty", "Bills cost", what a p
 at the election, and for a by-election or a gift the chance it goes wrong, which follows your
 approval. Each comes only when it fits: a pact after rebels put a vote at risk, a royal commission
 when bills cost dear, a pledge's review from halfway through the term (two a term at most), no
-by-election in the last six months, and no two questions on one subject in a term. No answer is
+by-election in the last six months, and no two questions on one subject in a term. None of them
+comes in a month that starts with two things the cabinet and the party ask of you (an empty post,
+a minister who may resign, a challenge to come). No answer is
 best on every figure: the strong one costs capital, money, a minister's loyalty or the party.
 Each game is dealt its own share of them, so two terms bring different questions.
 

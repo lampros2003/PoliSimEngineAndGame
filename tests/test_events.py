@@ -78,7 +78,7 @@ class Events(unittest.TestCase):
         cls.scenario = load_scenario(SCENARIO)
         cls.model = Model(SCENARIO, mods=MODS)
         kept = ["months_elapsed", "party_standing_new", "political_capital", "months_since_election",
-                "months_to_election", "events_close_vote", "events_bill_spend", "events_weak_post"]
+                "months_to_election", "events_close_vote", "events_bill_spend", "events_weak_post", "events_asking"]
         kept += [f"events_{q['name']}_open" for q in QUESTIONS]
         kept += [f"pledge_{k}_on_course" for k in PLEDGE_KEYS] + ["pledge_judged"]
         cls.games = [play(cls.model, cls.scenario, seed, kept) for seed in SEEDS]
@@ -113,6 +113,18 @@ class Events(unittest.TestCase):
                 self.assertLessEqual(len(new), 1, (month, names))
                 if new:
                     self.assertEqual(names, new, (month, names))  # the deck puts none beside another
+
+    def test_quiet_while_the_cabinet_and_the_party_ask_two_things(self):
+        # Stage S40: a month that starts with two things the cabinet and the party ask (an empty
+        # post, a minister who may resign, a challenge to come) gets no question from the deck.
+        busy = 0
+        for game in self.games:
+            for t, row in enumerate(game["rows"]):
+                if row["events_asking"] >= 2:
+                    busy += 1
+                    put = [n for n in game["asked"].get(t + 1, []) if n.startswith("events_")]
+                    self.assertEqual(put, [], (t, row["events_asking"]))
+        self.assertGreater(busy, 0)  # the rule is met in these games
 
     def test_terms_differ(self):
         common = statistics.mean(len(a["set"] & b["set"]) / len(a["set"] | b["set"])

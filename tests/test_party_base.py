@@ -194,7 +194,8 @@ class PartyBase(unittest.TestCase):
             # At most 15% of what the month earns before the cabinet's costs (1.5 a month, and up
             # to 5 more on the poll rating).
             self.assertLessEqual(abs(r["party_funds"]), SIZE["funds_most"] * 6.5 + 1e-9)
-            self.assertAlmostEqual(r["capital_earned"], t["capital_earned"] + r["party_funds"], places=9)
+            # Stage S40: less what holding near the top holds back.
+            self.assertAlmostEqual(r["capital_earned"], t["capital_earned"] + r["party_funds"] - r["party_capital_slowed"], places=9)
         self.assertLess(rows[-1]["party_funds"], -0.1)  # the base has turned away: less capital
 
     # ------------------------------------------------------------------ the three courses
@@ -326,7 +327,26 @@ class PartyBase(unittest.TestCase):
                 if key == "hash" or key.startswith(("capital_earned", "political_capital")):
                     continue
                 self.assertEqual(b[key], value, f"month {t}: {key}")
-            self.assertAlmostEqual(b["capital_earned"], a["capital_earned"] + b["party_funds"], places=9)
+            self.assertAlmostEqual(b["capital_earned"], a["capital_earned"] + b["party_funds"] - b["party_capital_slowed"], places=9)
+
+    def test_capital_slows_near_the_top(self):
+        # Stage S40: a government that passes nothing filled its capital to the most in under a
+        # year and it sat there. What it earns now slows above 50, to none at the most.
+        plain = self.sim(plain=True).run(24)
+        ours = self.sim().run(24)
+        most = 100.0
+        self.assertEqual(plain[-1]["political_capital"], most)
+        held = 40.0
+        for r in ours:
+            if held <= SIZE["capital_slow_from"]:
+                self.assertEqual(r["party_capital_slowed"], 0.0)
+            else:
+                self.assertGreater(r["party_capital_slowed"], 0.0)
+            held = r["political_capital"]
+        # It never reaches the most in two years, and a year in it stands well below where it was full.
+        self.assertLess(max(r["political_capital"] for r in ours), most - 4.0)
+        self.assertLess(ours[11]["political_capital"], plain[11]["political_capital"] - 10.0)
+        self.assertGreater(ours[-1]["political_capital"], 75.0)  # still worth saving towards a large bill
 
 
 if __name__ == "__main__":
