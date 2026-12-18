@@ -112,6 +112,9 @@ Every answer still costs something, and no answer is best in every column.
 - `tests/test_opposition.py` and `opposition_check` went with the feature. No other check was
   removed or loosened.
 
+- `cabinet_check` failed once on Windows CI: it read a look-ahead made before the bill was
+  typed. It now waits for the one with the bill in it.
+
 ## Verified
 
 2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (343, 1 skipped),

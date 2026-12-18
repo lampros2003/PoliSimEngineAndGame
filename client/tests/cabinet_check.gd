@@ -100,9 +100,11 @@ func _initialize() -> void:
 			or face == null or str(face.words) != "HM" or full == null or not full.visible:
 		return _fail("the policy card's cost line does not name the Chancellor's part: %s" % (part.text if part != null else "none"))
 	# The bill's move to each minister's loyalty next month, as the model will apply it.
-	if not await _until(func() -> bool: return not main._next_cells.is_empty(), 600):
+	# The cells held may be from before the bill was typed: wait for the look ahead with the bill in it.
+	if not await _until(func() -> bool: return not main._next_cells.is_empty() and not main._loyalty_moves().is_empty(), 600):
 		return _fail("next month with the bill waiting never came in")
 	await _settle()
+	card = main.policy_card()
 	var faults_card := _loyalty_line(card)
 	if faults_card != "":
 		return _fail(faults_card)

@@ -24,6 +24,8 @@ nothing.
 |---|---|---|---|
 | 6 | **Whether the questions' political costs and the policies' effect curves feel right.** Open since S9 and S11. Since S28 each answer shows what it would do to approval and the Budget before it is given, so the costs can be judged on the sheet | They feel right; costs too small; costs too large; not played enough to say | Answered on the page, 2026-11-30: not played enough to say |
 | 7 | **Anything else from play**: what confused, what pleased, what next | His own words | — |
+| 26 | **Whether the new pace of questions is right.** About 17 a term since S40 | About 17; fewer still (about 12); a few more (about 24); not played enough | About 17 |
+| 27 | **Whether the new cost of borrowing is right.** Since S40 up to about 16 points of approval for a rise of 4.5 points of GDP | Feels right; still too gentle; too harsh; not played enough | As built |
 
 ## Before any release
 
