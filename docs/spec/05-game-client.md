@@ -920,14 +920,22 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   the end of the month after which the game would put its next question, or after `months`.
   It runs on a thread of its own; a month, a load or a reload makes it stale. The `answers`
   event carries `months` (those run), `next` (the question that stopped it, or ""), and
-  `rows` (a row's name to one value an answer).
+  `rows` (a row's name to one value an answer). Stage S38 pass 2: it also runs the same months
+  with the question left unanswered (`Answers::none`), and the event carries that as `none`
+  (a row's name to its value).
 - **The sheet** (`main.gd` `ask_dilemma`, `answer_figures.gd`): a row an answer (its label,
   the model's words) and a column a figure. Approval always shows. Every other column shows
   only when the answers differ in it as printed: the Budget balance, **Political capital**, and
   the statistics, groups or Budget lines the answers differ on most (four columns at most).
   Each figure is the change from now to the month reached, with its mark; the heading is "IN A
   YEAR" when twelve months ran and "BY <MONTH>" otherwise; "MEASURING…" with dashes until the
-  figures come. The capital column is each answer's change in the model's `capital_earned` in
+  figures come. Stage S38 pass 2: the first row, muted, is **Whatever you choose**: where each
+  figure goes by the sheet's month with no answer (`none`, less now). Each answer's cell is then
+  only its own part, its value less that path, in the column's unit; a part too small to show is
+  an empty cell, not "0", and a column no answer changes is dropped (Approval stays). The stated
+  columns and the capital column leave an answer that changes nothing empty too (a chance shows
+  for every answer). The month's report of the sheet's month shows the answer's own part of each
+  figure under the answer's line (`answer_part_lines`), in the sheet's unit. The capital column is each answer's change in the model's `capital_earned` in
   the first month (a cost is negative), in whole figures. An answer that costs more capital than
   is left, with the bills waiting paid, has its cost in bold red and its button off, and the capital
   column's heading gets a second line with what is left ("6.0 left"); when every answer would, none is marked. The other buttons work at once. An answer is
@@ -1193,18 +1201,34 @@ a windfall), openings that cost political capital, and the country (each tied to
   no month brings three. Without the mod every room is true.
 - **Stated columns.** As for a challenge, the model states what each answer gives
   (`events_<name>_party_<k>`, `_capital_<k>`, `_loyalty_<k>`, `_loyalty2_<k>`, `_bills_<k>`,
-  `_chance_<k>`), and the sheet adds them as columns with `AnswerFigures.set_stated`: "Party",
-  "Loyalty" (or "Marsh loyalty" when two ministers are named), "Bills cost" and a chance column
-  named by `[play.events] outcomes`. The minister line above the lead names who is asked
+  `_chance_<k>`, `_election_<k>`, `_rebels_<k>`), and the sheet adds them as columns with
+  `AnswerFigures.set_stated`: "Party", "Loyalty" (or "Marsh loyalty" when two ministers are
+  named), "Bills cost", the model's own label for a chance ("Chance of losing the seat"), for what
+  a pledge missed costs at the election ("If missed at the election", "−1.5 points") and for the
+  rebels on a bill ("Rebels on your bills", "−50%"). The minister line above the lead names who is asked
   ("**Helen Marsh**, Chancellor"; "on the back benches").
 - **Odds.** A by-election and a donor's gift carry a chance. The chance shown is the model's
   (`events_<name>_odds_now`): the by-election's follows your approval. The draw is made the month
   after the answer; a seat lost goes to the party strongest in the polls after yours (`events_taker`).
+- **Triggers.** Each question waits for its moment: a pact only after rebels put a vote at risk
+  in the last year (`events_close_vote`: rebels on a vote and a working majority under 40, a
+  measure of a close vote, as the model keeps no votes); a royal commission or a minister carrying
+  a bill only when a bill is likely to cost dear (capital under 1.5 times what bills have cost of
+  late, `events_bill_spend`, or a weak minister in a post, `events_weak_post`); a pledge's review
+  from halfway through the term, once a pledge and twice a term at most (`events_reviews`); a
+  by-election not in the last six months; and no two questions on one subject in a term
+  (`events_subject_<s>`: the NHS's money, a costly bill, the party against business; any other
+  question is its own subject), the same question again only 30 months on (`AGAIN_IN_TERM`;
+  the conference comes each September).
+- **No answer best everywhere.** Each strong answer has a cost on the sheet: capital, the Budget,
+  a minister's loyalty, the party or a group's view of the government.
 - **The report** under each answer gives what it did: "Party +8", "Marsh loyalty +5",
   "Political capital −10", and "Seat lost: 25% chance".
 
 The check is `client/tests/events_check.gd`: it puts every question, takes every answer, and
-compares the figures promised with the report's and the odds with the model's.
+compares the figures promised with the report's and the odds with the model's; it finds no
+answer as good as another in every column and better in one; and it plays on to the sheet's month
+and compares the answer's own part in the report with the sheet's cell.
 The client takes `--params=name=value,...` on the command line and sets those parameters when a
 game opens (a model without one leaves it). The checks that play months for something else pass
 `--params=events_pace_first=0,events_pace_step=0`, the deck at rest (`tools/check_client.py`, `REST`).

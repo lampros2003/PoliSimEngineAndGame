@@ -13,6 +13,10 @@ extends VBoxContainer
 ## Stage S30: where an answer costs or earns political capital (sacking a minister), a column
 ## "Political capital" with each answer's figure in whole capital, the change in what the month
 ## earns (`set_capital`); a cost larger than the capital the player has is marked (`short`).
+## Stage S38 pass 2: a first, muted row, "Whatever you choose", gives where each figure goes by
+## then with the question left unanswered (the engine's `none`); each answer's row gives only its
+## own part, the difference from that row, and nothing where it makes none. A column no answer
+## changes is not shown, but for approval.
 
 const Palette := preload("res://scripts/palette.gd")
 const Bar := preload("res://scripts/bar.gd")
@@ -32,6 +36,12 @@ var words: PackedStringArray = []
 var shown := {}
 ## For the checks: the columns shown, as [row key, label, entry, texts].
 var shown_rows := []
+## Stage S38 pass 2: for the checks and the report: by column label, the "Whatever you choose" text,
+## and by row key the value there with no answer and the column's largest part (its unit).
+var whatever := {}
+var paths := {}
+## Stage S38 pass 2: each column shown, by its heading: {d (one an answer), better}.
+var judged := {}
 var heading_text := ""
 var measuring := true
 var months := 0
@@ -75,6 +85,9 @@ func awaiting(first: Array) -> void:
 	measuring = true
 	shown = {}
 	shown_rows = []
+	whatever = {}
+	paths = {}
+	judged = {}
 	heading_text = "Measuring…"
 	var columns := []
 	for given in first:
@@ -92,8 +105,14 @@ func set_stated(items: Array) -> void:
 	for item in items:
 		if (item["texts"] as PackedStringArray).size() != answers.size():
 			continue
+		# Stage S38 pass 2: an answer that leaves the figure alone shows nothing (a chance is shown whatever).
+		var texts := PackedStringArray(item["texts"])
+		if not item.get("chance", false):
+			for i in texts.size():
+				if Format.is_nought(texts[i]):
+					texts[i] = ""
 		_stated.append({"given": ["stated:" + str(item["label"]), str(item["label"]), {}, "stated", 3, str(item.get("better", "high"))],
-			"d": item["d"], "texts": item["texts"], "stated": true})
+			"d": item["d"], "texts": texts, "stated": true})
 
 
 ## The columns of figures at most: one more where the model states some.
@@ -112,8 +131,9 @@ func set_capital(d: Array, have: float, label := "Political capital") -> void:
 		return
 	var texts := PackedStringArray()
 	for x in d:
-		texts.append(Format.signed(roundf(float(x)), 0))
-	if not Array(texts).any(func(t): return t != texts[0]):
+		# Stage S38 pass 2: an answer that neither costs nor earns shows nothing.
+		texts.append("" if roundf(float(x)) == 0.0 else Format.signed(roundf(float(x)), 0))
+	if not Array(texts).any(func(t): return t != ""):
 		return
 	for x in d:
 		var cost := roundf(-float(x))
@@ -129,14 +149,16 @@ func set_capital(d: Array, have: float, label := "Political capital") -> void:
 
 
 ## The figures arrived: `rows` row name to one value per answer (the bridge's "answers" event),
-## `candidates` the rows that may be shown ([row, label, entry, kind, tier, better]; the first
-## `always` of them are shown whatever), `now` gives a row's value now (by its key, "-" for a
-## negated row included), `month` the month reached, said in full.
-func fill(rows: Dictionary, candidates: Array, always: int, now: Callable, ran: int, asked: int, month: String) -> void:
+## `none` row name to its value with no answer (stage S38 pass 2), `candidates` the rows that may
+## be shown ([row, label, entry, kind, tier, better]; the first `always` of them first), `now` gives
+## a row's value now (by its key, "-" for a negated row included), `month` the month reached.
+func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, now: Callable, ran: int, asked: int, month: String) -> void:
 	measuring = false
 	months = ran
 	shown = {}
 	shown_rows = []
+	whatever = {}
+	paths = {}
 	heading_text = "In a year" if ran >= 12 and ran == asked else "By " + month
 	var kept := []
 	var rest := []
@@ -145,30 +167,31 @@ func fill(rows: Dictionary, candidates: Array, always: int, now: Callable, ran: 
 		var key := str(given[0])
 		var row := key.trim_prefix("-")
 		var base: Variant = now.call(key)
-		if not rows.has(row) or base == null or typeof(base) == TYPE_BOOL:
+		if not rows.has(row) or not none.has(row) or base == null or typeof(base) == TYPE_BOOL:
 			continue
 		var values: Array = rows[row]
 		if values.size() != answers.size():
 			continue
+		var path := -float(none[row]) if key.begins_with("-") else float(none[row])
 		var d := []
 		for v in values:
 			var after := -float(v) if key.begins_with("-") else float(v)
-			d.append(after - float(base))
+			d.append(after - path)
 		var entry: Dictionary = given[2]
 		var texts := _texts(entry, d, base)
-		var item := {"given": given, "d": d, "texts": texts}
+		var item := {"given": given, "d": d, "texts": texts, "path": path, "base": float(base),
+			"whatever": _texts(entry, [path - float(base)], base, false)[0], "top": _top(d)}
 		# Stage S30: approval stands whatever, as the one figure every question is judged by.
 		if i == 0:
 			kept.append(item)
 			continue
-		# A column that says the same for every answer, as printed, tells nothing of the choice
-		# (stage S30: the Budget balance too, which stood whatever).
-		if not Array(texts).any(func(t): return t != texts[0]):
+		# Stage S38 pass 2: a column no answer changes tells nothing of the choice.
+		if not Array(texts).any(func(t): return t != ""):
 			continue
 		if i < always:
 			kept.append(item)
 			continue
-		var spread := float(d.max()) - float(d.min())
+		var spread := _top(d)
 		var size := spread / maxf(absf(float(base)), 0.02) if fmt.is_rate(entry) else spread / maxf(absf(float(base)), 1e-9)
 		var tier := float(given[4]) if given.size() > 4 else 2.0
 		item["rank"] = size * tier * tier
@@ -185,21 +208,40 @@ func fill(rows: Dictionary, candidates: Array, always: int, now: Callable, ran: 
 	for item in columns:
 		var given: Array = item["given"]
 		shown[str(given[1])] = item["texts"]
+		judged[str(given[1])] = {"d": item["d"], "better": str(given[5]) if given.size() > 5 else ""}
 		shown_rows.append([str(given[0]), str(given[1]), given[2], item["texts"]])
+		whatever[str(given[1])] = str(item.get("whatever", ""))
+		if item.has("path"):
+			paths[str(given[0])] = {"path": item["path"], "top": item["top"], "entry": given[2], "base": item["base"], "label": str(given[1]),
+				"better": str(given[5]) if given.size() > 5 else ""}
 	_lay_out(columns, false)
 
 
-## Each answer's change down a column, in one unit (the largest's), a nought muted in that form.
-func _texts(entry: Dictionary, d: Array, base: Variant) -> PackedStringArray:
+static func _top(d: Array) -> float:
 	var top := 0.0
 	for x in d:
 		top = maxf(top, absf(float(x)))
-	var unit: Dictionary = fmt.column(entry, top)
+	return top
+
+
+## Each answer's change down a column, in one unit (the largest's). Stage S38 pass 2: an answer's
+## part too small to show is nothing (""); with `blank` false, a nought muted in that form.
+func _texts(entry: Dictionary, d: Array, base: Variant, blank := true) -> PackedStringArray:
+	return say(fmt, entry, d, base, _top(d), blank)
+
+
+## Stage S38 pass 2: changes `d` said in the unit of a column whose largest change is `top`; the
+## month's report says an answer's part this way, to the sheet's own unit.
+static func say(format: RefCounted, entry: Dictionary, d: Array, base: Variant, top: float, blank := true) -> PackedStringArray:
+	var unit: Dictionary = format.column(entry, top)
 	var out := PackedStringArray()
 	for x in d:
-		var said: String = fmt.change(entry, x, base) if unit.is_empty() else ("no change" if fmt.too_small(entry, x, unit) else fmt.change_in(entry, x, unit))
-		if said == "no change":
-			said = fmt.nought(entry, base) if unit.is_empty() else fmt.nought_in(entry, unit)
+		var said: String = format.change(entry, x, base) if unit.is_empty() else ("no change" if format.too_small(entry, x, unit) else format.change_in(entry, x, unit))
+		if said == "no change" or Format.is_nought(said):
+			if blank:
+				said = ""
+			else:
+				said = format.nought(entry, base) if unit.is_empty() else format.nought_in(entry, unit)
 		out.append(said)
 	return out
 
@@ -226,6 +268,22 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 		title.custom_minimum_size = Vector2(column, 0)
 		title.size_flags_vertical = Control.SIZE_SHRINK_END
 		_grid.add_child(title)
+	# Stage S38 pass 2: what comes whatever the answer, muted, before the answers' own parts.
+	if not waiting:
+		var plain := Label.new()
+		plain.name = "whatever"
+		plain.text = "Whatever you choose"
+		plain.custom_minimum_size = Vector2(wide, 0)
+		Palette.verdict(plain, "nothing")
+		_grid.add_child(plain)
+		for item in columns:
+			var figure := Label.new()
+			figure.text = str(item.get("whatever", ""))
+			figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			figure.custom_minimum_size = Vector2(column, 0)
+			Palette.verdict(figure, "nothing")
+			figure.accessibility_name = "Whatever you choose, %s: %s" % [str(item["given"][1]), Format.spoken_change(figure.text)]
+			_grid.add_child(figure)
 	for i in answers.size():
 		var said := RichTextLabel.new()
 		said.name = "answer_%d" % (i + 1)
@@ -247,7 +305,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 			var d: Array = item["d"]
 			var given: Array = item["given"]
 			var better := str(given[5]) if given.size() > 5 else ""
-			var tone := "nothing" if (waiting and not item.get("stated", false)) or Format.is_nought(texts[i]) or d.is_empty() \
+			var tone := "nothing" if (waiting and not item.get("stated", false)) or texts[i] == "" or Format.is_nought(texts[i]) or d.is_empty() \
 				else Bar.verdict(better, float(d[i]))
 			Palette.verdict(figure, tone)
 			# Stage S30: a cost the player cannot pay: the figure in weight, its answer's button off (main).
@@ -256,8 +314,6 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 				figure.name = "short_%d" % (i + 1)
 			# What a screen reader says of it: the answer, the figure and the change in words.
 			figure.accessibility_name = "%s, %s: %s" % [answers[i], str(given[1]), "not yet known" if waiting else Format.spoken_change(texts[i])]
-			if waiting and not item.get("stated", false):
-				figure.modulate.a = 0.6
 			_grid.add_child(figure)
 
 

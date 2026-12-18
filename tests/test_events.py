@@ -4,8 +4,12 @@ Over 24 games of a term (seeds 1000 to 1023, three pledges drawn for each, every
 at random as it comes) the tests hold the pace: about two months in three bring a question, a run
 of quiet months is rarely longer than three, two questions in a month are rare and three never
 come; terms differ in which questions they bring; and each question comes only when its trigger
-holds (the conference in September, a heatwave in summer, a pledge's review only when that pledge
-is made and off course, a pact only while the party's standing is low enough for rebels). Each of
+holds (the conference in September, a heatwave in summer, a pledge's review only from halfway
+through the term and only when that pledge is made and off course, once a pledge and twice a term
+at most, a pact only after rebels put a vote at risk in the last year, a royal commission or a
+minister carrying a bill only when a bill is likely to cost dear, a by-election not in the last
+six months, one question on a subject in a term, and the same question at most twice, 30 months
+apart, but the conference). Each of
 the new questions can be put (`events_force`) and each of its answers given, and an answer does
 what its sheet states: the party's standing, a minister's loyalty, the political capital, a seat
 at a by-election and a pledge dropped. Without the mod the game is the game as it was.
@@ -24,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
 
 from engine import Model, Simulation, load_scenario  # noqa: E402
-from events import PLEDGES, QUESTIONS  # noqa: E402
+from events import AGAIN_IN_TERM, PLEDGES, QUESTIONS, subject_of  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
@@ -73,7 +77,8 @@ class Events(unittest.TestCase):
     def setUpClass(cls):
         cls.scenario = load_scenario(SCENARIO)
         cls.model = Model(SCENARIO, mods=MODS)
-        kept = ["months_elapsed", "party_standing_new", "political_capital"]
+        kept = ["months_elapsed", "party_standing_new", "political_capital", "months_since_election",
+                "months_to_election", "events_close_vote", "events_bill_spend", "events_weak_post"]
         kept += [f"events_{q['name']}_open" for q in QUESTIONS]
         kept += [f"pledge_{k}_on_course" for k in PLEDGE_KEYS] + ["pledge_judged"]
         cls.games = [play(cls.model, cls.scenario, seed, kept) for seed in SEEDS]
@@ -141,14 +146,40 @@ class Events(unittest.TestCase):
         for game, row in self.opened("heatwave"):
             self.assertIn(row["months_elapsed"] % 12, (5, 6, 7))  # put from June to August
         for game, row in self.opened("pact"):
-            self.assertLess(row["party_standing_new"], 75.0)
+            self.assertTrue(row["events_close_vote"])  # rebels put a vote at risk in the last year
+        for name in ("royal_commission", "carry_bill"):
+            for game, row in self.opened(name):  # a costly bill likely
+                self.assertTrue(row["political_capital"] < 1.5 * row["events_bill_spend"] or row["events_weak_post"] > 0, name)
+        for game, row in self.opened("by_election"):
+            self.assertGreater(row["months_to_election"], 6)
         for k in PLEDGE_KEYS:
             for game, row in self.opened(f"review_{k}"):
                 self.assertIn(k, game["pledges"])
                 self.assertFalse(row[f"pledge_{k}_on_course"])
+                self.assertGreaterEqual(row["months_since_election"], row["months_to_election"])  # halfway
         for game, row in self.opened("pledge_attack"):
             self.assertTrue(row["pledge_judged"])
             self.assertTrue(any(not row[f"pledge_{k}_on_course"] for k in game["pledges"]))
+
+    def test_no_question_comes_too_often_in_a_term(self):
+        subjects: dict[str, set] = {}
+        for q in QUESTIONS:
+            if subject_of(q):
+                subjects.setdefault(subject_of(q), set()).add(f"events_{q['name']}")
+        reviews = {f"events_review_{k}" for k in PLEDGE_KEYS}
+        for game in self.games:
+            put = [n for names in game["asked"].values() for n in names]
+            with self.subTest(pledges=game["pledges"]):
+                self.assertLessEqual(sum(1 for n in put if n in reviews), 2)  # two reviews a term at most
+                for n in reviews:
+                    self.assertLessEqual(put.count(n), 1)  # one a pledge
+                for subject, names in subjects.items():  # one question on a subject
+                    self.assertLessEqual(len(names & set(put)), 1, subject)
+                for name in {n for n in put if n.startswith("events_") and n != "events_conference"}:
+                    months = [m for m, names in game["asked"].items() if name in names]
+                    self.assertLessEqual(len(months), 2, name)  # twice at most, years apart
+                    if len(months) == 2:
+                        self.assertGreaterEqual(abs(months[1] - months[0]), AGAIN_IN_TERM, (name, months))
 
     def test_bad_statistics_and_capital_raise_the_weights(self):
         s = self.scenario

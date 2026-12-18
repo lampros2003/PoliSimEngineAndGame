@@ -230,6 +230,9 @@ pub struct Answers {
     pub next: String,
     /// One outlook per answer, in the order of the answers (none when `months` is 0).
     pub outlooks: Vec<Outlook>,
+    /// Stage S38: the same months with the question left unanswered: what comes whatever the
+    /// answer, against which each answer's own part is read (`None` when `months` is 0).
+    pub none: Option<Outlook>,
 }
 
 /// Stage S13.1: one line of the effects table: a lever, the signed step it was moved by
@@ -355,19 +358,28 @@ impl Fork {
         given.push((dilemma.to_string(), Val::I(1)));
         // Another question waiting now, unanswered: the game runs no month until it is answered.
         if let Some(other) = Fork::question_waiting(&self.sim, &given) {
-            return Ok(Some(Answers { months: 0, next: other, outlooks: Vec::new() }));
+            return Ok(Some(Answers { months: 0, next: other, outlooks: Vec::new(), none: None }));
         }
-        let mut branches = Vec::with_capacity(count as usize);
+        let dilemma_answered = (dilemma.to_string(), Val::I(1));
+        let mut branches = Vec::with_capacity(count as usize + 1);
         for k in 1..=count {
             let mut sim = self.sim.fork();
             *given.last_mut().expect("the answer") = (dilemma.to_string(), Val::I(k));
             sim.put_levers(&given)?;
             branches.push(sim);
         }
+        // Stage S38: last, the branch with no answer: the other changes waiting, the question open.
+        let mut none = self.sim.fork();
+        none.put_levers(&given[..given.len() - 1])?;
+        branches.push(none);
         let (mut ran, mut next) = (0, String::new());
         while ran < months {
             if ran > 0
-                && let Some(question) = branches.iter().find_map(|sim| Fork::question_waiting(sim, &[]))
+                && let Some(question) = branches.iter().enumerate().find_map(|(i, sim)| {
+                    // The branch with no answer leaves this question open; it does not stop the game.
+                    let skip = if i == count as usize { std::slice::from_ref(&dilemma_answered) } else { &[] };
+                    Fork::question_waiting(sim, skip)
+                })
             {
                 next = question;
                 break;
@@ -391,8 +403,9 @@ impl Fork {
             }
             ran += 1;
         }
-        let outlooks = branches.iter().map(Fork::outlook).collect::<Result<Vec<_>>>()?;
-        Ok(Some(Answers { months: ran, next, outlooks }))
+        let mut outlooks = branches.iter().map(Fork::outlook).collect::<Result<Vec<_>>>()?;
+        let none = outlooks.pop();
+        Ok(Some(Answers { months: ran, next, outlooks, none }))
     }
 
     /// Stage S28: the first question (in the model's order) open in `sim` with no answer for its

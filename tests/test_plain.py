@@ -58,7 +58,7 @@ class EveryShareIsAShare(unittest.TestCase):
     def test_the_uk_marks_its_plain_numbers(self):
         model = load_scenario(ROOT / "models/uk/scenarios/2025.toml").model
         shown = statistics(model)
-        for name, measure in [("business_confidence", True), ("productivity", True), ("congestion", "hours"),
+        for name, measure in [("business_confidence", "points"), ("productivity", True), ("congestion", "hours"),
                               ("air_pollution", "micrograms a cubic metre"), ("price_index", True),
                               ("stance_state", True)]:
             self.assertEqual(shown[name].spec.get("plain"), measure, name)

@@ -111,11 +111,14 @@ func _uk_figures() -> String:
 		return "the pay claim's figures: %d months, columns %s" % [months, labels]
 	if figures.heading_text != ("In a year" if months == 12 else "By " + main.fmt.month_name(main.game.steps_done() + months - 1)):
 		return "the figures' heading says '%s' for %d months" % [figures.heading_text, months]
-	# Stage S30: every column but Approval tells the answers apart, as printed.
+	# Stage S38 pass 2 (was S30: every column but Approval tells the answers apart): every column
+	# but Approval has an answer that changes it from the path with no answer, the first row.
 	for label in labels.slice(1):
 		var said: PackedStringArray = figures.shown[label]
-		if not Array(said).any(func(t): return t != said[0]):
-			return "the pay claim's column %s says the same for every answer: %s" % [label, said]
+		if not Array(said).any(func(t): return t != ""):
+			return "the pay claim's column %s: no answer changes it: %s" % [label, said]
+	if figures.get_node_or_null("figures/whatever") == null or figures.whatever.get("Approval", "") == "":
+		return "the pay claim's figures have no row for what comes whatever the answer: %s" % [figures.whatever]
 	# Stage S30: no answer to the pay claim costs political capital: no column for it.
 	if labels.has("Political capital"):
 		return "the pay claim's figures have a capital column: %s" % [figures.shown]
@@ -153,19 +156,33 @@ func _uk_figures() -> String:
 			return "after %d months the game's %s is %s, the look ahead said %s" % [months, row, main.game.latest(row), value]
 	var measure: Control = load("res://scripts/answer_figures.gd").new()  # its own way of saying a column
 	measure.fmt = main.fmt
+	# Stage S38 pass 2: each answer's figure is its part, the game less the path with no answer.
+	var part_lines := {}
+	for section in main._report_args[1]:
+		if str(section[0]) == "Your answers":
+			for line in section[1]:
+				if str(line.get("key", "")) == "answer:pay_claim:%d" % (k + 1):
+					part_lines[str(line.get("name", ""))] = str(line.get("figure", ""))
 	for row in shown_rows:
 		var key := str(row[0])
 		var texts: PackedStringArray = row[3]
-		# The column's own unit, from every answer's change; the game's in the second's place.
+		var row_key := key.trim_prefix("-")
+		var path := float(event["none"][row_key]) * (-1.0 if key.begins_with("-") else 1.0)
+		# The column's own unit, from every answer's part; the game's in the second's place.
 		var d := []
 		for i in texts.size():
-			var v: Variant = event["rows"][key.trim_prefix("-")][i]
-			d.append((-float(v) if key.begins_with("-") else float(v)) - float(before[key]))
-		d[k] = float(main.latest_value(key)) - float(before[key])
+			var v: Variant = event["rows"][row_key][i]
+			d.append((-float(v) if key.begins_with("-") else float(v)) - path)
+		d[k] = float(main.latest_value(key)) - path
 		var said: PackedStringArray = measure._texts(row[2], d, before[key])
 		if said[k] != texts[k]:
 			measure.free()
 			return "%s: shown %s for Offer half, the game reached %s" % [row[1], texts[k], said[k]]
+		# The answer was pressed before the figures came, so the report has no part to show
+		# (events_check answers after them and compares the report's rows with the sheet).
+		if part_lines.has(str(row[1])):
+			measure.free()
+			return "%s: the sheet said %s for Offer half, the report %s (%s)" % [row[1], texts[k], part_lines.get(str(row[1]), "nothing"), part_lines]
 	measure.free()
 	# The answer spent no capital: the capital moved only by what was earned.
 	var spent: Variant = main.game.latest(str(main.catalogue.get("capital_spent", "")))
@@ -205,20 +222,23 @@ func _scandal_capital() -> String:
 		return "the scandal's figures never came"
 	var texts: Variant = figures.shown.get("Political capital")
 	var first: Variant = main._answers_first.get("rows", {}).get("capital_earned")
-	var now: Variant = main.game.latest("capital_earned")
+	# Stage S38 pass 2 (was: against the capital earned now): each answer's own part, against the
+	# first month with no answer; a part that rounds to nought shows nothing.
+	var now: Variant = main._answers_first.get("none", {}).get("capital_earned")
 	if texts == null or not first is Array or now == null:
 		return "no capital column for the scandal: %s" % [figures.shown]
 	for i in texts.size():
 		var d := float(first[i]) - float(now)
-		if texts[i] != main.Format.signed(roundf(d), 0):
+		if texts[i] != ("" if roundf(d) == 0.0 else main.Format.signed(roundf(d), 0)):
 			return "answer %d's capital shows %s, the first month changes what is earned by %.2f" % [i + 1, texts[i], d]
-	if float(first[0]) - float(now) > -7.5 or not main.Format.is_nought(texts[1]):
+	if float(first[0]) - float(now) > -7.5 or texts[1] != "":
 		return "sacking should cost about 8 capital and standing by none: %s" % [texts]
-	# Stage S30: a column the same for every answer is left out (the scandal's Budget balance).
+	# Stage S38 pass 2 (was S30: a column the same for every answer is left out): a column no
+	# answer changes is left out (the scandal's Budget balance).
 	for label in figures.shown:
 		var said: PackedStringArray = figures.shown[label]
-		if label != "Approval" and not Array(said).any(func(t): return t != said[0]):
-			return "the scandal's column %s says the same for every answer: %s" % [label, said]
+		if label != "Approval" and not Array(said).any(func(t): return t != ""):
+			return "the scandal's column %s: no answer changes it: %s" % [label, said]
 	if figures.shown.keys()[0] != "Approval":
 		return "the scandal's first column is not Approval: %s" % [figures.shown]
 	if figures.short.has(true) or main.answer_buttons.any(func(b): return b.disabled):
@@ -239,7 +259,7 @@ func _scandal_capital() -> String:
 	figures = await _figures_came()
 	if figures == null:
 		return "the scandal's figures never came with bills waiting"
-	var cost := -roundf(float(main._answers_first["rows"]["capital_earned"][0]) - float(main.game.latest("capital_earned")))
+	var cost := -roundf(float(main._answers_first["rows"]["capital_earned"][0]) - float(main._answers_first["none"]["capital_earned"]))
 	var heading := "Political capital\n%.1f left" % have
 	if not figures.shown.has(heading):
 		return "the capital column's heading does not say what is left: %s" % [figures.shown.keys()]

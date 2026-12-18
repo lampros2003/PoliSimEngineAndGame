@@ -395,6 +395,36 @@ unit = "1"
 phase = "politics"
 expr = "select(not cabinet_in_post_after[cabinet_minister: alan_petrie] and not cabinet_out[cabinet_minister: alan_petrie] and not cabinet_resigns[cabinet_minister: alan_petrie], 8, select(not cabinet_in_post_after[cabinet_minister: helen_marsh] and not cabinet_out[cabinet_minister: helen_marsh] and not cabinet_resigns[cabinet_minister: helen_marsh], 1, select(not cabinet_in_post_after[cabinet_minister: david_okafor] and not cabinet_out[cabinet_minister: david_okafor] and not cabinet_resigns[cabinet_minister: david_okafor], 2, select(not cabinet_in_post_after[cabinet_minister: sam_whitlock] and not cabinet_out[cabinet_minister: sam_whitlock] and not cabinet_resigns[cabinet_minister: sam_whitlock], 4, select(not cabinet_in_post_after[cabinet_minister: fiona_lyle] and not cabinet_out[cabinet_minister: fiona_lyle] and not cabinet_resigns[cabinet_minister: fiona_lyle], 7, select(not cabinet_in_post_after[cabinet_minister: ruth_calder] and not cabinet_out[cabinet_minister: ruth_calder] and not cabinet_resigns[cabinet_minister: ruth_calder], 11, select(not cabinet_in_post_after[cabinet_minister: nadia_karim] and not cabinet_out[cabinet_minister: nadia_karim] and not cabinet_resigns[cabinet_minister: nadia_karim], 13, 0)))))))"
 
+[state.events_bill_spend]
+doc = "The political capital the dearest recent month's bills cost, fading by 8% a month"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+next = "max(capital_spent, events_bill_spend * 0.92)"
+
+[var.events_weak_post]
+doc = "The first post whose minister makes its bills dearer than usual, from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "select(cabinet_holder[cabinet_post: chancellor] > 0 and cabinet_able_factor[cabinet_minister: max(cabinet_holder[cabinet_post: chancellor] - 1, 0)] > 1.0, 1, select(cabinet_holder[cabinet_post: foreign_secretary] > 0 and cabinet_able_factor[cabinet_minister: max(cabinet_holder[cabinet_post: foreign_secretary] - 1, 0)] > 1.0, 2, select(cabinet_holder[cabinet_post: home_secretary] > 0 and cabinet_able_factor[cabinet_minister: max(cabinet_holder[cabinet_post: home_secretary] - 1, 0)] > 1.0, 3, select(cabinet_holder[cabinet_post: health_secretary] > 0 and cabinet_able_factor[cabinet_minister: max(cabinet_holder[cabinet_post: health_secretary] - 1, 0)] > 1.0, 4, select(cabinet_holder[cabinet_post: education_secretary] > 0 and cabinet_able_factor[cabinet_minister: max(cabinet_holder[cabinet_post: education_secretary] - 1, 0)] > 1.0, 5, select(cabinet_holder[cabinet_post: work_secretary] > 0 and cabinet_able_factor[cabinet_minister: max(cabinet_holder[cabinet_post: work_secretary] - 1, 0)] > 1.0, 6, select(cabinet_holder[cabinet_post: environment_secretary] > 0 and cabinet_able_factor[cabinet_minister: max(cabinet_holder[cabinet_post: environment_secretary] - 1, 0)] > 1.0, 7, 0)))))))"
+
+[state.events_close_ago]
+doc = "Months since rebels could have brought a bill's majority under 40"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 99
+next = "select(party_rebels_per_move > 0.0 and (2 * sum(select(coord(bloc) == 0, seats, 0), bloc) - sum(seats, bloc)) / seat_each - 4.0 * party_rebels_per_move < 40.0, 0, min(events_close_ago + 1, 99))"
+
+[var.events_close_vote]
+doc = "Whether rebels could have made a vote close in the last year"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "events_close_ago < 12"
+
 [var.events_taker]
 doc = "The party that would take a seat your party loses: the strongest other in the polls"
 type = "bool"
@@ -418,7 +448,7 @@ doc = "How likely the deck is to put the question The Health Secretary asks for 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_health_bid_open and (events_health_bid_choice == 0 or events_health_bid_age + 1 >= 18) and events_health_bid_dealt, max(select(cabinet_holder[cabinet_post: health_secretary] > 0, 1.0 + 3.0 * clamp((waiting_list / pledge_waiting_list_start - 1.0) * 10.0, 0.0, 1.0), 0.0), 0.0), 0.0)"
+expr = "select(not events_health_bid_open and (events_health_bid_choice == 0 or events_health_bid_age + 1 >= 30) and events_health_bid_dealt and (events_subject_nhs_money == 0 or events_subject_nhs_money == 1), max(select(cabinet_holder[cabinet_post: health_secretary] > 0, 1.0 + 3.0 * clamp((waiting_list / pledge_waiting_list_start - 1.0) * 10.0, 0.0, 1.0), 0.0), 0.0), 0.0)"
 
 [var.events_health_bid_from]
 doc = "Where its share of the draw begins"
@@ -440,7 +470,7 @@ doc = "How likely the deck is to put the question Two ministers at odds, against
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_cabinet_row_open and (events_cabinet_row_choice == 0 or events_cabinet_row_age + 1 >= 24) and events_cabinet_row_dealt, max(select(cabinet_holder[cabinet_post: chancellor] > 0 and cabinet_holder[cabinet_post: environment_secretary] > 0, 1.0 + select(emissions_above_path, 1.0, 0.0), 0.0), 0.0), 0.0)"
+expr = "select(not events_cabinet_row_open and (events_cabinet_row_choice == 0 or events_cabinet_row_age + 1 >= 30) and events_cabinet_row_dealt and (events_subject_cabinet_row == 0 or events_subject_cabinet_row == 2), max(select(cabinet_holder[cabinet_post: chancellor] > 0 and cabinet_holder[cabinet_post: environment_secretary] > 0, 1.0 + select(emissions_above_path, 1.0, 0.0), 0.0), 0.0), 0.0)"
 
 [var.events_cabinet_row_from]
 doc = "Where its share of the draw begins"
@@ -462,7 +492,7 @@ doc = "How likely the deck is to put the question A minister's gaffe, against th
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_gaffe_open and (events_gaffe_choice == 0 or events_gaffe_age + 1 >= 12) and events_gaffe_dealt, max(select(sum(select(cabinet_holder == 0, 1, 0), cabinet_post) == 0, 1.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_gaffe_open and (events_gaffe_choice == 0 or events_gaffe_age + 1 >= 30) and events_gaffe_dealt and (events_subject_gaffe == 0 or events_subject_gaffe == 3), max(select(sum(select(cabinet_holder == 0, 1, 0), cabinet_post) == 0, 1.0, 0.0), 0.0), 0.0)"
 
 [var.events_gaffe_from]
 doc = "Where its share of the draw begins"
@@ -484,7 +514,7 @@ doc = "How likely the deck is to put the question A back-bencher wants a job, ag
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_bench_ask_open and (events_bench_ask_choice == 0 or events_bench_ask_age + 1 >= 24) and events_bench_ask_dealt, max(select(events_bench_ask_best > 0, 1.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_bench_ask_open and (events_bench_ask_choice == 0 or events_bench_ask_age + 1 >= 30) and events_bench_ask_dealt and (events_subject_bench_ask == 0 or events_subject_bench_ask == 4), max(select(events_bench_ask_best > 0, 1.0, 0.0), 0.0), 0.0)"
 
 [var.events_bench_ask_from]
 doc = "Where its share of the draw begins"
@@ -506,7 +536,7 @@ doc = "How likely the deck is to put the question A minister offers a deal, agai
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_carry_bill_open and (events_carry_bill_choice == 0 or events_carry_bill_age + 1 >= 18) and events_carry_bill_dealt, max(select(sum(select(cabinet_holder == 0, 1, 0), cabinet_post) == 0, 1.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_carry_bill_open and (events_carry_bill_choice == 0 or events_carry_bill_age + 1 >= 30) and events_carry_bill_dealt and (events_subject_bills_cost == 0 or events_subject_bills_cost == 5), max(select(sum(select(cabinet_holder == 0, 1, 0), cabinet_post) == 0 and (political_capital < 1.5 * events_bill_spend or events_weak_post > 0), 1.0, 0.0), 0.0), 0.0)"
 
 [var.events_carry_bill_from]
 doc = "Where its share of the draw begins"
@@ -550,7 +580,7 @@ doc = "How likely the deck is to put the question The unions want a law, against
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_union_law_open and (events_union_law_choice == 0 or events_union_law_age + 1 >= 24) and events_union_law_dealt, max(1.0 + 2.0 * select(trade_union_law == 2 or strike_limits > 0, 1.0, 0.0) + 2.0 * clamp((60.0 - party_standing_new) / 30.0, 0.0, 1.0), 0.0), 0.0)"
+expr = "select(not events_union_law_open and (events_union_law_choice == 0 or events_union_law_age + 1 >= 30) and events_union_law_dealt and (events_subject_party_or_business == 0 or events_subject_party_or_business == 7), max(1.0 + 2.0 * select(trade_union_law == 2 or strike_limits > 0, 1.0, 0.0) + 2.0 * clamp((60.0 - party_standing_new) / 30.0, 0.0, 1.0), 0.0), 0.0)"
 
 [var.events_union_law_from]
 doc = "Where its share of the draw begins"
@@ -572,7 +602,7 @@ doc = "How likely the deck is to put the question A back-bench bill, against the
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_backbench_bill_open and events_backbench_bill_choice == 0 and events_backbench_bill_dealt, max(1.0, 0.0), 0.0)"
+expr = "select(not events_backbench_bill_open and events_backbench_bill_choice == 0 and events_backbench_bill_dealt and (events_subject_party_or_business == 0 or events_subject_party_or_business == 8), max(1.0, 0.0), 0.0)"
 
 [var.events_backbench_bill_from]
 doc = "Where its share of the draw begins"
@@ -594,7 +624,7 @@ doc = "How likely the deck is to put the question A gift with a string, against 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_donor_open and (events_donor_choice == 0 or events_donor_age + 1 >= 24) and events_donor_dealt, max(1.0, 0.0), 0.0)"
+expr = "select(not events_donor_open and (events_donor_choice == 0 or events_donor_age + 1 >= 30) and events_donor_dealt and (events_subject_donor == 0 or events_subject_donor == 9), max(1.0, 0.0), 0.0)"
 
 [var.events_donor_from]
 doc = "Where its share of the draw begins"
@@ -616,7 +646,7 @@ doc = "How likely the deck is to put the question A by-election, against the oth
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_by_election_open and (events_by_election_choice == 0 or events_by_election_age + 1 >= 12) and events_by_election_dealt, max(0.8, 0.0), 0.0)"
+expr = "select(not events_by_election_open and (events_by_election_choice == 0 or events_by_election_age + 1 >= 30) and events_by_election_dealt and (events_subject_by_election == 0 or events_subject_by_election == 10), max(select(months_to_election > 6, 0.8, 0.0), 0.0), 0.0)"
 
 [var.events_by_election_from]
 doc = "Where its share of the draw begins"
@@ -630,7 +660,7 @@ doc = "How likely the deck is to put the question Your pledge on the NHS waiting
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_review_waiting_list_open and events_review_waiting_list_choice == 0, max(select(pledge_waiting_list and pledge_judged and not pledge_waiting_list_on_course and not events_dropped_waiting_list and months_to_election > 12, 3.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_review_waiting_list_open and events_review_waiting_list_choice == 0 and (events_subject_review_waiting_list == 0 or events_subject_review_waiting_list == 11), max(select(pledge_waiting_list and pledge_judged and not pledge_waiting_list_on_course and not events_dropped_waiting_list and months_since_election >= months_to_election and months_to_election > 12 and events_reviews < 2, 3.0, 0.0), 0.0), 0.0)"
 
 [var.events_review_waiting_list_from]
 doc = "Where its share of the draw begins"
@@ -644,7 +674,7 @@ doc = "How likely the deck is to put the question Your pledge on poverty is off 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_review_poverty_rate_open and events_review_poverty_rate_choice == 0, max(select(pledge_poverty_rate and pledge_judged and not pledge_poverty_rate_on_course and not events_dropped_poverty_rate and months_to_election > 12, 3.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_review_poverty_rate_open and events_review_poverty_rate_choice == 0 and (events_subject_review_poverty_rate == 0 or events_subject_review_poverty_rate == 12), max(select(pledge_poverty_rate and pledge_judged and not pledge_poverty_rate_on_course and not events_dropped_poverty_rate and months_since_election >= months_to_election and months_to_election > 12 and events_reviews < 2, 3.0, 0.0), 0.0), 0.0)"
 
 [var.events_review_poverty_rate_from]
 doc = "Where its share of the draw begins"
@@ -658,7 +688,7 @@ doc = "How likely the deck is to put the question Your pledge on child poverty i
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_review_child_poverty_rate_open and events_review_child_poverty_rate_choice == 0, max(select(pledge_child_poverty_rate and pledge_judged and not pledge_child_poverty_rate_on_course and not events_dropped_child_poverty_rate and months_to_election > 12, 3.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_review_child_poverty_rate_open and events_review_child_poverty_rate_choice == 0 and (events_subject_review_child_poverty_rate == 0 or events_subject_review_child_poverty_rate == 13), max(select(pledge_child_poverty_rate and pledge_judged and not pledge_child_poverty_rate_on_course and not events_dropped_child_poverty_rate and months_since_election >= months_to_election and months_to_election > 12 and events_reviews < 2, 3.0, 0.0), 0.0), 0.0)"
 
 [var.events_review_child_poverty_rate_from]
 doc = "Where its share of the draw begins"
@@ -672,7 +702,7 @@ doc = "How likely the deck is to put the question Your pledge on homes built is 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_review_homes_built_open and events_review_homes_built_choice == 0, max(select(pledge_homes_built and pledge_judged and not pledge_homes_built_on_course and not events_dropped_homes_built and months_to_election > 12, 3.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_review_homes_built_open and events_review_homes_built_choice == 0 and (events_subject_review_homes_built == 0 or events_subject_review_homes_built == 14), max(select(pledge_homes_built and pledge_judged and not pledge_homes_built_on_course and not events_dropped_homes_built and months_since_election >= months_to_election and months_to_election > 12 and events_reviews < 2, 3.0, 0.0), 0.0), 0.0)"
 
 [var.events_review_homes_built_from]
 doc = "Where its share of the draw begins"
@@ -686,7 +716,7 @@ doc = "How likely the deck is to put the question Your pledge on crime is off co
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_review_crime_incidents_open and events_review_crime_incidents_choice == 0, max(select(pledge_crime_incidents and pledge_judged and not pledge_crime_incidents_on_course and not events_dropped_crime_incidents and months_to_election > 12, 3.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_review_crime_incidents_open and events_review_crime_incidents_choice == 0 and (events_subject_review_crime_incidents == 0 or events_subject_review_crime_incidents == 15), max(select(pledge_crime_incidents and pledge_judged and not pledge_crime_incidents_on_course and not events_dropped_crime_incidents and months_since_election >= months_to_election and months_to_election > 12 and events_reviews < 2, 3.0, 0.0), 0.0), 0.0)"
 
 [var.events_review_crime_incidents_from]
 doc = "Where its share of the draw begins"
@@ -700,7 +730,7 @@ doc = "How likely the deck is to put the question Your pledge on emissions is of
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_review_emissions_open and events_review_emissions_choice == 0, max(select(pledge_emissions and pledge_judged and not pledge_emissions_on_course and not events_dropped_emissions and months_to_election > 12, 3.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_review_emissions_open and events_review_emissions_choice == 0 and (events_subject_review_emissions == 0 or events_subject_review_emissions == 16), max(select(pledge_emissions and pledge_judged and not pledge_emissions_on_course and not events_dropped_emissions and months_since_election >= months_to_election and months_to_election > 12 and events_reviews < 2, 3.0, 0.0), 0.0), 0.0)"
 
 [var.events_review_emissions_from]
 doc = "Where its share of the draw begins"
@@ -714,7 +744,7 @@ doc = "How likely the deck is to put the question Your pledge on net migration i
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_review_net_migration_annual_open and events_review_net_migration_annual_choice == 0, max(select(pledge_net_migration_annual and pledge_judged and not pledge_net_migration_annual_on_course and not events_dropped_net_migration_annual and months_to_election > 12, 3.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_review_net_migration_annual_open and events_review_net_migration_annual_choice == 0 and (events_subject_review_net_migration_annual == 0 or events_subject_review_net_migration_annual == 17), max(select(pledge_net_migration_annual and pledge_judged and not pledge_net_migration_annual_on_course and not events_dropped_net_migration_annual and months_since_election >= months_to_election and months_to_election > 12 and events_reviews < 2, 3.0, 0.0), 0.0), 0.0)"
 
 [var.events_review_net_migration_annual_from]
 doc = "Where its share of the draw begins"
@@ -728,7 +758,7 @@ doc = "How likely the deck is to put the question Your pledge on the deficit is 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_review_budget_balance_open and events_review_budget_balance_choice == 0, max(select(pledge_budget_balance and pledge_judged and not pledge_budget_balance_on_course and not events_dropped_budget_balance and months_to_election > 12, 3.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_review_budget_balance_open and events_review_budget_balance_choice == 0 and (events_subject_review_budget_balance == 0 or events_subject_review_budget_balance == 18), max(select(pledge_budget_balance and pledge_judged and not pledge_budget_balance_on_course and not events_dropped_budget_balance and months_since_election >= months_to_election and months_to_election > 12 and events_reviews < 2, 3.0, 0.0), 0.0), 0.0)"
 
 [var.events_review_budget_balance_from]
 doc = "Where its share of the draw begins"
@@ -742,7 +772,7 @@ doc = "How likely the deck is to put the question Your broken word, against the 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_pledge_attack_open and (events_pledge_attack_choice == 0 or events_pledge_attack_age + 1 >= 18), max(select(months_to_election >= 6 and events_off_course > 0, 1.0 + events_off_course, 0.0), 0.0), 0.0)"
+expr = "select(not events_pledge_attack_open and (events_pledge_attack_choice == 0 or events_pledge_attack_age + 1 >= 30) and (events_subject_pledge_attack == 0 or events_subject_pledge_attack == 19), max(select(months_to_election >= 6 and events_off_course > 0, 1.0 + events_off_course, 0.0), 0.0), 0.0)"
 
 [var.events_pledge_attack_from]
 doc = "Where its share of the draw begins"
@@ -764,7 +794,7 @@ doc = "How likely the deck is to put the question Tax receipts above forecast, a
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_windfall_open and (events_windfall_choice == 0 or events_windfall_age + 1 >= 24) and events_windfall_dealt, max(1.0 + 2.0 * clamp(output_growth * 50.0, 0.0, 1.0), 0.0), 0.0)"
+expr = "select(not events_windfall_open and (events_windfall_choice == 0 or events_windfall_age + 1 >= 30) and events_windfall_dealt and (events_subject_windfall == 0 or events_subject_windfall == 20), max(1.0 + 2.0 * clamp(output_growth * 50.0, 0.0, 1.0), 0.0), 0.0)"
 
 [var.events_windfall_from]
 doc = "Where its share of the draw begins"
@@ -786,7 +816,7 @@ doc = "How likely the deck is to put the question A trade deal within reach, aga
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_trade_deal_open and (events_trade_deal_choice == 0 or events_trade_deal_age + 1 >= 36) and events_trade_deal_dealt, max(1.0 + clamp((political_capital - 30.0) / 30.0, 0.0, 2.0), 0.0), 0.0)"
+expr = "select(not events_trade_deal_open and (events_trade_deal_choice == 0 or events_trade_deal_age + 1 >= 36) and events_trade_deal_dealt and (events_subject_trade_deal == 0 or events_subject_trade_deal == 21), max(1.0 + clamp((political_capital - 30.0) / 30.0, 0.0, 2.0), 0.0), 0.0)"
 
 [var.events_trade_deal_from]
 doc = "Where its share of the draw begins"
@@ -808,7 +838,7 @@ doc = "How likely the deck is to put the question A royal commission, against th
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_royal_commission_open and (events_royal_commission_choice == 0 or events_royal_commission_age + 1 >= 24) and events_royal_commission_dealt, max(select(sum(select(cabinet_holder == 0, 1, 0), cabinet_post) == 0, 1.0 + clamp((political_capital - 30.0) / 30.0, 0.0, 1.0), 0.0), 0.0), 0.0)"
+expr = "select(not events_royal_commission_open and (events_royal_commission_choice == 0 or events_royal_commission_age + 1 >= 30) and events_royal_commission_dealt and (events_subject_bills_cost == 0 or events_subject_bills_cost == 22), max(select(sum(select(cabinet_holder == 0, 1, 0), cabinet_post) == 0 and (political_capital < 1.5 * events_bill_spend or events_weak_post > 0), 1.0, 0.0), 0.0), 0.0)"
 
 [var.events_royal_commission_from]
 doc = "Where its share of the draw begins"
@@ -830,7 +860,7 @@ doc = "How likely the deck is to put the question A campaign to win voters, agai
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_campaign_open and (events_campaign_choice == 0 or events_campaign_age + 1 >= 18) and events_campaign_dealt, max(1.0 + clamp((political_capital - 30.0) / 30.0, 0.0, 1.0), 0.0), 0.0)"
+expr = "select(not events_campaign_open and (events_campaign_choice == 0 or events_campaign_age + 1 >= 30) and events_campaign_dealt and (events_subject_campaign == 0 or events_subject_campaign == 23), max(1.0 + clamp((political_capital - 30.0) / 30.0, 0.0, 1.0), 0.0), 0.0)"
 
 [var.events_campaign_from]
 doc = "Where its share of the draw begins"
@@ -852,7 +882,7 @@ doc = "How likely the deck is to put the question A pact with a smaller party, a
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_pact_open and (events_pact_choice == 0 or events_pact_age + 1 >= 24) and events_pact_dealt, max(select(party_standing_new < 75.0, 1.0 + clamp((70.0 - party_standing_new) / 20.0, 0.0, 2.0), 0.0), 0.0), 0.0)"
+expr = "select(not events_pact_open and (events_pact_choice == 0 or events_pact_age + 1 >= 30) and events_pact_dealt and (events_subject_pact == 0 or events_subject_pact == 24), max(select(events_close_vote, 1.0 + clamp((70.0 - party_standing_new) / 20.0, 0.0, 2.0), 0.0), 0.0), 0.0)"
 
 [var.events_pact_from]
 doc = "Where its share of the draw begins"
@@ -874,7 +904,7 @@ doc = "How likely the deck is to put the question A hospital trust runs out of m
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_hospital_trust_open and (events_hospital_trust_choice == 0 or events_hospital_trust_age + 1 >= 24) and events_hospital_trust_dealt, max(1.0 + 3.0 * clamp((waiting_list / pledge_waiting_list_start - 1.0) * 10.0, 0.0, 1.0) + 2.0 * clamp((1.0 - service_level[function: health]) * 20.0, 0.0, 1.0), 0.0), 0.0)"
+expr = "select(not events_hospital_trust_open and (events_hospital_trust_choice == 0 or events_hospital_trust_age + 1 >= 30) and events_hospital_trust_dealt and (events_subject_nhs_money == 0 or events_subject_nhs_money == 25), max(1.0 + 3.0 * clamp((waiting_list / pledge_waiting_list_start - 1.0) * 10.0, 0.0, 1.0) + 2.0 * clamp((1.0 - service_level[function: health]) * 20.0, 0.0, 1.0), 0.0), 0.0)"
 
 [var.events_hospital_trust_from]
 doc = "Where its share of the draw begins"
@@ -896,7 +926,7 @@ doc = "How likely the deck is to put the question A tech firm cuts jobs, against
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_tech_layoffs_open and (events_tech_layoffs_choice == 0 or events_tech_layoffs_age + 1 >= 24) and events_tech_layoffs_dealt, max(1.0 + 3.0 * clamp((0.01 - output_growth) * 100.0, 0.0, 1.0) + 2.0 * clamp((unemployment_rate - 0.045) * 50.0, 0.0, 1.0), 0.0), 0.0)"
+expr = "select(not events_tech_layoffs_open and (events_tech_layoffs_choice == 0 or events_tech_layoffs_age + 1 >= 30) and events_tech_layoffs_dealt and (events_subject_tech_layoffs == 0 or events_subject_tech_layoffs == 26), max(1.0 + 3.0 * clamp((0.01 - output_growth) * 100.0, 0.0, 1.0) + 2.0 * clamp((unemployment_rate - 0.045) * 50.0, 0.0, 1.0), 0.0), 0.0)"
 
 [var.events_tech_layoffs_from]
 doc = "Where its share of the draw begins"
@@ -918,7 +948,7 @@ doc = "How likely the deck is to put the question A heatwave, against the others
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_heatwave_open and (events_heatwave_choice == 0 or events_heatwave_age + 1 >= 11) and events_heatwave_dealt, max(select((mod(months_elapsed, 12) >= 5 and mod(months_elapsed, 12) <= 7), 1.0 + 2.0 * select(emissions_above_path, 1.0, 0.0), 0.0), 0.0), 0.0)"
+expr = "select(not events_heatwave_open and (events_heatwave_choice == 0 or events_heatwave_age + 1 >= 30) and events_heatwave_dealt and (events_subject_heatwave == 0 or events_subject_heatwave == 27), max(select((mod(months_elapsed, 12) >= 5 and mod(months_elapsed, 12) <= 7), 1.0 + 2.0 * select(emissions_above_path, 1.0, 0.0), 0.0), 0.0), 0.0)"
 
 [var.events_heatwave_from]
 doc = "Where its share of the draw begins"
@@ -940,7 +970,7 @@ doc = "How likely the deck is to put the question A council goes bust, against t
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_council_bust_open and (events_council_bust_choice == 0 or events_council_bust_age + 1 >= 24) and events_council_bust_dealt, max(1.0 + 3.0 * clamp((1.0 - service_level[function: environment_housing]) * 20.0, 0.0, 1.0) + select(homelessness > 130000.0, 1.0, 0.0), 0.0), 0.0)"
+expr = "select(not events_council_bust_open and (events_council_bust_choice == 0 or events_council_bust_age + 1 >= 30) and events_council_bust_dealt and (events_subject_council_bust == 0 or events_subject_council_bust == 28), max(1.0 + 3.0 * clamp((1.0 - service_level[function: environment_housing]) * 20.0, 0.0, 1.0) + select(homelessness > 130000.0, 1.0, 0.0), 0.0), 0.0)"
 
 [var.events_council_bust_from]
 doc = "Where its share of the draw begins"
@@ -962,7 +992,7 @@ doc = "How likely the deck is to put the question A house builder goes bust, aga
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(not events_builder_bust_open and (events_builder_bust_choice == 0 or events_builder_bust_age + 1 >= 24) and events_builder_bust_dealt, max(1.0 + 3.0 * clamp((1.0 - homes_built / homes_built_2024) * 10.0, 0.0, 1.0) + 2.0 * clamp((mortgage_rate - 0.04) * 50.0, 0.0, 1.0), 0.0), 0.0)"
+expr = "select(not events_builder_bust_open and (events_builder_bust_choice == 0 or events_builder_bust_age + 1 >= 30) and events_builder_bust_dealt and (events_subject_builder_bust == 0 or events_subject_builder_bust == 29), max(1.0 + 3.0 * clamp((1.0 - homes_built / homes_built_2024) * 10.0, 0.0, 1.0) + 2.0 * clamp((mortgage_rate - 0.04) * 50.0, 0.0, 1.0), 0.0), 0.0)"
 
 [var.events_builder_bust_from]
 doc = "Where its share of the draw begins"
@@ -992,6 +1022,214 @@ unit = "1"
 phase = "politics"
 expr = "rand(events_which) * events_total"
 
+[state.events_reviews]
+doc = "How many pledge reviews have been put this term"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, events_reviews + select(events_review_waiting_list_starts, 1, 0) + select(events_review_poverty_rate_starts, 1, 0) + select(events_review_child_poverty_rate_starts, 1, 0) + select(events_review_homes_built_starts, 1, 0) + select(events_review_crime_incidents_starts, 1, 0) + select(events_review_emissions_starts, 1, 0) + select(events_review_net_migration_annual_starts, 1, 0) + select(events_review_budget_balance_starts, 1, 0))"
+
+[state.events_subject_bench_ask]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_bench_ask_starts, 4, 0) > 0, select(events_bench_ask_starts, 4, 0), events_subject_bench_ask))"
+
+[state.events_subject_bills_cost]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_carry_bill_starts, 5, select(events_royal_commission_starts, 22, 0)) > 0, select(events_carry_bill_starts, 5, select(events_royal_commission_starts, 22, 0)), events_subject_bills_cost))"
+
+[state.events_subject_builder_bust]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_builder_bust_starts, 29, 0) > 0, select(events_builder_bust_starts, 29, 0), events_subject_builder_bust))"
+
+[state.events_subject_by_election]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_by_election_starts, 10, 0) > 0, select(events_by_election_starts, 10, 0), events_subject_by_election))"
+
+[state.events_subject_cabinet_row]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_cabinet_row_starts, 2, 0) > 0, select(events_cabinet_row_starts, 2, 0), events_subject_cabinet_row))"
+
+[state.events_subject_campaign]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_campaign_starts, 23, 0) > 0, select(events_campaign_starts, 23, 0), events_subject_campaign))"
+
+[state.events_subject_council_bust]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_council_bust_starts, 28, 0) > 0, select(events_council_bust_starts, 28, 0), events_subject_council_bust))"
+
+[state.events_subject_donor]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_donor_starts, 9, 0) > 0, select(events_donor_starts, 9, 0), events_subject_donor))"
+
+[state.events_subject_gaffe]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_gaffe_starts, 3, 0) > 0, select(events_gaffe_starts, 3, 0), events_subject_gaffe))"
+
+[state.events_subject_heatwave]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_heatwave_starts, 27, 0) > 0, select(events_heatwave_starts, 27, 0), events_subject_heatwave))"
+
+[state.events_subject_nhs_money]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_health_bid_starts, 1, select(events_hospital_trust_starts, 25, 0)) > 0, select(events_health_bid_starts, 1, select(events_hospital_trust_starts, 25, 0)), events_subject_nhs_money))"
+
+[state.events_subject_pact]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_pact_starts, 24, 0) > 0, select(events_pact_starts, 24, 0), events_subject_pact))"
+
+[state.events_subject_party_or_business]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_union_law_starts, 7, select(events_backbench_bill_starts, 8, 0)) > 0, select(events_union_law_starts, 7, select(events_backbench_bill_starts, 8, 0)), events_subject_party_or_business))"
+
+[state.events_subject_pledge_attack]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_pledge_attack_starts, 19, 0) > 0, select(events_pledge_attack_starts, 19, 0), events_subject_pledge_attack))"
+
+[state.events_subject_review_budget_balance]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_review_budget_balance_starts, 18, 0) > 0, select(events_review_budget_balance_starts, 18, 0), events_subject_review_budget_balance))"
+
+[state.events_subject_review_child_poverty_rate]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_review_child_poverty_rate_starts, 13, 0) > 0, select(events_review_child_poverty_rate_starts, 13, 0), events_subject_review_child_poverty_rate))"
+
+[state.events_subject_review_crime_incidents]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_review_crime_incidents_starts, 15, 0) > 0, select(events_review_crime_incidents_starts, 15, 0), events_subject_review_crime_incidents))"
+
+[state.events_subject_review_emissions]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_review_emissions_starts, 16, 0) > 0, select(events_review_emissions_starts, 16, 0), events_subject_review_emissions))"
+
+[state.events_subject_review_homes_built]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_review_homes_built_starts, 14, 0) > 0, select(events_review_homes_built_starts, 14, 0), events_subject_review_homes_built))"
+
+[state.events_subject_review_net_migration_annual]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_review_net_migration_annual_starts, 17, 0) > 0, select(events_review_net_migration_annual_starts, 17, 0), events_subject_review_net_migration_annual))"
+
+[state.events_subject_review_poverty_rate]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_review_poverty_rate_starts, 12, 0) > 0, select(events_review_poverty_rate_starts, 12, 0), events_subject_review_poverty_rate))"
+
+[state.events_subject_review_waiting_list]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_review_waiting_list_starts, 11, 0) > 0, select(events_review_waiting_list_starts, 11, 0), events_subject_review_waiting_list))"
+
+[state.events_subject_tech_layoffs]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_tech_layoffs_starts, 26, 0) > 0, select(events_tech_layoffs_starts, 26, 0), events_subject_tech_layoffs))"
+
+[state.events_subject_trade_deal]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_trade_deal_starts, 21, 0) > 0, select(events_trade_deal_starts, 21, 0), events_subject_trade_deal))"
+
+[state.events_subject_windfall]
+doc = "The question of this subject put this term, by its number from 1; 0 for none"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "select(election_now, 0, select(select(events_windfall_starts, 20, 0) > 0, select(events_windfall_starts, 20, 0), events_subject_windfall))"
+
 # ---------------------------------------------------------------- The Health Secretary asks for more
 
 [var.events_health_bid_starts]
@@ -999,7 +1237,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 1 and not events_health_bid_open and (events_health_bid_choice == 0 or events_health_bid_age + 1 >= 18), events_fire and events_health_bid_weight > 0.0 and events_pick >= events_health_bid_from and events_pick < events_health_bid_from + events_health_bid_weight)"
+expr = "select(events_force > 0, events_force == 1 and not events_health_bid_open and (events_health_bid_choice == 0 or events_health_bid_age + 1 >= 30), events_fire and events_health_bid_weight > 0.0 and events_pick >= events_health_bid_from and events_pick < events_health_bid_from + events_health_bid_weight)"
 
 [var.events_health_bid_minister]
 label = "Minister"
@@ -1052,7 +1290,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 2 and not events_cabinet_row_open and (events_cabinet_row_choice == 0 or events_cabinet_row_age + 1 >= 24), events_fire and events_cabinet_row_weight > 0.0 and events_pick >= events_cabinet_row_from and events_pick < events_cabinet_row_from + events_cabinet_row_weight)"
+expr = "select(events_force > 0, events_force == 2 and not events_cabinet_row_open and (events_cabinet_row_choice == 0 or events_cabinet_row_age + 1 >= 30), events_fire and events_cabinet_row_weight > 0.0 and events_pick >= events_cabinet_row_from and events_pick < events_cabinet_row_from + events_cabinet_row_weight)"
 
 [var.events_cabinet_row_minister]
 label = "Minister"
@@ -1095,7 +1333,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "-5.0"
+expr = "-10.0"
 
 [var.events_cabinet_row_loyalty_done]
 label = "Loyalty"
@@ -1104,7 +1342,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_cabinet_row_age == 0, select(events_cabinet_row_choice == 1, 10.0, select(events_cabinet_row_choice == 2, -15.0, select(events_cabinet_row_choice == 3, -5.0, 0.0))), 0.0)"
+expr = "select(events_cabinet_row_age == 0, select(events_cabinet_row_choice == 1, 10.0, select(events_cabinet_row_choice == 2, -15.0, select(events_cabinet_row_choice == 3, -10.0, 0.0))), 0.0)"
 
 [var.events_cabinet_row_loyalty2_1]
 label = "Loyalty"
@@ -1131,7 +1369,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "-5.0"
+expr = "-10.0"
 
 [var.events_cabinet_row_loyalty2_done]
 label = "Loyalty"
@@ -1140,7 +1378,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_cabinet_row_age == 0, select(events_cabinet_row_choice == 1, -15.0, select(events_cabinet_row_choice == 2, 10.0, select(events_cabinet_row_choice == 3, -5.0, 0.0))), 0.0)"
+expr = "select(events_cabinet_row_age == 0, select(events_cabinet_row_choice == 1, -15.0, select(events_cabinet_row_choice == 2, 10.0, select(events_cabinet_row_choice == 3, -10.0, 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- A minister's gaffe
 
@@ -1149,7 +1387,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 3 and not events_gaffe_open and (events_gaffe_choice == 0 or events_gaffe_age + 1 >= 12), events_fire and events_gaffe_weight > 0.0 and events_pick >= events_gaffe_from and events_pick < events_gaffe_from + events_gaffe_weight)"
+expr = "select(events_force > 0, events_force == 3 and not events_gaffe_open and (events_gaffe_choice == 0 or events_gaffe_age + 1 >= 30), events_fire and events_gaffe_weight > 0.0 and events_pick >= events_gaffe_from and events_pick < events_gaffe_from + events_gaffe_weight)"
 
 [var.events_gaffe_post_new]
 doc = "The post the question concerns, from 1"
@@ -1217,7 +1455,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 4 and not events_bench_ask_open and (events_bench_ask_choice == 0 or events_bench_ask_age + 1 >= 24), events_fire and events_bench_ask_weight > 0.0 and events_pick >= events_bench_ask_from and events_pick < events_bench_ask_from + events_bench_ask_weight)"
+expr = "select(events_force > 0, events_force == 4 and not events_bench_ask_open and (events_bench_ask_choice == 0 or events_bench_ask_age + 1 >= 30), events_fire and events_bench_ask_weight > 0.0 and events_pick >= events_bench_ask_from and events_pick < events_bench_ask_from + events_bench_ask_weight)"
 
 [var.events_bench_ask_pick_new]
 doc = "The minister the question names"
@@ -1258,7 +1496,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "0.0"
+expr = "-2.0"
 
 [var.events_bench_ask_party_3]
 label = "Party"
@@ -1267,7 +1505,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "-3.0"
+expr = "0.0"
 
 [var.events_bench_ask_party_done]
 label = "Party"
@@ -1276,7 +1514,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_bench_ask_age == 0, select(events_bench_ask_choice == 1, 3.0, select(events_bench_ask_choice == 2, 0.0, select(events_bench_ask_choice == 3, -3.0, 0.0))), 0.0)"
+expr = "select(events_bench_ask_age == 0, select(events_bench_ask_choice == 1, 3.0, select(events_bench_ask_choice == 2, -2.0, select(events_bench_ask_choice == 3, 0.0, 0.0))), 0.0)"
 
 [var.events_bench_ask_capital_1]
 label = "Political capital"
@@ -1285,7 +1523,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "-4.0"
+expr = "-8.0"
 
 [var.events_bench_ask_capital_2]
 label = "Political capital"
@@ -1312,7 +1550,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_bench_ask_age == 0, select(events_bench_ask_choice == 1, -4.0, select(events_bench_ask_choice == 2, 0.0, select(events_bench_ask_choice == 3, 0.0, 0.0))), 0.0)"
+expr = "select(events_bench_ask_age == 0, select(events_bench_ask_choice == 1, -8.0, select(events_bench_ask_choice == 2, 0.0, select(events_bench_ask_choice == 3, 0.0, 0.0))), 0.0)"
 
 [var.events_bench_ask_loyalty_1]
 label = "Loyalty"
@@ -1357,14 +1595,14 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 5 and not events_carry_bill_open and (events_carry_bill_choice == 0 or events_carry_bill_age + 1 >= 18), events_fire and events_carry_bill_weight > 0.0 and events_pick >= events_carry_bill_from and events_pick < events_carry_bill_from + events_carry_bill_weight)"
+expr = "select(events_force > 0, events_force == 5 and not events_carry_bill_open and (events_carry_bill_choice == 0 or events_carry_bill_age + 1 >= 30), events_fire and events_carry_bill_weight > 0.0 and events_pick >= events_carry_bill_from and events_pick < events_carry_bill_from + events_carry_bill_weight)"
 
 [var.events_carry_bill_post_new]
 doc = "The post the question concerns, from 1"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(events_carry_bill_starts, 1 + floor(7.0 * rand(events_carry_bill_post_pick)), events_carry_bill_post)"
+expr = "select(events_carry_bill_starts, select(events_weak_post > 0, events_weak_post, 1 + floor(7.0 * rand(events_carry_bill_post_pick))), events_carry_bill_post)"
 
 [state.events_carry_bill_post]
 doc = "The post the question concerns, from 1"
@@ -1468,7 +1706,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 7 and not events_union_law_open and (events_union_law_choice == 0 or events_union_law_age + 1 >= 24), events_fire and events_union_law_weight > 0.0 and events_pick >= events_union_law_from and events_pick < events_union_law_from + events_union_law_weight)"
+expr = "select(events_force > 0, events_force == 7 and not events_union_law_open and (events_union_law_choice == 0 or events_union_law_age + 1 >= 30), events_fire and events_union_law_weight > 0.0 and events_pick >= events_union_law_from and events_pick < events_union_law_from + events_union_law_weight)"
 
 [var.events_union_law_party_1]
 label = "Party"
@@ -1558,7 +1796,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 9 and not events_donor_open and (events_donor_choice == 0 or events_donor_age + 1 >= 24), events_fire and events_donor_weight > 0.0 and events_pick >= events_donor_from and events_pick < events_donor_from + events_donor_weight)"
+expr = "select(events_force > 0, events_force == 9 and not events_donor_open and (events_donor_choice == 0 or events_donor_age + 1 >= 30), events_fire and events_donor_weight > 0.0 and events_pick >= events_donor_from and events_pick < events_donor_from + events_donor_weight)"
 
 [var.events_donor_party_1]
 label = "Party"
@@ -1709,7 +1947,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 10 and not events_by_election_open and (events_by_election_choice == 0 or events_by_election_age + 1 >= 12), events_fire and events_by_election_weight > 0.0 and events_pick >= events_by_election_from and events_pick < events_by_election_from + events_by_election_weight)"
+expr = "select(events_force > 0, events_force == 10 and not events_by_election_open and (events_by_election_choice == 0 or events_by_election_age + 1 >= 30), events_fire and events_by_election_weight > 0.0 and events_pick >= events_by_election_from and events_pick < events_by_election_from + events_by_election_weight)"
 
 [var.events_by_election_capital_1]
 label = "Political capital"
@@ -1826,6 +2064,78 @@ unit = "1"
 phase = "politics"
 expr = "select(events_force > 0, events_force == 11 and not events_review_waiting_list_open and (events_review_waiting_list_choice == 0), events_fire and events_review_waiting_list_weight > 0.0 and events_pick >= events_review_waiting_list_from and events_pick < events_review_waiting_list_from + events_review_waiting_list_weight)"
 
+[var.events_review_waiting_list_capital_1]
+label = "Political capital"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-10.0"
+
+[var.events_review_waiting_list_capital_2]
+label = "Political capital"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_waiting_list_capital_3]
+label = "Political capital"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_waiting_list_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_waiting_list_age == 0, select(events_review_waiting_list_choice == 1, -10.0, select(events_review_waiting_list_choice == 2, 0.0, select(events_review_waiting_list_choice == 3, 0.0, 0.0))), 0.0)"
+
+[var.events_review_waiting_list_election_1]
+label = "If missed at the election"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_waiting_list_election_2]
+label = "If missed at the election"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_waiting_list_election_3]
+label = "If missed at the election"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_waiting_list_election_done]
+label = "If missed at the election"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_waiting_list_age == 0, select(events_review_waiting_list_choice == 1, -1.5, select(events_review_waiting_list_choice == 2, 0.0, select(events_review_waiting_list_choice == 3, -1.5, 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- Your pledge on poverty is off course
 
 [var.events_review_poverty_rate_starts]
@@ -1834,6 +2144,78 @@ type = "bool"
 unit = "1"
 phase = "politics"
 expr = "select(events_force > 0, events_force == 12 and not events_review_poverty_rate_open and (events_review_poverty_rate_choice == 0), events_fire and events_review_poverty_rate_weight > 0.0 and events_pick >= events_review_poverty_rate_from and events_pick < events_review_poverty_rate_from + events_review_poverty_rate_weight)"
+
+[var.events_review_poverty_rate_capital_1]
+label = "Political capital"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-10.0"
+
+[var.events_review_poverty_rate_capital_2]
+label = "Political capital"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_poverty_rate_capital_3]
+label = "Political capital"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_poverty_rate_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_poverty_rate_age == 0, select(events_review_poverty_rate_choice == 1, -10.0, select(events_review_poverty_rate_choice == 2, 0.0, select(events_review_poverty_rate_choice == 3, 0.0, 0.0))), 0.0)"
+
+[var.events_review_poverty_rate_election_1]
+label = "If missed at the election"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_poverty_rate_election_2]
+label = "If missed at the election"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_poverty_rate_election_3]
+label = "If missed at the election"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_poverty_rate_election_done]
+label = "If missed at the election"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_poverty_rate_age == 0, select(events_review_poverty_rate_choice == 1, -1.5, select(events_review_poverty_rate_choice == 2, 0.0, select(events_review_poverty_rate_choice == 3, -1.5, 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- Your pledge on child poverty is off course
 
@@ -1844,6 +2226,78 @@ unit = "1"
 phase = "politics"
 expr = "select(events_force > 0, events_force == 13 and not events_review_child_poverty_rate_open and (events_review_child_poverty_rate_choice == 0), events_fire and events_review_child_poverty_rate_weight > 0.0 and events_pick >= events_review_child_poverty_rate_from and events_pick < events_review_child_poverty_rate_from + events_review_child_poverty_rate_weight)"
 
+[var.events_review_child_poverty_rate_capital_1]
+label = "Political capital"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-10.0"
+
+[var.events_review_child_poverty_rate_capital_2]
+label = "Political capital"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_child_poverty_rate_capital_3]
+label = "Political capital"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_child_poverty_rate_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_child_poverty_rate_age == 0, select(events_review_child_poverty_rate_choice == 1, -10.0, select(events_review_child_poverty_rate_choice == 2, 0.0, select(events_review_child_poverty_rate_choice == 3, 0.0, 0.0))), 0.0)"
+
+[var.events_review_child_poverty_rate_election_1]
+label = "If missed at the election"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_child_poverty_rate_election_2]
+label = "If missed at the election"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_child_poverty_rate_election_3]
+label = "If missed at the election"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_child_poverty_rate_election_done]
+label = "If missed at the election"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_child_poverty_rate_age == 0, select(events_review_child_poverty_rate_choice == 1, -1.5, select(events_review_child_poverty_rate_choice == 2, 0.0, select(events_review_child_poverty_rate_choice == 3, -1.5, 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- Your pledge on homes built is off course
 
 [var.events_review_homes_built_starts]
@@ -1852,6 +2306,78 @@ type = "bool"
 unit = "1"
 phase = "politics"
 expr = "select(events_force > 0, events_force == 14 and not events_review_homes_built_open and (events_review_homes_built_choice == 0), events_fire and events_review_homes_built_weight > 0.0 and events_pick >= events_review_homes_built_from and events_pick < events_review_homes_built_from + events_review_homes_built_weight)"
+
+[var.events_review_homes_built_capital_1]
+label = "Political capital"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-10.0"
+
+[var.events_review_homes_built_capital_2]
+label = "Political capital"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_homes_built_capital_3]
+label = "Political capital"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_homes_built_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_homes_built_age == 0, select(events_review_homes_built_choice == 1, -10.0, select(events_review_homes_built_choice == 2, 0.0, select(events_review_homes_built_choice == 3, 0.0, 0.0))), 0.0)"
+
+[var.events_review_homes_built_election_1]
+label = "If missed at the election"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_homes_built_election_2]
+label = "If missed at the election"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_homes_built_election_3]
+label = "If missed at the election"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_homes_built_election_done]
+label = "If missed at the election"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_homes_built_age == 0, select(events_review_homes_built_choice == 1, -1.5, select(events_review_homes_built_choice == 2, 0.0, select(events_review_homes_built_choice == 3, -1.5, 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- Your pledge on crime is off course
 
@@ -1862,6 +2388,78 @@ unit = "1"
 phase = "politics"
 expr = "select(events_force > 0, events_force == 15 and not events_review_crime_incidents_open and (events_review_crime_incidents_choice == 0), events_fire and events_review_crime_incidents_weight > 0.0 and events_pick >= events_review_crime_incidents_from and events_pick < events_review_crime_incidents_from + events_review_crime_incidents_weight)"
 
+[var.events_review_crime_incidents_capital_1]
+label = "Political capital"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-10.0"
+
+[var.events_review_crime_incidents_capital_2]
+label = "Political capital"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_crime_incidents_capital_3]
+label = "Political capital"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_crime_incidents_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_crime_incidents_age == 0, select(events_review_crime_incidents_choice == 1, -10.0, select(events_review_crime_incidents_choice == 2, 0.0, select(events_review_crime_incidents_choice == 3, 0.0, 0.0))), 0.0)"
+
+[var.events_review_crime_incidents_election_1]
+label = "If missed at the election"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_crime_incidents_election_2]
+label = "If missed at the election"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_crime_incidents_election_3]
+label = "If missed at the election"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_crime_incidents_election_done]
+label = "If missed at the election"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_crime_incidents_age == 0, select(events_review_crime_incidents_choice == 1, -1.5, select(events_review_crime_incidents_choice == 2, 0.0, select(events_review_crime_incidents_choice == 3, -1.5, 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- Your pledge on emissions is off course
 
 [var.events_review_emissions_starts]
@@ -1870,6 +2468,78 @@ type = "bool"
 unit = "1"
 phase = "politics"
 expr = "select(events_force > 0, events_force == 16 and not events_review_emissions_open and (events_review_emissions_choice == 0), events_fire and events_review_emissions_weight > 0.0 and events_pick >= events_review_emissions_from and events_pick < events_review_emissions_from + events_review_emissions_weight)"
+
+[var.events_review_emissions_capital_1]
+label = "Political capital"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-10.0"
+
+[var.events_review_emissions_capital_2]
+label = "Political capital"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_emissions_capital_3]
+label = "Political capital"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_emissions_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_emissions_age == 0, select(events_review_emissions_choice == 1, -10.0, select(events_review_emissions_choice == 2, 0.0, select(events_review_emissions_choice == 3, 0.0, 0.0))), 0.0)"
+
+[var.events_review_emissions_election_1]
+label = "If missed at the election"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_emissions_election_2]
+label = "If missed at the election"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_emissions_election_3]
+label = "If missed at the election"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_emissions_election_done]
+label = "If missed at the election"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_emissions_age == 0, select(events_review_emissions_choice == 1, -1.5, select(events_review_emissions_choice == 2, 0.0, select(events_review_emissions_choice == 3, -1.5, 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- Your pledge on net migration is off course
 
@@ -1880,6 +2550,78 @@ unit = "1"
 phase = "politics"
 expr = "select(events_force > 0, events_force == 17 and not events_review_net_migration_annual_open and (events_review_net_migration_annual_choice == 0), events_fire and events_review_net_migration_annual_weight > 0.0 and events_pick >= events_review_net_migration_annual_from and events_pick < events_review_net_migration_annual_from + events_review_net_migration_annual_weight)"
 
+[var.events_review_net_migration_annual_capital_1]
+label = "Political capital"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-10.0"
+
+[var.events_review_net_migration_annual_capital_2]
+label = "Political capital"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_net_migration_annual_capital_3]
+label = "Political capital"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_net_migration_annual_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_net_migration_annual_age == 0, select(events_review_net_migration_annual_choice == 1, -10.0, select(events_review_net_migration_annual_choice == 2, 0.0, select(events_review_net_migration_annual_choice == 3, 0.0, 0.0))), 0.0)"
+
+[var.events_review_net_migration_annual_election_1]
+label = "If missed at the election"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_net_migration_annual_election_2]
+label = "If missed at the election"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_net_migration_annual_election_3]
+label = "If missed at the election"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_net_migration_annual_election_done]
+label = "If missed at the election"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_net_migration_annual_age == 0, select(events_review_net_migration_annual_choice == 1, -1.5, select(events_review_net_migration_annual_choice == 2, 0.0, select(events_review_net_migration_annual_choice == 3, -1.5, 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- Your pledge on the deficit is off course
 
 [var.events_review_budget_balance_starts]
@@ -1889,6 +2631,78 @@ unit = "1"
 phase = "politics"
 expr = "select(events_force > 0, events_force == 18 and not events_review_budget_balance_open and (events_review_budget_balance_choice == 0), events_fire and events_review_budget_balance_weight > 0.0 and events_pick >= events_review_budget_balance_from and events_pick < events_review_budget_balance_from + events_review_budget_balance_weight)"
 
+[var.events_review_budget_balance_capital_1]
+label = "Political capital"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-10.0"
+
+[var.events_review_budget_balance_capital_2]
+label = "Political capital"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_budget_balance_capital_3]
+label = "Political capital"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_budget_balance_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_budget_balance_age == 0, select(events_review_budget_balance_choice == 1, -10.0, select(events_review_budget_balance_choice == 2, 0.0, select(events_review_budget_balance_choice == 3, 0.0, 0.0))), 0.0)"
+
+[var.events_review_budget_balance_election_1]
+label = "If missed at the election"
+doc = "What the answer Put more in does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_budget_balance_election_2]
+label = "If missed at the election"
+doc = "What the answer Drop the pledge now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_review_budget_balance_election_3]
+label = "If missed at the election"
+doc = "What the answer Carry on as now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_review_budget_balance_election_done]
+label = "If missed at the election"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_review_budget_balance_age == 0, select(events_review_budget_balance_choice == 1, -1.5, select(events_review_budget_balance_choice == 2, 0.0, select(events_review_budget_balance_choice == 3, -1.5, 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- Your broken word
 
 [var.events_pledge_attack_starts]
@@ -1896,7 +2710,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 19 and not events_pledge_attack_open and (events_pledge_attack_choice == 0 or events_pledge_attack_age + 1 >= 18), events_fire and events_pledge_attack_weight > 0.0 and events_pick >= events_pledge_attack_from and events_pick < events_pledge_attack_from + events_pledge_attack_weight)"
+expr = "select(events_force > 0, events_force == 19 and not events_pledge_attack_open and (events_pledge_attack_choice == 0 or events_pledge_attack_age + 1 >= 30), events_fire and events_pledge_attack_weight > 0.0 and events_pick >= events_pledge_attack_from and events_pick < events_pledge_attack_from + events_pledge_attack_weight)"
 
 [var.events_pledge_attack_party_1]
 label = "Party"
@@ -1934,6 +2748,42 @@ plain = true
 phase = "politics"
 expr = "select(events_pledge_attack_age == 0, select(events_pledge_attack_choice == 1, 0.0, select(events_pledge_attack_choice == 2, 0.0, select(events_pledge_attack_choice == 3, 4.0, 0.0))), 0.0)"
 
+[var.events_pledge_attack_election_1]
+label = "Each pledge missed at the election"
+doc = "What the answer Say it will be kept does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-2.25"
+
+[var.events_pledge_attack_election_2]
+label = "Each pledge missed at the election"
+doc = "What the answer Admit it is behind does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.125"
+
+[var.events_pledge_attack_election_3]
+label = "Each pledge missed at the election"
+doc = "What the answer Blame the last government does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-1.5"
+
+[var.events_pledge_attack_election_done]
+label = "Each pledge missed at the election"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_pledge_attack_age == 0, select(events_pledge_attack_choice == 1, -2.25, select(events_pledge_attack_choice == 2, -1.125, select(events_pledge_attack_choice == 3, -1.5, 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- Tax receipts above forecast
 
 [var.events_windfall_starts]
@@ -1941,7 +2791,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 20 and not events_windfall_open and (events_windfall_choice == 0 or events_windfall_age + 1 >= 24), events_fire and events_windfall_weight > 0.0 and events_pick >= events_windfall_from and events_pick < events_windfall_from + events_windfall_weight)"
+expr = "select(events_force > 0, events_force == 20 and not events_windfall_open and (events_windfall_choice == 0 or events_windfall_age + 1 >= 30), events_fire and events_windfall_weight > 0.0 and events_pick >= events_windfall_from and events_pick < events_windfall_from + events_windfall_weight)"
 
 # ---------------------------------------------------------------- A trade deal within reach
 
@@ -1995,14 +2845,14 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 22 and not events_royal_commission_open and (events_royal_commission_choice == 0 or events_royal_commission_age + 1 >= 24), events_fire and events_royal_commission_weight > 0.0 and events_pick >= events_royal_commission_from and events_pick < events_royal_commission_from + events_royal_commission_weight)"
+expr = "select(events_force > 0, events_force == 22 and not events_royal_commission_open and (events_royal_commission_choice == 0 or events_royal_commission_age + 1 >= 30), events_fire and events_royal_commission_weight > 0.0 and events_pick >= events_royal_commission_from and events_pick < events_royal_commission_from + events_royal_commission_weight)"
 
 [var.events_royal_commission_post_new]
 doc = "The post the question concerns, from 1"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(events_royal_commission_starts, 1 + floor(7.0 * rand(events_royal_commission_post_pick)), events_royal_commission_post)"
+expr = "select(events_royal_commission_starts, select(events_weak_post > 0, events_weak_post, 1 + floor(7.0 * rand(events_royal_commission_post_pick))), events_royal_commission_post)"
 
 [state.events_royal_commission_post]
 doc = "The post the question concerns, from 1"
@@ -2123,7 +2973,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 23 and not events_campaign_open and (events_campaign_choice == 0 or events_campaign_age + 1 >= 18), events_fire and events_campaign_weight > 0.0 and events_pick >= events_campaign_from and events_pick < events_campaign_from + events_campaign_weight)"
+expr = "select(events_force > 0, events_force == 23 and not events_campaign_open and (events_campaign_choice == 0 or events_campaign_age + 1 >= 30), events_fire and events_campaign_weight > 0.0 and events_pick >= events_campaign_from and events_pick < events_campaign_from + events_campaign_weight)"
 
 [var.events_campaign_capital_1]
 label = "Political capital"
@@ -2168,7 +3018,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 24 and not events_pact_open and (events_pact_choice == 0 or events_pact_age + 1 >= 24), events_fire and events_pact_weight > 0.0 and events_pick >= events_pact_from and events_pick < events_pact_from + events_pact_weight)"
+expr = "select(events_force > 0, events_force == 24 and not events_pact_open and (events_pact_choice == 0 or events_pact_age + 1 >= 30), events_fire and events_pact_weight > 0.0 and events_pick >= events_pact_from and events_pick < events_pact_from + events_pact_weight)"
 
 [var.events_pact_party_1]
 label = "Party"
@@ -2224,6 +3074,33 @@ plain = true
 phase = "politics"
 expr = "select(events_pact_age == 0, select(events_pact_choice == 1, -12.0, select(events_pact_choice == 2, 0.0, 0.0)), 0.0)"
 
+[var.events_pact_rebels_1]
+label = "Rebels on your bills"
+doc = "What the answer Make the pact does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-0.5"
+
+[var.events_pact_rebels_2]
+label = "Rebels on your bills"
+doc = "What the answer No pact does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_pact_rebels_done]
+label = "Rebels on your bills"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_pact_age == 0, select(events_pact_choice == 1, -0.5, select(events_pact_choice == 2, 0.0, 0.0)), 0.0)"
+
 # ---------------------------------------------------------------- A hospital trust runs out of money
 
 [var.events_hospital_trust_starts]
@@ -2231,7 +3108,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 25 and not events_hospital_trust_open and (events_hospital_trust_choice == 0 or events_hospital_trust_age + 1 >= 24), events_fire and events_hospital_trust_weight > 0.0 and events_pick >= events_hospital_trust_from and events_pick < events_hospital_trust_from + events_hospital_trust_weight)"
+expr = "select(events_force > 0, events_force == 25 and not events_hospital_trust_open and (events_hospital_trust_choice == 0 or events_hospital_trust_age + 1 >= 30), events_fire and events_hospital_trust_weight > 0.0 and events_pick >= events_hospital_trust_from and events_pick < events_hospital_trust_from + events_hospital_trust_weight)"
 
 [var.events_hospital_trust_capital_1]
 label = "Political capital"
@@ -2258,7 +3135,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "-5.0"
+expr = "-12.0"
 
 [var.events_hospital_trust_capital_done]
 label = "Political capital"
@@ -2267,7 +3144,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_hospital_trust_age == 0, select(events_hospital_trust_choice == 1, 0.0, select(events_hospital_trust_choice == 2, 0.0, select(events_hospital_trust_choice == 3, -5.0, 0.0))), 0.0)"
+expr = "select(events_hospital_trust_age == 0, select(events_hospital_trust_choice == 1, 0.0, select(events_hospital_trust_choice == 2, 0.0, select(events_hospital_trust_choice == 3, -12.0, 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- A tech firm cuts jobs
 
@@ -2276,7 +3153,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 26 and not events_tech_layoffs_open and (events_tech_layoffs_choice == 0 or events_tech_layoffs_age + 1 >= 24), events_fire and events_tech_layoffs_weight > 0.0 and events_pick >= events_tech_layoffs_from and events_pick < events_tech_layoffs_from + events_tech_layoffs_weight)"
+expr = "select(events_force > 0, events_force == 26 and not events_tech_layoffs_open and (events_tech_layoffs_choice == 0 or events_tech_layoffs_age + 1 >= 30), events_fire and events_tech_layoffs_weight > 0.0 and events_pick >= events_tech_layoffs_from and events_pick < events_tech_layoffs_from + events_tech_layoffs_weight)"
 
 # ---------------------------------------------------------------- A heatwave
 
@@ -2285,7 +3162,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 27 and not events_heatwave_open and (events_heatwave_choice == 0 or events_heatwave_age + 1 >= 11), events_fire and events_heatwave_weight > 0.0 and events_pick >= events_heatwave_from and events_pick < events_heatwave_from + events_heatwave_weight)"
+expr = "select(events_force > 0, events_force == 27 and not events_heatwave_open and (events_heatwave_choice == 0 or events_heatwave_age + 1 >= 30), events_fire and events_heatwave_weight > 0.0 and events_pick >= events_heatwave_from and events_pick < events_heatwave_from + events_heatwave_weight)"
 
 # ---------------------------------------------------------------- A council goes bust
 
@@ -2294,7 +3171,43 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 28 and not events_council_bust_open and (events_council_bust_choice == 0 or events_council_bust_age + 1 >= 24), events_fire and events_council_bust_weight > 0.0 and events_pick >= events_council_bust_from and events_pick < events_council_bust_from + events_council_bust_weight)"
+expr = "select(events_force > 0, events_force == 28 and not events_council_bust_open and (events_council_bust_choice == 0 or events_council_bust_age + 1 >= 30), events_fire and events_council_bust_weight > 0.0 and events_pick >= events_council_bust_from and events_pick < events_council_bust_from + events_council_bust_weight)"
+
+[var.events_council_bust_capital_1]
+label = "Political capital"
+doc = "What the answer Bail it out does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_council_bust_capital_2]
+label = "Political capital"
+doc = "What the answer Let it raise council tax does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "0.0"
+
+[var.events_council_bust_capital_3]
+label = "Political capital"
+doc = "What the answer Send in commissioners does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "-6.0"
+
+[var.events_council_bust_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_council_bust_age == 0, select(events_council_bust_choice == 1, 0.0, select(events_council_bust_choice == 2, 0.0, select(events_council_bust_choice == 3, -6.0, 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- A house builder goes bust
 
@@ -2303,7 +3216,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 29 and not events_builder_bust_open and (events_builder_bust_choice == 0 or events_builder_bust_age + 1 >= 24), events_fire and events_builder_bust_weight > 0.0 and events_pick >= events_builder_bust_from and events_pick < events_builder_bust_from + events_builder_bust_weight)"
+expr = "select(events_force > 0, events_force == 29 and not events_builder_bust_open and (events_builder_bust_choice == 0 or events_builder_bust_age + 1 >= 30), events_fire and events_builder_bust_weight > 0.0 and events_pick >= events_builder_bust_from and events_pick < events_builder_bust_from + events_builder_bust_weight)"
 
 # ---------------------------------------------------------------- what the answers did, together
 
@@ -2322,7 +3235,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "events_bench_ask_capital_done + events_donor_capital_done + events_by_election_capital_done + events_trade_deal_capital_done + events_royal_commission_capital_done + events_campaign_capital_done + events_pact_capital_done + events_hospital_trust_capital_done"
+expr = "events_bench_ask_capital_done + events_donor_capital_done + events_by_election_capital_done + events_review_waiting_list_capital_done + events_review_poverty_rate_capital_done + events_review_child_poverty_rate_capital_done + events_review_homes_built_capital_done + events_review_crime_incidents_capital_done + events_review_emissions_capital_done + events_review_net_migration_annual_capital_done + events_review_budget_balance_capital_done + events_trade_deal_capital_done + events_royal_commission_capital_done + events_campaign_capital_done + events_pact_capital_done + events_hospital_trust_capital_done + events_council_bust_capital_done"
 
 [var.events_loyalty]
 doc = "What the answers given this month did to each minister's loyalty"
@@ -2450,7 +3363,7 @@ expr = "events_loyalty[cabinet_minister: nadia_karim]"
 label = "The Health Secretary asks for more"
 doc = "The NHS cannot get through the year on its budget, they say. They ask for more money in the coming spending round"
 start = "events_health_bid_starts"
-again_after = 18
+again_after = 30
 
 [[dilemma.events_health_bid.option]]
 name = "full"
@@ -2475,7 +3388,7 @@ doc = "No more money"
 label = "Two ministers at odds"
 doc = "The Environment Secretary wants a large green investment plan. The Chancellor says the country cannot afford it. Each has briefed the papers against the other"
 start = "events_cabinet_row_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_cabinet_row.option]]
 name = "chancellor"
@@ -2491,14 +3404,14 @@ effect = { public_investment = "round({base} * select(events_cabinet_row_age < 2
 [[dilemma.events_cabinet_row.option]]
 name = "split"
 label = "Split the difference"
-doc = "Public investment is 1% higher for two years, about £1.4bn a year. Neither is pleased"
+doc = "Public investment is 1% higher for two years, about £1.4bn a year"
 effect = { public_investment = "round({base} * select(events_cabinet_row_age < 24, 1.01, 1.0))" }
 
 [dilemma.events_gaffe]
 label = "A minister's gaffe"
 doc = "A minister was caught on a microphone mocking voters in a town they had just visited. The clip is everywhere"
 start = "events_gaffe_starts"
-again_after = 12
+again_after = 30
 
 [[dilemma.events_gaffe.option]]
 name = "stand"
@@ -2523,28 +3436,28 @@ effect = { government_standing = "{base} + 0.005" }
 label = "A back-bencher wants a job"
 doc = "One of the ablest MPs on your back benches asks to join the government, and lets it be known they are tired of waiting"
 start = "events_bench_ask_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_bench_ask.option]]
 name = "junior"
 label = "A junior post now"
-doc = "A junior minister's job. The back benches see that work is rewarded"
+doc = "A junior minister's job, made for them"
 
 [[dilemma.events_bench_ask.option]]
 name = "promise"
 label = "Promise a post later"
-doc = "Nothing now"
+doc = "Others on the back benches hear of the promise"
 
 [[dilemma.events_bench_ask.option]]
 name = "no"
 label = "Not now"
-doc = "The back benches grumble"
+doc = "They stay on the back benches"
 
 [dilemma.events_carry_bill]
 label = "A minister offers a deal"
 doc = "A minister offers to see your bills in their areas through for a year, if you fund a project they care about"
 start = "events_carry_bill_starts"
-again_after = 18
+again_after = 30
 
 [[dilemma.events_carry_bill.option]]
 name = "accept"
@@ -2556,7 +3469,7 @@ effect = { subsidies = "round({base} * 1.04)", events_bill_factor = "select(coor
 [[dilemma.events_carry_bill.option]]
 name = "decline"
 label = "Turn it down"
-doc = "Nothing changes"
+doc = "The minister is let down"
 
 [dilemma.events_conference]
 label = "The party conference"
@@ -2582,7 +3495,7 @@ effect = { government_standing = "{base} + 0.008" }
 label = "The unions want a law"
 doc = "The unions ask the government to bring in pay bargaining for whole industries, as the party once promised"
 start = "events_union_law_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_union_law.option]]
 name = "yes"
@@ -2593,14 +3506,14 @@ effect = { strike_days_target = "{base} * 0.9", business_investment = "round({ba
 [[dilemma.events_union_law.option]]
 name = "talk"
 label = "Talk, but promise nothing"
-doc = "Nothing changes"
+doc = "The members want more than talk"
 
 [[dilemma.events_union_law.option]]
 name = "no"
 label = "Say no"
-doc = "Trade unionists think less of the government for a year"
+doc = "Trade unionists think less of the government for a year. Business confidence rises for a year"
 months = 12
-effect = { government_standing = "{base} - 0.02 * group_member[group: trade_unionists]" }
+effect = { government_standing = "{base} - 0.02 * group_member[group: trade_unionists]", business_confidence_target = "{base} + select(events_union_law_age < 12, 2.0, 0.0)" }
 
 [dilemma.events_backbench_bill]
 label = "A back-bench bill"
@@ -2616,7 +3529,7 @@ effect = { business_investment = "round({base} * 0.995)", government_standing = 
 [[dilemma.events_backbench_bill.option]]
 name = "time"
 label = "Let it run out of time"
-doc = "Nothing changes"
+doc = "Its backers in the party are let down"
 
 [[dilemma.events_backbench_bill.option]]
 name = "whip"
@@ -2628,12 +3541,12 @@ effect = { business_confidence_target = "{base} + select(events_backbench_bill_a
 label = "A gift with a string"
 doc = "A rich donor offers the party a large gift. In private they ask for help with a planning case"
 start = "events_donor_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_donor.option]]
 name = "take"
 label = "Take it quietly"
-doc = "A well-funded campaign, worth political capital now. If it comes out, a scandal hurts your party for six months"
+doc = "A well-funded campaign, worth 12 political capital now. If it comes out, your party's share of the vote falls by up to 0.9 points, back over six months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and events_donor_went, 0.04 * max(1.0 - events_donor_age / 6.0, 0.0), 0.0)" }
 
 [[dilemma.events_donor.option]]
@@ -2650,17 +3563,17 @@ doc = "The members approve"
 label = "A by-election"
 doc = "One of your MPs has stood down. Their seat goes to a by-election next month. The odds follow your party's approval"
 start = "events_by_election_starts"
-again_after = 12
+again_after = 30
 
 [[dilemma.events_by_election.option]]
 name = "campaign"
 label = "Campaign hard"
-doc = "Ministers and money pour in. The chance of losing falls by 15 points"
+doc = "Ministers and the party's money pour in"
 
 [[dilemma.events_by_election.option]]
 name = "money"
 label = "Promise money for the town"
-doc = "Public investment is 0.2% higher for a year, about £0.3bn. The chance of losing falls by 8 points"
+doc = "Public investment is 0.2% higher for a year, about £0.3bn"
 months = 12
 effect = { public_investment = "round({base} * 1.002)" }
 
@@ -2677,8 +3590,8 @@ start = "events_review_waiting_list_starts"
 [[dilemma.events_review_waiting_list.option]]
 name = "more"
 label = "Put more in"
-doc = "Hospitals treat 4% more patients for two years. Public purchases are 1% higher for two years, about £3.3bn a year"
-effect = { treatments = "{base} * select(events_review_waiting_list_age < 24, 1.04, 1.0)", procurement = "round({base} * select(events_review_waiting_list_age < 24, 1.01, 1.0))" }
+doc = "Hospitals treat 4% more patients for two years. Public purchases are 2% higher for two years, about £6.6bn a year"
+effect = { treatments = "{base} * select(events_review_waiting_list_age < 24, 1.04, 1.0)", procurement = "round({base} * select(events_review_waiting_list_age < 24, 1.02, 1.0))" }
 
 [[dilemma.events_review_waiting_list.option]]
 name = "drop"
@@ -2743,8 +3656,8 @@ start = "events_review_homes_built_starts"
 [[dilemma.events_review_homes_built.option]]
 name = "more"
 label = "Put more in"
-doc = "Public investment is 1% higher for two years, about £1.4bn a year. 7% more homes are built while it lasts"
-effect = { public_investment = "round({base} * select(events_review_homes_built_age < 24, 1.01, 1.0))", homes_built = "{base} * select(events_review_homes_built_age < 24, 1.07, 1.0)" }
+doc = "Public investment is 3% higher for two years, about £4.2bn a year. 7% more homes are built while it lasts"
+effect = { public_investment = "round({base} * select(events_review_homes_built_age < 24, 1.03, 1.0))", homes_built = "{base} * select(events_review_homes_built_age < 24, 1.07, 1.0)" }
 
 [[dilemma.events_review_homes_built.option]]
 name = "drop"
@@ -2765,8 +3678,8 @@ start = "events_review_crime_incidents_starts"
 [[dilemma.events_review_crime_incidents.option]]
 name = "more"
 label = "Put more in"
-doc = "Police, courts and prisons work 4% better for two years. Public purchases are 0.3% higher, about £1bn a year"
-effect = { service_target = "select(coord(function) == 3 and events_review_crime_incidents_age < 24, {base} * 1.04, {base})", procurement = "round({base} * select(events_review_crime_incidents_age < 24, 1.003, 1.0))" }
+doc = "Police, courts and prisons work 4% better for two years. Public purchases are 1% higher, about £3.3bn a year"
+effect = { service_target = "select(coord(function) == 3 and events_review_crime_incidents_age < 24, {base} * 1.04, {base})", procurement = "round({base} * select(events_review_crime_incidents_age < 24, 1.01, 1.0))" }
 
 [[dilemma.events_review_crime_incidents.option]]
 name = "drop"
@@ -2849,7 +3762,7 @@ doc = "Nothing changes"
 label = "Your broken word"
 doc = "The opposition says you will break a pledge you made at the election, and asks you to admit it"
 start = "events_pledge_attack_starts"
-again_after = 18
+again_after = 30
 
 [[dilemma.events_pledge_attack.option]]
 name = "promise"
@@ -2860,9 +3773,8 @@ effect = { government_standing = "{base} + select(events_pledge_attack_age < 6, 
 [[dilemma.events_pledge_attack.option]]
 name = "admit"
 label = "Admit it is behind"
-doc = "Voters think a little less of the government for six months"
-months = 6
-effect = { government_standing = "{base} - 0.01" }
+doc = "Voters think a little less of the government for six months. Each pledge still off course at the election then costs a quarter less"
+effect = { government_standing = "{base} - select(events_pledge_attack_age < 6, 0.01, 0.0)", events_promised = "select(months_since_election > events_pledge_attack_age, -0.5, {base})" }
 
 [[dilemma.events_pledge_attack.option]]
 name = "blame"
@@ -2875,7 +3787,7 @@ effect = { government_standing = "{base} - select(type_age <= 1, 0.01, 0.0)" }
 label = "Tax receipts above forecast"
 doc = "Receipts are running about £4.5bn a year above forecast for the next year. The Treasury asks what to do with it"
 start = "events_windfall_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_windfall.option]]
 name = "borrowing"
@@ -2907,13 +3819,13 @@ again_after = 36
 [[dilemma.events_trade_deal.option]]
 name = "full"
 label = "Push for a full deal"
-doc = "Exports are 0.5% higher for good"
-effect = { exports = "round({base} * 1.005)" }
+doc = "Exports are 0.5% higher for good. Their farm goods come in: farmers think less of the government for a year"
+effect = { exports = "round({base} * 1.005)", government_standing = "{base} - select(events_trade_deal_age < 12, 0.03 * group_member[group: farmers], 0.0)" }
 
 [[dilemma.events_trade_deal.option]]
 name = "small"
 label = "A smaller deal"
-doc = "Exports are 0.2% higher for good"
+doc = "Exports are 0.2% higher for good. Farm goods are left out"
 effect = { exports = "round({base} * 1.002)" }
 
 [[dilemma.events_trade_deal.option]]
@@ -2925,7 +3837,7 @@ doc = "No deal"
 label = "A royal commission"
 doc = "A minister proposes a royal commission on their areas. A report that both sides respect would make hard bills there easier to pass"
 start = "events_royal_commission_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_royal_commission.option]]
 name = "commission"
@@ -2944,27 +3856,27 @@ effect = { events_bill_factor = "select(coord(cabinet_post) + 1 == events_royal_
 [[dilemma.events_royal_commission.option]]
 name = "no"
 label = "Not now"
-doc = "Nothing changes"
+doc = "The minister is let down"
 
 [dilemma.events_campaign]
 label = "A campaign to win voters"
 doc = "The party's campaign team offers a year-long national campaign aimed at one kind of voter"
 start = "events_campaign_starts"
-again_after = 18
+again_after = 30
 
 [[dilemma.events_campaign.option]]
 name = "young"
 label = "Aim it at the young"
-doc = "Voters under 35 think better of the government for a year"
+doc = "Voters under 35 think better of the government for a year. Voters of 65 and over feel passed over"
 months = 12
-effect = { government_standing = "{base} + select(type_age <= 1, 0.03, 0.0)" }
+effect = { government_standing = "{base} + select(type_age <= 1, 0.03, select(type_age == 4, -0.01, 0.0))" }
 
 [[dilemma.events_campaign.option]]
 name = "older"
 label = "Aim it at pensioners"
-doc = "Voters of 65 and over think better of the government for a year"
+doc = "Voters of 65 and over think better of the government for a year. Voters under 35 feel passed over"
 months = 12
-effect = { government_standing = "{base} + select(type_age == 4, 0.03, 0.0)" }
+effect = { government_standing = "{base} + select(type_age == 4, 0.03, select(type_age <= 1, -0.01, 0.0))" }
 
 [[dilemma.events_campaign.option]]
 name = "none"
@@ -2973,14 +3885,14 @@ doc = "Nothing spent"
 
 [dilemma.events_pact]
 label = "A pact with a smaller party"
-doc = "A smaller party offers its MPs' votes on your bills for a year, in return for a say on a few of them"
+doc = "Rebels in your party have put your bills at risk. A smaller party offers its MPs' votes on your bills for a year"
 start = "events_pact_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_pact.option]]
 name = "pact"
 label = "Make the pact"
-doc = "For a year their votes cancel half the rebels on each of your bills. Your members dislike the deal"
+doc = "For a year their votes cancel half the rebels on each of your bills"
 months = 12
 effect = { events_rebel_factor = "{base} * 0.5" }
 
@@ -2993,7 +3905,7 @@ doc = "Nothing changes"
 label = "A hospital trust runs out of money"
 doc = "A large hospital trust cannot pay its bills this winter. Its board says wards will close without help"
 start = "events_hospital_trust_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_hospital_trust.option]]
 name = "bail"
@@ -3012,15 +3924,15 @@ effect = { treatments = "{base} * 0.98", government_standing = "{base} - select(
 [[dilemma.events_hospital_trust.option]]
 name = "team"
 label = "Send in a rescue team"
-doc = "It costs political capital. Hospitals treat 1% more patients for a year"
+doc = "Managers from outside take over. Hospitals treat 1% more patients for a year. Public sector workers think less of the government for six months"
 months = 12
-effect = { treatments = "{base} * 1.01" }
+effect = { treatments = "{base} * 1.01", government_standing = "{base} - select(events_hospital_trust_age < 6, 0.02 * group_member[group: public_sector], 0.0)" }
 
 [dilemma.events_tech_layoffs]
 label = "A tech firm cuts jobs"
 doc = "A large technology firm plans to close its British offices and cut thousands of jobs"
 start = "events_tech_layoffs_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_tech_layoffs.option]]
 name = "keep"
@@ -3044,36 +3956,36 @@ effect = { business_confidence_target = "{base} - 2.0", government_standing = "{
 
 [dilemma.events_heatwave]
 label = "A heatwave"
-doc = "The hottest summer on record. Hospitals fill, rivers run low and water companies want to ban hosepipes"
+doc = "The hottest summer on record. Rails buckle, rivers run low, and schools and care homes swelter. Water companies want to ban hosepipes"
 start = "events_heatwave_starts"
-again_after = 11
-
-[[dilemma.events_heatwave.option]]
-name = "nhs"
-label = "Emergency money for hospitals"
-doc = "Public purchases are 0.5% higher for three months, about £0.4bn. Hospitals treat 2% more patients while it lasts"
-months = 3
-effect = { procurement = "round({base} * 1.005)", treatments = "{base} * 1.02" }
+again_after = 30
 
 [[dilemma.events_heatwave.option]]
 name = "reservoirs"
 label = "Pay for new reservoirs"
-doc = "Public investment is 1% higher for a year, about £1.4bn"
+doc = "Public investment is 1% higher for a year, about £1.4bn. No hosepipe bans"
 months = 12
 effect = { public_investment = "round({base} * 1.01)" }
 
 [[dilemma.events_heatwave.option]]
-name = "ban"
-label = "Back the hosepipe bans"
-doc = "Nothing is spent. Older voters think less of the government for three months"
+name = "cool"
+label = "Cool the schools and care homes"
+doc = "Public purchases are 0.3% higher for three months, about £0.25bn. Voters of 65 and over think better of the government for three months"
 months = 3
-effect = { government_standing = "{base} - select(type_age >= 3, 0.01, 0.0)" }
+effect = { procurement = "round({base} * 1.003)", government_standing = "{base} + select(type_age == 4, 0.01, 0.0)" }
+
+[[dilemma.events_heatwave.option]]
+name = "ban"
+label = "Back the bans and slow the trains"
+doc = "Nothing is spent. Business confidence falls for three months. Voters of 50 and over think less of the government for three months"
+months = 3
+effect = { business_confidence_target = "{base} - 2.0", government_standing = "{base} - select(type_age >= 3, 0.01, 0.0)" }
 
 [dilemma.events_council_bust]
 label = "A council goes bust"
 doc = "A large city council says it cannot balance its books and will stop all but the services the law requires"
 start = "events_council_bust_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_council_bust.option]]
 name = "bail"
@@ -3092,7 +4004,7 @@ effect = { government_standing = "{base} - 0.01 * group_member[group: town]" }
 [[dilemma.events_council_bust.option]]
 name = "commissioners"
 label = "Send in commissioners"
-doc = "Councils' services are 3% worse for a year"
+doc = "Ministers answer for the council's cuts. Councils' services are 3% worse for a year"
 months = 12
 effect = { service_target = "select(coord(function) == 6, {base} * 0.97, {base})" }
 
@@ -3100,7 +4012,7 @@ effect = { service_target = "select(coord(function) == 6, {base} * 0.97, {base})
 label = "A house builder goes bust"
 doc = "One of the largest house builders has collapsed, leaving thousands of homes half built and buyers' deposits at risk"
 start = "events_builder_bust_starts"
-again_after = 24
+again_after = 30
 
 [[dilemma.events_builder_bust.option]]
 name = "finish"

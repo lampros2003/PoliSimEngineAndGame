@@ -509,7 +509,7 @@ label = "Business confidence"
 doc = "The Lloyds Business Barometer: 39% in December 2024. Down with corporation tax (a point for each point), dearer borrowing, trade barriers and strikes, up with growth, over about six months (judgements). Business investment follows it a little"
 type = "real"
 unit = "1"
-plain = true
+plain = "points"
 phase = "accounts"
 initial = 39.0
 next = "select(months_elapsed == 0, business_confidence, business_confidence + (business_confidence_target - business_confidence) / 6.0)"

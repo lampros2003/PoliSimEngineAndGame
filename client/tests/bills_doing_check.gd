@@ -151,7 +151,7 @@ func _asides(other: PoliSim) -> Array:
 func _as_main(other: PoliSim) -> void:
 	for pair: String in main._argument("params", "").split(",", false):
 		var parts: PackedStringArray = pair.split("=")
-		if parts.size() == 2:
+		if parts.size() == 2 and main.entries.has(parts[0]):
 			other.set_params({parts[0]: float(parts[1])})
 
 

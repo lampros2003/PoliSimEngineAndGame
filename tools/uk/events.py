@@ -44,8 +44,8 @@ POSTS = ["chancellor", "foreign_secretary", "home_secretary", "health_secretary"
 # The pledges (models/uk/pledges.toml), each with words for it and what more money for it does.
 PLEDGES = [
     ("waiting_list", "the NHS waiting list", "hospital",
-     "Hospitals treat 4% more patients for two years. Public purchases are 1% higher for two years, about £3.3bn a year",
-     {"treatments": "{base} * select({age} < 24, 1.04, 1.0)", "procurement": "round({base} * select({age} < 24, 1.01, 1.0))"}),
+     "Hospitals treat 4% more patients for two years. Public purchases are 2% higher for two years, about £6.6bn a year",
+     {"treatments": "{base} * select({age} < 24, 1.04, 1.0)", "procurement": "round({base} * select({age} < 24, 1.02, 1.0))"}),
     ("poverty_rate", "poverty", "poverty",
      "Benefits are 2% higher for two years, about £6bn a year",
      {"benefits": "round({base} * select({age} < 24, 1.02, 1.0))"}),
@@ -53,12 +53,12 @@ PLEDGES = [
      "Benefits are 1.5% higher for two years, about £4.7bn a year, most of it to families",
      {"benefits": "round({base} * select({age} < 24, 1.015, 1.0))"}),
     ("homes_built", "homes built", "homes-built",
-     "Public investment is 1% higher for two years, about £1.4bn a year. 7% more homes are built while it lasts",
-     {"public_investment": "round({base} * select({age} < 24, 1.01, 1.0))", "homes_built": "{base} * select({age} < 24, 1.07, 1.0)"}),
+     "Public investment is 3% higher for two years, about £4.2bn a year. 7% more homes are built while it lasts",
+     {"public_investment": "round({base} * select({age} < 24, 1.03, 1.0))", "homes_built": "{base} * select({age} < 24, 1.07, 1.0)"}),
     ("crime_incidents", "crime", "police",
-     "Police, courts and prisons work 4% better for two years. Public purchases are 0.3% higher, about £1bn a year",
+     "Police, courts and prisons work 4% better for two years. Public purchases are 1% higher, about £3.3bn a year",
      {"service_target": "select(coord(function) == 3 and {age} < 24, {base} * 1.04, {base})",
-      "procurement": "round({base} * select({age} < 24, 1.003, 1.0))"}),
+      "procurement": "round({base} * select({age} < 24, 1.01, 1.0))"}),
     ("emissions", "emissions", "emissions",
      "Public investment is 1% higher for two years, about £1.4bn a year. Emissions per pound fall a further 1.2% a year",
      {"public_investment": "round({base} * select({age} < 24, 1.01, 1.0))", "emission_intensity": "{base} * 0.999"}),
@@ -71,6 +71,10 @@ PLEDGES = [
      {"procurement": "round({base} * select({age} < 24, 0.98, 1.0))",
       "government_standing": "{base} - select({age} < 24, 0.01, 0.0)"}),
 ]
+
+# What a pledge kept adds at the election and a broken one takes away, in points of the vote
+# (the 2025 scenario's [play.pledges] stake).
+STAKE = 100.0 * tomllib.loads((ROOT / "models" / "uk" / "scenarios" / "2025.toml").read_text(encoding="utf-8"))["play"]["pledges"]["stake"]
 
 # The deck's sizes (judgements; tests/test_events.py measures what they give over many games).
 PARAMS = [
@@ -97,13 +101,18 @@ FULL = "sum(select(cabinet_holder == 0, 1, 0), cabinet_post) == 0"
 # How far the NHS waiting list stands above where it started, from nought to one at 10% above.
 LIST_HIGH = "clamp((waiting_list / pledge_waiting_list_start - 1.0) * 10.0, 0.0, 1.0)"
 SUMMER = "(mod(months_elapsed, 12) >= 5 and mod(months_elapsed, 12) <= 7)"
+# From the middle of the term: as many months since the election as are left before the next.
+HALFWAY = "months_since_election >= months_to_election"
+# A costly bill likely: little political capital against what bills have cost of late, or a post
+# whose bills cost more than usual (a weak minister).
+COSTLY = "(political_capital < 1.5 * events_bill_spend or events_weak_post > 0)"
 
 QUESTIONS = [
     # ---------------------------------------------------------------- the cabinet
     {"name": "health_bid", "kind": "cabinet", "post": "health_secretary",
      "label": "The Health Secretary asks for more",
      "doc": "The NHS cannot get through the year on its budget, they say. They ask for more money in the coming spending round",
-     "weight": f"select(cabinet_holder[cabinet_post: health_secretary] > 0, 1.0 + 3.0 * {LIST_HIGH}, 0.0)", "again": 18,
+     "weight": f"select(cabinet_holder[cabinet_post: health_secretary] > 0, 1.0 + 3.0 * {LIST_HIGH}, 0.0)", "again": 18, "subject": "nhs_money",
      "plate": {"icon": "hospital", "tone": "blue", "beside": ["money-stack", "money-stack"]},
      "options": [
          O("full", "Give the full sum", "Public purchases are 1% higher for a year, about £3.3bn. Hospitals treat 3% more patients while it lasts",
@@ -120,8 +129,8 @@ QUESTIONS = [
          O("chancellor", "Back the Chancellor", "No new plan", loyalty=10.0, loyalty2=-15.0),
          O("environment", "Back the Environment Secretary", "Public investment is 2% higher for two years, about £2.8bn a year. Emissions per pound fall a further 1.2% a year",
            {"public_investment": "round({base} * select({age} < 24, 1.02, 1.0))", "emission_intensity": "{base} * 0.999"}, loyalty=-15.0, loyalty2=10.0),
-         O("split", "Split the difference", "Public investment is 1% higher for two years, about £1.4bn a year. Neither is pleased",
-           {"public_investment": "round({base} * select({age} < 24, 1.01, 1.0))"}, loyalty=-5.0, loyalty2=-5.0)]},
+         O("split", "Split the difference", "Public investment is 1% higher for two years, about £1.4bn a year",
+           {"public_investment": "round({base} * select({age} < 24, 1.01, 1.0))"}, loyalty=-10.0, loyalty2=-10.0)]},
     {"name": "gaffe", "kind": "cabinet", "post": "drawn",
      "label": "A minister's gaffe",
      "doc": "A minister was caught on a microphone mocking voters in a town they had just visited. The clip is everywhere",
@@ -138,18 +147,18 @@ QUESTIONS = [
      "weight": "select(events_bench_ask_best > 0, 1.0, 0.0)", "again": 24,
      "plate": {"icon": "parliament", "tone": "ink", "beside": ["people", "people"]},
      "options": [
-         O("junior", "A junior post now", "A junior minister's job. The back benches see that work is rewarded", party=3.0, loyalty=20.0, capital=4.0),
-         O("promise", "Promise a post later", "Nothing now", loyalty=8.0),
-         O("no", "Not now", "The back benches grumble", party=-3.0, loyalty=-15.0)]},
+         O("junior", "A junior post now", "A junior minister's job, made for them", party=3.0, loyalty=20.0, capital=8.0),
+         O("promise", "Promise a post later", "Others on the back benches hear of the promise", party=-2.0, loyalty=8.0),
+         O("no", "Not now", "They stay on the back benches", loyalty=-15.0)]},
     {"name": "carry_bill", "kind": "cabinet", "post": "drawn",
      "label": "A minister offers a deal",
      "doc": "A minister offers to see your bills in their areas through for a year, if you fund a project they care about",
-     "weight": f"select({FULL}, 1.0, 0.0)", "again": 18,
+     "weight": f"select({FULL} and {COSTLY}, 1.0, 0.0)", "again": 18, "subject": "bills_cost",
      "plate": {"icon": "handshake", "tone": "ink", "beside": ["law", "law"]},
      "options": [
          O("accept", "Accept the deal", "Bills in their areas cost a quarter less political capital for a year. Subsidies are 4% higher for a year, about £1.5bn",
            {"subsidies": "round({base} * 1.04)"}, months=12, loyalty=5.0, bills=0.75),
-         O("decline", "Turn it down", "Nothing changes", loyalty=-10.0)]},
+         O("decline", "Turn it down", "The minister is let down", loyalty=-10.0)]},
     # ---------------------------------------------------------------- the party and its base
     {"name": "conference", "kind": "party",
      "label": "The party conference",
@@ -165,23 +174,24 @@ QUESTIONS = [
      "label": "The unions want a law",
      "doc": "The unions ask the government to bring in pay bargaining for whole industries, as the party once promised",
      "weight": "1.0 + 2.0 * select(trade_union_law == 2 or strike_limits > 0, 1.0, 0.0) + 2.0 * clamp((60.0 - party_standing_new) / 30.0, 0.0, 1.0)",
-     "again": 24, "plate": {"icon": "union", "tone": "ink", "beside": ["group-trade-unionists", "group-trade-unionists"]},
+     "again": 24, "subject": "party_or_business", "plate": {"icon": "union", "tone": "ink", "beside": ["group-trade-unionists", "group-trade-unionists"]},
      "options": [
          O("yes", "Promise the law", "Strikes are a tenth fewer. Business investment is 1% lower for a year and business confidence falls",
            {"strike_days_target": "{base} * 0.9", "business_investment": "round({base} * select({age} < 12, 0.99, 1.0))",
             "business_confidence_target": "{base} - select({age} < 12, 3.0, 0.0)"}, party=12.0),
-         O("talk", "Talk, but promise nothing", "Nothing changes", party=-4.0),
-         O("no", "Say no", "Trade unionists think less of the government for a year",
-           {"government_standing": "{base} - 0.02 * group_member[group: trade_unionists]"}, months=12, party=-10.0)]},
+         O("talk", "Talk, but promise nothing", "The members want more than talk", party=-4.0),
+         O("no", "Say no", "Trade unionists think less of the government for a year. Business confidence rises for a year",
+           {"government_standing": "{base} - 0.02 * group_member[group: trade_unionists]",
+            "business_confidence_target": "{base} + select({age} < 12, 2.0, 0.0)"}, months=12, party=-10.0)]},
     {"name": "backbench_bill", "kind": "party",
      "label": "A back-bench bill",
      "doc": "One of your MPs has a bill to end zero-hours contracts. Most of the party backs it. Employers warn it will cost jobs",
-     "weight": "1.0", "again": None,
+     "weight": "1.0", "again": None, "subject": "party_or_business",
      "plate": {"icon": "law", "tone": "ink", "beside": ["group-in-work", "jobs"]},
      "options": [
          O("back", "Back it", "Business investment is 0.5% lower for good. People in work think better of the government for a year",
            {"business_investment": "round({base} * 0.995)", "government_standing": "{base} + select({age} < 12, 0.01 * type_in_work, 0.0)"}, party=8.0),
-         O("time", "Let it run out of time", "Nothing changes", party=-4.0),
+         O("time", "Let it run out of time", "Its backers in the party are let down", party=-4.0),
          O("whip", "Vote it down", "Employers are pleased. Business confidence rises for a year",
            {"business_confidence_target": "{base} + select({age} < 12, 2.0, 0.0)"}, party=-10.0)]},
     {"name": "donor", "kind": "party", "chance": "donor",
@@ -190,7 +200,7 @@ QUESTIONS = [
      "weight": "1.0", "again": 24,
      "plate": {"icon": "money-stack", "tone": "brick", "beside": ["handshake", "handshake"]},
      "options": [
-         O("take", "Take it quietly", "A well-funded campaign, worth political capital now. If it comes out, a scandal hurts your party for six months",
+         O("take", "Take it quietly", "A well-funded campaign, worth 12 political capital now. If it comes out, your party's share of the vote falls by up to 0.9 points, back over six months",
            {"scandal_effect": "{base} - select(coord(bloc) == 0 and events_donor_went, 0.04 * max(1.0 - {age} / 6.0, 0.0), 0.0)"},
            capital=-12.0, chance=0.0),
          O("declare", "Take it, refuse the favour", "Half the gift, made public. Nothing can come out", capital=-6.0),
@@ -198,11 +208,11 @@ QUESTIONS = [
     {"name": "by_election", "kind": "party", "chance": "by_election",
      "label": "A by-election",
      "doc": "One of your MPs has stood down. Their seat goes to a by-election next month. The odds follow your party's approval",
-     "weight": "0.8", "again": 12,
+     "weight": "select(months_to_election > 6, 0.8, 0.0)", "again": 12,
      "plate": {"icon": "vote", "tone": "blue", "beside": ["parliament", "parliament"]},
      "options": [
-         O("campaign", "Campaign hard", "Ministers and money pour in. The chance of losing falls by 15 points", capital=8.0, chance=-0.15),
-         O("money", "Promise money for the town", "Public investment is 0.2% higher for a year, about £0.3bn. The chance of losing falls by 8 points",
+         O("campaign", "Campaign hard", "Ministers and the party's money pour in", capital=8.0, chance=-0.15),
+         O("money", "Promise money for the town", "Public investment is 0.2% higher for a year, about £0.3bn",
            {"public_investment": "round({base} * 1.002)"}, months=12, chance=-0.08),
          O("quiet", "A quiet campaign", "Nothing spent", chance=0.0)]},
     # ---------------------------------------------------------------- pledges
@@ -211,11 +221,13 @@ QUESTIONS = [
      "doc": "The opposition says you will break a pledge you made at the election, and asks you to admit it",
      "weight": "select(months_to_election >= 6 and events_off_course > 0, 1.0 + events_off_course, 0.0)", "again": 18,
      "plate": {"icon": "megaphone", "tone": "brick", "beside": ["parliament", "parliament"]},
+     # What each pledge still off course costs at the election after each answer, in points.
+     "stated": [("election", "Each pledge missed at the election", [-1.5 * STAKE, -0.75 * STAKE, -STAKE])],
      "options": [
          O("promise", "Say it will be kept", "Voters think a little better of the government for six months. Each pledge still off course at the election then costs half as much again",
            {"government_standing": "{base} + select({age} < 6, 0.01, 0.0)", "events_promised": "select(months_since_election > {age}, 1.0, {base})"}),
-         O("admit", "Admit it is behind", "Voters think a little less of the government for six months",
-           {"government_standing": "{base} - 0.01"}, months=6),
+         O("admit", "Admit it is behind", "Voters think a little less of the government for six months. Each pledge still off course at the election then costs a quarter less",
+           {"government_standing": "{base} - select({age} < 6, 0.01, 0.0)", "events_promised": "select(months_since_election > {age}, -0.5, {base})"}),
          O("blame", "Blame the last government", "The members like it. Voters under 35 think a little less of the government for six months",
            {"government_standing": "{base} - select(type_age <= 1, 0.01, 0.0)"}, months=6, party=4.0)]},
     {"name": "windfall", "kind": "pledges",
@@ -236,50 +248,52 @@ QUESTIONS = [
      "weight": "1.0 + clamp((political_capital - 30.0) / 30.0, 0.0, 2.0)", "again": 36,
      "plate": {"icon": "trade", "tone": "sage", "beside": ["exports", "exports"]},
      "options": [
-         O("full", "Push for a full deal", "Exports are 0.5% higher for good", {"exports": "round({base} * 1.005)"}, capital=15.0),
-         O("small", "A smaller deal", "Exports are 0.2% higher for good", {"exports": "round({base} * 1.002)"}, capital=6.0),
+         O("full", "Push for a full deal", "Exports are 0.5% higher for good. Their farm goods come in: farmers think less of the government for a year",
+           {"exports": "round({base} * 1.005)", "government_standing": "{base} - select({age} < 12, 0.03 * group_member[group: farmers], 0.0)"}, capital=15.0),
+         O("small", "A smaller deal", "Exports are 0.2% higher for good. Farm goods are left out", {"exports": "round({base} * 1.002)"}, capital=6.0),
          O("later", "Not now", "No deal")]},
     {"name": "royal_commission", "kind": "openings", "post": "drawn",
      "label": "A royal commission",
      "doc": "A minister proposes a royal commission on their areas. A report that both sides respect would make hard bills there easier to pass",
-     "weight": f"select({FULL}, 1.0 + clamp((political_capital - 30.0) / 30.0, 0.0, 1.0), 0.0)", "again": 24,
+     "weight": f"select({FULL} and {COSTLY}, 1.0, 0.0)", "again": 24, "subject": "bills_cost",
      "plate": {"icon": "law", "tone": "blue", "beside": ["policy", "policy"]},
      "options": [
          O("commission", "Set one up", "Bills in their areas cost 30% less political capital for two years", months=24, capital=10.0, loyalty=5.0, bills=0.7),
          O("review", "A short review", "Bills in their areas cost 10% less political capital for a year", months=12, capital=4.0, bills=0.9),
-         O("no", "Not now", "Nothing changes", loyalty=-5.0)]},
+         O("no", "Not now", "The minister is let down", loyalty=-5.0)]},
     {"name": "campaign", "kind": "openings",
      "label": "A campaign to win voters",
      "doc": "The party's campaign team offers a year-long national campaign aimed at one kind of voter",
      "weight": "1.0 + clamp((political_capital - 30.0) / 30.0, 0.0, 1.0)", "again": 18,
      "plate": {"icon": "megaphone", "tone": "blue", "beside": ["people", "people"]},
      "options": [
-         O("young", "Aim it at the young", "Voters under 35 think better of the government for a year",
-           {"government_standing": "{base} + select(type_age <= 1, 0.03, 0.0)"}, months=12, capital=10.0),
-         O("older", "Aim it at pensioners", "Voters of 65 and over think better of the government for a year",
-           {"government_standing": "{base} + select(type_age == 4, 0.03, 0.0)"}, months=12, capital=10.0),
+         O("young", "Aim it at the young", "Voters under 35 think better of the government for a year. Voters of 65 and over feel passed over",
+           {"government_standing": "{base} + select(type_age <= 1, 0.03, select(type_age == 4, -0.01, 0.0))"}, months=12, capital=10.0),
+         O("older", "Aim it at pensioners", "Voters of 65 and over think better of the government for a year. Voters under 35 feel passed over",
+           {"government_standing": "{base} + select(type_age == 4, 0.03, select(type_age <= 1, -0.01, 0.0))"}, months=12, capital=10.0),
          O("none", "No campaign", "Nothing spent")]},
     {"name": "pact", "kind": "openings",
      "label": "A pact with a smaller party",
-     "doc": "A smaller party offers its MPs' votes on your bills for a year, in return for a say on a few of them",
-     "weight": "select(party_standing_new < 75.0, 1.0 + clamp((70.0 - party_standing_new) / 20.0, 0.0, 2.0), 0.0)", "again": 24,
+     "doc": "Rebels in your party have put your bills at risk. A smaller party offers its MPs' votes on your bills for a year",
+     "weight": "select(events_close_vote, 1.0 + clamp((70.0 - party_standing_new) / 20.0, 0.0, 2.0), 0.0)", "again": 24,
      "plate": {"icon": "handshake", "tone": "blue", "beside": ["parliament", "parliament"]},
+     "stated": [("rebels", "Rebels on your bills", [-0.5, 0.0])],
      "options": [
-         O("pact", "Make the pact", "For a year their votes cancel half the rebels on each of your bills. Your members dislike the deal",
+         O("pact", "Make the pact", "For a year their votes cancel half the rebels on each of your bills",
            {"events_rebel_factor": "{base} * 0.5"}, months=12, party=-4.0, capital=12.0),
          O("no", "No pact", "Nothing changes")]},
     # ---------------------------------------------------------------- the country
     {"name": "hospital_trust", "kind": "country",
      "label": "A hospital trust runs out of money",
      "doc": "A large hospital trust cannot pay its bills this winter. Its board says wards will close without help",
-     "weight": f"1.0 + 3.0 * {LIST_HIGH} + 2.0 * clamp((1.0 - service_level[function: health]) * 20.0, 0.0, 1.0)", "again": 24,
+     "weight": f"1.0 + 3.0 * {LIST_HIGH} + 2.0 * clamp((1.0 - service_level[function: health]) * 20.0, 0.0, 1.0)", "again": 24, "subject": "nhs_money",
      "plate": {"icon": "hospital", "tone": "brick", "beside": ["waiting-list", "waiting-list"]},
      "options": [
          O("bail", "Pay its debts", "Public purchases are 0.3% higher for a year, about £1bn", {"procurement": "round({base} * 1.003)"}, months=12),
          O("merge", "Merge it with its neighbour", "Hospitals treat 2% fewer patients for six months. Voters of 65 and over are unhappy",
            {"treatments": "{base} * 0.98", "government_standing": "{base} - select(type_age == 4, 0.01, 0.0)"}, months=6),
-         O("team", "Send in a rescue team", "It costs political capital. Hospitals treat 1% more patients for a year",
-           {"treatments": "{base} * 1.01"}, months=12, capital=5.0)]},
+         O("team", "Send in a rescue team", "Managers from outside take over. Hospitals treat 1% more patients for a year. Public sector workers think less of the government for six months",
+           {"treatments": "{base} * 1.01", "government_standing": "{base} - select({age} < 6, 0.02 * group_member[group: public_sector], 0.0)"}, months=12, capital=12.0)]},
     {"name": "tech_layoffs", "kind": "country",
      "label": "A tech firm cuts jobs",
      "doc": "A large technology firm plans to close its British offices and cut thousands of jobs",
@@ -294,16 +308,16 @@ QUESTIONS = [
            {"business_confidence_target": "{base} - 2.0", "government_standing": "{base} - 0.01 * type_in_work"}, months=6)]},
     {"name": "heatwave", "kind": "country",
      "label": "A heatwave",
-     "doc": "The hottest summer on record. Hospitals fill, rivers run low and water companies want to ban hosepipes",
+     "doc": "The hottest summer on record. Rails buckle, rivers run low, and schools and care homes swelter. Water companies want to ban hosepipes",
      "weight": f"select({SUMMER}, 1.0 + 2.0 * select(emissions_above_path, 1.0, 0.0), 0.0)", "again": 11,
-     "plate": {"icon": "thermometer", "tone": "brick", "beside": ["tap", "hospital"]},
+     "plate": {"icon": "thermometer", "tone": "brick", "beside": ["tap", "school"]},
      "options": [
-         O("nhs", "Emergency money for hospitals", "Public purchases are 0.5% higher for three months, about £0.4bn. Hospitals treat 2% more patients while it lasts",
-           {"procurement": "round({base} * 1.005)", "treatments": "{base} * 1.02"}, months=3),
-         O("reservoirs", "Pay for new reservoirs", "Public investment is 1% higher for a year, about £1.4bn",
+         O("reservoirs", "Pay for new reservoirs", "Public investment is 1% higher for a year, about £1.4bn. No hosepipe bans",
            {"public_investment": "round({base} * 1.01)"}, months=12),
-         O("ban", "Back the hosepipe bans", "Nothing is spent. Older voters think less of the government for three months",
-           {"government_standing": "{base} - select(type_age >= 3, 0.01, 0.0)"}, months=3)]},
+         O("cool", "Cool the schools and care homes", "Public purchases are 0.3% higher for three months, about £0.25bn. Voters of 65 and over think better of the government for three months",
+           {"procurement": "round({base} * 1.003)", "government_standing": "{base} + select(type_age == 4, 0.01, 0.0)"}, months=3),
+         O("ban", "Back the bans and slow the trains", "Nothing is spent. Business confidence falls for three months. Voters of 50 and over think less of the government for three months",
+           {"business_confidence_target": "{base} - 2.0", "government_standing": "{base} - select(type_age >= 3, 0.01, 0.0)"}, months=3)]},
     {"name": "council_bust", "kind": "country",
      "label": "A council goes bust",
      "doc": "A large city council says it cannot balance its books and will stop all but the services the law requires",
@@ -313,8 +327,8 @@ QUESTIONS = [
          O("bail", "Bail it out", "Public purchases are 0.2% higher for a year, about £0.7bn", {"procurement": "round({base} * 1.002)"}, months=12),
          O("tax", "Let it raise council tax", "Voters in the cities think less of the government for a year",
            {"government_standing": "{base} - 0.01 * group_member[group: town]"}, months=12),
-         O("commissioners", "Send in commissioners", "Councils' services are 3% worse for a year",
-           {"service_target": "select(coord(function) == 6, {base} * 0.97, {base})"}, months=12)]},
+         O("commissioners", "Send in commissioners", "Ministers answer for the council's cuts. Councils' services are 3% worse for a year",
+           {"service_target": "select(coord(function) == 6, {base} * 0.97, {base})"}, months=12, capital=6.0)]},
     {"name": "builder_bust", "kind": "country",
      "label": "A house builder goes bust",
      "doc": "One of the largest house builders has collapsed, leaving thousands of homes half built and buyers' deposits at risk",
@@ -334,10 +348,10 @@ for _key, _words, _icon, _money_doc, _money in reversed(PLEDGES):
         "name": f"review_{_key}", "kind": "pledges", "pledge": _key,
         "label": f"Your pledge on {_words} is off course",
         "doc": f"Halfway through the term your pledge on {_words} is off course. Officials ask whether to put more in or to drop it",
-        "weight": f"select(pledge_{_key} and pledge_judged and not pledge_{_key}_on_course and not events_dropped_{_key} and months_to_election > 12, 3.0, 0.0)",
+        "weight": f"select(pledge_{_key} and pledge_judged and not pledge_{_key}_on_course and not events_dropped_{_key} and {HALFWAY} and months_to_election > 12 and events_reviews < 2, 3.0, 0.0)",
         "again": None, "plate": {"icon": _icon, "tone": "brick", "beside": ["vote", "vote"]},
         "options": [
-            O("more", "Put more in", _money_doc, dict(_money)),
+            O("more", "Put more in", _money_doc, dict(_money), capital=10.0),
             O("drop", "Drop the pledge now", "Voters think less of the government for six months. The pledge no longer counts at the election",
               {"government_standing": "{base} - select({age} < 6, 0.03, 0.0)", f"events_dropped_{_key}": "months_since_election > {age}"}),
             O("carry", "Carry on as now", "Nothing changes")]})
@@ -349,6 +363,25 @@ HEAD = '''# More questions, and a pace for them (stage S38). GENERATED by tools/
 # month in which another question opens, more likely the longer no question has been put, and
 # each drawn by a weight that follows the state of the game. tools/uk/events.py says each rule.
 '''
+
+
+# A question comes again in a term only this many months after it was last put (the conference
+# excepted), so a term brings the same question at most twice, its first and last years apart.
+AGAIN_IN_TERM = 30
+
+
+def subject_of(q: dict) -> str | None:
+    """What a question is about, of which a term brings one question: its own subject, shared with
+    another question (the NHS's money), or the question itself (which may come again after
+    AGAIN_IN_TERM months). The conference has none: it comes each September."""
+    if q["name"] == "conference":
+        return None
+    return q.get("subject") or q["name"]
+
+
+for _q in QUESTIONS:
+    if _q.get("again") is not None and subject_of(_q):
+        _q["again"] = max(_q["again"], AGAIN_IN_TERM)
 
 
 def chain(cases: list[str], var: str) -> str:
@@ -466,6 +499,20 @@ def write(out_dir: Path) -> tuple[str, str]:
         pick = (f"select(not cabinet_in_post_after[cabinet_minister: {key}] and not cabinet_out[cabinet_minister: {key}]"
                 f" and not cabinet_resigns[cabinet_minister: {key}], {i + 1}, {pick})")
     var("events_bench_ask_best", "int", pick, doc="The ablest minister on the back benches: their number, or 0 for none of ability 4 or 5")
+    # What bills have cost of late: the dearest month's spending, fading by 8% a month.
+    state("events_bill_spend", "real", 0.0, "max(capital_spent, events_bill_spend * 0.92)",
+          doc="The political capital the dearest recent month's bills cost, fading by 8% a month")
+    weak = "0"
+    for k, post in reversed(list(enumerate(POSTS, 1))):
+        weak = (f"select(cabinet_holder[cabinet_post: {post}] > 0 and cabinet_able_factor[cabinet_minister: max(cabinet_holder[cabinet_post: {post}] - 1, 0)] > 1.0, {k}, {weak})")
+    var("events_weak_post", "int", weak, doc="The first post whose minister makes its bills dearer than usual, from 1; 0 for none")
+    # A close vote: rebels on a bill that moves policy two clear steps from the party's places would
+    # bring your majority under 40. Remembered for a year.
+    own = "sum(select(coord(bloc) == 0, seats, 0), bloc)"
+    state("events_close_ago", "int", 99,
+          f"select(party_rebels_per_move > 0.0 and (2 * {own} - sum(seats, bloc)) / seat_each - 4.0 * party_rebels_per_move < 40.0, 0, min(events_close_ago + 1, 99))",
+          doc="Months since rebels could have brought a bill's majority under 40")
+    var("events_close_vote", "bool", "events_close_ago < 12", doc="Whether rebels could have made a vote close in the last year")
     var("events_taker", "bool",
         "coord(bloc) != 0 and sum(select(coord(rival) != 0 and (vote_intention[bloc: coord(rival)] > vote_intention or vote_intention[bloc: coord(rival)] == vote_intention and coord(rival) < coord(bloc)), 1, 0), rival) == 0",
         dims=["bloc"], doc="The party that would take a seat your party loses: the strongest other in the polls")
@@ -481,6 +528,8 @@ def write(out_dir: Path) -> tuple[str, str]:
             state(f"{n}_dealt", "bool", False, f"select(months_elapsed == 1, rand({n}_deal) < events_dealt, {n}_dealt)",
                   doc="Whether this game was dealt the question when it started")
             guard += f" and {n}_dealt"
+        if subject_of(q):
+            guard += f" and (events_subject_{subject_of(q)} == 0 or events_subject_{subject_of(q)} == {i})"
         var(f"{n}_weight", "real", f"select(not {n}_open and {guard}, max({q['weight']}, 0.0), 0.0)",
             doc=f"How likely the deck is to put the question {q['label']}, against the others; nought when it cannot")
         var(f"{n}_from", "real", cum, doc="Where its share of the draw begins")
@@ -490,6 +539,16 @@ def write(out_dir: Path) -> tuple[str, str]:
         "select(events_force > 0, true, events_others == 0 and events_total > 0.0 and rand(events_draw) < events_pace)",
         doc="Whether the deck puts a question next month")
     var("events_pick", "real", "rand(events_which) * events_total", doc="Where the draw falls among the weights")
+    reviews = " + ".join(f"select(events_{q['name']}_starts, 1, 0)" for q in QUESTIONS if q.get("pledge")) or "0"
+    state("events_reviews", "int", 0, f"select(election_now, 0, events_reviews + {reviews})",
+          doc="How many pledge reviews have been put this term")
+    for subject in sorted({subject_of(q) for q in QUESTIONS if subject_of(q)}):
+        which = "0"
+        for i, q in reversed(list(enumerate(QUESTIONS, 1))):
+            if subject_of(q) == subject:
+                which = f"select(events_{q['name']}_starts, {i}, {which})"
+        state(f"events_subject_{subject}", "int", 0, f"select(election_now, 0, select({which} > 0, {which}, events_subject_{subject}))",
+              doc="The question of this subject put this term, by its number from 1; 0 for none")
 
     # ------------------------------------------------------------------ each question
     party_terms, capital_terms, loyalty_terms, seat_terms = [], [], [], []
@@ -505,7 +564,10 @@ def write(out_dir: Path) -> tuple[str, str]:
         post = q.get("post")
         applied = None  # the minister an answer's loyalty goes to, as the month of the answer begins
         if post == "drawn":
-            var(f"{n}_post_new", "int", f"select({n}_starts, 1 + floor(7.0 * rand({n}_post_pick)), {n}_post)",
+            drawn = "1 + floor(7.0 * rand({0}_post_pick))".format(n)
+            if q.get("subject") == "bills_cost":
+                drawn = f"select(events_weak_post > 0, events_weak_post, {drawn})"  # the weak post's minister asks
+            var(f"{n}_post_new", "int", f"select({n}_starts, {drawn}, {n}_post)",
                 doc="The post the question concerns, from 1")
             state(f"{n}_post", "int", 0, f"{n}_post_new", doc="The post the question concerns, from 1")
             var(f"{n}_minister", "int", f"cabinet_holder[cabinet_post: max({n}_post_new - 1, 0)]", label="Minister",
@@ -546,6 +608,10 @@ def write(out_dir: Path) -> tuple[str, str]:
         if any(o["loyalty2"] for o in opts):
             stated("loyalty2", "Loyalty", [o["loyalty2"] for o in opts])
             loyalty_terms.append((applied2, f"{n}_loyalty2_done"))
+        for kind, label, values in q.get("stated", []):
+            stated(kind, label, values)
+        if q.get("pledge"):
+            stated("election", "If missed at the election", [0.0 if o["name"] == "drop" else -STAKE for o in opts])
         if any(o["bills"] is not None for o in opts):
             for k, o in enumerate(opts, 1):
                 var(f"{n}_bills_{k}", "real", number((o["bills"] or 1.0) - 1.0), label="Bills cost",

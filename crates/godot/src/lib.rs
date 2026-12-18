@@ -1360,11 +1360,13 @@ fn event_dict(event: EventData) -> VarDictionary {
         }
         EventData::Answers { tag, dilemma, asked, result } => {
             // Stage S28: `rows`, each row name to one value per answer, in the answers' order.
+            // Stage S38: `none`, each row name to its value with the question left unanswered.
             d.set("kind", "answers");
             d.set("tag", tag.as_str());
             d.set("dilemma", dilemma.as_str());
             d.set("asked", asked as i64);
             let mut rows = VarDictionary::new();
+            let mut whatever = VarDictionary::new();
             if let Ok(answers) = &result {
                 d.set("months", answers.months as i64);
                 d.set("next", answers.next.as_str());
@@ -1374,11 +1376,17 @@ fn event_dict(event: EventData) -> VarDictionary {
                         rows.set(name.as_str(), &values);
                     }
                 }
+                if let Some(none) = &answers.none {
+                    for (name, value) in &none.rows {
+                        whatever.set(name.as_str(), &val(*value));
+                    }
+                }
             } else {
                 d.set("months", 0i64);
                 d.set("next", "");
             }
             d.set("rows", &rows);
+            d.set("none", &whatever);
             d.set("error", result.as_ref().err().map(String::as_str).unwrap_or_default());
         }
         EventData::Effect { effect, .. } => {

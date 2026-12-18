@@ -411,31 +411,38 @@ element it names moves the way its text says.
   (10 before), never three new questions in a month.
 - **Stated figures.** What an answer does to your party's standing, a minister's loyalty,
   political capital, what bills cost and a chance is stated by the model (`events_<name>_<kind>_<k>`)
-  and shown as columns on the sheet; the report shows the same figures after the answer.
+  and shown as columns on the sheet; the report shows the same figures after the answer. A pledge's
+  review and the opposition's attack also state what a pledge missed costs at the election, and a
+  pact the rebels it cancels.
+- **Moments.** No two questions on one subject come in a term (the NHS's money: the bid and the
+  hospital trust; a costly bill: the deal and the royal commission; the party against business:
+  the unions and the back-bench bill), and the same question comes at most twice, 30 months apart
+  (the conference excepted). At most two pledge reviews come in a term, one a pledge. A pact comes only after rebels put a vote at risk in the
+  last year; the model keeps no votes, so this is a working majority under 40 with rebels.
 
 | Question | Kind | Comes more often | Answers |
 |---|---|---|---|
 | The Health Secretary asks for more | cabinet | the waiting list above its start | The full sum: procurement 1% and treatments 3% for a year, loyalty +12. Half: 0.5% and 1.5%, loyalty -3. No: loyalty -15 |
-| Two ministers at odds | cabinet | emissions above their path | The Chancellor: loyalty +10 and -15. The Environment Secretary: public investment 2% for two years and emissions per pound 1.2% a year lower, -15 and +10. Split: 1%, -5 each |
+| Two ministers at odds | cabinet | emissions above their path | The Chancellor: loyalty +10 and -15. The Environment Secretary: public investment 2% for two years and emissions per pound 1.2% a year lower, -15 and +10. Split: 1%, -10 each |
 | A minister's gaffe | cabinet | every post filled | Stand by them: loyalty +10, standing down for three months. Apologise: -10. Rebuke: -25, standing up |
-| A back-bencher wants a job | cabinet | an able minister on the back benches | A junior post: 4 capital, party +3, loyalty +20. Later: loyalty +8. No: party -3, loyalty -15 |
-| A minister offers a deal | cabinet | every post filled | Accept: their bills cost a quarter less capital and subsidies are 4% higher, for a year, loyalty +5. Turn it down: loyalty -10 |
+| A back-bencher wants a job | cabinet | an able minister on the back benches | A junior post: 8 capital, party +3, loyalty +20. A promise: party -2, loyalty +8. No: loyalty -15 |
+| A minister offers a deal | cabinet | every post filled; a bill likely to cost dear | Accept: their bills cost a quarter less capital and subsidies are 4% higher, for a year, loyalty +5. Turn it down: loyalty -10 |
 | The party conference | party | each September but the last | To the members: party +10, the middle less pleased. To the country: party -6, voters more pleased |
-| The unions want a law | party | union law tightened, party standing below 60 | Promise: strikes a tenth fewer, investment 1% lower, party +12. Talk: party -4. No: party -10, trade unionists less pleased |
+| The unions want a law | party | union law tightened, party standing below 60 | Promise: strikes a tenth fewer, investment 1% lower and confidence 3 points lower for a year, party +12. Talk: party -4. No: party -10, trade unionists less pleased, confidence 2 points higher for a year |
 | A back-bench bill | party | once a term | Back it: investment 0.5% lower for good, party +8. Run out of time: party -4. Vote it down: party -10 |
-| A gift with a string | party | | Take it quietly: 12 capital and a chance (25% at 34% approval) it comes out and costs your party. Half, in public: 6 capital. Refuse: party +3 |
-| A by-election | party | | The chance of losing is 30% at 34% approval, 3 points more for each point less (15% to 90%). Campaign hard: 8 capital, 15 points less. Money for the town: 8 points less. Quiet: nothing. A seat lost goes to the party strongest in the polls after yours |
-| Your pledge on ... is off course (eight) | pledges | that pledge made and off course, halfway through | Put more in (each pledge its own money). Drop it: standing down for six months, the pledge no longer counts. Carry on |
-| Your broken word | pledges | pledges off course | Say it will be kept: standing up, each pledge off course at the election costs half as much again. Admit it: standing down. Blame the last government: party +4, the young less pleased |
+| A gift with a string | party | | Take it quietly: 12 capital and a chance (25% at 34% approval) it comes out: your party's share of the vote up to 0.9 points lower, back over six months. Half, in public: 6 capital. Refuse: party +3 |
+| A by-election | party | not in the last six months | The chance of losing is 30% at 34% approval, 3 points more for each point less (15% to 90%). Campaign hard: 8 capital, 15 points less. Money for the town: public investment 0.2% for a year, 8 points less. Quiet: nothing. A seat lost goes to the party strongest in the polls after yours |
+| Your pledge on ... is off course (eight) | pledges | that pledge made and off course, from halfway through; once a pledge, two a term | Put more in: 10 capital and each pledge its own money (the waiting list: procurement 2% and treatments 4% for two years; homes: public investment 3%; crime: procurement 1%). Drop it: standing down for six months, the pledge no longer counts. Carry on. The sheet states what the pledge costs if missed at the election |
+| Your broken word | pledges | pledges off course | Say it will be kept: standing up, each pledge off course at the election costs half as much again. Admit it: standing down, a quarter less. Blame the last government: party +4, the young less pleased. The sheet states each answer's cost a pledge missed |
 | Tax receipts above forecast | pledges | growth | Borrow less. The NHS: procurement 1.2% and treatments 3% for a year. Homes: public investment 3% and homes 4% for a year |
-| A trade deal within reach | openings | political capital above 30 | A full deal: 15 capital, exports 0.5% higher for good. Smaller: 6 capital, 0.2%. Not now |
-| A royal commission | openings | political capital above 30 | Set one up: 10 capital, a minister's bills cost 30% less for two years, loyalty +5. Short: 4 capital, 10% for a year. Not now: loyalty -5 |
-| A campaign to win voters | openings | political capital above 30 | The young or pensioners: 10 capital, that group more pleased for a year. None |
-| A pact with a smaller party | openings | party standing below 75 | Make it: 12 capital, party -4, half the rebels on each bill cancelled for a year. No pact |
-| A hospital trust runs out of money | country | the waiting list, health services worse | Pay: procurement 0.3% for a year. Merge: treatments 2% fewer for six months, over 65s less pleased. A rescue team: 5 capital, treatments 1% more for a year |
+| A trade deal within reach | openings | political capital above 30 | A full deal: 15 capital, exports 0.5% higher for good, farmers less pleased for a year. Smaller: 6 capital, 0.2%. Not now |
+| A royal commission | openings | every post filled; a bill likely to cost dear (capital under 1.5 times recent bills, or a weak minister) | Set one up: 10 capital, a minister's bills cost 30% less for two years, loyalty +5. Short: 4 capital, 10% for a year. Not now: loyalty -5 |
+| A campaign to win voters | openings | political capital above 30 | The young or pensioners: 10 capital, that group more pleased and the other less pleased for a year. None |
+| A pact with a smaller party | openings | rebels put a vote at risk in the last year | Make it: 12 capital, party -4, half the rebels on each bill cancelled for a year. No pact |
+| A hospital trust runs out of money | country | the waiting list, health services worse | Pay: procurement 0.3% for a year. Merge: treatments 2% fewer for six months, over 65s less pleased. A rescue team: 12 capital, treatments 1% more for a year, public sector workers less pleased for six months |
 | A tech firm cuts jobs | country | growth below 1%, unemployment above 4.5% | A deal to stay: subsidies 2% for two years, investment 0.3% higher for good. Retrain: procurement 0.1%. Let them go: confidence down, people in work less pleased |
-| A heatwave | country | June to August; emissions above their path | Hospitals: procurement 0.5% and treatments 2% for three months. Reservoirs: public investment 1% for a year. Hosepipe bans: older voters less pleased |
-| A council goes bust | country | local services worse, homelessness | Bail out: procurement 0.2% for a year. Council tax: the cities less pleased. Commissioners: council services 3% worse for a year |
+| A heatwave | country | June to August; emissions above their path | Reservoirs: public investment 1% for a year. Cool the schools and care homes: procurement 0.3% for three months, over 65s more pleased. Bans and slow trains: confidence 2 points lower and over 50s less pleased for three months |
+| A council goes bust | country | local services worse, homelessness | Bail out: procurement 0.2% for a year. Council tax: the cities less pleased. Commissioners: 6 capital, council services 3% worse for a year |
 | A house builder goes bust | country | homes built below 2024's, mortgage rates above 4% | Finish the homes: public investment 1% and homes 3% for a year. Deposits: subsidies 2% for six months. The market: homes 4% fewer, the young less pleased |
 
 ## The party's base (stage S36)

@@ -6,7 +6,10 @@ extends SceneTree
 ## against its ground, and shows the figures the model states (the party's standing, a minister's
 ## loyalty, what a bill costs, the chance it goes wrong: the odds the model gives); the answer is
 ## taken; and the month's report then shows under the answer the same figures the sheet promised,
-## the political capital as the look ahead gave it and how a chance fell. With --shots=DIR, each
+## the political capital as the look ahead gave it and how a chance fell. Stage S38 pass 2: the sheet
+## has its muted "Whatever you choose" row; no answer is at least as good as another down every
+## column and better in one; and the report of the month the sheet's figures reach shows the
+## answer's own part of each figure as the sheet said it. With --shots=DIR, each
 ## question's sheet is photographed at 1366x768 ("q-<question>.png").
 
 const Format := preload("res://scripts/format.gd")
@@ -54,6 +57,8 @@ func _initialize() -> void:
 	main.save_path = ProjectSettings.globalize_path("user://events_check.psave")
 	main.save_game()
 	var answers_given := 0
+	var parts_checked := 0
+	var dominated := PackedStringArray()
 	for i in questions.size():
 		var d: Dictionary = questions[i]
 		var name := str(d["name"])
@@ -83,8 +88,13 @@ func _initialize() -> void:
 			var stated: Array = main._event_answers(name, options.size())
 			for column in stated:
 				var label := str(column["label"])
-				if not shown.has(label) or PackedStringArray(shown[label]) != PackedStringArray(column["texts"]):
-					return _fail("%s: the column %s reads %s, the model states %s" % [name, label, shown.get(label), column["texts"]])
+				var texts := PackedStringArray(column["texts"])
+				if not column.get("chance", false):  # an answer that leaves the figure alone shows nothing
+					for k in texts.size():
+						if Format.is_nought(texts[k]):
+							texts[k] = ""
+				if not shown.has(label) or PackedStringArray(shown[label]) != texts:
+					return _fail("%s: the column %s reads %s, the model states %s" % [name, label, shown.get(label), texts])
 			if main.game.latest(name + "_chance_1") != null:
 				var label := str(main.entries.get(name + "_chance_1", {}).get("label", ""))
 				for k in options.size():
@@ -93,7 +103,10 @@ func _initialize() -> void:
 						return _fail("%s: answer %d shows %s, the model's odds are %s" % [name, k + 1, shown[label][k], odds])
 			if main.game.latest(name + "_minister") != null and main.dilemma_dialog.find_child("minister", true, false) == null:
 				return _fail("%s: the sheet names no minister" % name)
+			if main.dilemma_dialog.find_child("whatever", true, false) == null or str(main.answer_figures.whatever.get("Approval", "")) == "":
+				return _fail("%s: the sheet has no \"Whatever you choose\" row with Approval" % name)
 			if answer == 1:
+				dominated.append_array(_dominated(name, options, main.answer_figures.judged, shown))
 				var faults := await _fits(main.dilemma_dialog.card, name)
 				if not faults.is_empty():
 					return _fail("\n".join(faults))
@@ -143,11 +156,63 @@ func _initialize() -> void:
 				var found := str(under.get("Political capital", ""))
 				if Format.is_nought(want) != (found == "") or (found != "" and found != want):
 					return _fail("%s, answer %d: the sheet promised capital %s, the report shows %s" % [name, answer, want, found])
+			# The month the sheet's figures reach: the answer's own part of each, as the sheet said it.
+			var part: Dictionary = main._answer_part.duplicate(true)
+			if part.is_empty():
+				return _fail("%s, answer %d: the answer's part was not kept for the report" % [name, answer])
+			while int(main.game.steps_done()) < int(part["at"]):
+				main.report.dismiss()
+				_answer_all("")
+				await _until(func() -> bool: return not main.game.is_busy(), 30.0)
+				main.advance(1)
+				await _settle()
+			var at_lines := _report_lines("Your answers")
+			var own := {}
+			for line in at_lines:
+				if str(line["key"]) == "answer:%s:%d" % [name, answer]:
+					own[str(line["name"])] = str(line["figure"])
+			for row in part["rows"]:
+				var label := str(part["rows"][row]["label"])
+				var want := str(promised.get(label, "")).get_slice("\n", 0)
+				if str(own.get(label, "")) != want:
+					return _fail("%s, answer %d: the sheet promised %s %s by its month, the report shows %s (%s)" % [name, answer, label, want, own.get(label, ""), own])
+			parts_checked += 1
 	DirAccess.remove_absolute(main.save_path)
+	if not dominated.is_empty():
+		return _fail("an answer no better than another anywhere: " + "; ".join(dominated))
 	if answers_given < 50:
 		return _fail("only %d answers were given" % answers_given)
-	print("events_check: %d questions put by the deck, each sheet naming its ministers and fitting 1366x768, the model's odds shown, and %d answers taken, each one's party, loyalty, capital and chance in the report as the sheet promised" % [questions.size(), answers_given])
+	print("events_check: %d questions put by the deck, each sheet naming its ministers, showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, loyalty, capital and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them" % [questions.size(), answers_given, parts_checked])
 	quit(0)
+
+
+## The answers another beats: as good down every column (the same words, or a change no worse) and
+## better in one. A column with no better way (a figure neither good nor bad) tells them apart.
+func _dominated(name: String, options: Array, judged: Dictionary, shown: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for a in options.size():
+		for b in options.size():
+			if a == b:
+				continue
+			var better_once := false
+			var worse_once := false
+			for label in judged:
+				var texts: PackedStringArray = shown[label]
+				if texts[a] == texts[b]:
+					continue
+				var way := str(judged[label]["better"])
+				var d: Array = judged[label]["d"]
+				if way != "high" and way != "low":
+					worse_once = true
+					break
+				var gain := (float(d[a]) - float(d[b])) * (1.0 if way == "high" else -1.0)
+				if gain > 0.0:
+					better_once = true
+				elif gain < 0.0:
+					worse_once = true
+			if better_once and not worse_once:
+				out.append("%s: %s beats %s" % [name, str(options[a].get("label", a)), str(options[b].get("label", b))])
+	return out
 
 
 ## Answers every question waiting with its first answer but `keep`.
