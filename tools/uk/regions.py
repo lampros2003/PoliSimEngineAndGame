@@ -1,6 +1,7 @@
 """Employment and unemployment by region (stage S6.2).
 
     python tools/uk/regions.py         extract from the cached download
+    python tools/uk/regions.py --year 2017     January to December 2017 (aps_regions_2017), into models/uk2017/data
 
 Reads the Annual Population Survey's people aged 16 and over in employment and unemployed,
 by region, January to December 2024 (ONS, through Nomis; Open Government Licence v3.0),
@@ -25,7 +26,15 @@ REGIONS = {"North East": "north_east", "North West": "north_west", "Yorkshire an
 
 
 def main() -> int:
-    rows = list(csv.DictReader(io.StringIO((CACHE / "aps_regions.csv").read_text(encoding="utf-8-sig"))))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--year", type=int, default=2024)
+    parser.add_argument("--cache", type=Path, default=CACHE, help="folder of the downloads (default .cache/uk)")
+    args = parser.parse_args()
+    # Stage S43.1: another year's survey, into that year's model.
+    name, out = (("aps_regions.csv", OUT) if args.year == 2024 else
+                 (f"aps_regions_{args.year}.csv", ROOT / "models" / f"uk{args.year}" / "data" / "labour_regions.csv"))
+    rows = list(csv.DictReader(io.StringIO((args.cache / name).read_text(encoding="utf-8-sig"))))
     table = {}
     for r in rows:
         table.setdefault(REGIONS[r["GEOGRAPHY_NAME"]], {})[r["C_ECOPUK11_NAME"]] = int(r["OBS_VALUE"])
@@ -33,10 +42,11 @@ def main() -> int:
     for region in REGIONS.values():
         e, u = table[region]["Employed"], table[region]["Unemployed"]
         lines.append(f"{region},{e},{u},{u / (e + u)!r}")
-    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     total_e = sum(t["Employed"] for t in table.values())
     total_u = sum(t["Unemployed"] for t in table.values())
-    print(f"wrote {OUT.relative_to(ROOT)}: 12 regions, {total_e:,} employed, unemployment {total_u / (total_e + total_u):.2%}")
+    print(f"wrote {out.relative_to(ROOT)}: 12 regions, {total_e:,} employed, unemployment {total_u / (total_e + total_u):.2%}")
     return 0
 
 

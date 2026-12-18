@@ -2,6 +2,7 @@
 
     python tools/uk/calibrate.py                            base year 2024, into models/uk
     python tools/uk/calibrate.py --base-year 2004 --out DIR  another base year, elsewhere
+    python tools/uk/calibrate.py --base-year 2017           the 2017 model, into models/uk2017
 
 Reads models/uk/data/annual.csv and tools/uk/assumptions.toml, writes calibration.toml,
 model.toml and economy.toml (the last two from tools/uk/template/), and prints the
@@ -28,6 +29,35 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_BASE = "2024"
 STOCKS_YEAR = "2024"  # the year the opening stocks and money amounts in assumptions.toml describe
 MONTHS = 12
+# Stage S43.1: the base years whose model has people, industries and households, each its own
+# tree. A year's own data (its population, the targets its households are raked to) are in the
+# tree's data folder; the national accounts (models/uk/data/annual.csv) serve every year. What
+# else differs from 2024 is in tools/uk/years/<year>.toml: values the calibration reads, and
+# edits to the files written, each an exact text that must occur once. The 2024 model has no
+# such file: the templates are its own.
+PEOPLE_YEARS = {"2024": "uk", "2017": "uk2017"}
+
+
+def model_dir(year: str) -> Path:
+    return ROOT / "models" / PEOPLE_YEARS[year]
+
+
+def year_table(year: str) -> dict:
+    path = HERE / "years" / f"{year}.toml"
+    return tomllib.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def apply_edits(year: str, out_dir: Path, files: list[str]) -> None:
+    """The year's edits to the written files (tools/uk/years/<year>.toml, [[edit]])."""
+    for edit in year_table(year).get("edit", []):
+        if edit["file"] not in files:
+            raise SystemExit(f"tools/uk/years/{year}.toml: {edit['file']} is not written")
+        path = out_dir / edit["file"]
+        text = path.read_text(encoding="utf-8")
+        found = text.count(edit["old"])
+        if found != 1:
+            raise SystemExit(f"tools/uk/years/{year}.toml: in {edit['file']}, {edit['old']!r} occurs {found} times, not once")
+        path.write_text(text.replace(edit["old"], edit["new"]), encoding="utf-8", newline="\n")
 
 
 def money(pounds_million: Fraction | float | int) -> int:
@@ -50,8 +80,12 @@ def load_data() -> dict[str, dict[str, Fraction]]:
     return {r["period"]: {k: Fraction(v) for k, v in r.items() if k != "period" and v != ""} for r in rows}
 
 
-def load_assumptions() -> dict:
-    return tomllib.loads((HERE / "assumptions.toml").read_text(encoding="utf-8"))
+def load_assumptions(year: str = STOCKS_YEAR) -> dict:
+    """The assumptions, with a base year's own values in place (stage S43.1: [behaviour] in
+    tools/uk/years/<year>.toml, the gilt yield at that year's)."""
+    a = tomllib.loads((HERE / "assumptions.toml").read_text(encoding="utf-8"))
+    a["behaviour"].update(year_table(year).get("behaviour", {}) if year in PEOPLE_YEARS else {})
+    return a
 
 
 def rate_in_force(a: dict, name: str, year: int, month: int) -> Fraction:
@@ -180,10 +214,11 @@ def growth(annual: float) -> float:
     return round((1 + annual) ** (1 / 12) - 1, 12)
 
 
-def write_population(out_dir: Path, a: dict) -> dict[str, str]:
-    """Format 1: the people block's rates, derived from ONS's mid-2024 population, its
-    components of change and the 2022-2024 life table. Returns the template's fills."""
-    data_dir = ROOT / "models" / "uk" / "data"
+def write_population(out_dir: Path, a: dict, year: str = STOCKS_YEAR) -> dict[str, str]:
+    """Format 1: the people block's rates, derived from ONS's mid-year population (mid-2024 for
+    the 2024 model), its components of change and the life table of the three years to it.
+    Returns the template's fills."""
+    data_dir = model_dir(year) / "data"
 
     def table(name):
         return list(csv.DictReader((data_dir / name).read_text(encoding="utf-8").splitlines()))
@@ -275,18 +310,19 @@ def write_industries(out_dir: Path) -> dict[str, str]:
             "industry_labels": "[" + ", ".join(f'"{labels[n]}"' for n in names) + "]"}
 
 
-def household_base() -> dict[str, float]:
+def household_base(year: str = STOCKS_YEAR) -> dict[str, float]:
     """The households' taxes and benefits in the base month (pence a month), from the
-    standalone households model (models/uk/households/, written by tools/uk/make_rules.py)."""
+    standalone households model (models/uk/households/, or the year's, written by
+    tools/uk/make_rules.py)."""
     import sys
     sys.path.insert(0, str(ROOT / "tools"))
     from engine import Simulation, load_model  # the engine, built with cargo build --release
-    row = Simulation(load_model(ROOT / "models" / "uk" / "households"), seed=1).step()
+    row = Simulation(load_model(model_dir(year) / "households"), seed=1).step()
     return {"income_tax": row["income_tax_total"], "ni": row["employee_ni_total"] + row["employer_ni_total"],
             "benefits": row["child_benefit_total"] + row["universal_credit_total"]}
 
 
-def mortgage_per_income(source: Path) -> float:
+def mortgage_per_income(source: Path, stock: float = 1.65e12) -> float:
     """Stage S14.5: a mortgage's balance per pound of its household's gross income (pay and
     pensions, a year), so that the households' expected mortgages (finances.toml,
     `mortgage_share` by the first adult's age) add up to the stock outstanding."""
@@ -297,7 +333,7 @@ def mortgage_per_income(source: Path) -> float:
             share = 0.08 if age < 25 else 0.38 if age < 35 else 0.52 if age < 50 else 0.36 if age < 65 else 0.05
             gross = sum(float(r[f"{f}{i}"]) for f in ("earnings", "pension") for i in range(1, 5))
             total += int(r["weight"]) * share * gross
-    return 1.65e12 / total  # finances.toml, mortgage_stock_2024
+    return stock / total  # finances.toml, mortgage_stock_2024 (the base year's stock)
 
 
 PRESETS = ("low", "central", "high")
@@ -316,16 +352,16 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
                 households: Path | None = None) -> SimpleNamespace:
     """Writes the UK model for a base year into `out_dir`. `households` is the folder whose
     households.csv the model uses (default models/uk/households)."""
-    ranges = a if a is not None else load_assumptions()
+    ranges = a if a is not None else load_assumptions(year)
     a = pick(ranges, "central")
     v = derive(year, data, a)
     # Stage S6.0: each preset derives its own share of income spent, so that every preset
     # reproduces the base month.
     by_preset = {p: derive(year, data, pick(ranges, p)) for p in PRESETS}
-    # The people, industries and households start from 2024 data, so only a 2024 base year
-    # has them.
-    people = year == STOCKS_YEAR
-    base = household_base() if people else None
+    # The people, industries and households start from a year's own data, so only a base year
+    # with a tree of its own has them (stage S43.1: 2024 and 2017).
+    people = year in PEOPLE_YEARS
+    base = household_base(year) if people else None
     be = a["behaviour"]
     out = [
         f"# Generated by tools/uk/calibrate.py from models/uk/data/annual.csv ({year}) and",
@@ -506,7 +542,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
                "pledges.toml")
               if people else ())
     files = ["calibration.toml", "economy.toml", *detail]
-    fills = {**write_population(out_dir, a), **write_industries(out_dir)} if people else {}
+    fills = {**write_population(out_dir, a, year), **write_industries(out_dir)} if people else {}
     if people:
         sys_path_tools = str(HERE)
         import sys
@@ -518,11 +554,12 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         in_work = float(r12(v.private_employment)) + monthly(v.public_pay) / money(v.pay_per_worker / MONTHS)
         fills.update(jobs.write(out_dir, in_work))
         import make_rules
-        source = (households or ROOT / "models" / "uk" / "households") / "households.csv"
+        source = (households or model_dir(year) / "households") / "households.csv"
         alignment = make_rules.write_alignment(out_dir / "households",
-                                               float(v.private_employment + v.public_employment), source)
+                                               float(v.private_employment + v.public_employment), source,
+                                               model_dir(year) / "data" / "population.csv")
         (out_dir / "households.toml").write_text(
-            make_rules.build(True, opening["private_pay_per_worker"], alignment)[1], encoding="utf-8", newline="\n")
+            make_rules.build(True, opening["private_pay_per_worker"], alignment, year)[1], encoding="utf-8", newline="\n")
         if (out_dir / "households" / "households.csv").resolve() != source.resolve():
             (out_dir / "households" / "households.csv").write_bytes(source.read_bytes())
         import voters
@@ -541,7 +578,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         import emissions
         (out_dir / "emissions.toml").write_text(emissions.write(out_dir), encoding="utf-8", newline="\n")
         import nhs
-        (out_dir / "nhs.toml").write_text(nhs.write(), encoding="utf-8", newline="\n")
+        (out_dir / "nhs.toml").write_text(nhs.write(int(year)), encoding="utf-8", newline="\n")
     fills["income_tax_expr"] = ("round(income_tax_total + other_income_tax_rate * other_income) + policy_household_taxes" if people
                                 else "round(income_tax_rate * (wages + public_pay + benefits + other_income))")
     fills["nics_expr"] = ("round(ni_scale * (employee_ni_total + employer_ni_total))" if people
@@ -599,7 +636,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     fills["wage_gap"] = ("curve(natural_unemployment_now - unemployment_rate, wage_shape)" if people
                          else "(natural_unemployment - unemployment_rate)")
     if people:
-        fills["mortgage_per_income"] = r12(mortgage_per_income(source))
+        fills["mortgage_per_income"] = r12(mortgage_per_income(source, float(year_table(year).get("mortgage_stock", 1.65e12))))
     if people:
         fills["benefits_expr"] += " + policy_benefits"
     for name in ("model.toml", "economy.toml",
@@ -629,34 +666,62 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     if people:  # Stage S30.3: what each law does to each group now (tools/uk/group_laws.py)
         import group_laws
         (out_dir / "group_laws.toml").write_text(group_laws.write(out_dir), encoding="utf-8", newline="\n")
-    if people:  # Stage S35: the cabinet, a mod the game adds (tools/uk/cabinet.py)
+    # Stage S43.1: the cabinet, the party and the deck of questions are 2025's; another year's
+    # come in later stages (docs/S43-PLAN.md, S43.3 and S43.5).
+    mods = people and year == STOCKS_YEAR
+    if mods:  # Stage S35: the cabinet, a mod the game adds (tools/uk/cabinet.py)
         import cabinet
         mod, cabinet_toml = cabinet.write(out_dir)
         (out_dir / "cabinet").mkdir(parents=True, exist_ok=True)
         (out_dir / "cabinet" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
         (out_dir / "cabinet" / "cabinet.toml").write_text(cabinet_toml, encoding="utf-8", newline="\n")
-    if people:  # Stage S36: the party's base, a mod the game adds after the cabinet (tools/uk/party_base.py)
+    if mods:  # Stage S36: the party's base, a mod the game adds after the cabinet (tools/uk/party_base.py)
         import party_base
         mod, party_toml = party_base.write(out_dir)
         (out_dir / "party").mkdir(parents=True, exist_ok=True)
         (out_dir / "party" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
         (out_dir / "party" / "party.toml").write_text(party_toml, encoding="utf-8", newline="\n")
-    if people:  # Stage S38: more questions at a steady pace, a mod the game adds after the party (tools/uk/events.py)
+    if mods:  # Stage S38: more questions at a steady pace, a mod the game adds after the party (tools/uk/events.py)
         import events
         mod, events_toml = events.write(out_dir)
         (out_dir / "events").mkdir(parents=True, exist_ok=True)
         (out_dir / "events" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
         (out_dir / "events" / "events.toml").write_text(events_toml, encoding="utf-8", newline="\n")
+    if people and year != STOCKS_YEAR:
+        # Stage S43.1: the calendar month, for questions and events dated in the year.
+        with open(out_dir / "emissions.toml", "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(CALENDAR)
+        apply_edits(year, out_dir, ["model.toml", *files])
     return v
+
+
+# Stage S43.1: the month of the year each month of a run falls in, 0 for January. 2025's
+# questions count months from January (months_elapsed); another start reads this.
+CALENDAR = """
+[param.start_month]
+doc = "The calendar month of the first month of a run: 0 for January"
+type = "int"
+unit = "1"
+value = 6
+
+[var.calendar_month]
+label = "Month of the year"
+doc = "The calendar month: 0 for January, 11 for December"
+type = "int"
+unit = "1"
+phase = "accounts"
+expr = "mod(start_month + months_elapsed, 12)"
+"""
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--base-year", default=DEFAULT_BASE)
-    parser.add_argument("--out", type=Path, default=ROOT / "models" / "uk")
+    parser.add_argument("--out", type=Path, help="folder to write into (default models/uk, or the year's tree)")
     parser.add_argument("--households", type=Path, help="folder of households.csv (default models/uk/households)")
     args = parser.parse_args()
-    v = write_model(args.base_year, args.out, households=args.households)
+    out = args.out or (model_dir(args.base_year) if args.base_year in PEOPLE_YEARS else ROOT / "models" / "uk")
+    v = write_model(args.base_year, out, households=args.households)
     print(f"{v.year} accounts the first month reproduces (x12), £bn a year:")
     for label, value in [("Household consumption", v.consumption), ("Disposable income", v.disposable_income),
                          ("Public current receipts", v.receipts), ("Public net borrowing", v.borrowing),

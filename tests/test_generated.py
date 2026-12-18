@@ -53,6 +53,13 @@ CALIBRATE = [
     "trade/shares.csv",
 ]
 MAKE_RULES = ["households/model.toml", "households/rules.toml"]  # the standalone households model
+
+# Stage S43.1: the 2017 model, models/uk2017, written by the same generators with --base-year 2017.
+# It has no cabinet, party or deck of questions yet (they are 2025's), and its households are the
+# 2024 records carried back (households.py --carry-back 2017, which reads only committed files).
+UK2017 = ROOT / "models" / "uk2017"
+CALIBRATE_2017 = [name for name in CALIBRATE if not name.startswith(("cabinet/", "events/", "party/"))]
+CARRY_BACK_2017 = ["households.csv", "HOUSEHOLDS.md"]
 PIPELINE_CHECK = ["data/CHECKS.md"]
 AUDIT = ["STATISTICS.md"]
 
@@ -66,15 +73,15 @@ AUDIT = ["STATISTICS.md"]
 TOLERANT = {"politics/intercepts.csv": 1e-12}
 
 
-def parting(name: str, made: Path, committed: Path, lines: int = 24) -> str:
+def parting(name: str, made: Path, committed: Path, lines: int = 24, tree: str = "models/uk") -> str:
     """The first lines where the generated file and the committed one differ."""
     if not committed.exists():
         return f"{name}: the generator writes it, but it is not committed"
     diff = list(difflib.unified_diff(committed.read_text(encoding="utf-8").splitlines(),
                                      made.read_text(encoding="utf-8").splitlines(),
-                                     f"models/uk/{name} (committed)", f"{name} (generated)", n=1, lineterm=""))
+                                     f"{tree}/{name} (committed)", f"{name} (generated)", n=1, lineterm=""))
     shown = "\n".join(diff[:lines]) + ("\n..." if len(diff) > lines else "")
-    return (f"models/uk/{name} is not what its generator writes; change the generator or its template in "
+    return (f"{tree}/{name} is not what its generator writes; change the generator or its template in "
             f"tools/uk (not the generated file) until they agree:\n{shown}")
 
 
@@ -105,7 +112,8 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         cls.folder = tempfile.TemporaryDirectory()
         out = Path(cls.folder.name)
         cls.out = {"calibrate": out / "calibrate", "make_rules": out / "make_rules", "pipeline": out / "pipeline",
-                   "audit": out / "audit"}
+                   "audit": out / "audit", "calibrate_2017": out / "calibrate_2017",
+                   "make_rules_2017": out / "make_rules_2017", "carry_back_2017": out / "carry_back_2017"}
         # The generators run side by side: the audit, the slowest, takes about twenty seconds.
         jobs = {
             "calibrate": ["tools/uk/calibrate.py", "--out", str(cls.out["calibrate"])],
@@ -113,6 +121,11 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
             "pipeline": ["tools/uk/pipeline.py", "check", "--out", str(cls.out["pipeline"] / "data")],
             "audit": ["tools/uk/audit.py", "--out", str(cls.out["audit"])],
             "hindcast": ["tools/uk/hindcast.py", "--check"],
+            # Stage S43.1: the 2017 tree; the carry-back, about forty seconds, runs beside the rest.
+            "calibrate_2017": ["tools/uk/calibrate.py", "--base-year", "2017", "--out", str(cls.out["calibrate_2017"])],
+            "make_rules_2017": ["tools/uk/make_rules.py", "--year", "2017", "--out",
+                                str(cls.out["make_rules_2017"] / "households")],
+            "carry_back_2017": ["tools/uk/households.py", "--carry-back", "2017", "--out", str(cls.out["carry_back_2017"])],
         }
         started = {name: subprocess.Popen([sys.executable, *args], cwd=ROOT, stdout=subprocess.PIPE,
                                           stderr=subprocess.STDOUT, text=True) for name, args in jobs.items()}
@@ -134,7 +147,7 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
     def tearDownClass(cls):
         cls.folder.cleanup()
 
-    def same(self, generator: str, names: list[str]):
+    def same(self, generator: str, names: list[str], tree: Path = UK):
         code, output = self.done[generator]
         self.assertEqual(code, 0, f"tools/uk/{generator}.py failed:\n{output[-2000:]}")
         folder = self.out[generator]
@@ -142,7 +155,11 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         self.assertEqual(written, sorted(names), f"tools/uk/{generator}.py writes other files than this test lists")
         for name in names:
             with self.subTest(file=name):
-                made, committed = folder / name, UK / name
+                made, committed = folder / name, tree / name
+                if tree != UK:
+                    if not committed.exists() or made.read_bytes() != committed.read_bytes():
+                        self.fail(parting(name, made, committed, tree=str(tree.relative_to(ROOT)).replace("\\", "/")))
+                    continue
                 if name in TOLERANT and committed.exists():
                     part = numbers_part(made, committed, TOLERANT[name])
                     self.assertEqual(part, "", f"models/uk/{name} is not what its generator writes, within "
@@ -162,6 +179,22 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
     def test_the_audit_writes_the_statistics_report(self):
         self.same("audit", AUDIT)
 
+    def test_calibrate_writes_the_2017_model(self):
+        self.same("calibrate_2017", CALIBRATE_2017, UK2017)
+
+    def test_make_rules_writes_the_2017_households_model(self):
+        self.same("make_rules_2017", MAKE_RULES, UK2017)
+
+    def test_the_2017_households_are_the_2024_records_carried_back(self):
+        code, output = self.done["carry_back_2017"]
+        self.assertEqual(code, 0, f"tools/uk/households.py --carry-back 2017 failed:\n{output[-2000:]}")
+        folder = self.out["carry_back_2017"]
+        for name in CARRY_BACK_2017:
+            with self.subTest(file=name):
+                made, committed = folder / name, UK2017 / "households" / name
+                if not committed.exists() or made.read_bytes() != committed.read_bytes():
+                    self.fail(parting(f"households/{name}", made, committed, tree="models/uk2017"))
+
     def test_the_hindcast_reproduces_its_results(self):
         code, output = self.done["hindcast"]
         self.assertEqual(code, 0, f"tools/uk/hindcast.py --check: {output[-2000:]}")
@@ -179,7 +212,11 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         data/emissions.csv (emissions_ghg); nhs.py data/nhs_rtt.csv (nhs_rtt); trade.py
         data/trade_partners.csv (trade_partners); functions.py data/functions.csv (pesa2025_ch5);
         map.py map/regions.geojson (the ITL1 boundaries, and mapshaper through npx). screen.py
-        writes SENSITIVITY.md from 323 runs of 60 months: `python tools/uk/screen.py --out DIR`."""
+        writes SENSITIVITY.md from 323 runs of 60 months: `python tools/uk/screen.py --out DIR`.
+        Stage S43.1, the 2017 model's data: population.py --year 2017 writes
+        models/uk2017/data/population*.csv, life_table.csv and POPULATION.md (myeb2024, mye24,
+        lifetables); regions.py --year 2017 data/labour_regions.csv (aps_regions_2017);
+        households.py --targets 2017 data/household_targets.csv (households2025)."""
 
 
 # Stage S31: the small models that tools/make_*.py write (Valmora from the toy model, the cohort and the

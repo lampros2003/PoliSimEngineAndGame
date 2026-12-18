@@ -1,0 +1,647 @@
+# Stage S43.1: what the 2017 model (models/uk2017) takes from 2017 where the 2024 model's
+# inputs and templates hold 2024's values. Read by tools/uk/calibrate.py. Sources are named
+# beside each value; values marked "(remembered)" are not yet checked against the
+# publisher's table (models/uk2017/README.md lists them).
+
+# Mortgages outstanding in mid-2017, for the households' expected mortgages: about £1.36
+# trillion (Bank of England, lending secured on dwellings; remembered).
+mortgage_stock = 1.36e12
+
+[behaviour]
+# The yield on new gilts: the 10 year gilt yield averaged 1.24% in 2017 (Bank of England,
+# IUMAMNPY; models/uk/data/annual.csv), with the 2024 range's half point either side.
+gilt_yield = { low = 0.0074, central = 0.0124, high = 0.0174 }
+
+# ---- Edits to the files written. Each `old` must occur exactly once in `file`. The names
+# that end in _2024 keep their names: in this model they hold mid-2017's values.
+
+# Finances: Bank Rate 0.25% from August 2016 to November 2017 (Bank of England, Bank Rate
+# history; models/uk/data/annual.csv: 0.29% on average in 2017).
+[[edit]]
+file = "finances.toml"
+old = '''doc = "Bank Rate in the base month: 4.75%, in force from 7 November 2024 to 6 February 2025 (Bank of England, Bank Rate history)"
+type = "real"
+unit = "1"
+value = 0.0475'''
+new = '''doc = "Bank Rate in the base month: 0.25%, in force from 4 August 2016 to 2 November 2017 (Bank of England, Bank Rate history)"
+type = "real"
+unit = "1"
+value = 0.0025'''
+
+[[edit]]
+file = "finances.toml"
+old = '''doc = "The Bank of England's main interest rate. It started at 4.75% in 2024 and moves a sixth of the way to its target each month"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0475'''
+new = '''doc = "The Bank of England's main interest rate. It started at 0.25% in 2017 and moves a sixth of the way to its target each month"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0025'''
+
+# The Bank's gilts bought with reserves: the Asset Purchase Facility held £435bn of gilts in
+# 2017, of net debt of £1,746bn (remembered; ONS public sector finances).
+[[edit]]
+file = "finances.toml"
+old = '''about £560bn of £2.8 trillion at the end of 2024 (Asset Purchase Facility quarterly reports; ONS public sector finances)"
+type = "real"
+unit = "1"
+value = 0.2'''
+new = '''about £435bn of £1.75 trillion in 2017 (Asset Purchase Facility quarterly reports; ONS public sector finances)"
+type = "real"
+unit = "1"
+value = 0.25'''
+
+# Mortgages: about 2.5% on the stock outstanding in 2017 (Bank of England, effective interest
+# rates; remembered) and about £1.36 trillion outstanding (remembered).
+[[edit]]
+file = "finances.toml"
+old = '''doc = "The average rate on outstanding mortgages in the base month: about 3.8% (Bank of England, effective interest rates, secured lending to individuals, December 2024)"
+type = "real"
+unit = "1"
+value = 0.038'''
+new = '''doc = "The average rate on outstanding mortgages in the base month: about 2.5% (Bank of England, effective interest rates, secured lending to individuals, 2017)"
+type = "real"
+unit = "1"
+value = 0.025'''
+
+[[edit]]
+file = "finances.toml"
+old = '''phase = "accounts"
+initial = 0.038
+next = "mortgage_rate + (mortgage_rate_new - mortgage_rate) / mortgage_fix_months"'''
+new = '''phase = "accounts"
+initial = 0.025
+next = "mortgage_rate + (mortgage_rate_new - mortgage_rate) / mortgage_fix_months"'''
+
+[[edit]]
+file = "finances.toml"
+old = '''doc = "Mortgages outstanding, the base month: about £1.65 trillion (Bank of England, lending secured on dwellings, December 2024); grown with the economy's trend"
+type = "money"
+unit = "GBP"
+value = 1650000000000'''
+new = '''doc = "Mortgages outstanding, the base month: about £1.36 trillion (Bank of England, lending secured on dwellings, 2017); grown with the economy's trend"
+type = "money"
+unit = "GBP"
+value = 1360000000000'''
+
+# ---- Policies at their 2017 settings. A law's effects count from its setting at the start,
+# so each lever and the parameter that holds its starting value move together.
+
+# Prisoners in England and Wales, mid-2017: about 86,000 (Ministry of Justice; remembered).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Prisoners in England and Wales at 31 December 2024 (Ministry of Justice, Offender management statistics quarterly)"
+type = "real"
+unit = "person"
+value = 85372.0'''
+new = '''doc = "Prisoners in England and Wales in mid-2017, about 86,000 (Ministry of Justice, Offender management statistics quarterly)"
+type = "real"
+unit = "person"
+value = 86000.0'''
+
+[[edit]]
+file = "policies.toml"
+old = '''initial = 85372.0'''
+new = '''initial = 86000.0'''
+
+# Crime: the Crime Survey's headline count with fraud and computer misuse, year to March
+# 2018: about 10.6 million (ONS; remembered).
+[[edit]]
+file = "policies.toml"
+old = '''in the year to June 2024 (ONS, Crime in England and Wales)"
+type = "real"
+unit = "incident/year"
+value = 9200000.0'''
+new = '''in the year to March 2018 (ONS, Crime in England and Wales)"
+type = "real"
+unit = "incident/year"
+value = 10600000.0'''
+
+# Alcohol-specific deaths registered in the UK in 2017: 7,697 (ONS; remembered).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Alcohol-specific deaths registered in the UK in 2023 (ONS, Alcohol-specific deaths in the UK)"
+type = "real"
+unit = "death/year"
+value = 10473.0'''
+new = '''doc = "Alcohol-specific deaths registered in the UK in 2017 (ONS, Alcohol-specific deaths in the UK)"
+type = "real"
+unit = "death/year"
+value = 7697.0'''
+
+# Adults who smoke, UK, 2017: 15.1% (ONS, Adult smoking habits in the UK 2017; remembered).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Adults who smoke cigarettes, UK, 2024 (ONS, Adult smoking habits in the UK)"
+type = "real"
+unit = "1"
+value = 0.106'''
+new = '''doc = "Adults who smoke cigarettes, UK, 2017 (ONS, Adult smoking habits in the UK)"
+type = "real"
+unit = "1"
+value = 0.151'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "The share of adults who smoke: 10.6% in 2024; it follows the price of tobacco over about two years"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.106'''
+new = '''doc = "The share of adults who smoke: 15.1% in 2017; it follows the price of tobacco over about two years"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.151'''
+
+# The prescription charge in England: £8.60 from April 2017 (Department of Health).
+[[edit]]
+file = "policies.toml"
+old = '''default = 9.90
+range = [0, 20]'''
+new = '''default = 8.60
+range = [0, 20]'''
+
+[[edit]]
+file = "policies.toml"
+old = '''£9.90 from May 2024, raising about £600m a year.'''
+new = '''£8.60 from April 2017, raising about £600m a year.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "The prescription charge in England from 1 May 2024 (Department of Health and Social Care)"
+type = "money"
+unit = "GBP/item"
+value = 9.90'''
+new = '''doc = "The prescription charge in England from 1 April 2017 (Department of Health)"
+type = "money"
+unit = "GBP/item"
+value = 8.60'''
+
+# Healthy life expectancy at birth, UK, 2015-17: about 63.1 years for men, 63.6 for women
+# (ONS; remembered).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Healthy life expectancy at birth, UK, 2022-24: 60.7 years for men, 60.9 for women (ONS, Health state life expectancies)"
+type = "real"
+unit = "year"
+value = 60.8'''
+new = '''doc = "Healthy life expectancy at birth, UK, 2015-17: about 63.1 years for men, 63.6 for women (ONS, Health state life expectancies)"
+type = "real"
+unit = "year"
+value = 63.3'''
+
+# Fuel duty: 57.95p a litre since March 2011; pump prices about £1.20 in 2017 (remembered).
+[[edit]]
+file = "policies.toml"
+old = '''default = 52.95
+range = [0.0, 100.0]'''
+new = '''default = 57.95
+range = [0.0, 100.0]'''
+
+[[edit]]
+file = "policies.toml"
+old = '''in pence a litre: 52.95 since 2022, raising £24.4bn in 2024-25.'''
+new = '''in pence a litre: 57.95 since 2011, raising about £28bn in 2017-18.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Fuel duty on petrol and diesel from March 2022, in pence a litre"
+type = "real"
+unit = "GBP/litre"
+value = 52.95'''
+new = '''doc = "Fuel duty on petrol and diesel from March 2011, in pence a litre"
+type = "real"
+unit = "GBP/litre"
+value = 57.95'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "The average price of a litre at the pump in 2024, in pence (a judgement, about £1.40)"
+type = "real"
+unit = "GBP/litre"
+value = 140.0'''
+new = '''doc = "The average price of a litre at the pump in 2017, in pence (a judgement, about £1.20)"
+type = "real"
+unit = "GBP/litre"
+value = 120.0'''
+
+# The end of new petrol and diesel cars: 2040, announced in July 2017. Battery-electric cars
+# were about 0.5% of new cars in 2017 (SMMT: about 13,600 of 2.54 million; remembered).
+[[edit]]
+file = "policies.toml"
+old = '''default = 2030
+range = [2028, 2040]'''
+new = '''default = 2040
+range = [2028, 2040]'''
+
+[[edit]]
+file = "policies.toml"
+old = '''zero-emission or hybrid: 2030, as the government restored it in 2025 (2035 under the previous one).'''
+new = '''zero-emission or hybrid: 2040, as the government announced in July 2017.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "The year of the ban as policy stands at the start"
+type = "int"
+unit = "1"
+value = 2030'''
+new = '''doc = "The year of the ban as policy stands at the start"
+type = "int"
+unit = "1"
+value = 2040'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Zero-emission cars among new cars registered in the UK in 2024: 382,000 of 2.0 million (DfT, Vehicle licensing statistics 2024)"
+type = "real"
+unit = "1"
+value = 0.191'''
+new = '''doc = "Zero-emission cars among new cars registered in the UK in 2017: about 13,600 of 2.5 million (SMMT, 2017)"
+type = "real"
+unit = "1"
+value = 0.005'''
+
+[[edit]]
+file = "policies.toml"
+old = '''points = [{ x = 0.0, y = 0.191 }, { x = 0.2, y = 0.28 }, { x = 0.4, y = 0.38 }, { x = 0.6, y = 0.52 },
+          { x = 0.8, y = 0.66 }, { x = 1.0, y = 0.8 }]'''
+new = '''points = [{ x = 0.0, y = 0.005 }, { x = 0.2, y = 0.03 }, { x = 0.4, y = 0.12 }, { x = 0.6, y = 0.3 },
+          { x = 0.8, y = 0.55 }, { x = 1.0, y = 0.8 }]'''
+
+# No bus fare cap in 2017: the cap sits at the uncapped fare, so it costs and changes nothing
+# until it is lowered.
+[[edit]]
+file = "policies.toml"
+old = '''default = 2.00
+range = [1, 5]'''
+new = '''default = 2.80
+range = [1, 5]'''
+
+[[edit]]
+file = "policies.toml"
+old = '''outside London: £2 in 2024. A lower cap'''
+new = '''outside London: none in 2017, so it stands at the usual fare of about £2.80. A lower cap'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "The single bus fare cap in England outside London in 2024"
+type = "money"
+unit = "GBP/journey"
+value = 2.00'''
+new = '''doc = "The single bus fare cap in England outside London at the start: none in 2017, so the usual fare"
+type = "money"
+unit = "GBP/journey"
+value = 2.80'''
+
+# Households in the UK, 2017: 27.2 million (ONS, Families and households 2017; data/household_targets.csv).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Households in the UK, about 28.4 million (an estimate from ONS's Families and households)"
+type = "real"
+unit = "home"
+value = 28400000.0'''
+new = '''doc = "Households in the UK, about 27.2 million in 2017 (ONS, Families and households)"
+type = "real"
+unit = "home"
+value = 27226000.0'''
+
+# Pupils reaching grade 5 in English and maths GCSE, 2016-17: about 42.6% (DfE; remembered).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Pupils in England reaching grade 5 or above in English and maths GCSE, 2023-24 (DfE, Key stage 4 performance)"
+type = "real"
+unit = "1"
+value = 0.459'''
+new = '''doc = "Pupils in England reaching grade 5 or above in English and maths GCSE, 2016-17 (DfE, Key stage 4 performance)"
+type = "real"
+unit = "1"
+value = 0.426'''
+
+[[edit]]
+file = "policies.toml"
+old = '''Pupils in England reaching grade 5 in English and maths GCSE: 45.9% in 2023-24.'''
+new = '''Pupils in England reaching grade 5 in English and maths GCSE: 42.6% in 2016-17.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''phase = "accounts"
+initial = 0.459'''
+new = '''phase = "accounts"
+initial = 0.426'''
+
+# Net additional dwellings in England, 2016-17: 217,350 (remembered).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Net additional dwellings in England, 2023-24 (Ministry of Housing, Housing supply: net additional dwellings)"
+type = "real"
+unit = "home/year"
+value = 221070.0'''
+new = '''doc = "Net additional dwellings in England, 2016-17 (Department for Communities and Local Government, Housing supply: net additional dwellings)"
+type = "real"
+unit = "home/year"
+value = 217350.0'''
+
+# The skilled worker (Tier 2) salary threshold: £30,000 from April 2017.
+[[edit]]
+file = "policies.toml"
+old = '''default = 38700
+range = [20000, 60000]'''
+new = '''default = 30000
+range = [20000, 60000]'''
+
+[[edit]]
+file = "policies.toml"
+old = '''£38,700 from April 2024 (up from £26,200).'''
+new = '''£30,000 from April 2017 (up from £25,000).'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "The skilled worker salary threshold from 4 April 2024"
+type = "money"
+unit = "GBP/worker"
+value = 38700'''
+new = '''doc = "The skilled worker salary threshold from 6 April 2017"
+type = "money"
+unit = "GBP/worker"
+value = 30000'''
+
+# ---- Statistics at their 2017 levels (all remembered unless a file is named).
+
+# Households in temporary accommodation in England, 30 September 2017: 79,190.
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Households in temporary accommodation in England on 30 September 2024: 126,040 (Ministry of Housing, Communities and Local Government, Statutory homelessness in England, July to September 2024)"
+type = "real"
+unit = "1"
+value = 126040.0'''
+new = '''doc = "Households in temporary accommodation in England on 30 September 2017: 79,190 (Department for Communities and Local Government, Statutory homelessness in England, July to September 2017)"
+type = "real"
+unit = "1"
+value = 79190.0'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''initial = 126040.0'''
+new = '''initial = 79190.0'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''Households in temporary accommodation in England: 126,040 on 30 September 2024.'''
+new = '''Households in temporary accommodation in England: 79,190 on 30 September 2017.'''
+
+# The Gini coefficient, FYE 2018: about 34% (DWP, Households Below Average Income).
+[[edit]]
+file = "statistics.toml"
+old = '''UK, FYE 2024: 35% (DWP, Households Below Average Income, FYE 1995 to FYE 2024; unchanged from FYE 2023)"
+type = "real"
+unit = "1"
+value = 0.35'''
+new = '''UK, FYE 2018: about 34% (DWP, Households Below Average Income)"
+type = "real"
+unit = "1"
+value = 0.34'''
+
+# Average private rent, Great Britain, 2017: about £1,100 a month (ONS's private rents index
+# carried back from December 2024's £1,327 by the index's rise, about a fifth; remembered).
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Average private rent, Great Britain, December 2024: £1,327 a month (ONS, Price Index of Private Rents)"'''
+new = '''doc = "Average private rent, Great Britain, 2017: about £1,100 a month (ONS, Price Index of Private Rents, carried back from December 2024's £1,327 by the index)"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''value = 1327'''
+new = '''value = 1100'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Average private rent a month: £1,327 in December 2024"
+type = "real"
+unit = "GBP/month/household"
+phase = "accounts"
+initial = 132700.0'''
+new = '''doc = "Average private rent a month: about £1,100 in 2017"
+type = "real"
+unit = "GBP/month/household"
+phase = "accounts"
+initial = 110000.0'''
+
+# Average house price, UK, mid-2017: about £226,000 (ONS, UK House Price Index).
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Average house price, UK, December 2024: £268,000 (ONS, UK House Price Index)"
+type = "money"
+unit = "GBP/home"
+value = 268000'''
+new = '''doc = "Average house price, UK, 2017: about £226,000 (ONS, UK House Price Index)"
+type = "money"
+unit = "GBP/home"
+value = 226000'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "The average house price: £268,000 in December 2024.'''
+new = '''doc = "The average house price: about £226,000 in 2017.'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''initial = 26800000.0'''
+new = '''initial = 22600000.0'''
+
+# A typical household's dual fuel bill, 2017: about £1,120 a year (Ofgem; remembered).
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Ofgem's price cap for a typical household, January to March 2025: £1,738 a year"
+type = "money"
+unit = "GBP/year/household"
+value = 1738'''
+new = '''doc = "A typical household's dual fuel bill in 2017: about £1,120 a year (Ofgem)"
+type = "money"
+unit = "GBP/year/household"
+value = 1120'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''£1,738 under Ofgem's cap for January 2025.'''
+new = '''about £1,120 in 2017.'''
+
+# Working days lost to strikes, 2017: 276,000, the fewest since 1893 (ONS, labour disputes).
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Working days lost to strikes in 2024: about 0.6 million (ONS, labour disputes; the monthly figures run from about 40,000 to about 110,000; the year's total is an estimate, not opened)"
+type = "real"
+unit = "1"
+value = 600000.0'''
+new = '''doc = "Working days lost to strikes in 2017: 276,000, the fewest since 1893 (ONS, labour disputes)"
+type = "real"
+unit = "1"
+value = 276000.0'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''Working days lost to strikes a year: about 0.6 million in 2024.'''
+new = '''Working days lost to strikes a year: 276,000 in 2017.'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''initial = 600000.0'''
+new = '''initial = 276000.0'''
+
+# Business confidence: the Lloyds Business Barometer was about 20% in mid-2017 (remembered).
+# Corporation tax counts from 2017's 19% and growth from 2017's 1.7% a year.
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Lloyds Business Barometer, December 2024: 39%"
+type = "real"
+unit = "1"
+value = 39.0'''
+new = '''doc = "Lloyds Business Barometer, mid-2017: about 20%"
+type = "real"
+unit = "1"
+value = 20.0'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''business_confidence_2024 - 100.0 * (corporation_tax_rate - 0.25)'''
+new = '''business_confidence_2024 - 100.0 * (corporation_tax_rate - 0.19)'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''The Lloyds Business Barometer: 39% in December 2024.'''
+new = '''The Lloyds Business Barometer: about 20% in mid-2017.'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''initial = 39.0'''
+new = '''initial = 20.0'''
+
+# Total income from farming, UK, 2017: £5.7bn (Defra).
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Total income from farming, UK, 2024: £7.7bn (Defra, first estimate, June 2025)"'''
+new = '''doc = "Total income from farming, UK, 2017: £5.7bn (Defra)"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''value = 7700000000'''
+new = '''value = 5700000000'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''Total income from farming a year: £7.7bn in 2024.'''
+new = '''Total income from farming a year: £5.7bn in 2017.'''
+
+# Hours lost to congestion: INRIX's 2017 scorecard gave 31 for UK drivers, on a narrower
+# measure than its 2024 one (remembered).
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Hours a UK driver lost to congestion in 2024: 62 (INRIX, 2024 Global Traffic Scorecard)"
+type = "real"
+unit = "1"
+value = 62.0'''
+new = '''doc = "Hours a UK driver lost to congestion in 2017: 31 (INRIX, 2017 Global Traffic Scorecard)"
+type = "real"
+unit = "1"
+value = 31.0'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''Hours a driver loses to congestion a year: 62 in 2024.'''
+new = '''Hours a driver loses to congestion a year: 31 in 2017.'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''initial = 62.0'''
+new = '''initial = 31.0'''
+
+# Fine particles, population-weighted, about 9 micrograms a cubic metre in 2017 (Defra; remembered).
+[[edit]]
+file = "statistics.toml"
+old = '''about 7.5 micrograms a cubic metre in 2024 (Defra: 7.9 in England in 2023, falling; the 2024 figure is a judgement, not opened)"
+type = "real"
+unit = "1"
+value = 7.5'''
+new = '''about 9 micrograms a cubic metre in 2017 (Defra; a judgement, not opened)"
+type = "real"
+unit = "1"
+value = 9.0'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''micrograms a cubic metre: about 7.5 in 2024.'''
+new = '''micrograms a cubic metre: about 9 in 2017.'''
+
+# Research and development, 2017: about 2.5% of output on ONS's revised measure (remembered).
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Gross domestic expenditure on research and development, UK, 2024: 2.71% of output (ONS, 2024 bulletin)"
+type = "real"
+unit = "1"
+value = 0.0271'''
+new = '''doc = "Gross domestic expenditure on research and development, UK, 2017: about 2.5% of output (ONS, revised series)"
+type = "real"
+unit = "1"
+value = 0.025'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''Spending on research and development as a share of output: 2.71% in 2024.'''
+new = '''Spending on research and development as a share of output: about 2.5% in 2017.'''
+
+# ---- Situations' words (their tests count from the start, so only the words change).
+[[edit]]
+file = "situations.toml"
+old = '''more than 5% shorter than at the end of 2024"'''
+new = '''more than 5% shorter than at the end of 2017"'''
+
+[[edit]]
+file = "situations.toml"
+old = '''Crime is more than 2% above its 2024 level (9.2 million incidents a year)'''
+new = '''Crime is more than 2% above its 2017 level (10.6 million incidents a year)'''
+
+[[edit]]
+file = "situations.toml"
+old = '''running below about 203,000 a year, 8% fewer than in 2023-24 (221,070)'''
+new = '''running below about 200,000 a year, 8% fewer than in 2016-17 (217,350)'''
+
+[[edit]]
+file = "situations.toml"
+old = '''running above about 236,500 a year, 7% more than in 2023-24 (221,070)'''
+new = '''running above about 232,600 a year, 7% more than in 2016-17 (217,350)'''
+
+[[edit]]
+file = "situations.toml"
+old = '''more than 8% above its level in the year to mid-2024 (739,000), about 800,000 a year'''
+new = '''more than 8% above its level in the year to mid-2017 (about 204,000), about 220,000 a year'''
+
+[[edit]]
+file = "situations.toml"
+old = '''more than 12% below its level in the year to mid-2024, under about 650,000 a year'''
+new = '''more than 12% below its level in the year to mid-2017, under about 180,000 a year'''
+
+[[edit]]
+file = "situations.toml"
+old = '''than on 30 September 2024 (126,040 in England)'''
+new = '''than on 30 September 2017 (79,190 in England)'''
+
+[[edit]]
+file = "situations.toml"
+old = '''running at more than twice the 2024 level'''
+new = '''running at more than twice the 2017 level'''
+
+# ---- The people block's words.
+[[edit]]
+file = "population.toml"
+old = '''# ONS's mid-2024 estimates and moves month by month: deaths at the 2022-2024 life table's
+# rates (scaled by region to the region's deaths in the year to mid-2024)'''
+new = '''# ONS's mid-2017 estimates and moves month by month: deaths at the 2015-2017 life table's
+# rates (scaled by region to the region's deaths in the year to mid-2017)'''
+
+[[edit]]
+file = "population.toml"
+old = '''doc = "International and internal migration, net, in the year to mid-2024"'''
+new = '''doc = "International and internal migration, net, in the year to mid-2017"'''
