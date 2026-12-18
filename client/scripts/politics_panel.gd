@@ -16,6 +16,7 @@ const Focus := preload("res://scripts/focus.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
 const Format := preload("res://scripts/format.gd")
 const Party := preload("res://scripts/party.gd")  # stage S36
+const Opposition := preload("res://scripts/opposition.gd")  # stage S39
 const Bar := preload("res://scripts/bar.gd")  # stage S26: a change's verdict, as the top bar's
 
 ## One colour per bloc, in the dimension's order.
@@ -79,6 +80,8 @@ const BAR_FULL := 0.5
 signal group_pressed(key: String, origin: Rect2)
 ## Stage S37: a cause of approval was pressed: the board key of the statistic it follows.
 signal cause_pressed(key: String, origin: Rect2)
+## Stage S39: the opposition's campaign was pressed: its pennant's situation.
+signal campaign_pressed(situation: String, origin: Rect2)
 
 var fmt: RefCounted
 var settings := {}
@@ -119,6 +122,8 @@ var _place_rows: Array = []
 var place_map: Control
 ## Stage S36: your party's block under the map, and every party's base groups under the parties.
 var party_block: Party.Block
+## Stage S39: the Leader of the Opposition, under your party's block.
+var opposition_block: Opposition.Block
 var _bases: GridContainer
 var _parties_fold: Control
 var party := {}
@@ -198,6 +203,10 @@ func _ready() -> void:
 	party_block = Party.Block.new()
 	party_block.group_pressed.connect(func(key: String, origin: Rect2) -> void: group_pressed.emit(key, origin))
 	box.add_child(party_block)
+	# Stage S39: the Leader of the Opposition and the campaign they run.
+	opposition_block = Opposition.Block.new()
+	opposition_block.campaign_pressed.connect(func(situation: String, origin: Rect2) -> void: campaign_pressed.emit(situation, origin))
+	box.add_child(opposition_block)
 	_bar = Control.new()
 	_bar.custom_minimum_size = Vector2(600, Palette.em(164))  # stage S23: 14 more for the rule's words over the House
 	_bar.draw.connect(_draw_bar)
@@ -956,6 +965,12 @@ func show_party(data: Dictionary, next := -1.0) -> void:
 	_show_bases()
 	for info in stance_rows:
 		(info["control"] as Control).queue_redraw()
+
+
+## Stage S39: the Leader of the Opposition ({} for a game without the opposition's mod, or while
+## your party does not govern).
+func show_opposition(data: Dictionary) -> void:
+	opposition_block.show_opposition(data, BLOC_COLOURS[int(data.get("party", 0)) % BLOC_COLOURS.size()])
 
 
 ## Stage S36: each party's base groups, under the parties' table: a row for each party in view.

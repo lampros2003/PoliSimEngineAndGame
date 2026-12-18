@@ -135,6 +135,9 @@ const PARTY: Shape = Table(&[("mod", Text)]);
 // Stage S38: more questions: the mod that brings them, and for a question whose answer can go
 // wrong by chance the words for each outcome ([as hoped, gone wrong]).
 const EVENTS: Shape = Table(&[("mod", Text), ("outcomes", Map(&TEXTS))]);
+// Stage S39: the opposition: the mod that brings it, and for each subject of a campaign (by the
+// key of its pennant, `opposition_<subject>`) the statistic on the board it opens.
+const OPPOSITION: Shape = Table(&[("mod", Text), ("see", Map(&Name))]);
 const PLATE: Shape = Table(&[("icon", Text), ("tone", Tone), ("beside", TEXTS)]);
 const PLAY: Shape = Table(&[
     ("title", Text),
@@ -163,6 +166,7 @@ const PLAY: Shape = Table(&[
     ("cabinet", CABINET),
     ("party", PARTY),
     ("events", EVENTS),
+    ("opposition", OPPOSITION),
 ]);
 
 const TONES: [&str; 5] = ["ochre", "blue", "brick", "sage", "ink"];

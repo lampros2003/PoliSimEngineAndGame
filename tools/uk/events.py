@@ -207,7 +207,7 @@ QUESTIONS = [
          O("refuse", "Refuse it", "The members approve", party=3.0)]},
     {"name": "by_election", "kind": "party", "chance": "by_election",
      "label": "A by-election",
-     "doc": "One of your MPs has stood down. Their seat goes to a by-election next month. The odds follow your party's approval",
+     "doc": "One of your MPs has stood down. Their seat goes to a by-election next month. If you lose it, you have one seat fewer. The odds follow your party's approval",
      "weight": "select(months_to_election > 6, 0.8, 0.0)", "again": 12,
      "plate": {"icon": "vote", "tone": "blue", "beside": ["parliament", "parliament"]},
      "options": [
@@ -632,7 +632,7 @@ def write(out_dir: Path) -> tuple[str, str]:
             used = chain(["0.0" if o["chance"] is None else f"clamp({number(o['chance'])} + {n}_odds, 0.0, 1.0)" for o in opts], f"{n}_choice")
             var(f"{n}_chance_done", "real", f"select({now}, {used}, 0.0)", label=label,
                 doc="The chance the answer given this month met")
-            var(f"{n}_lost", "bool", f"{now} and {n}_choice > 0 and rand({n}_luck) < {n}_chance_done",
+            var(f"{n}_lost", "bool", f"{now} and {n}_choice > 0 and rand({n}_luck) < {n}_chance_done and not look_ahead",
                 label="Lost" if chance == "by_election" else "It came out", doc="Whether it went wrong this month")
             state(f"{n}_out", "bool", False, f"select({now}, {n}_lost, {n}_out)", doc="Whether it went wrong after the last answer")
             var(f"{n}_went", "bool", f"select({now}, {n}_lost, {n}_out)", doc="Whether it went wrong after the last answer, this month included")

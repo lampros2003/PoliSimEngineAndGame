@@ -84,7 +84,8 @@ rest.
   names (the UK's party's base, `models/uk/party`), after the cabinet, whose
   `cabinet_resignations` it reads. Where it patches what the cabinet patched (`capital_earned`,
   the levers), the client does not show the note. Stage S38: and the mod `[play.events] mod` names (the UK's
-  more questions, `models/uk/events`), after the party.
+  more questions, `models/uk/events`), after the party. Stage S39: and the mod `[play.opposition] mod`
+  names (the UK's opposition, `models/uk/opposition`), after the events, whose deck its questions join.
 - **Hot reload** reads the mods again with the model.
 
 ## Not yet

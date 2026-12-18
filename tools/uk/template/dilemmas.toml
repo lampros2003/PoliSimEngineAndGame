@@ -19,6 +19,16 @@
 # Chance events draw from their own random streams, so the same seed brings them in the
 # same month.
 
+# Stage S39 pass 2: every look ahead sets this true on its copy of the game (the engine's
+# LOOK_AHEAD). A chance an answer runs (a gift that comes out, a by-election lost, an attack that
+# backfires, a vote on your leadership lost, a scandal that grows) does not go wrong while it
+# is true, so a question's sheet shows an answer as it is when it works, and gives the odds.
+[param.look_ahead]
+doc = "Whether this run is a look ahead (the game's own run: false)"
+type = "bool"
+unit = "1"
+value = false
+
 [stream.energy_shock_chance]
 
 [stream.investor_chance]

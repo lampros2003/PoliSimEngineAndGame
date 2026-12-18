@@ -134,7 +134,7 @@ doc = "Whether this question is put next month (1) or not (0)"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(select(scandal_grows_open, scandal_grows == 0, (scandal_watch > 0 and rand(scandal_grows_chance) < scandal_grows_odds) and (scandal_grows_choice == 0 or scandal_grows_age + 1 >= 1)), 1, 0)"
+expr = "select(select(scandal_grows_open, scandal_grows == 0, (scandal_watch > 0 and rand(scandal_grows_chance) < scandal_grows_odds and not look_ahead) and (scandal_grows_choice == 0 or scandal_grows_age + 1 >= 1)), 1, 0)"
 
 [var.events_opens_scandal_partner_liberal]
 doc = "Whether this question is put next month (1) or not (0)"
@@ -1923,7 +1923,7 @@ doc = "Whether it went wrong this month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "events_donor_age == 0 and events_donor_choice > 0 and rand(events_donor_luck) < events_donor_chance_done"
+expr = "events_donor_age == 0 and events_donor_choice > 0 and rand(events_donor_luck) < events_donor_chance_done and not look_ahead"
 
 [state.events_donor_out]
 doc = "Whether it went wrong after the last answer"
@@ -2038,7 +2038,7 @@ doc = "Whether it went wrong this month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "events_by_election_age == 0 and events_by_election_choice > 0 and rand(events_by_election_luck) < events_by_election_chance_done"
+expr = "events_by_election_age == 0 and events_by_election_choice > 0 and rand(events_by_election_luck) < events_by_election_chance_done and not look_ahead"
 
 [state.events_by_election_out]
 doc = "Whether it went wrong after the last answer"
@@ -3561,7 +3561,7 @@ doc = "The members approve"
 
 [dilemma.events_by_election]
 label = "A by-election"
-doc = "One of your MPs has stood down. Their seat goes to a by-election next month. The odds follow your party's approval"
+doc = "One of your MPs has stood down. Their seat goes to a by-election next month. If you lose it, you have one seat fewer. The odds follow your party's approval"
 start = "events_by_election_starts"
 again_after = 30
 

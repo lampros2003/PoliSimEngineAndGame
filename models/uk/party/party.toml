@@ -1735,7 +1735,7 @@ doc = "Whether you lost a vote on your leadership this month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "party_challenge_choice == 2 and party_challenge_age == 0 and party_vote_draw < party_odds_now"
+expr = "party_challenge_choice == 2 and party_challenge_age == 0 and party_vote_draw < party_odds_now and not look_ahead"
 
 [state.party_ousted]
 label = "Leadership lost"

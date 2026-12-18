@@ -59,6 +59,10 @@ use crate::save::Migration;
 use crate::sim::{Computed, Simulation, VotePreview};
 use crate::text::load_text;
 
+/// Stage S39 pass 2: the parameter (a bool, false in the game) that every look ahead sets true on
+/// its copy, when the model declares it (docs/spec/00-engine-contract.md).
+pub const LOOK_AHEAD: &str = "look_ahead";
+
 const MAGIC: &[u8; 8] = b"PSIMSESS";
 /// 0: before S4.5; 1 adds dimensioned values' cells (a version 0 game loads without them);
 /// 2 adds each policy change's vote in the legislature (S5.4; older games count every
@@ -996,6 +1000,11 @@ impl Session {
         let mut commands = sim.commands();
         commands.retain(|(step, _, _)| *step != next);
         sim.set_commands(commands);
+        // Stage S39 pass 2: the copy is told it looks ahead, so that a model can keep a chance an
+        // answer runs from going wrong in it: a look ahead never shows how a roll will fall.
+        if self.model.sym(LOOK_AHEAD).is_some_and(|d| d.kind == Kind::Param && d.dims.is_empty()) {
+            sim.set_params(&[(LOOK_AHEAD.to_string(), Value::Boolean(true))])?;
+        }
         Ok(Fork { sim, waiting: self.pending() })
     }
 

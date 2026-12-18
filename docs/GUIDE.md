@@ -384,6 +384,36 @@ is shaded red. A base group's card wears a tag ("Centre-left base").
   capital; standing +15). The next report shows the answer's figure as its own row
   ("Leadership challenge +30") beside the month's other moves.
 
+## The opposition
+
+In a UK game the largest party out of government has a leader with a name (for the
+centre-right, Edward Hale). Parliament shows them under your party: **Leader of the
+Opposition**, their party, its share in the polls, and the campaign it runs.
+
+- **A campaign.** From April 2025 the opposition always runs one campaign on one subject, for 6
+  to 9 months, then picks another. The subjects are the NHS waiting list, crime, the cost of
+  living, borrowing, net migration, homes built, unemployment and the tax burden. It picks most
+  often the one that has got worse most since the election, and never the same one twice in a
+  row. The strip shows its pennant, "Opposition campaign: NHS waiting list", while it runs.
+  Click it for its card: the leader, the statistic at the election and last month, the approval
+  the campaign has moved so far, and the month it ends.
+- **What it costs.** While the statistic stands worse than when the campaign began and than at
+  the election, the campaign costs you up to 0.25 points of approval a month, and 2.5 at most in
+  all. While it stands better, it gains you up to 0.15 a month, and 1 at most. When a campaign
+  ends, what it moved fades over six months. The causes of approval, on Parliament and in the
+  month's report, have a row for it: "Opposition campaign".
+- **A scandal** in the opposition's party stops its campaign. The next starts three months later.
+- **Its questions.** In the middle of a campaign on a statistic that has got worse, the leader
+  may attack at Prime Minister's Questions. You can announce money for it (public purchases 0.6%
+  higher for a year; half a point of approval back, and the campaign costs half as much for the
+  rest of its run), attack their record (8 political capital, party +4; you win back a point,
+  or lose one if it backfires; the sheet gives the risk, which grows as your approval falls), or
+  say nothing. The attack names the campaign's subject ("attacks your record on unemployment"). In the last year before the election the opposition may make an offer to
+  pensioners or to renters, once a term. Match it (it costs money), say it cannot be paid for
+  (10 political capital, and those voters think a little less of the government until the
+  election), or ignore it (they think less of it).
+- While your party is out of government, the opposition's campaign does nothing.
+
 ## The Budget and Parliament
 
 **Budget** in the top bar opens a sheet with every payment into the government (revenue) and
@@ -479,7 +509,11 @@ stop it) with no answer's own effects. Each answer's row then shows only what th
 or takes away: approval, and where an answer moves them, the Budget balance, political capital
 and the figures they move most. An empty cell means the answer leaves that figure where it would
 go anyway. The month's report for that month shows the answer's own part again, under it. They are the engine's own look ahead, and arrive a moment
-after the sheet; you can answer before they do. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
+after the sheet; you can answer before they do. An answer that carries a chance (a gift that may
+come out, a by-election, an attack that may backfire) shows as it is when it works, with the
+odds in their own column and what going wrong costs in its words; an answer with no chance
+leaves that column empty. If it does go wrong, the month's report says so on a line of its own
+("It backfired  34% chance"), with what that did under it. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
 month runs until you answer; you can close the sheet to look at the board first, and
 **Decide** (the yellow pennant on the strip, and the Next month button while a question
 waits) asks again. Your answer takes effect the next month, for good or for the months it
