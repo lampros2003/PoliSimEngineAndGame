@@ -83,7 +83,8 @@ rest.
   bar does not count it as a mod the player chose. Stage S36: and the mod `[play.party] mod`
   names (the UK's party's base, `models/uk/party`), after the cabinet, whose
   `cabinet_resignations` it reads. Where it patches what the cabinet patched (`capital_earned`,
-  the levers), the client does not show the note.
+  the levers), the client does not show the note. Stage S38: and the mod `[play.events] mod` names (the UK's
+  more questions, `models/uk/events`), after the party.
 - **Hot reload** reads the mods again with the model.
 
 ## Not yet

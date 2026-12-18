@@ -258,8 +258,9 @@ func _initialize() -> void:
 		return _fail("the chance of losing reads %s, not %s" % [shown.get("Chance of losing"), odds])
 	var price := Format.signed(-roundf(float(main._party["buy_capital"])))
 	var capital_said: Array = shown.keys().filter(func(k): return str(k).begins_with("Political capital"))
-	if capital_said.size() != 1 or shown[capital_said[0]] != PackedStringArray(["0", "0", price]):
-		return _fail("the capital column reads %s, not 0, 0, %s" % [shown, price])
+	# Stage S38 pass 2: an answer that costs nothing shows nothing in the column.
+	if capital_said.size() != 1 or shown[capital_said[0]] != PackedStringArray(["", "", price]):
+		return _fail("the capital column reads %s, not blank, blank, %s" % [shown, price])
 	faults = await _fits(main.dilemma_dialog.card, "the challenge")
 	if not faults.is_empty():
 		return _fail("\n".join(faults))

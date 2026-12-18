@@ -37,12 +37,121 @@
 
 [stream.gilt_crisis_chance]
 
+# ---------------------------------------------------------------- room for a question
+# Stage S38: each question opens only when there is room for it. Here there always is; a mod may
+# say otherwise (models/uk/events holds a month to at most two questions).
+
+[var.pay_claim_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.nhs_winter_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.bank_rescue_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.steelworks_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.investor_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.energy_shock_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.water_company_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.defence_summit_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.prisons_full_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.universities_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.floods_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.net_zero_warning_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.fuel_protest_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.small_boats_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
+[var.gilt_crisis_room]
+doc = "Whether this question can be put this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
+
 # ---------------------------------------------------------------- the pay round
 
 [dilemma.pay_claim]
 label = "Public sector pay claim"
 doc = "Nurses', teachers' and civil servants' unions ask for a pay rise well above plans. Pay has fallen behind prices for years. Several unions are balloting for strikes"
-start = "months_elapsed >= 6"
+start = "(months_elapsed >= 6) and pay_claim_room"
 
 [[dilemma.pay_claim.option]]
 name = "meet"
@@ -68,7 +177,7 @@ effect = { treatments = "{base} * 0.9", service_target = "select(coord(function)
 [dilemma.nhs_winter]
 label = "NHS winter crisis"
 doc = "The NHS waiting list is the longest ever. Ambulances queue outside hospitals and the NHS asks for emergency help"
-start = "waiting_list > record_waiting_list and months_elapsed >= 9"
+start = "(waiting_list > record_waiting_list and months_elapsed >= 9) and nhs_winter_room"
 # Stage S13.7: two years before it comes again (it was one), so a record list is not the
 # same question every winter.
 again_after = 24
@@ -99,7 +208,7 @@ effect = { government_standing = "{base} - select(type_age == 4, 0.04, select(ty
 [dilemma.bank_rescue]
 label = "A bank in trouble"
 doc = "The economy is shrinking and bad loans are rising. One of the large banks cannot raise money and savers start to queue"
-start = "recession and unemployment_rate > 0.055"
+start = "(recession and unemployment_rate > 0.055) and bank_rescue_room"
 
 [[dilemma.bank_rescue.option]]
 name = "rescue"
@@ -124,7 +233,7 @@ effect = { business_investment = "round({base} * 0.85)", consumption = "round({b
 [dilemma.steelworks]
 label = "Steelworks to close"
 doc = "The last big steelworks says it will close within months unless the government steps in. Thousands of jobs in Wales and Yorkshire are at risk"
-start = "months_elapsed >= 10 and rand(steel_chance) < select(output_growth < 0.01, 0.15, 0.03)"
+start = "(months_elapsed >= 10 and rand(steel_chance) < select(output_growth < 0.01, 0.15, 0.03)) and steelworks_room"
 
 [[dilemma.steelworks.option]]
 name = "subsidise"
@@ -147,7 +256,7 @@ effect = { exports = "round({base} * 0.997)", government_standing = "{base} - se
 [dilemma.investor]
 label = "A chip maker looks for a site"
 doc = "A large microchip maker will build a plant in the UK or elsewhere, depending on what the government offers"
-start = "months_elapsed >= 3 and rand(investor_chance) < 0.02"
+start = "(months_elapsed >= 3 and rand(investor_chance) < 0.02) and investor_room"
 
 [[dilemma.investor.option]]
 name = "grant"
@@ -163,7 +272,7 @@ doc = "The plant goes elsewhere. Nothing else changes"
 [dilemma.energy_shock]
 label = "Energy prices jump"
 doc = "A conflict abroad sends gas and electricity prices up sharply. Household bills will rise by a third this winter"
-start = "months_elapsed >= 6 and rand(energy_shock_chance) < 0.015"
+start = "(months_elapsed >= 6 and rand(energy_shock_chance) < 0.015) and energy_shock_room"
 again_after = 36
 
 [[dilemma.energy_shock.option]]
@@ -190,7 +299,7 @@ effect = { inflation = "{base} + 0.0025", government_standing = "{base} - 0.02" 
 [dilemma.water_company]
 label = "A water company fails"
 doc = "A large water company, deep in debt, cannot pay its lenders. Its pipes and treatment works still need running"
-start = "months_elapsed >= 12 and rand(water_chance) < 0.01"
+start = "(months_elapsed >= 12 and rand(water_chance) < 0.01) and water_company_room"
 
 [[dilemma.water_company.option]]
 name = "administer"
@@ -211,7 +320,7 @@ effect = { inflation = "{base} + 0.0001", government_standing = "{base} - 0.01" 
 [dilemma.defence_summit]
 label = "Allies ask for more on defence"
 doc = "At the alliance's summit, allies press every member to raise defence spending. The UK must say what it will do"
-start = "months_elapsed >= 17"
+start = "(months_elapsed >= 17) and defence_summit_room"
 
 [[dilemma.defence_summit.option]]
 name = "pledge"
@@ -229,7 +338,7 @@ effect = { government_standing = "{base} - select(type_age == 4, 0.02, 0.0)" }
 [dilemma.prisons_full]
 label = "Prisons are full"
 doc = "Prisons have run out of places. Courts are told to delay sentences"
-start = "service_level[function: public_order] < 0.99 and months_elapsed >= 6"
+start = "(service_level[function: public_order] < 0.99 and months_elapsed >= 6) and prisons_full_room"
 # Stage S13.7: two years before it comes again (it was eighteen months).
 again_after = 24
 
@@ -257,7 +366,7 @@ effect = { service_target = "select(coord(function) == 3, {base} * 1.02, {base})
 [dilemma.universities]
 label = "Universities near bankruptcy"
 doc = "Fees have been frozen for years and fewer students come from abroad. Several universities say they cannot pay their staff"
-start = "months_elapsed >= 9 and rand(universities_chance) < 0.03"
+start = "(months_elapsed >= 9 and rand(universities_chance) < 0.03) and universities_room"
 
 [[dilemma.universities.option]]
 name = "bail_out"
@@ -283,7 +392,7 @@ effect = { exports = "round({base} * 0.998)", government_standing = "{base} - se
 [dilemma.floods]
 label = "Floods in the north"
 doc = "Storms flood towns across the north of England. Thousands of homes are under water"
-start = "months_elapsed >= 2 and rand(floods_chance) < 0.01"
+start = "(months_elapsed >= 2 and rand(floods_chance) < 0.01) and floods_room"
 again_after = 24
 
 [[dilemma.floods.option]]
@@ -303,7 +412,7 @@ effect = { government_standing = "{base} - select(type_region <= 2, 0.04, 0.0)" 
 [dilemma.net_zero_warning]
 label = "Off track for net zero"
 doc = "The independent climate committee reports that emissions are well above the path to net zero in 2050. It asks what the government will do"
-start = "emissions_above_path and months_elapsed >= 18"
+start = "(emissions_above_path and months_elapsed >= 18) and net_zero_warning_room"
 
 [[dilemma.net_zero_warning.option]]
 name = "plan"
@@ -332,7 +441,7 @@ effect = { government_standing = "{base} - select(type_age <= 1, 0.05, 0.0) + se
 [dilemma.fuel_protest]
 label = "Fuel protests"
 doc = "Pump prices are high. Hauliers and farmers blockade refineries and drive slowly on the motorways. Filling stations start to run dry"
-start = "months_elapsed >= 36 and rand(fuel_protest_chance) < select(fuel_duty > fuel_duty_2024, 0.2, 0.1)"
+start = "(months_elapsed >= 36 and rand(fuel_protest_chance) < select(fuel_duty > fuel_duty_2024, 0.2, 0.1)) and fuel_protest_room"
 
 [[dilemma.fuel_protest.option]]
 name = "cut"
@@ -358,7 +467,7 @@ effect = { consumption = "round({base} * select(fuel_protest_age < 1, 0.99, 1.0)
 [dilemma.small_boats]
 label = "Small boats"
 doc = "A calm summer brings record numbers across the Channel in small boats. The asylum hotels are full and the papers ask what the government will do"
-start = "months_elapsed >= 36 and rand(small_boats_chance) < 0.1"
+start = "(months_elapsed >= 36 and rand(small_boats_chance) < 0.1) and small_boats_room"
 
 [[dilemma.small_boats.option]]
 name = "patrols"
@@ -389,7 +498,7 @@ effect = { policy_migration_factor = "{base} + 30.0 * visa_migration_scale / (ye
 [dilemma.gilt_crisis]
 label = "Lenders refuse government debt"
 doc = "Borrowing is far above where it started and still rising. A sale of government bonds fails. Lenders will only buy at a much higher interest rate, and the pound falls"
-start = "months_elapsed >= 12 and rand(gilt_crisis_chance) < gilt_crisis_chance_now"
+start = "(months_elapsed >= 12 and rand(gilt_crisis_chance) < gilt_crisis_chance_now) and gilt_crisis_room"
 again_after = 36
 
 [[dilemma.gilt_crisis.option]]

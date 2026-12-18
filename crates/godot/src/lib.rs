@@ -482,10 +482,11 @@ fn listed(play: &polisim_core::RawTable) -> bool {
 /// Stage S35: the mods a scenario's `[play]` adds to a game (`[play.cabinet] mod`, a folder
 /// relative to the scenario), made whole; none when it names none or the folder is not there.
 /// Stage S36: then `[play.party] mod`, the party's base, in that order.
+/// Stage S38: then `[play.events] mod`, more questions at a steady pace.
 fn play_mods(path: &std::path::Path) -> Vec<PathBuf> {
     let Ok(play) = polisim_core::scenario_play(path) else { return Vec::new() };
     let mut out = Vec::new();
-    for table in ["cabinet", "party"] {
+    for table in ["cabinet", "party", "events"] {
         let named = play.get(table).and_then(|c| c.get("mod")).and_then(|m| m.as_str());
         let found = named.and_then(|m| path.parent().map(|dir| dir.join(m))).and_then(|dir| dir.canonicalize().ok());
         out.extend(found);
@@ -1359,11 +1360,13 @@ fn event_dict(event: EventData) -> VarDictionary {
         }
         EventData::Answers { tag, dilemma, asked, result } => {
             // Stage S28: `rows`, each row name to one value per answer, in the answers' order.
+            // Stage S38: `none`, each row name to its value with the question left unanswered.
             d.set("kind", "answers");
             d.set("tag", tag.as_str());
             d.set("dilemma", dilemma.as_str());
             d.set("asked", asked as i64);
             let mut rows = VarDictionary::new();
+            let mut whatever = VarDictionary::new();
             if let Ok(answers) = &result {
                 d.set("months", answers.months as i64);
                 d.set("next", answers.next.as_str());
@@ -1373,11 +1376,17 @@ fn event_dict(event: EventData) -> VarDictionary {
                         rows.set(name.as_str(), &values);
                     }
                 }
+                if let Some(none) = &answers.none {
+                    for (name, value) in &none.rows {
+                        whatever.set(name.as_str(), &val(*value));
+                    }
+                }
             } else {
                 d.set("months", 0i64);
                 d.set("next", "");
             }
             d.set("rows", &rows);
+            d.set("none", &whatever);
             d.set("error", result.as_ref().err().map(String::as_str).unwrap_or_default());
         }
         EventData::Effect { effect, .. } => {

@@ -325,6 +325,17 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 		_show_message("[b]Could not start the game[/b]\n%s\n\nScenario: %s" % [error, scenario_path], true)
 		_set_controls(false)
 		return
+	# Stage S38: parameters given on the command line ("--params=name=0.5,other=1"), for the
+	# checks. A model without one of them is left as it is.
+	var given := _argument("params", "").split(",", false)
+	var known := {}
+	if not given.is_empty():
+		for e in game.catalogue().get("entries", []):
+			known[str(e["name"])] = true
+	for pair in given:
+		var parts := pair.split("=")
+		if parts.size() == 2 and known.has(parts[0]) and str(game.set_params({parts[0]: float(parts[1])})) == "":
+			_params_set += 1
 	save_path = ProjectSettings.globalize_path("user://saves").path_join(game.scenario_name() + ".psave")
 	DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())
 	play = game.play_settings()
@@ -4300,6 +4311,8 @@ func ask_dilemma() -> void:
 	sheet.body.add_child(_question_plate(name, "ochre"))  # stage S18.3
 	# Stage S35: a scandal in the government names the minister it concerns, as the model drew them.
 	var minister := scandal_minister(name)
+	if minister == "":
+		minister = event_ministers(name)  # stage S38
 	if minister != "":
 		sheet.add_text(minister).name = "minister"
 	var options: Array = d.get("options", [])
@@ -4317,7 +4330,7 @@ func ask_dilemma() -> void:
 		answer_figures = AnswerFigures.new()
 		answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
 		sheet.body.add_child(answer_figures)
-		answer_figures.set_stated(_party_answers(name))  # stage S36
+		answer_figures.set_stated(_party_answers(name) + _event_answers(name, options.size()))  # stages S36, S38
 		answer_figures.awaiting(_answer_rows()[0].slice(0, 1))  # stage S30: approval alone stands whatever
 	else:
 		var lines := PackedStringArray()
@@ -4397,6 +4410,7 @@ const FIRST_MONTH := "first:"
 func _forget_answer_looks() -> void:
 	_answers_kept = {}
 	_answers_first = {}
+	_answer_part = {}  # stage S38 pass 2
 
 
 ## Stage S28: what a look at a question's answers is asked and known by: the question, the month
@@ -4451,7 +4465,7 @@ func _show_answer_figures(event: Dictionary) -> void:
 		var parts := _answer_rows()
 		var ran := int(event["months"])
 		_answer_capital()
-		answer_figures.fill(event.get("rows", {}), parts[0] + parts[2], int(parts[1]), latest_value, ran, int(event.get("asked", 12)),
+		answer_figures.fill(event.get("rows", {}), event.get("none", {}), parts[0] + parts[2], int(parts[1]), latest_value, ran, int(event.get("asked", 12)),
 			fmt.month_name(game.steps_done() + ran - 1))
 		for i in answer_buttons.size():
 			var button: Button = answer_buttons[i]
@@ -4485,9 +4499,11 @@ func _answer_capital() -> void:
 			or int(_answers_first.get("months", 0)) < 1:
 		answer_figures.set_capital([], 0.0)
 		return
+	# Stage S38 pass 2: each answer's own part, against the first month with no answer.
+	var path: Variant = _answers_first.get("none", {}).get(row)
 	var d := []
 	for v in values:
-		d.append(float(v) - float(now))
+		d.append(float(v) - float(path if path != null else now))
 	answer_figures.set_capital(d, float(have) - _spending())
 
 
@@ -4501,8 +4517,10 @@ func dilemma_title() -> String:
 ## Stage S9.1: answers dilemma `name` with its answer number `answer` (from 1), for next
 ## month, then asks the next dilemma waiting, if any.
 func answer_dilemma(name: String, answer: int) -> void:
+	_keep_answer_part(name, answer)  # stage S38 pass 2: before the answer joins the changes waiting
 	var refused := game.set_lever(name, answer)
 	if refused != "":
+		_answer_part = {}
 		_show_message("[b]The answer was not taken[/b]: " + refused, true)
 	else:
 		_report_answered(name, answer)
@@ -4575,6 +4593,8 @@ func _build_report() -> void:
 					# pennant and the answered question's sheet name them; the line opens that sheet.
 					decisions.append(_report_line(str(d.get("label", lever)), str(options[int(c["value"]) - 1].get("label", "")), "plain",
 						"answer:%s:%d" % [lever, int(c["value"])], ": "))
+					# Stage S38: under it, what the answer did to the figures its sheet stated, as the model has them.
+					decisions.append_array(_event_outcomes(lever, int(c["value"]), int(c["step"])))
 			continue
 		var was: Variant = from.get("levers", {}).get(lever, game.latest(lever)) if passed else game.latest(lever)
 		var what := _bill_words(lever, c["value"], was, passed and not c.get("refused", false))
@@ -4688,7 +4708,7 @@ func _build_report() -> void:
 	var party_news := _party_turns(from.get("party", {}), int(from["changes"]), int(from["step"]))  # stage S36
 	var sections := [["Bills", bills], ["Political capital", _capital_account(from)], ["Situations", sits], ["Approval", _approval_turns(int(from["step"]))],
 		["Cabinet", cabinet_news], ["Party", party_news], ["Your pledges", pledged], ["Election", elections],
-		["Your answers", decisions], ["Moved most", top], ["Question", stopped]]
+		["Your answers", _with_answer_part(decisions)], ["Moved most", top], ["Question", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
 		sections.push_front(["Stopped by a question", stopped])
@@ -4764,6 +4784,68 @@ func _report_answered(name: String, answer: int) -> void:
 			report.reset_size()
 		if not _doing.is_empty():
 			_show_bills_doing(_without_bills)
+
+
+## Stage S38 pass 2: the answer given and what its sheet said of its own part, to be shown by the
+## report of the month the sheet's figures reached: {name, answer, at (steps done then), rows}.
+var _answer_part := {}
+
+
+func _keep_answer_part(name: String, answer: int) -> void:
+	_answer_part = {}
+	if answer_figures == null or not is_instance_valid(answer_figures) or answer_figures.measuring \
+			or str(_answers_kept.get("tag", "")) != _answers_tag(name) or answer_figures.paths.is_empty():
+		return
+	_answer_part = {"name": name, "answer": answer, "at": game.steps_done() + int(answer_figures.months),
+		"rows": answer_figures.paths.duplicate(true)}
+
+
+## Stage S38 pass 2: the answers' lines with, under the answer whose sheet's month this is, its own
+## part (the answer's line is added when it was given in an earlier report).
+func _with_answer_part(decisions: Array) -> Array:
+	var part := answer_part_lines()
+	if part.is_empty():
+		return decisions
+	var key := str(part[0]["key"])
+	var at := -1
+	for i in decisions.size():
+		if str(decisions[i].get("key", "")) == key:
+			at = i
+	if at < 0:
+		var name := str(_answer_part["name"])
+		for d in dilemmas:
+			var options: Array = d.get("options", [])
+			var k := int(_answer_part["answer"])
+			if str(d["name"]) == name and k >= 1 and k <= options.size():
+				decisions.append(_report_line(str(d.get("label", name)), str(options[k - 1].get("label", "")), "plain", key, ": "))
+		at = decisions.size() - 1
+	var out := decisions.slice(0, at + 1)
+	out.append_array(part)
+	out.append_array(decisions.slice(at + 1))
+	return out
+
+
+## Stage S38 pass 2: the report's lines for an answer's own part, once the month its sheet's figures
+## reached has run: each figure the game has then less where it would be with no answer, in the
+## sheet's unit ("Budget balance  −£2.24bn"); none for a part too small to show.
+func answer_part_lines() -> Array:
+	var out := []
+	if _answer_part.is_empty() or game.steps_done() != int(_answer_part["at"]):
+		return out
+	var key := "answer:%s:%d" % [_answer_part["name"], int(_answer_part["answer"])]
+	var rows: Dictionary = _answer_part["rows"]
+	for row in rows:
+		var r: Dictionary = rows[row]
+		var v: Variant = latest_value(str(row))
+		if v == null:
+			continue
+		var x := float(v) - float(r["path"])
+		var said: String = AnswerFigures.say(fmt, r["entry"], [x], r["base"], float(r["top"]))[0]
+		if said == "":
+			continue
+		var tone := Bar.verdict(str(r["better"]), x)
+		out.append(_report_line(str(r["label"]), said, tone if tone in ["good", "bad"] else "plain", key, "  "))
+	return out
 
 
 ## Stage S25: the month's news for the line, kept while the month's report is open ("" for none).
@@ -5895,7 +5977,7 @@ func _party_causes(first: int) -> Array:
 		total = roundf(total)
 		if total == 0.0:
 			continue
-		if str(cause[0]) == "party_part_relief":
+		if str(cause[0]) == "party_part_relief" or str(cause[0]) == "events_party_now":  # stage S38: an answer too
 			answer.append([cause[1], total])
 		else:
 			rest.append([cause[1], total])
@@ -5968,7 +6050,125 @@ func _party_answers(name: String) -> Array:
 	party[1] += " if won"
 	var chance := float(_party["odds"])
 	return [{"label": "Party", "texts": party, "d": gains, "better": "high"},
-		{"label": "Chance of losing", "texts": PackedStringArray(["0%", Party.odds(_party), "0%"]), "d": [0.0, chance, 0.0], "better": "low"}]
+		{"label": "Chance of losing", "texts": PackedStringArray(["0%", Party.odds(_party), "0%"]), "d": [0.0, chance, 0.0], "better": "low", "chance": true}]
+
+
+# ---------------------------------------------------------------------------- more questions
+
+## Stage S38: the figures the model states for a question of models/uk/events, one an answer, for its
+## sheet: [{label, texts, d, better}]: the party's standing, a minister's loyalty (and a second
+## minister's), what a bill in the minister's areas costs, and the chance it goes wrong. The model
+## writes each as `<question>_<kind>_<answer>`; [] for a question with none.
+func _event_answers(name: String, count: int) -> Array:
+	var out := []
+	if not name.begins_with(EVENTS) or game == null:
+		return out
+	for kind in EVENT_KINDS:
+		if game.latest("%s_%s_1" % [name, kind]) == null:
+			continue
+		var texts := PackedStringArray()
+		var d := []
+		for k in range(1, count + 1):
+			var v: Variant = game.latest("%s_%s_%d" % [name, kind, k])
+			var x := float(v) if v != null else 0.0
+			d.append(x)
+			texts.append(_event_figure(kind, x))
+		out.append({"label": _event_label(name, kind), "texts": texts, "d": d, "better": "low" if kind in ["bills", "rebels", "chance"] else "high",
+			"chance": kind == "chance"})
+	return out
+
+
+## Stage S38: the questions of models/uk/events, and the kinds of figure the model states for them.
+const EVENTS := "events_"
+const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election"]
+
+
+## Stage S38: one figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
+## costs, or the rebels on a bill), "30%" (a chance), "−1.5 points" (the vote a pledge missed at the election costs).
+static func _event_figure(kind: String, v: float) -> String:
+	match kind:
+		"election":
+			var said := Format.signed(v, 1)
+			return said if Format.is_nought(said) else said + " points"
+		"bills", "rebels":
+			return Format.signed(roundf(v * 100.0), 0) + "%"
+		"chance":
+			return "%d%%" % roundi(v * 100.0)
+	return Format.signed(roundf(v), 0)
+
+
+## Stage S38: a column's heading: "Party", "Loyalty" ("Marsh loyalty" where two ministers are named),
+## "Bills cost", or the model's own label for a chance ("Chance of losing the seat").
+func _event_label(name: String, kind: String) -> String:
+	match kind:
+		"party":
+			return "Party"
+		"bills":
+			return "Bills cost"
+		"chance", "election", "rebels":
+			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
+	if game.latest(name + "_loyalty2_1") == null:
+		return "Loyalty"
+	var who := _event_minister(name, kind == "loyalty2")
+	return (who.get_slice(" ", who.get_slice_count(" ") - 1) + " loyalty") if who != "" else "Loyalty"
+
+
+## Stage S38: the name of the minister a question names (`second`: its second minister), or "".
+func _event_minister(name: String, second := false) -> String:
+	var at: Variant = game.latest(name + ("_minister_2" if second else "_minister"))
+	if _cabinet.is_empty() or at == null or int(at) < 1 or int(at) > _cabinet["ministers"].size():
+		return ""
+	return str(_cabinet["ministers"][int(at) - 1]["name"])
+
+
+## Stage S38: the ministers a question names, as a scandal's are named: "[b]Sam Whitlock[/b], Health
+## Secretary", and a second after " · "; one not in post is "on the back benches". "" for none.
+func event_ministers(name: String) -> String:
+	if not name.begins_with(EVENTS) or _cabinet.is_empty():
+		return ""
+	var said := PackedStringArray()
+	for second in [false, true]:
+		var at: Variant = game.latest(name + ("_minister_2" if second else "_minister"))
+		if at == null or int(at) < 1 or int(at) > _cabinet["ministers"].size():
+			continue
+		var post := "on the back benches"
+		for p in _cabinet["posts"]:
+			if int(p["holder"]) == int(at):
+				post = str(p["label"])
+		said.append("[b]%s[/b], %s" % [str(_cabinet["ministers"][int(at) - 1]["name"]), post])
+	return " · ".join(said)
+
+
+## Stage S38: what an answer to a question of models/uk/events did in the month it was given (`step`),
+## as the model has it, for the report under the answer: the party's standing ("Party  +12"), each
+## minister's loyalty ("Sam Whitlock loyalty  +12"), the political capital ("−15"), and how a chance
+## fell ("Seat held  30% chance"). The same figures the question's sheet stated.
+func _event_outcomes(name: String, answer: int, step: int) -> Array:
+	var out := []
+	if not name.begins_with(EVENTS):
+		return out
+	var at := func(row: String) -> Variant:
+		var values: PackedFloat64Array = game.series(row)
+		return values[step] if step >= 0 and step < values.size() and not is_nan(values[step]) else null
+	var key := "answer:%s:%d" % [name, answer]
+	var party: Variant = at.call(name + "_party_done")
+	if party != null and roundf(float(party)) != 0.0:
+		out.append(_report_line("Party", Format.signed(roundf(float(party)), 0), "good" if float(party) > 0.0 else "bad", key, "  "))
+	for second in [false, true]:
+		var done: Variant = at.call(name + ("_loyalty2_done" if second else "_loyalty_done"))
+		var who := _event_minister(name, second)
+		if done != null and roundf(float(done)) != 0.0 and who != "":
+			out.append(_report_line(who + " loyalty", Format.signed(roundf(float(done)), 0), "good" if float(done) > 0.0 else "bad", key, "  "))
+	var capital: Variant = at.call(name + "_capital_done")
+	if capital != null and roundf(float(capital)) != 0.0:
+		out.append(_report_line("Political capital", Format.signed(roundf(float(capital)), 0), "good" if float(capital) > 0.0 else "bad", key, "  "))
+	var chance: Variant = at.call(name + "_chance_done")
+	var words: Array = play.get("events", {}).get("outcomes", {}).get(name, [])
+	if chance != null and float(chance) > 0.0 and words.size() == 2:
+		var lost: Variant = at.call(name + "_lost")
+		var bad := lost != null and float(lost) >= 0.5
+		out.append(_report_line(str(words[1] if bad else words[0]), "%d%% chance" % roundi(float(chance) * 100.0), "bad" if bad else "good", key, ": "))
+	return out
 
 
 ## Stage S36: the parties whose base a group is, for its card's tags: [{label, colour}], the

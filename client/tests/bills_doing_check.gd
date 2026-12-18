@@ -25,6 +25,7 @@ func _initialize() -> void:
 	var opened: String = plain.open(main.scenario_path)
 	if opened != "":
 		return _fail("a second game: " + opened)
+	_as_main(plain)
 	plain.advance(2)
 	while plain.is_busy():
 		OS.delay_msec(1)
@@ -93,6 +94,7 @@ func _initialize() -> void:
 	var cut := PoliSim.new()
 	if cut.open(main.scenario_path) != "":
 		return _fail("a third game")
+	_as_main(cut)
 	cut.advance(1)
 	while cut.is_busy():
 		OS.delay_msec(1)
@@ -142,6 +144,15 @@ func _asides(other: PoliSim) -> Array:
 				return []
 			said.append("%s %s · %s" % [item["name"], item["figure"], got])
 	return said
+
+
+## Stage S38: a game of our own takes the parameters the game was given on the command line
+## (the more-questions deck at rest), as the game does when it opens.
+func _as_main(other: PoliSim) -> void:
+	for pair: String in main._argument("params", "").split(",", false):
+		var parts: PackedStringArray = pair.split("=")
+		if parts.size() == 2 and main.entries.has(parts[0]):
+			other.set_params({parts[0]: float(parts[1])})
 
 
 func _fail(message: String) -> void:

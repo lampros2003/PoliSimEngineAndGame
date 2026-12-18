@@ -76,6 +76,21 @@ fn each_answer_to_the_uks_first_question_is_the_game_played_with_it() {
     assert_eq!(session.unanswered_dilemmas(), vec!["pay_claim".to_string()]);
 }
 
+/// Stage S38: the path with the question left unanswered is the game run those months with no
+/// answer given (the engine runs a month with a question open; only the game waits for it).
+#[test]
+fn the_path_whatever_the_answer_is_the_game_with_no_answer() {
+    let (session, _) = until_asked("pay_claim");
+    let answers = session.answers("pay_claim", 12).unwrap();
+    let none = answers.none.expect("a path with no answer");
+    let (mut game, _) = until_asked("pay_claim");
+    for _ in 0..answers.months {
+        game.step().unwrap();
+    }
+    assert_played(&none, &game, "no answer");
+    assert!(answers.outlooks.iter().all(|o| o.hash != none.hash), "an answer that changes nothing");
+}
+
 #[test]
 fn a_look_ahead_stops_at_the_next_question() {
     // The pay claim answered, the game run to the next question, and that question's answers

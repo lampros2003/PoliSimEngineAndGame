@@ -132,6 +132,9 @@ const PLEDGES: Shape = Table(&[("offered", NAMES), ("choose", Count(8)), ("stake
 const CABINET: Shape = Table(&[("mod", Text), ("sides", Map(&Text))]);
 // Stage S36: the party's base: the mod that brings it (a folder beside the scenario).
 const PARTY: Shape = Table(&[("mod", Text)]);
+// Stage S38: more questions: the mod that brings them, and for a question whose answer can go
+// wrong by chance the words for each outcome ([as hoped, gone wrong]).
+const EVENTS: Shape = Table(&[("mod", Text), ("outcomes", Map(&TEXTS))]);
 const PLATE: Shape = Table(&[("icon", Text), ("tone", Tone), ("beside", TEXTS)]);
 const PLAY: Shape = Table(&[
     ("title", Text),
@@ -159,6 +162,7 @@ const PLAY: Shape = Table(&[
     ("pledges", PLEDGES),
     ("cabinet", CABINET),
     ("party", PARTY),
+    ("events", EVENTS),
 ]);
 
 const TONES: [&str; 5] = ["ochre", "blue", "brick", "sage", "ink"];

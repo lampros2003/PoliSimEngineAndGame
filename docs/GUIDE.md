@@ -472,10 +472,13 @@ refused) use the same line; a problem stays there, in red, until clicked.
 ### Questions put to you
 
 Sometimes the government must decide: a strike, a crisis. A sheet puts the question with
-two or more answers. Each answer says what it does, and beside it are its figures: where it
-would leave approval (always) and, where the answers differ in them, the Budget balance,
-political capital and the two groups they move most, by the month the game would next stop to ask you something ("By September 2025"; "In a year"
-when nothing would stop it). They are the engine's own look ahead, and arrive a moment
+two or more answers. Each answer says what it does, and beside it are its figures. The first
+row, muted, is **Whatever you choose**: where approval and the other figures go by the month the
+game would next stop to ask you something ("By September 2025"; "In a year" when nothing would
+stop it) with no answer's own effects. Each answer's row then shows only what that answer adds
+or takes away: approval, and where an answer moves them, the Budget balance, political capital
+and the figures they move most. An empty cell means the answer leaves that figure where it would
+go anyway. The month's report for that month shows the answer's own part again, under it. They are the engine's own look ahead, and arrive a moment
 after the sheet; you can answer before they do. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
 month runs until you answer; you can close the sheet to look at the board first, and
 **Decide** (the yellow pennant on the strip, and the Next month button while a question
@@ -492,6 +495,22 @@ minister's conduct, or a partner's minister), and your answer shows as "Your ans
 When an opposition party has a scandal it is good news: the strip and the month's report say
 so, and Parliament marks that party's row with a megaphone and "Scandal · 3 mo left", the months it
 has left. Each new game has its own seed, so the chances come in other months in other games.
+
+The UK game adds 29 more questions, so that about two months in three bring a decision. Some
+come from your ministers and name the minister asked ("**Helen Marsh**, Chancellor"): a bid for
+money, two ministers at odds, a gaffe, a deal on their bills, a back-bencher who wants a job.
+Some come from your party: the conference each September, the unions, a back-bench bill, a
+donor's gift, a by-election. Some are about your pledges: a review halfway through of each one
+off course, the opposition's attack, a windfall. Some are openings that cost political capital:
+a trade deal, a royal commission, a campaign, a pact with a smaller party. The rest come from the
+country: a hospital trust, a tech firm, a heatwave, a council or a house builder going bust. Their
+figures add columns the model states: "Party", "Loyalty", "Bills cost", what a pledge missed costs
+at the election, and for a by-election or a gift the chance it goes wrong, which follows your
+approval. Each comes only when it fits: a pact after rebels put a vote at risk, a royal commission
+when bills cost dear, a pledge's review from halfway through the term (two a term at most), no
+by-election in the last six months, and no two questions on one subject in a term. No answer is
+best on every figure: the strong one costs capital, money, a minister's loyalty or the party.
+Each game is dealt its own share of them, so two terms bring different questions.
 
 ## Keys
 

@@ -32,6 +32,7 @@ A monthly stock-flow model of the UK economy and public finances in model format
 | `pledges.toml` | Stage S33: pledges. Eight targets for statistics at the election, their progress and whether each is on course; with pledges made, what they add to or take from the player's party at the election (`POLICIES.md`, "Pledges") | Written by `tools/uk/pledges.py`, called by `tools/uk/calibrate.py` |
 | `cabinet/` | Stage S35: the cabinet, a mod the 2025 scenario's `[play.cabinet]` adds in the game: seven posts, thirteen ministers, their ability, side and loyalty, resignations and reshuffles (`POLICIES.md`, "The cabinet") | Written by `tools/uk/cabinet.py`, called by `tools/uk/calibrate.py` |
 | `party/` | Stage S36: the party's base, a mod the 2025 scenario's `[play.party]` adds in the game, after the cabinet: each party's base groups and place on each stance, your party's standing, rebels on bills, the base's part of the capital and a leadership challenge (below, "The party's base") | Written by `tools/uk/party_base.py`, called by `tools/uk/calibrate.py` |
+| `events/` | Stage S38: more questions, a mod the 2025 scenario's `[play.events]` adds in the game, after the party: 29 questions and the pacing of all of them (below, "More questions") | Written by `tools/uk/events.py`, called by `tools/uk/calibrate.py` |
 | `group_laws.toml` | What each law moved from its 2024 setting does to each group now, one row a law; the rest of the standing (answers); and approval per unit of utility. Named in the 2025 scenario's `[play.web]` | Written by `tools/uk/group_laws.py`, called by `tools/uk/calibrate.py` |
 | `STATISTICS.md` | Stage S15.2: the statistics audit (below) | `python tools/uk/audit.py` |
 | `statistics.toml` | Stage S14.5: homelessness and productivity; stage S15.2: twelve more (below, and `POLICIES.md`) | Copied from `tools/uk/template/statistics.toml` by `tools/uk/calibrate.py` |
@@ -360,7 +361,7 @@ a third does the same, with unemployment above 6% at once.)
 ## Dilemmas (stage S9.2)
 
 `dilemmas.toml` puts fifteen questions to the government (model format 1's dilemmas: each
-opens when its start holds, waits for an answer, and each answer changes formulas the model
+opens when its start holds and its `<name>_room` var is true (always, unless the `events/` mod paces it), waits for an answer, and each answer changes formulas the model
 already has). Every size is a judgement. Costs are shares of an existing payment: 1% of
 procurement is about £3.3bn a year, of public investment £1.4bn, of subsidies £0.4bn, of
 public pay £2.9bn, of benefits £3.1bn. What an answer does to voters goes through
@@ -395,6 +396,54 @@ needs a slump. Since stage S13.7, answering each with its first answer, thirteen
 the July 2029 election: those nine, prisons again in June 2028, fuel protests in January
 2028, small boats in March 2029 and the NHS winter crisis again in July 2029. `crates/core/tests/uk_dilemmas.rs` gives every answer and checks that each
 element it names moves the way its text says.
+
+## More questions (stage S38)
+
+`events/` is a mod, added only by the game, so the recorded runs are the model without it.
+`tools/uk/events.py` says each rule and its size; every size is a judgement.
+
+- **Pacing.** From the third month, a month the other questions leave empty draws one of the
+  mod's questions with a chance of 45%, 75% after one quiet month, 95% after two or more. The
+  question is drawn by weight; a weight follows the figures named below. Each game is dealt
+  three quarters of the questions when it starts (all the pledge reviews), so two games differ. The model's own questions wait while two
+  others are put that month (`<name>_room`). `tests/test_events.py` plays 24 seeds with random
+  answers: a question in about 63% of months (21% before), the longest quiet run about 2 months
+  (10 before), never three new questions in a month.
+- **Stated figures.** What an answer does to your party's standing, a minister's loyalty,
+  political capital, what bills cost and a chance is stated by the model (`events_<name>_<kind>_<k>`)
+  and shown as columns on the sheet; the report shows the same figures after the answer. A pledge's
+  review and the opposition's attack also state what a pledge missed costs at the election, and a
+  pact the rebels it cancels.
+- **Moments.** No two questions on one subject come in a term (the NHS's money: the bid and the
+  hospital trust; a costly bill: the deal and the royal commission; the party against business:
+  the unions and the back-bench bill), and the same question comes at most twice, 30 months apart
+  (the conference excepted). At most two pledge reviews come in a term, one a pledge. A pact comes only after rebels put a vote at risk in the
+  last year; the model keeps no votes, so this is a working majority under 40 with rebels.
+
+| Question | Kind | Comes more often | Answers |
+|---|---|---|---|
+| The Health Secretary asks for more | cabinet | the waiting list above its start | The full sum: procurement 1% and treatments 3% for a year, loyalty +12. Half: 0.5% and 1.5%, loyalty -3. No: loyalty -15 |
+| Two ministers at odds | cabinet | emissions above their path | The Chancellor: loyalty +10 and -15. The Environment Secretary: public investment 2% for two years and emissions per pound 1.2% a year lower, -15 and +10. Split: 1%, -10 each |
+| A minister's gaffe | cabinet | every post filled | Stand by them: loyalty +10, standing down for three months. Apologise: -10. Rebuke: -25, standing up |
+| A back-bencher wants a job | cabinet | an able minister on the back benches | A junior post: 8 capital, party +3, loyalty +20. A promise: party -2, loyalty +8. No: loyalty -15 |
+| A minister offers a deal | cabinet | every post filled; a bill likely to cost dear | Accept: their bills cost a quarter less capital and subsidies are 4% higher, for a year, loyalty +5. Turn it down: loyalty -10 |
+| The party conference | party | each September but the last | To the members: party +10, the middle less pleased. To the country: party -6, voters more pleased |
+| The unions want a law | party | union law tightened, party standing below 60 | Promise: strikes a tenth fewer, investment 1% lower and confidence 3 points lower for a year, party +12. Talk: party -4. No: party -10, trade unionists less pleased, confidence 2 points higher for a year |
+| A back-bench bill | party | once a term | Back it: investment 0.5% lower for good, party +8. Run out of time: party -4. Vote it down: party -10 |
+| A gift with a string | party | | Take it quietly: 12 capital and a chance (25% at 34% approval) it comes out: your party's share of the vote up to 0.9 points lower, back over six months. Half, in public: 6 capital. Refuse: party +3 |
+| A by-election | party | not in the last six months | The chance of losing is 30% at 34% approval, 3 points more for each point less (15% to 90%). Campaign hard: 8 capital, 15 points less. Money for the town: public investment 0.2% for a year, 8 points less. Quiet: nothing. A seat lost goes to the party strongest in the polls after yours |
+| Your pledge on ... is off course (eight) | pledges | that pledge made and off course, from halfway through; once a pledge, two a term | Put more in: 10 capital and each pledge its own money (the waiting list: procurement 2% and treatments 4% for two years; homes: public investment 3%; crime: procurement 1%). Drop it: standing down for six months, the pledge no longer counts. Carry on. The sheet states what the pledge costs if missed at the election |
+| Your broken word | pledges | pledges off course | Say it will be kept: standing up, each pledge off course at the election costs half as much again. Admit it: standing down, a quarter less. Blame the last government: party +4, the young less pleased. The sheet states each answer's cost a pledge missed |
+| Tax receipts above forecast | pledges | growth | Borrow less. The NHS: procurement 1.2% and treatments 3% for a year. Homes: public investment 3% and homes 4% for a year |
+| A trade deal within reach | openings | political capital above 30 | A full deal: 15 capital, exports 0.5% higher for good, farmers less pleased for a year. Smaller: 6 capital, 0.2%. Not now |
+| A royal commission | openings | every post filled; a bill likely to cost dear (capital under 1.5 times recent bills, or a weak minister) | Set one up: 10 capital, a minister's bills cost 30% less for two years, loyalty +5. Short: 4 capital, 10% for a year. Not now: loyalty -5 |
+| A campaign to win voters | openings | political capital above 30 | The young or pensioners: 10 capital, that group more pleased and the other less pleased for a year. None |
+| A pact with a smaller party | openings | rebels put a vote at risk in the last year | Make it: 12 capital, party -4, half the rebels on each bill cancelled for a year. No pact |
+| A hospital trust runs out of money | country | the waiting list, health services worse | Pay: procurement 0.3% for a year. Merge: treatments 2% fewer for six months, over 65s less pleased. A rescue team: 12 capital, treatments 1% more for a year, public sector workers less pleased for six months |
+| A tech firm cuts jobs | country | growth below 1%, unemployment above 4.5% | A deal to stay: subsidies 2% for two years, investment 0.3% higher for good. Retrain: procurement 0.1%. Let them go: confidence down, people in work less pleased |
+| A heatwave | country | June to August; emissions above their path | Reservoirs: public investment 1% for a year. Cool the schools and care homes: procurement 0.3% for three months, over 65s more pleased. Bans and slow trains: confidence 2 points lower and over 50s less pleased for three months |
+| A council goes bust | country | local services worse, homelessness | Bail out: procurement 0.2% for a year. Council tax: the cities less pleased. Commissioners: 6 capital, council services 3% worse for a year |
+| A house builder goes bust | country | homes built below 2024's, mortgage rates above 4% | Finish the homes: public investment 1% and homes 3% for a year. Deposits: subsidies 2% for six months. The market: homes 4% fewer, the young less pleased |
 
 ## The party's base (stage S36)
 

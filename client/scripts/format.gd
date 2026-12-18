@@ -495,6 +495,11 @@ func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String
 		# Stage S21: a plain number's move has no "pts". Stage S23: its places, plain_change_places.
 		var figure: Variant = null if beside == null or typeof(beside) == TYPE_BOOL else float(beside) * factor(entry)
 		size = grouped(absf(d), plain_change_places(d, figure))
+		# Stage S38 pass 2: and what the model says it is measured in, as the board gives the
+		# figure ("+0.17 hours", "−0.43 points"); a move with no unit was read as a share.
+		var measure := str(entry.get("measure", ""))
+		if measure != "" and str(entry.get("per", "")) == "":
+			words = " " + measure
 	elif typeof(delta) == TYPE_INT or counted(entry):
 		size = count_text(absf(d))  # stage S22: a count's change whole and grouped, as the count
 	elif is_plain(entry):

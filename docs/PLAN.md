@@ -44,6 +44,7 @@ in `README.md`. Update the status column here as milestones close.
 | S35 A cabinet | Done on 2026-12-17 (`docs/S35-PLAN.md`). Seven posts and thirteen invented ministers. Ability changes what a bill costs in political capital; policy moving away from a minister's side lowers loyalty; a restless minister resigns after three months' warning; a reshuffle from the back benches has a stated price. A game without the cabinet plays as before |
 | S36 The party's base | Done on 2026-12-17 (`docs/S36-PLAN.md`), from the owner's meaning of "core voter base". Each party has base groups and a place on each belief. The governing party's standing with its leader falls when the base is unhappy or the laws leave the party's places. Low standing brings rebels in the Commons, less political capital, and a leadership challenge with a warning first |
 | S37 Polish, a whole term played | Done on 2026-12-17 (`docs/S37-PLAN.md`). A driver plays a term and photographs it. Fixed: the strip's order, an empty post's prompt, wrong figures on questions before an election, the policy card's price, report lines. Approval's causes are named on screen, and the penalty for borrowing is capped |
+| S38 More questions and events | Done on 2026-12-18 (`docs/S38-PLAN.md`). 29 new questions in a mod: cabinet, party, pledge reviews, openings, the country. About two months in three bring one, and no month brings three. The question sheet shows what each answer itself does |
 
 ## Decisions this plan rests on
 
