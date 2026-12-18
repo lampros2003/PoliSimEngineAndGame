@@ -63,6 +63,9 @@ static func read(game: Object, catalogue: Dictionary) -> Dictionary:
 	# Stage S36: what moves standing, cause by cause, as the model adds it up each month: the
 	# answer to a challenge, each base group, each stance, the poll, the drift and resignations.
 	var causes := [["party_part_relief", "Leadership challenge"]]
+	# Stage S38: the answers to the questions of models/uk/events, where the game has them.
+	if game.latest("events_party_now") != null:
+		causes.append(["events_party_now", "Your answers"])
 	for b in base:
 		causes.append(["party_part_base_" + str(b["key"]), "Your base: " + str(b["label"])])
 	for i in stance_keys.size():

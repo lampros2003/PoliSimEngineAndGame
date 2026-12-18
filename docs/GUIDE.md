@@ -493,6 +493,18 @@ When an opposition party has a scandal it is good news: the strip and the month'
 so, and Parliament marks that party's row with a megaphone and "Scandal · 3 mo left", the months it
 has left. Each new game has its own seed, so the chances come in other months in other games.
 
+The UK game adds 29 more questions, so that about two months in three bring a decision. Some
+come from your ministers and name the minister asked ("**Helen Marsh**, Chancellor"): a bid for
+money, two ministers at odds, a gaffe, a deal on their bills, a back-bencher who wants a job.
+Some come from your party: the conference each September, the unions, a back-bench bill, a
+donor's gift, a by-election. Some are about your pledges: a review halfway through of each one
+off course, the opposition's attack, a windfall. Some are openings that cost political capital:
+a trade deal, a royal commission, a campaign, a pact with a smaller party. The rest come from the
+country: a hospital trust, a tech firm, a heatwave, a council or a house builder going bust. Their
+figures add columns the model states: "Party", "Loyalty", "Bills cost", and for a by-election
+or a gift the chance it goes wrong, which follows your approval. Each game is dealt its own
+share of them, so two terms bring different questions.
+
 ## Keys
 
 | Key | Does |

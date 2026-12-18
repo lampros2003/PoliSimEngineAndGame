@@ -1174,6 +1174,41 @@ the party's level, resignations), and they add up to the move.
 
 The check is `client/tests/party_check.gd`.
 
+## More questions (stage S38)
+
+A scenario whose `[play.events]` names a mod plays with it, after the party (the UK:
+`models/uk/events`, written by `tools/uk/events.py`). It adds 29 questions of five kinds:
+the cabinet (each names the minister in the post, from `cabinet_holder`), the party and its base,
+pledges (a review of each pledge off course halfway through, an attack from the opposition,
+a windfall), openings that cost political capital, and the country (each tied to a figure).
+
+- **Pacing.** The mod paces all questions, its own and the model's. A month with no question
+  raises the chance of one next month (`events_pace`: 0.45 after a month with a question, then
+  0.3 more for each quiet month, at most 0.95; `events_quiet` counts the quiet months). Only a
+  month the model's own questions leave empty draws. The mod draws one
+  of its questions by weight (`events_pick`); a question's weight follows its figures (the
+  waiting list for the Health Secretary's bid, capital for a summit deal). No question of the
+  mod is put beside a scandal or another question. Each of the model's own questions has a
+  `<name>_room` var: the mod patches it to "fewer than two other questions put this month", so
+  no month brings three. Without the mod every room is true.
+- **Stated columns.** As for a challenge, the model states what each answer gives
+  (`events_<name>_party_<k>`, `_capital_<k>`, `_loyalty_<k>`, `_loyalty2_<k>`, `_bills_<k>`,
+  `_chance_<k>`), and the sheet adds them as columns with `AnswerFigures.set_stated`: "Party",
+  "Loyalty" (or "Marsh loyalty" when two ministers are named), "Bills cost" and a chance column
+  named by `[play.events] outcomes`. The minister line above the lead names who is asked
+  ("**Helen Marsh**, Chancellor"; "on the back benches").
+- **Odds.** A by-election and a donor's gift carry a chance. The chance shown is the model's
+  (`events_<name>_odds_now`): the by-election's follows your approval. The draw is made the month
+  after the answer; a seat lost goes to the party strongest in the polls after yours (`events_taker`).
+- **The report** under each answer gives what it did: "Party +8", "Marsh loyalty +5",
+  "Political capital −10", and "Seat lost: 25% chance".
+
+The check is `client/tests/events_check.gd`: it puts every question, takes every answer, and
+compares the figures promised with the report's and the odds with the model's.
+The client takes `--params=name=value,...` on the command line and sets those parameters when a
+game opens (a model without one leaves it). The checks that play months for something else pass
+`--params=events_pace_first=0,events_pace_step=0`, the deck at rest (`tools/check_client.py`, `REST`).
+
 ## Plates (stage S18.3)
 
 `plate.gd` is the picture at the head of a question's sheet, of election night's, of the end
@@ -1437,7 +1472,7 @@ without opening anything; `active_mods()` and `mod_notes()` describe the game in
 `loaded` event adds `missing_mods`, and, when the save was made with other model files,
 `migrated` with what was `carried`, `reset`, `clamped`, `dropped` and `renamed` (stage
 S7.0). Stage S35: a mod the scenario's `[play.cabinet]` adds is marked `play` in `active_mods()`
-(stage S36: and `[play.party]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
+(stage S36: and `[play.party]`'s; stage S38: and `[play.events]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
 
 Stage S32: `open_seeded(scenario_path, mods, language, seed)` opens a game with a seed of its own (the
 engine's `Session::open_seeded`), and the save keeps it; `scenarios(base)` leaves out a scenario

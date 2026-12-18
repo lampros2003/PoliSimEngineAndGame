@@ -79,6 +79,36 @@ scandal_partner_scottish_nationalist = { icon = "handshake", tone = "ink", besid
 scandal_partner_welsh_nationalist = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
 # Stage S36: the party's base (models/uk/party): a challenge to your leadership.
 party_challenge = { icon = "vote", tone = "brick", beside = ["group-trade-unionists", "group-public-sector"] }
+# Stage S38: more questions (models/uk/events, tools/uk/events.py).
+events_health_bid = { icon = "hospital", tone = "blue", beside = ["money-stack", "money-stack"] }
+events_cabinet_row = { icon = "government", tone = "brick", beside = ["balance", "wind"] }
+events_gaffe = { icon = "megaphone", tone = "brick", beside = ["government", "government"] }
+events_bench_ask = { icon = "parliament", tone = "ink", beside = ["people", "people"] }
+events_carry_bill = { icon = "handshake", tone = "ink", beside = ["law", "law"] }
+events_conference = { icon = "podium", tone = "blue", beside = ["group-trade-unionists", "people"] }
+events_union_law = { icon = "union", tone = "ink", beside = ["group-trade-unionists", "group-trade-unionists"] }
+events_backbench_bill = { icon = "law", tone = "ink", beside = ["group-in-work", "jobs"] }
+events_donor = { icon = "money-stack", tone = "brick", beside = ["handshake", "handshake"] }
+events_by_election = { icon = "vote", tone = "blue", beside = ["parliament", "parliament"] }
+events_review_budget_balance = { icon = "balance", tone = "brick", beside = ["vote", "vote"] }
+events_review_net_migration_annual = { icon = "migration", tone = "brick", beside = ["vote", "vote"] }
+events_review_emissions = { icon = "emissions", tone = "brick", beside = ["vote", "vote"] }
+events_review_crime_incidents = { icon = "police", tone = "brick", beside = ["vote", "vote"] }
+events_review_homes_built = { icon = "homes-built", tone = "brick", beside = ["vote", "vote"] }
+events_review_child_poverty_rate = { icon = "child", tone = "brick", beside = ["vote", "vote"] }
+events_review_poverty_rate = { icon = "poverty", tone = "brick", beside = ["vote", "vote"] }
+events_review_waiting_list = { icon = "hospital", tone = "brick", beside = ["vote", "vote"] }
+events_pledge_attack = { icon = "megaphone", tone = "brick", beside = ["parliament", "parliament"] }
+events_windfall = { icon = "money-stack", tone = "sage", beside = ["balance", "balance"] }
+events_trade_deal = { icon = "trade", tone = "sage", beside = ["exports", "exports"] }
+events_royal_commission = { icon = "law", tone = "blue", beside = ["policy", "policy"] }
+events_campaign = { icon = "megaphone", tone = "blue", beside = ["people", "people"] }
+events_pact = { icon = "handshake", tone = "blue", beside = ["parliament", "parliament"] }
+events_hospital_trust = { icon = "hospital", tone = "brick", beside = ["waiting-list", "waiting-list"] }
+events_tech_layoffs = { icon = "processor", tone = "brick", beside = ["jobs", "jobs"] }
+events_heatwave = { icon = "thermometer", tone = "brick", beside = ["tap", "hospital"] }
+events_council_bust = { icon = "council-tax", tone = "brick", beside = ["housing", "housing"] }
+events_builder_bust = { icon = "homes-built", tone = "brick", beside = ["mortgage-rate", "mortgage-rate"] }
 election = { icon = "vote", tone = "blue", beside = ["parliament", "parliament"] }
 election_lost = { icon = "vote", tone = "brick" }
 term = { icon = "laurels", tone = "sage" }
@@ -106,6 +136,13 @@ sides = { side_state = "socialists", side_market = "capitalists", side_order = "
 # game of this scenario runs with after the cabinet: `mod` is its folder.
 [play.party]
 mod = "../party"
+
+# Stage S38: more questions at a steady pace (models/uk/events, a mod written by tools/uk/events.py),
+# which a game of this scenario runs with after the party's base. `outcomes` gives, for a question
+# whose answer can go wrong by chance, the words for each outcome: as hoped, then gone wrong.
+[play.events]
+mod = "../events"
+outcomes = { events_by_election = ["Seat held", "Seat lost"], events_donor = ["Kept quiet", "It came out"] }
 
 # Stage S5.5: the politics panel and election night.
 [play.politics]

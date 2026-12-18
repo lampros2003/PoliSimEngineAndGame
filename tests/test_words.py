@@ -89,7 +89,7 @@ def model_files() -> list[tuple[Path, Path, bool]]:
         files = read(manifest)["model"].get("files", [])
         on = played(manifest.parent)
         out += [(manifest.parent, manifest, on)] + [(manifest.parent, manifest.parent / f, on) for f in files]
-    for manifest in sorted(ROOT.glob("mods/*/mod.toml")):
+    for manifest in sorted(ROOT.glob("mods/*/mod.toml")) + sorted(ROOT.glob("models/*/*/mod.toml")):
         out += [(manifest.parent, manifest.parent / f, True) for f in read(manifest)["mod"]["files"]]
     return out
 

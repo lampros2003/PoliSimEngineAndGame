@@ -482,10 +482,11 @@ fn listed(play: &polisim_core::RawTable) -> bool {
 /// Stage S35: the mods a scenario's `[play]` adds to a game (`[play.cabinet] mod`, a folder
 /// relative to the scenario), made whole; none when it names none or the folder is not there.
 /// Stage S36: then `[play.party] mod`, the party's base, in that order.
+/// Stage S38: then `[play.events] mod`, more questions at a steady pace.
 fn play_mods(path: &std::path::Path) -> Vec<PathBuf> {
     let Ok(play) = polisim_core::scenario_play(path) else { return Vec::new() };
     let mut out = Vec::new();
-    for table in ["cabinet", "party"] {
+    for table in ["cabinet", "party", "events"] {
         let named = play.get(table).and_then(|c| c.get("mod")).and_then(|m| m.as_str());
         let found = named.and_then(|m| path.parent().map(|dir| dir.join(m))).and_then(|dir| dir.canonicalize().ok());
         out.extend(found);

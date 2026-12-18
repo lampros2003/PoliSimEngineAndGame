@@ -203,6 +203,12 @@ def budget_check(ctx: Context) -> Outcome:
 
 
 UK = ["--scenario=models/uk/scenarios/2025.toml"]
+# Stage S38: the more-questions deck at rest. These checks play months to see something else (a
+# scandal, a bill, a report, a key) and were written when months passed with no question; the deck
+# now puts one most months. events_check, full_term and the tour play it.
+REST = ["--params=events_pace_first=0,events_pace_step=0"]
+RESTED = {"situations_check", "dilemma_check", "bill_vote", "people_check", "feel_check", "bills_doing_check",
+          "keyboard_check", "reader_check", "state_check", "cabinet_check", "party_check"}
 
 
 def all_checks() -> list[tuple[str, object]]:
@@ -212,9 +218,9 @@ def all_checks() -> list[tuple[str, object]]:
         ("ui_run", compared("ui_run", ["--scenario=models/toy/scenarios/baseline.toml"])),
         ("reload_run", reload_check),
         # Stage S7.3: a recession brought on, announced and shown.
-        ("situations_check", plain("situations_check", UK)),
+        ("situations_check", plain("situations_check", UK + REST)),
         # Stage S9.1: a dilemma asked, waited for and answered (Valmora's dock strike mod).
-        ("dilemma_check", plain("dilemma_check", ["--scenario=models/valmora/scenarios/dock_strike.toml"])),
+        ("dilemma_check", plain("dilemma_check", ["--scenario=models/valmora/scenarios/dock_strike.toml", *REST])),
         # Stage S10.5: a lag in the catalogue, the icon web and Why (Valmora's year-on-year mod).
         ("lag_check", plain("lag_check", ["--scenario=models/valmora/scenarios/year_on_year.toml"])),
         ("language_check", language_check),
@@ -223,19 +229,20 @@ def all_checks() -> list[tuple[str, object]]:
         ("migrate_check", migration_check),
         ("second_model", plain("second_model", ["--scenario=models/mini/scenarios/island.toml"])),
         # Stage S5.4: a bill voted down by a coalition, through the interface.
-        ("bill_vote", plain("bill_vote", ["--scenario=models/uk/scenarios/hung_parliament.toml"])),
+        ("bill_vote", plain("bill_vote", ["--scenario=models/uk/scenarios/hung_parliament.toml", *REST])),
         # Stage S6.1: the model's chain from a lever to the poll rating, walked through the popups.
         ("web_walk", plain("web_walk", UK)),
     ]
     # Stage S5.5: the politics panel, and losing an election.
     for scenario, expect in (("2025", "office"), ("early_election", "lost"), ("early_election", "run")):
         checks.append((f"politics_check {scenario} {expect}",
-                       plain("politics_check", [f"--scenario=models/uk/scenarios/{scenario}.toml", f"--expect={expect}"])))
+                       plain("politics_check", [f"--scenario=models/uk/scenarios/{scenario}.toml", f"--expect={expect}",
+                                                  *(REST if expect == "run" else [])])))
     # Stage S13.2 to S13.5: the board; political capital; looking ahead; the people; real policies,
     # introduced and repealed. A full term played as a player would, with a save and a load on the way.
     for script in ("board_check", "capital_check", "forecast_check", "people_check", "policies_check", "add_search_check",
                    "full_term", "feel_check"):
-        checks.append((script, plain(script, UK)))
+        checks.append((script, plain(script, UK + (REST if script in RESTED else []))))
     # Stage S17.1: contrast measured; every fold of every popup and sheet at two sizes; the keyboard
     # through every popup and sheet; the top bar's order of giving way. The contrast check starts
     # from the start screen, so it takes no scenario.
@@ -244,13 +251,14 @@ def all_checks() -> list[tuple[str, object]]:
     # Stages S18, S21, S24, S29: the map, the plates, what a month's bills did, the keyboard, what a
     # screen reader is given, and the size of text.
     for script in ("map_check", "plates_check", "bills_doing_check", "keyboard_check", "reader_check", "text_check", "state_check"):
-        checks.append((script, plain(script, UK)))
+        checks.append((script, plain(script, UK + (REST if script in RESTED else []))))
     # Stage S33: the pledges made at the start, tracked on the board, in the report and on election night.
     checks.append(("pledges_check", plain("pledges_check", UK)))
     # Stage S35: the cabinet: its sheet, a reshuffle, a policy card's cost line, the report and the strip.
-    checks.append(("cabinet_check", plain("cabinet_check", UK)))
+    checks.append(("cabinet_check", plain("cabinet_check", UK + REST)))
     # Stage S36: the party's base: the Parliament sheet's block, rebels on a bill, the warning, the challenge.
-    checks.append(("party_check", plain("party_check", UK)))
+    checks.append(("party_check", plain("party_check", UK + REST)))
+    checks.append(("events_check", plain("events_check", UK)))  # stage S38
     checks.append(("budget_dump", budget_check))
     # Stage S14.1: the speed budget, measured and asserted. Run last and alone.
     checks.append(("perf_check", plain("perf_check", UK)))

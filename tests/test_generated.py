@@ -35,7 +35,7 @@ TOOLS = ROOT / "tools" / "uk"
 # and copies two inputs (data/population.csv, households/households.csv) beside the model.
 CALIBRATE = [
     "beliefs.toml", "cabinet/cabinet.toml", "cabinet/mod.toml", "calibration.toml", "capital.toml", "dilemmas.toml", "economy.toml", "emissions.toml",
-    "finances.toml", "functions.toml", "group_laws.toml", "households.toml", "industries.toml", "labour.toml", "model.toml",
+    "events/events.toml", "events/mod.toml", "finances.toml", "functions.toml", "group_laws.toml", "households.toml", "industries.toml", "labour.toml", "model.toml",
     "nhs.toml", "party/mod.toml", "party/party.toml", "pledges.toml", "policies.toml", "politics.toml", "population.toml", "prices.toml", "scandals.toml",
     "situations.toml",
     "statistics.toml", "trade.toml",
