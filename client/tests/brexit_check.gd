@@ -11,6 +11,8 @@ extends SceneTree
 ## and exit day where it moved. The exit clock's card shows exit day, the months to it and the
 ## whips' count, as the model has them. With --shots=DIR, each question's sheet and the clock's
 ## card are photographed at 1366x768 ("q-<question>.png", "clock.png").
+## Stage S43.4: the clock's card and the sheet of the vote on the deal show the whips' count, wing by
+## wing and party by party, as the model counts it; its majority is the clock's and the sheet's.
 
 const Format := preload("res://scripts/format.gd")
 const Palette := preload("res://scripts/palette.gd")
@@ -55,7 +57,7 @@ func _initialize() -> void:
 	var numbers := {}  # events_force numbers the whole deck in its order
 	for k in questions.size():
 		numbers[str(questions[k]["name"])] = k + 1
-	if deck < 20:
+	if deck < 19:  # stage S43.4: the plan for the future is the Brexit aim now, not a question
 		return _fail("the game has %d questions of the Brexit deck" % deck)
 	if not chosen.is_empty():
 		questions = questions.filter(func(d): return chosen.has(str(d["name"]).trim_prefix("events_")))
@@ -93,6 +95,7 @@ func _initialize() -> void:
 				return _fail("%s was not put when forced (month %d, waiting %s, force %s)" % [name, int(main.game.steps_done()), main.unanswered_dilemmas().map(func(q): return str(q["name"])), [main.game.latest(name + "_weight"), main.game.latest(name + "_starts"), main.game.latest("events_fire"), main.game.latest("events_cabinet_row_open"), main.game.latest("events_cabinet_row_choice")]])
 			_answer_all(name)
 			await _settle()
+			main.whip_count_shown = null  # stage S43.4: the sheet builds its own
 			main.ask_dilemma()
 			await _settle()
 			if main.dilemma_title() != str(d.get("label", name)):
@@ -231,7 +234,7 @@ func _initialize() -> void:
 		return
 	if answers_given < (40 if chosen.is_empty() else 20):
 		return _fail("only %d answers were given" % answers_given)
-	print("brexit_check: the exit clock's card as the model has it; %d questions put, each sheet showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, capital, vote, exit day and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them (%d with a chance gone wrong, told on a line of its own)" % [questions.size(), answers_given, parts_checked, went_wrong])
+	print("brexit_check: the exit clock's card as the model has it, with the whips' count; %d questions put, each sheet showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, capital, vote, exit day and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them (%d with a chance gone wrong, told on a line of its own)" % [questions.size(), answers_given, parts_checked, went_wrong])
 	quit(0)
 
 
@@ -289,7 +292,10 @@ func _dominated(name: String, options: Array, judged: Dictionary, shown: Diction
 				elif gain < 0.0:
 					worse_once = true
 			if better_once and not worse_once:
-				out.append("%s: %s beats %s" % [name, str(options[a].get("label", a)), str(options[b].get("label", b))])
+				var columns := PackedStringArray()
+				for label in judged:
+					columns.append("%s %s/%s" % [label, shown[label][a], shown[label][b]])
+				out.append("%s: %s beats %s (%s)" % [name, str(options[a].get("label", a)), str(options[b].get("label", b)), ", ".join(columns)])
 	return out
 
 
@@ -301,6 +307,7 @@ func _clock_faults() -> String:
 	if main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible:
 		main._dialog.close()
 		await _settle()
+	main.whip_count_shown = null  # stage S43.4: the card builds its own
 	main.open_situation("events_exit_clock")
 	await _settle()
 	var want := PackedStringArray([
@@ -309,9 +316,49 @@ func _clock_faults() -> String:
 		"Majority for the deal " + Format.signed(roundf(float(main.game.latest("events_majority_now"))), 0)])
 	if PackedStringArray(main.situation_figures_shown) != want:
 		return "the exit clock's card shows %s, the model has %s" % [main.situation_figures_shown, want]
+	# Stage S43.4: the whips' count under the figures, summing to the majority shown.
+	var whip_fault := _whip_faults(main.whip_count_shown.get_parent() if main.whip_count_shown != null else null, "the exit clock")
+	if whip_fault != "":
+		return whip_fault
+	if main.whip_count_shown.ayes - main.whip_count_shown.noes != roundi(float(main.game.latest("events_majority_now"))):
+		return "the exit clock's whips' count gives %d, its majority is %s" % [main.whip_count_shown.ayes - main.whip_count_shown.noes, main.game.latest("events_majority_now")]
 	await _shot("clock")
 	main.close_popup()
 	await _settle()
+	return ""
+
+
+## Stage S43.4: the whips' count inside `holder`: on screen, a row for each wing or party with
+## seats, each row's figures the model's, and the rows summing to the totals ("" when so).
+func _whip_faults(holder: Node, tag: String) -> String:
+	var count: Control = main.whip_count_shown
+	if holder == null or count == null or not is_instance_valid(count) or not holder.is_ancestor_of(count) and holder != count.get_parent():
+		return "%s: no whips' count is shown" % tag
+	if not count.is_visible_in_tree():
+		return "%s: the whips' count is hidden" % tag
+	var spec: Dictionary = main._whips()
+	var seats: Dictionary = main.game.cells(str(spec["seats"]))
+	var ayes: Dictionary = main.game.cells(str(spec["ayes"]))
+	var noes: Dictionary = main.game.cells(str(spec["noes"]))
+	var labels: PackedStringArray = seats.get("labels", PackedStringArray())
+	var want := []
+	for i in (seats["values"] as PackedFloat64Array).size():
+		if float(seats["values"][i]) > 0.0:
+			want.append([labels[i], roundi(float(ayes["values"][i])), roundi(float(noes["values"][i]))])
+	var shown := []
+	var sum_for := 0
+	var sum_against := 0
+	for row in count.shown:
+		shown.append([str(row[0]), int(row[1]), int(row[2])])
+		sum_for += int(row[1])
+		sum_against += int(row[2])
+	if str(shown) != str(want):
+		return "%s: the whips' count shows %s, the model has %s" % [tag, shown, want]
+	if sum_for != count.ayes or sum_against != count.noes:
+		return "%s: the whips' rows sum to %d and %d, the totals say %d and %d" % [tag, sum_for, sum_against, count.ayes, count.noes]
+	var totals := count.find_child("whip_totals", true, false) as Label
+	if totals == null or totals.text != "For %d · Against %d" % [count.ayes, count.noes]:
+		return "%s: the whips' totals read %s" % [tag, totals.text if totals != null else "nothing"]
 	return ""
 
 

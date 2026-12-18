@@ -34,14 +34,25 @@ and Brexit (below), but no pledges. (`PoliSim Valmora.bat` starts Valmora, which
 ## Brexit (the 2017 games)
 
 From the first month a card on the strip says **Exit day**: March 2019. Its card shows exit day,
-the months to go and the whips' count of a vote on the deal today. The board's **Brexit** area
-holds the same months and count, and the barriers to trade with the EU once you leave.
+the months to go and, once the talks begin, the whips' count of a vote on the deal today: each
+wing of the two main parties and each other party, with its votes for and against. The board's
+**Brexit** area holds the same months and majority, your **Brexit aim**, and the barriers to
+trade with the EU once you leave.
+
+The Brexit aim is a policy with five levels: the single market and customs union, a customs
+union, a close partnership, a free trade deal, or ready to leave with no deal. The Conservatives
+start at a free trade deal, Labour at a customs union. Changing it is a bill: it costs political
+capital and the Commons votes on it. While the talks run, the text moves toward your aim each
+month. A harder aim pleases Leave voters and loses Remain voters; a softer one the opposite. The
+ring has both groups under **The referendum**, sized from the 2016 result in each region.
 
 The talks come as dated questions: the order of business (July 2017), money and the Irish border
-(December 2017), a transition (February 2018), the plan for the future (July 2018) and the final
-text (November 2018). Each answer moves the text toward a close deal or toward a clean break.
-Your party has its line, your partners have theirs, and the sheet's **Majority for the deal**
-column says where each answer leaves the count. Between the rounds come other questions of the
+(December 2017), a transition (February 2018) and the final text (November 2018). Each answer
+moves the text toward a close deal or toward a clean break. Each wing of your party has its place
+on the line, and so do your partners. A wing backs the deal while the text sits near its place,
+more so when your party stands high and your aim sits near it. The sheet's **Majority for the
+deal** column says where each answer leaves the count, and the vote's sheet shows the count wing
+by wing. Between the rounds come other questions of the
 years: unsafe cladding, the wait for Universal Credit, a contractor that collapses, a nerve agent
 attack, the NHS at 70, a third runway, the 2018 Budget and a net zero target.
 
@@ -51,7 +62,7 @@ or hold a second referendum. Each but the election carries a stated chance that 
 votes the government down, which brings an election the month after. If exit day comes with
 nothing passed and no more time, the country leaves with no deal. A second referendum is the
 only way to stop Brexit, and it can only be called after a lost vote; it rarely wins for a
-Conservative government, and is a long shot for Labour.
+Conservative government, and is a long shot for Labour. The month's report gives its result.
 
 The term ends in one of four places: left with a deal, left with no deal, still a member with
 exit day moved on, or Brexit stopped. After a deal come talks on the future and, in June 2020,

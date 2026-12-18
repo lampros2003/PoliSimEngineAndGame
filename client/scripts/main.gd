@@ -36,6 +36,7 @@ const Plate := preload("res://scripts/plate.gd")
 const Focus := preload("res://scripts/focus.gd")
 const Bar := preload("res://scripts/bar.gd")  # stage S25: a change's verdict, by the bar's rule
 const AnswerFigures := preload("res://scripts/answer_figures.gd")  # stage S28
+const WhipCount := preload("res://scripts/whip_count.gd")  # stage S43.4
 const Settings := preload("res://scripts/settings.gd")  # stage S29: every setting read one way
 const Pledges := preload("res://scripts/pledges.gd")  # stage S33
 const Cabinet := preload("res://scripts/cabinet.gd")  # stage S35
@@ -2334,6 +2335,9 @@ func _situation_figures(card: IndicatorCard) -> void:
 		var v: Variant = game.latest(str(spec[1]))
 		if v == null or typeof(v) == TYPE_BOOL:
 			continue
+		# Stage S43.4: a figure with a fourth entry shows only while that row is true.
+		if (spec as Array).size() > 3 and game.latest(str(spec[3])) != true:
+			continue
 		var x := float(v)
 		var shown := ""
 		var tone := "neither"
@@ -2369,10 +2373,71 @@ func _situation_figures(card: IndicatorCard) -> void:
 	if after == null:
 		after = card.find_child("set_off_by", false, false)
 	card.move_child(grid, after.get_index() + 1 if after != null else mini(2, card.get_child_count() - 1))
+	# Stage S43.4: the exit clock's card has the whips' count under its figures.
+	var old_whips := card.find_child("whip_count", false, false)
+	if old_whips != null:
+		card.remove_child(old_whips)
+		old_whips.queue_free()
+	if str(_whips().get("situation", "")) == card.name_shown:
+		var whips := _whip_count(1)
+		if whips != null:
+			card.add_child(whips)
+			card.move_child(whips, grid.get_index() + 1)
 
 
 ## For the checks: the situation's figures as its card shows them, ["Approval it costs −4.8 pts", ...].
 var situation_figures_shown: Array = []
+
+
+## Stage S43.4: a second referendum held in the last `months` months, as a line of the month's
+## report: "Second referendum: Leave 54.1%", the winner's share ([play.events] `referendum`).
+func _referendum_lines(months: int) -> Array:
+	var spec: Dictionary = play.get("events", {}).get("referendum", {})
+	if spec.is_empty() or game == null:
+		return []
+	var held: PackedFloat64Array = game.series(str(spec.get("held", "")))
+	var remain: PackedFloat64Array = game.series(str(spec.get("remain", "")))
+	var out := []
+	for i in range(maxi(0, held.size() - months), mini(held.size(), remain.size())):
+		if held[i] < 0.5 or is_nan(remain[i]):
+			continue
+		var won := remain[i] > 0.5
+		var share := remain[i] if won else 1.0 - remain[i]
+		out.append(_report_line("Second referendum", "%s %s" % ["Remain" if won else "Leave", Format.percent(share, 1)], "plain", "", ": "))
+	return out
+
+
+## Stage S43.4: the scenario's whips' count of a vote on the Brexit deal ([play.events] `whips`), or {}.
+func _whips() -> Dictionary:
+	return play.get("events", {}).get("whips", {})
+
+
+## Stage S43.4: the whips' count as the model has it now, wing by wing and party by party, in
+## `columns` columns of rows; null while there is no count (before the talks, after the deal).
+func _whip_count(columns: int) -> Control:
+	var spec := _whips()
+	if spec.is_empty() or game == null or game.latest(str(spec.get("counted", ""))) != true:
+		return null
+	var seats: Dictionary = game.cells(str(spec["seats"]))
+	var ayes: Dictionary = game.cells(str(spec["ayes"]))
+	var noes: Dictionary = game.cells(str(spec["noes"]))
+	var blocs: Dictionary = game.cells(str(spec["bloc"]))
+	if seats.is_empty() or ayes.is_empty() or noes.is_empty() or blocs.is_empty():
+		return null
+	var labels: PackedStringArray = seats.get("labels", PackedStringArray())
+	var rows := []
+	for i in (seats["values"] as PackedFloat64Array).size():
+		var bloc := int(blocs["values"][i])
+		rows.append({"label": labels[i] if i < labels.size() else str(i), "seats": seats["values"][i], "ayes": ayes["values"][i],
+			"noes": noes["values"][i], "colour": PoliticsPanel.BLOC_COLOURS[bloc % PoliticsPanel.BLOC_COLOURS.size()]})
+	var count := WhipCount.new()
+	count.show_count(rows, columns)
+	whip_count_shown = count
+	return count
+
+
+## For the checks: the whips' count last built (on a sheet or a card).
+var whip_count_shown: Control
 
 
 ## The board key of the node a situation belongs to, or "".
@@ -4465,6 +4530,11 @@ func ask_dilemma() -> void:
 	if game.has_method("request_answers"):
 		if str(d.get("doc", "")) != "":
 			sheet.add_text(str(d["doc"]) + ".")
+		# Stage S43.4: a vote on the Brexit deal: the whips' count, wing by wing, before the answers.
+		if _whips().get("questions", []).has(name):
+			var whips := _whip_count(2)
+			if whips != null:
+				sheet.body.add_child(whips)
 		answer_figures = AnswerFigures.new()
 		answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
 		sheet.body.add_child(answer_figures)
@@ -4830,6 +4900,7 @@ func _build_report() -> void:
 		var good := str(entry["situation"]) == "good"
 		sits.append(_report_line(str(entry.get("label", name)), "began" if now else "is over",
 			"good" if good == now else "bad", "situation:" + name))
+	sits.append_array(_referendum_lines(months))  # stage S43.4
 	# Stage S14.1: an election in these months, which opens Parliament.
 	var elections := []
 	var settings: Dictionary = play.get("politics", {})

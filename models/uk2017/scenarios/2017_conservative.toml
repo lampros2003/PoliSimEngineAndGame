@@ -99,7 +99,6 @@ events_transition = { icon = "trade", tone = "blue", beside = ["business-confide
 events_nerve_agent = { icon = "defence", tone = "brick", beside = ["police", "police"] }
 events_nhs_birthday = { icon = "hospital", tone = "blue", beside = ["money-stack", "money-stack"] }
 events_runway = { icon = "transport", tone = "ink", beside = ["emissions", "jobs"] }
-events_future_plan = { icon = "government", tone = "blue", beside = ["trade", "trade"] }
 events_budget_2018 = { icon = "balance", tone = "blue", beside = ["money-stack", "money-stack"] }
 events_final_text = { icon = "law", tone = "blue", beside = ["parliament", "parliament"] }
 events_deal_vote = { icon = "parliament", tone = "blue", beside = ["vote", "vote"] }
@@ -138,6 +137,12 @@ mod = "../party"
 mod = "../brexit"
 outcomes = { events_crossroads = ["Confidence vote won", "Confidence vote lost"], events_deadline = ["Confidence vote won", "Confidence vote lost"] }
 vote = ["Deal passed", "Deal voted down"]
+# Stage S43.4: the whips' count, wing by wing and party by party (`seats`, `ayes`, `noes` over one
+# dimension; `bloc` each row's party, for its colour; `counted` whether there is a count). Shown
+# on the sheets of `questions` and on the card of the situation `situation`.
+whips = { seats = "events_whip_seats", ayes = "events_whip_ayes", noes = "events_whip_noes", bloc = "events_whip_bloc", counted = "events_whip_counted", questions = ["events_deal_vote", "events_final_text"], situation = "events_exit_clock" }
+# Stage S43.4: a second referendum held: Remain's share of the vote, over a half when it wins.
+referendum = { held = "events_referendum_now", remain = "events_remain_share" }
 
 # Stage S5.5: the politics panel and election night.
 [play.politics]
@@ -303,6 +308,9 @@ groups = [
   { key = "motorists", label = "Motorists", icon = "group-motorists", row = "approval_motorists", share = "share_motorists", family = "Ways of life", estimate = "the National Travel Survey's share of households with a car, by income" },
   { key = "drinkers", label = "Drinkers", icon = "group-drinkers", row = "approval_drinkers", share = "share_drinkers", family = "Ways of life", estimate = "the Health Survey for England's share who drank in the last week, by age" },
   { key = "smokers", label = "Smokers", icon = "group-smokers", row = "approval_smokers", share = "share_smokers", family = "Ways of life", estimate = "the ONS's adult smoking habits, 10.6% of adults, by age and income" },
+  # Stage S43.4: how people voted in the referendum of 2016 (tools/uk/voters.py, REFERENDUM).
+  { key = "leave", label = "Leave voters", icon = "group-leave", row = "approval_leave", share = "share_leave", family = "The referendum", estimate = "the Electoral Commission's result in each region, with polls' shares by age and income" },
+  { key = "remain", label = "Remain voters", icon = "group-remain", row = "approval_remain", share = "share_remain", family = "The referendum", estimate = "the Electoral Commission's result in each region, with polls' shares by age and income" },
 ]
 group_drivers = { income = "group_driver_income", jobs = "group_driver_jobs", prices_and_time = "group_driver_prices_and_time", services = "group_driver_services", standing = "group_driver_standing", finances = "group_driver_finances", stances = "group_driver_stances", conditions = "group_driver_conditions", scandals = "group_driver_scandals", pledges = "group_driver_pledges" }
 # Stage S13.4: a household as the group popup shows it: its flags and figures by name, the
@@ -328,7 +336,7 @@ group_drift_movers = { smokers = "tobacco_duty", public_sector = "", trade_union
 # [situation] tables take no other key, so the mapping is here.
 situations = { events_exit_clock = "events_months_left", events_left_deal = "events_barrier", events_left_no_deal = "events_barrier", events_stayed = "events_months_left", recession = "output_growth", strong_growth = "output_growth", high_unemployment = "unemployment_rate", high_inflation = "consumer_inflation_annual", debt_above_output = "debt_to_gdp", budget_surplus = "budget_balance", no_majority = "government_support", health_strain = "waiting_list", schools_strain = "school_attainment", policing_strain = "crime_incidents", services_improving = "service_level_overall", emissions_above_path = "emissions", emissions_on_track = "emissions", waiting_list_record = "waiting_list", waiting_list_falling = "waiting_list", crime_wave = "crime_incidents", healthy_life_falling = "healthy_life_expectancy", housing_shortage = "homes_built", building_boom = "homes_built", migration_high = "net_migration_annual", migration_falling = "net_migration_annual", lenders_confidence = "gilt_yield_now", homelessness_rising = "homelessness", strike_wave = "strike_days", rents_soaring = "rents", scandal_centre_right = "government_support", scandal_liberal = "government_support", scandal_populist_right = "government_support", scandal_green = "government_support", scandal_scottish_nationalist = "government_support", scandal_welsh_nationalist = "government_support" }
 # Stage S43.3: the exit clock's card shows exit day, the months to it and the whips' count.
-situation_figures = { events_exit_clock = [["Exit day", "events_exit_month", "month"], ["Months to go", "events_months_left", "count"], ["Majority for the deal", "events_majority_now", "seats"]] }
+situation_figures = { events_exit_clock = [["Exit day", "events_exit_month", "month"], ["Months to go", "events_months_left", "count"], ["Majority for the deal", "events_majority_now", "seats", "events_whip_counted"]] }
 approval_good = 0.38
 approval_bad = 0.28
 # Stage S15.3: Parliament's four stances, each a scale with the belief groups at its ends
@@ -561,11 +569,14 @@ indicators = [
 ]
 
 # Stage S43.3: Brexit on the board: the months to exit day, the whips' count of a vote on the deal
-# today, and the barriers to trade with the EU that leaving brings.
+# today, and the barriers to trade with the EU that leaving brings. Stage S43.4: the government's
+# Brexit aim, a policy the player sets.
 [[play.web.areas]]
 name = "Brexit"
 icon = "trade-barriers"
-policies = []
+policies = [
+  { key = "brexit_line", label = "Brexit aim", icon = "handshake", size = 3, levers = ["brexit_line"], levels = ["Single market and customs union", "A customs union", "A close partnership", "A free trade deal", "Ready to leave with no deal"] },
+]
 indicators = [
   { row = "events_months_left", icon = "parliament", size = 3, unit = "count" },
   { row = "events_majority_now", icon = "vote", size = 3, better = "high" },

@@ -176,3 +176,5 @@ above: white silhouettes on a 512 square), not from game-icons.net.
 | `id-card.svg` | a card with a portrait | original to PoliSim |
 | `union.svg` | clasped hands | original to PoliSim |
 | `wind.svg` | a wind turbine | original to PoliSim |
+| `group-leave.svg` | a ring of stars, one star leaving it | original to PoliSim |
+| `group-remain.svg` | a ring of twelve stars | original to PoliSim |
