@@ -213,9 +213,14 @@ func _bill(given: Dictionary) -> String:
 		return "the popup's vote: %s; it says %s" % [preview, said]
 	main.close_popup()
 	await _settle()
+	# Stage S43.3: the first round of Brexit talks waits in July 2017; answered, as a player must.
+	for d in main.unanswered_dilemmas():
+		main.answer_dilemma(str(d["name"]), 1)
+	await _settle()
 	main.advance(1)
 	await _settle()
-	var changes: Array = main.game.changes()
+	# Stage S43.3: the answer to the talks is a change of its own; the bill is the one change of its lever.
+	var changes: Array = main.game.changes().filter(func(c): return not str(c["lever"]).begins_with("events_"))
 	if changes.size() != 1 or not changes[0]["passed"] or int(changes[0]["votes_for"]) != int(preview["votes_for"]):
 		return "the bill was not passed by the popup's count %d: %s" % [int(preview["votes_for"]), changes]
 	if absf(float(main.game.latest(lever)) - value) > 1e-9:

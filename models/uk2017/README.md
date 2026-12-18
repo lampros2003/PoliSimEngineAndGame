@@ -21,7 +21,7 @@ What differs from 2024 is held in `tools/uk/years/2017.toml`: a few assumptions,
 the written files (each old text must occur once). Do not edit the files here by hand.
 
 The first month is one twelfth of 2017's national accounts and public finances. The run starts in
-May 2017 (`start_month` is 4). There is no Brexit yet.
+May 2017 (`start_month` is 4). Exit day is March 2019 (below).
 
 ## The 2017 Parliament
 
@@ -39,7 +39,31 @@ Two scenarios play it:
 
 `player_bloc` names the player's party (0 Labour, 1 Conservative). `partner_first` and
 `partner_second` name the parties that support it when it is the largest. The cabinet and the
-party's base work for either side. The deck of extra questions is not in the 2017 game yet.
+party's base work for either side. The deck of extra questions of 2025 is not in the 2017 game.
+
+## Brexit
+
+`brexit/` is a mod written by `tools/uk/brexit.py` (stage S43.3); the 2017 scenarios add it as
+their deck (`[play.events]`), after the cabinet and the party. Its id is `events`, so its
+elements are `events_...` and the client states their figures as it does the 2025 deck's.
+
+- State: `events_talks_stage` (rounds done, 6 a deal ratified), `events_deal_place` (0 a close
+  deal to 4 no deal; 2 at the start), `events_exit_month` (22, March 2019), `events_brexit_stage`
+  (0 a member, 1 left with a deal, 2 left with no deal, 4 stayed), the timetable of votes,
+  elections and a referendum.
+- The deal vote is a count: the governing party's seats less rebels (more as its standing falls
+  and as the text sits further from its line), the partners' seats (the DUP leaves a text with
+  the Irish guarantee unless it is paid; the Liberal Democrats and the SNP leave as it moves
+  past 1.0), and a few of the main opposition's MPs near their line. Concessions halve the rebels.
+- Dated questions, each with its stated figures: the five rounds of talks, the vote, two turning
+  points (after a lost vote; with exit day close and no vote held), the talks after exit, the end
+  of the transition, the party conference, and eight questions of the years.
+- Leaving: the EU's trade barrier for the partner (`partner_barrier`) rises with the deal's
+  place, up to 10% with no deal, phased in over three years after the transition or one year
+  after no deal; net payments of £750m a month stop; EU net migration falls by 80,000 a year,
+  phased over two years.
+- The model's own questions wait while the talks are under way. The fuel protest and the energy
+  price shock are off.
 
 ## Real 2017 data
 
@@ -75,6 +99,9 @@ energy bills and others) are marked "remembered" in `tools/uk/years/2017.toml`. 
 yet been checked against the publisher.
 
 ## Known weaknesses
+
+- Brexit's economics are a trade barrier, the EU payments and migration. There is no exchange
+  rate and no uncertainty on investment (stage S43.6).
 
 - Bank Rate drifts from 0.25% to its 0.1% floor over about 20 months. The rule's neutral rate
   solves to about 0.1%, so any slack pushes it down. In fact Bank Rate rose to 0.5% in November

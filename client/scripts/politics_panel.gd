@@ -933,7 +933,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	# month the rating is still the government's before it).
 	if support != null and own_now != null and coalition and absf(float(support) - float(own_now)) > 1e-9:
 		var moved := _moved(support, support_before)
-		figures.append(["coalition", COALITION, fmt.percent(float(support)), moved[0], moved[1], "The governing parties' share in the polls, and its change on last month"])
+		figures.append(["coalition", together_word(), fmt.percent(float(support)), moved[0], moved[1], "The governing parties' share in the polls, and its change on last month"])
 	_name_government()
 	if turnout != null:
 		figures.append(["turnout", "Turnout", fmt.percent(float(turnout)), "", "nothing", "If an election were held now"])
@@ -1007,17 +1007,33 @@ func _moved(now: Variant, before: Variant) -> Array:
 ## heads, the map's name, a group's card and tag, a household, the report's and the strip's lines
 ## and the key's say which. The one place the word is made.
 func approval_word() -> String:
-	return COALITION if coalition else "Approval"
+	return together_word() if coalition else "Approval"
 
 
 ## Stage S31: a group's share in running words, after its name ("The young: coalition approval",
 ## "High incomes: approval"). "Coalition" alone there was read as a party's name.
 func approval_words() -> String:
-	return "coalition approval" if coalition else "approval"
+	return together_word().to_lower() + " approval" if coalition else "approval"
+
+
+## Stage S43.3: the noun for the governing parties together: "Coalition", or where the partners
+## back the government from outside it ([play.politics] `supply`), "Government side".
+func together_word() -> String:
+	return SUPPLY if settings.get("supply", false) else COALITION
+
+
+## Stage S43.3: election night's head over the governing parties: "Coalition", or with partners
+## who back it from outside, "With the support of the DUP" (`partners`, their names).
+func together_head(partners: PackedStringArray) -> String:
+	if not settings.get("supply", false) or partners.is_empty():
+		return COALITION
+	var named := ", ".join(partners.slice(0, partners.size() - 1)) + " and " + partners[-1] if partners.size() > 1 else partners[0]
+	return "Government, with the support of the " + named
 
 
 ## Stage S26: the one noun for the governing parties together, their share or their seats.
 const COALITION := "Coalition"
+const SUPPLY := "Government side"
 
 
 func _name_government() -> void:
@@ -1614,13 +1630,17 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	standing.add_theme_constant_override("v_separation", 12)
 	var government := VBoxContainer.new()
 	var shared := in_government.size() > 1
-	government.add_child(Palette.caps(("Coalition" if shared else "Government") if player_governs else "The new government"))
+	var partners := PackedStringArray()
+	for b in in_government:
+		if b != own:
+			partners.append(labels[b])
+	government.add_child(Palette.caps((together_head(partners) if shared else "Government") if player_governs else "The new government"))
 	government.add_child(blocs_row(labels, now, in_government, "verdict", shared))
 	standing.add_child(government)
 	# Another's government: its own standing, in ink (the player's is the verdict above).
 	if not player_governs and in_government.size() > 1:
 		var whole := VBoxContainer.new()
-		whole.add_child(Palette.caps(COALITION))  # stage S26: the one noun, as Parliament's head says the share
+		whole.add_child(Palette.caps(together_word()))  # stage S26: the one noun, as Parliament's head says the share
 		whole.add_child(verdict_figure(str(said[0]), "neither"))
 		standing.add_child(whole)
 	verdicts.add_child(standing)

@@ -27,9 +27,35 @@ election of June 2017. Its result is the same in every game. As the Conservative
 seats, short of a majority, and govern with the support of the DUP's 10. As Labour you win 300
 and govern with the support of the Liberal Democrats and the SNP. Sinn Féin's seven MPs do not
 take their seats, so 322 is enough to win a vote. These games have the cabinet and the party
-but no pledges and no extra questions yet. (`PoliSim Valmora.bat` starts Valmora, which the start screen does not list.)
+and Brexit (below), but no pledges. (`PoliSim Valmora.bat` starts Valmora, which the start screen does not list.)
 
 **Menu**, then **Keyboard**, lists the keys.
+
+## Brexit (the 2017 games)
+
+From the first month a card on the strip says **Exit day**: March 2019. Its card shows exit day,
+the months to go and the whips' count of a vote on the deal today. The board's **Brexit** area
+holds the same months and count, and the barriers to trade with the EU once you leave.
+
+The talks come as dated questions: the order of business (July 2017), money and the Irish border
+(December 2017), a transition (February 2018), the plan for the future (July 2018) and the final
+text (November 2018). Each answer moves the text toward a close deal or toward a clean break.
+Your party has its line, your partners have theirs, and the sheet's **Majority for the deal**
+column says where each answer leaves the count. Between the rounds come other questions of the
+years: unsafe cladding, the wait for Universal Credit, a contractor that collapses, a nerve agent
+attack, the NHS at 70, a third runway, the 2018 Budget and a net zero target.
+
+The Commons votes on the deal in January 2019, or later if you reopened the talks or delay. Lose
+it and you choose: put it again, ask the EU for more time, call an election, leave with no deal,
+or hold a second referendum. Each but the election carries a stated chance that the Commons
+votes the government down, which brings an election the month after. If exit day comes with
+nothing passed and no more time, the country leaves with no deal. A second referendum is the
+only way to stop Brexit, and it can only be called after a lost vote; it rarely wins for a
+Conservative government, and is a long shot for Labour.
+
+The term ends in one of four places: left with a deal, left with no deal, still a member with
+exit day moved on, or Brexit stopped. After a deal come talks on the future and, in June 2020,
+the last chance to extend the transition; after no deal, talks to repair trade.
 
 ## Pledges
 

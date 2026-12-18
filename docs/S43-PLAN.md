@@ -717,3 +717,126 @@ intercepts differ from a fresh run by at most 1.3e-15, as before this stage).
 
 2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (374, 1 skipped),
 11 goldens the same, the client built, 46 client checks.
+
+## S43.3, as built
+
+### What was built
+
+- `tools/uk/brexit.py` writes `models/uk2017/brexit/mod.toml` and `brexit.toml`;
+  `tools/uk/calibrate.py` runs it for 2017. The mod's id is `events`, so the client reads its
+  questions, stated figures and outcomes as it reads the 2025 deck. The 2017 scenarios load it with
+  `[play.events] mod = "../brexit"`; the 2025 deck is not in the 2017 games.
+- The state: `events_exit_month`, `events_talks_stage`, `events_deal_place` (0 in the single market
+  and customs union, 4 no deal) and `events_brexit_stage` (0 a member, 1 left with a deal, 2 left
+  with no deal, 4 stayed), with a few small states for the Commons' timetable: the next vote, the
+  defeats, an election called, a referendum called.
+- The situation "Exit day" is on from the first month while the country is a member. Its card
+  shows exit day, the months to go and the majority the deal would have now. Three more situations
+  mark the endings: left with a deal, left with no deal, Brexit stopped.
+- A "Brexit" area on the board: months to exit day, the majority for the deal, barriers to EU
+  trade.
+- The questions, in deck order (month is the first month the question can be put):
+
+| Question | Month | Answers |
+|---|---|---|
+| Brexit talks: the order of business | July 2017 | Accept the EU's order; Insist on trade talks now |
+| Unsafe cladding | August 2017 | Pay for social housing blocks; Make the owners pay; Wait for the public inquiry |
+| The wait for Universal Credit | October 2017 | Pause the rollout; Cut the wait by a week; Hold course |
+| Brexit talks: money, citizens and the border | December 2017 | Agree all three; Agree the money, not the guarantee; Refuse to pay |
+| A contractor collapses | January 2018 | Pay to keep its contracts running; Bring its services in house; Let other firms bid for the work |
+| Brexit talks: a transition | February 2018 | Accept the transition; Ask for a shorter one; No transition |
+| A nerve agent attack | March 2018 | Expel diplomats and impose sanctions; Act with allies, step by step; Wait for proof |
+| The NHS at 70 | May 2018 | 3.4% a year for five years; 2% a year; No new settlement |
+| A third runway at Heathrow | June 2018 | Back it; Delay for more study; Drop it |
+| Brexit talks: the plan for the future | July 2018 | Stay close to EU rules on goods; Ask for a free trade deal; Keep the plan vague |
+| The Budget: an end to austerity? | October 2018 | Spend more on services; Cut taxes for middle earners; Keep it to cut borrowing |
+| Brexit talks: the final text | November 2018 | Sign it; Reopen the talks; Sign it, and promise MPs a say on the future |
+| The Commons votes on the deal | when the vote is due (January 2019 at the earliest) | Put it to the vote; Buy your partners' votes; Promise MPs a vote on the next stage; Delay the vote |
+| Brexit: no deal ratified | the month after a lost vote | Vote again; Ask for more time; Call an election; Leave with no deal; Second referendum |
+| Brexit: exit day is close | the month before exit day, no deal ratified, no vote lost | Put it to a vote; Ask for more time; Call an election; Leave with no deal |
+| Brexit: talks on the future | four months after leaving with a deal | A close deal, on EU rules; A basic free trade deal; Walk away at the end of 2020 |
+| After no deal: talks to repair trade | three months after leaving with no deal | Pay and seek a basic deal; Small deals on flights and haulage; Trade on world rules |
+| Brexit: the end of the transition | June 2020, with a transition | Extend it by a year; End it in December |
+| The party conference | each September, outside the talks | A speech to the members; A speech to the country |
+| A net zero target | May 2019 | Put net zero by 2050 into law; A goal, not a law; Keep the present target |
+
+- Every Brexit sheet states its figures: party standing, political capital, the majority for the
+  deal (in seats), exit day moves, the chance the government falls, the chance Brexit is stopped,
+  and barriers to EU trade in the end. The vote gives exactly the majority stated.
+- The 2019 election comes from the situation. While a lost vote stands, the answers that carry on
+  run a stated chance the Commons votes the government down (no chance in the year after an
+  election, more for each defeat), and the player can call one. A government that passes its deal
+  runs to 2022.
+- In the 2017 games Parliament, election night and the approval words call the governing side
+  with a supply partner "Government side" ("Government, with the support of the DUP").
+  The 2025 games still say "Coalition".
+- The month's report gives the vote ("Deal passed +12"), exit day when it moves and a second
+  referendum when one is called.
+- Checks: `tests/test_brexit.py` (8 tests, 16 seeds a side), `client/tests/brexit_check.gd` (both
+  sides in `tools/check_client.py`), and the generated files in `tests/test_generated.py`.
+
+### How it differs from the plan, and why
+
+- The mod is named `brexit` on disk and `events` inside, so the client needs no second deck.
+- The turn after a lost vote is two questions: "no deal ratified" (after a lost vote, with the
+  referendum) and "exit day is close" (no vote lost, without it). One question let a referendum
+  come with no vote lost.
+- There is no `brexit_line` lever yet (S43.4). The party's line is fixed: 2.5 for the
+  Conservatives, 1 for Labour.
+- Exit raises the EU trade barrier through the partner barrier (`partner_barrier`), phased in.
+- Asking for more time moves exit day; delaying the vote does not.
+- `events_force` (a check-only parameter) can put any question again, so the client check can try
+  every answer from one save. Questions put by their dates still come once.
+- The Labour client check covers the eleven Brexit questions; the others are the same sheets as on
+  the Conservative side.
+- The picture of a stopped Brexit was taken with `--params=events_remain_odds_lab=1`.
+- `politics_check` and `bill_vote` on 2017 now meet the first round of talks waiting in July 2017.
+  The first lets a question wait; the second answers it before the bill's month and counts the
+  bill's own change.
+
+### Measured
+
+48 games a side, random answers, May 2017 to May 2022 (`final.py` in the scratchpad).
+
+| | Conservative | Labour |
+|---|---|---|
+| End of term: left with a deal | 24 | 22 |
+| End of term: left with no deal | 24 | 25 |
+| End of term: Brexit stopped | 0 | 1 |
+| March 2019: deal ratified / extended / no deal | 16 / 29 / 3 | 19 / 22 / 7 |
+| Deal passed (first pass, mean month) | 24 (21.5) | 24 (21.0) |
+| A vote lost | 24 | 22 |
+| An early election after a lost vote | 21 | 15 |
+| A second referendum held | 2 | 2 |
+| Out of office at the end | 7 | 17 |
+
+Early elections by month: Conservative March 2019 15, April 6, May 4, June 2, August 1,
+September 3; Labour March 2019 12, April 4, May 2, June 1, September 1.
+
+Pace (mean per term): Conservative 33.2 questions (25 to 39), Labour 30.1 (24 to 37), with the
+cabinet's and the party's questions. No month has three questions. Months with none, one and two:
+31.0, 24.7 and 4.3 (Conservative); 33.4, 23.2 and 3.5 (Labour). The longest quiet run while
+governing: mean 5.9 months, at most 11 (Conservative); mean 5.5, at most 11 (Labour).
+
+| Questions per year | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 |
+|---|---|---|---|---|---|---|
+| Conservative | 5.3 | 8.5 | 9.5 | 4.3 | 4.5 | 1.1 |
+| Labour | 5.1 | 7.9 | 8.7 | 3.1 | 4.3 | 1.0 |
+
+Set plays (4 seeds each): a Conservative who keeps the party's line passes the deal in January
+2019 by 2 to 4; one who runs a hard line leaves with no deal. A Labour government with a soft
+line passes by about 7. A Labour referendum after a lost vote stopped Brexit in 2 of 4 games.
+
+### What is left
+
+- S43.4 (the Brexit line, Leave and Remain voters, the vote by bloc), S43.5 (wings), S43.6
+  (Brexit's economics).
+- The month's report says a referendum is called; it does not yet give its result as a line.
+- The 2017 strip shows a load warning from before this stage (the map path and the pledges).
+
+### Verified (S43.3)
+
+2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (382, 1 skipped),
+11 goldens the same (2017's not re-recorded), the client built, 48 client checks. The new checks
+add about 155 seconds of Python (`test_brexit`, a group of its own) and about 136 seconds of
+client checks. `models/uk` and its goldens are unchanged.

@@ -1520,7 +1520,7 @@ func _backing_words() -> String:
 		var who: Dictionary = held.get("cells", {}).get(str(play.get("politics", {}).get("governing", "")), {})
 		if not who.is_empty() and Array(who["values"]) != Array(who["previous"]):
 			var parties := Array(who["previous"]).filter(func(v): return float(v) >= 0.5).size()
-			return "coalition approval" if parties > 1 else "approval"
+			return politics.together_word().to_lower() + " approval" if parties > 1 else "approval"
 	return politics.approval_words()
 
 
@@ -2311,7 +2311,8 @@ func _show_trigger(card: IndicatorCard) -> void:
 
 
 ## Stage S41: the figures a situation's card shows under its explanation, from [play.web]
-## `situation_figures` ({situation: [[words, row, how]]}, `how` "share", "approval" or "chance"),
+## `situation_figures` ({situation: [[words, row, how]]}, `how` "share", "approval" or "chance";
+## stage S43.3: "month", "count" or "seats"),
 ## as the capital's account sets its rows: "Rise since the election  +1.6% of GDP", "Approval it
 ## costs  −4.8 pts", "Lenders refuse at  +2.0% of GDP", "Chance of refusal, a month  5%". Built
 ## again after each month.
@@ -2342,6 +2343,13 @@ func _situation_figures(card: IndicatorCard) -> void:
 			"approval":
 				shown = Format.signed(x * 100.0, 1) + " pts"
 				tone = "nothing" if Format.is_nought(Format.signed(x * 100.0, 1)) else ("bad" if x < 0.0 else "good")
+			"month":  # Stage S43.3: a month of the game ("March 2019")
+				shown = fmt.month_name(int(x))
+			"count":  # Stage S43.3: a number of months, or of seats
+				shown = Format.grouped(x)
+			"seats":  # Stage S43.3: a majority, signed ("−12" short of one)
+				shown = Format.signed(roundf(x), 0)
+				tone = "nothing" if roundi(x) == 0 else ("bad" if x < 0.0 else "good")
 			_:
 				shown = Format.percent(x, 0)
 		var what := Label.new()
@@ -4569,6 +4577,11 @@ func _answer_rows() -> Array:
 	for r in year:
 		if seen.has(str(r[0])) or seen.has(str(r[0]).trim_prefix("-")):
 			continue
+		# Stage S43.3: the deck's own figures on the board (the months to exit day, the whips' count)
+		# are stated by its questions as they stand after the answer; a year's change beside them
+		# would say the same thing twice, in other figures.
+		if str(r[0]).begins_with(EVENTS):
+			continue
 		var item: Array = r.duplicate()
 		if str(item[3]) == "budget":
 			item[1] = fmt.money_name(item[2], str(item[1]))
@@ -4772,6 +4785,10 @@ func _build_report() -> void:
 		if before == null or now == null or typeof(now) == TYPE_BOOL:
 			continue
 		if new_government and backs_government(str(node["row"])):
+			continue
+		# Stage S43.3: the deck's own figures (the months to exit day, the whips' count) are told by
+		# its questions' lines and the exit clock; a month's count down is not news.
+		if str(node["row"]).begins_with(EVENTS):
 			continue
 		var entry: Dictionary = entries.get(node["name"], {})
 		var d := float(now) - float(before)
@@ -6293,14 +6310,17 @@ func _event_answers(name: String, count: int) -> Array:
 			var x := float(v) if v != null else 0.0
 			d.append(x)
 			texts.append(_event_figure(kind, x))
-		out.append({"label": _event_label(name, kind), "texts": texts, "d": d, "better": "low" if kind in ["bills", "rebels", "chance"] else "high",
-			"chance": kind == "chance"})
+		out.append({"label": _event_label(name, kind), "texts": texts, "d": d, "better": EVENT_BETTER.get(kind, "high"),
+			"chance": kind in ["chance", "remain"]})
 	return out
 
 
 ## Stage S38: the questions of models/uk/events, and the kinds of figure the model states for them.
 const EVENTS := "events_"
-const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election"]
+const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "exit", "remain", "barrier"]
+## Which way is better for each kind of figure; "" for neither (Stage S43.3: exit day moving later
+## and the chance Brexit is stopped are good to some and bad to others).
+const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low"}
 
 
 ## Stage S38: one figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
@@ -6312,8 +6332,13 @@ static func _event_figure(kind: String, v: float) -> String:
 			return said if Format.is_nought(said) else said + " pts"  # stage S40: "pts", as every point of approval reads
 		"bills", "rebels":
 			return Format.signed(roundf(v * 100.0), 0) + "%"
-		"chance":
+		"chance", "remain":
 			return "%d%%" % roundi(v * 100.0)
+		"barrier":  # Stage S43.3: a level of barriers to trade, "7.5%"
+			return Format.percent(v, 1)
+		"exit":  # Stage S43.3: how far an answer moves exit day
+			var months := roundi(v)
+			return Format.signed(months, 0) + (" month" if absi(months) == 1 else " months") if months != 0 else "0"
 	return Format.signed(roundf(v), 0)
 
 
@@ -6325,7 +6350,7 @@ func _event_label(name: String, kind: String) -> String:
 			return "Party"
 		"bills":
 			return "Bills cost"
-		"chance", "election", "rebels":
+		"chance", "election", "rebels", "majority", "exit", "remain", "barrier":
 			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
 	if game.latest(name + "_loyalty2_1") == null:
 		return "Loyalty"
@@ -6382,6 +6407,25 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 	var capital: Variant = at.call(name + "_capital_done")
 	if capital != null and roundf(float(capital)) != 0.0:
 		out.append(_report_line("Political capital", Format.signed(roundf(float(capital)), 0), "good" if float(capital) > 0.0 else "bad", key, "  "))
+	# Stage S43.3: a vote on the deal this answer put ("Deal passed  +4"), and exit day where it moved.
+	var vote_words: Array = play.get("events", {}).get("vote", [])
+	var passed: Variant = at.call("events_passed_now")
+	var lost_vote: Variant = at.call("events_lost_now")
+	if game.latest(name + "_majority_1") != null and vote_words.size() == 2 and passed != null and lost_vote != null \
+			and (float(passed) >= 0.5 or float(lost_vote) >= 0.5):
+		var won := float(passed) >= 0.5
+		out.append(_report_line(str(vote_words[0] if won else vote_words[1]), Format.signed(roundf(float(at.call("events_vote_majority"))), 0), "good" if won else "bad", key, "  "))
+	# A state's row holds its value after the month: exit day before the answer is the month before's.
+	var exits: PackedFloat64Array = game.series("events_exit_month")
+	var exit_was: Variant = exits[step - 1] if step >= 1 and step - 1 < exits.size() and not is_nan(exits[step - 1]) else null
+	var exit_now: Variant = at.call("events_exit_month")
+	if game.latest(name + "_exit_1") != null and exit_was != null and exit_now != null and int(exit_now) != int(exit_was):
+		out.append(_report_line("Exit day", fmt.month_name(int(exit_now)), "plain", key, "  "))
+	# Stage S43.3: a second referendum called, and its month.
+	var vote_at: Variant = at.call("events_referendum_month")
+	var called: Variant = at.call(name + "_remain_done")
+	if called != null and float(called) > 0.0 and vote_at != null and int(vote_at) > 0:
+		out.append(_report_line("Second referendum", fmt.month_name(int(vote_at)), "plain", key, "  "))
 	var chance: Variant = at.call(name + "_chance_done")
 	var words: Array = play.get("events", {}).get("outcomes", {}).get(name, [])
 	if chance != null and float(chance) > 0.0 and words.size() == 2:
