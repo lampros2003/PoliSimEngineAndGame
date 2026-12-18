@@ -76,7 +76,7 @@ it under 2.
 
 ## Verified
 
-2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (349),
+2026-12-18, here, after the last change: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (349),
 8 goldens the same, the client built, 41 client checks.
 
 ## Left for later
