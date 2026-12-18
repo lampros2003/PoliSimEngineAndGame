@@ -83,7 +83,8 @@ func _initialize() -> void:
 	var months: int = main.game.steps_done()
 	await _key(KEY_SPACE)
 	await _settle()
-	if main.game.steps_done() != months + 1:
+	# Stage S41: Space is Next month, which runs on through quiet months: the months it ran, one or more.
+	if main.game.steps_done() == months or main.game.steps_done() != months + main.months_run_on:
 		return _fail("Space with nothing holding the keyboard ran %d months" % (main.game.steps_done() - months))
 	await _answer()
 	# Stage S25: Enter never runs a month: with nothing holding the keyboard it does nothing.
@@ -182,7 +183,7 @@ func _initialize() -> void:
 	months = main.game.steps_done()
 	await _key(KEY_SPACE)
 	await _settle()
-	if main.game.steps_done() != months + 1:
+	if main.game.steps_done() == months or main.game.steps_done() != months + main.months_run_on:  # stage S41
 		return _fail("Space with the board holding the keyboard ran %d months" % (main.game.steps_done() - months))
 	await _answer()
 	main.report.dismiss()
@@ -197,7 +198,7 @@ func _initialize() -> void:
 	months = main.game.steps_done()
 	await _key(KEY_SPACE)
 	await _settle()
-	if main.game.steps_done() != months + 1 or main.overlay_open() != "":
+	if main.game.steps_done() == months or main.game.steps_done() != months + main.months_run_on or main.overlay_open() != "":  # stage S41
 		return _fail("Space after the Budget was clicked open and shut: %d months, sheet '%s'" % [main.game.steps_done() - months, main.overlay_open()])
 	await _answer()
 	main.report.dismiss()
@@ -514,7 +515,7 @@ func _board_by_keys() -> String:
 	var before: int = main.game.steps_done()
 	await _key(KEY_SPACE)
 	await _settle()
-	if main.game.steps_done() != before + 1:
+	if main.game.steps_done() == before or main.game.steps_done() != before + main.months_run_on:  # stage S41
 		return "Space on the board with nothing lit ran %d months" % (main.game.steps_done() - before)
 	await _answer()
 	if not str(board.accessibility_name).begins_with("The board: "):

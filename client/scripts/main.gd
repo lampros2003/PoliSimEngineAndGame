@@ -195,7 +195,7 @@ var _pledges_next: Array = []
 
 ## True while months asked for wait for the engine.
 func advance_queued() -> bool:
-	return _queued > 0
+	return _queued > 0 or (_running_on and not failed and not lost)  # stage S41: a run of quiet months
 
 
 func _ready() -> void:
@@ -952,6 +952,8 @@ func _build_bar() -> void:
 		button.pressed.connect(func() -> void:
 			if count == 1 and game_over():
 				new_game()
+			elif count == 1:
+				run_on()  # stage S41
 			else:
 				advance(count))
 		# Stage S31: a press while the engine is busy runs once it is free. The button is drawn
@@ -2300,12 +2302,70 @@ func open_situation(name: String) -> void:
 ## Stage S21: a situation that is a threshold on one value shows how near the value is to
 ## setting it off or ending it; any other shows nothing more.
 func _show_trigger(card: IndicatorCard) -> void:
+	_situation_figures(card)
 	var side := str(entries.get(card.name_shown, {}).get("trigger", ""))
 	if side == "" or not game.has_method("trigger"):
 		return
 	var levels: Dictionary = game.call("trigger", card.name_shown)
 	if not levels.is_empty():
 		card.set_trigger(levels, side == "above")
+
+
+## Stage S41: the figures a situation's card shows under its explanation, from [play.web]
+## `situation_figures` ({situation: [[words, row, how]]}, `how` "share", "approval" or "chance"),
+## as the capital's account sets its rows: "Rise since the election  +1.6% of GDP", "Approval it
+## costs  −4.8 pts", "Lenders refuse at  +2.0% of GDP", "Chance of refusal, a month  5%". Built
+## again after each month.
+func _situation_figures(card: IndicatorCard) -> void:
+	var wanted: Array = play.get("web", {}).get("situation_figures", {}).get(card.name_shown, [])
+	var old := card.find_child("situation_figures", false, false)
+	if old != null:
+		card.remove_child(old)
+		old.queue_free()
+	situation_figures_shown = []
+	if wanted.is_empty():
+		return
+	var grid := GridContainer.new()
+	grid.name = "situation_figures"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 4)
+	for spec in wanted:
+		var v: Variant = game.latest(str(spec[1]))
+		if v == null or typeof(v) == TYPE_BOOL:
+			continue
+		var x := float(v)
+		var shown := ""
+		var tone := "neither"
+		match str(spec[2]):
+			"share":
+				shown = Format.percent_change(x) + " of GDP"
+			"approval":
+				shown = Format.signed(x * 100.0, 1) + " pts"
+				tone = "nothing" if Format.is_nought(Format.signed(x * 100.0, 1)) else ("bad" if x < 0.0 else "good")
+			_:
+				shown = Format.percent(x, 0)
+		var what := Label.new()
+		what.text = str(spec[0])
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(what)
+		var figure := Label.new()
+		figure.text = shown
+		figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		figure.add_theme_font_override("font", Palette.text(600))
+		Palette.verdict(figure, tone)
+		grid.add_child(figure)
+		situation_figures_shown.append("%s %s" % [what.text, shown])
+	card.add_child(grid)
+	# Under the trigger's line where it has one, else under what set it off.
+	var after := card.find_child("trigger_line", false, false)
+	if after == null:
+		after = card.find_child("set_off_by", false, false)
+	card.move_child(grid, after.get_index() + 1 if after != null else mini(2, card.get_child_count() - 1))
+
+
+## For the checks: the situation's figures as its card shows them, ["Approval it costs −4.8 pts", ...].
+var situation_figures_shown: Array = []
 
 
 ## The board key of the node a situation belongs to, or "".
@@ -3531,8 +3591,8 @@ func _month_opened_sheet() -> bool:
 ## Next month from the keys: or the question waiting, put again (stage S24: it could not be
 ## brought back by any key once closed with Esc).
 func _month_key() -> void:
-	if not _advance[0].disabled or _busy_only(_advance[0]):
-		advance(1)
+	if _running_on or not _advance[0].disabled or _busy_only(_advance[0]):
+		run_on()  # stage S41
 
 
 ## Stage S31: true when a month button is disabled only because the engine is at work. A press
@@ -3548,7 +3608,10 @@ func _press_while_busy(button: Button, count: int, event: InputEvent) -> void:
 	var click: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed
 	if click or (event.is_action_pressed("ui_accept") and not event.is_echo()):
 		button.accept_event()
-		advance(count)
+		if button == _advance[0]:
+			run_on()  # stage S41: or the run ends, if one is going
+		else:
+			advance(count)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -3712,6 +3775,48 @@ func advance(months: int) -> void:
 	report.dismiss()
 	strip.hide_line()
 	_set_controls(true)
+
+
+## Stage S41: Next month, and Space. A month runs; while it brings nothing to decide or to read
+## (no bill, question, situation begun or ended, pledge, election, answer taking effect, news of
+## the cabinet or the party, new warning), the next one runs at once, and the report covers them
+## all, up to the scenario's [play] `run_on` months (1, one month a press, when it gives none). A
+## third of a term's months were a line of two small figures and another press. A press while it
+## runs ends the run after the month running.
+func run_on() -> void:
+	if _running_on:
+		_running_on = false
+		return
+	if failed or lost:
+		return
+	_running_on = int(play.get("run_on", 1)) > 1 and not game.is_busy() and unanswered_dilemmas().is_empty()
+	advance(1)
+
+
+## Stage S41: a run of quiet months goes on into another month: not past `run_on` months, nor into the
+## election's month, nor once the player has opened something or put something forward, nor
+## while a question or a new warning waits.
+func _may_run_on(from: Dictionary, months: int) -> bool:
+	if months >= int(play.get("run_on", 1)) or failed or lost or not unanswered_dilemmas().is_empty():
+		return false
+	if not game.pending().is_empty() or popup.is_open() or _month_opened_sheet():
+		return false
+	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
+		return false
+	var left: Variant = game.latest(str(play.get("politics", {}).get("months_to_election", "")))
+	if left != null and float(left) <= 1.0:
+		return false
+	var before: Array = from.get("urgent", [])
+	for f in _flags():
+		if bool(f.get("urgent", false)) and not before.has(str(f["key"])):
+			return false
+	return true
+
+
+var _running_on := false
+var _run_going := false
+## For the checks: the months the last press of Next month ran.
+var months_run_on := 0
 
 
 ## True when a month would run from the month buttons (stage S24: they can be pressed while a
@@ -4582,7 +4687,7 @@ func _snapshot_for_report(asked := 1) -> void:
 			levers[lever] = game.latest(lever)
 	_report_from = {"step": game.steps_done(), "changes": game.changes().size(), "values": values,
 		"situations": _situations_on.duplicate(), "levers": levers, "asked": asked, "pledges": _pledges_now(), "cabinet": _cabinet.duplicate(true),
-		"party": _party.duplicate(true)}
+		"party": _party.duplicate(true), "support": game.latest(str(play.get("politics", {}).get("support", ""))) if str(play.get("politics", {}).get("support", "")) != "" else null, "urgent": _flags().filter(func(f): return bool(f.get("urgent", false))).map(func(f): return str(f["key"]))}
 
 
 ## Stage S13.6: the month's report: the bills put to the Commons, the figures that moved
@@ -4651,6 +4756,7 @@ func _build_report() -> void:
 	# Stage S31: backing for the government before and after a change of government are not one
 	# figure moving: those rows are left out of "Moved most".
 	var new_government := government_changed_since(int(from["step"]))
+	var support_row := str(play.get("politics", {}).get("support", ""))
 	for key in values:
 		var node: Dictionary = board.nodes.get(key, {})
 		var before: Variant = values[key]
@@ -4668,7 +4774,14 @@ func _build_report() -> void:
 		# (over as many months as there are), and never less than a small floor.
 		var usual := _usual_move(str(node["row"]), months)
 		var least := 0.0005 if fmt.is_rate(entry) else absf(float(before)) * 0.001
-		var score := absf(d) / maxf(usual * sqrt(float(months)), maxf(least, 1e-12))
+		# Stage S41: a group's approval is weighed by how far it moved apart from the whole country's,
+		# against how far it usually does: four groups at −0.65 pts beside approval's −0.66 filled
+		# "Moved most" and the quiet month's line, and said nothing the centre did not.
+		var apart := d
+		if node["kind"] == "group" and support_row != "" and game.latest(support_row) != null and from.get("support") != null:
+			apart = d - (float(game.latest(support_row)) - float(from["support"]))
+			usual = _usual_move(str(node["row"]), months, support_row)
+		var score := absf(apart) / maxf(usual * sqrt(float(months)), maxf(least, 1e-12))
 		var better := str(node.get("better", ""))
 		var tone := "plain" if better == "" else ("good" if (d > 0.0) == (better == "high") else "bad")
 		# Stage S31: a group's backing of the government: "approval", or in a coalition "coalition
@@ -4713,8 +4826,9 @@ func _build_report() -> void:
 	# party's is a situation, and "began" under Situations.
 	if months == 1 and not lost:
 		waiting = waiting.filter(func(d): return str(d["name"]).begins_with("scandal_"))
-	if not waiting.is_empty() and not lost:
-		stopped.append({"text": "Decide: " + str(waiting[0].get("label", waiting[0]["name"])), "tone": "ask", "key": "question", "dilemma": str(waiting[0]["name"])})
+	# Stage S41: each of them (a leadership challenge put beside another question was left out).
+	for d in waiting if not lost else []:
+		stopped.append({"text": "Decide: " + str(d.get("label", d["name"])), "tone": "ask", "key": "question", "dilemma": str(d["name"])})
 	# Stage S27: a run cut short says so in its kicker ("5 of 12 months") and puts what stopped it
 	# first ("Stopped by a question"); only a question stops a run (the bridge runs every month
 	# asked for unless a question waits or the simulation fails, which says so on the strip).
@@ -4723,6 +4837,23 @@ func _build_report() -> void:
 	var pledged := _pledge_turns(from.get("pledges", {}))  # stage S33
 	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))  # stage S35
 	var party_news := _party_turns(from.get("party", {}), int(from["changes"]), int(from["step"]))  # stage S36
+	var others := not (bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and stopped.is_empty()
+			and not cabinet_news.any(func(line): return line.get("news", false))
+			and not party_news.any(func(line): return line.get("news", false)))
+	var told := others or not decisions.is_empty()
+	# Stage S41: Next month runs on through quiet months (run_on); the report waits for the last. An
+	# answer taking effect does not stop it, as its sheet stated what it does, unless chance decided
+	# how it went ("Seat lost: 40% chance"); the report of the run names it.
+	if _run_going and not (others or decisions.any(func(line): return line.get("chance", false))) and _may_run_on(from, months):
+		from["asked"] = months + 1
+		from["ran_on"] = true
+		_report_from = from
+		_running_on = true
+		game.advance(1)
+		_set_controls(true)
+		return
+	_run_going = false
+	months_run_on = months
 	# Stage S40: by importance, top down: the election and approval (the goal), then what the player
 	# did and what came of it, then the rest. Political capital stood second and pushed approval
 	# under the fold at 1366x768.
@@ -4752,9 +4883,9 @@ func _build_report() -> void:
 	# month is one line under the date.
 	var said := top.slice(0, 2).map(func(m): return str(m["text"]).replace("  ", " "))
 	var news := "%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"]
-	if not (bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and decisions.is_empty() and stopped.is_empty()
-			and not cabinet_news.any(func(line): return line.get("news", false))
-			and not party_news.any(func(line): return line.get("news", false))):
+	# Stage S41: a run of quiet months stopped short of news (a year, the election's month, the player's
+	# own move) is told in one report too.
+	if told or from.get("ran_on", false):
 		# Stage S25: the month's news goes on the line once the report is closed (the line was
 		# empty after a month whose report opened): `_month_news` waits for it.
 		_month_news = news
@@ -5103,13 +5234,20 @@ func _bill_words(lever: String, value: Variant, was: Variant, done: bool) -> Str
 
 ## A row's mean monthly move over up to two years before the last `months` months, or 0
 ## when there is too little history.
-func _usual_move(row: String, months: int) -> float:
+## Stage S41: or of its distance from `against` (a group's approval from the whole country's).
+func _usual_move(row: String, months: int, against := "") -> float:
 	var values: PackedFloat64Array = game.series(row.trim_prefix("-"))
+	var base: PackedFloat64Array = game.series(against) if against != "" else PackedFloat64Array()
+	if base.size() != values.size():
+		base = PackedFloat64Array()
 	var end := values.size() - months
 	var total := 0.0
 	var count := 0
 	for i in range(maxi(1, end - 24), end):
-		total += absf(values[i] - values[i - 1])
+		var step := values[i] - values[i - 1]
+		if not base.is_empty():
+			step -= base[i] - base[i - 1]
+		total += absf(step)
 		count += 1
 	return total / count if count >= 2 else 0.0
 
@@ -5610,6 +5748,9 @@ func _process(_delta: float) -> void:
 		_note_situations()
 		_refresh(stepped)
 		if stepped:
+			# Stage S41: a run of quiet months goes on only from _build_report.
+			_run_going = _running_on
+			_running_on = false
 			_want_effects()
 			_explain_again()
 			# Stage S13.6: once the months asked for have all run, the report.
@@ -6239,6 +6380,7 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 		var lost: Variant = at.call(name + "_lost")
 		var bad := lost != null and float(lost) >= 0.5
 		out.append(_report_line(str(words[1] if bad else words[0]), "%d%% chance" % roundi(float(chance) * 100.0), "bad" if bad else "good", key, ": "))
+		out[-1]["chance"] = true  # stage S41: news, where the rest of an answer was stated before it was given
 	return out
 
 

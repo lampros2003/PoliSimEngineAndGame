@@ -351,9 +351,111 @@ func _initialize() -> void:
 		return _fail("Valmora's centre: %s" % [board.centre])
 	print("feel: the awaiting state at step 0 everywhere; no negative noughts; Space ran a month whose report lists %d lines (%s); links held steady under the pointer (%d change); the report floats and is told once; B, P, Esc, K and a focused field behave; a start-screen game opens with its first month played; %d sounds asked for, none played headless" % [
 		lines.size(), " / ".join(lines.slice(0, 3)), changes, Sound.asked.size()])
+	var paced: String = await _runs_on()
+	if paced != "":
+		return _fail(paced)
 	while main.effects_running:
 		await process_frame
 	quit(0)
+
+
+## Stage S41: Next month runs on through months with nothing to decide or to read. In the 2025 game,
+## pressed through 40 months with every question answered: each press runs 1 to 12 months, several
+## run on, and a run of several months ends on something to read or decide (a bill, a situation
+## begun or ended, a pledge, the party, the cabinet, a question, a chance answer, the month before
+## the election, a year) and is told in one report headed by its first and last months, which names
+## every situation that began or ended in it and every question waiting. An answer stated in full
+## before it was given does not stop a run. A press during a run ends it after the month running.
+## In "Moved most", a group's approval is there only where it moved apart from the whole country's.
+func _runs_on() -> String:
+	main.start(main.find_file("models/uk/scenarios/2025.toml"))
+	await _settle()
+	main.advance(1)
+	await _settle()
+	var support := str(main.play.get("politics", {}).get("support", ""))
+	var ran_on := 0
+	var past_answer := 0
+	var said := PackedStringArray()
+	while main.game.steps_done() < 40 and not main.lost:
+		var answered := false
+		for i in 4:
+			var put: Array = main.unanswered_dilemmas()
+			if put.is_empty():
+				break
+			main.answer_dilemma(str(put[0]["name"]), 1)
+			answered = true
+			await _settle()
+		var before: int = main.game.steps_done()
+		var was := {}
+		for entry in main.situations:
+			was[str(entry["name"])] = main.game.latest(str(entry["row"])) == true
+		var support_was := float(main.game.latest(support))
+		main._advance[0].pressed.emit()
+		await _settle()
+		var months: int = main.game.steps_done() - before
+		if months < 1 or months > 12 or months != main.months_run_on:
+			return "a press of Next month ran %d months (%d told)" % [months, main.months_run_on]
+		var sections := {}
+		for sec in main._report_args[1] if not main._report_args.is_empty() else []:
+			sections[str(sec[0])] = (sec[1] as Array).map(func(l): return str(l.get("text", "")))
+		if months > 1:
+			ran_on += 1
+			if answered:
+				past_answer += 1
+			var heading := "%s to %s" % [main.fmt.month_name(before), main.fmt.month_name(main.game.steps_done() - 1)]
+			if not main.report.visible or str(main._report_args[0]) != heading:
+				return "a run of %d months from %s has no report of its own (%s, open %s)" % [months, main.fmt.month_name(before), main._report_args[0] if not main._report_args.is_empty() else "", main.report.visible]
+			var news := ["Bills", "Situations", "Your pledges", "Party", "Cabinet", "Question", "Stopped by a question", "Election"].any(func(t): return sections.has(t))
+			var chance: bool = sections.get("Your answers", []).any(func(t): return str(t).contains("% chance"))
+			var left: Variant = main.game.latest(str(main.play.get("politics", {}).get("months_to_election", "")))
+			if not (news or chance or months == 12 or (left != null and float(left) <= 1.0)):
+				return "a run of %d months to %s stopped on nothing: %s" % [months, main.fmt.month_name(main.game.steps_done() - 1), sections.keys()]
+			for entry in main.situations:
+				var name := str(entry["name"])
+				var now: bool = main.game.latest(str(entry["row"])) == true
+				if now != bool(was[name]) and not sections.get("Situations", []).has("%s %s" % [str(entry.get("label", name)), "began" if now else "is over"]):
+					return "%s %s in a run of %d months and the report does not say so: %s" % [name, "began" if now else "ended", months, sections.get("Situations", [])]
+			if answered and not sections.has("Your answers"):
+				return "a run that began with an answer does not name it: %s" % [sections.keys()]
+		var waiting: Array = main.unanswered_dilemmas()
+		if main.report.visible and months > 1:
+			for d in waiting:
+				var asked := "Decide: " + str(d.get("label", d["name"]))
+				if not (sections.get("Question", []) + sections.get("Stopped by a question", [])).has(asked):
+					return "the report of a run does not name the question waiting %s: %s" % [asked, sections]
+		# A group's approval among the figures that moved most only where it moved apart from the whole.
+		for sec in main._report_args[1] if main.report.visible else []:
+			if str(sec[0]) != "Moved most":
+				continue
+			for line in sec[1]:
+				var row := str(line.get("row", ""))
+				if main.board.nodes.has(str(line.get("key", ""))) and str(main.board.nodes[str(line["key"])]["kind"]) == "group":
+					var moved: float = float(main.game.latest(row)) - float(main.game.series(row)[before - 1])
+					var whole: float = float(main.game.latest(support)) - support_was
+					if absf(moved - whole) < 0.0005:
+						return "Moved most names %s at %s beside the whole country's %+.2f pts" % [line["text"], line.get("figure", ""), whole * 100.0]
+		said.append("%d" % months)
+		main.report.dismiss()
+		if main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible and main.dilemma_title() == "":
+			main._dialog.close()
+			await _settle()
+	if ran_on < 3 or past_answer < 1:
+		return "only %d presses ran on (%d past an answer): %s" % [ran_on, past_answer, " ".join(said)]
+	# A second press while the run goes ends it after the month running.
+	for i in 4:
+		var put: Array = main.unanswered_dilemmas()
+		if put.is_empty():
+			break
+		main.answer_dilemma(str(put[0]["name"]), 1)
+		await _settle()
+	var from: int = main.game.steps_done()
+	main.run_on()
+	main.run_on()
+	await _settle()
+	if main.game.steps_done() != from + 1:
+		return "a second press during a run did not end it: %d months ran" % (main.game.steps_done() - from)
+	print("feel: Next month ran %s months a press to month %d; %d presses ran on (%d past an answer), each told in one report" % [" ".join(said), from, ran_on, past_answer])
+	return ""
 
 
 func _key(code: Key) -> void:

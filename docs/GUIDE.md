@@ -424,6 +424,12 @@ started earns a little ("Lenders' confidence"). Borrowing two points of output a
 election's level costs about 7 points of approval. Past that the cost keeps growing: about 10
 points at two and a half, about 16 at four and a half, enough to bring a government down.
 
+In the UK game a pennant, **Borrowing rising**, goes up when borrowing is one and a half
+points of output above the election's level, while the cost is still about 4 to 5 points.
+Its card shows the rise, the approval it costs now, the level at which lenders refuse new
+government bonds one month in ten, and the chance of that this month. It goes when borrowing
+is back within a point.
+
 ## Interest rates, lenders and slumps
 
 You do not set interest rates; the Bank of England does, and you live with them.
@@ -463,6 +469,12 @@ You do not set interest rates; the Bank of England does, and you live with them.
 **Next month**, **3 mo** and **1 yr** on the top bar are one control. They run the game on
 (on a wide window the buttons read "3 months" and "Year"). A run of several
 months stops at a month in which a question is put to you.
+
+In the UK game, **Next month** runs on past months that have nothing to tell, and stops at
+the first month that does: a question, a bill, a situation begun or ended, an answer gone
+wrong, the party or the cabinet. It runs a year at most, and stops in the last month before an
+election. Press it again while it runs to stop at once. The months run show in one report,
+"May to August 2026".
 
 When the months you played have something to tell (a bill passed, voted down or refused for
 want of capital, a policy come into force, a situation begun or ended, an election, a

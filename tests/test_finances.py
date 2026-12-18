@@ -167,5 +167,59 @@ class Cap(unittest.TestCase):
             self.assertAlmostEqual(sum(row[k] for k in parts), moved, delta=0.1 * abs(moved) + 0.003)
 
 
+class EarlyWarning(unittest.TestCase):
+    """Stage S41: "Borrowing rising" (models/uk/events, written by tools/uk/events.py) warns at a
+    rise of 1.5 points of GDP since the election, while borrowing has cost about 4 to 5 points of
+    approval, a year before "Debt rising fast"; it ends once borrowing falls back below 1 point."""
+
+    SCENARIO = UK / "scenarios" / "2025.toml"
+    MODS = [UK / "cabinet", UK / "party", UK / "events"]
+
+    @classmethod
+    def setUpClass(cls):
+        from engine import Model, load_scenario
+        cls.scenario = load_scenario(cls.SCENARIO)
+        cls.model = Model(cls.SCENARIO, mods=cls.MODS)
+
+    def course(self, commands, steps=60):
+        s = self.scenario
+        return Simulation(self.model, s.seed, s.preset, dict(s.params), s.levers, commands).run(steps)
+
+    def bills(self, by: float) -> int:
+        return round(self.scenario.model.symbols["benefits_bill"].initial * by)
+
+    def test_it_comes_early_on_a_reckless_course(self):
+        rows = self.course({1: {"benefits_bill": self.bills(1.4)}})
+        on = [i for i, r in enumerate(rows) if r["events_borrowing_rising"]]
+        debt = [i for i, r in enumerate(rows) if r["debt_above_output"]]
+        self.assertTrue(on and debt)
+        first = rows[on[0]]
+        self.assertGreater(first["events_borrowing_rise"], 0.015)
+        self.assertLess(rows[on[0] - 1]["events_borrowing_rise"], 0.015)
+        cost = -100.0 * first["approval_part_finances"]
+        self.assertGreater(cost, 3.5)
+        self.assertLess(cost, 6.0)
+        self.assertGreaterEqual(debt[0] - on[0], 9)  # about a year before "Debt rising fast"
+        # The line where lenders refuse one month in ten, as a rise since the election: the gap
+        # in finances.toml, as the start and the election are the same month in the first term.
+        self.assertAlmostEqual(first["events_lenders_line"], 0.02, places=3)
+
+    def test_it_ends_when_borrowing_falls_back(self):
+        rows = self.course({1: {"benefits_bill": self.bills(1.4)},
+                            22: {"benefits_bill": self.bills(0.95), "basic_rate": 0.24}}, steps=36)
+        on = [i for i, r in enumerate(rows) if r["events_borrowing_rising"]]
+        self.assertTrue(on)
+        last = on[-1]
+        self.assertLess(last, 30)
+        self.assertLess(rows[last + 1]["events_borrowing_rise"], 0.01)
+        self.assertGreaterEqual(rows[last]["events_borrowing_rise"], 0.01)
+        self.assertFalse(any(r["events_borrowing_rising"] for r in rows[last + 1:]))
+
+    def test_it_stays_off_on_a_moderate_course_and_doing_nothing(self):
+        for commands in ({}, {1: {"benefits_bill": self.bills(1.2)}}):
+            rows = self.course(commands)
+            self.assertFalse(any(r["events_borrowing_rising"] for r in rows))
+
+
 if __name__ == "__main__":
     unittest.main()
