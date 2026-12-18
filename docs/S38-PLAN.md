@@ -40,7 +40,7 @@ but almost never asked the player anything.
 
 | # | Stage | Check | Status |
 |---|---|---|---|
-| S38.1 | The mod, 29 questions, the pace | `tests/test_events.py` (13 tests) | Done |
+| S38.1 | The mod, 29 questions, the pace | `tests/test_events.py` (12 tests) | Done |
 | S38.2 | The client shows them; older checks run with the deck at rest | `events_check`; `REST` in `tools/check_client.py` | Done |
 | S38.3 | Read cold, then fix: the sheet, answers with a plain winner, triggers, wording | `dilemma_check`, `events_check`, `tests/test_events.py` | Done |
 | S38.4 | Verify, record, merge | The whole suite here; CI | Done on 2026-12-18 when CI is green |
