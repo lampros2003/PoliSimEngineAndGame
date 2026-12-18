@@ -62,7 +62,8 @@ The model's months are the same. The player presses less to pass the quiet ones.
 
 ## Verified
 
-VERIFIED_LINE
+2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (346, 1 skipped),
+8 goldens the same, the client built, 40 client checks.
 
 ## Left for later
 
