@@ -137,7 +137,10 @@ func _elected(given: Dictionary) -> String:
 	if dialog == null or not dialog.visible or dialog.title != "Election night":
 		return "election night was not announced in the second month (%d months, election %s, dialog %s, notice %s)" % [main.game.steps_done(), main.game.latest("election_now"), dialog.title if dialog != null else "none", main.notice_text()]
 	var said: Array = dialog.find_children("verdict", "Label", true, false)
-	if said.is_empty() or said[0].text == "Out of office" or main.lost or not main.can_advance():
+	# Stage S43.3: the first round of Brexit talks waits in July 2017; a question waiting holds the
+	# months, as in office. The months stop for nothing else.
+	var held: bool = main.game_over() or (not main.can_advance() and main.unanswered_dilemmas().is_empty())
+	if said.is_empty() or said[0].text == "Out of office" or main.lost or held:
 		return "the player is out of office after the opening election"
 	var own: Array = dialog.find_children("own_party", "", true, false)
 	var own_text := PackedStringArray()

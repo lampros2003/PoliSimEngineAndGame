@@ -1274,6 +1274,31 @@ The client takes `--params=name=value,...` on the command line and sets those pa
 game opens (a model without one leaves it). The checks that play months for something else pass
 `--params=events_pace_first=0,events_pace_step=0`, the deck at rest (`tools/check_client.py`, `REST`).
 
+## Brexit as dated questions (stage S43.3)
+
+The 2017 games take `models/uk2017/brexit` as their deck (`[play.events] mod`). Its id is
+`events`, so the sheet, the report and the checks treat its questions as the 2025 deck's. What it
+adds to the client:
+
+- **Three more kinds of stated figure** (`EVENT_KINDS`): `majority` ("Majority for the deal",
+  signed seats, more is better), `exit` ("Exit day moves", "+7 months") and `remain` ("Chance
+  Brexit is stopped", a per cent, like a chance). Exit day and the referendum are neither good
+  nor bad (`EVENT_BETTER`): Leave and Remain voters differ.
+- **The report** under an answer that put the deal to the Commons says how it went, with the
+  majority the sheet counted ("Deal passed  +4", "Deal voted down  −112", from `[play.events]
+  vote`), and says exit day where the answer moved it ("Exit day  October 2019").
+- **The exit clock.** The situation `events_exit_clock` is on from the first month; its card
+  shows exit day, the months to go and the whips' count (`situation_figures`, kinds `month`,
+  `count`, `seats`). The board's Brexit area has no policies; its indicators are the months to
+  exit day, the majority for the deal and the barriers to EU trade.
+- **A supply arrangement.** `[play.politics] supply = true`: the governing parties together are
+  the "Government side" (in place of "Coalition") and election night heads them "Government,
+  with the support of the DUP". The 2025 game has no such key and reads as before.
+
+The check is `client/tests/brexit_check.gd`, on each side: the exit clock's card as the model
+has it, then every question put by `events_force` from a save in the fourth month and every
+answer taken, as `events_check` does, with the vote's line and exit day's in the report.
+
 ## A whole term, played with everything on (stage S40)
 
 A term was played with the pledges, the cabinet, the party and the events on
@@ -1389,11 +1414,12 @@ Presentation settings. The engine ignores them and they never affect a run.
 | `breakdowns` | Names of values with one dimension, shown as tables in the popups of the values they break down (format 1; see below) | none |
 | `breakdown_all` | The national value that the breakdowns with no total of their own average to; they appear in its popup, with it as their last line, "All households" | none |
 | `breakdown_totals` | A table from breakdown names to the national value shown as their last line instead, under its own label (stage S6.4: jobs by industry and their total); the breakdown appears in that value's popup | none |
-| `politics` | A table naming the model's politics for Parliament and election night (stage S5.5): `intention`, `seats`, `projected` (values over one dimension of blocs: voting intention, seats held, seats if an election were held now), `governing` (true/false by bloc), `support` and `turnout` (national: the government's poll rating, turnout), `election` (true in a month with a general election), `months_to_election`, `player` (true while the player's bloc governs) and `majority` (seats); and (stage S8.3) `issues` and `issues_at_election` (values over one dimension of issues, 1 where things stood). `support` is also the centre's approval. Stage S43.2: `own_bloc`, a row whose value is the player's party's place in the blocs (from 0): election night names that party beside the verdict, which a game that starts out of office needs; without it, the largest party that governed before the election | none: no Parliament sheet |
+| `politics` | A table naming the model's politics for Parliament and election night (stage S5.5): `intention`, `seats`, `projected` (values over one dimension of blocs: voting intention, seats held, seats if an election were held now), `governing` (true/false by bloc), `support` and `turnout` (national: the government's poll rating, turnout), `election` (true in a month with a general election), `months_to_election`, `player` (true while the player's bloc governs) and `majority` (seats); and (stage S8.3) `issues` and `issues_at_election` (values over one dimension of issues, 1 where things stood). `support` is also the centre's approval. Stage S43.2: `own_bloc`, a row whose value is the player's party's place in the blocs (from 0): election night names that party beside the verdict, which a game that starts out of office needs; without it, the largest party that governed before the election. Stage S43.3: `supply = true`, partners who back the government from outside it: "Government side" for the governing parties together and "Government, with the support of the ..." on election night | none: no Parliament sheet |
 | `web` | The board: see below | an automatic board |
 | `pledges` | Stage S33: `offered` (the statistics the player may pledge, by result-row name; each needs `pledge_<row>_progress` in the model), `choose` (how many, 3) and `stake` (the share of the vote a pledge kept adds at the election, for the sheet's figures; the model's own `pledge_stake` decides the run). No table, or `offered` empty, offers none ([Pledges](#pledges-stage-s33)) | none |
 | `cabinet` | Stage S35: `mod` (a mod folder, relative to the scenario, that the game adds to every game it opens, after the player's; the engine's scripted runs never read it) and `sides` (each side a minister may lean to, by the mod's `cabinet_side` member name, to the group whose pictogram shows it). No table: no cabinet ([The cabinet](#the-cabinet-stage-s35)) | none |
 | `party` | Stage S36: `mod` (a mod folder, relative to the scenario, that the game adds after the cabinet's). No table: no party's base ([The party's base](#the-partys-base-stage-s36)) | none |
+| `events` | Stage S38: `mod` (a mod folder the game adds after the party's), `outcomes` (for a question with a chance, the words for each outcome). Stage S43.3: `vote` (the words for a vote on the deal, passed and lost) | no deck |
 | `run_on` | Stage S41: the most months Next month runs while they have nothing to tell; 1 runs one month a press ([A whole term, played again](#a-whole-term-played-again-stage-s41)) | 1 |
 | `plates` | Stage S18.3: a table from a question's name, or `election`, `election_lost`, `term`, to the plate at the head of its sheet: a pictogram's name, or `{ icon, tone, beside }` (`tone` one of ochre, blue, brick, sage, ink, all drawn in the main green; `beside` smaller pictograms either side) ([Plates](#plates-stage-s183)) | a plain plate |
 
@@ -1413,7 +1439,7 @@ noted; an item whose name the model lacks is skipped.
 | `hide` | Levers the player does not hold on the board (the UK hides Scotland's own income tax rates) | none |
 | `approval_good`, `approval_bad` | Stage S14.1: the approval (a fraction) from which a group's gauge is green, and below which it is red; slate blue between | 0.38, 0.28 |
 | `situations` | Stage S15.1: a table from a situation's name to the row (or catalogue name) of the indicator it belongs to ([Situations](#situations)) | each situation's first input on the board |
-| `situation_figures` | Stage S41: a table from a situation's name to rows `[label, value, kind]` shown on its card under the trigger line; `kind` is `share` (a change in points of GDP), `approval` (signed points, red when it costs), `chance` (a per cent) | none |
+| `situation_figures` | Stage S41: a table from a situation's name to rows `[label, value, kind]` shown on its card under the trigger line; `kind` is `share` (a change in points of GDP), `approval` (signed points, red when it costs), `chance` (a per cent); stage S43.3: `month` (a month of the game, "March 2019"), `count` (a whole number), `seats` (signed, red below nought) | none |
 | `also` | Stage S15.1: a table from any name (a situation's, a policy's key, a row) to a list of other words search finds it by; `also = [...]` on a policy, an indicator or a group entry does the same for that item (by its key, row and levers). The UK gives none | none |
 | `stances` | Stage S15.3: Parliament's scales, a list of tables: `row` (a national value, nought at the start), `label`, `low` and `high` (the ends' words), and optionally `low_group` and `high_group` (the keys of the groups at each end, which the scales name with their approval and whose popups say they read this stance) | none: no scales |
 | `places` | Stage S15.3: Parliament's "Approval by place", a list of tables: `label`, `row` (approval), `share`, and optionally `note` (said in place of an approval of nought). The UK lists the seven regions that left the ring | none |

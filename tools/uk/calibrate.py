@@ -671,7 +671,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         import group_laws
         (out_dir / "group_laws.toml").write_text(group_laws.write(out_dir), encoding="utf-8", newline="\n")
     # Stage S43.2: 2017 has the cabinet and the party, for either side (player_bloc); the deck of
-    # questions is 2025's alone for now (docs/S43-PLAN.md, S43.5).
+    # questions is 2025's alone for now (docs/S43-PLAN.md, S43.5). Stage S43.3: 2017 has Brexit instead.
     mods = people and year in (STOCKS_YEAR, "2017")
     if mods:  # Stage S35: the cabinet, a mod the game adds (tools/uk/cabinet.py)
         import cabinet
@@ -691,6 +691,12 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         (out_dir / "events").mkdir(parents=True, exist_ok=True)
         (out_dir / "events" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
         (out_dir / "events" / "events.toml").write_text(events_toml, encoding="utf-8", newline="\n")
+    if mods and year == "2017":  # Stage S43.3: Brexit as a deck of dated questions (tools/uk/brexit.py)
+        import brexit
+        mod, brexit_toml = brexit.write(out_dir)
+        (out_dir / "brexit").mkdir(parents=True, exist_ok=True)
+        (out_dir / "brexit" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
+        (out_dir / "brexit" / "brexit.toml").write_text(brexit_toml, encoding="utf-8", newline="\n")
     if people and year != STOCKS_YEAR:
         # Stage S43.1: the calendar month, for questions and events dated in the year.
         with open(out_dir / "emissions.toml", "a", encoding="utf-8", newline="\n") as handle:

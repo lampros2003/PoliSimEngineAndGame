@@ -254,7 +254,8 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 	_grid.columns = 1 + columns.size()
 	# The answers' words keep one width whatever the figures, so nothing moves when they come.
 	var column := Palette.em(FIGURE_WIDTH)  # stage S29: a column in ems
-	var wide := _width - _most() * (column + GAP)
+	# Stage S43.3: more columns than the most (a sheet with many stated figures) narrow the words.
+	var wide := _width - maxi(_most(), columns.size()) * (column + GAP)
 	var head := Palette.caps(heading_text)
 	head.name = "heading"
 	head.size_flags_vertical = Control.SIZE_SHRINK_END

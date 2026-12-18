@@ -30,6 +30,7 @@ GROUPS = [
     ["test_generated", "test_break_files"],
     ["test_uk", "test_uk2017", "test_policies"],
     ["test_deck_balance"],  # stage S40: plays many terms, the careful ones looking ahead; on its own
+    ["test_brexit"],  # stage S43.3: 32 terms of 2017 and every answer forced, about two minutes; on its own
 ]
 
 

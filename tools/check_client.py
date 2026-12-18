@@ -277,6 +277,12 @@ def all_checks() -> list[tuple[str, object]]:
     # Stage S36: the party's base: the Parliament sheet's block, rebels on a bill, the warning, the challenge.
     checks.append(("party_check", plain("party_check", UK + REST)))
     checks.append(("events_check", plain("events_check", UK)))  # stage S38
+    # Stage S43.3: Brexit and the dated questions of 2017 to 2019: every question on the Conservative
+    # side, the rounds of Brexit on Labour's (the other questions differ there only in the party's figure).
+    checks.append(("brexit_check 2017_conservative", plain("brexit_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
+    checks.append(("brexit_check 2017_labour", plain("brexit_check", [
+        "--scenario=models/uk2017/scenarios/2017_labour.toml",
+        "--questions=talks_open,money_border,transition,future_plan,final_text,deal_vote,crossroads,deadline,future_talks,repair_talks,transition_ends"])))
     checks.append(("budget_dump", budget_check))
     # Stage S14.1: the speed budget, measured and asserted. Run last and alone.
     checks.append(("perf_check", plain("perf_check", UK)))

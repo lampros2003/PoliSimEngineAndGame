@@ -14,6 +14,7 @@ extends SceneTree
 ## --draft (below). For a person to look at; needs a
 ## display. Godot's --resolution WxH before --path sets the window size.
 ## Stage S43.2: --choose=N, on the start screen, picks the Nth scenario of its list (from 0).
+## Stage S43.3: --answers=NAME:K,NAME:K answers those questions with answer K (others with the first).
 
 var main: Control
 
@@ -37,7 +38,7 @@ func _initialize() -> void:
 			if args.has("dilemma"):
 				break
 			for d in main.unanswered_dilemmas():
-				main.answer_dilemma(str(d["name"]), 1)
+				main.answer_dilemma(str(d["name"]), _answer_for(str(d["name"]), str(args.get("answers", ""))))
 			await _settle()
 		main.advance(months - before)
 		await _settle()
@@ -138,3 +139,11 @@ func _settle() -> void:
 		await process_frame
 	for i in 4:
 		await process_frame
+
+
+## Stage S43.3: the answer --answers gives a question, else the first.
+static func _answer_for(name: String, given: String) -> int:
+	for pair in given.split(",", false):
+		if pair.get_slice(":", 0) == name:
+			return int(pair.get_slice(":", 1))
+	return 1
