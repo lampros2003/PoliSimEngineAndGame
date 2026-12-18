@@ -1,0 +1,534 @@
+# Stage S43: the UK from the June 2017 election
+
+Written from a planning pass on 2026-12-18 and the owner's answers the same day. Each
+sub-stage gets its own section here when it is built.
+
+## The owner's decisions (2026-12-18)
+
+- The game starts at the June 2017 election. The player picks the Conservatives or Labour,
+  then a wing of that party, and handles Brexit from that side.
+- The opening election has a set result: the real one for the Conservatives, a set swing for
+  Labour.
+- Brexit can be stopped only by a second referendum after a deal is voted down. It is very
+  hard: close to impossible for the Conservatives, realistic only for Labour's moderate wing.
+- The whole term is played. An election around 2019 is very likely but is not fixed: it
+  comes from a hung Parliament, lost votes, or the player calling one.
+- Every party keeps its real name. People have invented names. No party emblems.
+- Real later shocks (the pandemic, the war in Ukraine) come at their real time, or a little
+  earlier or later if the player ticks an option. The events of 2017 to 2019 are built first.
+- The 2025 game stays as it is.
+
+## 0. The decision and the shape of the build
+
+The owner's decision: the UK game starts at the general election of 8 June 2017. The player
+leads the Conservatives or Labour, picks a wing inside that party, and governs through Brexit.
+People are invented; parties keep their real names. The pandemic, the war in Ukraine and the
+energy price jump come at their real dates, or a little earlier or later when the player ticks
+"shifted timing". The years 2017 to 2019 are built first.
+
+The shape proposed here:
+
+- **A second model tree, `models/uk2017/`**, written by the same generators in `tools/uk/` with
+  `--base-year 2017 --out models/uk2017`. The generators already take `--base-year` and `--out`
+  (`calibrate.py`); the hindcast already calls `calibrate.derive(year)` for every year from 2004,
+  so the economy's 2017 derivation runs in CI today. What does not yet work for 2017 is the gate in
+  `calibrate.write_model`: `people = year == STOCKS_YEAR`. The people, industries, households and
+  voters are built only for 2024. Most of the work is lifting that gate.
+- **The game opens on election night.** The model's first month is the Parliament of 2015 (a
+  Conservative majority of 330), dated May 2017. The first month run is the election. Its result
+  depends on the side chosen. This uses the election machinery that exists (`election_now`,
+  `would_govern`, election night in the client) and needs no new engine feature.
+- **Brexit is a mod, `models/uk2017/brexit/`**, written by a new `tools/uk/brexit.py`, added by
+  the 2017 scenarios the way `cabinet/`, `party/` and `events/` are. The 2025 model never sees it.
+- **No engine change is planned.** Section 3 explains why the deal vote is counted in the model.
+
+## 1. Data: every input, and its 2017 values
+
+The base month is one twelfth of a calendar year. For 2017 that is about July 2017, a month
+after the election. That fits.
+
+| Input (file or dataset in `tools/uk/sources.toml`) | Used for | 2017 values from the same source? | Where |
+|---|---|---|---|
+| `ukea`, `qna`, `pusf`, `lms` (ONS) into `data/annual.csv`, `quarterly.csv` | National accounts, public finances, labour market | Yes, already held: 1995 to 2025 | Same files. 2017: GDP £2,102bn, borrowing £56.2bn (2.7% of GDP), net debt £1,746bn (83%), unemployment 4.4%, saving ratio 5.6% |
+| `bankrate`, `giltyield` (Bank of England IUMABEDR, IUMAMNPY) | Bank Rate, gilt yield | Yes, already held | 2017 average 0.29% and 1.24%; June 2017 Bank Rate 0.25% |
+| `mye24` (ONS mid-2024 population) | People by region, sex and age; births, deaths, migration | Yes | ONS, "Population estimates for the UK ... mid-2017" (June 2018), with its components of change; or the "MYE detailed time series" |
+| `lifetables` (ONS national life tables) | Deaths | Yes | ONS national life tables, 2015-2017 edition |
+| `iot2023` (ONS input-output analytical tables) | 15 industries | Yes, to be confirmed by fetch | ONS UK input-output analytical tables, 2017 edition (2016 edition if 2017 is missing). The shares move slowly, so the 2023 shares are a fair stand-in for a first stage |
+| `households2025` (ONS families and households) | Households by type | Yes | ONS, "Families and households in the UK: 2017" |
+| `ashe3`, `ashe6` (ONS ASHE tables 3 and 6) | Pay by region, sex, age | Yes | ASHE 2017 revised tables 3 and 6 |
+| `ge2024`, `ge2024parties` (UK Parliament election results) | Seats, shares by constituency, intercepts | Yes, already in `sources.toml` as `ge2017` | electionresults.parliament.uk, general election 3 (2017), candidacies and political parties. 650 seats on the 2010 boundaries; region names are in the file |
+| `census_age_pcon`, `census_work_pcon` | Only a check in `elections.py` | Not needed | Census 2011 by 2010 constituency is on Nomis if wanted |
+| `aps_regions` (APS via Nomis) | Employment by region | Yes, already fetched for 2017-06 in `aps_history` | Same Nomis query, `time=2017-06` |
+| `trade_partners` (ONS total trade, all countries) | Trade by partner | Probably not from that dataset (it may start in 2016 on another basis) | ONS Pink Book 2018, chapter 9, trade by partner for 2017 |
+| `workforce_jobs` (ONS JOBS02) | Jobs by industry | Yes | Same file holds 2017's quarters |
+| `pesa2025_ch5` (HM Treasury PESA) | Spending by function | Yes | PESA 2018 (or 2019) chapter 5 tables, 2017-18 outturn |
+| `emissions_ghg` (ONS atmospheric emissions) | Emissions by industry | Yes | Same file, 1990 to 2024 |
+| `nhs_rtt` (NHS England RTT) | Waiting list | Yes, already held from 2007 | June 2017: 4.01 million waiting |
+| `ge2010` to `ge2019`, `rhdi_regions`, `aps_history` | The fit of voters' reactions | Unchanged | Fitting a parameter on later elections is fair; it does not tell the player what happens |
+| `segments.toml` (More in Common, 2025) | Six belief groups | Earlier edition exists | More in Common, "Britain's Choice" (2020), the first seven-segment study. Sizes differ by a point or two |
+| Shares set by hand in `voters.py` (car owners NTS 2024, smokers APS 2024, public sector employment Dec 2024, union members 2024, farm workers 2024) | Group membership | Yes, each has a 2017 edition | NTS 2017; ONS adult smoking 2017 (15.1%); ONS public sector employment June 2017 (about 5.4 million); BEIS trade union membership 2017 (about 6.2 million, 23%); Defra agriculture in the UK 2017 |
+| Statistics' base values in `policies.toml`, `statistics.toml`, `situations.toml` | Crime, homes built, homelessness, net migration, healthy life, smoking, alcohol deaths, prisoners, electric cars, rents, house prices, energy bills, strike days, farm incomes, R&D, air pollution | Yes, each from the same publisher's series | CSEW year to March 2018; MHCLG net additional dwellings 2016-17; MHCLG temporary accommodation at 30 September 2017; ONS long-term international migration, year to June 2017; ONS healthy life expectancy 2015-17; ONS alcohol-specific deaths 2017; MoJ population bulletin June 2017; SMMT 2017; ONS private rents index and UK HPI 2017; Ofgem typical bill 2017; ONS labour disputes 2017; Defra farm business income 2017-18; ONS GERD 2017; Defra PM2.5 2017 |
+| New for Brexit | Leave and Remain voters by voter type | Partly | Electoral Commission referendum results by counting area (region totals, 52/48). Age and income gradients only from published polls (YouGov and Lord Ashcroft post-vote polls). No open voter-level data |
+
+What cannot be had:
+
+- Leave and Remain by voter type is an estimate: region totals are exact, the age and income
+  shapes are poll tables. The British Election Study would do better but needs permission
+  (an open decision since S5).
+- Net migration for 2017 was revised by ONS after 2019. One series must be chosen and named.
+- The 2017 tax credits and legacy benefits are not in the household rules (section 2).
+- Monthly trade by EU partner on today's basis for 2017.
+
+**The hindcast as a check.** `models/uk/hindcast/results.csv` holds run B for 2017 to 2019:
+GDP within 2.3% of outturn, unemployment 4.2 / 4.2 / 4.3 against 4.4 / 4.1 / 3.8, borrowing 1.1 to
+2.6 points of GDP too high (debt interest, no Bank of England in the hindcast). A 2017-base run
+with history's policy and no Brexit effect should do at least as well for 2018 and 2019 over the
+same bands (GDP within 5%, unemployment within 1.5 points, borrowing within 2 points). That is
+the first stage's main check.
+
+## 2. What is tied to 2025, and the 2017 value
+
+| Tied to 2025 | Where | 2017 value or how to get it |
+|---|---|---|
+| Base year 2024; people, industries, households only for 2024 | `calibrate.py` `DEFAULT_BASE`, `STOCKS_YEAR`, `people = year == STOCKS_YEAR` | A per-year sources table; each generator takes the year |
+| Start date January 2025, term 60, election July 2029 | scenario `[play] start`, `term`; `voters.py` `parliament_months`, `months_in_office = 6` | Start `2017-05` (the 2015 Parliament), first run month is the June 2017 election. Next election under the Fixed-term Parliaments Act: 5 May 2022, so the term is 59 months after the election. Conservatives in office since May 2010: 85 months at the election |
+| Calendar month read as `mod(months_elapsed, 12)` (January = 0) | `events.py` (conference in September, heatwave in summer), dilemmas fixed months (defence summit month 17, fuel protests and small boats from January 2028) | A var `calendar_month` from a param `start_month`; every dated start reads it |
+| Opening stocks (end 2024), scaled by GDP for other years | `assumptions.toml` `[stocks]` | Scaling holds as a first step. Mortgage stock £1.65tn to about £1.36tn and effective mortgage rate 3.8% to about 2.5% (Bank of England); gilts held by the Bank via reserves £560bn to about £435bn (Asset Purchase Facility) |
+| Bank Rate 4.75%, gilt yield 4.2%, neutral rate solved at the base month | `finances.toml`, `assumptions.toml` | 0.25% and about 1.0 to 1.3%. The rule's neutral rate comes out near −1% at 2017's inflation (about 2.9%) and unemployment; this is fine arithmetically. The floor of 0.1% stays. Rises in history: 0.5% in November 2017, 0.75% in August 2018 |
+| Income tax and NI rates and thresholds 2024-25 | `make_rules.py`, `households/rules.toml` | 2017-18: personal allowance £11,500; higher rate from £45,000 (Scotland £43,000; Scotland's five bands start in April 2018); additional rate 45% above £150,000; employee NI 12% and 2% from £157 to £866 a week; employer 13.8% above £157 |
+| Universal Credit as the only means-tested benefit | `make_rules.py` | In 2017 most claimants were on legacy benefits and tax credits; Universal Credit had about 600,000 claimants. Proposal: keep one means test with 2017-18 Universal Credit amounts (single 25+ £317.82 a month, couple £498.89, child £277.08 then £231.67, taper 63% from April 2017, two-child limit from April 2017), labelled "Means-tested benefits", its total scaled to 2017-18 spending on Universal Credit and the benefits it replaces. A rollout share is left out as needless detail |
+| Child Benefit, State Pension 2024-25 | rules, `households.py` | £20.70 and £13.70 a week; new State Pension £159.55, basic £122.30. Benefit freeze 2016 to 2020 |
+| Household pay and pensions in 2024 pounds | `households.csv` | First stage: carry the 2024 records back (pay by the ratio of average weekly earnings, pensions by the State Pension ratio, weights raked to 2017's margins). Later stage: rebuild from 2017 tables |
+| Corporation tax 25%, VAT 20% | `assumptions.toml` `[statutory]` already dated | 19% from April 2017; VAT 20% |
+| Policy settings (2024 defaults) | `template/policies.toml`, `emissions.toml` | Visa threshold £30,000; fuel duty 57.95p; tuition fee cap £9,250; prescription charge £8.60; sugar levy not in force (from April 2018; announced); petrol and diesel ban year 2040 (announced July 2017); plug-in car grant £4,500 (in force); bus fare cap none; free childcare 30 hours from September 2017; winter fuel payment universal; strike limits: Trade Union Act 2016 in force; onshore wind effectively blocked in England; carbon price: EU ETS plus carbon price support (£18 a tonne on power); energy bill help none (a price cap became law in 2018) |
+| Benefits bill, transfers abroad (includes EU payments) | `calibration.toml` | From 2017's accounts by `derive`. The EU contribution (about £9bn net a year) should be split out as its own line, since Brexit moves it |
+| "Its 2024 setting" as the zero of group reactions and stances | `group_laws.py`, `beliefs.py`, `party_base.py` (places "from the 2024 laws"), cards' "2024" mark | Becomes "the setting at the start" everywhere; the words come from a fill, not a literal |
+| Situations' thresholds named in 2024 terms | `template/situations.toml`, `statistics.toml` | Most are already "% above the start". The fixed ones: record waiting list 7.77m (Sept 2023); debt "97% at the start". For 2017: relative to the start, and the record taken as the highest to date |
+| Statistics' starting values | `policies.toml` params (`crime_2024` 9.2m, homes 221,070, healthy life 60.8), `statistics.toml` (126,040 in temporary accommodation) | The 2017 series in section 1. Rename `*_2024` params to `*_start` |
+| Seats, shares, governing, positions | `politics/*.csv` from `ge2024` | 2017 result (GB shares: Conservative 42.4%, Labour 40.0%, Liberal Democrat 7.4%, SNP 3.0% UK, UKIP 1.8%, Green 1.6%; seats 317, 262, 35 SNP, 12 Liberal Democrat, 10 DUP, 7 Sinn Féin, 4 Plaid Cymru, 1 Green, 1 Speaker, 1 independent). Intercepts refitted to 2017 regional shares. Positions on the left-right axis: Labour further left in 2017 (judgement, about −0.6) |
+| Age effects | `voters.py` | 2017's age gradient was the steepest on record (Labour led among under-35s by about 40 points). A judgement, re-sized |
+| The player's party hard-coded as `centre_left` | about 15 formulas: `politics.toml` (`own_support`, `player_governs`, `own_slope*`, scandals), `party_base.py` `PLAYER`, `cabinet.toml`, `events.toml` scandal starts | A param `player_bloc` (a whole number), read as `sum(select(coord(bloc) == player_bloc, x, 0.0), bloc)`. Adding zeros is exact, so the 2025 hashes should not move. A golden check proves it |
+| Balance tuning for 2025 | scenario `[params]` `vote_wear_effect = -0.022`, pledges' targets, question sizes | Re-measured on the 2017 scenarios (`strategies.py`) |
+| Pledges' starting values and targets | `pledges.py` | Re-measured for 2017, and Brexit pledges added |
+| Bloc labels "Centre-left" and so on | `politics.toml` `[dim.bloc]` labels, `elections.py` ("the game shows blocs, not parties") | Real party names, by the owner's word. This reverses the decision of 2026-11-14 ("descriptive blocs, not real parties"); `docs/DECISIONS.md` should say so |
+| Northern Ireland as one bloc of 18 | `elections.py` | In 2017 that is DUP 10, Sinn Féin 7 (who do not take their seats), 1 independent. Proposal: the bloc is the DUP; Sinn Féin and the independent go to "Others". The majority line stays 326 of 650 (in truth about 322). The Conservatives with the DUP hold 327, which passes |
+| EU membership | `trade.toml` (`trade_barrier_eu` 0), migration, transfers abroad | At the start the UK is a member; the barrier is 0, free movement holds, EU payments flow. Brexit moves each (section 3) |
+
+## 3. Brexit as a system
+
+The aim: Brexit is the centre of the term, every few months asks for a decision, and each choice
+costs something. Smallest model that does it:
+
+### 3.1 New state (all in the `brexit` mod)
+
+| Element | Kind | What it is |
+|---|---|---|
+| `brexit_line` | Player lever, five levels, not a bill | The government's aim, on a line: 0 "Stay in the single market and customs union", 1 "A customs union", 2 "A close partnership", 3 "A free trade deal", 4 "Ready to leave with no deal". A change costs political capital (stated), moves the party's wings, the cabinet and the Leave and Remain groups. It is not voted on: a government's aim is not a bill |
+| `exit_month` | State, a month number | 21 at the start (29 March 2019 counted from June 2017). An extension adds months |
+| `talks_stage` | State, 0 to 6 | Which round of talks the next question opens: opening terms, money and the border, transition, the future, the final text, ratification, after exit |
+| `deal_place` | State, 0 to 4, real | Where the agreed text sits on the line. Each round's answer moves it toward or away from `brexit_line` |
+| `backstop` | State, true or false | Whether the text holds a border guarantee for Northern Ireland. It costs the DUP's confidence |
+| `partner_confidence` | State, 0 to 100 | The supply partner's trust (DUP for a Conservative government; SNP and Liberal Democrats for Labour). Below a line the partner stops counting as governing, and votes as its place says |
+| `brexit_stage` | State | 0 member (Article 50 running), 1 left with a deal and in transition (to month 42, December 2020), 2 left with no deal, 3 future relationship in force, 4 stayed (only through a second referendum; open question 2) |
+| `brexit_uncertainty` | Var, 0 to 1 | Higher as exit day nears with no ratified deal, and higher as the line nears no deal. It drives investment and the pound |
+| `sterling` | State, index 1 at the start | Falls with uncertainty and on a no-deal exit; recovers on a deal |
+| Situation "Exit day" | Situation with figures (S41's `situation_figures`) | Always on while a member. Its figures: months to exit day, the deal's place, the whip count. This puts the clock beside the election without new client code |
+
+### 3.2 Talks as dated questions with deadlines
+
+Each round is a dilemma with a start at a fixed month (by `calendar_month`) and a deadline. Answers:
+hold the line (no movement, talks slip a month, uncertainty up), give ground (the deal moves
+toward the EU's offer, which costs the wings that want it harder), or walk away (round ends with
+no progress; no-deal odds up; the hard wing pleased). Each answer states its party, loyalty,
+capital and partner figures, as the S38 deck already does. Rounds:
+
+1. Opening terms, June 2017: accept the EU's order of talks (money and border first), or insist on
+   talking trade at once.
+2. Money and the border, by December 2017: pay the settlement (£35bn to £39bn over years, stated),
+   accept the border guarantee, or refuse.
+3. Transition, March 2018: accept 21 months under EU rules, ask for less, or none.
+4. The future, July 2018: set out the plan at the line's level. Cabinet ministers on the far side
+   may resign (the cabinet's resignation rule, fed by a Brexit side on each minister).
+5. The final text, November 2018: sign it, or reopen it (costs a month and partner confidence).
+6. Ratification: the Commons vote (3.3), from December 2018 to exit day.
+7. If no deal is ratified by `exit_month`: ask for an extension (three or seven months; exit day
+   moves; Leave voters angrier), leave with no deal, or, if the open question allows, a second
+   referendum.
+
+### 3.3 The Commons vote on the deal
+
+The engine's bill vote counts only direction from the leader's place
+(`docs/spec/06-model-format-1.md`, Bills, rule 3): a bloc to the leader's left backs any move left.
+A Brexit deal was beaten by both ends at once, so that rule cannot count it. The proposal counts
+the vote in the model, from the same seats and the same rebel idea:
+
+- Voters in the count: each bloc, and each of the governing party's three wings (section 4), with
+  its seats (the party's seats times the wing's share).
+- A wing or bloc backs the deal when `abs(deal_place − place) <= tolerance`. Tolerance is wider for
+  your own wings when party standing is high, wider for the partner when its confidence is high,
+  and narrow for the opposition (it votes on the government's record as well as the text).
+- The sheet shows the count before the vote: "Ayes 290, Noes 340". It is a plain sum, so showing it
+  breaks no S39 rule (no roll). Answers: put it now, delay a month, give the partner money
+  (£1bn for Northern Ireland, stated), move the text toward one wing (the other wing loses
+  tolerance), or a free vote.
+- A lost vote: capital lost, standing down, a no-confidence motion question in the next month
+  (the existing leadership challenge rules carry it).
+- Ordinary laws that Brexit touches (visa threshold, EU trade barriers, payments abroad) stay on the
+  engine's bill vote as now.
+
+### 3.4 Effects (sizes are judgements held to published ranges)
+
+| Effect | Through | Size and anchor |
+|---|---|---|
+| Trade | `trade_barrier_eu`, phased in from exit (or the end of transition) over about three years | 0, 0.02, 0.04, 0.07, 0.10 by line. Long-run GDP loss held to HM Government's November 2018 analysis (about −4% close, −7% free trade, −9% no deal, over 15 years) and the OBR's 4% productivity loss for a trade deal |
+| Investment | the existing business investment input, times `1 − k * brexit_uncertainty` | Bank of England Decision Maker Panel and Bloom et al.: investment about 11% lower by 2019 than without the referendum |
+| The pound and prices | new term in `prices.toml`: consumer prices follow `1/sterling` with pass-through about 0.3 over a year | A no-deal exit: a further 10% to 25% fall (Bank of England's November 2018 scenarios) |
+| Migration | net migration from the EU falls when free movement ends (line 1 to 4, at the end of transition, or at once on no deal) | EU net migration about 100,000 in the year to June 2017 |
+| EU payments | the EU line of transfers abroad stops at exit (lines 2 to 4) or falls; the settlement is paid over years on a deal | About £9bn net a year; settlement £35bn to £39bn |
+| Voters | `government_standing` for Leave and Remain voters, by line and by stage | Leave voters reward delivery by exit day and a harder line; Remain voters reward a softer line and a second vote. Delay costs Leave voters most |
+
+### 3.5 Existing parts that carry it
+
+| Part | Carries |
+|---|---|
+| Dilemmas with dated starts, stated figures, `_room` | Every talks round, the vote, the extension |
+| The S38 events deck and its pace | Keeps non-Brexit questions from crowding a Brexit month (the deck already waits on `_room`) |
+| Party standing, base groups, challenge | Wings' anger, a confidence vote after a lost deal |
+| Rebels (engine) | Brexit-linked laws; the wings feed three rebel entries per lever |
+| Cabinet loyalty and resignation | Ministers resign over the plan (a Brexit side added to each minister) |
+| Pledges | "Leave by exit day", "Keep a customs union", "A vote on the final deal", "Net migration under 100,000" |
+| Political capital | The cost of moving the line, of delays, of buying votes |
+| Trade barriers, net migration, investment input, transfers abroad | The economic effects |
+| Situations with figures | The exit clock |
+
+New: the `brexit` mod (about ten states and vars, seven dilemmas), two voter groups (Leave, Remain),
+the `sterling` term in prices, `calendar_month`, `player_bloc`, a "Brexit" area on the board with
+the line lever and four indicators (months to exit, the pound, EU trade, EU net migration).
+
+## 4. Choosing a side
+
+### 4.1 Both sides govern, fairly
+
+The game opens before the election (May 2017, the 2015 Parliament). The first month is the
+election. A param `side_swing` adds utility to the player's party and takes it from the other
+before the vote, so the projection gives:
+
+- **Conservatives**: swing 0, the real result: 317 seats, nine short; the DUP's ten make 327. The
+  formation rule picks the nearest blocs by position; with the DUP as the Northern Ireland bloc
+  (section 2) the result is the real one. A start question: the supply deal (£1bn for Northern
+  Ireland, or less and a weaker partner).
+- **Labour**: a swing of about 2.5 points from Conservative to Labour, by proportional swing on the
+  2017 constituency shares. Labour becomes the largest party (roughly 290 to 300 seats, to be
+  measured) and governs with supply from the SNP and the Liberal Democrats. Time in office starts
+  at nought, as for a new government. A start question: the terms of supply (a second referendum
+  promise for the Liberal Democrats, money for Scotland for the SNP).
+
+Both start without a majority of their own. That keeps the start fair and puts the Commons in
+play. Recommended first: the two results fixed (identical every game). Later, if wanted, the swing
+can be drawn from the seed within a narrow band (open question 1).
+
+Two scenario files, `2017_conservative.toml` and `2017_labour.toml`, one `[play] from` the other,
+each with `[params] player_bloc` and `side_swing`. The start screen already lists scenarios; its
+choice reads "Conservatives" and "Labour". The wing is chosen on a sheet after the election, by
+the same path as pledges (the game sets a param when it starts).
+
+### 4.2 Wings (three in each party)
+
+Seat shares are judgements of the 2017 Parliament. Places are on the Brexit line (0 to 4) and on
+the existing "State or market" stance (clear moves; positive is toward the state).
+
+| Party | Wing | Beliefs | Brexit place | State or market | Seats share |
+|---|---|---|---|---|---|
+| Conservative | One Nation | Stay close to Europe; careful with public money; protect services | 1 | 0 | 0.25 |
+| Conservative | Mainstream | Deliver a deal and keep the party together; sound money | 2.5 | −1 | 0.50 |
+| Conservative | Brexiteers | A clean break; free trade with the world; lower taxes and less rule | 4 | −2 | 0.25 |
+| Labour | Socialist left | Public ownership, more spending; respect the vote with a customs union | 1.5 | 3 | 0.15 |
+| Labour | Moderates | Stay as close as possible; a public vote on the deal; careful on tax | 0.5 | 1 | 0.70 |
+| Labour | Heartland | Respect the result in Leave seats; tougher on migration; jobs first | 2.5 | 2 | 0.15 |
+
+What a wing changes:
+
+| Thing | How |
+|---|---|
+| Party places | The leadership's places are the chosen wing's. Rebels come from the other two wings, each with its own place and seats (three `rebels` entries per lever; the engine sums them). Your own wing rebels at a quarter of the rate |
+| Base | Each wing adds one group to the party's base: Brexiteers and Heartland add Leave voters; One Nation and Moderates add Remain voters; Mainstream adds pensioners; Socialist left adds the young |
+| Pledges offered | Eight offered as now, three of them the wing's own (for example Brexiteers: "Leave by exit day", "Net migration under 100,000"; Moderates: "A vote on the final deal") |
+| Cabinet | The starting cabinet holds four of your wing and three from the others. Ministers from other wings start less loyal |
+| The deal vote | The wings' places and tolerances (3.3) |
+| Brexit cap on rebels | `rebels_most` stays a third for ordinary laws. The deal vote counts in the model, where the largest real rebellion (118 of 317 in January 2019, 37%) fits |
+
+## 5. Anonymising
+
+Names today:
+
+- Thirteen invented ministers in `tools/uk/cabinet.py` (`MINISTERS`: Helen Marsh, David Okafor and
+  others). They stay with the 2025 game.
+- Candidates' names are dropped by `elections.py` and `history.py` (only votes are kept).
+- The Leader of the Opposition of S39 was removed in S40; no other person is named in play.
+- Real names appear only in sources cited in `models/uk/POLICIES.md`.
+
+Needed for 2017: two casts of about fifteen each (seven posts plus a Brexit Secretary, and back
+benchers), for the Conservatives and for Labour.
+
+The rule:
+
+- Use roles in place of names wherever a role is enough: "the EU's negotiator", "the DUP's leader",
+  "the Leader of the Opposition", "the Chancellor". Only people the player hires, keeps or loses get
+  names.
+- An invented name is a first name common among people born 1950 to 1985 and a common British
+  surname, with a mix that looks like today's Commons.
+- No name may match any MP who sat from 1997 to 2024, any peer, or any well-known figure of the
+  period. `cabinet.py` checks its names against a stop list of surnames of the period's leading
+  politicians (May, Corbyn, Johnson, Davis, Gove, Hammond, Rudd, Javid, McDonnell, Starmer, Abbott,
+  Thornberry, Foster, Sturgeon, Farage and so on), and a test checks first name and surname pairs
+  against the Commons members list when it is in the download cache (not committed).
+- Parties keep their real names. Party leaders are never named: the player is "you", others are
+  roles.
+
+## 6. Dated shocks
+
+### 6.1 2017 to 2019 (built first)
+
+Each fits a question or a situation. Dates are real; the game puts each in its month.
+
+| Date | Event | In the game |
+|---|---|---|
+| 8 Jun 2017 | General election | The opening month (election night) |
+| 14 Jun 2017 | A fatal tower block fire | July 2017 question: pay to replace unsafe cladding, make owners pay, or an inquiry first |
+| 19 Jun 2017 | Brexit talks open | Talks round 1 |
+| 26 Jun 2017 | Supply deal with the DUP | The Conservative start question |
+| Sep 2017 | Offer of a transition and payments during it | Talks round 3 brought forward as an option |
+| Oct 2017 | Row over the Universal Credit rollout and its six-week wait | Question: pause the rollout, shorten the wait, or hold course |
+| Nov 2017 | First rise in Bank Rate in ten years | The model's own Bank Rate; a report line |
+| Nov 2017 | Budget: stamp duty cut for first-time buyers | Question at the Budget |
+| 8 Dec 2017 | Money, citizens and the Irish border agreed in principle | Talks round 2 deadline |
+| 15 Jan 2018 | A large government contractor collapses | Question: rescue its contracts, take them in house, or let them go |
+| 4 Mar 2018 | A nerve agent attack in an English city | Question: expel diplomats and sanctions, or a measured reply |
+| 19 Mar 2018 | Transition agreed | Talks round 3 deadline |
+| Apr 2018 | Long-settled migrants wrongly treated as illegal | A scandal for the Home Secretary (the scandal rules) |
+| Jun 2018 | The NHS's 70th birthday and a five-year funding offer | Question: a large settlement, a smaller one, or none |
+| 25 Jun 2018 | The vote on a third runway at Heathrow | Question: back it, delay it, or drop it |
+| 6 Jul 2018 | Cabinet agrees a plan for the future; two senior ministers resign | Talks round 4 |
+| Sep 2018 | EU leaders reject the plan at a summit | Talks round 4 follow-up |
+| 29 Oct 2018 | Budget: the end of austerity declared | Question at the Budget |
+| 14 Nov 2018 | The final text agreed; more resignations | Talks round 5 |
+| 12 Dec 2018 | Confidence vote in the party leader | The party challenge, if standing is low |
+| 15 Jan 2019 | First Commons vote on the deal (lost by 230) | The vote (3.3) |
+| 16 Jan 2019 | No-confidence motion in the government | Follows a lost vote |
+| 18 Feb 2019 | MPs leave both main parties to form a new group | Question or event: seats move to "Others", more if standing is low |
+| 29 Mar 2019 | The original exit day | `exit_month` |
+| Apr 2019 | Climate protests; Parliament declares a climate emergency (May) | Question: a net zero target for 2050 |
+| 23 May 2019 | European Parliament elections, if still a member | Situation: a protest party tops the poll; standing down |
+| Aug 2019 | A prorogation of Parliament | Question, only after an extension: suspend Parliament to force exit day |
+| 31 Oct 2019 | The second exit day | An extension's end |
+| 12 Dec 2019 | Early general election | Question from mid-2019: call an early election (needs two thirds, or a short law) |
+
+Existing 2025 questions that need a date or a change: the defence summit (NATO, July 2018 in
+Brussels), small boats (crossings rose from late 2018), fuel protests (none in this period; off),
+energy prices jump (the real one is in 2021 and 2022: section 6.2), the bank in trouble and the
+gilt crisis (keep as chance), the steelworks (a real case in 2019).
+
+### 6.2 Later (a later stage)
+
+| Date | Event | In the game |
+|---|---|---|
+| 31 Jan 2020 | Exit with a deal, in history | Only if the game's Brexit is still open |
+| Jan to Mar 2020 | A new virus abroad; then lockdown from 23 March | Warning two months ahead; then a question: lockdown and a job retention scheme (furlough as a lever), or keep open. Output falls by about a fifth in a quarter at worst (2020 Q2: −19%) |
+| 31 Dec 2020 | End of transition | Trade barriers start, if a deal |
+| Sep 2021 | Gas prices jump; energy suppliers fail | Warning, then the existing energy question resized |
+| 24 Feb 2022 | Russia invades Ukraine | Question: sanctions and aid; energy prices rise further; inflation peaks above 10% |
+| May 2022 | Next election due | The term's end |
+
+The pandemic and the war fall inside the first term (the term runs to May 2022). Until they are
+built, months after March 2020 play without them (open question 3).
+
+### 6.3 The "shifted timing" tick
+
+- A tick on the start screen: "Shifted timing". It sets a param, as pledges do.
+- Each later shock has its own random stream. In the first month, with the tick on, each draws a
+  shift once: the pandemic within four months either way, the gas price jump and the invasion
+  within three. With the tick off, each comes in its real month.
+- Brexit's dates are not shifted: they are set by law and by the player.
+- Each shock is announced one or two months ahead by a warning situation with its size stated
+  (the fair-chance rule). The draw is made at the start, so a look-ahead shows nothing new.
+
+## 7. The 2025 scenario
+
+Keep it selectable on the start screen, as its own model tree (`models/uk/`). The costs:
+
+- Two generated trees. `tests/test_generated.py` runs the generators twice; its time roughly
+  doubles (a few minutes).
+- Two sets of goldens; `record_goldens.py --check` runs both.
+- The client checks run on the 2025 scenario today. The 2017 scenarios need their own runs of the
+  main ones (folds, politics, bill vote, start screen, tour election part). CI time grows by about
+  a third.
+- Every later feature must be built for both, or marked as 2017 only. Proposal: freeze the 2025
+  scenario's content (no new questions or pledges for it); shared engine and client work still
+  reaches it.
+- Disk: the households file and politics CSVs double (a few MB).
+
+Retiring it would save that, and lose a working, balanced game and its tests. Keep it.
+
+## 8. Stages
+
+Each about one agent-day. The first three give a playable 2017 term.
+
+### S43.1 The 2017 economy and people (carried back)
+
+Built:
+- `calibrate.py` takes a per-year sources table; the people gate is lifted.
+- Population from ONS mid-2017 (one fetch); life table 2015-17.
+- Households: the 2024 records carried back (pay by average weekly earnings, pensions by the
+  State Pension, weights raked to 2017 households by type, population and regional employment).
+- Rules at 2017-18 values; one means test labelled "Means-tested benefits", scaled to 2017-18.
+- Finances: Bank Rate 0.25%, gilt yield, mortgage stock and rate, the Bank's gilts.
+- Policy settings at 2017 values (section 2); statistics' starting values from the 2017 series;
+  `*_2024` names become `*_start`.
+- `calendar_month` from `start_month`.
+- Output: `models/uk2017/`, macro, people, industries, functions, emissions, trade, NHS, policies.
+
+Checks:
+- The base month is one twelfth of 2017 within 0.5% (the same checks as `tests/test_uk.py`,
+  pointed at the new tree).
+- `tests/test_generated.py` passes for both trees; `models/uk/` is byte for byte as before;
+  `record_goldens.py --check` unchanged for 2025.
+- A 30-month run with history's policy against outturn for 2018 and 2019, in the hindcast's bands.
+
+Risky: the carried-back households give the wrong income tax and NI totals for 2017 (the
+calibration scales the remainder; check the scale is within 10% of 1). The Bank Rate rule at a
+negative neutral rate may cut at once to the floor.
+
+### S43.2 The 2017 Parliament, the election night start, both sides
+
+Built:
+- `elections.py` and `voters.py` for 2017: 650 seats on 2010 boundaries, regions from the file,
+  intercepts fitted to 2017 regional shares, age effects re-sized, positions for 2017.
+- Real party names as bloc labels (both trees: confirm with open question 4); the Northern
+  Ireland bloc as the DUP.
+- `player_bloc` replaces the hard-coded `centre_left` in `politics.toml`, `party_base.py`,
+  `cabinet.py`, `scandals.py`, `events.py`.
+- The model starts at the 2015 Parliament; the first month is the election; `side_swing`.
+- Two scenario files; the start screen shows the two sides. Next election May 2022.
+- Start questions: the supply deal (each side).
+
+Checks:
+- The Conservative start reproduces the 2017 seats exactly; the Labour start makes Labour the
+  largest party and the governing leader (Python tests on `polisim serve`).
+- `client/tests/politics_check.gd` and `bill_vote.gd` on both 2017 scenarios; `start_screen.gd`.
+- 2025 goldens unchanged after the `player_bloc` change.
+
+Risky: the formation rule may pick partners by left-right position that do not match 2017 (for
+example the Liberal Democrats before the DUP); a param that names the partner may be needed. The
+2017 swing from 2015 is large in Scotland; proportional swing may mis-call seats there.
+
+### S43.3 Brexit as a deck of dated questions (first playable)
+
+Built:
+- `tools/uk/brexit.py` writes the `brexit` mod: `exit_month`, `talks_stage`, `deal_place`,
+  `brexit_stage`, the exit day situation with figures, and the seven talks questions (3.2) with
+  stated figures.
+- The deal vote as a simple count: governing seats with the partner, less rebels from party
+  standing. (The wings come in S43.5.)
+- Exit sets `trade_barrier_eu` by `deal_place` (phased), ends EU payments, lowers EU migration.
+- About eight non-Brexit questions of 2017 to 2019 from 6.1, in the political register (below).
+- A "Brexit" area on the board.
+
+Checks:
+- `tests/test_brexit.py`: each question opens in its month over 24 seeds; every answer moves what
+  its text says (as `crates/core/tests/uk_dilemmas.rs` does); a term with random answers reaches
+  an exit, an extension or no deal, never a dead end.
+- `folds_check.gd` pictures on a 2017 scenario at 1366; the tour's election part on 2017.
+
+Risky: too many questions in 2018 to 2019 with the S38 deck on top. The deck's `_room` rule must
+count Brexit questions.
+
+Writing: questions use the words of politics. "Your back benchers", "the whips count 290", "Leave
+seats in the north", "our core vote", "most affected: pensioners in the South West". Short plain
+sentences; no explaining how the game works.
+
+### S43.4 The Brexit line and the real vote
+
+Built:
+- `brexit_line` lever with its cost and effects on standing, loyalty, Leave and Remain voters.
+- Leave and Remain voters as two groups on the ring (membership by voter type: region totals
+  from the Electoral Commission, age and income from published polls).
+- The deal vote counted by bloc and place with tolerances (3.3); the whip count on the sheet;
+  the answers to buy votes; partner confidence and the backstop.
+- The extension question and its branches.
+
+Checks:
+- Tests: a deal at 2.5 with history's seats and standing loses by a margin near the real 230 in
+  January 2019; a deal moved toward one end gains that end and loses the other; partner below the
+  line leaves government.
+- `politics_check`, `bill_vote` on 2017; pictures of the vote sheet.
+
+Risky: the vote may feel fixed (always lost). Measure that at least two routes win it.
+
+### S43.5 Wings and casts
+
+Built:
+- Three wings per party (4.2), chosen on a sheet after the election, set as a param.
+- Rebels from the other wings (three entries per lever), base groups, pledges offered, cabinet mix.
+- Two invented casts with a Brexit Secretary post, each minister with a Brexit side; the name check
+  (section 5).
+
+Checks:
+- `tests/test_party_base.py` extended: each wing's places, rebels and base; the name test.
+- `cabinet` and `party` client checks on 2017; a cold reader names their wing's aim from pictures.
+
+Risky: three wings times two sides make six games to balance. Keep each wing's effects to a few
+stated numbers.
+
+### S43.6 Brexit's economics
+
+Built: `brexit_uncertainty` on investment, `sterling` in consumer prices, EU migration, the EU
+payments line and the settlement, phased barriers by line.
+
+Checks: tests that a no-deal exit, a free trade deal and a close partnership sit within the
+published ranges of 3.4 after ten and fifteen years; an exit with history's choices keeps 2018 to
+2019 GDP, inflation and investment within the hindcast's bands.
+
+Risky: the model has no exchange rate in its trade block; the pound moves only prices. Say so on
+nothing the player reads; note it in `models/uk2017/README.md`.
+
+### S43.7 The 2017 data proper
+
+Built: households rebuilt from the 2017 ONS tables (ASHE 2017, families and households 2017,
+mid-2017 population); input-output tables 2017; PESA 2018; emissions 2017; trade by partner 2017
+(Pink Book 2018); jobs 2017; segments from "Britain's Choice"; the hand-set group shares for 2017.
+Replaces S43.1's carried-back stand-ins.
+
+Checks: `HOUSEHOLDS.md` for 2017 with every target met within 0.1%; the base month as before;
+goldens re-recorded on purpose.
+
+Risky: some 2017 files may have moved or changed format on the publishers' sites; the fetch may
+need new readers.
+
+### S43.8 The rest of 2017 to 2019
+
+Built: the remaining questions of 6.1; the 2025 questions dated or turned off for 2017; the
+early election question; pledges for 2017 re-measured; balance with `strategies.py` (do nothing,
+hard exit, soft exit, a second vote).
+
+Checks: `tests/test_events.py` pacing on 2017 (questions about one month in three, no quiet run
+over six, never three in a month); the balance report for 2017.
+
+Risky: Brexit plus the deck may feel crowded. The pace rule must hold.
+
+### S43.9 Later shocks and shifted timing
+
+Built: the pandemic (warning, lockdown question, a job retention lever, output and services hit),
+the end of transition, the gas price jump, the invasion and energy; the shifted timing tick.
+
+Checks: tests that each shock comes in its month (tick off) or within its window (tick on) over
+many seeds, with its warning first; output in 2020 within the hindcast's range for 2020 when the
+historical answer is given.
+
+Risky: the model has no furlough and no pandemic (README, Known weaknesses). The job retention
+lever is new modelling.
+
+### S43.10 A whole term, read cold
+
+Built: a played term on each side with the tour driver; fixes from what it shows.
+
+Checks: the S37 and S40 play-through method; cold readers.

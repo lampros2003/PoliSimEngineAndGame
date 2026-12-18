@@ -24,7 +24,6 @@ nothing.
 |---|---|---|---|
 | 6 | **Whether the questions' political costs and the policies' effect curves feel right.** Open since S9 and S11. Since S28 each answer shows what it would do to approval and the Budget before it is given, so the costs can be judged on the sheet | They feel right; costs too small; costs too large; not played enough to say | Answered on the page, 2026-11-30: not played enough to say |
 | 7 | **Anything else from play**: what confused, what pleased, what next | His own words | — |
-| 26 | **Whether the new pace of questions is right.** About 17 a term since S40 | About 17; fewer still (about 12); a few more (about 24); not played enough | About 17 |
 | 27 | **Whether the new cost of borrowing is right.** Since S40 up to about 16 points of approval for a rise of 4.5 points of GDP | Feels right; still too gentle; too harsh; not played enough | As built |
 
 ## Before any release
@@ -47,6 +46,13 @@ Nothing open here.
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-18 | Where the UK game starts | The June 2017 election, as Conservatives or Labour and a wing, handling Brexit. A set opening result. The 2025 game stays as it is (`docs/S43-PLAN.md`) |
+| 2026-12-18 | Party names | Real names for every party: "we are good on names". This replaces the descriptive names chosen on 2026-11-14. People are invented; no emblems. A lawyer should confirm before a paid release |
+| 2026-12-18 | Whether Brexit can be stopped | Only by a second referendum after a lost deal vote, and very hard: "basically impossible as conservatives" |
+| 2026-12-18 | The 2019 election | Not fixed. Very likely from a hung Parliament and lost votes, and the player can call one |
+| 2026-12-18 | Real shocks after 2019 | At their real time, with an optional tick for shifted timing. 2017 to 2019 first |
+| 2026-12-18 | Sound, arrows, wording | Built in S42 from his notes after play (`docs/S42-PLAN.md`) |
+| 2026-12-18 | 26. The new pace of questions | About 17 a term feels right |
 | 2026-12-18 | 25. The opposition of stage S39 | Removed: "we will remove opposition for now needless complexity". Done in S40; the look-ahead rule stays |
 | 2026-12-18 | 24. How often questions come | Fewer: "about every 4 months maybe more". Built in S40 as about 17 a term, one month in three or four (`docs/S40-PLAN.md`) |
 | 2026-12-18 | 23. The cap on the borrowing penalty | Higher: "It should be able to sink a government", and realistic. Built in S40: as before up to 2 points of GDP above the election's level, then growing to about 16 points of approval at 4.5 |
