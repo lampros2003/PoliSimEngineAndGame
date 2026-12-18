@@ -979,8 +979,13 @@ static func verdict_arrow(label: Label, tone: String, way: int) -> Label:
 	if not label.has_meta("arrow_drawn"):
 		label.set_meta("arrow_drawn", true)
 		var size_px := label.get_theme_font_size("font_size") if label.has_theme_font_size_override("font_size") else type_size("body")
-		label.custom_minimum_size.x = maxf(label.custom_minimum_size.x, arrow_room(size_px))
+		label.custom_minimum_size.x = maxf(label.custom_minimum_size.x, arrow_room(size_px, label))
 		label.draw.connect(func() -> void: _arrow_label(label))
+		# Stage S44: placed by the figure beside it, so drawn again when either moves or resizes.
+		label.item_rect_changed.connect(label.queue_redraw)
+		var figure := _figure_beside(label)
+		if figure != null:
+			figure.item_rect_changed.connect(label.queue_redraw)
 	if was != [tone, signi(way)]:
 		label.queue_redraw()
 	return label
@@ -1000,30 +1005,59 @@ static func arrow_kind(tone: String) -> String:
 
 
 ## Stage S25: the room an arrow takes beside words of `size_px` (as the glyph it replaces took).
-static func arrow_room(size_px: int) -> float:  # the arrow and a pixel either side
-	return ceilf(size_px * 0.9)
+## Stage S44: beside a figure (`_figure_beside`), the arrow's own width and its gap from the
+## figure, less the gap the row already keeps between them.
+static func arrow_room(size_px: int, label: Control = null) -> float:
+	var figure := _figure_beside(label)
+	if figure == null:
+		return ceilf(size_px * 0.9)
+	var cap := _cap(figure)
+	return maxf(1.0, arrow_size(_mark_nominal(cap)).x + _mark_gap(cap) - _row_gap(label))
+
+
+## Stage S44: the trend mark, drawn as a chart's mark is: an isosceles triangle with sharp
+## corners, MARK_WIDE of its nominal size across (an odd number of pixels, so the tip stands on
+## the middle of a pixel) and MARK_TALL of its width high (a whole number of pixels, so its base
+## is one clean row). Beside a figure it is MARK_CAP of the figure's capitals high, its middle
+## on the middle of the capitals, MARK_GAP of the capitals from the figure.
+const MARK_WIDE := 0.8
+const MARK_TALL := 0.9
+const MARK_CAP := 0.66
+const MARK_GAP := 0.25
+## Stage S44: the capitals' height as a share of the size of type (Jost and IBM Plex Sans: 0.70).
+const CAP_HEIGHT := 0.7
+
+
+## Stage S44: the mark's width and height in whole pixels, for a nominal size `size_px` drawn at
+## `scale` pixels to a unit.
+static func arrow_size(size_px: float, scale := 1.0) -> Vector2i:
+	var wide := maxi(5, 2 * floori(size_px * MARK_WIDE * scale / 2.0) + 1)
+	return Vector2i(wide, maxi(4, roundi(wide * MARK_TALL)))
 
 
 ## Stage S26: the outline of a hollow arrow.
-## Stage S27: and the stroke of a plain one (for neither), a little heavier, since it has no fill.
-static func arrow_edge(size_px: float) -> float:
-	return size_px * 0.125  # stage S42: the drawn mark's own proportion (client/icons/mark-*-hollow.svg)
+## Stage S27: and the stroke of a plain one (for neither).
+## Stage S44: about an eighth of the width, in half pixels, never under 1.5 px; the plain one (an
+## open chevron) takes the same stroke, so the three read as one family.
+static func arrow_edge(size_px: float, scale := 1.0) -> float:
+	return _mark_edge(arrow_size(size_px, scale).x)
 
 
-static func arrow_stroke(size_px: float) -> float:
-	return size_px * 0.15  # stage S42: as client/icons/mark-*-line.svg is drawn
+static func arrow_stroke(size_px: float, scale := 1.0) -> float:
+	return arrow_edge(size_px, scale)
 
 
-## Stage S25: the arrow's three corners, in a box `wide` across whose middle is `centre`.
-## Stage S27: broader and taller in its box (0.9 by 0.78 of the size, was 0.8 by 0.7): the hollow
-## one's hole is what tells it from the solid one, and in the old proportions at the board's
-## smallest badge the hole was a pixel across. It still fits the room `arrow_room` keeps.
+static func _mark_edge(wide_px: int) -> float:
+	return maxf(1.5, roundf(wide_px * 0.125 * 2.0) / 2.0)
+
+
+## Stage S25: the arrow's three corners, the tip first, about `centre`.
+## Stage S44: the corners of the triangle as drawn at a scale of 1 (`arrow_box`).
 static func arrow_points(centre: Vector2, size_px: float, way: int) -> PackedVector2Array:
-	var half := size_px * 0.45
-	var tall := size_px * 0.78
-	var tip := centre + Vector2(0, -tall / 2.0 * way)
-	var base := centre + Vector2(0, tall / 2.0 * way)
-	return PackedVector2Array([tip, base + Vector2(-half, 0), base + Vector2(half, 0)])
+	var box := arrow_box(centre, size_px)
+	var tip_y := box.position.y if way >= 0 else box.end.y
+	var base_y := box.end.y if way >= 0 else box.position.y
+	return PackedVector2Array([Vector2(box.get_center().x, tip_y), Vector2(box.position.x, base_y), Vector2(box.end.x, base_y)])
 
 
 ## Stage S27: the hole of a hollow arrow, as the share of the whole arrow it spans (for the checks:
@@ -1045,42 +1079,176 @@ static func _inradius(p: PackedVector2Array) -> float:
 ## Stage S26: the one arrow for a move on its own, on the top bar and on a statistic's badge on the
 ## board alike (web.gd `_badge`), so that hollow means the worse in both (the audit's finding 3);
 ## in the fill of its kind (`mark_fill`), at `alpha` where the board dims it.
-## Stage S27: three shapes, each told from the others without colour: solid for the better; for
-## the worse the same triangle's outline, its outer edge on the solid one's, drawn as three bands
-## (no notch at the corners); for neither a plain arrow, a stem and an open head, in ink.
+## Stage S27: three shapes, each told from the others without colour.
+## Stage S44: a chart's mark, drawn from exact geometry at the screen's own pixels (`mark_texture`)
+## and set on whole screen pixels: solid for the better; for the worse the same triangle's
+## outline, mitred, its outer edge on the solid one's; for neither an open chevron of the same
+## size and stroke. Up and down are mirror images.
 static func draw_arrow(canvas: CanvasItem, centre: Vector2, size_px: float, way: int, tone: String, alpha := 1.0) -> void:
 	if way == 0:
 		return
-	# Stage S42: a drawn mark (client/icons/mark-up-solid.svg and the rest), made at the whole
-	# pixel size it is shown and set on whole pixels, so it is smooth-edged and sharp at every
-	# scale. Its corners are round; the hollow one's outline is the solid one's edge.
-	var box := arrow_box(centre, size_px)
-	var picture := icon(arrow_icon(way, tone), int(box.size.x))
-	canvas.draw_texture_rect(picture, box, false, Color(mark_fill(tone), alpha))
+	var to_screen := pixel_transform(canvas)
+	var scale := to_screen.get_scale().x
+	var px := arrow_size(size_px, scale)
+	var at := (to_screen * centre - Vector2(px) / 2.0).round()
+	var back := to_screen.affine_inverse()
+	var rect := Rect2(back * at, Vector2(px) / scale)
+	canvas.draw_texture_rect(mark_texture(way, arrow_kind(tone), px, arrow_edge(size_px, scale)), rect, false, Color(mark_fill(tone), alpha))
 
 
-## Stage S42: the square a trend arrow is drawn in: a whole number of pixels across, set on whole
-## pixels. For the drawing and the checks.
+## Stage S44: from a canvas's own units to the screen's pixels (the window's scale with it).
+static func pixel_transform(canvas: CanvasItem) -> Transform2D:
+	if canvas == null or not canvas.is_inside_tree():
+		return Transform2D.IDENTITY
+	return canvas.get_viewport().get_final_transform() * canvas.get_global_transform_with_canvas()
+
+
+## Stage S42: the box a trend arrow is drawn in, on whole pixels. For the drawing and the checks.
+## Stage S44: the triangle's own box, at a scale of 1.
 static func arrow_box(centre: Vector2, size_px: float) -> Rect2:
-	var px := maxi(roundi(size_px), 1)
-	return Rect2((centre - Vector2(px, px) / 2.0).round(), Vector2(px, px))
+	var px := arrow_size(size_px)
+	return Rect2((centre - Vector2(px) / 2.0).round(), Vector2(px))
 
 
-## Stage S42: the file of a trend arrow: its way and its kind (`arrow_kind`).
-static func arrow_icon(way: int, tone: String) -> String:
-	return "mark-%s-%s" % ["up" if way > 0 else "down", arrow_kind(tone)]
+## Stage S44: a trend mark as a picture `px` pixels across and high: white, to be tinted; its
+## kind "solid", "hollow" or "line" (`arrow_kind`), its outline `edge` px. Drawn from exact
+## corners (`mark_shape`), made once for each size.
+static var _marks := {}
+
+
+static func mark_texture(way: int, kind: String, px: Vector2i, edge: float) -> Texture2D:
+	var key := "%d %s %d %d %.2f" % [signi(way), kind, px.x, px.y, edge]
+	if not _marks.has(key):
+		var path := ""
+		for ring in mark_shape(way, kind, Vector2(px), edge):
+			path += "M" + " L".join(Array(ring).map(func(p: Vector2) -> String: return "%.3f %.3f" % [p.x, p.y])) + " Z "
+		var svg := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\"><path d=\"%s\" fill=\"#fff\" fill-rule=\"evenodd\"/></svg>" % [px.x, px.y, px.x, px.y, path]
+		var image := Image.new()
+		image.load_svg_from_string(svg, 1.0)
+		_marks[key] = ImageTexture.create_from_image(image)
+	return _marks[key]
+
+
+## Stage S44: the outlines of a trend mark in a box `size` (its corner at 0, 0), as rings of
+## points: the solid triangle; the hollow one, its outer edge and, inside it, the edge of its hole
+## `edge` in from each side; the chevron, the two sides `edge` thick, cut level with the base.
+static func mark_shape(way: int, kind: String, size: Vector2, edge: float) -> Array:
+	var outer := PackedVector2Array([Vector2(size.x / 2.0, 0.0), Vector2(size.x, size.y), Vector2(0.0, size.y)])
+	var rings: Array = []
+	match kind:
+		"hollow":
+			rings = [outer, inset(outer, edge)]
+		"line":
+			var inner := inset(outer, edge)
+			var across := edge * outer[0].distance_to(outer[1]) / size.y  # the side's thickness, level
+			rings = [PackedVector2Array([outer[0], outer[1], Vector2(size.x - across, size.y), inner[0], Vector2(across, size.y), outer[2]])]
+		_:
+			rings = [outer]
+	if way < 0:
+		for i in rings.size():
+			var flipped := PackedVector2Array()
+			for p in rings[i]:
+				flipped.append(Vector2(p.x, size.y - p.y))
+			rings[i] = flipped
+	return rings
+
+
+## Stage S44: a polygon's sides each moved `by` inward, its corners where they meet (mitred). The
+## polygon may have one inward corner (a link head's notch).
+static func inset(points: PackedVector2Array, by: float) -> PackedVector2Array:
+	var n := points.size()
+	var area := 0.0
+	for i in n:
+		area += points[i].cross(points[(i + 1) % n])
+	var turn := 1.0 if area > 0.0 else -1.0  # inward is to the left of each side when positive
+	var lines: Array = []
+	for i in n:
+		var a := points[i]
+		var b := points[(i + 1) % n]
+		var normal := Vector2(-(b - a).y, (b - a).x).normalized() * turn
+		lines.append([a + normal * by, b - a])
+	var out := PackedVector2Array()
+	for i in n:
+		var l0: Array = lines[(i + n - 1) % n]
+		var l1: Array = lines[i]
+		var met: Variant = Geometry2D.line_intersects_line(l0[0], l0[1], l1[0], l1[1])
+		out.append(met if met != null else (l1[0] as Vector2))
+	return out
+
+
+## Stage S44: a filled shape as a picture made at the screen's own pixels: `rings` are outlines
+## in screen pixels (a hole is a ring inside another). Returns [the picture, the box of whole
+## pixels it covers]. Made once for each shape and place within a pixel; a few hundred are kept.
+static var _shapes := {}
+
+
+static func shape_texture(rings: Array) -> Array:
+	var low := Vector2(INF, INF)
+	var high := -low
+	for ring in rings:
+		for p in ring:
+			low = low.min(p)
+			high = high.max(p)
+	var box := Rect2(low.floor() - Vector2.ONE, (high.ceil() - low.floor()) + Vector2.ONE * 2.0)
+	var path := ""
+	for ring in rings:
+		path += "M" + " L".join(Array(ring).map(func(p: Vector2) -> String: return "%.2f %.2f" % [p.x - box.position.x, p.y - box.position.y])) + " Z "
+	var key := "%d %d %s" % [box.size.x, box.size.y, path]
+	if not _shapes.has(key):
+		if _shapes.size() > 400:
+			_shapes.clear()
+		var svg := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\"><path d=\"%s\" fill=\"#fff\" fill-rule=\"evenodd\"/></svg>" % [box.size.x, box.size.y, box.size.x, box.size.y, path]
+		var image := Image.new()
+		image.load_svg_from_string(svg, 1.0)
+		_shapes[key] = ImageTexture.create_from_image(image)
+	return [_shapes[key], box]
+
+
+## Stage S44: the figure a change's arrow stands beside: the label before it in its row, or null.
+static func _figure_beside(label: Control) -> Label:
+	if label == null or not label.get_parent() is BoxContainer or label.get_index() == 0:
+		return null
+	var before := label.get_parent().get_child(label.get_index() - 1)
+	return before as Label
+
+
+static func _cap(figure: Label) -> float:
+	return figure.get_theme_font_size("font_size") * CAP_HEIGHT
+
+
+## Stage S44: the nominal size of a mark MARK_CAP of capitals `cap` high.
+static func _mark_nominal(cap: float) -> float:
+	return cap * MARK_CAP / (MARK_WIDE * MARK_TALL)
+
+
+static func _mark_gap(cap: float) -> float:
+	return roundf(cap * MARK_GAP)
+
+
+static func _row_gap(label: Control) -> float:
+	return float(label.get_parent().get_theme_constant("separation")) if label.get_parent() is BoxContainer else 0.0
 
 
 static func _arrow_label(label: Label) -> void:
 	var way := arrow_of(label)
 	if way == 0:
 		return
-	var size_px := label.get_theme_font_size("font_size")
-	var font := label.get_theme_font("font")
-	# On the baseline the words beside it stand on, as the glyph was: the middle of the figures.
-	var baseline := (label.size.y - font.get_height(size_px)) / 2.0 + font.get_ascent(size_px)
-	var centre := Vector2(arrow_room(size_px) / 2.0, _mark_y(font, baseline, size_px))
-	draw_arrow(label, centre, size_px, way, str(label.get_meta("verdict", "neither")))
+	var tone := str(label.get_meta("verdict", "neither"))
+	var figure := _figure_beside(label)
+	if figure != null:
+		# Stage S44: sized by the figure's capitals, its middle on theirs, a set gap after it.
+		var size_px := figure.get_theme_font_size("font_size")
+		var font := figure.get_theme_font("font")
+		var cap := _cap(figure)
+		var nominal := _mark_nominal(cap)
+		var baseline := figure.position.y - label.position.y + (figure.size.y - font.get_height(size_px)) / 2.0 + font.get_ascent(size_px)
+		var left := _mark_gap(cap) - _row_gap(label)  # the row keeps its gap after the figure
+		draw_arrow(label, Vector2(left + arrow_size(nominal).x / 2.0, baseline - cap / 2.0), nominal, way, tone)
+		return
+	var own := label.get_theme_font_size("font_size")
+	var own_font := label.get_theme_font("font")
+	var own_base := (label.size.y - own_font.get_height(own)) / 2.0 + own_font.get_ascent(own)
+	draw_arrow(label, Vector2(arrow_room(own) / 2.0, own_base - own * CAP_HEIGHT / 2.0), own, way, tone)
 
 
 ## Stage S31: a column's or a tile's head: the words as given (sentence case), muted, at the

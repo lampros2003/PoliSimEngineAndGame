@@ -440,7 +440,10 @@ func _initialize() -> void:
 
 ## Stage S42: the board's drawn marks and links as laid out now: "!" and the first fault, or what
 ## was measured. Every statistic's trend arrow is a whole number of pixels across, set on whole
-## pixels, and made at the size it is drawn. With each policy and statistic pointed at in turn:
+## pixels, and made at the size it is drawn. Stage S44: it is a sharp triangle an odd number of
+## pixels across, 0.85 to 1 of that high, its base one full row, the way down the exact mirror of
+## the way up, and the hollow one inside the solid one's edge. With each policy and statistic
+## pointed at in turn:
 ## every link has the one stroke, on a half pixel; each end stands the gap (LINK_GAP) out from the
 ## edge of the node's drawing (a policy's gauge, a statistic's ring, a group's gauge), and a
 ## head comes no nearer a statistic's badge than that gap and its own half-breadth; and no link
@@ -453,12 +456,19 @@ func _marks_wrong(board) -> String:
 		if int(n.get("trend", 0)) == 0:
 			continue
 		var box: Rect2 = board.badge_arrow_rect(n)
-		if box.position != box.position.round() or box.size != box.size.round() or box.size.x != box.size.y:
+		if box.position != box.position.round() or box.size != box.size.round():
 			return "!%s's trend arrow is drawn in %s, off the pixel grid" % [key, box]
+		var nominal: float = board.badge_radius(float(n["r"])) * board.BADGE_ARROW
+		var px := Palette.arrow_size(nominal)
+		if Vector2(px) != box.size or px.x % 2 == 0 or float(px.y) / px.x < 0.85 or float(px.y) / px.x > 1.0:
+			return "!%s's trend arrow is %s in a box %s: not an odd width, 0.85 to 1 of it high" % [key, px, box.size]
 		var tone := str(board.badge_tone(str(n["better"]), int(n["trend"])))
-		var picture: Texture2D = Palette.icon(Palette.arrow_icon(int(n["trend"]), tone), int(box.size.x))
-		if Palette.made_at(picture) != int(box.size.x):
-			return "!%s's trend arrow is made at %d px and drawn at %d" % [key, Palette.made_at(picture), int(box.size.x)]
+		var picture := Palette.mark_texture(int(n["trend"]), Palette.arrow_kind(tone), px, Palette.arrow_edge(nominal))
+		if Vector2(picture.get_size()) != box.size:
+			return "!%s's trend arrow is made at %s px and drawn at %s" % [key, picture.get_size(), box.size]
+		var shape := _mark_shape_wrong(px, Palette.arrow_edge(nominal))
+		if shape != "":
+			return "!%s's trend arrow: %s" % [key, shape]
 		arrows += 1
 	var stroke: float = board.link_width(unit)
 	if stroke < 1.5 or not is_equal_approx(stroke * 2.0, roundf(stroke * 2.0)):
@@ -466,6 +476,8 @@ func _marks_wrong(board) -> String:
 	var gap: float = board.LINK_GAP * unit
 	var head: float = board.link_head(stroke, unit)
 	var links := 0
+	var sharpest := 0.0
+	var sharpest_at := ""
 	var crossed := 0
 	var turned := 0
 	var turned_at := []
@@ -483,6 +495,24 @@ func _marks_wrong(board) -> String:
 					off = absf(at.distance_to(n["pos"]) - board.link_reach(n) - gap)
 				if off > 0.5:
 					return "!a link of %s stands %.1f px off its gap at %s" % [key, off, n["key"]]
+			# Stage S44: no corner in the curve (at each point the two steps stand off the true curve
+			# by little: about a step's length times its turn, over 8), and the line stops inside its
+			# head: its end, both edges of it, lies within the head's outline, short of the notch.
+			for i in range(1, pts.size() - 1):
+				var turn := absf((pts[i] - pts[i - 1]).angle_to(pts[i + 1] - pts[i]))
+				var step := maxf(pts[i].distance_to(pts[i - 1]), pts[i].distance_to(pts[i + 1]))
+				if step * turn / 8.0 > sharpest:
+					sharpest = step * turn / 8.0
+					sharpest_at = "%.1f degrees over %.1f px, %s to %s" % [rad_to_deg(turn), step, link["from"], link["to"]]
+			var end_at: Vector2 = pts[pts.size() - 1]
+			var into: Vector2 = (board.nodes[link["to"]]["pos"] as Vector2) - end_at if board.nodes[link["to"]]["kind"] != "group" else end_at - pts[pts.size() - 2]
+			var outline: PackedVector2Array = board.head_shape(end_at, into, head, board.link_head_edge(head), false)[0]
+			var cut: PackedVector2Array = board._trim_end(pts, board.line_stop(head))
+			var stop := cut[cut.size() - 1]
+			var across := (stop - cut[cut.size() - 2]).normalized().orthogonal() * stroke / 2.0
+			for corner in [stop + across, stop - across]:
+				if not Geometry2D.is_point_in_polygon(corner, outline):
+					return "!a link of %s from %s to %s shows its end beside its head (%s)" % [key, link["from"], link["to"], corner - end_at]
 			var target: Dictionary = board.nodes[link["to"]]
 			if target["kind"] == "indicator" and int(target.get("trend", 0)) != 0:
 				var tip := pts[pts.size() - 1]
@@ -502,7 +532,39 @@ func _marks_wrong(board) -> String:
 	board.set_hover("")
 	if turned > 0:
 		return "!%d links' heads come nearer a statistic's badge than the gap: %s" % [turned, ", ".join(turned_at)]
-	return "%d trend arrows on the pixel grid; %d links of one %.1f px stroke, each end %.1f px clear, no head on a badge, %d crossing a name where no bend could avoid it" % [arrows, links, stroke, gap, crossed]
+	if sharpest > LINK_CORNER:
+		return "!a link's curve has a corner %.2f px off its curve (%s)" % [sharpest, sharpest_at]
+	return "%d trend arrows on the pixel grid, sharp, mirrored; %d links of one %.1f px stroke, each end %.1f px clear, the line ending inside its head, no corner more than %.2f px off the curve, no head on a badge, %d crossing a name where no bend could avoid it" % [arrows, links, stroke, gap, sharpest, crossed]
+
+
+## Stage S44: the most a link's drawn steps may stand off its true curve at a point, in px (a
+## quarter of a pixel does not show).
+const LINK_CORNER := 0.25
+
+
+## Stage S44: what is wrong with the trend marks of `px` pixels and outline `edge`, or "": the
+## solid one's base is one full row; down is the exact mirror of up for each kind; the hollow one
+## lies within the solid one, and so does the chevron.
+func _mark_shape_wrong(px: Vector2i, edge: float) -> String:
+	var pictures := {}
+	for kind in ["solid", "hollow", "line"]:
+		for way in [1, -1]:
+			pictures["%s%d" % [kind, way]] = Palette.mark_texture(way, kind, px, edge).get_image()
+	var solid: Image = pictures["solid1"]
+	if solid.get_pixel(px.x / 2, px.y - 1).a < 0.95 or solid.get_pixel(px.x / 2, 0).a < 0.3:
+		return "the solid one's base or tip is soft"
+	for kind in ["solid", "hollow", "line"]:
+		var up: Image = pictures["%s1" % kind]
+		var down: Image = pictures["%s-1" % kind]
+		for y in px.y:
+			for x in px.x:
+				if absf(up.get_pixel(x, y).a - down.get_pixel(x, px.y - 1 - y).a) > 0.02:
+					return "the %s one pointing down is not the mirror of the one pointing up" % kind
+				if absf(up.get_pixel(x, y).a - up.get_pixel(px.x - 1 - x, y).a) > 0.02:
+					return "the %s one is not even both sides" % kind
+				if kind != "solid" and up.get_pixel(x, y).a > solid.get_pixel(x, y).a + 0.02:
+					return "the %s one reaches outside the solid one" % kind
+	return ""
 
 
 ## Stage S27: what is wrong round the board's nodes as they are now laid out, or "": every

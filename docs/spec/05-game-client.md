@@ -274,8 +274,10 @@ Leaving a node waits 0.15 s, so crossing a gap does not blink the links. A link 
 direction (an arrow from cause to effect), a tone, a sign and a strength (the flow of its
 dashes, and which links are drawn). Stage S42: every link is drawn in one stroke
 (`Web.link_width`: twice the unit, snapped to half a pixel, at least 1.5), antialiased; its
-head is a drawn mark (`client/icons/link-head-solid.svg`, `link-head-hollow.svg`), the same
-design at every size, pointing at the middle of the node it reaches. Each end stands
+head is a narrow dart with a shallow notch at its back (stage S44: `Web.head_shape`, 1.56 times
+as long as it is wide, 4.5 link widths long and never under 17 px), drawn from its exact corners
+at the screen's own pixels, pointing at the middle of the node it reaches. The curve ends at the
+head's back and runs straight on under it, so the line meets the head along its middle. Each end stands
 `LINK_GAP` (5 units) clear of the node's ring and gauge, turned aside (`END_TURNS`) where
 the head would touch a statistic's badge. Each curve takes, from `LINK_BENDS`, the bend that
 stays on the board and off the centre and crosses the fewest names of the lit nodes
@@ -860,9 +862,11 @@ A second audit of every screen side by side, three stages after S22's
 - **One green and one red** (`palette.gd`). BETTER is #4d7743 and WORSE is the brick (#b0412c); GOOD and BAD are their text shades; a drawn mark takes the fill of its kind
   (`Palette.mark_fill`). Every verdict a fill carries has a sign that is not colour, each
   from one helper a check can read: a statistic's badge is the top bar's arrow
-  (`Palette.draw_arrow`: solid, its outline, or ink; stage S42: a drawn mark,
-  `client/icons/mark-<up|down>-<solid|hollow|line>.svg`, made at the exact whole-pixel size it
-  is shown and placed on whole pixels, `Palette.arrow_box`) on a disc of card stock; a link's
+  (`Palette.draw_arrow`: solid, its mitred outline, or an open chevron in ink; stage S44: a sharp
+  triangle an odd number of pixels across and 0.9 of that high, drawn from exact corners at the
+  screen's own pixels and placed on them, `Palette.arrow_size`, `arrow_box`; beside a top-bar
+  figure 0.66 of its capitals high, centred on them, a quarter of their height after it) on a
+  disc of card stock; a link's
   pattern is `Web.link_dash` (dashes for the better, dots for the worse, one period for
   all) with a hollow head for the worse; a voter group's gauge is hollow under the floor
   (`gauge_hollow`); a bad situation's flag is hollow; a ring is broken where less is better
