@@ -27,11 +27,21 @@ Writes into models/uk/data/elections/:
 
 The game shows blocs, not parties (docs/S5-PLAN.md): the parties are mapped to blocs here
 and their names go no further.
+
+Stage S43.2: `python tools/uk/elections.py --year 2017 --cache DIR` writes the 2017 model's
+elections instead, into models/uk2017/data/elections/: ge2017.csv (the opening election's
+result, which the first month reproduces) and ge2015.csv (the Parliament the game opens on),
+each checked against the published totals by party, and ELECTIONS.md. In these years the
+Northern Ireland bloc is the Democratic Unionist Party; every other Northern Ireland party is
+"other". A column `sinn_fein` marks the seats whose best "other" candidate stood for Sinn Féin,
+whose members do not take their seats. No census check: it is for the 2024 boundaries.
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
+import hashlib
 import io
 import json
 import sys
@@ -65,10 +75,23 @@ AGES = ["age_0_15", "age_16_24", "age_25_34", "age_35_49", "age_50_64", "age_65_
 WORK = {"1": "in_employment", "2": "unemployed", "3": "inactive"}
 
 
+# Stage S43.2: the 2015 and 2017 elections. UKIP is the populist right; in Northern Ireland the
+# bloc is the Democratic Unionist Party alone.
+PARTY_BLOC_2017 = dict(PARTY_BLOC, **{"UK Independence Party": "populist_right"})
+NI_PARTY = "Democratic Unionist Party"
+SINN_FEIN = "Sinn Féin"
+
+
 def bloc_of(row: dict) -> str:
     if row["Country name"] == "Northern Ireland":
         return "northern_ireland"
     return PARTY_BLOC.get(row["Main party name"], "other")
+
+
+def bloc_of_2017(row: dict) -> str:
+    if row["Country name"] == "Northern Ireland":
+        return "northern_ireland" if row["Main party name"] == NI_PARTY else "other"
+    return PARTY_BLOC_2017.get(row["Main party name"], "other")
 
 
 def write(path: Path, header: list[str], rows: list[list]) -> None:
@@ -191,5 +214,112 @@ def main() -> int:
     return 1 if problems else 0
 
 
+def results(path: Path, parties_path: Path, bloc: object) -> tuple[dict, list[str], int, int]:
+    """Stage S43.2: one election's seats by constituency, as main() reads 2024's, with the checks
+    against the published totals by party. Returns the seats, the problems, the valid votes and
+    the electorate."""
+    rows = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8-sig"))))
+    problems: list[str] = []
+    seats: dict[str, dict] = {}
+    by_party_votes: dict[str, int] = {}
+    by_party_won: dict[str, int] = {}
+    for r in rows:
+        code = r["Constituency geographic code"]
+        region = REGIONS[r["English region name"] or r["Country name"]]
+        seat = seats.setdefault(code, {"name": r["Constituency name"], "region": region,
+                                       "electorate": int(r["Electorate"]), "valid": int(r["Election valid vote count"]),
+                                       "votes": dict.fromkeys(BLOCS, 0), "winner": None, "other_best": 0,
+                                       "other_party": "", "winner_party": ""})
+        votes = int(r["Candidate vote count"])
+        b = bloc(r)
+        seat["votes"][b] += votes
+        if b == "other" and votes > seat["other_best"]:
+            seat["other_best"] = votes
+            seat["other_party"] = r["Main party name"]
+        party = r["Main party name"] or "(independent)"
+        by_party_votes[party] = by_party_votes.get(party, 0) + votes
+        if r["Candidate result position"] == "1":
+            seat["winner"] = b
+            seat["winner_party"] = r["Main party name"]
+            by_party_won[party] = by_party_won.get(party, 0) + 1
+    for p in csv.DictReader(io.StringIO(parties_path.read_text(encoding="utf-8-sig"))):
+        name = p["Party name"]
+        if by_party_votes.get(name, 0) != int(p["Votes"]):
+            problems.append(f"{path.name}: votes for {name}: {by_party_votes.get(name, 0)} against {p['Votes']} published")
+        if by_party_won.get(name, 0) != int(p["Constituencies won"]):
+            problems.append(f"{path.name}: seats for {name}: {by_party_won.get(name, 0)} against {p['Constituencies won']} published")
+    total_valid = int(rows[0]["Total valid votes in general election"])
+    total_electorate = int(rows[0]["Total electorate in general election"])
+    if sum(s["valid"] for s in seats.values()) != total_valid:
+        problems.append(f"{path.name}: valid votes by constituency do not add up to the election's total")
+    if sum(sum(s["votes"].values()) for s in seats.values()) != total_valid:
+        problems.append(f"{path.name}: votes by candidate do not add up to the election's valid votes")
+    if sum(s["electorate"] for s in seats.values()) != total_electorate:
+        problems.append(f"{path.name}: electorates do not add up to the election's total")
+    if len(seats) != 650 or any(s["winner"] is None for s in seats.values()):
+        problems.append(f"{path.name}: {len(seats)} constituencies, some without a winner")
+    for s in seats.values():
+        contest = dict(s["votes"], other=s["other_best"])
+        if max(contest, key=contest.get) != s["winner"]:
+            problems.append(f"{s['name']}: the largest bloc, counting the best other candidate, is not the winner")
+    return seats, problems, total_valid, total_electorate
+
+
+def main_2017(cache: Path) -> int:
+    """Stage S43.2: the 2017 model's elections: 2017's result and 2015's Parliament."""
+    out = ROOT / "models" / "uk2017" / "data" / "elections"
+    out.mkdir(parents=True, exist_ok=True)
+    problems: list[str] = []
+    lines = ["# The 2015 and 2017 general elections", "",
+             "Generated by `python tools/uk/elections.py --year 2017`; do not edit.", "",
+             "Contains Parliamentary information licensed under the Open Parliament Licence v3.0 (results:",
+             "UK Parliament, Election Results, general elections of 7 May 2015 and 8 June 2017, by candidate",
+             "and by party). Candidates' names are not kept.", "",
+             "| File | SHA-256 |", "|---|---|"]
+    tables = {}
+    for year in ("2015", "2017"):
+        seats, found, total_valid, total_electorate = results(cache / f"ge{year}.csv", cache / f"ge{year}parties.csv",
+                                                              bloc_of_2017)
+        problems += found
+        tables[year] = (seats, total_valid, total_electorate)
+        order = sorted(seats, key=lambda c: (list(REGIONS.values()).index(seats[c]["region"]), c))
+        write(out / f"ge{year}.csv", ["code", "name", "region", "electorate", "valid_votes", *BLOCS, "other_best", "winner",
+                                      "sinn_fein"],
+              [[c, seats[c]["name"], seats[c]["region"], seats[c]["electorate"], seats[c]["valid"],
+                *(seats[c]["votes"][b] for b in BLOCS), seats[c]["other_best"], seats[c]["winner"],
+                int(seats[c]["other_party"] == SINN_FEIN)] for c in order])
+        for name in (f"ge{year}.csv", f"ge{year}parties.csv"):
+            lines.append(f"| {name} | `{hashlib.sha256((cache / name).read_bytes()).hexdigest()[:16]}...` |")
+    if set(tables["2015"][0]) != set(tables["2017"][0]):
+        problems.append("the 2015 and 2017 constituencies differ")
+    lines += ["", "## Parties to blocs", "",
+              f"In Northern Ireland the {NI_PARTY} is the Northern Ireland bloc; every other party there is other. Elsewhere:", "",
+              "| Party | Bloc |", "|---|---|", *[f"| {p} | {b} |" for p, b in PARTY_BLOC_2017.items()],
+              "| any other party, independents, the Speaker | other |", "",
+              f"`sinn_fein` is 1 where the best other candidate stood for {SINN_FEIN}, whose members do not take their seats."]
+    for year in ("2017", "2015"):
+        seats, total_valid, total_electorate = tables[year]
+        totals = {b: sum(s["votes"][b] for s in seats.values()) for b in BLOCS}
+        won = {b: sum(1 for s in seats.values() if s["winner"] == b) for b in BLOCS}
+        absent = sum(1 for s in seats.values() if s["winner_party"] == SINN_FEIN)
+        lines += ["", f"## {year} by bloc", "", "| Bloc | Votes | Share | Seats |", "|---|---:|---:|---:|",
+                  *[f"| {b} | {totals[b]:,} | {totals[b] / total_valid * 100:.2f}% | {won[b]} |" for b in BLOCS],
+                  f"| all | {total_valid:,} | 100% | {sum(won.values())} |", "",
+                  f"{SINN_FEIN} won {absent} of the other seats. Turnout {total_valid / total_electorate * 100:.2f}% of the electorate."]
+        print(f"ge{year}.csv: " + ", ".join(f"{b} {won[b]}" for b in BLOCS) + f"; {SINN_FEIN} {absent}")
+    lines += ["", "## Checks", "",
+              "Votes and seats of every party against the published totals by party, the election's valid votes and "
+              "electorate, and every winner against the largest bloc: " + ("all pass." if not problems else f"{len(problems)} failed:"),
+              *problems, ""]
+    (out / "ELECTIONS.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    for p in problems:
+        print(p)
+    return 1 if problems else 0
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--year", default="2024", choices=["2024", "2017"])
+    parser.add_argument("--cache", type=Path, default=CACHE, help="folder of the downloads (default .cache/uk)")
+    args = parser.parse_args()
+    sys.exit(main_2017(args.cache) if args.year == "2017" else main())

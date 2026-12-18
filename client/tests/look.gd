@@ -13,6 +13,7 @@ extends SceneTree
 ## --situation=NAME a situation lit on its node. Stage S13.5: --introduce and
 ## --draft (below). For a person to look at; needs a
 ## display. Godot's --resolution WxH before --path sets the window size.
+## Stage S43.2: --choose=N, on the start screen, picks the Nth scenario of its list (from 0).
 
 var main: Control
 
@@ -25,6 +26,10 @@ func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _settle()
+	if args.has("choose") and main.start_screen != null:
+		main.start_screen._choice.select(int(args["choose"]))
+		main.start_screen._choice.item_selected.emit(int(args["choose"]))
+		await _settle()
 	var months := int(args.get("months", "0"))
 	while main.started and main.game.steps_done() < months:
 		var before: int = main.game.steps_done()

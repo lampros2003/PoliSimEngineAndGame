@@ -55,10 +55,12 @@ CALIBRATE = [
 MAKE_RULES = ["households/model.toml", "households/rules.toml"]  # the standalone households model
 
 # Stage S43.1: the 2017 model, models/uk2017, written by the same generators with --base-year 2017.
-# It has no cabinet, party or deck of questions yet (they are 2025's), and its households are the
-# 2024 records carried back (households.py --carry-back 2017, which reads only committed files).
+# Its households are the 2024 records carried back (households.py --carry-back 2017, which reads
+# only committed files). Stage S43.2: with the 2017 Parliament (its politics, from the committed
+# results in models/uk2017/data/elections), a cabinet and a party for either side; no deck of
+# questions yet.
 UK2017 = ROOT / "models" / "uk2017"
-CALIBRATE_2017 = [name for name in CALIBRATE if not name.startswith(("cabinet/", "events/", "party/"))]
+CALIBRATE_2017 = [name for name in CALIBRATE if not name.startswith("events/")]
 CARRY_BACK_2017 = ["households.csv", "HOUSEHOLDS.md"]
 PIPELINE_CHECK = ["data/CHECKS.md"]
 AUDIT = ["STATISTICS.md"]
@@ -216,7 +218,9 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         Stage S43.1, the 2017 model's data: population.py --year 2017 writes
         models/uk2017/data/population*.csv, life_table.csv and POPULATION.md (myeb2024, mye24,
         lifetables); regions.py --year 2017 data/labour_regions.csv (aps_regions_2017);
-        households.py --targets 2017 data/household_targets.csv (households2025)."""
+        households.py --targets 2017 data/household_targets.csv (households2025). Stage S43.2:
+        elections.py --year 2017 writes models/uk2017/data/elections/ge2015.csv, ge2017.csv and
+        ELECTIONS.md (ge2015, ge2015parties, ge2017, ge2017parties)."""
 
 
 # Stage S31: the small models that tools/make_*.py write (Valmora from the toy model, the cohort and the

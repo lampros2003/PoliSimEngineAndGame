@@ -226,6 +226,9 @@ def all_checks() -> list[tuple[str, object]]:
         ("language_check", language_check),
         # Stage S7.1: the start screen, with the example mod chosen.
         ("start_screen", plain("start_screen", [])),
+        # Stage S43.2: each side of the 2017 Parliament picked from the list and started.
+        ("start_screen 2017_conservative", plain("start_screen", ["--start=The+United+Kingdom,+2017:+Conservatives"])),
+        ("start_screen 2017_labour", plain("start_screen", ["--start=The+United+Kingdom,+2017:+Labour"])),
         ("migrate_check", migration_check),
         ("second_model", plain("second_model", ["--scenario=models/mini/scenarios/island.toml"])),
         # Stage S5.4: a bill voted down by a coalition, through the interface.
@@ -238,6 +241,21 @@ def all_checks() -> list[tuple[str, object]]:
         checks.append((f"politics_check {scenario} {expect}",
                        plain("politics_check", [f"--scenario=models/uk/scenarios/{scenario}.toml", f"--expect={expect}",
                                                   *(REST if expect == "run" else [])])))
+    # Stage S43.2: the 2017 Parliament from either side: the opening election won, the player's
+    # party and its seats on election night, the government's parties, the new House.
+    for side, own, seats, government, house in (
+            ("conservative", "Conservative", 317, "Conservative and DUP", "262,317,12,0,1,35,4,10,2"),
+            ("labour", "Labour", 300, "Labour, Liberal Democrats and SNP", "300,284,15,0,1,28,3,10,2")):
+        checks.append((f"politics_check 2017_{side} elected",
+                       plain("politics_check", [f"--scenario=models/uk2017/scenarios/2017_{side}.toml", "--expect=elected",
+                                                  f"--own={own}", f"--seats={seats}", f"--government={government}",
+                                                  f"--house={house}"])))
+    # Stage S43.2: a bill carried in the 2017 Parliament on each side, with its partners' votes.
+    for side, bill, ayes, partners in (("conservative", "basic_rate:19", 327, "DUP"),
+                                       ("labour", "basic_rate:21", 332, "SNP")):
+        checks.append((f"bill_vote 2017_{side}",
+                       plain("bill_vote", [f"--scenario=models/uk2017/scenarios/2017_{side}.toml", f"--bill={bill}",
+                                           f"--ayes={ayes}", f"--with={partners}"])))
     # Stage S13.2 to S13.5: the board; political capital; looking ahead; the people; real policies,
     # introduced and repealed. A full term played as a player would, with a save and a load on the way.
     for script in ("board_check", "capital_check", "forecast_check", "people_check", "policies_check", "add_search_check",

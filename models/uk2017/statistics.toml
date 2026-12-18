@@ -613,7 +613,7 @@ value = 0.025
 
 [var.research_development]
 label = "Research and development"
-doc = "Spending on research and development as a share of output: about 2.5% in 2017. Business's part (about two thirds) follows business investment against its trend; grants add 1.4 times themselves (firms add their own; a judgement). Productivity follows it"
+doc = "Spending on research and development as a share of output: 2.5% in 2017. Business's part (about two thirds) follows business investment against its trend; grants add 1.4 times themselves (firms add their own; a judgement). Productivity follows it"
 type = "real"
 unit = "1"
 phase = "accounts"

@@ -260,6 +260,29 @@ format = "table"
 file = "ge2017.csv"
 note = "Votes by party and constituency only; candidates' names are not kept"
 
+# Stage S43.2: the totals by party, to check the 2015 and 2017 results the 2017 model reads
+# (tools/uk/elections.py --year 2017).
+
+[dataset.ge2015parties]
+title = "Results for the UK general election on 7 May 2015, by party"
+publisher = "UK Parliament (House of Commons Library), Election Results"
+url = "https://electionresults.parliament.uk/general-elections/2/political-parties.csv"
+page = "https://electionresults.parliament.uk/general-elections/2"
+licence = "Open Parliament Licence v3.0"
+attribution = "Contains Parliamentary information licensed under the Open Parliament Licence v3.0"
+format = "table"
+file = "ge2015parties.csv"
+
+[dataset.ge2017parties]
+title = "Results for the UK general election on 8 June 2017, by party"
+publisher = "UK Parliament (House of Commons Library), Election Results"
+url = "https://electionresults.parliament.uk/general-elections/3/political-parties.csv"
+page = "https://electionresults.parliament.uk/general-elections/3"
+licence = "Open Parliament Licence v3.0"
+attribution = "Contains Parliamentary information licensed under the Open Parliament Licence v3.0"
+format = "table"
+file = "ge2017parties.csv"
+
 [dataset.ge2019]
 title = "Results for the UK general election on 12 December 2019, by candidate"
 publisher = "UK Parliament (House of Commons Library), Election Results"

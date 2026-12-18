@@ -590,7 +590,7 @@ value = 0.025'''
 [[edit]]
 file = "statistics.toml"
 old = '''Spending on research and development as a share of output: 2.71% in 2024.'''
-new = '''Spending on research and development as a share of output: about 2.5% in 2017.'''
+new = '''Spending on research and development as a share of output: 2.5% in 2017.'''
 
 # ---- Situations' words (their tests count from the start, so only the words change).
 [[edit]]

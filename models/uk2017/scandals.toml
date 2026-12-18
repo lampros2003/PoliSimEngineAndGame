@@ -201,7 +201,7 @@ unit = "1"
 plain = true
 phase = "politics"
 dims = ["bloc"]
-expr = "select(coord(bloc) <= 6 and scandal_running == 0 and seats > 0, sqrt(seats / seat_each), 0.0)"
+expr = "select(coord(bloc) <= 7 and scandal_running == 0 and seats > 0, sqrt(seats / seat_each), 0.0)"
 
 [var.scandal_government_below]
 type = "real"
@@ -291,98 +291,98 @@ expr = "safe_div(sum(select(governing, scandal_effect * vote_intention, 0.0), bl
 [dilemma.scandal_expenses]
 label = "A minister's expenses"
 doc = "A minister claimed public money for a second home while letting it out. The papers have the receipts"
-start = "scandal_strikes[bloc: centre_left] and scandal_kind == 1"
+start = "scandal_strikes[bloc: player_bloc] and scandal_kind == 1"
 again_after = 1
 
 [[dilemma.scandal_expenses.option]]
 name = "sack"
 label = "Sack the minister"
 doc = "The minister goes today. Your party falls a little for four months. Losing a colleague costs 8 political capital"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_expenses_age < 4, scandal_fall_sacked * (4 - scandal_expenses_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_expenses_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_expenses_age == 0, scandal_sacking_capital, 0.0)" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_expenses_age < 4, scandal_fall_sacked * (4 - scandal_expenses_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_expenses_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_expenses_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_expenses.option]]
 name = "stand"
 label = "Let them pay it back"
 doc = "The minister repays and stays. Nothing happens now, but more may come out in the next six months"
-effect = { scandal_running = "select(coord(bloc) == 0 and scandal_expenses_age == 0, 7, {base})", scandal_watch = "select(scandal_expenses_age == 0, 6, {base})" }
+effect = { scandal_running = "select(coord(bloc) == player_bloc and scandal_expenses_age == 0, 7, {base})", scandal_watch = "select(scandal_expenses_age == 0, 6, {base})" }
 
 [[dilemma.scandal_expenses.option]]
 name = "inquiry"
 label = "Ask the standards commissioner to look"
 doc = "Your party falls further while the commissioner looks into it, for six months"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_expenses_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_expenses_age == 0, 5, {base})" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_expenses_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_expenses_age == 0, 5, {base})" }
 
 [dilemma.scandal_contract]
 label = "A donor's contract"
 doc = "A firm owned by one of your party's donors won a large public contract without a tender"
-start = "scandal_strikes[bloc: centre_left] and scandal_kind == 2"
+start = "scandal_strikes[bloc: player_bloc] and scandal_kind == 2"
 again_after = 1
 
 [[dilemma.scandal_contract.option]]
 name = "sack"
 label = "Cancel it and sack the minister"
 doc = "The minister goes and the contract is put out to tender. Your party falls a little for four months. It costs 8 political capital"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_contract_age < 4, scandal_fall_sacked * (4 - scandal_contract_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_contract_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_contract_age == 0, scandal_sacking_capital, 0.0)" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_contract_age < 4, scandal_fall_sacked * (4 - scandal_contract_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_contract_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_contract_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_contract.option]]
 name = "stand"
 label = "Defend the contract"
 doc = "Nothing happens now, but more may come out in the next six months"
-effect = { scandal_running = "select(coord(bloc) == 0 and scandal_contract_age == 0, 7, {base})", scandal_watch = "select(scandal_contract_age == 0, 6, {base})" }
+effect = { scandal_running = "select(coord(bloc) == player_bloc and scandal_contract_age == 0, 7, {base})", scandal_watch = "select(scandal_contract_age == 0, 6, {base})" }
 
 [[dilemma.scandal_contract.option]]
 name = "inquiry"
 label = "Order an independent review"
 doc = "Your party falls further while the review runs, for six months"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_contract_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_contract_age == 0, 5, {base})" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_contract_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_contract_age == 0, 5, {base})" }
 
 [dilemma.scandal_messages]
 label = "Leaked messages"
 doc = "Messages between ministers leak to the papers. In them a minister mocks pensioners who complain about the cost of living"
-start = "scandal_strikes[bloc: centre_left] and scandal_kind == 3"
+start = "scandal_strikes[bloc: player_bloc] and scandal_kind == 3"
 again_after = 1
 
 [[dilemma.scandal_messages.option]]
 name = "sack"
 label = "Sack the minister"
 doc = "The minister goes today. Your party falls a little for four months. Losing a colleague costs 8 political capital"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_messages_age < 4, scandal_fall_sacked * (4 - scandal_messages_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_messages_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_messages_age == 0, scandal_sacking_capital, 0.0)" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_messages_age < 4, scandal_fall_sacked * (4 - scandal_messages_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_messages_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_messages_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_messages.option]]
 name = "stand"
 label = "Call them private jokes"
 doc = "Nothing happens now, but more may come out in the next six months. Voters of 65 and over think less of the government for six months"
-effect = { scandal_running = "select(coord(bloc) == 0 and scandal_messages_age == 0, 7, {base})", scandal_watch = "select(scandal_messages_age == 0, 6, {base})", government_standing = "{base} - select(scandal_messages_age < 6 and type_age == 4, 0.02, 0.0)" }
+effect = { scandal_running = "select(coord(bloc) == player_bloc and scandal_messages_age == 0, 7, {base})", scandal_watch = "select(scandal_messages_age == 0, 6, {base})", government_standing = "{base} - select(scandal_messages_age < 6 and type_age == 4, 0.02, 0.0)" }
 
 [[dilemma.scandal_messages.option]]
 name = "inquiry"
 label = "Hunt the leaker"
 doc = "Your party falls further while the hunt goes on, for six months. Civil servants resent being suspected"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_messages_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_messages_age == 0, 5, {base})", government_standing = "{base} - select(scandal_messages_age < 6, 0.02 * group_member[group: public_sector], 0.0)" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_messages_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_messages_age == 0, 5, {base})", government_standing = "{base} - select(scandal_messages_age < 6, 0.02 * group_member[group: public_sector], 0.0)" }
 
 [dilemma.scandal_conduct]
 label = "A minister accused of bullying"
 doc = "Civil servants say a minister shouts at and belittles staff. Several have left the department"
-start = "scandal_strikes[bloc: centre_left] and scandal_kind == 4"
+start = "scandal_strikes[bloc: player_bloc] and scandal_kind == 4"
 again_after = 1
 
 [[dilemma.scandal_conduct.option]]
 name = "sack"
 label = "Accept their resignation"
 doc = "The minister goes today. Your party falls a little for four months. Losing a colleague costs 8 political capital"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_conduct_age < 4, scandal_fall_sacked * (4 - scandal_conduct_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_conduct_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_conduct_age == 0, scandal_sacking_capital, 0.0)" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_conduct_age < 4, scandal_fall_sacked * (4 - scandal_conduct_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_conduct_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_conduct_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_conduct.option]]
 name = "stand"
 label = "Stand by them"
 doc = "Nothing happens now, but more may come out in the next six months. Public sector workers think less of the government for a year"
-effect = { scandal_running = "select(coord(bloc) == 0 and scandal_conduct_age == 0, 7, {base})", scandal_watch = "select(scandal_conduct_age == 0, 6, {base})", government_standing = "{base} - select(scandal_conduct_age < 12, 0.02 * group_member[group: public_sector], 0.0)" }
+effect = { scandal_running = "select(coord(bloc) == player_bloc and scandal_conduct_age == 0, 7, {base})", scandal_watch = "select(scandal_conduct_age == 0, 6, {base})", government_standing = "{base} - select(scandal_conduct_age < 12, 0.02 * group_member[group: public_sector], 0.0)" }
 
 [[dilemma.scandal_conduct.option]]
 name = "inquiry"
 label = "Order an independent investigation"
 doc = "Your party falls further while the investigation runs, for six months"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_conduct_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_conduct_age == 0, 5, {base})" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_conduct_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_conduct_age == 0, 5, {base})" }
 
 # ---------------------------------------------------------------- more comes out
 # After the government stands by a minister, a chance each month for six months that more
@@ -398,45 +398,93 @@ again_after = 1
 name = "sack"
 label = "Let them go now"
 doc = "The minister goes. Your party falls more than if they had gone at first, for six months. It costs 8 political capital"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_grows_age < 6, scandal_fall_late * (6 - scandal_grows_age) / 6.0, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_grows_age == 0, 5, {base})", scandal_watch = "select(scandal_grows_age == 0, 0, {base})", capital_earned = "{base} - select(scandal_grows_age == 0, scandal_sacking_capital, 0.0)" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_grows_age < 6, scandal_fall_late * (6 - scandal_grows_age) / 6.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_grows_age == 0, 5, {base})", scandal_watch = "select(scandal_grows_age == 0, 0, {base})", capital_earned = "{base} - select(scandal_grows_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_grows.option]]
 name = "firm"
 label = "Stand firm"
 doc = "The minister stays. Your party falls a long way, and it takes ten months to recover"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_grows_age < 10, scandal_fall_firm * (10 - scandal_grows_age) / 10.0, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_grows_age == 0, 9, {base})", scandal_watch = "select(scandal_grows_age == 0, 0, {base})" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_grows_age < 10, scandal_fall_firm * (10 - scandal_grows_age) / 10.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_grows_age == 0, 9, {base})", scandal_watch = "select(scandal_grows_age == 0, 0, {base})" }
 
 # ---------------------------------------------------------------- a coalition partner's scandal
 # One question for each party that may govern beside yours, with the party named.
 
+[dilemma.scandal_partner_centre_left]
+label = "A Labour minister accused"
+doc = "A Labour minister in your coalition is accused of steering public money to a friend's firm. Labour wait to see what you do"
+start = "scandal_strikes[bloc: centre_left] and governing[bloc: centre_left] and player_bloc != 0"
+again_after = 1
+
+[[dilemma.scandal_partner_centre_left.option]]
+name = "drop"
+label = "Ask Labour to drop the minister"
+doc = "The minister goes. Labour fall a little for four months. They make you pay 5 political capital for it"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_partner_centre_left_age < 4, scandal_fall_sacked * (4 - scandal_partner_centre_left_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_partner_centre_left_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_partner_centre_left_age == 0, scandal_partner_capital, 0.0)" }
+
+[[dilemma.scandal_partner_centre_left.option]]
+name = "stand"
+label = "Stand by them"
+doc = "The minister stays. Labour fall further, for eight months, and your own party falls a little with them"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_partner_centre_left_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_centre_left_age) / 8.0, 0.0) - select(coord(bloc) == player_bloc and scandal_partner_centre_left_age < 8, scandal_fall_shared * (8 - scandal_partner_centre_left_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_partner_centre_left_age == 0, 7, {base})" }
+
+[[dilemma.scandal_partner_centre_left.option]]
+name = "inquiry"
+label = "Ask for an inquiry"
+doc = "Labour fall while it runs, for six months"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_partner_centre_left_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 0 and scandal_partner_centre_left_age == 0, 5, {base})" }
+
+[dilemma.scandal_partner_centre_right]
+label = "A Conservative minister accused"
+doc = "A Conservative minister in your coalition is accused of steering public money to a friend's firm. The Conservatives wait to see what you do"
+start = "scandal_strikes[bloc: centre_right] and governing[bloc: centre_right] and player_bloc != 1"
+again_after = 1
+
+[[dilemma.scandal_partner_centre_right.option]]
+name = "drop"
+label = "Ask the Conservatives to drop the minister"
+doc = "The minister goes. The Conservatives fall a little for four months. They make you pay 5 political capital for it"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 1 and scandal_partner_centre_right_age < 4, scandal_fall_sacked * (4 - scandal_partner_centre_right_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 1 and scandal_partner_centre_right_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_partner_centre_right_age == 0, scandal_partner_capital, 0.0)" }
+
+[[dilemma.scandal_partner_centre_right.option]]
+name = "stand"
+label = "Stand by them"
+doc = "The minister stays. The Conservatives fall further, for eight months, and your own party falls a little with them"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 1 and scandal_partner_centre_right_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_centre_right_age) / 8.0, 0.0) - select(coord(bloc) == player_bloc and scandal_partner_centre_right_age < 8, scandal_fall_shared * (8 - scandal_partner_centre_right_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 1 and scandal_partner_centre_right_age == 0, 7, {base})" }
+
+[[dilemma.scandal_partner_centre_right.option]]
+name = "inquiry"
+label = "Ask for an inquiry"
+doc = "The Conservatives fall while it runs, for six months"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 1 and scandal_partner_centre_right_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 1 and scandal_partner_centre_right_age == 0, 5, {base})" }
+
 [dilemma.scandal_partner_liberal]
-label = "A Liberal minister accused"
-doc = "A Liberal minister in your coalition is accused of steering public money to a friend's firm. The Liberals wait to see what you do"
-start = "scandal_strikes[bloc: liberal] and governing[bloc: liberal]"
+label = "A Liberal Democrat minister accused"
+doc = "A Liberal Democrat minister in your coalition is accused of steering public money to a friend's firm. The Liberal Democrats wait to see what you do"
+start = "scandal_strikes[bloc: liberal] and governing[bloc: liberal] and player_bloc != 2"
 again_after = 1
 
 [[dilemma.scandal_partner_liberal.option]]
 name = "drop"
-label = "Ask the Liberals to drop the minister"
-doc = "The minister goes. The Liberals fall a little for four months. They make you pay 5 political capital for it"
+label = "Ask the Liberal Democrats to drop the minister"
+doc = "The minister goes. The Liberal Democrats fall a little for four months. They make you pay 5 political capital for it"
 effect = { scandal_effect = "{base} - select(coord(bloc) == 2 and scandal_partner_liberal_age < 4, scandal_fall_sacked * (4 - scandal_partner_liberal_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 2 and scandal_partner_liberal_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_partner_liberal_age == 0, scandal_partner_capital, 0.0)" }
 
 [[dilemma.scandal_partner_liberal.option]]
 name = "stand"
 label = "Stand by them"
-doc = "The minister stays. The Liberals fall further, for eight months, and your own party falls a little with them"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 2 and scandal_partner_liberal_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_liberal_age) / 8.0, 0.0) - select(coord(bloc) == 0 and scandal_partner_liberal_age < 8, scandal_fall_shared * (8 - scandal_partner_liberal_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 2 and scandal_partner_liberal_age == 0, 7, {base})" }
+doc = "The minister stays. The Liberal Democrats fall further, for eight months, and your own party falls a little with them"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 2 and scandal_partner_liberal_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_liberal_age) / 8.0, 0.0) - select(coord(bloc) == player_bloc and scandal_partner_liberal_age < 8, scandal_fall_shared * (8 - scandal_partner_liberal_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 2 and scandal_partner_liberal_age == 0, 7, {base})" }
 
 [[dilemma.scandal_partner_liberal.option]]
 name = "inquiry"
 label = "Ask for an inquiry"
-doc = "The Liberals fall while it runs, for six months"
+doc = "The Liberal Democrats fall while it runs, for six months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == 2 and scandal_partner_liberal_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 2 and scandal_partner_liberal_age == 0, 5, {base})" }
 
 [dilemma.scandal_partner_green]
 label = "A Green minister accused"
 doc = "A Green minister in your coalition is accused of steering public money to a friend's firm. The Greens wait to see what you do"
-start = "scandal_strikes[bloc: green] and governing[bloc: green]"
+start = "scandal_strikes[bloc: green] and governing[bloc: green] and player_bloc != 4"
 again_after = 1
 
 [[dilemma.scandal_partner_green.option]]
@@ -449,7 +497,7 @@ effect = { scandal_effect = "{base} - select(coord(bloc) == 4 and scandal_partne
 name = "stand"
 label = "Stand by them"
 doc = "The minister stays. The Greens fall further, for eight months, and your own party falls a little with them"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 4 and scandal_partner_green_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_green_age) / 8.0, 0.0) - select(coord(bloc) == 0 and scandal_partner_green_age < 8, scandal_fall_shared * (8 - scandal_partner_green_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 4 and scandal_partner_green_age == 0, 7, {base})" }
+effect = { scandal_effect = "{base} - select(coord(bloc) == 4 and scandal_partner_green_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_green_age) / 8.0, 0.0) - select(coord(bloc) == player_bloc and scandal_partner_green_age < 8, scandal_fall_shared * (8 - scandal_partner_green_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 4 and scandal_partner_green_age == 0, 7, {base})" }
 
 [[dilemma.scandal_partner_green.option]]
 name = "inquiry"
@@ -458,73 +506,104 @@ doc = "The Greens fall while it runs, for six months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == 4 and scandal_partner_green_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 4 and scandal_partner_green_age == 0, 5, {base})" }
 
 [dilemma.scandal_partner_scottish_nationalist]
-label = "A Scottish nationalist minister accused"
-doc = "A Scottish nationalist minister in your coalition is accused of steering public money to a friend's firm. The Scottish nationalists wait to see what you do"
-start = "scandal_strikes[bloc: scottish_nationalist] and governing[bloc: scottish_nationalist]"
+label = "An SNP minister accused"
+doc = "An SNP minister in your coalition is accused of steering public money to a friend's firm. The SNP wait to see what you do"
+start = "scandal_strikes[bloc: scottish_nationalist] and governing[bloc: scottish_nationalist] and player_bloc != 5"
 again_after = 1
 
 [[dilemma.scandal_partner_scottish_nationalist.option]]
 name = "drop"
-label = "Ask the Scottish nationalists to drop the minister"
-doc = "The minister goes. The Scottish nationalists fall a little for four months. They make you pay 5 political capital for it"
+label = "Ask the SNP to drop the minister"
+doc = "The minister goes. The SNP fall a little for four months. They make you pay 5 political capital for it"
 effect = { scandal_effect = "{base} - select(coord(bloc) == 5 and scandal_partner_scottish_nationalist_age < 4, scandal_fall_sacked * (4 - scandal_partner_scottish_nationalist_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 5 and scandal_partner_scottish_nationalist_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_partner_scottish_nationalist_age == 0, scandal_partner_capital, 0.0)" }
 
 [[dilemma.scandal_partner_scottish_nationalist.option]]
 name = "stand"
 label = "Stand by them"
-doc = "The minister stays. The Scottish nationalists fall further, for eight months, and your own party falls a little with them"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 5 and scandal_partner_scottish_nationalist_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_scottish_nationalist_age) / 8.0, 0.0) - select(coord(bloc) == 0 and scandal_partner_scottish_nationalist_age < 8, scandal_fall_shared * (8 - scandal_partner_scottish_nationalist_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 5 and scandal_partner_scottish_nationalist_age == 0, 7, {base})" }
+doc = "The minister stays. The SNP fall further, for eight months, and your own party falls a little with them"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 5 and scandal_partner_scottish_nationalist_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_scottish_nationalist_age) / 8.0, 0.0) - select(coord(bloc) == player_bloc and scandal_partner_scottish_nationalist_age < 8, scandal_fall_shared * (8 - scandal_partner_scottish_nationalist_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 5 and scandal_partner_scottish_nationalist_age == 0, 7, {base})" }
 
 [[dilemma.scandal_partner_scottish_nationalist.option]]
 name = "inquiry"
 label = "Ask for an inquiry"
-doc = "The Scottish nationalists fall while it runs, for six months"
+doc = "The SNP fall while it runs, for six months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == 5 and scandal_partner_scottish_nationalist_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 5 and scandal_partner_scottish_nationalist_age == 0, 5, {base})" }
 
 [dilemma.scandal_partner_welsh_nationalist]
-label = "A Welsh nationalist minister accused"
-doc = "A Welsh nationalist minister in your coalition is accused of steering public money to a friend's firm. The Welsh nationalists wait to see what you do"
-start = "scandal_strikes[bloc: welsh_nationalist] and governing[bloc: welsh_nationalist]"
+label = "A Plaid Cymru minister accused"
+doc = "A Plaid Cymru minister in your coalition is accused of steering public money to a friend's firm. Plaid Cymru wait to see what you do"
+start = "scandal_strikes[bloc: welsh_nationalist] and governing[bloc: welsh_nationalist] and player_bloc != 6"
 again_after = 1
 
 [[dilemma.scandal_partner_welsh_nationalist.option]]
 name = "drop"
-label = "Ask the Welsh nationalists to drop the minister"
-doc = "The minister goes. The Welsh nationalists fall a little for four months. They make you pay 5 political capital for it"
+label = "Ask Plaid Cymru to drop the minister"
+doc = "The minister goes. Plaid Cymru fall a little for four months. They make you pay 5 political capital for it"
 effect = { scandal_effect = "{base} - select(coord(bloc) == 6 and scandal_partner_welsh_nationalist_age < 4, scandal_fall_sacked * (4 - scandal_partner_welsh_nationalist_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 6 and scandal_partner_welsh_nationalist_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_partner_welsh_nationalist_age == 0, scandal_partner_capital, 0.0)" }
 
 [[dilemma.scandal_partner_welsh_nationalist.option]]
 name = "stand"
 label = "Stand by them"
-doc = "The minister stays. The Welsh nationalists fall further, for eight months, and your own party falls a little with them"
-effect = { scandal_effect = "{base} - select(coord(bloc) == 6 and scandal_partner_welsh_nationalist_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_welsh_nationalist_age) / 8.0, 0.0) - select(coord(bloc) == 0 and scandal_partner_welsh_nationalist_age < 8, scandal_fall_shared * (8 - scandal_partner_welsh_nationalist_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 6 and scandal_partner_welsh_nationalist_age == 0, 7, {base})" }
+doc = "The minister stays. Plaid Cymru fall further, for eight months, and your own party falls a little with them"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 6 and scandal_partner_welsh_nationalist_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_welsh_nationalist_age) / 8.0, 0.0) - select(coord(bloc) == player_bloc and scandal_partner_welsh_nationalist_age < 8, scandal_fall_shared * (8 - scandal_partner_welsh_nationalist_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 6 and scandal_partner_welsh_nationalist_age == 0, 7, {base})" }
 
 [[dilemma.scandal_partner_welsh_nationalist.option]]
 name = "inquiry"
 label = "Ask for an inquiry"
-doc = "The Welsh nationalists fall while it runs, for six months"
+doc = "Plaid Cymru fall while it runs, for six months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == 6 and scandal_partner_welsh_nationalist_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 6 and scandal_partner_welsh_nationalist_age == 0, 5, {base})" }
+
+[dilemma.scandal_partner_northern_ireland]
+label = "A DUP minister accused"
+doc = "A DUP minister in your coalition is accused of steering public money to a friend's firm. The DUP wait to see what you do"
+start = "scandal_strikes[bloc: northern_ireland] and governing[bloc: northern_ireland] and player_bloc != 7"
+again_after = 1
+
+[[dilemma.scandal_partner_northern_ireland.option]]
+name = "drop"
+label = "Ask the DUP to drop the minister"
+doc = "The minister goes. The DUP fall a little for four months. They make you pay 5 political capital for it"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 7 and scandal_partner_northern_ireland_age < 4, scandal_fall_sacked * (4 - scandal_partner_northern_ireland_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == 7 and scandal_partner_northern_ireland_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_partner_northern_ireland_age == 0, scandal_partner_capital, 0.0)" }
+
+[[dilemma.scandal_partner_northern_ireland.option]]
+name = "stand"
+label = "Stand by them"
+doc = "The minister stays. The DUP fall further, for eight months, and your own party falls a little with them"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 7 and scandal_partner_northern_ireland_age < 8, scandal_fall_partner_stand * (8 - scandal_partner_northern_ireland_age) / 8.0, 0.0) - select(coord(bloc) == player_bloc and scandal_partner_northern_ireland_age < 8, scandal_fall_shared * (8 - scandal_partner_northern_ireland_age) / 8.0, 0.0)", scandal_running = "select(coord(bloc) == 7 and scandal_partner_northern_ireland_age == 0, 7, {base})" }
+
+[[dilemma.scandal_partner_northern_ireland.option]]
+name = "inquiry"
+label = "Ask for an inquiry"
+doc = "The DUP fall while it runs, for six months"
+effect = { scandal_effect = "{base} - select(coord(bloc) == 7 and scandal_partner_northern_ireland_age < 6, scandal_fall_inquiry, 0.0)", scandal_running = "select(coord(bloc) == 7 and scandal_partner_northern_ireland_age == 0, 5, {base})" }
 
 # ---------------------------------------------------------------- an opposition party's scandal
 # News: one situation for each party, good for the player.
 
+[situation.scandal_centre_left]
+label = "Labour scandal"
+doc = "A scandal has hit Labour. Their support falls for some months"
+good = true
+start = "scandal_running[bloc: centre_left] > 0 and not governing[bloc: centre_left]"
+end = "scandal_running[bloc: centre_left] == 0 or governing[bloc: centre_left]"
+
 [situation.scandal_centre_right]
-label = "Centre-right scandal"
-doc = "A scandal has hit the centre-right. Their support falls for some months"
+label = "Conservative scandal"
+doc = "A scandal has hit the Conservatives. Their support falls for some months"
 good = true
 start = "scandal_running[bloc: centre_right] > 0 and not governing[bloc: centre_right]"
 end = "scandal_running[bloc: centre_right] == 0 or governing[bloc: centre_right]"
 
 [situation.scandal_liberal]
-label = "Liberal scandal"
-doc = "A scandal has hit the Liberals. Their support falls for some months"
+label = "Liberal Democrat scandal"
+doc = "A scandal has hit the Liberal Democrats. Their support falls for some months"
 good = true
 start = "scandal_running[bloc: liberal] > 0 and not governing[bloc: liberal]"
 end = "scandal_running[bloc: liberal] == 0 or governing[bloc: liberal]"
 
 [situation.scandal_populist_right]
-label = "Populist right scandal"
-doc = "A scandal has hit the populist right. Their support falls for some months"
+label = "UKIP scandal"
+doc = "A scandal has hit UKIP. Their support falls for some months"
 good = true
 start = "scandal_running[bloc: populist_right] > 0 and not governing[bloc: populist_right]"
 end = "scandal_running[bloc: populist_right] == 0 or governing[bloc: populist_right]"
@@ -537,15 +616,22 @@ start = "scandal_running[bloc: green] > 0 and not governing[bloc: green]"
 end = "scandal_running[bloc: green] == 0 or governing[bloc: green]"
 
 [situation.scandal_scottish_nationalist]
-label = "Scottish nationalist scandal"
-doc = "A scandal has hit the Scottish nationalists. Their support falls for some months"
+label = "SNP scandal"
+doc = "A scandal has hit the SNP. Their support falls for some months"
 good = true
 start = "scandal_running[bloc: scottish_nationalist] > 0 and not governing[bloc: scottish_nationalist]"
 end = "scandal_running[bloc: scottish_nationalist] == 0 or governing[bloc: scottish_nationalist]"
 
 [situation.scandal_welsh_nationalist]
-label = "Welsh nationalist scandal"
-doc = "A scandal has hit the Welsh nationalists. Their support falls for some months"
+label = "Plaid Cymru scandal"
+doc = "A scandal has hit Plaid Cymru. Their support falls for some months"
 good = true
 start = "scandal_running[bloc: welsh_nationalist] > 0 and not governing[bloc: welsh_nationalist]"
 end = "scandal_running[bloc: welsh_nationalist] == 0 or governing[bloc: welsh_nationalist]"
+
+[situation.scandal_northern_ireland]
+label = "DUP scandal"
+doc = "A scandal has hit the DUP. Their support falls for some months"
+good = true
+start = "scandal_running[bloc: northern_ireland] > 0 and not governing[bloc: northern_ireland]"
+end = "scandal_running[bloc: northern_ireland] == 0 or governing[bloc: northern_ireland]"

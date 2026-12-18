@@ -225,7 +225,7 @@ value = 3000
 [param.stance_base_prescription_charge]
 type = "money"
 unit = "GBP/item"
-value = 9.9
+value = 8.6
 
 [param.stance_step_prescription_charge]
 type = "money"
@@ -385,7 +385,7 @@ value = 290489620
 [param.stance_base_visa_threshold]
 type = "money"
 unit = "GBP/worker"
-value = 38700
+value = 30000
 
 [param.stance_step_visa_threshold]
 type = "money"
@@ -415,7 +415,7 @@ value = 25
 [param.stance_base_fuel_duty]
 type = "real"
 unit = "GBP/litre"
-value = 52.95
+value = 57.95
 
 [param.stance_step_fuel_duty]
 type = "real"
@@ -425,7 +425,7 @@ value = 5.0
 [param.stance_base_petrol_ban_year]
 type = "int"
 unit = "1"
-value = 2030
+value = 2040
 
 [param.stance_step_petrol_ban_year]
 type = "int"
@@ -455,7 +455,7 @@ value = 100000000
 [param.stance_base_bus_fare_cap]
 type = "money"
 unit = "GBP/journey"
-value = 2.0
+value = 2.8
 
 [param.stance_step_bus_fare_cap]
 type = "money"

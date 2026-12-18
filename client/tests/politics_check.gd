@@ -11,6 +11,11 @@ extends SceneTree
 ## and a year waited: Parliament names the causes of approval, largest first, borrowing among them
 ## at the model's own figure (approval_part_finances in points) and a link to the Budget balance;
 ## the year's report names the move and its three largest causes.
+## Stage S43.2: --expect=elected (models/uk2017/scenarios/2017_*.toml) the second month is the
+## general election of June 2017: election night is announced with the player in office, the
+## player's own party and its seats (--own=NAME, --seats=N) beside the verdict, the government's
+## parties (--government=A+B) under it; the panel then shows the new House (--house=N,N,...),
+## and Parliament opens.
 
 const Format := preload("res://scripts/format.gd")
 
@@ -19,20 +24,27 @@ var main: Control
 
 func _initialize() -> void:
 	var expect := "office"
+	var given := {}
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--expect="):
 			expect = arg.substr(9)
+		elif arg.begins_with("--") and arg.contains("="):
+			given[arg.substr(2, arg.find("=") - 2)] = arg.substr(arg.find("=") + 1)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _settle()
 	if main.failed or main.politics.settings.is_empty():
 		return _fail("no politics panel")
-	main.advance({"office": 1, "lost": 2}.get(expect, 12))
+	main.advance({"office": 1, "lost": 2, "elected": 2}.get(expect, 12))
 	await _settle()
 	for i in 30:
 		await process_frame
 	var panel = main.politics
-	if expect == "office":
+	if expect == "elected":
+		var problem: String = await _elected(given)
+		if problem != "":
+			return _fail(problem)
+	elif expect == "office":
 		var seats := PackedStringArray()
 		for row in panel._rows:
 			seats.append(row["cells"][3].text)
@@ -117,6 +129,45 @@ func _initialize() -> void:
 			return _fail("the main button's New game did not go to the start screen")
 		print("politics: election night announced%s, the player out of office, the game over; the main button reads New game and only its press starts one" % (" after a run of %d months across it" % steps if expect == "run" else ""))
 	quit(0)
+
+
+## Stage S43.2: the opening election of a 2017 game (its second month), won. "" when all is well, else what is wrong.
+func _elected(given: Dictionary) -> String:
+	var dialog = main._dialog
+	if dialog == null or not dialog.visible or dialog.title != "Election night":
+		return "election night was not announced in the second month (%d months, election %s, dialog %s, notice %s)" % [main.game.steps_done(), main.game.latest("election_now"), dialog.title if dialog != null else "none", main.notice_text()]
+	var said: Array = dialog.find_children("verdict", "Label", true, false)
+	if said.is_empty() or said[0].text == "Out of office" or main.lost or not main.can_advance():
+		return "the player is out of office after the opening election"
+	var own: Array = dialog.find_children("own_party", "", true, false)
+	var own_text := PackedStringArray()
+	if not own.is_empty():
+		for label in own[0].find_children("*", "Label", true, false):
+			own_text.append((label as Label).text)
+	var want_own := [str(given.get("own", "")).replace("+", " ").to_upper(), "%s seats" % given.get("seats", "")]
+	if own_text.size() < 2 or own_text[0].to_upper() != want_own[0] or own_text[1] != want_own[1]:
+		return "election night shows your party as %s, not %s" % [own_text, want_own]
+	var verdict: Array = main.politics.last_verdict
+	var names := str(given.get("government", "")).replace("+", " ")
+	if verdict.is_empty() or str(verdict[0]) != names:
+		return "election night's government is %s, not %s" % [verdict, names]
+	dialog.close()
+	await _settle()
+	var panel = main.politics
+	var seats := PackedStringArray()
+	for row in panel._rows:
+		seats.append(row["cells"][3].text)
+	if seats != PackedStringArray(str(given.get("house", "")).split(",")):
+		return "the House after the election is %s" % [seats]
+	main.open_overlay("parliament")
+	await _settle()
+	if main.overlay_open() != "parliament" or not panel.is_visible_in_tree():
+		return "Parliament did not open"
+	main.close_overlay()
+	await _settle()
+	print("politics: the opening election announced, won; %s with %s; %s governing; the House %s; Parliament opens" % [
+		own_text[0], own_text[1], names, ",".join(seats)])
+	return ""
 
 
 ## Stage S37: a large unfunded tax cut, a year waited (every question answered, a leadership vote

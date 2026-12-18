@@ -140,8 +140,10 @@ def bills(out_dir: Path) -> dict[str, list[str]]:
     return out
 
 
-def write(out_dir: Path) -> tuple[str, str]:
-    """The text of the mod's mod.toml and cabinet.toml."""
+def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
+    """The text of the mod's mod.toml and cabinet.toml. For 2017 the player's party is player_bloc."""
+    own = "player_bloc" if year == "2017" else "centre_left"
+    own_coord = "player_bloc" if year == "2017" else "0"
     keys = [m[0] for m in MINISTERS]
     sides = [s[0] for s in SIDES]
     lines = [HEAD]
@@ -239,7 +241,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     n = len(POSTS)
     add("state", "scandal_post", doc="The post a scandal in your party concerns: its number, from 1", type="int",
         unit="1", phase="politics", initial=0,
-        next=f"select(scandal_strikes[bloc: centre_left], 1 + floor({n}.0 * rand(cabinet_scandal_pick)), cabinet_scandal_post)")
+        next=f"select(scandal_strikes[bloc: {own}], 1 + floor({n}.0 * rand(cabinet_scandal_pick)), cabinet_scandal_post)")
 
     lines.append("# ---------------------------------------------------------------- who is in post\n")
     dims("in_post", "bool", "sum(select(cabinet_seat == coord(cabinet_minister) + 1, 1, 0), cabinet_post) > 0",
@@ -320,7 +322,7 @@ def write(out_dir: Path) -> tuple[str, str]:
 
     lines.append("# ---------------------------------------------------------------- into the model\n")
     lines.append("[patch.var.capital_earned]\nexpr = \"{base} - cabinet_reshuffle\"\n")
-    lines.append("[patch.var.scandal_effect]\nexpr = \"{base} + select(coord(bloc) == 0, cabinet_fall, 0.0)\"\n")
+    lines.append(f"[patch.var.scandal_effect]\nexpr = \"{{base}} + select(coord(bloc) == {own_coord}, cabinet_fall, 0.0)\"\n")
     for key, levers in bills(out_dir).items():
         for lever in levers:
             lines.append(f"[patch.lever.{lever}]\ncapital_factor = \"cabinet_factor_{key}\"\n")

@@ -322,6 +322,69 @@ def _with_history() -> None:
 
 _with_history()
 
+# Stage S43.2: the year whose election the voters are fitted to: 2024 for models/uk, 2017 for
+# models/uk2017 (use_year). The 2017 model's politics differ from 2024's in POLITICS_2017 and in
+# the formulas for_2017 rewrites; the 2024 model's are as they were.
+YEAR = "2024"
+# Stage S43.2. The game opens in May 2017 on the Parliament elected in 2015, and the first month
+# run is the general election of 8 June 2017. Its result is the real one: the intercepts are
+# fitted to it in the base month, whose polls the opening election counts (EDITS_2017).
+POLITICS_2017 = {
+    # The parties by their own names (the owner's decision, docs/S43-PLAN.md). The Northern
+    # Ireland bloc is the DUP; Sinn Féin, the other Northern Ireland parties, the Speaker and
+    # independents are "Others" (tools/uk/elections.py --year 2017).
+    "labels": ["Labour", "Conservative", "Liberal Democrats", "UKIP", "Green", "SNP", "Plaid Cymru", "DUP", "Others"],
+    "governing": ["centre_right"],
+    # The Conservatives took office in May 2010: 84 months at the start. Time in office counts
+    # from the start for them (tenure_before): the intercepts hold how voters judged their seven
+    # years, and that judgement stays with them if they lose office. A new government counts
+    # from its first month.
+    "months_in_office": 84,
+    "months_fitted": 0,
+    # The Fixed-term Parliaments Act: the next election on 5 May 2022, 59 months after June 2017.
+    # One month short of it at the start, so the first month run holds the election.
+    "parliament_months": 59,
+    "months_since_election": 58,
+    # 2017's age gradient was the steepest on record: Labour led among 18 to 24 year olds by about
+    # 35 to 40 points, the Conservatives among those 65 and over by about as much (YouGov's and
+    # Ipsos MORI's post-election estimates). A judgement, steeper than 2024's for both.
+    "age_effect": {
+        "centre_left": [0.7, 0.45, 0.0, -0.2, -0.6],
+        "centre_right": [-1.1, -0.7, 0.0, 0.4, 1.0],
+        "liberal": [0.0, 0.0, 0.0, 0.0, 0.1],
+        "populist_right": [-0.6, -0.4, 0.0, 0.3, 0.5],
+        "green": [0.8, 0.5, 0.0, -0.4, -0.7],
+        "scottish_nationalist": [0.2, 0.2, 0.0, 0.0, -0.3],
+        "welsh_nationalist": [0.2, 0.2, 0.0, 0.0, -0.3],
+        "northern_ireland": [0.0, 0.0, 0.0, 0.0, 0.0],
+        "other": [0.0, 0.0, 0.0, 0.0, 0.0],
+        "abstain": [0.8, 0.5, 0.0, -0.4, -0.8],
+    },
+    # Left (-1) to right (+1) on tax and spending, a judgement for 2017: Labour further left
+    # than in 2024; the SNP, Plaid Cymru and the Greens to its left on spending; the DUP to the
+    # Conservatives' right, so that it backs their moves to the right.
+    "position": {"centre_left": -0.6, "centre_right": 0.4, "liberal": -0.1, "populist_right": 0.8, "green": -0.8,
+                 "scottish_nationalist": -0.7, "welsh_nationalist": -0.7, "northern_ireland": 0.5, "other": 0.0},
+    # Sinn Féin's seven members do not take their seats: 643 sit, and 322 is a majority of them.
+    "majority": 322,
+}
+
+
+def use_year(year: str) -> None:
+    """Stage S43.2: write the voters for this year's election (2024 or 2017)."""
+    global YEAR, BLOC_LABELS
+    YEAR = year
+    if year == "2017":
+        BLOC_LABELS = list(POLITICS_2017["labels"])
+        ASSUMPTIONS.update({k: v for k, v in POLITICS_2017.items() if k != "labels"})
+
+
+def elections_file(year: str | None = None) -> Path:
+    """The election the intercepts are fitted to (and the seats projected from)."""
+    year = year or YEAR
+    tree = "uk" if year == "2024" else "uk2017"
+    return ROOT / "models" / tree / "data" / "elections" / f"ge{year}.csv"
+
 
 def voter_types() -> list[tuple[int, int, int, int]]:
     """(region, age band, income quintile, in work) for each voter type, in order."""
@@ -351,7 +414,7 @@ def election_targets() -> list[list[float]]:
     """Each region's 2024 shares of its electorate: each bloc, then not voting."""
     votes = [[0] * len(BLOCS) for _ in REGIONS]
     electorate, valid = [0] * len(REGIONS), [0] * len(REGIONS)
-    with open(ROOT / "models" / "uk" / "data" / "elections" / "ge2024.csv", newline="", encoding="utf-8") as handle:
+    with open(elections_file(), newline="", encoding="utf-8") as handle:
         for s in csv.DictReader(handle):
             r = REGIONS.index(s["region"])
             electorate[r] += int(s["electorate"])
@@ -368,7 +431,8 @@ def fit(voters: list[float], targets: list[list[float]], preset: str = "central"
     largest error left."""
     a = ASSUMPTIONS
     gov = [1.0 if b in a["governing"] else 0.0 for b in OPTIONS]
-    base = a["tenure_effect"][preset] * a["months_in_office"] / 12  # the fundamentals in the base month
+    # The fundamentals in the base month (stage S43.2: the months in office they count, FITTED).
+    base = a["tenure_effect"][preset] * a.get("months_fitted", a["months_in_office"]) / 12
     types = voter_types()
     alpha = [[(math.log(t) if t > 0 else -30.0) for t in targets[r]] for r in range(len(REGIONS))]
     worst = 1.0
@@ -459,8 +523,9 @@ def estimated_members(voters: list[float]) -> dict[str, list[float]]:
     return out
 
 
-def write(out_dir: Path, households: Path) -> tuple[str, float]:
+def write(out_dir: Path, households: Path, year: str = "2024") -> tuple[str, float]:
     """Writes out_dir/politics/ and returns the text of politics.toml and the fit."""
+    use_year(year)
     folder = out_dir / "politics"
     folder.mkdir(parents=True, exist_ok=True)
     voters = base_voters(households)
@@ -489,14 +554,22 @@ def write(out_dir: Path, households: Path) -> tuple[str, float]:
            for g in GROUPS])
     table("issue_weights.csv", "voter_age,issue,value",
           [f"{AGES[g][0]},{i},{w[g]!r}" for g in range(len(AGES)) for i, w in ASSUMPTIONS["issue_weight"].items()])
-    with open(ROOT / "models" / "uk" / "data" / "labour_regions.csv", newline="", encoding="utf-8") as handle:
+    with open(ROOT / "models" / ("uk" if YEAR == "2024" else "uk2017") / "data" / "labour_regions.csv", newline="",
+              encoding="utf-8") as handle:
         labour = {r["region"]: (int(r["employed"]), int(r["unemployed"])) for r in csv.DictReader(handle)}
     national = sum(u for _, u in labour.values()) / sum(e + u for e, u in labour.values())
     table("regional_unemployment.csv", "region,value",
           [f"{r},{labour[r][1] / sum(labour[r]) / national!r}" for r in REGIONS])
     seats = constituencies()
-    table("constituencies.csv", "constituency,region,winner",
-          [f"{c['code']},{REGIONS.index(c['region'])},{BLOCS.index(c['winner'])}" for c in seats])
+    if YEAR == "2017":
+        # Stage S43.2: the House the game opens on is 2015's; Sinn Féin's seats are not taken.
+        opening = {c["code"]: c for c in constituencies(elections_file("2015"))}
+        table("constituencies.csv", "constituency,region,winner,sinn_fein",
+              [f"{c['code']},{REGIONS.index(c['region'])},{BLOCS.index(opening[c['code']]['winner'])},{c['sinn_fein']}"
+               for c in seats])
+    else:
+        table("constituencies.csv", "constituency,region,winner",
+              [f"{c['code']},{REGIONS.index(c['region'])},{BLOCS.index(c['winner'])}" for c in seats])
     table("seat_shares.csv", "constituency,bloc,value",
           [f"{c['code']},{b},{c['shares'][k]!r}" for c in seats for k, b in enumerate(BLOCS)])
     regional = election_targets()
@@ -504,20 +577,28 @@ def write(out_dir: Path, households: Path) -> tuple[str, float]:
           [f"{REGIONS[r]},{b},{regional[r][k] / (1 - regional[r][-1])!r}" for r in range(len(REGIONS))
            for k, b in enumerate(BLOCS)])
     won = [sum(1 for c in seats if c["winner"] == b) for b in BLOCS]
+    if YEAR == "2017":
+        won = [sum(1 for c in opening.values() if c["winner"] == b and not c["sinn_fein_won"]) for b in BLOCS]
     table("seats.csv", "bloc,value", [f"{b},{n}" for b, n in zip(BLOCS, won)])
-    return rules(seats), worst
+    text = rules(seats)
+    return (for_2017(text) if YEAR == "2017" else text), worst
 
 
-def constituencies() -> list[dict]:
+def constituencies(path: Path | None = None) -> list[dict]:
     """The 650 seats in 2024: code, name, region, each bloc's share of the valid votes (the
-    "other" bloc by its best-placed candidate, as first past the post counts) and winner."""
+    "other" bloc by its best-placed candidate, as first past the post counts) and winner.
+    Stage S43.2: in 2015 and 2017, also whether the best other candidate stood for Sinn Féin."""
     out = []
-    with open(ROOT / "models" / "uk" / "data" / "elections" / "ge2024.csv", newline="", encoding="utf-8") as handle:
+    with open(path or elections_file(), newline="", encoding="utf-8") as handle:
         for s in csv.DictReader(handle):
             valid = int(s["valid_votes"])
             votes = [int(s[b]) for b in BLOCS[:-1]] + [int(s["other_best"])]
-            out.append({"code": s["code"], "name": s["name"], "region": s["region"], "winner": s["winner"],
-                        "shares": [v / valid for v in votes]})
+            seat = {"code": s["code"], "name": s["name"], "region": s["region"], "winner": s["winner"],
+                    "shares": [v / valid for v in votes]}
+            if "sinn_fein" in s:
+                seat["sinn_fein"] = int(s["sinn_fein"])
+                seat["sinn_fein_won"] = s["winner"] == "other" and s["sinn_fein"] == "1"
+            out.append(seat)
     return out
 
 
@@ -683,7 +764,8 @@ phase = "politics"
 dims = ["group"]
 expr = "sum(voters * group_member * governing_choice, voter_type) / sum(voters * group_member * (1.0 - choice[option: abstain]), voter_type)"
 '''
-    tenure = f"vote_tenure_effect * {ASSUMPTIONS['months_in_office']} / 12.0"
+    fitted = ASSUMPTIONS.get("months_fitted", ASSUMPTIONS["months_in_office"])  # stage S43.2
+    tenure = f"vote_tenure_effect * {fitted} / 12.0"
     # Stage S37: each cause of your party's approval in points of its share, honestly: the term
     # times how fast your share moves with it, voter type by voter type, at the shares now (the
     # derivative of the logit: a term on every governing party moves your share by
@@ -719,7 +801,7 @@ dims = ["voter_type"]
 expr = "voters * choice[option: centre_left] * (1.0 - choice[option: centre_left] - own_support * choice[option: abstain]) / own_likely_voters"
 '''
     for key, words, term, whose in APPROVAL_PARTS:
-        term = term.format(tenure=tenure, months=ASSUMPTIONS["months_in_office"])
+        term = term.format(tenure=tenure, months=fitted)
         out += f'''
 [var.approval_part_{key}]
 label = "{words}"
@@ -1065,7 +1147,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(inflation_at_election < -0.5, 0.0, vote_inflation_effect * (consumer_inflation_annual - inflation_at_election)) + vote_tenure_effect * months_in_office / 12.0 + vote_wear_effect * max(months_in_office - {a["months_in_office"]}, 0) / 12.0"
+expr = "select(inflation_at_election < -0.5, 0.0, vote_inflation_effect * (consumer_inflation_annual - inflation_at_election)) + vote_tenure_effect * months_in_office / 12.0 + vote_wear_effect * max(months_in_office - {a.get("months_fitted", a["months_in_office"])}, 0) / 12.0"
 
 # ---- unemployment by region (stage S6.2): the national rate times the region's relative
 # rate in the Annual Population Survey of 2024; voters weigh their own region's.
@@ -1385,7 +1467,7 @@ value = {a["parliament_months"]}
 doc = "Seats needed to govern alone: more than half of 650"
 type = "int"
 unit = "seat"
-value = 326
+value = {a.get("majority", 326)}
 
 [param.seat_each]
 doc = "One seat per constituency won"
@@ -1519,6 +1601,139 @@ unit = "1"
 phase = "politics"
 expr = "vote_intention[bloc: centre_left]"
 '''
+
+
+# Stage S43.2: what the 2017 model's politics.toml says where 2024's says another thing. Each
+# old text must occur as often as given (None: at least once), or the generator stops.
+EDITS_2017 = [
+    # The player's party is a parameter the scenario sets (Labour or the Conservatives).
+    ("[bloc: centre_left]", "[bloc: player_bloc]", None),
+    ("[option: centre_left]", "[option: player_bloc]", None),
+    # Stage S43.2: the opening election, in the first month run, counts the polls of the month
+    # before it, the base month, which the intercepts reproduce: so its result is the same every
+    # game (the real one, or the swing a scenario sets), whatever the first month does.
+    ('expr = "seat_share_2024 * safe_div(regional_intention[region: seat_region], regional_share_2024[region: seat_region], 0.0)"',
+     'expr = "seat_share_2024 * safe_div(select(opening_held, regional_intention[region: seat_region], '
+     'campaign_polls[region: seat_region]), regional_share_2024[region: seat_region], 0.0)"', 1),
+    ("[var.seat_won]\n", """[state.opening_held]
+doc = "Whether the opening election, in the first month run, has been held"
+type = "bool"
+unit = "1"
+phase = "politics"
+initial = false
+next = "opening_held or election_now"
+
+[state.campaign_polls]
+doc = "Voting intention by region last month: the 2017 result until the first month has run. The opening election counts it"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["region", "bloc"]
+initial = { data = "politics/regional_shares.csv" }
+next = "regional_intention"
+
+[var.seat_won]\n""", 1),
+    ('select(coord(option) == 0, pledge_effect, 0.0)"',
+     'select(coord(option) == player_bloc, pledge_effect, 0.0) + select(coord(option) == 0, side_swing, '
+     'select(coord(option) == 1, 0.0 - side_swing, 0.0))"', 1),
+    ('doc = "Fitted, preset by preset, so that the base month reproduces the 2024 general election in every region"',
+     'doc = "Fitted, preset by preset, so that the base month reproduces the general election of June 2017 in every '
+     'region"', 1),
+    ('doc = "Seats needed to govern alone: more than half of 650"',
+     'doc = "Seats needed to govern alone: more than half of the 643 taken (Sinn Féin\'s seven members do not take '
+     'their seats)"', 1),
+    ("# Each seat's 2024 shares, scaled by its region's swing (proportional), first past the post.",
+     "# Each seat's 2017 shares, scaled by its region's swing (proportional), first past the post. A seat won by\n"
+     "# Sinn Féin is not taken.", 1),
+    ('doc = "Each bloc\'s share of the valid votes in 2024 (the other bloc\'s by its best candidate)"',
+     'doc = "Each bloc\'s share of the valid votes in 2017 (the other bloc\'s by its best candidate)"', 1),
+    ('expr = "sum(select(seat_won, seat_each, 0), constituency)"',
+     'expr = "sum(select(seat_won and not (coord(bloc) == 8 and seat_sinn_fein == 1), seat_each, 0), constituency)"', 1),
+    ("[param.seat_share_2024]\n", "[param.seat_sinn_fein]\n"
+     'doc = "1 where the best candidate of the other parties stood for Sinn Féin, whose members do not take their seats"\n'
+     'type = "int"\nunit = "1"\ndims = ["constituency"]\ndata = "politics/constituencies.csv"\ncolumn = "sinn_fein"\n\n'
+     "[param.seat_share_2024]\n", 1),
+    # A new government counts its time in office from one; the Conservatives joined by the DUP
+    # are the same government. The months before the start are in the intercepts (tenure_before).
+    ('next = "select(election_now and government_changes, 1, months_in_office + 1)"',
+     'next = "select(election_now and sum(select(governing and would_govern, 1, 0), bloc) == 0, 1, months_in_office + 1)"\n\n'
+     '[state.tenure_before]\n'
+     'doc = "The months in office before the start that the fitted intercepts already hold: 84 for the Conservatives, '
+     '0 once another government takes office"\n'
+     'type = "int"\nunit = "1"\nphase = "politics"\ninitial = 84\n'
+     'next = "select(election_now and sum(select(governing and would_govern, 1, 0), bloc) == 0, 0, tenure_before)"', 1),
+    ("vote_tenure_effect * months_in_office / 12.0", "vote_tenure_effect * (months_in_office - tenure_before) / 12.0", None),
+    ("max(months_in_office - 0, 0)", "max(months_in_office - tenure_before, 0)", None),
+    ('doc = "In the government an election now would form: the largest bloc, then the nearest, until a majority"\n'
+     'type = "bool"\nunit = "1"\nphase = "politics"\ndims = ["bloc"]\n'
+     'expr = "projected_seats > 0 and sum(select(distance_from_leader[bloc: coord(rival)] < distance_from_leader or '
+     'distance_from_leader[bloc: coord(rival)] == distance_from_leader and coord(rival) < coord(bloc), '
+     'projected_seats[bloc: coord(rival)], 0), rival) < majority"\n',
+     'doc = "In the government an election now would form: the largest bloc, then its partners if it is yours, then '
+     'the nearest, until a majority"\n'
+     'type = "bool"\nunit = "1"\nphase = "politics"\ndims = ["bloc"]\n'
+     'expr = "projected_seats > 0 and sum(select(formation_rank[bloc: coord(rival)] < formation_rank or '
+     'formation_rank[bloc: coord(rival)] == formation_rank and coord(rival) < coord(bloc), '
+     'projected_seats[bloc: coord(rival)], 0), rival) < majority"\n' + '''
+[param.player_bloc]
+label = "Your party"
+doc = "Your party's place in the list of parties: 0 Labour, 1 the Conservatives (set by the scenario)"
+type = "int"
+unit = "1"
+value = 1
+
+[param.partner_first]
+doc = "A party that supports yours in government when yours is the largest (its place in the list of parties; -1 for none)"
+type = "int"
+unit = "1"
+value = 7
+
+[param.partner_second]
+doc = "Another party that supports yours in government when yours is the largest (-1 for none)"
+type = "int"
+unit = "1"
+value = -1
+
+[param.side_swing]
+doc = "Utility added to Labour and taken from the Conservatives with every voter: 0 for the result as it was (set by the scenario)"
+type = "real"
+unit = "1"
+value = 0.0
+
+[var.own_bloc]
+label = "Your party"
+doc = "Your party's place in the list of parties, from 0"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "player_bloc"
+
+[var.player_leads]
+doc = "An election now would leave your party the largest"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "sum(select(largest_bloc and coord(bloc) == player_bloc, 1, 0), bloc) > 0"
+
+[var.formation_rank]
+doc = "The order parties join a government: the largest first, then its partners if it is yours, then the nearest"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["bloc"]
+expr = "select(largest_bloc, 0.0, select(player_leads and (coord(bloc) == partner_first or coord(bloc) == partner_second), 1.0, 2.0 + distance_from_leader))"
+''', 1),
+]
+
+
+def for_2017(text: str) -> str:
+    """Stage S43.2: the 2017 model's politics.toml from the text written for 2024 (EDITS_2017)."""
+    for old, new, count in EDITS_2017:
+        found = text.count(old)
+        if found == 0 or (count is not None and found != count):
+            raise SystemExit(f"voters: {old[:60]!r} occurs {found} times in politics.toml")
+        text = text.replace(old, new)
+    return text
 
 
 if __name__ == "__main__":

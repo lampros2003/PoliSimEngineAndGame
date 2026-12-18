@@ -148,7 +148,7 @@ expr = "round(carbon_price * prev(household_emissions))"
 doc = "The calendar month of the first month of a run: 0 for January"
 type = "int"
 unit = "1"
-value = 6
+value = 4
 
 [var.calendar_month]
 label = "Month of the year"

@@ -38,6 +38,12 @@ fitted logit; over three terms of a steady lean each way each drifting group mov
 stays within its range, drifts back when the policy is undone, and counts for more when it has
 grown.
 
+Stage S43.2 added `test_uk2017_politics.py` (8 tests, under a second): `polisim serve` on each
+side of the 2017 Parliament, with the cabinet and the party. Both open in the 2015 House; on the
+Conservative side the election in the second month gives the 2017 seats exactly and the votes
+within half a point of the 2017 shares, and the Conservatives govern with the DUP; on the Labour
+side Labour is the largest party, short of 322, and governs with the Liberal Democrats and the SNP.
+
 Stage S29 added `test_break_files.py` (1 test, about 7 s): `tools/break_files.py --quick`
 makes about 680 broken files from a fixed seed (29), each from a recipe (kind of damage,
 file, place): saves cut short, with a bit turned, a count made huge or a newer version;

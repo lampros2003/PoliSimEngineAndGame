@@ -7,6 +7,9 @@ extends SceneTree
 ## wealth tax that was the example, which doubles the UK's own since stage S15, is not
 ## offered. Stage S32: the start screen lists the United Kingdom alone (Valmora has `listed =
 ## false`), by its name with no list of one, and has no language choice.
+## Stage S43.2: it lists the United Kingdom in 2025 first, then the 2017 Parliament from each
+## side, in a list. With --start=TITLE it picks that scenario from the list, starts it, and checks
+## that the game is that scenario's, in its 2015 Parliament with the player's party named.
 
 var main: Control
 const Settings := preload("res://scripts/settings.gd")
@@ -62,7 +65,16 @@ func _broken_settings() -> String:
 	return out
 
 
+const TITLES := ["The United Kingdom, 2025", "The United Kingdom, 2017: Conservatives", "The United Kingdom, 2017: Labour"]
+
+
 func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--start="):
+			var started: String = await _start(arg.substr(8).replace("+", " "))
+			if started != "":
+				return _fail(started)
+			return quit(0)
 	# Stage S29: no settings file, however wrong, stops the game: each key given a word, a list and
 	# an absurd number in turn, the scene started on it, the start screen shows and every setting
 	# is its default. The file is put back as it was.
@@ -78,12 +90,12 @@ func _initialize() -> void:
 	var titles := PackedStringArray()
 	for scenario in screen.scenarios:
 		titles.append(str(scenario["title"]))
-	if titles != PackedStringArray(["The United Kingdom, 2025"]):
+	if titles != PackedStringArray(TITLES):
 		return _fail("the start screen lists %s" % [titles])
-	# Stage S32: one country, named plainly (no list of one), and no language to choose.
+	# Stage S32: no language to choose. Stage S43.2: three scenarios, in a list, 2025 chosen first.
 	var named: Label = screen.find_child("scenario_name", true, false)
-	if screen._choice.visible or named == null or not named.is_visible_in_tree() or named.text != "The United Kingdom, 2025":
-		return _fail("the one country is not named plainly: list shown %s, name %s" % [screen._choice.visible, named.text if named != null else "none"])
+	if not screen._choice.is_visible_in_tree() or screen._choice.selected != 0 or named == null or named.is_visible_in_tree():
+		return _fail("the scenarios are not in a list with 2025 chosen: list shown %s, chosen %d" % [screen._choice.visible, screen._choice.selected])
 	if screen.find_child("language_choice", true, false) != null:
 		return _fail("the start screen offers a language")
 	# Stage S32: the country as a picture beside the card: the UK's map, plain (no key, nothing under
@@ -137,8 +149,42 @@ func _initialize() -> void:
 		lines.append(str(line["entry"].get("label", line["name"])))
 	if not lines.has("Dog licences"):
 		return _fail("the budget has no dog licences line: %s" % [lines])
-	print("start screen: shown, every setting its default, on settings files of every key a word, a list, a map, an absurd or a negative number and one that does not parse; the UK alone listed, by name, with its map beside the card and no language, the dog licence mod offered for the UK (and no wealth tax, which the model has), chosen, and in play (£%.0fm a year)" % (paid * 12.0 / 100.0 / 1e6))
+	print("start screen: shown, every setting its default, on settings files of every key a word, a list, a map, an absurd or a negative number and one that does not parse; the UK in 2025 and in 2017 from each side listed, 2025 first, with its map beside the card and no language, the dog licence mod offered for the UK (and no wealth tax, which the model has), chosen, and in play (£%.0fm a year)" % (paid * 12.0 / 100.0 / 1e6))
 	quit(0)
+
+
+## Stage S43.2: the scenario of this title picked from the list and started. "" when all is well.
+func _start(title: String) -> String:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	root.size = Vector2i(1366, 768)
+	await _settle()
+	var screen = main.start_screen
+	if screen == null or not screen.visible:
+		return "the start screen is not shown"
+	var i: int = TITLES.find(title)
+	if i < 0 or i >= screen.scenarios.size() or str(screen.scenarios[i]["title"]) != title:
+		return "%s is not listed in its place: %s" % [title, screen.scenarios.map(func(x): return x["title"])]
+	screen._choice.select(i)
+	screen._choice.item_selected.emit(i)
+	await _settle()
+	var summary := str(screen._summary.text)
+	if summary == "" or summary != str(screen.scenarios[i].get("summary", "")) or not screen.get("_map_half").visible:
+		return "picked, %s shows the summary '%s' and its map %s" % [title, summary, screen.get("_map_half").visible]
+	screen._new.pressed.emit()
+	await _settle()
+	if not main.started or main.start_screen != null or str(main.play.get("title", "")) != title:
+		return "%s did not start: %s" % [title, main.notice_text()]
+	var seats := PackedStringArray()
+	for row in main.politics._rows:
+		seats.append(row["cells"][3].text)
+	if seats != PackedStringArray(["232", "330", "8", "1", "1", "56", "3", "8", "7"]):
+		return "%s does not open in the 2015 Parliament: %s" % [title, seats]
+	var own: int = main._own_bloc()
+	var party: String = main.politics._rows[own]["cells"][0].text if own >= 0 and own < main.politics._rows.size() else ""
+	print("start screen: %s picked from the list, its summary and map shown, started in the 2015 Parliament (%s); your party %s" % [
+		title, ",".join(seats), party])
+	return ""
 
 
 func _fail(message: String) -> void:
