@@ -3141,20 +3141,24 @@ func _curve(a: Dictionary, b: Dictionary, control: Vector2) -> PackedVector2Arra
 	# Stage S14.5: at a group's end the curve's handle points straight out of the ring, so the
 	# link comes in square to the arc.
 	var c1 := control
-	var c2 := control
 	var reach := clampf(start.distance_to(end) * 0.35, 30.0 * _unit, 160.0 * _unit)
 	if a["kind"] == "group":
 		c1 = start + (start - _c).normalized() * reach
-	if b["kind"] == "group":
-		c2 = end + (end - _c).normalized() * reach
-	else:
-		# Stage S42: the head comes in along the line from the node's middle, so it points at it.
-		c2 = end + (end - (b["pos"] as Vector2)).normalized() * minf(reach, start.distance_to(end) * 0.3)
+	# Stage S44: the way the head points: square into a group's arc, else at the node's middle
+	# (stage S42). The curve ends at the head's back coming in that way, and runs on straight to the
+	# tip under the head, so the line meets the head along its middle on every bend.
+	var into := (_c - end).normalized() if b["kind"] == "group" else ((b["pos"] as Vector2) - end).normalized()
+	var back := end - into * head * (1.0 - HEAD_NOTCH)
+	var c2 := back - into * (reach if b["kind"] == "group" else minf(reach, start.distance_to(back) * 0.3))
+	# Stage S44: a step of about 6 px along the curve's frame (never fewer than 24), so a tight bend
+	# shows no corners.
+	var steps := clampi(ceili((start.distance_to(c1) + c1.distance_to(c2) + c2.distance_to(back)) / (6.0 * _unit)), 24, 96)
 	var points := PackedVector2Array()
-	for i in 25:
-		var t := i / 24.0
+	for i in steps + 1:
+		var t := float(i) / steps
 		var u := 1.0 - t
-		points.append(start * u * u * u + c1 * 3.0 * u * u * t + c2 * 3.0 * u * t * t + end * t * t * t)
+		points.append(start * u * u * u + c1 * 3.0 * u * u * t + c2 * 3.0 * u * t * t + back * t * t * t)
+	points.append(end)
 	return points
 
 
@@ -3911,10 +3915,12 @@ func _draw_links() -> void:
 		var tone := str(link.get("tone", "plain"))
 		# Stage S42: the line stops where its head begins, so a hollow head is clear inside and
 		# a line ends square under a solid one.
+		# Stage S44: it stops just inside the notch at the head's back, so no end shows past the
+		# head or beside the notch, and none shows through a hollow head.
 		var head := link_head(width, _unit)
 		var whole := _draw_in >= 1.0 and pts.size() >= 3
 		if whole:
-			var cut := head * HEAD_BASE
+			var cut := line_stop(head)
 			if link_form(tone) == "dots":
 				cut = head + link_dots(width, _unit).x * 1.5  # no dot inside the hollow head
 			pts = _trim_end(pts, cut)
@@ -3939,7 +3945,9 @@ func _draw_links() -> void:
 				_dashes(pts, colour, width, dash.x * _unit, dash.y * _unit, phase)
 		if whole:
 			var tip := points[points.size() - 1]
-			var dir := (tip - points[points.size() - 3]).normalized()
+			# Stage S44: along the curve's end, which comes in on the line to the node's middle (to a
+			# group's arc, square to it).
+			var dir := (tip - points[points.size() - 2]).normalized()
 			var target: Dictionary = nodes.get(link["to"], {})
 			if target.get("kind", "group") != "group":
 				dir = ((target["pos"] as Vector2) - tip).normalized()  # stage S42: at the node's middle
@@ -3956,16 +3964,29 @@ func _draw_links() -> void:
 ## Stage S28: one size for both (`link_head`), large enough that the hollow head's hole stays open
 ## at the thinnest link on the smallest screen (it was 10 px long there and its hole closed to a
 ## speck: "only the arrowhead fill, a few pixels, differs").
+## Stage S44: a narrow dart with a shallow notch at its back (`head_shape`), its tip exactly on
+## the link's end. It is drawn from its exact corners at the screen's own pixels, turned to the
+## link's way before it is made, so it is as sharp at a slant as upright.
 func _arrowhead(canvas: CanvasItem, tip: Vector2, dir: Vector2, width: float, colour: Color, hollow := false) -> void:
-	# Stage S42: the head is a drawn mark (client/icons/link-head-solid.svg, -hollow.svg) with round
-	# corners, made at the size it is shown and turned to the link's way: smooth-edged where the
-	# filled triangle was jagged, and a hollow head is an even outline with the ground inside.
+	var to_screen := Palette.pixel_transform(canvas)
+	var scale := to_screen.get_scale().x
 	var head := link_head(width, _unit)
-	var picture := Palette.icon("link-head-hollow" if hollow else "link-head-solid", maxi(roundi(head), 1))
-	var across := head * HEAD_SPREAD * 2.0
-	canvas.draw_set_transform(tip, dir.angle(), Vector2.ONE)
-	canvas.draw_texture_rect(picture, Rect2(Vector2(-head, -across / 2.0), Vector2(head, across)), false, colour)
-	canvas.draw_set_transform(Vector2.ZERO)
+	var rings := head_shape(to_screen * tip, dir, head * scale, link_head_edge(head) * scale, hollow)
+	var made := Palette.shape_texture(rings)
+	var box: Rect2 = made[1]
+	var back := to_screen.affine_inverse()
+	canvas.draw_texture_rect(made[0], Rect2(back * box.position, box.size / scale), false, colour)
+
+
+## Stage S44: a link's head as rings of points (`Palette.shape_texture`): its tip at `tip`,
+## pointing along `dir`, `head` long and HEAD_SPREAD of that each side, its back notched HEAD_NOTCH
+## of its length; hollow, its outline `edge` thick inside that edge, mitred.
+static func head_shape(tip: Vector2, dir: Vector2, head: float, edge: float, hollow: bool) -> Array:
+	var along := dir.normalized()
+	var side := along.orthogonal()
+	var back := tip - along * head
+	var outer := PackedVector2Array([tip, back + side * head * HEAD_SPREAD, tip - along * head * (1.0 - HEAD_NOTCH), back - side * head * HEAD_SPREAD])
+	return [outer, Palette.inset(outer, edge)] if hollow else [outer]
 
 
 ## Stage S42: a link's points with `cut` taken off its end, the last point moved back along it.
@@ -3986,16 +4007,22 @@ static func _trim_end(pts: PackedVector2Array, cut: float) -> PackedVector2Array
 
 ## Stage S28: a link's arrowhead: its length for a link `width` across at the board's `unit`, the
 ## same for a solid head and a hollow one; its half-base is HEAD_SPREAD of its length.
-const HEAD_SPREAD := 0.55
+## Stage S44: a narrow dart, 1.56 times as long as it is wide (it was a broad triangle, 0.9), its
+## back notched a tenth of its length; 4.5 of the link's widths long, and never under 17 px, the
+## least at which a hollow head's hole stays 2 px from its middle to its edge.
+const HEAD_SPREAD := 0.32
+const HEAD_NOTCH := 0.1
 
 
 static func link_head(width: float, unit: float) -> float:
-	return maxf(maxf(8.0 + width * 1.4, 14.0 * unit), 12.0)
+	return maxf(maxf(width * 4.5, 17.0 * unit), 17.0)
 
 
-## Stage S42: how far back from the tip the line under a head stops, as a share of the head's
-## length: inside the hollow head's outline at its base.
-const HEAD_BASE := 0.85
+## Stage S44: how far back from the tip a link's line stops under a head `head` long: half a pixel
+## inside the notch at its back, so the line's end is hidden in a solid head and meets a hollow
+## one's outline there.
+static func line_stop(head: float) -> float:
+	return head * (1.0 - HEAD_NOTCH) - 0.5
 
 
 ## Stage S42: every link's one stroke, at the board's `unit`, on a half pixel.
@@ -4004,24 +4031,30 @@ static func link_width(unit: float) -> float:
 
 
 ## Stage S28: the outline of a hollow head.
-## Stage S42: a seventh of the head's length, as client/icons/link-head-hollow.svg is drawn.
+## Stage S44: a twelfth of the head's length, never under 1.5 px: about the link's own weight.
 static func link_head_edge(head: float) -> float:
-	return head / 7.0
-
-
-## Stage S28: the radius of the circle inside a head `head` long (its base HEAD_SPREAD each side).
-static func _head_inradius(head: float) -> float:
-	var slant := sqrt(1.0 + HEAD_SPREAD * HEAD_SPREAD) * head
-	var area := HEAD_SPREAD * head * head
-	return area / (slant + HEAD_SPREAD * head)
+	return maxf(1.5, head / 12.0)
 
 
 ## Stage S28: the radius of the circle that fits in a hollow head's hole, in px: what shows it is
 ## hollow (contrast.gd holds it at 2 px or more at every link's width and every size of screen;
 ## a badge's hole under 2 px closed, S27).
+## Stage S44: the head is a notched dart: the circle's middle lies on its axis, held in by the
+## front sides and the notch.
 static func link_head_hole(width: float, unit: float) -> float:
 	var head := link_head(width, unit)
-	return _head_inradius(head) - link_head_edge(head)
+	var rings := head_shape(Vector2.ZERO, Vector2.RIGHT, head, link_head_edge(head), true)
+	var hole: PackedVector2Array = rings[1]
+	var best := 0.0
+	for i in 400:
+		var at := Vector2(-head * (i + 0.5) / 400.0, 0.0)
+		if not Geometry2D.is_point_in_polygon(at, hole):
+			continue
+		var least := INF
+		for k in hole.size():
+			least = minf(least, at.distance_to(Geometry2D.get_closest_point_to_segment(at, hole[k], hole[(k + 1) % hole.size()])))
+		best = maxf(best, least)
+	return best
 
 
 ## Stage S28: a link's form by its tone: "line" for the better, "dots" for the worse, "dashes" for
@@ -4588,7 +4621,7 @@ func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 		return
 	var s := badge_radius(r) * grow
 	var m := c + (n.get("badge_at", badge_offset(r)) as Vector2) * (r / maxf(float(n["r"]), 0.001))  # it lifts with its node
-	m = m.round()  # stage S42: on whole pixels, as its arrow is
+	m = m.floor() + Vector2(0.5, 0.5)  # stage S44: on a pixel's middle, as its arrow's tip is (an odd width)
 	_node_layer.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
 	# Moved a little the way it points, so the triangle, heavier at its base, sits in the middle
 	# of the disc.
@@ -4600,15 +4633,18 @@ func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 func badge_arrow_rect(n: Dictionary) -> Rect2:
 	var r := float(n["r"])
 	var s := badge_radius(r)
-	var m := ((n["pos"] as Vector2) + (n.get("badge_at", badge_offset(r)) as Vector2)).round()
+	var m := ((n["pos"] as Vector2) + (n.get("badge_at", badge_offset(r)) as Vector2)).floor() + Vector2(0.5, 0.5)
 	return Palette.arrow_box(m - Vector2(0, s * 0.08 * int(n.get("trend", 0))), s * BADGE_ARROW)
 
 
 ## Stage S26: the badge's disc, and the arrow's size in it (its corners stay inside the disc).
 ## Stage S27: 1.62, was 1.7: the broader arrow's corners stay inside the disc.
-const BADGE_ARROW := 1.62
+## Stage S44: 1.45: the sharp triangle, 11 px across on the smallest disc (20 px), stands clear
+## of the disc's edge.
+const BADGE_ARROW := 1.45
 ## Stage S27: the least radius of the badge's disc: its arrow is then 16 px, 14.6 by 12.6 px drawn,
 ## and a hollow one's hole 7.6 by 6.6 px inside a 2 px outline, which reads as hollow at a glance.
+## Stage S44: the arrow on it is now 11 by 10 px, its outline 1.5 px.
 const BADGE_LEAST := 10.0
 
 

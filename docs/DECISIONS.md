@@ -47,6 +47,7 @@ Nothing open here.
 |---|---|---|
 | 2026-12-18 | 27. The new cost of borrowing | It feels right |
 | 2026-12-18 | The arrows after S42 | Not right: "Actuall proper assets not overpolish corporate slop". He asked to see samples first |
+| 2026-12-18 | The arrow look | The hand-made samples were turned down. He asked for a "profesional statistics inspired look", "polished sleek and with proper proportions". Built in S44 (`docs/S44-PLAN.md`) |
 | 2026-12-18 | Where the UK game starts | The June 2017 election, as Conservatives or Labour and a wing, handling Brexit. A set opening result. The 2025 game stays as it is (`docs/S43-PLAN.md`) |
 | 2026-12-18 | Party names | Real names for every party: "we are good on names". This replaces the descriptive names chosen on 2026-11-14. People are invented; no emblems. A lawyer should confirm before a paid release |
 | 2026-12-18 | Whether Brexit can be stopped | Only by a second referendum after a lost deal vote, and very hard: "basically impossible as conservatives" |
