@@ -75,7 +75,7 @@ const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 ## Stage S26: what the game is made with, on a sheet of its own (it stood under the keys).
 const CREDITS := """[table=2][cell][b]Pictograms[/b]      [/cell][cell]game-icons.net, by Lorc, Delapouite and others, CC BY 3.0[/cell]
 [cell][b]Type[/b][/cell][cell]Jost and IBM Plex Sans, SIL Open Font License[/cell]
-[cell][b]Sounds[/b][/cell][cell]Kenney's Interface Sounds, CC0[/cell]
+[cell][b]Sounds[/b][/cell][cell]Kenney, rubberduck, StarNinjas, PWL and Fupi on OpenGameArt, CC0[/cell]
 [cell][b]Music[/b][/cell][cell]"Waiting II" by Kistol, CC0[/cell]%s[/table]"""
 
 var game: PoliSim
@@ -785,11 +785,10 @@ func _build_layout() -> void:
 	_hover_timer.wait_time = 0.25
 	_hover_timer.timeout.connect(_hover_first)
 	add_child(_hover_timer)
+	# Stage S42: pointing makes no sound; only what the player does is heard.
 	board.hover_changed.connect(func(key: String) -> void:
 		if key.begins_with("policy:"):
-			_hover_timer.start()
-		if key != "":
-			Sound.play("tick"))
+			_hover_timer.start())
 	# Every button and slider shows the pointing hand, wherever it is made.
 	get_tree().node_added.connect(func(node: Node) -> void:
 		if node is Label:
@@ -2235,7 +2234,7 @@ func _open_flag(flag: Dictionary) -> void:
 ## Stage S25: an answer's pennant (on the strip, or in the "+N" list) opens the question and the
 ## answer given, in the model's words: it opened nothing, by the pointer or the keys.
 ## Stage S26: built as the question was asked (ask_dilemma): its kind, its title, the question's
-## words; then, where the answers stood, the answer given as its state ("Your answer", the answer,
+## words; then, where the answers stood, the answer given as its state ("Your decision", the answer,
 ## and "from December 2025" or "until March 2026"), and its words.
 func _show_answer(name: String, answer: int, when: String) -> void:
 	for d in dilemmas:
@@ -2251,7 +2250,7 @@ func _show_answer(name: String, answer: int, when: String) -> void:
 			var state := VBoxContainer.new()
 			state.name = "answer"
 			state.add_theme_constant_override("separation", 0)
-			state.add_child(Palette.caps("Your answer"))
+			state.add_child(Palette.caps("Your decision"))
 			var line := HBoxContainer.new()
 			line.add_theme_constant_override("separation", 12)
 			state.add_child(line)
@@ -4382,11 +4381,11 @@ const ANSWER_SHOWN := 3
 
 ## Stage S27: an answer the player gave, in one form wherever it is named (the strip's pennant
 ## and its list, the month's report, the answered question's sheet): whose it is first, then the
-## question, the answer and when it takes effect or ends: "Your answer to Steelworks to close:
+## question, the answer and when it takes effect or ends: "Your decision on Steelworks to close:
 ## Subsidise it · from December 2025". ("Steelworks to close: Subsidise it · from next month"
 ## was read by three readers as the game deciding for them, or a default about to be applied.)
 static func answer_words(question: String, answer: String, when := "") -> String:
-	return "Your answer to %s: %s%s" % [question, answer, (" · " + when) if when != "" else ""]
+	return "Your decision on %s: %s%s" % [question, answer, (" · " + when) if when != "" else ""]
 
 
 ## Stage S9.1: the dilemmas open now with no answer given for next month, in model order.
@@ -4711,7 +4710,7 @@ func _build_report() -> void:
 			for d in dilemmas:
 				var options: Array = d.get("options", [])
 				if str(d["name"]) == lever and int(c["value"]) >= 1 and int(c["value"]) <= options.size():
-					# Stage S27: under "Your answers", the question and the answer in two columns, as the
+					# Stage S27: under "Your decisions", the question and the answer in two columns, as the
 					# pennant and the answered question's sheet name them; the line opens that sheet.
 					decisions.append(_report_line(str(d.get("label", lever)), str(options[int(c["value"]) - 1].get("label", "")), "plain",
 						"answer:%s:%d" % [lever, int(c["value"])], ": "))
@@ -4754,7 +4753,7 @@ func _build_report() -> void:
 	var moves := []
 	var values: Dictionary = from["values"]
 	# Stage S31: backing for the government before and after a change of government are not one
-	# figure moving: those rows are left out of "Moved most".
+	# figure moving: those rows are left out of "Most affected".
 	var new_government := government_changed_since(int(from["step"]))
 	var support_row := str(play.get("politics", {}).get("support", ""))
 	for key in values:
@@ -4776,7 +4775,7 @@ func _build_report() -> void:
 		var least := 0.0005 if fmt.is_rate(entry) else absf(float(before)) * 0.001
 		# Stage S41: a group's approval is weighed by how far it moved apart from the whole country's,
 		# against how far it usually does: four groups at −0.65 pts beside approval's −0.66 filled
-		# "Moved most" and the quiet month's line, and said nothing the centre did not.
+		# "Most affected" and the quiet month's line, and said nothing the centre did not.
 		var apart := d
 		if node["kind"] == "group" and support_row != "" and game.latest(support_row) != null and from.get("support") != null:
 			apart = d - (float(game.latest(support_row)) - float(from["support"]))
@@ -4830,7 +4829,7 @@ func _build_report() -> void:
 	for d in waiting if not lost else []:
 		stopped.append({"text": "Decide: " + str(d.get("label", d["name"])), "tone": "ask", "key": "question", "dilemma": str(d["name"])})
 	# Stage S27: a run cut short says so in its kicker ("5 of 12 months") and puts what stopped it
-	# first ("Stopped by a question"); only a question stops a run (the bridge runs every month
+	# first ("Awaiting your decision"); only a question stops a run (the bridge runs every month
 	# asked for unless a question waits or the simulation fails, which says so on the strip).
 	var asked := int(from.get("asked", months))
 	var cut := "%d of %d months" % [months, asked] if months < asked else ""
@@ -4858,11 +4857,11 @@ func _build_report() -> void:
 	# did and what came of it, then the rest. Political capital stood second and pushed approval
 	# under the fold at 1366x768.
 	var sections := [["Election", elections], ["Approval", _approval_turns(int(from["step"]))], ["Bills", bills],
-		["Your answers", _with_answer_part(decisions)], ["Your pledges", pledged], ["Party", party_news], ["Cabinet", cabinet_news],
-		["Situations", sits], ["Political capital", _capital_account(from)], ["Moved most", top], ["Question", stopped]]
+		["Your decisions", _with_answer_part(decisions)], ["Your pledges", pledged], ["Party", party_news], ["Cabinet", cabinet_news],
+		["Situations", sits], ["Political capital", _capital_account(from)], ["Most affected", top], ["Awaiting your decision", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
-		sections.push_front(["Stopped by a question", stopped])
+		sections.push_front(["Awaiting your decision", stopped])
 	# Stage S36 pass 2: a month whose vote on your leadership was lost leads with it.
 	if bool(_party.get("out", false)) and not party_news.is_empty():
 		sections.erase(sections.filter(func(x): return str(x[0]) == "Party")[0])
@@ -4910,8 +4909,8 @@ var _report_args := []
 
 
 ## Stage S28: a question answered while the report of the run it stopped still names it: the
-## report agrees with the strip at once. The line "Decide: Steelworks to close" under "Stopped by
-## a question" becomes the answer given, in place and in answer_words' form ("Your answer to
+## report agrees with the strip at once. The line "Decide: Steelworks to close" under "Awaiting your
+## decision" becomes the answer given, in place and in answer_words' form ("Your decision on
 ## Steelworks to close: Subsidise it · from December 2025"), and opens the answered sheet; the
 ## heading still says why the run was short. (Two cold readers read the stale "Decide:" beside
 ## the strip's answer as the game choosing for them.)
@@ -5135,13 +5134,13 @@ static func _earned_words(earned: float, spent: float, base := 0.0, answer := 0.
 	# Stage S35: a month that took more than it gave "lost 5.6" ("earned −5.6" read as a slip).
 	if not Format.is_nought(Format.signed(earned, 1)):
 		parts.append("lost %.1f" % -earned if earned < 0.0 else "earned " + Format.signed(earned, 1))
-	# Stage S36: the part of it your base added or took, beside it: "earned +4.9 (your base −0.5)";
-	# pass 2: and what an answer to a question cost, as its sheet said it ("your answer −15.0").
+	# Stage S36: the part of it your base added or took, beside it: "earned +4.9 (your core constituency −0.5)";
+	# pass 2: and what an answer to a question cost, as its sheet said it ("your decision −15.0").
 	var of_it := PackedStringArray()
 	if not Format.is_nought(Format.signed(answer, 1)):
-		of_it.append("your answer " + Format.signed(answer, 1))
+		of_it.append("your decision " + Format.signed(answer, 1))
 	if not Format.is_nought(Format.signed(base, 1)):
-		of_it.append("your base " + Format.signed(base, 1))
+		of_it.append("your core constituency " + Format.signed(base, 1))
 	# Stage S40: and what holding near the top cost ("near the top −2.4").
 	if not Format.is_nought(Format.signed(-slowed, 1)):
 		of_it.append("near the top " + Format.signed(-slowed, 1))
@@ -5165,7 +5164,7 @@ func _capital_account(from: Dictionary) -> Array:
 	var ledger := _capital_ledger(int(from["step"]))
 	if ledger.is_empty() or (float(ledger[2]) <= 0.0 and absf(float(ledger[3]) - float(ledger[0])) < 0.05):
 		return []
-	# Stage S36: and the part of what was earned that your base added or took ("your base −0.4").
+	# Stage S36: and the part of what was earned that your base added or took ("your core constituency −0.4").
 	var base := _party_funds(int(from["step"]))
 	# Stage S40: an answer to any question that cost capital is named (the pact's 10 read "Lost 10.2").
 	var answer := _party_bought(int(from["changes"])) + _summed("events_capital_now", int(from["step"]))

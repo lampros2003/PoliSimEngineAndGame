@@ -6,7 +6,7 @@ extends SceneTree
 ## step, ready to put to the Commons; put, it waits on the board as a ghost, and after the
 ## month it is in force (or the report says why not). "/" focuses search; "strong growth"
 ## finds the situation and lights the Growth node; "fuel" finds Fuel duty first and Enter opens
-## it; Esc clears; a situation's pennant lights its node and opens it with "Set off by"; a
+## it; Esc clears; a situation's pennant lights its node and opens it with "Triggered by"; a
 ## situation in force flags its node.
 
 var main: Control

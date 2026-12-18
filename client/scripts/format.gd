@@ -354,7 +354,7 @@ static func plain_places(size: float) -> int:
 ## Stage S23: the places of a plain number's change `d`. Beside its figure `v` (a headline and its
 ## move, the board's figure under a node), the figure's places ("39.0 +1.5", "1.03 +0.03"), and
 ## one more where those would say "0.0" of a move the next place shows (as points_places gives a
-## change of points under one its second place). On its own (the report's "Moved most", a column
+## change of points under one its second place). On its own (the report's "Most affected", a column
 ## of causes), as points are: one place from one, two below ("+1.5", "+0.66"); none from a
 ## thousand.
 static func plain_change_places(d: float, v: Variant = null) -> int:
@@ -377,7 +377,7 @@ static func points_places(points: float) -> int:
 
 ## Stage S30: a multiple of 2024's rates at nought: the field and every screen name it so.
 const AT_2024 := "2024 rates"
-## Stage S30: a bar of approval in points (a group's card, a policy's "Groups now") is full at the
+## Stage S30: a bar of approval in points (a group's card, a policy's "Most affected now") is full at the
 ## largest figure beside it, and never at less than a tenth of a point (as "In a year" has it): a
 ## lone "+0.02 pts" has a sliver.
 const POINTS_FULL := 0.001

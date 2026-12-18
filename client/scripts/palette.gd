@@ -1007,11 +1007,11 @@ static func arrow_room(size_px: int) -> float:  # the arrow and a pixel either s
 ## Stage S26: the outline of a hollow arrow.
 ## Stage S27: and the stroke of a plain one (for neither), a little heavier, since it has no fill.
 static func arrow_edge(size_px: float) -> float:
-	return maxf(1.5, size_px * 0.125)
+	return size_px * 0.125  # stage S42: the drawn mark's own proportion (client/icons/mark-*-hollow.svg)
 
 
 static func arrow_stroke(size_px: float) -> float:
-	return maxf(2.0, size_px * 0.15)
+	return size_px * 0.15  # stage S42: as client/icons/mark-*-line.svg is drawn
 
 
 ## Stage S25: the arrow's three corners, in a box `wide` across whose middle is `centre`.
@@ -1041,13 +1041,6 @@ static func _inradius(p: PackedVector2Array) -> float:
 	return 2.0 * area / (a + b + c)
 
 
-static func _incentre(p: PackedVector2Array) -> Vector2:
-	var a := p[1].distance_to(p[2])
-	var b := p[0].distance_to(p[2])
-	var c := p[0].distance_to(p[1])
-	return (p[0] * a + p[1] * b + p[2] * c) / (a + b + c)
-
-
 ## Stage S25: the arrow drawn on `canvas` at `centre`, solid or hollow by `tone`.
 ## Stage S26: the one arrow for a move on its own, on the top bar and on a statistic's badge on the
 ## board alike (web.gd `_badge`), so that hollow means the worse in both (the audit's finding 3);
@@ -1058,29 +1051,24 @@ static func _incentre(p: PackedVector2Array) -> Vector2:
 static func draw_arrow(canvas: CanvasItem, centre: Vector2, size_px: float, way: int, tone: String, alpha := 1.0) -> void:
 	if way == 0:
 		return
-	var ink := Color(mark_fill(tone), alpha)
-	var points := arrow_points(centre, size_px, way)
-	match arrow_kind(tone):
-		"solid":
-			canvas.draw_colored_polygon(points, ink)
-		"hollow":
-			var middle := _incentre(points)
-			var inner := PackedVector2Array()
-			var keep := maxf(0.0, (_inradius(points) - arrow_edge(size_px)) / _inradius(points))
-			for point in points:
-				inner.append(middle + (point - middle) * keep)
-			for i in 3:
-				var j := (i + 1) % 3
-				canvas.draw_colored_polygon(PackedVector2Array([points[i], points[j], inner[j], inner[i]]), ink)
-		_:
-			var stroke := arrow_stroke(size_px)
-			var tip := points[0]
-			var tall := (points[1].y - points[0].y)  # signed: down the arrow, from its tip
-			var stem_foot := Vector2(tip.x, points[1].y)
-			# The head's arms reach half the arrow's height back and nearly its breadth across.
-			var arm := Vector2(size_px * 0.4, tall * 0.5)
-			canvas.draw_line(tip + Vector2(0, signf(tall) * stroke * 0.5), stem_foot, ink, stroke, true)
-			canvas.draw_polyline(PackedVector2Array([tip + Vector2(-arm.x, arm.y), tip, tip + Vector2(arm.x, arm.y)]), ink, stroke, true)
+	# Stage S42: a drawn mark (client/icons/mark-up-solid.svg and the rest), made at the whole
+	# pixel size it is shown and set on whole pixels, so it is smooth-edged and sharp at every
+	# scale. Its corners are round; the hollow one's outline is the solid one's edge.
+	var box := arrow_box(centre, size_px)
+	var picture := icon(arrow_icon(way, tone), int(box.size.x))
+	canvas.draw_texture_rect(picture, box, false, Color(mark_fill(tone), alpha))
+
+
+## Stage S42: the square a trend arrow is drawn in: a whole number of pixels across, set on whole
+## pixels. For the drawing and the checks.
+static func arrow_box(centre: Vector2, size_px: float) -> Rect2:
+	var px := maxi(roundi(size_px), 1)
+	return Rect2((centre - Vector2(px, px) / 2.0).round(), Vector2(px, px))
+
+
+## Stage S42: the file of a trend arrow: its way and its kind (`arrow_kind`).
+static func arrow_icon(way: int, tone: String) -> String:
+	return "mark-%s-%s" % ["up" if way > 0 else "down", arrow_kind(tone)]
 
 
 static func _arrow_label(label: Label) -> void:

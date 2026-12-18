@@ -156,8 +156,8 @@ dims = ["voter_type"]
 expr = "select(floor(coord(voter_type) / 2.0) - 5.0 * floor(coord(voter_type) / 10.0) == 4.0, 1.0, 0.0)"
 ```
 
-To find what to patch, use the game itself: click an indicator, and **Why it moved last
-month** lists what it is made of. The model's files are in
+To find what to patch, use the game itself: click an indicator, and **Behind last month's
+change** lists what it is made of. The model's files are in
 `game/models/uk/`; `politics.toml` holds the voters.
 
 A mod patches those files from outside and never edits them. To change the UK model itself,
@@ -212,7 +212,7 @@ already has, with `{base}` for the formula as it was, for `months` months from t
 (or for good without `months`); `again_after = 24` would put the question again two years
 after an answer, if `start` still holds. The game stops and asks when the dilemma opens,
 and the answer shows as a pennant on the strip under the top bar while it lasts. Everything
-a dilemma does is an ordinary formula, so **Why it moved last month** in government
+a dilemma does is an ordinary formula, so **Behind last month's change** in government
 purchases' popup shows the strike's effect. The format, with every
 rule, is in [`docs/spec/06-model-format-1.md`](spec/06-model-format-1.md#dilemmas-stage-s91);
 `models/valmora/scenarios/dock_strike.toml` opens Valmora with the mod.

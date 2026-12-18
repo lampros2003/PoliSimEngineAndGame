@@ -146,7 +146,7 @@ func _states_fit() -> void:
 	main.game.cancel_lever("basic_rate")
 	main.close_popup()
 	await _settle()
-	# A statistic with a fold open: "What moves it most" (once the effects table is in), and "Who
+	# A statistic with a fold open: "Driven by" (once the effects table is in), and "Who
 	# gains, who loses".
 	var effects_by := Time.get_ticks_msec() + 60000
 	while (main.effects_running or main.board.effects.is_empty()) and Time.get_ticks_msec() < effects_by:
@@ -158,7 +158,7 @@ func _states_fit() -> void:
 		for box in main.popup.card.find_children("fold_*", "VBoxContainer", true, false):
 			if not box.has_meta("fold") or not (box as Control).is_visible_in_tree():
 				continue
-			if str(box.name) in ["fold_what_moves_it_most", "fold_who_gains_who_loses"]:
+			if str(box.name) in ["fold_driven_by", "fold_who_gains_who_loses"]:
 				if not (box.get_child(1) as Control).visible:
 					(box.get_child(0) as Button).pressed.emit()
 					await _open()

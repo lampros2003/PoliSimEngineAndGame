@@ -176,3 +176,11 @@ above: white silhouettes on a 512 square), not from game-icons.net.
 | `id-card.svg` | a card with a portrait | original to PoliSim |
 | `union.svg` | clasped hands | original to PoliSim |
 | `wind.svg` | a wind turbine | original to PoliSim |
+| `mark-up-solid.svg` | a solid triangle, a rise for the better (stage S42: the trend mark, drawn to the geometry of `Palette.arrow_points`) | original to PoliSim |
+| `mark-up-hollow.svg` | the same triangle's outline, a rise for the worse | original to PoliSim |
+| `mark-up-line.svg` | a plain arrow, a stem and an open head, a rise that is neither | original to PoliSim |
+| `mark-down-solid.svg` | a solid triangle, a fall for the better | original to PoliSim |
+| `mark-down-hollow.svg` | the same triangle's outline, a fall for the worse | original to PoliSim |
+| `mark-down-line.svg` | a plain arrow, a fall that is neither | original to PoliSim |
+| `link-head-solid.svg` | the head of a link on the board (stage S42: drawn to `link_head` and `HEAD_SPREAD` in web.gd) | original to PoliSim |
+| `link-head-hollow.svg` | the outline of a link's head, for a link for the worse | original to PoliSim |

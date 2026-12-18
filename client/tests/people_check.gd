@@ -233,7 +233,7 @@ func _initialize() -> void:
 ## moved, the motorists' card has no law's row and no "Policies that matter most to them"; fuel
 ## duty 10p up and a month run, it has a row named Fuel duty whose figure is the model's slope
 ## times the law's row times 100, the board's table has it, and its policy card shows the 2024
-## tick and "Groups now"; an untouched policy shows neither; fuel duty put back and a month
+## tick and "Most affected now"; an untouched policy shows neither; fuel duty put back and a month
 ## run, the row and the table's entry are gone. Returns what it found in words, or false.
 func _laws_shown() -> Variant:
 	var g := "group:motorists"
@@ -458,7 +458,7 @@ func _drift_shown() -> Variant:
 	main.close_overlay()
 	await _settle()
 	# The public sector workers drift, but no one law moves them: their share and its chart, and no
-	# "Moved by" row.
+	# "Driven by" row.
 	main.open_node("group:public_sector")
 	await _settle()
 	var public = main.group_card()
@@ -466,7 +466,7 @@ func _drift_shown() -> Variant:
 	var public_ok: bool = not public.drift.is_empty() and not (public.find_child("drift_mover", true, false) as Control).visible \
 		and (public.find_child("share_chart", true, false) as Control).visible and public_said.ends_with("%")
 	if not public_ok:
-		_fail("the public sector workers' card: drift %s, share %s, a Moved by row %s" % [public.drift, public_said, (public.find_child("drift_mover", true, false) as Control).visible])
+		_fail("the public sector workers' card: drift %s, share %s, a Driven by row %s" % [public.drift, public_said, (public.find_child("drift_mover", true, false) as Control).visible])
 		return false
 	main.close_popup()
 	await _settle()

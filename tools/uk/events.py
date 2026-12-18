@@ -713,7 +713,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         dilemmas += dilemma
 
     lines.append("# ---------------------------------------------------------------- what the answers did, together\n")
-    var("events_party_now", "real", " + ".join(party_terms) or "0.0", label="Your answers",
+    var("events_party_now", "real", " + ".join(party_terms) or "0.0", label="Your decisions",
         doc="What the answers given this month did to your party's standing", plain=True)
     var("events_capital_now", "real", " + ".join(capital_terms) or "0.0",
         doc="What the answers given this month added to the political capital earned (a cost is below nought)", plain=True)

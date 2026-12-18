@@ -375,6 +375,17 @@ func _initialize() -> void:
 			for p in link["points"]:
 				if (p as Vector2).distance_to(centre["pos"]) < centre["r"]:
 					return _fail("a link of %s passes under the centre" % key)
+	# Stage S42: the drawn marks and the links, at the smallest and the largest size people play at.
+	var marks_said := []
+	for view in [LABEL_SIZES[0], LABEL_SIZES[2]]:
+		board.size = view - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+		board.layout()
+		var marks := _marks_wrong(board)
+		if marks.begins_with("!"):
+			return _fail("at %dx%d %s" % [view.x, view.y, marks.substr(1)])
+		marks_said.append("%dx%d %s" % [view.x, view.y, marks])
+	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+	board.layout()
 	main.hover("indicator:budget_balance")
 	if board.linked("indicator:budget_balance").is_empty():
 		return _fail("pointing at the budget balance shows nothing that moves it")
@@ -423,8 +434,75 @@ func _initialize() -> void:
 		return _fail("the UK's automatic board (dog_licence.toml) at 1440x900: %s %s" % ["; ".join(fault_lines(auto_wrong)), ", ".join(auto_found)])
 	var auto_policies: int = board.keys_of("policy").size()
 	var auto_led := Array(board.keys_of("policy") + board.keys_of("indicator")).filter(func(k): return (board.nodes[k]["leader"] as PackedVector2Array).size() == 2).size()
-	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; %s; every name with its own node at %s, the largest statistics with their figures; round a lit node: %s; %s; an automatic board for mini, its middle empty; the UK's automatic board (dog_licence.toml), %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), standing_said, ", ".join(named_at), "; ".join(lit_said), kept_place, auto_policies, auto_led])
+	print("board: %d areas, %d policies in force, %d to add (no New policy nodes), %d indicators and %d group arcs in %d families, nothing overlapping at three sizes (labelled at rest: %s); unmoved by a drag or the wheel; indicator colours by `better`; every node opens its popup; a change waits with its cost; links shown, none under the centre; budget lines open; %s; marks and links: %s; every name with its own node at %s, the largest statistics with their figures; round a lit node: %s; %s; an automatic board for mini, its middle empty; the UK's automatic board (dog_licence.toml), %d policies, every name with its own node at 1440x900 (%d on leaders)" % [want_areas, policies, want_available, indicators, want_groups.size(), want_families.size(), ", ".join(rested), standing_said, "; ".join(marks_said), ", ".join(named_at), "; ".join(lit_said), kept_place, auto_policies, auto_led])
 	quit(0)
+
+
+## Stage S42: the board's drawn marks and links as laid out now: "!" and the first fault, or what
+## was measured. Every statistic's trend arrow is a whole number of pixels across, set on whole
+## pixels, and made at the size it is drawn. With each policy and statistic pointed at in turn:
+## every link has the one stroke, on a half pixel; each end stands the gap (LINK_GAP) out from the
+## edge of the node's drawing (a policy's gauge, a statistic's ring, a group's gauge), and a
+## head comes no nearer a statistic's badge than that gap and its own half-breadth; and no link
+## crosses more of the names shown than the least of the bends it could take.
+func _marks_wrong(board) -> String:
+	var unit: float = board._unit
+	var arrows := 0
+	for key in board.keys_of("indicator"):
+		var n: Dictionary = board.nodes[key]
+		if int(n.get("trend", 0)) == 0:
+			continue
+		var box: Rect2 = board.badge_arrow_rect(n)
+		if box.position != box.position.round() or box.size != box.size.round() or box.size.x != box.size.y:
+			return "!%s's trend arrow is drawn in %s, off the pixel grid" % [key, box]
+		var tone := str(board.badge_tone(str(n["better"]), int(n["trend"])))
+		var picture: Texture2D = Palette.icon(Palette.arrow_icon(int(n["trend"]), tone), int(box.size.x))
+		if Palette.made_at(picture) != int(box.size.x):
+			return "!%s's trend arrow is made at %d px and drawn at %d" % [key, Palette.made_at(picture), int(box.size.x)]
+		arrows += 1
+	var stroke: float = board.link_width(unit)
+	if stroke < 1.5 or not is_equal_approx(stroke * 2.0, roundf(stroke * 2.0)):
+		return "!a link's stroke is %.2f px" % stroke
+	var gap: float = board.LINK_GAP * unit
+	var head: float = board.link_head(stroke, unit)
+	var links := 0
+	var crossed := 0
+	var turned := 0
+	var turned_at := []
+	for key in board.keys_of("policy") + board.keys_of("indicator"):
+		board.set_hover(key)
+		for link in board._links:
+			var pts: PackedVector2Array = link["points"]
+			for end in [[board.nodes[link["from"]], pts[0]], [board.nodes[link["to"]], pts[pts.size() - 1]]]:
+				var n: Dictionary = end[0]
+				var at: Vector2 = end[1]
+				var off: float
+				if n["kind"] == "group":
+					off = at.distance_to(board._link_end(n))
+				else:
+					off = absf(at.distance_to(n["pos"]) - board.link_reach(n) - gap)
+				if off > 0.5:
+					return "!a link of %s stands %.1f px off its gap at %s" % [key, off, n["key"]]
+			var target: Dictionary = board.nodes[link["to"]]
+			if target["kind"] == "indicator" and int(target.get("trend", 0)) != 0:
+				var tip := pts[pts.size() - 1]
+				var out := (tip - (target["pos"] as Vector2)).normalized()  # the head points at the middle
+				if not board.head_clear(target, tip, out, head * 0.98):
+					turned += 1
+					turned_at.append("%s to %s" % [link["from"], link["to"]])
+			var least := 1 << 30
+			for bend in board.LINK_BENDS:
+				var tried: Array = board.route(link, bend)
+				if int(tried[1]) == 0:
+					least = mini(least, int(tried[2]))
+			if least < 1 << 30 and int(link["crossed"]) > least:
+				return "!a link of %s crosses %d points of names, where a bend crosses %d" % [key, link["crossed"], least]
+			crossed += 1 if int(link["crossed"]) > 0 else 0
+			links += 1
+	board.set_hover("")
+	if turned > 0:
+		return "!%d links' heads come nearer a statistic's badge than the gap: %s" % [turned, ", ".join(turned_at)]
+	return "%d trend arrows on the pixel grid; %d links of one %.1f px stroke, each end %.1f px clear, no head on a badge, %d crossing a name where no bend could avoid it" % [arrows, links, stroke, gap, crossed]
 
 
 ## Stage S27: what is wrong round the board's nodes as they are now laid out, or "": every

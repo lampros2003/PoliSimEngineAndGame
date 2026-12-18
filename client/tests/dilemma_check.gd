@@ -5,8 +5,8 @@ extends SceneTree
 ## answer ("Pay the dockers") shows as a flag on the board and raises the government's purchases by a
 ## fifth from the next month. Then the same in French: the question in the mod's words.
 ## Stage S27: the run cut short says so: the report's kicker "2 of 12 months" (the base month run
-## first, alone) and the question that stopped it first in the report, under "Stopped by a
-## question"; the answer's pennant says whose it is, "Your answer to Dock strike: ...", and is of
+## first, alone) and the question that stopped it first in the report, under "Awaiting your
+## decision"; the answer's pennant says whose it is, "Your decision on Dock strike: ...", and is of
 ## its own kind (tone "answer"), not a situation's colour nor the question's yellow.
 
 var main: Control
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	# Stage S27: the report of the run says it was cut short, and by what, first.
 	var first_heading: Label = main.report._box.get_child(0)
 	if main.report.cut_short() != "2 of 12 months" or not main.report._kicker.text.ends_with("2 OF 12 MONTHS") \
-			or first_heading.text != "STOPPED BY A QUESTION" or main.report.lines_shown.is_empty() or main.report.lines_shown[0] != "Decide: Dock strike":
+			or first_heading.text != "AWAITING YOUR DECISION" or main.report.lines_shown.is_empty() or main.report.lines_shown[0] != "Decide: Dock strike":
 		return _fail("the report of the run cut short: kicker '%s', first '%s', lines %s" % [main.report._kicker.text, first_heading.text, main.report.lines_shown])
 	purchases = int(main.game.latest("gov_spending"))
 	# Stage S40: the question waits behind the report (it opened over it and hid it); Decide puts it.
@@ -53,9 +53,9 @@ func _initialize() -> void:
 	# Stage S28: the report of the run the question stopped agrees with the strip at once: its line
 	# is the answer given, under the heading that still says why the run was short, and no
 	# "Decide:" for the question is left anywhere on the screen.
-	var answered: String = "Your answer to Dock strike: Pay the dockers · from " + main.fmt.month_name(main.game.steps_done())
+	var answered: String = "Your decision on Dock strike: Pay the dockers · from " + main.fmt.month_name(main.game.steps_done())
 	first_heading = main.report._box.get_child(0)
-	if first_heading.text != "STOPPED BY A QUESTION" or main.report.lines_shown.is_empty() or main.report.lines_shown[0] != answered:
+	if first_heading.text != "AWAITING YOUR DECISION" or main.report.lines_shown.is_empty() or main.report.lines_shown[0] != answered:
 		return _fail("the report after the answer: first '%s', lines %s" % [first_heading.text, main.report.lines_shown])
 	var stale := _shown_saying(main, "Decide: Dock strike")
 	if stale != "":
@@ -69,7 +69,7 @@ func _initialize() -> void:
 		return _fail("purchases are %d, a fifth above %d is %d" % [now, purchases, roundi(purchases * 1.2)])
 	var text: String = main.flag_text("dilemma_dock_strike_walkout")
 	var flag: Array = main.strip.flags.filter(func(f): return str(f["key"]) == "dilemma_dock_strike_walkout")
-	if text != "Your answer to Dock strike: Pay the dockers · until September 2027" or flag.is_empty() or str(flag[0]["tone"]) != "answer":
+	if text != "Your decision on Dock strike: Pay the dockers · until September 2027" or flag.is_empty() or str(flag[0]["tone"]) != "answer":
 		return _fail("the flag shows %s (%s)" % [text, flag])
 	# Stage S40: the answer's pennant stays for its first three months only (it runs until September 2027).
 	for i in 3:
@@ -176,7 +176,7 @@ func _uk_figures() -> String:
 	# Stage S38 pass 2: each answer's figure is its part, the game less the path with no answer.
 	var part_lines := {}
 	for section in main._report_args[1]:
-		if str(section[0]) == "Your answers":
+		if str(section[0]) == "Your decisions":
 			for line in section[1]:
 				if str(line.get("key", "")) == "answer:pay_claim:%d" % (k + 1):
 					part_lines[str(line.get("name", ""))] = str(line.get("figure", ""))

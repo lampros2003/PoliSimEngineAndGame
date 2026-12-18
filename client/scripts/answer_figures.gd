@@ -13,7 +13,7 @@ extends VBoxContainer
 ## Stage S30: where an answer costs or earns political capital (sacking a minister), a column
 ## "Political capital" with each answer's figure in whole capital, the change in what the month
 ## earns (`set_capital`); a cost larger than the capital the player has is marked (`short`).
-## Stage S38 pass 2: a first, muted row, "Whatever you choose", gives where each figure goes by
+## Stage S38 pass 2: a first, muted row, "Regardless", gives where each figure goes by
 ## then with the question left unanswered (the engine's `none`); each answer's row gives only its
 ## own part, the difference from that row, and nothing where it makes none. A column no answer
 ## changes is not shown, but for approval.
@@ -36,7 +36,7 @@ var words: PackedStringArray = []
 var shown := {}
 ## For the checks: the columns shown, as [row key, label, entry, texts].
 var shown_rows := []
-## Stage S38 pass 2: for the checks and the report: by column label, the "Whatever you choose" text,
+## Stage S38 pass 2: for the checks and the report: by column label, the "Regardless" text,
 ## and by row key the value there with no answer and the column's largest part (its unit).
 var whatever := {}
 var paths := {}
@@ -273,7 +273,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 	if not waiting:
 		var plain := Label.new()
 		plain.name = "whatever"
-		plain.text = "Whatever you choose"
+		plain.text = "Regardless"
 		plain.custom_minimum_size = Vector2(wide, 0)
 		Palette.verdict(plain, "nothing")
 		_grid.add_child(plain)
@@ -283,7 +283,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 			figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			figure.custom_minimum_size = Vector2(column, 0)
 			Palette.verdict(figure, "nothing")
-			figure.accessibility_name = "Whatever you choose, %s: %s" % [str(item["given"][1]), Format.spoken_change(figure.text)]
+			figure.accessibility_name = "Regardless, %s: %s" % [str(item["given"][1]), Format.spoken_change(figure.text)]
 			_grid.add_child(figure)
 	for i in answers.size():
 		var said := RichTextLabel.new()

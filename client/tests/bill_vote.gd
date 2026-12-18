@@ -12,7 +12,7 @@ extends SceneTree
 ## its price on the card is struck through, muted, and said to cost nothing; after the month its
 ## report line carries a price of nought and the capital's account spends nothing on bills.
 ## Stage S31: that third month follows the election that made the coalition: the approval on the
-## top bar and the centre show no change, and the month's "Moved most" has no backing figures.
+## top bar and the centre show no change, and the month's "Most affected" has no backing figures.
 
 var main: Control
 
@@ -113,12 +113,12 @@ func _initialize() -> void:
 		return _fail("the player was not told once: report %s %s, notice %s" % [main.report.visible, main.report.lines_shown, main.notice_text()])
 	# Stage S31: this is the month after the election changed who governs (the centre-left alone, then
 	# its coalition): backing for the government is not set against the old government's. The top
-	# bar's approval and the centre show no change, and "Moved most" leaves out the approval, the
+	# bar's approval and the centre show no change, and "Most affected" leaves out the approval, the
 	# coalition's total and the groups' shares.
 	var approval_key: String = main._approval_key()
 	var moved_most: Array = []
 	for section in main.report._sections:
-		if str(section[0]) == "Moved most":
+		if str(section[0]) == "Most affected":
 			moved_most = section[1]
 	var backing: Array = moved_most.filter(func(l): return main.backs_government(str(l.get("row", ""))))
 	var bar_moved: String = main._chip[approval_key]["button"].get_meta("change").text

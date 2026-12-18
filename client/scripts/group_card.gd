@@ -6,14 +6,14 @@ extends VBoxContainer
 ## policies that move it most (each opens its popup); and eight of its households, drawn as
 ## figures, each opening to its account for the year.
 ##
-## Stage S19: bars and figures in place of sentences. "What is moving them" lists only what is
+## Stage S19: bars and figures in place of sentences. "Driven by" lists only what is
 ## pulling, the strongest first; the policies that matter are bars for and against, as the
 ## drivers are; the share of the electorate is a figure beside its heading over the hundred
 ## figures; an estimated group says where its estimate comes from there, and has no Households
 ## section; a household's tile says its income's change as a mark and a figure, on rows that
 ## line up from tile to tile.
 ##
-## Stage S30: "What is moving them" names each law the player has moved from its 2024 setting
+## Stage S30: "Driven by" names each law the player has moved from its 2024 setting
 ## that moves the group (a link to its card), and the answers to questions, where the lumps
 ## "The government's decisions" and "Where the government stands" stood; every row has its figure
 ## in points of approval. "Policies that matter most to them" is gone: it showed the size of steps
@@ -52,7 +52,7 @@ var rows_listed: Array = []
 var laws_listed: Array = []
 var answers_listed: Variant = null
 ## Stage S30: the row for the answers to questions, and how many laws show before the rest fold.
-const ANSWERS := "Your answers"
+const ANSWERS := "Your decisions"
 const LAWS_SHOWN := 4
 var share_text := ""  # stage S19: the figure beside "Share of voters"
 ## Stage S30: a group that changes size with policy (refresh's moves["drift"]; {} for one that
@@ -89,7 +89,7 @@ var _nothing: Label
 var _homes: GridContainer  # null for an estimated group
 var _homes_note: Label
 var _stance_note: Label
-var _moving_fold: Control  # stage S20: "What is moving them", shown while something is
+var _moving_fold: Control  # stage S20: "Driven by", shown while something is
 # Stage S30: "One step up in": the laws in force whose next step would move the group most, from
 # `steps_of` (the screen's: [[policy key, label, step, points as a fraction, link]]), asked again
 # every half second while the card is open, as the effects table is measured.
@@ -112,7 +112,7 @@ func set_stance(words: String) -> void:
 		_stance_note.text = words
 		_stance_note.visible = words != ""
 		# A group of belief opens on what moves it: where the government stands.
-		var fold := find_child("fold_what_is_moving_them", false, false)
+		var fold := find_child("fold_driven_by", false, false)
 		if words != "" and fold != null:
 			fold.visible = true  # stage S20: it has the stance to show
 		if first and fold != null and fold.has_meta("fold"):
@@ -152,7 +152,7 @@ func set_bases(tags: Array) -> void:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tag.add_child(dot)
 		var words := Label.new()
-		words.text = "%s base" % str(t["label"])
+		words.text = "%s core constituency" % str(t["label"])
 		Palette.set_type(words, "caption")
 		words.add_theme_font_override("font", Palette.text(600))
 		words.add_theme_color_override("font_color", Palette.INK)
@@ -260,7 +260,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	_stance_note.add_theme_color_override("font_color", Palette.INK)
 	_stance_note.visible = false
 	moving.add_child(_stance_note)
-	_moving_fold = Palette.fold("What is moving them", moving, false, true)  # stage S31: built into the tree when opened
+	_moving_fold = Palette.fold("Driven by", moving, false, true)  # stage S31: built into the tree when opened
 	add_child(_moving_fold)
 	var stepping := VBoxContainer.new()
 	stepping.add_theme_constant_override("separation", 8)
@@ -289,7 +289,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	_mover_row.name = "drift_mover"
 	_mover_row.add_theme_constant_override("separation", 12)
 	_mover_row.visible = false
-	var moved_by := Palette.caps("Moved by")
+	var moved_by := Palette.caps("Driven by")
 	moved_by.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_mover_row.add_child(moved_by)
 	_mover_link = Button.new()
@@ -335,7 +335,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	add_child(Palette.fold("Households", homes, false, true))
 
 
-## Stage S19: a row of "What is moving them": a name 240 px wide and a bar from the middle, green
+## Stage S19: a row of "Driven by": a name 240 px wide and a bar from the middle, green
 ## to the right (for), red to the left (against). Stage S30: and its figure in points after it.
 ## Kept by `id`, hidden until refresh shows it.
 func _add_line(id: String, name: Control) -> HBoxContainer:
@@ -704,7 +704,7 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	_place_laws()
 	_ends.visible = not pulling.is_empty()
 	_nothing.visible = pulling.is_empty()
-	# Stage S20: no "What is moving them" while nothing is (it stood open on "Nothing yet" in the
+	# Stage S20: no "Driven by" while nothing is (it stood open on "Nothing yet" in the
 	# first month); a group of belief always has where the government stands to show.
 	_show_fold(_moving_fold, not pulling.is_empty() or _stance_note.visible)
 	_update_steps()

@@ -129,7 +129,7 @@ func _initialize() -> void:
 func _asides(other: PoliSim) -> Array:
 	var said := []
 	for section in main.report._sections:
-		if str(section[0]) != "Moved most":
+		if str(section[0]) != "Most affected":
 			continue
 		for item in section[1]:
 			var row := str(item["row"])

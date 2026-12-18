@@ -65,9 +65,9 @@ static func read(game: Object, catalogue: Dictionary) -> Dictionary:
 	var causes := [["party_part_relief", "Leadership challenge"]]
 	# Stage S38: the answers to the questions of models/uk/events, where the game has them.
 	if game.latest("events_party_now") != null:
-		causes.append(["events_party_now", "Your answers"])
+		causes.append(["events_party_now", "Your decisions"])
 	for b in base:
-		causes.append(["party_part_base_" + str(b["key"]), "Your base: " + str(b["label"])])
+		causes.append(["party_part_base_" + str(b["key"]), "Core constituency: " + str(b["label"])])
 	for i in stance_keys.size():
 		causes.append(["party_part_laws_" + str(stance_keys[i]), "Your laws: " + str(stance_labels[i] if i < stance_labels.size() else stance_keys[i])])
 	causes += [["party_part_poll", "Your poll rating"], ["party_part_level", "Drift to the party's level"], ["party_part_resigned", "Ministers resigned"]]
@@ -164,10 +164,10 @@ class Block extends HFlowContainer:
 		grid.columns = 3
 		grid.add_theme_constant_override("h_separation", 12)
 		grid.add_theme_constant_override("v_separation", 0)
-		for heading in ["Base", "Approval", "Since start"]:
+		for heading in ["Core constituency", "Approval", "Since start"]:
 			var said := Palette.column_head(heading)
 			Palette.set_type(said, "caption")
-			if heading != "Base":
+			if heading != "Core constituency":
 				said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			grid.add_child(said)
 		for g in data["base"]:

@@ -104,7 +104,7 @@ PARAMS = [
     ("level", "real", 70.0, "Your party's own level of standing with you, which it drifts back to"),
     ("spread", "real", 5.0, "How far standing may start from its level, drawn when the game starts"),
     ("pace", "real", 0.15, "The share of the way to where the party's mood puts it that standing goes each month"),
-    ("approval_weight", "real", 1.0, "Standing for each point of approval gained or lost since the game began (a base group's counts twice)"),
+    ("approval_weight", "real", 1.0, "Standing for each point of approval gained or lost since the game began (a core constituency group's counts twice)"),
     ("away_weight", "real", 9.0, "Standing lost for each clear move your laws stand further from the party's places than the 2024 laws"),
     ("toward_most", "real", 2.0, "The most clear moves towards the party's places that count for standing"),
     ("jolt", "real", 3.0, "Standing lost at once for each clear move away from the party's places in a month"),
@@ -115,8 +115,8 @@ PARAMS = [
     ("rebel_from", "real", 80.0, "Below this standing your MPs rebel on bills that move away from the party's places"),
     ("rebel_most", "real", 120.0, "Rebels for each clear move away from the party's places at a standing of 0"),
     ("rebel_share", "real", 0.33, "The most of your party's MPs, as a share, that rebel on one bill"),
-    ("funds_most", "real", 0.15, "The most the base's approval adds to or takes from the political capital earned each month, as a share"),
-    ("funds_full", "real", 5.0, "Points of approval the base must gain or lose for the whole of that"),
+    ("funds_most", "real", 0.15, "The most the core constituency's approval adds to or takes from the political capital earned each month, as a share"),
+    ("funds_full", "real", 5.0, "Points of approval the core constituency must gain or lose for the whole of that"),
     ("pay_rise", "real", 0.03, "How much more public pay is for good if you give the unions a pay rise"),
     ("pay_relief", "real", 30.0, "Standing gained by giving the unions a pay rise"),
     ("vote_relief", "real", 20.0, "Standing gained by winning a vote on your leadership"),
@@ -248,7 +248,7 @@ def write(out_dir: Path) -> tuple[str, str]:
             f"Where each party stands on {label}, in clear moves from the 2024 laws", dims=["bloc"])
     masks = [sum(1 << i for i, bloc in enumerate(blocs) if g in BASES[bloc]) for g in groups]
     var("bases", "int", chain([str(m) for m in masks], "group"),
-        "Whose base each group is: the sum of 2 to the power of each such party's place in the list of blocs",
+        "Whose core constituency each group is in: the sum of 2 to the power of each such party's place in the list of blocs",
         dims=["group"])
     var("player", "int", str(me), "Your party's place in the list of blocs, from 0")
     lines.append("# The rules' sizes the screen shows, as results (a game reads results, not parameters).")
@@ -261,7 +261,7 @@ def write(out_dir: Path) -> tuple[str, str]:
                        ("buy_capital", "Political capital buying off the rebels costs"),
                        ("month_most", "The most standing moves in a month before the answers to a challenge")):
         var(f"shown_{name}", "real", f"1.0 * party_{name}", what)
-    add("var", "base", label="Base", doc="Whether each group is one of each party's base groups", type="bool", unit="1",
+    add("var", "base", label="Core constituency", doc="Whether each group is part of each party's core constituency", type="bool", unit="1",
         phase="politics", dims=["bloc", "group"], expr=chain([f"({c})" for c in cases], "bloc"))
 
     lines.append("# ---------------------------------------------------------------- approval since the start\n")
@@ -276,7 +276,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     count = len(BASES[PLAYER])
     var("base_change", "real",
         f"sum(select(party_base[bloc: {PLAYER}], party_group_change, 0.0), group) / {count}.0",
-        "Your base groups' approval now less in the first month, in points, on average", "Your base's approval since the start",
+        "Your core constituency's approval now less in the first month, in points, on average", "Core constituency approval since the start",
         plain=True)
     var("all_change", "real", "select(party_support_start < 0.0, 0.0, 100.0 * (own_support - party_support_start))",
         "Your party's poll rating now less in the first month, in points", plain=True)
@@ -316,7 +316,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         "The drift back to the party's own level, before the cap")
     var("raw_base", "real",
         f"select(party_base[bloc: {PLAYER}], party_pace * party_approval_weight * 2.0 * party_group_change / {count}.0, 0.0)",
-        "What each of your base groups' approval since the start does, before the cap", dims=["group"])
+        "What the approval of each group in your core constituency since the start does, before the cap", dims=["group"])
     var("raw_poll", "real", "party_pace * party_approval_weight * party_all_change",
         "What your party's poll rating since the start does, before the cap")
     add("state", "away_was_each", doc="How much further each stance stood from your party's place last month", type="real",
@@ -339,7 +339,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     glabels = dict(zip(groups, politics["dim"]["group"]["labels"]))
     for g in BASES[PLAYER]:  # one each, for the report's months (the game reads a series of one)
         var(f"part_base_{g}", "real", f"select(party_begun, party_scale * party_raw_base[group: {g}], 0.0)",
-            f"What {glabels[g].lower()}' approval since the start did to standing this month (one of your base groups)",
+            f"What {glabels[g].lower()}' approval since the start did to standing this month (part of your core constituency)",
             glabels[g], plain=True)
     var("part_poll", "real", "select(party_begun, party_scale * party_raw_poll, 0.0)",
         "What your party's poll rating since the start did to standing this month", "Your poll rating", plain=True)
@@ -386,8 +386,8 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("funds", "real",
         "party_funds_most * clamp(party_base_change / party_funds_full, -1.0, 1.0)"
         " * (capital_monthly + capital_from_support * clamp((own_support - 0.20) / 0.20, 0.0, 1.0))",
-        "What your base's approval adds to the political capital earned this month (below 0: takes away)",
-        "From your base", plain=True)
+        "What your core constituency's approval adds to the political capital earned this month (below 0: takes away)",
+        "From your core constituency", plain=True)
 
     # Stage S40: in a careful term capital piled up to the most it can hold and sat there unused.
     # What is earned each month (with your base's part) now slows above `party_capital_slow_from`,
@@ -461,8 +461,8 @@ def write(out_dir: Path) -> tuple[str, str]:
         lines.append(f"[patch.lever.{lever}]\nrebels = [{', '.join(pairs)}]\nrebels_most = \"party_rebel_share\"\n")
     text = "\n".join(lines).rstrip() + "\n"
     mod = ('# Your party\'s base (stage S36). GENERATED by tools/uk/party_base.py; do not edit.\n'
-           '[mod]\nid = "party"\nname = "The party\'s base"\nversion = "1.0"\nmodel = "uk"\n'
-           'description = "Base groups behind each party, and your own party\'s standing with you."\nfiles = ["party.toml"]\n')
+           '[mod]\nid = "party"\nname = "The party\'s core constituency"\nversion = "1.0"\nmodel = "uk"\n'
+           'description = "The core constituencies behind each party, and your own party\'s standing with you."\nfiles = ["party.toml"]\n')
     return mod, text
 
 

@@ -4,7 +4,7 @@ extends SceneTree
 ## standing on the cabinet's gauge, its base groups with their approval and its change since the
 ## start), every party's base groups and your party's place on each stance; it fits 1366x768, its
 ## words stand against their ground and the keyboard reaches a base group, whose card wears the tag
-## "Centre-left base". A bill that leaves the party's places shows its rebels on the vote line, the
+## "Centre-left core constituency". A bill that leaves the party's places shows its rebels on the vote line, the
 ## preview's own figure, and its move to the party's standing first on the loyalty line ("■ Party
 ## −6"), apart from the ministers under "Cabinet"; the sheet shows where standing will be ("→ 42").
 ## Stage S36 pass 2: the rest comes by a New Labour course a player could take, nothing of the
@@ -101,7 +101,7 @@ func _initialize() -> void:
 	if card == null:
 		return _fail("Enter on a base group did not open its card")
 	var tag: Control = main.popup.find_child("base_tag", true, false)  # the card's head stands over the popup's scroll
-	if tag == null or (tag.get_child(1) as Label).text != "Centre-left base":
+	if tag == null or (tag.get_child(1) as Label).text != "Centre-left core constituency":
 		return _fail("the trade unionists' card has no tag of its party's base")
 	await _shot("group-card")
 	main.close_popup()
@@ -169,7 +169,7 @@ func _initialize() -> void:
 	var texts := news.map(func(l): return str(l["text"]))
 	if not texts.any(func(t): return str(t).begins_with("Standing  ")) or not texts.any(func(t): return str(t).begins_with(flag)):
 		return _fail("the report's Party lines read %s" % [texts])
-	var causes := news.filter(func(l): return str(l.get("name", "")).begins_with("Your laws: ") or str(l.get("name", "")).begins_with("Your base: ") \
+	var causes := news.filter(func(l): return str(l.get("name", "")).begins_with("Your laws: ") or str(l.get("name", "")).begins_with("Core constituency: ") \
 		or str(l.get("name", "")) in ["Your poll rating", "Drift to the party's level", "Ministers resigned"])
 	if causes.is_empty() or causes.any(func(l): return str(l["figure"]) == "" or str(l["figure"]) == "0"):
 		return _fail("the report names no cause of the fall: %s" % [texts])
@@ -291,7 +291,7 @@ func _initialize() -> void:
 		var relief := float(main._party["relief"][answer - 1])
 		if gain < relief - float(main._party["month_most"]) - 0.01:
 			return _fail("answer %d moved standing by %.1f, with %.1f promised" % [answer, gain, relief])
-		var answers := _report_lines("Your answers").map(func(l): return str(l["text"]))
+		var answers := _report_lines("Your decisions").map(func(l): return str(l["text"]))
 		if answers.is_empty() or not str(answers[0]).begins_with("Leadership challenge"):
 			return _fail("the report's answers read %s" % [answers])
 		texts = _report_lines("Party").map(func(l): return str(l["text"]))
@@ -302,7 +302,7 @@ func _initialize() -> void:
 			return _fail("the won vote is not in the report as offered: %s" % [texts])
 		if answer == 3:
 			var capital := _report_lines("Political capital").map(func(l): return str(l["text"]))
-			if capital.is_empty() or not str(capital[0]).contains("your answer " + Format.signed(-float(main._party["buy_capital"]), 1)):
+			if capital.is_empty() or not str(capital[0]).contains("your decision " + Format.signed(-float(main._party["buy_capital"]), 1)):
 				return _fail("buying off the rebels is not in the capital's line: %s" % [capital])
 		# The next month's questions stand over the report: put aside for its picture.
 		if main.dilemma_dialog != null and is_instance_valid(main.dilemma_dialog) and main.dilemma_dialog.visible:

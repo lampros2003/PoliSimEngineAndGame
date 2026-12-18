@@ -2815,7 +2815,7 @@ func links_for(key: String) -> Array:
 			if not w.is_empty():
 				stands.append([g, w])
 		stands.sort_custom(func(x, y): return absf(x[1][0]) > absf(y[1][0]))
-		# Stage S32: from the table, the five groups the policy's card lists ("Groups now"), no more.
+		# Stage S32: from the table, the five groups the policy's card lists ("Most affected now"), no more.
 		var by_table: bool = not stands.is_empty() and stands[0][1][2]
 		stands = stands.slice(0, MAX_TABLE_GROUP_LINKS if by_table else MAX_GROUP_LINKS)
 		var top := 1e-12
@@ -3008,52 +3008,136 @@ func linked(key: String) -> PackedStringArray:
 
 
 ## The links' curves, worked out once per change of focus, in layout coordinates.
+## Stage S42: of the bends tried (`route`), the one that keeps off the centre medallion and the
+## edge of the board, then crosses fewest names shown (the names of the nodes lit), then bends
+## least.
 func _tessellate() -> void:
 	for link in _links:
-		var a: Dictionary = nodes[link["from"]]
-		var b: Dictionary = nodes[link["to"]]
-		var pa: Vector2 = _link_end(a)
-		var pb: Vector2 = _link_end(b)
-		var mid := (pa + pb) / 2.0
-		var normal := (pb - pa).orthogonal().normalized()
-		# Bend towards the centre, so links sweep round the inside of the board.
-		if normal.dot(_c - mid) < 0.0:
-			normal = -normal
-		# Stage S13.6: never under the centre medallion: the gentlest bend, either way, whose
-		# curve clears it; failing that, the widest tried. Stage S14.5: a link into a group
-		# arrives at its arc's outer edge, at its middle, coming straight in from outside the
-		# ring (see _curve), so it never runs along the neighbouring arcs to get there.
-		var keep_out: float = nodes["centre"]["r"] + 10.0 * _unit if nodes.has("centre") else 0.0
-		var best := PackedVector2Array()
-		var best_bad := 1 << 30
-		for bend in [0.22, -0.22, 0.4, -0.4, 0.6, -0.6, 0.85, -0.85]:
-			var points := _curve(a, b, mid + normal * pa.distance_to(pb) * bend)
-			var bad := 0
-			for i in points.size():
-				var d := points[i].distance_to(_c)
-				if d < keep_out:
-					bad += 1
-			if bad < best_bad:
-				best = points
-				best_bad = bad
-			if bad == 0:
-				break
-		link["points"] = best
+		var best: Array = []
+		var best_cost := INF
+		for bend in LINK_BENDS:
+			var tried := route(link, bend)
+			var cost := float(tried[1]) * 100000.0 + float(tried[2]) * 100.0 + absf(bend)
+			if cost < best_cost:
+				best = tried
+				best_cost = cost
+		link["points"] = best[0]
+		link["crossed"] = best[2]  # for the checks
 	place_link_tags()  # stage S27
+
+
+## Stage S42: a link's curve at `bend` (a share of the distance between its ends, towards the
+## centre when positive), as [points, points under the centre medallion or off the board, points
+## on a name shown]. For the drawing and the checks.
+func route(link: Dictionary, bend: float) -> Array:
+	var a: Dictionary = nodes[link["from"]]
+	var b: Dictionary = nodes[link["to"]]
+	var pa: Vector2 = _link_end(a)
+	var pb: Vector2 = _link_end(b)
+	var mid := (pa + pb) / 2.0
+	var normal := (pb - pa).orthogonal().normalized()
+	# Bend towards the centre, so links sweep round the inside of the board.
+	if normal.dot(_c - mid) < 0.0:
+		normal = -normal
+	# Stage S13.6: never under the centre medallion. Stage S14.5: a link into a group arrives at
+	# its arc's outer edge, at its middle, coming straight in from outside the ring (see _curve),
+	# so it never runs along the neighbouring arcs to get there.
+	var keep_out: float = nodes["centre"]["r"] + 10.0 * _unit if nodes.has("centre") else 0.0
+	var room := Rect2(Vector2.ZERO, size).grow(-4.0 * _unit).abs()
+	var names := _lit_names()
+	var points := _curve(a, b, mid + normal * pa.distance_to(pb) * bend)
+	var hard := 0
+	var crossed := 0
+	for i in points.size():
+		if points[i].distance_to(_c) < keep_out:
+			hard += 2  # under the medallion counts above off the board
+		elif room.has_area() and not room.has_point(points[i]):
+			hard += 1
+		var half_way := points[i].lerp(points[mini(i + 1, points.size() - 1)], 0.5)
+		for rect in names:
+			if (rect as Rect2).has_point(points[i]) or (rect as Rect2).has_point(half_way):
+				crossed += 1
+	return [points, hard, crossed]
+
+
+## Stage S42: the names shown bright while links are: of the node pointed at or open and of the
+## nodes its links join (a group's name is set apart, on its arc).
+func _lit_names() -> Array:
+	var names: Array = []
+	for key in _linked.keys() + [hover, selected]:
+		if nodes.has(key) and nodes[key]["kind"] != "group":
+			var rect: Rect2 = nodes[key].get("label_rect", Rect2())
+			if rect.size != Vector2.ZERO:
+				names.append(rect.grow(2.0 * _unit))
+	return names
+
+
+## Stage S42: the bends a link's curve tries, gentlest first, either way round.
+const LINK_BENDS := [0.22, -0.22, 0.12, -0.12, 0.32, -0.32, 0.42, -0.42, 0.55, -0.55, 0.7, -0.7, 0.85, -0.85]
+## Stage S42: the gap a link keeps from the edge of what it joins (a node's ring or gauge, a
+## group's gauge), at a unit of 1, and from a statistic's badge.
+const LINK_GAP := 5.0
 
 
 ## Where a link meets a node: a group at the outer edge of its arc's middle; others at their centre.
 func _link_end(n: Dictionary) -> Vector2:
 	if n["kind"] == "group" and _group_ring != null and n.has("f0"):
-		return _group_ring.offset_at((float(n["f0"]) + float(n["f1"])) / 2.0, ring_reach() + 2.0 * _unit)
+		return _group_ring.offset_at((float(n["f0"]) + float(n["f1"])) / 2.0, ring_reach() + LINK_GAP * _unit)
 	return n["pos"]
+
+
+## Stage S42: how far a node's drawing reaches from its middle for its links (`node_reach`), a
+## node pointed at or open being lifted a little.
+func link_reach(n: Dictionary) -> float:
+	return node_reach(n) + (float(n["r"]) * 0.06 if n["key"] == hover or n["key"] == selected else 0.0)
+
+
+## Stage S42: where a link leaves or reaches a node that is not a group: on the circle a gap out
+## from its drawing, the way `toward` lies, turned round the node by the least that keeps the
+## head (`reach` long, out from that point) a gap clear of the node's badge.
+func _end_point(n: Dictionary, toward: Vector2, reach: float) -> Vector2:
+	var c: Vector2 = n["pos"]
+	var out := link_reach(n) + LINK_GAP * _unit
+	var way := (toward - c).normalized()
+	if way == Vector2.ZERO:
+		way = Vector2.RIGHT
+	if n["kind"] != "indicator" or int(n.get("trend", 0)) == 0:
+		return c + way * out
+	for turn in END_TURNS:
+		var w := way.rotated(deg_to_rad(turn))
+		if head_clear(n, c + w * out, w, reach):
+			return c + w * out
+	return c + way * out
+
+
+## Stage S42: the turns round a node an end is tried at, in degrees, least first.
+const END_TURNS := [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0, 75.0, -75.0, 90.0, -90.0, 110.0, -110.0]
+
+
+## Stage S42: whether a head with its tip at `tip`, lying out along `out` for `reach` (HEAD_SPREAD
+## of that each side at its base), stands a gap clear of the badge of the statistic `n`.
+func head_clear(n: Dictionary, tip: Vector2, out: Vector2, reach: float) -> bool:
+	if n["kind"] != "indicator" or int(n.get("trend", 0)) == 0:
+		return true
+	var disc := badge_disc(n)
+	var centre: Vector2 = disc[0]
+	var side := out.orthogonal() * reach * HEAD_SPREAD
+	var corners := PackedVector2Array([tip, tip + out * reach + side, tip + out * reach - side])
+	if Geometry2D.is_point_in_polygon(centre, corners):
+		return false
+	for i in 3:
+		var nearest := Geometry2D.get_closest_point_to_segment(centre, corners[i], corners[(i + 1) % 3])
+		if nearest.distance_to(centre) < float(disc[1]) + LINK_GAP * _unit:
+			return false
+	return true
 
 
 func _curve(a: Dictionary, b: Dictionary, control: Vector2) -> PackedVector2Array:
 	var pa: Vector2 = _link_end(a)
 	var pb: Vector2 = _link_end(b)
-	var start: Vector2 = pa if a["kind"] == "group" else pa + (control - pa).normalized() * (a["r"] + 3.0 * _unit)
-	var end: Vector2 = pb if b["kind"] == "group" else pb + (control - pb).normalized() * (b["r"] + 7.0 * _unit)
+	var head := link_head(link_width(_unit), _unit)
+	var start: Vector2 = pa if a["kind"] == "group" else _end_point(a, control, 4.0 * _unit)
+	var end: Vector2 = pb if b["kind"] == "group" else _end_point(b, control, head)
 	# Stage S14.5: at a group's end the curve's handle points straight out of the ring, so the
 	# link comes in square to the arc.
 	var c1 := control
@@ -3063,6 +3147,9 @@ func _curve(a: Dictionary, b: Dictionary, control: Vector2) -> PackedVector2Arra
 		c1 = start + (start - _c).normalized() * reach
 	if b["kind"] == "group":
 		c2 = end + (end - _c).normalized() * reach
+	else:
+		# Stage S42: the head comes in along the line from the node's middle, so it points at it.
+		c2 = end + (end - (b["pos"] as Vector2)).normalized() * minf(reach, start.distance_to(end) * 0.3)
 	var points := PackedVector2Array()
 	for i in 25:
 		var t := i / 24.0
@@ -3818,8 +3905,19 @@ func _draw_links() -> void:
 		var pts := points.slice(0, count) if count < points.size() else points
 		var colour := state_colour(str(link.get("tone", "plain")))
 		colour.a *= _link_fade
-		var width := (1.5 + 4.0 * float(link["strength"])) * _unit
+		# Stage S42: one stroke for every link; how strong it is shows in the order the links are
+		# chosen and in how fast its dots or dashes run.
+		var width := link_width(_unit)
 		var tone := str(link.get("tone", "plain"))
+		# Stage S42: the line stops where its head begins, so a hollow head is clear inside and
+		# a line ends square under a solid one.
+		var head := link_head(width, _unit)
+		var whole := _draw_in >= 1.0 and pts.size() >= 3
+		if whole:
+			var cut := head * HEAD_BASE
+			if link_form(tone) == "dots":
+				cut = head + link_dots(width, _unit).x * 1.5  # no dot inside the hollow head
+			pts = _trim_end(pts, cut)
 		# Stage S28: three forms, told apart without colour (`link_form`): for the better an
 		# unbroken line, for the worse round dots well apart with nothing under them, for neither
 		# (and a link not yet measured) dashes over a faint line, as before. In S26 the better was
@@ -3839,9 +3937,12 @@ func _draw_links() -> void:
 				var dash := link_dash(tone)
 				_link_layer.draw_polyline(pts, Color(colour, 0.28 * _link_fade), width, true)
 				_dashes(pts, colour, width, dash.x * _unit, dash.y * _unit, phase)
-		if _draw_in >= 1.0 and pts.size() >= 3:
-			var tip := pts[pts.size() - 1]
-			var dir := (tip - pts[pts.size() - 3]).normalized()
+		if whole:
+			var tip := points[points.size() - 1]
+			var dir := (tip - points[points.size() - 3]).normalized()
+			var target: Dictionary = nodes.get(link["to"], {})
+			if target.get("kind", "group") != "group":
+				dir = ((target["pos"] as Vector2) - tip).normalized()  # stage S42: at the node's middle
 			# Stage S31: a link whose last points meet has no way to point: its head was drawn with
 			# NaN corners, with a warning on each frame drawn.
 			if dir != Vector2.ZERO:
@@ -3854,32 +3955,33 @@ func _draw_links() -> void:
 ## Stage S26: hollow (its outline) on a link for the worse, as every mark for the worse is.
 ## Stage S28: one size for both (`link_head`), large enough that the hollow head's hole stays open
 ## at the thinnest link on the smallest screen (it was 10 px long there and its hole closed to a
-## speck: "only the arrowhead fill, a few pixels, differs"); the hole is the triangle drawn again
-## in card stock, inset by the edge from every side.
+## speck: "only the arrowhead fill, a few pixels, differs").
 func _arrowhead(canvas: CanvasItem, tip: Vector2, dir: Vector2, width: float, colour: Color, hollow := false) -> void:
-	var side := dir.orthogonal()
+	# Stage S42: the head is a drawn mark (client/icons/link-head-solid.svg, -hollow.svg) with round
+	# corners, made at the size it is shown and turned to the link's way: smooth-edged where the
+	# filled triangle was jagged, and a hollow head is an even outline with the ground inside.
 	var head := link_head(width, _unit)
-	var points := PackedVector2Array([tip, tip - dir * head + side * head * HEAD_SPREAD, tip - dir * head - side * head * HEAD_SPREAD])
-	canvas.draw_colored_polygon(points, colour)
-	if not hollow:
-		return
-	var inside := link_head_inset(head, link_head_edge(_unit))
-	var centre := _incentre(points)
-	var inner := PackedVector2Array()
-	for point in points:
-		inner.append(centre + (point - centre) * inside)
-	canvas.draw_colored_polygon(inner, Color(Palette.CARD, colour.a))
-	inner.append(inner[0])
-	canvas.draw_polyline(inner, Color(colour, colour.a * 0.5), 1.0, true)  # its inner edge smoothed
+	var picture := Palette.icon("link-head-hollow" if hollow else "link-head-solid", maxi(roundi(head), 1))
+	var across := head * HEAD_SPREAD * 2.0
+	canvas.draw_set_transform(tip, dir.angle(), Vector2.ONE)
+	canvas.draw_texture_rect(picture, Rect2(Vector2(-head, -across / 2.0), Vector2(head, across)), false, colour)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
-## Stage S28: the centre of the circle inside a triangle (the hole is the triangle shrunk about it,
-## so its edge is one width on every side).
-static func _incentre(p: PackedVector2Array) -> Vector2:
-	var a := p[1].distance_to(p[2])
-	var b := p[0].distance_to(p[2])
-	var c := p[0].distance_to(p[1])
-	return (p[0] * a + p[1] * b + p[2] * c) / (a + b + c)
+## Stage S42: a link's points with `cut` taken off its end, the last point moved back along it.
+static func _trim_end(pts: PackedVector2Array, cut: float) -> PackedVector2Array:
+	var out := pts.duplicate()
+	var left := cut
+	while out.size() > 2:
+		var last := out[out.size() - 1]
+		var before := out[out.size() - 2]
+		var step := last.distance_to(before)
+		if step > left:
+			out[out.size() - 1] = last.lerp(before, left / step)
+			return out
+		left -= step
+		out.remove_at(out.size() - 1)
+	return out
 
 
 ## Stage S28: a link's arrowhead: its length for a link `width` across at the board's `unit`, the
@@ -3891,9 +3993,20 @@ static func link_head(width: float, unit: float) -> float:
 	return maxf(maxf(8.0 + width * 1.4, 14.0 * unit), 12.0)
 
 
+## Stage S42: how far back from the tip the line under a head stops, as a share of the head's
+## length: inside the hollow head's outline at its base.
+const HEAD_BASE := 0.85
+
+
+## Stage S42: every link's one stroke, at the board's `unit`, on a half pixel.
+static func link_width(unit: float) -> float:
+	return maxf(1.5, snappedf(2.0 * unit, 0.5))
+
+
 ## Stage S28: the outline of a hollow head.
-static func link_head_edge(unit: float) -> float:
-	return maxf(1.5, 2.0 * unit)
+## Stage S42: a seventh of the head's length, as client/icons/link-head-hollow.svg is drawn.
+static func link_head_edge(head: float) -> float:
+	return head / 7.0
 
 
 ## Stage S28: the radius of the circle inside a head `head` long (its base HEAD_SPREAD each side).
@@ -3903,17 +4016,12 @@ static func _head_inradius(head: float) -> float:
 	return area / (slant + HEAD_SPREAD * head)
 
 
-## Stage S28: how much the hole is the head, shrunk about its centre, for an edge `edge` wide.
-static func link_head_inset(head: float, edge: float) -> float:
-	var r := _head_inradius(head)
-	return clampf((r - edge) / r, 0.0, 1.0)
-
-
 ## Stage S28: the radius of the circle that fits in a hollow head's hole, in px: what shows it is
 ## hollow (contrast.gd holds it at 2 px or more at every link's width and every size of screen;
 ## a badge's hole under 2 px closed, S27).
 static func link_head_hole(width: float, unit: float) -> float:
-	return _head_inradius(link_head(width, unit)) - link_head_edge(unit)
+	var head := link_head(width, unit)
+	return _head_inradius(head) - link_head_edge(head)
 
 
 ## Stage S28: a link's form by its tone: "line" for the better, "dots" for the worse, "dashes" for
@@ -3977,7 +4085,7 @@ func sign_half() -> float:
 ## nor bad for what it reaches (what it reaches has no better way). A link for the better or the
 ## worse says so by its dashes and its head, and what it reaches says by its ring which way is
 ## better, so "+" there was a second mark for one thing; the lit node's card says each figure
-## ("What moves it most": "Lowers it", "Raises it"). Where no way is better the tag is the one
+## ("Driven by": "Lowers it", "Raises it"). Where no way is better the tag is the one
 ## thing that says which way the link moves it.
 static func sign_tagged(link: Dictionary) -> bool:
 	return bool(link.get("measured", false)) and str(link.get("tone", "")) == "steady" and float(link.get("sign", 0.0)) != 0.0
@@ -4005,8 +4113,7 @@ func place_link_tags() -> void:
 		var pts: PackedVector2Array = link.get("points", PackedVector2Array())
 		if pts.size() < 3:
 			continue
-		var width := (1.5 + 4.0 * float(link["strength"])) * _unit
-		var head := 8.0 + width * 1.4
+		var head := link_head(link_width(_unit), _unit)
 		var total := 0.0
 		for i in pts.size() - 1:
 			total += pts[i].distance_to(pts[i + 1])
@@ -4481,10 +4588,20 @@ func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 		return
 	var s := badge_radius(r) * grow
 	var m := c + (n.get("badge_at", badge_offset(r)) as Vector2) * (r / maxf(float(n["r"]), 0.001))  # it lifts with its node
+	m = m.round()  # stage S42: on whole pixels, as its arrow is
 	_node_layer.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
 	# Moved a little the way it points, so the triangle, heavier at its base, sits in the middle
 	# of the disc.
 	Palette.draw_arrow(_node_layer, m - Vector2(0, s * 0.08 * trend), s * BADGE_ARROW, trend, badge_tone(str(n["better"]), trend), a)
+
+
+## Stage S42: the square a statistic's trend arrow is drawn in at rest (as `_badge` draws it): for
+## the checks.
+func badge_arrow_rect(n: Dictionary) -> Rect2:
+	var r := float(n["r"])
+	var s := badge_radius(r)
+	var m := ((n["pos"] as Vector2) + (n.get("badge_at", badge_offset(r)) as Vector2)).round()
+	return Palette.arrow_box(m - Vector2(0, s * 0.08 * int(n.get("trend", 0))), s * BADGE_ARROW)
 
 
 ## Stage S26: the badge's disc, and the arrow's size in it (its corners stay inside the disc).
