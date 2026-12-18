@@ -1324,6 +1324,25 @@ turned; upright words keep the ordinary face.
 screen and a window; the choice is kept in the settings file, and the automatic size of the
 interface is worked out again for the new height.
 
+## A whole term, played again (stage S41)
+
+The term was played again (`client/tests/tour_term.gd`). In 55 months, 23 opened no report and
+36 had nothing to decide, six in a row at most. What it showed changed these:
+
+- **Next month runs on.** With `[play] run_on` above 1 (the UK: 12), the main button (and
+  Space) runs on past months that have nothing to tell, and stops at the first month that does:
+  a question, a bill, a pledge, an election, a situation begun or ended, the party's or the
+  cabinet's news, an answer's chance gone wrong. It also stops after `run_on` months, in the last
+  month before an election, when a sheet or popup opens, and when a new urgent pennant goes up.
+  Pressed again while it runs, it stops after the month running. The months show in one report
+  ("May to August 2026"), as a run of 3 mo or 1 yr does. An answer taking effect is told in
+  advance, so it does not stop a run. `client/tests/feel_check.gd` checks each stop.
+- **Every question waiting** is named in the report's Question section, not only the first.
+- **Moved most** compares a group's approval with the whole's: a group that moved as the whole
+  did is not news. Its usual movement is its own less the whole's.
+- **A situation's own figures.** `[play.web] situation_figures` gives a situation's card a few
+  figures under its trigger line (see below). The UK's early warning on borrowing uses it.
+
 ## The scenario's `[play]` table
 
 Presentation settings. The engine ignores them and they never affect a run.
@@ -1351,6 +1370,7 @@ Presentation settings. The engine ignores them and they never affect a run.
 | `pledges` | Stage S33: `offered` (the statistics the player may pledge, by result-row name; each needs `pledge_<row>_progress` in the model), `choose` (how many, 3) and `stake` (the share of the vote a pledge kept adds at the election, for the sheet's figures; the model's own `pledge_stake` decides the run). No table, or `offered` empty, offers none ([Pledges](#pledges-stage-s33)) | none |
 | `cabinet` | Stage S35: `mod` (a mod folder, relative to the scenario, that the game adds to every game it opens, after the player's; the engine's scripted runs never read it) and `sides` (each side a minister may lean to, by the mod's `cabinet_side` member name, to the group whose pictogram shows it). No table: no cabinet ([The cabinet](#the-cabinet-stage-s35)) | none |
 | `party` | Stage S36: `mod` (a mod folder, relative to the scenario, that the game adds after the cabinet's). No table: no party's base ([The party's base](#the-partys-base-stage-s36)) | none |
+| `run_on` | Stage S41: the most months Next month runs while they have nothing to tell; 1 runs one month a press ([A whole term, played again](#a-whole-term-played-again-stage-s41)) | 1 |
 | `plates` | Stage S18.3: a table from a question's name, or `election`, `election_lost`, `term`, to the plate at the head of its sheet: a pictogram's name, or `{ icon, tone, beside }` (`tone` one of ochre, blue, brick, sage, ink, all drawn in the main green; `beside` smaller pictograms either side) ([Plates](#plates-stage-s183)) | a plain plate |
 
 Any model element may carry `label` (a short name) and `doc` (a sentence) for the
@@ -1369,6 +1389,7 @@ noted; an item whose name the model lacks is skipped.
 | `hide` | Levers the player does not hold on the board (the UK hides Scotland's own income tax rates) | none |
 | `approval_good`, `approval_bad` | Stage S14.1: the approval (a fraction) from which a group's gauge is green, and below which it is red; slate blue between | 0.38, 0.28 |
 | `situations` | Stage S15.1: a table from a situation's name to the row (or catalogue name) of the indicator it belongs to ([Situations](#situations)) | each situation's first input on the board |
+| `situation_figures` | Stage S41: a table from a situation's name to rows `[label, value, kind]` shown on its card under the trigger line; `kind` is `share` (a change in points of GDP), `approval` (signed points, red when it costs), `chance` (a per cent) | none |
 | `also` | Stage S15.1: a table from any name (a situation's, a policy's key, a row) to a list of other words search finds it by; `also = [...]` on a policy, an indicator or a group entry does the same for that item (by its key, row and levers). The UK gives none | none |
 | `stances` | Stage S15.3: Parliament's scales, a list of tables: `row` (a national value, nought at the start), `label`, `low` and `high` (the ends' words), and optionally `low_group` and `high_group` (the keys of the groups at each end, which the scales name with their approval and whose popups say they read this stance) | none: no scales |
 | `places` | Stage S15.3: Parliament's "Approval by place", a list of tables: `label`, `row` (approval), `share`, and optionally `note` (said in place of an approval of nought). The UK lists the seven regions that left the ring | none |

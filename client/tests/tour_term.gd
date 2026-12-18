@@ -85,7 +85,12 @@ func _play() -> void:
 	while main.started and not main.lost and guard < 70:
 		guard += 1
 		var m: int = main.game.steps_done()
-		await _moves(m)
+		# Stage S41: Next month runs on through quiet months, so a planned move is made at the first
+		# month the player is asked again on or after its month.
+		for k in MOVES:
+			if k <= m and not _moved.has(k):
+				_moved[k] = true
+				await _moves(k)
 		var before := m
 		var reported: bool = await _run_month()
 		var now: int = main.game.steps_done()
@@ -94,9 +99,13 @@ func _play() -> void:
 		if _election_open():
 			await _election_night(now)
 			break
-		await _after_month(now, reported)
+		await _after_month(now, reported, now - before)
 	if main.lost:
 		await _shot(main.game.steps_done(), "lost", true)
+
+
+const MOVES := [1, 2, 4, 8, 10, 13, 20, 25, 30, 37, 44]
+var _moved := {}
 
 
 ## The player's own moves at the start of month `m` (the months run so far).
@@ -165,9 +174,9 @@ func _bill(lever: String, value: float, factor: float, picture: bool) -> void:
 	await _settle()
 
 
-func _board_waiting(m: int) -> void:
+func _board_waiting(_m: int) -> void:
 	await _frames(12)
-	await _shot(m, "board-bills-waiting")
+	await _shot(main.game.steps_done(), "board-bills-waiting")
 
 
 ## Add policy, its area, the policy, its popup, "Put to the Commons".
@@ -313,7 +322,7 @@ func _questions() -> void:
 
 
 ## After a month: its report, the strip, the board's milestones, the log line.
-func _after_month(now: int, reported: bool) -> void:
+func _after_month(now: int, reported: bool, months := 1) -> void:
 	var rows: int = main.report.lines_shown.size() if reported else 0
 	var titles: Array = []
 	if reported and main._report_args.size() > 1:
@@ -331,7 +340,8 @@ func _after_month(now: int, reported: bool) -> void:
 			wanted = true
 	if now % 12 == 0:
 		_approval.append("- %s, Parliament: %s" % [main.fmt.month_name(now - 1), "; ".join(main.approval_causes().slice(0, 8).map(func(c): return "%s %s pts" % [c[0], Format.signed(float(c[1]), 1)]))])
-	if reported and (now <= 7 or wanted or rows > _most_rows):
+	# Stage S41: a picture of every month as the player meets it, the report or the quiet line.
+	if reported:
 		var tag := "report"
 		for t in titles:
 			if WANTED.has(t) or (t == "Approval" and _approval_shots > 0 and wanted):
@@ -339,9 +349,11 @@ func _after_month(now: int, reported: bool) -> void:
 		if rows > _most_rows and now > 7:
 			tag += "-longest"
 		await _shot(now, tag)
+	else:
+		await _shot(now, "quiet")
 	if reported:
 		_most_rows = maxi(_most_rows, rows)
-	_log_month(now, reported, rows, titles)
+	_log_month(now, reported, rows, titles, months)
 	main.report.dismiss()
 	await _frames(8)
 	var flags: Array = main.strip.flags
@@ -444,7 +456,7 @@ func _lowest_minister() -> Dictionary:
 	return low
 
 
-func _log_month(now: int, reported: bool, rows: int, titles: Array) -> void:
+func _log_month(now: int, reported: bool, rows: int, titles: Array, months := 1) -> void:
 	var approval = main.game.latest(main._approval_key())
 	var ap := "%.1f" % (float(approval) * (100.0 if float(approval) <= 1.0 else 1.0)) if approval is float else str(approval)
 	var capital := "%.1f" % float(main.game.latest("political_capital"))
@@ -465,11 +477,14 @@ func _log_month(now: int, reported: bool, rows: int, titles: Array) -> void:
 	# Stage S40: a month's things are the questions put in it and what the cabinet and the party asked
 	# as it started (the pennant of the question for next month counted it twice, once in each month).
 	var decide := _month_questions + _month_asks > 0
-	_log.append("| %d | %s | %s | %s | %s | %s | %s | %d | %d | %s | %d | %s | %s |" % [now, main.fmt.month_name(now - 1),
+	_log.append("| %d | %d | %s | %s | %s | %s | %s | %s | %d | %d | %s | %d | %s | %s |" % [now, months, main.fmt.month_name(now - 1),
 		ap, capital, standing, loyal, pledges, flags.size(), rows, ",".join(titles), _month_questions,
 		"yes" if decide else "no", tones])
+	_months.append(months)
 	_decide.append(decide)
 	_things.append(_month_questions + _month_asks)
+	if reported:
+		_reports += 1
 
 
 var _decide: Array = []
@@ -478,6 +493,8 @@ var _filled := 0
 var _approval: PackedStringArray = []
 var _approval_shots := 0
 var _things: Array = []
+var _reports := 0
+var _months: Array = []
 
 
 func _write_log() -> void:
@@ -486,8 +503,8 @@ func _write_log() -> void:
 	out.append("")
 	out.append("Approval = the player's own party's share (%s). Decide = a question put, or a pennant for the cabinet or the party that asks for action as the month starts. Things = questions + such pennants." % main._approval_key())
 	out.append("")
-	out.append("| Step | Month | Approval | Capital | Party standing | Least loyal minister | Pledges | Pennants | Report rows | Report sections | Questions | Decide | Pennants (tone:key) |")
-	out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+	out.append("| Step | Months | Month | Approval | Capital | Party standing | Least loyal minister | Pledges | Pennants | Report rows | Report sections | Questions | Decide | Pennants (tone:key) |")
+	out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 	out.append_array(_log)
 	out.append("")
 	out.append("## Approval's causes")
@@ -507,9 +524,31 @@ func _write_log() -> void:
 		if int(_things[i]) >= 3:
 			busy += 1
 	out.append("")
-	out.append("- Months with nothing to decide: %d of %d" % [quiet, _decide.size()])
+	out.append("- Presses with nothing to decide: %d of %d" % [quiet, _decide.size()])
+	out.append("- Presses whose report opened: %d of %d" % [_reports, _decide.size()])
+	# Stage S41: in months, a press that ran on counts its quiet months before the last.
+	var months := 0
+	var still := 0
+	var longest_months := 0
+	var most := 1
+	var ran_on := 0
+	for i in _months.size():
+		var n := int(_months[i])
+		months += n
+		most = maxi(most, n)
+		if n > 1:
+			ran_on += 1
+		still += n - 1
+		if _decide[i]:
+			longest_months = maxi(longest_months, still)
+			still = 0
+		else:
+			still += 1
+			longest_months = maxi(longest_months, still)
+	out.append("- Months run: %d in %d presses; %d presses ran on, the most months in one press %d" % [months, _months.size(), ran_on, most])
+	out.append("- Months with nothing to decide: %d of %d; longest run of them %d" % [months - _decide.filter(func(x): return x).size(), months, longest_months])
 	out.append("- Months with 3 or more things at once: %d" % busy)
-	out.append("- Longest run of quiet months: %d" % longest)
+	out.append("- Longest run of presses with nothing to decide: %d" % longest)
 	out.append("- The election: %s" % _won)
 	out.append("- Pictures: %d; run took %.1f minutes" % [_n, (Time.get_ticks_msec() - _t0) / 60000.0])
 	if not _missed.is_empty():

@@ -41,7 +41,7 @@ a mod.
 | `conformance/` | Frozen fixtures the engine's Rust tests read: formulas with their results, shared cases, random whole models with their hashes |
 | `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (put the bridge in the client in one step; run the client's scripted checks, each with a time limit and its own data folder), and `run_tests.py` (runs the Python tests in parallel) |
 | `bench/s0/` | Stage S0 micro-benchmarks and their recorded results |
-| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S40-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
+| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S41-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
 | `docs/data/` | Licence status of the data sources for the first real country |
 | `reports/`, `research_notes/` | The architecture research report and the notes it was written from |
 
@@ -156,10 +156,11 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S40 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
+Stages S0 to S41 are done, except what waits for the owner (`docs/DECISIONS.md` lists every
 open decision: the business decisions of S7, the licence pages, and questions from his play
 tests): `docs/PLAN.md` says where each stage stands and what is needed from him, and
-`docs/S3-PLAN.md` to `docs/S40-PLAN.md` hold their milestones. Stage S40 (2026-12-18) played a term with every feature on and fixed what it showed, took the
+`docs/S3-PLAN.md` to `docs/S41-PLAN.md` hold their milestones. Stage S41 (2026-12-18) added an early warning when borrowing rises and made Next month run on
+through months with nothing to tell. Stage S40 (2026-12-18) played a term with every feature on and fixed what it showed, took the
 opposition of stage S39 out at the owner's word, made questions come about one month in three or four,
 let reckless borrowing cost up to about 16 points of approval, and sized the answers so that careful play gains.
 Stage S39 (2026-12-18) gave the opposition a named leader who campaigned on a figure; S40 removed it and

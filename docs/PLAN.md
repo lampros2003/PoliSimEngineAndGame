@@ -47,6 +47,7 @@ in `README.md`. Update the status column here as milestones close.
 | S38 More questions and events | Done on 2026-12-18 (`docs/S38-PLAN.md`). 29 new questions in a mod: cabinet, party, pledge reviews, openings, the country. About two months in three bring one, and no month brings three. The question sheet shows what each answer itself does |
 | S39 An opposition that acts | Done on 2026-12-18 (`docs/S39-PLAN.md`). A named Leader of the Opposition runs one campaign at a time on a figure that has got worse. It costs approval while the figure stays worse, and three new questions come from it. A look-ahead no longer shows how a roll will fall. Taken out in S40 at the owner's word, as needlessly complex; the look-ahead rule stays |
 | S40 Polish: a term with everything on | Done on 2026-12-18 (`docs/S40-PLAN.md`). A term was played with the pledges, cabinet, party and events on, and what it showed was fixed. At the owner's word the opposition was removed, questions come about 17 a term, and reckless borrowing can cost about 16 points of approval. The answers were sized so that random play costs little and careful play gains |
+| S41 Polish: borrowing warning, quiet months | Done on 2026-12-18 (`docs/S41-PLAN.md`). A "Borrowing rising" pennant warns at a rise of 1.5 points of GDP, about a year before "Debt rising fast". Next month runs on through months with nothing to tell and shows them in one report. The Windows test build keeps its `.godot` folder |
 
 ## Decisions this plan rests on
 

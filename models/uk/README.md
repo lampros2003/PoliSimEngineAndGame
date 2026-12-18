@@ -448,6 +448,16 @@ element it names moves the way its text says.
 | A council goes bust | country | local services worse, homelessness | Bail out: procurement 0.2% for a year. Council tax: the cities less pleased. Commissioners: 6 capital, council services 3% worse for a year |
 | A house builder goes bust | country | homes built below 2024's, mortgage rates above 4% | Finish the homes: public investment 1% and homes 3% for a year. Deposits: subsidies 2% for six months. The market: homes 4% fewer, the young less pleased |
 
+- **An early warning (stage S41).** The mod adds a situation, Borrowing rising: borrowing,
+  smoothed over a year, more than 1.5 points of GDP above its level at the last election
+  (`events_borrowing_rise`); off below 1 point. "Debt rising fast" comes late: in the term played
+  for this stage, eleven months after this. The warning comes while the cost is about 4 to 5
+  points of approval, and on a reckless course at least nine months before "Debt rising fast". Its card shows the
+  rise, that cost (`approval_part_finances`), the borrowing at which lenders refuse new bonds one
+  month in ten (`events_lenders_line`, 2 points above the start in `finances.toml`'s
+  `gilt_crisis_odds`) and this month's chance. Being in the mod, it leaves the recorded runs as
+  they were. `tests/test_finances.py` (EarlyWarning) checks when it comes and goes.
+
 Stage S39 pass 2: `dilemmas.toml` declares `look_ahead`, which every look ahead sets true on its
 copy of the game. A chance an answer runs does not go wrong while it is true: the gift that comes
 out, the by-election lost, the vote on your leadership lost, and the scandal that grows. So a question's sheet shows an answer as it is when it works.

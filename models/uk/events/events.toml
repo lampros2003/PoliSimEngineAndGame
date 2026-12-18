@@ -440,6 +440,38 @@ phase = "politics"
 dims = ["bloc"]
 expr = "coord(bloc) != 0 and sum(select(coord(rival) != 0 and (vote_intention[bloc: coord(rival)] > vote_intention or vote_intention[bloc: coord(rival)] == vote_intention and coord(rival) < coord(bloc)), 1, 0), rival) == 0"
 
+# ---------------------------------------------------------------- borrowing, an early warning
+
+[param.events_lenders_refuse_gap]
+type = "real"
+unit = "1"
+value = 0.02
+doc = "The rise in smoothed borrowing above its level at the start at which lenders refuse new government bonds one month in ten (as gilt_crisis_odds has it)"
+
+[var.events_borrowing_rise]
+label = "Borrowing since the election"
+doc = "Smoothed borrowing less its level at the last election, as shares of GDP: what voters weigh"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(borrowing_at_election < -0.5 or borrowing_smoothed < -0.5, 0.0, borrowing_smoothed - borrowing_at_election)"
+
+[var.events_lenders_line]
+label = "Lenders refuse at"
+doc = "The rise in borrowing since the election at which lenders refuse new government bonds one month in ten"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(borrowing_at_start < -0.5 or borrowing_at_election < -0.5, events_lenders_refuse_gap, events_lenders_refuse_gap + borrowing_at_start - borrowing_at_election)"
+
+[situation.events_borrowing_rising]
+label = "Borrowing rising"
+doc = "Borrowing is more than 1.5% of GDP above its level at the last election. Voters mind, and lenders may refuse new government bonds"
+start = "events_borrowing_rise > 0.015"
+end = "events_borrowing_rise < 0.01"
+
 # ---------------------------------------------------------------- the draw
 
 [state.events_health_bid_dealt]

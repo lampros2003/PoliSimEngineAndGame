@@ -60,10 +60,93 @@ func _initialize() -> void:
 		marks.append("%s %.1f%% against %.1f%% and %.1f%%" % [name, 100.0 * line.value, 100.0 * line.start, 100.0 * line.end])
 		main.close_popup()
 	print("situations: a third off health spending brings a recession, announced and shown: %s; trigger lines: %s" % [text, ", ".join(marks)])
-	var problem: String = await _opposition_scandal()
+	var problem: String = await _borrowing_warning()
+	if problem != "":
+		return _fail(problem)
+	problem = await _opposition_scandal()
 	if problem != "":
 		return _fail(problem)
 	quit(0)
+
+
+## Stage S41: the early warning on borrowing (models/uk/events). In the 2025 game, two fifths more on
+## pensions and benefits, borrowed, from the second month: "Borrowing rising" begins within two years
+## at a rise of 1.5% of GDP, while borrowing costs 3.5 to 6 points of approval and before "Debt rising
+## fast"; the report names it, the strip flies it as a bad pennant, and its card shows the rise, the
+## approval it costs, where lenders refuse and the chance a month. Taxes up and benefits back: it ends
+## within eight months, and the report says so.
+func _borrowing_warning() -> String:
+	main.start(main.find_file("models/uk/scenarios/2025.toml"), PackedStringArray(), "")
+	await _settle()
+	if not main.entries.has("events_borrowing_rising"):
+		return "the 2025 game has no early warning on borrowing"
+	main.advance(1)
+	await _settle()
+	var refused: String = main.game.set_lever("benefits_bill", roundf(float(main.game.latest("benefits_bill")) / main.fmt.minor * 1.4))
+	if refused != "":
+		return refused
+	var began := -1
+	for i in 30:
+		await _month()
+		if main.game.latest("events_borrowing_rising") == true:
+			began = main.game.steps_done()
+			break
+	if began < 0 or began > 25:
+		return "the warning on borrowing did not come within two years (%d)" % began
+	if main.game.latest("debt_above_output") == true:
+		return "the warning came after \"Debt rising fast\""
+	var rise := float(main.game.latest("events_borrowing_rise"))
+	var cost := -100.0 * float(main.game.latest("approval_part_finances"))
+	if rise < 0.015 or rise > 0.017 or cost < 3.5 or cost > 6.0:
+		return "the warning came at a rise of %.4f costing %.2f points" % [rise, cost]
+	if not Array(main.report.lines_shown).has("Borrowing rising began"):
+		return "the report does not name the warning: %s" % [main.report.lines_shown]
+	var flag: Array = main.strip.flags.filter(func(f): return str(f["key"]) == "situation_events_borrowing_rising")
+	if flag.is_empty() or str(flag[0]["tone"]) != "bad":
+		return "no bad pennant for the warning: %s" % [main.strip.flags]
+	main.report.dismiss()
+	main.open_situation("events_borrowing_rising")
+	await _settle()
+	var card = main.indicator_card()
+	var shown: Array = main.situation_figures_shown
+	var want := ["Rise since the election " + main.Format.percent_change(rise) + " of GDP",
+		"Approval it costs " + main.Format.signed(-cost, 1) + " pts",
+		"Lenders refuse at " + main.Format.percent_change(float(main.game.latest("events_lenders_line"))) + " of GDP",
+		"Chance of refusal, a month " + main.Format.percent(float(main.game.latest("gilt_crisis_chance_now")), 0)]
+	if card == null or card.find_child("situation_figures", false, false) == null or shown != want:
+		return "the warning's card shows %s, not %s" % [shown, want]
+	if card.find_child("trigger_line", false, false) == null:
+		return "the warning's card has no trigger line"
+	main.close_popup()
+	await _settle()
+	main.game.set_lever("benefits_bill", roundf(float(main.game.latest("benefits_bill")) / main.fmt.minor * 0.95 / 1.4))
+	main.game.set_lever("basic_rate", 0.24)
+	var ended := -1
+	for i in 8:
+		await _month()
+		if main.game.latest("events_borrowing_rising") != true:
+			ended = main.game.steps_done()
+			break
+	if ended < 0:
+		return "the warning did not end within eight months of cutting borrowing"
+	if not Array(main.report.lines_shown).has("Borrowing rising is over"):
+		return "the report does not say the warning ended: %s" % [main.report.lines_shown]
+	if main.strip.flags.any(func(f): return str(f["key"]) == "situation_events_borrowing_rising"):
+		return "the warning's pennant stayed after it ended"
+	print("situations: the warning on borrowing began in month %d at +%.2f%% of GDP, costing %.1f points (%s), and ended in month %d" % [began, 100.0 * rise, cost, ", ".join(want), ended])
+	return ""
+
+
+## A month, any question it puts answered with its first answer.
+func _month() -> void:
+	for i in 4:
+		var waiting: Array = main.unanswered_dilemmas()
+		if waiting.is_empty():
+			break
+		main.answer_dilemma(str(waiting[0]["name"]), 1)
+		await _settle()
+	main.advance(1)
+	await _settle()
 
 
 ## Stage S30: an opposition party's scandal is good news. In the scandals test (a Liberal scandal
