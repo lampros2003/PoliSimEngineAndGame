@@ -18,6 +18,8 @@ const Contrast := preload("res://scripts/contrast.gd")
 
 var main: Control
 var shots := ""
+## Stage S39 pass 2: the answers whose chance went wrong in play, told in the report.
+var went_wrong := 0
 ## The month the save is made in: past the deck's first month and the pledges' first verdicts.
 const SAVE_AT := 7
 
@@ -89,16 +91,18 @@ func _initialize() -> void:
 			for column in stated:
 				var label := str(column["label"])
 				var texts := PackedStringArray(column["texts"])
-				if not column.get("chance", false):  # an answer that leaves the figure alone shows nothing
-					for k in texts.size():
-						if Format.is_nought(texts[k]):
-							texts[k] = ""
+				# An answer that leaves the figure alone shows nothing; stage S39 pass 2: an answer
+				# with no chance too.
+				for k in texts.size():
+					if (float(column["d"][k]) == 0.0) if column.get("chance", false) else Format.is_nought(texts[k]):
+						texts[k] = ""
 				if not shown.has(label) or PackedStringArray(shown[label]) != texts:
 					return _fail("%s: the column %s reads %s, the model states %s" % [name, label, shown.get(label), texts])
 			if main.game.latest(name + "_chance_1") != null:
 				var label := str(main.entries.get(name + "_chance_1", {}).get("label", ""))
 				for k in options.size():
-					var odds := "%d%%" % roundi(float(main.game.latest("%s_chance_%d" % [name, k + 1])) * 100.0)
+					var chance := float(main.game.latest("%s_chance_%d" % [name, k + 1]))
+					var odds := "%d%%" % roundi(chance * 100.0) if chance != 0.0 else ""
 					if str(shown[label][k]) != odds:
 						return _fail("%s: answer %d shows %s, the model's odds are %s" % [name, k + 1, shown[label][k], odds])
 			if main.game.latest(name + "_minister") != null and main.dilemma_dialog.find_child("minister", true, false) == null:
@@ -149,7 +153,8 @@ func _initialize() -> void:
 					if Format.is_nought(want) != (found == "") or (found != "" and found != want):
 						return _fail("%s, answer %d: the sheet promised %s %s, the report shows %s (%s)" % [name, answer, label, want, found, under])
 				elif label.begins_with("Chance"):
-					if want != "0%" and not under.values().has(want + " chance"):
+					# Stage S39 pass 2: an answer with no chance shows an empty cell.
+					if want != "" and not under.values().has(want + " chance"):
 						return _fail("%s, answer %d: the odds offered were %s, the report shows %s" % [name, answer, want, under])
 			if promised.has("Political capital"):
 				var want := str(promised["Political capital"]).get_slice("\n", 0)
@@ -167,10 +172,10 @@ func _initialize() -> void:
 				main.advance(1)
 				await _settle()
 			var at_lines := _report_lines("Your answers")
-			var own := {}
-			for line in at_lines:
-				if str(line["key"]) == "answer:%s:%d" % [name, answer]:
-					own[str(line["name"])] = str(line["figure"])
+			var outcomes: Array = main.play.get("events", {}).get("outcomes", {}).get(name, ["", ""])
+			var own := _own_part(at_lines, "answer:%s:%d" % [name, answer], str(outcomes[1]))
+			if not _went_wrong_told(name, part, at_lines, "answer:%s:%d" % [name, answer]):
+				return _fail("%s, answer %d: its chance went wrong and the report does not say so on a line of its own: %s" % [name, answer, at_lines.map(func(l): return str(l["text"]))])
 			for row in part["rows"]:
 				var label := str(part["rows"][row]["label"])
 				var want := str(promised.get(label, "")).get_slice("\n", 0)
@@ -182,8 +187,37 @@ func _initialize() -> void:
 		return _fail("an answer no better than another anywhere: " + "; ".join(dominated))
 	if answers_given < 50:
 		return _fail("only %d answers were given" % answers_given)
-	print("events_check: %d questions put by the deck, each sheet naming its ministers, showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, loyalty, capital and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them" % [questions.size(), answers_given, parts_checked])
+	print("events_check: %d questions put by the deck, each sheet naming its ministers, showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, loyalty, capital and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them (%d with a chance gone wrong, told on a line of its own)" % [questions.size(), answers_given, parts_checked, went_wrong])
 	quit(0)
+
+
+## Stage S39 pass 2: an answer's own part in the report of its sheet's month, each figure's label
+## to its words: the lines under the answer up to a chance that went wrong ("It came out: 25%
+## chance"), whose own lines follow it.
+static func _own_part(lines: Array, key: String, wrong: String) -> Dictionary:
+	var own := {}
+	for line in lines:
+		if str(line["key"]) != key:
+			continue
+		if str(line["name"]) == wrong:
+			break
+		own[str(line["name"])] = str(line["figure"])
+	return own
+
+
+## Stage S39 pass 2: when the chance an answer ran went wrong in play (the model's `<q>_lost` in
+## the answer's month), whether the report of the sheet's month says so on a line of its own.
+func _went_wrong_told(name: String, part: Dictionary, lines: Array, key: String) -> bool:
+	var lost: PackedFloat64Array = main.game.series(name + "_lost")
+	var step := int(part.get("step", -1))
+	if step < 0 or step >= lost.size() or lost[step] < 0.5:
+		return true
+	var words: Array = main.play.get("events", {}).get("outcomes", {}).get(name, [])
+	for line in lines:
+		if str(line["key"]) == key and words.size() == 2 and str(line["name"]) == str(words[1]):
+			went_wrong += 1
+			return true
+	return false
 
 
 ## The answers another beats: as good down every column (the same words, or a change no worse) and

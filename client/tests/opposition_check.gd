@@ -177,14 +177,20 @@ func _initialize() -> void:
 			var stated: Array = main._event_answers(q, options.size())
 			for column in stated:
 				var texts := PackedStringArray(column["texts"])
-				if not column.get("chance", false):
-					for k in texts.size():
-						if Format.is_nought(texts[k]):
-							texts[k] = ""
+				# Stage S39 pass 2: an answer with no chance shows an empty cell, as other columns do.
+				for k in texts.size():
+					if (float(column["d"][k]) == 0.0) if column.get("chance", false) else Format.is_nought(texts[k]):
+						texts[k] = ""
 				if PackedStringArray(shown.get(str(column["label"]), [])) != texts:
 					return _fail("%s: the column %s reads %s, the model states %s" % [q, column["label"], shown.get(str(column["label"])), texts])
 			if q == "opposition_challenge" and not shown.has("Risk"):
 				return _fail("the challenge's sheet has no chance it backfires: %s" % [shown.keys()])
+			# Stage S39 pass 2: the attack names the campaign's subject, from the campaign's own words.
+			if q == "opposition_challenge" and not _says(main.dilemma_dialog, "attacks your record on unemployment."):
+				return _fail("the attack does not name the campaign's subject")
+			# Stage S39 pass 2: a look ahead never lets the attack backfire: the sheet shows it working.
+			if q == "opposition_challenge" and not str(shown["Approval"][1]).begins_with("+"):
+				return _fail("the attack's approval reads %s on the sheet, not the point it wins back" % shown["Approval"][1])
 			if answer == 1:
 				dominated.append_array(_dominated(q, options, main.answer_figures.judged, shown))
 				faults = await _fits(main.dilemma_dialog.card, q)
@@ -218,7 +224,7 @@ func _initialize() -> void:
 					var said := str(promised[label]).get_slice("\n", 0)
 					if Format.is_nought(said) != (str(under.get(label, "")) == "") or (under.has(label) and str(under[label]) != said):
 						return _fail("%s, answer %d: the sheet promised %s %s, the report shows %s" % [q, answer, label, said, under])
-			if promised.has("Risk") and str(promised["Risk"]) != "0%":
+			if promised.has("Risk") and str(promised["Risk"]) != "":
 				if not under.values().has(str(promised["Risk"]) + " chance"):
 					return _fail("%s, answer %d: the odds offered were %s, the report shows %s" % [q, answer, promised["Risk"], under])
 			var own_part: Dictionary = main._answer_part.duplicate(true)
@@ -227,21 +233,97 @@ func _initialize() -> void:
 			while int(main.game.steps_done()) < int(own_part["at"]):
 				await _month()
 			var own := {}
+			var told := false
 			for line in _report_lines("Your answers"):
-				if str(line["key"]) == key:
+				if str(line["key"]) != key:
+					continue
+				if str(line["name"]) == "It backfired":
+					told = true
+				if not told:
 					own[str(line["name"])] = str(line["figure"])
+			if (q == "opposition_challenge" and _backfired(own_part)) != told:
+				return _fail("%s, answer %d: the attack backfired %s, the report says so %s" % [q, answer, _backfired(own_part), told])
 			for row in own_part["rows"]:
 				var label := str(own_part["rows"][row]["label"])
 				var said := str(promised.get(label, "")).get_slice("\n", 0)
 				if str(own.get(label, "")) != said:
 					return _fail("%s, answer %d: the sheet promised %s %s by its month, the report shows %s (%s)" % [q, answer, label, said, own.get(label, ""), own])
+	# --------------------------------------------------------------- an attack that backfires
+	# Stage S39 pass 2: from the save, a month or more on, the attack put until one backfires: the
+	# sheet showed it working; the report of the sheet's month gives the answer's part as the
+	# sheet said it and, on a line of its own, what backfiring did.
+	var backfired := false
+	var challenge_at: int = all.map(func(x): return str(x["name"])).find("opposition_challenge") + 1
+	for bf_extra in range(0, 16):
+		if not await _load(SAVE_AT):
+			return _fail("the save did not load")
+		for _e in bf_extra:
+			await _month()
+		_params({"events_force": challenge_at})
+		await _month()
+		_params({"events_force": 0})
+		_answer_all("opposition_challenge")
+		main.ask_dilemma()
+		if not await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60.0):
+			return _fail("the attack's figures did not come")
+		var bf_said := str(main.answer_figures.shown["Approval"][1])
+		main.answer_dilemma("opposition_challenge", 2)
+		await _settle()
+		var bf_kept: Dictionary = main._answer_part.duplicate(true)
+		while int(main.game.steps_done()) < int(bf_kept["at"]) - 1:
+			await _month()
+		_answer_all("")
+		await _until(func() -> bool: return not main.game.is_busy(), 30.0)
+		main.advance(1)
+		await _settle()
+		if not _backfired(bf_kept):
+			main.report.dismiss()
+			continue
+		backfired = true
+		var bf_lines := _report_lines("Your answers")
+		var bf_names := bf_lines.filter(func(l): return str(l["key"]) == "answer:opposition_challenge:2").map(func(l): return str(l["name"]))
+		var bf_at := bf_names.find("It backfired")
+		if bf_at < 0 or bf_names.find("Approval") < 0 or bf_names.find("Approval") > bf_at or bf_names.rfind("Approval") < bf_at:
+			return _fail("the backfired attack's report reads %s" % [bf_names])
+		var bf_first := bf_lines.filter(func(l): return str(l["key"]) == "answer:opposition_challenge:2" and str(l["name"]) == "Approval")
+		if str(bf_first[0]["figure"]) != bf_said or not str(bf_first[1]["figure"]).begins_with("−"):
+			return _fail("the backfired attack's report reads %s, the sheet said %s" % [bf_first.map(func(l): return str(l["text"])), bf_said])
+		if main.dilemma_dialog != null and is_instance_valid(main.dilemma_dialog) and main.dilemma_dialog.visible:
+			main.dilemma_dialog.close()  # a question the month put waits behind the report
+		await _settle()
+		if not main.report.visible:
+			main.toggle_report()
+			await _settle()
+		if not main.report.visible:
+			return _fail("the month's report is not on screen")
+		await _shot("report-backfired")
+		main.report.dismiss()
+		break
+	if not backfired:
+		return _fail("no attack backfired in 16 tries")
 	DirAccess.remove_absolute(main.save_path)
 	if not dominated.is_empty():
 		return _fail("an answer no better than another anywhere: " + "; ".join(dominated))
 	if answers_given < 9:
 		return _fail("only %d answers were given" % answers_given)
-	print("opposition_check: the campaign's pennant by month 4, its card with the leader and the model's figures, the leader and the campaign on Parliament, the causes row at the model's figure, and %d answers to the opposition's 3 questions, each sheet naming the leader, no answer beaten everywhere, and each report as its sheet said" % answers_given)
+	print("opposition_check: the campaign's pennant by month 4, its card with the leader and the model's figures, the leader and the campaign on Parliament, the causes row at the model's figure, and %d answers to the opposition's 3 questions, each sheet naming the leader, no answer beaten everywhere, and each report as its sheet said; an attack that backfired, shown working on its sheet and told on its own line in the report" % answers_given)
 	quit(0)
+
+
+## Whether any text under `root` holds `words`.
+func _says(root: Node, words: String) -> bool:
+	for node in root.find_children("*", "", true, false):
+		var text: Variant = node.get("text")
+		if text is String and (text as String).contains(words):
+			return true
+	return false
+
+
+## Whether the attack given for the answer's month backfired, as the model has it.
+func _backfired(part: Dictionary) -> bool:
+	var lost: PackedFloat64Array = main.game.series("opposition_challenge_lost")
+	var step := int(part.get("step", -1))
+	return str(part.get("name", "")) == "opposition_challenge" and step >= 0 and step < lost.size() and lost[step] >= 0.5
 
 
 func _flag(key: String) -> Dictionary:

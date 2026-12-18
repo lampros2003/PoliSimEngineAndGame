@@ -933,9 +933,16 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   figure goes by the sheet's month with no answer (`none`, less now). Each answer's cell is then
   only its own part, its value less that path, in the column's unit; a part too small to show is
   an empty cell, not "0", and a column no answer changes is dropped (Approval stays). The stated
-  columns and the capital column leave an answer that changes nothing empty too (a chance shows
-  for every answer). The month's report of the sheet's month shows the answer's own part of each
-  figure under the answer's line (`answer_part_lines`), in the sheet's unit. The capital column is each answer's change in the model's `capital_earned` in
+  columns and the capital column leave an answer that changes nothing empty too (stage S39 pass
+  2: and a chance column an answer with no chance, where it showed "0%"). The month's report of
+  the sheet's month shows the answer's own part of each
+  figure under the answer's line (`answer_part_lines`), in the sheet's unit. Stage S39 pass 2: a
+  look ahead never lets a chance go wrong (the model's `look_ahead`, [§6 of the engine
+  contract](00-engine-contract.md#6-random-numbers)), so an answer with a chance shows on the
+  sheet as it is when it works, the chance column gives the odds, and the answer's words say what
+  going wrong costs. When it goes wrong in play (`<question>_lost`), the report of the sheet's
+  month gives the answer's part as the sheet said it, then a line of its own, the outcome's words
+  and the odds ("It backfired  34% chance"), and under it what going wrong did to each figure. The capital column is each answer's change in the model's `capital_earned` in
   the first month (a cost is negative), in whole figures. An answer that costs more capital than
   is left, with the bills waiting paid, has its cost in bold red and its button off, and the capital
   column's heading gets a second line with what is left ("6.0 left"); when every answer would, none is marked. The other buttons work at once. An answer is
@@ -1208,7 +1215,9 @@ a windfall), openings that cost political capital, and the country (each tied to
   rebels on a bill ("Rebels on your bills", "−50%"). The minister line above the lead names who is asked
   ("**Helen Marsh**, Chancellor"; "on the back benches").
 - **Odds.** A by-election and a donor's gift carry a chance. The chance shown is the model's
-  (`events_<name>_odds_now`): the by-election's follows your approval. The draw is made the month
+  (`events_<name>_odds_now`): the by-election's follows your approval. Stage S39 pass 2: in a
+  look ahead it never goes wrong (`and not look_ahead`), and a vote on your leadership is never
+  lost there, nor does a scandal grow. The draw is made the month
   after the answer; a seat lost goes to the party strongest in the polls after yours (`events_taker`).
 - **Triggers.** Each question waits for its moment: a pact only after rebels put a vote at risk
   in the last year (`events_close_vote`: rebels on a vote and a working majority under 40, a
@@ -1264,13 +1273,18 @@ government, its place among the blocs), its leader's name (the label of that pla
   year before the election, one a term). Their stated figures are named as the events' are
   (`<q>_party_<k>`, `_capital_<k>`, `_chance_<k>`, "Risk"), so the sheet and the report read them
   the same way (`_deck_question`). The minister line names the leader ("**Edward Hale**, Leader of
-  the Opposition · Centre-right", and for the challenge "· Campaign: Unemployment").
+  the Opposition · Centre-right", and for the challenge "· Campaign: Unemployment"). Stage S39
+  pass 2: the attack's lead names the subject ("attacks your record on unemployment",
+  `Opposition.lead`), from the words of the campaign's situation ("The opposition campaigns on
+  unemployment"); without a campaign it reads as the model words it.
 
 The check is `client/tests/opposition_check.gd`. It forces the subject
 (`--params=opposition_force_subject=7`, unemployment) with the deck at rest, and finds the
 pennant by the fourth month, the card's figures as the model has them, the leader and the
 campaign on Parliament, the causes row at the model's figure, and every answer to the three
-questions with no answer beaten everywhere and each report as its sheet said. The checks at
+questions with no answer beaten everywhere and each report as its sheet said. Stage S39 pass 2:
+then from the save, a month or more on, it puts the attack until one backfires, and finds the
+sheet's figure under the answer and the backfire on a line of its own. The checks at
 rest (`REST`) run with the campaigns, which leave the deck's pace alone.
 
 ## Plates (stage S18.3)

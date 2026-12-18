@@ -254,7 +254,8 @@ func _initialize() -> void:
 	if shown.get("Party", PackedStringArray()) != stated:
 		return _fail("the answers' Party column reads %s, not %s" % [shown.get("Party"), stated])
 	var odds := Party.odds(main._party)
-	if shown.get("Chance of losing", PackedStringArray()) != PackedStringArray(["0%", odds, "0%"]):
+	# Stage S39 pass 2: an answer with no chance shows an empty cell, as other columns do.
+	if shown.get("Chance of losing", PackedStringArray()) != PackedStringArray(["", odds, ""]):
 		return _fail("the chance of losing reads %s, not %s" % [shown.get("Chance of losing"), odds])
 	var price := Format.signed(-roundf(float(main._party["buy_capital"])))
 	var capital_said: Array = shown.keys().filter(func(k): return str(k).begins_with("Political capital"))

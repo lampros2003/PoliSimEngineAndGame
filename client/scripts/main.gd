@@ -4348,7 +4348,7 @@ func ask_dilemma() -> void:
 	answer_figures = null
 	if game.has_method("request_answers"):
 		if str(d.get("doc", "")) != "":
-			sheet.add_text(str(d["doc"]) + ".")
+			sheet.add_text(Opposition.lead(name, str(d["doc"]), _opposition, entries) + ".")  # stage S39 pass 2
 		answer_figures = AnswerFigures.new()
 		answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
 		sheet.body.add_child(answer_figures)
@@ -4819,7 +4819,7 @@ func _keep_answer_part(name: String, answer: int) -> void:
 			or str(_answers_kept.get("tag", "")) != _answers_tag(name) or answer_figures.paths.is_empty():
 		return
 	_answer_part = {"name": name, "answer": answer, "at": game.steps_done() + int(answer_figures.months),
-		"rows": answer_figures.paths.duplicate(true)}
+		"rows": answer_figures.paths.duplicate(true), "step": game.steps_done()}
 
 
 ## Stage S38 pass 2: the answers' lines with, under the answer whose sheet's month this is, its own
@@ -4829,6 +4829,10 @@ func _with_answer_part(decisions: Array) -> Array:
 	if part.is_empty():
 		return decisions
 	var key := str(part[0]["key"])
+	# Stage S39 pass 2: a chance gone wrong is told once, over what it did, when the answer's own
+	# month is the sheet's.
+	var told := part.filter(func(l): return str(l["text"]).contains(": ")).map(func(l): return str(l["text"]))
+	decisions = decisions.filter(func(l): return not (str(l.get("key", "")) == key and told.has(str(l.get("text", "")))))
 	var at := -1
 	for i in decisions.size():
 		if str(decisions[i].get("key", "")) == key:
@@ -4850,24 +4854,55 @@ func _with_answer_part(decisions: Array) -> Array:
 ## Stage S38 pass 2: the report's lines for an answer's own part, once the month its sheet's figures
 ## reached has run: each figure the game has then less where it would be with no answer, in the
 ## sheet's unit ("Budget balance  −£2.24bn"); none for a part too small to show.
+## Stage S39 pass 2: a look ahead never lets a chance go wrong, so the sheet showed the answer
+## when it works. When it went wrong in play, the answer's lines are the sheet's own, and under
+## a line of their own ("It backfired  33% chance") what going wrong did: the rest of the move.
 func answer_part_lines() -> Array:
 	var out := []
 	if _answer_part.is_empty() or game.steps_done() != int(_answer_part["at"]):
 		return out
-	var key := "answer:%s:%d" % [_answer_part["name"], int(_answer_part["answer"])]
+	var name := str(_answer_part["name"])
+	var answer := int(_answer_part["answer"])
+	var key := "answer:%s:%d" % [name, answer]
+	var went := _went_wrong(name, int(_answer_part.get("step", -1)))
 	var rows: Dictionary = _answer_part["rows"]
+	var wrong := []
 	for row in rows:
 		var r: Dictionary = rows[row]
 		var v: Variant = latest_value(str(row))
 		if v == null:
 			continue
 		var x := float(v) - float(r["path"])
+		var d: Array = r.get("d", [])
+		if not went.is_empty() and answer >= 1 and answer <= d.size():
+			var rest := x - float(d[answer - 1])
+			x = float(d[answer - 1])
+			var lost_said: String = AnswerFigures.say(fmt, r["entry"], [rest], r["base"], float(r["top"]))[0]
+			if lost_said != "":
+				var lost_tone := Bar.verdict(str(r["better"]), rest)
+				wrong.append(_report_line(str(r["label"]), lost_said, lost_tone if lost_tone in ["good", "bad"] else "plain", key, "  "))
 		var said: String = AnswerFigures.say(fmt, r["entry"], [x], r["base"], float(r["top"]))[0]
 		if said == "":
 			continue
 		var tone := Bar.verdict(str(r["better"]), x)
 		out.append(_report_line(str(r["label"]), said, tone if tone in ["good", "bad"] else "plain", key, "  "))
+	if not went.is_empty():
+		out.append(_report_line(str(went["words"]), str(went["chance"]), "bad", key, ": "))
+		out.append_array(wrong)
 	return out
+
+
+## Stage S39 pass 2: whether the chance an answer given for step `step` ran went wrong, as the
+## model has it (`<question>_lost`): {words ("It backfired"), chance ("33% chance")}, else {}.
+func _went_wrong(name: String, step: int) -> Dictionary:
+	var words: Array = play.get("events", {}).get("outcomes", {}).get(name, [])
+	if step < 0 or words.size() != 2:
+		return {}
+	var lost: PackedFloat64Array = game.series(name + "_lost")
+	var chance: PackedFloat64Array = game.series(name + "_chance_done")
+	if step >= lost.size() or step >= chance.size() or is_nan(lost[step]) or lost[step] < 0.5:
+		return {}
+	return {"words": str(words[1]), "chance": "%d%% chance" % roundi(chance[step] * 100.0)}
 
 
 ## Stage S25: the month's news for the line, kept while the month's report is open ("" for none).
@@ -6085,7 +6120,7 @@ func _announce_leadership() -> void:
 
 ## Stage S36: a leadership challenge's figures that the model states, for its question's sheet:
 ## what each answer gives the party's standing ("+30"; facing the vote "+20 if won")
-## and the chance of losing your leadership ("35%" facing the vote, "0%" otherwise). [] for any
+## and the chance of losing your leadership ("35%" facing the vote; the sheet leaves the others empty). [] for any
 ## other question. (A look ahead would give the vote's own draw away.)
 func _party_answers(name: String) -> Array:
 	if name != Party.QUESTION or _party.is_empty():

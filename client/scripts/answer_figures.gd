@@ -105,12 +105,13 @@ func set_stated(items: Array) -> void:
 	for item in items:
 		if (item["texts"] as PackedStringArray).size() != answers.size():
 			continue
-		# Stage S38 pass 2: an answer that leaves the figure alone shows nothing (a chance is shown whatever).
+		# Stage S38 pass 2: an answer that leaves the figure alone shows nothing. Stage S39 pass 2: an
+		# answer with no chance too, as other columns leave a cell empty ("0%" read as a figure).
 		var texts := PackedStringArray(item["texts"])
-		if not item.get("chance", false):
-			for i in texts.size():
-				if Format.is_nought(texts[i]):
-					texts[i] = ""
+		for i in texts.size():
+			var none: bool = float(item["d"][i]) == 0.0 if item.get("chance", false) and i < (item["d"] as Array).size() else Format.is_nought(texts[i])
+			if none:
+				texts[i] = ""
 		_stated.append({"given": ["stated:" + str(item["label"]), str(item["label"]), {}, "stated", 3, str(item.get("better", "high"))],
 			"d": item["d"], "texts": texts, "stated": true})
 
@@ -213,7 +214,7 @@ func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, no
 		whatever[str(given[1])] = str(item.get("whatever", ""))
 		if item.has("path"):
 			paths[str(given[0])] = {"path": item["path"], "top": item["top"], "entry": given[2], "base": item["base"], "label": str(given[1]),
-				"better": str(given[5]) if given.size() > 5 else ""}
+				"better": str(given[5]) if given.size() > 5 else "", "d": item["d"]}  # stage S39 pass 2: each answer's part, as shown
 	_lay_out(columns, false)
 
 

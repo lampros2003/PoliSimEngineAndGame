@@ -408,7 +408,7 @@ Opposition**, their party, its share in the polls, and the campaign it runs.
   higher for a year; half a point of approval back, and the campaign costs half as much for the
   rest of its run), attack their record (8 political capital, party +4; you win back a point,
   or lose one if it backfires; the sheet gives the risk, which grows as your approval falls), or
-  say nothing. In the last year before the election the opposition may make an offer to
+  say nothing. The attack names the campaign's subject ("attacks your record on unemployment"). In the last year before the election the opposition may make an offer to
   pensioners or to renters, once a term. Match it (it costs money), say it cannot be paid for
   (10 political capital, and those voters think a little less of the government until the
   election), or ignore it (they think less of it).
@@ -509,7 +509,11 @@ stop it) with no answer's own effects. Each answer's row then shows only what th
 or takes away: approval, and where an answer moves them, the Budget balance, political capital
 and the figures they move most. An empty cell means the answer leaves that figure where it would
 go anyway. The month's report for that month shows the answer's own part again, under it. They are the engine's own look ahead, and arrive a moment
-after the sheet; you can answer before they do. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
+after the sheet; you can answer before they do. An answer that carries a chance (a gift that may
+come out, a by-election, an attack that may backfire) shows as it is when it works, with the
+odds in their own column and what going wrong costs in its words; an answer with no chance
+leaves that column empty. If it does go wrong, the month's report says so on a line of its own
+("It backfired  34% chance"), with what that did under it. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
 month runs until you answer; you can close the sheet to look at the board first, and
 **Decide** (the yellow pennant on the strip, and the Next month button while a question
 waits) asks again. Your answer takes effect the next month, for good or for the months it

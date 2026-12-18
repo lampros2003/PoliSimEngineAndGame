@@ -74,6 +74,10 @@ SUBJECTS = [
     ("tax", "Tax burden", "tax_burden", "tax_burden", 1, 0.004, False, "tax_burden"),
 ]
 
+# Stage S39 pass 2: a subject in a sentence, where its label will not do ("the cost of living").
+# The client names it in the leader's attack, from the campaign's doc.
+ABOUT = {"waiting_list": "the NHS waiting list", "cost_of_living": "the cost of living", "tax": "the tax burden"}
+
 # The rules' sizes (judgements; tests/test_opposition.py measures what they give).
 PARAMS = [
     ("first_month", "int", 3, "The month (months_elapsed) in which the first campaign is picked; it runs from the next"),
@@ -98,7 +102,7 @@ PARAMS = [
 UNTIL_ELECTION = "months_since_election > {age}"
 QUESTIONS = [
     {"name": "opposition_challenge", "label": "The opposition attacks",
-     "doc": "At Prime Minister's Questions the Leader of the Opposition attacks your record on the subject of their campaign. The clip leads the news",
+     "doc": "At Prime Minister's Questions the Leader of the Opposition attacks your record. The clip leads the news",
      "weight": "select(player_governs and opposition_on and opposition_age >= 3 and opposition_age <= 5 and opposition_score > 0.0, opposition_challenge_pull, 0.0)",
      "again": 30, "subject": None, "chance": True,
      "plate": {"icon": "megaphone", "tone": "brick", "beside": ["parliament", "parliament"]},
@@ -348,7 +352,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append("# ---------------------------------------------------------------- the pennants\n")
     for k, (key, label, *_rest) in enumerate(SUBJECTS, 1):
         add("situation", f"opposition_{key}", label=f"Opposition campaign: {label}",
-            doc=f"The opposition campaigns on {label[0].lower() + label[1:] if not label.startswith('NHS') else label}",
+            doc=f"The opposition campaigns on {ABOUT.get(key, label.lower())}",
             start=f"opposition_subject_new == {k}", end=f"opposition_subject_new != {k}")
 
     # ------------------------------------------------------------------ the questions
@@ -400,7 +404,7 @@ def write(out_dir: Path) -> tuple[str, str]:
             used = chain(["0.0" if o[7] is None else f"clamp({number(o[7])} + {n}_odds, 0.0, 1.0)" for o in opts], f"{n}_choice")
             var(f"{n}_chance_done", "real", f"select({now}, {used}, 0.0)", label="Risk",
                 doc="The chance the answer given this month met")
-            var(f"{n}_lost", "bool", f"{now} and {n}_choice > 0 and rand({n}_luck) < {n}_chance_done", label="It backfired",
+            var(f"{n}_lost", "bool", f"{now} and {n}_choice > 0 and rand({n}_luck) < {n}_chance_done and not look_ahead", label="It backfired",
                 doc="Whether it backfired this month")
         dilemma = [f"[dilemma.{n}]", f'label = "{q["label"]}"', f'doc = "{q["doc"]}"', f'start = "{n}_starts"']
         if again is not None:

@@ -405,7 +405,7 @@ GROWS = '''
 [dilemma.scandal_grows]
 label = "The scandal grows"
 doc = "More has come out about the minister you stood by. The papers and your own MPs want them gone"
-start = "scandal_watch > 0 and rand(scandal_grows_chance) < scandal_grows_odds"
+start = "scandal_watch > 0 and rand(scandal_grows_chance) < scandal_grows_odds and not look_ahead"
 again_after = 1
 
 [[dilemma.scandal_grows.option]]

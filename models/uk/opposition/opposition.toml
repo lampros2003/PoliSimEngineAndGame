@@ -830,7 +830,7 @@ expr = "sum(opposition_effect * own_slope_own, voter_type)"
 
 [situation.opposition_waiting_list]
 label = "Opposition campaign: NHS waiting list"
-doc = "The opposition campaigns on NHS waiting list"
+doc = "The opposition campaigns on the NHS waiting list"
 start = "opposition_subject_new == 1"
 end = "opposition_subject_new != 1"
 
@@ -842,7 +842,7 @@ end = "opposition_subject_new != 2"
 
 [situation.opposition_cost_of_living]
 label = "Opposition campaign: Cost of living"
-doc = "The opposition campaigns on cost of living"
+doc = "The opposition campaigns on the cost of living"
 start = "opposition_subject_new == 3"
 end = "opposition_subject_new != 3"
 
@@ -872,7 +872,7 @@ end = "opposition_subject_new != 7"
 
 [situation.opposition_tax]
 label = "Opposition campaign: Tax burden"
-doc = "The opposition campaigns on tax burden"
+doc = "The opposition campaigns on the tax burden"
 start = "opposition_subject_new == 8"
 end = "opposition_subject_new != 8"
 
@@ -1024,7 +1024,7 @@ doc = "Whether it backfired this month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "opposition_challenge_age == 0 and opposition_challenge_choice > 0 and rand(opposition_challenge_luck) < opposition_challenge_chance_done"
+expr = "opposition_challenge_age == 0 and opposition_challenge_choice > 0 and rand(opposition_challenge_luck) < opposition_challenge_chance_done and not look_ahead"
 
 [var.opposition_offer_pensions_weight]
 doc = "How likely the deck is to put the question The opposition's offer to pensioners, against the others; nought when it cannot"
@@ -1152,7 +1152,7 @@ next = "select(election_now, 0, select(select(opposition_offer_pensions_starts, 
 
 [dilemma.opposition_challenge]
 label = "The opposition attacks"
-doc = "At Prime Minister's Questions the Leader of the Opposition attacks your record on the subject of their campaign. The clip leads the news"
+doc = "At Prime Minister's Questions the Leader of the Opposition attacks your record. The clip leads the news"
 start = "opposition_challenge_starts"
 again_after = 30
 

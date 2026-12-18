@@ -137,3 +137,98 @@ fn only_an_open_question_has_answers_to_look_at() {
     let unknown = session.answers("basic_rate", 12).unwrap_err().to_string();
     assert!(unknown.contains("not a question"), "{unknown}");
 }
+
+/// Stage S39 pass 2: the UK as the game plays it, with the mods its scenario adds (the cabinet,
+/// the party, the events and the opposition), the events' deck at rest, from a seed.
+fn uk_in_play(seed: u64) -> Session {
+    let uk = root().join("models/uk");
+    let mods: Vec<PathBuf> = ["cabinet", "party", "events", "opposition"].iter().map(|m| uk.join(m)).collect();
+    let rest = [("events_pace_first", Value::Float(0.0)), ("events_pace_step", Value::Float(0.0))];
+    let rest: Vec<(String, Value)> = rest.into_iter().map(|(n, v)| (n.to_string(), v)).collect();
+    Session::open_with_params(&root().join("models/uk/scenarios/2025.toml"), &mods, Some(seed), &rest).unwrap()
+}
+
+/// Runs a month, giving the first answer to any question waiting.
+fn month(session: &mut Session) {
+    for question in session.unanswered_dilemmas() {
+        session.set_lever(&question, Value::Integer(1)).unwrap();
+    }
+    session.step().unwrap();
+}
+
+fn number(session: &Session, name: &str) -> f64 {
+    match session.latest(name) {
+        Some(polisim_core::Val::F(x)) => x,
+        Some(polisim_core::Val::I(x)) => x as f64,
+        Some(polisim_core::Val::B(b)) => f64::from(u8::from(b)),
+        other => panic!("{name}: {other:?}"),
+    }
+}
+
+fn row(outlook: &Outlook, name: &str) -> f64 {
+    match outlook.rows.iter().find(|(n, _)| n == name).map(|(_, v)| *v) {
+        Some(polisim_core::Val::F(x)) => x,
+        Some(polisim_core::Val::B(b)) => f64::from(u8::from(b)),
+        other => panic!("{name}: {other:?}"),
+    }
+}
+
+/// Stage S39 pass 2: a look ahead never shows how a roll will fall. Over several seeds a gift
+/// taken quietly (a chance it comes out) is looked at: the look ahead never lets it come out, so
+/// what the sheet shows for the answer is the game played with it when it is kept quiet, whether
+/// or not the roll then fails in play; and where it does fail, the game played shows it (the real
+/// draws are the game's own).
+#[test]
+fn a_chance_answer_looks_the_same_whether_or_not_the_roll_then_fails() {
+    let (mut kept, mut lost) = (0, 0);
+    // The game of a seed up to the gift, put in its eighth month (the other questions answered).
+    let up_to_gift = |seed: u64| {
+        let mut game = uk_in_play(seed);
+        for _ in 0..6 {
+            month(&mut game);
+        }
+        game.set_params(&[("events_force".to_string(), Value::Integer(9))]).unwrap();
+        month(&mut game);
+        game.set_params(&[("events_force".to_string(), Value::Integer(0))]).unwrap();
+        assert!(game.unanswered_dilemmas().iter().any(|d| d == "events_donor"), "seed {seed}: the gift is put");
+        for other in game.unanswered_dilemmas() {
+            if other != "events_donor" {
+                game.set_lever(&other, Value::Integer(1)).unwrap();
+            }
+        }
+        game
+    };
+    for seed in 1..=16 {
+        let game = up_to_gift(seed);
+        let answers = game.answers("events_donor", 6).unwrap();
+        assert!(answers.months >= 1, "seed {seed}: no month looked at");
+        let take = &answers.outlooks[0];
+        assert_eq!(row(take, "events_donor_went"), 0.0, "seed {seed}: the look ahead let the gift come out");
+        // The game played with the answer, the roll as the seed has it, and the same game told it
+        // looks ahead (the roll cannot fail): the second is what the sheet shows, always.
+        let (mut played, mut sure) = (up_to_gift(seed), up_to_gift(seed));
+        sure.set_params(&[("look_ahead".to_string(), Value::Boolean(true))]).unwrap();
+        for g in [&mut played, &mut sure] {
+            g.set_lever("events_donor", Value::Integer(1)).unwrap();
+            for _ in 0..answers.months {
+                g.step().unwrap();
+            }
+        }
+        assert_played(take, &sure, &format!("seed {seed}, kept quiet"));
+        let came_out = played.history().series("events_donor_went").unwrap().iter().any(|v| *v > 0.5);
+        if came_out {
+            lost += 1;
+            assert!(
+                number(&played, "own_support") < row(take, "own_support"),
+                "seed {seed}: the gift came out and approval is where the sheet said ({} against {}, {} months)",
+                number(&played, "own_support"),
+                row(take, "own_support"),
+                answers.months
+            );
+        } else {
+            kept += 1;
+            assert_played(take, &played, &format!("seed {seed}, as played"));
+        }
+    }
+    assert!(kept > 0 && lost > 0, "{kept} kept quiet, {lost} came out: the test needs both");
+}

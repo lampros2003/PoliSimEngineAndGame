@@ -126,6 +126,12 @@ There is no generator state. A draw does not depend on evaluation order, on othe
 or on how many records exist. Two runs with one seed therefore share every draw until a
 policy difference changes what the draws are compared against.
 
+Stage S39 pass 2: a look ahead (a copy of the game run forward to show what may come: a
+forecast, next month, a question's answers) sets the parameter `look_ahead` to true on its copy,
+when the model declares it (a bool with no dimensions). A model can use it to keep a chance an
+answer runs from going wrong in a look ahead, so the look ahead does not show how a draw will
+fall. The game's own run never sets it, so its draws and hashes are as before.
+
 ## 7. Evaluation is strict
 
 Every argument of every function is evaluated, including both branches of `select` and

@@ -478,6 +478,11 @@ element it names moves the way its text says.
 | The opposition's offer to pensioners | the last year before the election (not the last 2 months); one offer a term, more often when the opposition is the centre-right or populist right | Match: benefits 1% higher for good. Say it cannot be paid for: 10 capital, over 65s think a little less of the government until the election. Ignore it: they think less of it |
 | The opposition's offer to renters | as above, more often when the opposition is the liberals or the greens | Match: public investment 2% higher for good, homes 5% more. Say it cannot be paid for: 10 capital, under 35s a little less. Ignore it: they think less of it |
 
+Stage S39 pass 2: `dilemmas.toml` declares `look_ahead`, which every look ahead sets true on its
+copy of the game. A chance an answer runs does not go wrong while it is true: the gift that comes
+out, the by-election lost, the attack that backfires, the vote on your leadership lost, and the
+scandal that grows. So a question's sheet shows an answer as it is when it works.
+
 `tests/test_opposition.py` plays 12 terms with random answers. A term left alone ends with your
 approval at the election 0.7 points lower on average than without the mod (8 seeds; 1.8 at most).
 

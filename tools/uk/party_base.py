@@ -409,7 +409,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         expr="party_challenge_choice > 0 and party_challenge_age == 0")
     add("var", "vote_lost", label="Leadership lost", doc="Whether you lost a vote on your leadership this month",
         type="bool", unit="1", phase="politics",
-        expr="party_challenge_choice == 2 and party_challenge_age == 0 and party_vote_draw < party_odds_now")
+        expr="party_challenge_choice == 2 and party_challenge_age == 0 and party_vote_draw < party_odds_now and not look_ahead")
     add("state", "ousted", label="Leadership lost", doc="Whether you have lost a vote on your leadership", type="bool",
         unit="1", phase="politics", initial=False, next="party_ousted or party_vote_lost")
     add("var", "out", label="Leadership lost", doc="Whether you have lost a vote on your leadership, this month or before",

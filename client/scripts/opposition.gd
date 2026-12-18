@@ -63,6 +63,23 @@ static func named(data: Dictionary, campaign := false) -> String:
 	return said
 
 
+## Stage S39 pass 2: a question's lead as the model words it, and for the leader's attack the
+## subject of the campaign after "your record" ("attacks your record on unemployment"), taken from
+## the campaign's own words ("The opposition campaigns on unemployment"). As it is without one.
+const ATTACK := "opposition_challenge"
+const CAMPAIGNS_ON := "The opposition campaigns on "
+const RECORD := "attacks your record"
+
+
+static func lead(name: String, doc: String, data: Dictionary, entries: Dictionary) -> String:
+	if name != ATTACK or data.is_empty() or (data["campaign"] as Dictionary).is_empty() or not doc.contains(RECORD):
+		return doc
+	var said := str(entries.get(str(data["campaign"]["situation"]), {}).get("doc", ""))
+	if not said.begins_with(CAMPAIGNS_ON):
+		return doc
+	return doc.replace(RECORD, RECORD + " on " + said.trim_prefix(CAMPAIGNS_ON))
+
+
 ## The campaign's card: under its head, the leader, then the statistic at the election and in
 ## `month` (the last month played), and the approval the campaign has moved so far, as tiles.
 ## `value` formats the statistic.
@@ -80,7 +97,7 @@ static func card_section(data: Dictionary, colour: Color, value: Callable, month
 	tiles.add_child(Block.tile("at_election", "At the election", str(value.call(float(c["base"])))))
 	tiles.add_child(Block.tile("now", month, str(value.call(float(c["now"]))), "nothing" if absf(worse) < 0.05 else ("bad" if worse > 0.0 else "good")))
 	var moved := float(c["moved"])
-	tiles.add_child(Block.tile("moved", "Approval so far", Block.points(moved), "nothing" if absf(moved) < 0.005 else ("good" if moved > 0.0 else "bad")))
+	tiles.add_child(Block.tile("moved", "Approval so far", Block.points(moved), "nothing" if absf(moved) < 0.05 else ("good" if moved > 0.0 else "bad")))
 	return box
 
 
@@ -92,10 +109,10 @@ class Block extends VBoxContainer:
 
 	var data := {}
 
-	## The points a campaign has moved, as the causes of approval write them: "−0.8 pts".
+	## The points a campaign has moved, as the causes of approval write them: "−0.8 pts" (stage S39
+	## pass 2: one decimal, as that row has).
 	static func points(moved: float) -> String:
-		var said := Format.signed(moved if absf(moved) >= 0.005 else 0.0, Format.points_places(moved))
-		return said + " pts"
+		return Format.signed(moved if absf(moved) >= 0.05 else 0.0, 1) + " pts"
 
 
 	## A heading over a figure, the figure flush under it (docs/DESIGN.md, rule 18).
