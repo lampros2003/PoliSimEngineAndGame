@@ -102,8 +102,15 @@ func _initialize() -> void:
 	if main.game.latest("vat_rate") != 0.2 or main.game.latest("basic_rate") != 0.5:
 		return _fail("the rates are %s and %s" % [main.game.latest("basic_rate"), main.game.latest("vat_rate")])
 	# Stage S27: the capital's account in the report adds up to the top bar's figure.
-	var sections: Array = main.report._sections
-	var bills: Array = sections[0][1]
+	var sections: Array = main.report._sections.filter(func(x): return not (x[1] as Array).is_empty())
+	# Stage S40: the report reads by importance: approval (when it moved) first, then the bills, and
+	# the capital's account after them (it stood second, under the bills).
+	var heads: Array = sections.map(func(x): return str(x[0]))
+	var order := ["Approval", "Bills", "Political capital"].filter(func(h): return heads.has(h))
+	if not heads.has("Bills") or not heads.has("Political capital") or order != heads.filter(func(h): return order.has(h)) \
+			or (heads.has("Approval") and heads[0] != "Approval") or (not heads.has("Approval") and heads[0] != "Bills"):
+		return _fail("the report's order: %s" % [heads])
+	var bills: Array = sections[heads.find("Bills")][1]
 	var paid := 0.0
 	for b in bills:
 		if not b.has("price"):
@@ -111,9 +118,10 @@ func _initialize() -> void:
 		if str(b["text"]).contains(": refused") and float(b["price"]) != 0.0:
 			return _fail("the refused bill is charged %s" % b["price"])
 		paid += float(b["price"])
-	if str(sections[1][0]) != "Political capital" or (sections[1][1] as Array).size() != 1:
-		return _fail("no capital account after a month with bills: %s" % [sections.map(func(x): return x[0])])
-	var line: Dictionary = sections[1][1][0]
+	var at := heads.find("Political capital")
+	if (sections[at][1] as Array).size() != 1:
+		return _fail("no capital account after a month with bills: %s" % [heads])
+	var line: Dictionary = sections[at][1][0]
 	var words := str(line["name"])
 	var ends := str(line["figure"]).split(" → ")
 	# Stage S36: the part of it the party's base gave stands after it in brackets.

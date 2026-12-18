@@ -187,12 +187,13 @@ class Block extends HFlowContainer:
 			grid.add_child(share)
 			var moved := Label.new()
 			var d := float(g["change"])
-			moved.text = Format.signed(d, 1) if absf(d) >= 0.05 else "0.0"
+			# Stage S40: points of approval carry "pts", as every other change of approval does.
+			moved.text = (Format.signed(d, 1) if absf(d) >= 0.05 else "0.0") + " pts"
 			moved.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			moved.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			Palette.set_type(moved, "caption")
 			Palette.verdict(moved, "nothing" if absf(d) < 0.05 else ("good" if d > 0.0 else "bad"))
-			Focus.tip(moved, "%s: approval %s points since the start" % [str(g["label"]), moved.text])
+			Focus.tip(moved, "%s: approval %s since the start" % [str(g["label"]), moved.text.trim_suffix(" pts") + " points"])
 			moved.mouse_filter = Control.MOUSE_FILTER_PASS
 			grid.add_child(moved)
 		add_child(grid)

@@ -5,7 +5,10 @@ extends SceneTree
 ## point where the game asks something of the player or tells them something, and a LOG.md of each
 ## month, into DIR (user://tour_term if none is given). Beside tour.gd, which photographs screens.
 ##
-## Run from the repository's root (about 6 minutes; G is the Godot binary):
+## Stage S40: with the events too: it fills a post left empty as a player would, and counts what
+## asks the player each month without counting a question twice.
+##
+## Run from the repository's root (about 7 minutes; G is the Godot binary):
 ##   xvfb-run -a -s "-screen 0 2800x1600x24" $G --rendering-driver opengl3 --resolution 1366x768 \
 ##     --path client --script res://tests/tour_term.gd -- --shots=DIR
 
@@ -197,15 +200,14 @@ func _bring_in(want: String) -> String:
 
 
 ## A reshuffle: the post whose minister is least loyal, the ablest on the back benches.
-func _reshuffle() -> void:
+func _reshuffle(post_key := "") -> void:
 	var m: int = main.game.steps_done()
 	main._cabinet_button.pressed.emit()
 	await _open()
 	var panel = main.cabinet_panel
 	var low := _lowest_minister()
-	var post_key := ""
 	for p in main._cabinet.get("posts", []):
-		if int(p.get("holder", 0)) == int(low.get("number", -1)):
+		if post_key == "" and int(p.get("holder", 0)) == int(low.get("number", -1)):
 			post_key = str(p["key"])
 	if post_key == "" and not main._cabinet.get("posts", []).is_empty():
 		post_key = str(main._cabinet["posts"][0]["key"])
@@ -254,7 +256,15 @@ func _open_parliament(what: String) -> void:
 ## Next month pressed; every question it puts photographed and answered. True if a report opened.
 func _run_month() -> bool:
 	_month_questions = 0
+	# Stage S40: what the cabinet and the party ask as the month starts (empty posts, a minister who
+	# may resign, a challenge to come): with the questions put, the things this month asks.
+	_month_asks = main.strip.flags.filter(func(f): return bool(f.get("urgent", false)) and not str(f.get("key", "")).begins_with("dilemma_")).size()
 	await _questions()
+	for f in main.strip.flags:
+		if str(f.get("key", "")).begins_with("cabinet_empty_") and _filled < 4:
+			_filled += 1
+			await _reshuffle(str(f.get("post", "")))
+			break
 	if _election_open():
 		return false
 	var before: int = main.game.steps_done()
@@ -452,16 +462,19 @@ func _log_month(now: int, reported: bool, rows: int, titles: Array) -> void:
 	var pledges := "%d on / %d off" % [on, off] if on + off > 0 else "not judged"
 	var flags: Array = main.strip.flags
 	var tones := ",".join(flags.map(func(f): return str(f.get("tone", "")) + ":" + str(f.get("key", ""))))
-	var waits := flags.filter(func(f): return ["pending", "ask", "warning", "bad"].has(str(f.get("tone", ""))) and not str(f.get("key", "")).begins_with("situation_")).size()
-	var decide := _month_questions > 0 or waits > 0
+	# Stage S40: a month's things are the questions put in it and what the cabinet and the party asked
+	# as it started (the pennant of the question for next month counted it twice, once in each month).
+	var decide := _month_questions + _month_asks > 0
 	_log.append("| %d | %s | %s | %s | %s | %s | %s | %d | %d | %s | %d | %s | %s |" % [now, main.fmt.month_name(now - 1),
 		ap, capital, standing, loyal, pledges, flags.size(), rows, ",".join(titles), _month_questions,
 		"yes" if decide else "no", tones])
 	_decide.append(decide)
-	_things.append(_month_questions + waits)
+	_things.append(_month_questions + _month_asks)
 
 
 var _decide: Array = []
+var _month_asks := 0
+var _filled := 0
 var _approval: PackedStringArray = []
 var _approval_shots := 0
 var _things: Array = []
@@ -469,9 +482,9 @@ var _things: Array = []
 
 func _write_log() -> void:
 	var out := PackedStringArray()
-	out.append("# S37 term tour log")
+	out.append("# Term tour log")
 	out.append("")
-	out.append("Approval = the player's own party's share (%s). Decide = a question put, or a pennant for the cabinet or the party that asks for action. Things = questions + such pennants." % main._approval_key())
+	out.append("Approval = the player's own party's share (%s). Decide = a question put, or a pennant for the cabinet or the party that asks for action as the month starts. Things = questions + such pennants." % main._approval_key())
 	out.append("")
 	out.append("| Step | Month | Approval | Capital | Party standing | Least loyal minister | Pledges | Pennants | Report rows | Report sections | Questions | Decide | Pennants (tone:key) |")
 	out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")

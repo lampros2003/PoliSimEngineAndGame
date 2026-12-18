@@ -167,6 +167,12 @@ type = "real"
 unit = "1"
 value = 15.0
 
+[param.party_capital_slow_from]
+doc = "Above this political capital the capital earned each month slows, to none at the most it can hold"
+type = "real"
+unit = "1"
+value = 50.0
+
 # ---------------------------------------------------------------- each party's places
 
 [param.party_place_centre_left_state]
@@ -1673,6 +1679,15 @@ plain = true
 phase = "politics"
 expr = "party_funds_most * clamp(party_base_change / party_funds_full, -1.0, 1.0) * (capital_monthly + capital_from_support * clamp((own_support - 0.20) / 0.20, 0.0, 1.0))"
 
+[var.party_capital_slowed]
+label = "Lost near the top"
+doc = "The political capital not earned this month because the government holds near the most it can"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "max(capital_monthly + capital_from_support * clamp((own_support - 0.20) / 0.20, 0.0, 1.0) + select(months_since_election <= 12, capital_new_parliament, 0.0) + party_funds, 0.0) * clamp((political_capital - party_capital_slow_from) / (capital_most - party_capital_slow_from), 0.0, 1.0)"
+
 # ---------------------------------------------------------------- a challenge
 
 [state.party_low]
@@ -1783,7 +1798,7 @@ effect = { capital_earned = "{base} - select(party_challenge_age == 0, party_buy
 # ---------------------------------------------------------------- into the model
 
 [patch.var.capital_earned]
-expr = "{base} + party_funds"
+expr = "{base} + party_funds - party_capital_slowed"
 
 [patch.lever.basic_rate]
 rebels = [{ place = "party_at_basic_rate_state", rate = "party_rate_basic_rate_state" }]

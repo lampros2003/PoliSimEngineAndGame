@@ -277,10 +277,13 @@ most seats (`docs/S13-BALANCE.md`). Now voters weigh the public finances like pr
 jobs. `voter_finances`, for the blocs in government, is
 
 ```
-max(vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction), -vote_finances_most)
+max(vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction), -limit)
 ```
 
-where `borrowing_smoothed` is public sector net borrowing over output, averaged over about a
+where `limit` is `vote_finances_most` while the rise is at most `vote_finances_from` (stage S40,
+below),
+
+and `borrowing_smoothed` is public sector net borrowing over output, averaged over about a
 year (`../finances.toml`), and `borrowing_at_election` its level at the last election (the
 base month's standing in for July 2024's, as for the other fundamentals). The curve is a
 judgement: since stage S14.5 a smooth convex curve, 0.1 of utility times the square of the
@@ -299,6 +302,14 @@ points costs a voter of weight 1. A course of large unfunded tax cuts (the basic
 to 15%) now bottoms out: after three years the electorate's mean is -0.35 (-0.41 without the
 cap) and the borrowing row of your approval -6.4 points (-7.2); the played course ends at 20%,
 not 14%. Doing nothing never reaches the cap, and the saved runs are unchanged.
+Stage S40: the owner wanted borrowing able to sink a government, as it can in life, within
+reason. Past `vote_finances_from` (a rise of two points of output) the limit deepens in a
+straight line to `vote_finances_worst`, 1.0, at `vote_finances_reckless` (five points), and stays
+there; the curve goes on past four points (2.5 at five, 3.6 at six). Up to two points nothing
+changes, to the last digit. Against the same course with no borrowing term, cutting the basic
+rate and VAT to 12% (3.6 points of output more by the fourth year) costs about 13 points of
+approval (8 under the old limit), and to 10% (4.5 points) about 16 (8). Lenders' refusals keep
+borrowing below about 4.5 points in four years on any course tried.
 
 Each cause of your party's approval is also written as a row, `approval_part_<key>` (borrowing,
 time in office, inflation, incomes, jobs, services, your decisions, where you stand, rents and

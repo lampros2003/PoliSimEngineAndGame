@@ -139,10 +139,10 @@ fn only_an_open_question_has_answers_to_look_at() {
 }
 
 /// Stage S39 pass 2: the UK as the game plays it, with the mods its scenario adds (the cabinet,
-/// the party, the events and the opposition), the events' deck at rest, from a seed.
+/// the party and the events), the events' deck at rest, from a seed.
 fn uk_in_play(seed: u64) -> Session {
     let uk = root().join("models/uk");
-    let mods: Vec<PathBuf> = ["cabinet", "party", "events", "opposition"].iter().map(|m| uk.join(m)).collect();
+    let mods: Vec<PathBuf> = ["cabinet", "party", "events"].iter().map(|m| uk.join(m)).collect();
     let rest = [("events_pace_first", Value::Float(0.0)), ("events_pace_step", Value::Float(0.0))];
     let rest: Vec<(String, Value)> = rest.into_iter().map(|(n, v)| (n.to_string(), v)).collect();
     Session::open_with_params(&root().join("models/uk/scenarios/2025.toml"), &mods, Some(seed), &rest).unwrap()

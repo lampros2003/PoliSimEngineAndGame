@@ -97,7 +97,7 @@ Colour says what a thing is, and does not change in play:
   until the vote.
 - A **situation**'s pennant is green if it is good (strong growth) and red if it is bad
   (a recession), on the strip and on its statistic; an answer you gave is white with a dark
-  edge while it lasts, and a question waiting for you is yellow.
+  edge for its first three months, and a question waiting for you is yellow.
 
 **Situations belong to a statistic.** Strong growth and Recession belong to Growth, Record
 NHS waiting list to the waiting list, A wave of strikes to Days lost to strikes,
@@ -164,7 +164,9 @@ lines (the NHS, schools, social care, police, pensions and benefits, public inve
 point on the basic rate costs 6.2 and a quarter off the NHS 27.5. You start with 40 and earn
 1.5 a month, up to 5 more the higher your own party's poll rating (nothing extra at 20% or
 below, all of it at 40%; in a coalition only your party's rating counts) and 2 more in the
-first year of a parliament, up to 100: about 4 a month at 30%. Your capital is always on
+first year of a parliament, up to 100: about 4 a month at 30%. In the UK game what you earn
+slows above 50, to none at 100, so capital held back costs what it would have earned; the
+month's report names that part ("near the top −2.4"). Your capital is always on
 the top bar, beside your approval, with what the bills waiting will cost; it turns red when
 they cost more than there is. The popup says what the
 bill costs and what it would leave; a bill that costs more than is left when its turn comes is not put to the
@@ -376,43 +378,14 @@ is shaded red. A base group's card wears a tag ("Centre-left base").
   at most a third of them. The card shows them on the vote line ("✓ 615–35 · 18 rebels"); enough
   of them can vote a bill down ("✕ 310–340 · 118 rebels").
 - **Money.** A base that likes you adds up to 15% to the political capital you earn each month,
-  and one that does not takes as much away. The month's report says so ("your base −0.1").
+  and one that does not takes as much away. The month's report says so ("your base −0.1"), and
+  names what answers to questions cost ("your answer −10.0").
 - **A challenge.** Below 30, the strip warns "Leadership challenge in 3 months". If standing is
   still below the line when the months run out, the party challenges you. Give the unions a pay
   rise (3% for good, about £9bn a year; standing +30), face the vote (the sheet gives the chance
   of losing; lose and the game ends, win and standing +20), or buy off the rebels (15 political
   capital; standing +15). The next report shows the answer's figure as its own row
   ("Leadership challenge +30") beside the month's other moves.
-
-## The opposition
-
-In a UK game the largest party out of government has a leader with a name (for the
-centre-right, Edward Hale). Parliament shows them under your party: **Leader of the
-Opposition**, their party, its share in the polls, and the campaign it runs.
-
-- **A campaign.** From April 2025 the opposition always runs one campaign on one subject, for 6
-  to 9 months, then picks another. The subjects are the NHS waiting list, crime, the cost of
-  living, borrowing, net migration, homes built, unemployment and the tax burden. It picks most
-  often the one that has got worse most since the election, and never the same one twice in a
-  row. The strip shows its pennant, "Opposition campaign: NHS waiting list", while it runs.
-  Click it for its card: the leader, the statistic at the election and last month, the approval
-  the campaign has moved so far, and the month it ends.
-- **What it costs.** While the statistic stands worse than when the campaign began and than at
-  the election, the campaign costs you up to 0.25 points of approval a month, and 2.5 at most in
-  all. While it stands better, it gains you up to 0.15 a month, and 1 at most. When a campaign
-  ends, what it moved fades over six months. The causes of approval, on Parliament and in the
-  month's report, have a row for it: "Opposition campaign".
-- **A scandal** in the opposition's party stops its campaign. The next starts three months later.
-- **Its questions.** In the middle of a campaign on a statistic that has got worse, the leader
-  may attack at Prime Minister's Questions. You can announce money for it (public purchases 0.6%
-  higher for a year; half a point of approval back, and the campaign costs half as much for the
-  rest of its run), attack their record (8 political capital, party +4; you win back a point,
-  or lose one if it backfires; the sheet gives the risk, which grows as your approval falls), or
-  say nothing. The attack names the campaign's subject ("attacks your record on unemployment"). In the last year before the election the opposition may make an offer to
-  pensioners or to renters, once a term. Match it (it costs money), say it cannot be paid for
-  (10 political capital, and those voters think a little less of the government until the
-  election), or ignore it (they think less of it).
-- While your party is out of government, the opposition's campaign does nothing.
 
 ## The Budget and Parliament
 
@@ -447,7 +420,9 @@ election, how long the government has been in office, and its reaction to each p
 also weighs the public finances: borrowing, averaged over about a year, against the last
 election. Half a point of output more barely registers; each point more costs more than the
 last, most among pensioners, home owners and high incomes, and borrowing well below where it
-started earns a little ("Lenders' confidence").
+started earns a little ("Lenders' confidence"). Borrowing two points of output above the
+election's level costs about 7 points of approval. Past that the cost keeps growing: about 10
+points at two and a half, about 16 at four and a half, enough to bring a government down.
 
 ## Interest rates, lenders and slumps
 
@@ -492,7 +467,9 @@ months stops at a month in which a question is put to you.
 When the months you played have something to tell (a bill passed, voted down or refused for
 want of capital, a policy come into force, a situation begun or ended, an election, a
 question answered), the **month's report** opens as a window over the board, under the
-date: those, and the four figures that moved most against their own usual movement. Several
+date: those, and the four figures that moved most against their own usual movement. It reads
+from the top by importance: the election and approval first, then your bills and answers, your
+pledges, the party and the cabinet, situations, political capital, and what moved most. Several
 months played at once give one report. Click a line to open its popup. The report stays
 until you close it (Close, Esc, a line clicked, or the next month); a click on the date in
 the top bar brings it back. An ordinary month opens no report: one line under the date says
@@ -510,14 +487,16 @@ or takes away: approval, and where an answer moves them, the Budget balance, pol
 and the figures they move most. An empty cell means the answer leaves that figure where it would
 go anyway. The month's report for that month shows the answer's own part again, under it. They are the engine's own look ahead, and arrive a moment
 after the sheet; you can answer before they do. An answer that carries a chance (a gift that may
-come out, a by-election, an attack that may backfire) shows as it is when it works, with the
+come out, a by-election) shows as it is when it works, with the
 odds in their own column and what going wrong costs in its words; an answer with no chance
 leaves that column empty. If it does go wrong, the month's report says so on a line of its own
-("It backfired  34% chance"), with what that did under it. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
-month runs until you answer; you can close the sheet to look at the board first, and
+("It came out  34% chance"), with what that did under it. Some answers cost political capital, and the sheet shows it. An answer that costs more than you have shows its cost in bold red, with what is left in the column's heading ("6.0 left"), and its button is off. No
+month runs until you answer. When the month's report opens, the question waits behind it until
+you press **Decide**, so you can read what the month did first. You can close the sheet to look at the board first, and
 **Decide** (the yellow pennant on the strip, and the Next month button while a question
 waits) asks again. Your answer takes effect the next month, for good or for the months it
-says, and shows as a pennant, "Your answer to …", while it lasts. The UK has twenty-four: the public sector
+says, and shows as a pennant, "Your answer to …", for its first three months (the report of its
+month and its sheet keep it after that). The UK has twenty-four: the public sector
 pay round in July 2025, an NHS winter crisis once the waiting list breaks its record, the
 allies' defence summit, full prisons, a climate warning, and chances (a steelworks closing,
 a chip maker choosing a site, an energy price shock, floods, a failing water company or
@@ -530,10 +509,12 @@ When an opposition party has a scandal it is good news: the strip and the month'
 so, and Parliament marks that party's row with a megaphone and "Scandal · 3 mo left", the months it
 has left. Each new game has its own seed, so the chances come in other months in other games.
 
-The UK game adds 29 more questions, so that about two months in three bring a decision. Some
+The UK game adds 29 more questions. With the model's own, about one month in three or four
+brings a decision, and the questions fill the quiet: you seldom go more than six months without
+one. Some
 come from your ministers and name the minister asked ("**Helen Marsh**, Chancellor"): a bid for
 money, two ministers at odds, a gaffe, a deal on their bills, a back-bencher who wants a job.
-Some come from your party: the conference each September, the unions, a back-bench bill, a
+Some come from your party: the conference in September, the unions, a back-bench bill, a
 donor's gift, a by-election. Some are about your pledges: a review halfway through of each one
 off course, the opposition's attack, a windfall. Some are openings that cost political capital:
 a trade deal, a royal commission, a campaign, a pact with a smaller party. The rest come from the
@@ -542,7 +523,9 @@ figures add columns the model states: "Party", "Loyalty", "Bills cost", what a p
 at the election, and for a by-election or a gift the chance it goes wrong, which follows your
 approval. Each comes only when it fits: a pact after rebels put a vote at risk, a royal commission
 when bills cost dear, a pledge's review from halfway through the term (two a term at most), no
-by-election in the last six months, and no two questions on one subject in a term. No answer is
+by-election in the last six months, and no two questions on one subject in a term. None of them
+comes in a month that starts with two things the cabinet and the party ask of you (an empty post,
+a minister who may resign, a challenge to come). No answer is
 best on every figure: the strong one costs capital, money, a minister's loyalty or the party.
 Each game is dealt its own share of them, so two terms bring different questions.
 

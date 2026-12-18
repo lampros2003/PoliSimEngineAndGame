@@ -33,7 +33,6 @@ A monthly stock-flow model of the UK economy and public finances in model format
 | `cabinet/` | Stage S35: the cabinet, a mod the 2025 scenario's `[play.cabinet]` adds in the game: seven posts, thirteen ministers, their ability, side and loyalty, resignations and reshuffles (`POLICIES.md`, "The cabinet") | Written by `tools/uk/cabinet.py`, called by `tools/uk/calibrate.py` |
 | `party/` | Stage S36: the party's base, a mod the 2025 scenario's `[play.party]` adds in the game, after the cabinet: each party's base groups and place on each stance, your party's standing, rebels on bills, the base's part of the capital and a leadership challenge (below, "The party's base") | Written by `tools/uk/party_base.py`, called by `tools/uk/calibrate.py` |
 | `events/` | Stage S38: more questions, a mod the 2025 scenario's `[play.events]` adds in the game, after the party: 29 questions and the pacing of all of them (below, "More questions") | Written by `tools/uk/events.py`, called by `tools/uk/calibrate.py` |
-| `opposition/` | Stage S39: the opposition, a mod the 2025 scenario's `[play.opposition]` adds in the game, after the events: a named leader, a campaign on one subject at a time that moves your approval, and three questions in the events' deck (below, "The opposition") | Written by `tools/uk/opposition.py`, called by `tools/uk/calibrate.py` |
 | `group_laws.toml` | What each law moved from its 2024 setting does to each group now, one row a law; the rest of the standing (answers); and approval per unit of utility. Named in the 2025 scenario's `[play.web]` | Written by `tools/uk/group_laws.py`, called by `tools/uk/calibrate.py` |
 | `STATISTICS.md` | Stage S15.2: the statistics audit (below) | `python tools/uk/audit.py` |
 | `statistics.toml` | Stage S14.5: homelessness and productivity; stage S15.2: twelve more (below, and `POLICIES.md`) | Copied from `tools/uk/template/statistics.toml` by `tools/uk/calibrate.py` |
@@ -404,12 +403,15 @@ element it names moves the way its text says.
 `tools/uk/events.py` says each rule and its size; every size is a judgement.
 
 - **Pacing.** From the third month, a month the other questions leave empty draws one of the
-  mod's questions with a chance of 45%, 75% after one quiet month, 95% after two or more. The
+  mod's questions with a chance of 45%, 75% after one quiet month, 95% after two or more. Stage
+  S40: the owner asked for fewer. The deck now waits: no chance until three months in a row have
+  passed with no question, then 15%, 35% after four, 55% after five, 75% after six, 95% after seven. The
   question is drawn by weight; a weight follows the figures named below. Each game is dealt
   three quarters of the questions when it starts (all the pledge reviews), so two games differ. The model's own questions wait while two
   others are put that month (`<name>_room`). `tests/test_events.py` plays 24 seeds with random
-  answers: a question in about 63% of months (21% before), the longest quiet run about 2 months
-  (10 before), never three new questions in a month.
+  answers: a question in about 29% of months (22% without the mod; 62% at the pace of stage S38),
+  about 17.5 questions a term (14 without it, 36 at S38's pace), the longest quiet run about 5.5
+  months and never more than 6 (10 without it), never three new questions in a month.
 - **Stated figures.** What an answer does to your party's standing, a minister's loyalty,
   political capital, what bills cost and a chance is stated by the model (`events_<name>_<kind>_<k>`)
   and shown as columns on the sheet; the report shows the same figures after the answer. A pledge's
@@ -426,7 +428,7 @@ element it names moves the way its text says.
 | The Health Secretary asks for more | cabinet | the waiting list above its start | The full sum: procurement 1% and treatments 3% for a year, loyalty +12. Half: 0.5% and 1.5%, loyalty -3. No: loyalty -15 |
 | Two ministers at odds | cabinet | emissions above their path | The Chancellor: loyalty +10 and -15. The Environment Secretary: public investment 2% for two years and emissions per pound 1.2% a year lower, -15 and +10. Split: 1%, -10 each |
 | A minister's gaffe | cabinet | every post filled | Stand by them: loyalty +10, standing down for three months. Apologise: -10. Rebuke: -25, standing up |
-| A back-bencher wants a job | cabinet | an able minister on the back benches | A junior post: 8 capital, party +3, loyalty +20. A promise: party -2, loyalty +8. No: loyalty -15 |
+| A back-bencher wants a job | cabinet | an able minister on the back benches | A junior post: 8 capital, party +5 (stage S40; +3 before), loyalty +20. A promise: party -2, loyalty +8. No: loyalty -15 |
 | A minister offers a deal | cabinet | every post filled; a bill likely to cost dear | Accept: their bills cost a quarter less capital and subsidies are 4% higher, for a year, loyalty +5. Turn it down: loyalty -10 |
 | The party conference | party | each September but the last | To the members: party +10, the middle less pleased. To the country: party -6, voters more pleased |
 | The unions want a law | party | union law tightened, party standing below 60 | Promise: strikes a tenth fewer, investment 1% lower and confidence 3 points lower for a year, party +12. Talk: party -4. No: party -10, trade unionists less pleased, confidence 2 points higher for a year |
@@ -434,57 +436,21 @@ element it names moves the way its text says.
 | A gift with a string | party | | Take it quietly: 12 capital and a chance (25% at 34% approval) it comes out: your party's share of the vote up to 0.9 points lower, back over six months. Half, in public: 6 capital. Refuse: party +3 |
 | A by-election | party | not in the last six months | The chance of losing is 30% at 34% approval, 3 points more for each point less (15% to 90%). Campaign hard: 8 capital, 15 points less. Money for the town: public investment 0.2% for a year, 8 points less. Quiet: nothing. A seat lost goes to the party strongest in the polls after yours |
 | Your pledge on ... is off course (eight) | pledges | that pledge made and off course, from halfway through; once a pledge, two a term | Put more in: 10 capital and each pledge its own money (the waiting list: procurement 2% and treatments 4% for two years; homes: public investment 3%; crime: procurement 1%). Drop it: standing down for six months, the pledge no longer counts. Carry on. The sheet states what the pledge costs if missed at the election |
-| Your broken word | pledges | pledges off course | Say it will be kept: standing up, each pledge off course at the election costs half as much again. Admit it: standing down, a quarter less. Blame the last government: party +4, the young less pleased. The sheet states each answer's cost a pledge missed |
+| Your broken word | pledges | pledges off course | Say it will be kept: standing up, each pledge off course at the election costs half as much again. Admit it: standing down, half as much (stage S40; a quarter less before). Blame the last government: party +4, the young less pleased. The sheet states each answer's cost a pledge missed |
 | Tax receipts above forecast | pledges | growth | Borrow less. The NHS: procurement 1.2% and treatments 3% for a year. Homes: public investment 3% and homes 4% for a year |
-| A trade deal within reach | openings | political capital above 30 | A full deal: 15 capital, exports 0.5% higher for good, farmers less pleased for a year. Smaller: 6 capital, 0.2%. Not now |
+| A trade deal within reach | openings | political capital above 30 | A full deal: 10 capital, exports 1.5% higher for good, farmers less pleased for a year. Smaller: 4 capital, 0.6% (stage S40; 15 and 6 capital, 0.5% and 0.2% before). Not now |
 | A royal commission | openings | every post filled; a bill likely to cost dear (capital under 1.5 times recent bills, or a weak minister) | Set one up: 10 capital, a minister's bills cost 30% less for two years, loyalty +5. Short: 4 capital, 10% for a year. Not now: loyalty -5 |
-| A campaign to win voters | openings | political capital above 30 | The young or pensioners: 10 capital, that group more pleased and the other less pleased for a year. None |
+| A campaign to win voters | openings | political capital above 30 | The young or pensioners: 10 capital, that group more pleased (stage S40: standing +0.11, about half a point of approval while it runs; +0.03 before) and the other less pleased for a year. None |
 | A pact with a smaller party | openings | rebels put a vote at risk in the last year | Make it: 12 capital, party -4, half the rebels on each bill cancelled for a year. No pact |
-| A hospital trust runs out of money | country | the waiting list, health services worse | Pay: procurement 0.3% for a year. Merge: treatments 2% fewer for six months, over 65s less pleased. A rescue team: 12 capital, treatments 1% more for a year, public sector workers less pleased for six months |
+| A hospital trust runs out of money | country | the waiting list, health services worse | Pay: procurement 0.3% for a year. Merge: treatments 2% fewer for six months, over 65s less pleased. A rescue team: 10 capital, treatments 3% more for a year (stage S40; 12 capital and 1% before), public sector workers less pleased for six months |
 | A tech firm cuts jobs | country | growth below 1%, unemployment above 4.5% | A deal to stay: subsidies 2% for two years, investment 0.3% higher for good. Retrain: procurement 0.1%. Let them go: confidence down, people in work less pleased |
 | A heatwave | country | June to August; emissions above their path | Reservoirs: public investment 1% for a year. Cool the schools and care homes: procurement 0.3% for three months, over 65s more pleased. Bans and slow trains: confidence 2 points lower and over 50s less pleased for three months |
 | A council goes bust | country | local services worse, homelessness | Bail out: procurement 0.2% for a year. Council tax: the cities less pleased. Commissioners: 6 capital, council services 3% worse for a year |
 | A house builder goes bust | country | homes built below 2024's, mortgage rates above 4% | Finish the homes: public investment 1% and homes 3% for a year. Deposits: subsidies 2% for six months. The market: homes 4% fewer, the young less pleased |
 
-## The opposition (stage S39)
-
-`opposition/` is a mod, added only by the game, so the recorded runs are the model without it.
-`tools/uk/opposition.py` says each rule and its size; every size is a judgement.
-
-- **The leader.** The largest party with seats out of government leads the opposition. Each
-  party has an invented leader (the dim `opposition_leader`): Rachel Thorne (centre-left), Edward
-  Hale (centre-right), Imogen Shaw (liberal), Craig Dunmore (populist right), Maya Ellison (green),
-  Fraser Lennox (Scottish nationalist), Rhian Morgan (Welsh nationalist).
-- **The campaign.** From the fourth month the opposition always runs one campaign, on one of
-  eight subjects, for 6 to 9 months, then picks again. Each subject follows a statistic, and a
-  step is how far it must move to count: the NHS waiting list (5%), crime (3%), inflation (1
-  point), borrowing (1 point of GDP), net migration (10%), homes built (8% fewer), unemployment
-  (half a point) and the tax burden (0.4 points). Each subject weighs 0.4 in the pick, and 2 more
-  for each step its statistic has got worse since the election (three at most); the subject just
-  run is left out.
-- **What it costs.** Each month the campaign's score is half the steps its statistic has moved
-  since the campaign began and half since the election (between −1 and 1). Worse costs up to
-  0.25 points of approval a month, better gains up to 0.15; one campaign moves at most 2.5 points
-  down and 1 up. When it ends, what it moved fades over 6 months. The points become a term of your
-  party's utility, and `opposition_approval` gives them back as a cause of approval ("Opposition
-  campaign").
-- **Stops.** A scandal in the opposition's party stops its campaign, and the next starts 3 months
-  later; an election stops it too. While your party does not govern no campaign runs.
-- **Questions** (in the events' deck, paced by it):
-
-| Question | Comes | Answers |
-|---|---|---|
-| The opposition attacks | months 3 to 5 of a campaign whose statistic stands worse; again only 30 months on | Announce money for it: procurement 0.6% higher for a year, half a point of approval back, the campaign costs half as much for the rest of its run. Attack their record: 8 capital, party +4, a point of approval back, or a point lost if it backfires (the risk is 30% at 34% approval, 2 points more for each point less, 15% to 60%). Say nothing |
-| The opposition's offer to pensioners | the last year before the election (not the last 2 months); one offer a term, more often when the opposition is the centre-right or populist right | Match: benefits 1% higher for good. Say it cannot be paid for: 10 capital, over 65s think a little less of the government until the election. Ignore it: they think less of it |
-| The opposition's offer to renters | as above, more often when the opposition is the liberals or the greens | Match: public investment 2% higher for good, homes 5% more. Say it cannot be paid for: 10 capital, under 35s a little less. Ignore it: they think less of it |
-
 Stage S39 pass 2: `dilemmas.toml` declares `look_ahead`, which every look ahead sets true on its
 copy of the game. A chance an answer runs does not go wrong while it is true: the gift that comes
-out, the by-election lost, the attack that backfires, the vote on your leadership lost, and the
-scandal that grows. So a question's sheet shows an answer as it is when it works.
-
-`tests/test_opposition.py` plays 12 terms with random answers. A term left alone ends with your
-approval at the election 0.7 points lower on average than without the mod (8 seeds; 1.8 at most).
+out, the by-election lost, the vote on your leadership lost, and the scandal that grows. So a question's sheet shows an answer as it is when it works.
 
 ## The party's base (stage S36)
 

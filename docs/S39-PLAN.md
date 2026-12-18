@@ -1,5 +1,8 @@
 # Stage S39: an opposition that acts
 
+**Removed on 2026-12-18 in stage S40, at the owner's word: "needlessly complex".** This page
+records what was built. The look-ahead rule (a look-ahead never shows how a roll falls) stays.
+
 ## Context
 
 The owner is asleep and asked for autonomous work. The decision page listed three next

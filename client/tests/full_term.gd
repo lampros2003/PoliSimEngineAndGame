@@ -236,6 +236,11 @@ func _month() -> bool:
 	while not main.unanswered_dilemmas().is_empty():
 		var d: Dictionary = main.unanswered_dilemmas()[0]
 		var key := str(d["name"])
+		# Stage S40: when the month's report opened, the question waits behind it for Decide (it opened
+		# over the report and hid it); with no report it is put at once.
+		if main.dilemma_title() == "" and main.report.visible:
+			main.advance(1)  # Decide
+			await _settle()
 		if main.dilemma_title() != str(d["label"]):
 			return _bad("%s: %s waits, but the sheet shows %s" % [name, key, main.dilemma_title()])
 		if main.can_advance() and not main.game.is_busy():

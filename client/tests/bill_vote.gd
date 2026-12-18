@@ -126,8 +126,14 @@ func _initialize() -> void:
 			or not backing.is_empty() or main._chip[approval_key]["button"].accessibility_name.contains("last month"):
 		return _fail("the month after the change of government sets its approval against the last one's: top bar '%s', centre '%s', moved most %s" % [bar_moved, main.board.centre.get("change", ""), moved_most.map(func(l): return l["text"])])
 	# Stage S27: the bill's line costs nought, and the capital's account spends nothing on bills.
-	var bill_line: Array = main.report._sections[0][1]
-	var account: Array = main.report._sections[1][1] if str(main.report._sections[1][0]) == "Political capital" else []
+	# Stage S40: found by heading (the report's order changed: approval first, the capital after the bills).
+	var bill_line: Array = []
+	var account: Array = []
+	for section in main.report._sections:
+		if str(section[0]) == "Bills":
+			bill_line = section[1]
+		elif str(section[0]) == "Political capital":
+			account = section[1]
 	if bill_line.is_empty() or float(bill_line[0].get("price", -1.0)) != 0.0 or account.is_empty() or str(account[0]["name"]).contains("bills"):
 		return _fail("the report charges a bill that fell: %s / %s" % [bill_line, account])
 	# Stage S26: in the coalition the election made, "Approval" at Parliament's head is the top
@@ -143,7 +149,11 @@ func _initialize() -> void:
 		return _fail("the coalition's head reads %s beside the top bar's %s" % [figures, chip_value])
 	# Stage S31: Parliament's sheet in the month after the change of government: no change on the
 	# approval, the coalition's total, any party, group or place ("–" in the tables), as on the top bar.
-	var tiles_moved: Array = main.politics.find_children("*", "Label", true, false).filter(func(l): return (l as Label).is_visible_in_tree() and (l as Label).text.ends_with(" pts"))
+	# Stage S40: the party's "Since start" column now carries "pts". It counts from the start of the
+	# game, not from last month, and was on show before without a unit, so it is left out here.
+	var base_grid: Node = main.politics.find_child("base", true, false)
+	var tiles_moved: Array = main.politics.find_children("*", "Label", true, false).filter(func(l): return (l as Label).is_visible_in_tree() and (l as Label).text.ends_with(" pts") \
+			and not (base_grid != null and base_grid.is_ancestor_of(l)))
 	var rows_moved: Array = (main.politics._group_rows + main.politics._place_rows).filter(func(g): return str(g["cells"][3].text) != "–")
 	if not tiles_moved.is_empty() or not rows_moved.is_empty():
 		return _fail("Parliament sets the new government's figures against the old: %s; rows %s" % [tiles_moved.map(func(l): return l.text), rows_moved.map(func(g): return g["cells"][3].text)])
