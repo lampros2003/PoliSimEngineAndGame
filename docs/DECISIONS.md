@@ -24,7 +24,6 @@ nothing.
 |---|---|---|---|
 | 6 | **Whether the questions' political costs and the policies' effect curves feel right.** Open since S9 and S11. Since S28 each answer shows what it would do to approval and the Budget before it is given, so the costs can be judged on the sheet | They feel right; costs too small; costs too large; not played enough to say | Answered on the page, 2026-11-30: not played enough to say |
 | 7 | **Anything else from play**: what confused, what pleased, what next | His own words | — |
-| 27 | **Whether the new cost of borrowing is right.** Since S40 up to about 16 points of approval for a rise of 4.5 points of GDP | Feels right; still too gentle; too harsh; not played enough | As built |
 
 ## Before any release
 
@@ -46,6 +45,8 @@ Nothing open here.
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-18 | 27. The new cost of borrowing | It feels right |
+| 2026-12-18 | The arrows after S42 | Not right: "Actuall proper assets not overpolish corporate slop". He asked to see samples first |
 | 2026-12-18 | Where the UK game starts | The June 2017 election, as Conservatives or Labour and a wing, handling Brexit. A set opening result. The 2025 game stays as it is (`docs/S43-PLAN.md`) |
 | 2026-12-18 | Party names | Real names for every party: "we are good on names". This replaces the descriptive names chosen on 2026-11-14. People are invented; no emblems. A lawyer should confirm before a paid release |
 | 2026-12-18 | Whether Brexit can be stopped | Only by a second referendum after a lost deal vote, and very hard: "basically impossible as conservatives" |

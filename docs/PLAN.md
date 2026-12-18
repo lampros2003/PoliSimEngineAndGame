@@ -49,7 +49,7 @@ in `README.md`. Update the status column here as milestones close.
 | S40 Polish: a term with everything on | Done on 2026-12-18 (`docs/S40-PLAN.md`). A term was played with the pledges, cabinet, party and events on, and what it showed was fixed. At the owner's word the opposition was removed, questions come about 17 a term, and reckless borrowing can cost about 16 points of approval. The answers were sized so that random play costs little and careful play gains |
 | S41 Polish: borrowing warning, quiet months | Done on 2026-12-18 (`docs/S41-PLAN.md`). A "Borrowing rising" pennant warns at a rise of 1.5 points of GDP, about a year before "Debt rising fast". Next month runs on through months with nothing to tell and shows them in one report. The Windows test build keeps its `.godot` folder |
 | S42 Sound, arrows, wording | Done on 2026-12-18 (`docs/S42-PLAN.md`). Recorded desk sounds at one loudness in place of synthetic clicks; trend marks and joining lines redrawn as assets; political terms such as "Most affected", "Driven by" and "Core constituency" |
-| S43 The UK from June 2017 | Planned (`docs/S43-PLAN.md`), ten sub-stages. A second model tree for 2017, a choice of Conservatives or Labour and a wing, and Brexit as the centre of the term. First playable after S43.3 |
+| S43 The UK from June 2017 | Planned (`docs/S43-PLAN.md`), ten sub-stages. A second model tree for 2017, a choice of Conservatives or Labour and a wing, and Brexit as the centre of the term. First playable after S43.3. S43.1 done on 2026-12-18: `models/uk2017/`, the 2017 economy and people, every macro total within 0.01% of 2017 and 2018 to 2019 inside the hindcast's bands |
 
 ## Decisions this plan rests on
 
