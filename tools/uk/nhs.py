@@ -19,6 +19,7 @@ change in the list.
 from __future__ import annotations
 
 import csv
+import re
 import datetime
 from pathlib import Path
 
@@ -83,11 +84,12 @@ def table() -> list[dict]:
                 for r in csv.DictReader(handle)]
 
 
-def base() -> dict[str, float]:
-    """2024's monthly flows, the list at the end of it, and the longest list on record."""
-    every = table()
+def base(year: int = YEAR) -> dict[str, float]:
+    """A year's monthly flows (2024's), the list at the end of it, and the longest list on
+    record by then (stage S43.1: another base year sees no later month)."""
+    every = [m for m in table() if m["month"] <= f"{year}-12"]
     by_month = {m["month"]: m for m in every}
-    t = [by_month[f"{YEAR - 1}-12"]] + [by_month[f"{YEAR}-{m:02d}"] for m in range(1, 13)]
+    t = [by_month[f"{year - 1}-12"]] + [by_month[f"{year}-{m:02d}"] for m in range(1, 13)]
     months = t[1:]
     referrals = sum(m["referrals"] for m in months) / 12
     treated = sum(m["treated"] for m in months) / 12
@@ -100,10 +102,12 @@ def base() -> dict[str, float]:
             "change": change, "record": record["waiting"], "record_month": record["month"]}
 
 
-def write() -> str:
+def write(year: int = YEAR) -> str:
     """Returns nhs.toml's text."""
-    b = base()
-    return rules(b["waiting"], b["referrals"], b["treated"], b["removal"], b["record"], b["record_month"])
+    b = base(year)
+    text = rules(b["waiting"], b["referrals"], b["treated"], b["removal"], b["record"], b["record_month"])
+    # Stage S43.1: every year the rules' words name is the base year (the names keep theirs).
+    return text if year == YEAR else re.sub(rf"(?<!_){YEAR}", str(year), text)
 
 
 def rules(waiting: int, referrals: float, treated: float, removal: float, record: int, record_month: str) -> str:

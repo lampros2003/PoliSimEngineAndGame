@@ -78,12 +78,12 @@ def quarter_values(name: str) -> dict[str, float]:
         return {row["period"]: float(row[name]) for row in csv.DictReader(handle) if row[name] != ""}
 
 
-def through_years(values: dict[int, float], x: float, log: bool = False) -> float:
+def through_years(values: dict[int, float], x: float, log: bool = False, first: int = FIRST) -> float:
     """A smooth monthly path through annual figures: each year's figure is placed in the
-    middle of its year (month 5.5, counting January 2005 as 0) and months in between are
+    middle of its year (month 5.5, counting January of `first` as 0) and months in between are
     interpolated, linearly or in logs; beyond the last year the last segment continues.
     Annual figures stepped in every January would jump a whole year's growth at once."""
-    points = sorted((12 * (year - FIRST) + 5.5, value) for year, value in values.items())
+    points = sorted((12 * (year - first) + 5.5, value) for year, value in values.items())
     i = max([k for k in range(len(points) - 1) if points[k][0] <= x] or [0])
     i = min(i, len(points) - 2)
     (x0, y0), (x1, y1) = points[i], points[i + 1]
@@ -340,10 +340,134 @@ def report() -> tuple[str, str]:
     return text, buffer.getvalue()
 
 
+# ---------------------------------------------------------------- stage S43.1: from 2017
+
+# The 2017 model (models/uk2017, people, households and all) run from its base month, the middle
+# of 2017, through 2019 with history's policy, by the method above: spending, benefits, public
+# investment, subsidies, transfers abroad and council tax follow each year's accounts
+# (calibrate.derive), the public services' spending levers together following the public pay
+# bill and purchases; the labour force, exports (through export demand) and the 10 year gilt
+# yield follow the published figures; and the shares the model holds fixed follow them as in
+# run B. Tax rates stay at 2017-18's, uprated with prices, as they nearly were. Bank Rate is the
+# model's own. There is no Brexit in it: the referendum's effects are in the published figures
+# the run follows (investment, imports, the gilt yield), not in the model.
+FROM_2017 = {"base": "2017", "first": 2018, "last": 2019, "lead": 6, "seed": 2017}
+FROM_2017_BANDS = {"gdp": 5.0, "borrowing": 2.0, "unemployment": 1.5}
+
+
+def run_from_2017(model_dir: Path | None = None) -> dict:
+    """The 2017 model's 30 months with history's policy. Returns {"rows", "model", "outturn",
+    "errors"}: monthly rows from the base month, and the years 2018 and 2019 compared as in
+    compare()."""
+    c = FROM_2017
+    base_year, first, last, lead = c["base"], c["first"], c["last"], c["lead"]
+    steps = lead + 12 * (last - first + 1)
+    model = load_model(model_dir or calibrate.model_dir(base_year))
+    data = calibrate.load_data()
+    a = calibrate.pick(calibrate.load_assumptions(base_year), "central")
+    years = range(int(base_year), last + 1)
+    derived = {y: calibrate.derive(str(y), data, a) for y in years}
+    base = derived[int(base_year)]
+    plain = Simulation(model, seed=c["seed"]).run(steps)
+    trend = [1.0] + [row["trend_index"] for row in plain[:-1]]
+    fresh = Simulation(model, seed=c["seed"])
+    S = fresh.rt.S
+    growth, gilt_assumption = S["labour_force_growth"], S["gilt_yield"]
+    defaults = {d.name: d.spec["default"] for d in model.symbols.values() if d.kind == "lever"}
+
+    def path(values: dict[int, float], x: float, log: bool = False) -> float:
+        return through_years(values, x, log, first)
+
+    # Each money lever as a multiple of its 2017 setting, in the year's prices.
+    amounts = {
+        "public_services": {y: float(v.public_pay + v.procurement) for y, v in derived.items()},
+        "benefits_bill": {y: float(v.benefits_other) for y, v in derived.items()},
+        "public_investment_bill": {y: float(v.public_investment) for y, v in derived.items()},
+        "subsidies_bill": {y: float(v.subsidies) for y, v in derived.items()},
+        "transfers_abroad_bill": {y: float(v.other_current) for y, v in derived.items()},
+        "council_tax_bill": {y: float(v.council) for y, v in derived.items()},
+        "benefit_per_unemployed": {y: float(v.benefit_per_unemployed) for y, v in derived.items()},
+    }
+    services = [name for name in defaults if name.startswith("spending_")]
+    shares = {
+        "spending_shift": {y: float(v.income_share - base.income_share) for y, v in derived.items()},
+        "investment_demand": {y: float((v.business_investment / v.private_demand)
+                                       / (base.business_investment / base.private_demand)) for y, v in derived.items()},
+        "import_propensity": {y: float((v.imports / v.private_demand) / (base.imports / base.private_demand))
+                              for y, v in derived.items()},
+        "labour_share": {y: float((v.private_pay / v.private_demand) / (base.private_pay / base.private_demand))
+                         for y, v in derived.items()},
+    }
+    labour_force = {y: float(data[str(y)]["employment"] + data[str(y)]["unemployed"]) * 1000 for y in years}
+    exports = {y: float(data[str(y)]["exports"]) * 1e8 / 12 for y in years}  # pence a month
+    gilts = quarter_values("gilt_yield_10y")
+    sim = Simulation(model, seed=c["seed"])
+    lf_before = sim.rt.S["labour_force"]
+    rows: list[dict] = []
+    for t in range(steps):
+        x = t - lead  # months from January of the first year compared
+        year, month = first + x // 12, x % 12 + 1
+        settings: dict[str, object] = {}
+        for name, values in amounts.items():
+            ratio = path(values, x) / values[int(base_year)] / trend[t]
+            if name == "public_services":
+                settings.update({k: round(defaults[k] * ratio) for k in services})
+            elif name == "benefit_per_unemployed":
+                settings[name] = round(float(defaults[name]) * ratio, 2)
+            else:
+                settings[name] = round(defaults[name] * ratio)
+        settings.update({name: path(values, x) for name, values in shares.items()})
+        # Exports follow the published figures: demand is what the plain run lacked.
+        settings["export_demand"] = path(exports, x) / plain[t]["exports"]
+        settings["labour_force_shock"] = path(labour_force, x + 0.5, log=True) / lf_before - 1.0 - growth
+        lf_before = lf_before * (1.0 + growth + settings["labour_force_shock"])
+        settings["gilt_yield_shift"] = gilts[f"{year} Q{(month - 1) // 3 + 1}"] / 100 - gilt_assumption
+        sim.commands[t] = settings
+        rows.append(sim.step())
+    model_years = {}
+    for year in range(first, last + 1):
+        months = rows[lead + 12 * (year - first): lead + 12 * (year - first + 1)]
+        model_years[year] = {
+            "gdp": sum(r["gdp"] for r in months) / 1e8,
+            "borrowing": -sum(r["budget_balance"] for r in months) / 1e8,
+            "unemployment": sum(r["unemployment_rate"] for r in months) / 12 * 100,
+            "debt": months[-1]["public_debt"] / 1e8,
+        }
+    actual = {year: {"gdp": float(data[str(year)]["gdp"]), "borrowing": float(-data[str(year)]["ps_net_borrowing"]),
+                     "unemployment": float(data[str(year)]["unemployment_rate"]),
+                     "debt": float(data[str(year)]["ps_net_debt"]) * 1000} for year in model_years}
+    errors = {year: {"gdp": (m["gdp"] / actual[year]["gdp"] - 1) * 100,
+                     "borrowing": (m["borrowing"] / m["gdp"] - actual[year]["borrowing"] / actual[year]["gdp"]) * 100,
+                     "unemployment": m["unemployment"] - actual[year]["unemployment"],
+                     "debt": (m["debt"] / m["gdp"] - actual[year]["debt"] / actual[year]["gdp"]) * 100}
+              for year, m in model_years.items()}
+    return {"rows": rows, "model": model_years, "outturn": actual, "errors": errors}
+
+
+def from_2017_table(result: dict) -> list[str]:
+    lines = ["| Year | GDP £bn, model | outturn | error % | borrowing % GDP, model | outturn | "
+             "unemployment %, model | outturn | debt % GDP, model | outturn |",
+             "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for year, m in result["model"].items():
+        o, e = result["outturn"][year], result["errors"][year]
+        lines.append(f"| {year} | {m['gdp'] / 1000:,.0f} | {o['gdp'] / 1000:,.0f} | {e['gdp']:+.1f} | "
+                     f"{m['borrowing'] / m['gdp'] * 100:.1f} | {o['borrowing'] / o['gdp'] * 100:.1f} | "
+                     f"{m['unemployment']:.1f} | {o['unemployment']:.1f} | {m['debt'] / m['gdp'] * 100:.0f} | "
+                     f"{o['debt'] / o['gdp'] * 100:.0f} |")
+    return lines
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--check", action="store_true", help="fail if the committed results differ")
+    parser.add_argument("--from-2017", action="store_true",
+                        help="stage S43.1: run the 2017 model through 2019 with history's policy and print the table")
     args = parser.parse_args()
+    if args.from_2017:
+        result = run_from_2017()
+        print("\n".join(from_2017_table(result)))
+        print("Bank Rate, % (months 1 to 30): " + " ".join(f"{r['bank_rate'] * 100:.2f}" for r in result["rows"]))
+        return 0
     text, table_csv = report()
     files = {OUT / "REPORT.md": text, OUT / "results.csv": table_csv}
     if args.check:

@@ -1,0 +1,10 @@
+# The 2017 model run on its own from its base month, the middle of 2017, with every policy
+# at its 2017 setting. For the tests and the recorded hashes; not a scenario to play (it has
+# no [play] table, so the start screen does not list it). The playable 2017 scenarios come
+# with the 2017 Parliament (docs/S43-PLAN.md, S43.2).
+
+[scenario]
+model = ".."
+seed = 2017
+steps = 30
+preset = "central"

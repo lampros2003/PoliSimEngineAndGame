@@ -532,3 +532,83 @@ lever is new modelling.
 Built: a played term on each side with the tour driver; fixes from what it shows.
 
 Checks: the S37 and S40 play-through method; cold readers.
+
+## S43.1, as built
+
+### What was built
+
+- `models/uk2017/`: the whole model with base year 2017, written by the same generators as
+  `models/uk`. A plain scenario (`scenarios/base.toml`, seed 2017, no play table) and its golden
+  (`golden/base.hashes.csv`, 24 months). A short `README.md`.
+- `tools/uk/years/2017.toml`: what differs in 2017. A few assumptions (mortgage stock, the gilt
+  yield presets) and edits to the written files. Each edit's old text must occur once, or the
+  generator stops. There is no such file for 2024, so `models/uk/` is byte for byte as before.
+- `calibrate.py`: `--base-year 2017` writes the people blocks for 2017 (the gate is lifted for
+  years with their own population and households). It reads the year's table and applies its
+  edits. The mods (cabinet, party, events) are written for 2024 only.
+- `population.py --year 2017`: mid-2017 people, births, deaths and migration from ONS's
+  detailed series 2011 to 2024 (one download), and the life table 2015-17. Its mid-2024 column
+  matches the committed 2024 population in all 2,184 cells.
+- `regions.py --year 2017`: people in work by region from the Annual Population Survey, 2017.
+- `households.py --targets 2017` and `--carry-back 2017`: 2017's household targets, and the 2024
+  records carried back (pay by average weekly earnings 505/694, pensions by the new State
+  Pension 159.55/221.20, weights raked from 2024's in 5 steps; largest target error 0.033%).
+- `make_rules.py --year 2017`: one table of rules per year. 2017-18's personal allowance,
+  bands, Scottish rates, National Insurance, Child Benefit and Universal Credit amounts.
+- `nhs.py`: the waiting list record up to the base year.
+- `hindcast.py --from-2017`: 30 months from July 2017 with history's policy, compared with 2018
+  and 2019.
+- Tests: `tests/test_uk2017.py` (13 tests, about 3 seconds), run with `test_uk` in
+  `tools/run_tests.py`. `tests/test_generated.py` now regenerates the 2017 rules, households and
+  tree and checks they match.
+
+### How it differs from the plan, and why
+
+- The `*_2024` names were kept. Renaming them to `*_start` would change the 2024 tree's files
+  and goldens. In the 2017 tree they hold the 2017 values.
+- `calendar_month` and `start_month` are added in the 2017 tree only, for the same reason. The
+  base month is July 2017.
+- The means test is labelled "Means-tested benefits" at Universal Credit's 2017-18 amounts. It
+  is not scaled to the legacy benefits' spending. The benefits bill carries the remainder, as in
+  2024.
+- Politics is a stand-in: the 2024 Parliament and voters, refitted on the 2017 households.
+  S43.2 replaces it. Pledges, dilemmas, scandals, beliefs and group laws are 2025's.
+- The Bank Rate rule's neutral rate solves to about 0.1%, not a negative rate. The model's
+  first-month inflation is 2.0%, near the goal, so the neutral rate is close to Bank Rate.
+
+### Measured
+
+The base month against 2017, £ million a year: GDP 2,102,408 (published 2,102,410), income
+tax 189,372 (189,372), National Insurance 130,449 (130,449), receipts 779,817 (779,818),
+borrowing 56,172 (56,174). Every macro total is within 0.01%. Unemployment 4.40% (4.4%).
+Population 65,964,292. Households 27.23 million.
+
+Calibration: the National Insurance scale is 0.920 (0.982 for 2024). The rate on other income
+is 0.106 (0.100 for 2024). The households' own income tax is 76% of the published total.
+
+Bank Rate over the first 24 months, %: 0.25 0.24 0.21 0.19 0.18 0.17 0.15 0.15 0.14 0.13 0.13
+0.12 0.12 0.12 0.11 0.11 0.11 0.11 0.11 0.11 0.10 0.10 0.10 0.10. There is no cut at once. It
+reaches the floor in month 21. In fact it rose to 0.5% and then 0.75%.
+
+History's policy from 2017:
+
+| Year | GDP error | Borrowing % GDP, model / outturn | Unemployment %, model / outturn | Debt % GDP, model / outturn |
+|---|---:|---|---|---|
+| 2018 | -0.3% | 2.4 / 2.4 | 4.5 / 4.1 | 84 / 83 |
+| 2019 | -0.8% | 2.3 / 2.2 | 4.5 / 3.8 | 84 / 81 |
+
+All inside the bands (GDP 5%, borrowing 2 points, unemployment 1.5 points).
+
+### Carried back
+
+The household records, the input-output tables, trade shares, the split of spending by
+function, emissions, jobs by industry, segments and group shares, politics, and a few policy
+settings (the electric car grant, childcare, winter fuel, strike and trade union law, onshore
+wind). Many starting values in `tools/uk/years/2017.toml` are marked "remembered" and are not
+yet checked against the publisher. S43.7 replaces the carried-back data.
+
+### Verified
+
+2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (366, 1 skipped),
+9 goldens the same, the client built, 40 client checks. `perf_check` failed once in the full run
+and passed twice alone; this stage changes nothing in the client.
