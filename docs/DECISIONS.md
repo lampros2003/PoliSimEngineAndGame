@@ -39,19 +39,17 @@ nothing.
 
 ## Asked in the session, not on the page
 
-- 23. Decided in stage S40: the owner chose a higher cap on the borrowing penalty. Up to two
-  points of output above the election's level it costs what it did (about 7 points of approval at
-  most); past that it grows, to about 16 points at four and a half.
-- 24. Decided in stage S40: the owner chose fewer questions, about one month in three or four
-  (about 17 a term). It was (`docs/S38-PLAN.md`): about two months in three, 30 to 42
-  a term. Fewer or more is one parameter set.
-- 25. Decided in stage S40: the owner had the opposition of stage S39 taken out as needlessly
-  complex. Its look-ahead rule stays.
+Nothing open here.
 
 ## Settled
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-18 | 25. The opposition of stage S39 | Removed: "we will remove opposition for now needless complexity". Done in S40; the look-ahead rule stays |
+| 2026-12-18 | 24. How often questions come | Fewer: "about every 4 months maybe more". Built in S40 as about 17 a term, one month in three or four (`docs/S40-PLAN.md`) |
+| 2026-12-18 | 23. The cap on the borrowing penalty | Higher: "It should be able to sink a government", and realistic. Built in S40: as before up to 2 points of GDP above the election's level, then growing to about 16 points of approval at 4.5 |
+| 2026-12-18 | Whether the party's base feels right | It feels right |
+| 2026-12-18 | What comes after S40 | More polish |
 | 2026-12-17 | 21. What "core voter base" should mean | A mix: each party has base groups, and your own party holds you to its beliefs, as with the unions and New Labour. Stage S36 (`docs/S36-PLAN.md`) |
 | 2026-12-17 | 22. Whether the cabinet feels right | It feels right |
 | 2026-12-17 | What to build after the cabinet | Polish what is there, after S36 |

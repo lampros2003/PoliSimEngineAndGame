@@ -46,6 +46,7 @@ in `README.md`. Update the status column here as milestones close.
 | S37 Polish, a whole term played | Done on 2026-12-17 (`docs/S37-PLAN.md`). A driver plays a term and photographs it. Fixed: the strip's order, an empty post's prompt, wrong figures on questions before an election, the policy card's price, report lines. Approval's causes are named on screen, and the penalty for borrowing is capped |
 | S38 More questions and events | Done on 2026-12-18 (`docs/S38-PLAN.md`). 29 new questions in a mod: cabinet, party, pledge reviews, openings, the country. About two months in three bring one, and no month brings three. The question sheet shows what each answer itself does |
 | S39 An opposition that acts | Done on 2026-12-18 (`docs/S39-PLAN.md`). A named Leader of the Opposition runs one campaign at a time on a figure that has got worse. It costs approval while the figure stays worse, and three new questions come from it. A look-ahead no longer shows how a roll will fall. Taken out in S40 at the owner's word, as needlessly complex; the look-ahead rule stays |
+| S40 Polish: a term with everything on | Done on 2026-12-18 (`docs/S40-PLAN.md`). A term was played with the pledges, cabinet, party and events on, and what it showed was fixed. At the owner's word the opposition was removed, questions come about 17 a term, and reckless borrowing can cost about 16 points of approval. The answers were sized so that random play costs little and careful play gains |
 
 ## Decisions this plan rests on
 
