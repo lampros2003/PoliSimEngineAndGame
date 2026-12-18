@@ -1,22 +1,25 @@
 # Sounds
 
-The interface sounds in this folder are from Kenney's "Interface Sounds" pack (version 1.0,
-www.kenney.nl, https://kenney.nl/assets/interface-sounds), released under Creative Commons
-Zero (CC0, http://creativecommons.org/publicdomain/zero/1.0/). Only the files used are kept,
-under their names in the pack:
+Stage S42: the interface sounds are recordings of paper, wood and bells, all released under
+Creative Commons Zero (CC0, http://creativecommons.org/publicdomain/zero/1.0/). Credit is not
+required; it is given here. Each file below was made from its source by trimming the silence,
+mixing to mono, a gentle low-pass (5 to 9 kHz) and a high-pass at 60 Hz, a 5 ms fade in and a
+short fade out, and setting its level (every event at about −20 dB RMS over its loud part, the
+slider's taps at about −25 dB, peaks at −1 dB or under), then saving as Ogg Vorbis.
 
-| File | Played when |
-|---|---|
-| tick_002.ogg | the pointer comes onto a node of the board |
-| open_001.ogg | a popup or sheet opens |
-| close_001.ogg | a popup or sheet closes |
-| click_002.ogg | a slider or field is changed |
-| confirmation_001.ogg | a bill is put forward |
-| back_001.ogg | a bill is withdrawn |
-| pluck_001.ogg | a month has run |
-| error_004.ogg | a bill is refused or voted down |
-| question_001.ogg | a question is put to the government |
-| bong_001.ogg | an election |
+| File | Source file | Pack | Author | Address | Played when |
+|---|---|---|---|---|---|
+| paper_open.ogg | card-slide-1.ogg | Casino Audio (1.1) | Kenney (kenney.nl) | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | a popup or sheet opens |
+| paper_close.ogg | card-place-1.ogg | Casino Audio (1.1) | Kenney (kenney.nl) | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | a popup or sheet closes |
+| tap_1.ogg | wood_hit_05.ogg | 100 CC0 metal and wood SFX | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | a slider or field is changed (one of three, at random) |
+| tap_2.ogg | wood_hit_07.ogg | 100 CC0 metal and wood SFX | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | a slider or field is changed (one of three, at random) |
+| tap_3.ogg | wood_hit_09.ogg | 100 CC0 metal and wood SFX | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | a slider or field is changed (one of three, at random) |
+| gavel.ogg | wood_hammer_02.ogg | 100 CC0 metal and wood SFX | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | a bill is put forward |
+| file_close.ogg | bookClose.ogg | RPG Audio | Kenney (kenney.nl) | https://opengameart.org/content/50-rpg-sound-effects | a bill is withdrawn |
+| page_turn.ogg | book_flip.5.ogg | 10 book page flips | StarNinjas | https://opengameart.org/content/10-book-page-flips | a month has run |
+| thud.ogg | hit_04.ogg | 100 CC0 SFX | rubberduck | https://opengameart.org/content/100-cc0-sfx | a bill is refused or voted down; a month with a setback |
+| bell_ring.ogg | bell_ding1.wav | Bell dings/chimes | PWL | https://opengameart.org/content/bell-dingschimes | a question is put to the government |
+| bell_low.ogg | bell.wav | Correct bell | Fupi | https://opengameart.org/content/correct-bell | an election |
 
 ## Music
 

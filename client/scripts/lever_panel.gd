@@ -108,8 +108,8 @@ var _year_rows: GridContainer
 var _group_title: Label
 var _group_rows: GridContainer
 var _figure_title: Label
-## Stage S30: "Groups now": the groups the law moves most while it stands away from 2024.
-const GROUPS_NOW := "Groups now"
+## Stage S30: "Most affected now": the groups the law moves most while it stands away from 2024.
+const GROUPS_NOW := "Most affected now"
 const GROUPS_NOW_MOST := 5
 ## Stage S30: the tables' name and figure columns, as a group card's (group_card.gd NAME_WIDTH,
 ## FIGURE_WIDTH), so a card beside the board's centre keeps its rows.
@@ -117,7 +117,7 @@ const NAME_COLUMN := 224.0
 const FIGURE_COLUMN := 88.0
 var _now: VBoxContainer
 var _now_rows: GridContainer
-## For the checks: the rows of "Groups now" as shown, [label, points as a fraction]; [] when none.
+## For the checks: the rows of "Most affected now" as shown, [label, points as a fraction]; [] when none.
 var groups_now: Array = []
 
 
@@ -667,13 +667,13 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	_year.add_child(_year_note)
 	# Stage S19: the groups of voters first (what decides an election is not left under the
 	# card's edge on a small screen), then the figures.
-	_group_title = Palette.caps("The groups it moves most")
+	_group_title = Palette.caps("Groups most affected")
 	_group_title.visible = false
 	_year.add_child(_group_title)
 	_group_rows = _table()
 	_year.add_child(_group_rows)
 	# Stage S22: "statistics", the one name search, the key and a popup's kind give them.
-	_figure_title = Palette.caps("The statistics it moves most")
+	_figure_title = Palette.caps("Statistics most affected")
 	_figure_title.visible = false
 	_year.add_child(_figure_title)
 	_year_rows = _table()

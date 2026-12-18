@@ -3260,7 +3260,7 @@ expr = "select(events_force > 0, events_force == 29 and not events_builder_bust_
 # ---------------------------------------------------------------- what the answers did, together
 
 [var.events_party_now]
-label = "Your answers"
+label = "Your decisions"
 doc = "What the answers given this month did to your party's standing"
 type = "real"
 unit = "1"

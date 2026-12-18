@@ -966,7 +966,7 @@ func _show_bases() -> void:
 	var bases: Dictionary = party.get("bases", {})
 	_bases.visible = not bases.is_empty() and not _rows.is_empty()
 	if _bases.visible:
-		_bases.add_child(Palette.caps("Base groups"))
+		_bases.add_child(Palette.caps("Core constituencies"))
 		_bases.add_child(Control.new())
 		for i in _rows.size():
 			if not bases.has(i) or not (_rows[i]["swatch"] as Control).visible:

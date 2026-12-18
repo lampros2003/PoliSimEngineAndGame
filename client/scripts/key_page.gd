@@ -81,7 +81,7 @@ func build(board: Web) -> void:
 		[_situation("good", "Boom"), "Good"],
 		[_situation("bad", "Recession"), "Bad"],
 		[_flag("ask", "Decide"), "A question waiting"],
-		[_flag("answer", "Your answer"), "A question answered"],
+		[_flag("answer", "Your decision"), "A question answered"],
 	])
 	if board.rings_plain:
 		_section(1, "Statistics", 48.0, [

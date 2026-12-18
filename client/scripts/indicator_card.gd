@@ -154,7 +154,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	trace.fmt = fmt
 	trace.entries = entries
 	trace.subject = label
-	_why = Palette.fold("Why it moved last month", trace, true)
+	_why = Palette.fold("Behind last month's change", trace, true)
 	_why.visible = false
 	add_child(_why)
 	trace.changed.connect(_show_why)
@@ -178,7 +178,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 		_movers.add_theme_constant_override("separation", 4)
 		_list_movers(movers.slice(0, 6))
 		# Stage S31: its rows enter the tree when it is first opened.
-		add_child(Palette.fold("What moves it most", _movers, false, true))
+		add_child(Palette.fold("Driven by", _movers, false, true))
 	if _compare != null:
 		_compare.item_selected.connect(func(i: int) -> void:
 			if i > 0:
@@ -441,16 +441,16 @@ func set_see_also(items: Array) -> void:
 
 
 ## Stage S19: what stands before a situation's statistic: it set the situation off only if the
-## situation holds ("Not in force" stood over "Set off by Growth −0.4%").
+## situation holds ("Not in force" stood over "Triggered by Growth −0.4%").
 func _set_off_words() -> String:
-	return "Set off by" if _on else "Depends on"
+	return "Triggered by" if _on else "Depends on"
 
 
 ## For the checks: the labels "See also" lists.
 var see_also: Array = []
 
 
-## For the checks: the "Set off by" line's words, or "".
+## For the checks: the "Triggered by" line's words, or "".
 var set_off_text := ""
 ## Stage S15.1: true for a situation's popup; `since` says from when (set by the screen).
 var situation := false

@@ -1,20 +1,31 @@
 extends RefCounted
-## Stage S13.6: the interface's few sounds, quiet and short (client/sounds, Kenney's
-## "Interface Sounds", CC0). One player per sound, made the first time it is wanted; the
-## pointer's tick and a slider's click are rate-limited so sweeping the board or dragging
-## does not rattle. Nothing plays, and no player is made, without a display (headless runs)
-## or with the sound off. On or off and the volume are kept in user://settings.cfg.
+## Stage S13.6: the interface's few sounds, quiet and short. One player per sound, made the
+## first time it is wanted; a slider's click is rate-limited so dragging does not rattle.
+## Nothing plays, and no player is made, without a display (headless runs) or with the sound
+## off. On or off and the volume are kept in user://settings.cfg.
 ## Stage S32: music, one quiet piece looped low under the interface's sounds ("Waiting II" by
 ## Kistol, CC0; client/sounds/CREDITS.md). It follows the sound's volume, has its own on or off
 ## (the Menu's "Music"), and fades in when it starts.
+## Stage S42: sounds of a desk: paper, wood, a gavel and two bells, all recorded and CC0
+## (client/sounds/CREDITS.md). Each file is trimmed, mono and levelled, so the loudness lives
+## in the files: every event at one level, the slider's tap a few dB under it. Pointing at the
+## board makes no sound. tests/feel_check.gd measures every file against the bands below.
 
-const FILES := {"tick": "tick_002", "open": "open_001", "close": "close_001", "change": "click_002",
-	"bill": "confirmation_001", "withdraw": "back_001", "month": "pluck_001", "notice": "error_004",
-	"question": "question_001", "election": "bong_001"}
-## Each sound's level against the others: the tick, heard most, is the softest.
-const LEVEL := {"tick": 0.35, "change": 0.5, "open": 0.6, "close": 0.5}
+## Each sound and its file or files in res://sounds (several: one is picked at random each time).
+const FILES := {"open": ["paper_open"], "close": ["paper_close"], "change": ["tap_1", "tap_2", "tap_3"],
+	"bill": ["gavel"], "withdraw": ["file_close"], "month": ["page_turn"], "notice": ["thud"],
+	"question": ["bell_ring"], "election": ["bell_low"]}
+## Stage S42: the sounds heard most vary a little in pitch each time (1.04: about 4% up or down),
+## so a run of them does not tire the ear.
+const PITCH := {"change": 1.04, "month": 1.03}
+## Stage S42: what each sound's file must measure, for the check: the longest it may sound, in
+## milliseconds, and its loudness (the RMS of its loud part, dB under full scale) as low and high.
+const LONGEST := {"change": 250, "election": 2500}
+const LONGEST_REST := 600
+const LOUDNESS := {"change": [-27.0, -23.0]}
+const LOUDNESS_REST := [-22.0, -19.0]
 ## The least time between two plays of a sound, in milliseconds.
-const GAP := {"tick": 110, "change": 90}
+const GAP := {"change": 90}
 const SETTINGS := "user://settings.cfg"
 const Settings := preload("res://scripts/settings.gd")
 
@@ -116,11 +127,29 @@ static func play(name: String) -> void:
 	var player: AudioStreamPlayer = _players.get(name)
 	if player == null or not is_instance_valid(player):
 		player = AudioStreamPlayer.new()
-		player.stream = load("res://sounds/%s.ogg" % FILES[name])
+		player.stream = stream(name)
 		tree.root.add_child(player)
 		_players[name] = player
-	player.volume_db = linear_to_db(volume * float(LEVEL.get(name, 0.8)))
+	player.volume_db = linear_to_db(volume)
 	player.play()
+
+
+## Stage S42: the stream a sound plays: its file, or a randomizer over its files that varies
+## the pitch where PITCH says. Also used by the check, which measures each file.
+static func stream(name: String) -> AudioStream:
+	var files: Array = FILES[name]
+	if files.size() == 1 and not PITCH.has(name):
+		return load(path(files[0]))
+	var pick := AudioStreamRandomizer.new()
+	pick.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS if files.size() > 2 else AudioStreamRandomizer.PLAYBACK_RANDOM
+	pick.random_pitch = float(PITCH.get(name, 1.0))
+	for i in files.size():
+		pick.add_stream(i, load(path(files[i])))
+	return pick
+
+
+static func path(file: String) -> String:
+	return "res://sounds/%s.ogg" % file
 
 
 ## For the checks: how many players exist (none in a headless run, the music's among them).

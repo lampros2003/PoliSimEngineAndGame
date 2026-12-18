@@ -36,7 +36,7 @@ unit = "1"
 value = 0.15
 
 [param.party_approval_weight]
-doc = "Standing for each point of approval gained or lost since the game began (a base group's counts twice)"
+doc = "Standing for each point of approval gained or lost since the game began (a core constituency group's counts twice)"
 type = "real"
 unit = "1"
 value = 1.0
@@ -102,13 +102,13 @@ unit = "1"
 value = 0.33
 
 [param.party_funds_most]
-doc = "The most the base's approval adds to or takes from the political capital earned each month, as a share"
+doc = "The most the core constituency's approval adds to or takes from the political capital earned each month, as a share"
 type = "real"
 unit = "1"
 value = 0.15
 
 [param.party_funds_full]
-doc = "Points of approval the base must gain or lose for the whole of that"
+doc = "Points of approval the core constituency must gain or lose for the whole of that"
 type = "real"
 unit = "1"
 value = 5.0
@@ -445,7 +445,7 @@ dims = ["bloc"]
 expr = "select(coord(bloc) == 0, party_place_centre_left_nation, select(coord(bloc) == 1, party_place_centre_right_nation, select(coord(bloc) == 2, party_place_liberal_nation, select(coord(bloc) == 3, party_place_populist_right_nation, select(coord(bloc) == 4, party_place_green_nation, select(coord(bloc) == 5, party_place_scottish_nationalist_nation, select(coord(bloc) == 6, party_place_welsh_nationalist_nation, select(coord(bloc) == 7, party_place_northern_ireland_nation, party_place_other_nation))))))))"
 
 [var.party_bases]
-doc = "Whose base each group is: the sum of 2 to the power of each such party's place in the list of blocs"
+doc = "Whose core constituency each group is in: the sum of 2 to the power of each such party's place in the list of blocs"
 type = "int"
 unit = "1"
 phase = "politics"
@@ -517,8 +517,8 @@ phase = "politics"
 expr = "1.0 * party_month_most"
 
 [var.party_base]
-label = "Base"
-doc = "Whether each group is one of each party's base groups"
+label = "Core constituency"
+doc = "Whether each group is part of each party's core constituency"
 type = "bool"
 unit = "1"
 phase = "politics"
@@ -555,8 +555,8 @@ dims = ["group"]
 expr = "select(party_approval_start < 0.0, 0.0, 100.0 * (group_approval - party_approval_start))"
 
 [var.party_base_change]
-label = "Your base's approval since the start"
-doc = "Your base groups' approval now less in the first month, in points, on average"
+label = "Core constituency approval since the start"
+doc = "Your core constituency's approval now less in the first month, in points, on average"
 type = "real"
 unit = "1"
 plain = true
@@ -693,7 +693,7 @@ phase = "politics"
 expr = "party_pace * (party_level - party_standing)"
 
 [var.party_raw_base]
-doc = "What each of your base groups' approval since the start does, before the cap"
+doc = "What the approval of each group in your core constituency since the start does, before the cap"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -757,7 +757,7 @@ expr = "select(party_begun, party_scale * party_raw_level, 0.0)"
 
 [var.party_part_base_trade_unionists]
 label = "Trade unionists"
-doc = "What trade unionists' approval since the start did to standing this month (one of your base groups)"
+doc = "What trade unionists' approval since the start did to standing this month (part of your core constituency)"
 type = "real"
 unit = "1"
 plain = true
@@ -766,7 +766,7 @@ expr = "select(party_begun, party_scale * party_raw_base[group: trade_unionists]
 
 [var.party_part_base_public_sector]
 label = "Public sector workers"
-doc = "What public sector workers' approval since the start did to standing this month (one of your base groups)"
+doc = "What public sector workers' approval since the start did to standing this month (part of your core constituency)"
 type = "real"
 unit = "1"
 plain = true
@@ -1671,8 +1671,8 @@ expr = "party_rebels_per_move * 13.999999996267176"
 # ---------------------------------------------------------------- money
 
 [var.party_funds]
-label = "From your base"
-doc = "What your base's approval adds to the political capital earned this month (below 0: takes away)"
+label = "From your core constituency"
+doc = "What your core constituency's approval adds to the political capital earned this month (below 0: takes away)"
 type = "real"
 unit = "1"
 plain = true

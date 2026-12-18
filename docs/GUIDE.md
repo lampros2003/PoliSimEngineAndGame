@@ -104,15 +104,16 @@ NHS waiting list to the waiting list, A wave of strikes to Days lost to strikes,
 Rents rising fast to Rents, and so on. While one lasts, its statistic wears a small pennant. Clicking the
 situation's pennant on the strip (or its line in the month's report, or finding it by
 search) lights its statistic with a yellow ring and opens the situation's own popup: in
-force since when, and **Set off by**, the statistic as it stands now, which opens that
+force since when, and **Triggered by**, the statistic as it stands now, which opens that
 statistic's popup.
 
 **Pointing** at a node dims the rest and draws its links. A policy's links run to the
 indicators and groups it moves most; an indicator's or a group's run back from the policies
 that move it most. A link is green where the effect is good for what it reaches (for a
 group, approval up), red where it is bad, and blue where neither can be said; a + or − by
-the arrowhead says whether it rises or falls, and a thicker, faster-flowing line is a
-stronger effect. The links are not drawn from a diagram: each policy is nudged by one step,
+the arrowhead says whether it rises or falls, and a faster-flowing line is a stronger
+effect. Every link is drawn in one weight, ends a little short of the node it reaches, and
+curves around the names of the lit nodes where it can. The links are not drawn from a diagram: each policy is nudged by one step,
 the model is run twelve months ahead, and the links are what moved. That table is measured
 again after each month, starting with the policy under the pointer; meanwhile the last
 month's links stay, and a node not yet measured shows its name and detail and has its
@@ -121,7 +122,7 @@ game has its links at once, from the table kept in the save. Only the strongest 
 up to seven indicators for a policy, and always the budget balance if the policy moves it.
 A line from a policy to a group is drawn only while the law stands away from its 2024
 setting or has a change waiting; a law you have not touched has no line to any group.
-A thicker line means more points of the group's approval, and at most five groups are
+A faster-flowing line means more points of the group's approval, and at most five groups are
 shown, the same five the policy's card lists.
 
 **The key** ("?" on the top bar, or K, or **Menu**, then **The key**) is one page on what
@@ -176,7 +177,8 @@ Under the controls a chart shows the policy's history with your changes marked. 
 move a control, **In a year** takes its place: the game is run twelve months ahead with
 your waiting change and without it, and the table lists the difference. It starts with the
 budget balance, then up to three lines of the budget and up to six indicators, whichever
-move most for their size, then the five groups whose approval it moves most. Bars are
+move most for their size, then **Groups most affected**, the five whose approval it moves most, and **Statistics most
+affected**. Bars are
 solid green where the change is for the better and hollow red where it is for the worse. Click any row
 to open that indicator or group. While the forecast works, the last figures stay, greyed,
 marked "measuring".
@@ -230,12 +232,12 @@ which most of them are.
 ## Indicators and why they moved
 
 Click an indicator to open its popup. It shows the figure large with last month's change; its
-history, with a menu to lay one more indicator of the same unit over it; **Why it moved last
-month**, which lists what the figure is made of and how much each input moved it (click an
+history, with a menu to lay one more indicator of the same unit over it; **Behind last month's
+change**, which lists what the figure is made of and how much each input moved it (click an
 input to follow it, **Back** returns); **Who gains, who loses**, the breakdowns the
 scenario gives (poverty by group; pay by industry; each public service; and, in the popups
 of Household income and Jobs, net income by income tenth, household type and region, and
-jobs by industry); and **What moves it most**, the policies that move it, each opening its
+jobs by industry); and **Driven by**, the policies that move it most, each opening its
 own popup. The explanation is available from the second month of a game.
 
 The figures on the top bar open the same popups, and so does every line of the Budget.
@@ -266,10 +268,10 @@ Homes' emissions (emissions). It added twelve:
 ## The people
 
 Click a group to meet it. Its popup shows its approval and the month's change, its history
-against the country's, its share of the electorate as a hundred figures. **What is moving
-them** lists what is pulling on its approval, strongest first, each with a bar and its
+against the country's, its share of the electorate as a hundred figures. **Driven
+by** lists what is pulling on its approval, strongest first, each with a bar and its
 figure in points of approval: the laws you have moved from their 2024 setting (each a link to
-its card), your answers to questions, and the other drivers of its vote (their incomes, jobs
+its card), your decisions on questions, and the other drivers of its vote (their incomes, jobs
 where they live, prices and time in office, public services and the climate, the public
 finances, and rents, bills, pay and farm incomes). A law weighs on a group only by how far you
 have moved it from its 2024 setting, and for as long as it stays there; put back, it weighs
@@ -321,8 +323,8 @@ spending line, or a step of a level policy):
 In the model the liberals also dislike a move toward the nation, and motorists a greener
 one. Every policy is tagged for the stances it moves. A stance moves support from one side to
 the other: the country as a whole barely moves, but the groups at its ends do. A belief group's
-popup says which stance it reads and where the government stands on it, and opens on **What
-is moving them**. The figures are judgements, kept small on purpose: a larger effect made
+popup says which stance it reads and where the government stands on it, and opens on **Driven
+by**. The figures are judgements, kept small on purpose: a larger effect made
 law and order a winning strategy on its own.
 
 ## The Cabinet
@@ -361,15 +363,15 @@ restless. A scenario without a cabinet (Valmora) shows no button.
 
 ## Your party
 
-In a UK game your own party has a say. Its **base groups** stand behind it (for the centre-left,
+In a UK game your own party has a say. Its **core constituency** stands behind it (for the centre-left,
 trade unionists and public sector workers; Parliament lists every party's), and it has a fixed
 place on each belief. Parliament shows it under the government's figures: **Your party**, its standing with you on
-a gauge from 0 to 100, last month's move, and the base groups with their approval and its change
+a gauge from 0 to 100, last month's move, and the core constituency's groups with their approval and its change
 since the start. On each scale of **Where the government stands** a ring in your party's colour
 marks its place; where your laws stand further from it than the 2024 laws did, the stretch between
-is shaded red. A base group's card wears a tag ("Centre-left base").
+is shaded red. A card of a group in it wears a tag ("Centre-left core constituency").
 
-- **Standing** moves each month, by 15 at most. Your base groups' approval counts twice; laws
+- **Standing** moves each month, by 15 at most. Your core constituency's approval counts twice; laws
   that leave the party's places cost standing, and a minister who resigns costs 5. The month's
   report names what moved it ("Your laws: State or market −6"). While a bill waits, the policy's
   card shows what it does to standing next month, first on its line ("Party −4", the ministers'
@@ -377,9 +379,9 @@ is shaded red. A base group's card wears a tag ("Centre-left base").
 - **Rebels.** Below 80, some of your own MPs vote against a bill that leaves the party's place,
   at most a third of them. The card shows them on the vote line ("✓ 615–35 · 18 rebels"); enough
   of them can vote a bill down ("✕ 310–340 · 118 rebels").
-- **Money.** A base that likes you adds up to 15% to the political capital you earn each month,
-  and one that does not takes as much away. The month's report says so ("your base −0.1"), and
-  names what answers to questions cost ("your answer −10.0").
+- **Money.** A core constituency that likes you adds up to 15% to the political capital you earn each month,
+  and one that does not takes as much away. The month's report says so ("your core constituency −0.1"), and
+  names what decisions on questions cost ("your decision −10.0").
 - **A challenge.** Below 30, the strip warns "Leadership challenge in 3 months". If standing is
   still below the line when the months run out, the party challenges you. Give the unions a pay
   rise (3% for good, about £9bn a year; standing +30), face the vote (the sheet gives the chance
@@ -480,8 +482,9 @@ When the months you played have something to tell (a bill passed, voted down or 
 want of capital, a policy come into force, a situation begun or ended, an election, a
 question answered), the **month's report** opens as a window over the board, under the
 date: those, and the four figures that moved most against their own usual movement. It reads
-from the top by importance: the election and approval first, then your bills and answers, your
-pledges, the party and the cabinet, situations, political capital, and what moved most. Several
+from the top by importance: the election and approval first, then your bills and decisions,
+your pledges, the party and the cabinet, situations, political capital, and **Most affected**.
+A run cut short by a question opens on **Awaiting your decision**. Several
 months played at once give one report. Click a line to open its popup. The report stays
 until you close it (Close, Esc, a line clicked, or the next month); a click on the date in
 the top bar brings it back. An ordinary month opens no report: one line under the date says
@@ -492,7 +495,7 @@ refused) use the same line; a problem stays there, in red, until clicked.
 
 Sometimes the government must decide: a strike, a crisis. A sheet puts the question with
 two or more answers. Each answer says what it does, and beside it are its figures. The first
-row, muted, is **Whatever you choose**: where approval and the other figures go by the month the
+row, muted, is **Regardless**: where approval and the other figures go by the month the
 game would next stop to ask you something ("By September 2025"; "In a year" when nothing would
 stop it) with no answer's own effects. Each answer's row then shows only what that answer adds
 or takes away: approval, and where an answer moves them, the Budget balance, political capital
@@ -506,8 +509,8 @@ leaves that column empty. If it does go wrong, the month's report says so on a l
 month runs until you answer. When the month's report opens, the question waits behind it until
 you press **Decide**, so you can read what the month did first. You can close the sheet to look at the board first, and
 **Decide** (the yellow pennant on the strip, and the Next month button while a question
-waits) asks again. Your answer takes effect the next month, for good or for the months it
-says, and shows as a pennant, "Your answer to …", for its first three months (the report of its
+waits) asks again. Your decision takes effect the next month, for good or for the months it
+says, and shows as a pennant, "Your decision on …", for its first three months (the report of its
 month and its sheet keep it after that). The UK has twenty-four: the public sector
 pay round in July 2025, an NHS winter crisis once the waiting list breaks its record, the
 allies' defence summit, full prisons, a climate warning, and chances (a steelworks closing,
@@ -516,7 +519,7 @@ universities, and from 2028 fuel protests and small boats) whose months the game
 decides; a bank in trouble comes only with a slump, and lenders refusing government debt only
 with heavy borrowing. Scandals are chances too. When one strikes your own government or a
 partner of it, the question is "Decide: …" (an expenses claim, a contract, messages, a
-minister's conduct, or a partner's minister), and your answer shows as "Your answer to …".
+minister's conduct, or a partner's minister), and your answer shows as "Your decision on …".
 When an opposition party has a scandal it is good news: the strip and the month's report say
 so, and Parliament marks that party's row with a megaphone and "Scandal · 3 mo left", the months it
 has left. Each new game has its own seed, so the chances come in other months in other games.
@@ -576,7 +579,10 @@ can be turned off altogether (Menu, Letter keys).
   report, tooltips (100% to 150%). It works on a small screen too, where the size of the
   screen cannot grow; the board's own names stay as they are.
 - **Letter keys** turns the single-letter keys (B, P, A, K, R, /) on or off.
-- **Sound** switches the interface's few sounds on or off, and **Volume** sets them at 25%
+- **Sound** switches the interface's few sounds on or off (recorded desk sounds: paper
+  for a card opening and closing, a soft wooden tap for a control, a gavel for a bill, a page
+  turned for a month, a bell for a question and a deeper bell for an election; pointing makes
+  no sound), and **Volume** sets them at 25%
   to 100%. **Music** switches on a quiet looped track ("Waiting II" by Kistol, CC0); it
   follows Volume.
 

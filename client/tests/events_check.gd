@@ -7,7 +7,7 @@ extends SceneTree
 ## loyalty, what a bill costs, the chance it goes wrong: the odds the model gives); the answer is
 ## taken; and the month's report then shows under the answer the same figures the sheet promised,
 ## the political capital as the look ahead gave it and how a chance fell. Stage S38 pass 2: the sheet
-## has its muted "Whatever you choose" row; no answer is at least as good as another down every
+## has its muted "Regardless" row; no answer is at least as good as another down every
 ## column and better in one; and the report of the month the sheet's figures reach shows the
 ## answer's own part of each figure as the sheet said it. With --shots=DIR, each
 ## question's sheet is photographed at 1366x768 ("q-<question>.png").
@@ -111,7 +111,7 @@ func _initialize() -> void:
 			if main.game.latest(name + "_minister") != null and main.dilemma_dialog.find_child("minister", true, false) == null:
 				return _fail("%s: the sheet names no minister" % name)
 			if main.dilemma_dialog.find_child("whatever", true, false) == null or str(main.answer_figures.whatever.get("Approval", "")) == "":
-				return _fail("%s: the sheet has no \"Whatever you choose\" row with Approval" % name)
+				return _fail("%s: the sheet has no \"Regardless\" row with Approval" % name)
 			if answer == 1:
 				dominated.append_array(_dominated(name, options, main.answer_figures.judged, shown))
 				var faults := await _fits(main.dilemma_dialog.card, name)
@@ -132,7 +132,7 @@ func _initialize() -> void:
 			await _settle()
 			answers_given += 1
 			# The report under the answer: the figures promised, as the model has them.
-			var lines := _report_lines("Your answers")
+			var lines := _report_lines("Your decisions")
 			var at := -1
 			for j in lines.size():
 				if str(lines[j]["key"]) == "answer:%s:%d" % [name, answer] and str(lines[j]["text"]).begins_with(str(d.get("label", name))):
@@ -166,7 +166,7 @@ func _initialize() -> void:
 					return _fail("%s, answer %d: the sheet promised capital %s, the report shows %s" % [name, answer, want, found])
 				# Stage S40: and the capital's own account names what answers cost ("Lost 10.2" said nothing of it).
 				var account := _report_lines("Political capital")
-				if not Format.is_nought(want) and (account.is_empty() or not str(account[0]["name"]).contains("your answer ")):
+				if not Format.is_nought(want) and (account.is_empty() or not str(account[0]["name"]).contains("your decision ")):
 					return _fail("%s, answer %d: the capital's account does not name the answer's %s: %s" % [name, answer, want, account.map(func(l): return str(l["text"]))])
 			# The month the sheet's figures reach: the answer's own part of each, as the sheet said it.
 			var part: Dictionary = main._answer_part.duplicate(true)
@@ -178,7 +178,7 @@ func _initialize() -> void:
 				await _until(func() -> bool: return not main.game.is_busy(), 30.0)
 				main.advance(1)
 				await _settle()
-			var at_lines := _report_lines("Your answers")
+			var at_lines := _report_lines("Your decisions")
 			var outcomes: Array = main.play.get("events", {}).get("outcomes", {}).get(name, ["", ""])
 			var own := _own_part(at_lines, "answer:%s:%d" % [name, answer], str(outcomes[1]))
 			if not _went_wrong_told(name, part, at_lines, "answer:%s:%d" % [name, answer]):

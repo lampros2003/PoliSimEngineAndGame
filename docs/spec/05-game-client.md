@@ -29,12 +29,12 @@ Related: [engine contract](00-engine-contract.md), [model format](01-model-forma
 | `client/scripts/budget_panel.gd`, `politics_panel.gd` | GDScript | The contents of the Budget and Parliament sheets |
 | `client/scripts/month_report.gd` | GDScript | The month's report |
 | `client/scripts/start_screen.gd` | GDScript | The start screen |
-| `client/scripts/trace_panel.gd`, `breakdown_panel.gd`, `chart.gd`, `bar.gd` | GDScript | "Why it moved last month", the breakdown tables, the history chart, a signed bar |
+| `client/scripts/trace_panel.gd`, `breakdown_panel.gd`, `chart.gd`, `bar.gd` | GDScript | "Behind last month's change", the breakdown tables, the history chart, a signed bar |
 | `client/scripts/plate.gd` | GDScript | The plate at the head of a question's sheet, election night, the end of a term and the start screen ([Plates](#plates-stage-s183)) |
 | `client/scripts/focus.gd`, `contrast.gd`, `settings.gd`, `answer_figures.gd`, `country_map.gd` | GDScript | The keyboard's ring and tooltips; the contrast and colour-blind measures the checks use; settings read one way; the figures beside a question's answers; the map on the Parliament sheet |
 | `client/scripts/format.gd`, `palette.gd`, `sound.gd` | GDScript | Numbers, dates and units for people; the look (colours, type, pictograms, theme); the interface's sounds and its music |
 | `tools/build_client.py`, `tools/check_client.py`, `tools/run_tests.py` | Python | Puts the bridge's library in `client/bin` in one step; runs the client's scripted checks ([How the client is tested](#how-the-client-is-tested)); runs the Python tests in parallel |
-| `client/icons/`, `client/fonts/`, `client/sounds/` | Assets | Pictograms from game-icons.net (CC BY 3.0), Jost and IBM Plex Sans (OFL), Kenney's Interface Sounds (CC0) and the music "Waiting II" by Kistol (CC0); each folder holds its credits or licences |
+| `client/icons/`, `client/fonts/`, `client/sounds/` | Assets | Pictograms from game-icons.net (CC BY 3.0), Jost and IBM Plex Sans (OFL), recorded desk sounds from Kenney and others on OpenGameArt (CC0) and the music "Waiting II" by Kistol (CC0); each folder holds its credits or licences |
 
 ## Starting a game
 
@@ -125,6 +125,15 @@ over 960 pixels, rounded to a quarter and held between 1 and 2, applied as the w
 content scale); the size of the text, sound, volume and music are kept there too. Keyboard is a
 sheet with the keys. Credits is a sheet of its own with the credits for icons, type, sounds,
 music and the map.
+
+**Sounds** (`sound.gd`, stage S42). Recorded desk sounds, CC0 (`client/sounds/CREDITS.md`),
+each trimmed, faded 5 ms in and out, mono Ogg Vorbis: paper for a card opening and closing, one
+of three soft wooden taps (`AudioStreamRandomizer`, no repeat, pitch within 4%) for a control,
+a gavel for a bill, a file closed for a bill withdrawn, a page turned for a month, a thud for a
+change refused or a month gone badly, a bell for a question and a deeper bell for an election. Pointing makes no sound. Each
+event lies within −22 to −19 dB of active loudness and 600 ms (the election 2.5 s); a tap
+within −27 to −23 dB, 250 ms, at least 3 dB under the softest event. `feel_check.gd` decodes
+every file and measures these, and `tests/test_sounds.py` checks the files, imports and credits.
 
 **The key** (`key_page.gd`, stage S14.1). A sheet, opened by "?", K or the menu: one row
 each for policies, indicators, groups of voters, links and situations, each with a sample
@@ -260,8 +269,15 @@ outside it, drawn under the labels, and pulses once.
 **Links.** Only the node under the pointer (else the selected node) has links drawn; the
 rest of the board dims at once, in one redraw, and the links draw in over about 0.15 s.
 Leaving a node waits 0.15 s, so crossing a gap does not blink the links. A link has a
-direction (an arrow from cause to effect), a tone, a sign and a strength (the line's width
-and the flow of its dashes). Its tone says whether the effect is good for what it reaches
+direction (an arrow from cause to effect), a tone, a sign and a strength (the flow of its
+dashes, and which links are drawn). Stage S42: every link is drawn in one stroke
+(`Web.link_width`: twice the unit, snapped to half a pixel, at least 1.5), antialiased; its
+head is a drawn mark (`client/icons/link-head-solid.svg`, `link-head-hollow.svg`), the same
+design at every size, pointing at the middle of the node it reaches. Each end stands
+`LINK_GAP` (5 units) clear of the node's ring and gauge, turned aside (`END_TURNS`) where
+the head would touch a statistic's badge. Each curve takes, from `LINK_BENDS`, the bend that
+stays on the board and off the centre and crosses the fewest names of the lit nodes
+(`_tessellate`, `route`). Its tone says whether the effect is good for what it reaches
 (stage S14.1): green when it moves the target the way its `better` wants (for a group,
 approval up), red when the other way, blue when the target has no `better`, and grey for a
 link read from the formulas, not measured. A small square of card by the arrowhead holds +
@@ -287,8 +303,8 @@ link read from the formulas, not measured. A small square of card by the arrowhe
   (a row over the groups for each law, in units of utility) times `group_slope` (approval for
   one unit) times 100; before a table is given the weight is the effects table's step times the
   way the law has moved. A change waiting shows its preview. The five groups the law moves
-  most are drawn (the five its card lists under "Groups now"; the three strongest before a table is
-  given), the line at its thickest at 2 points. A policy that has moved wears a short ink tick
+  most are drawn (the five its card lists under "Most affected now"; the three strongest before a table is
+  given), the dashes at their fastest at 2 points. A policy that has moved wears a short ink tick
   on its gauge at its 2024 place.
 - An indicator's links come from the policies that move it most, the same table read the other
   way, seven at most. A group's come from `movers(group)`, which returns only the laws that
@@ -359,7 +375,7 @@ lever, with its setting now and any change waiting (in the dark yellow of waitin
   `unit` of `multiple` the field reads as a change on 2024's rates, and nought as "2024 rates"; with `per`, the amount
   is followed by it.
 - A policy with `levels` is a row of named steps, from the lever's minimum (the step at 2024 is named "As in 2024", or for example "Means-tested, as in 2024").
-- While the law in force stands away from its 2024 setting, a muted tick on the slider's track marks that setting, captioned "2024". Then, under the controls, **Groups now** lists up to five groups the law moves most, each with a link, a bar and its figure in points (`show_groups_now`). A law at its 2024 setting shows neither.
+- While the law in force stands away from its 2024 setting, a muted tick on the slider's track marks that setting, captioned "2024". Then, under the controls, **Most affected now** lists up to five groups the law moves most, each with a link, a bar and its figure in points (`show_groups_now`). A law at its 2024 setting shows neither.
 
 A change is a bill: the bridge's `set_lever` takes it and `bill_cost` prices it. The popup
 shows the cost in political capital of the bills waiting against the capital there is (and
@@ -379,7 +395,7 @@ reads as what the change adds. While it runs the last figures stay, greyed, unde
 "repealed"). The rows are the budget balance first;
 then up to three lines of the Budget and up to six indicators on the board, taken in the
 order of how far each moves for its size (a rate against at least two points, else a share
-of its value) weighted by the square of its tier; then, under "The groups it moves most",
+of its value) weighted by the square of its tier; then, under "Groups most affected",
 the five groups whose approval moves most, in points. A bar is solid green where the board's
 `better` calls the change good and hollow red where bad, ink where it says nothing. Each name
 opens that indicator's or group's popup. A policy not in force and one with `levels` have
@@ -404,27 +420,27 @@ marked and a menu to lay over it one other board indicator with the same unit; *
 moved last month** (`trace_panel.gd`; [Explaining a change](#explaining-a-change)), whose
 inputs open their own popups; **Who gains, who loses**, when the value has breakdowns
 (`breakdown_panel.gd`): those of `[play] breakdowns` whose total, in `breakdown_totals`, it
-is, or, for `breakdown_all`, every breakdown with no total of its own; and **What moves it
-most**, the policies that move it, strongest first, from the effects table (else from the
+is, or, for `breakdown_all`, every breakdown with no total of its own; and **Driven
+by**, the policies that move it, strongest first, from the effects table (else from the
 formulas), each opening its popup. A value that is not on the board (a Budget line, a
 top-bar figure, a cause followed) gets the same popup without its area.
 
 **Situation** (`indicator_card.gd`, stage S15.1). A situation's own popup, opened by its
 pennant, its line in the report or search, never by a chart of noughts and ones: "In force"
-or "Not in force", "since <month>" while in force, its `doc`, and **Set off by**, the label
+or "Not in force", "since <month>" while in force, its `doc`, and **Triggered by**, the label
 and value now of the statistic it belongs to, a link to that statistic's popup. It grows
 from that statistic's node, which is lit; a situation with no node opens under the strip
-and has no "Set off by". It has no "Why it moved". Stage S21: a situation that is a
+and has no "Triggered by". It has no "Behind last month's change". Stage S21: a situation that is a
 threshold on one value (the catalogue's `trigger`) draws, under that line, the value now as
 a mark on a short ink line against its two thresholds, each a tick named "starts" or
 "ends", the mark in the situation's colour while it holds; any other draws nothing more.
 
 **Group** (`group_card.gd`). The approval row's figure and change (a dash for a group whose
 `note` applies, with the note); its history against the national rating; its share of the
-electorate as a hundred figures; **What is moving them**: one row for each law the player has
+electorate as a hundred figures; **Driven by**: one row for each law the player has
 moved from its 2024 setting that moves the group (the law's name, a link to its card, a bar and a
 figure in points of approval: the group's `group_slope` for the law times how far the law has
-moved times 100), then, when it is not nought, one row "Your answers", then each other driver of
+moved times 100), then, when it is not nought, one row "Your decisions", then each other driver of
 `group_drivers` as a signed bar with its figure in points, read from `cells()` at the group's
 place in the group dimension (the member whose `group_share` is nearest the group's share). All
 rows share one bar scale, the strongest first; a row too small to print is hidden. With more than
@@ -432,10 +448,10 @@ five laws the strongest four show and the rest fold under "N more laws". There i
 no row for the lumps "The government's decisions" and "Where the government stands". The built
 table comes from `main._group_drivers` and `main._law_table`. A group in
 `group_drift_movers` has its "Share of voters" heading read "23.5%, heading for 24.5%" (the share now and
-the share it is heading for) when they differ in a printed digit; inside are "Moved by" with the
+the share it is heading for) when they differ in a printed digit; inside are "Driven by" with the
 law as a link, or the stance as a link that opens Parliament at "Where the government stands"
 (the target "parliament:<section>", `PoliticsPanel.open_section`), then a chart of the share over
-time. Below "What is moving them" is a fold **One step up in**: up to five rows from `main._group_steps`, each a law in force whose next step up (`_step_up`) would move the group most, with the law's name as a link to its card, the size of the step, a signed bar and a figure in points, under the column head "In a year"; it shows once the effects table is measured. A group with no mover (the public sector workers) has no "Moved by" row. A group that does
+time. Below "Driven by" is a fold **One step up in**: up to five rows from `main._group_steps`, each a law in force whose next step up (`_step_up`) would move the group most, with the law's name as a link to its card, the size of the step, a signed bar and a figure in points, under the column head "In a year"; it shows once the effects table is measured. A group with no mover (the public sector workers) has no "Moved by" row. A group that does
 not drift shows its share alone. and **Households**: the bridge's `request_records(entity, flag, 8,
 columns, key)` for the group's `households` flag, with the columns `household` names, shown
 as eight pictograms (adults and children), each with a tooltip, which open **a household's
@@ -444,8 +460,8 @@ away) and its net income, "before housing costs; other income is not in the mode
 with `estimate` has no `households` flag, and says where its membership comes from in their
 place. Stage S15.3: a belief group (the `low_group` or `high_group` of one of `[play.web]
 stances`) says under its approval which stance it reads and where the government stands on
-it ("Liberty or order: 1.0 to order, their way", or "as in 2024; they want order" within 0.05 of nought), and opens with **What is
-moving them** unfolded.
+it ("Liberty or order: 1.0 to order, their way", or "as in 2024; they want order" within 0.05 of nought), and opens with **Driven
+by** unfolded.
 
 ## Sheets and the month's report
 
@@ -511,10 +527,10 @@ the advance began, in words such as "Fuel duty to 62.95p a litre", "Electric car
 introduced at £2,500 a car" or "Electric car grant repealed", marked passed, voted down
 (with the count) or refused (with the capital it needed), with a note when one was voted
 down or refused; *Situations* that began or ended; *Election*, a general election in those
-months, whose line opens Parliament; *Decisions*, the answers given; and *Moved most*, up
+months, whose line opens Parliament; *Your decisions*, the answers given; and *Most affected*, up
 to four board indicators and groups, ranked by the change against the value's own mean
 monthly move before, tinted by `better`. Stage S21: in a one-month report in which a bill
-took effect, each *Moved most* line also carries the bills' part of its move, "from your bills
+took effect, each *Most affected* line also carries the bills' part of its move, "from your bills
 +2.10 pts" (the figure now less the figure the month gives without the bills, from the
 bridge's `without_bills` event; the report's `aside`), filled in when it arrives; nothing
 in a month with no bill, nor for a report of several months. Stage S14.1: it is a window 460 pixels wide over
@@ -544,14 +560,14 @@ scenario's `[play.web] situations` table (situation name to a row or catalogue n
 first value its condition reads (`inputs`) that is an indicator on the board. A situation
 whose name finds none has no node. While it is on, its node wears a small pennant
 ([Node kinds](#the-board)); its strip pennant, its report line and a search for it light the
-node and open its popup there, with "Set off by" ([Popups](#popups)). The UK maps all of
+node and open its popup there, with "Triggered by" ([Popups](#popups)). The UK maps all of
 its situations in `[play.web] situations` (strong growth and a recession to Growth, a wave
 of strikes to days lost to strikes, and so on).
 
 Stage S30: a scandal in an opposition party is a situation, good for the player: it shows on
 the strip and in the month's report under Situations in the good colour, and the party's row
 in Parliament wears the scandal mark. A scandal in the governing party or a partner is a
-question: the strip shows "Decide: …", and the report names it so, then as "Your answer to …"
+question: the strip shows "Decide: …", and the report names it so, then as "Your decision on …"
 once it is answered.
 
 ## Dilemmas
@@ -731,7 +747,7 @@ edge; a fallback pictogram is a neutral ring, and the crossed arrows mark a situ
   `Format.is_plain` reads them. It has two places below ten, one from ten and none from a
   thousand (`plain_places`); beside its figure its change keeps the figure's places, and
   takes one more rather than read "0.0" (`plain_change_places`). The measure is said where a
-  figure's unit words already are ("Why it moved": "now 62.0 hours").
+  figure's unit words already are ("Behind last month's change": "now 62.0 hours").
 - **Figures made where they are shown** are down to three lines (a field's own text, a count
   of hidden pennants). `Format.signed(v, places)` writes seats and the steps of a stance
   ("+139", "−203", "0"); `Format.percent_change(fraction, places)` a per cent change.
@@ -842,7 +858,9 @@ A second audit of every screen side by side, three stages after S22's
 - **One green and one red** (`palette.gd`). BETTER is #4d7743 and WORSE is the brick (#b0412c); GOOD and BAD are their text shades; a drawn mark takes the fill of its kind
   (`Palette.mark_fill`). Every verdict a fill carries has a sign that is not colour, each
   from one helper a check can read: a statistic's badge is the top bar's arrow
-  (`Palette.draw_arrow`: solid, its outline, or ink) on a disc of card stock; a link's
+  (`Palette.draw_arrow`: solid, its outline, or ink; stage S42: a drawn mark,
+  `client/icons/mark-<up|down>-<solid|hollow|line>.svg`, made at the exact whole-pixel size it
+  is shown and placed on whole pixels, `Palette.arrow_box`) on a disc of card stock; a link's
   pattern is `Web.link_dash` (dashes for the better, dots for the worse, one period for
   all) with a hollow head for the worse; a voter group's gauge is hollow under the floor
   (`gauge_hollow`); a bad situation's flag is hollow; a ring is broken where less is better
@@ -853,7 +871,7 @@ A second audit of every screen side by side, three stages after S22's
 - **Rows of tiles** (a heading over a figure): every figure flush under its heading, a
   verdict's mark hanging into the gap before it (`PoliticsPanel.hang_mark`).
 - **Sheets**: the answered question is the asked one in another state (kind, title, the
-  question's words, "YOUR ANSWER"); "Credits" is a sheet of its own from the Menu; the
+  question's words, "YOUR DECISION"); "Credits" is a sheet of its own from the Menu; the
   Keyboard sheet lists every key; the Menu shows the key of each item that has one.
 - **The top bar** gives up the count of mods on its kicker ("UNITED KINGDOM · 1 MOD") first,
   before any figure; a keyboard tooltip on the bar or the strip goes under the strip.
@@ -866,8 +884,8 @@ A second audit of every screen side by side, three stages after S22's
 Three readers who had been told nothing were shown seventeen pictures of a session; what
 they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, this holds:
 
-- **An answer given** (`main.gd` `answer_words`) reads "Your answer to <question>: <answer> ·
-  from <month>" (or "until <month>") on the strip, in the report ("Your answers"), on the
+- **An answer given** (`main.gd` `answer_words`) reads "Your decision on <question>: <answer> ·
+  from <month>" (or "until <month>") on the strip, in the report ("Your decisions"), on the
   answered sheet and in the list of more. Its pennant has the tone "answer": card stock, an
   ink edge and a staff. The strip's order is questions waiting, situations, answers; the tab
   for the rest reads "2 more" (`Strip.more_words`).
@@ -882,7 +900,7 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
 - **The top bar** keeps room for every chip at its widest (`_reserve_room`) and so shows
   the same figures all game at one width: beside the capital, approval alone at 1366 wide,
   with the Budget balance at 1440, Unemployment too at 1600, all six at 1920.
-- **A run cut short** is headed "5 OF 12 MONTHS" and opens with "Stopped by a question".
+- **A run cut short** is headed "5 OF 12 MONTHS" and opens with "Awaiting your decision".
   Only an unanswered question (or a failure) stops a run.
 - **Add policy's button** reads "Add" with the coin and the price; a policy's card,
   "Put to the Commons" with them.
@@ -929,7 +947,7 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   the statistics, groups or Budget lines the answers differ on most (four columns at most).
   Each figure is the change from now to the month reached, with its mark; the heading is "IN A
   YEAR" when twelve months ran and "BY <MONTH>" otherwise; "MEASURING…" with dashes until the
-  figures come. Stage S38 pass 2: the first row, muted, is **Whatever you choose**: where each
+  figures come. Stage S38 pass 2: the first row, muted, is **Regardless**: where each
   figure goes by the sheet's month with no answer (`none`, less now). Each answer's cell is then
   only its own part, its value less that path, in the column's unit; a part too small to show is
   an empty cell, not "0", and a column no answer changes is dropped (Approval stays). The stated
@@ -947,8 +965,8 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   is left, with the bills waiting paid, has its cost in bold red and its button off, and the capital
   column's heading gets a second line with what is left ("6.0 left"); when every answer would, none is marked. The other buttons work at once. An answer is
   not a bill: it is not voted on.
-- **A report that named a question** follows its answer: "Decide: …" under "Stopped by a
-  question" becomes the answer's words as the strip has them (`_report_answered`).
+- **A report that named a question** follows its answer: "Decide: …" under "Awaiting your
+  decision" becomes the answer's words as the strip has them (`_report_answered`).
 - **`plain`** may stand on a lever and a param as well as a var and a state.
 
 ## A size for text, and broken files (stage S29)
@@ -1132,16 +1150,16 @@ The check is `client/tests/cabinet_check.gd`.
 ## The party's base (stage S36)
 
 A scenario whose `[play.party]` names a mod plays with it, after the cabinet (the UK:
-`models/uk/party`, written by `tools/uk/party_base.py`). Each party has two or three base groups
+`models/uk/party`, written by `tools/uk/party_base.py`). Each party has two or three groups in its core constituency
 and a place on each of the four stances; your own party's standing with you (`party_standing`,
-0 to 100, "Party") moves each month with your base groups' approval since the start (counted
+0 to 100, "Party") moves each month with your core constituency's approval since the start (counted
 twice) and your party's poll rating, and with how far your laws stand from its places. The model
 measures all of it, and the client reads it with `latest()` and `cells()` (`client/scripts/party.gd`,
 `read`): `party_standing_new`, `party_bases` (whose base each group is), `party_group_change`,
 `party_place_<stance>`, `party_away`, `party_months_left`, `party_challenge_odds`, `party_funds`,
 `party_policy`, `party_out`, and the sizes it shows (`party_shown_*`). Standing moves at most
 `party_month_most` (15) a month before an answer to a challenge; the model gives the month's move
-cause by cause (`party_part_*`: the answer, each base group, each stance, the poll, the drift to
+cause by cause (`party_part_*`: the answer, each group of the core constituency, each stance, the poll, the drift to
 the party's level, resignations), and they add up to the move.
 
 - **Rebels.** The mod gives each stance's levers `rebels` (model format 1, [Rebels](06-model-format-1.md#rebels-stage-s36)).
@@ -1157,14 +1175,14 @@ the party's level, resignations), and they add up to the move.
   gauge shows where standing will be ("→ 63", a ghost tick).
 - **The Parliament sheet.** Under the government's figures, "Your party": the standing on the cabinet's gauge
   (`Cabinet.Words.meter`: the figure, last month's move, "→ 63"), "Leadership challenge in 3
-  months" while it is below the line, and the base groups with their approval and its change
-  since the start (each opens its group's card). Under the parties' table, each party's base
-  groups. On each stance's scale, a ring in your party's colour marks its place, named "party";
+  months" while it is below the line, and the core constituency's groups with their approval and its change
+  since the start (each opens its group's card). Under the parties' table ("Core constituencies"), each
+  party's core constituency. On each stance's scale, a ring in your party's colour marks its place, named "party";
   where the laws stand further from it than the 2024 laws did, the stretch between is tinted the
   worse colour.
 - **Money.** `party_funds` (up to 15% of what the month earns, either way, with the base's
   approval) is part of `capital_earned`; the report's capital line names it ("Earned +4.8 (your
-  base −0.1)"), and buying off the rebels too ("Lost 11.3 (your answer −15.0, your base −0.4)").
+  core constituency −0.1)"), and buying off the rebels too ("Lost 11.3 (your decision −15.0, your core constituency −0.4)").
   Stage S40: above `party_capital_slow_from` (50) what is earned, the base's part with it, slows
   in a straight line to none at `capital_most`; `party_capital_slowed` is what it held back, taken
   from `capital_earned` and named in the report ("near the top −2.4").
@@ -1173,7 +1191,7 @@ the party's level, resignations), and they add up to the move.
   the standing where it moved by 3 or more or crossed the line ("Party 30 → 28") and under it what
   moved it: the answer to a challenge, then the three largest other causes, summed over the
   report's months and rounded to whole points ("Your laws: State or market −6", "Drift to the
-  party's level +6", "Your base: Public sector workers −1"). After the months of warning, the
+  party's level +6", "Core constituency: Public sector workers −1"). After the months of warning, the
   question "Leadership challenge" (the mod's dilemma `party_challenge`) has three answers: give the
   unions a pay rise, face the vote, buy off the rebels. Its figures add two columns whose
   figures the model states (`AnswerFigures.set_stated`): what each answer gives standing
@@ -1185,8 +1203,8 @@ the party's level, resignations), and they add up to the move.
   (`party_out`) ends the game as a lost election does, on the sheet "Leadership lost" ("Vote on
   your leadership: 20% chance · lost") with New game and Load, and the month's report leads with
   it under "Leadership lost".
-- **A base group's card** wears a tag for each party whose base it is: the party's colour and
-  "Centre-left base".
+- **The card of a group in a core constituency** wears a tag for each party whose core
+  constituency it is in: the party's colour and "Centre-left core constituency".
 - Notes that one mod the scenario adds patches what another patched are not shown: they were
   made to go together.
 
@@ -1262,8 +1280,8 @@ differs, this holds:
   as before. A load puts it at once.
 - **An answer's pennant** shows for its first three months (`ANSWER_SHOWN`), "until <month>"; an
   answer for good, in its first month only. The report of its month and its sheet keep it.
-- **The month's report** reads by importance: Election, Approval, Bills, Your answers, Your
-  pledges, Party, Cabinet, Situations, Political capital, Moved most, Question. A run cut short
+- **The month's report** reads by importance: Election, Approval, Bills, Your decisions, Your
+  pledges, Party, Cabinet, Situations, Political capital, Most affected, Awaiting your decision. A run cut short
   and a leadership vote lost still lead.
 - **The capital's account** names what answers to any question added or took ("your answer
   −10.0", from `events_capital_now` as well as the party's challenge) and, in the UK game, what
@@ -1337,8 +1355,8 @@ The term was played again (`client/tests/tour_term.gd`). In 55 months, 23 opened
   Pressed again while it runs, it stops after the month running. The months show in one report
   ("May to August 2026"), as a run of 3 mo or 1 yr does. An answer taking effect is told in
   advance, so it does not stop a run. `client/tests/feel_check.gd` checks each stop.
-- **Every question waiting** is named in the report's Question section, not only the first.
-- **Moved most** compares a group's approval with the whole's: a group that moved as the whole
+- **Every question waiting** is named in the report's Awaiting your decision section, not only the first.
+- **Most affected** compares a group's approval with the whole's: a group that moved as the whole
   did is not news. Its usual movement is its own less the whole's.
 - **A situation's own figures.** `[play.web] situation_figures` gives a situation's card a few
   figures under its trigger line (see below). The UK's early warning on borrowing uses it.
@@ -1772,7 +1790,7 @@ Readers: `popup_kind()`, `policy_card()`, `group_card()`, `indicator_card()`,
 the table asked for, and how many times); the month's report's `lines_shown`, `visible`,
 `reopen()` and `dismiss()`; and the cards' own fields (for the policy card, `year_shown`,
 `year_groups`, `year_all_groups`, `measuring` and `draft`; for the group card, `records`,
-`drivers_shown`, `approval_text` and `stance_text`; for a situation's card, its "Set off by"
+`drivers_shown`, `approval_text` and `stance_text`; for a situation's card, its "Triggered by"
 words; Parliament's `stance_rows` and place rows). The board's `nodes`, `order`, `areas`,
 `available`, `available_in(area)`, `policy_of(lever)`, `policy_node(key)`, `effects`,
 `link_sets`, `links_for(key)`, `linked(key)`, `keys_of(kind)`, `layout()`, `overlaps()`

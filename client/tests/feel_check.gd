@@ -315,6 +315,16 @@ func _initialize() -> void:
 			return _fail("%s is blank after the opening month" % key)
 	if Sound.players() != 0:
 		return _fail("a sound player was made in a headless run")
+	# Stage S42: pointing at the board asks for no sound; every sound's files load and measure
+	# within their bands; the credits name every file, and no file lies unused.
+	var before_hover := Sound.asked.size()
+	board.hover_changed.emit("indicator:gdp")
+	board.hover_changed.emit("")
+	if Sound.asked.size() != before_hover:
+		return _fail("pointing at the board asked for a sound: %s" % [Sound.asked])
+	var sounds := _sound_files()
+	if sounds.begins_with("!"):
+		return _fail(sounds.substr(1))
 	# Stage S32: the centre's election line. Many months left: "Election in N months", not waiting.
 	var far := str(board.centre.get("election", ""))
 	if not RegEx.create_from_string("^Election in [0-9]+ months$").search(far) or board.centre.get("election_soon", true):
@@ -349,8 +359,8 @@ func _initialize() -> void:
 	await _settle()
 	if board.centre.has("election") or board.centre.has("seats") or board.centre.get("election_soon", false):
 		return _fail("Valmora's centre: %s" % [board.centre])
-	print("feel: the awaiting state at step 0 everywhere; no negative noughts; Space ran a month whose report lists %d lines (%s); links held steady under the pointer (%d change); the report floats and is told once; B, P, Esc, K and a focused field behave; a start-screen game opens with its first month played; %d sounds asked for, none played headless" % [
-		lines.size(), " / ".join(lines.slice(0, 3)), changes, Sound.asked.size()])
+	print("feel: the awaiting state at step 0 everywhere; no negative noughts; Space ran a month whose report lists %d lines (%s); links held steady under the pointer (%d change); the report floats and is told once; B, P, Esc, K and a focused field behave; a start-screen game opens with its first month played; %d sounds asked for, none played headless; %s" % [
+		lines.size(), " / ".join(lines.slice(0, 3)), changes, Sound.asked.size(), sounds])
 	var paced: String = await _runs_on()
 	if paced != "":
 		return _fail(paced)
@@ -366,7 +376,77 @@ func _initialize() -> void:
 ## the election, a year) and is told in one report headed by its first and last months, which names
 ## every situation that began or ended in it and every question waiting. An answer stated in full
 ## before it was given does not stop a run. A press during a run ends it after the month running.
-## In "Moved most", a group's approval is there only where it moved apart from the whole country's.
+## In "Most affected", a group's approval is there only where it moved apart from the whole country's.
+## Stage S42: every sound's files, decoded and measured: its length (no longer than its band),
+## its peak (1 dB of headroom at least) and its loudness, the RMS of its loud part (the 5 ms
+## windows within 20 dB of the loudest), within its band. The slider's taps sit 3 dB or more under
+## the softest event. CREDITS.md names every file, and every .ogg in the folder is played or is
+## the music. Returns "!" and the fault, or a line of what was measured.
+func _sound_files() -> String:
+	var credits := FileAccess.get_file_as_string("res://sounds/CREDITS.md")
+	var used := {Sound.MUSIC_FILE.get_file(): true}
+	var tap_loudest := -100.0
+	var event_softest := 0.0
+	var count := 0
+	for name in Sound.FILES:
+		var played: AudioStream = Sound.stream(name)
+		var files: Array = Sound.FILES[name]
+		if played == null or (played is AudioStreamRandomizer and (played as AudioStreamRandomizer).streams_count != files.size()):
+			return "!the sound %s does not load as its %d files" % [name, files.size()]
+		for file in files:
+			used[file + ".ogg"] = true
+			if not credits.contains("| %s.ogg |" % file):
+				return "!client/sounds/CREDITS.md does not name %s.ogg" % file
+			var stream: AudioStream = load(Sound.path(file))
+			if stream == null:
+				return "!%s does not load" % Sound.path(file)
+			var playback := stream.instantiate_playback()
+			playback.start(0.0)
+			var rate := AudioServer.get_mix_rate()
+			var frames := playback.mix_audio(1.0, int(rate * 4.0))
+			var ms := frames.size() * 1000.0 / rate
+			var window := int(rate * 0.005)
+			var energy := PackedFloat64Array()
+			var peak := 0.0
+			for w in floori(frames.size() / float(window)):
+				var sum := 0.0
+				for k in range(w * window, (w + 1) * window):
+					var v := (frames[k].x + frames[k].y) * 0.5
+					sum += v * v
+					peak = maxf(peak, absf(v))
+				energy.append(sum / window)
+			var top := 0.0
+			for e in energy:
+				top = maxf(top, e)
+			var loud := 0.0
+			var n := 0
+			for e in energy:
+				if e >= top * 0.01:
+					loud += e
+					n += 1
+			var rms := 10.0 * log(loud / maxi(n, 1)) / log(10.0)
+			var peak_db := linear_to_db(peak)
+			var longest := float(Sound.LONGEST.get(name, Sound.LONGEST_REST))
+			var band: Array = Sound.LOUDNESS.get(name, Sound.LOUDNESS_REST)
+			if ms <= 0.0 or ms > longest:
+				return "!%s.ogg lasts %.0f ms, the band for %s is %.0f" % [file, ms, name, longest]
+			if peak_db > -0.9:
+				return "!%s.ogg peaks at %.1f dB" % [file, peak_db]
+			if rms < band[0] or rms > band[1]:
+				return "!%s.ogg is %.1f dB RMS, the band for %s is %.0f to %.0f" % [file, rms, name, band[0], band[1]]
+			if name == "change":
+				tap_loudest = maxf(tap_loudest, rms)
+			else:
+				event_softest = minf(event_softest, rms)
+			count += 1
+	if tap_loudest > event_softest - 3.0:
+		return "!the slider's tap (%.1f dB) is not 3 dB under the softest event (%.1f dB)" % [tap_loudest, event_softest]
+	for file in DirAccess.get_files_at("res://sounds"):
+		if file.ends_with(".ogg") and not used.has(file):
+			return "!client/sounds/%s is played by nothing" % file
+	return "%d sound files within their bands, taps %.1f dB under the events" % [count, event_softest - tap_loudest]
+
+
 func _runs_on() -> String:
 	main.start(main.find_file("models/uk/scenarios/2025.toml"))
 	await _settle()
@@ -405,8 +485,8 @@ func _runs_on() -> String:
 			var heading := "%s to %s" % [main.fmt.month_name(before), main.fmt.month_name(main.game.steps_done() - 1)]
 			if not main.report.visible or str(main._report_args[0]) != heading:
 				return "a run of %d months from %s has no report of its own (%s, open %s)" % [months, main.fmt.month_name(before), main._report_args[0] if not main._report_args.is_empty() else "", main.report.visible]
-			var news := ["Bills", "Situations", "Your pledges", "Party", "Cabinet", "Question", "Stopped by a question", "Election"].any(func(t): return sections.has(t))
-			var chance: bool = sections.get("Your answers", []).any(func(t): return str(t).contains("% chance"))
+			var news := ["Bills", "Situations", "Your pledges", "Party", "Cabinet", "Awaiting your decision", "Election"].any(func(t): return sections.has(t))
+			var chance: bool = sections.get("Your decisions", []).any(func(t): return str(t).contains("% chance"))
 			var left: Variant = main.game.latest(str(main.play.get("politics", {}).get("months_to_election", "")))
 			if not (news or chance or months == 12 or (left != null and float(left) <= 1.0)):
 				return "a run of %d months to %s stopped on nothing: %s" % [months, main.fmt.month_name(main.game.steps_done() - 1), sections.keys()]
@@ -415,17 +495,17 @@ func _runs_on() -> String:
 				var now: bool = main.game.latest(str(entry["row"])) == true
 				if now != bool(was[name]) and not sections.get("Situations", []).has("%s %s" % [str(entry.get("label", name)), "began" if now else "is over"]):
 					return "%s %s in a run of %d months and the report does not say so: %s" % [name, "began" if now else "ended", months, sections.get("Situations", [])]
-			if answered and not sections.has("Your answers"):
+			if answered and not sections.has("Your decisions"):
 				return "a run that began with an answer does not name it: %s" % [sections.keys()]
 		var waiting: Array = main.unanswered_dilemmas()
 		if main.report.visible and months > 1:
 			for d in waiting:
 				var asked := "Decide: " + str(d.get("label", d["name"]))
-				if not (sections.get("Question", []) + sections.get("Stopped by a question", [])).has(asked):
+				if not (sections.get("Awaiting your decision", [])).has(asked):
 					return "the report of a run does not name the question waiting %s: %s" % [asked, sections]
 		# A group's approval among the figures that moved most only where it moved apart from the whole.
 		for sec in main._report_args[1] if main.report.visible else []:
-			if str(sec[0]) != "Moved most":
+			if str(sec[0]) != "Most affected":
 				continue
 			for line in sec[1]:
 				var row := str(line.get("row", ""))

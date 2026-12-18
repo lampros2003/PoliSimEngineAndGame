@@ -20,7 +20,7 @@ var marked := true:
 		custom_minimum_size = Vector2(least, 18) if marked else Vector2.ZERO
 		queue_redraw()
 ## Stage S30: the least width of a marked bar; a caller in a narrow card gives less (a statistic's
-## "Why it moved last month" gives 88 ems, so the card keeps clear of the board's centre).
+## "Behind last month's change" gives 88 ems, so the card keeps clear of the board's centre).
 var least := 160.0:
 	set(value):
 		least = value
