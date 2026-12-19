@@ -80,7 +80,7 @@ const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 ## the data statements and the map's at all times; the engine; and who in the game is real. The
 ## full texts are on the Licences sheet (licences.gd), from this one.
 const CREDITS := """[table=2][cell][b]Pictograms[/b]      [/cell][cell]game-icons.net, by Lorc, Delapouite, sbed, Andy Meneely, Caro Asercion and Guard13007, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/. Changed: background removed, recoloured.[/cell]
-[cell][b]Type[/b][/cell][cell]Jost and IBM Plex Sans, SIL Open Font License[/cell]
+[cell][b]Type[/b][/cell][cell]Jost and IBM Plex Sans, SIL Open Font License. Marks from DejaVu Sans.[/cell]
 [cell][b]Sounds[/b][/cell][cell]Kenney, rubberduck, StarNinjas, PWL and Fupi on OpenGameArt, CC0[/cell]
 [cell][b]Music[/b][/cell][cell]"Waiting II" by Kistol, CC0[/cell]
 [cell][b]Data[/b][/cell][cell]Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for National Statistics. Contains Bank of England data. Contains Parliamentary information licensed under the Open Parliament Licence v3.0. Source: NISRA : Website: www.nisra.gov.uk. No public body made or endorses this game.[/cell]%s

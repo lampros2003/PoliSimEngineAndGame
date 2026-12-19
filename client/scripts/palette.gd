@@ -171,6 +171,9 @@ static func em(px: float) -> float:
 
 const TEXT_FILE := preload("res://fonts/IBMPlexSans.ttf")
 const DISPLAY_FILE := preload("res://fonts/Jost.ttf")
+## Stage S45: the four marks the faces lack (the close cross and the folds' triangles), from
+## DejaVu Sans. They came from the computer's own fonts, and a browser has none.
+const MARKS_FILE := preload("res://fonts/Marks.ttf")
 ## Kept for the panels that name the old constants.
 const SANS_FILE := TEXT_FILE
 const SERIF_FILE := DISPLAY_FILE
@@ -191,6 +194,7 @@ static func font(file: FontFile, weight: int, spacing := 0) -> FontVariation:
 	f.base_font = file
 	f.variation_opentype = {ts.name_to_tag("wght"): weight}
 	f.opentype_features = {ts.name_to_tag("tnum"): 1}
+	f.fallbacks = [MARKS_FILE]  # stage S45
 	if spacing != 0:
 		f.spacing_glyph = spacing
 	by_spacing[spacing] = f

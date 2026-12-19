@@ -118,3 +118,13 @@ run there with the same results as on the desktop. The game also shows its licen
 
 The store page should carry the disclaimer of `docs/LICENCES.md` (to do 7) and the icon's
 credit (to do 8).
+
+## Added by the lead (2026-12-19)
+
+- The work was merged with stage S43.10 (the polished 2017 game). The Credits sheet keeps both.
+- In the browser the close cross and the folds' triangles showed as empty boxes. The two faces
+  lack them, and a browser has no fonts of its own to fall back on. `client/fonts/Marks.ttf`
+  now holds those five glyphs, cut from DejaVu Sans and renamed, as a fallback for both faces.
+  Its licence is in the notices.
+- Checked after the merge: folds, text, keyboard, reader, focus, contrast, start screen, Brexit,
+  pledges, world, events and board checks pass. CI runs the whole suite and the web job.
