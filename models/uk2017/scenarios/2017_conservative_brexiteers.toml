@@ -33,3 +33,7 @@ aim = "Ready to leave with no deal"
 core = "Leave voters"
 core_icon = "group-leave"
 trust = [55, 70, 85]
+
+# Stage S43.8: the pledges on offer in June 2017, shaded to the Brexiteers' promises.
+[play.pledges]
+offered = ["net_migration_annual", "budget_balance", "crime_incidents", "homes_built", "waiting_list"]

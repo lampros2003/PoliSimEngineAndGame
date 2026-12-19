@@ -67,10 +67,34 @@ unit = "1"
 value = 0.6
 
 [param.events_partner_room]
-doc = "How far from their place the parties that support the government still back the deal"
+doc = "How far from their place the parties that support the government still back the deal, at a support of 60"
 type = "real"
 unit = "1"
 value = 1.0
+
+[param.events_partner_start]
+doc = "The support of the parties that keep the government in office before the terms of supply are settled, 0 to 100"
+type = "real"
+unit = "1"
+value = 60.0
+
+[param.events_partner_per_point]
+doc = "The room more for the parties that support the government for each point of their support over 60 (less under it)"
+type = "real"
+unit = "1"
+value = 0.02
+
+[param.events_partner_strained]
+doc = "The support under which the parties that keep the government in office are strained"
+type = "real"
+unit = "1"
+value = 35.0
+
+[param.events_strike_line]
+doc = "Days lost to strikes, against 2017's, above which rail workers strike"
+type = "real"
+unit = "1"
+value = 1.3
 
 [param.events_rival_room]
 doc = "How far from their place the main opposition's wings still back the deal"
@@ -246,6 +270,12 @@ unit = "person/year"
 value = 80000.0
 doc = "How much lower net migration from the EU is once free movement ends (about 100,000 a year came in the year to June 2017)"
 
+[param.events_winter_list]
+type = "int"
+unit = "person"
+value = 4100000
+doc = "The NHS waiting list above which a winter brings a crisis: 4.1 million (it was about 4 million in mid-2017)"
+
 [param.events_settlement]
 type = "money"
 unit = "GBP/month"
@@ -372,7 +402,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 dims = ["events_whip"]
-expr = "select(events_whip_counted, round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (select(events_final_text_choice == 3, 1.0, 0.0)), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (select(events_final_text_choice == 3, 1.0, 0.0)), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), 0.0)"
+expr = "select(events_whip_counted, round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (select(events_final_text_choice == 3, 1.0, 0.0)), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((events_partner_trust) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (select(events_final_text_choice == 3, 1.0, 0.0)), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((events_partner_trust) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), 0.0)"
 
 [var.events_whip_noes]
 label = "Against the deal"
@@ -442,55 +472,6 @@ type = "int"
 unit = "1"
 phase = "politics"
 expr = "select(select(scandal_grows_open, scandal_grows == 0, (scandal_watch > 0 and rand(scandal_grows_chance) < scandal_grows_odds and not look_ahead) and (scandal_grows_choice == 0 or scandal_grows_age + 1 >= 1)), 1, 0)"
-
-[var.events_opens_scandal_partner_centre_left]
-doc = "Whether this question is put next month (1) or not (0)"
-type = "int"
-unit = "1"
-phase = "politics"
-expr = "select(select(scandal_partner_centre_left_open, scandal_partner_centre_left == 0, (scandal_strikes[bloc: centre_left] and governing[bloc: centre_left] and player_bloc != 0) and (scandal_partner_centre_left_choice == 0 or scandal_partner_centre_left_age + 1 >= 1)), 1, 0)"
-
-[var.events_opens_scandal_partner_centre_right]
-doc = "Whether this question is put next month (1) or not (0)"
-type = "int"
-unit = "1"
-phase = "politics"
-expr = "select(select(scandal_partner_centre_right_open, scandal_partner_centre_right == 0, (scandal_strikes[bloc: centre_right] and governing[bloc: centre_right] and player_bloc != 1) and (scandal_partner_centre_right_choice == 0 or scandal_partner_centre_right_age + 1 >= 1)), 1, 0)"
-
-[var.events_opens_scandal_partner_liberal]
-doc = "Whether this question is put next month (1) or not (0)"
-type = "int"
-unit = "1"
-phase = "politics"
-expr = "select(select(scandal_partner_liberal_open, scandal_partner_liberal == 0, (scandal_strikes[bloc: liberal] and governing[bloc: liberal] and player_bloc != 2) and (scandal_partner_liberal_choice == 0 or scandal_partner_liberal_age + 1 >= 1)), 1, 0)"
-
-[var.events_opens_scandal_partner_green]
-doc = "Whether this question is put next month (1) or not (0)"
-type = "int"
-unit = "1"
-phase = "politics"
-expr = "select(select(scandal_partner_green_open, scandal_partner_green == 0, (scandal_strikes[bloc: green] and governing[bloc: green] and player_bloc != 4) and (scandal_partner_green_choice == 0 or scandal_partner_green_age + 1 >= 1)), 1, 0)"
-
-[var.events_opens_scandal_partner_scottish_nationalist]
-doc = "Whether this question is put next month (1) or not (0)"
-type = "int"
-unit = "1"
-phase = "politics"
-expr = "select(select(scandal_partner_scottish_nationalist_open, scandal_partner_scottish_nationalist == 0, (scandal_strikes[bloc: scottish_nationalist] and governing[bloc: scottish_nationalist] and player_bloc != 5) and (scandal_partner_scottish_nationalist_choice == 0 or scandal_partner_scottish_nationalist_age + 1 >= 1)), 1, 0)"
-
-[var.events_opens_scandal_partner_welsh_nationalist]
-doc = "Whether this question is put next month (1) or not (0)"
-type = "int"
-unit = "1"
-phase = "politics"
-expr = "select(select(scandal_partner_welsh_nationalist_open, scandal_partner_welsh_nationalist == 0, (scandal_strikes[bloc: welsh_nationalist] and governing[bloc: welsh_nationalist] and player_bloc != 6) and (scandal_partner_welsh_nationalist_choice == 0 or scandal_partner_welsh_nationalist_age + 1 >= 1)), 1, 0)"
-
-[var.events_opens_scandal_partner_northern_ireland]
-doc = "Whether this question is put next month (1) or not (0)"
-type = "int"
-unit = "1"
-phase = "politics"
-expr = "select(select(scandal_partner_northern_ireland_open, scandal_partner_northern_ireland == 0, (scandal_strikes[bloc: northern_ireland] and governing[bloc: northern_ireland] and player_bloc != 7) and (scandal_partner_northern_ireland_choice == 0 or scandal_partner_northern_ireland_age + 1 >= 1)), 1, 0)"
 
 [var.events_opens_party_challenge]
 doc = "Whether this question is put next month (1) or not (0)"
@@ -609,14 +590,227 @@ doc = "How many of the game's other questions are put next month"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + events_opens_small_boats + events_opens_gilt_crisis"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + events_opens_small_boats + events_opens_gilt_crisis"
 
 [var.events_firm_others]
 doc = "How many scandals and challenges to your leadership are put next month (they wait for nothing)"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge"
+
+# ---------------------------------------------------------------- Terms of supply with the DUP
+
+[var.events_supply_dup_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 1 and not events_supply_dup_open and (events_supply_dup_choice == 0 or events_supply_dup_age + 1 >= 1), player_governs and (player_bloc == 1 and (events_month + 1 >= 2 and events_month + 1 <= 4 and events_firm_others + events_brexit_opening < 2)) and not events_supply_dup_open and events_supply_dup_choice == 0)"
+
+[var.events_supply_dup_capital_1]
+label = "Political capital"
+doc = "What the answer £1bn for Northern Ireland does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_supply_dup_capital_2]
+label = "Political capital"
+doc = "What the answer £0.5bn, and a review in a year does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-3.0"
+
+[var.events_supply_dup_capital_3]
+label = "Political capital"
+doc = "What the answer Vote by vote, no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-6.0"
+
+[var.events_supply_dup_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_supply_dup_age == 0, select(events_supply_dup_choice == 1, prev(events_supply_dup_capital_1), select(events_supply_dup_choice == 2, prev(events_supply_dup_capital_2), select(events_supply_dup_choice == 3, prev(events_supply_dup_capital_3), 0.0))), 0.0)"
+
+[var.events_supply_dup_partner_1]
+label = "Partners"
+doc = "What the answer £1bn for Northern Ireland does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(20.0)"
+
+[var.events_supply_dup_partner_2]
+label = "Partners"
+doc = "What the answer £0.5bn, and a review in a year does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_supply_dup_partner_3]
+label = "Partners"
+doc = "What the answer Vote by vote, no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(-25.0)"
+
+[var.events_supply_dup_partner_done]
+label = "Partners"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_supply_dup_age == 0, select(events_supply_dup_choice == 1, prev(events_supply_dup_partner_1), select(events_supply_dup_choice == 2, prev(events_supply_dup_partner_2), select(events_supply_dup_choice == 3, prev(events_supply_dup_partner_3), 0.0))), 0.0)"
+
+# ---------------------------------------------------------------- Terms of supply with your partners
+
+[var.events_supply_partners_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 2 and not events_supply_partners_open and (events_supply_partners_choice == 0 or events_supply_partners_age + 1 >= 1), player_governs and (player_bloc == 0 and (events_month + 1 >= 2 and events_month + 1 <= 4 and events_firm_others + events_brexit_opening < 2)) and not events_supply_partners_open and events_supply_partners_choice == 0)"
+
+[var.events_supply_partners_party_1]
+label = "Party"
+doc = "What the answer £1bn for Scotland does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_supply_partners_party_2]
+label = "Party"
+doc = "What the answer Promise a public vote on the final deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, select(player_wing == 0, 0.0, select(player_wing == 1, 0.0, 0.0)), select(player_wing == 0, 4.0, select(player_wing == 1, 6.0, -10.0))))"
+
+[var.events_supply_partners_party_3]
+label = "Party"
+doc = "What the answer Vote by vote, no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_supply_partners_party_done]
+label = "Party"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_supply_partners_age == 0, select(events_supply_partners_choice == 1, prev(events_supply_partners_party_1), select(events_supply_partners_choice == 2, prev(events_supply_partners_party_2), select(events_supply_partners_choice == 3, prev(events_supply_partners_party_3), 0.0))), 0.0)"
+
+[var.events_supply_partners_capital_1]
+label = "Political capital"
+doc = "What the answer £1bn for Scotland does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_supply_partners_capital_2]
+label = "Political capital"
+doc = "What the answer Promise a public vote on the final deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-4.0"
+
+[var.events_supply_partners_capital_3]
+label = "Political capital"
+doc = "What the answer Vote by vote, no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-6.0"
+
+[var.events_supply_partners_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_supply_partners_age == 0, select(events_supply_partners_choice == 1, prev(events_supply_partners_capital_1), select(events_supply_partners_choice == 2, prev(events_supply_partners_capital_2), select(events_supply_partners_choice == 3, prev(events_supply_partners_capital_3), 0.0))), 0.0)"
+
+[var.events_supply_partners_partner_1]
+label = "Partners"
+doc = "What the answer £1bn for Scotland does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(15.0)"
+
+[var.events_supply_partners_partner_2]
+label = "Partners"
+doc = "What the answer Promise a public vote on the final deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(20.0)"
+
+[var.events_supply_partners_partner_3]
+label = "Partners"
+doc = "What the answer Vote by vote, no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(-25.0)"
+
+[var.events_supply_partners_partner_done]
+label = "Partners"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_supply_partners_age == 0, select(events_supply_partners_choice == 1, prev(events_supply_partners_partner_1), select(events_supply_partners_choice == 2, prev(events_supply_partners_partner_2), select(events_supply_partners_choice == 3, prev(events_supply_partners_partner_3), 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- Brexit talks: the order of business
 
@@ -625,7 +819,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 1 and not events_talks_open_open and (events_talks_open_choice == 0 or events_talks_open_age + 1 >= 1), player_governs and (events_month + 1 == 2 and events_brexit_stage == 0) and not events_talks_open_open and events_talks_open_choice == 0)"
+expr = "select(events_force > 0, events_force == 3 and not events_talks_open_open and (events_talks_open_choice == 0 or events_talks_open_age + 1 >= 1), player_governs and (events_month + 1 == 2 and events_brexit_stage == 0) and not events_talks_open_open and events_talks_open_choice == 0)"
 
 [var.events_talks_open_party_1]
 label = "Party"
@@ -692,7 +886,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 3.0, select(player_wing == 1, 0.0, -5.0)), select(player_wing == 0, 0.0, select(player_wing == 1, 3.0, -3.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 3.0, select(player_wing == 1, 0.0, -5.0)), select(player_wing == 0, 0.0, select(player_wing == 1, 3.0, -3.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 3.0, select(player_wing == 1, 0.0, -5.0)), select(player_wing == 0, 0.0, select(player_wing == 1, 3.0, -3.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 3.0, select(player_wing == 1, 0.0, -5.0)), select(player_wing == 0, 0.0, select(player_wing == 1, 3.0, -3.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_talks_open_majority_2]
 label = "Majority for the deal"
@@ -701,7 +895,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -5.0, select(player_wing == 1, 0.0, 4.0)), select(player_wing == 0, 0.0, select(player_wing == 1, -5.0, 3.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -5.0, select(player_wing == 1, 0.0, 4.0)), select(player_wing == 0, 0.0, select(player_wing == 1, -5.0, 3.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -5.0, select(player_wing == 1, 0.0, 4.0)), select(player_wing == 0, 0.0, select(player_wing == 1, -5.0, 3.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -5.0, select(player_wing == 1, 0.0, 4.0)), select(player_wing == 0, 0.0, select(player_wing == 1, -5.0, 3.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_talks_open_majority_done]
 label = "Majority for the deal"
@@ -776,7 +970,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 2 and not events_cladding_open and (events_cladding_choice == 0 or events_cladding_age + 1 >= 1), player_governs and (events_month + 1 >= 3 and events_month + 1 <= 5 and events_firm_others + events_brexit_opening < 2) and not events_cladding_open and events_cladding_choice == 0)"
+expr = "select(events_force > 0, events_force == 4 and not events_cladding_open and (events_cladding_choice == 0 or events_cladding_age + 1 >= 1), player_governs and (events_month + 1 >= 3 and events_month + 1 <= 5 and events_firm_others + events_brexit_opening < 2) and not events_cladding_open and events_cladding_choice == 0)"
 
 [var.events_cladding_party_1]
 label = "Party"
@@ -863,7 +1057,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 3 and not events_credit_wait_open and (events_credit_wait_choice == 0 or events_credit_wait_age + 1 >= 1), player_governs and (events_month + 1 >= 5 and events_month + 1 <= 7 and events_firm_others + events_brexit_opening < 2) and not events_credit_wait_open and events_credit_wait_choice == 0)"
+expr = "select(events_force > 0, events_force == 5 and not events_credit_wait_open and (events_credit_wait_choice == 0 or events_credit_wait_age + 1 >= 1), player_governs and (events_month + 1 >= 5 and events_month + 1 <= 7 and events_firm_others + events_brexit_opening < 2) and not events_credit_wait_open and events_credit_wait_choice == 0)"
 
 [var.events_credit_wait_party_1]
 label = "Party"
@@ -950,7 +1144,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 4 and not events_money_border_open and (events_money_border_choice == 0 or events_money_border_age + 1 >= 1), player_governs and (events_month + 1 == 7 and events_brexit_stage == 0) and not events_money_border_open and events_money_border_choice == 0)"
+expr = "select(events_force > 0, events_force == 6 and not events_money_border_open and (events_money_border_choice == 0 or events_money_border_age + 1 >= 1), player_governs and (events_month + 1 == 7 and events_brexit_stage == 0) and not events_money_border_open and events_money_border_choice == 0)"
 
 [var.events_money_border_party_1]
 label = "Party"
@@ -1030,6 +1224,45 @@ plain = true
 phase = "politics"
 expr = "select(events_money_border_age == 0, select(events_money_border_choice == 1, prev(events_money_border_capital_1), select(events_money_border_choice == 2, prev(events_money_border_capital_2), select(events_money_border_choice == 3, prev(events_money_border_capital_3), 0.0))), 0.0)"
 
+[var.events_money_border_partner_1]
+label = "Partners"
+doc = "What the answer Agree all three does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -25.0, 5.0))"
+
+[var.events_money_border_partner_2]
+label = "Partners"
+doc = "What the answer Agree the money, not the guarantee does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 5.0, -5.0))"
+
+[var.events_money_border_partner_3]
+label = "Partners"
+doc = "What the answer Refuse to pay does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 0.0, -15.0))"
+
+[var.events_money_border_partner_done]
+label = "Partners"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_money_border_age == 0, select(events_money_border_choice == 1, prev(events_money_border_partner_1), select(events_money_border_choice == 2, prev(events_money_border_partner_2), select(events_money_border_choice == 3, prev(events_money_border_partner_3), 0.0))), 0.0)"
+
 [var.events_money_border_majority_1]
 label = "Majority for the deal"
 doc = "What the answer Agree all three does to it"
@@ -1037,7 +1270,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 2.0, select(player_wing == 1, 0.0, -6.0)), select(player_wing == 0, 0.0, select(player_wing == 1, 3.0, -4.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 2.0, select(player_wing == 1, 0.0, -6.0)), select(player_wing == 0, 0.0, select(player_wing == 1, 3.0, -4.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 2.0, select(player_wing == 1, 0.0, -6.0)), select(player_wing == 0, 0.0, select(player_wing == 1, 3.0, -4.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + select(player_bloc == 1, -25.0, 5.0), 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 2.0, select(player_wing == 1, 0.0, -6.0)), select(player_wing == 0, 0.0, select(player_wing == 1, 3.0, -4.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + select(player_bloc == 1, -25.0, 5.0), 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_money_border_majority_2]
 label = "Majority for the deal"
@@ -1046,7 +1279,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + select(player_bloc == 1, 5.0, -5.0), 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + select(player_bloc == 1, 5.0, -5.0), 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_money_border_majority_3]
 label = "Majority for the deal"
@@ -1055,7 +1288,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -6.0, select(player_wing == 1, 0.0, 4.0)), select(player_wing == 0, -3.0, select(player_wing == 1, -6.0, 2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -6.0, select(player_wing == 1, 0.0, 4.0)), select(player_wing == 0, -3.0, select(player_wing == 1, -6.0, 2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -6.0, select(player_wing == 1, 0.0, 4.0)), select(player_wing == 0, -3.0, select(player_wing == 1, -6.0, 2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + select(player_bloc == 1, 0.0, -15.0), 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -6.0, select(player_wing == 1, 0.0, 4.0)), select(player_wing == 0, -3.0, select(player_wing == 1, -6.0, 2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + select(player_bloc == 1, 0.0, -15.0), 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_money_border_majority_done]
 label = "Majority for the deal"
@@ -1150,7 +1383,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 5 and not events_contractor_open and (events_contractor_choice == 0 or events_contractor_age + 1 >= 1), player_governs and (events_month + 1 >= 8 and events_month + 1 <= 10 and events_firm_others + events_brexit_opening < 2) and not events_contractor_open and events_contractor_choice == 0)"
+expr = "select(events_force > 0, events_force == 7 and not events_contractor_open and (events_contractor_choice == 0 or events_contractor_age + 1 >= 1), player_governs and (events_month + 1 >= 8 and events_month + 1 <= 10 and events_firm_others + events_brexit_opening < 2) and not events_contractor_open and events_contractor_choice == 0)"
 
 [var.events_contractor_party_1]
 label = "Party"
@@ -1237,7 +1470,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 6 and not events_transition_open and (events_transition_choice == 0 or events_transition_age + 1 >= 1), player_governs and (events_month + 1 == 9 and events_brexit_stage == 0) and not events_transition_open and events_transition_choice == 0)"
+expr = "select(events_force > 0, events_force == 8 and not events_transition_open and (events_transition_choice == 0 or events_transition_age + 1 >= 1), player_governs and (events_month + 1 == 9 and events_brexit_stage == 0) and not events_transition_open and events_transition_choice == 0)"
 
 [var.events_transition_party_1]
 label = "Party"
@@ -1324,7 +1557,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 3.0, select(player_wing == 1, 0.0, -4.0)), select(player_wing == 0, 2.0, select(player_wing == 1, 3.0, -2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 3.0, select(player_wing == 1, 0.0, -4.0)), select(player_wing == 0, 2.0, select(player_wing == 1, 3.0, -2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 3.0, select(player_wing == 1, 0.0, -4.0)), select(player_wing == 0, 2.0, select(player_wing == 1, 3.0, -2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, 3.0, select(player_wing == 1, 0.0, -4.0)), select(player_wing == 0, 2.0, select(player_wing == 1, 3.0, -2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + -0.25, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + -0.25, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_transition_majority_2]
 label = "Majority for the deal"
@@ -1333,7 +1566,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_transition_majority_3]
 label = "Majority for the deal"
@@ -1342,7 +1575,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -6.0, select(player_wing == 1, -2.0, 4.0)), select(player_wing == 0, -4.0, select(player_wing == 1, -6.0, 2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -6.0, select(player_wing == 1, -2.0, 4.0)), select(player_wing == 0, -4.0, select(player_wing == 1, -6.0, 2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -6.0, select(player_wing == 1, -2.0, 4.0)), select(player_wing == 0, -4.0, select(player_wing == 1, -6.0, 2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (select(player_bloc == 1, select(player_wing == 0, -6.0, select(player_wing == 1, -2.0, 4.0)), select(player_wing == 0, -4.0, select(player_wing == 1, -6.0, 2.0))) + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + 0.5, 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + 0.5, 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_transition_majority_done]
 label = "Majority for the deal"
@@ -1430,93 +1663,6 @@ plain = true
 phase = "politics"
 expr = "select(events_transition_age == 0, select(events_transition_choice == 1, prev(events_transition_prices_1), select(events_transition_choice == 2, prev(events_transition_prices_2), select(events_transition_choice == 3, prev(events_transition_prices_3), 0.0))), 0.0)"
 
-# ---------------------------------------------------------------- A nerve agent attack
-
-[var.events_nerve_agent_starts]
-doc = "Whether the question is put next month"
-type = "bool"
-unit = "1"
-phase = "politics"
-expr = "select(events_force > 0, events_force == 7 and not events_nerve_agent_open and (events_nerve_agent_choice == 0 or events_nerve_agent_age + 1 >= 1), player_governs and (events_month + 1 >= 10 and events_month + 1 <= 12 and events_firm_others + events_brexit_opening < 2) and not events_nerve_agent_open and events_nerve_agent_choice == 0)"
-
-[var.events_nerve_agent_party_1]
-label = "Party"
-doc = "What the answer Expel diplomats and impose sanctions does to it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-initial = 0.0
-expr = "round(0.0)"
-
-[var.events_nerve_agent_party_2]
-label = "Party"
-doc = "What the answer Act with allies, step by step does to it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-initial = 0.0
-expr = "round(0.0)"
-
-[var.events_nerve_agent_party_3]
-label = "Party"
-doc = "What the answer Wait for proof does to it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-initial = 0.0
-expr = "round(-5.0)"
-
-[var.events_nerve_agent_party_done]
-label = "Party"
-doc = "What the answer given this month did to it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-expr = "select(events_nerve_agent_age == 0, select(events_nerve_agent_choice == 1, prev(events_nerve_agent_party_1), select(events_nerve_agent_choice == 2, prev(events_nerve_agent_party_2), select(events_nerve_agent_choice == 3, prev(events_nerve_agent_party_3), 0.0))), 0.0)"
-
-[var.events_nerve_agent_capital_1]
-label = "Political capital"
-doc = "What the answer Expel diplomats and impose sanctions does to it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-initial = 0.0
-expr = "-5.0"
-
-[var.events_nerve_agent_capital_2]
-label = "Political capital"
-doc = "What the answer Act with allies, step by step does to it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-initial = 0.0
-expr = "-2.0"
-
-[var.events_nerve_agent_capital_3]
-label = "Political capital"
-doc = "What the answer Wait for proof does to it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-initial = 0.0
-expr = "0.0"
-
-[var.events_nerve_agent_capital_done]
-label = "Political capital"
-doc = "What the answer given this month did to it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-expr = "select(events_nerve_agent_age == 0, select(events_nerve_agent_choice == 1, prev(events_nerve_agent_capital_1), select(events_nerve_agent_choice == 2, prev(events_nerve_agent_capital_2), select(events_nerve_agent_choice == 3, prev(events_nerve_agent_capital_3), 0.0))), 0.0)"
-
 # ---------------------------------------------------------------- The NHS at 70
 
 [var.events_nhs_birthday_starts]
@@ -1524,7 +1670,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 8 and not events_nhs_birthday_open and (events_nhs_birthday_choice == 0 or events_nhs_birthday_age + 1 >= 1), player_governs and (events_month + 1 >= 12 and events_month + 1 <= 14 and events_firm_others + events_brexit_opening < 2) and not events_nhs_birthday_open and events_nhs_birthday_choice == 0)"
+expr = "select(events_force > 0, events_force == 9 and not events_nhs_birthday_open and (events_nhs_birthday_choice == 0 or events_nhs_birthday_age + 1 >= 1), player_governs and (events_month + 1 >= 12 and events_month + 1 <= 14 and events_firm_others + events_brexit_opening < 2) and not events_nhs_birthday_open and events_nhs_birthday_choice == 0)"
 
 [var.events_nhs_birthday_party_1]
 label = "Party"
@@ -1565,18 +1711,18 @@ plain = true
 phase = "politics"
 expr = "select(events_nhs_birthday_age == 0, select(events_nhs_birthday_choice == 1, prev(events_nhs_birthday_party_1), select(events_nhs_birthday_choice == 2, prev(events_nhs_birthday_party_2), select(events_nhs_birthday_choice == 3, prev(events_nhs_birthday_party_3), 0.0))), 0.0)"
 
-# ---------------------------------------------------------------- A third runway at Heathrow
+# ---------------------------------------------------------------- Building safety: the review reports
 
-[var.events_runway_starts]
+[var.events_building_safety_starts]
 doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 9 and not events_runway_open and (events_runway_choice == 0 or events_runway_age + 1 >= 1), player_governs and (events_month + 1 >= 13 and events_month + 1 <= 15 and events_firm_others + events_brexit_opening < 2) and not events_runway_open and events_runway_choice == 0)"
+expr = "select(events_force > 0, events_force == 10 and not events_building_safety_open and (events_building_safety_choice == 0 or events_building_safety_age + 1 >= 1), player_governs and ((events_cladding_choice > 0) and (events_month + 1 >= 13 and events_month + 1 <= 15 and events_firm_others + events_brexit_opening < 2)) and not events_building_safety_open and events_building_safety_choice == 0)"
 
-[var.events_runway_party_1]
+[var.events_building_safety_party_1]
 label = "Party"
-doc = "What the answer Back it does to it"
+doc = "What the answer Ban it, and pay for private blocks does to it"
 type = "real"
 unit = "1"
 plain = true
@@ -1584,9 +1730,9 @@ phase = "politics"
 initial = 0.0
 expr = "round(0.0)"
 
-[var.events_runway_party_2]
+[var.events_building_safety_party_2]
 label = "Party"
-doc = "What the answer Delay for more study does to it"
+doc = "What the answer Ban it on new buildings does to it"
 type = "real"
 unit = "1"
 plain = true
@@ -1594,38 +1740,48 @@ phase = "politics"
 initial = 0.0
 expr = "round(0.0)"
 
-[var.events_runway_party_3]
+[var.events_building_safety_party_3]
 label = "Party"
-doc = "What the answer Drop it does to it"
+doc = "What the answer Leave it to industry guidance does to it"
 type = "real"
 unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "round(-3.0)"
+expr = "round(select(player_bloc == 1, 2.0, -8.0))"
 
-[var.events_runway_party_done]
+[var.events_building_safety_party_done]
 label = "Party"
 doc = "What the answer given this month did to it"
 type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_runway_age == 0, select(events_runway_choice == 1, prev(events_runway_party_1), select(events_runway_choice == 2, prev(events_runway_party_2), select(events_runway_choice == 3, prev(events_runway_party_3), 0.0))), 0.0)"
+expr = "select(events_building_safety_age == 0, select(events_building_safety_choice == 1, prev(events_building_safety_party_1), select(events_building_safety_choice == 2, prev(events_building_safety_party_2), select(events_building_safety_choice == 3, prev(events_building_safety_party_3), 0.0))), 0.0)"
 
-[var.events_runway_capital_1]
+[var.events_building_safety_capital_1]
 label = "Political capital"
-doc = "What the answer Back it does to it"
+doc = "What the answer Ban it, and pay for private blocks does to it"
 type = "real"
 unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "-3.0"
+expr = "-4.0"
 
-[var.events_runway_capital_2]
+[var.events_building_safety_capital_2]
 label = "Political capital"
-doc = "What the answer Delay for more study does to it"
+doc = "What the answer Ban it on new buildings does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-2.0"
+
+[var.events_building_safety_capital_3]
+label = "Political capital"
+doc = "What the answer Leave it to industry guidance does to it"
 type = "real"
 unit = "1"
 plain = true
@@ -1633,24 +1789,14 @@ phase = "politics"
 initial = 0.0
 expr = "0.0"
 
-[var.events_runway_capital_3]
-label = "Political capital"
-doc = "What the answer Drop it does to it"
-type = "real"
-unit = "1"
-plain = true
-phase = "politics"
-initial = 0.0
-expr = "0.0"
-
-[var.events_runway_capital_done]
+[var.events_building_safety_capital_done]
 label = "Political capital"
 doc = "What the answer given this month did to it"
 type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "select(events_runway_age == 0, select(events_runway_choice == 1, prev(events_runway_capital_1), select(events_runway_choice == 2, prev(events_runway_capital_2), select(events_runway_choice == 3, prev(events_runway_capital_3), 0.0))), 0.0)"
+expr = "select(events_building_safety_age == 0, select(events_building_safety_choice == 1, prev(events_building_safety_capital_1), select(events_building_safety_choice == 2, prev(events_building_safety_capital_2), select(events_building_safety_choice == 3, prev(events_building_safety_capital_3), 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- The Budget: an end to austerity?
 
@@ -1659,7 +1805,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 10 and not events_budget_2018_open and (events_budget_2018_choice == 0 or events_budget_2018_age + 1 >= 1), player_governs and (events_month + 1 >= 17 and events_month + 1 <= 19 and events_firm_others + events_brexit_opening < 2) and not events_budget_2018_open and events_budget_2018_choice == 0)"
+expr = "select(events_force > 0, events_force == 11 and not events_budget_2018_open and (events_budget_2018_choice == 0 or events_budget_2018_age + 1 >= 1), player_governs and (events_month + 1 >= 17 and events_month + 1 <= 19 and events_firm_others + events_brexit_opening < 2) and not events_budget_2018_open and events_budget_2018_choice == 0)"
 
 [var.events_budget_2018_party_1]
 label = "Party"
@@ -1707,7 +1853,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 11 and not events_final_text_open and (events_final_text_choice == 0 or events_final_text_age + 1 >= 1), player_governs and (events_month + 1 == 18 and events_brexit_stage == 0) and not events_final_text_open and events_final_text_choice == 0)"
+expr = "select(events_force > 0, events_force == 12 and not events_final_text_open and (events_final_text_choice == 0 or events_final_text_age + 1 >= 1), player_governs and (events_month + 1 == 18 and events_brexit_stage == 0) and not events_final_text_open and events_final_text_choice == 0)"
 
 [var.events_final_text_party_1]
 label = "Party"
@@ -1787,6 +1933,45 @@ plain = true
 phase = "politics"
 expr = "select(events_final_text_age == 0, select(events_final_text_choice == 1, prev(events_final_text_capital_1), select(events_final_text_choice == 2, prev(events_final_text_capital_2), select(events_final_text_choice == 3, prev(events_final_text_capital_3), 0.0))), 0.0)"
 
+[var.events_final_text_partner_1]
+label = "Partners"
+doc = "What the answer Sign it does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_final_text_partner_2]
+label = "Partners"
+doc = "What the answer Reopen the talks does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_final_text_partner_3]
+label = "Partners"
+doc = "What the answer Sign it, and promise MPs a say on the future does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 0.0, 10.0))"
+
+[var.events_final_text_partner_done]
+label = "Partners"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_final_text_age == 0, select(events_final_text_choice == 1, prev(events_final_text_partner_1), select(events_final_text_choice == 2, prev(events_final_text_partner_2), select(events_final_text_choice == 3, prev(events_final_text_partner_3), 0.0))), 0.0)"
+
 [var.events_final_text_majority_1]
 label = "Majority for the deal"
 doc = "What the answer Sign it does to it"
@@ -1794,7 +1979,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_final_text_majority_2]
 label = "Majority for the deal"
@@ -1803,7 +1988,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (4.0 + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (4.0 + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (4.0 + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + (4.0 + 16.0 * (abs(events_deal_place - events_own_line) - abs(clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0) - events_own_line)))) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (0.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + 0.0, 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_final_text_majority_3]
 label = "Majority for the deal"
@@ -1812,7 +1997,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (1.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (1.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (1.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + select(player_bloc == 1, 0.0, 10.0), 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new + 0.0) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (1.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((clamp(events_partner_trust + select(player_bloc == 1, 0.0, 10.0), 0.0, 100.0)) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_final_text_majority_done]
 label = "Majority for the deal"
@@ -1907,7 +2092,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 12 and not events_deal_vote_open and (events_deal_vote_choice == 0 or events_deal_vote_age + 1 >= 1), player_governs and (events_brexit_stage == 0 and events_month + 1 == events_vote_due_next and events_month + 1 < events_exit_next and events_talks_stage >= 5 and events_talks_stage < 6) and not events_deal_vote_open and (events_deal_vote_choice == 0 or events_deal_vote_age + 1 >= 1))"
+expr = "select(events_force > 0, events_force == 13 and not events_deal_vote_open and (events_deal_vote_choice == 0 or events_deal_vote_age + 1 >= 1), player_governs and (events_brexit_stage == 0 and events_month + 1 == events_vote_due_next and events_month + 1 < events_exit_next and events_talks_stage >= 5 and events_talks_stage < 6) and not events_deal_vote_open and (events_deal_vote_choice == 0 or events_deal_vote_age + 1 >= 1))"
 
 [var.events_deal_vote_party_1]
 label = "Party"
@@ -2007,6 +2192,55 @@ plain = true
 phase = "politics"
 expr = "select(events_deal_vote_age == 0, select(events_deal_vote_choice == 1, prev(events_deal_vote_capital_1), select(events_deal_vote_choice == 2, prev(events_deal_vote_capital_2), select(events_deal_vote_choice == 3, prev(events_deal_vote_capital_3), select(events_deal_vote_choice == 4, prev(events_deal_vote_capital_4), 0.0)))), 0.0)"
 
+[var.events_deal_vote_partner_1]
+label = "Partners"
+doc = "What the answer Put it to the vote does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_deal_vote_partner_2]
+label = "Partners"
+doc = "What the answer Buy your partners' votes does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(20.0)"
+
+[var.events_deal_vote_partner_3]
+label = "Partners"
+doc = "What the answer Promise MPs a say does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_deal_vote_partner_4]
+label = "Partners"
+doc = "What the answer Delay the vote does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_deal_vote_partner_done]
+label = "Partners"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_deal_vote_age == 0, select(events_deal_vote_choice == 1, prev(events_deal_vote_partner_1), select(events_deal_vote_choice == 2, prev(events_deal_vote_partner_2), select(events_deal_vote_choice == 3, prev(events_deal_vote_partner_3), select(events_deal_vote_choice == 4, prev(events_deal_vote_partner_4), 0.0)))), 0.0)"
+
 [var.events_deal_vote_majority_1]
 label = "Majority for the deal"
 doc = "What the answer Put it to the vote does to it"
@@ -2023,7 +2257,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (true), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (select(events_final_text_choice == 3, 1.0, 0.0)), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (select(events_final_text_choice == 3, 1.0, 0.0)), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (true), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (select(events_final_text_choice == 3, 1.0, 0.0)), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((events_partner_trust) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (select(events_final_text_choice == 3, 1.0, 0.0)), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((events_partner_trust) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_deal_vote_majority_3]
 label = "Majority for the deal"
@@ -2032,7 +2266,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 initial = 0.0
-expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (1.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (1.0), select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
+expr = "(2.0 * sum(round(events_whip_seats * select(events_whip_role == 1 and (false), 1.0, select(coord(events_whip) == 11 and events_guarantee, 0.0, select(events_whip_role == 2, min(clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (1.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((events_partner_trust) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0), events_rival_most), clamp(0.5 + (select(events_whip_role == 0, events_own_room + events_own_per_point * ((party_standing_new) + events_whip_trust - 60.0) - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main + events_concession * (1.0), select(events_whip_role == 1, events_partner_room + events_partner_per_point * ((events_partner_trust) - 60.0), select(events_whip_role == 2, events_rival_room, events_other_room))) - abs((events_deal_place) - events_whip_place)) / events_ramp, 0.0, 1.0))))), events_whip) - events_total_seats)"
 
 [var.events_deal_vote_majority_4]
 label = "Majority for the deal"
@@ -2058,7 +2292,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 13 and not events_crossroads_open and (events_crossroads_choice == 0 or events_crossroads_age + 1 >= 1), player_governs and (events_brexit_stage == 0 and events_talks_stage < 6 and not (events_crossroads_choice >= 4 or events_deadline_choice == 4) and events_lost_now) and not events_crossroads_open and (events_crossroads_choice == 0 or events_crossroads_age + 1 >= 1))"
+expr = "select(events_force > 0, events_force == 14 and not events_crossroads_open and (events_crossroads_choice == 0 or events_crossroads_age + 1 >= 1), player_governs and (events_brexit_stage == 0 and events_talks_stage < 6 and not (events_crossroads_choice >= 4 or events_deadline_choice == 4) and events_lost_now) and not events_crossroads_open and (events_crossroads_choice == 0 or events_crossroads_age + 1 >= 1))"
 
 [var.events_crossroads_party_1]
 label = "Party"
@@ -2177,6 +2411,65 @@ unit = "1"
 plain = true
 phase = "politics"
 expr = "select(events_crossroads_age == 0, select(events_crossroads_choice == 1, prev(events_crossroads_capital_1), select(events_crossroads_choice == 2, prev(events_crossroads_capital_2), select(events_crossroads_choice == 3, prev(events_crossroads_capital_3), select(events_crossroads_choice == 4, prev(events_crossroads_capital_4), select(events_crossroads_choice == 5, prev(events_crossroads_capital_5), 0.0))))), 0.0)"
+
+[var.events_crossroads_partner_1]
+label = "Partners"
+doc = "What the answer Vote again does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_crossroads_partner_2]
+label = "Partners"
+doc = "What the answer Ask for more time does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -5.0, 10.0))"
+
+[var.events_crossroads_partner_3]
+label = "Partners"
+doc = "What the answer Call an election does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_crossroads_partner_4]
+label = "Partners"
+doc = "What the answer Leave with no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 5.0, -30.0))"
+
+[var.events_crossroads_partner_5]
+label = "Partners"
+doc = "What the answer Second referendum does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -20.0, 20.0))"
+
+[var.events_crossroads_partner_done]
+label = "Partners"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_crossroads_age == 0, select(events_crossroads_choice == 1, prev(events_crossroads_partner_1), select(events_crossroads_choice == 2, prev(events_crossroads_partner_2), select(events_crossroads_choice == 3, prev(events_crossroads_partner_3), select(events_crossroads_choice == 4, prev(events_crossroads_partner_4), select(events_crossroads_choice == 5, prev(events_crossroads_partner_5), 0.0))))), 0.0)"
 
 [var.events_crossroads_gdp_1]
 label = "GDP in the end"
@@ -2482,7 +2775,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 14 and not events_deadline_open and (events_deadline_choice == 0 or events_deadline_age + 1 >= 1), player_governs and (events_brexit_stage == 0 and events_talks_stage < 6 and not (events_crossroads_choice >= 4 or events_deadline_choice == 4) and not events_lost_now and not events_passed_now and events_month + 2 == events_exit_next and (events_vote_due_next <= events_month or events_vote_due_next >= events_exit_next)) and not events_deadline_open and (events_deadline_choice == 0 or events_deadline_age + 1 >= 1))"
+expr = "select(events_force > 0, events_force == 15 and not events_deadline_open and (events_deadline_choice == 0 or events_deadline_age + 1 >= 1), player_governs and (events_brexit_stage == 0 and events_talks_stage < 6 and not (events_crossroads_choice >= 4 or events_deadline_choice == 4) and not events_lost_now and not events_passed_now and events_month + 2 == events_exit_next and (events_vote_due_next <= events_month or events_vote_due_next >= events_exit_next)) and not events_deadline_open and (events_deadline_choice == 0 or events_deadline_age + 1 >= 1))"
 
 [var.events_deadline_party_1]
 label = "Party"
@@ -2581,6 +2874,55 @@ unit = "1"
 plain = true
 phase = "politics"
 expr = "select(events_deadline_age == 0, select(events_deadline_choice == 1, prev(events_deadline_capital_1), select(events_deadline_choice == 2, prev(events_deadline_capital_2), select(events_deadline_choice == 3, prev(events_deadline_capital_3), select(events_deadline_choice == 4, prev(events_deadline_capital_4), 0.0)))), 0.0)"
+
+[var.events_deadline_partner_1]
+label = "Partners"
+doc = "What the answer Put it to a vote does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_deadline_partner_2]
+label = "Partners"
+doc = "What the answer Ask for more time does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -5.0, 10.0))"
+
+[var.events_deadline_partner_3]
+label = "Partners"
+doc = "What the answer Call an election does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_deadline_partner_4]
+label = "Partners"
+doc = "What the answer Leave with no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 5.0, -30.0))"
+
+[var.events_deadline_partner_done]
+label = "Partners"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_deadline_age == 0, select(events_deadline_choice == 1, prev(events_deadline_partner_1), select(events_deadline_choice == 2, prev(events_deadline_partner_2), select(events_deadline_choice == 3, prev(events_deadline_partner_3), select(events_deadline_choice == 4, prev(events_deadline_partner_4), 0.0)))), 0.0)"
 
 [var.events_deadline_gdp_1]
 label = "GDP in the end"
@@ -2788,7 +3130,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 15 and not events_future_talks_open and (events_future_talks_choice == 0 or events_future_talks_age + 1 >= 1), player_governs and (events_brexit_stage == 1 and events_month + 1 == events_exit_month + 4) and not events_future_talks_open and events_future_talks_choice == 0)"
+expr = "select(events_force > 0, events_force == 16 and not events_future_talks_open and (events_future_talks_choice == 0 or events_future_talks_age + 1 >= 1), player_governs and (events_brexit_stage == 1 and events_month + 1 == events_exit_month + 4) and not events_future_talks_open and events_future_talks_choice == 0)"
 
 [var.events_future_talks_party_1]
 label = "Party"
@@ -2992,7 +3334,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 16 and not events_repair_talks_open and (events_repair_talks_choice == 0 or events_repair_talks_age + 1 >= 1), player_governs and (events_brexit_stage == 2 and events_month + 1 == events_exit_month + 3) and not events_repair_talks_open and events_repair_talks_choice == 0)"
+expr = "select(events_force > 0, events_force == 17 and not events_repair_talks_open and (events_repair_talks_choice == 0 or events_repair_talks_age + 1 >= 1), player_governs and (events_brexit_stage == 2 and events_month + 1 == events_exit_month + 3) and not events_repair_talks_open and events_repair_talks_choice == 0)"
 
 [var.events_repair_talks_party_1]
 label = "Party"
@@ -3196,7 +3538,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 17 and not events_transition_ends_open and (events_transition_ends_choice == 0 or events_transition_ends_age + 1 >= 1), player_governs and (events_brexit_stage == 1 and events_transition_choice != 3 and events_month + 1 == 37) and not events_transition_ends_open and events_transition_ends_choice == 0)"
+expr = "select(events_force > 0, events_force == 18 and not events_transition_ends_open and (events_transition_ends_choice == 0 or events_transition_ends_age + 1 >= 1), player_governs and (events_brexit_stage == 1 and events_transition_choice != 3 and events_month + 1 == 37) and not events_transition_ends_open and events_transition_ends_choice == 0)"
 
 [var.events_transition_ends_party_1]
 label = "Party"
@@ -3263,7 +3605,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 18 and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11), player_governs and (mod(events_month + 1, 12) == 4 and not events_talks_busy and months_to_election > 2) and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11))"
+expr = "select(events_force > 0, events_force == 19 and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11), player_governs and ((mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= 40) and months_to_election > 2) and events_firm_others + events_brexit_opening + events_dated_opening + 0 < 2) and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11))"
 
 [var.events_conference_party_1]
 label = "Party"
@@ -3294,6 +3636,180 @@ plain = true
 phase = "politics"
 expr = "select(events_conference_age == 0, select(events_conference_choice == 1, prev(events_conference_party_1), select(events_conference_choice == 2, prev(events_conference_party_2), 0.0)), 0.0)"
 
+# ---------------------------------------------------------------- A winter crisis in the NHS
+
+[var.events_winter_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 20 and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24), player_governs and ((events_month + 1 <= 45 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > events_winter_list) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) < 2) and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24))"
+
+[var.events_winter_party_1]
+label = "Party"
+doc = "What the answer Emergency money for the winter does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_winter_party_2]
+label = "Party"
+doc = "What the answer Put off planned operations does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 3.0, -3.0))"
+
+[var.events_winter_party_3]
+label = "Party"
+doc = "What the answer Buy operations from private hospitals does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 2.0, -6.0))"
+
+[var.events_winter_party_done]
+label = "Party"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_winter_age == 0, select(events_winter_choice == 1, prev(events_winter_party_1), select(events_winter_choice == 2, prev(events_winter_party_2), select(events_winter_choice == 3, prev(events_winter_party_3), 0.0))), 0.0)"
+
+[var.events_winter_capital_1]
+label = "Political capital"
+doc = "What the answer Emergency money for the winter does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-3.0"
+
+[var.events_winter_capital_2]
+label = "Political capital"
+doc = "What the answer Put off planned operations does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_winter_capital_3]
+label = "Political capital"
+doc = "What the answer Buy operations from private hospitals does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_winter_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_winter_age == 0, select(events_winter_choice == 1, prev(events_winter_capital_1), select(events_winter_choice == 2, prev(events_winter_capital_2), select(events_winter_choice == 3, prev(events_winter_capital_3), 0.0))), 0.0)"
+
+# ---------------------------------------------------------------- Rail strikes
+
+[var.events_rail_strikes_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 21 and not events_rail_strikes_open and (events_rail_strikes_choice == 0 or events_rail_strikes_age + 1 >= 1), player_governs and ((strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) < 2) and not events_rail_strikes_open and events_rail_strikes_choice == 0)"
+
+[var.events_rail_strikes_party_1]
+label = "Party"
+doc = "What the answer Back the train companies does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 3.0, -8.0))"
+
+[var.events_rail_strikes_party_2]
+label = "Party"
+doc = "What the answer Keep a guard on every train does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -4.0, 4.0))"
+
+[var.events_rail_strikes_party_3]
+label = "Party"
+doc = "What the answer A law for a minimum service in strikes does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 4.0, -12.0))"
+
+[var.events_rail_strikes_party_done]
+label = "Party"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_rail_strikes_age == 0, select(events_rail_strikes_choice == 1, prev(events_rail_strikes_party_1), select(events_rail_strikes_choice == 2, prev(events_rail_strikes_party_2), select(events_rail_strikes_choice == 3, prev(events_rail_strikes_party_3), 0.0))), 0.0)"
+
+[var.events_rail_strikes_capital_1]
+label = "Political capital"
+doc = "What the answer Back the train companies does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_rail_strikes_capital_2]
+label = "Political capital"
+doc = "What the answer Keep a guard on every train does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-4.0"
+
+[var.events_rail_strikes_capital_3]
+label = "Political capital"
+doc = "What the answer A law for a minimum service in strikes does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-8.0"
+
+[var.events_rail_strikes_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_rail_strikes_age == 0, select(events_rail_strikes_choice == 1, prev(events_rail_strikes_capital_1), select(events_rail_strikes_choice == 2, prev(events_rail_strikes_capital_2), select(events_rail_strikes_choice == 3, prev(events_rail_strikes_capital_3), 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- A net zero target
 
 [var.events_net_zero_starts]
@@ -3301,7 +3817,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 19 and not events_net_zero_open and (events_net_zero_choice == 0 or events_net_zero_age + 1 >= 1), player_governs and (events_month + 1 >= 24 and events_month + 1 <= 26 and events_firm_others + events_brexit_opening < 2) and not events_net_zero_open and events_net_zero_choice == 0)"
+expr = "select(events_force > 0, events_force == 22 and not events_net_zero_open and (events_net_zero_choice == 0 or events_net_zero_age + 1 >= 1), player_governs and (events_month + 1 >= 24 and events_month + 1 <= 26 and events_firm_others + events_brexit_opening < 2) and not events_net_zero_open and events_net_zero_choice == 0)"
 
 [var.events_net_zero_party_1]
 label = "Party"
@@ -3386,7 +3902,7 @@ doc = "How many questions of the years are put next month"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(events_cladding_starts, 1, 0) + select(events_credit_wait_starts, 1, 0) + select(events_contractor_starts, 1, 0) + select(events_nerve_agent_starts, 1, 0) + select(events_nhs_birthday_starts, 1, 0) + select(events_runway_starts, 1, 0) + select(events_budget_2018_starts, 1, 0) + select(events_conference_starts, 1, 0) + select(events_net_zero_starts, 1, 0)"
+expr = "select(events_supply_dup_starts, 1, 0) + select(events_supply_partners_starts, 1, 0) + select(events_cladding_starts, 1, 0) + select(events_credit_wait_starts, 1, 0) + select(events_contractor_starts, 1, 0) + select(events_nhs_birthday_starts, 1, 0) + select(events_building_safety_starts, 1, 0) + select(events_budget_2018_starts, 1, 0) + select(events_net_zero_starts, 1, 0)"
 
 [var.events_brexit_opening]
 doc = "How many Brexit questions are put next month"
@@ -3394,6 +3910,13 @@ type = "int"
 unit = "1"
 phase = "politics"
 expr = "select(events_talks_open_starts, 1, 0) + select(events_money_border_starts, 1, 0) + select(events_transition_starts, 1, 0) + select(events_final_text_starts, 1, 0) + select(events_deal_vote_starts, 1, 0) + select(events_crossroads_starts, 1, 0) + select(events_deadline_starts, 1, 0) + select(events_future_talks_starts, 1, 0) + select(events_repair_talks_starts, 1, 0) + select(events_transition_ends_starts, 1, 0)"
+
+[var.events_state_opening]
+doc = "How many questions from the state of the country are put next month"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0)"
 
 # ---------------------------------------------------------------- the vote and the timetable
 
@@ -3492,7 +4015,7 @@ type = "int"
 unit = "1"
 phase = "politics"
 initial = 0
-next = "events_brexit_opening + events_dated_opening"
+next = "events_brexit_opening + events_dated_opening + events_state_opening"
 
 [state.events_defeats]
 doc = "How many times this Parliament has voted the deal down"
@@ -3730,7 +4253,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "events_talks_open_party_done + events_cladding_party_done + events_credit_wait_party_done + events_money_border_party_done + events_contractor_party_done + events_transition_party_done + events_nerve_agent_party_done + events_nhs_birthday_party_done + events_runway_party_done + events_budget_2018_party_done + events_final_text_party_done + events_deal_vote_party_done + events_crossroads_party_done + events_deadline_party_done + events_future_talks_party_done + events_repair_talks_party_done + events_transition_ends_party_done + events_conference_party_done + events_net_zero_party_done"
+expr = "events_supply_partners_party_done + events_talks_open_party_done + events_cladding_party_done + events_credit_wait_party_done + events_money_border_party_done + events_contractor_party_done + events_transition_party_done + events_nhs_birthday_party_done + events_building_safety_party_done + events_budget_2018_party_done + events_final_text_party_done + events_deal_vote_party_done + events_crossroads_party_done + events_deadline_party_done + events_future_talks_party_done + events_repair_talks_party_done + events_transition_ends_party_done + events_conference_party_done + events_winter_party_done + events_rail_strikes_party_done + events_net_zero_party_done"
 
 [var.events_capital_now]
 doc = "What the answers given this month added to the political capital earned (a cost is below nought)"
@@ -3738,7 +4261,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "events_talks_open_capital_done + events_cladding_capital_done + events_credit_wait_capital_done + events_money_border_capital_done + events_contractor_capital_done + events_transition_capital_done + events_nerve_agent_capital_done + events_runway_capital_done + events_final_text_capital_done + events_deal_vote_capital_done + events_crossroads_capital_done + events_deadline_capital_done + events_future_talks_capital_done + events_repair_talks_capital_done + events_transition_ends_capital_done + events_net_zero_capital_done"
+expr = "events_supply_dup_capital_done + events_supply_partners_capital_done + events_talks_open_capital_done + events_cladding_capital_done + events_credit_wait_capital_done + events_money_border_capital_done + events_contractor_capital_done + events_transition_capital_done + events_building_safety_capital_done + events_final_text_capital_done + events_deal_vote_capital_done + events_crossroads_capital_done + events_deadline_capital_done + events_future_talks_capital_done + events_repair_talks_capital_done + events_transition_ends_capital_done + events_winter_capital_done + events_rail_strikes_capital_done + events_net_zero_capital_done"
 
 [var.events_force_unused]
 doc = "The force switch, read so that it is in every run"
@@ -3747,7 +4270,76 @@ unit = "1"
 phase = "politics"
 expr = "events_force"
 
+[var.events_partner_now]
+doc = "What the answers given this month did to the support of the parties that keep the government in office"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "events_supply_dup_partner_done + events_supply_partners_partner_done + events_money_border_partner_done + events_final_text_partner_done + events_deal_vote_partner_done + events_crossroads_partner_done + events_deadline_partner_done"
+
+[state.events_partner_trust]
+label = "Partners' support"
+doc = "How firmly the parties that keep the government in office back it, 0 to 100"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 60.0
+next = "clamp(events_partner_trust + events_partner_now, 0.0, 100.0)"
+
+[situation.events_partner_strain]
+label = "Partners' support strained"
+doc = "The parties that keep the government in office are losing patience. They give the Brexit deal less room"
+start = "events_partner_trust < events_partner_strained and player_governs and months_elapsed >= 3"
+end = "events_partner_trust >= events_partner_strained + 5.0 or not player_governs"
+
 # ---------------------------------------------------------------- the questions
+
+[dilemma.events_supply_dup]
+label = "Terms of supply with the DUP"
+doc = "You are short of a majority. The DUP's ten MPs will keep you in office in votes of confidence and on the Budget, at a price. They want money for Northern Ireland"
+start = "events_supply_dup_starts"
+again_after = 1
+
+[[dilemma.events_supply_dup.option]]
+name = "billion"
+label = "£1bn for Northern Ireland"
+doc = "Subsidies are 2.6% higher for two years, about £0.5bn a year. The DUP back you firmly. Voters in Scotland and Wales think less of the government for a year"
+effect = { subsidies = "round({base} * select(events_supply_dup_age < 24, 1.026, 1.0))", government_standing = "{base} + select(events_supply_dup_age < 12, select(type_region == 9 or type_region == 10, -0.01, 0.0), 0.0)" }
+
+[[dilemma.events_supply_dup.option]]
+name = "half"
+label = "£0.5bn, and a review in a year"
+doc = "Subsidies are 1.3% higher for two years, about £0.25bn a year. The DUP back you, with less warmth"
+effect = { subsidies = "round({base} * select(events_supply_dup_age < 24, 1.013, 1.0))" }
+
+[[dilemma.events_supply_dup.option]]
+name = "none"
+label = "Vote by vote, no deal"
+doc = "Nothing is spent. The whips must win the DUP over on every vote"
+
+[dilemma.events_supply_partners]
+label = "Terms of supply with your partners"
+doc = "You are short of a majority. The Liberal Democrats and the SNP will keep you in office in votes of confidence and on the Budget, at a price. The Liberal Democrats want a public vote on the final Brexit deal; the SNP want money for Scotland"
+start = "events_supply_partners_starts"
+again_after = 1
+
+[[dilemma.events_supply_partners.option]]
+name = "scotland"
+label = "£1bn for Scotland"
+doc = "Subsidies are 2.6% higher for two years, about £0.5bn a year. Voters in Scotland approve for a year. Voters in England's north think less of the government"
+effect = { subsidies = "round({base} * select(events_supply_partners_age < 24, 1.026, 1.0))", government_standing = "{base} + select(events_supply_partners_age < 12, select(type_region == 10, 0.02, select(type_region <= 2, -0.005, 0.0)), 0.0)" }
+
+[[dilemma.events_supply_partners.option]]
+name = "vote"
+label = "Promise a public vote on the final deal"
+doc = "Remain voters approve for a year; Leave voters are angry"
+effect = { government_standing = "{base} + select(events_supply_partners_age < 12, -0.015 * group_member[group: leave] + 0.01 * group_member[group: remain], 0.0)" }
+
+[[dilemma.events_supply_partners.option]]
+name = "none"
+label = "Vote by vote, no deal"
+doc = "Nothing is spent. The whips must win your partners over on every vote"
 
 [dilemma.events_talks_open]
 label = "Brexit talks: the order of business"
@@ -3776,7 +4368,7 @@ again_after = 1
 [[dilemma.events_cladding.option]]
 name = "pay"
 label = "Pay for social housing blocks"
-doc = "Public investment is 0.3% higher for two years, about £0.4bn a year. Renters think better of the government for a year"
+doc = "Public investment is 0.3% higher for two years, about £0.3bn a year. Renters think better of the government for a year"
 effect = { public_investment = "round({base} * select(events_cladding_age < 24, 1.003, 1.0))", government_standing = "{base} + select(events_cladding_age < 12, 0.01 * group_member[group: renters], 0.0)" }
 
 [[dilemma.events_cladding.option]]
@@ -3848,7 +4440,7 @@ again_after = 1
 [[dilemma.events_contractor.option]]
 name = "keep"
 label = "Pay to keep its contracts running"
-doc = "Public purchases are 0.3% higher for six months, about £0.5bn. Services carry on"
+doc = "Public purchases are 0.3% higher for six months, about £0.6bn a year. Services carry on"
 effect = { procurement = "round({base} * select(events_contractor_age < 6, 1.003, 1.0))" }
 
 [[dilemma.events_contractor.option]]
@@ -3887,30 +4479,6 @@ label = "No transition"
 doc = "Trade barriers start on exit day. Business investment is 1% lower for good. Leave voters approve"
 effect = { business_investment = "round({base} * 0.99)", business_confidence_target = "{base} - select(events_transition_age < 12, 5.0, 0.0)", government_standing = "{base} + select(events_transition_age < 12, 0.015 * group_member[group: leave] + -0.01 * group_member[group: remain], 0.0)" }
 
-[dilemma.events_nerve_agent]
-label = "A nerve agent attack"
-doc = "A former Russian intelligence officer and his daughter were poisoned with a nerve agent in an English city. Your security advisers say the Russian state is responsible"
-start = "events_nerve_agent_starts"
-again_after = 1
-
-[[dilemma.events_nerve_agent.option]]
-name = "expel"
-label = "Expel diplomats and impose sanctions"
-doc = "Exports are 0.1% lower for a year. Patriots think better of the government for six months"
-effect = { exports = "round({base} * select(events_nerve_agent_age < 12, 0.999, 1.0))", government_standing = "{base} + select(events_nerve_agent_age < 6, 0.015 * group_member[group: patriots], 0.0)" }
-
-[[dilemma.events_nerve_agent.option]]
-name = "allies"
-label = "Act with allies, step by step"
-doc = "A joint statement and a few measures. Patriots think a little better of the government"
-effect = { government_standing = "{base} + select(events_nerve_agent_age < 6, 0.005 * group_member[group: patriots], 0.0)" }
-
-[[dilemma.events_nerve_agent.option]]
-name = "wait"
-label = "Wait for proof"
-doc = "Nothing is done for now. Patriots think less of the government for six months"
-effect = { government_standing = "{base} + select(events_nerve_agent_age < 6, -0.015 * group_member[group: patriots], 0.0)" }
-
 [dilemma.events_nhs_birthday]
 label = "The NHS at 70"
 doc = "The NHS turns 70 in July. Its leaders ask for a funding settlement for the next five years. Health economists say it needs about 3.3% a year more to stand still, and 4% to improve. Growth alone will not pay for it"
@@ -3920,13 +4488,13 @@ again_after = 1
 [[dilemma.events_nhs_birthday.option]]
 name = "full"
 label = "3.4% a year for five years"
-doc = "Public purchases are 2% higher for good, about £4.6bn a year. Hospitals treat 4% more patients"
+doc = "Public purchases are 2% higher for good, about £4.2bn a year. Hospitals treat 4% more patients"
 effect = { procurement = "round({base} * 1.02)", treatments = "{base} * 1.04" }
 
 [[dilemma.events_nhs_birthday.option]]
 name = "smaller"
 label = "2% a year"
-doc = "Public purchases are 1% higher for good, about £2.3bn a year. Hospitals treat 2% more patients"
+doc = "Public purchases are 1% higher for good, about £2.1bn a year. Hospitals treat 2% more patients"
 effect = { procurement = "round({base} * 1.01)", treatments = "{base} * 1.02" }
 
 [[dilemma.events_nhs_birthday.option]]
@@ -3935,29 +4503,29 @@ label = "No new settlement"
 doc = "Nothing is spent. Voters of 65 and over think less of the government for a year"
 effect = { government_standing = "{base} + select(events_nhs_birthday_age < 12, select(type_age == 4, -0.02, 0.0), 0.0)" }
 
-[dilemma.events_runway]
-label = "A third runway at Heathrow"
-doc = "The Commons votes this month on a new runway at Heathrow. Business and the unions back it. MPs under the flight path and environmental groups oppose it"
-start = "events_runway_starts"
+[dilemma.events_building_safety]
+label = "Building safety: the review reports"
+doc = "The review of building rules after the tower block fire has reported. It finds the system broken. Campaigners and leaseholders want flammable cladding banned and taken off every tall block"
+start = "events_building_safety_starts"
 again_after = 1
 
-[[dilemma.events_runway.option]]
-name = "back"
-label = "Back it"
-doc = "Business investment is 0.3% higher for good. Emissions per pound fall 0.05% a year less. Environmentalists think less of the government"
-effect = { business_investment = "round({base} * 1.003)", emission_intensity = "{base} * 1.0005", government_standing = "{base} + select(events_runway_age < 12, -0.015 * group_member[group: environmentalists], 0.0)" }
+[[dilemma.events_building_safety.option]]
+name = "ban_fund"
+label = "Ban it, and pay for private blocks"
+doc = "Public investment is 0.4% higher for two years, about £0.4bn a year. Renters think better of the government for a year"
+effect = { public_investment = "round({base} * select(events_building_safety_age < 24, 1.004, 1.0))", government_standing = "{base} + select(events_building_safety_age < 12, 0.01 * group_member[group: renters], 0.0)" }
 
-[[dilemma.events_runway.option]]
-name = "delay"
-label = "Delay for more study"
-doc = "Business confidence falls for six months"
-effect = { business_confidence_target = "{base} - select(events_runway_age < 6, 1.0, 0.0)" }
+[[dilemma.events_building_safety.option]]
+name = "ban"
+label = "Ban it on new buildings"
+doc = "Nothing is spent. Leaseholders in older blocks still pay. Renters think a little less of the government"
+effect = { government_standing = "{base} + select(events_building_safety_age < 12, -0.005 * group_member[group: renters], 0.0)" }
 
-[[dilemma.events_runway.option]]
-name = "drop"
-label = "Drop it"
-doc = "Business confidence falls for a year. Environmentalists think better of the government"
-effect = { business_confidence_target = "{base} - select(events_runway_age < 12, 3.0, 0.0)", government_standing = "{base} + select(events_runway_age < 12, 0.01 * group_member[group: environmentalists], 0.0)" }
+[[dilemma.events_building_safety.option]]
+name = "guidance"
+label = "Leave it to industry guidance"
+doc = "Nothing is spent. Renters think less of the government for a year, more so if owners were told to pay last summer"
+effect = { government_standing = "{base} + select(events_building_safety_age < 12, 0.0 - (0.01 + select(events_cladding_choice == 2, 0.01, 0.0)) * group_member[group: renters], 0.0)" }
 
 [dilemma.events_budget_2018]
 label = "The Budget: an end to austerity?"
@@ -3968,7 +4536,7 @@ again_after = 1
 [[dilemma.events_budget_2018.option]]
 name = "services"
 label = "Spend more on services"
-doc = "Public purchases are 1% higher for two years, about £2.4bn a year"
+doc = "Public purchases are 1% higher for two years, about £2.2bn a year"
 effect = { procurement = "round({base} * select(events_budget_2018_age < 24, 1.01, 1.0))" }
 
 [[dilemma.events_budget_2018.option]]
@@ -4020,7 +4588,7 @@ doc = "The Commons votes as the whips count it"
 name = "partner"
 label = "Buy your partners' votes"
 doc = "£1bn for the nations your partners speak for. Voters there approve"
-effect = { subsidies = "round({base} * select(events_deal_vote_age < 24, 1.02, 1.0))", government_standing = "{base} + select(events_deal_vote_age < 12, select(player_bloc == 1, select(type_region == 11, 0.05, 0.0), select(type_region == 10, 0.03, 0.0)), 0.0)" }
+effect = { subsidies = "round({base} * select(events_deal_vote_age < 24, 1.026, 1.0))", government_standing = "{base} + select(events_deal_vote_age < 12, select(player_bloc == 1, select(type_region == 11, 0.05, 0.0), select(type_region == 10, 0.03, 0.0)), 0.0)" }
 
 [[dilemma.events_deal_vote.option]]
 name = "say"
@@ -4128,7 +4696,7 @@ again_after = 1
 [[dilemma.events_repair_talks.option]]
 name = "deal"
 label = "Pay and seek a basic deal"
-doc = "Barriers fall by a quarter. Subsidies are 4% higher for two years, about £1.3bn a year. Business confidence rises for a year. Leave voters feel let down"
+doc = "Barriers fall by a quarter. Subsidies are 4% higher for two years, about £0.8bn a year. Business confidence rises for a year. Leave voters feel let down"
 effect = { subsidies = "round({base} * select(events_repair_talks_age < 24, 1.04, 1.0))", business_confidence_target = "{base} + select(events_repair_talks_age < 12, 4.0, 0.0)", government_standing = "{base} + select(events_repair_talks_age < 12, -0.02 * group_member[group: leave], 0.0)" }
 
 [[dilemma.events_repair_talks.option]]
@@ -4179,6 +4747,54 @@ label = "A speech to the country"
 doc = "The hall is cool. Voters think a little better of the government for six months"
 effect = { government_standing = "{base} + select(events_conference_age < 6, 0.008, 0.0)" }
 
+[dilemma.events_winter]
+label = "A winter crisis in the NHS"
+doc = "Flu and cold weather fill the hospitals. Ambulances queue outside A&E and patients wait on trolleys in corridors. NHS England asks what it should do with planned operations"
+start = "events_winter_starts"
+again_after = 24
+
+[[dilemma.events_winter.option]]
+name = "fund"
+label = "Emergency money for the winter"
+doc = "Public purchases are 1% higher for six months, about £2.1bn a year. Hospitals treat 4% more patients while it lasts"
+effect = { procurement = "round({base} * select(events_winter_age < 6, 1.01, 1.0))", treatments = "{base} * select(events_winter_age < 6, 1.04, 1.0)" }
+
+[[dilemma.events_winter.option]]
+name = "postpone"
+label = "Put off planned operations"
+doc = "Nothing is spent. Hospitals treat 6% fewer patients for two months and the list grows. Voters of 65 and over think less of the government for six months"
+effect = { treatments = "{base} * select(events_winter_age < 2, 0.94, 1.0)", government_standing = "{base} + select(events_winter_age < 6, select(type_age == 4, -0.02, 0.0), 0.0)" }
+
+[[dilemma.events_winter.option]]
+name = "private"
+label = "Buy operations from private hospitals"
+doc = "Public purchases are 0.5% higher for a year, about £1bn. Hospitals treat 2% more patients while it lasts"
+effect = { procurement = "round({base} * select(events_winter_age < 12, 1.005, 1.0))", treatments = "{base} * select(events_winter_age < 12, 1.02, 1.0)" }
+
+[dilemma.events_rail_strikes]
+label = "Rail strikes"
+doc = "Rail workers strike over plans to run trains without a guard, and over pay that has fallen behind prices. Commuters into London and the big cities face months of cancelled trains"
+start = "events_rail_strikes_starts"
+again_after = 1
+
+[[dilemma.events_rail_strikes.option]]
+name = "operators"
+label = "Back the train companies"
+doc = "Nothing is spent. Strikes go on for six months. Commuters in London and the South East think less of the government"
+effect = { government_standing = "{base} + select(events_rail_strikes_age < 6, select(type_region == 6 or type_region == 7, -0.015, 0.0), 0.0)" }
+
+[[dilemma.events_rail_strikes.option]]
+name = "guards"
+label = "Keep a guard on every train"
+doc = "Subsidies are 2% higher for two years, about £0.4bn a year. The strikes end: days lost to strikes are a fifth lower for a year. Trade unionists think better of the government"
+effect = { subsidies = "round({base} * select(events_rail_strikes_age < 24, 1.02, 1.0))", strike_days_target = "{base} * select(events_rail_strikes_age < 12, 0.8, 1.0)", government_standing = "{base} + select(events_rail_strikes_age < 12, 0.01 * group_member[group: trade_unionists], 0.0)" }
+
+[[dilemma.events_rail_strikes.option]]
+name = "service"
+label = "A law for a minimum service in strikes"
+doc = "A third of trains must run in a strike. Days lost to strikes are a fifth lower for good. Trade unionists are angry for a year"
+effect = { strike_days_target = "{base} * 0.8", government_standing = "{base} + select(events_rail_strikes_age < 12, -0.02 * group_member[group: trade_unionists], 0.0)" }
+
 [dilemma.events_net_zero]
 label = "A net zero target"
 doc = "The government's climate advisers recommend a legal target of net zero emissions by 2050. School pupils have been striking for the climate on Fridays"
@@ -4207,49 +4823,49 @@ effect = { government_standing = "{base} + select(events_net_zero_age < 12, sele
 
 # A question of the model's own waits while two others are put in the month, or one of these this month or last.
 [patch.var.pay_claim_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.nhs_winter_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.bank_rescue_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy"
 
 [patch.var.steelworks_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.investor_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.energy_shock_room]
 expr = "false"
 
 [patch.var.water_company_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.defence_summit_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.prisons_full_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.universities_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.floods_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy"
 
 [patch.var.net_zero_warning_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.fuel_protest_room]
 expr = "false"
 
 [patch.var.small_boats_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "false"
 
 [patch.var.gilt_crisis_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_scandal_partner_centre_left + events_opens_scandal_partner_centre_right + events_opens_scandal_partner_liberal + events_opens_scandal_partner_green + events_opens_scandal_partner_scottish_nationalist + events_opens_scandal_partner_welsh_nationalist + events_opens_scandal_partner_northern_ireland + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + events_opens_small_boats + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + events_opens_small_boats + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy"
 
 [patch.var.party_standing_new]
 expr = "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)"
@@ -4262,6 +4878,9 @@ expr = "{base} + events_brexit_standing"
 
 [patch.var.election_now]
 expr = "{base} or events_election_month > 0 and events_month == events_election_month"
+
+[patch.var.pledge_weight]
+expr = "select(events_election_month > 0 and events_month == events_election_month and pledge_term and not pledge_opening, 1.0, {base})"
 
 [patch.var.exports_by_partner]
 expr = "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)"

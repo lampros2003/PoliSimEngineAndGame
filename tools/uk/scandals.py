@@ -50,7 +50,6 @@ PARTIES_2017 = [
     ("welsh_nationalist", 6, "Plaid Cymru", "A", "Plaid Cymru", "Plaid Cymru scandal"),
     ("northern_ireland", 7, "DUP", "A", "the DUP", "DUP scandal"),
 ]
-NEVER_PARTNERS_2017 = ("populist_right",)
 
 # Parties that never govern beside the centre-left. A coalition takes the parties nearest the
 # leader first: the SNP, Plaid, the Greens and the Liberals always make a majority before
@@ -511,6 +510,12 @@ def write_2017() -> str:
     if HEAD.count("coord(bloc) <= 6 and") != 1:
         raise SystemExit("scandals: the parties a scandal may strike are not where write_2017 looks")
     head = HEAD.replace("coord(bloc) <= 6 and", "coord(bloc) <= 7 and")
+    # Stage S43.8: a government's odds rise a quarter of a point a year in office, not half: the
+    # Conservatives had held office seven years in 2017, and the Brexit years have questions enough.
+    old = 'rises each year in office"\ntype = "real"\nunit = "1"\nvalue = 0.005\n'
+    if head.count(old) != 1:
+        raise SystemExit("scandals: the odds a year are not where write_2017 looks")
+    head = head.replace(old, old.replace("0.005", "0.0025"))
     own = ""
     for k, kind in enumerate(KINDS, start=1):
         own += own_kind(k, kind)
@@ -522,11 +527,9 @@ def write_2017() -> str:
     out = head + "\n# ---------------------------------------------------------------- your own party's scandals\n"
     out += "# Four kinds, one drawn at random. Each answer costs something: capital and a small fall,\n"
     out += "# a risk of a larger fall later, or a longer fall now.\n" + own
-    out += "\n# ---------------------------------------------------------------- a coalition partner's scandal\n"
-    out += "# One question for each party that may govern beside yours, with the party named.\n"
-    for bloc, k, adjective, article, party, _ in PARTIES_2017:
-        if bloc not in NEVER_PARTNERS_2017:
-            out += partner(bloc, k, adjective, party, article, f" and player_bloc != {k}", "player_bloc")
+    # Stage S43.8: no question when a scandal strikes a partner. In 2017 the partners keep the
+    # government in office from outside it, with MPs and no ministers, so the government has no one
+    # to sack; and the Brexit years have questions enough (docs/S43-PLAN.md, S43.8).
     out += "\n# ---------------------------------------------------------------- an opposition party's scandal\n"
     out += "# News: one situation for each party, good for the player.\n"
     for bloc, _, _, _, party, label in PARTIES_2017:

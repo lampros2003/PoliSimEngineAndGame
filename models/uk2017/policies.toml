@@ -97,14 +97,14 @@ initial = 86000.0
 next = "prison_population + (prison_population_2024 * (1.0 + sentencing_step * (sentencing - 2)) - prison_population) / prison_adjust_months"
 
 [param.cannabis_tax]
-doc = "What legal, taxed cannabis would raise a month, in 2024 prices: about £1bn a year (a judgement in the range of published estimates)"
+doc = "What legal, taxed cannabis would raise a month, in 2017 prices: about £1bn a year (a judgement in the range of published estimates)"
 type = "money"
 unit = "GBP/month"
 value = 83333333.33
 
 [var.prison_cost_change]
 label = "Prisons: cost of sentencing"
-doc = "Prisoners above or below December 2024's, at the average cost of a place"
+doc = "Prisoners above or below May 2017's, at the average cost of a place"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -132,7 +132,7 @@ unit = "1"
 value = 0.3
 
 [param.prison_crime_elasticity]
-doc = "Crime falls this share for each unit rise in the prison population against 2024's (a judgement: incapacitation, smaller than the American estimates at far higher imprisonment)"
+doc = "Crime falls this share for each unit rise in the prison population against 2017's (a judgement: incapacitation, smaller than the American estimates at far higher imprisonment)"
 type = "real"
 unit = "1"
 value = 0.15
@@ -156,7 +156,7 @@ unit = "1"
 value = 12.0
 
 [var.crime_policy_target]
-doc = "Where the policies are taking crime, against 2024's: prisons, alcohol, the drinking age and cannabis law"
+doc = "Where the policies are taking crime, against 2017's: prisons, alcohol, the drinking age and cannabis law"
 type = "real"
 unit = "1"
 plain = true
@@ -165,7 +165,7 @@ expr = "(1.0 - prison_crime_elasticity * (prison_population / prison_population_
 
 [state.crime_policy_level]
 label = "Crime: the policies' effect"
-doc = "Crime against what it would be with every policy as in 2024, following the policies over about a year; voters weigh it with the police service"
+doc = "Crime against what it would be with every policy as in May 2017, following the policies over about a year; voters weigh it with the police service"
 type = "real"
 unit = "1"
 plain = true
@@ -175,7 +175,7 @@ next = "crime_policy_level + (crime_policy_target - crime_policy_level) / crime_
 
 [var.crime_incidents]
 label = "Crime (incidents a year)"
-doc = "Crimes against households and adults in England and Wales a year. There were 9.2 million in the year to June 2024. Fewer with more police, tougher sentences and less drinking"
+doc = "Crimes against households and adults in England and Wales a year. There were 10.6 million in the year to March 2018 (ONS, Crime Survey for England and Wales). Fewer with more police, tougher sentences and less drinking"
 type = "real"
 unit = "incident/year"
 phase = "accounts"
@@ -266,7 +266,7 @@ unit = "death/year"
 value = 7697.0
 
 [var.alcohol_use_target]
-doc = "Alcohol drunk against 2024, once prices and the drinking age have taken effect"
+doc = "Alcohol drunk against 2017, once prices and the drinking age have taken effect"
 type = "real"
 unit = "1"
 plain = true
@@ -284,7 +284,7 @@ next = "alcohol_use + (alcohol_use_target - alcohol_use) / 3.0"
 
 [state.alcohol_harm]
 label = "Alcohol harm, against the start"
-doc = "Alcohol deaths and illness against 2024's, following alcohol drunk over about two years"
+doc = "Alcohol deaths and illness against 2017's, following alcohol drunk over about two years"
 type = "real"
 unit = "1"
 plain = true
@@ -294,7 +294,7 @@ next = "alcohol_harm + (1.0 + alcohol_harm_elasticity * (alcohol_use - 1.0) - al
 
 [var.alcohol_deaths]
 label = "Alcohol-specific deaths (a year)"
-doc = "Deaths wholly caused by alcohol in the UK a year: 10,473 in 2023"
+doc = "Deaths wholly caused by alcohol in the UK a year: 7,697 in 2017 (ONS, alcohol-specific deaths)"
 type = "real"
 unit = "death/year"
 phase = "accounts"
@@ -402,7 +402,7 @@ unit = "item/month"
 value = 5050505.05
 
 [var.prescription_items_ratio]
-doc = "Items paid for against 2024: a tenth fewer for each doubling of the charge (a judgement: most who pay buy a prepayment certificate or go on paying)"
+doc = "Items paid for against 2017: a tenth fewer for each doubling of the charge (a judgement: most who pay buy a prepayment certificate or go on paying)"
 type = "real"
 unit = "1"
 plain = true
@@ -437,7 +437,7 @@ unit = "year"
 value = 15.0
 
 [param.hle_alcohol_effect]
-doc = "Years of healthy life lost per unit of alcohol harm against 2024 (a judgement: a tenth less harm adds about 0.06 years)"
+doc = "Years of healthy life lost per unit of alcohol harm against 2017 (a judgement: a tenth less harm adds about 0.06 years)"
 type = "real"
 unit = "year"
 value = 0.6
@@ -461,14 +461,14 @@ next = "hle_other + ((0.06 * (sugar_levy - 1.0) - 0.12 * (prescription_charge / 
 
 [var.healthy_life_expectancy]
 label = "Healthy life expectancy"
-doc = "Years a newborn can expect to live in good health, UK: 60.8 in 2022-24. Longer with a better-funded health service, less smoking and less drinking"
+doc = "Years a newborn can expect to live in good health, UK: 63.3 in 2015-17 (ONS). Longer with a better-funded health service, less smoking and less drinking"
 type = "real"
 unit = "year"
 phase = "accounts"
 expr = "hle_2024 + hle_service_effect * (service_level[function: 0] - 1.0) - hle_smoking_effect * (smoking_prevalence - smoking_2024) - hle_alcohol_effect * (alcohol_harm - 1.0) + hle_other - 0.05 * (air_pollution - air_pollution_2024) * hle_year"
 
 [var.health_demand_factor]
-doc = "Referrals for treatment against what they would be with 2024's smoking and drinking (judgements: smoking causes about 4% of hospital work and alcohol about 2%)"
+doc = "Referrals for treatment against what they would be with 2017's smoking and drinking (judgements: smoking causes about 4% of hospital work and alcohol about 2%)"
 type = "real"
 unit = "1"
 plain = true
@@ -542,7 +542,7 @@ value = -0.4
 
 [state.fuel_volume]
 label = "Fuel bought, against the start"
-doc = "Petrol and diesel bought against 2024, as the pump price follows fuel duty (with VAT on the duty), over about a year"
+doc = "Petrol and diesel bought against 2017, as the pump price follows fuel duty (with VAT on the duty), over about a year"
 type = "real"
 unit = "1"
 plain = true
@@ -552,7 +552,7 @@ next = "fuel_volume + (max(1.0 + fuel_price_elasticity * 1.2 * (fuel_duty - fuel
 
 [var.fuel_duty_change]
 label = "Fuel duty: change from the start"
-doc = "Duty at the rate set on the fuel now bought, less 2024's rate on 2024's fuel: a higher rate, less driving and more electric cars all count"
+doc = "Duty at the rate set on the fuel now bought, less 2017's rate on 2017's fuel: a higher rate, less driving and more electric cars all count"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -616,7 +616,7 @@ unit = "1"
 points = [{ x = 0.0, y = 0.0 }, { x = 1.0, y = 0.03 }, { x = 2.0, y = 0.045 }]
 
 [param.fuel_ev_response]
-doc = "Points of electric share of new cars per penny a litre of fuel duty above 2024's (a judgement: half a point for 10p)"
+doc = "Points of electric share of new cars per penny a litre of fuel duty above 2017's (a judgement: half a point for 10p)"
 type = "real"
 unit = "litre/GBP"
 value = 0.0005
@@ -643,7 +643,7 @@ expr = "2017.375 + months_elapsed / 12.0"
 
 [var.ev_share_path]
 label = "Electric share of new cars, on the path to the ban"
-doc = "Rising from 2024's share in the first month to 80% in the year of the ban along the zero-emission vehicle mandate's path, then in a straight line to all new cars five years after"
+doc = "Rising from 2017's share in the first month to 80% in the year of the ban along the zero-emission vehicle mandate's path, then in a straight line to all new cars five years after"
 type = "real"
 unit = "1"
 phase = "labour"
@@ -795,7 +795,7 @@ phase = "accounts"
 expr = "round(homes_insulated * insulation_bill_saving * trend_index)"
 
 [var.household_emissions_factor]
-doc = "Households' emissions against what they would be with every policy as in 2024: less driving, more electric cars and insulated homes"
+doc = "Households' emissions against what they would be with every policy as in May 2017: less driving, more electric cars and insulated homes"
 type = "real"
 unit = "1"
 plain = true
@@ -861,7 +861,7 @@ expr = "fee_paying_students * max(1.0 - 0.1 * (tuition_fee_cap / tuition_fee_202
 
 [var.tuition_cost_change]
 label = "Tuition fees: public cost against the start"
-doc = "The share of fee loans never repaid, on fees above or below 2024's"
+doc = "The share of fee loans never repaid, on fees above or below 2017's"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -970,7 +970,7 @@ value = 150000
 
 [state.homes_policy_level]
 label = "Homes built: the policies' effect"
-doc = "Private homes built against what they would be with 2024's rules, following planning rules and rent controls over about two years (rent controls: 2% fewer when capped, 6% when strict, judgements); households' investment in homes follows it"
+doc = "Private homes built against what they would be with 2017's rules, following planning rules and rent controls over about two years (rent controls: 2% fewer when capped, 6% when strict, judgements); households' investment in homes follows it"
 type = "real"
 unit = "1"
 plain = true
@@ -988,7 +988,7 @@ next = "social_homes_rate + (year * (social_housing / social_home_cost) - social
 
 [var.homes_built]
 label = "Homes built (a year)"
-doc = "Net additional homes in England a year: 221,070 in 2023-24. More with liberal planning and a social housing programme, fewer with rent controls"
+doc = "Net additional homes in England a year: 217,350 in 2016-17 (MHCLG, net additional dwellings). More with liberal planning and a social housing programme, fewer with rent controls"
 type = "real"
 unit = "home/year"
 phase = "accounts"
@@ -1083,7 +1083,7 @@ value = 0.6
 [state.migration_change]
 label = "Net migration from the policies (a year)"
 # Against what the population model has.
-doc = "Net migration a year above or below what it would be with 2024's policies, following the visa threshold over about a year"
+doc = "Net migration a year above or below what it would be with 2017's policies, following the visa threshold over about a year"
 type = "real"
 unit = "person/year"
 phase = "accounts"
@@ -1101,7 +1101,7 @@ expr = "1.0 + migration_change / (year * per_step(sum(net_migration, region)))"
 [var.net_migration_annual]
 label = "Net migration (a year)"
 # As the population model has them.
-doc = "Net arrivals in the UK a year: 739,000 in the year to June 2024 (ONS). A higher visa salary threshold cuts it"
+doc = "Net arrivals in the UK a year: about 204,000 in the year to mid-2017 (ONS, mid-year population estimates). A higher visa salary threshold cuts it"
 type = "real"
 unit = "person/year"
 phase = "accounts"
@@ -1126,7 +1126,7 @@ expr = "net_wealth_tax_receipts"
 
 [var.policy_duties]
 label = "Duties and levies: change from the start"
-doc = "Fuel, alcohol and tobacco duty, the soft drinks levy and a cannabis tax against 2024's; paid with the taxes on production, and passed on to shop prices"
+doc = "Fuel, alcohol and tobacco duty, the soft drinks levy and a cannabis tax against 2017's; paid with the taxes on production, and passed on to shop prices"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -1141,7 +1141,7 @@ expr = "prescription_charge_change + congestion_charge_receipts"
 
 [var.policy_purchases]
 label = "Policies' purchases"
-doc = "Prisons, the public cost of tuition fees and free school meals, against 2024's"
+doc = "Prisons, the public cost of tuition fees and free school meals, against 2017's"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -1210,7 +1210,7 @@ dims = ["voter_type"]
 expr = "(0.045 * group_member[group: young] - 0.06 * group_member[group: pensioner] - 0.015 * group_member[group: parents]) * cannabis_law"
 
 [var.standing_alcohol_duty]
-doc = "Drinkers -0.04 for each multiple of the 2024 duty above it, +0.04 below"
+doc = "Drinkers -0.04 for each multiple of the May 2017 duty above it, +0.04 below"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1218,7 +1218,7 @@ dims = ["voter_type"]
 expr = "0.0 - 0.04 * group_member[group: drinkers] * (alcohol_duty - 1.0)"
 
 [var.standing_tobacco_duty]
-doc = "Smokers -0.06 for each multiple of the 2024 duty above it, +0.06 below"
+doc = "Smokers -0.06 for each multiple of the May 2017 duty above it, +0.06 below"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1227,7 +1227,7 @@ expr = "0.0 - 0.06 * group_member[group: smokers] * (tobacco_duty - 1.0)"
 
 [var.standing_sugar_levy]
 # Stage S13.7: was 0.005.
-doc = "Low incomes and parents -0.02 each for each multiple of the 2024 levy above it, +0.02 below"
+doc = "Low incomes and parents -0.02 each for each multiple of the first month's levy above it, +0.02 below"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -1501,7 +1501,7 @@ expr = "round(onshore_wind * trend_index)"
 
 [state.wind_built]
 label = "Onshore wind built by the support, against its cost"
-doc = "The support paid so far, in billions of 2024 pounds a year it stands for, as the farms come on over about two years"
+doc = "The support paid so far, in billions of 2017 pounds a year it stands for, as the farms come on over about two years"
 type = "real"
 unit = "1"
 plain = true

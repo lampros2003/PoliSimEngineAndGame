@@ -19,7 +19,7 @@ unit = "1"
 value = 0.05
 
 [param.homeless_homes_effect]
-doc = "Temporary accommodation per unit of private homes built against 2024's (planning rules and rent controls, homes_policy_level): 10% more homes a year, 5% fewer households in temporary accommodation as rents ease (a judgement)"
+doc = "Temporary accommodation per unit of private homes built against 2017's (planning rules and rent controls, homes_policy_level): 10% more homes a year, 5% fewer households in temporary accommodation as rents ease (a judgement)"
 type = "real"
 unit = "1"
 value = 0.5
@@ -43,14 +43,14 @@ unit = "1"
 value = 4.0
 
 [param.homeless_mortgage_effect]
-doc = "Temporary accommodation for each point the mortgage rate is above 2024's: 3% more, through arrears and repossessions, a small cause of homelessness (a judgement)"
+doc = "Temporary accommodation for each point the mortgage rate is above 2017's: 3% more, through arrears and repossessions, a small cause of homelessness (a judgement)"
 type = "real"
 unit = "1"
 value = 3.0
 
 [param.homeless_rent_effect]
 # Stage S15.2.
-doc = "Temporary accommodation per unit of real rents against 2024's: rents a tenth higher in real terms, 3% more households (a judgement)"
+doc = "Temporary accommodation per unit of real rents against 2017's: rents a tenth higher in real terms, 3% more households (a judgement)"
 type = "real"
 unit = "1"
 value = 0.3
@@ -112,13 +112,13 @@ next = "homelessness + (homelessness_target - homelessness) / homeless_adjust_mo
 # ================================================================= productivity
 
 [param.productivity_business_effect]
-doc = "Productivity for each unit of business investment against 2024's, grown with the economy's trend: a fifth more investment, 1% more output per job in time (the capital stock about 2.5% higher after five years, at a capital share of about 0.3, and some of it to come; a judgement)"
+doc = "Productivity for each unit of business investment against 2017's, grown with the economy's trend: a fifth more investment, 1% more output per job in time (the capital stock about 2.5% higher after five years, at a capital share of about 0.3, and some of it to come; a judgement)"
 type = "real"
 unit = "1"
 value = 0.05
 
 [param.productivity_public_effect]
-doc = "Productivity for each unit of public investment against 2024's, grown with the economy's trend: a fifth more (about half a point of output), 0.5% in time (the OBR, 2024: a sustained point of output more public investment raises potential output about 0.4% in five years; a judgement)"
+doc = "Productivity for each unit of public investment against 2017's, grown with the economy's trend: a fifth more (about half a point of output), 0.5% in time (the OBR, 2024: a sustained point of output more public investment raises potential output about 0.4% in five years; a judgement)"
 type = "real"
 unit = "1"
 value = 0.025
@@ -137,7 +137,7 @@ value = 0.01
 
 [param.productivity_rd_effect]
 # Stage S15.2.
-doc = "Productivity for each unit of research and development's share of output against 2024's: a fifth more, 1% in time (a judgement after the OECD's estimates of returns to R&D)"
+doc = "Productivity for each unit of research and development's share of output against 2017's: a fifth more, 1% in time (a judgement after the OECD's estimates of returns to R&D)"
 type = "real"
 unit = "1"
 value = 0.05
@@ -179,7 +179,7 @@ initial = -1.0
 next = "select(productivity_drivers_at_start < -0.5, productivity_drivers, productivity_drivers_at_start)"
 
 [var.productivity_target]
-doc = "Productivity its drivers point to, against 2024 = 100"
+doc = "Productivity its drivers point to, against 2017 = 100"
 type = "real"
 unit = "1"
 plain = true
@@ -188,7 +188,7 @@ expr = "select(productivity_drivers_at_start < -0.5, 100.0, 100.0 * (1.0 + produ
 
 [state.productivity]
 label = "Productivity"
-doc = "Output per job, with 2024 as 100. It is the part above its trend: higher with more business and public investment, better schools and longer healthy lives, over about five years. Pay and exports follow it"
+doc = "Output per job, with 2017 as 100. It is the part above its trend: higher with more business and public investment, better schools and longer healthy lives, over about five years. Pay and exports follow it"
 type = "real"
 unit = "1"
 plain = true
@@ -212,7 +212,7 @@ expr = "(productivity_target - productivity) / productivity_adjust_months / prod
 # the start.
 
 [state.real_gdp_at_start]
-doc = "Output at 2024 prices in the base month; -1 until known"
+doc = "Output at 2017 prices in the base month; -1 until known"
 type = "real"
 unit = "GBP/month"
 phase = "accounts"
@@ -365,7 +365,7 @@ value = 0.34
 label = "Inequality"
 # The households' own, scaled to the published level, less the wealth tax's effect (the records
 # hold no wealth).
-doc = "How unequal household incomes are, 35% on the Gini scale in 2023-24. A wealth tax lowers it (0.3 points for each 1%, a judgement)"
+doc = "How unequal household incomes are, 34% on the Gini scale in 2016-17. A wealth tax lowers it (0.3 points for each 1%, a judgement)"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -376,7 +376,7 @@ expr = "select(gini_at_start < 0.0, gini_2024, gini_2024 * gini_households / gin
 [var.tax_burden]
 label = "Tax burden"
 # The model's base month.
-doc = "Taxes and other public sector income as a share of output: 38.6% in 2024 (ONS, public sector finances)"
+doc = "Taxes and other public sector income as a share of output: about 37% in 2017 (ONS, public sector finances)"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -385,7 +385,7 @@ expr = "public_receipts / gdp"
 # ---- rents and house prices
 
 [param.rents_2024]
-doc = "Average private rent, Great Britain, 2017: about £1,100 a month (ONS, Price Index of Private Rents, carried back from December 2024's £1,327 by the index)"
+doc = "Average private rent, Great Britain, 2017: about £1,100 a month (ONS, Price Index of Private Rents, carried back by the index)"
 type = "money"
 unit = "GBP/month/household"
 value = 1100
@@ -414,7 +414,7 @@ initial = 110000.0
 next = "select(months_elapsed == 0, rents, rents * (1.0 + rent_growth / 12.0))"
 
 [var.real_rents]
-doc = "Rents against 2024's at consumer prices"
+doc = "Rents against 2017's at consumer prices"
 type = "real"
 unit = "1"
 plain = true
@@ -481,7 +481,7 @@ expr = "strike_days_2024 * exp(-20.0 * (public_real_pay - 1.0)) * (1.0 + 0.4 * (
 
 [state.strike_days]
 label = "Days lost to strikes"
-doc = "Working days lost to strikes a year: 276,000 in 2017. Many more when public pay falls behind prices (a 5% squeeze nearly triples them, as in 2022-23), with stronger unions and fewer with limits on strikes (judgements); over about six months"
+doc = "Working days lost to strikes a year: 276,000 in 2017. Many more when public pay falls behind prices (a 5% squeeze nearly triples them), with stronger unions and fewer with limits on strikes (judgements); over about six months"
 type = "real"
 unit = "1"
 plain = "days"
@@ -515,7 +515,7 @@ initial = 20.0
 next = "select(months_elapsed == 0, business_confidence, business_confidence + (business_confidence_target - business_confidence) / 6.0)"
 
 [var.confidence_factor]
-doc = "Business investment, for confidence: 0.2% for each point of the barometer against 2024's (a judgement)"
+doc = "Business investment, for confidence: 0.2% for each point of the barometer against 2017's (a judgement)"
 type = "real"
 unit = "1"
 plain = true
@@ -624,7 +624,7 @@ expr = "research_development_2024 * (1.0 / 3.0 + 2.0 / 3.0 * business_investment
 [var.trade_balance]
 label = "Trade balance"
 # The base month.
-doc = "Exports less imports: -£21bn in 2024 (ONS, national accounts)"
+doc = "Exports less imports: about -£24bn in 2017 (ONS, national accounts)"
 type = "money"
 unit = "GBP/month"
 phase = "spending"
@@ -634,21 +634,21 @@ expr = "exports - imports"
 # nil in the base month
 
 [var.farm_income_change]
-doc = "Farm incomes against 2024's at today's prices, less one"
+doc = "Farm incomes against 2017's at today's prices, less one"
 type = "real"
 unit = "1"
 phase = "accounts"
 expr = "farm_incomes / (farm_incomes_2024 * price_index) - 1.0"
 
 [var.house_price_change]
-doc = "House prices against 2024's at consumer prices, less one"
+doc = "House prices against 2017's at consumer prices, less one"
 type = "real"
 unit = "1"
 phase = "accounts"
 expr = "house_prices / (house_price_2024 * consumer_price_index) - 1.0"
 
 [var.energy_bill_change]
-doc = "Energy bills against 2024's at consumer prices, less one"
+doc = "Energy bills against 2017's at consumer prices, less one"
 type = "real"
 unit = "1"
 phase = "accounts"

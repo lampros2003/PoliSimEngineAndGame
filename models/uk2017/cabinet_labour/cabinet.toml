@@ -787,7 +787,7 @@ next = "true"
 
 # The ends of the stances, each positive towards its side.
 [var.cabinet_side_now]
-doc = "Clear moves of policy since 2024 towards each side"
+doc = "Clear moves of policy since May 2017 towards each side"
 type = "real"
 unit = "1"
 phase = "politics"

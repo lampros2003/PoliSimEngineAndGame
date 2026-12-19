@@ -60,6 +60,35 @@ def apply_edits(year: str, out_dir: Path, files: list[str]) -> None:
         path.write_text(text.replace(edit["old"], edit["new"]), encoding="utf-8", newline="\n")
 
 
+# Stage S43.8: the lines a year's rewording may touch: the words a player reads, never expressions
+# or the comments that explain how the model was built.
+WORDED = ("doc =", "label =", "summary =", "text =", "title =")
+
+
+def apply_rewording(year: str, out_dir: Path) -> None:
+    """The year's rewording (tools/uk/years/<year>.toml, [[reword]]): each `old` replaced by `new` in
+    the words of every file calibrate.py writes (docs, labels and texts), in the order given.
+    Each must be found at least once. The Brexit mod is the year's own and is left alone."""
+    paths = [path for path in sorted(out_dir.rglob("*.toml"))
+             if path.relative_to(out_dir).parts[0] not in ("brexit", "scenarios", "golden", "data")
+             and path.relative_to(out_dir).as_posix() != "households/rules.toml"
+             and path.relative_to(out_dir).as_posix() != "households/model.toml"]
+    texts = {path: path.read_text(encoding="utf-8").split("\n") for path in paths}
+    for word in year_table(year).get("reword", []):
+        found = 0
+        for lines in texts.values():
+            for i, line in enumerate(lines):
+                if line.lstrip().startswith(WORDED) and word["old"] in line:
+                    found += line.count(word["old"])
+                    lines[i] = line.replace(word["old"], word["new"])
+        if found == 0:
+            raise SystemExit(f"tools/uk/years/{year}.toml: {word['old']!r} is not found in any words")
+    for path, lines in texts.items():
+        text = "\n".join(lines)
+        if text != path.read_text(encoding="utf-8"):
+            path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def money(pounds_million: Fraction | float | int) -> int:
     """£ million a year or a stock -> whole pounds, rounded half to even."""
     return round(Fraction(pounds_million) * 1_000_000)
@@ -666,7 +695,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         (out_dir / "scandals.toml").write_text(scandals.write(year), encoding="utf-8", newline="\n")
     if people:  # Stage S33: pledges, the player's own aims for a term (tools/uk/pledges.py)
         import pledges
-        (out_dir / "pledges.toml").write_text(pledges.write(), encoding="utf-8", newline="\n")
+        (out_dir / "pledges.toml").write_text(pledges.write(year), encoding="utf-8", newline="\n")  # Stage S43.8: by year
     if people:  # stage S15.2: the stances and the new groups' reactions, from every lever written above
         import beliefs
         (out_dir / "beliefs.toml").write_text(beliefs.write(out_dir).replace("{{public_pay_2024}}", str(monthly(v.public_pay))),
@@ -714,6 +743,9 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         # Stage S43.1: the calendar month, for questions and events dated in the year.
         with open(out_dir / "emissions.toml", "a", encoding="utf-8", newline="\n") as handle:
             handle.write(CALENDAR)
+    if people and year != STOCKS_YEAR:
+        # Stage S43.8: the words that still name 2024 or 2025 name the year's own figures and dates.
+        apply_rewording(year, out_dir)
     return v
 
 

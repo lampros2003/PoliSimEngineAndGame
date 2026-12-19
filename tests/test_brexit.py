@@ -18,6 +18,11 @@ sheet states, moves the text toward it, and turns Leave and Remain voters apart.
 voters match the 2016 result: each region's Leave share within 0.1 points, the country's within
 0.5 points, turnout within 1 point. A second referendum's result is a share that agrees with
 whether Brexit was stopped.
+
+Stage S43.8: the calendar and the model's state put at most 26 questions in a term (scandals and
+the questions a lost vote brings come on top); the supply terms come to each side in July 2017 and
+the questions that come from the model's state each come in some terms; an answer moves the
+partners' support by what its sheet states.
 """
 
 from __future__ import annotations
@@ -42,6 +47,7 @@ UK2017 = ROOT / "models" / "uk2017"
 # Stage S43.5: each side has its own cast.
 MODS = {side: [UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"] for side in ("conservative", "labour")}
 SIDES = ("conservative", "labour")
+BLOC = {"conservative": 1, "labour": 0}  # Stage S43.8: player_bloc, for the questions of one side
 SEEDS = range(1000, 1016)
 MONTHS = 60
 KEPT = ["step", "player_governs", "election_now", "events_brexit_stage", "events_exit_month", "events_month",
@@ -103,7 +109,14 @@ class Brexit(unittest.TestCase):
                 months = [m for m, names in game["asked"].items() if name in names]
                 governing = game["rows"][q["month"] - 1]["player_governs"]
                 with self.subTest(side=side, question=name):
-                    if q.get("brexit"):
+                    # Stage S43.8: a question for the other side is never put; one that requires an
+                    # earlier answer is put at most once, in its months.
+                    if "side" in q and q["side"] != BLOC[side]:
+                        self.assertEqual(months, [])
+                    elif q.get("requires"):
+                        self.assertLessEqual(len(months), 1, months)
+                        self.assertTrue(all(m in range(q["month"], q["month"] + 3) for m in months), months)
+                    elif q.get("brexit"):
                         self.assertEqual(months, [q["month"]] if governing else months)
                     elif governing:
                         self.assertEqual(len(months), 1, months)
@@ -119,6 +132,38 @@ class Brexit(unittest.TestCase):
                 run = run + 1 if c == 0 else 0
                 longest = max(longest, run)
             self.assertLessEqual(longest, 12, (side, counts))
+
+    def test_at_most_26_questions_a_term(self):
+        """Stage S43.8: the calendar and the model's state put at most 26 questions in a term. Scandals
+        come by chance and a lost vote on the deal brings its own (the vote again, the crossroads); with
+        them a term averages under 24 and has at most 28."""
+        again = {"events_deal_vote", "events_crossroads", "events_deadline"}
+        for side in SIDES:
+            totals = []
+            for game in self.games[side]:
+                names = [n for m in sorted(game["asked"]) for n in game["asked"][m]]
+                totals.append(len(names))
+                put = [n for i, n in enumerate(names) if not n.startswith("scandal_") and not (n in again and n in names[:i])]
+                self.assertLessEqual(len(put), 26, (side, names))
+            self.assertLess(statistics.mean(totals), 24, (side, totals))
+            self.assertLessEqual(max(totals), 28, (side, totals))
+
+    def test_the_questions_of_the_years_each_come(self):
+        """Stage S43.8: the supply terms come to each side in July 2017 and only to that side; the
+        building safety bill, the NHS winter crisis and the rail strikes each come in some terms."""
+        for side in SIDES:
+            mine, other = ("events_supply_dup", "events_supply_partners")[::1 if side == "conservative" else -1]
+            seen = {}
+            for game in self.games[side]:
+                for month, names in game["asked"].items():
+                    for n in names:
+                        seen.setdefault(n, []).append(month)
+                self.assertIn(mine, game["asked"].get(2, []), side)
+            self.assertNotIn(other, seen, side)
+            for name in ("events_building_safety", "events_winter", "events_rail_strikes"):
+                self.assertTrue(seen.get(name), (side, name))
+            # The winter crisis comes only from December to February (months from May 2017: 7 is December).
+            self.assertTrue(all(m % 12 in (7, 8, 9) for m in seen["events_winter"]), seen["events_winter"])
 
     # ------------------------------------------------------------------ the endings
 
@@ -161,7 +206,9 @@ class Brexit(unittest.TestCase):
                 followed += any(m >= first for m in held)
         self.assertGreater(lost, 8)
         self.assertGreater(followed / lost, 0.5, (followed, lost))
-        self.assertGreater(len(elections), 3, elections)  # the 2019 election is not fixed to a month
+        # Stage S43.8: with the partners' support counted, fewer deals fall twice, so the elections after a
+        # lost vote come in fewer months (three in these games; it was more than three).
+        self.assertGreater(len(elections), 2, elections)  # the 2019 election is not fixed to a month
 
     def test_the_exit_clock_counts_down(self):
         for side, game in self.all_games():
@@ -206,9 +253,12 @@ class Brexit(unittest.TestCase):
                     with self.subTest(side=side, question=name, answer=option["name"]):
                         asked, done, after = self.forced(side, name, k, months)
                         self.assertEqual(done[f"{name}_choice"], k)
-                        for kind in ("party", "capital", "majority", "chance"):
+                        for kind in ("party", "capital", "majority", "chance", "partner"):  # Stage S43.8: the partners' support
                             if f"{name}_{kind}_{k}" in asked:
                                 self.assertAlmostEqual(done[f"{name}_{kind}_done"], asked[f"{name}_{kind}_{k}"], msg=kind)
+                        if f"{name}_partner_{k}" in asked:  # Stage S43.8: the support moves by what the sheet states
+                            moved = min(max(asked["events_partner_trust"] + asked[f"{name}_partner_{k}"], 0.0), 100.0)
+                            self.assertAlmostEqual(done["events_partner_trust"], moved, msg="partner trust")
                         if q["name"] == "deal_vote" and k <= 3:  # the Commons votes as the sheet counted
                             self.assertEqual(done["events_vote_majority"], asked[f"{name}_majority_{k}"])
                             self.assertEqual(done["events_passed_now"], asked[f"{name}_majority_{k}"] > 0)

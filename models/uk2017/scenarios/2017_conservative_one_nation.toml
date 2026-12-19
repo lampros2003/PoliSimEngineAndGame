@@ -33,3 +33,7 @@ aim = "A close partnership"
 core = "Remain voters"
 core_icon = "group-remain"
 trust = [85, 70, 55]
+
+# Stage S43.8: the pledges on offer in June 2017, shaded to One Nation's promises.
+[play.pledges]
+offered = ["waiting_list", "homes_built", "child_poverty_rate", "crime_incidents", "emissions", "budget_balance"]

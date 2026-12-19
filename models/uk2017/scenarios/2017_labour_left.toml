@@ -37,3 +37,7 @@ aim = "A customs union"
 core = "The young"
 core_icon = "group-young"
 trust = [85, 55, 70]
+
+# Stage S43.8: the pledges on offer in June 2017, shaded to the Socialist left's promises.
+[play.pledges]
+offered = ["poverty_rate", "child_poverty_rate", "waiting_list", "homes_built", "emissions"]

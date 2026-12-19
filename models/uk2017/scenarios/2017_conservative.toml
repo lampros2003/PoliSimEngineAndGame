@@ -75,20 +75,9 @@ trust = [70, 85, 70]
 # Stage S18.3: the plate at the head of each question put to the player, of election night
 # and of the end of the term: a pictogram's name (client/icons), or { icon, tone, beside }.
 [play.plates]
-pay_claim = { icon = "money-stack", beside = ["hospital", "school", "police"] }
-nhs_winter = { icon = "hospital", tone = "blue", beside = ["snowflake", "snowflake"] }
+# Stage S43.8: the model's own questions that the 2017 game keeps (models/uk2017/brexit turns the rest off).
 bank_rescue = { icon = "bank", tone = "brick" }
-steelworks = { icon = "foundry", tone = "brick", beside = ["jobs", "jobs"] }
-investor = { icon = "processor", tone = "sage" }
-energy_shock = { icon = "lightning", tone = "brick", beside = ["energy-bills", "energy-bills"] }
-water_company = { icon = "tap", tone = "blue" }
-defence_summit = { icon = "handshake", tone = "blue", beside = ["defence", "defence"] }
-prisons_full = { icon = "handcuffs", tone = "ink", beside = ["prison", "prison"] }
-universities = { icon = "education", tone = "sage" }
 floods = { icon = "flood", tone = "blue", beside = ["homes", "homes"] }
-net_zero_warning = { icon = "thermometer", tone = "brick", beside = ["wind", "emissions"] }
-fuel_protest = { icon = "megaphone", beside = ["fuel-duty", "fuel-duty"] }
-small_boats = { icon = "sailboat", tone = "blue" }
 gilt_crisis = { icon = "debt", tone = "brick", beside = ["bank-rate", "bank-rate"] }
 # Stage S30: scandals (tools/uk/scandals.py).
 scandal_expenses = { icon = "money-stack", tone = "brick", beside = ["homes", "homes"] }
@@ -96,28 +85,22 @@ scandal_contract = { icon = "handshake", tone = "brick", beside = ["money-stack"
 scandal_messages = { icon = "megaphone", tone = "brick", beside = ["pensioner", "pensioner"] }
 scandal_conduct = { icon = "government", tone = "brick", beside = ["group-public-sector", "group-public-sector"] }
 scandal_grows = { icon = "megaphone", tone = "brick", beside = ["parliament", "parliament"] }
-scandal_partner_centre_left = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
-scandal_partner_centre_right = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
-scandal_partner_liberal = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
-scandal_partner_green = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
-scandal_partner_scottish_nationalist = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
-scandal_partner_welsh_nationalist = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
-scandal_partner_northern_ireland = { icon = "handshake", tone = "ink", beside = ["parliament", "parliament"] }
 # Stage S36: the party's base (models/uk2017/party): a challenge to your leadership.
 party_challenge = { icon = "vote", tone = "brick", beside = ["group-trade-unionists", "group-public-sector"] }
 election = { icon = "vote", tone = "blue", beside = ["parliament", "parliament"] }
 election_lost = { icon = "vote", tone = "brick" }
 term = { icon = "laurels", tone = "sage" }
 # Stage S43.3: Brexit and the dated questions of 2017 to 2019 (models/uk2017/brexit, tools/uk/brexit.py).
+events_supply_dup = { icon = "handshake", tone = "blue", beside = ["parliament", "parliament"] }
+events_supply_partners = { icon = "handshake", tone = "blue", beside = ["parliament", "parliament"] }
 events_talks_open = { icon = "handshake", tone = "blue", beside = ["trade", "trade"] }
 events_cladding = { icon = "homes", tone = "brick", beside = ["housing", "housing"] }
 events_credit_wait = { icon = "universal-credit", tone = "brick", beside = ["poverty", "poverty"] }
 events_money_border = { icon = "money-stack", tone = "blue", beside = ["handshake", "handshake"] }
 events_contractor = { icon = "foundry", tone = "brick", beside = ["jobs", "jobs"] }
 events_transition = { icon = "trade", tone = "blue", beside = ["business-confidence", "business-confidence"] }
-events_nerve_agent = { icon = "defence", tone = "brick", beside = ["police", "police"] }
 events_nhs_birthday = { icon = "hospital", tone = "blue", beside = ["money-stack", "money-stack"] }
-events_runway = { icon = "transport", tone = "ink", beside = ["emissions", "jobs"] }
+events_building_safety = { icon = "homes", tone = "blue", beside = ["law", "law"] }
 events_budget_2018 = { icon = "balance", tone = "blue", beside = ["money-stack", "money-stack"] }
 events_final_text = { icon = "law", tone = "blue", beside = ["parliament", "parliament"] }
 events_deal_vote = { icon = "parliament", tone = "blue", beside = ["vote", "vote"] }
@@ -127,13 +110,17 @@ events_future_talks = { icon = "trade", tone = "blue", beside = ["exports", "exp
 events_repair_talks = { icon = "trade-barriers", tone = "brick", beside = ["exports", "exports"] }
 events_transition_ends = { icon = "trade-barriers", tone = "blue", beside = ["business-confidence", "business-confidence"] }
 events_conference = { icon = "podium", tone = "blue", beside = ["group-trade-unionists", "people"] }
+events_winter = { icon = "hospital", tone = "brick", beside = ["snowflake", "snowflake"] }
+events_rail_strikes = { icon = "train", tone = "brick", beside = ["strikes", "strikes"] }
 events_net_zero = { icon = "emissions", tone = "sage", beside = ["wind", "wind"] }
 
-# Stage S33: no pledges: the general election comes in the first month, before a term's aims.
+# Stage S43.8: the pledges you fight the June 2017 election on (models/uk2017/pledges.toml, written by
+# tools/uk/pledges.py): the kind of promises the Conservatives made then. They count from that
+# election and are judged at the next. Each wing's file may shade the list; Labour's has its own.
 [play.pledges]
-offered = []
-choose = 0
-stake = 0.0
+offered = ["net_migration_annual", "budget_balance", "homes_built", "waiting_list", "crime_incidents", "emissions"]
+choose = 3
+stake = 0.015
 
 # Stage S35: the cabinet (models/uk2017/cabinet_conservative, a mod written by tools/uk/cabinet.py),
 # which a game of this scenario runs with: `mod` is its folder. `sides` gives, for each side a
@@ -286,7 +273,7 @@ approval_causes = [
 #   map = "path"                   a map of the country beside that table (stage S18.4)
 #   situation_figures = { situation = [[words, row, how]] }  figures a situation's card shows
 #                                  under its explanation (stage S41); `how` is "share" (of
-#                                  GDP), "approval" (points) or "chance"
+#                                  GDP), "approval" (points), "chance", "month", "count", "seats" or "score" (of 100)
 #   shelf = [{ row, see }]         statistics off the board: found by search, and linked
 #                                  under "See also" from the popup of `see` (a row on the board)
 #   [play] `labels` by a policy's key  a shorter name for it on the board (its popup keeps
@@ -355,9 +342,9 @@ group_drift_movers = { smokers = "tobacco_duty", public_sector = "", trade_union
 # mustard between (the share of its likely voters who back the government).
 # Stage S15.2: the row whose node a situation belongs to (the client lights it). The model's
 # [situation] tables take no other key, so the mapping is here.
-situations = { events_exit_clock = "events_months_left", events_left_deal = "events_barrier", events_left_no_deal = "events_barrier", events_stayed = "events_months_left", recession = "output_growth", strong_growth = "output_growth", high_unemployment = "unemployment_rate", high_inflation = "consumer_inflation_annual", debt_above_output = "debt_to_gdp", budget_surplus = "budget_balance", no_majority = "government_support", health_strain = "waiting_list", schools_strain = "school_attainment", policing_strain = "crime_incidents", services_improving = "service_level_overall", emissions_above_path = "emissions", emissions_on_track = "emissions", waiting_list_record = "waiting_list", waiting_list_falling = "waiting_list", crime_wave = "crime_incidents", healthy_life_falling = "healthy_life_expectancy", housing_shortage = "homes_built", building_boom = "homes_built", migration_high = "net_migration_annual", migration_falling = "net_migration_annual", lenders_confidence = "gilt_yield_now", homelessness_rising = "homelessness", strike_wave = "strike_days", rents_soaring = "rents", scandal_centre_right = "government_support", scandal_liberal = "government_support", scandal_populist_right = "government_support", scandal_green = "government_support", scandal_scottish_nationalist = "government_support", scandal_welsh_nationalist = "government_support" }
+situations = { events_exit_clock = "events_months_left", events_partner_strain = "events_partner_trust", events_left_deal = "events_barrier", events_left_no_deal = "events_barrier", events_stayed = "events_months_left", recession = "output_growth", strong_growth = "output_growth", high_unemployment = "unemployment_rate", high_inflation = "consumer_inflation_annual", debt_above_output = "debt_to_gdp", budget_surplus = "budget_balance", no_majority = "government_support", health_strain = "waiting_list", schools_strain = "school_attainment", policing_strain = "crime_incidents", services_improving = "service_level_overall", emissions_above_path = "emissions", emissions_on_track = "emissions", waiting_list_record = "waiting_list", waiting_list_falling = "waiting_list", crime_wave = "crime_incidents", healthy_life_falling = "healthy_life_expectancy", housing_shortage = "homes_built", building_boom = "homes_built", migration_high = "net_migration_annual", migration_falling = "net_migration_annual", lenders_confidence = "gilt_yield_now", homelessness_rising = "homelessness", strike_wave = "strike_days", rents_soaring = "rents", scandal_centre_right = "government_support", scandal_liberal = "government_support", scandal_populist_right = "government_support", scandal_green = "government_support", scandal_scottish_nationalist = "government_support", scandal_welsh_nationalist = "government_support" }
 # Stage S43.3: the exit clock's card shows exit day, the months to it and the whips' count.
-situation_figures = { events_exit_clock = [["Exit day", "events_exit_month", "month"], ["Months to go", "events_months_left", "count"], ["Majority for the deal", "events_majority_now", "seats", "events_whip_counted"]] }
+situation_figures = { events_exit_clock = [["Exit day", "events_exit_month", "month"], ["Months to go", "events_months_left", "count"], ["Majority for the deal", "events_majority_now", "seats", "events_whip_counted"], ["Partners' support", "events_partner_trust", "score"]], events_partner_strain = [["Partners' support", "events_partner_trust", "score"], ["Strained below", "events_partner_strained", "score"]] }
 approval_good = 0.38
 approval_bad = 0.28
 # Stage S15.3: Parliament's four stances, each a scale with the belief groups at its ends

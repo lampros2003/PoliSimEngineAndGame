@@ -1255,3 +1255,137 @@ Run on 2026-12-19:
 - One band was widened in this stage: the National Insurance scale may now be 12% from one, not 10%.
   The 2017 pay data puts it at 0.89.
 - The hindcast did not improve. Unemployment in 2019 is 4.3% against 3.8%.
+
+## S43.8, as built
+
+The rest of 2017 to 2019 in the 2017 game: pledges, the terms of supply, questions that come from
+the state of the country, and the words that still named 2024 or 2025.
+
+### What was built
+
+- **Pledges** (`tools/uk/pledges.py`, `PLEDGES_2017`; `models/uk2017/pledges.toml`). Eight pledges
+  from the first month's figures, each with a target for May 2022 (`models/uk2017/README.md` has
+  the table). The Conservatives are offered migration, the deficit, homes, the NHS, crime and
+  emissions; Labour the NHS, child poverty, poverty, homes, crime and emissions. Each wing's file
+  shades its list (five or six). Choose three; each is worth 1.5 points at the election. They are
+  made in May 2017, before the election. `pledge_opening` holds until that election; the pledges
+  then count over the whole next Parliament (`pledge_months_ahead`), and the June 2017 election
+  neither judges them nor asks for new ones. An election called early judges them in full on
+  their course so far (the Brexit mod patches `pledge_weight`).
+- **The terms of supply** (`supply_dup`, `supply_partners`), put in July 2017 to the side that
+  governs. The DUP: £1bn for Northern Ireland over two years, £0.5bn and a review, or vote by vote.
+  Labour's partners: £1bn for Scotland, a public vote on the final deal, or vote by vote. Each
+  answer states its cost and how far it moves **the partners' support** (`events_partner_trust`,
+  0 to 100, 60 at the start). The Brexit answers move it too (the Irish guarantee loses the DUP 25;
+  no deal loses Labour's partners 30). The partners' room on the deal is 1.0 at 60 and moves 0.02
+  a point, so each Brexit answer's stated majority counts it. Below 35 the situation "Partners'
+  support strained" is on. The exit clock's card shows the figure.
+- **Questions of the state** (`state` in `brexit.QUESTIONS`): an NHS winter crisis (put for
+  December to February while the waiting list is over 4.1 million, at most every two years, to
+  early 2021), rail strikes (strike days 1.3 times 2017's or more, with private railways and no
+  limits on strikes) and the party conference each September. Each has a way out by policy: rail
+  nationalised or strikes limited, and no strike question comes; the waiting list cut below the
+  line, and no winter crisis. A state question waits for room as the dated ones do.
+- **The building safety review** (June 2018), put once the cladding question has been answered.
+- **Pace.** The nerve agent attack and the third runway are gone. Of the model's own questions
+  the 2017 game keeps the bank rescue, the floods and the gilt crisis. A scandal that strikes a
+  partner puts no question in 2017, and scandals come half as often (0.25% a party a year).
+- **Words.** `tools/uk/years/2017.toml` `[[reword]]` (`calibrate.apply_rewording`) puts the
+  words that named 2024 or 2025 in 2017's terms, in docs, labels and texts only.
+
+### 2025 content found in the 2017 game, and what was done
+
+| Found | Done |
+|---|---|
+| The model's own questions (pay claim, NHS winter, steelworks, investor, water company, defence summit, prisons full, universities, net zero warning, small boats) | Turned off (`OFF`); bank rescue, floods, gilt crisis kept with 2017 sums (about £10bn, £2bn, £18bn) |
+| Partner scandal questions | Not written for 2017 |
+| Pledges off, with 2025's list | 2017 lists per side and wing, on |
+| Plates of questions not in the game | Removed; plates for the new questions added |
+| Crime "9.2 million … June 2024" | 10.6 million in the year to March 2018 |
+| Net migration "739,000 … June 2024" | About 204,000 in the year to mid-2017 |
+| Homes "221,070 in 2023-24" | 217,350 in 2016-17 |
+| Alcohol deaths "10,473 in 2023" | 7,697 in 2017 |
+| Healthy life "60.8 in 2022-24" | 63.3 in 2015-17 (doc and situation) |
+| Debt "January 2025 level (97%)" | May 2017 level (about 83%) |
+| Tax burden "38.6% in 2024" | About 37% in 2017 |
+| Trade balance "−£21bn in 2024" | About −£24bn in 2017 |
+| Inequality "35% … 2023-24" | 34% in 2016-17 |
+| Strikes "as in 2022-23" | Removed |
+| The party's pay rise "about £9bn a year" | About £5.5bn |
+| "since 2024", "2024 laws", "January 2025 level", "2024's", "2024 prices" and the like (about 90 docs) | The first month, May 2017, or 2017 |
+| Rents "carried back from December 2024's £1,327" | "carried back by the index" |
+
+Left: docs of elements no player sees (no label) that cite 2022-23 to 2024-25 sources, and the
+households' 2023/24 poverty shares and the 2023-24 housing survey in two docs (written by the
+households generators). `tests/test_uk2017_terms.py` checks the words a player reads.
+
+### Measured
+
+Sixteen terms a side (seeds 1000 to 1015), every question answered at random:
+
+| | Conservatives | Labour |
+|---|---|---|
+| Questions in a term, mean | 22.9 | 20.8 |
+| Fewest to most | 18 to 27 | 16 to 27 |
+| Put by the calendar and the state (no scandals, no repeat after a lost vote), most | 23 | 23 |
+| Most in a month | 2 | 2 |
+| Longest quiet run while governing | 11 months | 11 months |
+| Winter crisis / rail strikes put | 14 / 15 terms | 14 / 5 terms |
+
+The two terms of 27 have repeated votes on the deal and three or four scandals. At the start of
+the stage a term averaged 30 (Conservatives) and 29 (Labour), up to 36.
+
+Brexit's balance over 16 terms a wing (deal, no deal, stayed): Conservatives 11, 5, 0; One Nation
+4, 12, 0; Brexiteers 6, 10, 0; Labour 7, 8, 1; Socialist left 10, 6, 0; Heartland 11, 5, 0. Before
+the stage: 11, 4, 1; 3, 12, 1; 4, 12, 0; 6, 8, 2; 11, 5, 0; 5, 11, 0.
+
+Pledges on the Conservative side: doing nothing to May 2022 keeps none (waiting list 4.9
+million, homes 217,350, migration 122,000, deficit £66bn). A determined plan keeps each (health
+spending 8% higher, planning rules liberal and social housing, police 15% and sentencing, a
+carbon price of £80 with wind and insulation, a visa threshold of £38,000, Universal Credit for
+children, tax rises for the deficit).
+
+### Facts
+
+Checked against public sources in this stage: the Conservative and DUP agreement of 26 June 2017
+(£1bn, most reports over two years; the policy paper on GOV.UK); the Hackitt review of 17 May
+2018, and the ban on combustible cladding on new tall buildings in force from 21 December 2018;
+NHS England putting off about 50,000 planned operations in January 2018; the rail guard dispute
+from April 2016, spreading to five companies by 2018; ONS net migration of 230,000 in the year
+to June 2017 (first estimate; the model's 204,000 is the mid-year estimates' figure); ONS
+alcohol-specific deaths, 7,697 in 2017.
+
+From memory, not checked here: crime 10.6 million (CSEW, year to March 2018); healthy life
+expectancy 63.3 (2015-17); homes 217,350 (2016-17); the tax burden, trade balance and Gini;
+the debt ratio of about 83%; the parties' 2017 promises the pledge lists are drawn from.
+
+### Tests
+
+- `tests/test_uk2017_terms.py` (new, about 12 s): the pledges each scenario offers are measured
+  and differ by wing; none is met at the start; they count from the June 2017 election (opening,
+  months ahead 60, 59, 58; that election's result the same with or without pledges); doing
+  nothing keeps none; a determined plan keeps each; an early election judges them in full; no
+  word a player reads in the 2017 game names 2024 or 2025.
+- `tests/test_brexit.py`: at most 26 questions a term from the calendar and the state, under 24
+  on average and at most 28 in all; the supply terms come to each side in July 2017 and only to
+  it; the building safety bill, the winter crisis and rail strikes each come in some terms, the
+  winter crisis only in December to February; each answer moves the partners' support by what
+  its sheet states. A side's questions and the building safety bill are exempt from the "in its
+  month on both sides" check. The 2019 election's months must number more than two (it was more
+  than three): with the partners' support counted, fewer deals fall twice, and the elections after
+  a lost vote fell in three months.
+- `tests/test_wings.py`: route seeds moved, as the terms changed. One Nation's first seed to a
+  deal is 33 (was 14), the Brexiteers' 6 (was 39), the Brexiteers' first to Brexit stopped 1011
+  (was 781).
+- The seven 2017 goldens were recorded again. The eight 2024 goldens are the same.
+- Client: `pledges_2017_check` on each side (about 9 s each); `brexit_check` on Labour's side
+  also puts its supply terms, the building safety bill, the winter crisis and rail strikes; the
+  exit clock's card shows the partners' support.
+- Time added to CI: about 25 s of Python test time (3 s of wall time at `-j 2`), and about 50 s
+  of client checks.
+
+### What is left
+
+- The deficit pledge needs large tax rises; its target may be steep for a five-year term.
+- Repeated deal votes and scandals can push a term to 27 questions.
+- The households' 2023/24 poverty doc and the 2023-24 housing survey doc are 2024's sources.

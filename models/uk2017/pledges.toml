@@ -3,7 +3,7 @@
 # A pledge is a promise about one statistic: a target to reach by the election. The game sets
 # `pledge_<statistic>` to true for the pledges the player makes when the game starts; with
 # none set nothing here touches the run. Each pledge's progress is how far the statistic has
-# moved from where it stood in January 2025 towards its target (0 to 1). It is on course while
+# moved from where it stood in May 2017 towards its target (0 to 1). It is on course while
 # its progress is at least the share of the term gone. Over the last year before the election
 # each pledge on course adds pledge_stake to the player's party's utility and each off course
 # takes it away, growing to its whole size at the election (politics.toml adds pledge_effect
@@ -19,7 +19,7 @@
 doc = "The month the pledges were made in, counted as months_elapsed less one: 0 for the first term"
 type = "int"
 unit = "1"
-value = 0
+value = 2
 
 # A bill takes months to show in most statistics (the lags of the model): no verdict before.
 [param.pledge_grace]
@@ -63,40 +63,56 @@ doc = "How far a pledge should have come by now to be on course: the share of th
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(pledge_term, 1.0 - safe_div(months_to_election, months_to_election + months_elapsed - 1 - pledge_since, 0.0), 1.0)"
+expr = "select(pledge_opening, 0.0, select(pledge_term, 1.0 - safe_div(months_to_election, months_to_election + months_elapsed - 1 - pledge_since, 0.0), 1.0))"
 
 [var.pledge_weight]
 doc = "How much of the pledges' stakes counts now: nought until a year before the election, then rising to one"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "select(pledge_term, clamp((pledge_months - months_to_election) / pledge_months, 0.0, 1.0), 0.0)"
+expr = "select(pledge_term and not pledge_opening, clamp((pledge_months - months_to_election) / pledge_months, 0.0, 1.0), 0.0)"
 
-# ---------------------------------------------------------------- Cut the NHS waiting list to 6.5 million
+# Stage S43.8: the pledges are made in May 2017, before the general election of June. They count
+# from that election (pledge_since) and weigh nothing until it is past.
+[var.pledge_opening]
+doc = "Whether the pledges were made for the general election still to come this month or next, and count from it"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "months_elapsed <= pledge_since"
+
+[var.pledge_months_ahead]
+doc = "Months to the general election at which the pledges are judged: past the coming election while they count from it"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "select(pledge_opening, months_to_election + parliament_months, months_to_election)"
+
+# ---------------------------------------------------------------- Cut the NHS waiting list below 3.8 million
 
 [param.pledge_waiting_list]
-doc = "Whether the government has pledged: Cut the NHS waiting list to 6.5 million"
+doc = "Whether the government has pledged: Cut the NHS waiting list below 3.8 million"
 type = "bool"
 unit = "1"
 value = false
 
 [param.pledge_waiting_list_start]
-doc = "Where the statistic stood when the pledge was made: January 2025 for the first term"
+doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "int"
 unit = "person"
-value = 7454709
+value = 4007972
 
 [param.pledge_waiting_list_goal]
 doc = "The pledge's target"
 type = "int"
 unit = "person"
-value = 6500000
+value = 3800000
 
 [param.pledge_waiting_list_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "int"
 unit = "person"
-value = -954709
+value = -207972
 
 [var.pledge_waiting_list_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -106,7 +122,7 @@ phase = "politics"
 expr = "pledge_waiting_list_stride"
 
 [var.pledge_waiting_list_taken]
-label = "Cut the NHS waiting list to 6.5 million"
+label = "Cut the NHS waiting list below 3.8 million"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -114,14 +130,14 @@ phase = "politics"
 expr = "pledge_waiting_list"
 
 [var.pledge_waiting_list_target]
-label = "Target: Cut the NHS waiting list to 6.5 million"
+label = "Target: Cut the NHS waiting list below 3.8 million"
 type = "int"
 unit = "person"
 phase = "politics"
 expr = "pledge_waiting_list_goal"
 
 [var.pledge_waiting_list_progress]
-label = "Progress: Cut the NHS waiting list to 6.5 million"
+label = "Progress: Cut the NHS waiting list below 3.8 million"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -130,7 +146,7 @@ phase = "politics"
 expr = "(waiting_list - pledge_waiting_list_start) / (pledge_waiting_list_goal - pledge_waiting_list_start)"
 
 [var.pledge_waiting_list_on_course]
-label = "On course: Cut the NHS waiting list to 6.5 million"
+label = "On course: Cut the NHS waiting list below 3.8 million"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
@@ -146,10 +162,10 @@ unit = "1"
 value = false
 
 [param.pledge_poverty_rate_start]
-doc = "Where the statistic stood when the pledge was made: January 2025 for the first term"
+doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "real"
 unit = "1"
-value = 0.19840941898636172
+value = 0.2004531245858724
 
 [param.pledge_poverty_rate_goal]
 doc = "The pledge's target"
@@ -161,7 +177,7 @@ value = 0.19
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "1"
-value = -0.008409418986361716
+value = -0.010453124585872386
 
 [var.pledge_poverty_rate_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -202,31 +218,31 @@ unit = "1"
 phase = "politics"
 expr = "pledge_poverty_rate_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Bring child poverty below 18.5%
+# ---------------------------------------------------------------- Bring child poverty below 20%
 
 [param.pledge_child_poverty_rate]
-doc = "Whether the government has pledged: Bring child poverty below 18.5%"
+doc = "Whether the government has pledged: Bring child poverty below 20%"
 type = "bool"
 unit = "1"
 value = false
 
 [param.pledge_child_poverty_rate_start]
-doc = "Where the statistic stood when the pledge was made: January 2025 for the first term"
+doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "real"
 unit = "1"
-value = 0.21302137968912954
+value = 0.22079178079044273
 
 [param.pledge_child_poverty_rate_goal]
 doc = "The pledge's target"
 type = "real"
 unit = "1"
-value = 0.185
+value = 0.2
 
 [param.pledge_child_poverty_rate_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "1"
-value = -0.028021379689129544
+value = -0.02079178079044272
 
 [var.pledge_child_poverty_rate_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -236,7 +252,7 @@ phase = "politics"
 expr = "pledge_child_poverty_rate_stride"
 
 [var.pledge_child_poverty_rate_taken]
-label = "Bring child poverty below 18.5%"
+label = "Bring child poverty below 20%"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -244,14 +260,14 @@ phase = "politics"
 expr = "pledge_child_poverty_rate"
 
 [var.pledge_child_poverty_rate_target]
-label = "Target: Bring child poverty below 18.5%"
+label = "Target: Bring child poverty below 20%"
 type = "real"
 unit = "1"
 phase = "politics"
 expr = "pledge_child_poverty_rate_goal"
 
 [var.pledge_child_poverty_rate_progress]
-label = "Progress: Bring child poverty below 18.5%"
+label = "Progress: Bring child poverty below 20%"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -260,7 +276,7 @@ phase = "politics"
 expr = "(child_poverty_rate - pledge_child_poverty_rate_start) / (pledge_child_poverty_rate_goal - pledge_child_poverty_rate_start)"
 
 [var.pledge_child_poverty_rate_on_course]
-label = "On course: Bring child poverty below 18.5%"
+label = "On course: Bring child poverty below 20%"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
@@ -276,10 +292,10 @@ unit = "1"
 value = false
 
 [param.pledge_homes_built_start]
-doc = "Where the statistic stood when the pledge was made: January 2025 for the first term"
+doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "real"
 unit = "home/year"
-value = 221070.0
+value = 217350.0
 
 [param.pledge_homes_built_goal]
 doc = "The pledge's target"
@@ -291,7 +307,7 @@ value = 250000.0
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "home/year"
-value = 28930.0
+value = 32650.0
 
 [var.pledge_homes_built_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -332,25 +348,25 @@ unit = "1"
 phase = "politics"
 expr = "pledge_homes_built_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Cut crime to 8.9 million incidents a year
+# ---------------------------------------------------------------- Cut crime to 10.3 million incidents a year
 
 [param.pledge_crime_incidents]
-doc = "Whether the government has pledged: Cut crime to 8.9 million incidents a year"
+doc = "Whether the government has pledged: Cut crime to 10.3 million incidents a year"
 type = "bool"
 unit = "1"
 value = false
 
 [param.pledge_crime_incidents_start]
-doc = "Where the statistic stood when the pledge was made: January 2025 for the first term"
+doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "real"
 unit = "incident/year"
-value = 9200000.0
+value = 10600000.0
 
 [param.pledge_crime_incidents_goal]
 doc = "The pledge's target"
 type = "real"
 unit = "incident/year"
-value = 8900000.0
+value = 10300000.0
 
 [param.pledge_crime_incidents_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
@@ -366,7 +382,7 @@ phase = "politics"
 expr = "pledge_crime_incidents_stride"
 
 [var.pledge_crime_incidents_taken]
-label = "Cut crime to 8.9 million incidents a year"
+label = "Cut crime to 10.3 million incidents a year"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -374,14 +390,14 @@ phase = "politics"
 expr = "pledge_crime_incidents"
 
 [var.pledge_crime_incidents_target]
-label = "Target: Cut crime to 8.9 million incidents a year"
+label = "Target: Cut crime to 10.3 million incidents a year"
 type = "real"
 unit = "incident/year"
 phase = "politics"
 expr = "pledge_crime_incidents_goal"
 
 [var.pledge_crime_incidents_progress]
-label = "Progress: Cut crime to 8.9 million incidents a year"
+label = "Progress: Cut crime to 10.3 million incidents a year"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -390,38 +406,38 @@ phase = "politics"
 expr = "(crime_incidents - pledge_crime_incidents_start) / (pledge_crime_incidents_goal - pledge_crime_incidents_start)"
 
 [var.pledge_crime_incidents_on_course]
-label = "On course: Cut crime to 8.9 million incidents a year"
+label = "On course: Cut crime to 10.3 million incidents a year"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_crime_incidents_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Cut emissions to 414 million tonnes a year
+# ---------------------------------------------------------------- Cut emissions to 485 million tonnes a year
 
 [param.pledge_emissions]
-doc = "Whether the government has pledged: Cut emissions to 414 million tonnes a year"
+doc = "Whether the government has pledged: Cut emissions to 485 million tonnes a year"
 type = "bool"
 unit = "1"
 value = false
 
 [param.pledge_emissions_start]
-doc = "Where the statistic stood when the pledge was made: January 2025 for the first term"
+doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "real"
 unit = "tonne/month"
-value = 39815083.333333336
+value = 47199500.0
 
 [param.pledge_emissions_goal]
 doc = "The pledge's target"
 type = "real"
 unit = "tonne/month"
-value = 34500000.0
+value = 40416666.666666664
 
 [param.pledge_emissions_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "tonne/month"
-value = -5315083.333333336
+value = -6782833.333333336
 
 [var.pledge_emissions_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -431,7 +447,7 @@ phase = "politics"
 expr = "pledge_emissions_stride"
 
 [var.pledge_emissions_taken]
-label = "Cut emissions to 414 million tonnes a year"
+label = "Cut emissions to 485 million tonnes a year"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -439,14 +455,14 @@ phase = "politics"
 expr = "pledge_emissions"
 
 [var.pledge_emissions_target]
-label = "Target: Cut emissions to 414 million tonnes a year"
+label = "Target: Cut emissions to 485 million tonnes a year"
 type = "real"
 unit = "tonne/month"
 phase = "politics"
 expr = "pledge_emissions_goal"
 
 [var.pledge_emissions_progress]
-label = "Progress: Cut emissions to 414 million tonnes a year"
+label = "Progress: Cut emissions to 485 million tonnes a year"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -455,38 +471,38 @@ phase = "politics"
 expr = "(emissions - pledge_emissions_start) / (pledge_emissions_goal - pledge_emissions_start)"
 
 [var.pledge_emissions_on_course]
-label = "On course: Cut emissions to 414 million tonnes a year"
+label = "On course: Cut emissions to 485 million tonnes a year"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_emissions_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Bring net migration below 650,000
+# ---------------------------------------------------------------- Bring net migration below 100,000
 
 [param.pledge_net_migration_annual]
-doc = "Whether the government has pledged: Bring net migration below 650,000"
+doc = "Whether the government has pledged: Bring net migration below 100,000"
 type = "bool"
 unit = "1"
 value = false
 
 [param.pledge_net_migration_annual_start]
-doc = "Where the statistic stood when the pledge was made: January 2025 for the first term"
+doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "real"
 unit = "person/year"
-value = 739015.0
+value = 202444.0
 
 [param.pledge_net_migration_annual_goal]
 doc = "The pledge's target"
 type = "real"
 unit = "person/year"
-value = 650000.0
+value = 100000.0
 
 [param.pledge_net_migration_annual_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "person/year"
-value = -89015.0
+value = -102444.0
 
 [var.pledge_net_migration_annual_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -496,7 +512,7 @@ phase = "politics"
 expr = "pledge_net_migration_annual_stride"
 
 [var.pledge_net_migration_annual_taken]
-label = "Bring net migration below 650,000"
+label = "Bring net migration below 100,000"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -504,14 +520,14 @@ phase = "politics"
 expr = "pledge_net_migration_annual"
 
 [var.pledge_net_migration_annual_target]
-label = "Target: Bring net migration below 650,000"
+label = "Target: Bring net migration below 100,000"
 type = "real"
 unit = "person/year"
 phase = "politics"
 expr = "pledge_net_migration_annual_goal"
 
 [var.pledge_net_migration_annual_progress]
-label = "Progress: Bring net migration below 650,000"
+label = "Progress: Bring net migration below 100,000"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -520,38 +536,38 @@ phase = "politics"
 expr = "(net_migration_annual - pledge_net_migration_annual_start) / (pledge_net_migration_annual_goal - pledge_net_migration_annual_start)"
 
 [var.pledge_net_migration_annual_on_course]
-label = "On course: Bring net migration below 650,000"
+label = "On course: Bring net migration below 100,000"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_net_migration_annual_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Cut the deficit below £140bn a year
+# ---------------------------------------------------------------- Cut the deficit below £40bn a year
 
 [param.pledge_budget_balance]
-doc = "Whether the government has pledged: Cut the deficit below £140bn a year"
+doc = "Whether the government has pledged: Cut the deficit below £40bn a year"
 type = "bool"
 unit = "1"
 value = false
 
 [param.pledge_budget_balance_start]
-doc = "Where the statistic stood when the pledge was made: January 2025 for the first term"
+doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "money"
 unit = "GBP/month"
-value = -12380151787.40
+value = -4681025239.05
 
 [param.pledge_budget_balance_goal]
 doc = "The pledge's target"
 type = "money"
 unit = "GBP/month"
-value = -11666666666.67
+value = -3333333333.33
 
 [param.pledge_budget_balance_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "money"
 unit = "GBP/month"
-value = 713485120.73
+value = 1347691905.72
 
 [var.pledge_budget_balance_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -561,7 +577,7 @@ phase = "politics"
 expr = "pledge_budget_balance_stride"
 
 [var.pledge_budget_balance_taken]
-label = "Cut the deficit below £140bn a year"
+label = "Cut the deficit below £40bn a year"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -569,14 +585,14 @@ phase = "politics"
 expr = "pledge_budget_balance"
 
 [var.pledge_budget_balance_target]
-label = "Target: Cut the deficit below £140bn a year"
+label = "Target: Cut the deficit below £40bn a year"
 type = "money"
 unit = "GBP/month"
 phase = "politics"
 expr = "pledge_budget_balance_goal"
 
 [var.pledge_budget_balance_progress]
-label = "Progress: Cut the deficit below £140bn a year"
+label = "Progress: Cut the deficit below £40bn a year"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -585,7 +601,7 @@ phase = "politics"
 expr = "(budget_balance - pledge_budget_balance_start) / (pledge_budget_balance_goal - pledge_budget_balance_start)"
 
 [var.pledge_budget_balance_on_course]
-label = "On course: Cut the deficit below £140bn a year"
+label = "On course: Cut the deficit below £40bn a year"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"

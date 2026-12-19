@@ -50,3 +50,7 @@ aim = "Single market and customs union"
 core = "Remain voters"
 core_icon = "group-remain"
 trust = [55, 85, 70]
+
+# Stage S43.8: the pledges on offer in June 2017, shaded to Labour's promises.
+[play.pledges]
+offered = ["waiting_list", "child_poverty_rate", "poverty_rate", "homes_built", "crime_incidents", "emissions"]

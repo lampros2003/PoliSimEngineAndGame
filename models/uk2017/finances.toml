@@ -177,7 +177,7 @@ unit = "1"
 value = 0.15
 
 [state.bank_rate_neutral]
-doc = "The rule's neutral rate: what makes the rule give 2024's Bank Rate at the base month's inflation and unemployment; -1 until it is known"
+doc = "The rule's neutral rate: what makes the rule give 2017's Bank Rate at the base month's inflation and unemployment; -1 until it is known"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -202,7 +202,7 @@ initial = 0.0025
 next = "clamp(bank_rate + (bank_rate_rule - bank_rate) / bank_rate_smooth_months, bank_rate_floor, bank_rate_ceiling)"
 
 [param.gilt_bank_rate_effect]
-doc = "Points of yield on new gilts for each point Bank Rate is above 2024's: long yields price the Bank Rate expected over a gilt's life, and a rule's move is expected to unwind; from 2021 to 2023 Bank Rate rose 5.15 points and ten-year yields about 3.5 (a judgement: a half)"
+doc = "Points of yield on new gilts for each point Bank Rate is above 2017's: long yields price the Bank Rate expected over a gilt's life, and a rule's move is expected to unwind; from 2021 to 2023 Bank Rate rose 5.15 points and ten-year yields about 3.5 (a judgement: a half)"
 type = "real"
 unit = "1"
 value = 0.5
@@ -239,7 +239,7 @@ value = 30.0
 
 [var.mortgage_rate_new]
 label = "Rate on new mortgages"
-doc = "2024's average rate, moved by Bank Rate and the gilt yield (with any lenders' premium) since the first month"
+doc = "May 2017's average rate, moved by Bank Rate and the gilt yield (with any lenders' premium) since the first month"
 type = "real"
 unit = "1"
 phase = "accounts"

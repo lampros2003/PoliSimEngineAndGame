@@ -42,7 +42,7 @@ unit = "1"
 value = 1.0
 
 [param.party_away_weight]
-doc = "Standing lost for each clear move your laws stand further from the party's places than the 2024 laws"
+doc = "Standing lost for each clear move your laws stand further from the party's places than the laws of May 2017"
 type = "real"
 unit = "1"
 value = 9.0
@@ -176,224 +176,224 @@ value = 50.0
 # ---------------------------------------------------------------- each party's places
 
 [param.party_place_centre_left_state]
-doc = "Where the centre_left bloc stands on State or market, in clear moves from the 2024 laws"
+doc = "Where the centre_left bloc stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 3.0
 
 [param.party_place_centre_left_order]
-doc = "Where the centre_left bloc stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where the centre_left bloc stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 0.5
 
 [param.party_place_centre_left_green]
-doc = "Where the centre_left bloc stands on Green, in clear moves from the 2024 laws"
+doc = "Where the centre_left bloc stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 1.5
 
 [param.party_place_centre_left_nation]
-doc = "Where the centre_left bloc stands on The nation, in clear moves from the 2024 laws"
+doc = "Where the centre_left bloc stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 0.0
 
 [param.party_place_centre_right_state]
-doc = "Where the centre_right bloc stands on State or market, in clear moves from the 2024 laws"
+doc = "Where the centre_right bloc stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -2.0
 
 [param.party_place_centre_right_order]
-doc = "Where the centre_right bloc stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where the centre_right bloc stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 1.5
 
 [param.party_place_centre_right_green]
-doc = "Where the centre_right bloc stands on Green, in clear moves from the 2024 laws"
+doc = "Where the centre_right bloc stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -0.5
 
 [param.party_place_centre_right_nation]
-doc = "Where the centre_right bloc stands on The nation, in clear moves from the 2024 laws"
+doc = "Where the centre_right bloc stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 1.0
 
 [param.party_place_liberal_state]
-doc = "Where the liberal bloc stands on State or market, in clear moves from the 2024 laws"
+doc = "Where the liberal bloc stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 0.5
 
 [param.party_place_liberal_order]
-doc = "Where the liberal bloc stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where the liberal bloc stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -1.5
 
 [param.party_place_liberal_green]
-doc = "Where the liberal bloc stands on Green, in clear moves from the 2024 laws"
+doc = "Where the liberal bloc stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 2.0
 
 [param.party_place_liberal_nation]
-doc = "Where the liberal bloc stands on The nation, in clear moves from the 2024 laws"
+doc = "Where the liberal bloc stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -1.5
 
 [param.party_place_populist_right_state]
-doc = "Where the populist_right bloc stands on State or market, in clear moves from the 2024 laws"
+doc = "Where the populist_right bloc stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -4.0
 
 [param.party_place_populist_right_order]
-doc = "Where the populist_right bloc stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where the populist_right bloc stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 2.5
 
 [param.party_place_populist_right_green]
-doc = "Where the populist_right bloc stands on Green, in clear moves from the 2024 laws"
+doc = "Where the populist_right bloc stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -3.0
 
 [param.party_place_populist_right_nation]
-doc = "Where the populist_right bloc stands on The nation, in clear moves from the 2024 laws"
+doc = "Where the populist_right bloc stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 3.0
 
 [param.party_place_green_state]
-doc = "Where the green bloc stands on State or market, in clear moves from the 2024 laws"
+doc = "Where the green bloc stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 4.0
 
 [param.party_place_green_order]
-doc = "Where the green bloc stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where the green bloc stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -2.0
 
 [param.party_place_green_green]
-doc = "Where the green bloc stands on Green, in clear moves from the 2024 laws"
+doc = "Where the green bloc stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 4.0
 
 [param.party_place_green_nation]
-doc = "Where the green bloc stands on The nation, in clear moves from the 2024 laws"
+doc = "Where the green bloc stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -2.0
 
 [param.party_place_scottish_nationalist_state]
-doc = "Where the scottish_nationalist bloc stands on State or market, in clear moves from the 2024 laws"
+doc = "Where the scottish_nationalist bloc stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 3.5
 
 [param.party_place_scottish_nationalist_order]
-doc = "Where the scottish_nationalist bloc stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where the scottish_nationalist bloc stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -0.5
 
 [param.party_place_scottish_nationalist_green]
-doc = "Where the scottish_nationalist bloc stands on Green, in clear moves from the 2024 laws"
+doc = "Where the scottish_nationalist bloc stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 1.5
 
 [param.party_place_scottish_nationalist_nation]
-doc = "Where the scottish_nationalist bloc stands on The nation, in clear moves from the 2024 laws"
+doc = "Where the scottish_nationalist bloc stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -1.0
 
 [param.party_place_welsh_nationalist_state]
-doc = "Where the welsh_nationalist bloc stands on State or market, in clear moves from the 2024 laws"
+doc = "Where the welsh_nationalist bloc stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 3.5
 
 [param.party_place_welsh_nationalist_order]
-doc = "Where the welsh_nationalist bloc stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where the welsh_nationalist bloc stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -0.5
 
 [param.party_place_welsh_nationalist_green]
-doc = "Where the welsh_nationalist bloc stands on Green, in clear moves from the 2024 laws"
+doc = "Where the welsh_nationalist bloc stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 1.5
 
 [param.party_place_welsh_nationalist_nation]
-doc = "Where the welsh_nationalist bloc stands on The nation, in clear moves from the 2024 laws"
+doc = "Where the welsh_nationalist bloc stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -0.5
 
 [param.party_place_northern_ireland_state]
-doc = "Where the northern_ireland bloc stands on State or market, in clear moves from the 2024 laws"
+doc = "Where the northern_ireland bloc stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -2.5
 
 [param.party_place_northern_ireland_order]
-doc = "Where the northern_ireland bloc stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where the northern_ireland bloc stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 1.5
 
 [param.party_place_northern_ireland_green]
-doc = "Where the northern_ireland bloc stands on Green, in clear moves from the 2024 laws"
+doc = "Where the northern_ireland bloc stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = -0.5
 
 [param.party_place_northern_ireland_nation]
-doc = "Where the northern_ireland bloc stands on The nation, in clear moves from the 2024 laws"
+doc = "Where the northern_ireland bloc stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 1.5
 
 [param.party_place_other_state]
-doc = "Where the other bloc stands on State or market, in clear moves from the 2024 laws"
+doc = "Where the other bloc stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 0.0
 
 [param.party_place_other_order]
-doc = "Where the other bloc stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where the other bloc stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 0.0
 
 [param.party_place_other_green]
-doc = "Where the other bloc stands on Green, in clear moves from the 2024 laws"
+doc = "Where the other bloc stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 0.0
 
 [param.party_place_other_nation]
-doc = "Where the other bloc stands on The nation, in clear moves from the 2024 laws"
+doc = "Where the other bloc stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 value = 0.0
 
 [var.party_place]
 label = "Where the party stands"
-doc = "Where each party stands on each stance, in clear moves from the 2024 laws"
+doc = "Where each party stands on each stance, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 plain = true
@@ -403,7 +403,7 @@ expr = "select(coord(bloc) == 0, select(coord(party_stance) == 0, party_place_ce
 
 [var.party_laws]
 label = "Where your laws stand"
-doc = "Where the government's laws stand on each stance, in clear moves from the 2024 laws"
+doc = "Where the government's laws stand on each stance, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 plain = true
@@ -413,7 +413,7 @@ expr = "select(coord(party_stance) == 0, stance_state, select(coord(party_stance
 
 # Each party's base groups.
 [var.party_place_state]
-doc = "Where each party stands on State or market, in clear moves from the 2024 laws"
+doc = "Where each party stands on State or market, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -421,7 +421,7 @@ dims = ["bloc"]
 expr = "select(coord(bloc) == 0, party_place_centre_left_state, select(coord(bloc) == 1, party_place_centre_right_state, select(coord(bloc) == 2, party_place_liberal_state, select(coord(bloc) == 3, party_place_populist_right_state, select(coord(bloc) == 4, party_place_green_state, select(coord(bloc) == 5, party_place_scottish_nationalist_state, select(coord(bloc) == 6, party_place_welsh_nationalist_state, select(coord(bloc) == 7, party_place_northern_ireland_state, party_place_other_state))))))))"
 
 [var.party_place_order]
-doc = "Where each party stands on Liberty or order, in clear moves from the 2024 laws"
+doc = "Where each party stands on Liberty or order, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -429,7 +429,7 @@ dims = ["bloc"]
 expr = "select(coord(bloc) == 0, party_place_centre_left_order, select(coord(bloc) == 1, party_place_centre_right_order, select(coord(bloc) == 2, party_place_liberal_order, select(coord(bloc) == 3, party_place_populist_right_order, select(coord(bloc) == 4, party_place_green_order, select(coord(bloc) == 5, party_place_scottish_nationalist_order, select(coord(bloc) == 6, party_place_welsh_nationalist_order, select(coord(bloc) == 7, party_place_northern_ireland_order, party_place_other_order))))))))"
 
 [var.party_place_green]
-doc = "Where each party stands on Green, in clear moves from the 2024 laws"
+doc = "Where each party stands on Green, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -437,7 +437,7 @@ dims = ["bloc"]
 expr = "select(coord(bloc) == 0, party_place_centre_left_green, select(coord(bloc) == 1, party_place_centre_right_green, select(coord(bloc) == 2, party_place_liberal_green, select(coord(bloc) == 3, party_place_populist_right_green, select(coord(bloc) == 4, party_place_green_green, select(coord(bloc) == 5, party_place_scottish_nationalist_green, select(coord(bloc) == 6, party_place_welsh_nationalist_green, select(coord(bloc) == 7, party_place_northern_ireland_green, party_place_other_green))))))))"
 
 [var.party_place_nation]
-doc = "Where each party stands on The nation, in clear moves from the 2024 laws"
+doc = "Where each party stands on The nation, in clear moves from the laws of May 2017"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -590,7 +590,7 @@ expr = "party_place[bloc: player_bloc]"
 
 [var.party_away]
 label = "Further from the party"
-doc = "How much further each stance stands from your party's place than the 2024 laws did, in clear moves (below 0: nearer)"
+doc = "How much further each stance stands from your party's place than the laws of May 2017 did, in clear moves (below 0: nearer)"
 type = "real"
 unit = "1"
 plain = true
@@ -600,7 +600,7 @@ expr = "abs(party_laws - party_mine) - abs(party_mine)"
 
 [var.party_away_all]
 label = "Further from the party"
-doc = "How much further the laws stand from your party's places than the 2024 laws did, in clear moves, over the four stances"
+doc = "How much further the laws stand from your party's places than the laws of May 2017 did, in clear moves, over the four stances"
 type = "real"
 unit = "1"
 plain = true
@@ -1841,7 +1841,7 @@ again_after = 12
 [[dilemma.party_challenge.option]]
 name = "base"
 label = "Raise public sector pay"
-doc = "Public sector pay rises 3% for good, about £9bn a year. The party rallies"
+doc = "Public sector pay rises 3% for good, about £5.5bn a year. The party rallies"
 effect = { public_pay = "round({base} * (1.0 + party_pay_rise))", party_relief = "{base} + select(party_challenge_age == 0, party_pay_relief, 0.0)" }
 
 [[dilemma.party_challenge.option]]

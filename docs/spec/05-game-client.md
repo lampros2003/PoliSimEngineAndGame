@@ -1110,6 +1110,17 @@ points it was worth under the head "Your vote", by the model's figures in the el
 
 The check is `client/tests/pledges_check.gd`.
 
+Stage S43.8: a model may say the months to the election its pledges are judged at
+(`pledge_months_ahead`), and the sheet, the card's "by" and the forecast read it
+(`_pledge_months`). The 2017 game's pledges are made in May 2017, before the election of its second
+month: while the model's `pledge_opening` held in an election's month, election night and the
+tracker show no verdicts and no new pledges are asked for (`_election_opens_pledges`). The 2025 game has neither row
+and reads as before. The check `client/tests/pledges_2017_check.gd`, on each side: the scenario's
+list offered, judged "May 2022", the sheet fitting 1366x768 with nothing to scroll; three made; no
+verdict (on election night or in the tracker) and no new sheet in June 2017; the supply question put after it, its
+sheet showing the partners' column and fitting; a pledged card's target "by May 2022"; on to June
+2018 with the tracker.
+
 ## The cabinet (stage S35)
 
 A scenario whose `[play.cabinet]` names a mod plays with it (the UK: `models/uk/cabinet`, written by
@@ -1317,6 +1328,10 @@ adds to the client:
 - **A second referendum's result** (stage S43.4, `[play.events] referendum`: `held`, a boolean of
   the month, and `remain`, Remain's share): the month's report gives a line "Second referendum:
   Leave 54.1%", the winner and its share.
+- **Stage S43.8: the partners' support.** A stated kind `partner` ("Partners", more is better):
+  how far an answer moves the support of the parties that keep the government in office. A
+  situation figure of the kind `score` reads "55 of 100"; the exit clock's card shows the
+  partners' support with it, and so does the card of `events_partner_strain`.
 - **A supply arrangement.** `[play.politics] supply = true`: the governing parties together are
   the "Government side" (in place of "Coalition") and election night heads them "Government,
   with the support of the DUP". The 2025 game has no such key and reads as before.
@@ -1329,7 +1344,9 @@ it, summing to the majority shown. Stage S43.5: the window is 1366x768 headless 
 frames: a headless window is 64 px square until then, and sheets took a narrower width from it),
 and a sheet whose body scrolls fails the check. A question's plate is left out when the sheet
 would scroll with it (`sheet.gd` `_place`); the cabinet sheet shows each minister's wing under
-their side where `[play.cabinet] wings` names them (`cabinet_wing_of`).
+their side where `[play.cabinet] wings` names them (`cabinet_wing_of`). Stage S43.8: the clock's
+card shows the partners' support; on Labour's side the check puts its supply terms, the building
+safety bill and the questions of the state (the NHS winter, rail strikes) too.
 
 ## A whole term, played with everything on (stage S40)
 

@@ -2354,6 +2354,8 @@ func _situation_figures(card: IndicatorCard) -> void:
 			"seats":  # Stage S43.3: a majority, signed ("−12" short of one)
 				shown = Format.signed(roundf(x), 0)
 				tone = "nothing" if roundi(x) == 0 else ("bad" if x < 0.0 else "good")
+			"score":  # Stage S43.8: a score out of 100 (the partners' support)
+				shown = "%d of 100" % roundi(x)
 			_:
 				shown = Format.percent(x, 0)
 		var what := Label.new()
@@ -4358,7 +4360,9 @@ func _announce_election() -> void:
 	var pledged := _pledge_verdicts()  # stage S33: which were kept and which broken
 	if pledged != null:
 		_dialog.body.add_child(pledged)
-	if not lost and _pledges_wanted:
+	# Stage S43.8: the election the pledges were made for (the 2017 game's, in its first months) is
+	# not where they are judged, and asks for none anew.
+	if not lost and _pledges_wanted and not _election_opens_pledges():
 		# Stage S33: a new term, new pledges, once election night is put away.
 		_dialog.closed.connect(func() -> void: offer_pledges.call_deferred(true))
 	# Stage S20: a lost election is not a dead end: a new game, and the save only where there is one.
@@ -5543,7 +5547,12 @@ func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 
 ## Stage S33: the months to the election the pledges are judged at; in the month of an election,
 ## to the next one, a term away ([play] `term`). Null when the model has no elections.
+## Stage S43.8: a model that says it (`pledge_months_ahead`, the 2017 game's pledges made before the
+## election of its first month) gives the months itself.
 func _pledge_months() -> Variant:
+	var ahead: Variant = game.latest("pledge_months_ahead")
+	if ahead != null and int(ahead) > 0:
+		return int(ahead)
 	var months: Variant = game.latest(str(play.get("politics", {}).get("months_to_election", "")))
 	if months != null and int(months) <= 0:
 		return int(play.get("term", 60))
@@ -5612,7 +5621,8 @@ func _pledge_rows() -> Array:
 	if not pledges_running():
 		return out
 	var line := float(game.latest("pledge_line"))
-	var held: bool = game.latest(str(play.get("politics", {}).get("election", ""))) == true
+	# Stage S43.8: not the election the pledges were made for (the 2017 game's, in June 2017).
+	var held: bool = game.latest(str(play.get("politics", {}).get("election", ""))) == true and game.latest("pledge_opening") != true
 	var at := game.steps_done() - 1
 	for p in pledges_made():
 		var row := str(p["row"])
@@ -5647,7 +5657,9 @@ func _pledge_on_card(card: Control, key: String) -> void:
 		caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(caps)
 		# The pledges judged this month were for this month's election; a new term's, for the next.
-		var months: Variant = _pledge_months() if not _pledges_next.is_empty() else game.latest(str(play.get("politics", {}).get("months_to_election", "")))
+		# Stage S43.8: a model that says the months itself (pledges made before the election of its first month).
+		var months: Variant = _pledge_months() if not _pledges_next.is_empty() or game.latest("pledge_months_ahead") != null \
+			else game.latest(str(play.get("politics", {}).get("months_to_election", "")))
 		var what := Label.new()
 		what.name = "target"
 		what.text = str(p["target"]) + (" by " + fmt.month_name(game.steps_done() - 1 + int(months)) if months != null else "")
@@ -5716,12 +5728,25 @@ func _pledges_now() -> Dictionary:
 
 ## Stage S33: election night's word on the pledges: each kept or broken, and what that did.
 ## A run of months that went past the election is judged as it stood that month (`series`).
+## Stage S43.8: whether the last election held is the one the pledges were made for (the model's
+## `pledge_opening` in that month: the 2017 game's election of June 2017). False for a model without it.
+func _election_opens_pledges() -> bool:
+	var held: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
+	var opening: PackedFloat64Array = game.series("pledge_opening")
+	for i in range(mini(held.size(), opening.size()) - 1, -1, -1):
+		if held[i] >= 0.5:
+			return opening[i] >= 0.5
+	return false
+
+
 func _pledge_verdicts() -> Control:
 	var held: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
 	var at := -1
 	for i in held.size():
 		if held[i] >= 0.5:
 			at = i
+	if _election_opens_pledges():
+		return null  # Stage S43.8: the pledges were made for this election; they are judged at the next
 	var term_at: PackedFloat64Array = game.series("pledge_term")
 	if at < 0 or at >= term_at.size() or term_at[at] < 0.5:
 		return null  # an election after the one the pledges were made for
@@ -6429,8 +6454,9 @@ func _event_answers(name: String, count: int) -> Array:
 ## Stage S38: the questions of models/uk/events, and the kinds of figure the model states for them.
 const EVENTS := "events_"
 ## Stage S43.6: "gdp" and "prices", what a Brexit answer leads to in the end against staying in.
+## Stage S43.8: "partner", how far an answer moves the partners' support for the government.
 const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "exit", "remain", "barrier",
-	"gdp", "prices"]
+	"partner", "gdp", "prices"]
 ## Which way is better for each kind of figure; "" for neither (Stage S43.3: exit day moving later
 ## and the chance Brexit is stopped are good to some and bad to others).
 const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low"}
@@ -6465,7 +6491,7 @@ func _event_label(name: String, kind: String) -> String:
 			return "Party"
 		"bills":
 			return "Bills cost"
-		"chance", "election", "rebels", "majority", "exit", "remain", "barrier", "gdp", "prices":
+		"chance", "election", "rebels", "majority", "exit", "remain", "barrier", "partner", "gdp", "prices":
 			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
 	if game.latest(name + "_loyalty2_1") == null:
 		return "Loyalty"

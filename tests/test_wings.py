@@ -44,10 +44,13 @@ BLOC = {"conservative": 1, "labour": 0}
 # Stage S43.6: Brexit's economics changed the terms; One Nation's first seed to a deal was 32.
 # Stage S43.7: 2017's own data changed the terms again; on seed 32 the deal now fails its vote
 # and the term ends in no deal. One Nation's first seed to a deal is now 14.
+# Stage S43.8: the partners' support, the supply terms and the questions of the state changed the
+# terms again: One Nation's first seed to a deal is now 33, the Brexiteers' 6 (was 39), and the
+# Brexiteers' first to Brexit stopped 1011 (was 781).
 ROUTES = {
-    "2017_conservative_one_nation": {"deal": 14, "no deal": 1, "stayed": 69},
+    "2017_conservative_one_nation": {"deal": 33, "no deal": 1, "stayed": 69},
     "2017_conservative": {"deal": 1, "no deal": 2, "stayed": 86},
-    "2017_conservative_brexiteers": {"deal": 39, "no deal": 1, "stayed": 781},
+    "2017_conservative_brexiteers": {"deal": 6, "no deal": 1, "stayed": 1011},
     "2017_labour_left": {"deal": 1, "no deal": 3, "stayed": 5},
     "2017_labour": {"deal": 1, "no deal": 1, "stayed": 5},
     "2017_labour_heartland": {"deal": 1, "no deal": 3, "stayed": 69},
