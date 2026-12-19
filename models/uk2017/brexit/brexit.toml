@@ -10,6 +10,12 @@
 
 [stream.events_referendum_luck]
 
+[stream.events_pandemic_luck]
+
+[stream.events_gas_luck]
+
+[stream.events_invasion_luck]
+
 # ---------------------------------------------------------------- sizes
 
 [param.events_force]
@@ -3605,7 +3611,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 19 and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11), player_governs and ((mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= 40) and months_to_election > 2) and events_firm_others + events_brexit_opening + events_dated_opening + 0 < 2) and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11))"
+expr = "select(events_force > 0, events_force == 19 and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11), player_governs and ((mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= 40) and months_to_election > 2 and not events_world_cover) and events_firm_others + events_brexit_opening + events_dated_opening + 0 < 2) and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11))"
 
 [var.events_conference_party_1]
 label = "Party"
@@ -3643,7 +3649,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 20 and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24), player_governs and ((events_month + 1 <= 45 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > events_winter_list) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) < 2) and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24))"
+expr = "select(events_force > 0, events_force == 20 and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24), player_governs and ((events_month + 1 <= 45 and not events_virus_near and events_pandemic_age < 0 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > events_winter_list) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) < 2) and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24))"
 
 [var.events_winter_party_1]
 label = "Party"
@@ -3730,7 +3736,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 21 and not events_rail_strikes_open and (events_rail_strikes_choice == 0 or events_rail_strikes_age + 1 >= 1), player_governs and ((strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) < 2) and not events_rail_strikes_open and events_rail_strikes_choice == 0)"
+expr = "select(events_force > 0, events_force == 21 and not events_rail_strikes_open and (events_rail_strikes_choice == 0 or events_rail_strikes_age + 1 >= 1), player_governs and ((strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0 and not events_virus_near) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) < 2) and not events_rail_strikes_open and events_rail_strikes_choice == 0)"
 
 [var.events_rail_strikes_party_1]
 label = "Party"
@@ -3897,12 +3903,525 @@ plain = true
 phase = "politics"
 expr = "select(events_net_zero_age == 0, select(events_net_zero_choice == 1, prev(events_net_zero_capital_1), select(events_net_zero_choice == 2, prev(events_net_zero_capital_2), select(events_net_zero_choice == 3, prev(events_net_zero_capital_3), 0.0))), 0.0)"
 
+# ---------------------------------------------------------------- The virus: a lockdown?
+
+[var.events_lockdown_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 23 and not events_lockdown_open and (events_lockdown_choice == 0 or events_lockdown_age + 1 >= 1), player_governs and (events_month + 1 >= events_pandemic_month + 0 and events_month + 1 <= events_pandemic_month + 0 + 2 and events_firm_others + events_brexit_opening + select(events_net_zero_starts, 1, 0) < 2) and not events_lockdown_open and events_lockdown_choice == 0)"
+
+[var.events_lockdown_party_1]
+label = "Party"
+doc = "What the answer Lock down at once does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -6.0, 2.0))"
+
+[var.events_lockdown_party_2]
+label = "Party"
+doc = "What the answer Lock down in two weeks does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_lockdown_party_3]
+label = "Party"
+doc = "What the answer Ask people to keep apart does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 4.0, -8.0))"
+
+[var.events_lockdown_party_done]
+label = "Party"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_lockdown_age == 0, select(events_lockdown_choice == 1, prev(events_lockdown_party_1), select(events_lockdown_choice == 2, prev(events_lockdown_party_2), select(events_lockdown_choice == 3, prev(events_lockdown_party_3), 0.0))), 0.0)"
+
+[var.events_lockdown_capital_1]
+label = "Political capital"
+doc = "What the answer Lock down at once does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-6.0"
+
+[var.events_lockdown_capital_2]
+label = "Political capital"
+doc = "What the answer Lock down in two weeks does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-2.0"
+
+[var.events_lockdown_capital_3]
+label = "Political capital"
+doc = "What the answer Ask people to keep apart does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_lockdown_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_lockdown_age == 0, select(events_lockdown_choice == 1, prev(events_lockdown_capital_1), select(events_lockdown_choice == 2, prev(events_lockdown_capital_2), select(events_lockdown_choice == 3, prev(events_lockdown_capital_3), 0.0))), 0.0)"
+
+[var.events_lockdown_deaths_1]
+label = "Deaths"
+doc = "What the answer Lock down at once does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "26000.0"
+
+[var.events_lockdown_deaths_2]
+label = "Deaths"
+doc = "What the answer Lock down in two weeks does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "52000.0"
+
+[var.events_lockdown_deaths_3]
+label = "Deaths"
+doc = "What the answer Ask people to keep apart does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "123000.0"
+
+[var.events_lockdown_deaths_done]
+label = "Deaths"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_lockdown_age == 0, select(events_lockdown_choice == 1, prev(events_lockdown_deaths_1), select(events_lockdown_choice == 2, prev(events_lockdown_deaths_2), select(events_lockdown_choice == 3, prev(events_lockdown_deaths_3), 0.0))), 0.0)"
+
+# ---------------------------------------------------------------- Jobs in the lockdown
+
+[var.events_furlough_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 24 and not events_furlough_open and (events_furlough_choice == 0 or events_furlough_age + 1 >= 1), player_governs and (events_month + 1 >= events_pandemic_month + 1 and events_month + 1 <= events_pandemic_month + 1 + 2 and events_firm_others + events_brexit_opening + select(events_net_zero_starts, 1, 0) + select(events_lockdown_starts, 1, 0) < 2) and not events_furlough_open and events_furlough_choice == 0)"
+
+[var.events_furlough_party_1]
+label = "Party"
+doc = "What the answer Pay 80% of wages while limits last does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -4.0, 4.0))"
+
+[var.events_furlough_party_2]
+label = "Party"
+doc = "What the answer Pay 60% of wages for six months does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_furlough_party_3]
+label = "Party"
+doc = "What the answer Leave it to Universal Credit does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 4.0, -10.0))"
+
+[var.events_furlough_party_done]
+label = "Party"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_furlough_age == 0, select(events_furlough_choice == 1, prev(events_furlough_party_1), select(events_furlough_choice == 2, prev(events_furlough_party_2), select(events_furlough_choice == 3, prev(events_furlough_party_3), 0.0))), 0.0)"
+
+[var.events_furlough_capital_1]
+label = "Political capital"
+doc = "What the answer Pay 80% of wages while limits last does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-4.0"
+
+[var.events_furlough_capital_2]
+label = "Political capital"
+doc = "What the answer Pay 60% of wages for six months does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-2.0"
+
+[var.events_furlough_capital_3]
+label = "Political capital"
+doc = "What the answer Leave it to Universal Credit does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_furlough_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_furlough_age == 0, select(events_furlough_choice == 1, prev(events_furlough_capital_1), select(events_furlough_choice == 2, prev(events_furlough_capital_2), select(events_furlough_choice == 3, prev(events_furlough_capital_3), 0.0))), 0.0)"
+
+# ---------------------------------------------------------------- The way out of lockdown
+
+[var.events_way_out_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 25 and not events_way_out_open and (events_way_out_choice == 0 or events_way_out_age + 1 >= 1), player_governs and (events_month + 1 >= events_pandemic_month + 11 and events_month + 1 <= events_pandemic_month + 11 + 2 and events_firm_others + events_brexit_opening + select(events_net_zero_starts, 1, 0) + select(events_lockdown_starts, 1, 0) + select(events_furlough_starts, 1, 0) < 2) and not events_way_out_open and events_way_out_choice == 0)"
+
+[var.events_way_out_party_1]
+label = "Party"
+doc = "What the answer Open everything in April does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 6.0, -4.0))"
+
+[var.events_way_out_party_2]
+label = "Party"
+doc = "What the answer Open in steps by June does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_way_out_party_3]
+label = "Party"
+doc = "What the answer Keep limits until the autumn does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -8.0, 2.0))"
+
+[var.events_way_out_party_done]
+label = "Party"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_way_out_age == 0, select(events_way_out_choice == 1, prev(events_way_out_party_1), select(events_way_out_choice == 2, prev(events_way_out_party_2), select(events_way_out_choice == 3, prev(events_way_out_party_3), 0.0))), 0.0)"
+
+[var.events_way_out_capital_1]
+label = "Political capital"
+doc = "What the answer Open everything in April does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_way_out_capital_2]
+label = "Political capital"
+doc = "What the answer Open in steps by June does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-2.0"
+
+[var.events_way_out_capital_3]
+label = "Political capital"
+doc = "What the answer Keep limits until the autumn does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-6.0"
+
+[var.events_way_out_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_way_out_age == 0, select(events_way_out_choice == 1, prev(events_way_out_capital_1), select(events_way_out_choice == 2, prev(events_way_out_capital_2), select(events_way_out_choice == 3, prev(events_way_out_capital_3), 0.0))), 0.0)"
+
+[var.events_way_out_deaths_1]
+label = "Deaths"
+doc = "What the answer Open everything in April does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "61000.0"
+
+[var.events_way_out_deaths_2]
+label = "Deaths"
+doc = "What the answer Open in steps by June does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "34000.0"
+
+[var.events_way_out_deaths_3]
+label = "Deaths"
+doc = "What the answer Keep limits until the autumn does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "26000.0"
+
+[var.events_way_out_deaths_done]
+label = "Deaths"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_way_out_age == 0, select(events_way_out_choice == 1, prev(events_way_out_deaths_1), select(events_way_out_choice == 2, prev(events_way_out_deaths_2), select(events_way_out_choice == 3, prev(events_way_out_deaths_3), 0.0))), 0.0)"
+
+# ---------------------------------------------------------------- Russia invades Ukraine
+
+[var.events_ukraine_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 26 and not events_ukraine_open and (events_ukraine_choice == 0 or events_ukraine_age + 1 >= 1), player_governs and (events_month + 1 >= events_invasion_month + 0 and events_month + 1 <= events_invasion_month + 0 + 2 and events_firm_others + events_brexit_opening + select(events_net_zero_starts, 1, 0) + select(events_lockdown_starts, 1, 0) + select(events_furlough_starts, 1, 0) + select(events_way_out_starts, 1, 0) < 2) and not events_ukraine_open and events_ukraine_choice == 0)"
+
+[var.events_ukraine_party_1]
+label = "Party"
+doc = "What the answer Hard sanctions, and arms for Ukraine does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(4.0)"
+
+[var.events_ukraine_party_2]
+label = "Party"
+doc = "What the answer Sanctions with allies, no arms does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(-6.0)"
+
+[var.events_ukraine_party_3]
+label = "Party"
+doc = "What the answer Arms, and defence to 2.5% of GDP does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 8.0, -2.0))"
+
+[var.events_ukraine_party_done]
+label = "Party"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_ukraine_age == 0, select(events_ukraine_choice == 1, prev(events_ukraine_party_1), select(events_ukraine_choice == 2, prev(events_ukraine_party_2), select(events_ukraine_choice == 3, prev(events_ukraine_party_3), 0.0))), 0.0)"
+
+[var.events_ukraine_capital_1]
+label = "Political capital"
+doc = "What the answer Hard sanctions, and arms for Ukraine does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-4.0"
+
+[var.events_ukraine_capital_2]
+label = "Political capital"
+doc = "What the answer Sanctions with allies, no arms does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_ukraine_capital_3]
+label = "Political capital"
+doc = "What the answer Arms, and defence to 2.5% of GDP does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-8.0"
+
+[var.events_ukraine_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_ukraine_age == 0, select(events_ukraine_choice == 1, prev(events_ukraine_capital_1), select(events_ukraine_choice == 2, prev(events_ukraine_capital_2), select(events_ukraine_choice == 3, prev(events_ukraine_capital_3), 0.0))), 0.0)"
+
+# ---------------------------------------------------------------- Energy bills this winter
+
+[var.events_energy_bills_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 27 and not events_energy_bills_open and (events_energy_bills_choice == 0 or events_energy_bills_age + 1 >= 1), player_governs and (events_month + 1 >= events_invasion_month + 5 and events_month + 1 <= events_invasion_month + 5 + 2 and events_firm_others + events_brexit_opening + select(events_net_zero_starts, 1, 0) + select(events_lockdown_starts, 1, 0) + select(events_furlough_starts, 1, 0) + select(events_way_out_starts, 1, 0) + select(events_ukraine_starts, 1, 0) < 2) and not events_energy_bills_open and events_energy_bills_choice == 0)"
+
+[var.events_energy_bills_party_1]
+label = "Party"
+doc = "What the answer Cap bills, and pay the rest does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -2.0, 4.0))"
+
+[var.events_energy_bills_party_2]
+label = "Party"
+doc = "What the answer £400 to every household does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_energy_bills_party_3]
+label = "Party"
+doc = "What the answer Let bills rise does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, 2.0, -10.0))"
+
+[var.events_energy_bills_party_done]
+label = "Party"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_energy_bills_age == 0, select(events_energy_bills_choice == 1, prev(events_energy_bills_party_1), select(events_energy_bills_choice == 2, prev(events_energy_bills_party_2), select(events_energy_bills_choice == 3, prev(events_energy_bills_party_3), 0.0))), 0.0)"
+
+[var.events_energy_bills_capital_1]
+label = "Political capital"
+doc = "What the answer Cap bills, and pay the rest does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-4.0"
+
+[var.events_energy_bills_capital_2]
+label = "Political capital"
+doc = "What the answer £400 to every household does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-2.0"
+
+[var.events_energy_bills_capital_3]
+label = "Political capital"
+doc = "What the answer Let bills rise does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_energy_bills_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_energy_bills_age == 0, select(events_energy_bills_choice == 1, prev(events_energy_bills_capital_1), select(events_energy_bills_choice == 2, prev(events_energy_bills_capital_2), select(events_energy_bills_choice == 3, prev(events_energy_bills_capital_3), 0.0))), 0.0)"
+
 [var.events_dated_opening]
 doc = "How many questions of the years are put next month"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(events_supply_dup_starts, 1, 0) + select(events_supply_partners_starts, 1, 0) + select(events_cladding_starts, 1, 0) + select(events_credit_wait_starts, 1, 0) + select(events_contractor_starts, 1, 0) + select(events_nhs_birthday_starts, 1, 0) + select(events_building_safety_starts, 1, 0) + select(events_budget_2018_starts, 1, 0) + select(events_net_zero_starts, 1, 0)"
+expr = "select(events_supply_dup_starts, 1, 0) + select(events_supply_partners_starts, 1, 0) + select(events_cladding_starts, 1, 0) + select(events_credit_wait_starts, 1, 0) + select(events_contractor_starts, 1, 0) + select(events_nhs_birthday_starts, 1, 0) + select(events_building_safety_starts, 1, 0) + select(events_budget_2018_starts, 1, 0) + select(events_net_zero_starts, 1, 0) + select(events_lockdown_starts, 1, 0) + select(events_furlough_starts, 1, 0) + select(events_way_out_starts, 1, 0) + select(events_ukraine_starts, 1, 0) + select(events_energy_bills_starts, 1, 0)"
 
 [var.events_brexit_opening]
 doc = "How many Brexit questions are put next month"
@@ -4244,6 +4763,454 @@ good = true
 doc = "A second referendum voted to remain in the EU"
 start = "events_brexit_stage == 4"
 
+# ---------------------------------------------------------------- the world's shocks (stage S43.9)
+
+[var.events_now]
+doc = "The month being run, counted from May 2017 (0), for the economy's phases"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "months_elapsed"
+
+[param.events_billion]
+type = "money"
+unit = "GBP/month"
+value = 1000000000
+doc = "£1bn a month, in 2017 money: the scale of the state's spending on the virus"
+
+[param.events_payment]
+type = "money"
+unit = "GBP/year/household"
+value = 800
+doc = "A payment to every household over six months, as a rate a year: £400 in all"
+
+[var.events_world_on]
+doc = "Whether the world's shocks after 2019 come in this game"
+type = "bool"
+unit = "1"
+phase = "labour"
+expr = "world_events == 1"
+
+[var.events_world_shifted]
+doc = "Whether the dates of world events are shifted (the start screen's tick)"
+type = "bool"
+unit = "1"
+phase = "labour"
+expr = "world_events == 1 and world_shift == 1"
+
+[var.events_pandemic_draw]
+doc = "This month's draw for how far the shock moves, in months, when the dates of world events are shifted"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "floor(rand(events_pandemic_luck) * 19.0) - 9"
+
+[var.events_pandemic_next]
+doc = "The month the shock comes, after this month's draw"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "select(events_now == 0, select(world_events == 1, 34 + select(world_shift == 1, events_pandemic_draw, 0), 100000), events_pandemic_month)"
+
+[state.events_pandemic_month]
+label = "Expected"
+doc = "The month the pandemic reaches the country, counted from May 2017; drawn in the first month when the dates of world events are shifted"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 34
+next = "events_pandemic_next"
+
+[var.events_pandemic_age]
+doc = "Months since the shock came (below nought before it)"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "events_now - events_pandemic_month"
+
+[var.events_gas_draw]
+doc = "This month's draw for how far the shock moves, in months, when the dates of world events are shifted"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "floor(rand(events_gas_luck) * 19.0) - 9"
+
+[var.events_gas_next]
+doc = "The month the shock comes, after this month's draw"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "select(events_now == 0, max(select(world_events == 1, 52 + select(world_shift == 1, events_gas_draw, 0), 100000), events_pandemic_next + 12), events_gas_month)"
+
+[state.events_gas_month]
+label = "Expected"
+doc = "The month gas prices jump, counted from May 2017; drawn in the first month when the dates of world events are shifted"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 52
+next = "events_gas_next"
+
+[var.events_gas_age]
+doc = "Months since the shock came (below nought before it)"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "events_now - events_gas_month"
+
+[var.events_invasion_draw]
+doc = "This month's draw for how far the shock moves, in months, when the dates of world events are shifted"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "floor(rand(events_invasion_luck) * 19.0) - 9"
+
+[var.events_invasion_next]
+doc = "The month the shock comes, after this month's draw"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "select(events_now == 0, max(select(world_events == 1, 57 + select(world_shift == 1, events_invasion_draw, 0), 100000), events_gas_next + 3), events_invasion_month)"
+
+[state.events_invasion_month]
+label = "Expected"
+doc = "The month Russia invades Ukraine, counted from May 2017; drawn in the first month when the dates of world events are shifted"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 57
+next = "events_invasion_next"
+
+[var.events_invasion_age]
+doc = "Months since the shock came (below nought before it)"
+type = "int"
+unit = "1"
+phase = "labour"
+expr = "events_now - events_invasion_month"
+
+[var.events_virus_near]
+doc = "Whether the virus is near: from its warning through its first year"
+type = "bool"
+unit = "1"
+phase = "labour"
+expr = "events_pandemic_age >= -3 and events_pandemic_age < 12"
+
+[var.events_world_cover]
+doc = "Whether the Bank and the state stand behind lenders and banks through the pandemic"
+type = "bool"
+unit = "1"
+phase = "labour"
+expr = "events_pandemic_age >= -2 and events_pandemic_age < 30"
+
+[var.events_limits]
+label = "Limits"
+doc = "How strict the limits on daily life are this month, from 0 (none) to 1 (the spring of 2020)"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "(select(events_lockdown_choice == 1, select((events_pandemic_age) == 0, 0.6, select((events_pandemic_age) == 1, 1.0, select((events_pandemic_age) == 2, 0.72, select((events_pandemic_age) == 3, 0.45, select((events_pandemic_age) == 4, 0.26, select((events_pandemic_age) == 5, 0.2, select((events_pandemic_age) == 6, 0.17, 0.0))))))), select(events_lockdown_choice == 3, select((events_pandemic_age) == 0, 0.25, select((events_pandemic_age) == 1, 0.55, select((events_pandemic_age) == 2, 0.55, select((events_pandemic_age) == 3, 0.5, select((events_pandemic_age) == 4, 0.42, select((events_pandemic_age) == 5, 0.36, select((events_pandemic_age) == 6, 0.32, 0.0))))))), select((events_pandemic_age) == 0, 0.3, select((events_pandemic_age) == 1, 1.0, select((events_pandemic_age) == 2, 0.88, select((events_pandemic_age) == 3, 0.64, select((events_pandemic_age) == 4, 0.36, select((events_pandemic_age) == 5, 0.28, select((events_pandemic_age) == 6, 0.24, 0.0))))))))) + select((events_pandemic_age) == 7, 0.24, select((events_pandemic_age) == 8, 0.36, select((events_pandemic_age) == 9, 0.28, select((events_pandemic_age) == 10, 0.4, 0.0)))) + select(events_way_out_choice == 1, select((events_pandemic_age) == 11, 0.36, select((events_pandemic_age) == 12, 0.12, select((events_pandemic_age) == 13, 0.06, select((events_pandemic_age) == 14, 0.04, select((events_pandemic_age) == 15, 0.03, select((events_pandemic_age) == 16, 0.02, select((events_pandemic_age) == 17, 0.01, select((events_pandemic_age) == 18, 0.0, select((events_pandemic_age) == 19, 0.0, select((events_pandemic_age) == 20, 0.0, select((events_pandemic_age) == 21, 0.0, select((events_pandemic_age) == 22, 0.0, 0.0)))))))))))), select(events_way_out_choice == 3, select((events_pandemic_age) == 11, 0.36, select((events_pandemic_age) == 12, 0.32, select((events_pandemic_age) == 13, 0.28, select((events_pandemic_age) == 14, 0.24, select((events_pandemic_age) == 15, 0.2, select((events_pandemic_age) == 16, 0.16, select((events_pandemic_age) == 17, 0.12, select((events_pandemic_age) == 18, 0.08, select((events_pandemic_age) == 19, 0.04, select((events_pandemic_age) == 20, 0.02, select((events_pandemic_age) == 21, 0.01, select((events_pandemic_age) == 22, 0.0, 0.0)))))))))))), select((events_pandemic_age) == 11, 0.36, select((events_pandemic_age) == 12, 0.24, select((events_pandemic_age) == 13, 0.16, select((events_pandemic_age) == 14, 0.12, select((events_pandemic_age) == 15, 0.08, select((events_pandemic_age) == 16, 0.06, select((events_pandemic_age) == 17, 0.04, select((events_pandemic_age) == 18, 0.02, select((events_pandemic_age) == 19, 0.01, select((events_pandemic_age) == 20, 0.0, select((events_pandemic_age) == 21, 0.0, select((events_pandemic_age) == 22, 0.0, 0.0)))))))))))))))"
+
+[var.events_limits_next]
+doc = "How strict the limits will be next month, as the answers stand"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "(select(events_lockdown_choice == 1, select((events_pandemic_age + 1) == 0, 0.6, select((events_pandemic_age + 1) == 1, 1.0, select((events_pandemic_age + 1) == 2, 0.72, select((events_pandemic_age + 1) == 3, 0.45, select((events_pandemic_age + 1) == 4, 0.26, select((events_pandemic_age + 1) == 5, 0.2, select((events_pandemic_age + 1) == 6, 0.17, 0.0))))))), select(events_lockdown_choice == 3, select((events_pandemic_age + 1) == 0, 0.25, select((events_pandemic_age + 1) == 1, 0.55, select((events_pandemic_age + 1) == 2, 0.55, select((events_pandemic_age + 1) == 3, 0.5, select((events_pandemic_age + 1) == 4, 0.42, select((events_pandemic_age + 1) == 5, 0.36, select((events_pandemic_age + 1) == 6, 0.32, 0.0))))))), select((events_pandemic_age + 1) == 0, 0.3, select((events_pandemic_age + 1) == 1, 1.0, select((events_pandemic_age + 1) == 2, 0.88, select((events_pandemic_age + 1) == 3, 0.64, select((events_pandemic_age + 1) == 4, 0.36, select((events_pandemic_age + 1) == 5, 0.28, select((events_pandemic_age + 1) == 6, 0.24, 0.0))))))))) + select((events_pandemic_age + 1) == 7, 0.24, select((events_pandemic_age + 1) == 8, 0.36, select((events_pandemic_age + 1) == 9, 0.28, select((events_pandemic_age + 1) == 10, 0.4, 0.0)))) + select(events_way_out_choice == 1, select((events_pandemic_age + 1) == 11, 0.36, select((events_pandemic_age + 1) == 12, 0.12, select((events_pandemic_age + 1) == 13, 0.06, select((events_pandemic_age + 1) == 14, 0.04, select((events_pandemic_age + 1) == 15, 0.03, select((events_pandemic_age + 1) == 16, 0.02, select((events_pandemic_age + 1) == 17, 0.01, select((events_pandemic_age + 1) == 18, 0.0, select((events_pandemic_age + 1) == 19, 0.0, select((events_pandemic_age + 1) == 20, 0.0, select((events_pandemic_age + 1) == 21, 0.0, select((events_pandemic_age + 1) == 22, 0.0, 0.0)))))))))))), select(events_way_out_choice == 3, select((events_pandemic_age + 1) == 11, 0.36, select((events_pandemic_age + 1) == 12, 0.32, select((events_pandemic_age + 1) == 13, 0.28, select((events_pandemic_age + 1) == 14, 0.24, select((events_pandemic_age + 1) == 15, 0.2, select((events_pandemic_age + 1) == 16, 0.16, select((events_pandemic_age + 1) == 17, 0.12, select((events_pandemic_age + 1) == 18, 0.08, select((events_pandemic_age + 1) == 19, 0.04, select((events_pandemic_age + 1) == 20, 0.02, select((events_pandemic_age + 1) == 21, 0.01, select((events_pandemic_age + 1) == 22, 0.0, 0.0)))))))))))), select((events_pandemic_age + 1) == 11, 0.36, select((events_pandemic_age + 1) == 12, 0.24, select((events_pandemic_age + 1) == 13, 0.16, select((events_pandemic_age + 1) == 14, 0.12, select((events_pandemic_age + 1) == 15, 0.08, select((events_pandemic_age + 1) == 16, 0.06, select((events_pandemic_age + 1) == 17, 0.04, select((events_pandemic_age + 1) == 18, 0.02, select((events_pandemic_age + 1) == 19, 0.01, select((events_pandemic_age + 1) == 20, 0.0, select((events_pandemic_age + 1) == 21, 0.0, select((events_pandemic_age + 1) == 22, 0.0, 0.0)))))))))))))))"
+
+[var.events_excess_deaths]
+doc = "Deaths above the usual this month, as a share of a month's usual deaths"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "(select(events_lockdown_choice == 1, select((events_pandemic_age) == 0, 0.05, select((events_pandemic_age) == 1, 0.35, select((events_pandemic_age) == 2, 0.1, select((events_pandemic_age) == 3, 0.02, select((events_pandemic_age) == 4, 0.0, select((events_pandemic_age) == 5, 0.0, select((events_pandemic_age) == 6, 0.0, 0.0))))))), select(events_lockdown_choice == 3, select((events_pandemic_age) == 0, 0.1, select((events_pandemic_age) == 1, 0.9, select((events_pandemic_age) == 2, 0.7, select((events_pandemic_age) == 3, 0.4, select((events_pandemic_age) == 4, 0.2, select((events_pandemic_age) == 5, 0.1, select((events_pandemic_age) == 6, 0.05, 0.0))))))), select((events_pandemic_age) == 0, 0.08, select((events_pandemic_age) == 1, 0.7, select((events_pandemic_age) == 2, 0.22, select((events_pandemic_age) == 3, 0.04, select((events_pandemic_age) == 4, 0.0, select((events_pandemic_age) == 5, 0.0, select((events_pandemic_age) == 6, 0.0, 0.0))))))))) + select((events_pandemic_age) == 7, 0.03, select((events_pandemic_age) == 8, 0.12, select((events_pandemic_age) == 9, 0.2, select((events_pandemic_age) == 10, 0.6, 0.0)))) + select(events_way_out_choice == 1, select((events_pandemic_age) == 11, 0.35, select((events_pandemic_age) == 12, 0.08, select((events_pandemic_age) == 13, 0.1, select((events_pandemic_age) == 14, 0.18, select((events_pandemic_age) == 15, 0.22, select((events_pandemic_age) == 16, 0.15, select((events_pandemic_age) == 17, 0.08, select((events_pandemic_age) == 18, 0.04, select((events_pandemic_age) == 19, 0.02, select((events_pandemic_age) == 20, 0.0, select((events_pandemic_age) == 21, 0.0, select((events_pandemic_age) == 22, 0.0, 0.0)))))))))))), select(events_way_out_choice == 3, select((events_pandemic_age) == 11, 0.35, select((events_pandemic_age) == 12, 0.05, select((events_pandemic_age) == 13, 0.02, select((events_pandemic_age) == 14, 0.02, select((events_pandemic_age) == 15, 0.02, select((events_pandemic_age) == 16, 0.02, select((events_pandemic_age) == 17, 0.02, select((events_pandemic_age) == 18, 0.01, select((events_pandemic_age) == 19, 0.0, select((events_pandemic_age) == 20, 0.0, select((events_pandemic_age) == 21, 0.0, select((events_pandemic_age) == 22, 0.0, 0.0)))))))))))), select((events_pandemic_age) == 11, 0.35, select((events_pandemic_age) == 12, 0.06, select((events_pandemic_age) == 13, 0.02, select((events_pandemic_age) == 14, 0.03, select((events_pandemic_age) == 15, 0.06, select((events_pandemic_age) == 16, 0.07, select((events_pandemic_age) == 17, 0.05, select((events_pandemic_age) == 18, 0.03, select((events_pandemic_age) == 19, 0.02, select((events_pandemic_age) == 20, 0.0, select((events_pandemic_age) == 21, 0.0, select((events_pandemic_age) == 22, 0.0, 0.0)))))))))))))))"
+
+[var.events_cut_consumption]
+doc = "What the limits leave of household spending"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+initial = 1.0
+expr = "1.0 - 0.36 * events_limits - 0.02 * clamp(1.0 * events_pandemic_age / 24.0, 0.0, 1.0)"
+
+[var.events_cut_investment]
+doc = "What the limits leave of business investment"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+initial = 1.0
+expr = "1.0 - 0.4 * events_limits - 0.08 * clamp(1.0 * events_pandemic_age / 24.0, 0.0, 1.0)"
+
+[var.events_cut_dwellings]
+doc = "What the limits leave of house building"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+initial = 1.0
+expr = "1.0 - 0.6 * events_limits"
+
+[var.events_cut_exports]
+doc = "What the limits leave of exports"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+initial = 1.0
+expr = "1.0 - 0.26 * events_limits"
+
+[var.events_cut_services]
+doc = "What the limits leave of public services"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+initial = 1.0
+expr = "1.0 - 0.2 * events_limits"
+
+[var.events_nhs_treated]
+doc = "What the pandemic leaves of the NHS's planned treatments: wards closed by limits and filled by the sick, then kept apart for two years"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+initial = 1.0
+expr = "max(1.0 - 0.45 * events_limits - 0.4 * events_excess_deaths - select(events_pandemic_age >= 1 and events_pandemic_age < 60, 0.09 * min(1.0 * events_pandemic_age / 24.0, 1.0), 0.0), 0.2)"
+
+[var.events_nhs_referred]
+doc = "New referrals against the usual: fewer under limits, then the need held back comes back"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+initial = 1.0
+expr = "1.0 - 0.55 * events_limits + select(events_pandemic_age >= 6 and events_pandemic_age < 60, 0.08 * min(1.0 * (events_pandemic_age - 6) / 24.0, 1.0), 0.0)"
+
+[var.events_scarring]
+doc = "How much lower output per job is heading for good after the pandemic"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+initial = 0.0
+expr = "0.02 * clamp(1.0 * events_pandemic_age / 24.0, 0.0, 1.0)"
+
+[var.events_leaving_work]
+doc = "The share of the labour force that leaves it for good this month after the pandemic"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "select(events_pandemic_age >= 0 and events_pandemic_age < 24, 0.000625, 0.0)"
+
+[var.events_health_spend]
+doc = "The state's spending on the virus this month: tests, equipment and vaccines"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+initial = 0
+expr = "round(events_billion * trend_index * select((events_pandemic_age) == 0, 3.0, select((events_pandemic_age) == 1, 5.0, select((events_pandemic_age) == 2, 5.0, select((events_pandemic_age) == 3, 5.0, select((events_pandemic_age) == 4, 4.5, select((events_pandemic_age) == 5, 4.0, select((events_pandemic_age) == 6, 4.0, select((events_pandemic_age) == 7, 4.0, select((events_pandemic_age) == 8, 4.0, select((events_pandemic_age) == 9, 3.5, select((events_pandemic_age) == 10, 3.5, select((events_pandemic_age) == 11, 3.0, select((events_pandemic_age) == 12, 3.0, select((events_pandemic_age) == 13, 2.5, select((events_pandemic_age) == 14, 2.0, select((events_pandemic_age) == 15, 2.0, select((events_pandemic_age) == 16, 1.5, select((events_pandemic_age) == 17, 1.0, select((events_pandemic_age) == 18, 1.0, select((events_pandemic_age) == 19, 0.5, 0.0)))))))))))))))))))))"
+
+[var.events_furlough_on]
+doc = "Whether the job retention scheme runs this month"
+type = "bool"
+unit = "1"
+phase = "labour"
+expr = "events_furlough_choice != 3 and events_pandemic_age >= 0 and events_pandemic_age < select(events_furlough_choice == 2, 6, 18)"
+
+[var.events_furloughed]
+label = "On furlough"
+doc = "Jobs on the job retention scheme this month"
+type = "real"
+unit = "person"
+phase = "labour"
+expr = "select(events_furlough_on, 0.34 * min(1.0, 1.4 * events_limits) * private_employment, 0.0)"
+
+[var.events_furlough_cost]
+label = "Job retention scheme"
+doc = "What the job retention scheme costs this month"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+initial = 0
+expr = "select(events_furlough_on, round(0.4 * select(events_furlough_choice == 2, 0.75, 1.0) * events_furloughed * private_pay_per_worker), 0)"
+
+[state.events_jobs_before]
+doc = "Private jobs in the month before the pandemic"
+type = "real"
+unit = "person"
+phase = "politics"
+initial = 0.0
+next = "select(events_month + 1 == events_pandemic_month, private_employment, events_jobs_before)"
+
+[var.events_jobs_floor]
+doc = "The private jobs the job retention scheme holds: a fall in demand takes away no more than these"
+type = "real"
+unit = "person"
+phase = "labour"
+expr = "select(events_furlough_on, select(events_furlough_choice == 2, 0.975, 0.992) * events_jobs_before, 0.0)"
+
+[var.events_energy_rise]
+doc = "How far energy prices have raised a typical bill over its level before the gas jump (0.5 is half as much again)"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "select((events_gas_age) < 0, 0.0, select((events_gas_age) < 1, 0.0 + 0.12 * ((events_gas_age) - 0), select((events_gas_age) < 6, 0.12 + 0.0 * ((events_gas_age) - 1), select((events_gas_age) < 7, 0.12 + 0.48 * ((events_gas_age) - 6), select((events_gas_age) < 19, 0.6 + 0.0 * ((events_gas_age) - 7), select((events_gas_age) < 25, 0.6 + -0.024999999999999994 * ((events_gas_age) - 19), 0.45)))))) + select((events_invasion_age) < 0, 0.0, select((events_invasion_age) < 7, 0.0 + 0.0 * ((events_invasion_age) - 0), select((events_invasion_age) < 8, 0.0 + 1.5 * ((events_invasion_age) - 7), select((events_invasion_age) < 11, 1.5 + 0.20000000000000004 * ((events_invasion_age) - 8), select((events_invasion_age) < 14, 2.1 + -0.26666666666666666 * ((events_invasion_age) - 11), select((events_invasion_age) < 17, 1.3 + -0.3333333333333333 * ((events_invasion_age) - 14), select((events_invasion_age) < 20, 0.3 + -0.06666666666666667 * ((events_invasion_age) - 17), select((events_invasion_age) < 23, 0.1 + -0.03333333333333333 * ((events_invasion_age) - 20), 0.0))))))))"
+
+[var.events_energy_paid]
+label = "Rise in bills"
+doc = "How far the bill households pay has risen over its level before the gas jump"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+initial = 0.0
+expr = "select(events_energy_bills_choice <= 1, min(events_energy_rise, 1.2), events_energy_rise)"
+
+[var.events_energy_cost]
+label = "Help with energy bills"
+doc = "What the state pays this month to hold bills down: the cap's cost to suppliers (and firms'), or the payment to every household"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+initial = 0
+expr = "select(events_energy_bills_choice <= 1, round(1.3 * (events_energy_rise - events_energy_paid) * energy_bills_2024 * homes_2024 * household_per_home * trend_index / year), 0) + select(events_energy_bills_choice == 2 and events_invasion_age >= 8 and events_invasion_age < 14, round(events_payment * homes_2024 * household_per_home * trend_index / year), 0)"
+
+[var.events_reopening]
+doc = "How much higher goods prices are as the world reopened after the pandemic"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "0.05 * clamp(1.0 * (events_pandemic_age - 12) / 38.0, 0.0, 1.0)"
+
+[state.events_energy_peak]
+doc = "The highest energy prices have raised bills so far: what firms passed on to their prices stays"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+next = "max(events_energy_peak, events_energy_rise)"
+
+[var.events_energy_wedge]
+doc = "How much higher consumer prices are for energy: households' bills, and firms' costs passed on (which stay)"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "0.035 * events_energy_paid + 0.016 * max(events_energy_peak, events_energy_rise)"
+
+[var.events_world_wedge]
+doc = "How much higher consumer prices are for the world's shocks"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "events_energy_wedge + events_reopening"
+
+[lag.events_world_wedge_year_ago]
+of = "events_world_wedge"
+steps = 12
+initial = 0.0
+phase = "labour"
+
+[var.events_world_inflation]
+doc = "The world's shocks' part of consumer price inflation over the last year: the Bank of England looks through most of it"
+type = "real"
+unit = "1"
+phase = "labour"
+initial = 0.0
+expr = "(1.0 + events_world_wedge) / (1.0 + events_world_wedge_year_ago) - 1.0"
+
+[state.events_receipts_before]
+doc = "Tax receipts a month before the pandemic"
+type = "money"
+unit = "GBP/month"
+phase = "accounts"
+initial = 0
+next = "select(events_pandemic_age < 0, public_receipts, events_receipts_before)"
+
+[var.events_excused]
+doc = "The emergency's borrowing as a share of output, which voters and lenders look through"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "(events_furlough_cost + events_health_spend + events_energy_cost + select(events_world_cover, max(events_receipts_before - public_receipts, 0), 0)) / gdp"
+
+[var.events_world_standing]
+doc = "What the world's shocks do to the government's standing with each kind of voter"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "select(events_pandemic_age >= 0 and events_pandemic_age < 4, 0.015, 0.0) - 0.03 * events_excess_deaths * select(type_age == 4, 1.5, 1.0) - 0.012 * min(events_energy_paid, 3.0)"
+
+[var.events_virus_worst]
+label = "Output at worst"
+doc = "How far output may fall at worst, as the scientists warn"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "-0.25"
+
+[var.events_virus_deaths]
+label = "Deaths at worst"
+doc = "How many may die above the usual in the first wave with few limits"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "123000.0"
+
+[var.events_gas_most]
+label = "Bills rise by"
+doc = "How far bills may rise on the gas jump"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "0.6"
+
+[var.events_war_most]
+label = "Bills rise by, at worst"
+doc = "How far bills may rise next winter if war comes"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "(1.0 + events_energy_rise + 2.1) / (1.0 + events_energy_rise) - 1.0"
+
+[situation.events_virus_warning]
+label = "A new virus abroad"
+doc = "A new virus is spreading abroad. It may reach the country soon"
+start = "events_pandemic_age >= -3 and events_pandemic_age < 0"
+
+[situation.events_pandemic]
+label = "Pandemic"
+doc = "The virus is spreading. Limits on daily life cut output, and the NHS puts off planned treatment"
+start = "events_pandemic_age >= 0 and events_limits > 0.05"
+end = "events_pandemic_age >= 0 and events_limits < 0.03"
+
+[situation.events_gas_warning]
+label = "Gas prices rising"
+doc = "Gas prices on world markets are climbing. Energy suppliers are short of money"
+start = "events_gas_age >= -3 and events_gas_age < 0"
+
+[situation.events_energy_high]
+label = "Energy prices high"
+doc = "Energy bills are far above their level before the gas jump"
+start = "events_energy_rise > 0.1"
+end = "events_energy_rise < 0.05"
+
+[situation.events_war_warning]
+label = "Troops on Ukraine's border"
+doc = "Russia has massed troops on Ukraine's border. Allies warn of an invasion"
+start = "events_invasion_age >= -3 and events_invasion_age < 0"
+
+[situation.events_new_terms]
+label = "New trade terms with the EU"
+doc = "The transition is over. Goods crossing to the EU face checks and forms, and barriers rise over three years"
+start = "events_world_on and events_brexit_stage == 1 and events_out_months >= 0.0 and events_out_months < 12.0"
+
 # ---------------------------------------------------------------- what the answers did, together
 
 [var.events_party_now]
@@ -4253,7 +5220,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "events_supply_partners_party_done + events_talks_open_party_done + events_cladding_party_done + events_credit_wait_party_done + events_money_border_party_done + events_contractor_party_done + events_transition_party_done + events_nhs_birthday_party_done + events_building_safety_party_done + events_budget_2018_party_done + events_final_text_party_done + events_deal_vote_party_done + events_crossroads_party_done + events_deadline_party_done + events_future_talks_party_done + events_repair_talks_party_done + events_transition_ends_party_done + events_conference_party_done + events_winter_party_done + events_rail_strikes_party_done + events_net_zero_party_done"
+expr = "events_supply_partners_party_done + events_talks_open_party_done + events_cladding_party_done + events_credit_wait_party_done + events_money_border_party_done + events_contractor_party_done + events_transition_party_done + events_nhs_birthday_party_done + events_building_safety_party_done + events_budget_2018_party_done + events_final_text_party_done + events_deal_vote_party_done + events_crossroads_party_done + events_deadline_party_done + events_future_talks_party_done + events_repair_talks_party_done + events_transition_ends_party_done + events_conference_party_done + events_winter_party_done + events_rail_strikes_party_done + events_net_zero_party_done + events_lockdown_party_done + events_furlough_party_done + events_way_out_party_done + events_ukraine_party_done + events_energy_bills_party_done"
 
 [var.events_capital_now]
 doc = "What the answers given this month added to the political capital earned (a cost is below nought)"
@@ -4261,7 +5228,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "events_supply_dup_capital_done + events_supply_partners_capital_done + events_talks_open_capital_done + events_cladding_capital_done + events_credit_wait_capital_done + events_money_border_capital_done + events_contractor_capital_done + events_transition_capital_done + events_building_safety_capital_done + events_final_text_capital_done + events_deal_vote_capital_done + events_crossroads_capital_done + events_deadline_capital_done + events_future_talks_capital_done + events_repair_talks_capital_done + events_transition_ends_capital_done + events_winter_capital_done + events_rail_strikes_capital_done + events_net_zero_capital_done"
+expr = "events_supply_dup_capital_done + events_supply_partners_capital_done + events_talks_open_capital_done + events_cladding_capital_done + events_credit_wait_capital_done + events_money_border_capital_done + events_contractor_capital_done + events_transition_capital_done + events_building_safety_capital_done + events_final_text_capital_done + events_deal_vote_capital_done + events_crossroads_capital_done + events_deadline_capital_done + events_future_talks_capital_done + events_repair_talks_capital_done + events_transition_ends_capital_done + events_winter_capital_done + events_rail_strikes_capital_done + events_net_zero_capital_done + events_lockdown_capital_done + events_furlough_capital_done + events_way_out_capital_done + events_ukraine_capital_done + events_energy_bills_capital_done"
 
 [var.events_force_unused]
 doc = "The force switch, read so that it is in every run"
@@ -4819,6 +5786,115 @@ label = "Keep the present target"
 doc = "The young and environmentalists think less of the government for a year"
 effect = { government_standing = "{base} + select(events_net_zero_age < 12, select(type_age <= 1, -0.01, 0.0) - 0.01 * group_member[group: environmentalists], 0.0)" }
 
+[dilemma.events_lockdown]
+label = "The virus: a lockdown?"
+doc = "The new virus is spreading here. Hospitals abroad are full. Scientists advise closing schools, shops and offices and telling people to stay at home"
+start = "events_lockdown_starts"
+again_after = 1
+
+[[dilemma.events_lockdown.option]]
+name = "early"
+label = "Lock down at once"
+doc = "Schools, shops and offices close this month. Output falls by a quarter in the spring and recovers sooner. Fewer die. Some of your MPs object"
+
+[[dilemma.events_lockdown.option]]
+name = "later"
+label = "Lock down in two weeks"
+doc = "Two weeks to prepare while the virus spreads. Output falls by a quarter in the spring"
+
+[[dilemma.events_lockdown.option]]
+name = "light"
+label = "Ask people to keep apart"
+doc = "Schools and shops stay open. Output falls by an eighth. Hospitals fill and more die. Voters of 65 and over are angry for a year"
+effect = { government_standing = "{base} + select(events_lockdown_age < 12, select(type_age == 4, -0.03, 0.0), 0.0)" }
+
+[dilemma.events_furlough]
+label = "Jobs in the lockdown"
+doc = "Firms that cannot open are laying off staff. Without help, unemployment could pass 9%. Firms ask the state to pay the wages of staff they keep on"
+start = "events_furlough_starts"
+again_after = 1
+
+[[dilemma.events_furlough.option]]
+name = "full"
+label = "Pay 80% of wages while limits last"
+doc = "The state pays most of the wages of staff sent home, up to £2,500 a month, until the autumn of next year. Unemployment rises a little"
+
+[[dilemma.events_furlough.option]]
+name = "short"
+label = "Pay 60% of wages for six months"
+doc = "Help for the worst months. When it ends, more jobs go"
+
+[[dilemma.events_furlough.option]]
+name = "none"
+label = "Leave it to Universal Credit"
+doc = "Nothing more is spent at first. Unemployment rises fast and benefits with it. People in work fear for their jobs and think less of the government for a year"
+effect = { government_standing = "{base} + select(events_furlough_age < 12, -0.06 * type_in_work, 0.0)" }
+
+[dilemma.events_way_out]
+label = "The way out of lockdown"
+doc = "Vaccines are reaching the old, and cases are falling from the winter's peak. Firms want a date to open again"
+start = "events_way_out_starts"
+again_after = 1
+
+[[dilemma.events_way_out.option]]
+name = "fast"
+label = "Open everything in April"
+doc = "Shops, pubs and offices open in April. Output recovers sooner. Cases rise again and more die in the summer"
+
+[[dilemma.events_way_out.option]]
+name = "steps"
+label = "Open in steps by June"
+doc = "Four steps, five weeks apart. Output recovers through the summer"
+
+[[dilemma.events_way_out.option]]
+name = "slow"
+label = "Keep limits until the autumn"
+doc = "Most limits stay until every adult has been offered a vaccine. Fewest die. Output recovers later. Your MPs object"
+
+[dilemma.events_ukraine]
+label = "Russia invades Ukraine"
+doc = "Russian forces have crossed into Ukraine. Allies are agreeing sanctions. Gas prices jump again: energy bills will rise sharply next winter"
+start = "events_ukraine_starts"
+again_after = 1
+
+[[dilemma.events_ukraine.option]]
+name = "arms"
+label = "Hard sanctions, and arms for Ukraine"
+doc = "Public purchases are 1.2% higher for two years, about £3bn a year. Voters back the government for six months"
+effect = { procurement = "round({base} * select(events_ukraine_age < 24, 1.012, 1.0))", government_standing = "{base} + select(events_ukraine_age < 6, 0.01, 0.0)" }
+
+[[dilemma.events_ukraine.option]]
+name = "allies"
+label = "Sanctions with allies, no arms"
+doc = "Nothing more is spent. Your MPs want more"
+
+[[dilemma.events_ukraine.option]]
+name = "defence"
+label = "Arms, and defence to 2.5% of GDP"
+doc = "Public purchases are 4.5% higher for good, about £11bn a year. Voters back the government for six months"
+effect = { procurement = "round({base} * 1.045)", government_standing = "{base} + select(events_ukraine_age < 6, 0.01, 0.0)" }
+
+[dilemma.events_energy_bills]
+label = "Energy bills this winter"
+doc = "The price cap will more than double a typical bill this winter. Charities warn that millions cannot pay. Suppliers ask who will"
+start = "events_energy_bills_starts"
+again_after = 1
+
+[[dilemma.events_energy_bills.option]]
+name = "cap"
+label = "Cap bills, and pay the rest"
+doc = "A typical bill is held at about twice its level before the gas jump. The state pays suppliers the rest, more if gas prices rise. Inflation is lower"
+
+[[dilemma.events_energy_bills.option]]
+name = "payment"
+label = "£400 to every household"
+doc = "About £11bn over the winter. Bills rise in full, and prices with them"
+
+[[dilemma.events_energy_bills.option]]
+name = "none"
+label = "Let bills rise"
+doc = "Nothing is spent. Inflation is higher. Every voter feels it"
+
 # ---------------------------------------------------------------- into the model
 
 # A question of the model's own waits while two others are put in the month, or one of these this month or last.
@@ -4829,7 +5905,7 @@ expr = "false"
 expr = "false"
 
 [patch.var.bank_rescue_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and not events_world_cover"
 
 [patch.var.steelworks_room]
 expr = "false"
@@ -4865,7 +5941,10 @@ expr = "false"
 expr = "false"
 
 [patch.var.gilt_crisis_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + events_opens_small_boats + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + events_opens_small_boats + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and not events_world_cover"
+
+[patch.var.party_due]
+expr = "{base} and not events_world_cover"
 
 [patch.var.party_standing_new]
 expr = "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)"
@@ -4873,8 +5952,14 @@ expr = "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)"
 [patch.var.capital_earned]
 expr = "{base} + events_capital_now"
 
+[patch.state.labour_force]
+next = "{base} * (1.0 - events_leaving_work)"
+
+[patch.state.consumer_price_index]
+next = "{base} * (1.0 + events_world_wedge)"
+
 [patch.var.government_standing]
-expr = "{base} + events_brexit_standing"
+expr = "{base} + events_brexit_standing + events_world_standing"
 
 [patch.var.election_now]
 expr = "{base} or events_election_month > 0 and events_month == events_election_month"
@@ -4901,10 +5986,52 @@ expr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migrat
 expr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"
 
 [patch.var.business_investment]
-expr = "round({base} * prev(events_investment_factor))"
+expr = "round({base} * prev(events_investment_factor) * events_cut_investment)"
 
 [patch.state.sterling]
 next = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months"
 
 [patch.var.productivity_target]
-expr = "{base} - 100.0 * prev(events_productivity_loss)"
+expr = "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring"
+
+[patch.flow.consumption]
+expr = "select(world_events == 1, round({base} * events_cut_consumption), {base})"
+
+[patch.flow.dwellings]
+expr = "select(world_events == 1, round({base} * events_cut_dwellings), {base})"
+
+[patch.flow.exports]
+expr = "select(world_events == 1, round({base} * events_cut_exports), {base})"
+
+[patch.var.service_target]
+expr = "select(world_events == 1, {base} * events_cut_services, {base})"
+
+[patch.var.treatments]
+expr = "select(world_events == 1, {base} * events_nhs_treated, {base})"
+
+[patch.var.referrals]
+expr = "select(world_events == 1, {base} * events_nhs_referred, {base})"
+
+[patch.var.deaths]
+expr = "select(world_events == 1, {base} * (1.0 + events_excess_deaths), {base})"
+
+[patch.var.private_employment_wanted]
+expr = "select(world_events == 1, max({base}, events_jobs_floor), {base})"
+
+[patch.flow.subsidies]
+expr = "select(world_events == 1, {base} + events_furlough_cost + events_energy_cost, {base})"
+
+[patch.flow.procurement]
+expr = "select(world_events == 1, {base} + events_health_spend, {base})"
+
+[patch.var.energy_bills]
+expr = "select(world_events == 1, round({base} * (1.0 + events_energy_paid) / (1.0 + events_world_wedge)), {base})"
+
+[patch.var.consumer_inflation_annual]
+expr = "select(world_events == 1, {base} + events_world_inflation, {base})"
+
+[patch.state.borrowing_smoothed]
+next = "select(world_events == 1, select(borrowing_smoothed < -0.5, borrowing_to_gdp, borrowing_smoothed + (borrowing_to_gdp - events_excused - borrowing_smoothed) / borrowing_smooth_months), {base})"
+
+[patch.var.bank_rate_rule]
+expr = "select(world_events == 1, max({base} - 0.7 * bank_rate_inflation_weight * max(events_world_inflation, 0.0), bank_rate_floor), {base})"

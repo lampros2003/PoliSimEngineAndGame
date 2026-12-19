@@ -1691,3 +1691,20 @@ doc = "The wing of your party you lead: 0, 1 or 2 (One Nation, Mainstream, Brexi
 type = "int"
 unit = "1"
 value = 1
+
+# Stage S43.9: the tick on the start screen. At 1 the world's shocks after 2019 (the pandemic, the gas
+# price jump, the invasion of Ukraine) come up to nine months earlier or later than in history.
+[param.world_shift]
+doc = "Whether the world's shocks after 2019 move from their months in history: 0 no, 1 yes"
+type = "int"
+unit = "1"
+value = 0
+
+# Stage S43.9: the switch for the world's shocks. They are built as a skeleton and are not yet
+# polished, so they are off: no question, warning, situation or effect of theirs comes. A scenario
+# turns them on with `world_events = 1` in its [params].
+[param.world_events]
+doc = "Whether the world's shocks after 2019 come at all: 0 no (the game as it is played now), 1 yes"
+type = "int"
+unit = "1"
+value = 0

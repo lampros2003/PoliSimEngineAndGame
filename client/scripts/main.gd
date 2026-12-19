@@ -168,6 +168,8 @@ var add_list: AddPolicy
 var search: Search
 ## Stage S15.1: each situation's node on the board: situation name -> board key.
 var _situation_nodes := {}
+## Stage S43.9: whether the search index was built with the world's shocks on.
+var _index_world := false
 var _forecast_timer: Timer
 var _hover_timer: Timer
 var _effects_timer: Timer
@@ -188,6 +190,9 @@ var _offer_pledges := false
 ## Stage S33: a scripted run (the checks, the tour) is offered pledges only when it sets this.
 var pledges_in_scripts := false
 var _opened_with := []
+## Stage S43.9: the model's parameters the start screen set (the tick that shifts the dates of world
+## events); the game opens again with them when the pledges are made.
+var _start_params := {}
 ## Stage S33: whether this game makes pledges (a new term after each election won asks again),
 ## and the pledges of a new term made while the engine has not yet run a month with them.
 var _pledges_wanted := false
@@ -251,10 +256,11 @@ func _show_start_screen() -> void:
 	var base := find_folder("models").get_base_dir()
 	start_screen.fill(game.scenarios(base), game.mods(PackedStringArray([find_folder("mods"), start_screen.user_mods])))
 	start_screen.chosen.connect(func(path: String, mods: PackedStringArray, resume: bool, language: String) -> void:
+		var params := start_screen.selected_params()  # stage S43.9: the shift tick
 		start_screen.queue_free()
 		start_screen = null
 		_behind_start_screen(false)
-		start_from_screen(path, mods, resume, language))
+		start_from_screen(path, mods, resume, language, NO_SEED, params))
 	_set_controls(false)
 	_behind_start_screen(true)
 	start_screen.take_keyboard()
@@ -405,8 +411,9 @@ func new_game() -> void:
 
 ## The start screen's choice: a saved game continued, or a new game with its opening month.
 ## Stage S32: a new game has a fresh seed (new_seed), or the one given.
-func start_from_screen(path: String, mods: PackedStringArray, resume: bool, language := "", seed := NO_SEED) -> void:
-	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()))
+func start_from_screen(path: String, mods: PackedStringArray, resume: bool, language := "", seed := NO_SEED, params := {}) -> void:
+	_start_params = {} if resume else params
+	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()), _start_params)
 	# Stage S33: a game makes pledges once its first month is in, and again after each election won
 	# (a run without a display or a scripted one only when it asks: it plays with none).
 	var scripted := DisplayServer.get_name() == "headless" or get_tree().get_script() != null
@@ -2505,8 +2512,14 @@ func _build_index() -> void:
 		items.append({"key": "entry:" + str(entry["name"]), "kind": "shelf", "label": label, "row": row,
 			"icon": board.nodes[see]["icon"] if board.nodes.has(see) else Palette.icon(""), "node": see if board.nodes.has(see) else "",
 			"words": [label, "\n".join(also.get(row, [])), str(entry.get("label", "")) + "\n" + str(entry["name"]).replace("_", " "), str(entry.get("doc", ""))]})
+	# Stage S43.9: the world's situations are left out while the world's shocks are off ([play.world]).
+	var world: Dictionary = play.get("world", {})
+	_index_world = _world_on()
+	var world_off: bool = world.has("row") and not _index_world
 	for entry in situations:
 		var name := str(entry["name"])
+		if world_off and name in world.get("situations", []):
+			continue
 		var on_node: String = _situation_nodes.get(name, "")
 		items.append({"key": "situation:" + name, "kind": "situation", "label": str(entry.get("label", name)),
 			"icon": board.nodes[on_node]["icon"] if on_node != "" else Palette.icon("indicator"),
@@ -4801,6 +4814,16 @@ func situation_onset(row: String) -> int:
 func _note_situations() -> void:
 	for entry in situations:
 		_situations_on[str(entry["name"])] = game.latest(str(entry["row"])) == true
+	# Stage S43.9: a new game's switch is known once its first month is in: the search follows it.
+	if _world_on() != _index_world:
+		_build_index()
+
+
+## Stage S43.9: whether the world's shocks are on in this game ([play.world] `row`; false before
+## the first month is in).
+func _world_on() -> bool:
+	var world: Dictionary = play.get("world", {})
+	return world.has("row") and game.latest(str(world["row"])) == true
 
 
 ## Stage S13.6: where the board stood before the months a report will cover. Stage S27: and
@@ -5536,7 +5559,7 @@ func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 		_update_input()
 		Sound.play("month")
 		return
-	var opening := {}
+	var opening := _start_params.duplicate()
 	for row in chosen:
 		opening["pledge_" + row] = true
 	start(_opened_with[0], _opened_with[1], _opened_with[2], _opened_with[3], opening)
@@ -6455,11 +6478,12 @@ func _event_answers(name: String, count: int) -> Array:
 const EVENTS := "events_"
 ## Stage S43.6: "gdp" and "prices", what a Brexit answer leads to in the end against staying in.
 ## Stage S43.8: "partner", how far an answer moves the partners' support for the government.
+## Stage S43.9: "deaths", the deaths above the usual a wave brings as an answer meets it.
 const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "exit", "remain", "barrier",
-	"partner", "gdp", "prices"]
+	"partner", "deaths", "gdp", "prices"]
 ## Which way is better for each kind of figure; "" for neither (Stage S43.3: exit day moving later
 ## and the chance Brexit is stopped are good to some and bad to others).
-const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low"}
+const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low"}
 
 
 ## Stage S38: one figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
@@ -6477,6 +6501,8 @@ static func _event_figure(kind: String, v: float) -> String:
 			return Format.percent(v, 1)
 		"gdp", "prices":  # Stage S43.6: a change against staying in, "−3.3%"
 			return Format.percent_change(v, 1)
+		"deaths":  # Stage S43.9: a count, "52,000"
+			return Format.grouped(roundf(v))
 		"exit":  # Stage S43.3: how far an answer moves exit day
 			var months := roundi(v)
 			return Format.signed(months, 0) + (" month" if absi(months) == 1 else " months") if months != 0 else "0"
@@ -6491,7 +6517,7 @@ func _event_label(name: String, kind: String) -> String:
 			return "Party"
 		"bills":
 			return "Bills cost"
-		"chance", "election", "rebels", "majority", "exit", "remain", "barrier", "partner", "gdp", "prices":
+		"chance", "election", "rebels", "majority", "exit", "remain", "barrier", "partner", "gdp", "prices", "deaths":
 			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
 	if game.latest(name + "_loyalty2_1") == null:
 		return "Loyalty"

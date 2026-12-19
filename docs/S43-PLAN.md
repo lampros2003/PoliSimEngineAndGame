@@ -518,7 +518,8 @@ Risky: Brexit plus the deck may feel crowded. The pace rule must hold.
 ### S43.9 Later shocks and shifted timing
 
 Put off on 2026-12-19 at the owner's word: the large crises come later. The 2017 game is built
-out to 2019 first. S43.10 comes next.
+out to 2019 first. S43.10 comes next. The work already done is kept as a skeleton, switched off
+("S43.9, as built").
 
 Built: the pandemic (warning, lockdown question, a job retention lever, output and services hit),
 the end of transition, the gas price jump, the invasion and energy; the shifted timing tick.
@@ -1403,3 +1404,150 @@ the debt ratio of about 83%; the parties' 2017 promises the pledge lists are dra
   were run again after that.
 - Two terms in 32 reach 27 questions, one over the limit of 26. S43.10 reads the pace again.
 
+
+## S43.9, as built
+
+### Status: a skeleton, switched off
+
+The shocks are built as a skeleton. They are switched off and not yet polished. The base game
+comes first.
+
+- The switch is the param `world_events`, 0 in `models/uk2017/policies.toml` (written by
+  `tools/uk/brexit.py`). No 2017 scenario sets it, so in every 2017 game it is 0.
+- With it at 0 no world question, warning or situation comes, and every formula the shocks change
+  gives the model's own value (most through `select(world_events == 1, ..., {base})`; the rest add
+  nought or multiply by one). The start screen shows no tick.
+  The search lists none of the world's situations (`[play.world]` in `2017_conservative.toml`).
+  Every value of a 2017 game is the same as before this stage (below, "Tests").
+- To switch them on, put `world_events = 1` in the `[params]` of a 2017 scenario file. That file
+  then offers the tick "Shift the dates of world events" on the start screen (`[play.shift]`
+  `needs = "world_events"`). The other files keep them off.
+- `tests/test_world.py` and `client/tests/world_check.gd` turn the switch on for their own runs.
+  `[play.world]` also lists the five world questions: `client/tests/brexit_check.gd` puts them only
+  with `--world`, which opens the game with the switch on. That run is not in `tools/check_client.py`:
+  put out of season (September 2018), the answers to "Jobs in the lockdown" and "Energy bills this
+  winter" show no effect on approval, so one answer beats another everywhere. This is left for the
+  polish.
+
+### Built
+
+- `tools/uk/world.py` (new) holds the figures; `tools/uk/brexit.py` (`shocks()`) writes them into
+  the Brexit mod (`models/uk2017/brexit/brexit.toml`) and two params into `models/uk2017/policies.toml`:
+  `world_shift` (0) and `world_events` (0, the switch: 1 turns the shocks on).
+- Three shocks: the pandemic (March 2020), the gas price jump (September 2021), the invasion of
+  Ukraine (February 2022). Each has a warning situation on for the three months before it ("A new
+  virus abroad", "Gas prices rising", "Troops on Ukraine's border"), whose card shows the month
+  expected and what may come (output at worst and deaths at worst; how far bills may rise). Then
+  "Pandemic", "Energy prices high" and, after a deal's transition, "New trade terms with the EU".
+- Five questions: "The virus: a lockdown?" (at once, in two weeks, advice only) in the pandemic's
+  month; "Jobs in the lockdown" (80% of wages while limits last, 60% for six months, Universal
+  Credit only) a month on; "The way out of lockdown" (April, in steps by June, the autumn) eleven
+  months on; "Russia invades Ukraine" (arms and sanctions, sanctions only, defence at 2.5% of GDP)
+  in the invasion's month; "Energy bills this winter" (cap bills and pay suppliers, £400 to every
+  household, let bills rise) five months on. Each answer costs capital, party standing, money or
+  lives; the pandemic sheets state the deaths above the usual each answer leads to (a new kind of
+  figure, "Deaths", in the client). The winter of 2020-21 is as it came, not asked.
+- The pandemic works through the model's own channels: limits cut household spending, investment,
+  house building, exports, public services and the NHS's planned treatment; the job scheme holds
+  private jobs and pays 40% of their pay; health spending; some workers leave the labour force; a
+  small lasting scar on productivity. Energy: bills follow paths for the gas jump and the war; the
+  cap holds households' bills at about twice their old level and the state pays suppliers (and
+  firms) the rest; prices rise through bills and firms' costs; Bank Rate looks through 70% of it.
+- End of the transition: S43.6 already sets the date and the barriers. Only the situation "New trade
+  terms with the EU" for the first year is added. It waits for the same switch.
+- The tick: `[play.shift]` in `2017_conservative.toml` (the other 2017 files take it by `from`),
+  passed by the bridge's `scenario_entry` only for a file whose own `[params]` has `world_events = 1`,
+  a CheckBox "Shift the dates of world events" on the start screen under the wings, off by default.
+  Ticked, the game starts with `world_shift` 1 and `world_events` 1; the pledges'
+  restart keeps it (`main.gd` `_start_params`), and the save keeps it (it is a param). A draw in the
+  first month moves each shock up to nine months either way; the gas jump stays at least 12 months
+  after the pandemic and the invasion at least 3 after the gas jump, so the order holds and each
+  stays within nine months of its history.
+- Pace: the first term's calendar and state questions stay at most 26 (mean of all questions under
+  24) without raising the limit. To make room, while the pandemic's support lasts (from two months
+  before it to 30 months after) the gilt crisis, the bank rescue, the party conference and the
+  leadership challenge wait; from the virus's warning through its first year the NHS winter crisis
+  and the rail strikes wait. A second-wave question (October 2020) was built first and replaced by
+  the way out of lockdown (February 2021), which falls in a quiet stretch.
+- Voters and lenders look through the emergency's borrowing (`events_excused`, a patch on
+  `borrowing_smoothed`): the virus's and the energy bills' costs, and for 30 months the taxes the
+  slump loses. Without it approval fell 15 points in three months from the deficit alone.
+
+### Measured against history
+
+Conservative game, seed 7, answered as in history (lockdown in two weeks, the job scheme in full,
+the way out in steps, arms for Ukraine, the price cap), the tick off.
+
+| | the game | history |
+|---|---|---|
+| GDP 2020 against 2019 | −10.3% | about −10% (−9.3% first published, later revised) |
+| GDP at worst, monthly | −26% (April 2020) | about −20% to −25% (April 2020 −20.4% on March) |
+| GDP 2021, 2022 against 2019 | −1.1%, +3.5% | about −1%, about +1% |
+| Unemployment at its peak | 4.96% (2021) | about 5.2% (late 2020) |
+| The same with no job scheme | about 10% | the OBR's scenario of April 2020: 10% |
+| Job scheme cost | £69bn 2020-21, £7bn 2021-22 | about £70bn in all |
+| Borrowing 2020-21 | £275bn, 13.4% of GDP | about £300bn, about 15% |
+| Waiting list | 4.3m end 2020, 6.1m end 2021, 7.2m end 2022 | 4.5m, 6.1m, 7.2m |
+| Excess deaths, stated | 52,000 first wave, 48,000 winter, 34,000 after | about 55,000; about 70,000; fewer in 2021 |
+| CPI at its peak | 10.9% in 2022, 11.2% in January 2023 | 11.1% in October 2022 |
+| Typical energy bill | about £2,780 a year at its peak, capped | £1,277 to £1,971 (April 2022), £2,500 guaranteed |
+| Energy help to households and firms | £27bn 2022-23, £4bn 2023-24 | about £40bn |
+
+### Facts checked
+
+Checked online with generic searches: April 2020's monthly fall (20.4%, revised to 20.0%); the
+job scheme (8.9 million at the peak on 8 May 2020; £70bn gross); CPI 11.1% in October 2022, the
+price cap £1,971 from April 2022, the guarantee at £2,500, the cap planned at £3,549; borrowing in
+2020-21 (£300bn to £303bn, the Maastricht deficit 15.1% of GDP). From memory, not checked: GDP 2020
+−9.3% to −11%; the peak of unemployment 5.2%; excess deaths; the waiting list; the energy help
+total; the OBR's scenario; the months of the gas jump, the warnings and the invasion; the roadmap's steps.
+
+### Tests
+
+- `tests/test_world.py` (new, 11 tests, about 50 s; its runs set `world_events` 1): the switch is 0
+  in the model and no 2017 scenario sets it, and then no shock comes; each shock in its month with
+  the tick off; with it on within nine months, in order, spread over 60 draws; each
+  warning on exactly the three months before its shock, never after; the world's questions put in
+  their month (or within two) to a government in office; history's answers give GDP 2020 −7% to −13%,
+  2022 within −1.5% to +4% of 2019, a spring fall over 15%; the job scheme keeps unemployment under
+  6%, without it over 8%; CPI reaches 9% in 2022; the tick on keeps 26 a term and no month three;
+  random answers run to the end of 2024 on each side with no figure missing.
+- No Python test of the base game was changed. With the switch off they run as before.
+  `client/tests/brexit_check.gd` leaves out the five world questions while the switch is off,
+  because they never come then; it puts the same 22 questions as before this stage.
+  With the shocks on, two would need changes. In `tests/test_brexit_economy.py`, fifteen years of
+  no answers carry the pandemic's debt into the lenders' premium: a free trade deal costs 6.2% of
+  GDP (sheet 5.2%) and no deal's investment falls 24% (range −8% to −20%). In
+  `tests/test_uk2017_terms.py`, no plan keeps the waiting list or the deficit pledge, and the slump
+  alone keeps the emissions pledge.
+- Goldens: all 15 the same. None recorded again. (The goldens run without the game's mods, so they
+  do not see the shocks either way.)
+- The base game is unchanged: each of the six 2017 games, as the client opens it (with its cabinet,
+  party and Brexit mods), run 72 months, unanswered and with every question given its first
+  answer, gives the same value for every row in every month as before this stage, and the same
+  value of every symbol (dimensioned ones too) at months 36 and 72. The state hash differs, as it
+  covers the new states.
+- Client: `client/tests/world_check.gd` (new), registered twice in `tools/check_client.py`
+  (about 4 s and 13 s). As the files are, no 2017 game offers the tick and the search lists no world
+  situation. Then, with the switch on: the start screen's tick (only the 2017 game offers it, off,
+  the card fits 1366x768; ticked, the game starts shifted; the pledges' restart and the save keep
+  it); a Conservative game walked to April 2022: each warning two months before its question with
+  the month expected, the lockdown, job, way-out and invasion sheets in their months, output falling
+  over 15%, the energy bills sheet (forced), each sheet and card inside 1366x768 with nothing to
+  scroll and every word against its ground.
+- Time added to CI: about 50 s of Python tests (about 25 s wall at `-j 2`) and about 17 s of client
+  checks.
+
+### What is left
+
+- In a game with the pandemic the waiting list and deficit pledges cannot be kept, and the emissions
+  pledge is kept by the slump. Pledges made in 2017 are judged in 2022 without looking through it.
+- The Brexit sheets' "GDP in the end" is measured without the world's shocks; with them and no
+  action for fifteen years the outcome can be about a point worse.
+- While the pandemic's support lasts there is no leadership challenge and no conference question.
+- GDP recovers too far by 2022 (+3.5% against about +1%); unemployment peaks late; inflation
+  peaks three months late and falls too fast in 2023; Bank Rate peaks near 3.5% (in fact 5.25%).
+- With the tick on, the months between shocks can be long and quiet, and the pace is checked only
+  for the first term's count.
+- The forecast on the pledges' sheet and the answers' figures can show a shock that is not yet
+  announced; the warning comes three months ahead of each shock.

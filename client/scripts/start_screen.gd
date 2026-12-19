@@ -50,6 +50,8 @@ var _summary: Label
 var _mod_title: Label
 var _mod_box: VBoxContainer
 var _ticks := {}  # mod path -> CheckBox
+## Stage S43.9: the tick a scenario offers with `[play.shift]`, hidden when it offers none.
+var shift_tick: CheckBox
 var _new: Button
 var _continue: Button
 ## Stage S24: the card, which the keyboard does not leave while the screen is up.
@@ -161,6 +163,11 @@ func _ready() -> void:
 	_gap = Control.new()
 	_gap.custom_minimum_size = Vector2(0, 8)
 	box.add_child(_gap)
+	# Stage S43.9: the scenario's tick, off at first (`[play.shift]`): the world's shocks move by chance.
+	shift_tick = CheckBox.new()
+	shift_tick.name = "shift_tick"
+	shift_tick.visible = false
+	box.add_child(shift_tick)
 	_mod_title = _muted("Mods", true, true)
 	box.add_child(_mod_title)
 	_mod_box = VBoxContainer.new()
@@ -277,6 +284,19 @@ func selected_mods() -> PackedStringArray:
 	return out
 
 
+## Stage S43.9: the model's parameters the screen sets: the shift tick's, when it is shown and ticked,
+## with the switch it `needs` (which the scenario sets already: the bridge offers the tick only then).
+func selected_params() -> Dictionary:
+	var i := selected()
+	if shift_tick == null or not shift_tick.visible or not shift_tick.button_pressed or i < 0:
+		return {}
+	var shift: Dictionary = scenarios[i]["shift"]
+	var out := {str(shift.get("param", "")): 1}
+	if str(shift.get("needs", "")) != "":
+		out[str(shift["needs"])] = 1
+	return out
+
+
 ## Ticks a mod by id, as a test or a player would.
 func tick(id: String, on := true) -> bool:
 	for mod in mods:
@@ -342,12 +362,19 @@ func _show_choice() -> void:
 		_continue.disabled = true
 		_wing_box.visible = false
 		_gap.visible = true
+		shift_tick.visible = false
+		shift_tick.button_pressed = false
 		return
 	var scenario: Dictionary = scenarios[i]
 	_show_map(str(scenario["path"]))
 	_name.text = str(scenario["title"])
 	_summary.text = str(scenario.get("summary", ""))
 	_fill_wings()
+	var shift: Variant = scenario.get("shift", null)
+	shift_tick.visible = shift is Dictionary and str((shift as Dictionary).get("param", "")) != ""
+	shift_tick.text = str((shift as Dictionary).get("label", "")) if shift_tick.visible else ""
+	if not shift_tick.visible:
+		shift_tick.button_pressed = false
 	var model := str(scenario["model"])
 	for mod in mods:
 		if str(mod.get("model", "")) not in ["", model]:

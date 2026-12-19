@@ -70,6 +70,8 @@ import argparse
 import tomllib
 from pathlib import Path
 
+import world
+
 ROOT = Path(__file__).resolve().parents[2]
 
 # Months counted from May 2017 (0): the game's first month is May 2017 and the election is June.
@@ -113,6 +115,23 @@ doc = "The wing of your party you lead: 0, 1 or 2 (One Nation, Mainstream, Brexi
 type = "int"
 unit = "1"
 value = 1
+
+# Stage S43.9: the tick on the start screen. At 1 the world's shocks after 2019 (the pandemic, the gas
+# price jump, the invasion of Ukraine) come up to nine months earlier or later than in history.
+[param.world_shift]
+doc = "Whether the world's shocks after 2019 move from their months in history: 0 no, 1 yes"
+type = "int"
+unit = "1"
+value = 0
+
+# Stage S43.9: the switch for the world's shocks. They are built as a skeleton and are not yet
+# polished, so they are off: no question, warning, situation or effect of theirs comes. A scenario
+# turns them on with `world_events = 1` in its [params].
+[param.world_events]
+doc = "Whether the world's shocks after 2019 come at all: 0 no (the game as it is played now), 1 yes"
+type = "int"
+unit = "1"
+value = 0
 """
 
 # Stage S43.5: the wings a player may lead (docs/S43-PLAN.md, 4.2), three a party, in the order of the
@@ -281,6 +300,11 @@ def confidence(k: float) -> str:
     each defeat of the deal past the first, and none in the first year of a Parliament."""
     return f"select(months_since_election < 12 or election_now, 0.0, clamp({num(k)} + 0.2 * max(events_defeats - 1, 0), 0.0, 0.9))"
 
+
+# Stage S43.9: the deaths above the usual each pandemic answer leads to, over the wave it answers
+# (tools/uk/world.py), rounded to a thousand: what its sheet states and what the model does.
+DEATHS = {"first": {k: round(world.summed(v) * world.MONTHLY_DEATHS, -3) for k, v in world.FIRST_DEATHS.items()},
+          "way_out": {k: round(world.summed(v) * world.MONTHLY_DEATHS, -3) for k, v in world.WAY_OUT_DEATHS.items()}}
 
 # ------------------------------------------------------------------------ the questions
 # MPs were promised a say on the next stage at the final text: the concession holds for every vote after.
@@ -540,7 +564,9 @@ QUESTIONS = [
             "business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=wing((-2.0, 4.0, 8.0), (-2.0, -4.0, 4.0)))]},
     {"name": "conference", "state": True, "again": 11,
      # Stage S43.8: from September 2020 the conference comes whatever the talks, and it waits for room.
-     "start": f"mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= {SEP_2020}) and months_to_election > 2",
+     # Stage S43.9: none while the Bank and the state stand behind lenders in the pandemic (the 2020
+     # conferences met online), so the virus's questions have room.
+     "start": f"mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= {SEP_2020}) and months_to_election > 2 and not events_world_cover",
      "label": "The party conference",
      "doc": "The party meets for its conference this month. Your speech closes it",
      "plate": {"icon": "podium", "tone": "blue", "beside": ["group-trade-unionists", "people"]},
@@ -552,7 +578,8 @@ QUESTIONS = [
     # Stage S43.8: questions that come from the state of the country, not from a date. Each waits for
     # room in the month (`state`), as the model's own do.
     {"name": "winter", "state": True, "again": 24,
-     "start": "events_month + 1 <= 45 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > events_winter_list",
+     # Stage S43.9: only before the pandemic and its warning; its second wave is the winter after.
+     "start": "events_month + 1 <= 45 and not events_virus_near and events_pandemic_age < 0 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > events_winter_list",
      "label": "A winter crisis in the NHS",
      "doc": "Flu and cold weather fill the hospitals. Ambulances queue outside A&E and patients wait on trolleys in corridors. NHS England asks what it should do with planned operations",
      "plate": {"icon": "hospital", "tone": "brick", "beside": ["snowflake", "snowflake"]},
@@ -566,7 +593,8 @@ QUESTIONS = [
            {"procurement": "round({base} * select({age} < 12, 1.005, 1.0))", "treatments": "{base} * select({age} < 12, 1.02, 1.0)"},
            party=side(2.0, -6.0))]},
     {"name": "rail_strikes", "state": True,
-     "start": "strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0",
+     # Stage S43.9: no strikes from the virus's warning through its first year.
+     "start": "strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0 and not events_virus_near",
      "label": "Rail strikes",
      "doc": "Rail workers strike over plans to run trains without a guard, and over pay that has fallen behind prices. Commuters into London and the big cities face months of cancelled trains",
      "plate": {"icon": "train", "tone": "brick", "beside": ["strikes", "strikes"]},
@@ -593,7 +621,68 @@ QUESTIONS = [
          O("keep", "Keep the present target", "The young and environmentalists think less of the government for a year",
            {"government_standing": standing(12, other="select(type_age <= 1, -0.01, 0.0) - 0.01 * group_member[group: environmentalists]")},
            party=side(2.0, -6.0))]},
+    # Stage S43.9: the world's shocks after 2019 (tools/uk/world.py). `world` names the shock and
+    # `after` the months after it the question is put; with the shift ticked the shock's month moves.
+    # The answers choose the paths world.py holds; tools/uk/brexit.py, "the world's shocks", reads them.
+    {"name": "lockdown", "world": "pandemic", "after": 0,
+     "label": "The virus: a lockdown?",
+     "doc": "The new virus is spreading here. Hospitals abroad are full. Scientists advise closing schools, shops and offices and telling people to stay at home",
+     "plate": {"icon": "hospital", "tone": "brick", "beside": ["thermometer", "thermometer"]},
+     "options": [
+         O("early", "Lock down at once", "Schools, shops and offices close this month. Output falls by a quarter in the spring and recovers sooner. Fewer die. Some of your MPs object",
+           capital=6.0, party=side(-6.0, 2.0), stated={"deaths": num(DEATHS["first"]["early"])}),
+         O("later", "Lock down in two weeks", "Two weeks to prepare while the virus spreads. Output falls by a quarter in the spring",
+           capital=2.0, stated={"deaths": num(DEATHS["first"]["history"])}),
+         O("light", "Ask people to keep apart", "Schools and shops stay open. Output falls by an eighth. Hospitals fill and more die. Voters of 65 and over are angry for a year",
+           {"government_standing": standing(12, other="select(type_age == 4, -0.03, 0.0)")}, party=side(4.0, -8.0), stated={"deaths": num(DEATHS["first"]["light"])})]},
+    {"name": "furlough", "world": "pandemic", "after": 1,
+     "label": "Jobs in the lockdown",
+     "doc": "Firms that cannot open are laying off staff. Without help, unemployment could pass 9%. Firms ask the state to pay the wages of staff they keep on",
+     "plate": {"icon": "jobs", "tone": "brick", "beside": ["pay", "pay"]},
+     "options": [
+         O("full", "Pay 80% of wages while limits last", "The state pays most of the wages of staff sent home, up to £2,500 a month, until the autumn of next year. Unemployment rises a little",
+           capital=4.0, party=side(-4.0, 4.0)),
+         O("short", "Pay 60% of wages for six months", "Help for the worst months. When it ends, more jobs go",
+           capital=2.0),
+         O("none", "Leave it to Universal Credit", "Nothing more is spent at first. Unemployment rises fast and benefits with it. People in work fear for their jobs and think less of the government for a year",
+           {"government_standing": standing(12, other=f"-{world.FEAR} * type_in_work")}, party=side(4.0, -10.0))]},
+    {"name": "way_out", "world": "pandemic", "after": world.WAY_OUT_AT,
+     "label": "The way out of lockdown",
+     "doc": "Vaccines are reaching the old, and cases are falling from the winter's peak. Firms want a date to open again",
+     "plate": {"icon": "hospital", "tone": "blue", "beside": ["people", "people"]},
+     "options": [
+         O("fast", "Open everything in April", "Shops, pubs and offices open in April. Output recovers sooner. Cases rise again and more die in the summer",
+           party=side(6.0, -4.0), stated={"deaths": num(DEATHS["way_out"]["fast"])}),
+         O("steps", "Open in steps by June", "Four steps, five weeks apart. Output recovers through the summer",
+           capital=2.0, stated={"deaths": num(DEATHS["way_out"]["history"])}),
+         O("slow", "Keep limits until the autumn", "Most limits stay until every adult has been offered a vaccine. Fewest die. Output recovers later. Your MPs object",
+           capital=6.0, party=side(-8.0, 2.0), stated={"deaths": num(DEATHS["way_out"]["slow"])})]},
+    {"name": "ukraine", "world": "invasion", "after": 0,
+     "label": "Russia invades Ukraine",
+     "doc": "Russian forces have crossed into Ukraine. Allies are agreeing sanctions. Gas prices jump again: energy bills will rise sharply next winter",
+     "plate": {"icon": "defence", "tone": "brick", "beside": ["energy-bills", "energy-bills"]},
+     "options": [
+         O("arms", "Hard sanctions, and arms for Ukraine", "Public purchases are 1.2% higher for two years, about £3bn a year. Voters back the government for six months",
+           {"procurement": "round({base} * select({age} < 24, 1.012, 1.0))",
+            "government_standing": standing(6, other="0.01")}, capital=4.0, party=4.0),
+         O("allies", "Sanctions with allies, no arms", "Nothing more is spent. Your MPs want more",
+           party=-6.0),
+         O("defence", "Arms, and defence to 2.5% of GDP", "Public purchases are 4.5% higher for good, about £11bn a year. Voters back the government for six months",
+           {"procurement": "round({base} * 1.045)",
+            "government_standing": standing(6, other="0.01")}, capital=8.0, party=side(8.0, -2.0))]},
+    {"name": "energy_bills", "world": "invasion", "after": 5,
+     "label": "Energy bills this winter",
+     "doc": "The price cap will more than double a typical bill this winter. Charities warn that millions cannot pay. Suppliers ask who will",
+     "plate": {"icon": "energy-bills", "tone": "brick", "beside": ["prices", "prices"]},
+     "options": [
+         O("cap", "Cap bills, and pay the rest", "A typical bill is held at about twice its level before the gas jump. The state pays suppliers the rest, more if gas prices rise. Inflation is lower",
+           capital=4.0, party=side(-2.0, 4.0)),
+         O("payment", "£400 to every household", "About £11bn over the winter. Bills rise in full, and prices with them",
+           capital=2.0),
+         O("none", "Let bills rise", "Nothing is spent. Inflation is higher. Every voter feels it",
+           party=side(2.0, -10.0))]},
 ]
+
 
 # The model's own questions that do not fit 2017 to 2019 (docs/S43-PLAN.md, 6.1): no fuel protests in
 # the period, and the jump in energy prices came in 2021 (stage S43.9 dates it).
@@ -717,8 +806,8 @@ def write(out_dir: Path) -> tuple[str, str]:
             lines.append(f"{k} = {v}")
         lines.append("")
 
-    def var(name, ty, expr, doc=None, label=None, plain=None, unit="1", initial=None, dims=None):
-        add("var", name, label=label, doc=doc, type=ty, unit=unit, plain=plain, phase="politics", dims=dims, initial=initial, expr=expr)
+    def var(name, ty, expr, doc=None, label=None, plain=None, unit="1", initial=None, dims=None, phase="politics"):
+        add("var", name, label=label, doc=doc, type=ty, unit=unit, plain=plain, phase=phase, dims=dims, initial=initial, expr=expr)
 
     def state(name, ty, initial, nxt, doc=None, label=None, unit="1"):
         add("state", name, label=label, doc=doc, type=ty, unit=unit, phase="politics", initial=initial, next=nxt)
@@ -727,6 +816,8 @@ def write(out_dir: Path) -> tuple[str, str]:
         if any(o["chance"] for o in q["options"]):
             lines.append(f"[stream.events_{q['name']}_luck]\n")
     lines.append("[stream.events_referendum_luck]\n")
+    for shock in world.SHOCKS:  # Stage S43.9: each world shock's shift has its own draw
+        lines.append(f"[stream.events_{shock}_luck]\n")
 
     lines.append("# ---------------------------------------------------------------- sizes\n")
     for name, ty, value, doc in PARAMS:
@@ -834,6 +925,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     brexit_starts = []
     state_starts: list[str] = []
     state_before = "0"
+    near: list[str] = []
     for i, q in enumerate(QUESTIONS, 1):
         n = f"events_{q['name']}"
         opts = q["options"]
@@ -846,6 +938,13 @@ def write(out_dir: Path) -> tuple[str, str]:
             # Stage S43.8: a question from the state of the country waits for room, as the model's own do:
             # none while two others are put next month, counting the questions of this kind before it.
             when = f"({q['start']}) and events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < 2"
+        elif q.get("world"):
+            # Stage S43.9: a question of the world's shocks, in its shock's month (moved by the shift) or a
+            # month or two after while two others are put, counting the other dated questions that can
+            # fall in the same months.
+            at = f"events_{q['world']}_month + {q['after']}"
+            when = (f"events_month + 1 >= {at} and events_month + 1 <= {at} + 2"
+                    f" and events_firm_others + events_brexit_opening + {' + '.join(near) or '0'} < 2")
         elif q.get("start"):
             when = q["start"]
         elif q.get("brexit"):
@@ -861,6 +960,9 @@ def write(out_dir: Path) -> tuple[str, str]:
         var(f"{n}_starts", "bool",
             f"select(events_force > 0, events_force == {i} and {guard_force}, player_governs and ({when}) and {guard_open})",
             doc="Whether the question is put next month")
+        # Stage S43.9: the dated questions a world question may meet in its months.
+        if q.get("world") or (not q.get("brexit") and not q.get("state") and q.get("month", 0) >= world.PANDEMIC - world.SHIFT_MOST - 3):
+            near.append(f"select({n}_starts, 1, 0)")
         if q.get("brexit"):
             brexit_starts.append(f"select({n}_starts, 1, 0)")
         if q.get("state"):
@@ -927,7 +1029,7 @@ def write(out_dir: Path) -> tuple[str, str]:
             for kind in o["stated"]:
                 kinds.setdefault(kind, None)
         for kind in kinds:
-            label = {"exit": "Exit day moves", "remain": "Brexit stopped"}[kind]  # Stage S43.5: two lines at most
+            label = {"exit": "Exit day moves", "remain": "Brexit stopped", "deaths": "Deaths"}[kind]  # Stage S43.5: two lines at most
             stated(kind, label, [o["stated"].get(kind, "0.0") for o in opts])
         if any(o["chance"] for o in opts):
             label = "Government falls"  # Stage S43.5: a chance, two lines at most
@@ -1126,6 +1228,8 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="A second referendum voted to remain in the EU",
         start="events_brexit_stage == 4")
 
+    shocks(var, state, add, lines)
+
     lines.append("# ---------------------------------------------------------------- what the answers did, together\n")
     var("events_party_now", "real", " + ".join(party_terms) or "0.0", label="Your decisions",
         doc="What the answers given this month did to your party's standing", plain=True)
@@ -1154,10 +1258,18 @@ def write(out_dir: Path) -> tuple[str, str]:
         if name in OFF:
             lines.append(f'[patch.var.{name}_room]\nexpr = "false"\n')
             continue
-        lines.append(f'[patch.var.{name}_room]\nexpr = "{before} + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy"\n')
+        # Stage S43.9: in the pandemic the Bank bought bonds and the state stood behind bank loans:
+        # lenders and banks do not fail from its borrowing and its slump, and the virus's questions come.
+        quiet = " and not events_world_cover" if name in world.COVERED else ""
+        lines.append(f'[patch.var.{name}_room]\nexpr = "{before} + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy{quiet}"\n')
+    # Stage S43.9: the party does not challenge its leader while the pandemic's support lasts (the
+    # first vote on Johnson's leadership came in June 2022).
+    lines.append('[patch.var.party_due]\nexpr = "{base} and not events_world_cover"\n')
     lines.append('[patch.var.party_standing_new]\nexpr = "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)"\n')
     lines.append('[patch.var.capital_earned]\nexpr = "{base} + events_capital_now"\n')
-    lines.append('[patch.var.government_standing]\nexpr = "{base} + events_brexit_standing"\n')
+    lines.append('[patch.state.labour_force]\nnext = "{base} * (1.0 - events_leaving_work)"\n')
+    lines.append('[patch.state.consumer_price_index]\nnext = "{base} * (1.0 + events_world_wedge)"\n')
+    lines.append('[patch.var.government_standing]\nexpr = "{base} + events_brexit_standing + events_world_standing"\n')
     lines.append('[patch.var.election_now]\nexpr = "{base} or events_election_month > 0 and events_month == events_election_month"\n')
     # Stage S43.8: an election called early judges the pledges in full, on their course so far.
     lines.append('[patch.var.pledge_weight]\nexpr = "select(events_election_month > 0 and events_month == events_election_month'
@@ -1171,9 +1283,13 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append('[patch.var.policy_migration_factor]\nexpr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"\n')
     # Stage S43.6: the economy through the model's own channels (tools/uk/brexit.py, ECONOMY).
     lines.append('[patch.var.policy_labour_force_growth]\nexpr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"\n')
-    lines.append('[patch.var.business_investment]\nexpr = "round({base} * prev(events_investment_factor))"\n')
+    lines.append('[patch.var.business_investment]\nexpr = "round({base} * prev(events_investment_factor) * events_cut_investment)"\n')
     lines.append('[patch.state.sterling]\nnext = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months"\n')
-    lines.append('[patch.var.productivity_target]\nexpr = "{base} - 100.0 * prev(events_productivity_loss)"\n')
+    lines.append('[patch.var.productivity_target]\nexpr = "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring"\n')
+    # Stage S43.9: the world's shocks through the model's own channels (shocks(), below). With the
+    # switch off (`world_events` 0) each formula is the model's own, so the game is as it was.
+    for kind, name, expr in WORLD_PATCHES:
+        lines.append(f'[patch.{kind}.{name}]\n{"next" if kind == "state" else "expr"} = "select(world_events == 1, {expr}, {{base}})"\n')
     text = "\n".join(lines).rstrip() + "\n"
     dated = " + ".join(f"select(events_{q['name']}_starts, 1, 0)" for q in QUESTIONS if not q.get("brexit") and not q.get("state")) or "0"
     text = text.replace("[var.events_brexit_opening]", f'[var.events_dated_opening]\ndoc = "How many questions of the years are put next month"\ntype = "int"\nunit = "1"\nphase = "politics"\nexpr = "{dated}"\n\n[var.events_brexit_opening]', 1)
@@ -1181,6 +1297,182 @@ def write(out_dir: Path) -> tuple[str, str]:
            '[mod]\nid = "events"\nname = "The Brexit years"\nversion = "1.0"\nmodel = "uk"\n'
            'description = "Brexit as dated questions, a vote in the Commons and exit day, and the other questions of 2017 to 2019."\nfiles = ["brexit.toml"]\n')
     return mod, text
+
+
+# Stage S43.9: what the world's shocks do, through the model's own channels: (kind, name, formula).
+WORLD_PATCHES = [
+    ("flow", "consumption", "round({base} * events_cut_consumption)"),
+    ("flow", "dwellings", "round({base} * events_cut_dwellings)"),
+    ("flow", "exports", "round({base} * events_cut_exports)"),
+    ("var", "service_target", "{base} * events_cut_services"),
+    ("var", "treatments", "{base} * events_nhs_treated"),
+    ("var", "referrals", "{base} * events_nhs_referred"),
+    ("var", "deaths", "{base} * (1.0 + events_excess_deaths)"),
+    ("var", "private_employment_wanted", "max({base}, events_jobs_floor)"),
+    ("flow", "subsidies", "{base} + events_furlough_cost + events_energy_cost"),
+    ("flow", "procurement", "{base} + events_health_spend"),
+    ("var", "energy_bills", "round({base} * (1.0 + events_energy_paid) / (1.0 + events_world_wedge))"),
+    ("var", "consumer_inflation_annual", "{base} + events_world_inflation"),
+    ("state", "borrowing_smoothed", "select(borrowing_smoothed < -0.5, borrowing_to_gdp, borrowing_smoothed"
+     " + (borrowing_to_gdp - events_excused - borrowing_smoothed) / borrowing_smooth_months)"),
+    ("var", "bank_rate_rule", f"max({{base}} - {world.LOOK_THROUGH!r} * bank_rate_inflation_weight * max(events_world_inflation, 0.0), bank_rate_floor)"),
+]
+
+
+def shocks(var, state, add, lines) -> None:
+    """Stage S43.9: the world's shocks after 2019 (tools/uk/world.py): when each comes, its warning,
+    and what it does. The questions are in QUESTIONS (`world`); their answers pick the paths."""
+    w = world
+    lines.append("# ---------------------------------------------------------------- the world's shocks (stage S43.9)\n")
+    politics_var = var
+
+    def var(name, ty, expr, **spec):  # noqa: F811 - the economy reads these in its own phases: they come first
+        politics_var(name, ty, expr, phase="labour", **spec)
+    var("events_now", "int", "months_elapsed", doc="The month being run, counted from May 2017 (0), for the economy's phases")
+    add("param", "events_billion", type="money", unit="GBP/month", value=1000000000,
+        doc="£1bn a month, in 2017 money: the scale of the state's spending on the virus")
+    add("param", "events_payment", type="money", unit="GBP/year/household", value=int(2 * w.PAYMENT),
+        doc="A payment to every household over six months, as a rate a year: £400 in all")
+    var("events_world_on", "bool", "world_events == 1", doc="Whether the world's shocks after 2019 come in this game")
+    var("events_world_shifted", "bool", "world_events == 1 and world_shift == 1", doc="Whether the dates of world events are shifted (the start screen's tick)")
+    # When each comes: in its month in history, or (with the shift ticked) moved by a draw made in the
+    # game's first month, the order kept.
+    nxt = {}
+    for shock, month in w.SHOCKS.items():
+        var(f"events_{shock}_draw", "int", f"floor(rand(events_{shock}_luck) * {2 * w.SHIFT_MOST + 1}.0) - {w.SHIFT_MOST}",
+            doc="This month's draw for how far the shock moves, in months, when the dates of world events are shifted")
+        moved = f"select(world_events == 1, {month} + select(world_shift == 1, events_{shock}_draw, 0), {w.NEVER})"
+        if shock == "gas":
+            moved = f"max({moved}, events_pandemic_next + {w.GAS_AFTER_PANDEMIC})"
+        if shock == "invasion":
+            moved = f"max({moved}, events_gas_next + {w.INVASION_AFTER_GAS})"
+        nxt[shock] = moved
+        var(f"events_{shock}_next", "int", f"select(events_now == 0, {moved}, events_{shock}_month)",
+            doc="The month the shock comes, after this month's draw")
+        words = {"pandemic": "The month the pandemic reaches the country", "gas": "The month gas prices jump",
+                 "invasion": "The month Russia invades Ukraine"}[shock]
+        state(f"events_{shock}_month", "int", month, f"events_{shock}_next", label="Expected",
+              doc=f"{words}, counted from May 2017; drawn in the first month when the dates of world events are shifted")
+        var(f"events_{shock}_age", "int", f"events_now - events_{shock}_month",
+            doc="Months since the shock came (below nought before it)")
+    a = "events_pandemic_age"
+    var("events_virus_near", "bool", f"{a} >= -{w.WARN['pandemic']} and {a} < {w.NEAR_MONTHS}",
+        doc="Whether the virus is near: from its warning through its first year")
+    var("events_world_cover", "bool", f"{a} >= -2 and {a} < {w.COVER_MONTHS}",
+        doc="Whether the Bank and the state stand behind lenders and banks through the pandemic")
+    lock, wave = "events_lockdown_choice", "events_way_out_choice"
+
+    def paths(first: dict, winter: list, out: dict, age: str) -> str:
+        one = f"select({lock} == 1, {w.series(first['early'], age)}, select({lock} == 3, {w.series(first['light'], age)}, {w.series(first['history'], age)}))"
+        two = w.series(winter, age, 7)
+        at = w.WAY_OUT_AT
+        three = (f"select({wave} == 1, {w.series(out['fast'], age, at)}, select({wave} == 3, {w.series(out['slow'], age, at)},"
+                 f" {w.series(out['history'], age, at)}))")
+        return f"({one} + {two} + {three})"
+    var("events_limits", "real", paths(w.FIRST_WAVE, w.WINTER, w.WAY_OUT, a), label="Limits", plain=True,
+        doc="How strict the limits on daily life are this month, from 0 (none) to 1 (the spring of 2020)")
+    var("events_limits_next", "real", paths(w.FIRST_WAVE, w.WINTER, w.WAY_OUT, f"{a} + 1"),
+        doc="How strict the limits will be next month, as the answers stand")
+    var("events_excess_deaths", "real", paths(w.FIRST_DEATHS, w.WINTER_DEATHS, w.WAY_OUT_DEATHS, a), plain=True,
+        doc="Deaths above the usual this month, as a share of a month's usual deaths")
+    for name, cut in (("consumption", "consumption"), ("investment", "investment"), ("dwellings", "dwellings"),
+                      ("exports", "exports"), ("services", "services")):
+        scar = f" - {w.SCAR_SPENDING[name]!r} * clamp(1.0 * {a} / {w.SCAR_MONTHS}.0, 0.0, 1.0)" if name in w.SCAR_SPENDING else ""
+        var(f"events_cut_{name}", "real", f"1.0 - {w.CUT[cut]!r} * events_limits{scar}", plain=True, initial=1.0,
+            doc=f"What the limits leave of {name.replace('consumption', 'household spending').replace('investment', 'business investment').replace('dwellings', 'house building').replace('services', 'public services')}")
+    var("events_nhs_treated", "real",
+        f"max(1.0 - {w.CUT['treatments']!r} * events_limits - 0.4 * events_excess_deaths"
+        f" - select({a} >= 1 and {a} < {w.NHS_SLOW_MONTHS}, {w.NHS_SLOW!r} * min(1.0 * {a} / {w.NHS_RAMP}.0, 1.0), 0.0), 0.2)", plain=True, initial=1.0,
+        doc="What the pandemic leaves of the NHS's planned treatments: wards closed by limits and filled by the sick, then kept apart for two years")
+    var("events_nhs_referred", "real",
+        f"1.0 - {w.CUT['referrals']!r} * events_limits + select({a} >= {w.NHS_RETURN_FROM} and {a} < {w.NHS_RETURN_TO},"
+        f" {w.NHS_RETURN!r} * min(1.0 * ({a} - {w.NHS_RETURN_FROM}) / {w.NHS_RAMP}.0, 1.0), 0.0)",
+        plain=True, initial=1.0, doc="New referrals against the usual: fewer under limits, then the need held back comes back")
+    var("events_scarring", "real", f"{w.SCAR!r} * clamp(1.0 * {a} / {w.SCAR_MONTHS}.0, 0.0, 1.0)", plain=True, initial=0.0,
+        doc="How much lower output per job is heading for good after the pandemic")
+    var("events_leaving_work", "real", f"select({a} >= 0 and {a} < {w.SCAR_MONTHS}, {w.LEFT_WORK / w.SCAR_MONTHS!r}, 0.0)",
+        doc="The share of the labour force that leaves it for good this month after the pandemic")
+    var("events_health_spend", "money", f"round(events_billion * trend_index * {w.series([x / 1e9 for x in w.HEALTH_RESPONSE], a)})",
+        unit="GBP/month", initial=0, doc="The state's spending on the virus this month: tests, equipment and vaccines")
+    # The job retention scheme (the answer to "Jobs in the lockdown"; history's when none is given).
+    f = "events_furlough_choice"
+    var("events_furlough_on", "bool",
+        f"{f} != 3 and {a} >= 0 and {a} < select({f} == 2, {w.FURLOUGH_MONTHS['short']}, {w.FURLOUGH_MONTHS['full']})",
+        doc="Whether the job retention scheme runs this month")
+    var("events_furloughed", "real", f"select(events_furlough_on, {w.FURLOUGH_SHARE!r} * min(1.0, 1.4 * events_limits) * private_employment, 0.0)",
+        unit="person", label="On furlough", doc="Jobs on the job retention scheme this month")
+    var("events_furlough_cost", "money",
+        f"select(events_furlough_on, round({w.FURLOUGH_PAY!r} * select({f} == 2, {w.FURLOUGH_RATE['short']!r}, 1.0) * events_furloughed * private_pay_per_worker), 0)",
+        unit="GBP/month", initial=0, label="Job retention scheme", doc="What the job retention scheme costs this month")
+    state("events_jobs_before", "real", 0.0,
+          "select(events_month + 1 == events_pandemic_month, private_employment, events_jobs_before)", unit="person",
+          doc="Private jobs in the month before the pandemic")
+    var("events_jobs_floor", "real",
+        f"select(events_furlough_on, select({f} == 2, {w.FURLOUGH_HOLD['short']!r}, {w.FURLOUGH_HOLD['full']!r}) * events_jobs_before, 0.0)",
+        unit="person", doc="The private jobs the job retention scheme holds: a fall in demand takes away no more than these")
+    # Energy: how far bills rise over their level before the gas jump, what households pay, and what
+    # the state pays (the answer to "Energy bills this winter"; history's, a cap, when none is given).
+    e = "events_energy_bills_choice"
+    var("events_energy_rise", "real", f"{w.path(w.GAS_PATH, 'events_gas_age')} + {w.path(w.WAR_PATH, 'events_invasion_age')}",
+        plain=True, doc="How far energy prices have raised a typical bill over its level before the gas jump (0.5 is half as much again)")
+    var("events_energy_paid", "real", f"select({e} <= 1, min(events_energy_rise, {w.CAP_RISE!r}), events_energy_rise)",
+        label="Rise in bills", plain=True, initial=0.0, doc="How far the bill households pay has risen over its level before the gas jump")
+    cap = (f"select({e} <= 1, round({w.FIRMS_TOO!r} * (events_energy_rise - events_energy_paid) * energy_bills_2024"
+           " * homes_2024 * household_per_home * trend_index / year), 0)")
+    pay = "select(events_energy_bills_choice == 2 and events_invasion_age >= 8 and events_invasion_age < 14, round(events_payment * homes_2024 * household_per_home * trend_index / year), 0)"
+    var("events_energy_cost", "money", f"{cap} + {pay}", unit="GBP/month", initial=0, label="Help with energy bills",
+        doc="What the state pays this month to hold bills down: the cap's cost to suppliers (and firms'), or the payment to every household")
+    var("events_reopening", "real", f"{w.REOPENING!r} * clamp(1.0 * ({a} - {w.REOPENING_FROM}) / {w.REOPENING_TO - w.REOPENING_FROM}.0, 0.0, 1.0)",
+        doc="How much higher goods prices are as the world reopened after the pandemic")
+    state("events_energy_peak", "real", 0.0, "max(events_energy_peak, events_energy_rise)",
+          doc="The highest energy prices have raised bills so far: what firms passed on to their prices stays")
+    var("events_energy_wedge", "real", f"{w.DIRECT!r} * events_energy_paid + {w.INDIRECT!r} * max(events_energy_peak, events_energy_rise)", plain=True,
+        doc="How much higher consumer prices are for energy: households' bills, and firms' costs passed on (which stay)")
+    var("events_world_wedge", "real", "events_energy_wedge + events_reopening", plain=True,
+        doc="How much higher consumer prices are for the world's shocks")
+    lines.append('[lag.events_world_wedge_year_ago]\nof = "events_world_wedge"\nsteps = 12\ninitial = 0.0\nphase = "labour"\n')
+    var("events_world_inflation", "real", "(1.0 + events_world_wedge) / (1.0 + events_world_wedge_year_ago) - 1.0", initial=0.0,
+        doc="The world's shocks' part of consumer price inflation over the last year: the Bank of England looks through most of it")
+    # Voters and lenders look through the emergency's borrowing: the virus's and the energy bills' costs,
+    # and while the Bank and the state stand behind lenders, the taxes the slump loses.
+    add("state", "events_receipts_before", label=None, doc="Tax receipts a month before the pandemic", type="money",
+        unit="GBP/month", phase="accounts", initial=0, next=f"select({a} < 0, public_receipts, events_receipts_before)")
+    politics_var("events_excused", "real",
+                 "(events_furlough_cost + events_health_spend + events_energy_cost"
+                 " + select(events_world_cover, max(events_receipts_before - public_receipts, 0), 0)) / gdp",
+                 phase="accounts", doc="The emergency's borrowing as a share of output, which voters and lenders look through")
+    # Voters: a rally at first, then the deaths (most for the old) and the bills.
+    politics_var("events_world_standing", "real",
+        f"select({a} >= 0 and {a} < 4, 0.015, 0.0) - 0.03 * events_excess_deaths * select(type_age == 4, 1.5, 1.0)"
+        " - 0.012 * min(events_energy_paid, 3.0)",
+        dims=["voter_type"], doc="What the world's shocks do to the government's standing with each kind of voter")
+    # What the warnings and the shocks' cards state.
+    var("events_virus_worst", "real", repr(-0.25), label="Output at worst", doc="How far output may fall at worst, as the scientists warn")
+    var("events_virus_deaths", "real", num(DEATHS["first"]["light"]), unit="1", label="Deaths at worst",
+        doc="How many may die above the usual in the first wave with few limits")
+    var("events_gas_most", "real", repr(max(y for _, y in w.GAS_PATH)), label="Bills rise by", doc="How far bills may rise on the gas jump")
+    var("events_war_most", "real", f"(1.0 + events_energy_rise + {max(y for _, y in w.WAR_PATH)!r}) / (1.0 + events_energy_rise) - 1.0",
+        label="Bills rise by, at worst", doc="How far bills may rise next winter if war comes")
+    add("situation", "events_virus_warning", label="A new virus abroad",
+        doc="A new virus is spreading abroad. It may reach the country soon",
+        start=f"events_pandemic_age >= -{w.WARN['pandemic']} and events_pandemic_age < 0")
+    add("situation", "events_pandemic", label="Pandemic",
+        doc="The virus is spreading. Limits on daily life cut output, and the NHS puts off planned treatment",
+        start="events_pandemic_age >= 0 and events_limits > 0.05", end="events_pandemic_age >= 0 and events_limits < 0.03")
+    add("situation", "events_gas_warning", label="Gas prices rising",
+        doc="Gas prices on world markets are climbing. Energy suppliers are short of money",
+        start=f"events_gas_age >= -{w.WARN['gas']} and events_gas_age < 0")
+    add("situation", "events_energy_high", label="Energy prices high",
+        doc="Energy bills are far above their level before the gas jump",
+        start="events_energy_rise > 0.1", end="events_energy_rise < 0.05")
+    add("situation", "events_war_warning", label="Troops on Ukraine's border",
+        doc="Russia has massed troops on Ukraine's border. Allies warn of an invasion",
+        start=f"events_invasion_age >= -{w.WARN['invasion']} and events_invasion_age < 0")
+    # The end of the transition (stage S43.6 sets the date): new terms of trade with the EU. It came
+    # with this stage, so it waits for the same switch (`world_events`) and the game is as it was.
+    add("situation", "events_new_terms", label="New trade terms with the EU",
+        doc="The transition is over. Goods crossing to the EU face checks and forms, and barriers rise over three years",
+        start="events_world_on and events_brexit_stage == 1 and events_out_months >= 0.0 and events_out_months < 12.0")
 
 
 def plates() -> dict:

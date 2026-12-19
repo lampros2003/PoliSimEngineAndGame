@@ -57,6 +57,23 @@ breakdowns = ["net_income_by_decile", "net_income_by_household_type", "net_incom
 breakdown_all = "net_income_average"
 breakdown_totals = { poverty_by_group = "poverty_rate", industry_jobs = "workforce_jobs", industry_pay_per_employee = "pay_per_employee_job", service_level = "service_level_overall", spending_by_function = "public_services_spending", industry_emissions = "firm_emissions" }
 
+# Stage S43.9: a tick on the start screen, off by default. Ticked, the world's shocks after 2019
+# (the pandemic, the gas price jump, the invasion of Ukraine) each move by up to nine months
+# from their months in history, by chance, in their order; the game starts with `param` = 1.
+# The shocks are a skeleton, switched off (docs/S43-PLAN.md, "S43.9, as built"): the tick is offered
+# only by a scenario file whose own [params] has `world_events = 1` (`needs`).
+[play.shift]
+param = "world_shift"
+label = "Shift the dates of world events"
+needs = "world_events"
+
+# Stage S43.9: the world's situations and questions. While the shocks are off (`row` false) none of
+# them comes, and the search does not list the situations.
+[play.world]
+row = "events_world_on"
+situations = ["events_virus_warning", "events_pandemic", "events_gas_warning", "events_energy_high", "events_war_warning", "events_new_terms"]
+questions = ["events_lockdown", "events_furlough", "events_way_out", "events_ukraine", "events_energy_bills"]
+
 # Stage S43.5: the wing this file plays, for the start screen, which shows the files of one title as
 # one choice and their wings as its rows: `name`; `order` from 0 (by place on the Brexit line);
 # `mps` the wing's share of the party's MPs; `aim` the Brexit aim it starts with ([levers]
@@ -113,6 +130,12 @@ events_conference = { icon = "podium", tone = "blue", beside = ["group-trade-uni
 events_winter = { icon = "hospital", tone = "brick", beside = ["snowflake", "snowflake"] }
 events_rail_strikes = { icon = "train", tone = "brick", beside = ["strikes", "strikes"] }
 events_net_zero = { icon = "emissions", tone = "sage", beside = ["wind", "wind"] }
+# Stage S43.9: the world's shocks after 2019 (tools/uk/world.py).
+events_lockdown = { icon = "hospital", tone = "brick", beside = ["thermometer", "thermometer"] }
+events_furlough = { icon = "jobs", tone = "brick", beside = ["pay", "pay"] }
+events_way_out = { icon = "hospital", tone = "blue", beside = ["people", "people"] }
+events_ukraine = { icon = "defence", tone = "brick", beside = ["energy-bills", "energy-bills"] }
+events_energy_bills = { icon = "energy-bills", tone = "brick", beside = ["prices", "prices"] }
 
 # Stage S43.8: the pledges you fight the June 2017 election on (models/uk2017/pledges.toml, written by
 # tools/uk/pledges.py): the kind of promises the Conservatives made then. They count from that
@@ -342,9 +365,9 @@ group_drift_movers = { smokers = "tobacco_duty", public_sector = "", trade_union
 # mustard between (the share of its likely voters who back the government).
 # Stage S15.2: the row whose node a situation belongs to (the client lights it). The model's
 # [situation] tables take no other key, so the mapping is here.
-situations = { events_exit_clock = "events_months_left", events_partner_strain = "events_partner_trust", events_left_deal = "events_barrier", events_left_no_deal = "events_barrier", events_stayed = "events_months_left", recession = "output_growth", strong_growth = "output_growth", high_unemployment = "unemployment_rate", high_inflation = "consumer_inflation_annual", debt_above_output = "debt_to_gdp", budget_surplus = "budget_balance", no_majority = "government_support", health_strain = "waiting_list", schools_strain = "school_attainment", policing_strain = "crime_incidents", services_improving = "service_level_overall", emissions_above_path = "emissions", emissions_on_track = "emissions", waiting_list_record = "waiting_list", waiting_list_falling = "waiting_list", crime_wave = "crime_incidents", healthy_life_falling = "healthy_life_expectancy", housing_shortage = "homes_built", building_boom = "homes_built", migration_high = "net_migration_annual", migration_falling = "net_migration_annual", lenders_confidence = "gilt_yield_now", homelessness_rising = "homelessness", strike_wave = "strike_days", rents_soaring = "rents", scandal_centre_right = "government_support", scandal_liberal = "government_support", scandal_populist_right = "government_support", scandal_green = "government_support", scandal_scottish_nationalist = "government_support", scandal_welsh_nationalist = "government_support" }
+situations = { events_exit_clock = "events_months_left", events_energy_high = "energy_bills", events_new_terms = "events_barrier", events_partner_strain = "events_partner_trust", events_left_deal = "events_barrier", events_left_no_deal = "events_barrier", events_stayed = "events_months_left", recession = "output_growth", strong_growth = "output_growth", high_unemployment = "unemployment_rate", high_inflation = "consumer_inflation_annual", debt_above_output = "debt_to_gdp", budget_surplus = "budget_balance", no_majority = "government_support", health_strain = "waiting_list", schools_strain = "school_attainment", policing_strain = "crime_incidents", services_improving = "service_level_overall", emissions_above_path = "emissions", emissions_on_track = "emissions", waiting_list_record = "waiting_list", waiting_list_falling = "waiting_list", crime_wave = "crime_incidents", healthy_life_falling = "healthy_life_expectancy", housing_shortage = "homes_built", building_boom = "homes_built", migration_high = "net_migration_annual", migration_falling = "net_migration_annual", lenders_confidence = "gilt_yield_now", homelessness_rising = "homelessness", strike_wave = "strike_days", rents_soaring = "rents", scandal_centre_right = "government_support", scandal_liberal = "government_support", scandal_populist_right = "government_support", scandal_green = "government_support", scandal_scottish_nationalist = "government_support", scandal_welsh_nationalist = "government_support" }
 # Stage S43.3: the exit clock's card shows exit day, the months to it and the whips' count.
-situation_figures = { events_exit_clock = [["Exit day", "events_exit_month", "month"], ["Months to go", "events_months_left", "count"], ["Majority for the deal", "events_majority_now", "seats", "events_whip_counted"], ["Partners' support", "events_partner_trust", "score"]], events_partner_strain = [["Partners' support", "events_partner_trust", "score"], ["Strained below", "events_partner_strained", "score"]] }
+situation_figures = { events_virus_warning = [["Expected", "events_pandemic_month", "month"], ["Output at worst", "events_virus_worst", "percent"], ["Deaths at worst", "events_virus_deaths", "count"]], events_gas_warning = [["Expected", "events_gas_month", "month"], ["Bills may rise by", "events_gas_most", "percent"]], events_war_warning = [["Expected", "events_invasion_month", "month"], ["Bills may rise by", "events_war_most", "percent"]], events_exit_clock = [["Exit day", "events_exit_month", "month"], ["Months to go", "events_months_left", "count"], ["Majority for the deal", "events_majority_now", "seats", "events_whip_counted"], ["Partners' support", "events_partner_trust", "score"]], events_partner_strain = [["Partners' support", "events_partner_trust", "score"], ["Strained below", "events_partner_strained", "score"]] }
 approval_good = 0.38
 approval_bad = 0.28
 # Stage S15.3: Parliament's four stances, each a scale with the belief groups at its ends

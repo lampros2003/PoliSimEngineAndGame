@@ -520,6 +520,17 @@ fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     if let Some(wing) = own.get("wing").filter(|w| w.is_table()) {
         d.set("wing", &toml_to_variant(wing));
     }
+    // Stage S43.9: a tick the start screen offers (`[play.shift]`, `from` followed): the param it
+    // sets to 1 and its label. With `needs`, only when the file's own [params] sets that param to 1
+    // (the world's shocks are switched off in every 2017 scenario, and then there is no tick).
+    if let Some(shift) = play.get("shift").filter(|s| s.is_table()) {
+        let needs = shift.get("needs").and_then(|n| n.as_str());
+        let params = doc.get("params").and_then(|p| p.as_table());
+        let on = needs.is_none_or(|n| params.and_then(|p| p.get(n)).and_then(|v| v.as_integer()) == Some(1));
+        if on {
+            d.set("shift", &toml_to_variant(shift));
+        }
+    }
     // Stage S7.4: the languages the model has text in, without loading it.
     let mut languages = VarArray::new();
     let mut found: Vec<(String, String)> = Vec::new();
