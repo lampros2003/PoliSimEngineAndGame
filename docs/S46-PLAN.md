@@ -130,7 +130,7 @@ are in the stage's scratch folder (`s46/pics`).
 - The tab notice and the stopped page use the browser's own font: the game's fonts are not
   loaded until the game is.
 - The save at each month's end writes over the scenario's one save. On the web there is no way
-  back to an earlier month by loading.
+  back to an earlier month by loading. (S46.1: the two are now apart.)
 - A save copied into storage while the engine is still writing it would be found wrong by the
   check and reported as not kept after 20 s, unless the next copy mends it. It was not seen.
 - Storage that the browser drops when a private window closes counts as kept. The game cannot
@@ -143,7 +143,7 @@ are in the stage's scratch folder (`s46/pics`).
 - `PoliSim --release-run` is a check, not for players. It does nothing unless given.
 - After a load, the leave sheet counts every month as not saved: `_restore_election` sets the
   count back to nought after the load set it. This was there before this stage, and it is not
-  changed here.
+  changed here. (S46.1: fixed.)
 
 ## Files
 
@@ -161,3 +161,69 @@ are in the stage's scratch folder (`s46/pics`).
   client checks, the web build and the Linux release build. The lead ran the goldens and the
   words and generated-files tests again, and read the pictures.
 - The Windows release build runs for the first time in CI on this stage's pull request.
+
+## S46.1
+
+Done on 2026-12-19. An automated review left 24 comments on the pull requests of S45 and S46.
+Each was read against the code and judged by whether a player could meet it. The browser
+checks ran in Chromium through Playwright, 1366 × 768, on a build of this stage and on the
+build of S46 ("before"). Pictures and scripts: the stage's scratch folder, `s461/`.
+
+| # | Where | Comment | Verdict | Done |
+|---|---|---|---|---|
+| 1 | `ci.yml` | The Linux artifact loses the executable bit | Real. An artifact keeps no file modes | Linux uploads the build's own `PoliSim-linux.zip`, which keeps them. `build_desktop.py` sets mode 755 on the game in the zip and `--check` checks it. Windows still uploads the folder: the download opens to `PoliSim.exe` |
+| 2 | `shell.html` | Two tabs both start where the browser has no Web Locks | Real, in browsers with threads but no Web Locks (Firefox 79 to 95, Safari 15.2 and 15.3) | Those browsers use a time the running tab writes into local storage each second. Another tab waits while it is under 70 s old; the tab clears it when it closes |
+| 3 | `web_saves.gd` | The store is named `EM_FS_/userfs` | Not real. Emscripten 4.0.20's `libidbfs.js` opens `indexedDB.open(mount.mountpoint)`, and so does the template's `index.js`. Every save below was found in `/userfs` | None |
+| 4 | `shell.html` | The stopped page drops the question before closing while a copy waits | Real | The stopped page keeps it while a save waits; the copy's end lets it go |
+| 5 | `main.gd` | A save's month is read when it is written, not when it was asked for | Real in principle. No month runs between a save's request and its answer in play | The months are counted when the save is asked for. A run of quiet months now asks for the month's save before it runs the next month, so the save holds the month it names |
+| 6 | `main.gd` | An earlier save's answer can finish Save and leave | Real. The window is short: the engine's write of the new save | Save and leave belongs to its own save. A newer save waiting takes over an older one's message and Save and leave (the browser copies the whole folder, so the newer copy holds both) |
+| 7 | `main.gd` | 3 months or a year run as one request, saved once | Not a fault. The month's save follows each request the player made. A run of 3 months or a year takes 0.2 to 1.5 s on the web; closing the tab in it loses that run, as closing during one month loses that month. A failure in a run stops the page; the save before the run stays | None |
+| 8 | `main.gd` | No save in the month an election is lost | Not a fault. A lost game is over: the Menu's Save is off for it, and it counts no months to save. The month's save keeps the last month in office, which the lost-election sheet's Load returns to | None |
+| 9 | `main.gd` | A save's answer that arrives after a load is applied to the loaded game | Real | A load drops the save still waiting; each save records the game it was made for |
+| 10 | `shell.html` | A tab that fails to start keeps the lock | Real | A start that fails lets the lock go |
+| 11 | `release_run.gd` | The load check passes if load does nothing | Real | A month runs after the save. The loaded game must have the saved month and its hashes |
+| 12 | `main.gd` | The controls stay on while the month's save runs | Not a fault. A month asked for while the engine saves runs after it (state_check case 10); a policy set goes to the engine after the save. Nothing is lost or reordered | None |
+| 13–15 | `build_desktop.py` | `subprocess.run` with a command that is not a constant | Not real: argument lists, no shell, from the script's own arguments | None |
+| 16 | `build_web.py` | A build into a folder that does not exist stops | Not real: `copytree` makes the missing folders. A build with `--out` a new folder ran | None |
+| 17 | `web_files.gd` | A failed unpacking is never tried again | Not real: `_unpacked` is set only when files were written | None |
+| 18 | `lib.rs` | Two tabs write over each other's save | Real only without the one-tab rule; see 2 and 10 | See 2 and 10 |
+| 19 | `lib.rs` | A failed write of the marker still says "Game saved" | Not real since S46: "Game saved" shows only once the save is found in the browser's storage | None |
+| 20 | `lib.rs` | Closing right after a save loses it | Not real since S46: the same check, and the page asks before it closes while the save waits | None |
+| 21 | `build_web.py` | A dropped download stops the build | Not a player fault. The download goes to a `.part` file that is checked against the release's SHA-512 sums and never used unchecked; a second run starts again. CI keeps the templates | None |
+| 22–24 | `build_web.py` | `subprocess.run` with a command that is not a constant | Not real, as 13–15 | None |
+
+Also done:
+
+- After a load, the leave sheet counted every month as not saved: `_restore_election()` set the
+  count back to nought. The line is gone. `state_check.gd` case 7 now checks that a game just
+  loaded has no months to save; with the old line it fails ("counts 5 months as not saved").
+- The save at each month's end has a file of its own, `<game>-month.psave`, beside the player's
+  `<game>.psave`. Each save has its month beside it in `<file>.txt`. When both are there, Load
+  opens a small sheet with "Autosave: June 2025" and "Your save: January 2025", the newer
+  first. The start screen's Load takes the newer. On a desktop there is no month's save, and
+  nothing changes.
+
+How each fix was shown (the build of S46 is "before"):
+
+| Fix | Run | Before | After |
+|---|---|---|---|
+| Two saves | New 2025 game, Menu → Save, two presses of Next month, Load | One file | Storage holds both files with "January 2025" and "June 2025"; the sheet offers both; "Your save" loads January 2025; Menu → New game then leaves at once (no months to save); after a page reload, the start screen's Load gives the month's save |
+| Save and leave (6) | Storage made 12 s slow. Next month; while its save waits, Menu → New game → Save and leave | (the window is too short to hit by hand) | The month's save is kept at 31.8 s; the start screen comes at 43.7 s, after the player's save landed (42.5 s), and storage holds it |
+| Answer after a load (9) | Storage 12 s slow. Menu → Save in January; Next month (to June); while June's save waits, Load "Your save"; June's copy lands after the load; 3 months | | Menu → New game asks: "3 months not saved" |
+| Guard after a stop (4) | Probe build, storage 12 s slow; the engine stops in month 3 while month 2's save waits | Question before closing gone at once | Kept for 15 s, until the save landed; then "Last saved: March 2025" |
+| Failed start (10) | Tab A's `index.pck` fails to load; tab B opens | B: "PoliSim is open in another tab" for good | B starts |
+| No Web Locks (2) | `navigator.locks` removed; tab A, then tab B | B starts beside A | B waits with the notice; 4 s after A closes, B starts |
+| Linux zip (1) | `build_desktop.py --platform linux --check` | | "PoliSim-linux/PoliSim.x86_64: mode 755 in PoliSim-linux.zip" |
+| Load check (11) | `--release-run` with the load call taken out | Passes | Fails: "the loaded game is not the one saved (month 7 of 6)" |
+
+Files changed: `client/scripts/main.gd`, `client/scripts/web_saves.gd`,
+`client/scripts/start_screen.gd`, `client/scripts/release_run.gd`, `client/web/shell.html`,
+`client/tests/state_check.gd` (one case added), `tools/build_desktop.py`,
+`.github/workflows/ci.yml`, `README.md`, `docs/GUIDE.md`, `docs/S46-PLAN.md`.
+
+Checks after the last edit: cargo fmt and clippy clean; cargo test 163 passed, 1 ignored;
+421 Python tests (1 skipped); 15 goldens the same; 56 client checks; the web build; the Linux
+release build with `--check` (617 files, 12 months of each UK game the same as the project).
+
+Left: the Windows artifact and the Linux zip are proven only by CI's next run. The month's save
+on the web still costs about 80 ms on the engine's thread each month.

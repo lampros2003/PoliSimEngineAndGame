@@ -210,6 +210,15 @@ def last_line(done: subprocess.CompletedProcess) -> str:
     return (done.stdout.strip().splitlines() or ["(no output)"])[-1]
 
 
+def check_executable(archive: Path, name: str) -> None:
+    """Stage S46.1: the zip marks the Linux game as a program (unzip then keeps it runnable)."""
+    with zipfile.ZipFile(archive) as z:
+        mode = z.getinfo(name).external_attr >> 16
+    if not mode & 0o111:
+        sys.exit(f"{name} is not marked executable in {archive.name} (mode {mode:o})")
+    print(f"{name}: mode {mode & 0o777:o} in {archive.name}")
+
+
 def check_runs(godot: str, folder: Path, platform: str) -> None:
     """The exported game starts without a window, and plays the same game as the project."""
     exe = str(folder / PLATFORMS[platform][1])
@@ -254,6 +263,10 @@ def main() -> int:
             if path.is_file():
                 info = zipfile.ZipInfo.from_file(path, (Path(folder.name) / path.relative_to(folder)).as_posix())
                 info.compress_type = zipfile.ZIP_DEFLATED
+                if platform == "linux" and path.name == PLATFORMS[platform][1]:
+                    # Stage S46.1: the game can be run once unpacked, wherever the zip was made.
+                    info.create_system = 3
+                    info.external_attr = (0o100755 << 16)
                 with path.open("rb") as source:
                     z.writestr(info, source.read())
     for path in sorted(folder.iterdir()):
@@ -263,6 +276,8 @@ def main() -> int:
     if args.check:
         listed = check_contents(folder)
         print(f"contents: {len(listed)} files, none an editor, a note, a test or a golden")
+        if platform == "linux":
+            check_executable(archive, f"{folder.name}/{PLATFORMS[platform][1]}")
         if platform == HOST_PLATFORM:
             check_runs(args.godot, folder, platform)
         else:

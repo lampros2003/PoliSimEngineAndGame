@@ -45,6 +45,14 @@ Nothing open here.
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-19 | Notes after playing the browser build | Board not clickable at the start; figures that make no sense (productivity "100"); exit day shown as depending on things; the tuition fee cap's effects. "actual policies that are realistic but not overly show", "quite a lot more", "born out from data"; a category named National Taboo (the NHS waiting list is the UK's). Design in `docs/S49-DESIGN.md`; fixes in S47 |
+| 2026-12-19 | What decides an election | "Pledges matter but the overall state of the country should be most important". Voters judge by their own beliefs; a pledge raises an issue's salience and costs general dislike if broken. Design in `docs/S49-DESIGN.md` |
+| 2026-12-19 | The Brexit deal | "the deal should be realistic, various stages of acceptability to the eu, and various stages of benefiting the uk". A stage after the policies |
+| 2026-12-19 | Borrowing | Feels right; "implement a liz truss style crisis here maybe". Planned after the policies |
+| 2026-12-19 | The game's own licence | All rights reserved |
+| 2026-12-19 | Arrows after S44, the new sounds, the 2017 pace | Right |
+| 2026-12-19 | A disclaimer | "any match with real people coincidental". In Menu, Credits (S43.10) |
+| 2026-12-19 | Browser first on itch.io, download later | Built in S45 and S46 |
 | 2026-12-19 | The pandemic and later crises | "these big crisis style features are for later". S43.9 is put off; the 2017 game is built out to 2019 first |
 | 2026-12-18 | 27. The new cost of borrowing | It feels right |
 | 2026-12-18 | The arrows after S42 | Not right: "Actuall proper assets not overpolish corporate slop". He asked to see samples first |

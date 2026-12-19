@@ -67,6 +67,24 @@ static func persistent() -> bool:
 	return not wanted() or OS.is_userfs_persistent()
 
 
+## Stage S46.1: the file of the save at each month's end, beside the player's own save `path`.
+## The two are kept apart, so the player's own save stays at the month they chose.
+static func month_save(path: String) -> String:
+	return path.get_basename() + "-month.psave"
+
+
+## Stage S46.1: the month a save holds, kept beside it in a small file ("" when not known).
+static func label_of(path: String) -> String:
+	return FileAccess.get_file_as_string(path + ".txt").strip_edges() if FileAccess.file_exists(path + ".txt") else ""
+
+
+static func set_label(path: String, label: String) -> void:
+	var file := FileAccess.open(path + ".txt", FileAccess.WRITE)
+	if file != null:
+		file.store_string(label + "\n")
+		file.close()
+
+
 ## Starts looking for the file at `path`, as it is now, in the browser's storage; `label` is the
 ## month it holds, which the page shows if the game stops. state() gives the answer.
 static func watch(path: String, label: String) -> void:

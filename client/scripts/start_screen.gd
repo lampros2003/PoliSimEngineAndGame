@@ -18,6 +18,7 @@ const Plate := preload("res://scripts/plate.gd")
 const Focus := preload("res://scripts/focus.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
 const Format := preload("res://scripts/format.gd")
+const WebSaves := preload("res://scripts/web_saves.gd")  # stage S46.1
 ## Stage S32: the least width the map's half needs to be shown at all.
 const MAP_LEAST := 160.0
 ## Stage S18.3: the pictograms either side of the plate's roundel: the areas of government.
@@ -345,6 +346,12 @@ func save_of(path: String) -> String:
 	return saves_folder.path_join(path.get_file().get_basename() + ".psave")
 
 
+## Stage S46.1: whether the game at `path` has a save: the player's own, or the one at a month's
+## end (web build).
+func has_save(path: String) -> bool:
+	return FileAccess.file_exists(save_of(path)) or FileAccess.file_exists(WebSaves.month_save(save_of(path)))
+
+
 func _show_choice() -> void:
 	for child in _mod_box.get_children():
 		_mod_box.remove_child(child)
@@ -411,7 +418,7 @@ func _fill_wings() -> void:
 	_gap.visible = not _wing_box.visible
 	_fit_plate.call_deferred()
 	if those.size() <= 1:
-		_continue.disabled = not FileAccess.file_exists(save_of(selected_path()))
+		_continue.disabled = not has_save(selected_path())
 		return
 	var head := _wing_line()
 	for k in WING_COLUMNS.size():
@@ -547,7 +554,7 @@ func _show_wing() -> void:
 		var value := float(trust[k]) if k < trust.size() else 0.0
 		figure.text = "%d" % roundi(value)
 		Palette.verdict(figure, "good" if value > level + 1.0 else ("bad" if value < level - 1.0 else "nothing"))
-	_continue.disabled = not FileAccess.file_exists(save_of(selected_path()))
+	_continue.disabled = not has_save(selected_path())
 
 
 ## A round mark: a ring, filled for the row chosen.

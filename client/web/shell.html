@@ -9,7 +9,8 @@
 		It is Godot 4.7.2's own page (misc/dist/html/full-size.html, MIT) with two additions:
 		  - One tab at a time. The browser keeps the game's files in one store, and each tab copies
 		    its whole folder into it after a write: a second tab would put back what the first
-		    replaced. So a second tab waits, and starts when the first is closed.
+		    replaced. So a second tab waits, and starts when the first is closed (Web Locks, or a
+		    time written into local storage where a browser has no Web Locks).
 		  - When the game stops (the engine aborts the page on an error), a plain message and a
 		    Reload button, with the month last saved when the game said so.
 		-->
@@ -235,7 +236,11 @@ const engine = new Engine(GODOT_CONFIG);
 		showSaved();
 		setInterval(showSaved, 500);
 		document.getElementById('stopped-layer').style.display = 'flex';
-		window.onbeforeunload = null;
+		// Stage S46.1: while a save is still being copied into the browser's storage, the page
+		// still asks before it closes; the end of the copy lets it go (web_saves.gd).
+		if (!(window.polisimKeep && window.polisimKeep.state === 'waiting')) {
+			window.onbeforeunload = null;
+		}
 		document.getElementById('stopped-reload').focus();
 	}
 	document.getElementById('stopped-reload').addEventListener('click', () => window.location.reload());
@@ -259,9 +264,10 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	});
 
+	// Stage S46.1: true once the game has started, false if it could not start.
 	function startGame() {
 		setStatusMode('progress');
-		engine.startGame({
+		return engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
@@ -290,29 +296,109 @@ const engine = new Engine(GODOT_CONFIG);
 		}).then(() => {
 			started = true;
 			setStatusMode('hidden');
-		}, displayFailureNotice);
+			return true;
+		}, (err) => {
+			displayFailureNotice(err);
+			return false;
+		});
+	}
+
+	const WAIT_WORDS = 'PoliSim is open in another tab.\nIt starts here when that tab is closed.';
+
+	// Stage S46.1: where the browser has no Web Locks, the tab that runs the game writes the time
+	// into the page's local storage each second, and takes it out when it closes. Another tab
+	// waits while that time is less than 70 s old (a hidden tab's timer may run once a minute).
+	const BEAT = 'PoliSim game files';
+	function startByBeat() {
+		const me = `${Date.now()}-${Math.random()}`;
+		const read = () => {
+			try {
+				return JSON.parse(localStorage.getItem(BEAT) || 'null');
+			} catch (e) {
+				return null;
+			}
+		};
+		const write = () => {
+			try {
+				localStorage.setItem(BEAT, JSON.stringify({ id: me, at: Date.now() }));
+			} catch (e) {
+				// No local storage: no guard.
+			}
+		};
+		const drop = () => {
+			const beat = read();
+			if (beat && beat.id === me) {
+				try {
+					localStorage.removeItem(BEAT);
+				} catch (e) {
+					// As above.
+				}
+			}
+		};
+		const free = () => {
+			const beat = read();
+			return !beat || beat.id === me || Date.now() - beat.at > 70000;
+		};
+		let waiting = false;
+		const wait = () => {
+			if (!waiting) {
+				waiting = true;
+				setStatusNotice(WAIT_WORDS);
+				setStatusMode('notice');
+			}
+			setTimeout(look, 1000);
+		};
+		const look = () => {
+			if (!free()) {
+				wait();
+				return;
+			}
+			write();
+			// Two tabs that look at the same moment: the last to write starts, the other waits.
+			setTimeout(() => {
+				if (!free()) {
+					wait();
+					return;
+				}
+				const beating = setInterval(write, 1000);
+				window.addEventListener('pagehide', () => {
+					clearInterval(beating);
+					drop();
+				});
+				if (waiting) {
+					initializing = true;
+					statusMode = '';
+				}
+				startGame().then((ok) => {
+					if (!ok) {
+						clearInterval(beating);
+						drop();
+					}
+				});
+			}, 300);
+		};
+		look();
 	}
 
 	// Stage S46: one tab at a time (see the top of this page). The lock is held while the page is
 	// open; the browser lets it go when the tab closes or reloads.
 	function startAlone() {
 		if (!(navigator.locks && navigator.locks.request)) {
-			startGame();
+			startByBeat();
 			return;
 		}
-		const hold = () => new Promise(() => {});
+		// Stage S46.1: a game that could not start lets the lock go, so another tab can start.
+		const hold = (ok) => (ok ? new Promise(() => {}) : null);
 		navigator.locks.request('PoliSim game files', { ifAvailable: true }, (lock) => {
 			if (lock) {
-				startGame();
-				return hold();
+				return startGame().then(hold);
 			}
-			setStatusNotice('PoliSim is open in another tab.\nIt starts here when that tab is closed.');
+			setStatusNotice(WAIT_WORDS);
 			setStatusMode('notice');
 			navigator.locks.request('PoliSim game files', () => {
 				initializing = true;
 				statusMode = '';
-				startGame();
-				return hold();
+				return startGame().then(hold);
 			});
 			return null;
 		});

@@ -48,8 +48,8 @@ a mod.
 ## Play
 
 **The game client.** On Windows, download `PoliSim-windows` from the latest CI run of the
-branch (Actions tab), unpack it and run `PoliSim.exe`; on Linux, `PoliSim-linux` and
-`PoliSim.x86_64`. Both are release builds (`python3 tools/build_desktop.py --godot godot`,
+branch (Actions tab), unpack it and run `PoliSim.exe`; on Linux, `PoliSim-linux` holds
+`PoliSim-linux.zip`: unpack it and run `PoliSim.x86_64`. Both are release builds (`python3 tools/build_desktop.py --godot godot`,
 `docs/S46-PLAN.md`). `docs/GUIDE.md` explains the board and what to try.
 In a web browser: `PoliSim-web` from the same CI run, or `python3 tools/build_web.py --godot godot`,
 holds a folder and a zip for itch.io (`docs/S45-PLAN.md` has the upload steps).
