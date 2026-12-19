@@ -243,3 +243,7 @@ yet been checked against the publisher.
   do not change.
 - Net migration comes from the revised population series. It differs from the figures published
   at the time.
+
+## The map
+
+`map/regions.geojson` is a copy of the 2025 game's map. The boundaries are the same in 2017.
