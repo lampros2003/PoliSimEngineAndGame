@@ -191,10 +191,34 @@ label = "Productivity"
 doc = "Output per job, with 2017 as 100. It is the part above its trend: higher with more business and public investment, better schools and longer healthy lives, over about five years. Pay and exports follow it"
 type = "real"
 unit = "1"
-plain = true
+plain = "index, 2017 = 100"
 phase = "accounts"
 initial = 100.0
 next = "productivity + (productivity_target - productivity) / productivity_adjust_months"
+
+# Stage S47: output per hour in pounds, which a player can set beside the ONS's figure.
+[param.output_per_hour_start]
+doc = "Output per hour worked in the year to June 2017: £33.49 (ONS, Labour productivity, UK, April to June 2017), in pence"
+type = "real"
+unit = "GBP/hour"
+value = 3349.0
+
+[state.productivity_trend]
+doc = "Output per hour from trend growth alone, against the first month"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "productivity_trend * (1.0 + productivity_growth)"
+
+[var.output_per_hour]
+label = "Output per hour"
+doc = "What the economy produces for each hour worked, in pounds of 2017: £33.49 in mid-2017. It grows with the trend and with investment, schools and health, over about five years"
+type = "real"
+unit = "GBP/hour"
+phase = "accounts"
+expr = "output_per_hour_start * productivity / 100.0 * productivity_trend"
 
 [var.productivity_change]
 label = "Productivity's growth this month"

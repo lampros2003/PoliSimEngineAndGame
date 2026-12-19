@@ -204,7 +204,6 @@ var keep_clear: Array = []:
 
 var _entries := {}
 var _consumers := {}
-var _reach := {}
 var _unit := 1.0
 ## Stage S13.6: smaller nodes on a crowded board: the rim's and the groups' own factors.
 var _node_scale := 1.0
@@ -303,7 +302,6 @@ func _ready() -> void:
 func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Callable, lever_of := Callable(), pending := {}) -> void:
 	_entries = entries
 	_consumers.clear()
-	_reach.clear()
 	for name in entries:
 		var entry: Dictionary = entries[name]
 		for list in [entry.get("inputs", PackedStringArray()), entry.get("lagged_inputs", PackedStringArray())]:
@@ -359,6 +357,10 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 				var short: String = long if own_row else str(play.get("labels", {}).get(pk, long))
 				_add(key, "policy", short, str(p.get("icon", "")), int(p.get("size", 2)), a["name"], own, "", own[0])
 				nodes[key]["long_label"] = long
+				# Stage S47: the statistics the scenario says this policy moves (`moves`, by row): its
+				# links and the "Driven by" lists show only these, as measured. Without the key, all.
+				if p.has("moves"):
+					nodes[key]["moves"] = PackedStringArray(Array(p["moves"]).map(func(r): return str(r)))
 				a["policies"].append(key)
 				# Stage S13.5: how its first lever reads (levels, a unit, what an amount is for),
 				# written into the catalogue entry so every screen says it the same way; and the
@@ -449,6 +451,8 @@ static func _describe(entry: Dictionary, item: Dictionary) -> void:
 		entry["show_as"] = str(item["unit"])
 	if item.has("per"):
 		entry["per"] = str(item["per"])
+	if item.has("places"):
+		entry["places"] = int(item["places"])  # stage S47: a rate's places ("0.25%")
 
 
 ## Stage S13.5: the policy nodes, on the board or not.
@@ -2633,7 +2637,6 @@ func select(key: String) -> void:
 ## table's other levers shift each row's scale, which would reshuffle them while looked at).
 ## Stage S14.1: nothing is redrawn when no link is shown.
 func effects_changed() -> void:
-	_reach.clear()
 	_scales.clear()
 	var key := focus_key()
 	if key == "" or key != _link_key or not nodes.has(key):
@@ -2792,17 +2795,15 @@ func links_for(key: String) -> Array:
 					var target: String = by_row.get(row, "")
 					if target == "":
 						continue
+					if not moves_row(key, row):
+						continue  # stage S47: a move the scenario does not stand behind
 					var raw := float(effects[lever][row])
 					var s := raw / maxf(_row_scale(row), 1e-12)
 					if absf(raw) >= LINK_FLOOR and (not best.has(target) or absf(s) > absf(best[target][0])):
 						best[target] = [s, true]
-		if best.is_empty():
-			var shown := {}
-			for t in targets:
-				shown[nodes[t]["name"]] = t
-			for lever in node["levers"]:
-				for name in _cached_reach(lever, shown):
-					best[shown[name]] = [0.0, false]
+		# Stage S47: nothing is drawn before a move is measured. The lines read from the formulas
+		# joined anything that shares a term ("Tuition fee cap" to "Months to exit day") and
+		# meant nothing (docs/DESIGN.md, rule 9).
 		# Ranked by that weight, capped at ten times the typical (a row few policies touch can
 		# swing wildly), times the importance of the node (its size, squared).
 		var score := func(k: String) -> float: return minf(absf(best[k][0]), 10.0) * pow(float(nodes[k]["tier"]), 2.0)
@@ -2928,13 +2929,7 @@ func standing_weight(p: String, g: String) -> Array:
 			found = true
 	if found:
 		return [sum, true, false] if sum != 0.0 else []
-	if ways.keys().any(func(lever): return effects.has(lever)):
-		return []
-	# Its levers not measured yet: from the formulas, unsigned (as a policy's other lines).
-	var shown := {str(group.get("name", "")): g}
-	for lever in ways:
-		if reaches(lever, shown).has(str(group.get("name", ""))):
-			return [0.0, false, false]
+	# Stage S47: not measured yet, no line (the formulas' lines meant nothing).
 	return []
 
 
@@ -2955,6 +2950,8 @@ func movers_for(row_key: String, name: String) -> Array:
 	for p in keys_of("policy"):
 		var best := 0.0
 		var found := false
+		if not moves_row(p, row):
+			continue  # stage S47
 		for lever in (nodes[p]["levers"] as PackedStringArray).slice(0, 1):
 			if effects.has(lever) and effects[lever].has(row):
 				var s := float(effects[lever][row]) * flip
@@ -2963,21 +2960,16 @@ func movers_for(row_key: String, name: String) -> Array:
 					found = true
 		if found:
 			out.append([p, best, true])
-	if out.is_empty() and name != "":
-		var shown := {}
-		for t in _targets():
-			shown[nodes[t]["name"]] = t
-		var on_board := shown.has(name)
-		if not on_board:
-			shown = {name: true}
-		for p in keys_of("policy"):
-			for lever in nodes[p]["levers"]:
-				var hit: bool = (_cached_reach(lever, shown) if on_board else reaches(lever, shown)).has(name)
-				if hit:
-					out.append([p, 0.0, false])
-					break
+	# Stage S47: no policy is named from the formulas alone (Exit day was "driven by" Prescriptions).
 	out.sort_custom(func(a, b): return absf(a[1]) > absf(b[1]))
 	return out
+
+
+## Stage S47: whether policy `p` may be shown to move `row`: always, unless the scenario lists
+## what it moves (`moves`) and the row is not among them.
+func moves_row(p: String, row: String) -> bool:
+	var n: Dictionary = nodes.get(p, available.get(p, {}))
+	return not n.has("moves") or (n["moves"] as PackedStringArray).has(row.trim_prefix("-"))
 
 
 ## A row's own scale: how much a typical lever moves it in the effects table (the median
@@ -3003,12 +2995,6 @@ func _target_of_row(row: String, targets: Array) -> String:
 		if str(nodes[t]["row"]).trim_prefix("-") == row:
 			return t
 	return ""
-
-
-func _cached_reach(lever: String, shown: Dictionary) -> PackedStringArray:
-	if not _reach.has(lever):
-		_reach[lever] = reaches(lever, shown)
-	return _reach[lever]
 
 
 ## For tests and the popups: the keys a node links to (or from) now.

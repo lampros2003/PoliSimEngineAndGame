@@ -297,6 +297,7 @@ doc = "The rest of the settlement with the EU paid each month after a deal's tra
 # ---------------------------------------------------------------- the Commons and the line
 
 [var.events_month]
+label = "Months gone by"
 doc = "The month being run, counted from May 2017 (0)"
 type = "int"
 unit = "1"
@@ -4672,7 +4673,6 @@ label = "Barriers to EU trade"
 doc = "Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (1% in the single market and customs union, 10% with no deal), phased in over three years from the end of the transition, or over a year after no deal"
 type = "real"
 unit = "1"
-plain = true
 phase = "politics"
 initial = 0.0
 expr = "events_barrier_most * (0.25 + 0.75 * (events_deal_place) / 4.0) * clamp(events_out_months / select(events_brexit_stage == 2, 12.0, 36.0), 0.0, 1.0)"

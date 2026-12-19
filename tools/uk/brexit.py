@@ -842,7 +842,8 @@ def write(out_dir: Path) -> tuple[str, str]:
 
     # ------------------------------------------------------------------ the Commons
     lines.append("# ---------------------------------------------------------------- the Commons and the line\n")
-    var("events_month", "int", "months_elapsed - 1", doc="The month being run, counted from May 2017 (0)")
+    # Stage S47: named, as "why it moved" names it under Exit day (it read "Events month").
+    var("events_month", "int", "months_elapsed - 1", label="Months gone by", doc="The month being run, counted from May 2017 (0)")
     var("events_own_line", "real", "1.0 * brexit_line",
         doc="Where the government wants the deal: its Brexit aim, on the line from 0 (stay in the single market and customs union) to 4 (no deal)")
     whips = [w[0] for w in WHIPS]
@@ -1185,7 +1186,8 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="Months since trade with the EU changed: since exit with no deal (or with no transition), since the end of the transition with a deal")
     var("events_barrier", "real",
         f"{BARRIER.format(place='events_deal_place')} * clamp(events_out_months / select(events_brexit_stage == 2, 12.0, 36.0), 0.0, 1.0)",
-        label="Barriers to EU trade", plain=True, initial=0.0,
+        # Stage S47: a share of prices, shown as a per cent ("0.0"; a plain number hid that it was one).
+        label="Barriers to EU trade", initial=0.0,
         doc="Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (1% in the single market and customs union, 10% with no deal), phased in over three years from the end of the transition, or over a year after no deal")
     # Stage S43.6: free movement ends unless the country stays in the single market (the line's 0);
     # a text between keeps part of it.

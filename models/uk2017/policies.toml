@@ -813,7 +813,7 @@ default = 9250
 range = [0, 15000]
 leaning = "right"
 capital_weight = 1.0
-doc = "The most English universities may charge a home student a year: £9,250 in 2017-18, paid with student loans. A higher cap gives universities more, at a public cost for the loans never repaid, and puts some students off; the young dislike it."
+doc = "The most English universities may charge a home student a year: £9,250 in 2017-18, paid with loans. A higher cap adds to universities' funding and graduates' debt. A lower cap is made up by a grant. Both cost the public."
 
 [lever.free_school_meals]
 label = "Free school meals"
@@ -840,10 +840,38 @@ unit = "student"
 value = 1080000.0
 
 [param.tuition_unrepaid_share]
-doc = "The share of fee loans never repaid, a public cost (a judgement, about three tenths)"
+doc = "The share of fee loans never repaid, a public cost: about 35% for students starting in 2017 (IFS: £17,700 of £51,700 lent over a degree)"
 type = "real"
 unit = "1"
-value = 0.3
+value = 0.35
+
+[param.university_teaching_grant]
+doc = "The teaching grant a university gets for a student a year beside the fee: about £690 in 2017 (IFS: 4% of £51,700 over a three-year degree)"
+type = "money"
+unit = "GBP/student"
+value = 690
+
+[param.graduate_other_debt]
+doc = "Debt on graduation beyond the fees and their interest: about £19,500, mostly maintenance loans (IFS: just over £50,000 in all for a 2017 starter)"
+type = "money"
+unit = "GBP/student"
+value = 19500
+
+[var.university_funding]
+label = "University funding"
+doc = "What a university gets to teach a home student a year: the fee and the teaching grant, about £9,940 in 2017. A fee below 2017's is made up by a grant"
+type = "money"
+unit = "GBP/student"
+phase = "labour"
+expr = "max(tuition_fee_cap, tuition_fee_2024) + university_teaching_grant"
+
+[var.graduate_debt]
+label = "Graduate debt"
+doc = "Debt on graduation for a student starting a three-year degree now: just over £50,000 in 2017, of which £27,750 is fees. Each £1,000 on the fee adds about £3,400 with its interest"
+type = "money"
+unit = "GBP/student"
+phase = "labour"
+expr = "round(3.4 * tuition_fee_cap + graduate_other_debt)"
 
 [param.tuition_fee_step]
 doc = "£1,000 a year: the step at which reactions to fees are stated"
@@ -852,20 +880,20 @@ unit = "GBP/student"
 value = 1000
 
 [var.fee_paying_students_now]
-label = "Students paying fees"
-doc = "A tenth fewer for each doubling of the fee (a judgement: the tripling of 2012 did little to numbers)"
+label = "University students"
+doc = "Home students paying fees: about 1.08 million in 2017. A tenth fewer for each doubling of the fee (the tripling of 2012 did little to numbers); a lower fee adds no places, as places stay funded at 2017's number"
 type = "real"
 unit = "student"
 phase = "labour"
-expr = "fee_paying_students * max(1.0 - 0.1 * (tuition_fee_cap / tuition_fee_2024 - 1.0), 0.5)"
+expr = "fee_paying_students * max(1.0 - 0.1 * max(tuition_fee_cap / tuition_fee_2024 - 1.0, 0.0), 0.5)"
 
 [var.tuition_cost_change]
-label = "Tuition fees: public cost against the start"
-doc = "The share of fee loans never repaid, on fees above or below 2017's"
+label = "Tuition fees: public cost against 2017"
+doc = "Above 2017's fee, the share of the extra loans never repaid; below it, the grant that makes up universities' fees, less the loans that would not have been repaid"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(per_step(tuition_fee_cap * fee_paying_students_now - tuition_fee_2024 * fee_paying_students) * tuition_unrepaid_share / 12.0)"
+expr = "round(per_step(select(tuition_fee_cap >= tuition_fee_2024, (tuition_fee_cap * fee_paying_students_now - tuition_fee_2024 * fee_paying_students) * tuition_unrepaid_share, (tuition_fee_2024 - tuition_fee_cap) * fee_paying_students * (1.0 - tuition_unrepaid_share))) / 12.0)"
 
 [param.school_meal_cost]
 doc = "Free meals for a pupil a month: £2.61 a meal over 190 school days, about £496 a year (the 2024-25 rate), in pence"

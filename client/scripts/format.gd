@@ -32,6 +32,9 @@ func configure(catalogue: Dictionary, play: Dictionary) -> void:
 		start_year = int(start[0])
 		start_month = clampi(int(start[1]) - 1, 0, 11)
 	government = str(play.get("government", "government"))
+	# Stage S47: the year whose rates a duty set as a multiple is measured from (2017 in the 2017
+	# game, which read "2024 rates").
+	rates_year = str(play.get("rates_year", "2024"))
 
 
 ## Stage S20: a payment into the government or out of it named as the money it is, by one rule
@@ -377,6 +380,13 @@ static func points_places(points: float) -> int:
 
 ## Stage S30: a multiple of 2024's rates at nought: the field and every screen name it so.
 const AT_2024 := "2024 rates"
+## Stage S47: the year of those rates, from [play] `rates_year` (2024 unless the scenario says).
+var rates_year := "2024"
+
+
+## Stage S47: the words for a multiple at nought: "2017 rates" in the 2017 game.
+func at_base() -> String:
+	return "%s rates" % rates_year
 ## Stage S30: a bar of approval in points (a group's card, a policy's "Most affected now") is full at the
 ## largest figure beside it, and never at less than a tenth of a point (as "In a year" has it): a
 ## lone "+0.02 pts" has a sliver.
@@ -402,15 +412,14 @@ func described(entry: Dictionary, v: Variant) -> String:
 		"multiple":
 			var d := roundf((f - 1.0) * 100.0)
 			# Stage S30: nought is the 2024 rates by name ("as now" was wrong once a change was in force).
-			text = AT_2024 if d == 0.0 else ("+" if d > 0.0 else MINUS) + "%d%%" % int(absf(d))
+			text = at_base() if d == 0.0 else ("+" if d > 0.0 else MINUS) + "%d%%" % int(absf(d))
 		"pence":
 			text = grouped(f, 2) + "p"
 		"count":
 			text = count_text(f)  # stage S22: one form for a count
 		_:
 			return ""
-	var per := str(entry.get("per", ""))
-	return text + (" " + per if per != "" else "")
+	return text + _per_words(entry)
 
 
 ## A value with its unit, as the entry describes it. `shown` uses the total's unit.
@@ -431,7 +440,10 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 	elif is_money(entry):
 		text = money(float(v), keeps_pence(entry))
 	elif is_rate(entry):
-		return percent(float(v))
+		# Stage S47: the places the scenario asks for (Bank Rate "0.25%", where "0.3%" was shown), and
+		# with its unit, what the share is of ("37.1% of GDP", "15.1% of adults").
+		var rate := percent(float(v), int(entry.get("places", 1)))
+		return rate + (_per_words(entry) if with_unit else "")
 	elif typeof(v) == TYPE_INT:
 		text = count_text(float(v))
 	else:
@@ -456,8 +468,17 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 			text = grouped(f, 2) if absf(f) < 1e4 else compact(f)
 	# Stage S13.5: an amount the scenario says is for something reads "£2,500 a car".
 	if str(entry.get("per", "")) != "":
-		return text + " " + str(entry["per"])
+		return text + _per_words(entry)
 	return text + (unit_words(unit) if with_unit else "")
+
+
+## Stage S47: the scenario's words after a figure, with the space before them; none before a
+## per cent sign ("19.6% net balance").
+static func _per_words(entry: Dictionary) -> String:
+	var per := str(entry.get("per", ""))
+	if per == "":
+		return ""
+	return per if per.begins_with("%") else " " + per
 
 
 ## A change, always signed. Stage S23: `beside` is the figure it is shown beside, where it is
@@ -481,7 +502,7 @@ func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String
 		words = " year" if roundf(absf(d)) == 1.0 else " years"
 	elif as_shown == "multiple":
 		size = String.num(absf(d) * 100.0, 0) + "%"
-		words = " of 2024's rates"
+		words = " of %s's rates" % rates_year
 	elif as_shown == "pence":
 		size = grouped(absf(d), 2) + "p"
 	elif as_shown == "count":

@@ -318,9 +318,7 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	scenario_path = path
 	_opened_with = [path, mods, language, seed]
 	_pledges_next = []
-	if pledge_sheet != null and is_instance_valid(pledge_sheet):
-		pledge_sheet.queue_free()
-	pledge_sheet = null
+	_drop_pledge_sheet()  # stage S47
 	close_popup()
 	_report_from = {}
 	# Stage S20: a game started after another (Menu, New game) starts with none of its state.
@@ -3582,7 +3580,8 @@ func overlay_open() -> String:
 func _update_input() -> void:
 	var covered: bool = popup.is_open()
 	for sheet in _sheets.get_children():
-		covered = covered or (sheet as Control).visible
+		# Stage S47: a sheet on its way out covers nothing.
+		covered = covered or ((sheet as Control).visible and not sheet.is_queued_for_deletion())
 	board.input_enabled = not covered
 	if covered:
 		board.set_hover("")
@@ -3833,8 +3832,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			var shut := false
 			for i in range(_sheets.get_child_count() - 1, -1, -1):
 				var sheet: Sheet = _sheets.get_child(i)
-				if sheet.visible and sheet.closable:
-					sheet.close()
+				if sheet.visible and not sheet.is_queued_for_deletion():
+					# Stage S47: the sheet on top shuts, or shakes when it must be answered (Esc
+					# passed over the pledges' sheet and shut what was under it).
+					if sheet.closable:
+						sheet.close()
+					else:
+						sheet.nudge()
 					shut = true
 					break
 			if not shut and report.visible:
@@ -5718,9 +5722,7 @@ func _pledge_heading(event: Dictionary) -> void:
 func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 	if _opened_with.is_empty() and not renew:
 		return
-	if pledge_sheet != null and is_instance_valid(pledge_sheet):
-		pledge_sheet.queue_free()
-	pledge_sheet = null
+	_drop_pledge_sheet()  # stage S47
 	pledge_choice = null
 	if renew:
 		# A new term: the model's parameters set from the next month on, during the run. They
@@ -5749,6 +5751,17 @@ func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 	if started:
 		open_first_month()
 	Sound.play("month")
+
+
+## Stage S47: the pledges' sheet shut, then freed, and the board told it is uncovered. It was only
+## freed: it stayed shown until the frame ended, nothing told the board, and the board took no
+## click until some card was opened and shut (the owner's report from the browser build).
+func _drop_pledge_sheet() -> void:
+	if pledge_sheet != null and is_instance_valid(pledge_sheet):
+		pledge_sheet.close()
+		pledge_sheet.queue_free()
+	pledge_sheet = null
+	_update_input()
 
 
 ## Stage S33: the months to the election the pledges are judged at; in the month of an election,
