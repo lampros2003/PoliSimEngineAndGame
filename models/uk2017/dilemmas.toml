@@ -222,7 +222,7 @@ start = "(recession and unemployment_rate > 0.055) and bank_rescue_room"
 [[dilemma.bank_rescue.option]]
 name = "rescue"
 label = "Rescue it with public money"
-doc = "Subsidies double for six months, about £19bn in all, and the bank keeps lending. Voters dislike the rescue for two years"
+doc = "Subsidies double for six months, about £10bn in all, and the bank keeps lending. Voters dislike the rescue for two years"
 effect = { subsidies = "round({base} * select(bank_rescue_age < 6, 2.0, 1.0))", government_standing = "{base} - select(bank_rescue_age < 24, 0.02, 0.0)" }
 
 [[dilemma.bank_rescue.option]]
@@ -287,7 +287,7 @@ again_after = 36
 [[dilemma.energy_shock.option]]
 name = "cap"
 label = "Cap energy bills"
-doc = "Subsidies rise by half for six months, about £9bn. Inflation is half a point a year higher while it lasts"
+doc = "Subsidies rise by half for six months, about £5bn. Inflation is half a point a year higher while it lasts"
 months = 6
 effect = { subsidies = "round({base} * 1.5)", inflation = "{base} + 0.0004" }
 
@@ -407,7 +407,7 @@ again_after = 24
 [[dilemma.floods.option]]
 name = "defend"
 label = "Fund repairs and new defences"
-doc = "Public investment is 2% higher for a year, about £2.8bn. Voters in the north approve"
+doc = "Public investment is 2% higher for a year, about £2bn. Voters in the north approve"
 months = 12
 effect = { public_investment = "round({base} * 1.02)", government_standing = "{base} + select(type_region <= 2, 0.02, 0.0)" }
 
@@ -513,7 +513,7 @@ again_after = 36
 [[dilemma.gilt_crisis.option]]
 name = "budget"
 label = "An emergency budget"
-doc = "Plans are cut for two years. Public purchases are 4% lower and public investment 10% lower, about £20bn a year. Lenders calm down. Voters dislike the cuts while they last"
+doc = "Plans are cut for two years. Public purchases are 4% lower and public investment 10% lower, about £18bn a year. Lenders calm down. Voters dislike the cuts while they last"
 months = 24
 effect = { procurement = "round({base} * 0.96)", public_investment = "round({base} * 0.9)", government_standing = "{base} - 0.03" }
 

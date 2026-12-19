@@ -13,6 +13,9 @@ extends SceneTree
 ## card are photographed at 1366x768 ("q-<question>.png", "clock.png").
 ## Stage S43.4: the clock's card and the sheet of the vote on the deal show the whips' count, wing by
 ## wing and party by party, as the model counts it; its majority is the clock's and the sheet's.
+## Stage S43.8: the clock's card shows the partners' support too; the supply terms, the building
+## safety bill and the questions that come from the model's state (the NHS winter, rail strikes) are
+## put as the others are, and their sheets show the partners' support each answer moves.
 
 const Format := preload("res://scripts/format.gd")
 const Palette := preload("res://scripts/palette.gd")
@@ -106,7 +109,12 @@ func _initialize() -> void:
 			if not await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60.0):
 				return _fail("%s: the answers' figures did not come" % name)
 			await _settle()
+			# Stage S43.8: a sheet can measure a second time after it first settles (seen on a slow
+			# machine). The check waits for that, and reads both tables from the one measurement.
+			if not await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60.0):
+				return _fail("%s: the answers' figures did not come" % name)
 			var shown: Dictionary = main.answer_figures.shown
+			var judged: Dictionary = main.answer_figures.judged
 			# The figures the model states, as the sheet shows them.
 			var stated: Array = main._event_answers(name, options.size())
 			for column in stated:
@@ -132,7 +140,7 @@ func _initialize() -> void:
 			if main.dilemma_dialog.find_child("whatever", true, false) == null or str(main.answer_figures.whatever.get(main.politics.approval_word(), main.answer_figures.whatever.get("Approval", ""))) == "":
 				return _fail("%s: the sheet has no \"Regardless\" row with Approval" % name)
 			if answer == 1:
-				dominated.append_array(_dominated(name, options, main.answer_figures.judged, shown))
+				dominated.append_array(_dominated(name, options, judged, shown))
 				await _shot("q-" + name.trim_prefix("events_"))
 				var faults := await _fits(main.dilemma_dialog.card, name)
 				if not faults.is_empty():
@@ -316,7 +324,9 @@ func _clock_faults() -> String:
 	var want := PackedStringArray([
 		"Exit day " + main.fmt.month_name(int(main.game.latest("events_exit_month"))),
 		"Months to go " + Format.grouped(float(main.game.latest("events_months_left"))),
-		"Majority for the deal " + Format.signed(roundf(float(main.game.latest("events_majority_now"))), 0)])
+		"Majority for the deal " + Format.signed(roundf(float(main.game.latest("events_majority_now"))), 0),
+		# Stage S43.8: the partners' support, out of 100.
+		"Partners' support %d of 100" % roundi(float(main.game.latest("events_partner_trust")))])
 	if PackedStringArray(main.situation_figures_shown) != want:
 		return "the exit clock's card shows %s, the model has %s" % [main.situation_figures_shown, want]
 	# Stage S43.4: the whips' count under the figures, summing to the majority shown.

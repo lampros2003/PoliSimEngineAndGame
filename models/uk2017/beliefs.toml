@@ -544,7 +544,7 @@ value = 264186163
 
 [var.stance_state]
 label = "State or market"
-doc = "Clear moves of policy since 2024, net, positive toward the state, negative toward the market"
+doc = "Clear moves of policy since May 2017, net, positive toward the state, negative toward the market"
 type = "real"
 unit = "1"
 plain = true
@@ -553,7 +553,7 @@ expr = "1.0 * (basic_rate - stance_base_basic_rate) / stance_step_basic_rate + 0
 
 [var.stance_order]
 label = "Liberty or order"
-doc = "Clear moves of policy since 2024, net, positive toward order, negative toward liberty"
+doc = "Clear moves of policy since May 2017, net, positive toward order, negative toward liberty"
 type = "real"
 unit = "1"
 plain = true
@@ -562,7 +562,7 @@ expr = "0.5 * (trade_union_law - stance_base_trade_union_law) / stance_step_trad
 
 [var.stance_green]
 label = "Green"
-doc = "Clear moves of policy since 2024, net, positive greener, negative less green"
+doc = "Clear moves of policy since May 2017, net, positive greener, negative less green"
 type = "real"
 unit = "1"
 plain = true
@@ -571,7 +571,7 @@ expr = "0.3 * (spending_environment_housing - stance_base_spending_environment_h
 
 [var.stance_nation]
 label = "The nation"
-doc = "Clear moves of policy since 2024, net, positive toward the nation, negative toward the world"
+doc = "Clear moves of policy since May 2017, net, positive toward the nation, negative toward the world"
 type = "real"
 unit = "1"
 plain = true
@@ -585,7 +585,7 @@ unit = "1"
 value = 0.25
 
 [param.public_pay_2024]
-doc = "The public pay bill in 2024, a month"
+doc = "The public pay bill in May 2017, a month"
 type = "money"
 unit = "GBP/month"
 value = 15435166667
@@ -597,7 +597,7 @@ label = "Where the government stands"
 # (countryside -0.004 a penny above 2024, towns +0.001), cheaper buses (towns +0.01 a pound off
 # the cap), planning (each step liberal: towns +0.005, countryside -0.008), roads and railways
 # (towns +0.05, countryside +0.02 a unit). Judgements, nil at the 2024 settings
-doc = "What the belief groups, town and countryside think of where the government stands, and of fuel duty, bus fares, planning and roads and railways (judgements, nil at the 2024 settings)"
+doc = "What the belief groups, town and countryside think of where the government stands, and of fuel duty, bus fares, planning and roads and railways (judgements, nil at the May 2017 settings)"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -614,7 +614,7 @@ label = "What groups of work and place feel of their conditions"
 # (-0.1 a unit); everyone: strikes (-0.005 for each multiple of the 2024 level). Judgements, each
 # against 2024 and so nil in the base month; a fundamental like jobs and prices, not a reaction to
 # a decision
-doc = "What groups of work and place feel of their own conditions: pay and jobs, farm incomes, rents, house prices, congestion, energy bills and strikes, each against 2024 (judgements)"
+doc = "What groups of work and place feel of their own conditions: pay and jobs, farm incomes, rents, house prices, congestion, energy bills and strikes, each against 2017 (judgements)"
 type = "real"
 unit = "1"
 phase = "politics"

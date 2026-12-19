@@ -152,7 +152,7 @@ expr = "select(prev(industry_output) > 0.0, 1.0 + jobs_output_elasticity * (indu
 
 [var.industry_job_share]
 label = "Share of jobs"
-doc = "Each industry's share of workforce jobs: its 2024 share, moved each month by its output's growth against the other industries'"
+doc = "Each industry's share of workforce jobs: its 2017 share, moved each month by its output's growth against the other industries'"
 type = "real"
 unit = "1"
 phase = "accounts"

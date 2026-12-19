@@ -37,3 +37,7 @@ aim = "A close partnership"
 core = "Leave voters"
 core_icon = "group-leave"
 trust = [70, 70, 85]
+
+# Stage S43.8: the pledges on offer in June 2017, shaded to the Heartland's promises.
+[play.pledges]
+offered = ["waiting_list", "crime_incidents", "homes_built", "child_poverty_rate", "poverty_rate"]

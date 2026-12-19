@@ -44,11 +44,23 @@ What it holds (docs/S43-PLAN.md, section 3 and "S43.3, as built"):
   place (phased in from the end of the transition, or from exit with no deal), ends the net
   payments to the EU and lowers net migration from the EU. After exit one more question each way:
   talks on the future (with a deal) or talks to repair trade (without).
-- Eight questions of 2017 to 2019 that are not Brexit, each in its month.
+- Questions of 2017 to 2019 that are not Brexit, each in its month. Stage S43.8: the supply
+  arrangement after the election, one for each side (`side`); a building safety bill, put only
+  after the cladding question was answered with a review or a ban (`requires`).
+- Stage S43.8: questions that come from the model's state, not the calendar (`state`): an NHS
+  winter crisis when the waiting list is long in December to February, and rail strikes when
+  strike days run high with the railways in private hands and no limits on strikes. The party
+  conference each September is one too.
+- Stage S43.8: the partners' support, from 0 to 100 (`events_partner_trust`, 60 at the start).
+  The supply answers and the Brexit answers move it, and the sheet states by how much. It moves
+  the partners' room on the deal, so the majority each answer states counts it. Below a level the
+  situation "Partners' support strained" is on.
 - The situation "Exit day" is on while the country is a member: its card shows exit day, the
-  months left and the majority the deal would have now. Three more situations mark the endings.
+  months left, the majority the deal would have now and the partners' support. Three more
+  situations mark the endings.
 
 The model's own questions wait while two others are put in the month, as the 2025 deck has it.
+Stage S43.8: of those, the 2017 game keeps only the bank rescue, the floods and the gilt crisis.
 The sizes are judgements; tests/test_brexit.py holds what the deck does over many games.
 """
 
@@ -64,6 +76,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JUL_2017, AUG_2017, OCT_2017, DEC_2017 = 2, 3, 5, 7
 JAN_2018, FEB_2018, MAR_2018, MAY_2018, JUN_2018, JUL_2018, OCT_2018, NOV_2018 = 8, 9, 10, 12, 13, 14, 17, 18
 JAN_2019, MAR_2019, MAY_2019 = 20, 22, 24
+SEP_2020 = 40
 JUN_2020 = 37
 DEC_2020 = 43
 
@@ -174,7 +187,13 @@ PARAMS = [
     ("own_per_step", "real", 0.2, "The room less for each step your Brexit aim sits from the wing's place"),
     ("own_loyal", "real", 0.75, "The room more for your party's largest wing: its loyalists and ministers"),
     ("concession", "real", 0.6, "The room more for your party's wings once you promise MPs a vote on the next stage"),
-    ("partner_room", "real", 1.0, "How far from their place the parties that support the government still back the deal"),
+    ("partner_room", "real", 1.0, "How far from their place the parties that support the government still back the deal, at a support of 60"),
+    # Stage S43.8: the partners' support for the government, set by the terms of supply and moved by Brexit.
+    ("partner_start", "real", 60.0, "The support of the parties that keep the government in office before the terms of supply are settled, 0 to 100"),
+    ("partner_per_point", "real", 0.02, "The room more for the parties that support the government for each point of their support over 60 (less under it)"),
+    ("partner_strained", "real", 35.0, "The support under which the parties that keep the government in office are strained"),
+    # Stage S43.8: when the questions that come from the state of the country are put.
+    ("strike_line", "real", 1.3, "Days lost to strikes, against 2017's, above which rail workers strike"),
     ("rival_room", "real", 0.5, "How far from their place the main opposition's wings still back the deal"),
     ("rival_most", "real", 0.1, "The most of each of the main opposition's wings who vote with the government"),
     ("other_room", "real", 0.25, "How far from their place the other opposition parties still back the deal"),
@@ -203,13 +222,14 @@ PARAMS = [
 ]
 
 
-def O(name, label, doc, effect=None, months=None, party=0.0, capital=0.0, move=None, chance=None, stated=None):
+def O(name, label, doc, effect=None, months=None, party=0.0, capital=0.0, move=None, chance=None, stated=None, partner=0.0):
     """One answer. `effect` maps an element to a formula ({base}, {age} of its question); `party`
     and `capital` are figures or formulas; `move` how far it moves the deal's place (a number, or
     "toward" for a step to the party's own line); `chance` the odds the Commons then votes the
-    government down; `stated` more columns: {kind: formula}."""
+    government down; `stated` more columns: {kind: formula}; `partner` (stage S43.8) how far it
+    moves the support of the parties that keep the government in office (0 to 100)."""
     return {"name": name, "label": label, "doc": doc, "effect": effect or {}, "months": months, "party": party,
-            "capital": capital, "move": move, "chance": chance, "stated": stated or {}}
+            "capital": capital, "move": move, "chance": chance, "stated": stated or {}, "partner": partner}
 
 
 def side(con, lab) -> str:
@@ -272,6 +292,33 @@ NOT_DECIDED = "not (events_crossroads_choice >= 4 or events_deadline_choice == 4
 # `month`: the month it is put (from May 2017); `start`: a condition of its own in place of a
 # date; `brexit`: a round of the talks (it sets events_talks_stage to `stage`).
 QUESTIONS = [
+    # Stage S43.8: the terms of supply, put on election night to a government short of a majority (the
+    # Conservatives' with the DUP, Labour's with the Liberal Democrats and the SNP). The answer sets the
+    # partners' support (events_partner_trust), which the Brexit questions then move.
+    {"name": "supply_dup", "month": JUL_2017, "side": 1,
+     "label": "Terms of supply with the DUP",
+     "doc": "You are short of a majority. The DUP's ten MPs will keep you in office in votes of confidence and on the Budget, at a price. They want money for Northern Ireland",
+     "plate": {"icon": "handshake", "tone": "blue", "beside": ["parliament", "parliament"]},
+     "options": [
+         O("billion", "£1bn for Northern Ireland", "Subsidies are 2.6% higher for two years, about £0.5bn a year. The DUP back you firmly. Voters in Scotland and Wales think less of the government for a year",
+           {"subsidies": "round({base} * select({age} < 24, 1.026, 1.0))",
+            "government_standing": standing(12, other="select(type_region == 9 or type_region == 10, -0.01, 0.0)")}, partner=20.0),
+         O("half", "£0.5bn, and a review in a year", "Subsidies are 1.3% higher for two years, about £0.25bn a year. The DUP back you, with less warmth",
+           {"subsidies": "round({base} * select({age} < 24, 1.013, 1.0))"}, capital=3.0),
+         O("none", "Vote by vote, no deal", "Nothing is spent. The whips must win the DUP over on every vote",
+           capital=6.0, partner=-25.0)]},
+    {"name": "supply_partners", "month": JUL_2017, "side": 0,
+     "label": "Terms of supply with your partners",
+     "doc": "You are short of a majority. The Liberal Democrats and the SNP will keep you in office in votes of confidence and on the Budget, at a price. The Liberal Democrats want a public vote on the final Brexit deal; the SNP want money for Scotland",
+     "plate": {"icon": "handshake", "tone": "blue", "beside": ["parliament", "parliament"]},
+     "options": [
+         O("scotland", "£1bn for Scotland", "Subsidies are 2.6% higher for two years, about £0.5bn a year. Voters in Scotland approve for a year. Voters in England's north think less of the government",
+           {"subsidies": "round({base} * select({age} < 24, 1.026, 1.0))",
+            "government_standing": standing(12, other="select(type_region == 10, 0.02, select(type_region <= 2, -0.005, 0.0))")}, partner=15.0),
+         O("vote", "Promise a public vote on the final deal", "Remain voters approve for a year; Leave voters are angry",
+           {"government_standing": standing(12, leave=-0.015, remain=0.01)}, capital=4.0, party=wing((0.0, 0.0, 0.0), (4.0, 6.0, -10.0)), partner=20.0),
+         O("none", "Vote by vote, no deal", "Nothing is spent. The whips must win your partners over on every vote",
+           capital=6.0, partner=-25.0)]},
     {"name": "talks_open", "brexit": True, "month": JUL_2017, "stage": 1,
      "label": "Brexit talks: the order of business",
      "doc": "Talks on leaving the EU have begun. The EU's chief negotiator wants the money, citizens' rights and the Irish border settled before any talk of trade. Your back benchers want trade on the table from the start",
@@ -288,7 +335,7 @@ QUESTIONS = [
      "doc": "Since the tower block fire in west London in June, tests have found cladding that fails safety checks on many tall blocks of flats. Councils, housing associations and owners ask who will pay to take it down",
      "plate": {"icon": "homes", "tone": "brick", "beside": ["housing", "housing"]},
      "options": [
-         O("pay", "Pay for social housing blocks", "Public investment is 0.3% higher for two years, about £0.4bn a year. Renters think better of the government for a year",
+         O("pay", "Pay for social housing blocks", "Public investment is 0.3% higher for two years, about £0.3bn a year. Renters think better of the government for a year",
            {"public_investment": "round({base} * select({age} < 24, 1.003, 1.0))",
             "government_standing": standing(12, other="0.01 * group_member[group: renters]")}, capital=4.0),
          O("owners", "Make the owners pay", "Nothing is spent. Owners pass costs to leaseholders. Renters and voters in the cities think less of the government for a year",
@@ -316,18 +363,18 @@ QUESTIONS = [
      "options": [
          O("all", "Agree all three", "Talks on trade can begin. Business confidence rises for a year. The DUP will not back a deal with the guarantee unless it is bought",
            {"business_confidence_target": "{base} + select({age} < 12, 3.0, 0.0)",
-            "government_standing": standing(12, leave=-0.01, remain=0.005)}, move=-0.5, party=wing((2.0, 0.0, -6.0), (0.0, 3.0, -4.0))),
+            "government_standing": standing(12, leave=-0.01, remain=0.005)}, move=-0.5, party=wing((2.0, 0.0, -6.0), (0.0, 3.0, -4.0)), partner=side(-25.0, 5.0)),
          O("no_border", "Agree the money, not the guarantee", "The talks drag on into the new year",
-           {"business_confidence_target": "{base} - select({age} < 6, 1.0, 0.0)"}, capital=8.0),
+           {"business_confidence_target": "{base} - select({age} < 6, 1.0, 0.0)"}, capital=8.0, partner=side(5.0, -5.0)),
          O("refuse", "Refuse to pay", "The talks stall. Business confidence falls for a year. Leave voters approve; Remain voters do not",
            {"business_confidence_target": "{base} - select({age} < 12, 4.0, 0.0)",
-            "government_standing": standing(12, leave=0.01, remain=-0.01)}, move=0.5, capital=4.0, party=wing((-6.0, 0.0, 4.0), (-3.0, -6.0, 2.0)))]},
+            "government_standing": standing(12, leave=0.01, remain=-0.01)}, move=0.5, capital=4.0, party=wing((-6.0, 0.0, 4.0), (-3.0, -6.0, 2.0)), partner=side(0.0, -15.0))]},
     {"name": "contractor", "month": JAN_2018,
      "label": "A contractor collapses",
      "doc": "One of the largest firms that builds and runs public services has gone into liquidation. Its staff work in schools, prisons, hospitals and on the railways. Its debts are larger than anyone said",
      "plate": {"icon": "foundry", "tone": "brick", "beside": ["jobs", "jobs"]},
      "options": [
-         O("keep", "Pay to keep its contracts running", "Public purchases are 0.3% higher for six months, about £0.5bn. Services carry on",
+         O("keep", "Pay to keep its contracts running", "Public purchases are 0.3% higher for six months, about £0.6bn a year. Services carry on",
            {"procurement": "round({base} * select({age} < 6, 1.003, 1.0))"}, capital=4.0),
          O("in_house", "Bring its services in house", "Public pay is 0.2% higher for good, about £0.4bn a year. Business confidence falls for six months. A fight with the Treasury",
            {"public_pay": "round({base} * 1.002)", "business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"},
@@ -348,48 +395,38 @@ QUESTIONS = [
          O("none", "No transition", "Trade barriers start on exit day. Business investment is 1% lower for good. Leave voters approve",
            {"business_investment": "round({base} * 0.99)", "business_confidence_target": "{base} - select({age} < 12, 5.0, 0.0)",
             "government_standing": standing(12, leave=0.015, remain=-0.01)}, move=0.5, party=wing((-6.0, -2.0, 4.0), (-4.0, -6.0, 2.0)))]},
-    {"name": "nerve_agent", "month": MAR_2018,
-     "label": "A nerve agent attack",
-     "doc": "A former Russian intelligence officer and his daughter were poisoned with a nerve agent in an English city. Your security advisers say the Russian state is responsible",
-     "plate": {"icon": "defence", "tone": "brick", "beside": ["police", "police"]},
-     "options": [
-         O("expel", "Expel diplomats and impose sanctions", "Exports are 0.1% lower for a year. Patriots think better of the government for six months",
-           {"exports": "round({base} * select({age} < 12, 0.999, 1.0))",
-            "government_standing": standing(6, other="0.015 * group_member[group: patriots]")}, capital=5.0),
-         O("allies", "Act with allies, step by step", "A joint statement and a few measures. Patriots think a little better of the government",
-           {"government_standing": standing(6, other="0.005 * group_member[group: patriots]")}, capital=2.0),
-         O("wait", "Wait for proof", "Nothing is done for now. Patriots think less of the government for six months",
-           {"government_standing": standing(6, other="-0.015 * group_member[group: patriots]")}, party=-5.0)]},
     {"name": "nhs_birthday", "month": MAY_2018,
      "label": "The NHS at 70",
      "doc": "The NHS turns 70 in July. Its leaders ask for a funding settlement for the next five years. Health economists say it needs about 3.3% a year more to stand still, and 4% to improve. Growth alone will not pay for it",
      "plate": {"icon": "hospital", "tone": "blue", "beside": ["money-stack", "money-stack"]},
      "options": [
-         O("full", "3.4% a year for five years", "Public purchases are 2% higher for good, about £4.6bn a year. Hospitals treat 4% more patients",
+         O("full", "3.4% a year for five years", "Public purchases are 2% higher for good, about £4.2bn a year. Hospitals treat 4% more patients",
            {"procurement": "round({base} * 1.02)", "treatments": "{base} * 1.04"}, party=side(-3.0, 5.0)),
-         O("smaller", "2% a year", "Public purchases are 1% higher for good, about £2.3bn a year. Hospitals treat 2% more patients",
+         O("smaller", "2% a year", "Public purchases are 1% higher for good, about £2.1bn a year. Hospitals treat 2% more patients",
            {"procurement": "round({base} * 1.01)", "treatments": "{base} * 1.02"}),
          O("none", "No new settlement", "Nothing is spent. Voters of 65 and over think less of the government for a year",
            {"government_standing": standing(12, other="select(type_age == 4, -0.02, 0.0)")}, party=side(2.0, -8.0))]},
-    {"name": "runway", "month": JUN_2018,
-     "label": "A third runway at Heathrow",
-     "doc": "The Commons votes this month on a new runway at Heathrow. Business and the unions back it. MPs under the flight path and environmental groups oppose it",
-     "plate": {"icon": "transport", "tone": "ink", "beside": ["emissions", "jobs"]},
+    # Stage S43.8: the building safety review reports a year after the fire; what was said about
+    # cladding last summer shapes what renters expect now.
+    {"name": "building_safety", "month": JUN_2018, "requires": "events_cladding_choice > 0",
+     "label": "Building safety: the review reports",
+     "doc": "The review of building rules after the tower block fire has reported. It finds the system broken. Campaigners and leaseholders want flammable cladding banned and taken off every tall block",
+     "plate": {"icon": "homes", "tone": "blue", "beside": ["law", "law"]},
      "options": [
-         O("back", "Back it", "Business investment is 0.3% higher for good. Emissions per pound fall 0.05% a year less. Environmentalists think less of the government",
-           {"business_investment": "round({base} * 1.003)", "emission_intensity": "{base} * 1.0005",
-            "government_standing": standing(12, other="-0.015 * group_member[group: environmentalists]")}, capital=3.0),
-         O("delay", "Delay for more study", "Business confidence falls for six months",
-           {"business_confidence_target": "{base} - select({age} < 6, 1.0, 0.0)"}),
-         O("drop", "Drop it", "Business confidence falls for a year. Environmentalists think better of the government",
-           {"business_confidence_target": "{base} - select({age} < 12, 3.0, 0.0)",
-            "government_standing": standing(12, other="0.01 * group_member[group: environmentalists]")}, party=-3.0)]},
+         O("ban_fund", "Ban it, and pay for private blocks", "Public investment is 0.4% higher for two years, about £0.4bn a year. Renters think better of the government for a year",
+           {"public_investment": "round({base} * select({age} < 24, 1.004, 1.0))",
+            "government_standing": standing(12, other="0.01 * group_member[group: renters]")}, capital=4.0),
+         O("ban", "Ban it on new buildings", "Nothing is spent. Leaseholders in older blocks still pay. Renters think a little less of the government",
+           {"government_standing": standing(12, other="-0.005 * group_member[group: renters]")}, capital=2.0),
+         O("guidance", "Leave it to industry guidance", "Nothing is spent. Renters think less of the government for a year, more so if owners were told to pay last summer",
+           {"government_standing": standing(12, other="0.0 - (0.01 + select(events_cladding_choice == 2, 0.01, 0.0)) * group_member[group: renters]")},
+           party=side(2.0, -8.0))]},
     {"name": "budget_2018", "month": OCT_2018,
      "label": "The Budget: an end to austerity?",
      "doc": "The Chancellor's Budget is this month. Borrowing has come in lower than forecast. The party wants to tell voters the years of cuts are over",
      "plate": {"icon": "balance", "tone": "blue", "beside": ["money-stack", "money-stack"]},
      "options": [
-         O("services", "Spend more on services", "Public purchases are 1% higher for two years, about £2.4bn a year",
+         O("services", "Spend more on services", "Public purchases are 1% higher for two years, about £2.2bn a year",
            {"procurement": "round({base} * select({age} < 24, 1.01, 1.0))"}, party=side(4.0, 8.0)),
          O("tax", "Cut taxes for middle earners", "Receipts are 1% lower for two years, about £1bn a year. Voters on middle incomes think better of the government",
            {"other_receipts": "round({base} * select({age} < 24, 0.99, 1.0))",
@@ -405,7 +442,7 @@ QUESTIONS = [
          O("reopen", "Reopen the talks", "The text moves toward your party's line. The vote waits until February",
            {"business_confidence_target": "{base} - select({age} < 6, 3.0, 0.0)"}, move="toward", capital=10.0, party=4.0),
          O("say", "Sign it, and promise MPs a say on the future", "Your own MPs give the text more room in the vote",
-           capital=12.0)]},
+           capital=12.0, partner=side(0.0, 10.0))]},
     # The Commons votes on the deal: put in the month the timetable says (events_vote_due).
     {"name": "deal_vote", "brexit": True, "start": "events_brexit_stage == 0 and events_month + 1 == events_vote_due_next and events_month + 1 < events_exit_next and events_talks_stage >= 5 and events_talks_stage < 6", "again": 1,
      "label": "The Commons votes on the deal",
@@ -414,8 +451,8 @@ QUESTIONS = [
      "options": [
          O("now", "Put it to the vote", "The Commons votes as the whips count it", capital=3.0),
          O("partner", "Buy your partners' votes", "£1bn for the nations your partners speak for. Voters there approve",
-           {"subsidies": "round({base} * select({age} < 24, 1.02, 1.0))",
-            "government_standing": standing(12, other=f"select({CON}, select(type_region == 11, 0.05, 0.0), select(type_region == 10, 0.03, 0.0))")}, capital=5.0, party=3.0),
+           {"subsidies": "round({base} * select({age} < 24, 1.026, 1.0))",
+            "government_standing": standing(12, other=f"select({CON}, select(type_region == 11, 0.05, 0.0), select(type_region == 10, 0.03, 0.0))")}, capital=5.0, party=3.0, partner=20.0),
          O("say", "Promise MPs a say", "Your own MPs give the text more room. They will hold you to it",
            capital=12.0, party=-3.0),
          O("delay", "Delay the vote", "The vote comes in two months, if exit day is not first",
@@ -431,15 +468,15 @@ QUESTIONS = [
          O("again", "Vote again", "The text moves toward your line",
            move=0.25, capital=6.0, party=-4.0, chance=confidence(0.5), stated={"exit": moves_exit("again")}),
          O("time", "Ask for more time", "Leave voters are angry",
-           {"government_standing": standing(12, leave=-0.025)}, capital=8.0, party=wing((-4.0, -10.0, -16.0), (-2.0, 0.0, -8.0)), chance=confidence(0.6),
+           {"government_standing": standing(12, leave=-0.025)}, capital=8.0, party=wing((-4.0, -10.0, -16.0), (-2.0, 0.0, -8.0)), chance=confidence(0.6), partner=side(-5.0, 10.0),
            stated={"exit": moves_exit("time")}),
          O("election", "Call an election", "The new Commons votes on the deal",
            capital=10.0, party=side(8.0, 5.0), stated={"exit": moves_exit("election")}),
          O("no_deal", "Leave with no deal", "Remain voters are angry",
            {"business_confidence_target": "{base} - select({age} < 12, 8.0, 0.0)",
-            "government_standing": standing(12, leave=0.01, remain=-0.03)}, capital=3.0, party=wing((-20.0, 4.0, 14.0), (-16.0, -24.0, -4.0)), chance=confidence(0.65)),
+            "government_standing": standing(12, leave=0.01, remain=-0.03)}, capital=3.0, party=wing((-20.0, 4.0, 14.0), (-16.0, -24.0, -4.0)), chance=confidence(0.65), partner=side(5.0, -30.0)),
          O("referendum", "Second referendum", "If Leave wins, the deal stands",
-           {"government_standing": standing(12, leave=-0.03, remain=0.02)}, capital=20.0, party=wing((-14.0, -30.0, -40.0), (-10.0, 0.0, -24.0)), chance=confidence(side(0.7, 0.4)),
+           {"government_standing": standing(12, leave=-0.03, remain=0.02)}, capital=20.0, party=wing((-14.0, -30.0, -40.0), (-10.0, 0.0, -24.0)), chance=confidence(side(0.7, 0.4)), partner=side(-20.0, 20.0),
            stated={"exit": moves_exit("referendum"), "remain": "events_remain_odds"})]},
     # The month before exit day with no vote held in time: the same choices but a referendum.
     {"name": "deadline", "brexit": True, "turn": True, "again": 1,
@@ -453,13 +490,13 @@ QUESTIONS = [
          O("again", "Put it to a vote", "The text moves toward your line",
            move=0.25, capital=6.0, party=-4.0, chance=confidence(0.35), stated={"exit": moves_exit("again")}),
          O("time", "Ask for more time", "Leave voters are angry",
-           {"government_standing": standing(12, leave=-0.025)}, capital=8.0, party=wing((-4.0, -10.0, -16.0), (-2.0, 0.0, -8.0)), chance=confidence(0.45),
+           {"government_standing": standing(12, leave=-0.025)}, capital=8.0, party=wing((-4.0, -10.0, -16.0), (-2.0, 0.0, -8.0)), chance=confidence(0.45), partner=side(-5.0, 10.0),
            stated={"exit": moves_exit("time")}),
          O("election", "Call an election", "The new Commons votes on the deal",
            capital=10.0, party=side(8.0, 5.0), stated={"exit": moves_exit("election")}),
          O("no_deal", "Leave with no deal", "Remain voters are angry",
            {"business_confidence_target": "{base} - select({age} < 12, 8.0, 0.0)",
-            "government_standing": standing(12, leave=0.01, remain=-0.03)}, capital=3.0, party=wing((-20.0, 4.0, 14.0), (-16.0, -24.0, -4.0)), chance=confidence(0.55))]},
+            "government_standing": standing(12, leave=0.01, remain=-0.03)}, capital=3.0, party=wing((-20.0, 4.0, 14.0), (-16.0, -24.0, -4.0)), chance=confidence(0.55), partner=side(5.0, -30.0))]},
     # After exit.
     {"name": "future_talks", "brexit": True, "start": "events_brexit_stage == 1 and events_month + 1 == events_exit_month + 4",
      "label": "Brexit: talks on the future",
@@ -479,7 +516,7 @@ QUESTIONS = [
      "doc": "Three months after leaving with no deal, lorries queue at the ports and trade with the EU is down. The EU will talk, if the country pays what it owes and keeps the Irish border open",
      "plate": {"icon": "trade-barriers", "tone": "brick", "beside": ["exports", "exports"]},
      "options": [
-         O("deal", "Pay and seek a basic deal", "Barriers fall by a quarter. Subsidies are 4% higher for two years, about £1.3bn a year. Business confidence rises for a year. Leave voters feel let down",
+         O("deal", "Pay and seek a basic deal", "Barriers fall by a quarter. Subsidies are 4% higher for two years, about £0.8bn a year. Business confidence rises for a year. Leave voters feel let down",
            {"subsidies": "round({base} * select({age} < 24, 1.04, 1.0))",
             "business_confidence_target": "{base} + select({age} < 12, 4.0, 0.0)",
             "government_standing": standing(12, leave=-0.02)}, move=-1.0, capital=8.0),
@@ -501,7 +538,9 @@ QUESTIONS = [
          O("end", "End it in December", "Barriers start in January. Business confidence falls for six months. Leave voters approve",
            {"government_standing": standing(12, leave=0.01),
             "business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=wing((-2.0, 4.0, 8.0), (-2.0, -4.0, 4.0)))]},
-    {"name": "conference", "start": f"mod(events_month + 1, 12) == 4 and not events_talks_busy and months_to_election > 2", "again": 11,
+    {"name": "conference", "state": True, "again": 11,
+     # Stage S43.8: from September 2020 the conference comes whatever the talks, and it waits for room.
+     "start": f"mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= {SEP_2020}) and months_to_election > 2",
      "label": "The party conference",
      "doc": "The party meets for its conference this month. Your speech closes it",
      "plate": {"icon": "podium", "tone": "blue", "beside": ["group-trade-unionists", "people"]},
@@ -510,6 +549,36 @@ QUESTIONS = [
            {"government_standing": standing(6, other="select(type_quintile >= 2 and type_quintile <= 3, -0.01, 0.0)")}, party=10.0),
          O("country", "A speech to the country", "The hall is cool. Voters think a little better of the government for six months",
            {"government_standing": standing(6, other="0.008")}, party=-6.0)]},
+    # Stage S43.8: questions that come from the state of the country, not from a date. Each waits for
+    # room in the month (`state`), as the model's own do.
+    {"name": "winter", "state": True, "again": 24,
+     "start": "events_month + 1 <= 45 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > events_winter_list",
+     "label": "A winter crisis in the NHS",
+     "doc": "Flu and cold weather fill the hospitals. Ambulances queue outside A&E and patients wait on trolleys in corridors. NHS England asks what it should do with planned operations",
+     "plate": {"icon": "hospital", "tone": "brick", "beside": ["snowflake", "snowflake"]},
+     "options": [
+         O("fund", "Emergency money for the winter", "Public purchases are 1% higher for six months, about £2.1bn a year. Hospitals treat 4% more patients while it lasts",
+           {"procurement": "round({base} * select({age} < 6, 1.01, 1.0))", "treatments": "{base} * select({age} < 6, 1.04, 1.0)"}, capital=3.0),
+         O("postpone", "Put off planned operations", "Nothing is spent. Hospitals treat 6% fewer patients for two months and the list grows. Voters of 65 and over think less of the government for six months",
+           {"treatments": "{base} * select({age} < 2, 0.94, 1.0)",
+            "government_standing": standing(6, other="select(type_age == 4, -0.02, 0.0)")}, party=side(3.0, -3.0)),
+         O("private", "Buy operations from private hospitals", "Public purchases are 0.5% higher for a year, about £1bn. Hospitals treat 2% more patients while it lasts",
+           {"procurement": "round({base} * select({age} < 12, 1.005, 1.0))", "treatments": "{base} * select({age} < 12, 1.02, 1.0)"},
+           party=side(2.0, -6.0))]},
+    {"name": "rail_strikes", "state": True,
+     "start": "strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0",
+     "label": "Rail strikes",
+     "doc": "Rail workers strike over plans to run trains without a guard, and over pay that has fallen behind prices. Commuters into London and the big cities face months of cancelled trains",
+     "plate": {"icon": "train", "tone": "brick", "beside": ["strikes", "strikes"]},
+     "options": [
+         O("operators", "Back the train companies", "Nothing is spent. Strikes go on for six months. Commuters in London and the South East think less of the government",
+           {"government_standing": standing(6, other="select(type_region == 6 or type_region == 7, -0.015, 0.0)")}, party=side(3.0, -8.0)),
+         O("guards", "Keep a guard on every train", "Subsidies are 2% higher for two years, about £0.4bn a year. The strikes end: days lost to strikes are a fifth lower for a year. Trade unionists think better of the government",
+           {"subsidies": "round({base} * select({age} < 24, 1.02, 1.0))", "strike_days_target": "{base} * select({age} < 12, 0.8, 1.0)",
+            "government_standing": standing(12, other="0.01 * group_member[group: trade_unionists]")}, capital=4.0, party=side(-4.0, 4.0)),
+         O("service", "A law for a minimum service in strikes", "A third of trains must run in a strike. Days lost to strikes are a fifth lower for good. Trade unionists are angry for a year",
+           {"strike_days_target": "{base} * 0.8",
+            "government_standing": standing(12, other="-0.02 * group_member[group: trade_unionists]")}, capital=8.0, party=side(4.0, -12.0))]},
     {"name": "net_zero", "month": MAY_2019,
      "label": "A net zero target",
      "doc": "The government's climate advisers recommend a legal target of net zero emissions by 2050. School pupils have been striking for the climate on Fridays",
@@ -529,6 +598,11 @@ QUESTIONS = [
 # The model's own questions that do not fit 2017 to 2019 (docs/S43-PLAN.md, 6.1): no fuel protests in
 # the period, and the jump in energy prices came in 2021 (stage S43.9 dates it).
 OFF = ["fuel_protest", "energy_shock"]
+# Stage S43.8: and the model's questions that are 2025's, or come in this deck in the period's own
+# words (the NHS in winter, strikes), or would crowd the term past its pace (at most 26 questions).
+# The model keeps three that can come in any years: a bank in trouble, floods, lenders refusing debt.
+OFF += ["pay_claim", "nhs_winter", "steelworks", "investor", "water_company", "defence_summit", "prisons_full",
+        "universities", "net_zero_warning", "small_boats"]
 
 HEAD = '''# Brexit and the questions of 2017 to 2019 (stage S43.3). GENERATED by tools/uk/brexit.py; do not edit.
 #
@@ -542,7 +616,7 @@ def number(x: float) -> str:
     return repr(float(x) + 0.0) if x != 0 else "0.0"
 
 
-def share(dp: str, st: str, paid: str = "false", conc: str = "0.0") -> str:
+def share(dp: str, st: str, paid: str = "false", conc: str = "0.0", trust: str = "events_partner_trust") -> str:
     """Stage S43.4: the share of each wing or party (over events_whip) that backs the deal with the
     text at `dp`, the party's standing `st`, the partners paid or not, and `conc` of the
     concession made (0 or 1). Your party's wings judge the text and your Brexit aim; the parties
@@ -551,7 +625,8 @@ def share(dp: str, st: str, paid: str = "false", conc: str = "0.0") -> str:
     room = (f"select(events_whip_role == 0, events_own_room + events_own_per_point * (({st}) + events_whip_trust - 60.0)"
             f" - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main"
             f" + events_concession * ({conc}),"
-            " select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room)))")
+            f" select(events_whip_role == 1, events_partner_room + events_partner_per_point * (({trust}) - 60.0),"
+            " select(events_whip_role == 2, events_rival_room, events_other_room)))")
     judged = f"clamp(0.5 + ({room} - abs(({dp}) - events_whip_place)) / events_ramp, 0.0, 1.0)"
     judged = f"select(events_whip_role == 2, min({judged}, events_rival_most), {judged})"
     # The DUP will not back a text with the guarantee, unless bought; partners bought back it whole.
@@ -559,9 +634,9 @@ def share(dp: str, st: str, paid: str = "false", conc: str = "0.0") -> str:
     return f"select(events_whip_role == 1 and ({paid}), 1.0, {judged})"
 
 
-def majority(dp: str, st: str, paid: str = "false", conc: str = "0.0") -> str:
+def majority(dp: str, st: str, paid: str = "false", conc: str = "0.0", trust: str = "events_partner_trust") -> str:
     """The Commons majority for the deal (ayes less noes): each wing's and party's ayes, whole, summed."""
-    return f"(2.0 * sum(round(events_whip_seats * {share(dp, st, paid, conc)}), events_whip) - events_total_seats)"
+    return f"(2.0 * sum(round(events_whip_seats * {share(dp, st, paid, conc, trust)}), events_whip) - events_total_seats)"
 
 
 def chain(cases: list[str], var: str, default: str = "0.0") -> str:
@@ -660,6 +735,8 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="Net payments to the EU a month, about £9bn a year (2017 prices): they end at exit")
     add("param", "events_eu_migration", type="real", unit="person/year", value=80000.0,
         doc="How much lower net migration from the EU is once free movement ends (about 100,000 a year came in the year to June 2017)")
+    add("param", "events_winter_list", type="int", unit="person", value=4100000,
+        doc="The NHS waiting list above which a winter brings a crisis: 4.1 million (it was about 4 million in mid-2017)")
     add("param", "events_settlement", type="money", unit="GBP/month", value=200000000,
         doc="The rest of the settlement with the EU paid each month after a deal's transition, about £2.4bn a year: with the payments in the transition about £35bn in all")
 
@@ -752,9 +829,11 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_firm_others", "int", " + ".join(firm) or "0", doc="How many scandals and challenges to your leadership are put next month (they wait for nothing)")
 
     # ------------------------------------------------------------------ each question
-    party_terms, capital_terms = [], []
+    party_terms, capital_terms, partner_terms = [], [], []
     dilemmas = []
     brexit_starts = []
+    state_starts: list[str] = []
+    state_before = "0"
     for i, q in enumerate(QUESTIONS, 1):
         n = f"events_{q['name']}"
         opts = q["options"]
@@ -763,7 +842,11 @@ def write(out_dir: Path) -> tuple[str, str]:
         again = q.get("again")
         guard_force = f"not {n}_open and ({n}_choice == 0 or {n}_age + 1 >= {again or 1})"
         guard_open = guard_force if again is not None else f"not {n}_open and {n}_choice == 0"
-        if q.get("start"):
+        if q.get("state"):
+            # Stage S43.8: a question from the state of the country waits for room, as the model's own do:
+            # none while two others are put next month, counting the questions of this kind before it.
+            when = f"({q['start']}) and events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < 2"
+        elif q.get("start"):
             when = q["start"]
         elif q.get("brexit"):
             when = f"events_month + 1 == {q['month']} and events_brexit_stage == 0"
@@ -771,11 +854,18 @@ def write(out_dir: Path) -> tuple[str, str]:
             # A question of the years waits a month or two while two others are put.
             when = (f"events_month + 1 >= {q['month']} and events_month + 1 <= {q['month'] + 2}"
                     f" and events_firm_others + events_brexit_opening < 2")
+        if "side" in q:  # Stage S43.8: a question for one side only
+            when = f"player_bloc == {q['side']} and ({when})"
+        if q.get("requires"):
+            when = f"({q['requires']}) and ({when})"
         var(f"{n}_starts", "bool",
             f"select(events_force > 0, events_force == {i} and {guard_force}, player_governs and ({when}) and {guard_open})",
             doc="Whether the question is put next month")
         if q.get("brexit"):
             brexit_starts.append(f"select({n}_starts, 1, 0)")
+        if q.get("state"):
+            state_starts.append(f"select({n}_starts, 1, 0)")
+            state_before = " + ".join(state_starts)
         now = f"{n}_age == 0"
 
         def stated(kind: str, label: str, values: list[str], plain=True, unit="1"):
@@ -799,6 +889,10 @@ def write(out_dir: Path) -> tuple[str, str]:
         if any(o["capital"] for o in opts):
             stated("capital", "Political capital", [num(-o["capital"]) if not isinstance(o["capital"], str) else f"0.0 - {o['capital']}" for o in opts])
             capital_terms.append(f"{n}_capital_done")
+        # Stage S43.8: how far each answer moves the support of the parties that keep you in office.
+        if any(num(o["partner"]) != "0.0" for o in opts):
+            stated("partner", "Partners", [f"round({num(o['partner'])})" for o in opts])
+            partner_terms.append(f"{n}_partner_done")
         # The majority the deal would have in the Commons after the answer (for the vote itself: the
         # majority it gets, or nothing for a delay).
         if q["name"] == "deal_vote":
@@ -814,7 +908,8 @@ def write(out_dir: Path) -> tuple[str, str]:
                     votes.append("0.0")
                     continue
                 conc = "1.0" if (q["name"] == "final_text" and o["name"] == "say") else "0.0"
-                votes.append(majority(moved(q, o), f"party_standing_new + {parties[k]}", conc=conc))
+                votes.append(majority(moved(q, o), f"party_standing_new + {parties[k]}", conc=conc,
+                                      trust=f"clamp(events_partner_trust + {num(o['partner'])}, 0.0, 100.0)"))
             stated("majority", "Majority for the deal", votes, unit="seat")
         # After exit: the barriers to trade with the EU each answer leads to, once phased in.
         if q["name"] in ("future_talks", "repair_talks"):
@@ -864,6 +959,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         dilemmas += dilemma
 
     var("events_brexit_opening", "int", " + ".join(brexit_starts) or "0", doc="How many Brexit questions are put next month")
+    var("events_state_opening", "int", " + ".join(state_starts) or "0", doc="How many questions from the state of the country are put next month")
 
     # ------------------------------------------------------------------ the vote and the timetable
     lines.append("# ---------------------------------------------------------------- the vote and the timetable\n")
@@ -913,7 +1009,7 @@ def write(out_dir: Path) -> tuple[str, str]:
           doc="Where the agreed text sits on the line from 0 (stay in the single market and customs union) to 4 (leave with no deal)")
     var("events_talks_busy", "bool", "events_brexit_stage == 0 and events_talks_stage >= 1",
         doc="Whether the Brexit talks are under way: the model's own questions wait until they end")
-    state("events_mine_last", "int", 0, "events_brexit_opening + events_dated_opening",
+    state("events_mine_last", "int", 0, "events_brexit_opening + events_dated_opening + events_state_opening",
           doc="How many of this deck's questions were put last month")
     state("events_defeats", "int", 0, "select(election_now, 0, events_defeats + select(events_lost_now, 1, 0))", doc="How many times this Parliament has voted the deal down")
     # When the deal is next put to the vote: January (February after reopening the talks) for the
@@ -1036,6 +1132,16 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_capital_now", "real", " + ".join(capital_terms) or "0.0",
         doc="What the answers given this month added to the political capital earned (a cost is below nought)", plain=True)
     var("events_force_unused", "int", "events_force", doc="The force switch, read so that it is in every run")
+    # Stage S43.8: the support of the parties that keep the government in office: the terms of supply
+    # set it, and Brexit's answers move it. It widens or narrows their room in the vote on the deal.
+    var("events_partner_now", "real", " + ".join(partner_terms) or "0.0",
+        doc="What the answers given this month did to the support of the parties that keep the government in office", plain=True)
+    state("events_partner_trust", "real", 60.0, "clamp(events_partner_trust + events_partner_now, 0.0, 100.0)",
+          label="Partners' support", doc="How firmly the parties that keep the government in office back it, 0 to 100")
+    add("situation", "events_partner_strain", label="Partners' support strained",
+        doc="The parties that keep the government in office are losing patience. They give the Brexit deal less room",
+        start="events_partner_trust < events_partner_strained and player_governs and months_elapsed >= 3",
+        end="events_partner_trust >= events_partner_strained + 5.0 or not player_governs")
 
     lines.append("# ---------------------------------------------------------------- the questions\n")
     lines += dilemmas
@@ -1048,11 +1154,14 @@ def write(out_dir: Path) -> tuple[str, str]:
         if name in OFF:
             lines.append(f'[patch.var.{name}_room]\nexpr = "false"\n')
             continue
-        lines.append(f'[patch.var.{name}_room]\nexpr = "{before} + 2 * (events_brexit_opening + events_dated_opening + events_mine_last) < 2 and not events_talks_busy"\n')
+        lines.append(f'[patch.var.{name}_room]\nexpr = "{before} + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy"\n')
     lines.append('[patch.var.party_standing_new]\nexpr = "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)"\n')
     lines.append('[patch.var.capital_earned]\nexpr = "{base} + events_capital_now"\n')
     lines.append('[patch.var.government_standing]\nexpr = "{base} + events_brexit_standing"\n')
     lines.append('[patch.var.election_now]\nexpr = "{base} or events_election_month > 0 and events_month == events_election_month"\n')
+    # Stage S43.8: an election called early judges the pledges in full, on their course so far.
+    lines.append('[patch.var.pledge_weight]\nexpr = "select(events_election_month > 0 and events_month == events_election_month'
+                 ' and pledge_term and not pledge_opening, 1.0, {base})"\n')
     # Stage S43.6: the barriers of Brexit are frictions (checks, rules of origin, rules on services),
     # not tariffs: they cut trade with the EU each way and raise import prices, and raise no revenue.
     lines.append('[patch.var.exports_by_partner]\nexpr = "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)"\n')
@@ -1066,7 +1175,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append('[patch.state.sterling]\nnext = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months"\n')
     lines.append('[patch.var.productivity_target]\nexpr = "{base} - 100.0 * prev(events_productivity_loss)"\n')
     text = "\n".join(lines).rstrip() + "\n"
-    dated = " + ".join(f"select(events_{q['name']}_starts, 1, 0)" for q in QUESTIONS if not q.get("brexit")) or "0"
+    dated = " + ".join(f"select(events_{q['name']}_starts, 1, 0)" for q in QUESTIONS if not q.get("brexit") and not q.get("state")) or "0"
     text = text.replace("[var.events_brexit_opening]", f'[var.events_dated_opening]\ndoc = "How many questions of the years are put next month"\ntype = "int"\nunit = "1"\nphase = "politics"\nexpr = "{dated}"\n\n[var.events_brexit_opening]', 1)
     mod = ('# The Brexit years (stages S43.3 and S43.4). GENERATED by tools/uk/brexit.py; do not edit.\n'
            '[mod]\nid = "events"\nname = "The Brexit years"\nversion = "1.0"\nmodel = "uk"\n'

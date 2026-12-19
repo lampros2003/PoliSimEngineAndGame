@@ -26,8 +26,9 @@ opens in May 2017, in the last month of the 2015 Parliament, and the next month 
 election of June 2017. Its result is the same in every game. As the Conservatives you win 317
 seats, short of a majority, and govern with the support of the DUP's 10. As Labour you win 300
 and govern with the support of the Liberal Democrats and the SNP. Sinn Féin's seven MPs do not
-take their seats, so 322 is enough to win a vote. These games have the cabinet and the party
-and Brexit (below), but no pledges.
+take their seats, so 322 is enough to win a vote. These games have the cabinet, the party, Brexit
+(below) and pledges: you make them in May 2017, before the election, and they are judged at the
+next one, in May 2022.
 
 In a 2017 game you also pick the wing of your party you lead. The start screen shows the three
 wings of the side you chose, each with its share of the MPs, its Brexit aim, its core vote and
@@ -62,8 +63,21 @@ on the line, and so do your partners. A wing backs the deal while the text sits 
 more so when your party stands high and your aim sits near it. The sheet's **Majority for the
 deal** column says where each answer leaves the count, and the vote's sheet shows the count wing
 by wing. Between the rounds come other questions of the
-years: unsafe cladding, the wait for Universal Credit, a contractor that collapses, a nerve agent
-attack, the NHS at 70, a third runway, the 2018 Budget and a net zero target.
+years: unsafe cladding, the wait for Universal Credit, a contractor that collapses, the NHS at 70,
+the building safety review, the 2018 Budget and a net zero target.
+
+After the election you set the terms of supply with your partners: the DUP for the Conservatives,
+the Liberal Democrats and the SNP for Labour. Money buys firm support; a promise of a public vote
+on the deal does too, for Labour; "vote by vote" costs nothing but leaves them cool. The sheet's
+**Partners** column says how far each answer moves your partners' support, from 0 to 100. The
+Brexit answers move it too: a guarantee on the Irish border loses the DUP. The more they back you,
+the more room they give the deal in the Commons. Below 35 a card says **Partners' support
+strained**. The exit clock's card shows the figure.
+
+Some questions come from the state of the country, not the calendar. If the NHS waiting list is
+long in the winter, a winter crisis asks what to do with planned operations. If strikes run high
+while the railways are private and strikes are not limited, rail strikes ask whose side you take.
+Each September the party conference asks what your speech says.
 
 The Commons votes on the deal in January 2019, or later if you reopened the talks or delay. Lose
 it and you choose: put it again, ask the EU for more time, call an election, leave with no deal,
@@ -111,6 +125,11 @@ running show it. The stake grows over the last year before the election, and ele
 which pledges were kept and which broken, and what each was worth. Win the election and you make
 three pledges for the new term: each asks for the same change as before, from where the statistic
 stands then.
+
+In a 2017 game you pledge from six, the kind of promises your party made in June 2017; the wing you
+lead shades the list. They are made in May 2017 and count from there. The June 2017 election does
+not judge them; the next one does, in May 2022. If an election comes early, it judges them in full
+on their course so far.
 
 
 The whole game is one screen, the board. It is a map of cause and effect, laid out as an

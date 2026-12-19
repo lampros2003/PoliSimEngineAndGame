@@ -426,7 +426,7 @@ value = 0.34'''
 [[edit]]
 file = "statistics.toml"
 old = '''doc = "Average private rent, Great Britain, December 2024: £1,327 a month (ONS, Price Index of Private Rents)"'''
-new = '''doc = "Average private rent, Great Britain, 2017: about £1,100 a month (ONS, Price Index of Private Rents, carried back from December 2024's £1,327 by the index)"'''
+new = '''doc = "Average private rent, Great Britain, 2017: about £1,100 a month (ONS, Price Index of Private Rents, carried back by the index)"'''
 
 [[edit]]
 file = "statistics.toml"
@@ -1110,3 +1110,121 @@ new = '''label = "Output at 2017 prices, smoothed"'''
 file = "policies.toml"
 old = '''Each point is about £2.9bn a year more, and it lasts."'''
 new = '''Each point is about £1.8bn a year more, and it lasts. In 2017 awards were capped at 1%; the cap ended in 2018."'''
+
+
+# Stage S43.8: words that named 2024 or 2025 in the 2017 game, put in 2017's terms. Each is
+# replaced in the docs, labels and texts of every file calibrate.py writes (apply_rewording),
+# in this order, and must be found at least once. The figures come from the model's own first
+# month where it reads them; sources are named beside the others.
+# Facts first, each its own sentence.
+[[reword]]
+old = "There were 9.2 million in the year to June 2024."
+new = "There were 10.6 million in the year to March 2018 (ONS, Crime Survey for England and Wales)."
+[[reword]]
+old = "10,473 in 2023"
+new = "7,697 in 2017 (ONS, alcohol-specific deaths)"
+[[reword]]
+old = "UK: 60.8 in 2022-24."
+new = "UK: 63.3 in 2015-17 (ONS)."
+[[reword]]
+old = "its 2022-24 level of 60.8 years"
+new = "its 2015-17 level of 63.3 years"
+[[reword]]
+old = "221,070 in 2023-24."
+new = "217,350 in 2016-17 (MHCLG, net additional dwellings)."
+[[reword]]
+old = "739,000 in the year to June 2024 (ONS)."
+new = "about 204,000 in the year to mid-2017 (ONS, mid-year population estimates)."
+[[reword]]
+old = "38.6% in 2024 (ONS, public sector finances)"
+new = "about 37% in 2017 (ONS, public sector finances)"
+[[reword]]
+old = "-£21bn in 2024 (ONS, national accounts)"
+new = "about -£24bn in 2017 (ONS, national accounts)"
+[[reword]]
+old = "35% on the Gini scale in 2023-24"
+new = "34% on the Gini scale in 2016-17"
+[[reword]]
+old = "its January 2025 level (97%)"
+new = "its May 2017 level (about 83%)"
+[[reword]]
+old = " (a 5% squeeze nearly triples them, as in 2022-23)"
+new = " (a 5% squeeze nearly triples them)"
+# Money on the base model's questions and the party's, at 2017's sizes: subsidies about £19bn a
+# year, public purchases £211bn, public investment £97bn, public pay £185bn.
+[[reword]]
+old = "Subsidies double for six months, about £19bn in all"
+new = "Subsidies double for six months, about £10bn in all"
+[[reword]]
+old = "Subsidies rise by half for six months, about £9bn."
+new = "Subsidies rise by half for six months, about £5bn."
+[[reword]]
+old = "Public investment is 2% higher for a year, about £2.8bn."
+new = "Public investment is 2% higher for a year, about £2bn."
+[[reword]]
+old = "public investment 10% lower, about £20bn a year"
+new = "public investment 10% lower, about £18bn a year"
+[[reword]]
+old = "Public sector pay rises 3% for good, about £9bn a year."
+new = "Public sector pay rises 3% for good, about £5.5bn a year."
+# The year the model starts from, wherever the words still say 2024 or 2025 for it.
+[[reword]]
+old = "since 2024"
+new = "since May 2017"
+[[reword]]
+old = "from the 2024 laws"
+new = "from the laws of May 2017"
+[[reword]]
+old = "than the 2024 laws"
+new = "than the laws of May 2017"
+[[reword]]
+old = "July 2024's"
+new = "June 2017's"
+[[reword]]
+old = "December 2024's"
+new = "May 2017's"
+[[reword]]
+old = "January 2025 level"
+new = "May 2017 level"
+[[reword]]
+old = "2024's average rate"
+new = "May 2017's average rate"
+[[reword]]
+old = "its 2024 share"
+new = "its 2017 share"
+[[reword]]
+old = "2024's rate on 2024's fuel"
+new = "2017's rate on 2017's fuel"
+[[reword]]
+old = "2024's"
+new = "2017's"
+[[reword]]
+old = "as in 2024"
+new = "as in May 2017"
+[[reword]]
+old = "against 2024"
+new = "against 2017"
+[[reword]]
+old = "2024 prices"
+new = "2017 prices"
+[[reword]]
+old = "2024 pounds"
+new = "2017 pounds"
+[[reword]]
+old = "with 2024 as 100"
+new = "with 2017 as 100"
+[[reword]]
+old = "its 2024 setting"
+new = "its May 2017 setting"
+[[reword]]
+old = "nil at the 2024 settings"
+new = "nil at the May 2017 settings"
+[[reword]]
+old = "The public pay bill in 2024, a month"
+new = "The public pay bill in May 2017, a month"
+[[reword]]
+old = "multiple of the 2024 duty"
+new = "multiple of the May 2017 duty"
+[[reword]]
+old = "multiple of the 2024 levy"
+new = "multiple of the first month's levy"

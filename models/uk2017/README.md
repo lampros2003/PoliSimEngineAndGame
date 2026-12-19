@@ -95,7 +95,22 @@ elements are `events_...` and the client states their figures as it does the 202
   published polls. The country: Leave 51.7% of votes (51.9% in fact), turnout 72.2%.
 - Dated questions, each with its stated figures: four rounds of talks (stage S43.4: the plan for the future is the aim), the vote, two turning
   points (after a lost vote; with exit day close and no vote held), the talks after exit, the end
-  of the transition, the party conference, and eight questions of the years.
+  of the transition, and the questions of the years. Stage S43.8: the nerve agent attack and the
+  third runway are gone, for pace.
+- Stage S43.8: the terms of supply in July 2017, one question for each side (`side`): with the
+  DUP (£1bn over two years, £0.5bn and a review, or vote by vote) or with the Liberal Democrats
+  and the SNP (£1bn for Scotland, a public vote on the final deal, or vote by vote). The building
+  safety review in June 2018 (`requires`: after the cladding question). Questions that come from
+  the state (`state`): an NHS winter crisis (December to February, while the waiting list is over
+  4.1 million, until early 2021, at most every two years), rail strikes (strike days 1.3 times
+  2017's 276,000 a year or more, with private railways and no limits on strikes, once) and the party
+  conference each September.
+- Stage S43.8: the partners' support, `events_partner_trust` (0 to 100, 60 at the start). Each
+  answer states how far it moves it (`<q>_partner_<k>`). The partners' room on the deal is 1.0
+  at 60 and moves 0.02 a point. Below 35 the situation `events_partner_strain` is on.
+- Stage S43.8: of the model's own questions the 2017 game keeps the bank rescue, the floods and the
+  gilt crisis. A scandal that strikes a partner puts no question in 2017, and scandals come half
+  as often (0.25% a party a year).
 - Leaving (stage S43.6): barriers to trade with the EU (`events_barrier`) rise with the deal's
   place, from 2.5% at the single market and customs union to 10% with no deal. They phase in
   over three years after the transition, or one year after no deal. They cut exports to the EU
@@ -128,6 +143,36 @@ elements are `events_...` and the client states their figures as it does the 202
   `brexit.ECONOMY`, which holds these figures.
 - The model's own questions wait while the talks are under way. The fuel protest and the energy
   price shock are off.
+
+## Pledges
+
+Stage S43.8: `pledges.toml` (written by `tools/uk/pledges.py`, `PLEDGES_2017`) holds eight pledges
+from the first month's figures. Each 2017 scenario offers six or five of them (`[play.pledges]`):
+the Conservatives' migration, deficit, homes, NHS, crime and emissions; Labour's NHS, child
+poverty, poverty, homes, crime and emissions; each wing shades the list. They are made in May
+2017. `pledge_opening` is true until the June 2017 election; then they count over the next
+Parliament (`pledge_months_ahead`: 60 in May 2017), and the June 2017 election neither judges
+them nor asks for new ones. An election called early judges them in full (`brexit.toml` patches
+`pledge_weight`).
+
+| Pledge | May 2017 | Target by May 2022 |
+|---|---|---|
+| NHS waiting list | 4.0 million | 3.8 million |
+| Poverty | 20.0% | 19% |
+| Child poverty | 22.1% | 20% |
+| Homes built a year | 217,350 | 250,000 |
+| Crime a year | 10.6 million | 10.3 million |
+| Emissions a year | 566 Mt | 485 Mt |
+| Net migration a year | 202,000 | 100,000 |
+| Budget deficit a year | £56bn | £40bn |
+
+## Words
+
+Stage S43.8: `tools/uk/years/2017.toml` `[[reword]]` puts the words that named 2024 or 2025 in
+2017's terms: facts (crime, alcohol deaths, healthy life, homes, migration, the tax burden, the
+trade balance, inequality, debt), the money on the model's own questions, and "2024" where it
+means the first month. Only docs, labels and texts change, never expressions.
+`tests/test_uk2017_terms.py` holds that no word a player reads names 2024 or 2025.
 
 ## Real 2017 data
 
@@ -198,3 +243,7 @@ yet been checked against the publisher.
   do not change.
 - Net migration comes from the revised population series. It differs from the figures published
   at the time.
+
+## The map
+
+`map/regions.geojson` is a copy of the 2025 game's map. The boundaries are the same in 2017.

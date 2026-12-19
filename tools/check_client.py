@@ -282,10 +282,17 @@ def all_checks() -> list[tuple[str, object]]:
     checks.append(("events_check", plain("events_check", UK)))  # stage S38
     # Stage S43.3: Brexit and the dated questions of 2017 to 2019: every question on the Conservative
     # side, the rounds of Brexit on Labour's (the other questions differ there only in the party's figure).
+    # Stage S43.8: on Labour's too its supply terms, the building safety bill and the questions of the state.
     checks.append(("brexit_check 2017_conservative", plain("brexit_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
     checks.append(("brexit_check 2017_labour", plain("brexit_check", [
         "--scenario=models/uk2017/scenarios/2017_labour.toml",
-        "--questions=talks_open,money_border,transition,final_text,deal_vote,crossroads,deadline,future_talks,repair_talks,transition_ends"])))
+        "--questions=supply_partners,talks_open,money_border,transition,building_safety,final_text,deal_vote,crossroads,deadline,"
+        "future_talks,repair_talks,transition_ends,winter,rail_strikes"])))
+    # Stage S43.8: the 2017 game's pledges on each side: offered, made, not judged in June 2017, the
+    # supply question after it, and the months on to June 2018; each sheet fits 1366x768.
+    for side in ("conservative", "labour"):
+        checks.append((f"pledges_2017_check 2017_{side}",
+                       plain("pledges_2017_check", [f"--scenario=models/uk2017/scenarios/2017_{side}.toml"])))
     checks.append(("budget_dump", budget_check))
     # Stage S14.1: the speed budget, measured and asserted. Run last and alone.
     checks.append(("perf_check", plain("perf_check", UK)))
