@@ -109,7 +109,12 @@ func _initialize() -> void:
 			if not await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60.0):
 				return _fail("%s: the answers' figures did not come" % name)
 			await _settle()
+			# Stage S43.8: a sheet can measure a second time after it first settles (seen on a slow
+			# machine). The check waits for that, and reads both tables from the one measurement.
+			if not await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60.0):
+				return _fail("%s: the answers' figures did not come" % name)
 			var shown: Dictionary = main.answer_figures.shown
+			var judged: Dictionary = main.answer_figures.judged
 			# The figures the model states, as the sheet shows them.
 			var stated: Array = main._event_answers(name, options.size())
 			for column in stated:
@@ -135,7 +140,7 @@ func _initialize() -> void:
 			if main.dilemma_dialog.find_child("whatever", true, false) == null or str(main.answer_figures.whatever.get(main.politics.approval_word(), main.answer_figures.whatever.get("Approval", ""))) == "":
 				return _fail("%s: the sheet has no \"Regardless\" row with Approval" % name)
 			if answer == 1:
-				dominated.append_array(_dominated(name, options, main.answer_figures.judged, shown))
+				dominated.append_array(_dominated(name, options, judged, shown))
 				await _shot("q-" + name.trim_prefix("events_"))
 				var faults := await _fits(main.dilemma_dialog.card, name)
 				if not faults.is_empty():
