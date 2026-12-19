@@ -1560,3 +1560,108 @@ total; the OBR's scenario; the months of the gas jump, the warnings and the inva
   every figure the same in every month with the switch off.
 - The shocks stay off until the base game to 2019 is polished.
 
+
+## S43.10, as built
+
+The 2017 game polished on both sides, world shocks off. Terms photographed through the real client
+at 1366x768 (Conservative Mainstream and Labour Moderates, careful answers, to the 2022 election)
+and read as a new player; balance measured in Python over 16 seeds a wing.
+
+### Findings and what was done, most harmful first
+
+- **A sheet measured twice (CI on Windows).** The answers' look was tagged by question, month and
+  the changes waiting, not by the parameters set. On a slow machine a look begun while the check
+  still had `events_force` on was reused for the sheet after it was reset, so the report disagreed
+  with the sheet; and a second first-month reply asked for the year again and filled the sheet a
+  second time, which could change its columns after they were read (CI run 1). Fixed: the tag
+  carries the parameters set (`_params_set`); a sheet asks for its year once and is filled once
+  (`_year_asked`, `AnswerFigures.fills`). Shown: a scratch check that asks for the sheet before
+  resetting the parameter failed on the old tag ("the sheet promised ... the report ... Budget
+  balance −£1,842.8m") and passes on the new; brexit_check passes on both sides, with the client
+  slowed by 2.5 s a look, and now fails if a sheet is filled more than once.
+- **The first of two questions in a month had no figures** (the supply terms in July 2017). The
+  engine's look ahead gave up while another question waited; it now measures with the others left
+  open (`Fork::answers`; Rust test `a_question_is_measured_while_another_waits`).
+- **After an early election the government took in the other main party** (support 93%, a deal
+  majority of 486). The 2017 formation now never puts the two main parties in one government; the
+  largest governs as a minority if it must (`voters.py`, EDITS_2017).
+- **Voting the deal again held exit day off for good** (one term voted 20 times and was still a
+  member in 2022). A vote again now moves exit day at most two months past the day last agreed
+  with the EU (`events_exit_agreed`).
+- **Pace.** A term reached 27 questions. A game now holds at most 26 (`events_term_questions`):
+  the scandals, the model's own questions and those from the state of the country give way when it
+  is nearly full, with four kept for the deal's votes before exit and two for the talks after.
+- **Deficit pledge.** With a deal the deficit falls to about £22bn by 2022 by itself (£15bn to
+  £28bn over 16 seeds), so £40bn was kept for nothing; with no deal it rises to about £66bn and only
+  very large tax rises came near. The target is now £15bn: a penny on income tax and on VAT once
+  the deal has passed keeps it; the deal alone does not; with no deal nothing does.
+- A question sheet opened over election night: it now waits until the night is closed.
+- An empty Partners column (Conservative final text): a column nil for every answer is not shown.
+- The board after exit read "Months to exit day 0", and "Majority for the deal 0" before any count:
+  a node with `known` shows a dash while its row is false.
+- The ending card read "Not now" in the month of exit: the endings and the clock follow this
+  month's outcome.
+- Election night said "The new government ■ 372": it names the parties.
+- "Deal passed +3" was easy to miss: "The Commons passed the deal +3".
+- "Regardless" read as a word missing its "of": "Whatever you choose". The £1bn supply answer shows
+  its cost on its own row now that the sheet has figures.
+- A disclaimer in Credits (Menu): "People — The parties are real. The ministers are invented. Any
+  likeness to a real person is a coincidence." It fits at 1366x768.
+
+### Balance (16 seeds a wing, to May 2022; deal / no deal / stayed)
+
+| Wing | Random | Careful A (own aim) | Careful B (aim moved) |
+|---|---|---|---|
+| Conservative Mainstream (aim 3) | 11 / 5 / 0 | 16 / 0 / 0 | 16 / 0 / 0 (aim 2) |
+| One Nation (aim 2) | 4 / 12 / 0 | 5 / 11 / 0 | 16 / 0 / 0 (aim 3) |
+| Brexiteers (aim 4) | 6 / 10 / 0 | 0 / 16 / 0 (aim 4, and 3) | 16 / 0 / 0 (aim 2) |
+| Labour Moderates (aim 0) | 6 / 8 / 2 | 10 / 6 / 0 | 16 / 0 / 0 (aim 1 or 2) |
+| Socialist left (aim 1) | 10 / 6 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
+| Heartland (aim 2) | 11 / 5 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
+
+Careful A: answer the talks by the whips' count, keep the partners up, outside Brexit take the
+answer the party likes best, put the deal when the count is for it. Careful B: the same with the
+Brexit aim moved one step toward the wing the count shows against you (for a flank's leader, toward
+the other flank). The wings differ: the middle's leaders pass a deal on their own aim; a flank's
+leader must reach across. Random play is from before the fixes (`tests/test_brexit.py` seeds).
+
+### Pace (random answers, 64 seeds a side)
+
+Conservatives: mean 22.7, most 26 (was 27). Labour: mean 20.0, most 25. `test_brexit` now holds
+every term at 26 or fewer (was 28).
+
+### Facts checked (generic searches)
+
+- Crime: the year to March 2017 was 11.03 million incidents with fraud and computer misuse (ONS,
+  Crime in England and Wales, July 2017, Table 1a); the game had the year to March 2018's 10.6
+  million. Corrected, and the crime pledge's target with it (10.7 million, the same cut).
+- Homes: 217,350 net additional dwellings in England in 2016-17 (DCLG): right.
+- Healthy life expectancy: UK 2015-17, 63.1 men and 63.6 women (ONS): 63.3 right.
+- Receipts 36.7% of GDP in 2016-17 (OBR): the tax burden of about 37% right.
+- Debt: about 85% of GDP in late 2017 as then published (84.6% in November 2017); the game's 83%
+  is within later revisions. Left.
+- The ministers' names (30, both casts): no MP of 2017-2022 found with any of them.
+
+### Tests
+
+- Strengthened: brexit_check fails if a sheet is filled more than once; the Rust test above.
+- Changed: `test_brexit` most questions a term 28 → 26 (the cap). `test_uk2017_terms` the deficit
+  plan is now a penny on income tax and VAT set after the deal passes, with careful answers, and
+  the deal alone must not keep it (was 24p, 23% and 45% from the start, with no deal).
+  `test_wings` One Nation's seed to a deal 33 → 6 (on 33 the bounded vote again now ends in no deal).
+- Goldens: all 15 the same; none recorded again.
+- Added to CI: under a second (one Rust test; the client check counts a number).
+
+### What is left
+
+- Labour loses the 2022 election in nearly every term (in office at the end 1 to 3 of 16, careful
+  play): its lead is gone by September 2017. The opening swing (0.05 to 0.08), the finances, the
+  aim and the partners' share of the blame were each tried and are not the cause. With no policy
+  changed and three pledges broken, either side's government falls to about 35% by 2022.
+- Political capital piles up near 100 with little to spend it on; 2020 to 2022 are quiet.
+- The deficit with a deal depends on the path: about £22bn by 2022 for Mainstream and Brexiteers
+  played carefully, but about £56bn for One Nation's careful term; the £15bn pledge is then much
+  harder for One Nation. Not looked into.
+- "Promise MPs a say" at the vote does nothing once promised at the final text, but still costs.
+- Reshuffle price by wing, the benefit freeze and the 1% pay cap, unemployment in 2019 (4.3%
+  against 3.8%): not done.

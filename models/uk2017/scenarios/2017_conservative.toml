@@ -167,7 +167,8 @@ mod = "../party"
 [play.events]
 mod = "../brexit"
 outcomes = { events_crossroads = ["Confidence vote won", "Confidence vote lost"], events_deadline = ["Confidence vote won", "Confidence vote lost"] }
-vote = ["Deal passed", "Deal voted down"]
+# Stage S43.10: the words say what happened, as the news would ("Deal passed" was easy to pass over).
+vote = ["The Commons passed the deal", "The Commons voted the deal down"]
 # Stage S43.4: the whips' count, wing by wing and party by party (`seats`, `ayes`, `noes` over one
 # dimension; `bloc` each row's party, for its colour; `counted` whether there is a count). Shown
 # on the sheets of `questions` and on the card of the situation `situation`.
@@ -601,7 +602,8 @@ indicators = [
 
 # Stage S43.3: Brexit on the board: the months to exit day, the whips' count of a vote on the deal
 # today, and the barriers to trade with the EU that leaving brings. Stage S43.4: the government's
-# Brexit aim, a policy the player sets.
+# Brexit aim, a policy the player sets. Stage S43.10: `known` names a row that is true while the
+# figure means something; the board shows a dash when it is not (no exit day ahead, no count yet).
 [[play.web.areas]]
 name = "Brexit"
 icon = "trade-barriers"
@@ -609,7 +611,7 @@ policies = [
   { key = "brexit_line", label = "Brexit aim", icon = "handshake", size = 3, levers = ["brexit_line"], levels = ["Single market and customs union", "A customs union", "A close partnership", "A free trade deal", "Ready to leave with no deal"] },
 ]
 indicators = [
-  { row = "events_months_left", icon = "parliament", size = 3, unit = "count" },
-  { row = "events_majority_now", icon = "vote", size = 3, better = "high" },
+  { row = "events_months_left", icon = "parliament", size = 3, unit = "count", known = "events_member" },
+  { row = "events_majority_now", icon = "vote", size = 3, better = "high", known = "events_whip_counted" },
   { row = "events_barrier", icon = "trade-barriers", size = 2, better = "low" },
 ]

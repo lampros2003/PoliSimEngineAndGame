@@ -212,6 +212,10 @@ PARAMS = [
     ("partner_per_point", "real", 0.02, "The room more for the parties that support the government for each point of their support over 60 (less under it)"),
     ("partner_strained", "real", 35.0, "The support under which the parties that keep the government in office are strained"),
     # Stage S43.8: when the questions that come from the state of the country are put.
+    # Stage S43.10: the questions a term holds. The scandals, the model's own questions and those that
+    # come from the state of the country give way once it is nearly full; the deck's dated questions
+    # and the Brexit votes do not.
+    ("term_questions", "int", 26, "The most questions put in a game; the scandals, the model's own questions and those from the state of the country give way to keep within it"),
     ("strike_line", "real", 1.3, "Days lost to strikes, against 2017's, above which rail workers strike"),
     ("rival_room", "real", 0.5, "How far from their place the main opposition's wings still back the deal"),
     ("rival_most", "real", 0.1, "The most of each of the main opposition's wings who vote with the government"),
@@ -284,7 +288,10 @@ def standing(months: int, leave=0.0, remain=0.0, other="") -> str:
 
 def exit_after(kind: str, a: str) -> str:
     """Exit day after an answer given in month `a`: a vote always comes at least a month before it."""
-    return {"again": f"max(events_exit_month, {a} + 2)",
+    # Stage S43.10: a vote again moves exit day at most two months past the day last agreed with the
+    # EU (by more time, an election or a referendum), so voting again and again does not hold off
+    # exit day for good.
+    return {"again": f"max(events_exit_month, min({a} + 2, events_exit_agreed + 2))",
             "time": f"max(events_exit_month + round(events_extension), {a} + 4)",
             "election": f"max(events_exit_month, {a} + 3)",
             "referendum": f"max(events_exit_month, {a} + 6)"}[kind]
@@ -902,6 +909,8 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="Ayes less noes if the deal were put to the Commons now, as the whips count it: the sum of each wing's and party's")
     var("events_months_left", "int", "select(events_stage_next == 0, max(events_exit_next - events_month, 0), 0)",
         label="Months to exit day", doc="Months until the country leaves the EU, this one counted")
+    # Stage S43.10: the board shows the months to exit day only while there is an exit day ahead.
+    var("events_member", "bool", "events_stage_next == 0", doc="The country is still a member of the EU")
     var("events_extension", "real", "select(events_exit_month > events_exit_first, 3.0, 7.0)",
         doc="How far more time moves exit day: seven months the first time, three after")
 
@@ -918,6 +927,16 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_others", "int", " + ".join(terms), doc="How many of the game's other questions are put next month")
     firm = [f"events_opens_{name}" for name, _s, _a, room in others(out_dir) if not room]
     var("events_firm_others", "int", " + ".join(firm) or "0", doc="How many scandals and challenges to your leadership are put next month (they wait for nothing)")
+    # Stage S43.10: the questions put so far, and whether there is room for one that can give way.
+    shown = [f"select({name}_open, 1, 0)" for name, _s, _a, _r in others(out_dir)]
+    shown += [f"select(events_{q['name']}_open, 1, 0)" for q in QUESTIONS]
+    var("events_open_now", "int", " + ".join(shown), doc="How many questions are put this month")
+    state("events_asked", "int", 0, "events_asked + events_open_now", doc="How many questions were put before this month")
+    # Before exit, four more are kept for the votes on the deal and what follows a lost one; after it,
+    # two for the talks that follow, until the transition's last month to extend it.
+    var("events_room_left", "bool", "events_asked + events_open_now + 2 + select(events_brexit_stage == 0, 4, select(events_brexit_stage == 1 and "
+        f"(events_future_talks_choice == 0 or events_month < {JUN_2020}) or events_brexit_stage == 2 and events_repair_talks_choice == 0, 2, 0)) <= events_term_questions",
+        doc="Whether the game has room for two more questions that can give way (scandals, the model's own and those from the state of the country), with four kept for the votes on the deal before exit and two for the talks after it")
 
     # ------------------------------------------------------------------ each question
     party_terms, capital_terms, partner_terms = [], [], []
@@ -938,6 +957,7 @@ def write(out_dir: Path) -> tuple[str, str]:
             # Stage S43.8: a question from the state of the country waits for room, as the model's own do:
             # none while two others are put next month, counting the questions of this kind before it.
             when = f"({q['start']}) and events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < 2"
+            when = f"{when} and events_room_left"  # Stage S43.10: they give way when the game is nearly full
         elif q.get("world"):
             # Stage S43.9: a question of the world's shocks, in its shock's month (moved by the shift) or a
             # month or two after while two others are put, counting the other dated questions that can
@@ -1134,6 +1154,11 @@ def write(out_dir: Path) -> tuple[str, str]:
                  f" events_exit_month)))))")
     var("events_exit_next", "int", exit_next,
         doc="Exit day, after this month's answers")
+    # Stage S43.10: exit day as last agreed with the EU: moved by more time, an election or a
+    # referendum, not by a vote again.
+    agreed = (f"select(events_brexit_stage != 0, events_exit_agreed,"
+              f" select({answered} == 2 or {answered} == 3 or events_fell or {answered} == 5, events_exit_next, events_exit_agreed))")
+    state("events_exit_agreed", "int", MAR_2019, agreed, doc="Exit day as last agreed with the EU, counted from May 2017")
     state("events_exit_month", "int", MAR_2019, "events_exit_next", label="Exit day",
           doc="The month the country leaves the EU, counted from May 2017 (22 is March 2019)")
     state("events_election_month", "int", 0, f"select({answered} == 3 or events_fell, events_month + 1, events_election_month)",
@@ -1215,18 +1240,20 @@ def write(out_dir: Path) -> tuple[str, str]:
         f" and events_brexit_stage != 4, 0.01 * {LEAVE} - 0.01 * {REMAIN}, 0.0)",
         dims=["voter_type"], doc="What the Brexit aim and what has happened to Brexit do to the government's standing with each kind of voter")
 
+    # Stage S43.10: by where Brexit stands after this month's answers and votes, so in the month the
+    # country leaves its ending is on and the clock is off (they lagged a month).
     add("situation", "events_exit_clock", label="Exit day",
         doc="The country leaves the EU on exit day, with the deal the Commons passes or with none",
-        start="events_brexit_stage == 0 and months_elapsed >= 1", end="events_brexit_stage != 0")
+        start="events_stage_next == 0 and months_elapsed >= 1", end="events_stage_next != 0")
     add("situation", "events_left_deal", label="Left the EU with a deal", good=True,
         doc="The country has left the EU with a deal. Trade stays as it was until the transition ends",
-        start="events_brexit_stage == 1")
+        start="events_stage_next == 1")
     add("situation", "events_left_no_deal", label="Left the EU with no deal",
         doc="The country has left the EU with no deal. Barriers to trade with the EU rise over a year",
-        start="events_brexit_stage == 2")
+        start="events_stage_next == 2")
     add("situation", "events_stayed", label="Brexit stopped", good=True,
         doc="A second referendum voted to remain in the EU",
-        start="events_brexit_stage == 4")
+        start="events_stage_next == 4")
 
     shocks(var, state, add, lines)
 
@@ -1261,10 +1288,12 @@ def write(out_dir: Path) -> tuple[str, str]:
         # Stage S43.9: in the pandemic the Bank bought bonds and the state stood behind bank loans:
         # lenders and banks do not fail from its borrowing and its slump, and the virus's questions come.
         quiet = " and not events_world_cover" if name in world.COVERED else ""
-        lines.append(f'[patch.var.{name}_room]\nexpr = "{before} + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy{quiet}"\n')
+        lines.append(f'[patch.var.{name}_room]\nexpr = "{before} + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and events_room_left{quiet}"\n')
     # Stage S43.9: the party does not challenge its leader while the pandemic's support lasts (the
     # first vote on Johnson's leadership came in June 2022).
     lines.append('[patch.var.party_due]\nexpr = "{base} and not events_world_cover"\n')
+    # Stage S43.10: no scandal strikes the government's own party once the game is nearly full of questions.
+    lines.append('[patch.var.scandal_strikes]\nexpr = "{base} and (coord(bloc) != player_bloc or events_room_left)"\n')
     lines.append('[patch.var.party_standing_new]\nexpr = "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)"\n')
     lines.append('[patch.var.capital_earned]\nexpr = "{base} + events_capital_now"\n')
     lines.append('[patch.state.labour_force]\nnext = "{base} * (1.0 - events_leaving_work)"\n')

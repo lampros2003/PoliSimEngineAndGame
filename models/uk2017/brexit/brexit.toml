@@ -96,6 +96,12 @@ type = "real"
 unit = "1"
 value = 35.0
 
+[param.events_term_questions]
+doc = "The most questions put in a game; the scandals, the model's own questions and those from the state of the country give way to keep within it"
+type = "int"
+unit = "1"
+value = 26
+
 [param.events_strike_line]
 doc = "Days lost to strikes, against 2017's, above which rail workers strike"
 type = "real"
@@ -435,6 +441,13 @@ unit = "1"
 phase = "politics"
 expr = "select(events_stage_next == 0, max(events_exit_next - events_month, 0), 0)"
 
+[var.events_member]
+doc = "The country is still a member of the EU"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "events_stage_next == 0"
+
 [var.events_extension]
 doc = "How far more time moves exit day: seven months the first time, three after"
 type = "real"
@@ -604,6 +617,28 @@ type = "int"
 unit = "1"
 phase = "politics"
 expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge"
+
+[var.events_open_now]
+doc = "How many questions are put this month"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "select(scandal_expenses_open, 1, 0) + select(scandal_contract_open, 1, 0) + select(scandal_messages_open, 1, 0) + select(scandal_conduct_open, 1, 0) + select(scandal_grows_open, 1, 0) + select(party_challenge_open, 1, 0) + select(pay_claim_open, 1, 0) + select(nhs_winter_open, 1, 0) + select(bank_rescue_open, 1, 0) + select(steelworks_open, 1, 0) + select(investor_open, 1, 0) + select(energy_shock_open, 1, 0) + select(water_company_open, 1, 0) + select(defence_summit_open, 1, 0) + select(prisons_full_open, 1, 0) + select(universities_open, 1, 0) + select(floods_open, 1, 0) + select(net_zero_warning_open, 1, 0) + select(fuel_protest_open, 1, 0) + select(small_boats_open, 1, 0) + select(gilt_crisis_open, 1, 0) + select(events_supply_dup_open, 1, 0) + select(events_supply_partners_open, 1, 0) + select(events_talks_open_open, 1, 0) + select(events_cladding_open, 1, 0) + select(events_credit_wait_open, 1, 0) + select(events_money_border_open, 1, 0) + select(events_contractor_open, 1, 0) + select(events_transition_open, 1, 0) + select(events_nhs_birthday_open, 1, 0) + select(events_building_safety_open, 1, 0) + select(events_budget_2018_open, 1, 0) + select(events_final_text_open, 1, 0) + select(events_deal_vote_open, 1, 0) + select(events_crossroads_open, 1, 0) + select(events_deadline_open, 1, 0) + select(events_future_talks_open, 1, 0) + select(events_repair_talks_open, 1, 0) + select(events_transition_ends_open, 1, 0) + select(events_conference_open, 1, 0) + select(events_winter_open, 1, 0) + select(events_rail_strikes_open, 1, 0) + select(events_net_zero_open, 1, 0) + select(events_lockdown_open, 1, 0) + select(events_furlough_open, 1, 0) + select(events_way_out_open, 1, 0) + select(events_ukraine_open, 1, 0) + select(events_energy_bills_open, 1, 0)"
+
+[state.events_asked]
+doc = "How many questions were put before this month"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 0
+next = "events_asked + events_open_now"
+
+[var.events_room_left]
+doc = "Whether the game has room for two more questions that can give way (scandals, the model's own and those from the state of the country), with four kept for the votes on the deal before exit and two for the talks after it"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "events_asked + events_open_now + 2 + select(events_brexit_stage == 0, 4, select(events_brexit_stage == 1 and (events_future_talks_choice == 0 or events_month < 37) or events_brexit_stage == 2 and events_repair_talks_choice == 0, 2, 0)) <= events_term_questions"
 
 # ---------------------------------------------------------------- Terms of supply with the DUP
 
@@ -2603,7 +2638,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "1.0 * (max(events_exit_month, events_month + 1 + 2) - events_exit_month)"
+expr = "1.0 * (max(events_exit_month, min(events_month + 1 + 2, events_exit_agreed + 2)) - events_exit_month)"
 
 [var.events_crossroads_exit_2]
 label = "Exit day moves"
@@ -3036,7 +3071,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "1.0 * (max(events_exit_month, events_month + 1 + 2) - events_exit_month)"
+expr = "1.0 * (max(events_exit_month, min(events_month + 1 + 2, events_exit_agreed + 2)) - events_exit_month)"
 
 [var.events_deadline_exit_2]
 label = "Exit day moves"
@@ -3611,7 +3646,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 19 and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11), player_governs and ((mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= 40) and months_to_election > 2 and not events_world_cover) and events_firm_others + events_brexit_opening + events_dated_opening + 0 < 2) and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11))"
+expr = "select(events_force > 0, events_force == 19 and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11), player_governs and ((mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= 40) and months_to_election > 2 and not events_world_cover) and events_firm_others + events_brexit_opening + events_dated_opening + 0 < 2 and events_room_left) and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11))"
 
 [var.events_conference_party_1]
 label = "Party"
@@ -3649,7 +3684,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 20 and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24), player_governs and ((events_month + 1 <= 45 and not events_virus_near and events_pandemic_age < 0 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > events_winter_list) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) < 2) and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24))"
+expr = "select(events_force > 0, events_force == 20 and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24), player_governs and ((events_month + 1 <= 45 and not events_virus_near and events_pandemic_age < 0 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > events_winter_list) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) < 2 and events_room_left) and not events_winter_open and (events_winter_choice == 0 or events_winter_age + 1 >= 24))"
 
 [var.events_winter_party_1]
 label = "Party"
@@ -3736,7 +3771,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 21 and not events_rail_strikes_open and (events_rail_strikes_choice == 0 or events_rail_strikes_age + 1 >= 1), player_governs and ((strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0 and not events_virus_near) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) < 2) and not events_rail_strikes_open and events_rail_strikes_choice == 0)"
+expr = "select(events_force > 0, events_force == 21 and not events_rail_strikes_open and (events_rail_strikes_choice == 0 or events_rail_strikes_age + 1 >= 1), player_governs and ((strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0 and not events_virus_near) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) < 2 and events_room_left) and not events_rail_strikes_open and events_rail_strikes_choice == 0)"
 
 [var.events_rail_strikes_party_1]
 label = "Party"
@@ -4564,7 +4599,15 @@ doc = "Exit day, after this month's answers"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(events_brexit_stage != 0, events_exit_month, select(events_turn == 2, max(events_exit_month + round(events_extension), events_month + 4), select(events_turn == 3 or events_fell, max(events_exit_month, events_month + 3), select(events_turn == 5, max(events_exit_month, events_month + 6), select(events_turn == 1, max(events_exit_month, events_month + 2), events_exit_month)))))"
+expr = "select(events_brexit_stage != 0, events_exit_month, select(events_turn == 2, max(events_exit_month + round(events_extension), events_month + 4), select(events_turn == 3 or events_fell, max(events_exit_month, events_month + 3), select(events_turn == 5, max(events_exit_month, events_month + 6), select(events_turn == 1, max(events_exit_month, min(events_month + 2, events_exit_agreed + 2)), events_exit_month)))))"
+
+[state.events_exit_agreed]
+doc = "Exit day as last agreed with the EU, counted from May 2017"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 22
+next = "select(events_brexit_stage != 0, events_exit_agreed, select(events_turn == 2 or events_turn == 3 or events_fell or events_turn == 5, events_exit_next, events_exit_agreed))"
 
 [state.events_exit_month]
 label = "Exit day"
@@ -4743,25 +4786,25 @@ expr = "select(events_month > 1, events_line_effect * (events_own_line - 2.0) * 
 [situation.events_exit_clock]
 label = "Exit day"
 doc = "The country leaves the EU on exit day, with the deal the Commons passes or with none"
-start = "events_brexit_stage == 0 and months_elapsed >= 1"
-end = "events_brexit_stage != 0"
+start = "events_stage_next == 0 and months_elapsed >= 1"
+end = "events_stage_next != 0"
 
 [situation.events_left_deal]
 label = "Left the EU with a deal"
 good = true
 doc = "The country has left the EU with a deal. Trade stays as it was until the transition ends"
-start = "events_brexit_stage == 1"
+start = "events_stage_next == 1"
 
 [situation.events_left_no_deal]
 label = "Left the EU with no deal"
 doc = "The country has left the EU with no deal. Barriers to trade with the EU rise over a year"
-start = "events_brexit_stage == 2"
+start = "events_stage_next == 2"
 
 [situation.events_stayed]
 label = "Brexit stopped"
 good = true
 doc = "A second referendum voted to remain in the EU"
-start = "events_brexit_stage == 4"
+start = "events_stage_next == 4"
 
 # ---------------------------------------------------------------- the world's shocks (stage S43.9)
 
@@ -5905,7 +5948,7 @@ expr = "false"
 expr = "false"
 
 [patch.var.bank_rescue_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and not events_world_cover"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and events_room_left and not events_world_cover"
 
 [patch.var.steelworks_room]
 expr = "false"
@@ -5929,7 +5972,7 @@ expr = "false"
 expr = "false"
 
 [patch.var.floods_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and events_room_left"
 
 [patch.var.net_zero_warning_room]
 expr = "false"
@@ -5941,10 +5984,13 @@ expr = "false"
 expr = "false"
 
 [patch.var.gilt_crisis_room]
-expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + events_opens_small_boats + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and not events_world_cover"
+expr = "events_opens_scandal_expenses + events_opens_scandal_contract + events_opens_scandal_messages + events_opens_scandal_conduct + events_opens_scandal_grows + events_opens_party_challenge + events_opens_pay_claim + events_opens_nhs_winter + events_opens_bank_rescue + events_opens_steelworks + events_opens_investor + events_opens_energy_shock + events_opens_water_company + events_opens_defence_summit + events_opens_prisons_full + events_opens_universities + events_opens_floods + events_opens_net_zero_warning + events_opens_fuel_protest + events_opens_small_boats + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and events_room_left and not events_world_cover"
 
 [patch.var.party_due]
 expr = "{base} and not events_world_cover"
+
+[patch.var.scandal_strikes]
+expr = "{base} and (coord(bloc) != player_bloc or events_room_left)"
 
 [patch.var.party_standing_new]
 expr = "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)"

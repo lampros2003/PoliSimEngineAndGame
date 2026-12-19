@@ -40,21 +40,45 @@ PLANS = {
     "crime_incidents": {"spending_public_order": ("x", 1.15), "sentencing": ("=", 3)},
     "emissions": {"carbon_price": ("=", 80), "insulation_programme": ("=", 3e8), "onshore_wind": ("=", 1)},
     "net_migration_annual": {"visa_threshold": ("=", 38000)},
-    "budget_balance": {"basic_rate": ("=", 0.24), "vat_rate": ("=", 0.23), "higher_rate": ("=", 0.45)},
+    # Stage S43.10: a penny on income tax and on VAT, from February 2019 once the deal has passed
+    # (DEAL, AFTER_THE_DEAL): a tax rise before the vote costs the deal the party's votes.
+    "budget_balance": {"basic_rate": ("=", 0.21), "vat_rate": ("=", 0.21)},
 }
+# Stage S43.10: the answers of a careful player: on Brexit the answer with the largest majority the
+# sheet states, elsewhere these (the rest their first). With them the deal passes in January 2019.
+# The deficit pledge is kept with a deal and a plan; with the deal alone it is not.
+DEAL = {"events_talks_open": 2, "events_cladding": 2, "events_credit_wait": 3, "events_money_border": 2,
+        "events_transition": 2, "events_nhs_birthday": 2, "events_building_safety": 2, "events_final_text": 3,
+        "events_deal_vote": 1}
+AFTER_THE_DEAL = 21
+
+
+def careful(row: dict, name: str) -> int:
+    """Stage S43.10: the answer a careful player gives (DEAL)."""
+    stated = [row.get(f"{name}_majority_{k}") for k in range(1, 6)]
+    stated = [m for m in stated if m is not None]
+    if stated:
+        return max(range(len(stated)), key=lambda k: stated[k]) + 1
+    return DEAL.get(name, 1)
+
+
 # The plans that can run together (the tax rises of the deficit's plan and the cut in the basic
 # rate of poverty's pull against each other).
 TOGETHER = [r for r in ROWS if r not in ("budget_balance", "poverty_rate")]
 
 
-def run(model: Model, scenario, levers=None, pledges=ROWS, months=ELECTION + 1, answer=None):
-    """The Conservative 2017 game with these pledges made and these settings from the start, every
-    question given `answer` (left unanswered with None). Returns the rows."""
+def run(model: Model, scenario, levers=None, pledges=ROWS, months=ELECTION + 1, answer=None, since=0):
+    """The Conservative 2017 game with these pledges made and these settings from the start (stage
+    S43.10: or from the month `since`), every question given `answer` (left unanswered with None;
+    stage S43.10: or a function of the row and the question's name). Returns the rows."""
     params = {**scenario.params, **{f"pledge_{r}": True for r in pledges}}
     settings = dict(scenario.levers)
     for name, (how, value) in (levers or {}).items():
         settings[name] = round(model.symbols[name].initial * value, 2) if how == "x" else value
-    sim = Simulation(model, scenario.seed, scenario.preset, params, settings, {})
+    later = {k: v for k, v in settings.items() if k not in scenario.levers} if since else {}
+    sim = Simulation(model, scenario.seed, scenario.preset, params, dict(scenario.levers) if since else settings, {})
+    if since:
+        sim.commands.setdefault(since, {}).update(later)
     names = [d["name"] for d in model.dilemmas]
     rows = []
     for _ in range(months):
@@ -63,7 +87,7 @@ def run(model: Model, scenario, levers=None, pledges=ROWS, months=ELECTION + 1, 
         if answer is not None:
             for name in names:
                 if row.get(name + "_open"):
-                    sim.commands.setdefault(sim.steps_done, {})[name] = answer
+                    sim.commands.setdefault(sim.steps_done, {})[name] = answer(row, name) if callable(answer) else answer
     return rows
 
 
@@ -124,9 +148,19 @@ class Pledges(unittest.TestCase):
         for row in TOGETHER:
             with self.subTest(pledge=row):
                 self.assertTrue(last[f"pledge_{row}_on_course"], last[row])
-        for row in ("budget_balance", "poverty_rate"):
-            with self.subTest(pledge=row):
-                self.assertTrue(run(self.model, self.scenario, PLANS[row])[ELECTION][f"pledge_{row}_on_course"])
+        with self.subTest(pledge="poverty_rate"):
+            self.assertTrue(run(self.model, self.scenario, PLANS["poverty_rate"])[ELECTION]["pledge_poverty_rate_on_course"])
+        # Stage S43.10: the deficit's plan once the deal has passed; the deal alone does not keep it.
+        with self.subTest(pledge="budget_balance"):
+            kept = run(self.model, self.scenario, PLANS["budget_balance"], answer=careful, since=AFTER_THE_DEAL)
+            self.assertEqual(kept[AFTER_THE_DEAL - 1]["events_brexit_stage"], 0)
+            self.assertTrue(kept[AFTER_THE_DEAL - 1]["events_passed_now"] or kept[AFTER_THE_DEAL - 2]["events_passed_now"])
+            self.assertEqual(kept[ELECTION]["events_brexit_stage"], 1)
+            self.assertTrue(kept[ELECTION]["election_now"])
+            self.assertTrue(kept[ELECTION]["pledge_budget_balance_on_course"], kept[ELECTION]["budget_balance"])
+            alone = run(self.model, self.scenario, answer=careful)[ELECTION]
+            self.assertEqual(alone["events_brexit_stage"], 1)
+            self.assertFalse(alone["pledge_budget_balance_on_course"], alone["budget_balance"])
 
     def test_an_early_election_judges_them_in_full(self):
         # Every question given its first answer: the deal falls and the government calls an election.

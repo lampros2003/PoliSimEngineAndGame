@@ -74,10 +74,12 @@ const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 [cell][b]F11[/b][/cell][cell]Full screen[/cell][/table]"""
 
 ## Stage S26: what the game is made with, on a sheet of its own (it stood under the keys).
+# Stage S43.10: the last row says who in the game is real, in the one place a player looks for it.
 const CREDITS := """[table=2][cell][b]Pictograms[/b]      [/cell][cell]game-icons.net, by Lorc, Delapouite and others, CC BY 3.0[/cell]
 [cell][b]Type[/b][/cell][cell]Jost and IBM Plex Sans, SIL Open Font License[/cell]
 [cell][b]Sounds[/b][/cell][cell]Kenney, rubberduck, StarNinjas, PWL and Fupi on OpenGameArt, CC0[/cell]
-[cell][b]Music[/b][/cell][cell]"Waiting II" by Kistol, CC0[/cell]%s[/table]"""
+[cell][b]Music[/b][/cell][cell]"Waiting II" by Kistol, CC0[/cell]%s
+[cell][b]People[/b][/cell][cell]The parties are real. The ministers are invented. Any likeness to a real person is a coincidence.[/cell][/table]"""
 
 var game: PoliSim
 var fmt := Format.new()
@@ -3359,6 +3361,8 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 	if ind != null:
 		var node: Dictionary = board.nodes.get("indicator:" + ind.row, {})
 		ind.refresh(latest_value, previous_value, str(node.get("better", "")))
+		if not board.is_known(node, latest_value):  # stage S43.10: as the board shows it
+			ind.unknown()
 		if ind.situation:
 			_show_trigger(ind)
 		var markers := []
@@ -4504,8 +4508,10 @@ func unanswered_dilemmas() -> Array:
 ## not open. When it did, the question waits behind Decide, its yellow pennant and the report's
 ## last line, so the player reads what the month did before deciding. (The sheet opened over the
 ## report in most months of a term, and hid it.)
+## Stage S43.10: nor over election night or another sheet the month opened. The 2017 game's supply
+## question came in the month of the election and hid its result.
 func _ask_after_month() -> void:
-	if report.visible:
+	if report.visible or (_dialog != null and is_instance_valid(_dialog) and _dialog.visible):
 		return
 	ask_dilemma()
 
@@ -4583,8 +4589,10 @@ func ask_dilemma() -> void:
 		elif str(catalogue.get("capital", "")) != "" and _answers_first.get("tag", "") != FIRST_MONTH + tag:
 			# Stage S30: the first month alone first, for what each answer costs in capital at once;
 			# the year's look follows it (the bridge keeps only the newest look at answers).
+			_year_asked = ""  # stage S43.10: the newest request is the one that counts
 			game.request_answers(name, 1, FIRST_MONTH + tag)
-		else:
+		elif _year_asked != tag:
+			_year_asked = tag
 			game.request_answers(name, _answer_months(), tag)
 	sheet.open()
 	Sound.play("question")
@@ -4634,11 +4642,25 @@ func _event_kinds(name: String) -> Array:
 	if not name.begins_with(EVENTS) or game == null:
 		return []
 	var kinds := EVENT_KINDS.filter(func(kind): return game.latest("%s_%s_1" % [name, kind]) != null)
+	# Stage S43.10: a column that is nil for every answer says nothing (the partners' column on a side
+	# whose partners an answer does not move); the majority's nil is a tie, and the odds stay as asked.
+	kinds = kinds.filter(func(kind): return kind in ["majority", "chance"] or _event_kind_moves(name, kind))
 	var room := get_viewport_rect().size.x - 2.0 * 24.0 - 64.0 - WORDS_LEAST
 	var most := floori(room / _column_width()) - FIXED_COLUMNS
 	while kinds.size() > most and kinds.size() > 0 and ECONOMY_KINDS.has(kinds[-1]):
 		kinds.pop_back()
 	return kinds
+
+
+## Stage S43.10: whether any answer to the question has a figure of this kind other than nil.
+func _event_kind_moves(name: String, kind: String) -> bool:
+	for k in range(1, 10):
+		var v: Variant = game.latest("%s_%s_%d" % [name, kind, k])
+		if v == null:
+			return false
+		if absf(float(v)) > 1e-9:
+			return true
+	return false
 
 
 ## Stage S43.6: the kinds that say what an answer does to the economy in the end.
@@ -4663,6 +4685,9 @@ var _answers_kept := {}
 ## `_answers_kept` is; its tag is the question's own after FIRST_MONTH.
 var _answers_first := {}
 const FIRST_MONTH := "first:"
+## Stage S43.10: the tag of the year's look when it is the last look asked for ("" when a first
+## month's look was asked since): it is asked once a tag, and a second reply is let go.
+var _year_asked := ""
 
 
 ## Stage S30: the looks at a question's answers kept for the sheet put again are dropped when a
@@ -4671,14 +4696,19 @@ const FIRST_MONTH := "first:"
 func _forget_answer_looks() -> void:
 	_answers_kept = {}
 	_answers_first = {}
+	_year_asked = ""
 	_answer_part = {}  # stage S38 pass 2
 	_answer_part_before = {}
 
 
 ## Stage S28: what a look at a question's answers is asked and known by: the question, the month
 ## and the changes waiting (a bill put while the question waits is in the figures).
+## Stage S43.10: and the parameters set since the game began (`_params_set`, as the next month's
+## look counts them): a look begun before a parameter changed measured another game. (The Brexit
+## check forces a question by a parameter and sets it back; on a slow machine the sheet the month
+## put was measured with the force still on, and the report then disagreed with its sheet.)
 func _answers_tag(name: String) -> String:
-	return "%s@%d:%s" % [name, game.steps_done(), str(game.pending())]
+	return "%s@%d:%s:%d" % [name, game.steps_done(), str(game.pending()), _params_set]
 
 
 ## Stage S28: the rows the figures may show ([row, label, entry, kind, tier, better]) and how many
@@ -4719,11 +4749,17 @@ func _show_answer_figures(event: Dictionary) -> void:
 		return
 	var tag := _answers_tag(_dilemma_asked)
 	# Stage S30: the first month's look came: kept, and the year's asked for.
+	# Stage S43.10: once only. A sheet put again before its first reply asked twice, and the second
+	# reply asked for the year again after the sheet was filled: it was measured twice, and its
+	# columns could change after it settled (the effects table had come in between).
 	if str(event.get("tag", "")) == FIRST_MONTH + tag:
+		if _year_asked == tag or not answer_figures.measuring:
+			return
 		_answers_first = event
+		_year_asked = tag
 		game.request_answers(_dilemma_asked, _answer_months(), tag)
 		return
-	if str(event.get("tag", "")) != tag:
+	if str(event.get("tag", "")) != tag or not answer_figures.measuring:
 		return
 	_answers_kept = event
 	if str(event.get("error", "")) != "" or int(event.get("months", 0)) <= 0:

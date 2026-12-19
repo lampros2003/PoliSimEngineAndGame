@@ -130,6 +130,10 @@ func _initialize() -> void:
 				return _fail("%s: the answers' figures did not come" % name)
 			var shown: Dictionary = main.answer_figures.shown
 			var judged: Dictionary = main.answer_figures.judged
+			# Stage S43.10: one sheet, one measurement. A second fill came from a request made twice
+			# and could change the columns, or the figures kept for the report, after they were read.
+			if main.answer_figures.fills != 1:
+				return _fail("%s: the sheet was filled %d times" % [name, main.answer_figures.fills])
 			# The figures the model states, as the sheet shows them.
 			var stated: Array = main._event_answers(name, options.size())
 			for column in stated:
@@ -168,6 +172,8 @@ func _initialize() -> void:
 			var button: Button = main.answer_buttons[answer - 1]
 			if button.disabled:
 				continue  # an answer that costs more capital than there is cannot be given
+			if main.answer_figures.fills != 1:
+				return _fail("%s, answer %d: the sheet was filled %d times before the answer" % [name, answer, main.answer_figures.fills])
 			main.answer_dilemma(name, answer)
 			await _settle()
 			_answer_all("")

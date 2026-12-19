@@ -194,10 +194,10 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 | Poverty | 20.0% | 19% |
 | Child poverty | 22.1% | 20% |
 | Homes built a year | 217,350 | 250,000 |
-| Crime a year | 10.6 million | 10.3 million |
+| Crime a year | 11.0 million | 10.7 million |
 | Emissions a year | 566 Mt | 485 Mt |
 | Net migration a year | 202,000 | 100,000 |
-| Budget deficit a year | £56bn | £40bn |
+| Budget deficit a year | £56bn | £15bn |
 
 ## Words
 
