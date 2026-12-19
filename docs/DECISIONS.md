@@ -45,6 +45,12 @@ Nothing open here.
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-19 | The National Taboo set | The five proposed: the NHS, the pensions promise, fuel duty, care and the family home, the green belt |
+| 2026-12-19 | Where taboo policies sit | In their usual area, wearing the mark |
+| 2026-12-19 | The cuts | Only congestion charging and the sugar levy. "id cards are important, re digital id etc, so is drinking age these are not small policies, help with energy bills is outright huge!" |
+| 2026-12-19 | How far the first policy build goes | The 87 with evidence; the thin ones stay out |
+| 2026-12-19 | A pledge's own worth | A small bonus: three kept are worth at most 1.5 points |
+| 2026-12-19 | How the Brexit deal is judged | EU acceptance and UK benefit, with the parts shown: trade, money, borders, laws |
 | 2026-12-19 | Notes after playing the browser build | Board not clickable at the start; figures that make no sense (productivity "100"); exit day shown as depending on things; the tuition fee cap's effects. "actual policies that are realistic but not overly show", "quite a lot more", "born out from data"; a category named National Taboo (the NHS waiting list is the UK's). Design in `docs/S49-DESIGN.md`; fixes in S47 |
 | 2026-12-19 | What decides an election | "Pledges matter but the overall state of the country should be most important". Voters judge by their own beliefs; a pledge raises an issue's salience and costs general dislike if broken. Design in `docs/S49-DESIGN.md` |
 | 2026-12-19 | The Brexit deal | "the deal should be realistic, various stages of acceptability to the eu, and various stages of benefiting the uk". A stage after the policies |
