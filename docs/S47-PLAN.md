@@ -128,3 +128,14 @@ The 2025 model, scenario and goldens are unchanged.
   the tuition model, output per hour and the barrier's unit changed the 2017 model. The 2025
   goldens are unchanged.
 - No test was weakened, skipped or deleted.
+
+## Verified by the lead
+
+Run on the merged tree, 19 December 2026:
+
+- `cargo fmt --check` and `cargo clippy -D warnings`: clean. Rust tests: all pass.
+- Python tests: 436 run, 1 skipped, all pass.
+- Goldens: 15 the same as recorded.
+- Client checks: 58 pass, with `start_click_check` among them.
+- Pictures of the board read by eye: the tuition fee cap points at university funding and
+  graduate debt; exit day stands alone and reads "22 months".
