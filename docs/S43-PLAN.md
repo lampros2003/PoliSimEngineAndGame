@@ -1783,3 +1783,11 @@ The two games are of like difficulty.
 - On 2017's scale capital still reaches 72 to 92 by 2022 in a careful term and 96 to 98 in a
   random one: little to buy from 2020 to 2022.
 - The named causes leave out the voters growing older (about a point over a term).
+
+### Verified by the lead (2026-12-19)
+
+- The whole suite on this stage merged with S45: fmt and clippy clean, the Rust tests pass,
+  421 Python tests pass (1 skipped), 15 goldens the same, 56 client checks pass.
+- The election is close to certain either way: three pledges kept wins, three broken loses.
+  Whether to lower the stake or add chance is the owner's choice (decision page, `election17`).
+
