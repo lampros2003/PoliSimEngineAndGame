@@ -1744,10 +1744,12 @@ next = "regional_intention"
      'expr = "projected_seats > 0 and sum(select(distance_from_leader[bloc: coord(rival)] < distance_from_leader or '
      'distance_from_leader[bloc: coord(rival)] == distance_from_leader and coord(rival) < coord(bloc), '
      'projected_seats[bloc: coord(rival)], 0), rival) < majority"\n',
+     # Stage S43.10: the two main parties never govern together. Short of a majority with every
+     # party nearer than the other main one, the largest governs as a minority (as in 2017).
      'doc = "In the government an election now would form: the largest bloc, then its partners if it is yours, then '
-     'the nearest, until a majority"\n'
+     'the nearest, until a majority; the other of the two main parties never joins"\n'
      'type = "bool"\nunit = "1"\nphase = "politics"\ndims = ["bloc"]\n'
-     'expr = "projected_seats > 0 and sum(select(formation_rank[bloc: coord(rival)] < formation_rank or '
+     'expr = "projected_seats > 0 and (largest_bloc or coord(bloc) > 1) and sum(select(formation_rank[bloc: coord(rival)] < formation_rank or '
      'formation_rank[bloc: coord(rival)] == formation_rank and coord(rival) < coord(bloc), '
      'projected_seats[bloc: coord(rival)], 0), rival) < majority"\n' + '''
 [param.player_bloc]

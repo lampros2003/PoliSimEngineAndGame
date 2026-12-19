@@ -61,7 +61,7 @@ shown (`Palette.icon(name, px)`), so a pictogram is sharp at 16 pixels and at 16
 | `group-south.svg` | wheat | lorc, available on https://game-icons.net, CC BY 3.0 |
 | `group-wales.svg` | dragon-head | lorc, available on https://game-icons.net, CC BY 3.0 |
 | `group-young.svg` | skateboard | delapouite, available on https://game-icons.net, CC BY 3.0 |
-| `group.svg` | shield | badges, available on https://game-icons.net, CC BY 3.0 |
+| `group.svg` | a shield in a ring (corrected 2026-12-19: this line named "badges" on game-icons.net, but the site has no such author, and the file matches no shield there; it is a short hand-made drawing, so it is listed as original; the owner should confirm) | original to PoliSim |
 | `growth.svg` | histogram | delapouite, available on https://game-icons.net, CC BY 3.0 |
 | `health.svg` | hospital-cross | lorc, available on https://game-icons.net, CC BY 3.0 |
 | `healthy-life.svg` | heart-beats | delapouite, available on https://game-icons.net, CC BY 3.0 |
@@ -125,7 +125,9 @@ shown (`Palette.icon(name, px)`), so a pictogram is sharp at 16 pixels and at 16
 | `winter-fuel.svg` | fireplace | delapouite, available on https://game-icons.net, CC BY 3.0 |
 
 Stage S14.5 (four) and stage S15.3 (the rest below): pictograms drawn for this project (original art, in the style of the set
-above: white silhouettes on a 512 square), not from game-icons.net.
+above: white silhouettes on a 512 square), not from game-icons.net. Corrected 2026-12-19:
+the table below also holds 16 files that are from game-icons.net (`productivity.svg`, and
+`bank.svg` to `thermometer.svg`); each of those rows names its author and licence.
 
 | File | Icon | Author |
 |---|---|---|

@@ -1925,12 +1925,12 @@ dims = ["bloc"]
 expr = "abs(bloc_position - leader_position)"
 
 [var.would_govern]
-doc = "In the government an election now would form: the largest bloc, then its partners if it is yours, then the nearest, until a majority"
+doc = "In the government an election now would form: the largest bloc, then its partners if it is yours, then the nearest, until a majority; the other of the two main parties never joins"
 type = "bool"
 unit = "1"
 phase = "politics"
 dims = ["bloc"]
-expr = "projected_seats > 0 and sum(select(formation_rank[bloc: coord(rival)] < formation_rank or formation_rank[bloc: coord(rival)] == formation_rank and coord(rival) < coord(bloc), projected_seats[bloc: coord(rival)], 0), rival) < majority"
+expr = "projected_seats > 0 and (largest_bloc or coord(bloc) > 1) and sum(select(formation_rank[bloc: coord(rival)] < formation_rank or formation_rank[bloc: coord(rival)] == formation_rank and coord(rival) < coord(bloc), projected_seats[bloc: coord(rival)], 0), rival) < majority"
 
 [param.player_bloc]
 label = "Your party"

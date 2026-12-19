@@ -47,8 +47,11 @@ BLOC = {"conservative": 1, "labour": 0}
 # Stage S43.8: the partners' support, the supply terms and the questions of the state changed the
 # terms again: One Nation's first seed to a deal is now 33, the Brexiteers' 6 (was 39), and the
 # Brexiteers' first to Brexit stopped 1011 (was 781).
+# Stage S43.10: a vote again no longer holds exit day off for good, and the scandals give way when a
+# term is full: One Nation's first seed to a deal is now 6 (on 33 the deal is voted down and the
+# country leaves with none).
 ROUTES = {
-    "2017_conservative_one_nation": {"deal": 33, "no deal": 1, "stayed": 69},
+    "2017_conservative_one_nation": {"deal": 6, "no deal": 1, "stayed": 69},
     "2017_conservative": {"deal": 1, "no deal": 2, "stayed": 86},
     "2017_conservative_brexiteers": {"deal": 6, "no deal": 1, "stayed": 1011},
     "2017_labour_left": {"deal": 1, "no deal": 3, "stayed": 5},

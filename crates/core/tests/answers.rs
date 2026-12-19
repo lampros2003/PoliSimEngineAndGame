@@ -232,3 +232,31 @@ fn a_chance_answer_looks_the_same_whether_or_not_the_roll_then_fails() {
     }
     assert!(kept > 0 && lost > 0, "{kept} kept quiet, {lost} came out: the test needs both");
 }
+
+/// Stage S43.10: two questions put in one month (the 2017 game's terms of supply and the first
+/// round of the Brexit talks, in July 2017) are each measured while the other waits: the other is
+/// left open in every branch. The look gave no figures at all before, so the first sheet of the
+/// game was put with none. What it says of the answers is what the game does when the other is
+/// left open too.
+#[test]
+fn a_question_is_measured_while_another_waits() {
+    let uk = root().join("models/uk2017");
+    let mods: Vec<PathBuf> = ["cabinet_conservative", "party", "brexit"].iter().map(|m| uk.join(m)).collect();
+    let mut game =
+        Session::open_with_params(&uk.join("scenarios/2017_conservative.toml"), &mods, Some(7), &[]).unwrap();
+    for _ in 0..3 {
+        if game.unanswered_dilemmas().len() >= 2 {
+            break;
+        }
+        month(&mut game);
+    }
+    let waiting = game.unanswered_dilemmas();
+    assert!(waiting.len() >= 2, "two questions in one month: {waiting:?}");
+    for question in &waiting {
+        let answers = game.answers(question, 6).unwrap();
+        assert!(answers.months >= 1, "{question}: no month looked at while {waiting:?} wait");
+        assert!(!waiting.contains(&answers.next), "{question}: the look stopped at a question already waiting");
+        assert!(answers.outlooks.len() >= 2, "{question}: an outlook an answer");
+        assert!(answers.none.is_some(), "{question}: the branch with no answer");
+    }
+}

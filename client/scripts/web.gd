@@ -377,6 +377,8 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 				var key := "indicator:" + row
 				_add(key, "indicator", label_of.call(row), str(i.get("icon", "")), int(i.get("size", 2)), a["name"],
 					PackedStringArray(), row, rows[row.trim_prefix("-")], str(i.get("better", "")))
+				if str(i.get("known", "")) != "":  # stage S43.10: a row true while the figure means something
+					nodes[key]["known"] = str(i["known"])
 				a["indicators"].append(key)
 			a["all"] = a["policies"].duplicate()
 			if not a["policies"].is_empty() or not a["indicators"].is_empty():
@@ -644,6 +646,16 @@ static func pictogram_for(name: String) -> String:
 		if t.length() >= 3 and not t in ["indicator", "policy", "group", "vote"] and ResourceLoader.exists("res://icons/%s.svg" % t):
 			return t
 	return ""
+
+
+## Stage S43.10: whether a node's figure means something now: true unless the scenario names a row
+## (`known`) that is false.
+static func is_known(n: Dictionary, value_of: Callable) -> bool:
+	var known := str(n.get("known", ""))
+	if known == "":
+		return true
+	var v: Variant = value_of.call(known)
+	return v == true or (v is float and v != 0.0) or (v is int and v != 0)
 
 
 func _add(key: String, kind: String, label: String, icon: String, tier: int, area: String, levers: PackedStringArray,
@@ -3234,6 +3246,11 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 				n["change"] = fmt.change(entry, d, now) if fmt != null else ""  # stage S23: beside its figure, in its places
 				if pulse and notable:
 					_pulses[key] = 0.0
+			# Stage S43.10: a figure that means nothing now (no exit day ahead, no whips' count yet) is a dash.
+			if not is_known(n, value_of):
+				n["value"] = "–"
+				n["change"] = ""
+				n["trend"] = 0
 			if n["kind"] == "indicator":
 				n["state"] = indicator_state(str(n["better"]))
 				# Stage S31: the figure of the game's first month, which the layout keeps room

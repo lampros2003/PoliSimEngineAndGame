@@ -178,6 +178,8 @@ var add_list: AddPolicy
 var search: Search
 ## Stage S15.1: each situation's node on the board: situation name -> board key.
 var _situation_nodes := {}
+## Stage S43.9: whether the search index was built with the world's shocks on.
+var _index_world := false
 var _forecast_timer: Timer
 var _hover_timer: Timer
 var _effects_timer: Timer
@@ -198,6 +200,9 @@ var _offer_pledges := false
 ## Stage S33: a scripted run (the checks, the tour) is offered pledges only when it sets this.
 var pledges_in_scripts := false
 var _opened_with := []
+## Stage S43.9: the model's parameters the start screen set (the tick that shifts the dates of world
+## events); the game opens again with them when the pledges are made.
+var _start_params := {}
 ## Stage S33: whether this game makes pledges (a new term after each election won asks again),
 ## and the pledges of a new term made while the engine has not yet run a month with them.
 var _pledges_wanted := false
@@ -261,10 +266,11 @@ func _show_start_screen() -> void:
 	var base := find_folder("models").get_base_dir()
 	start_screen.fill(game.scenarios(base), game.mods(PackedStringArray([find_folder("mods"), start_screen.user_mods])))
 	start_screen.chosen.connect(func(path: String, mods: PackedStringArray, resume: bool, language: String) -> void:
+		var params := start_screen.selected_params()  # stage S43.9: the shift tick
 		start_screen.queue_free()
 		start_screen = null
 		_behind_start_screen(false)
-		start_from_screen(path, mods, resume, language))
+		start_from_screen(path, mods, resume, language, NO_SEED, params))
 	_set_controls(false)
 	_behind_start_screen(true)
 	start_screen.take_keyboard()
@@ -415,8 +421,9 @@ func new_game() -> void:
 
 ## The start screen's choice: a saved game continued, or a new game with its opening month.
 ## Stage S32: a new game has a fresh seed (new_seed), or the one given.
-func start_from_screen(path: String, mods: PackedStringArray, resume: bool, language := "", seed := NO_SEED) -> void:
-	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()))
+func start_from_screen(path: String, mods: PackedStringArray, resume: bool, language := "", seed := NO_SEED, params := {}) -> void:
+	_start_params = {} if resume else params
+	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()), _start_params)
 	# Stage S33: a game makes pledges once its first month is in, and again after each election won
 	# (a run without a display or a scripted one only when it asks: it plays with none).
 	var scripted := DisplayServer.get_name() == "headless" or get_tree().get_script() != null
@@ -2518,8 +2525,14 @@ func _build_index() -> void:
 		items.append({"key": "entry:" + str(entry["name"]), "kind": "shelf", "label": label, "row": row,
 			"icon": board.nodes[see]["icon"] if board.nodes.has(see) else Palette.icon(""), "node": see if board.nodes.has(see) else "",
 			"words": [label, "\n".join(also.get(row, [])), str(entry.get("label", "")) + "\n" + str(entry["name"]).replace("_", " "), str(entry.get("doc", ""))]})
+	# Stage S43.9: the world's situations are left out while the world's shocks are off ([play.world]).
+	var world: Dictionary = play.get("world", {})
+	_index_world = _world_on()
+	var world_off: bool = world.has("row") and not _index_world
 	for entry in situations:
 		var name := str(entry["name"])
+		if world_off and name in world.get("situations", []):
+			continue
 		var on_node: String = _situation_nodes.get(name, "")
 		items.append({"key": "situation:" + name, "kind": "situation", "label": str(entry.get("label", name)),
 			"icon": board.nodes[on_node]["icon"] if on_node != "" else Palette.icon("indicator"),
@@ -3359,6 +3372,8 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 	if ind != null:
 		var node: Dictionary = board.nodes.get("indicator:" + ind.row, {})
 		ind.refresh(latest_value, previous_value, str(node.get("better", "")))
+		if not board.is_known(node, latest_value):  # stage S43.10: as the board shows it
+			ind.unknown()
 		if ind.situation:
 			_show_trigger(ind)
 		var markers := []
@@ -4511,8 +4526,10 @@ func unanswered_dilemmas() -> Array:
 ## not open. When it did, the question waits behind Decide, its yellow pennant and the report's
 ## last line, so the player reads what the month did before deciding. (The sheet opened over the
 ## report in most months of a term, and hid it.)
+## Stage S43.10: nor over election night or another sheet the month opened. The 2017 game's supply
+## question came in the month of the election and hid its result.
 func _ask_after_month() -> void:
-	if report.visible:
+	if report.visible or (_dialog != null and is_instance_valid(_dialog) and _dialog.visible):
 		return
 	ask_dilemma()
 
@@ -4590,8 +4607,10 @@ func ask_dilemma() -> void:
 		elif str(catalogue.get("capital", "")) != "" and _answers_first.get("tag", "") != FIRST_MONTH + tag:
 			# Stage S30: the first month alone first, for what each answer costs in capital at once;
 			# the year's look follows it (the bridge keeps only the newest look at answers).
+			_year_asked = ""  # stage S43.10: the newest request is the one that counts
 			game.request_answers(name, 1, FIRST_MONTH + tag)
-		else:
+		elif _year_asked != tag:
+			_year_asked = tag
 			game.request_answers(name, _answer_months(), tag)
 	sheet.open()
 	Sound.play("question")
@@ -4641,11 +4660,25 @@ func _event_kinds(name: String) -> Array:
 	if not name.begins_with(EVENTS) or game == null:
 		return []
 	var kinds := EVENT_KINDS.filter(func(kind): return game.latest("%s_%s_1" % [name, kind]) != null)
+	# Stage S43.10: a column that is nil for every answer says nothing (the partners' column on a side
+	# whose partners an answer does not move); the majority's nil is a tie, and the odds stay as asked.
+	kinds = kinds.filter(func(kind): return kind in ["majority", "chance"] or _event_kind_moves(name, kind))
 	var room := get_viewport_rect().size.x - 2.0 * 24.0 - 64.0 - WORDS_LEAST
 	var most := floori(room / _column_width()) - FIXED_COLUMNS
 	while kinds.size() > most and kinds.size() > 0 and ECONOMY_KINDS.has(kinds[-1]):
 		kinds.pop_back()
 	return kinds
+
+
+## Stage S43.10: whether any answer to the question has a figure of this kind other than nil.
+func _event_kind_moves(name: String, kind: String) -> bool:
+	for k in range(1, 10):
+		var v: Variant = game.latest("%s_%s_%d" % [name, kind, k])
+		if v == null:
+			return false
+		if absf(float(v)) > 1e-9:
+			return true
+	return false
 
 
 ## Stage S43.6: the kinds that say what an answer does to the economy in the end.
@@ -4670,6 +4703,9 @@ var _answers_kept := {}
 ## `_answers_kept` is; its tag is the question's own after FIRST_MONTH.
 var _answers_first := {}
 const FIRST_MONTH := "first:"
+## Stage S43.10: the tag of the year's look when it is the last look asked for ("" when a first
+## month's look was asked since): it is asked once a tag, and a second reply is let go.
+var _year_asked := ""
 
 
 ## Stage S30: the looks at a question's answers kept for the sheet put again are dropped when a
@@ -4678,14 +4714,19 @@ const FIRST_MONTH := "first:"
 func _forget_answer_looks() -> void:
 	_answers_kept = {}
 	_answers_first = {}
+	_year_asked = ""
 	_answer_part = {}  # stage S38 pass 2
 	_answer_part_before = {}
 
 
 ## Stage S28: what a look at a question's answers is asked and known by: the question, the month
 ## and the changes waiting (a bill put while the question waits is in the figures).
+## Stage S43.10: and the parameters set since the game began (`_params_set`, as the next month's
+## look counts them): a look begun before a parameter changed measured another game. (The Brexit
+## check forces a question by a parameter and sets it back; on a slow machine the sheet the month
+## put was measured with the force still on, and the report then disagreed with its sheet.)
 func _answers_tag(name: String) -> String:
-	return "%s@%d:%s" % [name, game.steps_done(), str(game.pending())]
+	return "%s@%d:%s:%d" % [name, game.steps_done(), str(game.pending()), _params_set]
 
 
 ## Stage S28: the rows the figures may show ([row, label, entry, kind, tier, better]) and how many
@@ -4726,11 +4767,17 @@ func _show_answer_figures(event: Dictionary) -> void:
 		return
 	var tag := _answers_tag(_dilemma_asked)
 	# Stage S30: the first month's look came: kept, and the year's asked for.
+	# Stage S43.10: once only. A sheet put again before its first reply asked twice, and the second
+	# reply asked for the year again after the sheet was filled: it was measured twice, and its
+	# columns could change after it settled (the effects table had come in between).
 	if str(event.get("tag", "")) == FIRST_MONTH + tag:
+		if _year_asked == tag or not answer_figures.measuring:
+			return
 		_answers_first = event
+		_year_asked = tag
 		game.request_answers(_dilemma_asked, _answer_months(), tag)
 		return
-	if str(event.get("tag", "")) != tag:
+	if str(event.get("tag", "")) != tag or not answer_figures.measuring:
 		return
 	_answers_kept = event
 	if str(event.get("error", "")) != "" or int(event.get("months", 0)) <= 0:
@@ -4821,6 +4868,16 @@ func situation_onset(row: String) -> int:
 func _note_situations() -> void:
 	for entry in situations:
 		_situations_on[str(entry["name"])] = game.latest(str(entry["row"])) == true
+	# Stage S43.9: a new game's switch is known once its first month is in: the search follows it.
+	if _world_on() != _index_world:
+		_build_index()
+
+
+## Stage S43.9: whether the world's shocks are on in this game ([play.world] `row`; false before
+## the first month is in).
+func _world_on() -> bool:
+	var world: Dictionary = play.get("world", {})
+	return world.has("row") and game.latest(str(world["row"])) == true
 
 
 ## Stage S13.6: where the board stood before the months a report will cover. Stage S27: and
@@ -5556,7 +5613,7 @@ func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 		_update_input()
 		Sound.play("month")
 		return
-	var opening := {}
+	var opening := _start_params.duplicate()
 	for row in chosen:
 		opening["pledge_" + row] = true
 	start(_opened_with[0], _opened_with[1], _opened_with[2], _opened_with[3], opening)
@@ -6475,11 +6532,12 @@ func _event_answers(name: String, count: int) -> Array:
 const EVENTS := "events_"
 ## Stage S43.6: "gdp" and "prices", what a Brexit answer leads to in the end against staying in.
 ## Stage S43.8: "partner", how far an answer moves the partners' support for the government.
+## Stage S43.9: "deaths", the deaths above the usual a wave brings as an answer meets it.
 const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "exit", "remain", "barrier",
-	"partner", "gdp", "prices"]
+	"partner", "deaths", "gdp", "prices"]
 ## Which way is better for each kind of figure; "" for neither (Stage S43.3: exit day moving later
 ## and the chance Brexit is stopped are good to some and bad to others).
-const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low"}
+const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low"}
 
 
 ## Stage S38: one figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
@@ -6497,6 +6555,8 @@ static func _event_figure(kind: String, v: float) -> String:
 			return Format.percent(v, 1)
 		"gdp", "prices":  # Stage S43.6: a change against staying in, "−3.3%"
 			return Format.percent_change(v, 1)
+		"deaths":  # Stage S43.9: a count, "52,000"
+			return Format.grouped(roundf(v))
 		"exit":  # Stage S43.3: how far an answer moves exit day
 			var months := roundi(v)
 			return Format.signed(months, 0) + (" month" if absi(months) == 1 else " months") if months != 0 else "0"
@@ -6511,7 +6571,7 @@ func _event_label(name: String, kind: String) -> String:
 			return "Party"
 		"bills":
 			return "Bills cost"
-		"chance", "election", "rebels", "majority", "exit", "remain", "barrier", "partner", "gdp", "prices":
+		"chance", "election", "rebels", "majority", "exit", "remain", "barrier", "partner", "gdp", "prices", "deaths":
 			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
 	if game.latest(name + "_loyalty2_1") == null:
 		return "Loyalty"

@@ -20,7 +20,7 @@ voters match the 2016 result: each region's Leave share within 0.1 points, the c
 whether Brexit was stopped.
 
 Stage S43.8: the calendar and the model's state put at most 26 questions in a term (scandals and
-the questions a lost vote brings come on top); the supply terms come to each side in July 2017 and
+the questions a lost vote brings come on top; stage S43.10: those come within the 26 too); the supply terms come to each side in July 2017 and
 the questions that come from the model's state each come in some terms; an answer moves the
 partners' support by what its sheet states.
 """
@@ -136,7 +136,8 @@ class Brexit(unittest.TestCase):
     def test_at_most_26_questions_a_term(self):
         """Stage S43.8: the calendar and the model's state put at most 26 questions in a term. Scandals
         come by chance and a lost vote on the deal brings its own (the vote again, the crossroads); with
-        them a term averages under 24 and has at most 28."""
+        them a term averages under 24. Stage S43.10: and with them it has at most 26 too (the scandals
+        and the questions of the model and of the state of the country give way)."""
         again = {"events_deal_vote", "events_crossroads", "events_deadline"}
         for side in SIDES:
             totals = []
@@ -146,7 +147,7 @@ class Brexit(unittest.TestCase):
                 put = [n for i, n in enumerate(names) if not n.startswith("scandal_") and not (n in again and n in names[:i])]
                 self.assertLessEqual(len(put), 26, (side, names))
             self.assertLess(statistics.mean(totals), 24, (side, totals))
-            self.assertLessEqual(max(totals), 28, (side, totals))
+            self.assertLessEqual(max(totals), 26, (side, totals))
 
     def test_the_questions_of_the_years_each_come(self):
         """Stage S43.8: the supply terms come to each side in July 2017 and only to that side; the
