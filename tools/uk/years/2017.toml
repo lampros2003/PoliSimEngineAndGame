@@ -1245,3 +1245,154 @@ new = "multiple of the May 2017 duty"
 [[reword]]
 old = "multiple of the 2024 levy"
 new = "multiple of the first month's levy"
+
+# ---- Stage S47: the figures a player sees, and the tuition fee cap, in the 2017 game only.
+
+# Stage S47: productivity was shown as a bare index ("Productivity 100"). The game shows output
+# per hour in pounds of 2017: £33.49 in the year to June 2017 (ONS, Labour productivity, UK,
+# April to June 2017, current prices), moved by the index (the part policy moves) and by trend
+# growth. The index stays and names its base.
+[[edit]]
+file = "statistics.toml"
+old = '''[state.productivity]
+label = "Productivity"
+doc = "Output per job, with 2024 as 100. It is the part above its trend: higher with more business and public investment, better schools and longer healthy lives, over about five years. Pay and exports follow it"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 100.0
+next = "productivity + (productivity_target - productivity) / productivity_adjust_months"
+'''
+new = '''[state.productivity]
+label = "Productivity"
+doc = "Output per job, with 2024 as 100. It is the part above its trend: higher with more business and public investment, better schools and longer healthy lives, over about five years. Pay and exports follow it"
+type = "real"
+unit = "1"
+plain = "index, 2017 = 100"
+phase = "accounts"
+initial = 100.0
+next = "productivity + (productivity_target - productivity) / productivity_adjust_months"
+
+# Stage S47: output per hour in pounds, which a player can set beside the ONS's figure.
+[param.output_per_hour_start]
+doc = "Output per hour worked in the year to June 2017: £33.49 (ONS, Labour productivity, UK, April to June 2017), in pence"
+type = "real"
+unit = "GBP/hour"
+value = 3349.0
+
+[state.productivity_trend]
+doc = "Output per hour from trend growth alone, against the first month"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "productivity_trend * (1.0 + productivity_growth)"
+
+[var.output_per_hour]
+label = "Output per hour"
+doc = "What the economy produces for each hour worked, in pounds of 2017: £33.49 in mid-2017. It grows with the trend and with investment, schools and health, over about five years"
+type = "real"
+unit = "GBP/hour"
+phase = "accounts"
+expr = "output_per_hour_start * productivity / 100.0 * productivity_trend"
+'''
+
+# Stage S47: the tuition fee cap. It moved the budget as a purchase and so, by the economy's
+# ripple, unemployment and Bank Rate; nothing showed what fees do. Now (IFS, "Higher education
+# funding in England: past, present and options for the future", BN211, 2017; and "Higher
+# education funding: more change to come?", BN266, 2019):
+# - universities' funding per student is the fee and a small teaching grant (about 4% of the
+#   £51,700 the government lends and grants a 2017 student over a degree: about £690 a year);
+# - a fee below 2017's is made up to universities by a teaching grant (as Labour proposed in
+#   2017; IFS assume numbers unchanged), so it costs the grant less the loans that would not have
+#   been repaid: about £6.5bn a year for no fees, near the IFS's 2017 figure of about £7bn;
+# - a fee above 2017's costs the share of the extra loans never repaid: about 35% for the 2017
+#   cohort (£17,700 of £51,700), 45% after the threshold rise of October 2017;
+# - debt on graduation, just over £50,000 for a 2017 starter (£27,000 of fees, £18,000 of
+#   maintenance, £6,000 of interest), moves by three years' fees and their interest;
+# - loans kept fee rises from cutting full-time numbers, of poorer students too (BN266): a
+#   higher fee puts off a few, a lower one adds no places, as places stay funded at 2017's number.
+[[edit]]
+file = "policies.toml"
+old = '''[param.tuition_unrepaid_share]
+doc = "The share of fee loans never repaid, a public cost (a judgement, about three tenths)"
+type = "real"
+unit = "1"
+value = 0.3
+'''
+new = '''[param.tuition_unrepaid_share]
+doc = "The share of fee loans never repaid, a public cost: about 35% for students starting in 2017 (IFS: £17,700 of £51,700 lent over a degree)"
+type = "real"
+unit = "1"
+value = 0.35
+
+[param.university_teaching_grant]
+doc = "The teaching grant a university gets for a student a year beside the fee: about £690 in 2017 (IFS: 4% of £51,700 over a three-year degree)"
+type = "money"
+unit = "GBP/student"
+value = 690
+
+[param.graduate_other_debt]
+doc = "Debt on graduation beyond the fees and their interest: about £19,500, mostly maintenance loans (IFS: just over £50,000 in all for a 2017 starter)"
+type = "money"
+unit = "GBP/student"
+value = 19500
+
+[var.university_funding]
+label = "University funding"
+doc = "What a university gets to teach a home student a year: the fee and the teaching grant, about £9,940 in 2017. A fee below 2017's is made up by a grant"
+type = "money"
+unit = "GBP/student"
+phase = "labour"
+expr = "max(tuition_fee_cap, tuition_fee_2024) + university_teaching_grant"
+
+[var.graduate_debt]
+label = "Graduate debt"
+doc = "Debt on graduation for a student starting a three-year degree now: just over £50,000 in 2017, of which £27,750 is fees. Each £1,000 on the fee adds about £3,400 with its interest"
+type = "money"
+unit = "GBP/student"
+phase = "labour"
+expr = "round(3.4 * tuition_fee_cap + graduate_other_debt)"
+'''
+
+[[edit]]
+file = "policies.toml"
+old = '''[var.fee_paying_students_now]
+label = "Students paying fees"
+doc = "A tenth fewer for each doubling of the fee (a judgement: the tripling of 2012 did little to numbers)"
+type = "real"
+unit = "student"
+phase = "labour"
+expr = "fee_paying_students * max(1.0 - 0.1 * (tuition_fee_cap / tuition_fee_2024 - 1.0), 0.5)"
+
+[var.tuition_cost_change]
+label = "Tuition fees: public cost against the start"
+doc = "The share of fee loans never repaid, on fees above or below 2024's"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(per_step(tuition_fee_cap * fee_paying_students_now - tuition_fee_2024 * fee_paying_students) * tuition_unrepaid_share / 12.0)"
+'''
+new = '''[var.fee_paying_students_now]
+label = "University students"
+doc = "Home students paying fees: about 1.08 million in 2017. A tenth fewer for each doubling of the fee (the tripling of 2012 did little to numbers); a lower fee adds no places, as places stay funded at 2017's number"
+type = "real"
+unit = "student"
+phase = "labour"
+expr = "fee_paying_students * max(1.0 - 0.1 * max(tuition_fee_cap / tuition_fee_2024 - 1.0, 0.0), 0.5)"
+
+[var.tuition_cost_change]
+label = "Tuition fees: public cost against 2017"
+doc = "Above 2017's fee, the share of the extra loans never repaid; below it, the grant that makes up universities' fees, less the loans that would not have been repaid"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(per_step(select(tuition_fee_cap >= tuition_fee_2024, (tuition_fee_cap * fee_paying_students_now - tuition_fee_2024 * fee_paying_students) * tuition_unrepaid_share, (tuition_fee_2024 - tuition_fee_cap) * fee_paying_students * (1.0 - tuition_unrepaid_share))) / 12.0)"
+'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "The most English universities may charge a home student a year: £9,250 in 2017-18, paid with student loans. A higher cap gives universities more, at a public cost for the loans never repaid, and puts some students off; the young dislike it."'''
+new = '''doc = "The most English universities may charge a home student a year: £9,250 in 2017-18, paid with loans. A higher cap adds to universities' funding and graduates' debt. A lower cap is made up by a grant. Both cost the public."'''

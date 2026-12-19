@@ -897,7 +897,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		spin.arrow_step = 5.0
 		spin.suffix = "%"
 		spin.signed = true
-		spin.zero_text = Format.AT_2024
+		spin.zero_text = fmt.at_base()  # stage S47: the scenario's year
 	elif as_shown == "pence":
 		spin.step = 0.01
 		spin.arrow_step = 1.0

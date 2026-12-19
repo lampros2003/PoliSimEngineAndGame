@@ -31,6 +31,10 @@ var _focus_before: Control
 ## to stay on the screen.
 var _top := -1.0
 var _settling := 0  # placings still to come in which the card centres itself (the text settling)
+## Stage S47: how many times a sheet that cannot be closed was asked to close (a click outside,
+## Esc) and shook its card in answer.
+var nudges := 0
+var _shake := 0.0  # stage S47: the card's sideways offset while it shakes
 
 
 func _init(heading: String, card_width := 860.0) -> void:
@@ -53,8 +57,12 @@ func _ready() -> void:
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Stage S31: as a popup's: the second press of a double click does not shut what the first opened.
 	veil.gui_input.connect(func(event: InputEvent) -> void:
-		if closable and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not event.double_click:
-			close())
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not event.double_click:
+			# Stage S47: a sheet that must be answered shakes: the click was heard and refused.
+			if closable:
+				close()
+			else:
+				nudge())
 	add_child(veil)
 	card = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Palette.card(0, 8, 2))
@@ -120,6 +128,27 @@ func _ready() -> void:
 	card.add_child(more)
 	more.watch(_scroll)
 	resized.connect(_place)
+
+
+## Stage S47: a short shake of the card, with a thud: the sheet cannot be closed and waits for
+## its answer. Nothing blocks input while it moves.
+func nudge() -> void:
+	nudges += 1
+	Sound.play("notice")
+	if card == null:
+		return
+	var shake := create_tween()
+	shake.tween_method(func(t: float) -> void:
+		_shake = sin(t * TAU * 3.0) * 8.0 * (1.0 - t)
+		_place_x(), 0.0, 1.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	shake.tween_callback(func() -> void:
+		_shake = 0.0
+		_place_x())
+
+
+func _place_x() -> void:
+	if card != null:
+		card.position.x = roundf((size.x - card.size.x) / 2.0 + _shake)
 
 
 func set_closable(on: bool) -> void:
@@ -233,7 +262,7 @@ func _place() -> void:
 	elif _top >= 0.0 and visible:
 		y = maxf(highest, minf(_top, view.y - 18.0 - box.y))
 	_top = y
-	card.position = Vector2(roundf((view.x - box.x) / 2.0), y + _rise)
+	card.position = Vector2(roundf((view.x - box.x) / 2.0 + _shake), y + _rise)
 
 
 ## Places the card again a frame from now, once (stage S15.1: never twice for one frame).
