@@ -134,8 +134,12 @@ def stage(project: Path, platform: str, library: Path) -> None:
 
 def export(godot: str, project: Path, platform: str, folder: Path) -> None:
     command = [godot, "--headless", "--path", str(project), "--import"]
-    # As tools/build_client.py: a first import may abort while quitting; the second is the check.
-    if subprocess.run(command, capture_output=True, timeout=900).returncode != 0:
+    # As tools/build_client.py: an import may abort while quitting (an access violation on Windows,
+    # seen twice in a row on CI once). Up to two quiet tries; the third is the check.
+    for _ in range(2):
+        if subprocess.run(command, capture_output=True, timeout=900).returncode == 0:
+            break
+    else:
         run(command, timeout=900, stdout=subprocess.DEVNULL)
     if folder.exists():
         shutil.rmtree(folder)

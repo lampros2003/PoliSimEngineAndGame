@@ -146,3 +146,7 @@ One of the two Windows CI runs on the merge commit failed: `brexit_check 2017_co
 ran out of its 300 seconds (the other run took 272). The check puts 22 questions and measures
 each. Its limit is now 900 seconds, as for the other long checks. The lead merged before reading
 that run; the fix followed in the next pull request.
+
+The next CI run showed a second passing fault: on one of two Windows release builds Godot's
+`--import` stopped with an access violation on both tries. `tools/build_desktop.py` now tries
+three times. The export and the 12-month check that follow are unchanged.
