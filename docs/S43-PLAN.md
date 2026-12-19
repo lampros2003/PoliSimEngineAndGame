@@ -1675,3 +1675,111 @@ every term at 26 or fewer (was 28).
 - Left for the next pass: Labour loses the 2022 election in nearly every careful term, and a
   government that changes no policy falls to about 35% on either side.
 
+
+## S43.11, as built
+
+The 2017 game's election, measured over whole terms to May 2022 (world shocks off). Tools in the
+scratchpad, s43/s11: `term.py` plays a term by wing and way of play, `one.py` shows one term month
+by month with approval's named causes.
+
+### The ways of play
+
+Every game makes three pledges: the client will not go on with fewer (`offer_pledges`). So every
+way below makes three.
+
+- Careful: pledges the wing can keep, and their plans (`PLANS` in tests/test_uk2017_terms.py) put
+  as bills one a month while 35 capital is left; the Brexit aim that passes a deal (S43.10); on
+  Brexit the answer with the best whips' count, elsewhere the answer the party likes best (S43.10's
+  `count`). A Conservative leader holds the plans until the deal has passed (or month 30): his
+  party dislikes them, and without the wait the deal is lost.
+- Plain: the first three pledges offered and their plans, at once, nothing held back.
+- Random: the first three pledges offered, random answers the capital pays for, no policy.
+- Nothing: the first three pledges offered, the first answer to every question, no policy.
+
+### The cause, with figures
+
+- S43.10's careful play made no pledges and changed no policy. That is not a game the client
+  allows. With three pledges and a plan that keeps them, Labour keeps office at the 2022 election
+  in 16 of 16 terms on every wing (S43.10's measure: 1 to 3 of 16).
+- Pledges decide the election. Each kept adds 0.08 of utility to the party over the last year,
+  each broken takes it away (the 2025 game's stake). At the 2022 election three kept add 5.3 points
+  to Labour's share (Moderates, careful, seed 0) and three broken take 5.0 (Socialist left, doing
+  nothing, seed 0). The 2025 game's three broken take 6.0.
+- In 2017's two-party contest a point the government's party loses goes mostly to the other main
+  party, so the lead moves about twice as far as the share. Socialist left, doing nothing: Labour
+  41.9% to 34.9%, the Conservatives 40.4% to 46.0%; the named causes −6.2 points.
+- Labour's lead at the start is thin: 41.9% to 40.4% (300 seats to 284), against the
+  Conservatives' 42.2% to 40.1% with the seats' bias in their favour. With no pledges and no
+  policy, the governing terms take 1.7 points from Labour by 2022 (Moderates, S43.10's answers:
+  time in office −2.2, services −1.2, conditions −0.3, scandals; finances +1.0, income +0.9). The
+  Conservatives, the one main party in opposition, take most of what Labour, the Liberal Democrats
+  and the SNP lose: Labour −2.3, Conservatives +2.4. The voters grow older (18 to 24 year olds
+  8.8% of voters in 2017, 7.8% in 2022), worth about a point to the Conservatives over the term in
+  either game. Labour's lead is gone by month 4 to 6. That was S43.10's "lost by September 2017".
+- A government that does nothing falls to about 35% from three broken pledges (−5), the
+  governing terms (−1.7) and the voters growing older. A Conservative one usually loses the deal,
+  then a confidence vote, and fights an early election about month 30 with its pledges judged in
+  full (−4.7 points then). Random answers lose the deciding election by 8 to 12 points.
+- Approval's named causes: the Socialist left term of doing nothing falls 7.0 points and the named
+  causes add to −6.2 (89%). The rest is the voters growing older and the partners' share.
+- Capital: earned on the party's rating read from 20% to 40%, the scale of 2024's politics. A main
+  party in 2017 polls about 42%, so it earned all of it from the first month (6.5 a month, 2 more
+  in the first year): a mean of 71 over a careful term and 89 over a random one, 96 to 99 at the
+  end.
+- "Promise MPs a say" at the vote cost 12 capital and 3 of standing when the promise was already
+  made at the final text, where it adds nothing to the count.
+- One Nation's deficit (£56bn by 2022 against £20bn): S43.10's careful answers for One Nation take
+  "No transition" at the transition question (it moves the text toward the party's line, so the
+  count is best). With "Ask for a shorter one" One Nation ends at £20bn; Mainstream with "No
+  transition" ends at £56bn. The sheet shows what the answer costs. Not a fault of the model.
+
+### What was changed
+
+- Capital in 2017 is earned on the rating read from 28% to 56%: 2024's 20% to 40% times 82/58,
+  the two main parties' share of the vote in 2017 against 2024. At 42% a party earns 4.0 a month
+  (6.5 before), as a 2025 party does at about 30%. `tools/uk/years/2017.toml` (an edit of
+  capital.toml) and `tools/uk/party_base.py` (the base's part and "Lost near the top", in 2017).
+- "Promise MPs a say" at the vote costs 3 capital and no standing once it was promised at the
+  final text, the same as "Put it to the vote" (`tools/uk/brexit.py`).
+- The election's balance was not tuned. See "What is left".
+
+### Measured (16 seeds a wing; in office after the 2022 election, or at the end after an early one)
+
+| Wing | Careful, before / after | Plain, before / after | Random, before / after | Nothing, before / after |
+|---|---|---|---|---|
+| Conservative Mainstream | 16 / 16 | 16 / 16 | 0 / 0 | 1 / 1 |
+| One Nation | 16 / 16 | 16 / 16 | 1 / 1 | 2 / 2 |
+| Brexiteers | 16 / 16 | 16 / 16 | 0 / 0 | 1 / 1 |
+| Labour Moderates | 16 / 16 | 16 / 16 | 1 / 1 | 2 / 2 |
+| Socialist left | 16 / 16 | 16 / 16 | 0 / 0 | 0 / 0 |
+| Heartland | 16 / 16 | 16 / 16 | 0 / 0 | 0 / 0 |
+
+Lead over the next party at the deciding election, mean: careful +7.5 to +10.2 points; random
+−7.8 to −11.6; nothing −3.9 to −10.6. Capital over a careful term, mean and end: 71 to 82 and 94
+to 97 before, 52 to 71 and 72 to 92 after; over a random term 88 to 89 and 98 to 99 before, 81 to
+82 and 96 to 98 after. The changes did not move any election.
+
+The 2025 game, the same ways (6 seeds, tests/test_deck_balance.py courses): the pledges' plans
+keep office in 6 of 6; doing nothing with random answers in 1 of 6, with first answers in 0 of 6.
+The two games are of like difficulty.
+
+### Tests
+
+- New: `tests/test_uk2017_balance.py` (about 55 s, its own group in tools/run_tests.py). On 4
+  seeds a side (Mainstream, Moderates): a careful term keeps office in at least 3 of 4; random and
+  do-nothing terms together in at most 3 of 8; a careful term's mean capital is under 65; the
+  promise at the vote costs what the vote costs once made; in a Socialist left term of doing
+  nothing the named causes add to at least three quarters of approval's fall.
+- No expectation changed. The 2017 goldens were recorded again: the model changed on purpose
+  (capital, and the promise's price). The 2025 game's files and goldens are the same.
+
+### What is left
+
+- The targets were careful 60% to 85% and random 15% to 40%. Measured: careful and plain 100% on
+  every wing, random 0% to 6%, nothing 0% to 12%. The cause is the pledges' stake, worth about 10
+  points of lead between keeping three and breaking three in a two-party race, beside small chance
+  (scandals, a few events). The 2025 game is the same (6 of 6, 1 of 6). Moving either figure into
+  its band needs a smaller stake, or larger chance, in both games: the owner's choice. Not done.
+- On 2017's scale capital still reaches 72 to 92 by 2022 in a careful term and 96 to 98 in a
+  random one: little to buy from 2020 to 2022.
+- The named causes leave out the voters growing older (about a point over a term).

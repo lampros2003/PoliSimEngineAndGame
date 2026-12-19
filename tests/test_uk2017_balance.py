@@ -1,0 +1,210 @@
+"""The 2017 game's election, won with care and lost without it, on both sides (stage S43.11,
+docs/S43-PLAN.md, "S43.11, as built").
+
+A term of the Conservatives' Mainstream and of Labour's Moderates is played to the election of May
+2022 on a few seeds, in three ways. Every game makes three pledges (the client will not go on with
+fewer), so every way makes three:
+
+- careful: pledges the wing can keep, and their plans passed one bill a month while the capital
+  lasts (a Conservative leader waits for the deal first, since his party dislikes the plans); the
+  Brexit aim that passes a deal; on Brexit the answer with the best whips' count, elsewhere the
+  answer the party likes best;
+- random: the first three pledges offered, a random answer the capital pays for, no policy;
+- nothing: the first three pledges offered, the first answer to every question, no policy.
+
+Over 16 seeds a wing (scratchpad s43/s11, term.py) a careful term keeps office in 16 of 16 on
+every wing, a random one in 0 to 1 and one of doing nothing in 0 to 2. Here, on 4 seeds a side: a
+careful term keeps office in at least 3 of 4, and the random and do-nothing terms together in at most
+3 of 8.
+
+It also holds two fixes of the stage: political capital in 2017 is earned on 2017's scale of
+ratings, so a careful term does not sit near the most it can hold; and promising MPs a say at the
+vote costs no more than putting the vote once the promise was made at the final text. And the
+named causes of approval account for most of its fall in a term of doing nothing.
+"""
+
+from __future__ import annotations
+
+import random
+import statistics
+import sys
+import tomllib
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from engine import Model, Simulation, load_scenario  # noqa: E402
+from test_uk2017_terms import PLANS  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+UK2017 = ROOT / "models" / "uk2017"
+SCENARIOS = UK2017 / "scenarios"
+SEEDS = (0, 1, 2, 3)
+ELECTION = 60  # the row of the election of May 2022
+# The wings played: the Brexit aim that passes a deal (docs/S43-PLAN.md, S43.10) and the pledges a
+# careful leader of the wing makes.
+WINGS = {
+    "2017_conservative": {"aim": 3, "pledges": ["net_migration_annual", "crime_incidents", "homes_built"], "wait": True},
+    "2017_labour": {"aim": 1, "pledges": ["waiting_list", "homes_built", "crime_incidents"], "wait": False},
+}
+TALKS = ("events_talks_open", "events_money_border", "events_transition", "events_final_text")
+RESERVE = 35.0  # the capital a careful player keeps for the questions
+WAIT_UNTIL = 30  # the month a Conservative leader stops waiting for the deal
+PARTS = ("finances", "time", "inflation", "income", "jobs", "services", "standing", "stances", "conditions",
+         "scandals", "pledges")
+
+
+def offered(path: Path) -> list[str]:
+    play = tomllib.loads(path.read_text(encoding="utf-8")).get("play", {})
+    if "offered" in play.get("pledges", {}):
+        return play["pledges"]["offered"]
+    return offered(path.parent / play["from"])
+
+
+def num(row: dict, key: str) -> float:
+    value = row.get(key)
+    return 0.0 if value is None else float(value)
+
+
+def careful_answer(row: dict, name: str, n: int, capital: float, rng: random.Random) -> int:
+    """The answer of a careful player (S43.10's `count`): on Brexit the best whips' count, then
+    the party; the partners kept up; elsewhere the party's favourite before the deal and any
+    answer after it. Only answers the capital pays for."""
+    get = lambda kind: [num(row, f"{name}_{kind}_{k}") for k in range(1, n + 1)]  # noqa: E731
+    majority, cost, party, partner = get("majority"), get("capital"), get("party"), get("partner")
+    paid = [capital + cost[k] >= 0 for k in range(n)]
+
+    def best(key) -> int:
+        return max([k for k in range(n) if paid[k]] or list(range(n)), key=key) + 1
+
+    if name in ("events_supply_dup", "events_supply_partners"):
+        return best(lambda k: (partner[k], cost[k]))
+    if name in TALKS and row.get(f"{name}_majority_1") is not None:
+        return best(lambda k: (round(majority[k]), party[k] + partner[k] / 4, cost[k]))
+    if name == "events_deal_vote":
+        for k in (0, 1, 2):
+            if paid[k] and majority[k] > (3 if k == 0 else 0):
+                return k + 1
+        return 4
+    if name in ("events_crossroads", "events_deadline"):
+        return 1 if majority[0] > 0 and paid[0] else (2 if paid[1] else 1)
+    if name == "events_future_talks" or name.startswith("scandal_") or name == "events_conference":
+        return best(lambda k: (party[k], cost[k]))
+    if num(row, "events_brexit_stage") == 0:
+        return best(lambda k: (party[k], rng.random()))
+    return rng.randint(1, n)
+
+
+def term(model: Model, scenario, wing: str, seed: int, way: str) -> list[dict]:
+    """One term to the election of May 2022, played `way`. Returns the rows."""
+    rng = random.Random(seed * 7919 + 13)
+    setting = WINGS.get(wing, {"aim": None, "pledges": [], "wait": False})  # a wing played only with no plan
+    pledges = setting["pledges"] if way == "careful" else offered(SCENARIOS / f"{wing}.toml")[:3]
+    params = {**scenario.params, **{f"pledge_{p}": True for p in pledges}}
+    sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
+    bills = []
+    if way == "careful":
+        bills = [("brexit_line", setting["aim"])]
+        for p in pledges:
+            for lever, (how, value) in PLANS[p].items():
+                bills.append((lever, round(model.symbols[lever].initial * value, 2) if how == "x" else value))
+    tries: dict[str, int] = {}
+    names = {d["name"]: len(d["options"]) for d in model.dilemmas}
+    rows = []
+    for month in range(ELECTION + 1):
+        row = sim.step()
+        rows.append(row)
+        capital = num(row, "political_capital")
+        # One bill a month, after the opening election, while the capital holds a reserve.
+        if month >= 2 and capital >= RESERVE:
+            todo = [(k, v) for k, v in bills if abs(num(row, k) - float(v)) > 1e-6 and tries.get(k, 0) < 4]
+            if setting["wait"] and num(row, "events_brexit_stage") == 0 and month < WAIT_UNTIL:
+                todo = [(k, v) for k, v in todo if k == "brexit_line"]
+            if todo:
+                lever, value = todo[0]
+                sim.commands.setdefault(sim.steps_done, {})[lever] = value
+                tries[lever] = tries.get(lever, 0) + 1
+        for name, n in names.items():
+            if row.get(name + "_open"):
+                if way == "nothing":
+                    k = 1
+                elif way == "random":
+                    paid = [k for k in range(1, n + 1) if capital + num(row, f"{name}_capital_{k}") >= 0] or [n]
+                    k = rng.choice(paid)
+                else:
+                    k = careful_answer(row, name, n, capital, rng)
+                sim.commands.setdefault(sim.steps_done, {})[name] = k
+                capital += num(row, f"{name}_capital_{k}")
+    return rows
+
+
+class Balance(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = {}
+        for wing in WINGS:
+            path = SCENARIOS / f"{wing}.toml"
+            side = "labour" if "labour" in wing else "conservative"
+            scenario = load_scenario(path)
+            model = Model(path, mods=[UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"])
+            for way in ("careful", "random", "nothing"):
+                cls.rows[wing, way] = [term(model, scenario, wing, seed, way) for seed in SEEDS]
+
+    def office(self, wing: str, way: str) -> int:
+        return sum(bool(rows[ELECTION]["player_governs"]) for rows in self.rows[wing, way])
+
+    def test_care_keeps_office_on_both_sides(self):
+        for wing in WINGS:
+            with self.subTest(wing=wing):
+                self.assertTrue(all(rows[ELECTION]["election_now"] for rows in self.rows[wing, "careful"]))
+                self.assertGreaterEqual(self.office(wing, "careful"), 3)
+
+    def test_without_care_a_term_mostly_loses_on_both_sides(self):
+        # Random answers or the first answer to everything, and no policy: in office after the
+        # election in at most 3 of 8 terms a side (under 40%). Over 16 seeds a wing: 0 to 3 of 32.
+        for wing in WINGS:
+            with self.subTest(wing=wing):
+                self.assertLessEqual(self.office(wing, "random") + self.office(wing, "nothing"), 3)
+
+    def test_a_careful_term_spends_its_capital(self):
+        # Stage S43.11: earned on 2017's scale, capital no longer sits near 100 in a careful term
+        # (a mean of 71 over the term before, on 16 seeds a wing; about 55 now).
+        for wing in WINGS:
+            with self.subTest(wing=wing):
+                mean = statistics.mean(num(r, "political_capital") for rows in self.rows[wing, "careful"] for r in rows[1:])
+                self.assertLess(mean, 65.0)
+
+    def test_the_promise_at_the_vote_costs_nothing_more_once_made(self):
+        # The Mainstream's careful answer at the final text is the promise (3); at the vote that
+        # follows, promising again costs what putting the vote costs, and nothing of standing.
+        seen = 0
+        for rows in self.rows["2017_conservative", "careful"]:
+            for row in rows:
+                if row.get("events_deal_vote_open"):
+                    promised = row["events_final_text_choice"] == 3
+                    self.assertEqual(row["events_deal_vote_capital_3"] == row["events_deal_vote_capital_1"], promised)
+                    self.assertEqual(row["events_deal_vote_party_3"] == 0, promised)
+                    seen += promised
+        self.assertGreater(seen, 0)
+
+    def test_the_named_causes_account_for_most_of_the_fall(self):
+        # A Socialist left term of doing nothing (the deal passes on the first answers, so it lasts to
+        # 2022): the named causes of approval add up to at least three quarters of its fall from the
+        # first month. The rest is the voters growing older and the partners' share.
+        path = SCENARIOS / "2017_labour_left.toml"
+        scenario = load_scenario(path)
+        model = Model(path, mods=[UK2017 / "cabinet_labour", UK2017 / "party", UK2017 / "brexit"])
+        rows = term(model, scenario, "2017_labour_left", 0, "nothing")
+        last = rows[ELECTION]
+        self.assertTrue(last["election_now"])
+        fall = last["own_support"] - rows[0]["own_support"]
+        named = sum(last[f"approval_part_{p}"] for p in PARTS)
+        self.assertLess(fall, -0.03)
+        self.assertLessEqual(named, 0.75 * fall, (fall, named))
+        self.assertFalse(last["player_governs"])
+
+
+if __name__ == "__main__":
+    unittest.main()

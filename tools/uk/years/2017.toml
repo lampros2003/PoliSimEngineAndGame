@@ -1112,6 +1112,22 @@ file = "policies.toml"
 old = '''Each point is about £2.9bn a year more, and it lasts."'''
 new = '''Each point is about £1.8bn a year more, and it lasts. In 2017 awards were capped at 1%; the cap ended in 2018."'''
 
+# Stage S43.11: political capital earned on the party's rating, read on 2017's scale. In 2024 the
+# two main parties took 58% of the vote, and the scale runs from 20% (nothing more) to 40% (all of
+# it). In 2017 they took 82%, so a main party polled about 40% and earned all of it from the first
+# month: capital reached 100 in a careful term and sat there. The scale is stretched by 82/58:
+# from 28% to 56%. At 42% a party earns 4 a month (6.5 before), as a 2025 party does at about 30%.
+# tools/uk/party_base.py reads it on the same scale.
+[[edit]]
+file = "capital.toml"
+old = '''expr = "capital_monthly + capital_from_support * clamp((own_support - 0.20) / 0.20, 0.0, 1.0) + select(months_since_election <= 12, capital_new_parliament, 0.0)"'''
+new = '''expr = "capital_monthly + capital_from_support * clamp((own_support - 0.28) / 0.28, 0.0, 1.0) + select(months_since_election <= 12, capital_new_parliament, 0.0)"'''
+
+[[edit]]
+file = "capital.toml"
+old = '''# better its party's poll rating (none at 20% or below, all of it at 40% or above), and 2'''
+new = '''# better its party's poll rating (stage S43.11, in 2017: none at 28% or below, all of it at 56% or above), and 2'''
+
 
 # Stage S43.8: words that named 2024 or 2025 in the 2017 game, put in 2017's terms. Each is
 # replaced in the docs, labels and texts of every file calibrate.py writes (apply_rewording),

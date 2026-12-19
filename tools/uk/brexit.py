@@ -484,8 +484,10 @@ QUESTIONS = [
          O("partner", "Buy your partners' votes", "£1bn for the nations your partners speak for. Voters there approve",
            {"subsidies": "round({base} * select({age} < 24, 1.026, 1.0))",
             "government_standing": standing(12, other=f"select({CON}, select(type_region == 11, 0.05, 0.0), select(type_region == 10, 0.03, 0.0))")}, capital=5.0, party=3.0, partner=20.0),
+         # Stage S43.11: once promised at the final text the promise is made: it costs no more than
+         # putting the deal to the vote, and does no more.
          O("say", "Promise MPs a say", "Your own MPs give the text more room. They will hold you to it",
-           capital=12.0, party=-3.0),
+           capital=f"select({SAID} > 0.5, 3.0, 12.0)", party=f"select({SAID} > 0.5, 0.0, -3.0)"),
          O("delay", "Delay the vote", "The vote comes in two months, if exit day is not first",
            {"business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=-5.0)]},
     # After the Commons votes the deal down. Only here can a second referendum be called.
