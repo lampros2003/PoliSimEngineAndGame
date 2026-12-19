@@ -1389,3 +1389,14 @@ the debt ratio of about 83%; the parties' 2017 promises the pledge lists are dra
 - The deficit pledge needs large tax rises; its target may be steep for a five-year term.
 - Repeated deal votes and scandals can push a term to 27 questions.
 - The households' 2023/24 poverty doc and the 2023-24 housing survey doc are 2024's sources.
+
+### Verified by the lead (2026-12-19)
+
+- The whole suite on the stage's tree: fmt and clippy clean, the Rust tests pass, 405 Python tests
+  pass (1 skipped), 15 goldens the same, 54 client checks pass.
+- The pictures were read. The start screen's strip showed a warning that the map was outside the
+  model's folder, and the 2017 game had no map. `models/uk2017/map/regions.geojson` is now a copy
+  of the 2025 game's map and the scenario names it. The 2017 client checks and the Python tests
+  were run again after that.
+- Two terms in 32 reach 27 questions, one over the limit of 26. S43.10 reads the pace again.
+

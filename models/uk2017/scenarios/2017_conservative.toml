@@ -371,7 +371,7 @@ shelf = [
 ]
 # Stage S18.4: the map beside that table (a path from this file's folder), and the regions of
 # it each place is made of, by the codes the map gives them (models/uk/map/README.md).
-map = "../../uk/map/regions.geojson"
+map = "../map/regions.geojson"
 places = [
   { label = "Scotland", row = "approval_scotland", share = "share_scotland", regions = ["TLM"] },
   { label = "Wales", row = "approval_wales", share = "share_wales", regions = ["TLL"] },
