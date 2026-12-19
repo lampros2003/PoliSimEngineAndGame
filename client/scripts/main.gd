@@ -4655,6 +4655,7 @@ func _forget_answer_looks() -> void:
 	_answers_kept = {}
 	_answers_first = {}
 	_answer_part = {}  # stage S38 pass 2
+	_answer_part_before = {}
 
 
 ## Stage S28: what a look at a question's answers is asked and known by: the question, the month
@@ -4769,7 +4770,7 @@ func answer_dilemma(name: String, answer: int) -> void:
 	_keep_answer_part(name, answer)  # stage S38 pass 2: before the answer joins the changes waiting
 	var refused := game.set_lever(name, answer)
 	if refused != "":
-		_answer_part = {}
+		_answer_part = _answer_part_before
 		_show_message("[b]The answer was not taken[/b]: " + refused, true)
 	else:
 		_report_answered(name, answer)
@@ -5072,10 +5073,15 @@ func _report_answered(name: String, answer: int) -> void:
 ## Stage S38 pass 2: the answer given and what its sheet said of its own part, to be shown by the
 ## report of the month the sheet's figures reached: {name, answer, at (steps done then), rows}.
 var _answer_part := {}
+var _answer_part_before := {}
 
 
 func _keep_answer_part(name: String, answer: int) -> void:
-	_answer_part = {}
+	# Stage S43.6: an answer with no figures to keep leaves an earlier answer's part waiting for
+	# its month. It used to clear it, and that answer's lines never reached the report.
+	_answer_part_before = _answer_part
+	if not _answer_part.is_empty() and game.steps_done() >= int(_answer_part["at"]):
+		_answer_part = {}
 	if answer_figures == null or not is_instance_valid(answer_figures) or answer_figures.measuring \
 			or str(_answers_kept.get("tag", "")) != _answers_tag(name) or answer_figures.paths.is_empty():
 		return
