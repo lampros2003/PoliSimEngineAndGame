@@ -1050,7 +1050,7 @@ Run on 2026-12-19:
 - `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
 - The Python tests pass (392, 1 skipped).
 - All 15 goldens are the same. Four new 2017 goldens were recorded and `2017_labour` was recorded again.
-- All 54 client checks pass.
+- All 52 client checks pass.
 - The start screen with the wing table was looked at in a picture.
 - With random answers the One Nation and Brexiteer wings lost every first deal vote in 15 games. S43.10 reads this again.
 
@@ -1145,3 +1145,14 @@ Brexiteer wing reward the harder ones. `brexit_check` still finds no answer beat
 
 - Unemployment in 2019 is 4.3% against 3.8%.
 - The no-deal figure sits below HM Government's range; NIESR's is the nearer.
+
+## Verified (S43.6)
+
+Run on 2026-12-19:
+
+- `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
+- The Python tests pass (397, 1 skipped).
+- All 15 goldens are the same. The seven for 2017 were recorded again in this stage.
+- All 52 client checks pass.
+- A question sheet with "GDP in the end" and "Prices in the end" was looked at in a picture.
+- No deal costs 6.3% of GDP, less than the government's 2018 range of 7.7 to 9.3.
