@@ -7,12 +7,12 @@
 # setting cabinet_pick_<post>. tools/uk/cabinet.py says each rule and its size.
 
 [dim.cabinet_post]
-members = ["chancellor", "foreign_secretary", "home_secretary", "health_secretary", "education_secretary", "work_secretary", "environment_secretary"]
-labels = ["Chancellor", "Foreign Secretary", "Home Secretary", "Health Secretary", "Education Secretary", "Work and Pensions", "Environment Secretary"]
+members = ["chancellor", "foreign_secretary", "home_secretary", "health_secretary", "education_secretary", "work_secretary", "environment_secretary", "brexit_secretary"]
+labels = ["Chancellor", "Foreign Secretary", "Home Secretary", "Health Secretary", "Education Secretary", "Work and Pensions", "Environment Secretary", "Brexit Secretary"]
 
 [dim.cabinet_minister]
-members = ["helen_marsh", "david_okafor", "claire_bennett", "sam_whitlock", "priya_raman", "tom_hargreaves", "fiona_lyle", "alan_petrie", "grace_adeyemi", "martin_rowe", "ruth_calder", "owen_pryce", "nadia_karim"]
-labels = ["Helen Marsh", "David Okafor", "Claire Bennett", "Sam Whitlock", "Priya Raman", "Tom Hargreaves", "Fiona Lyle", "Alan Petrie", "Grace Adeyemi", "Martin Rowe", "Ruth Calder", "Owen Pryce", "Nadia Karim"]
+members = ["gemma_tanner", "louise_okoro", "kwame_osei", "steven_corrigan", "mark_dunmore", "paul_oakley", "rachel_halsey", "claire_bramley", "emma_kingsley", "anita_bhatt", "kevin_sedgwick", "darren_pendleton", "ian_whitcombe", "neil_barraclough", "julie_fairclough"]
+labels = ["Gemma Tanner", "Louise Okoro", "Kwame Osei", "Steven Corrigan", "Mark Dunmore", "Paul Oakley", "Rachel Halsey", "Claire Bramley", "Emma Kingsley", "Anita Bhatt", "Kevin Sedgwick", "Darren Pendleton", "Ian Whitcombe", "Neil Barraclough", "Julie Fairclough"]
 
 [dim.cabinet_side]
 members = ["side_state", "side_market", "side_order", "side_liberty", "side_green", "side_nation"]
@@ -20,31 +20,35 @@ labels = ["The state", "The market", "Order", "Liberty", "Greener", "The nation"
 
 [stream.cabinet_scandal_pick]
 
-[stream.cabinet_start_helen_marsh]
+[stream.cabinet_start_gemma_tanner]
 
-[stream.cabinet_start_david_okafor]
+[stream.cabinet_start_louise_okoro]
 
-[stream.cabinet_start_claire_bennett]
+[stream.cabinet_start_kwame_osei]
 
-[stream.cabinet_start_sam_whitlock]
+[stream.cabinet_start_steven_corrigan]
 
-[stream.cabinet_start_priya_raman]
+[stream.cabinet_start_mark_dunmore]
 
-[stream.cabinet_start_tom_hargreaves]
+[stream.cabinet_start_paul_oakley]
 
-[stream.cabinet_start_fiona_lyle]
+[stream.cabinet_start_rachel_halsey]
 
-[stream.cabinet_start_alan_petrie]
+[stream.cabinet_start_claire_bramley]
 
-[stream.cabinet_start_grace_adeyemi]
+[stream.cabinet_start_emma_kingsley]
 
-[stream.cabinet_start_martin_rowe]
+[stream.cabinet_start_anita_bhatt]
 
-[stream.cabinet_start_ruth_calder]
+[stream.cabinet_start_kevin_sedgwick]
 
-[stream.cabinet_start_owen_pryce]
+[stream.cabinet_start_darren_pendleton]
 
-[stream.cabinet_start_nadia_karim]
+[stream.cabinet_start_ian_whitcombe]
+
+[stream.cabinet_start_neil_barraclough]
+
+[stream.cabinet_start_julie_fairclough]
 
 # ---------------------------------------------------------------- the rules' sizes
 
@@ -150,376 +154,541 @@ type = "real"
 unit = "1"
 value = 10.0
 
+[param.cabinet_wing_cost]
+doc = "How much lower the own level of loyalty of a minister from another wing of the party is"
+type = "real"
+unit = "1"
+value = 15.0
+
+[param.cabinet_aim_per_step]
+doc = "Loyalty a minister gains at once for each step the Brexit aim moves toward their wing's place, and loses for each away"
+type = "real"
+unit = "1"
+value = 10.0
+
+[param.cabinet_aim_pull]
+doc = "How much lower a minister's own level of loyalty is for each step the Brexit aim stands from their wing's place beyond the first"
+type = "real"
+unit = "1"
+value = 8.0
+
 # ---------------------------------------------------------------- the ministers
 
-[param.cabinet_helen_marsh_ability]
-doc = "Helen Marsh: ability, one to five"
+[param.cabinet_gemma_tanner_ability]
+doc = "Gemma Tanner: ability, one to five"
 type = "int"
 unit = "1"
 value = 4
 
-[param.cabinet_helen_marsh_side]
-doc = "Helen Marsh: the side they lean to (a member of cabinet_side)"
-type = "int"
-unit = "1"
-value = 1
-
-[param.cabinet_helen_marsh_level]
-doc = "Helen Marsh: their own level of loyalty"
-type = "real"
-unit = "1"
-value = 60.0
-
-[var.cabinet_helen_marsh_draw]
-doc = "Helen Marsh: a draw for where their loyalty starts"
-type = "real"
-unit = "1"
-phase = "politics"
-expr = "rand(cabinet_start_helen_marsh)"
-
-[param.cabinet_david_okafor_ability]
-doc = "David Okafor: ability, one to five"
-type = "int"
-unit = "1"
-value = 4
-
-[param.cabinet_david_okafor_side]
-doc = "David Okafor: the side they lean to (a member of cabinet_side)"
-type = "int"
-unit = "1"
-value = 5
-
-[param.cabinet_david_okafor_level]
-doc = "David Okafor: their own level of loyalty"
-type = "real"
-unit = "1"
-value = 65.0
-
-[var.cabinet_david_okafor_draw]
-doc = "David Okafor: a draw for where their loyalty starts"
-type = "real"
-unit = "1"
-phase = "politics"
-expr = "rand(cabinet_start_david_okafor)"
-
-[param.cabinet_claire_bennett_ability]
-doc = "Claire Bennett: ability, one to five"
-type = "int"
-unit = "1"
-value = 3
-
-[param.cabinet_claire_bennett_side]
-doc = "Claire Bennett: the side they lean to (a member of cabinet_side)"
-type = "int"
-unit = "1"
-value = 2
-
-[param.cabinet_claire_bennett_level]
-doc = "Claire Bennett: their own level of loyalty"
-type = "real"
-unit = "1"
-value = 70.0
-
-[var.cabinet_claire_bennett_draw]
-doc = "Claire Bennett: a draw for where their loyalty starts"
-type = "real"
-unit = "1"
-phase = "politics"
-expr = "rand(cabinet_start_claire_bennett)"
-
-[param.cabinet_sam_whitlock_ability]
-doc = "Sam Whitlock: ability, one to five"
-type = "int"
-unit = "1"
-value = 4
-
-[param.cabinet_sam_whitlock_side]
-doc = "Sam Whitlock: the side they lean to (a member of cabinet_side)"
+[param.cabinet_gemma_tanner_side]
+doc = "Gemma Tanner: the side they lean to (a member of cabinet_side)"
 type = "int"
 unit = "1"
 value = 0
 
-[param.cabinet_sam_whitlock_level]
-doc = "Sam Whitlock: their own level of loyalty"
+[param.cabinet_gemma_tanner_level]
+doc = "Gemma Tanner: their own level of loyalty"
 type = "real"
 unit = "1"
 value = 70.0
 
-[var.cabinet_sam_whitlock_draw]
-doc = "Sam Whitlock: a draw for where their loyalty starts"
+[var.cabinet_gemma_tanner_draw]
+doc = "Gemma Tanner: a draw for where their loyalty starts"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "rand(cabinet_start_sam_whitlock)"
+expr = "rand(cabinet_start_gemma_tanner)"
 
-[param.cabinet_priya_raman_ability]
-doc = "Priya Raman: ability, one to five"
-type = "int"
-unit = "1"
-value = 3
-
-[param.cabinet_priya_raman_side]
-doc = "Priya Raman: the side they lean to (a member of cabinet_side)"
-type = "int"
-unit = "1"
-value = 3
-
-[param.cabinet_priya_raman_level]
-doc = "Priya Raman: their own level of loyalty"
-type = "real"
-unit = "1"
-value = 65.0
-
-[var.cabinet_priya_raman_draw]
-doc = "Priya Raman: a draw for where their loyalty starts"
-type = "real"
-unit = "1"
-phase = "politics"
-expr = "rand(cabinet_start_priya_raman)"
-
-[param.cabinet_tom_hargreaves_ability]
-doc = "Tom Hargreaves: ability, one to five"
-type = "int"
-unit = "1"
-value = 2
-
-[param.cabinet_tom_hargreaves_side]
-doc = "Tom Hargreaves: the side they lean to (a member of cabinet_side)"
+[param.cabinet_gemma_tanner_wing]
+doc = "Gemma Tanner: the wing of the party they belong to (0, 1 or 2, as player_wing)"
 type = "int"
 unit = "1"
 value = 0
 
-[param.cabinet_tom_hargreaves_level]
-doc = "Tom Hargreaves: their own level of loyalty"
+[param.cabinet_louise_okoro_ability]
+doc = "Louise Okoro: ability, one to five"
+type = "int"
+unit = "1"
+value = 3
+
+[param.cabinet_louise_okoro_side]
+doc = "Louise Okoro: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 0
+
+[param.cabinet_louise_okoro_level]
+doc = "Louise Okoro: their own level of loyalty"
 type = "real"
 unit = "1"
 value = 75.0
 
-[var.cabinet_tom_hargreaves_draw]
-doc = "Tom Hargreaves: a draw for where their loyalty starts"
+[var.cabinet_louise_okoro_draw]
+doc = "Louise Okoro: a draw for where their loyalty starts"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "rand(cabinet_start_tom_hargreaves)"
+expr = "rand(cabinet_start_louise_okoro)"
 
-[param.cabinet_fiona_lyle_ability]
-doc = "Fiona Lyle: ability, one to five"
-type = "int"
-unit = "1"
-value = 4
-
-[param.cabinet_fiona_lyle_side]
-doc = "Fiona Lyle: the side they lean to (a member of cabinet_side)"
-type = "int"
-unit = "1"
-value = 4
-
-[param.cabinet_fiona_lyle_level]
-doc = "Fiona Lyle: their own level of loyalty"
-type = "real"
-unit = "1"
-value = 60.0
-
-[var.cabinet_fiona_lyle_draw]
-doc = "Fiona Lyle: a draw for where their loyalty starts"
-type = "real"
-unit = "1"
-phase = "politics"
-expr = "rand(cabinet_start_fiona_lyle)"
-
-[param.cabinet_alan_petrie_ability]
-doc = "Alan Petrie: ability, one to five"
-type = "int"
-unit = "1"
-value = 5
-
-[param.cabinet_alan_petrie_side]
-doc = "Alan Petrie: the side they lean to (a member of cabinet_side)"
-type = "int"
-unit = "1"
-value = 2
-
-[param.cabinet_alan_petrie_level]
-doc = "Alan Petrie: their own level of loyalty"
-type = "real"
-unit = "1"
-value = 50.0
-
-[var.cabinet_alan_petrie_draw]
-doc = "Alan Petrie: a draw for where their loyalty starts"
-type = "real"
-unit = "1"
-phase = "politics"
-expr = "rand(cabinet_start_alan_petrie)"
-
-[param.cabinet_grace_adeyemi_ability]
-doc = "Grace Adeyemi: ability, one to five"
-type = "int"
-unit = "1"
-value = 3
-
-[param.cabinet_grace_adeyemi_side]
-doc = "Grace Adeyemi: the side they lean to (a member of cabinet_side)"
+[param.cabinet_louise_okoro_wing]
+doc = "Louise Okoro: the wing of the party they belong to (0, 1 or 2, as player_wing)"
 type = "int"
 unit = "1"
 value = 0
 
-[param.cabinet_grace_adeyemi_level]
-doc = "Grace Adeyemi: their own level of loyalty"
+[param.cabinet_kwame_osei_ability]
+doc = "Kwame Osei: ability, one to five"
+type = "int"
+unit = "1"
+value = 4
+
+[param.cabinet_kwame_osei_side]
+doc = "Kwame Osei: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 4
+
+[param.cabinet_kwame_osei_level]
+doc = "Kwame Osei: their own level of loyalty"
 type = "real"
 unit = "1"
-value = 80.0
+value = 65.0
 
-[var.cabinet_grace_adeyemi_draw]
-doc = "Grace Adeyemi: a draw for where their loyalty starts"
+[var.cabinet_kwame_osei_draw]
+doc = "Kwame Osei: a draw for where their loyalty starts"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "rand(cabinet_start_grace_adeyemi)"
+expr = "rand(cabinet_start_kwame_osei)"
 
-[param.cabinet_martin_rowe_ability]
-doc = "Martin Rowe: ability, one to five"
+[param.cabinet_kwame_osei_wing]
+doc = "Kwame Osei: the wing of the party they belong to (0, 1 or 2, as player_wing)"
 type = "int"
 unit = "1"
-value = 2
+value = 0
 
-[param.cabinet_martin_rowe_side]
-doc = "Martin Rowe: the side they lean to (a member of cabinet_side)"
+[param.cabinet_steven_corrigan_ability]
+doc = "Steven Corrigan: ability, one to five"
 type = "int"
 unit = "1"
-value = 1
+value = 3
 
-[param.cabinet_martin_rowe_level]
-doc = "Martin Rowe: their own level of loyalty"
+[param.cabinet_steven_corrigan_side]
+doc = "Steven Corrigan: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 0
+
+[param.cabinet_steven_corrigan_level]
+doc = "Steven Corrigan: their own level of loyalty"
 type = "real"
 unit = "1"
 value = 70.0
 
-[var.cabinet_martin_rowe_draw]
-doc = "Martin Rowe: a draw for where their loyalty starts"
+[var.cabinet_steven_corrigan_draw]
+doc = "Steven Corrigan: a draw for where their loyalty starts"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "rand(cabinet_start_martin_rowe)"
+expr = "rand(cabinet_start_steven_corrigan)"
 
-[param.cabinet_ruth_calder_ability]
-doc = "Ruth Calder: ability, one to five"
+[param.cabinet_steven_corrigan_wing]
+doc = "Steven Corrigan: the wing of the party they belong to (0, 1 or 2, as player_wing)"
 type = "int"
 unit = "1"
-value = 4
+value = 0
 
-[param.cabinet_ruth_calder_side]
-doc = "Ruth Calder: the side they lean to (a member of cabinet_side)"
-type = "int"
-unit = "1"
-value = 3
-
-[param.cabinet_ruth_calder_level]
-doc = "Ruth Calder: their own level of loyalty"
-type = "real"
-unit = "1"
-value = 60.0
-
-[var.cabinet_ruth_calder_draw]
-doc = "Ruth Calder: a draw for where their loyalty starts"
-type = "real"
-unit = "1"
-phase = "politics"
-expr = "rand(cabinet_start_ruth_calder)"
-
-[param.cabinet_owen_pryce_ability]
-doc = "Owen Pryce: ability, one to five"
-type = "int"
-unit = "1"
-value = 3
-
-[param.cabinet_owen_pryce_side]
-doc = "Owen Pryce: the side they lean to (a member of cabinet_side)"
-type = "int"
-unit = "1"
-value = 4
-
-[param.cabinet_owen_pryce_level]
-doc = "Owen Pryce: their own level of loyalty"
-type = "real"
-unit = "1"
-value = 75.0
-
-[var.cabinet_owen_pryce_draw]
-doc = "Owen Pryce: a draw for where their loyalty starts"
-type = "real"
-unit = "1"
-phase = "politics"
-expr = "rand(cabinet_start_owen_pryce)"
-
-[param.cabinet_nadia_karim_ability]
-doc = "Nadia Karim: ability, one to five"
-type = "int"
-unit = "1"
-value = 4
-
-[param.cabinet_nadia_karim_side]
-doc = "Nadia Karim: the side they lean to (a member of cabinet_side)"
+[param.cabinet_mark_dunmore_ability]
+doc = "Mark Dunmore: ability, one to five"
 type = "int"
 unit = "1"
 value = 5
 
-[param.cabinet_nadia_karim_level]
-doc = "Nadia Karim: their own level of loyalty"
+[param.cabinet_mark_dunmore_side]
+doc = "Mark Dunmore: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 3
+
+[param.cabinet_mark_dunmore_level]
+doc = "Mark Dunmore: their own level of loyalty"
 type = "real"
 unit = "1"
 value = 55.0
 
-[var.cabinet_nadia_karim_draw]
-doc = "Nadia Karim: a draw for where their loyalty starts"
+[var.cabinet_mark_dunmore_draw]
+doc = "Mark Dunmore: a draw for where their loyalty starts"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "rand(cabinet_start_nadia_karim)"
+expr = "rand(cabinet_start_mark_dunmore)"
 
-# The game sets these in a reshuffle: the number of the minister in each post (in the order of
-# cabinet_minister, from 1), or 0 for none.
-[param.cabinet_pick_chancellor]
-doc = "The minister the government has chosen as Chancellor: their number, or 0"
+[param.cabinet_mark_dunmore_wing]
+doc = "Mark Dunmore: the wing of the party they belong to (0, 1 or 2, as player_wing)"
 type = "int"
 unit = "1"
-value = 1
+value = 0
 
-[param.cabinet_pick_foreign_secretary]
-doc = "The minister the government has chosen as Foreign Secretary: their number, or 0"
-type = "int"
-unit = "1"
-value = 2
-
-[param.cabinet_pick_home_secretary]
-doc = "The minister the government has chosen as Home Secretary: their number, or 0"
-type = "int"
-unit = "1"
-value = 3
-
-[param.cabinet_pick_health_secretary]
-doc = "The minister the government has chosen as Health Secretary: their number, or 0"
+[param.cabinet_paul_oakley_ability]
+doc = "Paul Oakley: ability, one to five"
 type = "int"
 unit = "1"
 value = 4
 
-[param.cabinet_pick_education_secretary]
-doc = "The minister the government has chosen as Education Secretary: their number, or 0"
+[param.cabinet_paul_oakley_side]
+doc = "Paul Oakley: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 1
+
+[param.cabinet_paul_oakley_level]
+doc = "Paul Oakley: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 65.0
+
+[var.cabinet_paul_oakley_draw]
+doc = "Paul Oakley: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_paul_oakley)"
+
+[param.cabinet_paul_oakley_wing]
+doc = "Paul Oakley: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 1
+
+[param.cabinet_rachel_halsey_ability]
+doc = "Rachel Halsey: ability, one to five"
+type = "int"
+unit = "1"
+value = 4
+
+[param.cabinet_rachel_halsey_side]
+doc = "Rachel Halsey: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 3
+
+[param.cabinet_rachel_halsey_level]
+doc = "Rachel Halsey: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 70.0
+
+[var.cabinet_rachel_halsey_draw]
+doc = "Rachel Halsey: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_rachel_halsey)"
+
+[param.cabinet_rachel_halsey_wing]
+doc = "Rachel Halsey: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 1
+
+[param.cabinet_claire_bramley_ability]
+doc = "Claire Bramley: ability, one to five"
+type = "int"
+unit = "1"
+value = 3
+
+[param.cabinet_claire_bramley_side]
+doc = "Claire Bramley: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 4
+
+[param.cabinet_claire_bramley_level]
+doc = "Claire Bramley: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 75.0
+
+[var.cabinet_claire_bramley_draw]
+doc = "Claire Bramley: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_claire_bramley)"
+
+[param.cabinet_claire_bramley_wing]
+doc = "Claire Bramley: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 1
+
+[param.cabinet_emma_kingsley_ability]
+doc = "Emma Kingsley: ability, one to five"
+type = "int"
+unit = "1"
+value = 3
+
+[param.cabinet_emma_kingsley_side]
+doc = "Emma Kingsley: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 3
+
+[param.cabinet_emma_kingsley_level]
+doc = "Emma Kingsley: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 70.0
+
+[var.cabinet_emma_kingsley_draw]
+doc = "Emma Kingsley: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_emma_kingsley)"
+
+[param.cabinet_emma_kingsley_wing]
+doc = "Emma Kingsley: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 1
+
+[param.cabinet_anita_bhatt_ability]
+doc = "Anita Bhatt: ability, one to five"
 type = "int"
 unit = "1"
 value = 5
 
-[param.cabinet_pick_work_secretary]
-doc = "The minister the government has chosen as Work and Pensions: their number, or 0"
+[param.cabinet_anita_bhatt_side]
+doc = "Anita Bhatt: the side they lean to (a member of cabinet_side)"
 type = "int"
 unit = "1"
-value = 6
+value = 4
+
+[param.cabinet_anita_bhatt_level]
+doc = "Anita Bhatt: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 55.0
+
+[var.cabinet_anita_bhatt_draw]
+doc = "Anita Bhatt: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_anita_bhatt)"
+
+[param.cabinet_anita_bhatt_wing]
+doc = "Anita Bhatt: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 1
+
+[param.cabinet_kevin_sedgwick_ability]
+doc = "Kevin Sedgwick: ability, one to five"
+type = "int"
+unit = "1"
+value = 4
+
+[param.cabinet_kevin_sedgwick_side]
+doc = "Kevin Sedgwick: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 2
+
+[param.cabinet_kevin_sedgwick_level]
+doc = "Kevin Sedgwick: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 70.0
+
+[var.cabinet_kevin_sedgwick_draw]
+doc = "Kevin Sedgwick: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_kevin_sedgwick)"
+
+[param.cabinet_kevin_sedgwick_wing]
+doc = "Kevin Sedgwick: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 2
+
+[param.cabinet_darren_pendleton_ability]
+doc = "Darren Pendleton: ability, one to five"
+type = "int"
+unit = "1"
+value = 3
+
+[param.cabinet_darren_pendleton_side]
+doc = "Darren Pendleton: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 5
+
+[param.cabinet_darren_pendleton_level]
+doc = "Darren Pendleton: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 70.0
+
+[var.cabinet_darren_pendleton_draw]
+doc = "Darren Pendleton: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_darren_pendleton)"
+
+[param.cabinet_darren_pendleton_wing]
+doc = "Darren Pendleton: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 2
+
+[param.cabinet_ian_whitcombe_ability]
+doc = "Ian Whitcombe: ability, one to five"
+type = "int"
+unit = "1"
+value = 4
+
+[param.cabinet_ian_whitcombe_side]
+doc = "Ian Whitcombe: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 0
+
+[param.cabinet_ian_whitcombe_level]
+doc = "Ian Whitcombe: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 65.0
+
+[var.cabinet_ian_whitcombe_draw]
+doc = "Ian Whitcombe: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_ian_whitcombe)"
+
+[param.cabinet_ian_whitcombe_wing]
+doc = "Ian Whitcombe: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 2
+
+[param.cabinet_neil_barraclough_ability]
+doc = "Neil Barraclough: ability, one to five"
+type = "int"
+unit = "1"
+value = 3
+
+[param.cabinet_neil_barraclough_side]
+doc = "Neil Barraclough: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 2
+
+[param.cabinet_neil_barraclough_level]
+doc = "Neil Barraclough: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 75.0
+
+[var.cabinet_neil_barraclough_draw]
+doc = "Neil Barraclough: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_neil_barraclough)"
+
+[param.cabinet_neil_barraclough_wing]
+doc = "Neil Barraclough: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 2
+
+[param.cabinet_julie_fairclough_ability]
+doc = "Julie Fairclough: ability, one to five"
+type = "int"
+unit = "1"
+value = 5
+
+[param.cabinet_julie_fairclough_side]
+doc = "Julie Fairclough: the side they lean to (a member of cabinet_side)"
+type = "int"
+unit = "1"
+value = 5
+
+[param.cabinet_julie_fairclough_level]
+doc = "Julie Fairclough: their own level of loyalty"
+type = "real"
+unit = "1"
+value = 50.0
+
+[var.cabinet_julie_fairclough_draw]
+doc = "Julie Fairclough: a draw for where their loyalty starts"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "rand(cabinet_start_julie_fairclough)"
+
+[param.cabinet_julie_fairclough_wing]
+doc = "Julie Fairclough: the wing of the party they belong to (0, 1 or 2, as player_wing)"
+type = "int"
+unit = "1"
+value = 2
+
+# The game sets these in a reshuffle: the number of the minister in each post (in the order of
+# cabinet_minister, from 1), or 0 for none. Stage S43.5: -1 at the start, for the cabinet of
+# the wing you lead (HOLDERS).
+[param.cabinet_pick_chancellor]
+doc = "The minister the government has chosen as Chancellor: their number, or 0 (-1: the start's, by your wing)"
+type = "int"
+unit = "1"
+value = -1
+
+[param.cabinet_pick_foreign_secretary]
+doc = "The minister the government has chosen as Foreign Secretary: their number, or 0 (-1: the start's, by your wing)"
+type = "int"
+unit = "1"
+value = -1
+
+[param.cabinet_pick_home_secretary]
+doc = "The minister the government has chosen as Home Secretary: their number, or 0 (-1: the start's, by your wing)"
+type = "int"
+unit = "1"
+value = -1
+
+[param.cabinet_pick_health_secretary]
+doc = "The minister the government has chosen as Health Secretary: their number, or 0 (-1: the start's, by your wing)"
+type = "int"
+unit = "1"
+value = -1
+
+[param.cabinet_pick_education_secretary]
+doc = "The minister the government has chosen as Education Secretary: their number, or 0 (-1: the start's, by your wing)"
+type = "int"
+unit = "1"
+value = -1
+
+[param.cabinet_pick_work_secretary]
+doc = "The minister the government has chosen as Work and Pensions: their number, or 0 (-1: the start's, by your wing)"
+type = "int"
+unit = "1"
+value = -1
 
 [param.cabinet_pick_environment_secretary]
-doc = "The minister the government has chosen as Environment Secretary: their number, or 0"
+doc = "The minister the government has chosen as Environment Secretary: their number, or 0 (-1: the start's, by your wing)"
 type = "int"
 unit = "1"
-value = 7
+value = -1
+
+[param.cabinet_pick_brexit_secretary]
+doc = "The minister the government has chosen as Brexit Secretary: their number, or 0 (-1: the start's, by your wing)"
+type = "int"
+unit = "1"
+value = -1
 
 # ---------------------------------------------------------------- what each minister is
 
@@ -530,7 +699,7 @@ type = "int"
 unit = "1"
 phase = "politics"
 dims = ["cabinet_minister"]
-expr = "select(coord(cabinet_minister) == 0, cabinet_helen_marsh_ability, select(coord(cabinet_minister) == 1, cabinet_david_okafor_ability, select(coord(cabinet_minister) == 2, cabinet_claire_bennett_ability, select(coord(cabinet_minister) == 3, cabinet_sam_whitlock_ability, select(coord(cabinet_minister) == 4, cabinet_priya_raman_ability, select(coord(cabinet_minister) == 5, cabinet_tom_hargreaves_ability, select(coord(cabinet_minister) == 6, cabinet_fiona_lyle_ability, select(coord(cabinet_minister) == 7, cabinet_alan_petrie_ability, select(coord(cabinet_minister) == 8, cabinet_grace_adeyemi_ability, select(coord(cabinet_minister) == 9, cabinet_martin_rowe_ability, select(coord(cabinet_minister) == 10, cabinet_ruth_calder_ability, select(coord(cabinet_minister) == 11, cabinet_owen_pryce_ability, cabinet_nadia_karim_ability))))))))))))"
+expr = "select(coord(cabinet_minister) == 0, cabinet_gemma_tanner_ability, select(coord(cabinet_minister) == 1, cabinet_louise_okoro_ability, select(coord(cabinet_minister) == 2, cabinet_kwame_osei_ability, select(coord(cabinet_minister) == 3, cabinet_steven_corrigan_ability, select(coord(cabinet_minister) == 4, cabinet_mark_dunmore_ability, select(coord(cabinet_minister) == 5, cabinet_paul_oakley_ability, select(coord(cabinet_minister) == 6, cabinet_rachel_halsey_ability, select(coord(cabinet_minister) == 7, cabinet_claire_bramley_ability, select(coord(cabinet_minister) == 8, cabinet_emma_kingsley_ability, select(coord(cabinet_minister) == 9, cabinet_anita_bhatt_ability, select(coord(cabinet_minister) == 10, cabinet_kevin_sedgwick_ability, select(coord(cabinet_minister) == 11, cabinet_darren_pendleton_ability, select(coord(cabinet_minister) == 12, cabinet_ian_whitcombe_ability, select(coord(cabinet_minister) == 13, cabinet_neil_barraclough_ability, cabinet_julie_fairclough_ability))))))))))))))"
 
 [var.cabinet_side_of]
 doc = "The side each minister leans to"
@@ -538,22 +707,55 @@ type = "int"
 unit = "1"
 phase = "politics"
 dims = ["cabinet_minister"]
-expr = "select(coord(cabinet_minister) == 0, cabinet_helen_marsh_side, select(coord(cabinet_minister) == 1, cabinet_david_okafor_side, select(coord(cabinet_minister) == 2, cabinet_claire_bennett_side, select(coord(cabinet_minister) == 3, cabinet_sam_whitlock_side, select(coord(cabinet_minister) == 4, cabinet_priya_raman_side, select(coord(cabinet_minister) == 5, cabinet_tom_hargreaves_side, select(coord(cabinet_minister) == 6, cabinet_fiona_lyle_side, select(coord(cabinet_minister) == 7, cabinet_alan_petrie_side, select(coord(cabinet_minister) == 8, cabinet_grace_adeyemi_side, select(coord(cabinet_minister) == 9, cabinet_martin_rowe_side, select(coord(cabinet_minister) == 10, cabinet_ruth_calder_side, select(coord(cabinet_minister) == 11, cabinet_owen_pryce_side, cabinet_nadia_karim_side))))))))))))"
+expr = "select(coord(cabinet_minister) == 0, cabinet_gemma_tanner_side, select(coord(cabinet_minister) == 1, cabinet_louise_okoro_side, select(coord(cabinet_minister) == 2, cabinet_kwame_osei_side, select(coord(cabinet_minister) == 3, cabinet_steven_corrigan_side, select(coord(cabinet_minister) == 4, cabinet_mark_dunmore_side, select(coord(cabinet_minister) == 5, cabinet_paul_oakley_side, select(coord(cabinet_minister) == 6, cabinet_rachel_halsey_side, select(coord(cabinet_minister) == 7, cabinet_claire_bramley_side, select(coord(cabinet_minister) == 8, cabinet_emma_kingsley_side, select(coord(cabinet_minister) == 9, cabinet_anita_bhatt_side, select(coord(cabinet_minister) == 10, cabinet_kevin_sedgwick_side, select(coord(cabinet_minister) == 11, cabinet_darren_pendleton_side, select(coord(cabinet_minister) == 12, cabinet_ian_whitcombe_side, select(coord(cabinet_minister) == 13, cabinet_neil_barraclough_side, cabinet_julie_fairclough_side))))))))))))))"
 
-[var.cabinet_level]
-doc = "Each minister's own level of loyalty"
+[var.cabinet_wing_of]
+doc = "The wing of the party each minister belongs to"
+type = "int"
+unit = "1"
+phase = "politics"
+dims = ["cabinet_minister"]
+expr = "select(coord(cabinet_minister) == 0, cabinet_gemma_tanner_wing, select(coord(cabinet_minister) == 1, cabinet_louise_okoro_wing, select(coord(cabinet_minister) == 2, cabinet_kwame_osei_wing, select(coord(cabinet_minister) == 3, cabinet_steven_corrigan_wing, select(coord(cabinet_minister) == 4, cabinet_mark_dunmore_wing, select(coord(cabinet_minister) == 5, cabinet_paul_oakley_wing, select(coord(cabinet_minister) == 6, cabinet_rachel_halsey_wing, select(coord(cabinet_minister) == 7, cabinet_claire_bramley_wing, select(coord(cabinet_minister) == 8, cabinet_emma_kingsley_wing, select(coord(cabinet_minister) == 9, cabinet_anita_bhatt_wing, select(coord(cabinet_minister) == 10, cabinet_kevin_sedgwick_wing, select(coord(cabinet_minister) == 11, cabinet_darren_pendleton_wing, select(coord(cabinet_minister) == 12, cabinet_ian_whitcombe_wing, select(coord(cabinet_minister) == 13, cabinet_neil_barraclough_wing, cabinet_julie_fairclough_wing))))))))))))))"
+
+[var.cabinet_aim_place]
+doc = "Where each minister's wing wants the deal, on the line from 0 to 4"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["cabinet_minister"]
-expr = "select(coord(cabinet_minister) == 0, cabinet_helen_marsh_level, select(coord(cabinet_minister) == 1, cabinet_david_okafor_level, select(coord(cabinet_minister) == 2, cabinet_claire_bennett_level, select(coord(cabinet_minister) == 3, cabinet_sam_whitlock_level, select(coord(cabinet_minister) == 4, cabinet_priya_raman_level, select(coord(cabinet_minister) == 5, cabinet_tom_hargreaves_level, select(coord(cabinet_minister) == 6, cabinet_fiona_lyle_level, select(coord(cabinet_minister) == 7, cabinet_alan_petrie_level, select(coord(cabinet_minister) == 8, cabinet_grace_adeyemi_level, select(coord(cabinet_minister) == 9, cabinet_martin_rowe_level, select(coord(cabinet_minister) == 10, cabinet_ruth_calder_level, select(coord(cabinet_minister) == 11, cabinet_owen_pryce_level, cabinet_nadia_karim_level))))))))))))"
+expr = "select(cabinet_wing_of == 0, 1.5, select(cabinet_wing_of == 1, 0.5, 2.5))"
+
+[var.cabinet_aim_now]
+doc = "How far the Brexit aim stands from each minister's wing's place, below 0"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["cabinet_minister"]
+expr = "0.0 - abs(1.0 * brexit_line - cabinet_aim_place)"
+
+[state.cabinet_aim_was]
+doc = "How far the Brexit aim stood from each minister's wing's place last month"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["cabinet_minister"]
+initial = 0.0
+next = "cabinet_aim_now"
+
+[var.cabinet_level]
+doc = "Each minister's own level of loyalty: less for another wing than yours, and for an aim far from their wing's"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["cabinet_minister"]
+expr = "select(coord(cabinet_minister) == 0, cabinet_gemma_tanner_level, select(coord(cabinet_minister) == 1, cabinet_louise_okoro_level, select(coord(cabinet_minister) == 2, cabinet_kwame_osei_level, select(coord(cabinet_minister) == 3, cabinet_steven_corrigan_level, select(coord(cabinet_minister) == 4, cabinet_mark_dunmore_level, select(coord(cabinet_minister) == 5, cabinet_paul_oakley_level, select(coord(cabinet_minister) == 6, cabinet_rachel_halsey_level, select(coord(cabinet_minister) == 7, cabinet_claire_bramley_level, select(coord(cabinet_minister) == 8, cabinet_emma_kingsley_level, select(coord(cabinet_minister) == 9, cabinet_anita_bhatt_level, select(coord(cabinet_minister) == 10, cabinet_kevin_sedgwick_level, select(coord(cabinet_minister) == 11, cabinet_darren_pendleton_level, select(coord(cabinet_minister) == 12, cabinet_ian_whitcombe_level, select(coord(cabinet_minister) == 13, cabinet_neil_barraclough_level, cabinet_julie_fairclough_level)))))))))))))) - select(cabinet_wing_of != player_wing, cabinet_wing_cost, 0.0) - cabinet_aim_pull * max(0.0 - cabinet_aim_now - 1.0, 0.0)"
 
 [var.cabinet_draw]
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["cabinet_minister"]
-expr = "select(coord(cabinet_minister) == 0, cabinet_helen_marsh_draw, select(coord(cabinet_minister) == 1, cabinet_david_okafor_draw, select(coord(cabinet_minister) == 2, cabinet_claire_bennett_draw, select(coord(cabinet_minister) == 3, cabinet_sam_whitlock_draw, select(coord(cabinet_minister) == 4, cabinet_priya_raman_draw, select(coord(cabinet_minister) == 5, cabinet_tom_hargreaves_draw, select(coord(cabinet_minister) == 6, cabinet_fiona_lyle_draw, select(coord(cabinet_minister) == 7, cabinet_alan_petrie_draw, select(coord(cabinet_minister) == 8, cabinet_grace_adeyemi_draw, select(coord(cabinet_minister) == 9, cabinet_martin_rowe_draw, select(coord(cabinet_minister) == 10, cabinet_ruth_calder_draw, select(coord(cabinet_minister) == 11, cabinet_owen_pryce_draw, cabinet_nadia_karim_draw))))))))))))"
+expr = "select(coord(cabinet_minister) == 0, cabinet_gemma_tanner_draw, select(coord(cabinet_minister) == 1, cabinet_louise_okoro_draw, select(coord(cabinet_minister) == 2, cabinet_kwame_osei_draw, select(coord(cabinet_minister) == 3, cabinet_steven_corrigan_draw, select(coord(cabinet_minister) == 4, cabinet_mark_dunmore_draw, select(coord(cabinet_minister) == 5, cabinet_paul_oakley_draw, select(coord(cabinet_minister) == 6, cabinet_rachel_halsey_draw, select(coord(cabinet_minister) == 7, cabinet_claire_bramley_draw, select(coord(cabinet_minister) == 8, cabinet_emma_kingsley_draw, select(coord(cabinet_minister) == 9, cabinet_anita_bhatt_draw, select(coord(cabinet_minister) == 10, cabinet_kevin_sedgwick_draw, select(coord(cabinet_minister) == 11, cabinet_darren_pendleton_draw, select(coord(cabinet_minister) == 12, cabinet_ian_whitcombe_draw, select(coord(cabinet_minister) == 13, cabinet_neil_barraclough_draw, cabinet_julie_fairclough_draw))))))))))))))"
 
 [var.cabinet_able_factor]
 label = "What a bill costs with them"
@@ -571,7 +773,7 @@ type = "int"
 unit = "1"
 phase = "politics"
 dims = ["cabinet_post"]
-expr = "select(coord(cabinet_post) == 0, cabinet_pick_chancellor, select(coord(cabinet_post) == 1, cabinet_pick_foreign_secretary, select(coord(cabinet_post) == 2, cabinet_pick_home_secretary, select(coord(cabinet_post) == 3, cabinet_pick_health_secretary, select(coord(cabinet_post) == 4, cabinet_pick_education_secretary, select(coord(cabinet_post) == 5, cabinet_pick_work_secretary, cabinet_pick_environment_secretary))))))"
+expr = "select(coord(cabinet_post) == 0, select(cabinet_pick_chancellor >= 0, cabinet_pick_chancellor, select(player_wing == 0, 1, select(player_wing == 1, 6, 1))), select(coord(cabinet_post) == 1, select(cabinet_pick_foreign_secretary >= 0, cabinet_pick_foreign_secretary, select(player_wing == 0, 7, select(player_wing == 1, 7, 7))), select(coord(cabinet_post) == 2, select(cabinet_pick_home_secretary >= 0, cabinet_pick_home_secretary, select(player_wing == 0, 11, select(player_wing == 1, 11, 11))), select(coord(cabinet_post) == 3, select(cabinet_pick_health_secretary >= 0, cabinet_pick_health_secretary, select(player_wing == 0, 8, select(player_wing == 1, 8, 8))), select(coord(cabinet_post) == 4, select(cabinet_pick_education_secretary >= 0, cabinet_pick_education_secretary, select(player_wing == 0, 13, select(player_wing == 1, 1, 14))), select(coord(cabinet_post) == 5, select(cabinet_pick_work_secretary >= 0, cabinet_pick_work_secretary, select(player_wing == 0, 2, select(player_wing == 1, 2, 13))), select(coord(cabinet_post) == 6, select(cabinet_pick_environment_secretary >= 0, cabinet_pick_environment_secretary, select(player_wing == 0, 3, select(player_wing == 1, 3, 3))), select(cabinet_pick_brexit_secretary >= 0, cabinet_pick_brexit_secretary, select(player_wing == 0, 4, select(player_wing == 1, 9, 12))))))))))"
 
 # ---------------------------------------------------------------- the months
 
@@ -665,7 +867,7 @@ type = "int"
 unit = "1"
 phase = "politics"
 initial = 0
-next = "select(scandal_strikes[bloc: player_bloc], 1 + floor(7.0 * rand(cabinet_scandal_pick)), cabinet_scandal_post)"
+next = "select(scandal_strikes[bloc: player_bloc], 1 + floor(8.0 * rand(cabinet_scandal_pick)), cabinet_scandal_post)"
 
 # ---------------------------------------------------------------- who is in post
 
@@ -783,7 +985,7 @@ unit = "1"
 plain = true
 phase = "politics"
 dims = ["cabinet_minister"]
-expr = "select(cabinet_begun, clamp(cabinet_per_move * (cabinet_side_now[cabinet_side: cabinet_side_of] - cabinet_side_was[cabinet_side: cabinet_side_of]), 0.0 - cabinet_most, cabinet_most), 0.0)"
+expr = "select(cabinet_begun, clamp(cabinet_per_move * (cabinet_side_now[cabinet_side: cabinet_side_of] - cabinet_side_was[cabinet_side: cabinet_side_of]) + cabinet_aim_per_step * (cabinet_aim_now - cabinet_aim_was), 0.0 - cabinet_most, cabinet_most), 0.0)"
 
 [var.cabinet_loyalty_new]
 doc = "Each minister's loyalty at the end of the month"
@@ -878,6 +1080,14 @@ unit = "1"
 plain = true
 phase = "politics"
 expr = "cabinet_factor[cabinet_post: environment_secretary]"
+
+[var.cabinet_factor_brexit_secretary]
+doc = "What a bill in the Brexit Secretary's areas costs next month, times its usual cost"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "cabinet_factor[cabinet_post: brexit_secretary]"
 
 [var.cabinet_reshuffle]
 label = "Political capital spent on the cabinet"
@@ -1182,3 +1392,6 @@ capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.rent_controls]
 capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.brexit_line]
+capital_factor = "cabinet_factor_brexit_secretary"

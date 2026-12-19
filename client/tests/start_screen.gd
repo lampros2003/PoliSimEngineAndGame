@@ -10,6 +10,9 @@ extends SceneTree
 ## Stage S43.2: it lists the United Kingdom in 2025 first, then the 2017 Parliament from each
 ## side, in a list. With --start=TITLE it picks that scenario from the list, starts it, and checks
 ## that the game is that scenario's, in its 2015 Parliament with the player's party named.
+## Stage S43.5: a side of 2017 is one choice in the list, with its three wings in rows under it. With
+## --wing=N (from 0) the check presses that wing's row, and the game starts with that wing's values:
+## its place among the whips' rows, its Brexit aim, and the trust each wing of the party shows.
 
 var main: Control
 const Settings := preload("res://scripts/settings.gd")
@@ -66,12 +69,22 @@ func _broken_settings() -> String:
 
 
 const TITLES := ["The United Kingdom, 2025", "The United Kingdom, 2017: Conservatives", "The United Kingdom, 2017: Labour"]
+## Stage S43.5: each side's wings in their rows' order: the wing's names, its Brexit aim (the lever
+## brexit_line, tools/uk/brexit.py WINGS) and its first row among the whips' rows (the party's three).
+const WINGS := {
+	"The United Kingdom, 2017: Conservatives": {"names": ["One Nation", "Mainstream", "Brexiteers"], "aims": [2, 3, 4], "first_row": 0},
+	"The United Kingdom, 2017: Labour": {"names": ["Socialist left", "Moderates", "Heartland"], "aims": [1, 0, 2], "first_row": 3},
+}
 
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--start="):
-			var started: String = await _start(arg.substr(8).replace("+", " "))
+			var wing := -1
+			for other in OS.get_cmdline_user_args():
+				if other.begins_with("--wing="):
+					wing = int(other.substr(7))
+			var started: String = await _start(arg.substr(8).replace("+", " "), wing)
 			if started != "":
 				return _fail(started)
 			return quit(0)
@@ -88,8 +101,8 @@ func _initialize() -> void:
 	if screen == null or not screen.visible or main.started:
 		return _fail("the start screen is not shown")
 	var titles := PackedStringArray()
-	for scenario in screen.scenarios:
-		titles.append(str(scenario["title"]))
+	for k in screen._choice.item_count:  # stage S43.5: a side's wings are one item
+		titles.append(screen._choice.get_item_text(k))
 	if titles != PackedStringArray(TITLES):
 		return _fail("the start screen lists %s" % [titles])
 	# Stage S32: no language to choose. Stage S43.2: three scenarios, in a list, 2025 chosen first.
@@ -154,7 +167,8 @@ func _initialize() -> void:
 
 
 ## Stage S43.2: the scenario of this title picked from the list and started. "" when all is well.
-func _start(title: String) -> String:
+## Stage S43.5: `wing` (from 0), the row of the wing pressed first; -1 for the one chosen at first.
+func _start(title: String, wing := -1) -> String:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	root.size = Vector2i(1366, 768)
@@ -163,18 +177,61 @@ func _start(title: String) -> String:
 	if screen == null or not screen.visible:
 		return "the start screen is not shown"
 	var i: int = TITLES.find(title)
-	if i < 0 or i >= screen.scenarios.size() or str(screen.scenarios[i]["title"]) != title:
-		return "%s is not listed in its place: %s" % [title, screen.scenarios.map(func(x): return x["title"])]
+	if i < 0 or i >= screen._choice.item_count or screen._choice.get_item_text(i) != title:
+		return "%s is not listed in its place" % title
 	screen._choice.select(i)
 	screen._choice.item_selected.emit(i)
 	await _settle()
 	var summary := str(screen._summary.text)
-	if summary == "" or summary != str(screen.scenarios[i].get("summary", "")) or not screen.get("_map_half").visible:
+	if summary == "" or summary != str(screen.scenarios[screen.selected()].get("summary", "")) or not screen.get("_map_half").visible:
 		return "picked, %s shows the summary '%s' and its map %s" % [title, summary, screen.get("_map_half").visible]
+	# Stage S43.5: a side of 2017 shows its wings, one row each, in the card in the window; the row pressed is the game started.
+	var wings: Dictionary = WINGS.get(title, {})
+	var told := ""
+	var want_trust: Array = []
+	if not wings.is_empty():
+		var rows: Array = screen.get("_wing_rows")
+		var names := PackedStringArray()
+		for k in screen.members().size():
+			names.append(str(screen.scenarios[screen.members()[k]]["wing"]["name"]))
+		if names != PackedStringArray(wings["names"]) or rows.size() != 3 or not screen.get("_wing_box").is_visible_in_tree():
+			return "%s shows the wings %s in %d rows" % [title, names, rows.size()]
+		var card: Rect2 = screen.get("_card").get_global_rect()
+		if card.position.y < 0.0 or card.end.y > 768.5 or card.end.x > 1366.5:
+			return "%s: the start card %s is not inside the window" % [title, card]
+		if wing >= 0:
+			(rows[wing] as Button).pressed.emit()
+			await _settle()
+		var chosen: int = screen.wing
+		var w: Dictionary = screen.scenarios[screen.selected()]["wing"]
+		if (wing >= 0 and chosen != wing) or not (rows[chosen] as Button).button_pressed or str(w["name"]) != str(wings["names"][chosen]):
+			return "%s: the row %d pressed, the wing chosen is %d (%s)" % [title, wing, chosen, w.get("name", "")]
+		# Each row shows the trust that wing has in you, as the chosen wing's figures have it.
+		for k in rows.size():
+			var shown: Label = (rows[k] as Button).find_child("trust", true, false)
+			if shown == null or shown.text != str(int(w["trust"][k])):
+				return "%s, wing %s: the row of %s shows trust %s, not %s" % [title, w["name"], wings["names"][k], shown.text if shown != null else "nothing", w["trust"][k]]
+		told = "; the wing %s chosen" % w["name"]
+		wing = chosen
+		want_trust = w["trust"]
 	screen._new.pressed.emit()
 	await _settle()
 	if not main.started or main.start_screen != null or str(main.play.get("title", "")) != title:
 		return "%s did not start: %s" % [title, main.notice_text()]
+	if not wings.is_empty():
+		# The game is the wing's: its row among the whips', its aim, and the party's wings' trust.
+		var row := int(main.game.latest("events_wing_row"))
+		var aim := int(main.game.latest("brexit_line"))
+		var trust: PackedFloat64Array = main.game.cells("events_whip_standing").get("values", PackedFloat64Array())
+		if row != int(wings["first_row"]) + wing or aim != int(wings["aims"][wing]):
+			return "%s, wing %d: the game started with the whips' row %d and the aim %d" % [title, wing, row, aim]
+		var first := int(wings["first_row"])
+		var party := PackedStringArray()
+		for k in 3:
+			party.append(str(roundi(trust[first + k])) if first + k < trust.size() else "?")
+			if first + k >= trust.size() or absf(trust[first + k] - float(want_trust[k])) > 0.001:
+				return "%s, wing %d: the party's wings trust you %s, the start screen showed %s" % [title, wing, party, want_trust]
+		told += " (whips' row %d, aim %d, trust %s)" % [row, aim, ",".join(party)]
 	var seats := PackedStringArray()
 	for row in main.politics._rows:
 		seats.append(row["cells"][3].text)
@@ -182,8 +239,8 @@ func _start(title: String) -> String:
 		return "%s does not open in the 2015 Parliament: %s" % [title, seats]
 	var own: int = main._own_bloc()
 	var party: String = main.politics._rows[own]["cells"][0].text if own >= 0 and own < main.politics._rows.size() else ""
-	print("start screen: %s picked from the list, its summary and map shown, started in the 2015 Parliament (%s); your party %s" % [
-		title, ",".join(seats), party])
+	print("start screen: %s picked from the list, its summary and map shown, started in the 2015 Parliament (%s); your party %s%s" % [
+		title, ",".join(seats), party, told])
 	return ""
 
 

@@ -2,7 +2,8 @@
 # 2017 and its next month is the general election of June 2017. The election's result is set:
 # a swing from the Conservatives to Labour (side_swing) makes Labour the largest party, short of a
 # majority, and it governs with the support of the Liberal Democrats and the Scottish National
-# Party. Sinn Féin's seven seats are not taken, so 322 is a working majority.
+# Party. Sinn Féin's seven seats are not taken, so 322 is a working majority. Stage S43.5: this file is
+# Labour's Moderates; 2017_labour_left.toml and 2017_labour_heartland.toml are the other two wings.
 
 [scenario]
 model = ".."
@@ -21,14 +22,31 @@ partner_second = 5
 side_swing = 0.05
 lender_premium_effect = 0.75
 vote_finances_effect = 1.0
+# Stage S43.5: the wing you lead (tools/uk/brexit.py, WINGS): 1, the Moderates.
+player_wing = 1
 
-# Stage S43.4: Labour's Brexit aim at the start: a customs union (the Conservatives start at a free
-# trade deal, the lever's default).
+# Stage S43.4: Labour's Brexit aim at the start. Stage S43.5: the Moderates' is the single market and
+# customs union (the Conservatives' Mainstream starts at a free trade deal, the lever's default).
 [levers]
-brexit_line = 1
+brexit_line = 0
 
 # The game's board and words are the Conservative side's; its own title and summary.
 [play]
 from = "2017_conservative.toml"
 title = "The United Kingdom, 2017: Labour"
-summary = "Fight the general election of June 2017 as Labour, then govern as the largest party with the support of the Liberal Democrats and the SNP. The next general election is due in May 2022."
+summary = "Fight the general election of June 2017 as Labour, then govern with the support of the Liberal Democrats and the SNP. The next election is due in May 2022."
+
+# Stage S43.5: Labour's cast, and its wings.
+[play.cabinet]
+mod = "../cabinet_labour"
+wings = ["Socialist left", "Moderates", "Heartland"]
+
+# Stage S43.5: the wing this file plays, for the start screen (2017_conservative.toml says each key).
+[play.wing]
+name = "Moderates"
+order = 1
+mps = 0.7
+aim = "Single market and customs union"
+core = "Remain voters"
+core_icon = "group-remain"
+trust = [55, 85, 70]

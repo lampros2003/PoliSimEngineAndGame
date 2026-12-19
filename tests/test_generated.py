@@ -62,6 +62,9 @@ MAKE_RULES = ["households/model.toml", "households/rules.toml"]  # the standalon
 UK2017 = ROOT / "models" / "uk2017"
 CALIBRATE_2017 = [name for name in CALIBRATE if not name.startswith("events/")]
 CALIBRATE_2017 += ["brexit/mod.toml", "brexit/brexit.toml"]  # Stage S43.3: tools/uk/brexit.py
+# Stage S43.5: a cast for each side, in place of the one cabinet.
+CALIBRATE_2017 = [name for name in CALIBRATE_2017 if not name.startswith("cabinet/")]
+CALIBRATE_2017 += [f"cabinet_{side}/{name}" for side in ("conservative", "labour") for name in ("cabinet.toml", "mod.toml")]
 CARRY_BACK_2017 = ["households.csv", "HOUSEHOLDS.md"]
 PIPELINE_CHECK = ["data/CHECKS.md"]
 AUDIT = ["STATISTICS.md"]

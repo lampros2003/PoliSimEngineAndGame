@@ -33,7 +33,7 @@ NAMES = ["seats", "governing", "vote_intention", "player_governs", "own_bloc", "
 def play(side: str) -> list[dict]:
     """Each month's values of NAMES on one side, from `polisim serve`."""
     command = [str(POLISIM), "serve", str(UK2017 / "scenarios" / f"2017_{side}.toml"),
-               "--mod", str(UK2017 / "cabinet"), "--mod", str(UK2017 / "party")]
+               "--mod", str(UK2017 / f"cabinet_{side}"), "--mod", str(UK2017 / "party")]
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
                           encoding="utf-8") as server:
         def ask(line: str) -> dict:

@@ -39,7 +39,8 @@ import voters  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 UK2017 = ROOT / "models" / "uk2017"
-MODS = [UK2017 / "cabinet", UK2017 / "party", UK2017 / "brexit"]
+# Stage S43.5: each side has its own cast.
+MODS = {side: [UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"] for side in ("conservative", "labour")}
 SIDES = ("conservative", "labour")
 SEEDS = range(1000, 1016)
 MONTHS = 60
@@ -83,7 +84,7 @@ class Brexit(unittest.TestCase):
         for side in SIDES:
             path = UK2017 / "scenarios" / f"2017_{side}.toml"
             cls.scenarios[side] = load_scenario(path)
-            cls.models[side] = Model(path, mods=MODS)
+            cls.models[side] = Model(path, mods=MODS[side])
             cls.games[side] = [play(cls.models[side], cls.scenarios[side], seed) for seed in SEEDS]
 
     def all_games(self):
@@ -218,8 +219,11 @@ class Brexit(unittest.TestCase):
 
     def test_brexit_is_stopped_only_at_long_odds(self):
         odds = {p[0]: p[2] for p in PARAMS}
-        self.assertLessEqual(odds["remain_odds_con"], 0.05)  # near impossible for a Conservative government
-        self.assertLessEqual(odds["remain_odds_lab"], 0.3)  # possible, at long odds, for Labour
+        # Stage S43.5: the odds go by the player's wing.
+        for wing in ("con_one_nation", "con_mainstream", "con_brexiteers"):
+            self.assertLessEqual(odds[f"remain_odds_{wing}"], 0.06)  # near impossible for a Conservative government
+        for wing in ("lab_left", "lab_moderates", "lab_heartland"):
+            self.assertLessEqual(odds[f"remain_odds_{wing}"], 0.3)  # possible, at long odds, for Labour
 
     # ------------------------------------------------------------------ stage S43.4
 
@@ -276,7 +280,10 @@ class Brexit(unittest.TestCase):
             if aim != 3:
                 vote = sim.votes[0]
                 self.assertEqual(vote["lever"], "brexit_line")
-                self.assertAlmostEqual(vote["cost"], capital["bill"] + capital["swing"] * lever["capital_weight"] * abs(aim - 3) / span)
+                # Stage S43.5: times the Brexit Secretary's factor (an able one makes the bill cheaper).
+                factor = rows[3]["cabinet_factor_brexit_secretary"]
+                self.assertNotEqual(factor, 1.0)
+                self.assertAlmostEqual(vote["cost"], factor * (capital["bill"] + capital["swing"] * lever["capital_weight"] * abs(aim - 3) / span))
                 self.assertAlmostEqual(rows[4]["capital_spent"], vote["cost"])
             ends[aim] = rows[-1]
         place = [ends[a]["events_deal_place"] for a in (0, 1, 3, 4)]

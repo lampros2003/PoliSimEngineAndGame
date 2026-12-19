@@ -515,6 +515,11 @@ fn scenario_entry(path: &std::path::Path) -> Option<VarDictionary> {
     d.set("start", play.get("start").and_then(|c| c.as_str()).unwrap_or(""));
     d.set("summary", own.get("summary").and_then(|c| c.as_str()).unwrap_or(""));
     d.set("model", id);
+    // Stage S43.5: the wing of a party the scenario plays (its own `[play.wing]`), for the start
+    // screen, which shows the scenarios of one title as one choice and their wings as its rows.
+    if let Some(wing) = own.get("wing").filter(|w| w.is_table()) {
+        d.set("wing", &toml_to_variant(wing));
+    }
     // Stage S7.4: the languages the model has text in, without loading it.
     let mut languages = VarArray::new();
     let mut found: Vec<(String, String)> = Vec::new();

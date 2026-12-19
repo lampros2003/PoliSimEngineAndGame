@@ -203,7 +203,19 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
     # in it (one cause each for the report).
     own = "player_bloc" if year == "2017" else PLAYER
     count = "party_base_count" if year == "2017" else f"{len(BASES[PLAYER])}.0"
-    possible = (sorted({g for b in ("centre_left", "centre_right") for g in BASES[b]}, key=groups.index)
+    # Stage S43.5: in 2017 the wing you lead holds a group in your party's core constituency, added to the
+    # party's own when it is not one of them (brexit.WINGS): Remain voters for One Nation and the
+    # Moderates, Leave voters for the Brexiteers and the Heartland, the young for the Socialist left.
+    wings = {}
+    if year == "2017":
+        from brexit import WINGS
+        wings = {bloc: [w[3] for w in rows] for bloc, rows in WINGS.items()}
+        for names in wings.values():
+            for g in names:
+                if g not in groups:
+                    raise SystemExit(f"party_base: the wing's group {g} is not a group of the model")
+    possible = (sorted({g for b in ("centre_left", "centre_right") for g in BASES[b]}
+                       | {g for names in wings.values() for g in names}, key=groups.index)
                 if year == "2017" else BASES[PLAYER])
     lines = [HEAD]
 
@@ -241,6 +253,8 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
 
     lines.append("# ---------------------------------------------------------------- the rules' sizes\n")
     for name, ty, value, doc in PARAMS:
+        if name == "spread" and year == "2017":
+            value = 0.0  # Stage S43.5: standing starts at the level, so the start screen's trust figures are the game's
         add("param", name, doc=doc, type=ty, unit="1", value=value)
 
     lines.append("# ---------------------------------------------------------------- each party's places\n")
@@ -258,12 +272,23 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
     lines.append("# Each party's base groups.")
     cases = []
     for bloc in blocs:
-        cases.append(" or ".join(f"coord(group) == {groups.index(g)}" for g in BASES[bloc]))
+        case = " or ".join(f"coord(group) == {groups.index(g)}" for g in BASES[bloc])
+        b = blocs.index(bloc)
+        added = [(w, g) for w, g in enumerate(wings.get(b, [])) if g not in BASES[bloc]]
+        if added:
+            case += " or (player_bloc == %d and (%s))" % (b, " or ".join(f"(player_wing == {w} and coord(group) == {groups.index(g)})" for w, g in added))
+        cases.append(case)
     for key, _, label in STANCES:  # one dimension each, for the screen: the game reads cells of one
         var(f"place_{key}", "real", chain([f"party_place_{bloc}_{key}" for bloc in blocs], "bloc"),
             f"Where each party stands on {label}, in clear moves from the 2024 laws", dims=["bloc"])
     masks = [sum(1 << i for i, bloc in enumerate(blocs) if g in BASES[bloc]) for g in groups]
-    var("bases", "int", chain([str(m) for m in masks], "group"),
+    shown = [str(m) for m in masks]
+    for b, names in wings.items():  # Stage S43.5: the wing's group, while you lead that wing
+        for w, g in enumerate(names):
+            i = groups.index(g)
+            if not masks[i] & (1 << b):
+                shown[i] = f"{shown[i]} + select(player_bloc == {b} and player_wing == {w}, {1 << b}, 0)"
+    var("bases", "int", chain(shown, "group"),
         "Whose core constituency each group is in: the sum of 2 to the power of each such party's place in the list of blocs",
         dims=["group"])
     var("player", "int", own if year == "2017" else str(me), "Your party's place in the list of blocs, from 0")
