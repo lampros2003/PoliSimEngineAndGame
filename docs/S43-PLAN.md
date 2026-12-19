@@ -517,6 +517,9 @@ Risky: Brexit plus the deck may feel crowded. The pace rule must hold.
 
 ### S43.9 Later shocks and shifted timing
 
+Put off on 2026-12-19 at the owner's word: the large crises come later. The 2017 game is built
+out to 2019 first. S43.10 comes next.
+
 Built: the pandemic (warning, lockdown question, a job retention lever, output and services hit),
 the end of transition, the gas price jump, the invasion and energy; the shifted timing tick.
 
