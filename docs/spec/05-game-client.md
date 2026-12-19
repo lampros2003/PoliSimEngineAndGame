@@ -1288,16 +1288,32 @@ adds to the client:
   majority the sheet counted ("Deal passed  +4", "Deal voted down  −112", from `[play.events]
   vote`), and says exit day where the answer moved it ("Exit day  October 2019").
 - **The exit clock.** The situation `events_exit_clock` is on from the first month; its card
-  shows exit day, the months to go and the whips' count (`situation_figures`, kinds `month`,
-  `count`, `seats`). The board's Brexit area has no policies; its indicators are the months to
-  exit day, the majority for the deal and the barriers to EU trade.
+  shows exit day, the months to go and the majority for the deal (`situation_figures`, kinds
+  `month`, `count`, `seats`). Stage S43.4: a row may have a fourth element, a boolean the model
+  holds; the row is shown only while it is true (the majority, from the first round of the
+  talks: `events_whip_counted`). The board's Brexit area has one policy, the Brexit aim
+  (`brexit_line`); its indicators are the months to exit day, the majority for the deal and the
+  barriers to EU trade.
+- **The whips' count** (stage S43.4, `[play.events] whips`: `seats`, `ayes`, `noes`, `bloc`, each
+  a variable over the model's `events_whip` dimension; `counted`, a boolean; `questions`; and
+  `situation`). While `counted` holds, the sheets of the named questions show it above their
+  figures in two columns, and the named situation's card under its figures in one: a heading
+  with the totals ("For 288 · Against 355") and the signed majority, then a row for each wing or
+  party with seats: its party's colour, its name, a bar as long as its seats (the part for the
+  deal in the good fill, the part against in the bad fill) and "80–0". The rows sum to the
+  totals (`client/scripts/whip_count.gd`).
+- **A second referendum's result** (stage S43.4, `[play.events] referendum`: `held`, a boolean of
+  the month, and `remain`, Remain's share): the month's report gives a line "Second referendum:
+  Leave 54.1%", the winner and its share.
 - **A supply arrangement.** `[play.politics] supply = true`: the governing parties together are
   the "Government side" (in place of "Coalition") and election night heads them "Government,
   with the support of the DUP". The 2025 game has no such key and reads as before.
 
 The check is `client/tests/brexit_check.gd`, on each side: the exit clock's card as the model
 has it, then every question put by `events_force` from a save in the fourth month and every
-answer taken, as `events_check` does, with the vote's line and exit day's in the report.
+answer taken, as `events_check` does, with the vote's line and exit day's in the report. Stage
+S43.4: the whips' count on the clock's card and on the vote's sheet, row by row as the model has
+it, summing to the majority shown.
 
 ## A whole term, played with everything on (stage S40)
 

@@ -697,6 +697,10 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         (out_dir / "brexit").mkdir(parents=True, exist_ok=True)
         (out_dir / "brexit" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
         (out_dir / "brexit" / "brexit.toml").write_text(brexit_toml, encoding="utf-8", newline="\n")
+        # Stage S43.4: the Brexit aim is a policy of the model itself, so that a scenario can set where
+        # it starts. It goes in after the stances, the groups' laws and the party read the policies.
+        with open(out_dir / "policies.toml", "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(brexit.LINE)
     if people and year != STOCKS_YEAR:
         # Stage S43.1: the calendar month, for questions and events dated in the year.
         with open(out_dir / "emissions.toml", "a", encoding="utf-8", newline="\n") as handle:

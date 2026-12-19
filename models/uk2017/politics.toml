@@ -576,8 +576,8 @@ expr = "sum(select(governing, vote_intention, 0.0), bloc)"
 # ---- stage S13.4: interest groups (models/uk/politics/README.md, Groups)
 
 [dim.group]
-members = ["young", "midlife", "pensioner", "low_income", "middle_income", "high_income", "in_work", "out_of_work", "parents", "lone_parents", "self_employed", "scotland", "wales", "northern_ireland", "london", "north", "midlands", "south", "motorists", "home_owners", "renters", "drinkers", "smokers", "socialists", "capitalists", "liberals", "conservatives", "environmentalists", "patriots", "public_sector", "trade_unionists", "farmers", "town", "countryside"]
-labels = ["The young", "Mid-life", "Pensioners", "Low incomes", "Middle incomes", "High incomes", "In work", "Out of work", "Parents", "Lone parents", "The self-employed", "Scotland", "Wales", "Northern Ireland", "London", "The North", "The Midlands", "The South", "Motorists", "Home owners", "Renters", "Drinkers", "Smokers", "Socialists", "Capitalists", "Liberals", "Conservatives", "Environmentalists", "Patriots", "Public sector workers", "Trade unionists", "Farmers", "Town and city", "Countryside"]
+members = ["young", "midlife", "pensioner", "low_income", "middle_income", "high_income", "in_work", "out_of_work", "parents", "lone_parents", "self_employed", "scotland", "wales", "northern_ireland", "london", "north", "midlands", "south", "motorists", "home_owners", "renters", "drinkers", "smokers", "socialists", "capitalists", "liberals", "conservatives", "environmentalists", "patriots", "public_sector", "trade_unionists", "farmers", "town", "countryside", "leave", "remain"]
+labels = ["The young", "Mid-life", "Pensioners", "Low incomes", "Middle incomes", "High incomes", "In work", "Out of work", "Parents", "Lone parents", "The self-employed", "Scotland", "Wales", "Northern Ireland", "London", "The North", "The Midlands", "The South", "Motorists", "Home owners", "Renters", "Drinkers", "Smokers", "Socialists", "Capitalists", "Liberals", "Conservatives", "Environmentalists", "Patriots", "Public sector workers", "Trade unionists", "Farmers", "Town and city", "Countryside", "Leave voters", "Remain voters"]
 
 [var.voters_parents]
 doc = "Adults aged 18 and over in the group 'parents', by voter type, from the households"
@@ -747,6 +747,24 @@ dims = ["voter_type"]
 data = "politics/estimated_groups.csv"
 column = "countryside"
 
+[param.estimated_member_leave]
+# Stage S13.5; the sources are in models/uk/POLICIES.md, Groups.
+doc = "The share of each voter type's adults in the group 'leave', an estimate from published shares by income quintile and age band"
+type = "real"
+unit = "1"
+dims = ["voter_type"]
+data = "politics/estimated_groups.csv"
+column = "leave"
+
+[param.estimated_member_remain]
+# Stage S13.5; the sources are in models/uk/POLICIES.md, Groups.
+doc = "The share of each voter type's adults in the group 'remain', an estimate from published shares by income quintile and age band"
+type = "real"
+unit = "1"
+dims = ["voter_type"]
+data = "politics/estimated_groups.csv"
+column = "remain"
+
 [var.group_member]
 # Stage S13.5.
 doc = "The share of each voter type's adults in each group: 1 or 0 by the type's region, age band, income quintile and work; from the households for parents, lone parents and the self-employed; estimated for motorists, home owners, renters, drinkers and smokers"
@@ -754,7 +772,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "group"]
-expr = "select(coord(group) == 0, select(type_age <= 1, 1.0, 0.0), select(coord(group) == 1, select(type_age == 2 or type_age == 3, 1.0, 0.0), select(coord(group) == 2, select(type_age == 4, 1.0, 0.0), select(coord(group) == 3, select(type_quintile == 0, 1.0, 0.0), select(coord(group) == 4, select(type_quintile >= 1 and type_quintile <= 3, 1.0, 0.0), select(coord(group) == 5, select(type_quintile == 4, 1.0, 0.0), select(coord(group) == 6, select(type_in_work == 1, 1.0, 0.0), select(coord(group) == 7, select(type_in_work == 0 and type_age <= 3, 1.0, 0.0), select(coord(group) == 8, safe_div(1.0 * voters_parents, 1.0 * voters, 0.0), select(coord(group) == 9, safe_div(1.0 * voters_lone_parents, 1.0 * voters, 0.0), select(coord(group) == 10, safe_div(1.0 * voters_self_employed, 1.0 * voters, 0.0), select(coord(group) == 11, select(type_region == 10, 1.0, 0.0), select(coord(group) == 12, select(type_region == 9, 1.0, 0.0), select(coord(group) == 13, select(type_region == 11, 1.0, 0.0), select(coord(group) == 14, select(type_region == 6, 1.0, 0.0), select(coord(group) == 15, select(type_region <= 2, 1.0, 0.0), select(coord(group) == 16, select(type_region == 3 or type_region == 4, 1.0, 0.0), select(coord(group) == 17, select(type_region == 5 or type_region == 7 or type_region == 8, 1.0, 0.0), select(coord(group) == 18, estimated_member_motorists, select(coord(group) == 19, min(estimated_member_home_owners * group_drift[group: 19], 0.98), select(coord(group) == 20, 1.0 - min(estimated_member_home_owners * group_drift[group: 19], 0.98), select(coord(group) == 21, estimated_member_drinkers, select(coord(group) == 22, min(estimated_member_smokers * group_drift[group: 22], 0.98), select(coord(group) == 23, min(estimated_member_socialists * group_drift[group: 23], 0.98), select(coord(group) == 24, min(estimated_member_capitalists * group_drift[group: 24], 0.98), select(coord(group) == 25, estimated_member_liberals, select(coord(group) == 26, estimated_member_conservatives, select(coord(group) == 27, estimated_member_environmentalists, select(coord(group) == 28, estimated_member_patriots, select(coord(group) == 29, min(estimated_member_public_sector * group_drift[group: 29], 0.98), select(coord(group) == 30, min(estimated_member_trade_unionists * group_drift[group: 30], 0.98), select(coord(group) == 31, estimated_member_farmers, select(coord(group) == 32, estimated_member_town, estimated_member_countryside)))))))))))))))))))))))))))))))))"
+expr = "select(coord(group) == 0, select(type_age <= 1, 1.0, 0.0), select(coord(group) == 1, select(type_age == 2 or type_age == 3, 1.0, 0.0), select(coord(group) == 2, select(type_age == 4, 1.0, 0.0), select(coord(group) == 3, select(type_quintile == 0, 1.0, 0.0), select(coord(group) == 4, select(type_quintile >= 1 and type_quintile <= 3, 1.0, 0.0), select(coord(group) == 5, select(type_quintile == 4, 1.0, 0.0), select(coord(group) == 6, select(type_in_work == 1, 1.0, 0.0), select(coord(group) == 7, select(type_in_work == 0 and type_age <= 3, 1.0, 0.0), select(coord(group) == 8, safe_div(1.0 * voters_parents, 1.0 * voters, 0.0), select(coord(group) == 9, safe_div(1.0 * voters_lone_parents, 1.0 * voters, 0.0), select(coord(group) == 10, safe_div(1.0 * voters_self_employed, 1.0 * voters, 0.0), select(coord(group) == 11, select(type_region == 10, 1.0, 0.0), select(coord(group) == 12, select(type_region == 9, 1.0, 0.0), select(coord(group) == 13, select(type_region == 11, 1.0, 0.0), select(coord(group) == 14, select(type_region == 6, 1.0, 0.0), select(coord(group) == 15, select(type_region <= 2, 1.0, 0.0), select(coord(group) == 16, select(type_region == 3 or type_region == 4, 1.0, 0.0), select(coord(group) == 17, select(type_region == 5 or type_region == 7 or type_region == 8, 1.0, 0.0), select(coord(group) == 18, estimated_member_motorists, select(coord(group) == 19, min(estimated_member_home_owners * group_drift[group: 19], 0.98), select(coord(group) == 20, 1.0 - min(estimated_member_home_owners * group_drift[group: 19], 0.98), select(coord(group) == 21, estimated_member_drinkers, select(coord(group) == 22, min(estimated_member_smokers * group_drift[group: 22], 0.98), select(coord(group) == 23, min(estimated_member_socialists * group_drift[group: 23], 0.98), select(coord(group) == 24, min(estimated_member_capitalists * group_drift[group: 24], 0.98), select(coord(group) == 25, estimated_member_liberals, select(coord(group) == 26, estimated_member_conservatives, select(coord(group) == 27, estimated_member_environmentalists, select(coord(group) == 28, estimated_member_patriots, select(coord(group) == 29, min(estimated_member_public_sector * group_drift[group: 29], 0.98), select(coord(group) == 30, min(estimated_member_trade_unionists * group_drift[group: 30], 0.98), select(coord(group) == 31, estimated_member_farmers, select(coord(group) == 32, estimated_member_town, select(coord(group) == 33, estimated_member_countryside, select(coord(group) == 34, estimated_member_leave, estimated_member_remain)))))))))))))))))))))))))))))))))))"
 
 [var.governing_choice]
 doc = "Share of each voter type choosing a governing bloc"
@@ -1555,6 +1573,34 @@ type = "real"
 unit = "1"
 phase = "politics"
 expr = "group_share[group: 33]"
+
+[var.approval_leave]
+label = "Approval: Leave voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "group_approval[group: 34]"
+
+[var.share_leave]
+label = "Share of voters: Leave voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "group_share[group: 34]"
+
+[var.approval_remain]
+label = "Approval: Remain voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "group_approval[group: 35]"
+
+[var.share_remain]
+label = "Share of voters: Remain voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "group_share[group: 35]"
 
 [var.household_support]
 label = "Support for the government in the household"

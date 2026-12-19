@@ -850,3 +850,104 @@ Run on the tree with the S44 arrows merged in, 2026-12-18:
 - All 11 goldens are the same.
 - All 48 client checks pass, with `brexit_check` for both sides.
 - The question sheets, the vote report and the endings were looked at in pictures.
+
+## S43.4, as built
+
+### What was built
+
+- The Brexit aim, `brexit_line`: a policy of the 2017 model with five levels, from the single
+  market and customs union (0) to ready to leave with no deal (4). `tools/uk/brexit.py` holds it
+  (`LINE`) and `tools/uk/calibrate.py` adds it to `models/uk2017/policies.toml`. The
+  Conservatives start at 3, Labour at 1 (`[levers]` in its scenario). Changing it is a bill: 5
+  political capital plus 7.5 a step, and the Commons votes on it. While the talks run the text
+  moves 0.05 a month toward it. Each step toward no deal adds 0.1 to Leave voters' standing of
+  the government and takes 0.1 from Remain voters', from July 2017 on (June's election result is
+  fixed). It sits in the board's Brexit area. The plan for the future (July 2018) is no longer a
+  question: the aim does its work.
+- Leave and Remain voters: two groups, `leave` and `remain`, under "The referendum" on the ring
+  (`tools/uk/voters.py`, 2017 only, after the 2024 groups so none moves). Membership is the share
+  of a voter type's adults who voted each way in 2016: turnout by age scaled to each region's
+  turnout, and a Leave share by age and income with each region's level solved to the Electoral
+  Commission's result. Two icons, `group-leave.svg` and `group-remain.svg`.
+- The vote on the deal is the whips' count over a dimension `events_whip`: three wings of each
+  main party and each other party, each with seats and a place on the line. A wing backs the deal
+  in full while the text is within its room of its place, and a share between (models/uk2017/
+  README.md has the figures). The sheet's majority is the sum, and the vote gives exactly that.
+- `client/scripts/whip_count.gd` draws the count: totals and majority, then a row a wing with its
+  colour, name, a bar and "80–0". It is on the sheets of the vote and of the final text, and under
+  the exit clock's figures.
+- Fixes: the majority is shown only from the first round of the talks (`events_whip_counted`, a
+  fourth element on a `situation_figures` row); before then it was a count with nobody for the
+  deal (−123, −643). The deal vote is no longer put in the month of exit day. The month's report
+  gives a second referendum's result ("Second referendum: Leave 54.1%").
+- Balance: "Reopen the talks" gives 4 of party standing (it was beaten where the text already sat
+  on the aim); "A close deal, on EU rules" costs 8 capital (it beat walking away for Labour). After
+  a lost vote, "Vote again" and "Ask for more time" run a 50% and 60% chance of a confidence vote
+  lost (45%, 55%).
+- Tests: `tests/test_brexit.py` has 13 (five new): the vote is the whips' count on 32 games; the
+  count is shown only from the talks; the aim costs what its bill states, moves the text and splits
+  Leave from Remain; Leave and Remain match 2016 (each region within 0.1 points, the country
+  within 0.5, turnout within 1); a referendum's share agrees with its result.
+  `client/tests/brexit_check.gd` checks the count on the clock's card and the vote's sheet row by
+  row against the model, and that it sums to the majority shown.
+
+### How it differs from the plan, and why
+
+- The aim is a lever of the base 2017 model: a scenario's `[levers]` are checked against the model
+  without mods.
+- No partner confidence (a partner leaving below its line) and no backstop question yet.
+- The party's standing and loyalty do not move with the aim; its cost is capital, the vote and
+  Leave and Remain voters.
+- The test "a lost vote brings an early election in most terms" now counts an election in the
+  month of the lost vote (the government fell on the turn that put it).
+- `tools/check_client.py` still names `future_plan` for the Labour check; the name matches no
+  question and is skipped.
+
+### Measured
+
+48 games a side, random answers, the aim left at the start (`final.py` in the scratchpad).
+
+| | Conservative | Labour |
+|---|---|---|
+| End of term: deal / no deal / stopped | 33 / 14 / 1 | 29 / 19 / 0 |
+| March 2019: deal / extension / no deal | 25 / 17 / 6 | 21 / 18 / 9 |
+| First vote passed | 25 of 43 | 24 of 39 |
+| First vote margin: mean (range) | −8 (−97 to +57) | +11 (−153 to +107) |
+| A vote lost / an early election after it | 18 / 12 | 15 / 9 |
+| Out of office at the end | 4 | 10 |
+
+Early elections by month: Conservative March 2019 10, April 3, May, June, July 1 each; Labour
+March 2019 9, May 2. With the aim set at random in August 2017 the first vote passes 14 of 43
+(Conservative) and 17 of 39 (Labour), from −233 to +87: the aim matters.
+
+Pace: 31.8 questions a term (23 to 39) Conservative, 29.6 (25 to 34) Labour; no month has three.
+
+| Questions per year | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 |
+|---|---|---|---|---|---|---|
+| Conservative | 5.3 | 7.4 | 9.3 | 4.0 | 4.8 | 1.0 |
+| Labour | 5.1 | 7.1 | 8.5 | 3.5 | 4.4 | 1.1 |
+
+Leave and Remain: Leave 51.7% of votes (51.9% in fact), 37.3% of adults; Remain 34.8%; turnout
+72.2%. Leave by age band: 28.9%, 35.8%, 50.5%, 56.3%, 63.6%.
+
+### What is left
+
+- Partner confidence and the backstop; S43.5 (wings), S43.6 (Brexit's economics).
+- The 2017 load warning (the map path and the pledges) did not show in this stage's checks.
+
+### Verified (S43.4)
+
+2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (387, 1
+skipped), the goldens the same after re-recording 2017's three (the 2017 model changed;
+`models/uk` and its goldens did not), the client built, 48 client checks.
+
+## Verified (S43.4)
+
+Run on 2026-12-19:
+
+- `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
+- The Python tests pass (387, 1 skipped).
+- All 11 goldens are the same. The three for 2017 were recorded again in this stage.
+- All 48 client checks pass, with `brexit_check` for both sides.
+- The deal-vote sheet with the whips' count was looked at in a picture.
+- The test for an early election now counts one held in the month of the lost vote.

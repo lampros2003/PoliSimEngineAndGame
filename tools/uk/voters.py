@@ -377,6 +377,64 @@ def use_year(year: str) -> None:
     if year == "2017":
         BLOC_LABELS = list(POLITICS_2017["labels"])
         ASSUMPTIONS.update({k: v for k, v in POLITICS_2017.items() if k != "labels"})
+        # Stage S43.4: the referendum's two sides, last in the list so every other group keeps its place.
+        for group in REFERENDUM_GROUPS:
+            if group not in GROUPS:
+                GROUPS.append(group)
+
+
+# Stage S43.4: Leave and Remain voters, for the 2017 model only: the share of each voter type's
+# adults who voted Leave, and who voted Remain, in the referendum of 23 June 2016. Those who did
+# not vote are in neither. The 2017 groups come after the 2024 ones (use_year).
+REFERENDUM_GROUPS = [
+    ("leave", "Leave voters", "Leave voters", "estimated_member_leave"),
+    ("remain", "Remain voters", "Remain voters", "estimated_member_remain"),
+]
+# The Electoral Commission's results by region (REGIONS' order): votes for Leave and for Remain,
+# and turnout. The United Kingdom: Leave 17,410,742 (51.89%), Remain 16,141,241, turnout 72.2%.
+# Gibraltar's votes count in the South West's.
+REFERENDUM = {
+    "leave": [778103, 1966925, 1580937, 1475479, 1755687, 1880367, 1513232, 2567965, 1669711, 854572, 1018322, 349442],
+    "remain": [562595, 1699020, 1158298, 1033036, 1207175, 1448616, 2263519, 2391718, 1503019, 772347, 1661191, 440707],
+    "turnout": [0.693, 0.700, 0.707, 0.742, 0.720, 0.757, 0.697, 0.768, 0.767, 0.717, 0.672, 0.627],
+}
+# The shape within a region, from published polls: the Leave share by age band (Lord Ashcroft's
+# poll of 12,369 voters on the day: 27% at 18 to 24, 38% at 25 to 34, 52% at 35 to 44, 56% at 45
+# to 54, 57% at 55 to 64, 60% at 65 and over, read across to the model's bands) and by household
+# income fifth (YouGov's and the British Election Study's tables by income: about 62% Leave in the
+# poorest fifth to about 38% in the richest; a judgement read across to fifths). Turnout by age is
+# Ipsos MORI's estimate (64% at 18 to 24 rising to 90% at 65 and over), scaled in each region to
+# its own turnout. Each region's level is then solved so that its Leave share is the
+# Commission's exactly; the shapes hold within it.
+REFERENDUM_AGE = [0.27, 0.38, 0.535, 0.567, 0.60]
+REFERENDUM_INCOME = [0.62, 0.57, 0.52, 0.46, 0.38]
+REFERENDUM_TURNOUT_AGE = [0.64, 0.65, 0.70, 0.78, 0.90]
+
+
+def referendum_members(voters: list[float]) -> dict[str, list[float]]:
+    """Stage S43.4: the share of each voter type's adults who voted Leave and Remain in 2016."""
+    import math
+    types = voter_types()
+    logit = lambda p: math.log(p / (1.0 - p))  # noqa: E731
+    age = [logit(p) - logit(0.5) for p in REFERENDUM_AGE]
+    income = [logit(p) - logit(0.5) for p in REFERENDUM_INCOME]
+    turnout, leave = [0.0] * len(types), [0.0] * len(types)
+    for r in range(len(REGIONS)):
+        here = [t for t, (region, _, _, _) in enumerate(types) if region == r]
+        adults = sum(voters[t] for t in here)
+        shape = sum(voters[t] * REFERENDUM_TURNOUT_AGE[types[t][1]] for t in here) / adults
+        for t in here:
+            turnout[t] = min(REFERENDUM_TURNOUT_AGE[types[t][1]] * REFERENDUM["turnout"][r] / shape, 0.98)
+        target = REFERENDUM["leave"][r] / (REFERENDUM["leave"][r] + REFERENDUM["remain"][r])
+        low, high = -5.0, 5.0
+        for _ in range(100):  # the region's level, by halving
+            level = (low + high) / 2.0
+            share = (sum(voters[t] * turnout[t] / (1.0 + math.exp(-(level + age[types[t][1]] + income[types[t][2]])))
+                         for t in here) / sum(voters[t] * turnout[t] for t in here))
+            low, high = (level, high) if share < target else (low, level)
+        for t in here:
+            leave[t] = 1.0 / (1.0 + math.exp(-((low + high) / 2.0 + age[types[t][1]] + income[types[t][2]])))
+    return {"leave": [n * p for n, p in zip(turnout, leave)], "remain": [n * (1.0 - p) for n, p in zip(turnout, leave)]}
 
 
 def elections_file(year: str | None = None) -> Path:
@@ -520,6 +578,8 @@ def estimated_members(voters: list[float]) -> dict[str, list[float]]:
     out.update(segment_members(voters))
     out["renters"] = [1.0 - s for s in out["home_owners"]]
     out["town"] = [1.0 - s for s in out["countryside"]]
+    if YEAR == "2017":  # Stage S43.4: the referendum's two sides
+        out.update(referendum_members(voters))
     return out
 
 

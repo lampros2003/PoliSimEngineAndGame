@@ -43,7 +43,7 @@ party's base work for either side. The deck of extra questions of 2025 is not in
 
 ## Brexit
 
-`brexit/` is a mod written by `tools/uk/brexit.py` (stage S43.3); the 2017 scenarios add it as
+`brexit/` is a mod written by `tools/uk/brexit.py` (stages S43.3 and S43.4); the 2017 scenarios add it as
 their deck (`[play.events]`), after the cabinet and the party. Its id is `events`, so its
 elements are `events_...` and the client states their figures as it does the 2025 deck's.
 
@@ -51,11 +51,25 @@ elements are `events_...` and the client states their figures as it does the 202
   deal to 4 no deal; 2 at the start), `events_exit_month` (22, March 2019), `events_brexit_stage`
   (0 a member, 1 left with a deal, 2 left with no deal, 4 stayed), the timetable of votes,
   elections and a referendum.
-- The deal vote is a count: the governing party's seats less rebels (more as its standing falls
-  and as the text sits further from its line), the partners' seats (the DUP leaves a text with
-  the Irish guarantee unless it is paid; the Liberal Democrats and the SNP leave as it moves
-  past 1.0), and a few of the main opposition's MPs near their line. Concessions halve the rebels.
-- Dated questions, each with its stated figures: the five rounds of talks, the vote, two turning
+- Stage S43.4: the Brexit aim, `brexit_line` (policies.toml, from `brexit.LINE`: 0 single market
+  and customs union to 4 no deal; 3 at the start, 1 in the Labour scenario). Changing it is a
+  bill. The text moves toward it 0.05 a month while the talks run. Each step toward no deal adds
+  0.1 to Leave voters' standing of the government and takes 0.1 from Remain voters'.
+- The deal vote is the whips' count over the dimension `events_whip` (stage S43.4): the
+  Conservatives and Labour in three wings each (One Nation 25% at 1.5, Mainstream 50% at 2.5,
+  Brexiteers 25% at 3.5; Socialist left 15% at 1.5, Moderates 70% at 0.5, Heartland 15% at
+  2.5) and each other party at its place. A wing or party backs the deal in full while the text
+  is within its room of its place: 0.5 + (room − distance) / 2, clamped to 0 and 1. Your own
+  wings' room is 1.5, plus 0.05 a point of party standing over 60, less 0.2 a step your aim
+  sits from them, plus 0.75 for the largest wing and 0.6 after a promised say; partners 1.0
+  (the DUP none with the Irish guarantee unless paid), the main opposition 0.5 at most a tenth,
+  the others 0.25. The vote's majority is twice the ayes less the seats.
+- Leave and Remain voters (the groups `leave` and `remain`, `politics/estimated_groups.csv`,
+  written by `tools/uk/voters.py`): the share of each voter type's adults who voted each way in
+  2016. Each region's Leave share is the Electoral Commission's; turnout by age follows Ipsos
+  MORI's estimate scaled to each region's turnout; the Leave share by age and income follows
+  published polls. The country: Leave 51.7% of votes (51.9% in fact), turnout 72.2%.
+- Dated questions, each with its stated figures: four rounds of talks (stage S43.4: the plan for the future is the aim), the vote, two turning
   points (after a lost vote; with exit day close and no vote held), the talks after exit, the end
   of the transition, the party conference, and eight questions of the years.
 - Leaving: the EU's trade barrier for the partner (`partner_barrier`) rises with the deal's

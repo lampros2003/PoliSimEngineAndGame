@@ -22,6 +22,11 @@ side_swing = 0.05
 lender_premium_effect = 0.75
 vote_finances_effect = 1.0
 
+# Stage S43.4: Labour's Brexit aim at the start: a customs union (the Conservatives start at a free
+# trade deal, the lever's default).
+[levers]
+brexit_line = 1
+
 # The game's board and words are the Conservative side's; its own title and summary.
 [play]
 from = "2017_conservative.toml"

@@ -10,13 +10,23 @@ followed by a general election in most terms; that no month brings three questio
 question can be put (`events_force`) and each of its answers given, and an answer does what its
 sheet states: the party's standing, the political capital, the majority for the deal, how far
 exit day moves, the chance the government falls and the chance Brexit is stopped.
+
+Stage S43.4: whenever the deal is put to the Commons the majority the sheet states is the whips'
+count, bloc by bloc (each wing's or party's ayes less its noes), and the vote gives it; the count
+is shown only once the talks have begun. The Brexit aim costs the political capital the bill's
+sheet states, moves the text toward it, and turns Leave and Remain voters apart. Leave and Remain
+voters match the 2016 result: each region's Leave share within 0.1 points, the country's within
+0.5 points, turnout within 1 point. A second referendum's result is a share that agrees with
+whether Brexit was stopped.
 """
 
 from __future__ import annotations
 
+import csv
 import random
 import statistics
 import sys
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -24,7 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
 
 from engine import Model, Simulation, load_scenario  # noqa: E402
-from brexit import MAR_2019, PARAMS, QUESTIONS  # noqa: E402
+from brexit import MAR_2019, PARAMS, QUESTIONS, WHIPS  # noqa: E402
+import voters  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 UK2017 = ROOT / "models" / "uk2017"
@@ -34,7 +45,8 @@ SEEDS = range(1000, 1016)
 MONTHS = 60
 KEPT = ["step", "player_governs", "election_now", "events_brexit_stage", "events_exit_month", "events_month",
         "events_months_left", "events_lost_now", "events_passed_now", "events_referendum_now", "events_remain_won",
-        "events_vote_majority", "events_majority_now"]
+        "events_vote_majority", "events_majority_now", "events_whip_counted", "events_remain_share",
+        "events_deal_vote_majority_1", "events_talks_stage"]
 
 
 def play(model: Model, scenario, seed: int) -> dict:
@@ -43,15 +55,20 @@ def play(model: Model, scenario, seed: int) -> dict:
     options = {d["name"]: len(d["options"]) for d in model.dilemmas}
     sim = Simulation(model, seed, scenario.preset, scenario.params, scenario.levers, {})
     asked: dict[int, list[str]] = {}
-    rows = []
+    rows, whips = [], []
     for _ in range(MONTHS):
         row = sim.step()
         rows.append({k: row.get(k) for k in KEPT})
+        if row.get("events_deal_vote_open"):  # Stage S43.4: the whips' count the sheet is put with
+            whips.append({"step": row["step"], "stated": row["events_deal_vote_majority_1"],
+                          "now": row["events_majority_now"], "total": sim.rt.S["events_total_seats"],
+                          "seats": list(sim.rt.S["events_whip_seats"]), "ayes": list(sim.rt.S["events_whip_ayes"]),
+                          "noes": list(sim.rt.S["events_whip_noes"])})
         for name, n in options.items():
             if row.get(name + "_open"):
                 asked.setdefault(row["step"] + 1, []).append(name)
                 sim.commands.setdefault(sim.steps_done, {})[name] = rng.randint(1, n)
-    return {"asked": asked, "rows": rows}
+    return {"asked": asked, "rows": rows, "whips": whips}
 
 
 def ending(rows: list[dict]) -> str:
@@ -138,7 +155,9 @@ class Brexit(unittest.TestCase):
             elections.update(held)
             if first is not None:
                 lost += 1
-                followed += any(m > first for m in held)
+                # Stage S43.4: an election in the month of the lost vote (the government fell on the turn
+                # that put it) follows it too.
+                followed += any(m >= first for m in held)
         self.assertGreater(lost, 8)
         self.assertGreater(followed / lost, 0.5, (followed, lost))
         self.assertGreater(len(elections), 3, elections)  # the 2019 election is not fixed to a month
@@ -201,6 +220,109 @@ class Brexit(unittest.TestCase):
         odds = {p[0]: p[2] for p in PARAMS}
         self.assertLessEqual(odds["remain_odds_con"], 0.05)  # near impossible for a Conservative government
         self.assertLessEqual(odds["remain_odds_lab"], 0.3)  # possible, at long odds, for Labour
+
+    # ------------------------------------------------------------------ stage S43.4
+
+    def test_the_vote_is_the_whips_count_bloc_by_bloc(self):
+        counted = 0
+        for side, game in self.all_games():
+            for w in game["whips"]:
+                with self.subTest(side=side, step=w["step"]):
+                    self.assertEqual(len(w["seats"]), len(WHIPS))
+                    self.assertEqual(sum(w["seats"]), w["total"])
+                    for seats, ayes, noes in zip(w["seats"], w["ayes"], w["noes"]):
+                        self.assertEqual(ayes, round(ayes))
+                        self.assertTrue(0 <= ayes <= seats, (ayes, seats))
+                        self.assertEqual(ayes + noes, seats)
+                    self.assertEqual(w["stated"], 2 * sum(w["ayes"]) - w["total"])
+                    self.assertEqual(w["now"], w["stated"])  # the clock's card says the same
+                    counted += 1
+            rows = game["rows"]
+            for i, row in enumerate(rows[1:], 1):
+                if row["events_lost_now"] or row["events_passed_now"]:  # the vote gives a count the sheet made
+                    self.assertTrue(any(w["step"] == i - 1 for w in game["whips"]), (side, i))
+        self.assertGreater(counted, 20)
+
+    def test_the_count_is_shown_only_once_the_talks_have_begun(self):
+        for side, game in self.all_games():
+            for row in game["rows"]:
+                if not row["events_whip_counted"]:
+                    self.assertEqual(row["events_majority_now"], 0.0)
+                else:
+                    self.assertGreaterEqual(row["events_talks_stage"], 1)
+                    self.assertLessEqual(abs(row["events_majority_now"]), 650, (side, row))
+
+    def test_the_aim_costs_what_its_bill_states_and_moves_the_text(self):
+        model, s = self.models["conservative"], self.scenarios["conservative"]
+        with open(UK2017 / "capital.toml", "rb") as handle:
+            params = tomllib.load(handle)["param"]
+        with open(UK2017 / "policies.toml", "rb") as handle:
+            lever = tomllib.load(handle)["lever"]["brexit_line"]
+        capital = {"bill": params["capital_bill"]["value"], "swing": params["capital_swing"]["value"]}
+        span = lever["range"][1] - lever["range"][0]
+        ends = {}
+        for aim in (0, 1, 3, 4):
+            sim = Simulation(model, 3, s.preset, s.params, s.levers, {})
+            names = {d["name"] for d in model.dilemmas}
+            if aim != 3:
+                sim.commands[4] = {"brexit_line": aim}
+            rows = []
+            for _ in range(16):
+                row = sim.step()
+                rows.append(row)
+                for name in names:
+                    if row.get(name + "_open"):
+                        sim.commands.setdefault(sim.steps_done, {})[name] = 1
+            if aim != 3:
+                vote = sim.votes[0]
+                self.assertEqual(vote["lever"], "brexit_line")
+                self.assertAlmostEqual(vote["cost"], capital["bill"] + capital["swing"] * lever["capital_weight"] * abs(aim - 3) / span)
+                self.assertAlmostEqual(rows[4]["capital_spent"], vote["cost"])
+            ends[aim] = rows[-1]
+        place = [ends[a]["events_deal_place"] for a in (0, 1, 3, 4)]
+        self.assertEqual(place, sorted(place))  # the text drifts toward the aim
+        self.assertGreater(place[-1] - place[0], 0.5)
+        gap = [ends[a]["approval_leave"] - ends[a]["approval_remain"] for a in (0, 1, 3, 4)]
+        self.assertEqual(gap, sorted(gap))  # Leave voters like a harder aim, Remain voters a softer one
+        self.assertGreater(gap[-1] - gap[0], 0.005)  # about a point of approval between the two ends
+
+    def test_leave_and_remain_voters_match_the_2016_result(self):
+        voters.use_year("2017")
+        people = voters.base_voters(UK2017 / "households" / "households.csv")
+        types = voters.voter_types()
+        with open(UK2017 / "politics" / "estimated_groups.csv", encoding="utf-8") as handle:
+            table = list(csv.DictReader(handle))
+        leave = [float(r["leave"]) for r in table]
+        remain = [float(r["remain"]) for r in table]
+        votes = {"leave": [0.0] * 12, "remain": [0.0] * 12, "adults": [0.0] * 12}
+        for (region, _, _, _), n, a, b in zip(types, people, leave, remain):
+            votes["leave"][region] += n * a
+            votes["remain"][region] += n * b
+            votes["adults"][region] += n
+        ref = voters.REFERENDUM
+        for r in range(12):
+            with self.subTest(region=voters.REGIONS[r]):
+                real = ref["leave"][r] / (ref["leave"][r] + ref["remain"][r])
+                self.assertAlmostEqual(votes["leave"][r] / (votes["leave"][r] + votes["remain"][r]), real, delta=0.001)
+        national = sum(votes["leave"]) / (sum(votes["leave"]) + sum(votes["remain"]))
+        self.assertAlmostEqual(national, sum(ref["leave"]) / (sum(ref["leave"]) + sum(ref["remain"])), delta=0.005)
+        self.assertAlmostEqual((sum(votes["leave"]) + sum(votes["remain"])) / sum(votes["adults"]), 0.722, delta=0.01)
+        by_age = []
+        for band in range(5):  # the old voted Leave more than the young
+            here = [(n, a, b) for (_, ag, _, _), n, a, b in zip(types, people, leave, remain) if ag == band]
+            by_age.append(sum(n * a for n, a, _ in here) / sum(n * (a + b) for n, a, b in here))
+        self.assertEqual(by_age, sorted(by_age))
+        self.assertGreater(by_age[-1] - by_age[0], 0.25)
+
+    def test_a_second_referendum_gives_a_result_that_agrees(self):
+        for side, game in self.all_games():
+            for row in game["rows"]:
+                if row["events_referendum_now"]:
+                    self.assertTrue(0.0 < row["events_remain_share"] < 1.0)
+                    self.assertEqual(row["events_remain_won"], row["events_remain_share"] > 0.5)
+                else:
+                    self.assertEqual(row["events_remain_share"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
