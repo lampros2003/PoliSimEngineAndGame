@@ -139,3 +139,10 @@ Run on the merged tree, 19 December 2026:
 - Client checks: 58 pass, with `start_click_check` among them.
 - Pictures of the board read by eye: the tuition fee cap points at university funding and
   graduate debt; exit day stands alone and reads "22 months".
+
+## After the merge
+
+One of the two Windows CI runs on the merge commit failed: `brexit_check 2017_conservative`
+ran out of its 300 seconds (the other run took 272). The check puts 22 questions and measures
+each. Its limit is now 900 seconds, as for the other long checks. The lead merged before reading
+that run; the fix followed in the next pull request.

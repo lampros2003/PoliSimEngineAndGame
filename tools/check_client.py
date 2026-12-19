@@ -38,6 +38,8 @@ LONG_LIMIT = {
     "keyboard_check": 600, "text_check": 600, "focus_check": 600, "feel_check": 600, "ui_run": 600,
     "web_walk": 600, "people_check": 600, "policies_check": 600, "board_check": 600, "reader_check": 600,
     "map_check": 600, "contrast_check": 600, "bar_check": 600,
+    # 22 questions, each measured: 190 s here, 272 s on the Windows CI machine, once over 300.
+    "brexit_check": 900,
 }
 ERROR_MARKS = ("SCRIPT ERROR", "Parse Error")
 GRACE = 1.0  # seconds to let the rest of an error's lines arrive before the process is stopped
