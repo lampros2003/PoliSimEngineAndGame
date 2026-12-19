@@ -97,6 +97,17 @@ licensed under the Mozilla Public License, Version 2.0 (text below). We did not 
 Their source code is available at https://github.com/godot-rust/gdext and from
 https://crates.io/crates/godot (version 0.5.5).
 
+## Emscripten (the web build)
+
+The web build runs in the browser through code made by Emscripten 4.0.20: the JavaScript that
+starts the game and Godot's web runtime, with the C library musl. Emscripten: Copyright (c)
+2010-2014 Emscripten authors, see the AUTHORS file at https://github.com/emscripten-core/emscripten.
+It is offered under the MIT License or the University of Illinois/NCSA Open Source License; we
+use it under the MIT License (text below). musl: Copyright © 2005-2020 Rich Felker, et al.,
+under the MIT License (text below). Emscripten also builds in LLVM's libc++, libc++abi and
+compiler-rt, under the Apache License 2.0 with LLVM Exceptions, which asks for no notice in a
+compiled program.
+
 ## Rust libraries
 
 The engine library and the command-line runner are built from the Rust libraries below.
@@ -798,6 +809,58 @@ Except as contained in this notice, the name of a copyright holder shall
 not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
+```
+
+### Bitstream Vera licence (the marks font)
+
+`client/fonts/Marks.ttf` holds five glyphs taken from DejaVu Sans 2.37 and renamed "PoliSim
+Marks".
+
+```
+Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved. 
+Bitstream Vera is a trademark of Bitstream, Inc.
+DejaVu changes are in public domain.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of the fonts accompanying this license ("Fonts") and associated
+documentation files (the "Font Software"), to reproduce and distribute the
+Font Software, including without limitation the rights to use, copy, merge,
+publish, distribute, and/or sell copies of the Font Software, and to permit
+persons to whom the Font Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright and trademark notices and this permission notice shall
+be included in all copies of one or more of the Font Software typefaces.
+
+The Font Software may be modified, altered, or added to, and in particular
+the designs of glyphs or characters in the Fonts may be modified and
+additional glyphs or characters may be added to the Fonts, only if the fonts
+are renamed to names not containing either the words "Bitstream" or the word
+"Vera".
+
+This License becomes null and void to the extent applicable to Fonts or Font
+Software that has been modified and is distributed under the "Bitstream
+Vera" names.
+
+The Font Software may be sold as part of a larger software package but no
+copy of one or more of the Font Software typefaces may be sold by itself.
+
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT,
+TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM OR THE GNOME
+FOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING
+ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE
+FONT SOFTWARE.
+
+Except as contained in this notice, the names of Gnome, the Gnome
+Foundation, and Bitstream Inc., shall not be used in advertising or
+otherwise to promote the sale, use or other dealings in this Font Software
+without prior written authorization from the Gnome Foundation or Bitstream
+Inc., respectively. For further information, contact: fonts at gnome dot
+org.
 ```
 
 ### SIL Open Font License 1.1 (IBM Plex Sans and Jost)

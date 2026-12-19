@@ -62,7 +62,13 @@ enum Request {
 /// but one (left for the game's own month and the interface), at most sixteen.
 /// Stage S31: every core where the table's threads run at a low priority (see
 /// [`lower_priority`]): the month and the interface then take the cores they need first.
+/// Stage S45: in a web browser, two. Each thread there is a web worker from a pool of a fixed
+/// size (tools/build_web.py sets it); a thread asked for beyond the pool starts only once the
+/// page's main thread is free. The table is the same; it fills more slowly.
 fn effect_threads() -> usize {
+    if cfg!(target_family = "wasm") {
+        return 2;
+    }
     let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
     let spare = if cfg!(target_os = "linux") { 0 } else { 1 };
     cores.saturating_sub(spare).clamp(1, 16)
@@ -77,6 +83,20 @@ fn lower_priority() {
     // SAFETY: setpriority reads no memory of ours; `who` 0 is the calling thread on Linux.
     unsafe {
         libc::setpriority(libc::PRIO_PROCESS, 0, 10);
+    }
+}
+
+/// Stage S45: in a web browser, user:// is a folder in memory that Godot copies to the
+/// browser's storage (IndexedDB) after it has closed a file it wrote there. The engine writes
+/// its saves with std::fs, which Godot does not see, so a small file written through Godot
+/// after each save has the save kept too. Elsewhere nothing is needed.
+#[cfg(target_family = "wasm")]
+fn keep_user_files() {
+    use godot::classes::FileAccess;
+    use godot::classes::file_access::ModeFlags;
+    if let Some(mut file) = FileAccess::open("user://saved.txt", ModeFlags::WRITE) {
+        let _ = file.store_string("saved\n");
+        file.close();
     }
 }
 
@@ -1732,6 +1752,12 @@ impl PoliSim {
                 && *generation != now
             {
                 continue;
+            }
+            // Stage S45: in a web browser, a save written by the engine reaches the browser's
+            // storage only when Godot next writes a file there itself.
+            #[cfg(target_family = "wasm")]
+            if let EventData::Saved { error: None, .. } = &e {
+                keep_user_files();
             }
             events.push(&event_dict(e).to_variant());
         }

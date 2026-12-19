@@ -16,3 +16,9 @@ godot = { version = "0.5.5", default-features = false, features = ["api-4-7"] }
 # Stage S31: the threads that look ahead run at a low priority.
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
+
+# Stage S45: the build that plays in a web browser (tools/build_web.py). godot-rust asks for
+# the opt-in on WebAssembly; the lazy tables keep the build time short. Other targets are
+# built as before.
+[target.'cfg(target_family = "wasm")'.dependencies]
+godot = { version = "0.5.5", default-features = false, features = ["api-4-7", "experimental-wasm", "lazy-function-tables"] }
