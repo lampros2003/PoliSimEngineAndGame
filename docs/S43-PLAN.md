@@ -1245,3 +1245,13 @@ Run on 2026-12-19:
 - All 15 goldens are the same. The seven for 2017 were recorded again in this stage.
 - The client builds. All 52 client checks pass.
 - `models/uk` is the same, but for `data/MANIFEST.toml`.
+
+## Checked by the lead (S43.7)
+
+Run on 2026-12-19:
+
+- `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
+- The Python tests pass (396, 1 skipped). All 15 goldens are the same. All 52 client checks pass.
+- One band was widened in this stage: the National Insurance scale may now be 12% from one, not 10%.
+  The 2017 pay data puts it at 0.89.
+- The hindcast did not improve. Unemployment in 2019 is 4.3% against 3.8%.
