@@ -1551,3 +1551,12 @@ total; the OBR's scenario; the months of the gas jump, the warnings and the inva
   for the first term's count.
 - The forecast on the pledges' sheet and the answers' figures can show a shock that is not yet
   announced; the warning comes three months ahead of each shock.
+
+### Verified by the lead (2026-12-19)
+
+- The whole suite on the skeleton's tree: fmt and clippy clean, the Rust tests pass, 416 Python
+  tests pass (1 skipped), 15 goldens the same with none recorded again, 56 client checks pass.
+- The agent's comparison of eight 2017 games over 72 months against the tree before the shocks:
+  every figure the same in every month with the switch off.
+- The shocks stay off until the base game to 2019 is polished.
+
