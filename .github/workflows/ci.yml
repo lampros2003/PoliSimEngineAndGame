@@ -107,3 +107,65 @@ jobs:
           workspaces: bench/s0
       - name: Build and run
         run: cargo run --release --manifest-path bench/s0/Cargo.toml
+
+  web:
+    # Stage S45: the build that plays in a web browser (tools/build_web.py), uploaded as
+    # PoliSim-web: a folder and a zip ready for itch.io. A job of its own, so it never slows or
+    # stops the others. The toolchain (nightly Rust, Emscripten, Godot and its web templates) is
+    # kept between runs.
+    name: Web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # A nightly of a given day: options of the web build change from one nightly to the next.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-12-19
+          targets: wasm32-unknown-emscripten
+          components: rust-src
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: web
+          cache-targets: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Cache Emscripten
+        uses: actions/cache@v4
+        with:
+          path: .emsdk
+          key: emsdk-4.0.20-${{ runner.os }}
+      - name: Get Emscripten 4.0.20 (the version of Godot 4.7's web templates)
+        shell: bash
+        run: |
+          if [ ! -x .emsdk/emsdk ]; then
+            git clone --depth 1 --branch 4.0.20 https://github.com/emscripten-core/emsdk .emsdk
+            .emsdk/emsdk install 4.0.20
+          fi
+          .emsdk/emsdk activate 4.0.20
+      - name: Cache Godot and its web templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot-bin
+            ~/.local/share/godot/export_templates/4.7.2.stable
+          key: godot-web-4.7.2-${{ runner.os }}
+      - name: Get Godot
+        id: godot
+        shell: bash
+        run: echo "exe=$(python tools/get_godot.py --to .godot-bin | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: Build the engine library for Godot's editor (it checks the scripts on export)
+        run: cargo build --release -p polisim-godot && python tools/build_client.py
+      - name: Build for the web
+        shell: bash
+        run: |
+          source .emsdk/emsdk_env.sh
+          python tools/build_web.py --godot "${{ steps.godot.outputs.exe }}" --jobs 4 --toolchain nightly-2026-12-19
+      - name: Upload the web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: PoliSim-web
+          path: |
+            dist/web/
+            dist/PoliSim-web.zip
+          retention-days: 30

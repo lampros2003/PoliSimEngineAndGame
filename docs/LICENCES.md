@@ -13,13 +13,15 @@ The text a shipped game must carry is in `THIRD-PARTY-NOTICES.md` at the reposit
 
 Most risky first.
 
-1. **Carry the notices in every build.** Godot does not put `.txt` or `.md` files into an
+1. **Done in stage S45.** Menu → Credits → Licences shows `THIRD-PARTY-NOTICES.md`. The web
+   build carries the file inside the game; `tools/package_windows.py` also puts it beside the
+   game. The item as it was: **Carry the notices in every build.** Godot does not put `.txt` or `.md` files into an
    exported game unless the export's include filter names them. So today an export would ship
    the fonts without the OFL text, the pictograms without a full credit, and the data without
    its licence statements. Show `THIRD-PARTY-NOTICES.md` in the game (a "Licences" sheet
    beside Credits), and also put it beside the game in desktop builds. The web build has no
    folder for the player, so there it must be in the game.
-2. **Fix the Credits sheet** (`client/scripts/main.gd`, `CREDITS`). It must:
+2. **Done in stage S45.** **Fix the Credits sheet** (`client/scripts/main.gd`, `CREDITS`). It must:
    - name every pictogram author: Lorc, Delapouite, sbed, Andy Meneely, Caro Asercion and
      Guard13007 (today it says "Lorc, Delapouite and others");
    - give the licence's address, https://creativecommons.org/licenses/by/3.0/;
@@ -27,7 +29,9 @@ Most risky first.
    - carry the data statements (OGL, Open Parliament Licence, map) at all times, not only
      when the map is on screen;
    - carry the Godot licence text, or a button to the Licences sheet.
-3. **Ship Godot's third-party notices.** Copy `COPYRIGHT.txt` from Godot 4.7.2 as
+3. **Done in stage S45 in the game** (the Licences sheet shows Godot's licence, the copyright
+   of each of its parts and each licence text, from the Engine calls below). A desktop build may
+   still add `GODOT_COPYRIGHT.txt` beside the game. **Ship Godot's third-party notices.** Copy `COPYRIGHT.txt` from Godot 4.7.2 as
    `GODOT_COPYRIGHT.txt` beside desktop builds, as Godot's own guide advises. In the web
    build, show it on the Licences sheet (`Engine.get_copyright_info()` and
    `Engine.get_license_info()` give it). It holds FreeType's and the Independent JPEG Group's
@@ -70,8 +74,8 @@ Most risky first.
     `.md` notes (they name real politicians and link to news articles), and the Godot
     *editor* binary. A release should be an export from Godot's export templates, with only
     the files the game reads.
-14. **The web build of the engine library**, when it exists, links Emscripten's runtime. Its
-    licence was not read. Check it then and add its notice.
+14. **Done in stage S45.** The web build runs on Emscripten 4.0.20's runtime and musl. Both are
+    MIT (Emscripten is MIT or NCSA). Their notice is in `THIRD-PARTY-NOTICES.md`.
 15. **Choose the game's own licence** (next section).
 
 `docs/data/first-country-licences.md` says "passed". That is true for the sources it lists,
@@ -108,6 +112,7 @@ down before release. The choice is the owner's. What the third-party items do an
 | `icon.png`, `splash.png` | `client` | Painted by `client/tests/make_art.gd` from "greek-temple" by Delapouite (CC BY 3.0); the opening picture sets "PoliSim" in Jost | As the pictograms and Jost | Credit as an adaptation of greek-temple | **Fine once** recorded (to do 8; the notices now carry it) |
 | IBM Plex Sans | `client/fonts/IBMPlexSans.ttf`, `IBMPlexSans-OFL.txt` | IBM Corp., designed by Mike Abbink, Paul van der Laan, Pieter van Rosmalen (Bold Monday); version 3.201, variable | SIL Open Font License 1.1, https://openfontlicense.org/documents/OFL.txt. **Read in full**. The OFL file in the repository matches the official text word for word. Reserved Font Name "Plex"; "IBM Plex" is a trademark of IBM | Ship the copyright line and the licence text with every copy (condition 2). Never sell the font alone. A changed font may not be called "Plex". Not changed by us | **Fine once** the OFL text ships in the build (to do 1) |
 | Jost | `client/fonts/Jost.ttf`, `Jost-OFL.txt` | The Jost Project Authors (https://github.com/indestructible-type/Jost), version 3.710, variable | OFL 1.1. **Read in full**. The repository file matches. No Reserved Font Name | As above | **Fine once** the OFL text ships (to do 1) |
+| PoliSim Marks (five glyphs of DejaVu Sans 2.37: the close cross and four triangles) | `client/fonts/Marks.ttf`, `Marks-LICENSE.txt` | Bitstream, Inc. (Bitstream Vera); DejaVu changes are in the public domain | Bitstream Vera licence. **Read in full** on 2026-12-19 from the copy in the Debian package, which leaves out the Arev part of DejaVu's licence file | Ship the copyright, trademark and permission notice. A changed font may not be named "Bitstream" or "Vera". Never sell the font alone. Changed by us: cut down to five glyphs and renamed | **Fine as it is**: the notice is in the notices file |
 | 11 interface sounds | `client/sounds/*.ogg` (rows in `client/sounds/CREDITS.md`) | OpenGameArt: Kenney (2 packs), rubberduck (2 packs), StarNinjas, PWL, Fupi. Each page was read on 2026-12-19 and each says CC0 | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/legalcode. **Read in full** | Nothing. StarNinjas asks for credit as a favour; PWL says "public domain". Trademarks and other people's rights are not waived (4a, 4c). Changed by us (trimmed, filtered, levelled) | **Fine as it is** |
 | Music, "Waiting II" | `client/sounds/waiting_ii.ogg` | Kistol, OpenGameArt, 27 July 2014 | CC0 1.0. **Read in full**. The page says "Music by Kistol, but credit is not required" | Nothing | **Fine as it is**. The real name "Joseph Gilbert" in the credits file is not on that page; it was not checked |
 | Shaders, addons, images other than the above | none found | | | | Nothing to record |
@@ -123,7 +128,7 @@ down before release. The choice is the owner's. What the third-party items do an
 | winnow 1.0.5, venial 0.6.1 | linked (winnow); venial is used only by a build-time macro | winnow-rs; Olivier Faure | MIT, from each package. **Read in full** | As MIT | **Fine once** the notices ship |
 | unicode-ident 1.0.27 | used only by build-time macros | David Tolnay | (MIT OR Apache-2.0) AND Unicode-3.0, from its package. **Read in full** | Ship the Unicode notice with copies | **Fine once** the notices ship (it is in them, though the crate is probably not in the binary) |
 | Rust standard library | linked into every Rust binary | The Rust Project Developers | MIT OR Apache-2.0 (the same texts as above) | As MIT | **Fine once** the notices ship |
-| Emscripten runtime (web build only) | not built yet | Emscripten authors | **Not read** | Unknown | Check when the web build of the library is made (to do 14) |
+| Emscripten 4.0.20 runtime, with musl (web build only) | `index.js` and Godot's web runtime in the web build (`tools/build_web.py`); the engine library links only a small start-up file of it | Emscripten authors; musl: Rich Felker et al. | Emscripten: MIT or University of Illinois/NCSA, from `LICENSE` in the emsdk 4.0.20 download. **Read in full**. musl: MIT, from `system/lib/libc/musl/COPYRIGHT`. **Read in part** (the licence and its holders). LLVM's libc++, libc++abi and compiler-rt: Apache-2.0 with LLVM Exceptions | We choose MIT. Ship the copyright lines and the MIT text. The LLVM exception asks for nothing in compiled form. Godot's own list of parts does not name Emscripten | **Fine as it is** (stage S45: the notice is in the notices file, which the game shows) |
 
 The crate list comes from `cargo tree -p polisim-godot -e normal` and `cargo metadata` on this
 date, for Linux, Windows, macOS and `wasm32-unknown-emscripten`. The list is the same on all
@@ -188,10 +193,10 @@ files) are recorded in `models/uk/data/MANIFEST.toml`.
 
 | Verdict | Items |
 |---|---|
-| Fine as it is | 13 |
+| Fine as it is | 14 |
 | Fine once something is done | 26 |
 | Must be replaced or removed | 0 |
-| Not read, to check later | 1 (the Emscripten runtime, when the web library is built) |
+| Not read, to check later | 0 (the Emscripten runtime was read in stage S45) |
 
 ## What could not be read, and where to read it
 
@@ -202,4 +207,3 @@ files) are recorded in `models/uk/data/MANIFEST.toml`.
 | Electoral Commission copyright | 403 | https://www.electoralcommission.org.uk/copyright |
 | National Records of Scotland copyright | 404 at the addresses tried | https://nrscotland.gov.uk/copyright-and-disclaimer |
 | ONS ITL1 January 2025 dataset page | needs a script; the metadata service refused | https://geoportal.statistics.gov.uk/datasets/67ad9f4414934171a08051d408cee70d |
-| Emscripten licence | not attempted (no web library yet) | https://github.com/emscripten-core/emscripten/blob/main/LICENSE |

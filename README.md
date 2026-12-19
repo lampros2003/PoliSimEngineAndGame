@@ -49,6 +49,8 @@ a mod.
 
 **The game client.** On Windows, download `PoliSim-windows` from the latest CI run of the
 branch (Actions tab), unpack it and run `PoliSim.bat`. `docs/GUIDE.md` explains the board and what to try.
+In a web browser: `PoliSim-web` from the same CI run, or `python3 tools/build_web.py --godot godot`,
+holds a folder and a zip for itch.io (`docs/S45-PLAN.md` has the upload steps).
 To run it from the repository instead, with Godot 4.7.2 installed (close the game first: it
 locks the bridge's library):
 

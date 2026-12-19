@@ -76,6 +76,8 @@ def main() -> int:
         else:
             print(f"warning: {exe} not built, left out", file=sys.stderr)
     shutil.copy2(ROOT / "docs" / "GUIDE.md", out / "GUIDE.md")
+    # Stage S45: the notices beside the game; Menu → Credits → Licences shows the same file.
+    shutil.copy2(ROOT / "THIRD-PARTY-NOTICES.md", out / "THIRD-PARTY-NOTICES.md")
     (out / "PoliSim.bat").write_text(LAUNCHER, newline="\r\n")
     (out / "PoliSim Valmora.bat").write_text(VALMORA, newline="\r\n")
     (out / "README.txt").write_text(README, newline="\r\n")
