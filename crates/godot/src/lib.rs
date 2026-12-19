@@ -661,6 +661,12 @@ fn handle(
             Request::Step(count) => {
                 // Stage S13.1: effects computed for the month before are stale.
                 work.new_month();
+                // Stage S46: a build for the checks only (`--features panic-probe`) panics in its
+                // third month, to show what a player sees when the engine stops in a web browser.
+                #[cfg(feature = "panic-probe")]
+                if session.steps_done() >= 3 {
+                    panic!("panic probe");
+                }
                 let mut done = 0;
                 let mut error = None;
                 // Stage S23: before a run of several months, the game as it stands, to run the

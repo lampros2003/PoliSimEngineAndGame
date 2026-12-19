@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<!--
+		Stage S46: the page of the web build (tools/build_web.py sets it as the export's HTML shell).
+		It is Godot 4.7.2's own page (misc/dist/html/full-size.html, MIT) with two additions:
+		  - One tab at a time. The browser keeps the game's files in one store, and each tab copies
+		    its whole folder into it after a write: a second tab would put back what the first
+		    replaced. So a second tab waits, and starts when the first is closed.
+		  - When the game stops (the engine aborts the page on an error), a plain message and a
+		    Reload button, with the month last saved when the game said so.
+		-->
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: #0e1f18;
+	background-color: $GODOT_SPLASH_COLOR;
+	overflow: hidden;
+	touch-action: none;
+	font-family: 'IBM Plex Sans', 'Noto Sans', Arial, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: $GODOT_SPLASH_COLOR;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	position: absolute;
+	bottom: 10%;
+}
+
+#status-notice, #stopped {
+	background-color: #ffffff;
+	border: 1px solid #c4cec8;
+	box-shadow: 0 4px 16px rgba(14, 31, 24, 0.14);
+	line-height: 1.4;
+	margin: 0 32px;
+	padding: 24px 32px;
+	text-align: center;
+	z-index: 1;
+}
+
+#stopped-layer {
+	position: absolute;
+	inset: 0;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	background-color: rgba(238, 242, 239, 0.92);
+	z-index: 2;
+}
+
+#stopped p {
+	margin: 0 0 16px 0;
+	font-size: 18px;
+}
+
+#stopped #stopped-saved {
+	color: #4f5b58;
+	font-size: 16px;
+}
+
+#stopped button {
+	background-color: #7f1726;
+	border: 0;
+	color: #ffffff;
+	cursor: pointer;
+	font: inherit;
+	font-size: 16px;
+	font-weight: 600;
+	padding: 8px 24px;
+}
+
+#stopped button:hover {
+	background-color: #962033;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="$GODOT_SPLASH_CLASSES" src="$GODOT_SPLASH" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<div id="stopped-layer">
+			<div id="stopped">
+				<p>The game has stopped.</p>
+				<p id="stopped-saved"></p>
+				<button id="stopped-reload" type="button">Reload</button>
+			</div>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+	let started = false;
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	// Stage S46: the game has stopped. The game sets window.polisimSaved to the month of its last
+	// save the browser kept (client/scripts/web_saves.gd).
+	let stopped = false;
+	function showStopped(why) {
+		if (stopped || !started) {
+			return;
+		}
+		stopped = true;
+		console.error('PoliSim stopped:', why);
+		// A save asked for before the error may be kept a moment after it: the line follows.
+		const line = document.getElementById('stopped-saved');
+		const showSaved = () => {
+			const saved = window.polisimSaved;
+			line.textContent = saved ? `Last saved: ${saved}` : '';
+			line.style.display = saved ? 'block' : 'none';
+		};
+		showSaved();
+		setInterval(showSaved, 500);
+		document.getElementById('stopped-layer').style.display = 'flex';
+		window.onbeforeunload = null;
+		document.getElementById('stopped-reload').focus();
+	}
+	document.getElementById('stopped-reload').addEventListener('click', () => window.location.reload());
+
+	// What an abort looks like: Emscripten's "Aborted(...)", a WebAssembly trap, or the error a
+	// worker thread passes up when it dies. Other page errors are left to the console.
+	const FATAL = /Aborted\(|RuntimeError|unreachable|worker sent an error|panicked at/;
+	const FATAL_PRINTED = /Aborted\(|panicked at/;
+	function fatal(text) {
+		return FATAL.test(String(text));
+	}
+	window.addEventListener('error', (e) => {
+		const text = `${e.message || ''} ${e.error ? (e.error.stack || e.error) : ''}`;
+		if (fatal(text)) {
+			showStopped(text);
+		}
+	});
+	window.addEventListener('unhandledrejection', (e) => {
+		if (fatal(e.reason && (e.reason.stack || e.reason))) {
+			showStopped(String(e.reason));
+		}
+	});
+
+	function startGame() {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+			'onPrintError': function (...args) {
+				console.error(...args);
+				// Godot's copy of user:// into the browser's storage failed (full, or blocked):
+				// client/scripts/web_saves.gd then tells the player the save was not kept.
+				if (/Failed to save IDB file system/.test(args.join(' '))) {
+					window.polisimSyncFailed = Date.now();
+				}
+				if (FATAL_PRINTED.test(args.join(' '))) {
+					showStopped(args.join(' '));
+				}
+			},
+			'onExit': function (code) {
+				if (code !== 0) {
+					showStopped(`exit ${code}`);
+				}
+			},
+		}).then(() => {
+			started = true;
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+
+	// Stage S46: one tab at a time (see the top of this page). The lock is held while the page is
+	// open; the browser lets it go when the tab closes or reloads.
+	function startAlone() {
+		if (!(navigator.locks && navigator.locks.request)) {
+			startGame();
+			return;
+		}
+		const hold = () => new Promise(() => {});
+		navigator.locks.request('PoliSim game files', { ifAvailable: true }, (lock) => {
+			if (lock) {
+				startGame();
+				return hold();
+			}
+			setStatusNotice('PoliSim is open in another tab.\nIt starts here when that tab is closed.');
+			setStatusMode('notice');
+			navigator.locks.request('PoliSim game files', () => {
+				initializing = true;
+				statusMode = '';
+				startGame();
+				return hold();
+			});
+			return null;
+		});
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		startAlone();
+	}
+}());
+		</script>
+	</body>
+</html>

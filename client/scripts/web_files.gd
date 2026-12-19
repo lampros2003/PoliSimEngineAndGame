@@ -12,8 +12,12 @@ static var _unpacked := false
 
 
 ## The folder that holds `models/` (or its parent, on a desktop checkout: main.gd looks in both).
+## Stage S46: in a game exported for a desktop (tools/build_desktop.py), the folder of the
+## executable, where the build puts the models; res:// is then inside the game's pack.
 static func root() -> String:
 	if not OS.has_feature("web"):
+		if OS.has_feature("template"):
+			return OS.get_executable_path().get_base_dir()
 		return ProjectSettings.globalize_path("res://")
 	if not _unpacked:
 		# A failed unpacking is tried again at the next call.

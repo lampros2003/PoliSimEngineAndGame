@@ -44,8 +44,8 @@ jobs:
 
   client:
     # The game client: build the engine library, let Godot register it, play 60 scripted
-    # months through the bridge and compare every state hash with the runner. On Windows,
-    # also assemble the downloadable test build.
+    # months through the bridge and compare every state hash with the runner. Stage S46: the
+    # library is kept for the release job, which builds the game for players from it.
     name: Client (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -74,20 +74,69 @@ jobs:
         run: python tools/build_client.py --godot "${{ steps.godot.outputs.exe }}"
       - name: Scripted client run against the runner
         run: python tools/check_client.py --godot "${{ steps.godot.outputs.exe }}"
-      - name: Build the benchmark
-        if: runner.os == 'Windows'
-        run: cargo build --release --manifest-path bench/s0/Cargo.toml
-      - name: Assemble the Windows test build
-        if: runner.os == 'Windows'
-        run: python tools/package_windows.py --godot-dir .godot-bin --out dist/PoliSim
-      - name: Upload the Windows test build
-        if: runner.os == 'Windows'
+      - name: Keep the engine library for the release job
         uses: actions/upload-artifact@v4
         with:
-          name: PoliSim-windows
-          path: dist/
-          # The game needs its .godot folder (the import cache and the extension list).
-          include-hidden-files: true
+          name: engine-library-${{ runner.os }}
+          path: |
+            target/release/polisim_godot.dll
+            target/release/libpolisim_godot.so
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    # Stage S46: the game as players get it (tools/build_desktop.py): Godot's release template,
+    # the engine library built by the client job, the two UK games' files and the notices. No
+    # editor, notes, tests or goldens; --check fails on any. --check also starts the exported
+    # game without a window and plays 12 months of each UK game in it: the state hashes must be
+    # the development project's. Uploaded as PoliSim-windows (run PoliSim.exe) and
+    # PoliSim-linux (run PoliSim.x86_64).
+    name: Release build (${{ matrix.platform }})
+    needs: client
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            templates: ~/AppData/Roaming/Godot/export_templates/4.7.2.stable
+          - os: ubuntu-latest
+            platform: linux
+            templates: ~/.local/share/godot/export_templates/4.7.2.stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: .godot-bin
+          key: godot-4.7.2-${{ runner.os }}
+      - name: Cache Godot's export template
+        uses: actions/cache@v4
+        with:
+          path: ${{ matrix.templates }}
+          key: godot-templates-4.7.2-${{ matrix.platform }}
+      - name: Get Godot
+        id: godot
+        shell: bash
+        run: echo "exe=$(python tools/get_godot.py --to .godot-bin | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: The engine library from the client job
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-library-${{ runner.os }}
+          path: target/release
+      - name: Register the library with Godot (the check plays the project too)
+        run: python tools/build_client.py --godot "${{ steps.godot.outputs.exe }}"
+      - name: Build and check the release
+        run: python tools/build_desktop.py --godot "${{ steps.godot.outputs.exe }}" --platform ${{ matrix.platform }} --check
+      - name: Upload the release
+        uses: actions/upload-artifact@v4
+        with:
+          name: PoliSim-${{ matrix.platform }}
+          path: dist/PoliSim-${{ matrix.platform }}/
           retention-days: 30
 
   bench-self-check:

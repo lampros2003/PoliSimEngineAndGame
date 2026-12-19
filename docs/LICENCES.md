@@ -13,9 +13,9 @@ The text a shipped game must carry is in `THIRD-PARTY-NOTICES.md` at the reposit
 
 Most risky first.
 
-1. **Done in stage S45.** Menu → Credits → Licences shows `THIRD-PARTY-NOTICES.md`. The web
-   build carries the file inside the game; `tools/package_windows.py` also puts it beside the
-   game. The item as it was: **Carry the notices in every build.** Godot does not put `.txt` or `.md` files into an
+1. **Done in stages S45 and S46.** Menu → Credits → Licences shows `THIRD-PARTY-NOTICES.md`.
+   The web build carries the file inside the game; the desktop builds
+   (`tools/build_desktop.py`, stage S46) also put it beside the game. The item as it was: **Carry the notices in every build.** Godot does not put `.txt` or `.md` files into an
    exported game unless the export's include filter names them. So today an export would ship
    the fonts without the OFL text, the pictograms without a full credit, and the data without
    its licence statements. Show `THIRD-PARTY-NOTICES.md` in the game (a "Licences" sheet
@@ -30,8 +30,9 @@ Most risky first.
      when the map is on screen;
    - carry the Godot licence text, or a button to the Licences sheet.
 3. **Done in stage S45 in the game** (the Licences sheet shows Godot's licence, the copyright
-   of each of its parts and each licence text, from the Engine calls below). A desktop build may
-   still add `GODOT_COPYRIGHT.txt` beside the game. **Ship Godot's third-party notices.** Copy `COPYRIGHT.txt` from Godot 4.7.2 as
+   of each of its parts and each licence text, from the Engine calls below), **and in stage S46
+   beside the desktop game**: `tools/build_desktop.py` puts Godot 4.7.2's `COPYRIGHT.txt`, from
+   the 4.7.2-stable tag, beside the game as `GODOT_COPYRIGHT.txt`. **Ship Godot's third-party notices.** Copy `COPYRIGHT.txt` from Godot 4.7.2 as
    `GODOT_COPYRIGHT.txt` beside desktop builds, as Godot's own guide advises. In the web
    build, show it on the Licences sheet (`Engine.get_copyright_info()` and
    `Engine.get_license_info()` give it). It holds FreeType's and the Independent JPEG Group's
@@ -70,7 +71,11 @@ Most risky first.
 12. **Steam's DRM wrapper (advice).** CC BY 3.0 says you may not add "effective technological
     measures" that stop people using the licensed work. Do not wrap the game in Steam's
     optional DRM without advice.
-13. **Release builds.** `tools/package_windows.py` copies the whole `models` folder, with its
+13. **Done in stage S46.** `tools/build_desktop.py` exports Windows and Linux builds with
+    Godot's release templates. They carry the files the two UK games read and the two notices,
+    and no editor, notes, tests or goldens (its `--check` fails on any).
+    `tools/package_windows.py` is gone. The item as it was: **Release builds.**
+    `tools/package_windows.py` copies the whole `models` folder, with its
     `.md` notes (they name real politicians and link to news articles), and the Godot
     *editor* binary. A release should be an export from Godot's export templates, with only
     the files the game reads.
@@ -121,8 +126,8 @@ down before release. The choice is the owner's. What the third-party items do an
 
 | Item | Where | Source and author | Licence (read on 2026-12-19) | What it requires | Verdict |
 |---|---|---|---|---|---|
-| Godot Engine 4.7.2 (runtime, export templates) | downloaded by `tools/get_godot.py` | Juan Linietsky, Ariel Manzur and Godot Engine contributors, https://godotengine.org | MIT (Expat), `LICENSE.txt` at tag 4.7.2-stable. **Read in full**. Godot's guide "Complying with licenses". **Read in full** | Include the MIT text in the game. Godot's guide also asks for its third-party notices | **Fine once** the text is in the game (to do 2) and `GODOT_COPYRIGHT.txt` ships (to do 3) |
-| Godot's third-party code (FreeType, HarfBuzz, ICU, libpng, Ogg Vorbis, Mbed TLS, zlib, its built-in fonts and about 90 more) | inside the Godot binaries | listed in Godot's `COPYRIGHT.txt` at 4.7.2-stable | MIT, BSD, Apache-2.0, Zlib, OFL, FTL, IJG, MPL-2.0 and others. **Read in part**: the list of parts and their licences, and the FTL and IJG credit clauses | Ship the notices. FreeType asks for a credit line; the IJG asks that the documentation say "this software is based in part on the work of the Independent JPEG Group" | **Fine once** `GODOT_COPYRIGHT.txt` ships and both lines are in the notices (they are) |
+| Godot Engine 4.7.2 (runtime, export templates) | downloaded by `tools/get_godot.py` | Juan Linietsky, Ariel Manzur and Godot Engine contributors, https://godotengine.org | MIT (Expat), `LICENSE.txt` at tag 4.7.2-stable. **Read in full**. Godot's guide "Complying with licenses". **Read in full** | Include the MIT text in the game. Godot's guide also asks for its third-party notices | **Fine as it is**: the text is in the game (to do 2) and `GODOT_COPYRIGHT.txt` ships beside the desktop game (to do 3, stage S46). The web build's page, `client/web/shell.html`, is Godot's own page with additions, under the same MIT licence |
+| Godot's third-party code (FreeType, HarfBuzz, ICU, libpng, Ogg Vorbis, Mbed TLS, zlib, its built-in fonts and about 90 more) | inside the Godot binaries | listed in Godot's `COPYRIGHT.txt` at 4.7.2-stable | MIT, BSD, Apache-2.0, Zlib, OFL, FTL, IJG, MPL-2.0 and others. **Read in part**: the list of parts and their licences, and the FTL and IJG credit clauses | Ship the notices. FreeType asks for a credit line; the IJG asks that the documentation say "this software is based in part on the work of the Independent JPEG Group" | **Fine as it is**: `GODOT_COPYRIGHT.txt` ships beside the desktop game (stage S46), the Licences sheet shows the same in every build, and both lines are in the notices |
 | godot-rust (gdext): godot, godot-core, godot-ffi, godot-cell, godot-macros 0.5.5; at build time godot-bindings, godot-codegen 0.5.5 and gdextension-api 0.5.1 | linked into the engine library (`crates/godot`) | Bromeon and godot-rust contributors, https://github.com/godot-rust/gdext | MPL-2.0, https://www.mozilla.org/media/MPL/2.0/index.txt. **Read in full**. The crates carry no licence file of their own | Tell recipients where the source is and that it is MPL-2.0 (3.2). Keep its notices. Changed files stay MPL. We did not change it. Our own code may have any licence (3.3) | **Fine once** the notices ship (they say where the source is) |
 | 27 Rust crates under "MIT OR Apache-2.0" (list in the notices) | linked into the engine library and `polisim.exe` | authors in the notices | MIT and Apache-2.0, from the files in each package (`LICENSE-MIT`, `LICENSE-APACHE`). **Read in full**. No crate has a NOTICE file | We choose MIT for each. Ship its copyright line and the MIT text | **Fine once** the notices ship |
 | winnow 1.0.5, venial 0.6.1 | linked (winnow); venial is used only by a build-time macro | winnow-rs; Olivier Faure | MIT, from each package. **Read in full** | As MIT | **Fine once** the notices ship |
@@ -182,7 +187,7 @@ files) are recorded in `models/uk/data/MANIFEST.toml`.
 |---|---|---|---|
 | Real party names | `models/uk2017/politics.toml` (labels), the 2017 scenarios and Brexit deck, `client/scripts/whip_count.gd` (2017 wings) | Eight real parties are named in the 2017 game. The 2025 game uses general names. No party logo, rosette or colour scheme copied from a party's brand was found | **Fine once** the disclaimer is added (to do 7). **Advice** for a paid game (to do 6) |
 | Ministers | `models/uk/cabinet`, `models/uk2017/cabinet_*` | All invented (for example Helen Marsh, David Okafor) | **Fine once** the disclaimer is added |
-| Real politicians | Named only in design notes (`models/uk/POLICIES.md`: Owen Paterson, Dominic Cummings, Matt Hancock, with news links), not in game text. A search of game text for current and recent leaders found none | **Fine as it is** for the game. Keep these notes out of release builds (to do 13) |
+| Real politicians | Named only in design notes (`models/uk/POLICIES.md`: Owen Paterson, Dominic Cummings, Matt Hancock, with news links), not in game text. A search of game text for current and recent leaders found none | **Fine as it is** for the game. The release builds leave these notes out (to do 13, done in stage S46) |
 | Real events in the 2017 deck (Brexit talks, the DUP deal, a building safety review after cladding) | `models/uk2017/brexit` | Described in our own words. No quotes found | **Fine as it is**. **Advice** if the owner is unsure about the cladding question's tone |
 | Commons portcullis, Royal Arms, crests, department logos | none found | The Parliament pictogram and the game icon are a generic Greek temple. The OGL itself excludes logos and crests, so none may be taken from data sources | **Fine as it is** |
 | Photographs or likenesses | none found | | **Fine as it is** |
@@ -193,8 +198,8 @@ files) are recorded in `models/uk/data/MANIFEST.toml`.
 
 | Verdict | Items |
 |---|---|
-| Fine as it is | 14 |
-| Fine once something is done | 26 |
+| Fine as it is | 16 (two Godot rows moved here in stage S46) |
+| Fine once something is done | 24 |
 | Must be replaced or removed | 0 |
 | Not read, to check later | 0 (the Emscripten runtime was read in stage S45) |
 

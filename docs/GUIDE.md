@@ -6,15 +6,16 @@ public finances, 20,000 synthetic households and the voters are simulated month 
 from the published figures for 2024. The first general election is due in July 2029; lose
 office and the game is over.
 
-The test build also has Valmora, the small invented country the client was first built
-on, and two example mods: a dog licence for the UK, and a dock strike for Valmora, which
-puts a question to you in the third month.
+Run from the repository, the game also has Valmora, the small invented country the client was
+first built on, and two example mods: a dog licence for the UK, and a dock strike for Valmora,
+which puts a question to you in the third month. The release builds (stage S46) carry the two
+UK games only.
 
 ## Starting
 
-On Windows, unpack the download and run `PoliSim.bat`. Windows may warn that the
-publisher is unknown, because the build is not signed: choose "More info", then "Run
-anyway". The start screen shows the country's map on the left, in Commons green, and on the right a card
+On Windows, unpack the download and run `PoliSim.exe` (on Linux, `PoliSim.x86_64`). Windows
+may warn that the publisher is unknown, because the build is not signed: choose "More info",
+then "Run anyway". The start screen shows the country's map on the left, in Commons green, and on the right a card
 with a list of games and their mods: pick a game, tick any mods you want and
 choose **New game**, or choose **Load** to open your saved game. The game is in English. Each
 new game has a seed of its own, so its chance events (a scandal, a flood) fall in other
@@ -36,7 +37,8 @@ how far each wing trusts you. Your wing sets the aim you start with, adds its gr
 vote and trusts you most; the wing furthest from it trusts you least, and its ministers are less
 loyal. The wings weigh answers differently: leaving with no deal pleases Brexiteers and angers
 One Nation. Each cabinet is a cast of invented ministers, five a wing; the Cabinet shows each
-one's wing. (`PoliSim Valmora.bat` starts Valmora, which the start screen does not list.)
+one's wing. (From the repository, `godot --path client -- --scenario=models/valmora/scenarios/term.toml`
+starts Valmora, which the start screen does not list.)
 
 **Menu**, then **Keyboard**, lists the keys.
 
