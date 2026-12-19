@@ -940,3 +940,14 @@ Leave and Remain: Leave 51.7% of votes (51.9% in fact), 37.3% of adults; Remain 
 2026-12-18, here: `cargo fmt`, `clippy`, `cargo test` (162), `tools/run_tests.py` (387, 1
 skipped), the goldens the same after re-recording 2017's three (the 2017 model changed;
 `models/uk` and its goldens did not), the client built, 48 client checks.
+
+## Verified (S43.4)
+
+Run on 2026-12-19:
+
+- `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
+- The Python tests pass (387, 1 skipped).
+- All 11 goldens are the same. The three for 2017 were recorded again in this stage.
+- All 48 client checks pass, with `brexit_check` for both sides.
+- The deal-vote sheet with the whips' count was looked at in a picture.
+- The test for an early election now counts one held in the month of the lost vote.
