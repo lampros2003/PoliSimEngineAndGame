@@ -431,9 +431,13 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
         lever_patches.setdefault(lever, []).append(f'{{ place = "party_at_{lever}_{key}", rate = "party_rate_{lever}_{key}" }}')
 
     lines.append("# ---------------------------------------------------------------- money\n")
+    # Stage S43.11: the rating read on the year's scale, as capital.toml reads it (in 2017 from 28%
+    # to 56%: tools/uk/years/2017.toml).
+    rating = ("clamp((own_support - 0.28) / 0.28, 0.0, 1.0)" if year == "2017"
+              else "clamp((own_support - 0.20) / 0.20, 0.0, 1.0)")
     var("funds", "real",
         "party_funds_most * clamp(party_base_change / party_funds_full, -1.0, 1.0)"
-        " * (capital_monthly + capital_from_support * clamp((own_support - 0.20) / 0.20, 0.0, 1.0))",
+        f" * (capital_monthly + capital_from_support * {rating})",
         "What your core constituency's approval adds to the political capital earned this month (below 0: takes away)",
         "From your core constituency", plain=True)
 
@@ -441,7 +445,7 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
     # What is earned each month (with your base's part) now slows above `party_capital_slow_from`,
     # to none at the most: capital kept back costs the capital it would have earned.
     var("capital_slowed", "real",
-        "max(capital_monthly + capital_from_support * clamp((own_support - 0.20) / 0.20, 0.0, 1.0)"
+        f"max(capital_monthly + capital_from_support * {rating}"
         " + select(months_since_election <= 12, capital_new_parliament, 0.0) + party_funds, 0.0)"
         " * clamp((political_capital - party_capital_slow_from) / (capital_most - party_capital_slow_from), 0.0, 1.0)",
         "The political capital not earned this month because the government holds near the most it can",

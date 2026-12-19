@@ -32,6 +32,7 @@ GROUPS = [
     ["test_deck_balance"],  # stage S40: plays many terms, the careful ones looking ahead; on its own
     ["test_brexit"],  # stage S43.3: 32 terms of 2017 and every answer forced, about two minutes; on its own
     ["test_wings"],  # stage S43.5: the six wings' routes to each ending and 24 short terms, about 40 seconds
+    ["test_uk2017_balance"],  # stage S43.11: 25 whole 2017 terms to the election, about 55 seconds
 ]
 
 

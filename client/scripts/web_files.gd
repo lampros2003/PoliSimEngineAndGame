@@ -16,8 +16,8 @@ static func root() -> String:
 	if not OS.has_feature("web"):
 		return ProjectSettings.globalize_path("res://")
 	if not _unpacked:
-		_unpacked = true
-		unpack(ARCHIVE, ROOT)
+		# A failed unpacking is tried again at the next call.
+		_unpacked = unpack(ARCHIVE, ROOT) > 0
 	return ROOT
 
 
