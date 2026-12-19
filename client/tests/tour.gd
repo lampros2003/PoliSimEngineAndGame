@@ -36,6 +36,15 @@ var view := Vector2i(1440, 900)
 var _n := 0
 var _digits := 2  # a picture's number, in this many figures (the term takes more than 99)
 var _missed := PackedStringArray()
+## Stage S43.10: --part=2017, a first term of the 2017 game from the start screen. --side=conservative
+## or labour; --wing=N (the row, from 0); --answers=first, careful or a seed for random answers;
+## --ending=deal, no_deal or election (what the player aims at the crossroads); --months=N to stop early.
+var side := "conservative"
+var wing_row := 1
+var answers := "careful"
+var ending := "deal"
+var months_most := 61
+var _rng := RandomNumberGenerator.new()
 
 
 func _initialize() -> void:
@@ -48,6 +57,16 @@ func _initialize() -> void:
 			view.y = int(arg.substr(4))
 		elif arg.begins_with("--part="):
 			part = arg.substr(7)
+		elif arg.begins_with("--side="):
+			side = arg.substr(7)
+		elif arg.begins_with("--wing="):
+			wing_row = int(arg.substr(7))
+		elif arg.begins_with("--answers="):
+			answers = arg.substr(10)
+		elif arg.begins_with("--ending="):
+			ending = arg.substr(9)
+		elif arg.begins_with("--months="):
+			months_most = int(arg.substr(9))
 	if shots == "":
 		shots = ProjectSettings.globalize_path("user://tour")
 	DirAccess.make_dir_recursive_absolute(shots)
@@ -69,6 +88,8 @@ func _initialize() -> void:
 			await _other()
 		"sizes":
 			await _sizes()
+		"2017":
+			await _year_2017()
 		_:
 			await _first_minutes()
 	# The effects table may still be running: let it end before quitting.
@@ -357,6 +378,195 @@ func _election() -> void:
 		await _settle()
 		await _frames(20)
 		await _shot("month-after-election")
+
+
+## Stage S43.10: --part=2017. A first term of the 2017 game as a player meets it: the start screen,
+## the side and its wings, the pledges, election night, then every month to the end of the term (or
+## --months): each question's sheet before and after the answer, the month's report after an
+## answer, the exit clock's card now and then, each Brexit ending's card, every election night and
+## the end of the term.
+func _year_2017() -> void:
+	_digits = 3
+	if answers.is_valid_int():
+		_rng.seed = int(answers)
+	var screen = main.start_screen
+	await _shot("start", screen != null)
+	if screen == null:
+		return
+	var found := false
+	for k in screen._choice.item_count:
+		if screen._choice.get_item_text(k).contains("Conservative" if side == "conservative" else "Labour"):
+			screen._choice.select(k)
+			screen._choice.item_selected.emit(k)
+			found = true
+	await _frames(10)
+	await _shot("start-side", found)
+	screen.choose_wing(wing_row)
+	await _frames(10)
+	await _shot("start-wing")
+	main.pledges_in_scripts = true
+	screen._new.pressed.emit()
+	await _settle()
+	await _wait(func() -> bool: return main.pledge_sheet != null and is_instance_valid(main.pledge_sheet) and main.pledge_sheet.visible, 30000)
+	var sheet_up: bool = main.pledge_sheet != null and is_instance_valid(main.pledge_sheet)
+	await _wait(func() -> bool: return false, 3000)  # the rows' forecasts
+	await _shot("pledges", sheet_up)
+	if sheet_up:
+		var offered: Array = main.offered_pledges()
+		for p in offered.slice(0, 3):
+			main.pledge_choice.pick(str(p["row"]))
+		await _frames(6)
+		await _shot("pledges-picked")
+		(main.pledge_sheet.find_child("make_pledges", true, false) as Button).pressed.emit()
+		await _settle()
+		await _wait(func() -> bool: return main.game.steps_done() >= 1 and main.pledge_sheet == null, 60000)
+	await _settle()
+	await _shot("board-start")
+	# The Credits sheet, with the note on who in the game is real.
+	main._show_dialog("Credits", main.CREDITS % main.map_credit())
+	await _frames(10)
+	await _shot("credits")
+	if main._dialog != null and is_instance_valid(main._dialog):
+		main._dialog.close()
+	await _settle()
+	var stage := 0
+	var guard := 0
+	while main.started and int(main.game.steps_done()) < months_most and not main.lost and guard < 90:
+		guard += 1
+		var month: int = main.game.steps_done()
+		var when := _when(month)
+		var asked := await _ask_and_answer(when)
+		if month in [3, 13, 19] or (month > 19 and int(main.game.latest("events_brexit_stage")) == 0 and month % 4 == 0):
+			main.open_situation("events_exit_clock")
+			await _open()
+			await _shot("clock-" + when, main.popup.is_open())
+			main.close_popup()
+			await _settle()
+		if main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible:
+			main._dialog.close()
+			await _settle()
+		main.advance(1)
+		await _settle()
+		await _frames(8)
+		var now_when := _when(int(main.game.steps_done()))
+		if _election_open():
+			await _shot("election-night-" + now_when)
+			await _scroll_dialog("election-night-scrolled-" + now_when)
+			if main.lost:
+				await _shot("election-lost-" + now_when)
+				break
+			main._dialog.close()
+			await _settle()
+			await _frames(10)
+			if month >= int(main.term) - 2:
+				break
+		if main.report.visible and (asked or month < 3 or month % 6 == 0 or main.game.latest("events_passed_now") or main.game.latest("events_lost_now")):
+			await _shot("report-" + now_when)
+			await _scroll_report("report-scrolled-" + now_when)
+		var now_stage := int(main.game.latest("events_brexit_stage"))
+		if now_stage != stage:
+			stage = now_stage
+			var ended := {1: "events_left_deal", 2: "events_left_no_deal", 4: "events_stayed"}
+			if ended.has(stage):
+				main.report.dismiss()
+				main.open_situation(str(ended[stage]))
+				await _open()
+				await _shot("ending-" + str(ended[stage]).trim_prefix("events_") + "-" + now_when, main.popup.is_open())
+				main.close_popup()
+				await _settle()
+		main.report.dismiss()
+		await _frames(4)
+	print("tour 2017: month %d, lost %s, brexit stage %s, governs %s, approval %s" % [main.game.steps_done(), main.lost,
+		main.game.latest("events_brexit_stage"), main.game.latest("player_governs"), main.game.latest("government_support")])
+	await _wait(func() -> bool: return _dialog_titled("End of term"), 3000)
+	if _dialog_titled("End of term"):
+		await _open()
+		await _shot("term-end")
+		await _scroll_dialog("term-end-scrolled")
+	await _shot("board-last")
+
+
+func _when(month: int) -> String:
+	return "%d-%02d" % [2017 + (month + 4) / 12, (month + 4) % 12 + 1]
+
+
+## Each question waiting: its sheet once its figures are in, the answer chosen, the sheet answered.
+func _ask_and_answer(when: String) -> bool:
+	var asked := false
+	for i in 4:
+		var waiting: Array = main.unanswered_dilemmas()
+		if waiting.is_empty():
+			break
+		var d: Dictionary = waiting[0]
+		var name := str(d["name"])
+		main.ask_dilemma()
+		await _settle()
+		await _wait(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60000)
+		await _open()
+		await _shot("q-%s-%s" % [when, name.trim_prefix("events_")])
+		var k := _pick(name, (d["options"] as Array).size())
+		print("tour 2017: %s %s answer %d" % [when, name, k])
+		main.answer_dilemma(name, k)
+		await _settle()
+		await _frames(8)
+		if main.dilemma_dialog != null and is_instance_valid(main.dilemma_dialog) and main.dilemma_dialog.visible:
+			await _shot("a-%s-%s" % [when, name.trim_prefix("events_")])
+			main.dilemma_dialog.close()
+			await _settle()
+		asked = true
+	return asked
+
+
+## The answer a player of --answers would give: the first; one at random; or, played with care,
+## the answer that gives the deal its best count (or, aiming at no deal, its worst), and otherwise
+## a middle answer. An answer that costs more capital than there is cannot be given.
+const CAREFUL := {"events_supply_dup": 1, "events_supply_partners": 1, "events_cladding": 1, "events_credit_wait": 2,
+	"events_contractor": 1, "events_nhs_birthday": 2, "events_building_safety": 2, "events_budget_2018": 1,
+	"events_conference": 2, "events_winter": 1, "events_rail_strikes": 2, "events_net_zero": 2,
+	"events_future_talks": 2, "events_repair_talks": 2, "events_transition_ends": 2}
+
+
+func _pick(name: String, count: int) -> int:
+	var k := 1
+	if answers.is_valid_int():
+		k = _rng.randi_range(1, count)
+	elif answers == "careful":
+		k = int(CAREFUL.get(name, 1))
+		var counts := []
+		for j in range(1, count + 1):
+			var v: Variant = main.game.latest("%s_majority_%d" % [name, j])
+			counts.append(float(v) if v != null else 0.0)
+		match name:
+			"events_deal_vote":
+				k = 4
+				for j in 3:
+					if counts[j] > 0.0 and ending == "deal":
+						k = j + 1
+						break
+			"events_crossroads", "events_deadline":
+				k = {"no_deal": 4, "election": 3}.get(ending, 1 if counts[0] > 0.0 else 2)
+			"events_talks_open", "events_money_border", "events_transition", "events_final_text":
+				if main.game.latest(name + "_majority_1") != null:
+					var best := 0
+					for j in count:
+						if (counts[j] > counts[best]) if ending == "deal" else (counts[j] < counts[best]):
+							best = j
+					k = best + 1
+	while k > 1 and k - 1 < main.answer_buttons.size() and (main.answer_buttons[k - 1] as Button).disabled:
+		k -= 1
+	return k
+
+
+func _scroll_report(name: String) -> void:
+	var scroll: Array = main.report.find_children("*", "ScrollContainer", true, false)
+	if scroll.is_empty():
+		return
+	var box := scroll[0] as ScrollContainer
+	if box.get_v_scroll_bar().max_value <= box.size.y + 1.0:
+		return
+	box.scroll_vertical = 100000
+	await _frames(10)
+	await _shot(name)
 
 
 ## Stage S20: the decisions of --part=term, by the months run when they are made: ["type",

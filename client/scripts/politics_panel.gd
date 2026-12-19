@@ -1634,7 +1634,12 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	for b in in_government:
 		if b != own:
 			partners.append(labels[b])
-	government.add_child(Palette.caps((together_head(partners) if shared else "Government") if player_governs else "The new government"))
+	# Stage S43.10: another's government names its parties; a swatch and a figure alone did not say whose.
+	var theirs := PackedStringArray()
+	for b in in_government:
+		theirs.append(labels[b])
+	var new_head := "The new government: " + " and ".join(theirs) if not theirs.is_empty() else "The new government"
+	government.add_child(Palette.caps((together_head(partners) if shared else "Government") if player_governs else new_head))
 	government.add_child(blocs_row(labels, now, in_government, "verdict", shared))
 	standing.add_child(government)
 	# Another's government: its own standing, in ink (the player's is the verdict above).

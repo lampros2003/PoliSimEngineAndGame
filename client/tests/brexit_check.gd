@@ -16,6 +16,8 @@ extends SceneTree
 ## Stage S43.8: the clock's card shows the partners' support too; the supply terms, the building
 ## safety bill and the questions that come from the model's state (the NHS winter, rail strikes) are
 ## put as the others are, and their sheets show the partners' support each answer moves.
+## Stage S43.9: the world's questions ([play.world] `questions`) are put only with the world's shocks
+## on, which are off in every 2017 scenario: --world opens the game again with them on.
 
 const Format := preload("res://scripts/format.gd")
 const Palette := preload("res://scripts/palette.gd")
@@ -27,6 +29,8 @@ var shots := ""
 var look := false
 ## With --questions=a,b, only those questions (without "events_") are put; all of them without it.
 var chosen := PackedStringArray()
+## Stage S43.9: with --world the game is opened again with the world's shocks on (`world_events` 1).
+var world := false
 ## Stage S39 pass 2: the answers whose chance went wrong in play, told in the report.
 var went_wrong := 0
 ## The month the save is made in: September 2018, over a year after the election (the Commons can bring the government down) and between rounds of the talks.
@@ -41,6 +45,8 @@ func _initialize() -> void:
 			look = true
 		if arg.begins_with("--questions="):
 			chosen = arg.substr(12).split(",", false)
+		if arg == "--world":
+			world = true
 	if shots != "":
 		DirAccess.make_dir_recursive_absolute(shots)
 	main = load("res://main.tscn").instantiate()
@@ -56,9 +62,17 @@ func _initialize() -> void:
 	await _settle()
 	if main.failed or not main.started:
 		return _fail("the game did not start")
+	if world:
+		main.start(main.scenario_path, PackedStringArray(), "", main.NO_SEED, {"world_events": 1})
+		await _settle()
 	main.open_first_month()
 	await _settle()
 	var questions: Array = main.dilemmas.filter(func(d): return str(d["name"]).begins_with("events_"))
+	# Stage S43.9: the world's questions never come while its shocks are off.
+	var world_play: Dictionary = main.play.get("world", {})
+	if world_play.has("row") and main.game.latest(str(world_play["row"])) != world:
+		return _fail("the world's shocks are %s, asked for %s" % [main.game.latest(str(world_play["row"])), world])
+	var off_deck: Array = [] if world else world_play.get("questions", [])
 	var deck := questions.size()
 	var numbers := {}  # events_force numbers the whole deck in its order
 	for k in questions.size():
@@ -67,6 +81,7 @@ func _initialize() -> void:
 		return _fail("the game has %d questions of the Brexit deck" % deck)
 	if not chosen.is_empty():
 		questions = questions.filter(func(d): return chosen.has(str(d["name"]).trim_prefix("events_")))
+	questions = questions.filter(func(d): return str(d["name"]) not in off_deck)
 	# Past the election and the first round of the talks, every question answered with its first answer.
 	while int(main.game.steps_done()) < SAVE_AT:
 		_answer_all("")
@@ -115,6 +130,10 @@ func _initialize() -> void:
 				return _fail("%s: the answers' figures did not come" % name)
 			var shown: Dictionary = main.answer_figures.shown
 			var judged: Dictionary = main.answer_figures.judged
+			# Stage S43.10: one sheet, one measurement. A second fill came from a request made twice
+			# and could change the columns, or the figures kept for the report, after they were read.
+			if main.answer_figures.fills != 1:
+				return _fail("%s: the sheet was filled %d times" % [name, main.answer_figures.fills])
 			# The figures the model states, as the sheet shows them.
 			var stated: Array = main._event_answers(name, options.size())
 			for column in stated:
@@ -153,6 +172,8 @@ func _initialize() -> void:
 			var button: Button = main.answer_buttons[answer - 1]
 			if button.disabled:
 				continue  # an answer that costs more capital than there is cannot be given
+			if main.answer_figures.fills != 1:
+				return _fail("%s, answer %d: the sheet was filled %d times before the answer" % [name, answer, main.answer_figures.fills])
 			main.answer_dilemma(name, answer)
 			await _settle()
 			_answer_all("")

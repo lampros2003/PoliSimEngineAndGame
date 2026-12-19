@@ -124,17 +124,18 @@ old = '''initial = 85372.0'''
 new = '''initial = 86000.0'''
 
 # Crime: the Crime Survey's headline count with fraud and computer misuse, year to March
-# 2018: about 10.6 million (ONS; remembered).
+# 2017: 11.03 million (ONS, Crime in England and Wales: year ending March 2017, Table 1a; stage
+# S43.10, checked: it was the year to March 2018's 10.6 million, a year after the start).
 [[edit]]
 file = "policies.toml"
 old = '''in the year to June 2024 (ONS, Crime in England and Wales)"
 type = "real"
 unit = "incident/year"
 value = 9200000.0'''
-new = '''in the year to March 2018 (ONS, Crime in England and Wales)"
+new = '''in the year to March 2017 (ONS, Crime in England and Wales)"
 type = "real"
 unit = "incident/year"
-value = 10600000.0'''
+value = 11030000.0'''
 
 # Alcohol-specific deaths registered in the UK in 2017: 7,697 (ONS; remembered).
 [[edit]]
@@ -617,7 +618,7 @@ new = '''more than 5% shorter than at the end of 2017"'''
 [[edit]]
 file = "situations.toml"
 old = '''Crime is more than 2% above its 2024 level (9.2 million incidents a year)'''
-new = '''Crime is more than 2% above its 2017 level (10.6 million incidents a year)'''
+new = '''Crime is more than 2% above its 2017 level (11.0 million incidents a year)'''
 
 [[edit]]
 file = "situations.toml"
@@ -1119,7 +1120,7 @@ new = '''Each point is about £1.8bn a year more, and it lasts. In 2017 awards w
 # Facts first, each its own sentence.
 [[reword]]
 old = "There were 9.2 million in the year to June 2024."
-new = "There were 10.6 million in the year to March 2018 (ONS, Crime Survey for England and Wales)."
+new = "There were 11.0 million in the year to March 2017 (ONS, Crime Survey for England and Wales)."
 [[reword]]
 old = "10,473 in 2023"
 new = "7,697 in 2017 (ONS, alcohol-specific deaths)"

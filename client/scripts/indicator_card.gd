@@ -458,6 +458,12 @@ var since := ""
 
 
 ## Last month's value and change; `value_of` and `before_of` read result rows.
+## Stage S43.10: a figure that means nothing now (the board's `known` row is false) is a dash.
+func unknown() -> void:
+	_figure.text = "–"
+	_change.text = ""
+
+
 func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 	# Stage S19: one rule of colour through the popup: green is good for this statistic, red
 	# bad, ink where neither can be said. The rows of each section follow the headline.

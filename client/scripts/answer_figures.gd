@@ -18,6 +18,8 @@ extends VBoxContainer
 ## own part, the difference from that row, and nothing where it makes none. A column no answer
 ## changes is not shown, but for approval.
 
+## Stage S43.10: the first row's words: what comes whatever the answer.
+const WHATEVER := "Whatever you choose"
 const Palette := preload("res://scripts/palette.gd")
 const Bar := preload("res://scripts/bar.gd")
 const Format := preload("res://scripts/format.gd")
@@ -45,6 +47,9 @@ var judged := {}
 var heading_text := ""
 var measuring := true
 var months := 0
+## Stage S43.10: how many times the figures were filled. One sheet has one measurement: a second
+## fill (a late reply to a request made twice) could change its columns after the player read them.
+var fills := 0
 var _grid: GridContainer
 var _width := 0.0
 ## Stage S30: false in a game without political capital: no capital column ever.
@@ -155,6 +160,7 @@ func set_capital(d: Array, have: float, label := "Political capital") -> void:
 ## a row's value now (by its key, "-" for a negated row included), `month` the month reached.
 func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, now: Callable, ran: int, asked: int, month: String) -> void:
 	measuring = false
+	fills += 1
 	months = ran
 	shown = {}
 	shown_rows = []
@@ -274,7 +280,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 	if not waiting:
 		var plain := Label.new()
 		plain.name = "whatever"
-		plain.text = "Regardless"
+		plain.text = WHATEVER  # stage S43.10: plain words ("Regardless" read as a word missing its "of")
 		plain.custom_minimum_size = Vector2(wide, 0)
 		Palette.verdict(plain, "nothing")
 		_grid.add_child(plain)
@@ -284,7 +290,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 			figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			figure.custom_minimum_size = Vector2(column, 0)
 			Palette.verdict(figure, "nothing")
-			figure.accessibility_name = "Regardless, %s: %s" % [str(item["given"][1]), Format.spoken_change(figure.text)]
+			figure.accessibility_name = WHATEVER + ", %s: %s" % [str(item["given"][1]), Format.spoken_change(figure.text)]
 			_grid.add_child(figure)
 	for i in answers.size():
 		var said := RichTextLabel.new()

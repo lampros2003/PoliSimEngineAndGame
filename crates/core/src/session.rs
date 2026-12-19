@@ -360,9 +360,13 @@ impl Fork {
         let mut given = self.waiting.clone();
         given.retain(|(l, _)| l != dilemma);
         given.push((dilemma.to_string(), Val::I(1)));
-        // Another question waiting now, unanswered: the game runs no month until it is answered.
-        if let Some(other) = Fork::question_waiting(&self.sim, &given) {
-            return Ok(Some(Answers { months: 0, next: other, outlooks: Vec::new(), none: None }));
+        // Stage S43.10: other questions waiting now, unanswered, are left open in every branch, as
+        // the branch with no answer leaves this one: the answers are measured against each other,
+        // whatever the others get. (The look gave no figures at all while another question waited,
+        // so the first of two questions put in one month was put with none.)
+        let mut open_now: Vec<(String, Val)> = Vec::new();
+        while let Some(other) = Fork::question_waiting(&self.sim, &[given.as_slice(), open_now.as_slice()].concat()) {
+            open_now.push((other, Val::I(0)));
         }
         let dilemma_answered = (dilemma.to_string(), Val::I(1));
         let mut branches = Vec::with_capacity(count as usize + 1);
@@ -381,8 +385,12 @@ impl Fork {
             if ran > 0
                 && let Some(question) = branches.iter().enumerate().find_map(|(i, sim)| {
                     // The branch with no answer leaves this question open; it does not stop the game.
-                    let skip = if i == count as usize { std::slice::from_ref(&dilemma_answered) } else { &[] };
-                    Fork::question_waiting(sim, skip)
+                    // Nor do the questions left open from the start (stage S43.10).
+                    let mut skip = open_now.clone();
+                    if i == count as usize {
+                        skip.push(dilemma_answered.clone());
+                    }
+                    Fork::question_waiting(sim, &skip)
                 })
             {
                 next = question;

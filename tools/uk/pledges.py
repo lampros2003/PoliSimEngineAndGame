@@ -67,14 +67,18 @@ PLEDGES_2017 = [
      "Bring child poverty below 20%"),
     ("homes_built", "real", "home/year", 217350.0, 250000.0,
      "Build 250,000 homes a year"),
-    ("crime_incidents", "real", "incident/year", 10600000.0, 10300000.0,
-     "Cut crime to 10.3 million incidents a year"),
+    # Stage S43.10: from the year to March 2017's 11.0 million (it was 2018's 10.6 million), the same cut.
+    ("crime_incidents", "real", "incident/year", 11030000.0, 10700000.0,
+     "Cut crime to 10.7 million incidents a year"),
     ("emissions", "real", "tonne/month", 47199500.0, 40416666.666666664,
      "Cut emissions to 485 million tonnes a year"),
     ("net_migration_annual", "real", "person/year", 202444.0, 100000.0,
      "Bring net migration below 100,000"),
-    ("budget_balance", "money", "GBP/month", -4681025239.05, -3333333333.33,
-     "Cut the deficit below £40bn a year"),
+    # Stage S43.10: £15bn, not £40bn. With a deal the deficit falls to about £22bn by 2022 of itself
+    # (£15bn to £28bn), so £40bn was kept for nothing; a penny on income tax and on VAT keeps £15bn.
+    # With no deal it rises to about £66bn and no plan keeps it: leaving without one costs it.
+    ("budget_balance", "money", "GBP/month", -4681025239.05, -1250000000.0,
+     "Cut the deficit below £15bn a year"),
 ]
 
 # Stage S43.8: in the 2017 game the pledges are made in May 2017, for the general election of June,

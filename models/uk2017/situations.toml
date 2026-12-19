@@ -133,7 +133,7 @@ end = "waiting_list > round(0.97 * waiting_list_2024)"
 
 [situation.crime_wave]
 label = "Crime wave"
-doc = "Crime is more than 2% above its 2017 level (10.6 million incidents a year)"
+doc = "Crime is more than 2% above its 2017 level (11.0 million incidents a year)"
 start = "crime_incidents > 1.02 * crime_2024"
 end = "crime_incidents < 1.015 * crime_2024"
 

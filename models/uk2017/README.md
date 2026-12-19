@@ -144,6 +144,39 @@ elements are `events_...` and the client states their figures as it does the 202
 - The model's own questions wait while the talks are under way. The fuel protest and the energy
   price shock are off.
 
+## The world after 2019 (stage S43.9)
+
+The shocks below are built as a skeleton. They are switched off in every 2017 scenario and are not
+yet polished. To switch them on, put `world_events = 1` in a scenario file's `[params]`.
+
+`tools/uk/world.py` holds the figures; `tools/uk/brexit.py` (`shocks()`) writes them into the
+Brexit mod. Three shocks come from outside: the pandemic (March 2020), the gas price jump
+(September 2021) and Russia's invasion of Ukraine (February 2022). Each has a warning, a
+situation on for the three months before it with the month expected on its card.
+
+- With them on, the start screen has a tick, "Shift the dates of world events" (`[play.shift]`, the
+  param `world_shift`), off by default. Ticked, a draw in the game's first month moves each shock by up
+  to nine months either way. The gas jump stays at least a year after the pandemic and the
+  invasion at least three months after the gas jump. The save keeps the param.
+- The pandemic: limits on daily life (`events_limits`, 1 is the spring of 2020) cut household
+  spending, investment, house building, exports and public services, and the NHS's planned
+  treatment. The questions: a lockdown (at once, two weeks later, or advice only), job support
+  (the full scheme, six months, or none) the month after, and the way out of lockdown eleven
+  months on (April, in steps by June, or the autumn). The winter of 2020-21 is as it came. Deaths
+  above the usual follow the answers.
+- With the job scheme up to a third of private jobs are on it while limits last, the state paying
+  on average 40% of their pay; unemployment stays near 5%. Without it unemployment passes 9%.
+- Gas and war raise energy bills by paths in `world.py`; the energy bills question (five months
+  after the invasion) caps bills at about twice their old level with the state paying the rest,
+  pays £400 to every household, or lets them rise. Energy prices reach consumer prices directly
+  and through firms' costs; Bank Rate looks through most of it.
+- The Ukraine question: arms and sanctions, sanctions only, or defence at 2.5% of GDP.
+- Voters and lenders look through the emergency's borrowing (`events_excused`): the virus's and
+  the energy bills' costs, and for 30 months the taxes the slump loses.
+- While the pandemic's support lasts (two months before it to 30 months after) the gilt crisis,
+  the bank rescue, the party conference and the leadership challenge wait. From the virus's
+  warning through its first year the NHS winter crisis and the rail strikes wait.
+
 ## Pledges
 
 Stage S43.8: `pledges.toml` (written by `tools/uk/pledges.py`, `PLEDGES_2017`) holds eight pledges
@@ -161,10 +194,10 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 | Poverty | 20.0% | 19% |
 | Child poverty | 22.1% | 20% |
 | Homes built a year | 217,350 | 250,000 |
-| Crime a year | 10.6 million | 10.3 million |
+| Crime a year | 11.0 million | 10.7 million |
 | Emissions a year | 566 Mt | 485 Mt |
 | Net migration a year | 202,000 | 100,000 |
-| Budget deficit a year | £56bn | £40bn |
+| Budget deficit a year | £56bn | £15bn |
 
 ## Words
 
@@ -243,6 +276,12 @@ yet been checked against the publisher.
   do not change.
 - Net migration comes from the revised population series. It differs from the figures published
   at the time.
+- Stage S43.9: the world's shocks are paths, not a model of a virus or a gas market. GDP is 10%
+  down in 2020 and 2.3% to 3.5% above 2019 in 2022 (in fact about 1%). Unemployment peaks a
+  few months late. Inflation peaks at about 11% in January 2023 (in fact October 2022) and falls
+  too fast in 2023. Bank Rate reaches about 3.5% (in fact 5.25%). Borrowing in 2020-21 is about
+  13% of GDP (in fact about 15%). With the dates shifted, a long quiet stretch between shocks
+  can come.
 
 ## The map
 

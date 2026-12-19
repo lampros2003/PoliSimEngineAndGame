@@ -288,6 +288,10 @@ def all_checks() -> list[tuple[str, object]]:
         "--scenario=models/uk2017/scenarios/2017_labour.toml",
         "--questions=supply_partners,talks_open,money_border,transition,building_safety,final_text,deal_vote,crossroads,deadline,"
         "future_talks,repair_talks,transition_ends,winter,rail_strikes"])))
+    # Stage S43.9: the world's shocks after 2019: the start screen's tick that shifts their dates, and
+    # a game walked on the Conservative side through the pandemic, the gas jump and the invasion.
+    checks.append(("world_check start", plain("world_check", [])))
+    checks.append(("world_check 2017_conservative", plain("world_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
     # Stage S43.8: the 2017 game's pledges on each side: offered, made, not judged in June 2017, the
     # supply question after it, and the months on to June 2018; each sheet fits 1366x768.
     for side in ("conservative", "labour"):

@@ -45,6 +45,7 @@ Nothing open here.
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-19 | The pandemic and later crises | "these big crisis style features are for later". S43.9 is put off; the 2017 game is built out to 2019 first |
 | 2026-12-18 | 27. The new cost of borrowing | It feels right |
 | 2026-12-18 | The arrows after S42 | Not right: "Actuall proper assets not overpolish corporate slop". He asked to see samples first |
 | 2026-12-18 | The arrow look | The hand-made samples were turned down. He asked for a "profesional statistics inspired look", "polished sleek and with proper proportions". Built in S44 (`docs/S44-PLAN.md`) |
