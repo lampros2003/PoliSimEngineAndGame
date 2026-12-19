@@ -41,6 +41,8 @@ const Settings := preload("res://scripts/settings.gd")  # stage S29: every setti
 const Pledges := preload("res://scripts/pledges.gd")  # stage S33
 const Cabinet := preload("res://scripts/cabinet.gd")  # stage S35
 const Party := preload("res://scripts/party.gd")  # stage S36
+const WebFiles := preload("res://scripts/web_files.gd")  # stage S45
+const Licences := preload("res://scripts/licences.gd")  # stage S45
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
@@ -74,10 +76,18 @@ const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 [cell][b]F11[/b][/cell][cell]Full screen[/cell][/table]"""
 
 ## Stage S26: what the game is made with, on a sheet of its own (it stood under the keys).
-const CREDITS := """[table=2][cell][b]Pictograms[/b]      [/cell][cell]game-icons.net, by Lorc, Delapouite and others, CC BY 3.0[/cell]
+## Stage S45: every pictogram author, the licence's address and that the pictograms were changed;
+## the data statements and the map's at all times; the engine; and who in the game is real. The
+## full texts are on the Licences sheet (licences.gd), from this one.
+const CREDITS := """[table=2][cell][b]Pictograms[/b]      [/cell][cell]game-icons.net, by Lorc, Delapouite, sbed, Andy Meneely, Caro Asercion and Guard13007, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/. Changed: background removed, recoloured.[/cell]
 [cell][b]Type[/b][/cell][cell]Jost and IBM Plex Sans, SIL Open Font License[/cell]
 [cell][b]Sounds[/b][/cell][cell]Kenney, rubberduck, StarNinjas, PWL and Fupi on OpenGameArt, CC0[/cell]
-[cell][b]Music[/b][/cell][cell]"Waiting II" by Kistol, CC0[/cell]%s[/table]"""
+[cell][b]Music[/b][/cell][cell]"Waiting II" by Kistol, CC0[/cell]
+[cell][b]Data[/b][/cell][cell]Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for National Statistics. Contains Bank of England data. Contains Parliamentary information licensed under the Open Parliament Licence v3.0. Source: NISRA : Website: www.nisra.gov.uk. No public body made or endorses this game.[/cell]%s
+[cell][b]Engine[/b][/cell][cell]Godot Engine, MIT licence. godot-rust, MPL-2.0.[/cell]
+[cell][b]People[/b][/cell][cell]The parties are real. The ministers are invented. Any likeness to a real person is a coincidence.[/cell][/table]"""
+## Stage S45: the map's row when no map is on show (the map's own words, as its file gives them).
+const MAP_CREDIT := "\n[cell][b]The map[/b][/cell][cell]Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Contains OS data © Crown copyright and database right 2025.[/cell]"
 
 var game: PoliSim
 var fmt := Format.new()
@@ -445,7 +455,7 @@ static func _argument(key: String, fallback: String) -> String:
 static func find_folder(relative: String) -> String:
 	if relative.is_absolute_path():
 		return relative
-	var base := ProjectSettings.globalize_path("res://")
+	var base := WebFiles.root()  # stage S45: in a web browser, where the game's files were written
 	for candidate in [base.path_join(relative), base.path_join("..").path_join(relative)]:
 		if DirAccess.dir_exists_absolute(candidate):
 			return candidate.simplify_path()
@@ -456,7 +466,7 @@ static func find_folder(relative: String) -> String:
 static func find_file(relative: String) -> String:
 	if relative.is_absolute_path():
 		return relative
-	var base := ProjectSettings.globalize_path("res://")
+	var base := WebFiles.root()  # stage S45: as find_folder
 	for candidate in [base.path_join(relative), base.path_join("..").path_join(relative)]:
 		if FileAccess.file_exists(candidate):
 			return candidate.simplify_path()
@@ -1385,7 +1395,10 @@ func menu_action(action: String) -> void:
 		"help":
 			_show_dialog("Keyboard", HELP)
 		"credits":
-			_show_dialog("Credits", CREDITS % map_credit())  # stage S26: a sheet of its own
+			# Stage S45: the map's row whether or not the map is on show, and the Licences sheet.
+			var map_row := map_credit()
+			_show_dialog("Credits", CREDITS % (map_row if map_row != "" else MAP_CREDIT))  # stage S26: a sheet of its own
+			_dialog.add_action("Licences", show_licences)
 		"sound":
 			Sound.enabled = not Sound.enabled
 			Sound.save_settings()
@@ -3799,6 +3812,13 @@ func map_credit() -> String:
 	if politics == null or politics.place_map == null or not politics.place_map.visible or politics.place_map.source == "":
 		return ""
 	return "\n[cell][b]The map[/b][/cell][cell]%s[/cell]" % politics.place_map.source
+
+
+## Stage S45: the Licences sheet: the third-party notices and Godot's own, one part a label.
+func show_licences() -> void:
+	_show_dialog("Licences", "")
+	for part in Licences.parts(find_file(Licences.NOTICES)):
+		_dialog.add_text(part)
 
 
 func plate_for(name: String, icon: String, tone: String) -> Control:
