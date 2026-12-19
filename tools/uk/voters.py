@@ -370,6 +370,19 @@ POLITICS_2017 = {
 }
 
 
+# Stage S43.7: the estimated groups' national totals in 2017, as shares of the UK's 52.2
+# million adults in mid-2017 (models/uk2017/data/population.csv). Remembered, not opened: ONS,
+# Adult smoking habits in the UK 2017, 15.1% of adults; ONS, Public sector employment, June
+# 2017, 5.44 million; BEIS, Trade union membership 2017, 6.2 million members (23.2% of
+# employees). Their shapes by age, income and region stay 2024's. The other groups' totals
+# stay 2024's (docs/S43-PLAN.md, S43.7).
+ESTIMATED_TOTALS_2017 = {
+    "smokers": 0.151,
+    "public_sector": 5.44e6 / 52.2e6,
+    "trade_unionists": 6.2e6 / 52.2e6,
+}
+
+
 def use_year(year: str) -> None:
     """Stage S43.2: write the voters for this year's election (2024 or 2017)."""
     global YEAR, BLOC_LABELS
@@ -377,6 +390,8 @@ def use_year(year: str) -> None:
     if year == "2017":
         BLOC_LABELS = list(POLITICS_2017["labels"])
         ASSUMPTIONS.update({k: v for k, v in POLITICS_2017.items() if k != "labels"})
+        for key, total in ESTIMATED_TOTALS_2017.items():
+            ESTIMATED[key]["total"] = total
         # Stage S43.4: the referendum's two sides, last in the list so every other group keeps its place.
         for group in REFERENDUM_GROUPS:
             if group not in GROUPS:

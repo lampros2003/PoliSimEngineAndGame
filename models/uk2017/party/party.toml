@@ -1006,7 +1006,7 @@ doc = "Where corporation_tax_rate would bring stance_state to your party's place
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (corporation_tax_rate - stance_base_corporation_tax_rate) / stance_step_corporation_tax_rate + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 3.85)) / 10.0"
+expr = "(1.0 * (corporation_tax_rate - stance_base_corporation_tax_rate) / stance_step_corporation_tax_rate + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 3.8)) / 10.0"
 
 [var.party_rate_corporation_tax_rate_state]
 doc = "Rebels for moving corporation_tax_rate its whole range away from your party's place on stance_state"
@@ -1034,98 +1034,98 @@ doc = "Where spending_health would bring stance_state to your party's place, as 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_health - stance_base_spending_health) / stance_step_spending_health + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 10.000000002159647)) / 20.000000004319293"
+expr = "(1.0 * (spending_health - stance_base_spending_health) / stance_step_spending_health + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 10.000000002289452)) / 20.000000004578904"
 
 [var.party_rate_spending_health_state]
 doc = "Rebels for moving spending_health its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 20.000000004319293"
+expr = "party_rebels_per_move * 20.000000004578904"
 
 [var.party_at_spending_education_state]
 doc = "Where spending_education would bring stance_state to your party's place, as a share of its range from its least"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_education - stance_base_spending_education) / stance_step_spending_education + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 9.999999994263224)) / 19.999999988526447"
+expr = "(1.0 * (spending_education - stance_base_spending_education) / stance_step_spending_education + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 10.000000002612273)) / 20.000000005224546"
 
 [var.party_rate_spending_education_state]
 doc = "Rebels for moving spending_education its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 19.999999988526447"
+expr = "party_rebels_per_move * 20.000000005224546"
 
 [var.party_at_spending_social_care_state]
 doc = "Where spending_social_care would bring stance_state to your party's place, as a share of its range from its least"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_social_care - stance_base_spending_social_care) / stance_step_spending_social_care + (party_mine[party_stance: state] - stance_state) / 0.5 - (0.0 - 9.999999989787684)) / 19.999999979575367"
+expr = "(1.0 * (spending_social_care - stance_base_spending_social_care) / stance_step_spending_social_care + (party_mine[party_stance: state] - stance_state) / 0.5 - (0.0 - 10.000000013920836)) / 20.000000027841672"
 
 [var.party_rate_spending_social_care_state]
 doc = "Rebels for moving spending_social_care its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 9.999999989787684"
+expr = "party_rebels_per_move * 10.000000013920836"
 
 [var.party_at_spending_general_state]
 doc = "Where spending_general would bring stance_state to your party's place, as a share of its range from its least"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_general - stance_base_spending_general) / stance_step_spending_general + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 9.999999979281064)) / 19.999999958562128"
+expr = "(1.0 * (spending_general - stance_base_spending_general) / stance_step_spending_general + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 9.999999985047321)) / 19.999999970094642"
 
 [var.party_rate_spending_general_state]
 doc = "Rebels for moving spending_general its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 5.999999987568638"
+expr = "party_rebels_per_move * 5.9999999910283925"
 
 [var.party_at_spending_environment_housing_state]
 doc = "Where spending_environment_housing would bring stance_state to your party's place, as a share of its range from its least"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 9.99999998722955)) / 19.9999999744591"
+expr = "(1.0 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 9.99999996476449)) / 19.99999992952898"
 
 [var.party_rate_spending_environment_housing_state]
 doc = "Rebels for moving spending_environment_housing its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 5.99999999233773"
+expr = "party_rebels_per_move * 5.9999999788586935"
 
 [var.party_at_spending_transport_state]
 doc = "Where spending_transport would bring stance_state to your party's place, as a share of its range from its least"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_transport - stance_base_spending_transport) / stance_step_spending_transport + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 10.00000003819145)) / 20.0000000763829"
+expr = "(1.0 * (spending_transport - stance_base_spending_transport) / stance_step_spending_transport + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 9.999999977321234)) / 19.99999995464247"
 
 [var.party_rate_spending_transport_state]
 doc = "Rebels for moving spending_transport its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 6.00000002291487"
+expr = "party_rebels_per_move * 5.999999986392741"
 
 [var.party_at_spending_culture_state]
 doc = "Where spending_culture would bring stance_state to your party's place, as a share of its range from its least"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_culture - stance_base_spending_culture) / stance_step_spending_culture + (party_mine[party_stance: state] - stance_state) / 0.2 - (0.0 - 9.999999919929513)) / 19.999999839859026"
+expr = "(1.0 * (spending_culture - stance_base_spending_culture) / stance_step_spending_culture + (party_mine[party_stance: state] - stance_state) / 0.2 - (0.0 - 10.000000035807975)) / 20.00000007161595"
 
 [var.party_rate_spending_culture_state]
 doc = "Rebels for moving spending_culture its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 3.9999999679718052"
+expr = "party_rebels_per_move * 4.000000014323191"
 
 [var.party_at_public_investment_bill_state]
 doc = "Where public_investment_bill would bring stance_state to your party's place, as a share of its range from its least"
@@ -1160,14 +1160,14 @@ doc = "Where benefits_bill would bring stance_state to your party's place, as a 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 9.99999999933109)) / 19.99999999866218"
+expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 9.999999997325514)) / 19.999999994651027"
 
 [var.party_rate_benefits_bill_state]
 doc = "Rebels for moving benefits_bill its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 19.99999999866218"
+expr = "party_rebels_per_move * 19.999999994651027"
 
 [var.party_at_uc_single_state]
 doc = "Where uc_single would bring stance_state to your party's place, as a share of its range from its least"
@@ -1272,7 +1272,7 @@ doc = "Where winter_fuel_payment would bring stance_state to your party's place,
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (winter_fuel_payment - stance_base_winter_fuel_payment) / stance_step_winter_fuel_payment + (party_mine[party_stance: state] - stance_state) / 0.5 - (0.0 - 1.0)) / 2.0"
+expr = "(1.0 * (winter_fuel_payment - stance_base_winter_fuel_payment) / stance_step_winter_fuel_payment + (party_mine[party_stance: state] - stance_state) / 0.5 - (0.0 - 2.0)) / 2.0"
 
 [var.party_rate_winter_fuel_payment_state]
 doc = "Rebels for moving winter_fuel_payment its whole range away from your party's place on stance_state"
@@ -1496,14 +1496,14 @@ doc = "Where spending_public_order would bring stance_order to your party's plac
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_public_order - stance_base_spending_public_order) / stance_step_spending_public_order + (party_mine[party_stance: order] - stance_order) / 0.7 - (0.0 - 9.999999986230145)) / 19.99999997246029"
+expr = "(1.0 * (spending_public_order - stance_base_spending_public_order) / stance_step_spending_public_order + (party_mine[party_stance: order] - stance_order) / 0.7 - (0.0 - 9.99999998587459)) / 19.99999997174918"
 
 [var.party_rate_spending_public_order_order]
 doc = "Rebels for moving spending_public_order its whole range away from your party's place on stance_order"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 13.999999980722203"
+expr = "party_rebels_per_move * 13.999999980224425"
 
 [var.party_at_visa_threshold_order]
 doc = "Where visa_threshold would bring stance_order to your party's place, as a share of its range from its least"
@@ -1538,14 +1538,14 @@ doc = "Where spending_environment_housing would bring stance_green to your party
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + (party_mine[party_stance: green] - stance_green) / 0.3 - (0.0 - 9.99999998722955)) / 19.9999999744591"
+expr = "(1.0 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + (party_mine[party_stance: green] - stance_green) / 0.3 - (0.0 - 9.99999996476449)) / 19.99999992952898"
 
 [var.party_rate_spending_environment_housing_green]
 doc = "Rebels for moving spending_environment_housing its whole range away from your party's place on stance_green"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 5.99999999233773"
+expr = "party_rebels_per_move * 5.9999999788586935"
 
 [var.party_at_carbon_price_green]
 doc = "Where carbon_price would bring stance_green to your party's place, as a share of its range from its least"
@@ -1720,14 +1720,14 @@ doc = "Where spending_defence would bring stance_nation to your party's place, a
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (spending_defence - stance_base_spending_defence) / stance_step_spending_defence + (party_mine[party_stance: nation] - stance_nation) / 0.7 - (0.0 - 10.0)) / 20.0"
+expr = "(1.0 * (spending_defence - stance_base_spending_defence) / stance_step_spending_defence + (party_mine[party_stance: nation] - stance_nation) / 0.7 - (0.0 - 9.999999984859162)) / 19.999999969718324"
 
 [var.party_rate_spending_defence_nation]
 doc = "Rebels for moving spending_defence its whole range away from your party's place on stance_nation"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 14.0"
+expr = "party_rebels_per_move * 13.999999978802826"
 
 # ---------------------------------------------------------------- money
 

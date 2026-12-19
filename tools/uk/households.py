@@ -141,13 +141,31 @@ def load_targets(year: int = 2024, cache: Path = CACHE):
     return pop, counts, people_in_households
 
 
-def load_pay():
-    """ASHE 2024 annual gross pay percentiles: by (sex, region) and medians by (sex, age group)."""
+# Stage S43.7: each year's ASHE tables 3.7a and 6.7a: the cached zip and the workbook in it.
+ASHE = {
+    2024: (("ashe3.zip", "Work Region Occupation SOC20 (2) Table 3.7a   Annual pay - Gross 2024.xlsx"),
+           ("ashe6.zip", "Age Group Table 6.7a   Annual pay - Gross 2024.xlsx")),
+    2017: (("ashe3_2017.zip", "Work Region Occupation SOC10 (2) Table 3.7a   Annual pay - Gross 2017.xls"),
+           ("ashe6_2017.zip", "Age Group Table 6.7a   Annual pay - Gross 2017.xls")),
+}
+
+
+def load_pay(year: int = 2024, cache: Path = CACHE):
+    """ASHE annual gross pay percentiles for a year (2024 unless named): by (sex, region) and
+    medians by (sex, age group)."""
     def sheet_rows(zip_name: str, member: str, sheet: str):
-        data = zipfile.ZipFile(CACHE / zip_name).read(member)
+        data = zipfile.ZipFile(cache / zip_name).read(member)
+        if member.endswith(".xls"):  # Stage S43.7: 2017's tables are the old format
+            import xlrd
+            book = xlrd.open_workbook(file_contents=data)
+            rows = [tuple(book.sheet_by_name(sheet).row_values(r)) for r in range(book.sheet_by_name(sheet).nrows)]
+            # Percentile headings are numbers there (10.0); here they are read as "10".
+            return [tuple(str(int(c)) if isinstance(c, float) and c.is_integer() and r and r[0] == "Description" else c
+                          for c in r) for r in rows]
         import openpyxl
         wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         return list(wb[sheet].iter_rows(values_only=True))
+    (zip3, member3), (zip6, member6) = ASHE[year]
 
     def number(x):
         try:
@@ -157,20 +175,25 @@ def load_pay():
 
     by_region, by_age = {}, {}
     for sex, sheet in (("male", "Male"), ("female", "Female")):
-        rows = sheet_rows("ashe3.zip", "Work Region Occupation SOC20 (2) Table 3.7a   Annual pay - Gross 2024.xlsx", sheet)
+        rows = sheet_rows(zip3, member3, sheet)
         header = [str(c).strip() if c is not None else "" for c in next(r for r in rows if r and r[0] == "Description")]
         cols = {p: header.index(str(p)) for p in PERCENTILES if str(p) in header}
         cols[50] = header.index("Median")
         for region, code in zip(REGIONS, REGION_CODES):
             row = next(r for r in rows if r and r[1] and str(r[1]).strip() == code)
             by_region[(sex, region)] = [number(row[cols[p]]) for p in PERCENTILES]
-        rows = sheet_rows("ashe6.zip", "Age Group Table 6.7a   Annual pay - Gross 2024.xlsx", sheet)
+        rows = sheet_rows(zip6, member6, sheet)
         header = [str(c).strip() if c is not None else "" for c in next(r for r in rows if r and r[0] == "Description")]
         median = header.index("Median")
         for _, _, label in ASHE_AGES:
             row = next(r for r in rows if r and str(r[0]).strip().rstrip("b").strip() == label)
             by_age[(sex, label)] = number(row[median])
         by_age[(sex, "all")] = number(next(r for r in rows if r and str(r[0]).strip() == "All employees")[median])
+    # Stage S43.7: ASHE 2017 suppresses men's pay at 16 and 17 ("x"). It is taken as women's at
+    # that age times men's pay against women's at 18 to 21.
+    for sex, other in (("male", "female"), ("female", "male")):
+        if by_age[(sex, "16-17")] is None:
+            by_age[(sex, "16-17")] = by_age[(other, "16-17")] * by_age[(sex, "18-21")] / by_age[(other, "18-21")]
     return by_region, by_age
 
 
@@ -410,6 +433,20 @@ def spread_existing(path: Path) -> int:
     return 0
 
 
+# Stage S43.7: what differs when a year's records are built from its own tables.
+YEAR_ASSUMPTIONS = {
+    2017: {
+        # State Pension age: 65 for men in 2017, women's rising to it (as the 2017 rules hold it).
+        "state_pension_age": 65,
+        # The full new State Pension, 2017-18: £159.55 a week (GOV.UK, benefit and pension rates).
+        "state_pension_full": 159.55 * 52,
+        # Private pensions: 2024's median moved back by average weekly earnings (£505 in 2017,
+        # £694 in 2024; ONS KAB9), about £4,400 a year.
+        "private_pension_median": 4_400,
+    },
+}
+
+
 # Stage S43.1: another year's households, carried back from the 2024 records. The records keep
 # their people, ages, jobs and household types; money is moved to the year's level and the
 # weights are raked from the 2024 weights to the year's published totals, as build() rakes
@@ -556,6 +593,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="stage S43.1: write a year's households by type into models/uk<YEAR>/data from the cached tables")
     parser.add_argument("--carry-back", type=int, metavar="YEAR",
                         help="stage S43.1: carry the 2024 records back to a year, into models/uk<YEAR>/households (offline)")
+    parser.add_argument("--build", type=int, metavar="YEAR", default=2024,
+                        help="stage S43.7: build a year's records from its own tables (2017: ASHE 2017, its households "
+                             "by type and population), into models/uk<YEAR>/households")
     parser.add_argument("--cache", type=Path, default=CACHE, help="folder of the downloads (default .cache/uk)")
     args = parser.parse_args(argv)
     if args.targets:
@@ -565,11 +605,25 @@ def main(argv: list[str] | None = None) -> int:
         year_dir = ROOT / "models" / f"uk{args.carry_back}"
         out = args.out if args.out != OUT else year_dir / "households"
         return carry_back(args.carry_back, OUT / "households.csv", year_dir / "data", out)
-    RECORDS, OUT = args.records, args.out
+    year = args.build
+    data = DATA if year == 2024 else ROOT / "models" / f"uk{year}" / "data"
+    RECORDS, OUT = args.records, (args.out if year == 2024 or args.out != OUT else ROOT / "models" / f"uk{year}" / "households")
     if args.pensions_only:
         return spread_existing(OUT / "households.csv")
-    pop, counts, people_in_households = load_targets()
-    pay_region, pay_age = load_pay()
+    if year == 2024:
+        pop, counts, people_in_households = load_targets(cache=args.cache)
+    else:
+        # Stage S43.7: the year's own figures, as the carry-back reads them, and its assumptions.
+        global AVERAGE_STATE_PENSION
+        ASSUMPTIONS.update(YEAR_ASSUMPTIONS[year])
+        AVERAGE_STATE_PENSION = ASSUMPTIONS["state_pension_full"] * ASSUMPTIONS["state_pension_average_share"]
+        pop = {(r["region"], r["sex"], int(r["age"])): int(r["people"])
+               for r in csv.DictReader((data / "population.csv").read_text(encoding="utf-8").splitlines())}
+        published = {r["target"]: float(r["value"])
+                     for r in csv.DictReader((data / "household_targets.csv").read_text(encoding="utf-8").splitlines())}
+        counts = {key: published[key] for key, *_ in TYPES}
+        people_in_households = published["people_in_households"]
+    pay_region, pay_age = load_pay(year, args.cache)
     rng = random.Random(SEED)
     records = build(rng, pop, counts, pay_region, pay_age)
 
@@ -595,11 +649,11 @@ def main(argv: list[str] | None = None) -> int:
     for j in people_rows:
         targets[j] = (targets[j][0] * scale, targets[j][1])
     employment = float(next(r for r in csv.DictReader((DATA / "annual.csv").read_text(encoding="utf-8").splitlines())
-                            if r["period"] == "2024")["employment"]) * 1000
+                            if r["period"] == str(year))["employment"]) * 1000
     # Stage S6.2: people in work by region, the Annual Population Survey's shares of the
     # national total (models/uk/data/labour_regions.csv, from tools/uk/regions.py).
     regional = {r["region"]: int(r["employed"])
-                for r in csv.DictReader((DATA / "labour_regions.csv").read_text(encoding="utf-8").splitlines())}
+                for r in csv.DictReader((data / "labour_regions.csv").read_text(encoding="utf-8").splitlines())}
     for region in REGIONS:
         index[("work", region)] = len(targets)
         targets.append((employment * regional[region] / sum(regional.values()), f"people in work: {region}"))
@@ -667,9 +721,10 @@ def main(argv: list[str] | None = None) -> int:
         achieved[0] += w
         for j, v in r["x"].items():
             achieved[j] += w * v
-    lines = ["# Synthetic UK households", "",
-             "Generated by `python tools/uk/households.py`; do not edit. Built from ONS tables (Families and",
-             "households 2024, ASHE 2024 tables 3.7a and 6.7a, mid-2024 population estimates), licensed under the",
+    command = "python tools/uk/households.py" + (f" --build {year}" if year != 2024 else "")
+    lines = ["# Synthetic UK households" + (f", {year}" if year != 2024 else ""), "",
+             f"Generated by `{command}`; do not edit. Built from ONS tables (Families and",
+             f"households {year}, ASHE {year} tables 3.7a and 6.7a, mid-{year} population estimates), licensed under the",
              "Open Government Licence v3.0. No survey microdata are used.", "",
              f"{RECORDS:,} records; seed {SEED}; calibration converged in {iterations} Newton steps; weights rounded",
              "to whole households, which is the only source of the errors below.", "",

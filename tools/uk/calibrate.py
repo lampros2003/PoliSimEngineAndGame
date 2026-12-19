@@ -182,7 +182,11 @@ def derive(year: str, data: dict | None = None, a: dict | None = None) -> Simple
     effective = v.vat / v.consumption
     v.vat_base_share = effective / (1 - effective) / v.vat_rate
     v.profit = v.private_demand - v.imports - v.private_pay - v.vat - v.production_taxes - v.other_income
-    v.ct_rate = year_average(a, "corporation_tax_rate", year)
+    # Stage S43.7: a year may name the month whose rates the game starts from (2017: May, when
+    # corporation tax was 19%; the year's average, 19.25%, mixes in 20% from before April).
+    start = year_table(year).get("rates_month")
+    v.ct_rate = (rate_in_force(a, "corporation_tax_rate", int(year), start) if start
+                 else year_average(a, "corporation_tax_rate", year))
     v.ct_base_share = v.corp_tax / (v.ct_rate * v.profit)
     gdp_model = (v.consumption + v.dwellings + v.business_investment + v.public_investment + v.procurement
                  + v.public_pay + v.exports - v.imports)
@@ -275,10 +279,10 @@ def invert(matrix: list[list[float]]) -> list[list[float]]:
     return [row[n:] for row in aug]
 
 
-def write_industries(out_dir: Path) -> dict[str, str]:
-    """Format 1: the industries block's coefficients from the 2023 input-output tables.
-    Returns the template's fills."""
-    data_dir = ROOT / "models" / "uk" / "data"
+def write_industries(out_dir: Path, year: str = STOCKS_YEAR) -> dict[str, str]:
+    """Format 1: the industries block's coefficients from the 2023 input-output tables (stage
+    S43.7: the 2017 tables for the 2017 model). Returns the template's fills."""
+    data_dir = model_dir(year) / "data"
 
     def table(name):
         return list(csv.DictReader((data_dir / name).read_text(encoding="utf-8").splitlines()))
@@ -542,7 +546,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
                "pledges.toml")
               if people else ())
     files = ["calibration.toml", "economy.toml", *detail]
-    fills = {**write_population(out_dir, a, year), **write_industries(out_dir)} if people else {}
+    fills = {**write_population(out_dir, a, year), **write_industries(out_dir, year)} if people else {}
     if people:
         sys_path_tools = str(HERE)
         import sys
@@ -552,7 +556,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         # Stage S6.4: jobs by industry, at their 2024 numbers in the base month: per person in
         # work as the model counts them there (public employment from the rounded pay bill).
         in_work = float(r12(v.private_employment)) + monthly(v.public_pay) / money(v.pay_per_worker / MONTHS)
-        fills.update(jobs.write(out_dir, in_work))
+        fills.update(jobs.write(out_dir, in_work, year))
         import make_rules
         source = (households or model_dir(year) / "households") / "households.csv"
         alignment = make_rules.write_alignment(out_dir / "households",
@@ -568,15 +572,15 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
             raise SystemExit(f"the voters' intercepts do not reproduce the 2024 election: error {fit}")
         (out_dir / "politics.toml").write_text(politics, encoding="utf-8", newline="\n")
         import trade
-        (out_dir / "trade.toml").write_text(trade.write(out_dir), encoding="utf-8", newline="\n")
+        (out_dir / "trade.toml").write_text(trade.write(out_dir, year), encoding="utf-8", newline="\n")
         import functions
         with open(out_dir / "industries" / "shares.csv", newline="", encoding="utf-8") as handle:
             government = {r["product"]: float(r["government"]) for r in csv.DictReader(handle)}
         (out_dir / "functions.toml").write_text(
-            functions.write(out_dir, monthly(v.public_pay), monthly(v.procurement), government),
+            functions.write(out_dir, monthly(v.public_pay), monthly(v.procurement), government, year),
             encoding="utf-8", newline="\n")
         import emissions
-        (out_dir / "emissions.toml").write_text(emissions.write(out_dir), encoding="utf-8", newline="\n")
+        (out_dir / "emissions.toml").write_text(emissions.write(out_dir, year), encoding="utf-8", newline="\n")
         import nhs
         (out_dir / "nhs.toml").write_text(nhs.write(int(year)), encoding="utf-8", newline="\n")
     fills["income_tax_expr"] = ("round(income_tax_total + other_income_tax_rate * other_income) + policy_household_taxes" if people

@@ -2,6 +2,14 @@
 # inputs and templates hold 2024's values. Read by tools/uk/calibrate.py. Sources are named
 # beside each value; values marked "(remembered)" are not yet checked against the
 # publisher's table (models/uk2017/README.md lists them).
+# Stage S43.7: the households, input-output tables, trade, spending by function, emissions and
+# jobs are now 2017's own, written by their generators with --year 2017 (or --build 2017).
+# The duty receipts below are HMRC's for 2017-18 (sources.toml, hmrc_receipts).
+
+# Stage S43.7: the game starts in May 2017, so corporation tax starts at the 19% in force from
+# April 2017 (HMRC, corporation tax rates), not 2017's average of 19.25%. The base month's
+# receipts are kept: the tax base share is worked out at the same rate.
+rates_month = 5
 
 # Mortgages outstanding in mid-2017, for the households' expected mortgages: about £1.36
 # trillion (Bank of England, lending secured on dwellings; remembered).
@@ -758,3 +766,347 @@ unit = "1"
 phase = "accounts"
 initial = 0.0
 next = "sterling_export_lift + (sterling_export_effect * (1.0 / sterling_seen - 1.0) + sterling_exports_to_come - sterling_export_lift) / sterling_export_months"'''
+
+# ---- Stage S43.7: lever starting values and receipts checked against 2017-18's published figures,
+# and the words that named 2024 where the 2017 game means its own start.
+
+# Alcohol duty receipts, 2017-18: £11,440m (HMRC, tax and NIC receipts: spirits 3,430, beer 3,460, wine 4,256, cider 294).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Alcohol duty receipts in 2023-24, a month: £12.6bn a year (HMRC, Alcohol Bulletin)"
+type = "money"
+unit = "GBP/month"
+value = 1050000000'''
+new = '''doc = "Alcohol duty receipts in 2017-18, a month: £11,440m a year (HMRC, tax and NIC receipts)"
+type = "money"
+unit = "GBP/month"
+value = 953333333.33'''
+
+[[edit]]
+file = "policies.toml"
+old = '''as a multiple of the 2024 rates. It raised £12.6bn in 2023-24.'''
+new = '''as a multiple of the 2017 rates. It raised £11.4bn in 2017-18.'''
+
+# Tobacco duty receipts, 2017-18: £8,827m (HMRC).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Tobacco duty receipts in 2024-25, a month: £7,926m a year (HMRC, Tobacco Bulletin)"
+type = "money"
+unit = "GBP/month"
+value = 660500000'''
+new = '''doc = "Tobacco duty receipts in 2017-18, a month: £8,827m a year (HMRC, tax and NIC receipts)"
+type = "money"
+unit = "GBP/month"
+value = 735583333.33'''
+
+[[edit]]
+file = "policies.toml"
+old = '''as a multiple of the 2024 rates. It raised £7.9bn in 2024-25.'''
+new = '''as a multiple of the 2017 rates. It raised £8.8bn in 2017-18.'''
+
+# The soft drinks levy was set in law in 2017 and began in April 2018. It raised £240m in 2018-19, its first year (HMRC).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Soft Drinks Industry Levy receipts in 2023-24, a month: £338m a year (HMRC)"
+type = "money"
+unit = "GBP/month"
+value = 28166666.67'''
+new = '''doc = "Soft Drinks Industry Levy receipts in 2018-19, its first year, a month: £240m a year (HMRC, tax and NIC receipts)"
+type = "money"
+unit = "GBP/month"
+value = 20000000.0'''
+
+[[edit]]
+file = "policies.toml"
+old = '''The levy on sugary soft drinks, as a multiple of the 2024 rates. It raised £338m in 2023-24.'''
+new = '''The levy on sugary soft drinks, as a multiple of the rates set in 2017. It raised £240m in its first year.'''
+
+# Fuel duty receipts, 2017-18: £27,877m (HMRC) over 57.95p a litre: about 48bn litres a year.
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Petrol and diesel paying duty a month: £24.4bn a year in 2024-25 (OBR) over 52.95 pence a litre, about 46bn litres a year"
+type = "real"
+unit = "litre/month"
+value = 3840000000.0'''
+new = '''doc = "Petrol and diesel paying duty a month: £27.9bn a year in 2017-18 (HMRC) over 57.95 pence a litre, about 48bn litres a year"
+type = "real"
+unit = "litre/month"
+value = 4008800000.0'''
+
+# The plug-in car grant paid £4,500 a car in 2017 (Office for Low Emission Vehicles). The lever is a grant on top of it.
+[[edit]]
+file = "policies.toml"
+old = '''label = "Electric car grant"
+group = "Transport"'''
+new = '''label = "Extra electric car grant"
+group = "Transport"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''A grant towards each new battery-electric car, in pounds: none in 2024 (the plug-in car grant ended in 2022).'''
+new = '''A grant for each new battery-electric car on top of the £4,500 plug-in car grant, in pounds: none in 2017.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''Battery-electric cars among new cars: 19.1% in 2024.'''
+new = '''Battery-electric cars among new cars: about 0.5% in 2017.'''
+
+# The year on the path to the ban: May 2017 in the first month.
+[[edit]]
+file = "policies.toml"
+old = '''doc = "The year, with months as fractions: 2025 in the first month"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "2025.0 + months_elapsed / 12.0"'''
+new = '''doc = "The year, with months as fractions: May 2017 in the first month"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "2017.375 + months_elapsed / 12.0"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''curve((ev_year - 2025.0) / (petrol_ban_year - 2025.0), ev_path_shape)'''
+new = '''curve((ev_year - 2017.375) / (petrol_ban_year - 2017.375), ev_path_shape)'''
+
+[[edit]]
+file = "policies.toml"
+old = '''curve((ev_year - 2025.0) / (petrol_ban_2024 - 2025.0), ev_path_shape)'''
+new = '''curve((ev_year - 2017.375) / (petrol_ban_2024 - 2017.375), ev_path_shape)'''
+
+# New cars registered in 2017: 2.54 million (DfT, vehicle licensing statistics; remembered).
+[[edit]]
+file = "policies.toml"
+old = '''doc = "New cars registered a month, UK, 2024: 2.0 million a year (DfT)"
+type = "real"
+unit = "car/month"
+value = 166666.66666666666'''
+new = '''doc = "New cars registered a month, UK, 2017: 2.54 million a year (DfT)"
+type = "real"
+unit = "car/month"
+value = 211666.66666666666'''
+
+# The Winter Fuel Payment went to every pensioner in 2017 (it was means-tested only from the winter of 2024). Its cost and the pensioners' standing count from there.
+[[edit]]
+file = "policies.toml"
+old = '''default = 1
+range = [0, 2]
+leaning = "left"
+capital_weight = 1.0
+# Levels: 0 none, 1 Pension Credit only, 2 every pensioner.'''
+new = '''default = 2
+range = [0, 2]
+leaning = "left"
+capital_weight = 1.0
+# Levels: 0 none, 1 Pension Credit only, 2 every pensioner.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''to none, only to those on Pension Credit (from the winter of 2024), or to every pensioner, which costs about £1.4bn a year more.'''
+new = '''to none, only to those on Pension Credit, or to every pensioner, as in 2017. Paying only those on Pension Credit saves about £1.4bn a year.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Winter Fuel Payment: cost against 2024"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(select(winter_fuel_payment == 2, winter_fuel_universal, select(winter_fuel_payment == 0, 0 - winter_fuel_means_tested, 0)) * trend_index)"'''
+new = '''label = "Winter Fuel Payment: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(select(winter_fuel_payment == 2, 0, select(winter_fuel_payment == 1, 0 - winter_fuel_universal, 0 - winter_fuel_universal - winter_fuel_means_tested)) * trend_index)"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "0.09 * group_member[group: pensioner] * (winter_fuel_payment - 1)"'''
+new = '''expr = "0.09 * group_member[group: pensioner] * (winter_fuel_payment - 2)"'''
+
+# Words: the 2017 game's start, not 2024.
+[[edit]]
+file = "policies.toml"
+old = '''The youngest age at which people may buy alcohol, in years: 18 in 2024.'''
+new = '''The youngest age at which people may buy alcohol, in years: 18 in 2017.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''with the 2024 practice in the middle.'''
+new = '''with the 2017 practice in the middle.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''How the law treats cannabis: illegal, as in 2024;'''
+new = '''How the law treats cannabis: illegal, as in 2017;'''
+
+[[edit]]
+file = "policies.toml"
+old = '''Public money to insulate homes, beyond the schemes of 2024, in 2024 prices:'''
+new = '''Public money to insulate homes, beyond the schemes of 2017, in 2017 prices:'''
+
+[[edit]]
+file = "policies.toml"
+old = '''a home student a year: £9,250 in 2024,'''
+new = '''a home student a year: £9,250 in 2017-18,'''
+
+[[edit]]
+file = "policies.toml"
+old = '''the poorest families, as in 2024 (about a quarter of pupils)'''
+new = '''the poorest families, as in 2017 (with every infant pupil)'''
+
+[[edit]]
+file = "policies.toml"
+old = '''It runs from very restrictive to very liberal, with 2024 in the middle.'''
+new = '''It runs from very restrictive to very liberal, with 2017 in the middle.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''Public money for new social homes, beyond the programmes of 2024, in 2024 prices:'''
+new = '''Public money for new social homes, beyond the programmes of 2017, in 2017 prices:'''
+
+[[edit]]
+file = "policies.toml"
+old = '''Limits on private rents: none, as in England in 2024,'''
+new = '''Limits on private rents: none, as in England in 2017,'''
+
+[[edit]]
+file = "policies.toml"
+old = '''as a share of them: none in 2024.'''
+new = '''as a share of them: none in 2017.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''Payments to farmers beyond the schemes of 2024, in 2024 prices:'''
+new = '''Payments to farmers beyond the EU's schemes of 2017, in 2017 prices:'''
+
+[[edit]]
+file = "policies.toml"
+old = '''passenger operators taken over as their contracts end, as planned in 2024; every operator now, with fares cut;'''
+new = '''passenger services let to private firms, as in 2017; every operator taken over now, with fares cut;'''
+
+[[edit]]
+file = "policies.toml"
+old = '''None beyond London in 2024.'''
+new = '''None beyond London in 2017.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''Grants for business research and development beyond 2024's, in 2024 prices:'''
+new = '''Grants for business research and development beyond 2017's, in 2017 prices:'''
+
+[[edit]]
+file = "policies.toml"
+old = '''Support for new onshore wind farms beyond 2024's, in 2024 prices:'''
+new = '''Support for new onshore wind farms beyond 2017's, in 2017 prices:'''
+
+[[edit]]
+file = "policies.toml"
+old = '''Who gets free childcare, and how much: working parents, as planned in 2024;'''
+new = '''Who gets free childcare, and how much: 15 hours a week at three and four, and 30 for working parents from September 2017;'''
+
+[[edit]]
+file = "policies.toml"
+old = '''A discount on every household's energy bills, in 2024 pounds a year: none in 2024.'''
+new = '''A discount on every household's energy bills, in 2017 pounds a year: none in 2017.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''A national identity card for every adult: none in 2024.'''
+new = '''A national identity card for every adult: none in 2017.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''limited: not at all, as after 2024;'''
+new = '''limited: not at all, as in 2017;'''
+
+[[edit]]
+file = "policies.toml"
+old = '''made stronger, left as in 2024, or limited by tighter ballots and notice.'''
+new = '''made stronger, left as the Trade Union Act 2016 set them, or limited by tighter ballots and notice.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Alcohol drunk, against 2024"'''
+new = '''label = "Alcohol drunk, against the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Alcohol harm, against 2024"'''
+new = '''label = "Alcohol harm, against the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Alcohol duty: change from 2024 rates"'''
+new = '''label = "Alcohol duty: change from the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Duty-paid tobacco sold, against 2024"'''
+new = '''label = "Duty-paid tobacco sold, against the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Tobacco duty: change from 2024 rates"'''
+new = '''label = "Tobacco duty: change from the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Levied soft drinks, against 2024"'''
+new = '''label = "Levied soft drinks, against the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Soft drinks levy: change from 2024 rates"'''
+new = '''label = "Soft drinks levy: change from the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Prescription charges: change from 2024"'''
+new = '''label = "Prescription charges: change from the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Fuel bought, against 2024"'''
+new = '''label = "Fuel bought, against the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Fuel duty: change from 2024"'''
+new = '''label = "Fuel duty: change from the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Bus fare cap: cost against 2024"'''
+new = '''label = "Bus fare cap: cost against the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Tuition fees: public cost against 2024"'''
+new = '''label = "Tuition fees: public cost against the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Duties and levies: change from 2024 rates"'''
+new = '''label = "Duties and levies: change from the start"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''label = "Charges: change from 2024"'''
+new = '''label = "Charges: change from the start"'''
+
+[[edit]]
+file = "situations.toml"
+old = '''label = "Output at 2024 prices, smoothed"'''
+new = '''label = "Output at 2017 prices, smoothed"'''
+
+# Public pay: the 2017-18 pay bill in PESA 2019 is £183bn, so a point is about £1.8bn.
+# The plans uprate pay at 2% a year. The 1% cap of 2017 ended in 2018, when awards
+# of 2% to 3% were made, so 0 stays the start. The benefit freeze (to March 2020) is
+# not modelled: the rules uprate benefits with prices. See models/uk2017/README.md.
+[[edit]]
+file = "policies.toml"
+old = '''Each point is about £2.9bn a year more, and it lasts."'''
+new = '''Each point is about £1.8bn a year more, and it lasts. In 2017 awards were capped at 1%; the cap ended in 2018."'''

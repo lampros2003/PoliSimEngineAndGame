@@ -20,6 +20,9 @@ per function, in 2024 prices, whose pay and purchases follow its 2024 split; the
 pay bill and purchases the economy reads, as their sums; each function's demand for the
 industries' products; and (stage S8.1) each function's service level: its real spending
 per person it serves, against the first month, followed over a few months.
+
+Stage S43.7: `--year 2017` reads PESA 2019's chapter 5 (an .ods workbook, `pesa2019_ch5`),
+its 2017-18 outturn, into models/uk2017/data/functions.csv, by the same rules.
 """
 
 from __future__ import annotations
@@ -30,6 +33,48 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache" / "uk"
 OUT = ROOT / "models" / "uk" / "data" / "functions.csv"
+# Stage S43.7: each base year's PESA edition and its financial year.
+EDITIONS = {"2024": ("pesa2025_ch5.xlsx", "2024-25"), "2017": ("pesa2019_ch5.ods", "2017-18")}
+
+
+def out_file(year: str = "2024") -> Path:
+    """Stage S43.7: each base year's split, in its own model's data folder."""
+    return OUT if year == "2024" else ROOT / "models" / f"uk{year}" / "data" / "functions.csv"
+
+
+def read_ods(path: Path) -> dict[str, list[tuple]]:
+    """Stage S43.7: the sheets of an OpenDocument workbook as rows of values (numbers as floats,
+    text as text, empty cells as None), with the standard library alone. Only the workbook's own
+    sheets are read; long runs of repeated empty rows and columns are cut short."""
+    import xml.etree.ElementTree as ET
+    import zipfile
+    t = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
+    o = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
+    x = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+    with zipfile.ZipFile(path) as archive:
+        root = ET.fromstring(archive.read("content.xml"))
+    book = root.find(f"{o}body/{o}spreadsheet")
+    out = {}
+    for sheet in book.findall(f"{t}table"):
+        rows = []
+        for row in sheet.iter(f"{t}table-row"):
+            cells: list = []
+            for cell in row:
+                if cell.tag not in (f"{t}table-cell", f"{t}covered-table-cell"):
+                    continue
+                kind = cell.get(f"{o}value-type")
+                if kind in ("float", "percentage", "currency"):
+                    value = float(cell.get(f"{o}value"))
+                elif kind is None:
+                    value = None
+                else:
+                    value = "\n".join("".join(p.itertext()) for p in cell.findall(f"{x}p"))
+                cells.extend([value] * min(int(cell.get(f"{t}number-columns-repeated", "1")), 64))
+            while cells and cells[-1] is None:
+                cells.pop()
+            rows.extend([tuple(cells)] * min(int(row.get(f"{t}number-rows-repeated", "1")), 4))
+        out[sheet.get(f"{t}name")] = rows
+    return out
 
 # Model function: (label, help, PESA functions by number, sub-function rows to add or take).
 FUNCTIONS = [
@@ -77,24 +122,30 @@ HEALTH_WEIGHT = [(0, 4, 1.0), (5, 14, 0.5), (15, 44, 0.7), (45, 64, 1.0), (65, 7
 ADJUST_MONTHS = {"low": 3.0, "central": 6.0, "high": 12.0}
 
 
-def extract() -> dict[str, tuple[float, float]]:
-    import openpyxl
-    wb = openpyxl.load_workbook(CACHE / "pesa2025_ch5.xlsx", read_only=True, data_only=True)
+def extract(year: str = "2024", cache: Path = CACHE) -> dict[str, tuple[float, float]]:
+    name, fy = EDITIONS[year]
+    if name.endswith(".ods"):
+        book = read_ods(cache / name)
+    else:
+        import openpyxl
+        wb = openpyxl.load_workbook(cache / name, read_only=True, data_only=True)
+        book = {sheet: list(wb[sheet].iter_rows(values_only=True)) for sheet in ("5_3", "5_4", "5_5")}
 
     def table(sheet: str, stop: str | None = None) -> dict[str, float]:
-        """Row label -> 2024-25 outturn, £ million, up to the row starting `stop`."""
-        rows = list(wb[sheet].iter_rows(values_only=True))
-        header = next(i for i, r in enumerate(rows) if r and "2024-25" in [str(c).strip() for c in r if c])
-        column = [str(c).strip() if c is not None else "" for c in rows[header]].index("2024-25")
+        """Row label -> the year's outturn, £ million, up to the row starting `stop`."""
+        rows = book[sheet]
+        header = next(i for i, r in enumerate(rows) if r and fy in [str(c).strip() for c in r if c])
+        column = [str(c).strip() if c is not None else "" for c in rows[header]].index(fy)
         out = {}
         for r in rows[header + 2:]:
             label = next((str(c).strip() for c in r[:2] if isinstance(c, str) and c.strip()), "") if r else ""
             if stop and label.startswith(stop):
                 break
-            if label and isinstance(r[column], (int, float)):
-                out.setdefault(label, float(r[column]))
-            elif label and isinstance(r[column], str) and r[column].strip().lstrip("-").isdigit():
-                out.setdefault(label, float(r[column]))
+            value = r[column] if column < len(r) else None  # an .ods row ends at its last value
+            if label and isinstance(value, (int, float)):
+                out.setdefault(label, float(value))
+            elif label and isinstance(value, str) and value.strip().lstrip("-").isdigit():
+                out.setdefault(label, float(value))
         return out
 
     current = table("5_4", "Total public sector current expenditure")
@@ -114,8 +165,13 @@ def extract() -> dict[str, tuple[float, float]]:
         return found[0]
 
     # Spending in a function that is not pay or procurement (see the module's help).
+    abroad = sub(categories, "Current grants abroad")
+    if year != "2024":
+        # Stage S43.7: before Brexit the grants abroad held the payments to the EU, which PESA
+        # counts in a line of their own outside the functions ("EU transactions").
+        abroad -= sub(current, "EU transactions")
     other = {
-        "1.": sub(current, "of which: public sector debt interest") + sub(categories, "Current grants abroad"),
+        "1.": sub(current, "of which: public sector debt interest") + abroad,
         "4.": sub(categories, "Subsidies to private sector companies") + sub(categories, "Subsidies to public corporations"),
         "10.": sub(categories, "Current grants to persons"),
     }
@@ -136,12 +192,12 @@ def extract() -> dict[str, tuple[float, float]]:
     if abs(total_proc - sub(procurement, "Total public sector gross current procurement")) > 1.0:
         raise SystemExit(f"PESA: the functions' procurement adds to {total_proc}")
     lines = ["function,pay,procurement"] + [f"{n},{p!r},{q!r}" for n, (p, q) in out.items()]
-    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    out_file(year).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return out
 
 
-def table() -> dict[str, tuple[float, float]]:
-    with open(OUT, newline="", encoding="utf-8") as handle:
+def table(year: str = "2024") -> dict[str, tuple[float, float]]:
+    with open(out_file(year), newline="", encoding="utf-8") as handle:
         return {r["function"]: (float(r["pay"]), float(r["procurement"])) for r in csv.DictReader(handle)}
 
 
@@ -174,12 +230,13 @@ def rake(seed: dict[str, dict[str, float]], rows: dict[str, float], columns: dic
     raise SystemExit("functions: the products' rake did not converge")
 
 
-def write(out_dir: Path, pay_monthly: int, procurement_monthly: int, government_products: dict[str, float]) -> str:
+def write(out_dir: Path, pay_monthly: int, procurement_monthly: int, government_products: dict[str, float],
+          year: str = "2024") -> str:
     """Writes out_dir/functions/*.csv and returns functions.toml's text. `pay_monthly` and
     `procurement_monthly` are the model's 2024 public pay bill and purchases, whole pounds a
     month; `government_products` the industries block's domestic product per pound of
     government spending."""
-    data = table()
+    data = table(year)
     names = [f[0] for f in FUNCTIONS]
     pay = split(pay_monthly, [data[n][0] for n in names])
     proc = split(procurement_monthly, [data[n][1] for n in names])
@@ -191,6 +248,9 @@ def write(out_dir: Path, pay_monthly: int, procurement_monthly: int, government_
     # Product shares per pound of each function's spending: every function buys the same
     # domestic share as government purchases as a whole, and together they buy the tables'
     # mix.
+    # Stage S43.7: a product under a millionth is none (the 2017 tables leave rounding dust of
+    # about 5e-9 in a few, which no function's seed buys).
+    government_products = {p: (v if v > 1e-6 else 0.0) for p, v in government_products.items()}
     domestic = sum(government_products.values())
     total = float(sum(spend))
     raked = rake(SEED, {n: s / total * domestic for n, s in zip(names, spend)}, government_products)
@@ -203,7 +263,7 @@ def write(out_dir: Path, pay_monthly: int, procurement_monthly: int, government_
     for first, last, weight in HEALTH_WEIGHT:
         lines += [f"{age},{weight!r}" for age in range(first, last + 1)]
     (folder / "health_weights.csv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    return rules(pay, spend)
+    return rules(pay, spend, year)
 
 
 # Stage S13.7: what a bill on these lines weighs in political capital (capital.toml): the
@@ -213,7 +273,8 @@ def write(out_dir: Path, pay_monthly: int, procurement_monthly: int, government_
 BIG_LINES = {"health": 3, "education": 3, "public_order": 3, "social_care": 3}
 
 
-def rules(pay: list[int], spend: list[int]) -> str:
+def rules(pay: list[int], spend: list[int], year: str = "2024") -> str:
+    tree, edition = ("uk", "PESA 2025") if year == "2024" else ("uk" + year, "PESA 2019")
     names = ", ".join(f'"{f[0]}"' for f in FUNCTIONS)
     labels = ", ".join(f'"{f[1]}"' for f in FUNCTIONS)
     levers = ""
@@ -227,8 +288,8 @@ unit = "GBP/month"
 default = {s}
 range = [0, {2 * s}]
 leaning = "left"
-# Its pay and purchases keep their 2024 split.
-doc = "{doc}, in 2024 prices"
+# Its pay and purchases keep their {year} split.
+doc = "{doc}, in {year} prices"
 '''
         if name in BIG_LINES:
             levers += f"capital_weight = {BIG_LINES[name]}\n"
@@ -248,10 +309,10 @@ doc = "{doc}, in 2024 prices"
     for k in range(len(FUNCTIONS) - 2, -1, -1):
         chain = f"select(coord(function) == {k}, spending_{FUNCTIONS[k][0]}, {chain})"
     return f'''# Public spending by function (stage S8.0). GENERATED by tools/uk/calibrate.py from
-# tools/uk/functions.py and models/uk/data/functions.csv (HM Treasury, PESA 2025); do not
+# tools/uk/functions.py and models/{tree}/data/functions.csv (HM Treasury, {edition}); do not
 # edit.
 #
-# A lever per function, in 2024 prices. Each function's pay and purchases keep their 2024
+# A lever per function, in {year} prices. Each function's pay and purchases keep their {year}
 # split, and the economy reads their sums, the public pay bill and purchases, as before.
 
 [dim.function]
@@ -259,7 +320,7 @@ members = [{names}]
 labels = [{labels}]
 
 [param.function_pay]
-doc = "Each function's pay bill, 2024, a month"
+doc = "Each function's pay bill, {year}, a month"
 type = "money"
 unit = "GBP/month"
 dims = ["function"]
@@ -267,7 +328,7 @@ data = "functions/split.csv"
 column = "pay"
 
 [param.function_spending]
-doc = "Each function's pay and purchases, 2024, a month"
+doc = "Each function's pay and purchases, {year}, a month"
 type = "money"
 unit = "GBP/month"
 dims = ["function"]
@@ -282,15 +343,15 @@ dims = ["function", "product"]
 data = "functions/products.csv"
 {levers}
 [var.public_pay_bill]
-label = "Public sector pay bill (2024 prices)"
+label = "Public sector pay bill ({year} prices)"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-doc = "The functions' pay, each at its 2024 share of the function's spending"
+doc = "The functions' pay, each at its {year} share of the function's spending"
 expr = "{pay_terms}"
 
 [var.procurement_bill]
-label = "Purchases of goods and services (2024 prices)"
+label = "Purchases of goods and services ({year} prices)"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -380,7 +441,7 @@ expr = "select(prev(people_served_first) > 0.0, prev(people_served_first), peopl
 initial = 0.0
 
 [var.real_spending_by_function]
-doc = "Each function's spending lever: pay and purchases in 2024 prices"
+doc = "Each function's spending lever: pay and purchases in {year} prices"
 type = "money"
 unit = "GBP/month"
 phase = "accounts"
@@ -407,7 +468,7 @@ initial = 1.0
 
 [var.service_level_overall]
 label = "Service level, all public services"
-# The functions' service levels, weighted by their spending in 2024.
+# The functions' service levels, weighted by their spending in {year}.
 doc = "Spending per person served, after prices, compared with the first month"
 type = "real"
 unit = "1"
@@ -417,6 +478,11 @@ expr = "sum(service_level * function_spending, function) / sum(function_spending
 
 
 if __name__ == "__main__":
-    values = extract()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--year", default="2024")
+    parser.add_argument("--cache", type=Path, default=CACHE)
+    args = parser.parse_args()
+    values = extract(args.year, args.cache)
     for name, (pay, proc) in values.items():
-        print(f"{name:20} pay {pay:9,.0f}  procurement {proc:9,.0f}  (£m, 2024-25)")
+        print(f"{name:20} pay {pay:9,.0f}  procurement {proc:9,.0f}  (£m, {EDITIONS[args.year][1]})")

@@ -308,7 +308,7 @@ expr = "select(age1 < 25, 0.08, select(age1 < 35, 0.38, select(age1 < 50, 0.52, 
 doc = "A mortgage's balance per pound of its household's income in the base year, set so the households' mortgages add up to the stock outstanding"
 type = "real"
 unit = "1"
-value = 3.759978049942
+value = 3.645984057522
 
 [var.mortgage_cost_change]
 label = "Mortgage payments against the first month"

@@ -5,7 +5,7 @@
 # between the two keeps it from flickering on and off from month to month.
 
 [var.real_gdp_smoothed]
-label = "Output at 2024 prices, smoothed"
+label = "Output at 2017 prices, smoothed"
 doc = "Output at 2024 prices, averaged exponentially over about a quarter"
 type = "real"
 unit = "GBP/month"

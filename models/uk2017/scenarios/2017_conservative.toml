@@ -404,7 +404,7 @@ policies = [
   { key = "government", label = "Running the government", icon = "government", size = 1, levers = ["spending_general"] },
   # Stage S15.2: two in force at a neutral setting, three to introduce.
   { key = "public_pay_policy", label = "Public sector pay", icon = "pay", size = 2, levers = ["public_pay_settlement"] },
-  { key = "trade_union_law", label = "Trade union law", icon = "union", size = 2, levers = ["trade_union_law"], levels = ["Stronger unions", "As in 2024", "Tighter ballots and notice"] },
+  { key = "trade_union_law", label = "Trade union law", icon = "union", size = 2, levers = ["trade_union_law"], levels = ["Stronger unions", "As in 2017", "Tighter ballots and notice"] },
   { key = "strike_limits", label = "Limits on strikes", icon = "strikes", size = 2, levers = ["strike_limits"], levels = ["None", "Minimum service levels", "Strikes banned in key services"], off = 0, line = "Keep health, transport and schools running in a strike, or ban strikes there." },
   { key = "rd_grants", label = "Research grants", icon = "research", size = 2, levers = ["rd_grants"], per = "a year", off = 0, line = "Grants for business research and development." },
 ]
@@ -454,7 +454,7 @@ policies = [
   { key = "pensions", label = "Pensions and benefits", icon = "pensions", size = 3, levers = ["benefits_bill"] },
   { key = "state_pension_age", label = "State Pension age", icon = "pension-age", size = 2, levers = ["state_pension_age"] },
   { key = "jobseekers", label = "Unemployment benefit", icon = "jobseekers", size = 1, levers = ["benefit_per_unemployed"] },
-  { key = "winter_fuel_payment", label = "Winter Fuel Payment", icon = "winter-fuel", size = 2, levers = ["winter_fuel_payment"], levels = ["None", "Means-tested, as in 2024", "Universal"], off = 0, line = "A payment to pensioners each winter, to all or to the poorest." },
+  { key = "winter_fuel_payment", label = "Winter Fuel Payment", icon = "winter-fuel", size = 2, levers = ["winter_fuel_payment"], levels = ["None", "Pension Credit only", "Universal"], off = 0, line = "A payment to pensioners each winter, to all or to the poorest." },
   # Stage S15.2
   { key = "energy_bill_help", label = "Help with energy bills", icon = "energy-bills", size = 2, levers = ["energy_bill_help"], per = "a household a year", off = 0, line = "A discount on every household's energy bills." },
 ]
@@ -492,9 +492,9 @@ policies = [
   { key = "schools", label = "Schools and universities", icon = "school", size = 3, levers = ["spending_education"] },
   { key = "culture", label = "Culture and sport", icon = "culture", size = 1, levers = ["spending_culture"] },
   { key = "tuition_fee_cap", label = "Tuition fee cap", icon = "tuition-fees", size = 2, levers = ["tuition_fee_cap"], per = "a year", off = 0, line = "University tuition fees, paid with student loans." },
-  { key = "free_school_meals", label = "Free school meals", icon = "school-meals", size = 2, levers = ["free_school_meals"], levels = ["Means-tested, as in 2024", "All on Universal Credit", "All pupils"] },
+  { key = "free_school_meals", label = "Free school meals", icon = "school-meals", size = 2, levers = ["free_school_meals"], levels = ["Means-tested, as in 2017", "All on Universal Credit", "All pupils"] },
   # Stage S15.2
-  { key = "free_childcare", label = "Free childcare", icon = "childcare", size = 2, levers = ["free_childcare"], levels = ["Working parents, as planned", "30 hours for all", "Full days for all under fives"], off = 0, line = "Free childcare for every young child, so more parents can work." },
+  { key = "free_childcare", label = "Free childcare", icon = "childcare", size = 2, levers = ["free_childcare"], levels = ["Working parents, as in 2017", "30 hours for all", "Full days for all under fives"], off = 0, line = "Free childcare for every young child, so more parents can work." },
 ]
 indicators = [
   { row = "school_attainment", icon = "attainment", size = 2, better = "high" },
@@ -506,7 +506,7 @@ name = "Law and order"
 icon = "law"
 policies = [
   { key = "policing", label = "Police, courts and prisons", icon = "police", size = 3, levers = ["spending_public_order"] },
-  { key = "sentencing", label = "Sentencing", icon = "sentencing", size = 2, levers = ["sentencing"], levels = ["Much lighter", "Lighter", "As in 2024", "Tougher", "Much tougher"] },
+  { key = "sentencing", label = "Sentencing", icon = "sentencing", size = 2, levers = ["sentencing"], levels = ["Much lighter", "Lighter", "As in 2017", "Tougher", "Much tougher"] },
   { key = "drinking_age", label = "Drinking age", icon = "drinking-age", size = 1, levers = ["drinking_age"], unit = "years" },
   { key = "cannabis_law", label = "Cannabis law", icon = "cannabis", size = 2, levers = ["cannabis_law"], levels = ["Illegal", "Decriminalised", "Legal and taxed"], off = 0, line = "Decriminalise cannabis, or license and tax its sale." },
   # Stage S15.2
@@ -523,10 +523,10 @@ icon = "transport"
 policies = [
   { key = "transport", label = "Roads and railways", icon = "train", size = 2, levers = ["spending_transport"] },
   { key = "fuel_duty", label = "Fuel duty", icon = "fuel-duty", size = 3, levers = ["fuel_duty"], unit = "pence", per = "a litre", off = 0, line = "Duty on petrol and diesel, a fixed amount a litre." },
-  { key = "ev_grant", label = "Electric car grant", icon = "ev-grant", size = 2, levers = ["ev_grant"], per = "a car", off = 0, line = "A grant towards every new battery-electric car." },
+  { key = "ev_grant", label = "Extra electric car grant", icon = "ev-grant", size = 2, levers = ["ev_grant"], per = "a car", off = 0, line = "More on top of the £4,500 grant for a new battery-electric car." },
   { key = "bus_fare_cap", label = "Bus fare cap", icon = "bus-fare", size = 1, levers = ["bus_fare_cap"], per = "a journey" },
   # Stage S15.2
-  { key = "rail_ownership", label = "Public ownership of rail", icon = "train", size = 2, levers = ["rail_ownership"], levels = ["As contracts end, as planned", "Every operator now", "Trains, track and freight"], off = 0, line = "Take the railways into public ownership, with fares cut." },
+  { key = "rail_ownership", label = "Public ownership of rail", icon = "train", size = 2, levers = ["rail_ownership"], levels = ["Private operators", "Every operator now", "Trains, track and freight"], off = 0, line = "Take the railways into public ownership, with fares cut." },
   { key = "congestion_charge", label = "Congestion charging", icon = "congestion-charge", size = 2, levers = ["congestion_charge"], per = "a trip", off = 0, line = "Charge cars entering the centre of every large city." },
 ]
 indicators = [
@@ -559,7 +559,7 @@ name = "Housing"
 icon = "housing"
 policies = [
   { key = "housing", label = "Housing and local environment", icon = "homes", size = 2, levers = ["spending_environment_housing"] },
-  { key = "planning_rules", label = "Planning rules", icon = "planning", size = 3, levers = ["planning_rules"], levels = ["Very restrictive", "Restrictive", "As in 2024", "Liberal", "Very liberal"] },
+  { key = "planning_rules", label = "Planning rules", icon = "planning", size = 3, levers = ["planning_rules"], levels = ["Very restrictive", "Restrictive", "As in 2017", "Liberal", "Very liberal"] },
   { key = "social_housing", label = "Social housing", icon = "social-housing", size = 2, levers = ["social_housing"], per = "a year", off = 0, line = "Public money to build new social homes." },
   { key = "rent_controls", label = "Rent controls", icon = "rent-controls", size = 2, levers = ["rent_controls"], levels = ["None", "Capped rises", "Strict"], off = 0, line = "Cap private rent rises each year, or set strict limits." },
 ]
