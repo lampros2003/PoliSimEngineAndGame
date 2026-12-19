@@ -55,8 +55,8 @@ CALIBRATE = [
 MAKE_RULES = ["households/model.toml", "households/rules.toml"]  # the standalone households model
 
 # Stage S43.1: the 2017 model, models/uk2017, written by the same generators with --base-year 2017.
-# Its households are the 2024 records carried back (households.py --carry-back 2017, which reads
-# only committed files). Stage S43.2: with the 2017 Parliament (its politics, from the committed
+# Stage S43.7: its households are built from 2017's own tables (households.py --build 2017, which
+# reads downloads, so it is listed in the skipped test below). Stage S43.2: with the 2017 Parliament (its politics, from the committed
 # results in models/uk2017/data/elections), a cabinet and a party for either side; no deck of
 # questions yet.
 UK2017 = ROOT / "models" / "uk2017"
@@ -65,7 +65,6 @@ CALIBRATE_2017 += ["brexit/mod.toml", "brexit/brexit.toml"]  # Stage S43.3: tool
 # Stage S43.5: a cast for each side, in place of the one cabinet.
 CALIBRATE_2017 = [name for name in CALIBRATE_2017 if not name.startswith("cabinet/")]
 CALIBRATE_2017 += [f"cabinet_{side}/{name}" for side in ("conservative", "labour") for name in ("cabinet.toml", "mod.toml")]
-CARRY_BACK_2017 = ["households.csv", "HOUSEHOLDS.md"]
 PIPELINE_CHECK = ["data/CHECKS.md"]
 AUDIT = ["STATISTICS.md"]
 
@@ -119,7 +118,7 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         out = Path(cls.folder.name)
         cls.out = {"calibrate": out / "calibrate", "make_rules": out / "make_rules", "pipeline": out / "pipeline",
                    "audit": out / "audit", "calibrate_2017": out / "calibrate_2017",
-                   "make_rules_2017": out / "make_rules_2017", "carry_back_2017": out / "carry_back_2017"}
+                   "make_rules_2017": out / "make_rules_2017"}
         # The generators run side by side: the audit, the slowest, takes about twenty seconds.
         jobs = {
             "calibrate": ["tools/uk/calibrate.py", "--out", str(cls.out["calibrate"])],
@@ -127,11 +126,10 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
             "pipeline": ["tools/uk/pipeline.py", "check", "--out", str(cls.out["pipeline"] / "data")],
             "audit": ["tools/uk/audit.py", "--out", str(cls.out["audit"])],
             "hindcast": ["tools/uk/hindcast.py", "--check"],
-            # Stage S43.1: the 2017 tree; the carry-back, about forty seconds, runs beside the rest.
+            # Stage S43.1: the 2017 tree.
             "calibrate_2017": ["tools/uk/calibrate.py", "--base-year", "2017", "--out", str(cls.out["calibrate_2017"])],
             "make_rules_2017": ["tools/uk/make_rules.py", "--year", "2017", "--out",
                                 str(cls.out["make_rules_2017"] / "households")],
-            "carry_back_2017": ["tools/uk/households.py", "--carry-back", "2017", "--out", str(cls.out["carry_back_2017"])],
         }
         started = {name: subprocess.Popen([sys.executable, *args], cwd=ROOT, stdout=subprocess.PIPE,
                                           stderr=subprocess.STDOUT, text=True) for name, args in jobs.items()}
@@ -191,16 +189,6 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
     def test_make_rules_writes_the_2017_households_model(self):
         self.same("make_rules_2017", MAKE_RULES, UK2017)
 
-    def test_the_2017_households_are_the_2024_records_carried_back(self):
-        code, output = self.done["carry_back_2017"]
-        self.assertEqual(code, 0, f"tools/uk/households.py --carry-back 2017 failed:\n{output[-2000:]}")
-        folder = self.out["carry_back_2017"]
-        for name in CARRY_BACK_2017:
-            with self.subTest(file=name):
-                made, committed = folder / name, UK2017 / "households" / name
-                if not committed.exists() or made.read_bytes() != committed.read_bytes():
-                    self.fail(parting(f"households/{name}", made, committed, tree="models/uk2017"))
-
     def test_the_hindcast_reproduces_its_results(self):
         code, output = self.done["hindcast"]
         self.assertEqual(code, 0, f"tools/uk/hindcast.py --check: {output[-2000:]}")
@@ -224,7 +212,12 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         lifetables); regions.py --year 2017 data/labour_regions.csv (aps_regions_2017);
         households.py --targets 2017 data/household_targets.csv (households2025). Stage S43.2:
         elections.py --year 2017 writes models/uk2017/data/elections/ge2015.csv, ge2017.csv and
-        ELECTIONS.md (ge2015, ge2015parties, ge2017, ge2017parties)."""
+        ELECTIONS.md (ge2015, ge2015parties, ge2017, ge2017parties). Stage S43.7, the 2017 data
+        proper: households.py --build 2017 writes models/uk2017/households/households.csv and
+        HOUSEHOLDS.md (ashe3_2017, ashe6_2017, with the committed 2017 population and households by
+        type), in place of the 2024 records carried back; industries.py --year 2017 (iot2017),
+        trade.py, jobs.py and emissions.py --year 2017 (the same files as 2024's) and
+        functions.py --year 2017 (pesa2019_ch5) write models/uk2017/data."""
 
 
 # Stage S31: the small models that tools/make_*.py write (Valmora from the toy model, the cohort and the

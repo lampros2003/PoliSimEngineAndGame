@@ -132,7 +132,7 @@ column = "employees"
 doc = "Workforce jobs per person in work, 2024: second jobs, and the difference between the employers' and the households' surveys"
 type = "real"
 unit = "1"
-value = 1.142636222078189
+value = 1.085763137212041
 
 [param.jobs_output_elasticity]
 doc = "How far an industry's share of jobs moves with its output against the other industries' (output per worker grows with output: Verdoorn's law)"

@@ -574,7 +574,7 @@ expr = "congestion_2024 * select(real_gdp_at_start < 0.0, 1.0, pow(real_gdp / re
 [param.spending_transport_2024]
 type = "money"
 unit = "GBP/month"
-value = 1047354844
+value = 881882218
 
 [state.congestion]
 label = "Congestion"

@@ -1282,7 +1282,7 @@ data = "households/household_types.csv"
 [param.people_in_households_base]
 type = "real"
 unit = "person"
-value = 65160037.0
+value = 65159563.0
 
 [param.workers_share]
 doc = "People in work in the households of each region against the economy's employment, in the base month"

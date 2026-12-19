@@ -720,7 +720,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "0.09 * group_with_pensioner * (winter_fuel_payment - 1) + belief_effect * ((0.5 * (winter_fuel_payment - stance_base_winter_fuel_payment) / stance_step_winter_fuel_payment * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "0.09 * group_with_pensioner * (winter_fuel_payment - 2) + belief_effect * ((0.5 * (winter_fuel_payment - stance_base_winter_fuel_payment) / stance_step_winter_fuel_payment * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_answers]
 doc = "The rest of the government's standing with the group once the laws are taken out: answers to questions and the lenders' confidence"

@@ -7,17 +7,17 @@ label = "Pensions and other benefits (2017 prices)"
 group = "Spending"
 type = "money"
 unit = "GBP/month"
-default = 14949696949
+default = 14956146556
 leaning = "left"
 capital_weight = 3
-range = [0, 29899393898]
+range = [0, 29912293112]
 # Child Benefit and Universal Credit come from the households.
 doc = "Benefits other than for unemployment, mostly the State Pension, in 2017 prices. Child Benefit and Universal Credit are separate policies."
 
 [param.state_pension_base]
 type = "money"
 unit = "GBP/month"
-value = 14949696949
+value = 14956146556
 doc = "The benefits bill's 2024 setting, against which the households' State Pensions move"
 
 [lever.benefit_per_unemployed]
@@ -77,7 +77,7 @@ label = "Corporation tax main rate"
 group = "Taxes"
 type = "real"
 unit = "1"
-default = 0.1925
+default = 0.19
 leaning = "left"
 capital_weight = 2
 range = [0, 0.5]
@@ -96,13 +96,13 @@ doc = "Total council tax, in 2017 prices. 2017: £31.7bn a year."
 [param.other_income_tax_rate]
 type = "real"
 unit = "1"
-value = 0.105762114974
+value = 0.079415457222
 doc = "Income tax on other income, as a share of it"
 
 [param.ni_scale]
 type = "real"
 unit = "1"
-value = 0.920303315927
+value = 0.892668336548
 doc = "Published National Insurance against the households' contributions in the base month"
 
 [param.public_pay_per_worker]
@@ -120,7 +120,7 @@ doc = "Share of household spending taxed at the standard VAT rate"
 [param.profit_tax_base_share]
 type = "real"
 unit = "1"
-value = 0.70725638292
+value = 0.716562387959
 doc = "Taxable profits as a share of operating profit"
 
 [param.production_tax_rate]

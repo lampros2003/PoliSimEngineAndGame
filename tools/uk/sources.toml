@@ -336,3 +336,57 @@ licence = "Open Government Licence v3.0"
 attribution = "Source: Office for National Statistics licensed under the Open Government Licence v3.0"
 format = "table"
 file = "aps_regions_2017.csv"
+
+# ---- Stage S43.7: the 2017 data proper. Trade, jobs and emissions read the 2024 files above
+# (trade_partners, workforce_jobs, emissions_ghg), at their 2017 columns.
+
+[dataset.iot2017]
+title = "UK input-output analytical tables: product by product, 2017"
+publisher = "Office for National Statistics"
+url = "https://www.ons.gov.uk/file?uri=/economy/nationalaccounts/supplyandusetables/datasets/ukinputoutputanalyticaltablesdetailed/2017/nasu1719pr.xlsx"
+page = "https://www.ons.gov.uk/economy/nationalaccounts/supplyandusetables/datasets/ukinputoutputanalyticaltablesdetailed"
+licence = "Open Government Licence v3.0"
+attribution = "Source: Office for National Statistics licensed under the Open Government Licence v3.0"
+format = "ons_xlsx"
+file = "iot2017.xlsx"
+
+[dataset.pesa2019_ch5]
+title = "Public Expenditure Statistical Analyses 2019, chapter 5 tables: public sector expenditure on services by function and economic category (2017-18 used)"
+publisher = "HM Treasury"
+url = "https://assets.publishing.service.gov.uk/media/5d43f5ef40f0b674a50a91e3/PESA_2019_Chapter_5_tables.ods"
+page = "https://www.gov.uk/government/statistics/public-expenditure-statistical-analyses-2019"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: HM Treasury, Public Expenditure Statistical Analyses 2019"
+format = "ons_xlsx"
+file = "pesa2019_ch5.ods"
+
+[dataset.ashe3_2017]
+title = "Annual Survey of Hours and Earnings, table 3 (work region), 2017 revised"
+publisher = "Office for National Statistics"
+url = "https://www.ons.gov.uk/file?uri=/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/regionbyoccupation2digitsocashetable3/2017revised/table32017revised.zip"
+page = "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/regionbyoccupation2digitsocashetable3"
+licence = "Open Government Licence v3.0"
+attribution = "Source: Office for National Statistics licensed under the Open Government Licence v3.0"
+format = "ons_xlsx"
+file = "ashe3_2017.zip"
+
+[dataset.ashe6_2017]
+title = "Annual Survey of Hours and Earnings, table 6 (age group), 2017 revised"
+publisher = "Office for National Statistics"
+url = "https://www.ons.gov.uk/file?uri=/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/agegroupashetable6/2017revised/table62017revised.zip"
+page = "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/agegroupashetable6"
+licence = "Open Government Licence v3.0"
+attribution = "Source: Office for National Statistics licensed under the Open Government Licence v3.0"
+format = "ons_xlsx"
+file = "ashe6_2017.zip"
+
+[dataset.hmrc_receipts]
+title = "HMRC tax receipts and National Insurance contributions for the UK, annual bulletin tables (2017-18 used)"
+publisher = "HM Revenue and Customs"
+url = "https://assets.publishing.service.gov.uk/media/6af706889be17c68c69ca800/NS_Table.ods"
+page = "https://www.gov.uk/government/statistics/hmrc-tax-and-nics-receipts-for-the-uk"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: HM Revenue and Customs, HMRC tax receipts and National Insurance contributions for the UK"
+format = "ons_xlsx"
+file = "hmrc_receipts.ods"
+note = "Read by hand for tools/uk/years/2017.toml: duty and levy receipts; no generator reads it"

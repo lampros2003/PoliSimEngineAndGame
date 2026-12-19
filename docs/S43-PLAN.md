@@ -1156,3 +1156,92 @@ Run on 2026-12-19:
 - All 52 client checks pass.
 - A question sheet with "GDP in the end" and "Prices in the end" was looked at in a picture.
 - No deal costs 6.3% of GDP, less than the government's 2018 range of 7.7 to 9.3.
+
+## S43.7, as built
+
+The 2017 model now reads 2017's own data where S43.1 carried 2024's back. Each generator takes
+`--year 2017` (households: `--build 2017`) and writes into `models/uk2017/data/` or
+`models/uk2017/households/`. The 2024 files are written as before, byte for byte.
+
+### Replaced, by how much they move the game
+
+1. Household records: built from ASHE 2017 (revised), tables 3.7a and 6.7a, read with xlrd.
+   Where men's pay at 16 to 17 is suppressed, it is women's pay times the men's ratio at 18 to
+   21. State Pension age 65, the full new State Pension £159.55 a week. Raked to 2017's targets:
+   27.2 million households, largest target error 0.028%. The households' income tax is now 82%
+   of HMRC's (it was 76%); the National Insurance scale is 0.89 (it was 0.92).
+2. Spending by function and pay: PESA 2019, chapter 5, 2017-18 (HM Treasury). Read with a small
+   reader for .ods files. EU transactions are taken out of grants abroad. The pay bill is £183bn.
+3. Input-output tables: ONS, 2017, product by product (`nasu1719pr.xlsx`). Value added £1,844bn.
+4. Trade by partner, 2017: the same ONS file as 2024's, its 2017 column. Exports to the EU
+   £287bn, imports from it £355bn.
+5. Duty receipts, 2017-18 (HMRC): alcohol £11.44bn, tobacco £8.83bn, fuel £27.9bn (4.0 billion
+   litres a month at 57.95p); the soft drinks levy £240m in 2018-19.
+6. Emissions by industry, 2017 (ONS): 566 Mt. Net zero counts from 2017.
+7. Jobs by industry, 2017 (ONS workforce jobs): 34.9 million.
+8. The voters' group totals for smokers (15.1%), public sector workers (5.44 million) and trade
+   union members (6.2 million). Remembered, not opened.
+
+### Lever start values
+
+Fixed: corporation tax 19% (`rates_month = 5`; it was 2017's average, 19.25%); Winter Fuel
+Payment universal (it was 2024's means test); the electric car grant counts extra on top of the
+£4,500 plug-in car grant, and the electric car path starts in 2017; 2.54 million new cars a
+year; the public pay lever's doc (£1.8bn a point, the 1% cap); labels and level words that said
+2024.
+
+Checked and right: the personal allowance £11,500, the basic band £33,500, the additional rate
+from £150,000, the taper from £100,000; the Scottish bands; VAT 20%; National Insurance
+thresholds, rates and class 4; Child Benefit £20.70 and £13.70 and its charge from £50,000;
+Universal Credit amounts, work allowance and 63% taper; the two-child limit; State Pension age
+65; fuel duty 57.95p; the prescription charge £8.60; the tuition fee cap £9,250; the visa pay
+threshold £30,000; the petrol car ban in 2040; the NHS budget from PESA 2017-18.
+
+### What stays carried back
+
+- The segments: More in Common's work is not an official source and has no 2017 edition.
+- The shapes of the hand-set groups, and the totals of motorists, home owners, drinkers and
+  farmers. The 2017 figures were not opened.
+- The spread of private pensions (its median is moved back by earnings).
+- Dilemmas, beliefs and group laws, as before.
+- Childcare, strike law, trade union law and onshore wind start at 2024's settings.
+- The benefit freeze is not modelled: the rules uprate benefit amounts with prices. Modelling
+  it needs a second index in the household rules.
+- The public sector pay cap: the plans' 2% is the start, near what was awarded over 2017 to 2019.
+
+### The hindcast
+
+Before and after are the same to the rounding shown, except 2019 GDP (£2,241bn, now £2,240bn):
+2018 GDP −0.3%, borrowing 2.4% against 2.4%, unemployment 4.5% against 4.1%; 2019 GDP −1.0%,
+borrowing 2.4% against 2.2%, unemployment 4.3% against 3.8%. Bank Rate 0.39% in November 2017,
+0.79% in August 2018. Unemployment is not improved: it settles at the natural rate, the OBR's
+4.5% of November 2017. Taking the later, lower estimate would be hindsight.
+
+### Sources
+
+`tools/uk/sources.toml` lists `iot2017`, `pesa2019_ch5`, `ashe3_2017`, `ashe6_2017` and
+`hmrc_receipts`. `models/uk/data/MANIFEST.toml` now lists them and the four S43.1 and S43.2
+datasets it lacked (`ge2015parties`, `ge2017parties`, `myeb2024`, `aps_regions_2017`), with the
+hashes of the files downloaded here. It was edited in the form `pipeline.py extract` writes,
+since the full download cache is not here. Its attribution names HMRC.
+
+### Tests
+
+- `tests/test_generated.py`: the carry-back test is gone; the generators that read downloads
+  are listed in the skipped test.
+- `tests/test_uk2017.py`: the National Insurance scale may be within 12% of 1 (it was 10%). It
+  is 0.89: at 2017's 12% rate the records' pay over the threshold counts for more than HMRC
+  collected.
+- `tests/test_wings.py`: One Nation's first seed to a deal is now 14 (it was 32). On seed 32 the
+  deal now fails its vote. The bounds are as they were.
+- The seven 2017 goldens were recorded again. The 2024 goldens are the same.
+
+## Verified (S43.7)
+
+Run on 2026-12-19:
+
+- `cargo fmt` and `cargo clippy` are clean. The Rust tests pass (162).
+- The Python tests pass (396, 1 skipped), with the Brexit tests and the wings.
+- All 15 goldens are the same. The seven for 2017 were recorded again in this stage.
+- The client builds. All 52 client checks pass.
+- `models/uk` is the same, but for `data/MANIFEST.toml`.

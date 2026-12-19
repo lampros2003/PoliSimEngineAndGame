@@ -7,11 +7,21 @@ base year 2017:
 python3 tools/uk/population.py --year 2017
 python3 tools/uk/regions.py --year 2017
 python3 tools/uk/households.py --targets 2017
-python3 tools/uk/households.py --carry-back 2017
+python3 -I tools/uk/households.py --build 2017 --cache DOWNLOADS
+python3 -I tools/uk/industries.py --year 2017 --cache DOWNLOADS
+python3 -I tools/uk/trade.py --year 2017 --cache DOWNLOADS
+python3 -I tools/uk/jobs.py --year 2017 --cache DOWNLOADS
+python3 -I tools/uk/emissions.py --year 2017 --cache DOWNLOADS
+python3 -I tools/uk/functions.py --year 2017 --cache DOWNLOADS
 python3 tools/uk/make_rules.py --year 2017
 python3 -I tools/uk/elections.py --year 2017 --cache DOWNLOADS
 python3 tools/uk/calibrate.py --base-year 2017
 ```
+
+Stage S43.7: `households.py --build 2017` reads `ashe3_2017` and `ashe6_2017`; `industries.py`
+reads `iot2017`; `functions.py` reads `pesa2019_ch5`; trade, jobs and emissions read the same
+files as 2024's, at their 2017 columns. Each writes into `data/` (or `households/`), and the
+files are committed. `calibrate.py` reads them, so it needs no downloads.
 
 `elections.py --year 2017` needs the four results files named in `tools/uk/sources.toml`
 (`ge2015`, `ge2015parties`, `ge2017`, `ge2017parties`) in the folder `DOWNLOADS`. It writes
@@ -131,22 +141,36 @@ elements are `events_...` and the client states their figures as it does the 202
 - Tax and benefit rules for 2017-18: the personal allowance, bands, Scottish rates, National
   Insurance, Universal Credit amounts and the State Pension were checked on GOV.UK.
 - Bank Rate 0.25%, and the gilt yield of 2017.
+- Stage S43.7:
+  - Household records built from 2017's own pay: ASHE 2017 (revised), pay by region and by age.
+    The households are raked to 2017's targets as before. State Pension age 65, the full new
+    State Pension £159.55 a week.
+  - Input-output tables for 2017 (ONS, product by product).
+  - Trade by partner, 2017 (ONS, the same file as 2024's): exports to the EU £287bn.
+  - Spending by function and pay, 2017-18 (HM Treasury, PESA 2019).
+  - Greenhouse gas emissions by industry, 2017 (ONS): 566 Mt.
+  - Jobs by industry, 2017 (ONS workforce jobs).
+  - Duty receipts for 2017-18 (HMRC): alcohol £11.4bn, tobacco £8.8bn, fuel £27.9bn; the soft
+    drinks levy £240m in 2018-19, its first year.
+  - Corporation tax 19%, in force from April 2017.
+  - Winter Fuel Payment universal, as in 2017. The electric car grant is extra on top of 2017's
+    £4,500 plug-in car grant.
+  - The voters' group sizes for smokers (15.1%), public sector workers (5.44 million) and trade
+    union members (6.2 million) are 2017's. These are remembered, not opened.
 
 ## Carried back from 2024
 
-- Household records. These are the 2024 records with pay scaled by average weekly earnings
-  (505 against 694) and pensions by the full new State Pension (159.55 against 221.20). The
-  weights are raked to 2017's households by type, people by region, sex and age band, and people
-  in work by region. `households/HOUSEHOLDS.md` has every target.
-- Input-output tables (2023), trade by partner, the split of spending by function, emissions,
-  jobs by industry, the segments and the hand-set group shares. They are scaled to 2017's totals.
+- The spread of private pensions is 2024's shape, with the median moved back by average
+  weekly earnings to £4,400 a year. The records hold no wealth.
+- The segments (More in Common's "Britain's Choice"): not an official source, and there is no
+  2017 edition. The shapes of the hand-set groups by age, income and region, and the totals of
+  motorists, home owners, drinkers and farmers, are 2024's.
 - The voters' model: its groups, issues and weights are 2024's, refitted on the 2017 households
   to the 2017 result by region.
 - Dilemmas, beliefs and group laws, as written for 2025. Pledges are written but the 2017
   scenarios offer none.
-- Some policy settings stay at their 2024 values: the electric car grant, childcare, winter
-  fuel, strike law, trade union law and onshore wind.
-- The receipts behind the alcohol, tobacco and sugar levers.
+- Some policy settings stay at their 2024 values: childcare, strike law, trade union law and
+  onshore wind.
 
 Many starting values of statistics and policies (prisoners, crime, smoking, rents, house prices,
 energy bills and others) are marked "remembered" in `tools/uk/years/2017.toml`. They have not
@@ -159,11 +183,15 @@ yet been checked against the publisher.
   prices (`sterling_wedge`, CPI reached 3.1% in November 2017) and in exports
   (`sterling_export_lift`), it reaches 0.39% in November 2017 and 0.79% in August 2018 (in fact
   0.5% and 0.75%). Before, it fell to its 0.1% floor within 20 months.
-- Unemployment is 4.5% in 2018 and 4.3% in 2019 in the run with history's policy (it was 4.5% in
-  both). In fact it fell to 4.1% and 3.8%.
-- The households carry 2024's mix of jobs, pay and wealth. Their income tax is 76% of the
-  published total (80% for 2024); a fixed rate on other income makes up the rest. National
-  Insurance is scaled by 0.92.
+- Unemployment is 4.5% in 2018 and 4.3% in 2019 in the run with history's policy. In fact it
+  fell to 4.1% and 3.8%. The natural rate is the OBR's estimate of November 2017, 4.5%. It was
+  cut later; using that would be hindsight.
+- The households' income tax is 82% of the published total (80% for 2024); a fixed rate on other
+  income makes up the rest. National Insurance is scaled by 0.89.
+- The benefit freeze (April 2016 to March 2020) is not modelled. The rules uprate benefit
+  amounts with prices, so working-age benefits are a little too high in 2018 and 2019.
+- The public sector pay cap of 1% in 2017 is not the start. The plans uprate pay at 2%, about
+  what was awarded over 2017 to 2019.
 - There is one means test, Universal Credit at 2017-18 rates. In 2017 most claimants were still
   on the older benefits. The benefits bill carries the difference.
 - Parameters named `..._2024` hold the 2017 values. The names are kept so the 2024 tree's files

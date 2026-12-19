@@ -45,7 +45,7 @@ value = 0.02
 [param.stance_base_corporation_tax_rate]
 type = "real"
 unit = "1"
-value = 0.1925
+value = 0.19
 
 [param.stance_step_corporation_tax_rate]
 type = "real"
@@ -65,72 +65,72 @@ value = 0.05
 [param.stance_base_spending_health]
 type = "money"
 unit = "GBP/month"
-value = 13891166693
+value = 13103570953
 
 [param.stance_step_spending_health]
 type = "money"
 unit = "GBP/month"
-value = 1389116669
+value = 1310357095
 
 [param.stance_base_spending_education]
 type = "money"
 unit = "GBP/month"
-value = 6972557726
+value = 7656166132
 
 [param.stance_step_spending_education]
 type = "money"
 unit = "GBP/month"
-value = 697255773
+value = 765616613
 
 [param.stance_base_spending_social_care]
 type = "money"
 unit = "GBP/month"
-value = 2937629227
+value = 2873390774
 
 [param.stance_step_spending_social_care]
 type = "money"
 unit = "GBP/month"
-value = 293762923
+value = 287339077
 
 [param.stance_base_spending_general]
 type = "money"
 unit = "GBP/month"
-value = 1447950777
+value = 1337552868
 
 [param.stance_step_spending_general]
 type = "money"
 unit = "GBP/month"
-value = 144795078
+value = 133755287
 
 [param.stance_base_spending_environment_housing]
 type = "money"
 unit = "GBP/month"
-value = 783057809
+value = 851413817
 
 [param.stance_step_spending_environment_housing]
 type = "money"
 unit = "GBP/month"
-value = 78305781
+value = 85141382
 
 [param.stance_base_spending_transport]
 type = "money"
 unit = "GBP/month"
-value = 1047354844
+value = 881882218
 
 [param.stance_step_spending_transport]
 type = "money"
 unit = "GBP/month"
-value = 104735484
+value = 88188222
 
 [param.stance_base_spending_culture]
 type = "money"
 unit = "GBP/month"
-value = 624449795
+value = 837802203
 
 [param.stance_step_spending_culture]
 type = "money"
 unit = "GBP/month"
-value = 62444980
+value = 83780220
 
 [param.stance_base_public_investment_bill]
 type = "money"
@@ -155,12 +155,12 @@ value = 160100000
 [param.stance_base_benefits_bill]
 type = "money"
 unit = "GBP/month"
-value = 14949696949
+value = 14956146556
 
 [param.stance_step_benefits_bill]
 type = "money"
 unit = "GBP/month"
-value = 1494969695
+value = 1495614656
 
 [param.stance_base_uc_single]
 type = "money"
@@ -235,7 +235,7 @@ value = 5
 [param.stance_base_winter_fuel_payment]
 type = "int"
 unit = "1"
-value = 1
+value = 2
 
 [param.stance_step_winter_fuel_payment]
 type = "int"
@@ -375,12 +375,12 @@ value = 1
 [param.stance_base_spending_public_order]
 type = "money"
 unit = "GBP/month"
-value = 2904896196
+value = 2831776076
 
 [param.stance_step_spending_public_order]
 type = "money"
 unit = "GBP/month"
-value = 290489620
+value = 283177608
 
 [param.stance_base_visa_threshold]
 type = "money"
@@ -535,12 +535,12 @@ value = 352341667
 [param.stance_base_spending_defence]
 type = "money"
 unit = "GBP/month"
-value = 2406353600
+value = 2641861626
 
 [param.stance_step_spending_defence]
 type = "money"
 unit = "GBP/month"
-value = 240635360
+value = 264186163
 
 [var.stance_state]
 label = "State or market"

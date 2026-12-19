@@ -37,7 +37,7 @@ default = 18
 range = [16, 21]
 leaning = "right"
 capital_weight = 0.5
-doc = "The youngest age at which people may buy alcohol, in years: 18 in 2024. Raising it cuts drinking and alcohol-related crime among the young a little; the young resent it."
+doc = "The youngest age at which people may buy alcohol, in years: 18 in 2017. Raising it cuts drinking and alcohol-related crime among the young a little; the young resent it."
 
 [lever.sentencing]
 label = "Sentencing"
@@ -49,7 +49,7 @@ range = [0, 4]
 leaning = "right"
 capital_weight = 0.8
 # Levels 0 (lenient) to 4 (tough); 2 is the 2024 practice.
-doc = "How tough sentences are. The scale runs from lenient to tough, with the 2024 practice in the middle. Each step up holds about 8% more prisoners within two years, at about £52,000 a year each, and keeps a little more crime off the streets."
+doc = "How tough sentences are. The scale runs from lenient to tough, with the 2017 practice in the middle. Each step up holds about 8% more prisoners within two years, at about £52,000 a year each, and keeps a little more crime off the streets."
 
 [lever.cannabis_law]
 label = "Cannabis law"
@@ -61,7 +61,7 @@ range = [0, 2]
 leaning = "left"
 capital_weight = 0.6
 # Levels: 0 illegal, 1 decriminalised, 2 legal and taxed.
-doc = "How the law treats cannabis: illegal, as in 2024; decriminalised for personal use; or legal, sold under licence and taxed. Legal sale raises about £1bn a year and takes some trade from criminal markets; older voters dislike it."
+doc = "How the law treats cannabis: illegal, as in 2017; decriminalised for personal use; or legal, sold under licence and taxed. Legal sale raises about £1bn a year and takes some trade from criminal markets; older voters dislike it."
 
 [param.prison_population_2024]
 doc = "Prisoners in England and Wales in mid-2017, about 86,000 (Ministry of Justice, Offender management statistics quarterly)"
@@ -192,7 +192,7 @@ default = 1.0
 range = [0.5, 2.0]
 leaning = "left"
 capital_weight = 0.6
-doc = "Duty on beer, wine, cider and spirits, as a multiple of the 2024 rates. It raised £12.6bn in 2023-24. A higher duty raises prices and receipts, and cuts drinking, alcohol deaths and some crime; drinkers dislike it."
+doc = "Duty on beer, wine, cider and spirits, as a multiple of the 2017 rates. It raised £11.4bn in 2017-18. A higher duty raises prices and receipts, and cuts drinking, alcohol deaths and some crime; drinkers dislike it."
 
 [lever.tobacco_duty]
 label = "Tobacco duty"
@@ -203,7 +203,7 @@ default = 1.0
 range = [0.5, 2.0]
 leaning = "left"
 capital_weight = 0.4
-doc = "Duty on cigarettes and tobacco, as a multiple of the 2024 rates. It raised £7.9bn in 2024-25. A higher duty cuts smoking, but pushes sales abroad and underground, so receipts rise little; smokers dislike it."
+doc = "Duty on cigarettes and tobacco, as a multiple of the 2017 rates. It raised £8.8bn in 2017-18. A higher duty cuts smoking, but pushes sales abroad and underground, so receipts rise little; smokers dislike it."
 
 [lever.sugar_levy]
 label = "Soft drinks levy"
@@ -214,7 +214,7 @@ default = 1.0
 range = [0.0, 3.0]
 leaning = "left"
 capital_weight = 0.2
-doc = "The levy on sugary soft drinks, as a multiple of the 2024 rates. It raised £338m in 2023-24. A higher levy speeds the cut in sugar, a small gain to health."
+doc = "The levy on sugary soft drinks, as a multiple of the rates set in 2017. It raised £240m in its first year. A higher levy speeds the cut in sugar, a small gain to health."
 
 [lever.prescription_charge]
 label = "Prescription charge"
@@ -230,10 +230,10 @@ doc = "What a prescription item costs in England, where nine in ten are free: £
 # ---- alcohol
 
 [param.alcohol_duty_2024]
-doc = "Alcohol duty receipts in 2023-24, a month: £12.6bn a year (HMRC, Alcohol Bulletin)"
+doc = "Alcohol duty receipts in 2017-18, a month: £11,440m a year (HMRC, tax and NIC receipts)"
 type = "money"
 unit = "GBP/month"
-value = 1050000000
+value = 953333333.33
 
 [param.alcohol_duty_price_share]
 doc = "The share of the price of a drink that is duty, so how much prices rise when duty doubles (a judgement, about a quarter across on- and off-trade drinks)"
@@ -274,7 +274,7 @@ phase = "accounts"
 expr = "max(1.0 + alcohol_price_elasticity * alcohol_duty_price_share * (alcohol_duty - 1.0), 0.2) * (1.0 - drinking_age_alcohol * (drinking_age - 18))"
 
 [state.alcohol_use]
-label = "Alcohol drunk, against 2024"
+label = "Alcohol drunk, against the start"
 type = "real"
 unit = "1"
 plain = true
@@ -283,7 +283,7 @@ initial = 1.0
 next = "alcohol_use + (alcohol_use_target - alcohol_use) / 3.0"
 
 [state.alcohol_harm]
-label = "Alcohol harm, against 2024"
+label = "Alcohol harm, against the start"
 doc = "Alcohol deaths and illness against 2024's, following alcohol drunk over about two years"
 type = "real"
 unit = "1"
@@ -301,7 +301,7 @@ phase = "accounts"
 expr = "alcohol_deaths_2024 * alcohol_harm"
 
 [var.alcohol_duty_change]
-label = "Alcohol duty: change from 2024 rates"
+label = "Alcohol duty: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -310,10 +310,10 @@ expr = "round(alcohol_duty_2024 * trend_index * (alcohol_duty * alcohol_use - 1.
 # ---- tobacco
 
 [param.tobacco_duty_2024]
-doc = "Tobacco duty receipts in 2024-25, a month: £7,926m a year (HMRC, Tobacco Bulletin)"
+doc = "Tobacco duty receipts in 2017-18, a month: £8,827m a year (HMRC, tax and NIC receipts)"
 type = "money"
 unit = "GBP/month"
-value = 660500000
+value = 735583333.33
 
 [param.tobacco_duty_price_share]
 doc = "How much the price of a packet rises when duty doubles: duty and the VAT on it are about seven tenths of the price (a judgement from the 2024 rates)"
@@ -340,7 +340,7 @@ unit = "1"
 value = 0.151
 
 [state.tobacco_sales]
-label = "Duty-paid tobacco sold, against 2024"
+label = "Duty-paid tobacco sold, against the start"
 type = "real"
 unit = "1"
 plain = true
@@ -358,7 +358,7 @@ initial = 0.151
 next = "smoking_prevalence + (smoking_2024 * max(1.0 + smoking_price_elasticity * tobacco_duty_price_share * (tobacco_duty - 1.0), 0.2) - smoking_prevalence) / 24.0"
 
 [var.tobacco_duty_change]
-label = "Tobacco duty: change from 2024 rates"
+label = "Tobacco duty: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -367,13 +367,13 @@ expr = "round(tobacco_duty_2024 * trend_index * (tobacco_duty * tobacco_sales - 
 # ---- soft drinks and prescriptions
 
 [param.sugar_levy_2024]
-doc = "Soft Drinks Industry Levy receipts in 2023-24, a month: £338m a year (HMRC)"
+doc = "Soft Drinks Industry Levy receipts in 2018-19, its first year, a month: £240m a year (HMRC, tax and NIC receipts)"
 type = "money"
 unit = "GBP/month"
-value = 28166666.67
+value = 20000000.0
 
 [state.sugar_levy_volume]
-label = "Levied soft drinks, against 2024"
+label = "Levied soft drinks, against the start"
 doc = "Drinks paying the levy: makers cut sugar below its thresholds when it rises (a judgement, half as much again as the levy's proportional rise)"
 type = "real"
 unit = "1"
@@ -383,7 +383,7 @@ initial = 1.0
 next = "sugar_levy_volume + (max(1.0 - 0.5 * (sugar_levy - 1.0), 0.2) - sugar_levy_volume) / 12.0"
 
 [var.sugar_levy_change]
-label = "Soft drinks levy: change from 2024 rates"
+label = "Soft drinks levy: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -410,7 +410,7 @@ phase = "labour"
 expr = "max(1.0 - 0.1 * (prescription_charge / prescription_charge_2024 - 1.0), 0.2)"
 
 [var.prescription_charge_change]
-label = "Prescription charges: change from 2024"
+label = "Prescription charges: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -489,7 +489,7 @@ capital_weight = 1.2
 doc = "Duty on petrol and diesel, in pence a litre: 57.95 since 2011, raising about £28bn in 2017-18. A higher duty raises receipts, prices and motoring costs, and cuts driving and emissions; motorists dislike it."
 
 [lever.ev_grant]
-label = "Electric car grant"
+label = "Extra electric car grant"
 group = "Transport"
 type = "money"
 unit = "GBP/car"
@@ -497,7 +497,7 @@ default = 0
 range = [0, 6000]
 leaning = "left"
 capital_weight = 0.5
-doc = "A grant towards each new battery-electric car, in pounds: none in 2024 (the plug-in car grant ended in 2022). It raises the electric share of new cars, and cuts emissions and fuel duty, at a cost of the grant for every electric car sold."
+doc = "A grant for each new battery-electric car on top of the £4,500 plug-in car grant, in pounds: none in 2017. It raises the electric share of new cars, and cuts emissions and fuel duty, at a cost of the grant for every electric car sold."
 
 [lever.bus_fare_cap]
 label = "Bus fare cap"
@@ -523,10 +523,10 @@ unit = "GBP/litre"
 value = 1.0
 
 [param.fuel_litres]
-doc = "Petrol and diesel paying duty a month: £24.4bn a year in 2024-25 (OBR) over 52.95 pence a litre, about 46bn litres a year"
+doc = "Petrol and diesel paying duty a month: £27.9bn a year in 2017-18 (HMRC) over 57.95 pence a litre, about 48bn litres a year"
 type = "real"
 unit = "litre/month"
-value = 3840000000.0
+value = 4008800000.0
 
 [param.pump_price_2024]
 doc = "The average price of a litre at the pump in 2017, in pence (a judgement, about £1.20)"
@@ -541,7 +541,7 @@ unit = "1"
 value = -0.4
 
 [state.fuel_volume]
-label = "Fuel bought, against 2024"
+label = "Fuel bought, against the start"
 doc = "Petrol and diesel bought against 2024, as the pump price follows fuel duty (with VAT on the duty), over about a year"
 type = "real"
 unit = "1"
@@ -551,7 +551,7 @@ initial = 1.0
 next = "fuel_volume + (max(1.0 + fuel_price_elasticity * 1.2 * (fuel_duty - fuel_duty_2024) / pump_price_2024, 0.2) - fuel_volume) / 12.0"
 
 [var.fuel_duty_change]
-label = "Fuel duty: change from 2024"
+label = "Fuel duty: change from the start"
 doc = "Duty at the rate set on the fuel now bought, less 2024's rate on 2024's fuel: a higher rate, less driving and more electric cars all count"
 type = "money"
 unit = "GBP/month"
@@ -622,10 +622,10 @@ unit = "litre/GBP"
 value = 0.0005
 
 [param.new_cars_month]
-doc = "New cars registered a month, UK, 2024: 2.0 million a year (DfT)"
+doc = "New cars registered a month, UK, 2017: 2.54 million a year (DfT)"
 type = "real"
 unit = "car/month"
-value = 166666.66666666666
+value = 211666.66666666666
 
 [param.new_car_share_of_fleet]
 doc = "New cars a month as a share of the cars on the road, about 34 million (an estimate from DfT's licensing statistics)"
@@ -634,12 +634,12 @@ unit = "1"
 value = 0.0049
 
 [var.ev_year]
-doc = "The year, with months as fractions: 2025 in the first month"
+doc = "The year, with months as fractions: May 2017 in the first month"
 type = "real"
 unit = "1"
 plain = true
 phase = "labour"
-expr = "2025.0 + months_elapsed / 12.0"
+expr = "2017.375 + months_elapsed / 12.0"
 
 [var.ev_share_path]
 label = "Electric share of new cars, on the path to the ban"
@@ -647,14 +647,14 @@ doc = "Rising from 2024's share in the first month to 80% in the year of the ban
 type = "real"
 unit = "1"
 phase = "labour"
-expr = "select(ev_year < 1.0 * petrol_ban_year, curve((ev_year - 2025.0) / (petrol_ban_year - 2025.0), ev_path_shape), min(ev_share_at_ban + (1.0 - ev_share_at_ban) * (ev_year - petrol_ban_year) / 5.0, 1.0))"
+expr = "select(ev_year < 1.0 * petrol_ban_year, curve((ev_year - 2017.375) / (petrol_ban_year - 2017.375), ev_path_shape), min(ev_share_at_ban + (1.0 - ev_share_at_ban) * (ev_year - petrol_ban_year) / 5.0, 1.0))"
 
 [var.ev_share_path_2024]
 doc = "The same path with the ban in its year at the start"
 type = "real"
 unit = "1"
 phase = "labour"
-expr = "select(ev_year < 1.0 * petrol_ban_2024, curve((ev_year - 2025.0) / (petrol_ban_2024 - 2025.0), ev_path_shape), min(ev_share_at_ban + (1.0 - ev_share_at_ban) * (ev_year - petrol_ban_2024) / 5.0, 1.0))"
+expr = "select(ev_year < 1.0 * petrol_ban_2024, curve((ev_year - 2017.375) / (petrol_ban_2024 - 2017.375), ev_path_shape), min(ev_share_at_ban + (1.0 - ev_share_at_ban) * (ev_year - petrol_ban_2024) / 5.0, 1.0))"
 
 [state.ev_policy_extra]
 doc = "Points of electric share of new cars from the grant and fuel duty, following them over about six months"
@@ -666,7 +666,7 @@ next = "ev_policy_extra + (curve(ev_grant / ev_grant_reference, ev_grant_effect)
 
 [var.ev_share]
 label = "Electric share of new cars"
-doc = "Battery-electric cars among new cars: 19.1% in 2024. Rises toward the ban on petrol and diesel cars, faster with a grant or dearer fuel"
+doc = "Battery-electric cars among new cars: about 0.5% in 2017. Rises toward the ban on petrol and diesel cars, faster with a grant or dearer fuel"
 type = "real"
 unit = "1"
 phase = "labour"
@@ -716,7 +716,7 @@ unit = "journey/month"
 value = 31250000.0
 
 [var.bus_fare_cost_change]
-label = "Bus fare cap: cost against 2024"
+label = "Bus fare cap: cost against the start"
 doc = "Support to bus companies for fares the cap holds below the uncapped fare, against the £2 cap"
 type = "money"
 unit = "GBP/month"
@@ -734,7 +734,7 @@ default = 0
 range = [0, 400000000]
 leaning = "left"
 capital_weight = 0.5
-doc = "Public money to insulate homes, beyond the schemes of 2024, in 2024 prices: none at the start. About £5,000 treats a home, cutting its heating, its bills and its emissions permanently."
+doc = "Public money to insulate homes, beyond the schemes of 2017, in 2017 prices: none at the start. About £5,000 treats a home, cutting its heating, its bills and its emissions permanently."
 
 [param.insulation_cost_per_home]
 doc = "Public money to insulate a home (a judgement across loft, cavity and solid wall insulation)"
@@ -813,7 +813,7 @@ default = 9250
 range = [0, 15000]
 leaning = "right"
 capital_weight = 1.0
-doc = "The most English universities may charge a home student a year: £9,250 in 2024, paid with student loans. A higher cap gives universities more, at a public cost for the loans never repaid, and puts some students off; the young dislike it."
+doc = "The most English universities may charge a home student a year: £9,250 in 2017-18, paid with student loans. A higher cap gives universities more, at a public cost for the loans never repaid, and puts some students off; the young dislike it."
 
 [lever.free_school_meals]
 label = "Free school meals"
@@ -825,7 +825,7 @@ range = [0, 2]
 leaning = "left"
 capital_weight = 0.5
 # Levels: 0 the poorest families, 1 all on Universal Credit, 2 all pupils.
-doc = "Who gets free school meals in England: the poorest families, as in 2024 (about a quarter of pupils), all families on Universal Credit, or all pupils. Wider meals cost more and lift attainment a little; parents welcome them."
+doc = "Who gets free school meals in England: the poorest families, as in 2017 (with every infant pupil), all families on Universal Credit, or all pupils. Wider meals cost more and lift attainment a little; parents welcome them."
 
 [param.tuition_fee_2024]
 doc = "The tuition fee cap in England for 2024-25"
@@ -860,7 +860,7 @@ phase = "labour"
 expr = "fee_paying_students * max(1.0 - 0.1 * (tuition_fee_cap / tuition_fee_2024 - 1.0), 0.5)"
 
 [var.tuition_cost_change]
-label = "Tuition fees: public cost against 2024"
+label = "Tuition fees: public cost against the start"
 doc = "The share of fee loans never repaid, on fees above or below 2024's"
 type = "money"
 unit = "GBP/month"
@@ -925,7 +925,7 @@ range = [0, 4]
 leaning = "right"
 capital_weight = 1.0
 # Levels 0 (very restrictive) to 4 (very liberal); 2 is the 2024 rules.
-doc = "How readily new homes get permission. It runs from very restrictive to very liberal, with 2024 in the middle. Each step toward liberal builds about 7.5% more homes within two years and more construction; home owners resist it, renters welcome it."
+doc = "How readily new homes get permission. It runs from very restrictive to very liberal, with 2017 in the middle. Each step toward liberal builds about 7.5% more homes within two years and more construction; home owners resist it, renters welcome it."
 
 [lever.social_housing]
 label = "Social housing programme"
@@ -936,7 +936,7 @@ default = 0
 range = [0, 500000000]
 leaning = "left"
 capital_weight = 0.6
-doc = "Public money for new social homes, beyond the programmes of 2024, in 2024 prices: none at the start. About £150,000 builds a home, finished about two years on."
+doc = "Public money for new social homes, beyond the programmes of 2017, in 2017 prices: none at the start. About £150,000 builds a home, finished about two years on."
 
 [lever.rent_controls]
 label = "Rent controls"
@@ -948,7 +948,7 @@ range = [0, 2]
 leaning = "left"
 capital_weight = 0.6
 # Levels: 0 none, 1 capped rises, 2 strict.
-doc = "Limits on private rents: none, as in England in 2024, rises capped each year, or strict limits. Renters welcome them; landlords build and let fewer homes."
+doc = "Limits on private rents: none, as in England in 2017, rises capped each year, or strict limits. Renters welcome them; landlords build and let fewer homes."
 
 [param.homes_built_2024]
 doc = "Net additional dwellings in England, 2016-17 (Department for Communities and Local Government, Housing supply: net additional dwellings)"
@@ -1008,12 +1008,12 @@ label = "Winter Fuel Payment"
 group = "Welfare"
 type = "int"
 unit = "1"
-default = 1
+default = 2
 range = [0, 2]
 leaning = "left"
 capital_weight = 1.0
 # Levels: 0 none, 1 Pension Credit only, 2 every pensioner.
-doc = "A payment of £200 or £300 to pensioners each winter: to none, only to those on Pension Credit (from the winter of 2024), or to every pensioner, which costs about £1.4bn a year more. Pensioners care about it a great deal."
+doc = "A payment of £200 or £300 to pensioners each winter: to none, only to those on Pension Credit, or to every pensioner, as in 2017. Paying only those on Pension Credit saves about £1.4bn a year. Pensioners care about it a great deal."
 
 [param.winter_fuel_universal]
 doc = "What paying every pensioner costs more than the means test, a month: about £1.4bn a year (as reported when the means test was brought in)"
@@ -1028,11 +1028,11 @@ unit = "GBP/month"
 value = 33333333.33
 
 [var.winter_fuel_change]
-label = "Winter Fuel Payment: cost against 2024"
+label = "Winter Fuel Payment: cost against the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(select(winter_fuel_payment == 2, winter_fuel_universal, select(winter_fuel_payment == 0, 0 - winter_fuel_means_tested, 0)) * trend_index)"
+expr = "round(select(winter_fuel_payment == 2, 0, select(winter_fuel_payment == 1, 0 - winter_fuel_universal, 0 - winter_fuel_universal - winter_fuel_means_tested)) * trend_index)"
 
 # ================================================================= foreign and trade
 
@@ -1125,7 +1125,7 @@ phase = "income"
 expr = "net_wealth_tax_receipts"
 
 [var.policy_duties]
-label = "Duties and levies: change from 2024 rates"
+label = "Duties and levies: change from the start"
 doc = "Fuel, alcohol and tobacco duty, the soft drinks levy and a cannabis tax against 2024's; paid with the taxes on production, and passed on to shop prices"
 type = "money"
 unit = "GBP/month"
@@ -1133,7 +1133,7 @@ phase = "labour"
 expr = "fuel_duty_change + alcohol_duty_change + tobacco_duty_change + sugar_levy_change + cannabis_tax_receipts"
 
 [var.policy_charges]
-label = "Charges: change from 2024"
+label = "Charges: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -1334,7 +1334,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "0.09 * group_member[group: pensioner] * (winter_fuel_payment - 1)"
+expr = "0.09 * group_member[group: pensioner] * (winter_fuel_payment - 2)"
 
 [var.standing_visa_threshold]
 doc = "For each £10,000 above £38,700: pensioners +0.01, the young -0.01, the self-employed -0.005"
@@ -1371,7 +1371,7 @@ default = 0.0
 range = [0.0, 0.03]
 leaning = "left"
 capital_weight = 1.0
-doc = "A yearly tax on households' savings above a high threshold, as a share of them: none in 2024. The richest pay it; some is avoided."
+doc = "A yearly tax on households' savings above a high threshold, as a share of them: none in 2017. The richest pay it; some is avoided."
 
 [param.net_wealth_tax_share]
 doc = "The share of households' deposits held above the threshold, after avoidance (a judgement after the mod's 0.4 and the Wealth Tax Commission's finding that a third of a base is lost to avoidance at a low threshold)"
@@ -1395,7 +1395,7 @@ default = 0
 range = [0, 250000000]
 leaning = "left"
 capital_weight = 0.6
-doc = "Payments to farmers beyond the schemes of 2024, in 2024 prices: none at the start. Most of it reaches farm incomes."
+doc = "Payments to farmers beyond the EU's schemes of 2017, in 2017 prices: none at the start. Most of it reaches farm incomes."
 
 [var.farm_support_cost]
 type = "money"
@@ -1413,7 +1413,7 @@ range = [0, 2]
 leaning = "left"
 capital_weight = 0.6
 # Levels: 0 as planned, 1 every operator now, 2 trains, track and freight.
-doc = "How much of the railways the state owns: passenger operators taken over as their contracts end, as planned in 2024; every operator now, with fares cut; or trains, track and freight bought outright."
+doc = "How much of the railways the state owns: passenger services let to private firms, as in 2017; every operator taken over now, with fares cut; or trains, track and freight bought outright."
 
 [var.rail_ownership_cost]
 doc = "A level of public ownership a year: £0.5bn more in running subsidies and fares cut; the second also £2bn a year buying trains and freight (judgements)"
@@ -1437,7 +1437,7 @@ default = 0.0
 range = [0.0, 20.0]
 leaning = "left"
 capital_weight = 0.5
-doc = "A charge on each car trip into the centre of every large city. London's own charge stays as it is. None beyond London in 2024. Traffic, congestion and pollution fall."
+doc = "A charge on each car trip into the centre of every large city. London's own charge stays as it is. None beyond London in 2017. Traffic, congestion and pollution fall."
 
 [param.congestion_trips]
 doc = "Car trips into the centres of the large cities outside London a month, before the charge: about 2 million a working day (a judgement)"
@@ -1474,7 +1474,7 @@ default = 0
 range = [0, 500000000]
 leaning = "left"
 capital_weight = 0.6
-doc = "Grants for business research and development beyond 2024's, in 2024 prices: none at the start. Firms add some of their own."
+doc = "Grants for business research and development beyond 2017's, in 2017 prices: none at the start. Firms add some of their own."
 
 [var.rd_grants_cost]
 type = "money"
@@ -1491,7 +1491,7 @@ default = 0
 range = [0, 300000000]
 leaning = "left"
 capital_weight = 0.6
-doc = "Support for new onshore wind farms beyond 2024's, in 2024 prices: none at the start. Cheaper power in a few years; turbines in the countryside."
+doc = "Support for new onshore wind farms beyond 2017's, in 2017 prices: none at the start. Cheaper power in a few years; turbines in the countryside."
 
 [var.onshore_wind_cost]
 type = "money"
@@ -1519,7 +1519,7 @@ range = [0, 2]
 leaning = "left"
 capital_weight = 0.6
 # Levels: 0 as planned, 1 30 hours for all, 2 full days for all under fives.
-doc = "Who gets free childcare, and how much: working parents, as planned in 2024; 30 hours a week for every child from nine months to school; or full days for every child under five. More parents work."
+doc = "Who gets free childcare, and how much: 15 hours a week at three and four, and 30 for working parents from September 2017; 30 hours a week for every child from nine months to school; or full days for every child under five. More parents work."
 
 [var.childcare_cost]
 doc = "£3bn a year a level (a judgement after the IFS's costings of universal provision)"
@@ -1557,7 +1557,7 @@ default = 0
 range = [0, 600]
 leaning = "left"
 capital_weight = 0.6
-doc = "A discount on every household's energy bills, in 2024 pounds a year: none in 2024."
+doc = "A discount on every household's energy bills, in 2017 pounds a year: none in 2017."
 
 [var.energy_bill_help_cost]
 type = "money"
@@ -1581,7 +1581,7 @@ range = [0, 1]
 leaning = "right"
 capital_weight = 0.5
 # Levels: 0 none, 1 for every adult.
-doc = "A national identity card for every adult: none in 2024. About £1bn a year; a little less crime and illegal working."
+doc = "A national identity card for every adult: none in 2017. About £1bn a year; a little less crime and illegal working."
 
 [var.identity_cards_cost]
 doc = "About £1bn a year (a judgement after the 2006 scheme's estimate of £5.4bn over ten years, in today's prices)"
@@ -1600,7 +1600,7 @@ range = [0, 2]
 leaning = "right"
 capital_weight = 0.6
 # Levels: 0 none, 1 minimum service levels, 2 strikes banned there.
-doc = "How far strikes in health, transport and schools are limited: not at all, as after 2024; by minimum service levels; or banned."
+doc = "How far strikes in health, transport and schools are limited: not at all, as in 2017; by minimum service levels; or banned."
 
 [lever.trade_union_law]
 label = "Trade union law"
@@ -1612,7 +1612,7 @@ range = [0, 2]
 leaning = "right"
 capital_weight = 0.6
 # Levels: 0 stronger, 1 as in 2024, 2 tighter ballots and notice.
-doc = "Unions' rights to organise and strike: made stronger, left as in 2024, or limited by tighter ballots and notice."
+doc = "Unions' rights to organise and strike: made stronger, left as the Trade Union Act 2016 set them, or limited by tighter ballots and notice."
 
 [lever.public_pay_settlement]
 label = "Public sector pay policy"
@@ -1623,7 +1623,7 @@ default = 0.0
 range = [-0.05, 0.05]
 leaning = "left"
 capital_weight = 2.0
-doc = "Public pay rises a year above (or below) what the plans allow: 0 is the plans. Each point is about £2.9bn a year more, and it lasts."
+doc = "Public pay rises a year above (or below) what the plans allow: 0 is the plans. Each point is about £1.8bn a year more, and it lasts. In 2017 awards were capped at 1%; the cap ended in 2018."
 
 [state.public_pay_level]
 label = "Public pay against the plans"
