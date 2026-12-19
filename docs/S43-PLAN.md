@@ -1665,3 +1665,13 @@ every term at 26 or fewer (was 28).
 - "Promise MPs a say" at the vote does nothing once promised at the final text, but still costs.
 - Reshuffle price by wing, the benefit freeze and the 1% pay cap, unemployment in 2019 (4.3%
   against 3.8%): not done.
+
+### Verified by the lead (2026-12-19)
+
+- The whole suite on the stage's tree: fmt and clippy clean, the Rust tests pass, 416 Python
+  tests pass (1 skipped), 15 goldens the same, 56 client checks pass.
+- The tour's pictures were read: the Commons vote sheet, the supply sheet and the Credits sheet
+  with the line on invented ministers.
+- Left for the next pass: Labour loses the 2022 election in nearly every careful term, and a
+  government that changes no policy falls to about 35% on either side.
+
