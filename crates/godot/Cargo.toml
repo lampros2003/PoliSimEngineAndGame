@@ -9,6 +9,11 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib"]
 
+# Stage S46: for the checks only. The engine panics in the third month (tools/build_web.py
+# --panic-probe): a shipped build never has it.
+[features]
+panic-probe = []
+
 [dependencies]
 polisim-core = { path = "../core" }
 godot = { version = "0.5.5", default-features = false, features = ["api-4-7"] }

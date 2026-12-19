@@ -86,6 +86,7 @@ run there with the same results as on the desktop. The game also shows its licen
   desktop under the same drawing takes about 2.5 s). Measure it on a real computer before
   release.
 - A panic in the engine ends the whole page on the web (on a desktop it ends one request).
+  Stage S46: the page then says so, with the month last saved and a Reload button.
 - Each new nightly of Rust can change the web flags. CI pins one; update the pin and the
   `RUSTFLAGS` in `tools/build_web.py` together.
 - Godot's editor reports parse errors while it exports if it cannot load the desktop library
@@ -95,7 +96,8 @@ run there with the same results as on the desktop. The game also shows its licen
   tried. Safari was not tried.
 - The download is large for a web page because Godot with extension support is 43 MB.
 - The game has no way to show the player that their browser blocks storage (private windows):
-  saves then last only until the page closes.
+  saves then last only until the page closes. Stage S46: where storage is off, blocked or full,
+  the strip now says so after a save.
 
 ## Putting it on itch.io (for the owner)
 
@@ -115,6 +117,12 @@ run there with the same results as on the desktop. The game also shows its licen
 8. Save, then View page. Press the play button and wait for the start screen.
 9. If the page says the browser lacks SharedArrayBuffer or cross-origin isolation, the tick in
    step 6 is missing.
+10. (Stage S46.) Try it in two tabs: the second says "PoliSim is open in another tab" and
+    starts when the first is closed. This is meant: the tabs share one store of saves.
+11. (Stage S46.) A later download for Windows or Linux goes on the same itch.io page: upload
+    `PoliSim-windows` or `PoliSim-linux` (the CI artifacts, or a zip from
+    `tools/build_desktop.py`) as more files, and tick Windows or Linux beside each. They are
+    not played in the browser.
 
 The store page should carry the disclaimer of `docs/LICENCES.md` (to do 7) and the icon's
 credit (to do 8).

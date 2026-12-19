@@ -15,9 +15,11 @@ It writes dist/web/ (index.html at the top) and dist/PoliSim-web.zip. It needs:
 
 Steps: the engine library as WebAssembly (with threads), a copy of the game project with that
 library and an archive of the files the two UK games read (client/scripts/web_files.gd writes
-them out in the browser), Godot's web export, then the zip. Options: --jobs for cargo,
---toolchain for a given nightly (as nightly-2026-12-19), --out for another folder,
---skip-engine to reuse the last library built.
+them out in the browser; tools/release_files.py lists them), Godot's web export with the page
+in client/web/shell.html, then the zip. Options: --jobs for cargo, --toolchain for a given
+nightly (as nightly-2026-12-19), --out for another folder, --skip-engine to reuse the last
+library built, --panic-probe for a build whose engine panics in its third month (for the
+checks only; built apart, in target/panic-probe).
 
 The game needs cross-origin isolation (it uses threads, and the engine library is loaded as an
 extension): serve it with "Cross-Origin-Opener-Policy: same-origin" and
@@ -28,21 +30,19 @@ docs/S45-PLAN.md has the upload steps.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import os
 import shutil
 import subprocess
 import sys
-import urllib.request
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-VERSION = "4.7.2-stable"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_files  # noqa: E402  (stage S46: the files and templates every build shares)
+
+ROOT = release_files.ROOT
 EMSCRIPTEN = "4.0.20"
 TARGET = "wasm32-unknown-emscripten"
-TEMPLATES = Path.home() / ".local" / "share" / "godot" / "export_templates" / VERSION.replace("-", ".")
-RELEASES = f"https://github.com/godotengine/godot/releases/download/{VERSION}"
 
 # The flags of the godot-rust book's page on exporting to the web, with threads. Panics abort:
 # the web templates are built without exceptions, so the library must not need them.
@@ -55,12 +55,6 @@ RUSTFLAGS = " ".join([
     "-Z default-visibility=hidden",
     "-Z link-native-libraries=no",
 ])
-
-# What a player's game reads: the two UK models (with their scenarios, cabinets, parties and
-# events) and the notices. Notes, goldens, the hindcast and test scenarios stay out.
-MODELS = ("models/uk", "models/uk2017")
-LEFT_OUT_DIRS = {"golden", "hindcast"}
-LEFT_OUT_SCENARIOS = {"dog_licence.toml", "wealth_tax.toml"}  # they load test mods
 
 # The export. Threads: each is a web worker from a pool made when the page loads. Godot keeps
 # four for itself; the engine's own run to eight at once (the game, the effects table and its two
@@ -94,7 +88,7 @@ threads/godot_pool_size=4
 vram_texture_compression/for_desktop=true
 vram_texture_compression/for_mobile=false
 html/export_icon=true
-html/custom_html_shell=""
+html/custom_html_shell="res://web/shell.html"
 html/head_include=""
 html/canvas_resize_policy=2
 html/focus_canvas_on_start=true
@@ -108,7 +102,7 @@ def run(command: list[str], **kw) -> None:
     subprocess.run(command, check=True, **kw)
 
 
-def build_engine(jobs: int, toolchain: str) -> Path:
+def build_engine(jobs: int, toolchain: str, probe: bool = False) -> Path:
     emcc = shutil.which("emcc")
     if emcc is None:
         sys.exit("emcc not found: activate Emscripten %s (see the top of this file)" % EMSCRIPTEN)
@@ -116,36 +110,15 @@ def build_engine(jobs: int, toolchain: str) -> Path:
     if f" {EMSCRIPTEN} " not in version + " ":
         sys.exit(f"Emscripten {EMSCRIPTEN} is needed (Godot 4.7's web templates); found: {version}")
     env = dict(os.environ, RUSTFLAGS=RUSTFLAGS)
-    run(["cargo", f"+{toolchain}", "build", "--release", "-p", "polisim-godot", f"-j{jobs}",
-         "-Zbuild-std=std,panic_abort", "--target", TARGET], cwd=ROOT, env=env)
-    return ROOT / "target" / TARGET / "release" / "polisim_godot.wasm"
-
-
-def get_templates() -> None:
-    wanted = ["web_dlink_release.zip", "web_dlink_debug.zip"]
-    if all((TEMPLATES / name).exists() for name in wanted):
-        return
-    archive_name = f"Godot_v{VERSION}_export_templates.tpz"
-    print(f"downloading {archive_name} (about 1.3 GB)", flush=True)
-    with urllib.request.urlopen(f"{RELEASES}/SHA512-SUMS.txt", timeout=300) as response:
-        sums = response.read().decode()
-    expected = next(line.split()[0] for line in sums.splitlines() if line.endswith(" " + archive_name))
-    TEMPLATES.mkdir(parents=True, exist_ok=True)
-    archive = TEMPLATES / (archive_name + ".part")
-    digest = hashlib.sha512()
-    with urllib.request.urlopen(f"{RELEASES}/{archive_name}", timeout=600) as response, archive.open("wb") as out:
-        while chunk := response.read(1 << 20):
-            digest.update(chunk)
-            out.write(chunk)
-    if digest.hexdigest() != expected:
-        archive.unlink()
-        sys.exit(f"{archive_name}: checksum does not match the release's SHA512-SUMS.txt")
-    with zipfile.ZipFile(archive) as z:
-        for name in z.namelist():
-            base = name.rsplit("/", 1)[-1]
-            if name.startswith("templates/") and (base.startswith("web_dlink") or base == "version.txt"):
-                (TEMPLATES / base).write_bytes(z.read(name))
-    archive.unlink()
+    command = ["cargo", f"+{toolchain}", "build", "--release", "-p", "polisim-godot", f"-j{jobs}",
+               "-Zbuild-std=std,panic_abort", "--target", TARGET]
+    target = ROOT / "target"
+    if probe:
+        # Stage S46: built apart, so the library of a release is never the probe's.
+        target = target / "panic-probe"
+        command += ["--features", "panic-probe", "--target-dir", str(target)]
+    run(command, cwd=ROOT, env=env)
+    return target / TARGET / "release" / "polisim_godot.wasm"
 
 
 def game_files(to: Path) -> int:
@@ -153,16 +126,7 @@ def game_files(to: Path) -> int:
     give the same archive."""
     count = 0
     with zipfile.ZipFile(to, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        files = [ROOT / "THIRD-PARTY-NOTICES.md"]
-        for model in MODELS:
-            for path in sorted((ROOT / model).rglob("*")):
-                parts = set(path.relative_to(ROOT / model).parts)
-                if not path.is_file() or path.suffix == ".md" or parts & LEFT_OUT_DIRS:
-                    continue
-                if path.parent.name == "scenarios" and path.name in LEFT_OUT_SCENARIOS:
-                    continue
-                files.append(path)
-        for path in files:
+        for path in release_files.game_files():
             info = zipfile.ZipInfo(path.relative_to(ROOT).as_posix(), date_time=(2025, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, path.read_bytes())
@@ -207,13 +171,14 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--toolchain", default="nightly", help="the nightly Rust to build with (CI pins one)")
     parser.add_argument("--skip-engine", action="store_true", help="use the library built last time")
+    parser.add_argument("--panic-probe", action="store_true", help="an engine that panics in its third month (checks only)")
     args = parser.parse_args()
-    library = ROOT / "target" / TARGET / "release" / "polisim_godot.wasm"
+    library = ROOT / "target" / (TARGET if not args.panic_probe else f"panic-probe/{TARGET}") / "release" / "polisim_godot.wasm"
     if not args.skip_engine:
-        library = build_engine(args.jobs, args.toolchain)
+        library = build_engine(args.jobs, args.toolchain, args.panic_probe)
     if not library.exists():
         sys.exit(f"{library} not found")
-    get_templates()
+    release_files.get_templates(release_files.WEB_TEMPLATES)
     out = args.out.resolve()
     project = out / "web-project"
     web = out / "web"
