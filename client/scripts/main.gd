@@ -2242,7 +2242,7 @@ func _show_answer(name: String, answer: int, when: String) -> void:
 		if str(d["name"]) != name:
 			continue
 		var options: Array = d.get("options", [])
-		_show_dialog(str(d.get("label", name)), "", _question_plate(name, "blue"), question_width())
+		_show_dialog(str(d.get("label", name)), "", _question_plate(name, "blue"), question_width(name))
 		# Stage S31: no caption over the question; its title says what it is.
 		if str(d.get("doc", "")) != "":
 			_dialog.add_text(str(d["doc"]) + ".")
@@ -4507,7 +4507,7 @@ func ask_dilemma() -> void:
 		dilemma_dialog.queue_free()
 	close_popup()
 	_dilemma_asked = name
-	var sheet := _new_sheet(str(d.get("label", name)), question_width())
+	var sheet := _new_sheet(str(d.get("label", name)), question_width(name))
 	sheet.name = "dilemma_dialog"
 	sheet.announce()  # stage S24: a question put is read out
 	dilemma_dialog = sheet
@@ -4588,8 +4588,44 @@ func _answer_months() -> int:
 ## Stage S28: a question's sheet is wider than the other dialogs (its answers' words stand beside
 ## their figures), as wide on the screen as it may be up to 1040 px; asked and answered, it is one
 ## sheet in two states, the same width (docs/DESIGN.md, rule 18).
-func question_width() -> float:
-	return clampf(get_viewport_rect().size.x - 2.0 * 160.0, 720.0, 1040.0)
+## Stage S43.6: a question with more than five columns of figures (the approval, the budget, the
+## capital and the model's stated ones) is a column wider for each more, up to 24 px from the
+## window's edges, so its answers' words keep their room.
+func question_width(name := "") -> float:
+	var screen := get_viewport_rect().size.x
+	var width := clampf(screen - 2.0 * 160.0, 720.0, 1040.0)
+	var more := maxi(FIXED_COLUMNS + _event_kinds(name).size() - 5, 0)
+	if more == 0:
+		return width
+	return maxf(width, minf(width + more * _column_width(), screen - 2.0 * 24.0))
+
+
+## Stage S43.6: the columns a question's sheet shows whatever it is (the approval, the budget and the
+## capital), and the least room its answers' words keep.
+const FIXED_COLUMNS := 3
+const WORDS_LEAST := 200.0
+
+
+## Stage S43.6: one column of figures on a question's sheet, with its gap.
+func _column_width() -> float:
+	return Palette.em(AnswerFigures.FIGURE_WIDTH) + AnswerFigures.GAP
+
+
+## Stage S43.6: the kinds of figure the model states for a question of models/uk/events. Where the
+## widest sheet has no room for them all, the economy's (ECONOMY_KINDS) give way, prices first.
+func _event_kinds(name: String) -> Array:
+	if not name.begins_with(EVENTS) or game == null:
+		return []
+	var kinds := EVENT_KINDS.filter(func(kind): return game.latest("%s_%s_1" % [name, kind]) != null)
+	var room := get_viewport_rect().size.x - 2.0 * 24.0 - 64.0 - WORDS_LEAST
+	var most := floori(room / _column_width()) - FIXED_COLUMNS
+	while kinds.size() > most and kinds.size() > 0 and ECONOMY_KINDS.has(kinds[-1]):
+		kinds.pop_back()
+	return kinds
+
+
+## Stage S43.6: the kinds that say what an answer does to the economy in the end.
+const ECONOMY_KINDS := ["gdp", "prices"]
 
 
 ## Stage S28: the question's plate, as high as Plate.height_for gives for the window (thinner in a
@@ -6371,9 +6407,7 @@ func _event_answers(name: String, count: int) -> Array:
 	var out := []
 	if not name.begins_with(EVENTS) or game == null:
 		return out
-	for kind in EVENT_KINDS:
-		if game.latest("%s_%s_1" % [name, kind]) == null:
-			continue
+	for kind in _event_kinds(name):  # stage S43.6: as many as the sheet has room for
 		var texts := PackedStringArray()
 		var d := []
 		for k in range(1, count + 1):
@@ -6388,10 +6422,12 @@ func _event_answers(name: String, count: int) -> Array:
 
 ## Stage S38: the questions of models/uk/events, and the kinds of figure the model states for them.
 const EVENTS := "events_"
-const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "exit", "remain", "barrier"]
+## Stage S43.6: "gdp" and "prices", what a Brexit answer leads to in the end against staying in.
+const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "exit", "remain", "barrier",
+	"gdp", "prices"]
 ## Which way is better for each kind of figure; "" for neither (Stage S43.3: exit day moving later
 ## and the chance Brexit is stopped are good to some and bad to others).
-const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low"}
+const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low"}
 
 
 ## Stage S38: one figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
@@ -6407,6 +6443,8 @@ static func _event_figure(kind: String, v: float) -> String:
 			return "%d%%" % roundi(v * 100.0)
 		"barrier":  # Stage S43.3: a level of barriers to trade, "7.5%"
 			return Format.percent(v, 1)
+		"gdp", "prices":  # Stage S43.6: a change against staying in, "−3.3%"
+			return Format.percent_change(v, 1)
 		"exit":  # Stage S43.3: how far an answer moves exit day
 			var months := roundi(v)
 			return Format.signed(months, 0) + (" month" if absi(months) == 1 else " months") if months != 0 else "0"
@@ -6421,7 +6459,7 @@ func _event_label(name: String, kind: String) -> String:
 			return "Party"
 		"bills":
 			return "Bills cost"
-		"chance", "election", "rebels", "majority", "exit", "remain", "barrier":
+		"chance", "election", "rebels", "majority", "exit", "remain", "barrier", "gdp", "prices":
 			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
 	if game.latest(name + "_loyalty2_1") == null:
 		return "Loyalty"

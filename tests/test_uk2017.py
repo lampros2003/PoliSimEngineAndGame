@@ -148,6 +148,16 @@ class BankRate(unittest.TestCase):
         for row in rows[:6]:
             self.assertGreater(row["bank_rate"], 0.0015, f"step {row['step']}")
 
+    def test_it_follows_history_with_no_change_of_policy(self):
+        # Stage S43.6: the Bank raised Bank Rate to 0.5% in November 2017 (step 4) and to 0.75% in
+        # August 2018 (step 13). With the pound's fall of 2016 still in prices and exports, the rule
+        # gives about the same; before, the path fell to its floor within two years.
+        rows = {row["step"]: row for row in run()}
+        bank = {step: row["bank_rate"] for step, row in rows.items()}
+        self.assertAlmostEqual(bank[4], 0.005, delta=0.0015)
+        self.assertAlmostEqual(bank[13], 0.0075, delta=0.0015)
+        self.assertTrue(all(0.002 < rate < 0.01 for rate in bank.values()), bank)
+
 
 class History(unittest.TestCase):
     """Thirty months with history's policy (from July 2017), against 2018 and 2019."""
@@ -159,6 +169,11 @@ class History(unittest.TestCase):
         for year, errors in result["errors"].items():
             for what, limit in hindcast.FROM_2017_BANDS.items():
                 self.assertLess(abs(errors[what]), limit, f"{year} {what}: {errors[what]:+.2f}")
+        # Stage S43.6: and Bank Rate, set by the model's own rule, near history's 0.5% in November
+        # 2017 and 0.75% in August 2018.
+        bank = {row["step"]: row["bank_rate"] for row in result["rows"]}
+        self.assertAlmostEqual(bank[4], 0.005, delta=0.0015)
+        self.assertAlmostEqual(bank[13], 0.0075, delta=0.0015)
 
 
 class Reproducibility(unittest.TestCase):

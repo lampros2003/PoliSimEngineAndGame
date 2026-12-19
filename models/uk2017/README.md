@@ -86,10 +86,36 @@ elements are `events_...` and the client states their figures as it does the 202
 - Dated questions, each with its stated figures: four rounds of talks (stage S43.4: the plan for the future is the aim), the vote, two turning
   points (after a lost vote; with exit day close and no vote held), the talks after exit, the end
   of the transition, the party conference, and eight questions of the years.
-- Leaving: the EU's trade barrier for the partner (`partner_barrier`) rises with the deal's
-  place, up to 10% with no deal, phased in over three years after the transition or one year
-  after no deal; net payments of £750m a month stop; EU net migration falls by 80,000 a year,
-  phased over two years.
+- Leaving (stage S43.6): barriers to trade with the EU (`events_barrier`) rise with the deal's
+  place, from 2.5% at the single market and customs union to 10% with no deal. They phase in
+  over three years after the transition, or one year after no deal. They cut exports to the EU
+  by 2.5 times the barrier and imports from it by 1.5 times. They raise import prices, and they
+  lower productivity by up to 10% at the far end (12% with no deal). They raise no revenue.
+- Uncertainty over Brexit (`events_uncertainty`, 0 to 1) rises as exit day nears without a
+  ratified deal, and with a harder aim and lost votes. It lowers business investment by up to
+  15%. A deal settles most of it; no deal keeps it high for years.
+- The pound (`sterling`, 1 in July 2017) falls with uncertainty, with a harder deal, and by a
+  further 6% with no deal. A quarter of its fall reaches consumer prices over about a year; it
+  also lifts exports. The pound moves prices and exports only: there is no exchange rate in the
+  trade block.
+- Net payments of £750m a month stop at exit, half of them kept at the close end of the line.
+  A deal pays the settlement, £200m a month for eight years (about £19bn). Free movement ends
+  with any deal past the line's 0 and with no deal; EU net migration then falls by 80,000 a
+  year, and the labour force with it.
+- What each ending does, fifteen years on, against staying in (`tests/test_brexit_economy.py`):
+
+  | Ending | GDP | Consumer prices | Business investment | Exports |
+  |---|---|---|---|---|
+  | Deal at 0 (single market and customs union) | −1.2% | +0.4% | −2.3% | −4.2% |
+  | Deal at 2 (a close partnership) | −3.6% | +1.6% | −7.2% | −10.3% |
+  | Deal at 3 (a free trade deal) | −4.4% | +2.0% | −9.1% | −13.3% |
+  | Deal at 4 | −5.2% | +2.3% | −11.0% | −16.2% |
+  | No deal | −6.3% | +5.1% | −14.8% | −16.8% |
+
+  No deal costs about 2% of GDP and £26bn to £41bn a year of borrowing in its first three years.
+  A deal costs little in its first years: the weaker pound lifts exports until the barriers come.
+  A Brexit question's sheet states each answer's "GDP in the end" and "Prices in the end" from
+  `brexit.ECONOMY`, which holds these figures.
 - The model's own questions wait while the talks are under way. The fuel protest and the energy
   price shock are off.
 
@@ -128,14 +154,13 @@ yet been checked against the publisher.
 
 ## Known weaknesses
 
-- Brexit's economics are a trade barrier, the EU payments and migration. There is no exchange
-  rate and no uncertainty on investment (stage S43.6).
-
-- Bank Rate drifts from 0.25% to its 0.1% floor over about 20 months. The rule's neutral rate
-  solves to about 0.1%, so any slack pushes it down. In fact Bank Rate rose to 0.5% in November
-  2017 and to 0.75% in August 2018.
-- Unemployment stays near 4.5% in the run with history's policy. In fact it fell to 4.1% in 2018
-  and 3.8% in 2019.
+- The pound moves consumer prices and exports only. There is no exchange rate in the trade block.
+- Stage S43.6: Bank Rate follows its rule from 0.25%. With the pound's fall of 2016 still in
+  prices (`sterling_wedge`, CPI reached 3.1% in November 2017) and in exports
+  (`sterling_export_lift`), it reaches 0.39% in November 2017 and 0.79% in August 2018 (in fact
+  0.5% and 0.75%). Before, it fell to its 0.1% floor within 20 months.
+- Unemployment is 4.5% in 2018 and 4.3% in 2019 in the run with history's policy (it was 4.5% in
+  both). In fact it fell to 4.1% and 3.8%.
 - The households carry 2024's mix of jobs, pay and wealth. Their income tax is 76% of the
   published total (80% for 2024); a fixed rate on other income makes up the rest. National
   Insurance is scaled by 0.92.

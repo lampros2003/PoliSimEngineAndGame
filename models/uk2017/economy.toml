@@ -178,7 +178,35 @@ label = "Exports"
 from = "rest_of_world"
 to = "firms"
 phase = "spending"
-expr = "round(sum(exports_by_partner, partner) * productivity / 100.0)"
+expr = "round(sum(exports_by_partner, partner) * productivity / 100.0 * (1.0 + sterling_export_lift))"
+
+# Stage S43.6: the pound and exports (tools/uk/years/2017.toml).
+[param.sterling_export_effect]
+doc = "How much exports rise for a fall in the pound, as a share of the fall, in time (a judgement: volumes and the sterling prices of exports both rise)"
+type = "real"
+unit = "1"
+value = 0.3
+
+[param.sterling_exports_to_come]
+doc = "What the pound's fall of 2016 still had to add to exports in mid-2017: about 3% (exports grew 6.7% in 2018; a judgement)"
+type = "real"
+unit = "1"
+value = 0.03
+
+[param.sterling_export_months]
+doc = "Months over which exports follow the pound, exponentially (a judgement)"
+type = "real"
+unit = "1"
+value = 12.0
+
+[state.sterling_export_lift]
+label = "The pound, on exports"
+doc = "How much higher exports are from the pound's fall since 2016"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "sterling_export_lift + (sterling_export_effect * (1.0 / sterling_seen - 1.0) + sterling_exports_to_come - sterling_export_lift) / sterling_export_months"
 
 [var.business_investment]
 label = "Business investment"

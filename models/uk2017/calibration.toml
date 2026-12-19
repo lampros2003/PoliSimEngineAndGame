@@ -230,17 +230,17 @@ doc = "Monthly growth of the labour force"
 [param.productivity_growth]
 type = "real"
 unit = "1"
-low = 0.000415714845
-central = 0.000829538114
-high = 0.001241487716
+low = 0.0
+central = 0.000415714845
+high = 0.000829538114
 doc = "Monthly growth of output per worker"
 
 [param.world_growth]
 type = "real"
 unit = "1"
-low = 0.00205983627
-central = 0.002870898719
-high = 0.0036748094
+low = 0.002870898719
+central = 0.0036748094
+high = 0.004471698917
 doc = "Monthly growth of world demand for exports, nominal"
 
 [param.inflation_target]

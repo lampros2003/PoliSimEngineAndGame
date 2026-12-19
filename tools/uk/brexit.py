@@ -141,6 +141,26 @@ WHIPS = [
 ]
 DUP = [w[0] for w in WHIPS].index("dup")
 
+# Stage S43.6: the barriers to trade with the EU once a deal's place is reached, as a share of prices:
+# 2.5% at the single market and customs union (the line's 0) to the most (10%) with no deal.
+BARRIER = "events_barrier_most * (0.25 + 0.75 * ({place}) / 4.0)"
+
+# Stage S43.6: Brexit's economics, fifteen years on, against staying in the EU (shares): GDP and
+# consumer prices with a deal at each place on the line (0 to 4), and with no deal. These are what
+# the model does (tests/test_brexit_economy.py holds each within half a point); the sources they sit
+# among are in docs/S43-PLAN.md, "S43.6, as built". Fifteen years is the horizon of HM Government's
+# analysis of November 2018 (GDP 1.4% lower in an EEA arrangement, 4.9% to 6.7% with a free trade
+# deal, 7.7% to 9.3% with no deal) and of the OBR's 4% loss of productivity with a trade deal;
+# NIESR (2018) put a deal at 3.9% and no deal at 5.5% by 2030.
+ECONOMY = {
+    "gdp": {"deal": [-0.012, -0.027, -0.036, -0.044, -0.052], "no_deal": -0.063},
+    "prices": {"deal": [0.004, 0.013, 0.016, 0.019, 0.023], "no_deal": 0.051},
+}
+
+# Stage S43.6: uncertainty over Brexit in mid-2017 (the state's first value and the level business
+# investment and the pound are measured from).
+UNCERTAINTY_START = 0.4
+
 PARAMS = [
     ("force", "int", 0, "For the checks: a question's number (from 1) that is put next month, whatever its date; 0 for none"),
     ("exit_first", "int", MAR_2019, "Exit day as the talks begin: March 2019, counted in months from May 2017"),
@@ -164,6 +184,22 @@ PARAMS = [
     *[(f"remain_odds_{w[0]}", "real", w[4], f"The chance a second referendum stops Brexit, called by a government the {'Conservative' if bloc == 1 else 'Labour'} {w[1]} wing leads")
       for bloc in (1, 0) for w in WINGS[bloc]],
     ("barrier_most", "real", 0.10, "The trade barrier with the EU at the far end of the line (no deal)"),
+    # Stage S43.6: the economy (ECONOMY, below, gives the sources).
+    ("uncertainty_start", "real", UNCERTAINTY_START, "How unsure business was of what Brexit would bring in mid-2017, from 0 (settled) to 1 (no deal at hand)"),
+    ("uncertainty_months", "real", 3.0, "Months over which uncertainty follows events, exponentially"),
+    ("investment_effect", "real", 0.15, "How much lower business investment is with uncertainty at 1 than at 0"),
+    ("sterling_uncertainty", "real", 0.10, "How much lower the pound is with uncertainty at 1 than at 0"),
+    ("sterling_hardness", "real", 0.06, "How much lower the pound is with no deal expected than with Brexit stopped, for good"),
+    ("sterling_no_deal", "real", 0.06, "How much lower the pound is for good after leaving with no deal"),
+    ("sterling_months", "real", 2.0, "Months over which the pound follows events, exponentially"),
+    ("export_response", "real", 2.5, "How far exports to the EU fall for each unit of barrier"),
+    ("import_response", "real", 1.5, "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"),
+    ("productivity_most", "real", 0.10, "How much lower output per job is heading at the barriers of no deal"),
+    ("no_deal_extra", "real", 1.2, "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"),
+    ("kept_share", "real", 0.5, "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"),
+    ("settlement_months", "int", 96, "Months over which the rest of the settlement is paid after a deal's transition"),
+    ("force_ending", "int", 0, "For the checks and the measures: the ending on exit day whatever the Commons does (1 a deal, 2 no deal, 4 stayed); 0 for none"),
+    ("force_place", "real", -1.0, "For the checks and the measures: the deal's place from the start, on the line from 0 to 4; below nought for none"),
 ]
 
 
@@ -547,6 +583,32 @@ def moved(q: dict, o: dict) -> str:
     return f"clamp(events_deal_place + {number(o['move'])}, 0.0, 4.0)"
 
 
+def interpolate(values: list[float], x: str) -> str:
+    """A formula: `values` (at the places 0, 1, ... 4) read at the place `x`, straight between."""
+    out = num(values[-1])
+    for k in range(len(values) - 2, -1, -1):
+        a, b = values[k], values[k + 1]
+        out = f"select(({x}) < {k + 1}.0, {num(a)} + {num(round(b - a, 6))} * (({x}) - {k}.0), {out})"
+    return out
+
+
+def in_the_end(kind: str, q: dict, o: dict) -> str:
+    """Stage S43.6: what the answer `o` to `q` leads to in the end, against staying in the EU (a
+    share): the ending's figure in ECONOMY at the place the text then has; no deal's after an answer
+    that leaves with none or after no deal; nothing with the chance a referendum stops Brexit."""
+    table = ECONOMY[kind]
+    if q["name"] == "deal_vote" or q["name"] == "transition_ends":
+        return "0.0"
+    place = "4.0" if o["name"] == "no_deal" else moved(q, o)
+    no_deal = o["name"] == "no_deal" or q["name"] == "repair_talks"
+    figure = interpolate(table["deal"], place)
+    if no_deal:
+        figure = f"{figure} + {num(round(table["no_deal"] - table["deal"][-1], 6))}"
+    if o["name"] == "referendum":
+        figure = f"(1.0 - events_remain_odds) * ({figure})"
+    return figure
+
+
 def others(out_dir: Path) -> list[tuple[str, str, int | None, bool]]:
     """Every other question the game has: (name, start, again_after, whether it waits for room), the
     scandals and the party's challenge first, then the model's own (each opens only while `_room`)."""
@@ -598,6 +660,8 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="Net payments to the EU a month, about £9bn a year (2017 prices): they end at exit")
     add("param", "events_eu_migration", type="real", unit="person/year", value=80000.0,
         doc="How much lower net migration from the EU is once free movement ends (about 100,000 a year came in the year to June 2017)")
+    add("param", "events_settlement", type="money", unit="GBP/month", value=200000000,
+        doc="The rest of the settlement with the EU paid each month after a deal's transition, about £2.4bn a year: with the payments in the transition about £35bn in all")
 
     # ------------------------------------------------------------------ the Commons
     lines.append("# ---------------------------------------------------------------- the Commons and the line\n")
@@ -754,7 +818,15 @@ def write(out_dir: Path) -> tuple[str, str]:
             stated("majority", "Majority for the deal", votes, unit="seat")
         # After exit: the barriers to trade with the EU each answer leads to, once phased in.
         if q["name"] in ("future_talks", "repair_talks"):
-            stated("barrier", "Barriers to EU trade, in the end", [f"events_barrier_most * {moved(q, o)} / 4.0" for o in opts])
+            stated("barrier", "Barriers to EU trade, in the end", [BARRIER.format(place=moved(q, o)) for o in opts])
+        # Stage S43.6: what each answer leads to in the end, against staying in the EU: GDP and
+        # consumer prices fifteen years on (ECONOMY), by the place the text then has, no deal, or
+        # the chance a referendum stops Brexit.
+        if q.get("brexit"):
+            for kind, label in (("gdp", "GDP in the end"), ("prices", "Prices in the end")):
+                values = [in_the_end(kind, q, o) for o in opts]
+                if len(set(values)) > 1:
+                    stated(kind, label, values)
         kinds = {}
         for o in opts:
             for kind in o["stated"]:
@@ -834,7 +906,9 @@ def write(out_dir: Path) -> tuple[str, str]:
             if o["move"] is not None:
                 place = f"select(events_{q['name']}_age == 0 and events_{q['name']}_choice == {k}, {moved(q, o)}, {place})"
     # Leaving with no deal puts the text at the far end: the barriers then fall only through talks.
-    place = f"select(events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now), 4.0, {place})"
+    place = f"select(events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now or events_force_ending == 1), 4.0, {place})"
+    # Stage S43.6: for the checks and the measures, a place set from the start (not after no deal).
+    place = f"select(events_force_place >= 0.0 and events_deal_place < 3.999, events_force_place, {place})"
     state("events_deal_place", "real", 2.0, place, label="The deal's place",
           doc="Where the agreed text sits on the line from 0 (stay in the single market and customs union) to 4 (leave with no deal)")
     var("events_talks_busy", "bool", "events_brexit_stage == 0 and events_talks_stage >= 1",
@@ -871,7 +945,8 @@ def write(out_dir: Path) -> tuple[str, str]:
     state("events_referendum_odds", "real", 0.0, f"select({answered} == 5, prev({c}_remain_5), events_referendum_odds)",
           doc="The chance the second referendum stops Brexit, as stated when it was called")
     stage = ("select(events_brexit_stage != 0, events_brexit_stage, select(events_remain_won, 4,"
-             " select(events_month >= events_exit_next, select(events_talks_stage >= 6 or events_passed_now, 1, 2), 0)))")
+             " select(events_month >= events_exit_next, select(events_force_ending > 0, events_force_ending,"
+             " select(events_talks_stage >= 6 or events_passed_now, 1, 2)), 0)))")
     var("events_stage_next", "int", stage, doc="Where Brexit stands after this month: as events_brexit_stage")
     state("events_brexit_stage", "int", 0, "events_stage_next", label="Brexit",
           doc="0 a member of the EU, 1 left with a deal, 2 left with no deal, 4 stayed after a second referendum")
@@ -884,12 +959,48 @@ def write(out_dir: Path) -> tuple[str, str]:
         " events_transition_end + select(events_transition_ends_choice == 1, 12, 0))), -1.0))",
         doc="Months since trade with the EU changed: since exit with no deal (or with no transition), since the end of the transition with a deal")
     var("events_barrier", "real",
-        "events_barrier_most * events_deal_place / 4.0 * clamp(events_out_months / select(events_brexit_stage == 2, 12.0, 36.0), 0.0, 1.0)",
+        f"{BARRIER.format(place='events_deal_place')} * clamp(events_out_months / select(events_brexit_stage == 2, 12.0, 36.0), 0.0, 1.0)",
         label="Barriers to EU trade", plain=True, initial=0.0,
-        doc="Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (0.10 with no deal), phased in over three years from the end of the transition, or over a year after no deal")
-    var("events_free_movement_ended", "real", "clamp(events_out_months / 24.0, 0.0, 1.0)", initial=0.0,
-        doc="How far the end of free movement has worked through, over two years")
+        doc="Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (1% in the single market and customs union, 10% with no deal), phased in over three years from the end of the transition, or over a year after no deal")
+    # Stage S43.6: free movement ends unless the country stays in the single market (the line's 0);
+    # a text between keeps part of it.
+    var("events_free_movement_ended", "real", "clamp(events_out_months / 24.0, 0.0, 1.0) * clamp(events_deal_place, 0.0, 1.0)", initial=0.0,
+        doc="How far the end of free movement has worked through, over two years: none in the single market")
+    var("events_eu_migration_cut", "real", "events_free_movement_ended * events_eu_migration", unit="person/year", initial=0.0,
+        doc="How much lower net migration from the EU is now, a year")
     var("events_payments_ended", "bool", "events_out_months >= 0.0", initial=False, doc="Whether net payments to the EU have ended")
+    var("events_payments_saved", "money", "select(events_payments_ended, round(events_eu_payments * trend_index * (1.0 - events_kept_share * clamp(1.0 - events_deal_place, 0.0, 1.0))), 0)",
+        unit="GBP/month", initial=0, doc="Net payments to the EU no longer made this month: all of them, or part in the single market")
+    var("events_settlement_now", "money",
+        "select(events_brexit_stage == 1 and events_out_months >= 0.0 and events_out_months < events_settlement_months, round(events_settlement * trend_index), 0)",
+        unit="GBP/month", initial=0, doc="The settlement with the EU paid this month: after a deal's transition, for some years")
+    # Stage S43.6: uncertainty. Business holds back investment and the pound falls while no deal
+    # is ratified, more as exit day nears and the harder the aim; a ratified deal settles it, no
+    # deal raises it for a time, and Brexit stopped ends it.
+    target = ("select(events_month < 2, events_uncertainty_start,"
+              " select(events_brexit_stage == 4, 0.0,"
+              " select(events_brexit_stage == 2, max(1.0 - 0.03 * events_out_months, 0.3),"
+              " select(events_brexit_stage == 1, select(events_out_months < 0.0, 0.15, 0.0) + 0.1 * events_deal_place / 4.0,"
+              " select(events_talks_stage >= 6, 0.15 + 0.1 * events_deal_place / 4.0,"
+              " clamp(0.25 + 0.25 * events_own_line / 4.0 + 0.35 * clamp(1.0 - events_months_left / 24.0, 0.0, 1.0)"
+              " + 0.15 * min(events_defeats, 1), 0.0, 1.0))))))")
+    var("events_uncertainty_target", "real", target, doc="Where uncertainty over Brexit is heading, from 0 (settled) to 1 (no deal at hand)")
+    state("events_uncertainty", "real", UNCERTAINTY_START,
+          "events_uncertainty + (events_uncertainty_target - events_uncertainty) / events_uncertainty_months",
+          label="Uncertainty over Brexit", doc="How unsure business is of what Brexit brings, from 0 (settled) to 1 (no deal at hand)")
+    var("events_investment_factor", "real", "1.0 - events_investment_effect * (events_uncertainty - events_uncertainty_start)",
+        plain=True, initial=1.0, doc="Business investment against mid-2017's, for uncertainty over Brexit")
+    # How hard a Brexit the markets expect: the barriers the deal's place leads to as a share of the
+    # most (no deal 1), nothing once Brexit is stopped. Mid-2017's pound already priced the text's
+    # first place (2, a close partnership).
+    var("events_hardness", "real", f"select(events_brexit_stage == 4, 0.0, select(events_brexit_stage == 2, 1.0, {BARRIER.format(place='events_deal_place')} / events_barrier_most))",
+        plain=True, doc="How hard a Brexit the markets expect, from 0 (none) to 1 (no deal)")
+    var("events_sterling_target", "real",
+        f"1.0 - events_sterling_uncertainty * (events_uncertainty - events_uncertainty_start) - events_sterling_hardness * (events_hardness - {BARRIER.format(place='2.0')} / events_barrier_most)"
+        " - select(events_brexit_stage == 2, events_sterling_no_deal, 0.0)",
+        initial=1.0, doc="Where the pound is heading: lower with uncertainty over Brexit and the harder the Brexit expected, and lower again after no deal")
+    var("events_productivity_loss", "real", "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra, 1.0)", plain=True, initial=0.0,
+        doc="How much lower output per job is heading, for the barriers to trade with the EU")
 
     # Stage S43.4: Leave and Remain voters judge the Brexit aim for as long as it stands, and what
     # happens for a year or two: leaving with a deal, with no deal, Brexit stopped, a second
@@ -942,9 +1053,18 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append('[patch.var.capital_earned]\nexpr = "{base} + events_capital_now"\n')
     lines.append('[patch.var.government_standing]\nexpr = "{base} + events_brexit_standing"\n')
     lines.append('[patch.var.election_now]\nexpr = "{base} or events_election_month > 0 and events_month == events_election_month"\n')
-    lines.append('[patch.var.partner_barrier]\nexpr = "{base} + select(coord(partner) == 0, prev(events_barrier), 0.0)"\n')
-    lines.append('[patch.flow.transfers_abroad]\nexpr = "round({base} - select(prev(events_payments_ended), events_eu_payments * trend_index, 0.0))"\n')
-    lines.append('[patch.var.policy_migration_factor]\nexpr = "{base} - prev(events_free_movement_ended) * events_eu_migration / (year * per_step(sum(net_migration, region)))"\n')
+    # Stage S43.6: the barriers of Brexit are frictions (checks, rules of origin, rules on services),
+    # not tariffs: they cut trade with the EU each way and raise import prices, and raise no revenue.
+    lines.append('[patch.var.exports_by_partner]\nexpr = "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)"\n')
+    lines.append('[patch.var.imports_by_partner]\nexpr = "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * prev(events_barrier), 0.0), 1.0)"\n')
+    lines.append('[patch.var.tax_wedge_target]\nexpr = "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand"\n')
+    lines.append('[patch.flow.transfers_abroad]\nexpr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"\n')
+    lines.append('[patch.var.policy_migration_factor]\nexpr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"\n')
+    # Stage S43.6: the economy through the model's own channels (tools/uk/brexit.py, ECONOMY).
+    lines.append('[patch.var.policy_labour_force_growth]\nexpr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"\n')
+    lines.append('[patch.var.business_investment]\nexpr = "round({base} * prev(events_investment_factor))"\n')
+    lines.append('[patch.state.sterling]\nnext = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months"\n')
+    lines.append('[patch.var.productivity_target]\nexpr = "{base} - 100.0 * prev(events_productivity_loss)"\n')
     text = "\n".join(lines).rstrip() + "\n"
     dated = " + ".join(f"select(events_{q['name']}_starts, 1, 0)" for q in QUESTIONS if not q.get("brexit")) or "0"
     text = text.replace("[var.events_brexit_opening]", f'[var.events_dated_opening]\ndoc = "How many questions of the years are put next month"\ntype = "int"\nunit = "1"\nphase = "politics"\nexpr = "{dated}"\n\n[var.events_brexit_opening]', 1)
