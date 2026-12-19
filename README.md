@@ -156,7 +156,7 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S42 are done, and S43 (a start at the June 2017 election, `docs/S43-PLAN.md`) is under way (S43.1, the 2017 economy and people in `models/uk2017/`, and S43.2, the 2017 Parliament with both sides playable, S43.3, Brexit as dated questions, and S43.4, the Brexit aim and the whips' count, are done), except what waits for the owner (`docs/DECISIONS.md` lists every
+Stages S0 to S42 are done, and S43 (a start at the June 2017 election, `docs/S43-PLAN.md`) is under way (S43.1, the 2017 economy and people in `models/uk2017/`, and S43.2, the 2017 Parliament with both sides playable, S43.3, Brexit as dated questions, S43.4, the Brexit aim and the whips' count, and S43.5, wings and invented cabinets, are done), except what waits for the owner (`docs/DECISIONS.md` lists every
 open decision: the business decisions of S7, the licence pages, and questions from his play
 tests): `docs/PLAN.md` says where each stage stands and what is needed from him, and
 `docs/S3-PLAN.md` to `docs/S43-PLAN.md` hold their milestones. Stage S42 (2026-12-18) replaced the click sounds with recorded desk sounds, redrew the trend marks and

@@ -1,0 +1,39 @@
+# The 2017 Parliament from Labour's side, leading the Socialist left wing (stage S43.5, docs/S43-PLAN.md).
+# The same game as 2017_labour.toml but for the wing you lead (player_wing, tools/uk/brexit.py, WINGS)
+# and the Brexit aim it starts with. The start screen shows it as one of that file's wings.
+
+[scenario]
+model = ".."
+seed = 2017
+steps = 60
+preset = "central"
+
+[params]
+player_bloc = 0
+partner_first = 2
+partner_second = 5
+side_swing = 0.05
+lender_premium_effect = 0.75
+vote_finances_effect = 1.0
+player_wing = 0
+
+[levers]
+brexit_line = 1
+
+[play]
+from = "2017_conservative.toml"
+title = "The United Kingdom, 2017: Labour"
+summary = "Fight the general election of June 2017 as Labour, then govern with the support of the Liberal Democrats and the SNP. The next election is due in May 2022."
+
+[play.cabinet]
+mod = "../cabinet_labour"
+wings = ["Socialist left", "Moderates", "Heartland"]
+
+[play.wing]
+name = "Socialist left"
+order = 0
+mps = 0.15
+aim = "A customs union"
+core = "The young"
+core_icon = "group-young"
+trust = [85, 55, 70]

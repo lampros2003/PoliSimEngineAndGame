@@ -93,7 +93,31 @@ capital_weight = 0.5
 # Levels: 0 single market and customs union, 1 a customs union, 2 a close partnership, 3 a free
 # trade deal, 4 ready to leave with no deal.
 doc = "What the government seeks in the Brexit talks, from staying in the single market and customs union to leaving with no deal."
+
+# Stage S43.5: the wing of your party you lead, chosen on the start screen (each wing's scenario sets it).
+[param.player_wing]
+doc = "The wing of your party you lead: 0, 1 or 2 (One Nation, Mainstream, Brexiteers; Socialist left, Moderates, Heartland)"
+type = "int"
+unit = "1"
+value = 1
 """
+
+# Stage S43.5: the wings a player may lead (docs/S43-PLAN.md, 4.2), three a party, in the order of the
+# party's rows in WHIPS (below), by player_bloc: key (its row), name, the Brexit aim the game starts
+# with (a level of LINE_LEVELS), the group the wing holds in the party's core constituency (added to
+# the party's own when it is not one of them), the chance a second referendum stops Brexit when the
+# wing leads ("realistic only for Labour's moderate wing", the owner's decisions), and how much more
+# or less each wing of the party (in the same order) trusts you than the party as a whole, at the
+# start and for good: your own wing more, the wing furthest from yours less. For the Conservatives
+# the furthest is on Brexit; for Labour on the state and the market (the left and the moderates).
+WINGS = {
+    1: [("con_one_nation", "One Nation", 2, "remain", 0.06, (15.0, 0.0, -15.0)),
+        ("con_mainstream", "Mainstream", 3, "pensioner", 0.03, (0.0, 15.0, 0.0)),
+        ("con_brexiteers", "Brexiteers", 4, "leave", 0.01, (-15.0, 0.0, 15.0))],
+    0: [("lab_left", "Socialist left", 1, "young", 0.12, (15.0, -15.0, 0.0)),
+        ("lab_moderates", "Moderates", 0, "remain", 0.25, (-15.0, 15.0, 0.0)),
+        ("lab_heartland", "Heartland", 2, "leave", 0.06, (0.0, 0.0, 15.0))],
+}
 
 # Stage S43.4: who votes on the deal. The two main parties in three wings each (docs/S43-PLAN.md,
 # 4.2: their shares of the party's MPs and their places on the line are judgements of the 2017
@@ -136,8 +160,9 @@ PARAMS = [
     ("other_room", "real", 0.25, "How far from their place the other opposition parties still back the deal"),
     ("pull", "real", 0.05, "How far the text moves toward your Brexit aim each month of the talks"),
     ("line_effect", "real", 0.1, "What each step of the Brexit aim toward no deal does to Leave voters' view of the government (and the opposite to Remain voters')"),
-    ("remain_odds_con", "real", 0.03, "The chance a second referendum stops Brexit, called by a Conservative government"),
-    ("remain_odds_lab", "real", 0.25, "The chance a second referendum stops Brexit, called by a Labour government"),
+    # Stage S43.5: by the wing that leads (WINGS).
+    *[(f"remain_odds_{w[0]}", "real", w[4], f"The chance a second referendum stops Brexit, called by a government the {'Conservative' if bloc == 1 else 'Labour'} {w[1]} wing leads")
+      for bloc in (1, 0) for w in WINGS[bloc]],
     ("barrier_most", "real", 0.10, "The trade barrier with the EU at the far end of the line (no deal)"),
 ]
 
@@ -154,6 +179,14 @@ def O(name, label, doc, effect=None, months=None, party=0.0, capital=0.0, move=N
 def side(con, lab) -> str:
     """A figure for each side."""
     return f"select({CON}, {num(con)}, {num(lab)})"
+
+
+def wing(con, lab) -> str:
+    """Stage S43.5: a figure for each wing you may lead: `con` for One Nation, Mainstream and the
+    Brexiteers, `lab` for the Socialist left, the Moderates and the Heartland."""
+    def pick(values) -> str:
+        return f"select(player_wing == 0, {num(values[0])}, select(player_wing == 1, {num(values[1])}, {num(values[2])}))"
+    return f"select({CON}, {pick(con)}, {pick(lab)})"
 
 
 def num(x) -> str:
@@ -210,10 +243,10 @@ QUESTIONS = [
      "options": [
          O("accept", "Accept the EU's order", "Business is reassured for six months. Leave voters see a climbdown",
            {"business_confidence_target": "{base} + select({age} < 6, 2.0, 0.0)",
-            "government_standing": standing(6, leave=-0.01)}, move=-0.25),
+            "government_standing": standing(6, leave=-0.01)}, move=-0.25, party=wing((3.0, 0.0, -5.0), (0.0, 3.0, -3.0))),
          O("insist", "Insist on trade talks now", "The talks stall over the summer. Business confidence falls for six months. Leave voters approve",
            {"business_confidence_target": "{base} - select({age} < 6, 3.0, 0.0)",
-            "government_standing": standing(6, leave=0.01)}, move=0.25, capital=5.0)]},
+            "government_standing": standing(6, leave=0.01)}, move=0.25, capital=5.0, party=wing((-5.0, 0.0, 4.0), (0.0, -5.0, 3.0)))]},
     {"name": "cladding", "month": AUG_2017,
      "label": "Unsafe cladding",
      "doc": "Since the tower block fire in west London in June, tests have found cladding that fails safety checks on many tall blocks of flats. Councils, housing associations and owners ask who will pay to take it down",
@@ -247,12 +280,12 @@ QUESTIONS = [
      "options": [
          O("all", "Agree all three", "Talks on trade can begin. Business confidence rises for a year. The DUP will not back a deal with the guarantee unless it is bought",
            {"business_confidence_target": "{base} + select({age} < 12, 3.0, 0.0)",
-            "government_standing": standing(12, leave=-0.01, remain=0.005)}, move=-0.5),
+            "government_standing": standing(12, leave=-0.01, remain=0.005)}, move=-0.5, party=wing((2.0, 0.0, -6.0), (0.0, 3.0, -4.0))),
          O("no_border", "Agree the money, not the guarantee", "The talks drag on into the new year",
            {"business_confidence_target": "{base} - select({age} < 6, 1.0, 0.0)"}, capital=8.0),
          O("refuse", "Refuse to pay", "The talks stall. Business confidence falls for a year. Leave voters approve; Remain voters do not",
            {"business_confidence_target": "{base} - select({age} < 12, 4.0, 0.0)",
-            "government_standing": standing(12, leave=0.01, remain=-0.01)}, move=0.5, capital=4.0)]},
+            "government_standing": standing(12, leave=0.01, remain=-0.01)}, move=0.5, capital=4.0, party=wing((-6.0, 0.0, 4.0), (-3.0, -6.0, 2.0)))]},
     {"name": "contractor", "month": JAN_2018,
      "label": "A contractor collapses",
      "doc": "One of the largest firms that builds and runs public services has gone into liquidation. Its staff work in schools, prisons, hospitals and on the railways. Its debts are larger than anyone said",
@@ -273,12 +306,12 @@ QUESTIONS = [
      "options": [
          O("accept", "Accept the transition", "Trade with the EU stays as it is until the end of 2020. Business confidence rises for a year. Leave voters are uneasy",
            {"business_confidence_target": "{base} + select({age} < 12, 4.0, 0.0)",
-            "government_standing": standing(12, leave=-0.01)}, move=-0.25),
+            "government_standing": standing(12, leave=-0.01)}, move=-0.25, party=wing((3.0, 0.0, -4.0), (2.0, 3.0, -2.0))),
          O("shorter", "Ask for a shorter one", "Months of haggling. Business confidence rises a little",
            {"business_confidence_target": "{base} + select({age} < 12, 1.0, 0.0)"}, capital=6.0),
          O("none", "No transition", "Trade barriers start on exit day. Business investment is 1% lower for good. Leave voters approve",
            {"business_investment": "round({base} * 0.99)", "business_confidence_target": "{base} - select({age} < 12, 5.0, 0.0)",
-            "government_standing": standing(12, leave=0.015, remain=-0.01)}, move=0.5)]},
+            "government_standing": standing(12, leave=0.015, remain=-0.01)}, move=0.5, party=wing((-6.0, -2.0, 4.0), (-4.0, -6.0, 2.0)))]},
     {"name": "nerve_agent", "month": MAR_2018,
      "label": "A nerve agent attack",
      "doc": "A former Russian intelligence officer and his daughter were poisoned with a nerve agent in an English city. Your security advisers say the Russian state is responsible",
@@ -328,14 +361,14 @@ QUESTIONS = [
          O("bank", "Keep it to cut borrowing", "Borrowing is lower. The party is let down", party=-6.0)]},
     {"name": "final_text", "brexit": True, "month": NOV_2018, "stage": 5,
      "label": "Brexit talks: the final text",
-     "doc": "Negotiators have agreed the text of a withdrawal agreement and a declaration on the future. The Commons will vote on it. Your Chief Whip warns that many of your MPs will vote against it",
+     "doc": "The withdrawal agreement and a declaration on the future are agreed. The Commons will vote on them. Your Chief Whip warns that many of your MPs will vote against",
      "plate": {"icon": "law", "tone": "blue", "beside": ["parliament", "parliament"]},
      "options": [
-         O("sign", "Sign it", "The text goes to the Commons in January. Business confidence rises for six months",
+         O("sign", "Sign it", "The vote is in January. Business is reassured",
            {"business_confidence_target": "{base} + select({age} < 6, 2.0, 0.0)"}),
-         O("reopen", "Reopen the talks", "The text moves toward your party's line. The vote waits until February. Business confidence falls for six months. Your MPs see you fight for them",
+         O("reopen", "Reopen the talks", "The text moves toward your party's line. The vote waits until February",
            {"business_confidence_target": "{base} - select({age} < 6, 3.0, 0.0)"}, move="toward", capital=10.0, party=4.0),
-         O("say", "Sign it, and promise MPs a say on the future", "Your own MPs give the text more room in the vote in January",
+         O("say", "Sign it, and promise MPs a say on the future", "Your own MPs give the text more room in the vote",
            capital=12.0)]},
     # The Commons votes on the deal: put in the month the timetable says (events_vote_due).
     {"name": "deal_vote", "brexit": True, "start": "events_brexit_stage == 0 and events_month + 1 == events_vote_due_next and events_month + 1 < events_exit_next and events_talks_stage >= 5 and events_talks_stage < 6", "again": 1,
@@ -343,13 +376,13 @@ QUESTIONS = [
      "doc": "The deal goes to the Commons this month. Your Chief Whip has counted the votes",
      "plate": {"icon": "parliament", "tone": "blue", "beside": ["vote", "vote"]},
      "options": [
-         O("now", "Put it to the vote", "The Commons votes as the whips count it. The whips call in favours", capital=3.0),
-         O("partner", "Buy your partners' votes", "£1bn over two years for the nations your partners speak for. Subsidies are 2% higher for two years. Voters there think better of the government for a year. Your back benchers are glad of the votes",
+         O("now", "Put it to the vote", "The Commons votes as the whips count it", capital=3.0),
+         O("partner", "Buy your partners' votes", "£1bn for the nations your partners speak for. Voters there approve",
            {"subsidies": "round({base} * select({age} < 24, 1.02, 1.0))",
             "government_standing": standing(12, other=f"select({CON}, select(type_region == 11, 0.05, 0.0), select(type_region == 10, 0.03, 0.0))")}, capital=5.0, party=3.0),
-         O("say", "Promise MPs a vote on the next stage", "Your own MPs give the text more room. Every wing of the party will hold you to it",
+         O("say", "Promise MPs a say", "Your own MPs give the text more room. They will hold you to it",
            capital=12.0, party=-3.0),
-         O("delay", "Delay the vote", "The vote comes in two months, if exit day is not first. Business confidence falls for six months",
+         O("delay", "Delay the vote", "The vote comes in two months, if exit day is not first",
            {"business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=-5.0)]},
     # After the Commons votes the deal down. Only here can a second referendum be called.
     {"name": "crossroads", "brexit": True, "turn": True, "again": 1,
@@ -359,19 +392,19 @@ QUESTIONS = [
      "plate": {"icon": "vote", "tone": "brick", "beside": ["parliament", "parliament"]},
      "outcomes": ["Confidence vote won", "Confidence vote lost"],
      "options": [
-         O("again", "Vote again", "Changes won in Brussels move the text toward your party's line. The vote is next month, and exit day waits for it if it must",
+         O("again", "Vote again", "The text moves toward your line",
            move=0.25, capital=6.0, party=-4.0, chance=confidence(0.5), stated={"exit": moves_exit("again")}),
-         O("time", "Ask for more time", "Exit day moves. The vote comes again in three months. Leave voters are angry for a year",
-           {"government_standing": standing(12, leave=-0.025)}, capital=8.0, party=side(-10.0, -2.0), chance=confidence(0.6),
+         O("time", "Ask for more time", "Leave voters are angry",
+           {"government_standing": standing(12, leave=-0.025)}, capital=8.0, party=wing((-4.0, -10.0, -16.0), (-2.0, 0.0, -8.0)), chance=confidence(0.6),
            stated={"exit": moves_exit("time")}),
-         O("election", "Call an election", "The election is next month, and exit day moves three months on. The new Commons then votes on the deal. The party rallies for the campaign, which spends capital",
+         O("election", "Call an election", "The new Commons votes on the deal",
            capital=10.0, party=side(8.0, 5.0), stated={"exit": moves_exit("election")}),
-         O("no_deal", "Leave with no deal", "The country leaves on exit day. Business confidence falls for a year. Remain voters are angry",
+         O("no_deal", "Leave with no deal", "Remain voters are angry",
            {"business_confidence_target": "{base} - select({age} < 12, 8.0, 0.0)",
-            "government_standing": standing(12, leave=0.01, remain=-0.03)}, capital=3.0, party=side(6.0, -20.0), chance=confidence(0.65)),
-         O("referendum", "Second referendum", "The vote is in four months, and exit day waits for it. If Leave wins again, the deal stands. If the government falls first, there is no vote. Leave voters are angry for a year",
-           {"government_standing": standing(12, leave=-0.03, remain=0.02)}, capital=20.0, party=side(-30.0, -6.0), chance=confidence(side(0.7, 0.4)),
-           stated={"exit": moves_exit("referendum"), "remain": side("events_remain_odds_con", "events_remain_odds_lab")})]},
+            "government_standing": standing(12, leave=0.01, remain=-0.03)}, capital=3.0, party=wing((-20.0, 4.0, 14.0), (-16.0, -24.0, -4.0)), chance=confidence(0.65)),
+         O("referendum", "Second referendum", "If Leave wins, the deal stands",
+           {"government_standing": standing(12, leave=-0.03, remain=0.02)}, capital=20.0, party=wing((-14.0, -30.0, -40.0), (-10.0, 0.0, -24.0)), chance=confidence(side(0.7, 0.4)),
+           stated={"exit": moves_exit("referendum"), "remain": "events_remain_odds"})]},
     # The month before exit day with no vote held in time: the same choices but a referendum.
     {"name": "deadline", "brexit": True, "turn": True, "again": 1,
      "start": (f"events_brexit_stage == 0 and events_talks_stage < 6 and {NOT_DECIDED} and not events_lost_now and not events_passed_now"
@@ -381,16 +414,16 @@ QUESTIONS = [
      "plate": {"icon": "vote", "tone": "brick", "beside": ["parliament", "parliament"]},
      "outcomes": ["Confidence vote won", "Confidence vote lost"],
      "options": [
-         O("again", "Put it to a vote", "Changes won in Brussels move the text toward your party's line. The vote is next month, and exit day waits for it if it must",
+         O("again", "Put it to a vote", "The text moves toward your line",
            move=0.25, capital=6.0, party=-4.0, chance=confidence(0.35), stated={"exit": moves_exit("again")}),
-         O("time", "Ask for more time", "Exit day moves. The vote comes again in three months. Leave voters are angry for a year",
-           {"government_standing": standing(12, leave=-0.025)}, capital=8.0, party=side(-10.0, -2.0), chance=confidence(0.45),
+         O("time", "Ask for more time", "Leave voters are angry",
+           {"government_standing": standing(12, leave=-0.025)}, capital=8.0, party=wing((-4.0, -10.0, -16.0), (-2.0, 0.0, -8.0)), chance=confidence(0.45),
            stated={"exit": moves_exit("time")}),
-         O("election", "Call an election", "The election is next month, and exit day moves three months on. The new Commons then votes on the deal. The party rallies for the campaign, which spends capital",
+         O("election", "Call an election", "The new Commons votes on the deal",
            capital=10.0, party=side(8.0, 5.0), stated={"exit": moves_exit("election")}),
-         O("no_deal", "Leave with no deal", "The country leaves on exit day. Business confidence falls for a year. Remain voters are angry",
+         O("no_deal", "Leave with no deal", "Remain voters are angry",
            {"business_confidence_target": "{base} - select({age} < 12, 8.0, 0.0)",
-            "government_standing": standing(12, leave=0.01, remain=-0.03)}, capital=3.0, party=side(6.0, -20.0), chance=confidence(0.55))]},
+            "government_standing": standing(12, leave=0.01, remain=-0.03)}, capital=3.0, party=wing((-20.0, 4.0, 14.0), (-16.0, -24.0, -4.0)), chance=confidence(0.55))]},
     # After exit.
     {"name": "future_talks", "brexit": True, "start": "events_brexit_stage == 1 and events_month + 1 == events_exit_month + 4",
      "label": "Brexit: talks on the future",
@@ -399,12 +432,12 @@ QUESTIONS = [
      "options": [
          O("close", "A close deal, on EU rules", "Fewer barriers after 2020. Business confidence rises for a year. Leave voters feel let down. Ministers fight over the rules",
            {"business_confidence_target": "{base} + select({age} < 12, 3.0, 0.0)",
-            "government_standing": standing(12, leave=-0.02, remain=0.01)}, move=-1.0, capital=8.0),
+            "government_standing": standing(12, leave=-0.02, remain=0.01)}, move=-1.0, capital=8.0, party=wing((4.0, 0.0, -6.0), (2.0, 4.0, -2.0))),
          O("basic", "A basic free trade deal", "More barriers after 2020. Leave voters approve",
            {"government_standing": standing(12, leave=0.01, remain=-0.01)}, move=0.5, capital=4.0),
          O("walk", "Walk away at the end of 2020", "Full barriers after 2020. Business confidence falls for a year",
            {"business_confidence_target": "{base} - select({age} < 12, 6.0, 0.0)",
-            "government_standing": standing(12, leave=0.015, remain=-0.03)}, move=4.0)]},
+            "government_standing": standing(12, leave=0.015, remain=-0.03)}, move=4.0, party=wing((-8.0, -2.0, 6.0), (-6.0, -8.0, 2.0)))]},
     {"name": "repair_talks", "brexit": True, "start": "events_brexit_stage == 2 and events_month + 1 == events_exit_month + 3",
      "label": "After no deal: talks to repair trade",
      "doc": "Three months after leaving with no deal, lorries queue at the ports and trade with the EU is down. The EU will talk, if the country pays what it owes and keeps the Irish border open",
@@ -428,10 +461,10 @@ QUESTIONS = [
      "options": [
          O("extend", "Extend it by a year", "Trade with the EU stays as it is until the end of 2021, and payments to the EU go on a year longer. Leave voters are angry for a year",
            {"government_standing": standing(12, leave=-0.02),
-            "business_confidence_target": "{base} + select({age} < 12, 2.0, 0.0)"}, capital=6.0, party=side(-8.0, 2.0)),
+            "business_confidence_target": "{base} + select({age} < 12, 2.0, 0.0)"}, capital=6.0, party=wing((-2.0, -8.0, -14.0), (2.0, 4.0, -4.0))),
          O("end", "End it in December", "Barriers start in January. Business confidence falls for six months. Leave voters approve",
            {"government_standing": standing(12, leave=0.01),
-            "business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=side(4.0, -2.0))]},
+            "business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=wing((-2.0, 4.0, 8.0), (-2.0, -4.0, 4.0)))]},
     {"name": "conference", "start": f"mod(events_month + 1, 12) == 4 and not events_talks_busy and months_to_election > 2", "again": 11,
      "label": "The party conference",
      "doc": "The party meets for its conference this month. Your speech closes it",
@@ -479,7 +512,7 @@ def share(dp: str, st: str, paid: str = "false", conc: str = "0.0") -> str:
     concession made (0 or 1). Your party's wings judge the text and your Brexit aim; the parties
     that support you judge the text (the DUP none with the guarantee on the border, unless paid);
     the main opposition's wings give a few votes at most; the rest judge the text."""
-    room = (f"select(events_whip_role == 0, events_own_room + events_own_per_point * (({st}) - 60.0)"
+    room = (f"select(events_whip_role == 0, events_own_room + events_own_per_point * (({st}) + events_whip_trust - 60.0)"
             f" - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main"
             f" + events_concession * ({conc}),"
             " select(events_whip_role == 1, events_partner_room, select(events_whip_role == 2, events_rival_room, events_other_room)))")
@@ -602,6 +635,25 @@ def write(out_dir: Path) -> tuple[str, str]:
         "select(events_whip_bloc == player_bloc, 0, select(governing[bloc: events_whip_bloc], 1, select(events_whip_bloc == 1 - player_bloc, 2, 3)))",
         dims=["events_whip"], doc="0 your party, 1 a party that supports the government, 2 the main opposition, 3 another party")
     var("events_total_seats", "real", unit="seat", expr="1.0 * sum(seats, bloc)", doc="The seats taken in the Commons")
+    # Stage S43.5: the wing you lead, and how much more or less each wing of your party trusts you.
+    var("events_wing_row", "int", f"select({CON}, 0, 3) + player_wing",
+        doc="The row of the whips' count that is the wing you lead")
+    trusts = []
+    for w in WHIPS:
+        rows = [x for x in WHIPS if x[2] == w[2]]
+        if w[2] in WINGS:
+            j = rows.index(w)
+            values = [num(row[5][j]) for row in WINGS[w[2]]]
+            trusts.append(f"select(player_bloc == {w[2]}, select(player_wing == 0, {values[0]}, select(player_wing == 1, {values[1]}, {values[2]})), 0.0)")
+        else:
+            trusts.append("0.0")
+    var("events_whip_trust", "real", chain(trusts, "coord(events_whip) + 1"),
+        dims=["events_whip"], doc="How much more (or less) each wing of your party trusts you than the party as a whole (WINGS)")
+    var("events_whip_standing", "real", "select(events_whip_role == 0, clamp(party_standing_new + events_whip_trust, 0.0, 100.0), 0.0)",
+        label="Trusts you", dims=["events_whip"], doc="Your standing with each wing of your party, 0 to 100")
+    var("events_remain_odds", "real", wing(tuple(f"events_remain_odds_{w[0]}" for w in WINGS[1]),
+                                           tuple(f"events_remain_odds_{w[0]}" for w in WINGS[0])),
+        doc="The chance a second referendum stops Brexit, called by your government")
     var("events_guarantee", "bool", "events_money_border_choice == 1", doc="Whether the text holds the guarantee on the Irish border")
     # Stage S43.4: the whips' count, wing by wing and party by party, for the text as it stands. It
     # is counted from the first round of talks until the deal is ratified or the country leaves.
@@ -708,10 +760,10 @@ def write(out_dir: Path) -> tuple[str, str]:
             for kind in o["stated"]:
                 kinds.setdefault(kind, None)
         for kind in kinds:
-            label = {"exit": "Exit day moves", "remain": "Chance Brexit is stopped"}[kind]
+            label = {"exit": "Exit day moves", "remain": "Brexit stopped"}[kind]  # Stage S43.5: two lines at most
             stated(kind, label, [o["stated"].get(kind, "0.0") for o in opts])
         if any(o["chance"] for o in opts):
-            label = "Chance the government falls"
+            label = "Government falls"  # Stage S43.5: a chance, two lines at most
             for k, o in enumerate(opts, 1):
                 var(f"{n}_chance_{k}", "real", o["chance"] or "0.0", label=label, initial=0.0, doc=f"The chance the Commons votes the government down with the answer {o['label']}")
             used = chain([f"prev({n}_chance_{k})" for k in range(1, len(opts) + 1)], f"{n}_choice")

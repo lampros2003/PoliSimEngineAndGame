@@ -27,7 +27,15 @@ election of June 2017. Its result is the same in every game. As the Conservative
 seats, short of a majority, and govern with the support of the DUP's 10. As Labour you win 300
 and govern with the support of the Liberal Democrats and the SNP. Sinn Féin's seven MPs do not
 take their seats, so 322 is enough to win a vote. These games have the cabinet and the party
-and Brexit (below), but no pledges. (`PoliSim Valmora.bat` starts Valmora, which the start screen does not list.)
+and Brexit (below), but no pledges.
+
+In a 2017 game you also pick the wing of your party you lead. The start screen shows the three
+wings of the side you chose, each with its share of the MPs, its Brexit aim, its core vote and
+how far each wing trusts you. Your wing sets the aim you start with, adds its group to your core
+vote and trusts you most; the wing furthest from it trusts you least, and its ministers are less
+loyal. The wings weigh answers differently: leaving with no deal pleases Brexiteers and angers
+One Nation. Each cabinet is a cast of invented ministers, five a wing; the Cabinet shows each
+one's wing. (`PoliSim Valmora.bat` starts Valmora, which the start screen does not list.)
 
 **Menu**, then **Keyboard**, lists the keys.
 
@@ -41,7 +49,8 @@ trade with the EU once you leave.
 
 The Brexit aim is a policy with five levels: the single market and customs union, a customs
 union, a close partnership, a free trade deal, or ready to leave with no deal. The Conservatives
-start at a free trade deal, Labour at a customs union. Changing it is a bill: it costs political
+start where your wing stands, from the single market (Labour's Moderates) to no deal (the
+Brexiteers). Changing it is a bill: it costs political
 capital and the Commons votes on it. While the talks run, the text moves toward your aim each
 month. A harder aim pleases Leave voters and loses Remain voters; a softer one the opposite. The
 ring has both groups under **The referendum**, sized from the 2016 result in each region.
@@ -61,8 +70,8 @@ it and you choose: put it again, ask the EU for more time, call an election, lea
 or hold a second referendum. Each but the election carries a stated chance that the Commons
 votes the government down, which brings an election the month after. If exit day comes with
 nothing passed and no more time, the country leaves with no deal. A second referendum is the
-only way to stop Brexit, and it can only be called after a lost vote; it rarely wins for a
-Conservative government, and is a long shot for Labour. The month's report gives its result.
+only way to stop Brexit, and it can only be called after a lost vote; its odds are on the sheet
+and go by your wing: from 1% for the Brexiteers to 25% for Labour's Moderates. The month's report gives its result.
 
 The term ends in one of four places: left with a deal, left with no deal, still a member with
 exit day moved on, or Brexit stopped. After a deal come talks on the future and, in June 2020,

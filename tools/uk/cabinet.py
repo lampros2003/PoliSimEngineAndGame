@@ -78,6 +78,89 @@ MINISTERS = [
     ("nadia_karim", "Nadia Karim", 4, "side_nation", 55),
 ]
 
+# Stage S43.5: the 2017 game's two casts, invented people with the 2025 game's own names kept for 2025
+# (docs/S43-PLAN.md, section 5). The posts are 2025's and a Brexit Secretary for the board's Brexit
+# area. Each minister: (key, name, ability, leaning, own level of loyalty, wing): the wing is the
+# party's wing they belong to, in the order of brexit.WINGS (0 One Nation, 1 Mainstream, 2 Brexiteers;
+# 0 Socialist left, 1 Moderates, 2 Heartland). Five a wing; the ablest of each wing waits on the back
+# benches. A name is a first name common among people born 1950 to 1985 and a common British
+# surname; no pair is the name of an MP who sat from 1997 to 2024, a peer or a well-known figure of
+# the period, and no surname is on STOP (tests/test_wings.py holds the surnames).
+POSTS_2017 = POSTS + [("brexit_secretary", "Brexit Secretary", ["Brexit"], "")]
+CASTS = {
+    "conservative": [
+        ("alison_kendrick", "Alison Kendrick", 4, "side_state", 70, 0),
+        ("susan_langdon", "Susan Langdon", 3, "side_liberty", 70, 0),
+        ("karen_draycott", "Karen Draycott", 4, "side_green", 65, 0),
+        ("ravi_nair", "Ravi Nair", 3, "side_liberty", 75, 0),
+        ("alistair_templeton", "Alistair Templeton", 5, "side_state", 55, 0),
+        ("richard_pemberton", "Richard Pemberton", 4, "side_market", 70, 1),
+        ("fiona_radcliffe", "Fiona Radcliffe", 3, "side_order", 75, 1),
+        ("nicola_fenwick", "Nicola Fenwick", 4, "side_order", 65, 1),
+        ("sanjay_mistry", "Sanjay Mistry", 3, "side_market", 70, 1),
+        ("helen_brierley", "Helen Brierley", 5, "side_market", 55, 1),
+        ("graham_stratton", "Graham Stratton", 4, "side_nation", 65, 2),
+        ("jonathan_hepworth", "Jonathan Hepworth", 3, "side_market", 70, 2),
+        ("philip_calvert", "Philip Calvert", 4, "side_nation", 60, 2),
+        ("joanne_kingdon", "Joanne Kingdon", 3, "side_order", 75, 2),
+        ("andrew_linfield", "Andrew Linfield", 5, "side_market", 50, 2),
+    ],
+    "labour": [
+        ("gemma_tanner", "Gemma Tanner", 4, "side_state", 70, 0),
+        ("louise_okoro", "Louise Okoro", 3, "side_state", 75, 0),
+        ("kwame_osei", "Kwame Osei", 4, "side_green", 65, 0),
+        ("steven_corrigan", "Steven Corrigan", 3, "side_state", 70, 0),
+        ("mark_dunmore", "Mark Dunmore", 5, "side_liberty", 55, 0),
+        ("paul_oakley", "Paul Oakley", 4, "side_market", 65, 1),
+        ("rachel_halsey", "Rachel Halsey", 4, "side_liberty", 70, 1),
+        ("claire_bramley", "Claire Bramley", 3, "side_green", 75, 1),
+        ("emma_kingsley", "Emma Kingsley", 3, "side_liberty", 70, 1),
+        ("anita_bhatt", "Anita Bhatt", 5, "side_green", 55, 1),
+        ("kevin_sedgwick", "Kevin Sedgwick", 4, "side_order", 70, 2),
+        ("darren_pendleton", "Darren Pendleton", 3, "side_nation", 70, 2),
+        ("ian_whitcombe", "Ian Whitcombe", 4, "side_state", 65, 2),
+        ("neil_barraclough", "Neil Barraclough", 3, "side_order", 75, 2),
+        ("julie_fairclough", "Julie Fairclough", 5, "side_nation", 50, 2),
+    ],
+}
+# Each side's cabinet at the start, by the wing you lead: four posts to your own wing, the rest to the
+# others, fewer to the wing furthest from yours on the line (post -> minister).
+HOLDERS = {
+    "conservative": [
+        {"brexit_secretary": "alison_kendrick", "foreign_secretary": "susan_langdon", "education_secretary": "ravi_nair",
+         "environment_secretary": "karen_draycott", "chancellor": "richard_pemberton", "home_secretary": "fiona_radcliffe",
+         "work_secretary": "sanjay_mistry", "health_secretary": "jonathan_hepworth"},
+        {"chancellor": "richard_pemberton", "home_secretary": "fiona_radcliffe", "brexit_secretary": "nicola_fenwick",
+         "work_secretary": "sanjay_mistry", "foreign_secretary": "alison_kendrick", "education_secretary": "ravi_nair",
+         "health_secretary": "jonathan_hepworth", "environment_secretary": "philip_calvert"},
+        {"brexit_secretary": "graham_stratton", "foreign_secretary": "philip_calvert", "work_secretary": "jonathan_hepworth",
+         "home_secretary": "joanne_kingdon", "chancellor": "richard_pemberton", "health_secretary": "nicola_fenwick",
+         "education_secretary": "fiona_radcliffe", "environment_secretary": "karen_draycott"},
+    ],
+    "labour": [
+        {"chancellor": "gemma_tanner", "work_secretary": "louise_okoro", "environment_secretary": "kwame_osei",
+         "brexit_secretary": "steven_corrigan", "foreign_secretary": "rachel_halsey", "health_secretary": "claire_bramley",
+         "home_secretary": "kevin_sedgwick", "education_secretary": "ian_whitcombe"},
+        {"chancellor": "paul_oakley", "foreign_secretary": "rachel_halsey", "brexit_secretary": "emma_kingsley",
+         "health_secretary": "claire_bramley", "work_secretary": "louise_okoro", "environment_secretary": "kwame_osei",
+         "education_secretary": "gemma_tanner", "home_secretary": "kevin_sedgwick"},
+        {"home_secretary": "kevin_sedgwick", "brexit_secretary": "darren_pendleton", "work_secretary": "ian_whitcombe",
+         "education_secretary": "neil_barraclough", "chancellor": "gemma_tanner", "environment_secretary": "kwame_osei",
+         "foreign_secretary": "rachel_halsey", "health_secretary": "claire_bramley"},
+    ],
+}
+# Surnames of the period's leading politicians (docs/S43-PLAN.md, section 5): no invented minister has
+# one (tests/test_wings.py).
+STOP = """May Corbyn Johnson Davis Gove Hammond Rudd Javid McDonnell Starmer Abbott Thornberry Foster Sturgeon Farage
+Hunt Fox Raab Patel Leadsom Mordaunt Truss Hancock Williamson Grayling Lidington Clark Brokenshire Gauke Bradley Hinds
+Greening Fallon Grieve Soubry Rees-Mogg Baker Francois Redwood Cash Jenkin Bone Chope Morgan Letwin Clarke Barwell Brady
+Long-Bailey Gardiner Burgon Lavery Trickett Watson Benn Cooper Kinnock Umunna Leslie Berger Creagh Phillips Hoey Flint
+Kendall Reeves Nandy Lammy Ashworth Rayner Dodds Healey Burnham Khan Miliband Balls Brown Blair Cameron Osborne Blackford
+Cable Swinson Lucas Bercow Sunak Shapps Zahawi Jenrick Dowden Cleverly Buckland Wallace Barclay Badenoch Coffey Villiers
+Keegan Mundell Ellwood Tugendhat Mercer Stride Halfon Hands Wollaston Allen Boles Smith Jones Davies Evans Barnier
+Tusk Juncker Selmayr Robbins Heywood Carney Kuenssberg Peston Banks Wigmore Cummings Timothy Hill Ellison Whitfield Atherton
+Beresford Holloway Penrose Merriman Ainsworth Thornton Haworth Prentice Desai Pidcock Haigh Debbonaire Mahmood Siddiq""".split()
+
 # The rules' sizes (judgements; tests/test_cabinet.py holds what they do).
 PARAMS = [
     ("able_cut", "real", 0.10, "How much less a bill costs for each point of a minister's ability above three"),
@@ -97,6 +180,13 @@ PARAMS = [
     ("knock", "real", 5.0, "Loyalty every minister in post loses when a minister who was not restless is dropped"),
     ("dropped_loyalty", "real", 20.0, "Loyalty a minister loses when dropped from the cabinet"),
     ("appointed_loyalty", "real", 10.0, "Loyalty a minister gains when appointed"),
+]
+# Stage S43.5: the 2017 cabinet's wings: a minister from another wing than yours is less loyal, and the
+# Brexit aim moves a minister's loyalty by how far it stands from their wing's place on the line.
+PARAMS_2017 = [
+    ("wing_cost", "real", 15.0, "How much lower the own level of loyalty of a minister from another wing of the party is"),
+    ("aim_per_step", "real", 10.0, "Loyalty a minister gains at once for each step the Brexit aim moves toward their wing's place, and loses for each away"),
+    ("aim_pull", "real", 8.0, "How much lower a minister's own level of loyalty is for each step the Brexit aim stands from their wing's place beyond the first"),
 ]
 
 # The answers to a scandal in your party that let the minister go (each dilemma's first).
@@ -120,18 +210,18 @@ def chain(cases: list[str], dim: str) -> str:
     return out
 
 
-def bills(out_dir: Path) -> dict[str, list[str]]:
+def bills(out_dir: Path, posts=POSTS, scenario: Path = SCENARIO) -> dict[str, list[str]]:
     """Each post's levers with a leaning (its bills), from the scenario's areas."""
     model = tomllib.loads((out_dir / "model.toml").read_text(encoding="utf-8"))
     levers: dict = {}
     for name in model["model"]["files"]:
         levers.update(tomllib.loads((out_dir / name).read_text(encoding="utf-8")).get("lever", {}))
-    areas = {a["name"]: a for a in tomllib.loads(SCENARIO.read_text(encoding="utf-8"))["play"]["web"]["areas"]}
-    covered = [name for _, _, names, _ in POSTS for name in names]
+    areas = {a["name"]: a for a in tomllib.loads(scenario.read_text(encoding="utf-8"))["play"]["web"]["areas"]}
+    covered = [name for _, _, names, _ in posts for name in names]
     if sorted(covered) != sorted(areas):
         raise SystemExit(f"cabinet: the posts cover {sorted(covered)}, the board's areas are {sorted(areas)}")
     out = {}
-    for key, _, names, _ in POSTS:
+    for key, _, names, _ in posts:
         found = []
         for name in names:
             for policy in areas[name]["policies"]:
@@ -140,10 +230,15 @@ def bills(out_dir: Path) -> dict[str, list[str]]:
     return out
 
 
-def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
-    """The text of the mod's mod.toml and cabinet.toml. For 2017 the player's party is player_bloc."""
+def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
+    """The text of the mod's mod.toml and cabinet.toml. For 2017 the player's party is player_bloc,
+    and `side` ("conservative" or "labour") names the cast (stage S43.5)."""
     own = "player_bloc" if year == "2017" else "centre_left"
     own_coord = "player_bloc" if year == "2017" else "0"
+    wings = year == "2017"
+    cast = side
+    POSTS = POSTS_2017 if wings else globals()["POSTS"]
+    MINISTERS = CASTS[side] if wings else [m + (None,) for m in globals()["MINISTERS"]]
     keys = [m[0] for m in MINISTERS]
     sides = [s[0] for s in SIDES]
     lines = [HEAD]
@@ -168,11 +263,11 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
         lines.append(f"[stream.cabinet_start_{key}]\n")
 
     lines.append("# ---------------------------------------------------------------- the rules' sizes\n")
-    for name, ty, value, doc in PARAMS:
+    for name, ty, value, doc in PARAMS + (PARAMS_2017 if wings else []):
         add("param", name, doc=doc, type=ty, unit="1", value=value)
 
     lines.append("# ---------------------------------------------------------------- the ministers\n")
-    for key, name, ability, side, loyalty in MINISTERS:
+    for key, name, ability, side, loyalty, wing in MINISTERS:
         add("param", f"{key}_ability", doc=f"{name}: ability, one to five", type="int", unit="1", value=ability)
         add("param", f"{key}_side", doc=f"{name}: the side they lean to (a member of cabinet_side)", type="int",
             unit="1", value=sides.index(side))
@@ -180,11 +275,16 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
             value=float(loyalty))
         add("var", f"{key}_draw", doc=f"{name}: a draw for where their loyalty starts", type="real", unit="1",
             phase="politics", expr=f"rand(cabinet_start_{key})")
+        if wings:
+            add("param", f"{key}_wing", doc=f"{name}: the wing of the party they belong to (0, 1 or 2, as player_wing)",
+                type="int", unit="1", value=wing)
     lines.append("# The game sets these in a reshuffle: the number of the minister in each post (in the order of\n"
-                 "# cabinet_minister, from 1), or 0 for none.")
+                 "# cabinet_minister, from 1), or 0 for none." + (" Stage S43.5: -1 at the start, for the cabinet of\n"
+                 "# the wing you lead (HOLDERS)." if wings else ""))
     for key, title, _, holder in POSTS:
-        add("param", f"pick_{key}", doc=f"The minister the government has chosen as {title}: their number, or 0",
-            type="int", unit="1", value=keys.index(holder) + 1)
+        add("param", f"pick_{key}", doc=f"The minister the government has chosen as {title}: their number, or 0"
+            + (" (-1: the start's, by your wing)" if wings else ""),
+            type="int", unit="1", value=-1 if wings else keys.index(holder) + 1)
 
     def dims(name: str, ty: str, expr: str, dim: str, label: str = "", doc: str = "", plain: bool = False) -> None:
         spec = {}
@@ -205,14 +305,41 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
     dims("ability", "int", chain(per("ability"), "cabinet_minister"), "minister", "Ability",
          "Each minister's ability, one to five")
     dims("side_of", "int", chain(per("side"), "cabinet_minister"), "minister", doc="The side each minister leans to")
-    dims("level", "real", chain(per("level"), "cabinet_minister"), "minister", doc="Each minister's own level of loyalty")
+    if wings:
+        # Stage S43.5: a minister of another wing than yours is less loyal; one far from your Brexit aim
+        # less again; the aim moving toward their wing's place pleases them at once.
+        from brexit import WHIPS
+        bloc = 1 if cast == "conservative" else 0
+        places = [w[4] for w in WHIPS if w[2] == bloc]
+        dims("wing_of", "int", chain(per("wing"), "cabinet_minister"), "minister", doc="The wing of the party each minister belongs to")
+        dims("aim_place", "real", f"select(cabinet_wing_of == 0, {places[0]!r}, select(cabinet_wing_of == 1, {places[1]!r}, {places[2]!r}))", "minister",
+             doc="Where each minister's wing wants the deal, on the line from 0 to 4")
+        dims("aim_now", "real", "0.0 - abs(1.0 * brexit_line - cabinet_aim_place)", "minister",
+             doc="How far the Brexit aim stands from each minister's wing's place, below 0")
+        add("state", "aim_was", doc="How far the Brexit aim stood from each minister's wing's place last month", type="real",
+            unit="1", phase="politics", dims=["cabinet_minister"], initial=0.0, next="cabinet_aim_now")
+        dims("level", "real",
+             f"{chain(per('level'), 'cabinet_minister')} - select(cabinet_wing_of != player_wing, cabinet_wing_cost, 0.0)"
+             " - cabinet_aim_pull * max(0.0 - cabinet_aim_now - 1.0, 0.0)",
+             "minister", doc="Each minister's own level of loyalty: less for another wing than yours, and for an aim far from their wing's")
+    else:
+        dims("level", "real", chain(per("level"), "cabinet_minister"), "minister", doc="Each minister's own level of loyalty")
     dims("draw", "real", chain(per("draw"), "cabinet_minister"), "minister")
     dims("able_factor", "real",
          "1.0 - cabinet_able_cut * max(cabinet_ability - 3, 0) + cabinet_weak_rise * max(3 - cabinet_ability, 0)",
          "minister", "What a bill costs with them", "What a bill in a minister's areas costs with them in post, times its usual cost",
          plain=True)
-    dims("pick", "int", chain([f"cabinet_pick_{p[0]}" for p in POSTS], "cabinet_post"), "post",
-         doc="The minister the government has chosen for each post: their number, or 0")
+    if wings:  # Stage S43.5: the start's cabinet by the wing you lead, until a reshuffle sets the post
+        start = []
+        for p in POSTS:
+            by_wing = [str(keys.index(HOLDERS[cast][w][p[0]]) + 1) for w in range(3)]
+            start.append(f"select(cabinet_pick_{p[0]} >= 0, cabinet_pick_{p[0]}, select(player_wing == 0, {by_wing[0]},"
+                         f" select(player_wing == 1, {by_wing[1]}, {by_wing[2]})))")
+        dims("pick", "int", chain(start, "cabinet_post"), "post",
+             doc="The minister the government has chosen for each post: their number, or 0")
+    else:
+        dims("pick", "int", chain([f"cabinet_pick_{p[0]}" for p in POSTS], "cabinet_post"), "post",
+             doc="The minister the government has chosen for each post: their number, or 0")
 
     lines.append("# ---------------------------------------------------------------- the months\n")
     add("state", "begun", doc="Whether the cabinet has run a month", type="bool", unit="1", phase="politics",
@@ -277,8 +404,10 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
         phase="politics", expr="sum(select(cabinet_dropped and cabinet_loyalty >= cabinet_line, 1, 0), cabinet_minister)")
     dims("appointed", "bool", "cabinet_begun and cabinet_in_chosen and not cabinet_in_post", "minister",
          doc="Whether each minister was appointed this month")
+    aim = " + cabinet_aim_per_step * (cabinet_aim_now - cabinet_aim_was)" if wings else ""
     dims("policy", "real",
-         "select(cabinet_begun, clamp(cabinet_per_move * (cabinet_side_now[cabinet_side: cabinet_side_of] - cabinet_side_was[cabinet_side: cabinet_side_of]), 0.0 - cabinet_most, cabinet_most), 0.0)",
+         "select(cabinet_begun, clamp(cabinet_per_move * (cabinet_side_now[cabinet_side: cabinet_side_of] - cabinet_side_was[cabinet_side: cabinet_side_of])"
+         f"{aim}, 0.0 - cabinet_most, cabinet_most), 0.0)",
          "minister", "Loyalty from policy", "What the government's moves of policy did to each minister's loyalty this month", plain=True)
     dims("loyalty_new", "real",
          "select(cabinet_begun, clamp(cabinet_loyalty + cabinet_policy + cabinet_drift * (cabinet_level - cabinet_loyalty)"
@@ -323,12 +452,14 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
     lines.append("# ---------------------------------------------------------------- into the model\n")
     lines.append("[patch.var.capital_earned]\nexpr = \"{base} - cabinet_reshuffle\"\n")
     lines.append(f"[patch.var.scandal_effect]\nexpr = \"{{base}} + select(coord(bloc) == {own_coord}, cabinet_fall, 0.0)\"\n")
-    for key, levers in bills(out_dir).items():
+    scenario = ROOT / "models" / "uk2017" / "scenarios" / "2017_conservative.toml" if wings else SCENARIO
+    for key, levers in bills(out_dir, POSTS, scenario).items():
         for lever in levers:
             lines.append(f"[patch.lever.{lever}]\ncapital_factor = \"cabinet_factor_{key}\"\n")
     cabinet = "\n".join(lines).rstrip() + "\n"
+    party = {"conservative": "A Conservative cabinet", "labour": "A Labour cabinet"}.get(cast, "A cabinet")
     mod = ('# The cabinet (stage S35). GENERATED by tools/uk/cabinet.py; do not edit.\n'
-           '[mod]\nid = "cabinet"\nname = "A cabinet"\nversion = "1.0"\nmodel = "uk"\n'
+           f'[mod]\nid = "cabinet"\nname = "{party}"\nversion = "1.0"\nmodel = "uk"\n'
            'description = "Ministers who help or hinder, and can resign."\nfiles = ["cabinet.toml"]\n')
     return mod, cabinet
 

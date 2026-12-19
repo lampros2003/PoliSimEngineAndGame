@@ -210,6 +210,14 @@ func _place() -> void:
 		for child in body.get_children():
 			if child.has_meta("sheet_wide"):
 				(child as Control).custom_minimum_size.x = wide - 64.0
+	# Stage S43.5: the plate at the head of a question's sheet is a picture that says nothing the
+	# words do not: a sheet that would scroll with it is shown without it.
+	var plate := body.get_child(0) as Control if body.get_child_count() > 0 else null
+	if plate != null and plate.name == "plate":
+		var with_plate := body.get_combined_minimum_size().y + 44.0
+		if not plate.visible:
+			with_plate += plate.custom_minimum_size.y + float(body.get_theme_constant("separation"))
+		plate.visible = with_plate <= room
 	# Stage S31: a body taller than the room ends in a gap between rows, the scroll bar shown.
 	var tall := body.get_combined_minimum_size().y + 44.0
 	var over := tall > room

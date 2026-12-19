@@ -43,10 +43,13 @@ func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	root.content_scale_factor = 1.0
-	if shots != "" and DisplayServer.get_name() != "headless":
-		root.size = Vector2i(1366, 768)
 	main.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	main.size = Vector2(1366, 768)
+	await _settle()
+	# Stage S43.5: the window is 1366x768 headless too, set after the first frames (a window made
+	# headless is 64 across until then). A sheet took its width from that window, so the check measured
+	# a card narrower and longer than the game shows, and took the scroll that kept it inside for a fit.
+	root.size = Vector2i(1366, 768)
 	await _settle()
 	if main.failed or not main.started:
 		return _fail("the game did not start")
@@ -189,7 +192,7 @@ func _initialize() -> void:
 					return _fail("%s, answer %d: the sheet counted %s, the report shows %s" % [name, answer, counted, under])
 			if str(promised.get("Exit day moves", "")) != "" and not main.game.latest("events_fell") and not under.has("Exit day"):
 				return _fail("%s, answer %d: the sheet moved exit day %s, the report does not say: %s" % [name, answer, promised["Exit day moves"], under])
-			if str(promised.get("Chance Brexit is stopped", "")) != "" and not main.game.latest("events_fell") and not under.has("Second referendum"):
+			if str(promised.get("Brexit stopped", "")) != "" and not main.game.latest("events_fell") and not under.has("Second referendum"):
 				return _fail("%s, answer %d: a referendum was called and the report does not say when: %s" % [name, answer, under])
 			if promised.has("Political capital"):
 				var want := str(promised["Political capital"]).get_slice("\n", 0)
@@ -408,6 +411,13 @@ func _fits(card: Control, tag: String) -> Array:
 	var rect := card.get_global_rect()
 	if rect.position.x < 0.0 or rect.end.x > main.size.x + 0.5 or rect.end.y > main.size.y + 0.5 or rect.position.y < main.BAR_HEIGHT - 0.5:
 		out.append("%s: the card %s is outside the window" % [tag, rect])
+	# Stage S43.5: the card stays inside the window by scrolling its body, so the test above held while
+	# the answers' figures stood below the fold. The whole body must be in view: nothing to scroll.
+	for s in card.find_children("*", "ScrollContainer", true, false):
+		var scroll := s as ScrollContainer
+		var bar := scroll.get_v_scroll_bar()
+		if scroll.is_visible_in_tree() and bar.max_value > scroll.size.y + 0.5:
+			out.append("%s: the sheet scrolls: its body is %.0f px, %.0f px in view" % [tag, bar.max_value, scroll.size.y])
 	for c in card.find_children("*", "Control", true, false):
 		var control := c as Control
 		if not control.is_visible_in_tree() or control.size.x <= 0.0:

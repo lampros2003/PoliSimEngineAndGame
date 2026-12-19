@@ -229,6 +229,9 @@ def all_checks() -> list[tuple[str, object]]:
         # Stage S43.2: each side of the 2017 Parliament picked from the list and started.
         ("start_screen 2017_conservative", plain("start_screen", ["--start=The+United+Kingdom,+2017:+Conservatives"])),
         ("start_screen 2017_labour", plain("start_screen", ["--start=The+United+Kingdom,+2017:+Labour"])),
+        # Stage S43.5: and each side's other two wings, pressed on the start screen, start with their own values.
+        *[(f"start_screen {name} wing {w}", plain("start_screen", [f"--start=The+United+Kingdom,+2017:+{side}", f"--wing={w}"]))
+          for name, side in (("2017_conservative", "Conservatives"), ("2017_labour", "Labour")) for w in (0, 2)],
         ("migrate_check", migration_check),
         ("second_model", plain("second_model", ["--scenario=models/mini/scenarios/island.toml"])),
         # Stage S5.4: a bill voted down by a coalition, through the interface.

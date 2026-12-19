@@ -27,7 +27,7 @@ value = 70.0
 doc = "How far standing may start from its level, drawn when the game starts"
 type = "real"
 unit = "1"
-value = 5.0
+value = 0.0
 
 [param.party_pace]
 doc = "The share of the way to where the party's mood puts it that standing goes each month"
@@ -450,7 +450,7 @@ type = "int"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "select(coord(group) == 0, 16, select(coord(group) == 1, 0, select(coord(group) == 2, 10, select(coord(group) == 3, 0, select(coord(group) == 4, 0, select(coord(group) == 5, 0, select(coord(group) == 6, 0, select(coord(group) == 7, 0, select(coord(group) == 8, 0, select(coord(group) == 9, 0, select(coord(group) == 10, 0, select(coord(group) == 11, 32, select(coord(group) == 12, 64, select(coord(group) == 13, 128, select(coord(group) == 14, 256, select(coord(group) == 15, 256, select(coord(group) == 16, 0, select(coord(group) == 17, 4, select(coord(group) == 18, 0, select(coord(group) == 19, 2, select(coord(group) == 20, 16, select(coord(group) == 21, 0, select(coord(group) == 22, 0, select(coord(group) == 23, 0, select(coord(group) == 24, 2, select(coord(group) == 25, 4, select(coord(group) == 26, 0, select(coord(group) == 27, 16, select(coord(group) == 28, 8, select(coord(group) == 29, 33, select(coord(group) == 30, 1, select(coord(group) == 31, 192, select(coord(group) == 32, 0, select(coord(group) == 33, 0, select(coord(group) == 34, 0, 0)))))))))))))))))))))))))))))))))))"
+expr = "select(coord(group) == 0, 16 + select(player_bloc == 0 and player_wing == 0, 1, 0), select(coord(group) == 1, 0, select(coord(group) == 2, 10, select(coord(group) == 3, 0, select(coord(group) == 4, 0, select(coord(group) == 5, 0, select(coord(group) == 6, 0, select(coord(group) == 7, 0, select(coord(group) == 8, 0, select(coord(group) == 9, 0, select(coord(group) == 10, 0, select(coord(group) == 11, 32, select(coord(group) == 12, 64, select(coord(group) == 13, 128, select(coord(group) == 14, 256, select(coord(group) == 15, 256, select(coord(group) == 16, 0, select(coord(group) == 17, 4, select(coord(group) == 18, 0, select(coord(group) == 19, 2, select(coord(group) == 20, 16, select(coord(group) == 21, 0, select(coord(group) == 22, 0, select(coord(group) == 23, 0, select(coord(group) == 24, 2, select(coord(group) == 25, 4, select(coord(group) == 26, 0, select(coord(group) == 27, 16, select(coord(group) == 28, 8, select(coord(group) == 29, 33, select(coord(group) == 30, 1, select(coord(group) == 31, 192, select(coord(group) == 32, 0, select(coord(group) == 33, 0, select(coord(group) == 34, 0 + select(player_bloc == 1 and player_wing == 2, 2, 0) + select(player_bloc == 0 and player_wing == 2, 1, 0), 0 + select(player_bloc == 1 and player_wing == 0, 2, 0) + select(player_bloc == 0 and player_wing == 1, 1, 0))))))))))))))))))))))))))))))))))))"
 
 [var.party_player]
 doc = "Your party's place in the list of blocs, from 0"
@@ -523,7 +523,7 @@ type = "bool"
 unit = "1"
 phase = "politics"
 dims = ["bloc", "group"]
-expr = "select(coord(bloc) == 0, (coord(group) == 30 or coord(group) == 29), select(coord(bloc) == 1, (coord(group) == 2 or coord(group) == 19 or coord(group) == 24), select(coord(bloc) == 2, (coord(group) == 17 or coord(group) == 25), select(coord(bloc) == 3, (coord(group) == 28 or coord(group) == 2), select(coord(bloc) == 4, (coord(group) == 0 or coord(group) == 27 or coord(group) == 20), select(coord(bloc) == 5, (coord(group) == 11 or coord(group) == 29), select(coord(bloc) == 6, (coord(group) == 12 or coord(group) == 31), select(coord(bloc) == 7, (coord(group) == 13 or coord(group) == 31), (coord(group) == 14 or coord(group) == 15)))))))))"
+expr = "select(coord(bloc) == 0, (coord(group) == 30 or coord(group) == 29 or (player_bloc == 0 and ((player_wing == 0 and coord(group) == 0) or (player_wing == 1 and coord(group) == 35) or (player_wing == 2 and coord(group) == 34)))), select(coord(bloc) == 1, (coord(group) == 2 or coord(group) == 19 or coord(group) == 24 or (player_bloc == 1 and ((player_wing == 0 and coord(group) == 35) or (player_wing == 2 and coord(group) == 34)))), select(coord(bloc) == 2, (coord(group) == 17 or coord(group) == 25), select(coord(bloc) == 3, (coord(group) == 28 or coord(group) == 2), select(coord(bloc) == 4, (coord(group) == 0 or coord(group) == 27 or coord(group) == 20), select(coord(bloc) == 5, (coord(group) == 11 or coord(group) == 29), select(coord(bloc) == 6, (coord(group) == 12 or coord(group) == 31), select(coord(bloc) == 7, (coord(group) == 13 or coord(group) == 31), (coord(group) == 14 or coord(group) == 15)))))))))"
 
 [var.party_base_count]
 doc = "The number of groups in your party's core constituency"
@@ -762,6 +762,15 @@ plain = true
 phase = "politics"
 expr = "select(party_begun, party_scale * party_raw_level, 0.0)"
 
+[var.party_part_base_young]
+label = "The young"
+doc = "What the young' approval since the start did to standing this month (part of your core constituency)"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_base[group: young], 0.0)"
+
 [var.party_part_base_pensioner]
 label = "Pensioners"
 doc = "What pensioners' approval since the start did to standing this month (part of your core constituency)"
@@ -806,6 +815,24 @@ unit = "1"
 plain = true
 phase = "politics"
 expr = "select(party_begun, party_scale * party_raw_base[group: trade_unionists], 0.0)"
+
+[var.party_part_base_leave]
+label = "Leave voters"
+doc = "What leave voters' approval since the start did to standing this month (part of your core constituency)"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_base[group: leave], 0.0)"
+
+[var.party_part_base_remain]
+label = "Remain voters"
+doc = "What remain voters' approval since the start did to standing this month (part of your core constituency)"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(party_begun, party_scale * party_raw_base[group: remain], 0.0)"
 
 [var.party_part_poll]
 label = "Your poll rating"

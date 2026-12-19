@@ -1684,3 +1684,10 @@ capital_weight = 0.5
 # Levels: 0 single market and customs union, 1 a customs union, 2 a close partnership, 3 a free
 # trade deal, 4 ready to leave with no deal.
 doc = "What the government seeks in the Brexit talks, from staying in the single market and customs union to leaving with no deal."
+
+# Stage S43.5: the wing of your party you lead, chosen on the start screen (each wing's scenario sets it).
+[param.player_wing]
+doc = "The wing of your party you lead: 0, 1 or 2 (One Nation, Mainstream, Brexiteers; Socialist left, Moderates, Heartland)"
+type = "int"
+unit = "1"
+value = 1

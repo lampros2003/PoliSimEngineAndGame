@@ -951,3 +951,105 @@ Run on 2026-12-19:
 - All 48 client checks pass, with `brexit_check` for both sides.
 - The deal-vote sheet with the whips' count was looked at in a picture.
 - The test for an early election now counts one held in the month of the lost vote.
+
+## S43.5, as built
+
+### What was built
+
+- Wings. Each side is played from one of its party's three wings, and each wing is a scenario
+  file: `2017_conservative.toml` is the Mainstream and `2017_labour.toml` the Moderates; four new
+  files (`2017_conservative_one_nation`, `_brexiteers`, `2017_labour_left`, `_heartland`) take
+  their `[play]` from the Conservative file and set `[params] player_wing` (0 to 2) and
+  `[levers] brexit_line`. `tools/uk/brexit.py` `WINGS` holds each wing's figures.
+- What a wing changes, in figures:
+
+| Wing | MPs | Start aim | Core vote added | Trust (wing rows) | Referendum odds |
+|---|---|---|---|---|---|
+| One Nation | 25% | 2 close partnership | Remain voters | 85 / 70 / 55 | 6% |
+| Mainstream | 50% | 3 free trade deal | Pensioners | 70 / 85 / 70 | 3% |
+| Brexiteers | 25% | 4 no deal | Leave voters | 55 / 70 / 85 | 1% |
+| Socialist left | 15% | 1 customs union | The young | 85 / 55 / 70 | 12% |
+| Moderates | 70% | 0 single market | Remain voters | 55 / 85 / 70 | 25% |
+| Heartland | 15% | 2 close partnership | Leave voters | 70 / 70 / 85 | 6% |
+
+  Trust is the party's standing plus or minus 15 for each wing (`events_whip_standing`) and goes
+  into that wing's room in the whips' count. The party's standing for the turning answers (accept
+  or insist, the money, the transition, more time, no deal, a referendum, the end of the
+  transition, the future deal) goes by wing: no deal gives the Brexiteers +14 and One Nation −20.
+- Start screen: a side is one item in the list; under it a table of its three wings (wing, MPs,
+  Brexit aim, core vote with its pictogram, how far each wing trusts you, marked good or bad
+  against the middle figure). A row is chosen as a radio button. The bridge passes `[play.wing]`.
+- Casts: `models/uk2017/cabinet_conservative/` and `cabinet_labour/` (tools/uk/cabinet.py
+  `CASTS`): 15 invented ministers a side, five a wing, eight posts with a Brexit Secretary. Your
+  own wing holds four posts at the start, the far wing one (`HOLDERS`). A minister of another
+  wing starts 15 lower in loyalty, and loses 8 a step the aim sits more than one step from their
+  wing's place. The cabinet sheet shows each minister's wing under their side.
+- Names: first names common for people born 1950 to 1985 with common British surnames. Checked
+  by hand, from memory, against the MPs of 1997 to 2024, peers and well-known figures; first picks
+  that came close (Ellison, Whitfield, Atherton, Beresford, Holloway, Penrose, Merriman,
+  Ainsworth and others) were dropped and their surnames put on `cabinet.STOP`.
+  `tests/test_wings.py` holds that no surname is on STOP and no name is the 2025 cast's.
+- Sheets fit at 1366x768. Why brexit_check passed: a headless window stays 64 px square until
+  the first frames, so sheets took their width from their contents (842 px, not 1040) and the
+  check only asked that the card stay inside the window, which the scroll ensured. Now the window
+  is set to 1366x768 after the first frames and the check fails when a sheet scrolls. Six Brexit
+  sheets scrolled. Fixes: a question's plate is left out when the sheet would scroll with it
+  (`sheet.gd`); shorter answer words; column heads "Government falls" and "Brexit stopped"; the
+  vote's answer "Promise MPs a say" (its button had widened the card to 1220); the whips' count
+  in a line a party; seven back benchers fit on the cabinet's bench.
+
+### How it differs from the plan, and why
+
+- A wing is a scenario file, not a choice inside one: a scenario's `[params]` are checked
+  against the model without mods, so `player_wing` is a parameter of the base 2017 model.
+- `party_spread` is 0 in 2017 so the trust figures on the start screen are exact.
+- A second referendum's odds for Labour's Moderates are 25% (Labour's were 30%): with the wings'
+  trust more referendums are called, and test_brexit holds Brexit stopped in at most 2 of 32 terms.
+- The Brexit Secretary prices the aim's bill like any minister: test_brexit now multiplies the
+  stated cost by that post's factor.
+- No wing is best on every count by design of trade-offs, not of results: the Socialist left
+  is best only on what it can lose at worst (−16 party standing on any crossroads answer).
+
+### Measured
+
+16 games a wing (seeds 1000 to 1015), every question answered at random, 60 months
+(`scratchpad/s43/survey5.py`).
+
+| Wing | Deal / no deal / stopped | First vote passed | First vote mean | In office | Standing | Support | Questions a term |
+|---|---|---|---|---|---|---|---|
+| One Nation | 3 / 12 / 1 | 0 of 15 | −79 | 13 | 69.5 | 47.6% | 32.1 |
+| Mainstream | 11 / 4 / 1 | 8 of 15 | −14 | 13 | 59.8 | 41.4% | 30.6 |
+| Brexiteers | 4 / 12 / 0 | 0 of 15 | −90 | 12 | 61.6 | 42.7% | 31.8 |
+| Socialist left | 10 / 6 / 0 | 6 of 13 | −34 | 13 | 49.7 | 46.0% | 29.9 |
+| Moderates | 9 / 6 / 1 | 6 of 13 | −3 | 13 | 55.1 | 45.8% | 29.7 |
+| Heartland | 11 / 5 / 0 | 7 of 13 | −11 | 14 | 57.7 | 46.7% | 29.6 |
+
+No question was added; questions a term stay 29.6 to 32.1. Each wing reaches each ending on a
+directed route (deal put when the count is for it, or the hard or referendum answer at each
+crossroads); the seeds are in `tests/test_wings.py` (the Brexiteers' second referendum, at 1%,
+first wins on seed 781).
+
+### What is left
+
+- The cabinet's wing is a caption; a reshuffle does not yet weigh wings in its price.
+- S43.6 (Brexit's economics).
+
+### Verified (S43.5)
+
+2026-12-19, here: `cargo fmt` and `clippy` clean, `cargo test` passes; `tools/run_tests.py -j 2`
+392 tests (1 skipped), `test_wings` 42 s in its own group (the run's wall time is set by
+`test_deck_balance`); the goldens the same, with four new 2017 files and `2017_labour` recorded
+again (its aim now starts at 0), `models/uk` unchanged; the client built; 54 client checks pass
+(four new start-screen runs, about 7 s), with `brexit_check` for both sides now failing any sheet
+that scrolls.
+
+## Verified (S43.5)
+
+Run on 2026-12-19:
+
+- `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
+- The Python tests pass (392, 1 skipped).
+- All 15 goldens are the same. Four new 2017 goldens were recorded and `2017_labour` was recorded again.
+- All 54 client checks pass.
+- The start screen with the wing table was looked at in a picture.
+- With random answers the One Nation and Brexiteer wings lost every first deal vote in 15 games. S43.10 reads this again.

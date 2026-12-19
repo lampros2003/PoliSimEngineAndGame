@@ -37,6 +37,20 @@ Two scenarios play it:
 - `scenarios/2017_labour.toml`: `side_swing` 0.05 moves every voter from the Conservatives to
   Labour. Labour wins 300 seats to 284 and governs with the Liberal Democrats and the SNP (343).
 
+Stage S43.5: each side has three more files, one a wing: `2017_conservative.toml` is the
+Mainstream, `2017_conservative_one_nation.toml` and `2017_conservative_brexiteers.toml` the other
+two; `2017_labour.toml` is the Moderates, `2017_labour_left.toml` and `2017_labour_heartland.toml`
+the others. Each sets `player_wing` (0 to 2, the parameter `brexit.LINE` adds to `policies.toml`)
+and its Brexit aim, and `[play.wing]` gives the start screen its figures. The wing's figures are
+`tools/uk/brexit.py` `WINGS`: its start aim, the group it adds to the party's core constituency
+(`party_base`), the odds of a second referendum it calls, and each wing's trust (the party's
+standing ±15, `events_whip_standing`, which goes into the wing's room in the whips' count). The
+turning answers' party standing goes by wing. Each side has its own cast, `cabinet_conservative/`
+and `cabinet_labour/` (15 invented ministers, five a wing, eight posts with a Brexit Secretary):
+the player's wing holds four posts at the start; a minister of another wing starts 15 lower in
+loyalty and loses 8 for each step the aim sits beyond one from their wing's place.
+`party_spread` is 0 in 2017, so standing starts at 70 and the trust shown is exact.
+
 `player_bloc` names the player's party (0 Labour, 1 Conservative). `partner_first` and
 `partner_second` name the parties that support it when it is the largest. The cabinet and the
 party's base work for either side. The deck of extra questions of 2025 is not in the 2017 game.
@@ -52,7 +66,7 @@ elements are `events_...` and the client states their figures as it does the 202
   (0 a member, 1 left with a deal, 2 left with no deal, 4 stayed), the timetable of votes,
   elections and a referendum.
 - Stage S43.4: the Brexit aim, `brexit_line` (policies.toml, from `brexit.LINE`: 0 single market
-  and customs union to 4 no deal; 3 at the start, 1 in the Labour scenario). Changing it is a
+  and customs union to 4 no deal; by wing: 2 One Nation, 3 Mainstream, 4 Brexiteers; 1 Socialist left, 0 Moderates, 2 Heartland). Changing it is a
   bill. The text moves toward it 0.05 a month while the talks run. Each step toward no deal adds
   0.1 to Leave voters' standing of the government and takes 0.1 from Remain voters'.
 - The deal vote is the whips' count over the dimension `events_whip` (stage S43.4): the

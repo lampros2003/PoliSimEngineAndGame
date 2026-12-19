@@ -1,0 +1,35 @@
+# The 2017 Parliament from the Conservatives' side, leading the Brexiteers wing (stage S43.5, docs/S43-PLAN.md).
+# The same game as 2017_conservative.toml but for the wing you lead (player_wing, tools/uk/brexit.py, WINGS)
+# and the Brexit aim it starts with. The start screen shows it as one of that file's wings.
+
+[scenario]
+model = ".."
+seed = 2017
+steps = 60
+preset = "central"
+
+[params]
+player_bloc = 1
+partner_first = 7
+partner_second = -1
+side_swing = 0.0
+lender_premium_effect = 0.75
+vote_finances_effect = 1.0
+player_wing = 2
+
+[levers]
+brexit_line = 4
+
+[play]
+from = "2017_conservative.toml"
+title = "The United Kingdom, 2017: Conservatives"
+summary = "Fight the general election of June 2017 as the Conservatives, then govern with the DUP's support. The next election is due in May 2022."
+
+[play.wing]
+name = "Brexiteers"
+order = 2
+mps = 0.25
+aim = "Ready to leave with no deal"
+core = "Leave voters"
+core_icon = "group-leave"
+trust = [55, 70, 85]

@@ -65,6 +65,9 @@ static func read(game: Object, catalogue: Dictionary, play: Dictionary, capital_
 	var out: PackedFloat64Array = cell.call("cabinet_out")
 	var able: PackedFloat64Array = cell.call("cabinet_able_factor")
 	var policy: PackedFloat64Array = cell.call("cabinet_policy")
+	# Stage S43.5: the party's wing each minister belongs to, where the scenario names its wings.
+	var wing_of: PackedFloat64Array = cell.call("cabinet_wing_of")
+	var wings: Array = play.get("cabinet", {}).get("wings", [])
 	var keys: Array = members["cabinet_minister"].get("members", [])
 	var ministers := []
 	for i in keys.size():
@@ -78,7 +81,8 @@ static func read(game: Object, catalogue: Dictionary, play: Dictionary, capital_
 			"policy": float(policy[i]) if i < policy.size() else 0.0,
 			"restless": i < restless.size() and restless[i] >= 0.5,
 			"months_left": int(left[i]) if i < left.size() else 0, "out": i < out.size() and out[i] >= 0.5,
-			"factor": able[i] if i < able.size() else 1.0, "post": int(post_of.get(i + 1, -1))})
+			"factor": able[i] if i < able.size() else 1.0, "post": int(post_of.get(i + 1, -1)),
+			"wing": str(wings[int(wing_of[i])]) if i < wing_of.size() and int(wing_of[i]) >= 0 and int(wing_of[i]) < wings.size() else ""})
 	var line: Variant = game.latest("cabinet_restless_line")
 	var resign: Variant = game.latest("cabinet_resign_cost")
 	return {"posts": posts, "ministers": ministers, "line": float(line) if line != null else 35.0,
@@ -543,7 +547,21 @@ class Sheet extends VBoxContainer:
 		words.text = str(m["side_label"])
 		Palette.set_type(words, "caption")
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		box.add_child(words)
+		if str(m.get("wing", "")) == "":
+			box.add_child(words)
+			return box
+		# Stage S43.5: under the side, the wing of the party the minister belongs to.
+		var both := VBoxContainer.new()
+		both.add_theme_constant_override("separation", 0)
+		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		both.add_child(words)
+		var wing := Label.new()
+		wing.name = "wing"
+		wing.text = "%s wing" % str(m["wing"])
+		Palette.set_type(wing, "caption")
+		wing.theme_type_variation = "Muted"
+		both.add_child(wing)
+		box.add_child(both)
 		return box
 
 	## The back benches for `key`: who could take the post, with what bills would cost with each,
@@ -575,7 +593,7 @@ class Sheet extends VBoxContainer:
 		if not sitting.is_empty():
 			var now := PanelContainer.new()
 			now.name = "sitting"
-			now.add_theme_stylebox_override("panel", Palette._empty(8, 8))
+			now.add_theme_stylebox_override("panel", Palette._empty(8, 4))  # Stage S43.5: seven on the back benches fit at 1366x768
 			now.add_child(_figures(sitting, "Now in post", p.get("areas", []), float(p["factor"])))
 			add_child(now)
 			var going := Label.new()
@@ -585,7 +603,7 @@ class Sheet extends VBoxContainer:
 			going.theme_type_variation = "Muted"
 			var going_margin := MarginContainer.new()
 			going_margin.add_theme_constant_override("margin_left", 60)  # off the scale: under the name, past the row's margin (8), the roundel (40) and its gap (12)
-			going_margin.add_theme_constant_override("margin_bottom", 12)
+			going_margin.add_theme_constant_override("margin_bottom", 8)
 			going_margin.add_child(going)
 			add_child(going_margin)
 		_head("Back benches")
