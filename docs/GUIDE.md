@@ -746,6 +746,10 @@ and were not measured again.
 saved with older model files still loads: it carries on with the current model, and the
 game says what was carried over and what started again.
 
+In a web browser the game also saves at the end of each month, to a file of its own. When both
+saves are there, **Load** offers each with its month. **Load** on the start screen takes the
+newer.
+
 ## Mods
 
 A mod adds to the model or changes it: the example, "A dog licence", adds a lever in its

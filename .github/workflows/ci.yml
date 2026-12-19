@@ -98,12 +98,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Stage S46.1: what is uploaded. An artifact keeps no file modes, so Linux's is the
+          # build's own zip, which keeps the game's executable bit. Windows's is the folder: the
+          # download opens to PoliSim.exe.
           - os: windows-latest
             platform: windows
             templates: ~/AppData/Roaming/Godot/export_templates/4.7.2.stable
+            upload: dist/PoliSim-windows/
           - os: ubuntu-latest
             platform: linux
             templates: ~/.local/share/godot/export_templates/4.7.2.stable
+            upload: dist/PoliSim-linux.zip
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -136,7 +141,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PoliSim-${{ matrix.platform }}
-          path: dist/PoliSim-${{ matrix.platform }}/
+          path: ${{ matrix.upload }}
           retention-days: 30
 
   bench-self-check:

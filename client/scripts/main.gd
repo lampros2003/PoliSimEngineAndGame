@@ -329,9 +329,8 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	term_announced = false
 	_election_held_at = -1
 	_saved_at = 0  # stage S25
-	_leave_when_saved = false
 	_save_kept = {}  # stage S46
-	_autosaving = false
+	_game_serial += 1  # stage S46.1: answers to the last game's saves are dropped
 	_month_ran = false
 	politics.last_verdict = []
 	_changes_seen = 0
@@ -439,7 +438,9 @@ func start_from_screen(path: String, mods: PackedStringArray, resume: bool, lang
 	var scripted := DisplayServer.get_name() == "headless" or get_tree().get_script() != null
 	_pledges_wanted = started and not offered_pledges().is_empty() and (pledges_in_scripts or not scripted)
 	if resume and started:
-		load_game()
+		# Stage S46.1: Continue takes the newest save (Load gives the choice).
+		var held := saves_held()
+		load_save(held[0] if not held.is_empty() else save_path)
 	elif started:
 		_offer_pledges = _pledges_wanted
 		open_first_month()
@@ -1305,7 +1306,7 @@ func _update_menu() -> void:
 	var menu := _menu.get_popup()
 	var busy := game != null and game.is_busy()
 	menu.set_item_disabled(menu.get_item_index(0), not started or busy or failed or lost)
-	menu.set_item_disabled(menu.get_item_index(1), busy or game == null or not FileAccess.file_exists(save_path))
+	menu.set_item_disabled(menu.get_item_index(1), busy or game == null or saves_held().is_empty())
 	menu.set_item_disabled(menu.get_item_index(2), busy or not started)
 	menu.set_item_checked(menu.get_item_index(3), fmt.per_year)
 	# Stage S24: the size chosen is the one applied (a factor the window cannot hold is brought
@@ -1351,13 +1352,16 @@ func _update_menu() -> void:
 ## Stage S25: the months run since the game was last saved or loaded (or began: its opening
 ## month is not the player's).
 var _saved_at := 0
-## Stage S25: the game is left for the start screen once the save asked for is written.
-var _leave_when_saved := false
-## Stage S46: in a web browser, a save written and not yet found in the browser's storage:
-## {"steps": the month it holds, "auto": made at a month's end}. Empty when none waits.
+## Stage S46.1: the saves asked of the engine and not yet written, oldest first (the engine
+## answers in order): {"path", "steps": the months it holds, counted when it was asked for,
+## "auto": made at a month's end, "leave": Save and leave, "game": _game_serial then}.
+var _saves_asked: Array[Dictionary] = []
+## Stage S46.1: counts the games started and loaded. A save made for an earlier one is not
+## counted for the game now on screen.
+var _game_serial := 0
+## Stage S46: in a web browser, a save written and not yet found in the browser's storage (one
+## of _saves_asked). Empty when none waits.
 var _save_kept := {}
-## Stage S46: the save in progress was made at a month's end (web build only).
-var _autosaving := false
 ## Stage S46: a month has run since the screen was last brought up to date (a load or a reload
 ## also brings it up to date, and is no month's end).
 var _month_ran := false
@@ -1394,8 +1398,7 @@ func leave_game() -> void:
 	sheet.body.add_child(state)
 	sheet.add_action("Save and leave", func() -> void:
 		sheet.close()
-		_leave_when_saved = true
-		save_game(), true).name = "save_and_leave"
+		save_game(true), true).name = "save_and_leave"
 	sheet.add_action("Leave", func() -> void:
 		sheet.close()
 		new_game()).name = "leave"
@@ -4126,33 +4129,54 @@ func _take_effects(event: Dictionary) -> void:
 	board.effects_changed()
 
 
-func save_game() -> void:
-	_autosaving = false
-	game.save_game(save_path)
+## Stage S46.1: `leave` is Save and leave: the game goes to the start screen once this save is
+## kept, and not on any other save's answer.
+func save_game(leave := false) -> void:
+	_ask_save(save_path, false, leave)
 	_set_controls(true)
 
 
 ## Stage S46: in a web browser, the game is saved at each month's end, so a closed tab or an
-## error that stops the page loses at most the month in hand. It says nothing unless it fails.
+## error that stops the page loses at most the months in hand. It says nothing unless it fails.
+## Stage S46.1: to a file of its own (WebSaves.month_save), so the player's own save is kept.
 func _autosave() -> void:
 	if not WebSaves.wanted() or lost or failed or game.steps_done() <= _saved_at:
 		return
-	_autosaving = true
-	game.save_game(save_path)
+	_ask_save(WebSaves.month_save(save_path), true, false)
+
+
+## Stage S46.1: a save asked of the engine, with the months it holds counted now: nothing runs a
+## month before the engine writes it (the engine takes requests in order).
+func _ask_save(path: String, auto: bool, leave: bool) -> void:
+	var asked := {"path": path, "steps": game.steps_done(), "auto": auto, "leave": leave, "game": _game_serial}
+	if game.save_game(path):
+		_saves_asked.append(asked)
 
 
 ## Stage S46: a save the engine has written. In a web browser it is done once the browser's
 ## storage holds it (WebSaves); where the browser keeps no files, it lasts until the page closes.
-func _saved(auto: bool) -> void:
+func _saved(asked: Dictionary) -> void:
+	var steps: int = asked["steps"]
 	if not WebSaves.wanted():
-		_save_done(auto)
-	elif not WebSaves.persistent():
-		_saved_at = game.steps_done()
-		_save_problem("Saved until this page closes", auto)
-		_leave_after_save(true)
-	else:
-		_save_kept = {"steps": game.steps_done(), "auto": auto}
-		WebSaves.watch(save_path, fmt.month_name(maxi(game.steps_done() - 1, 0)))
+		_save_done(asked)
+		return
+	var label := fmt.month_name(maxi(steps - 1, 0))
+	WebSaves.set_label(str(asked["path"]), label)  # stage S46.1: for Load's choice
+	if not WebSaves.persistent():
+		_saved_at = maxi(_saved_at, steps)
+		_save_problem("Saved until this page closes", asked["auto"])
+		if asked["leave"]:
+			new_game()  # stage S25: Save and leave, once the save is written
+		return
+	# Stage S46.1: the browser copies the whole folder, so once this save is kept, a save still
+	# waiting is kept too: this one takes over its message and its Save and leave.
+	var waiting := _save_kept
+	_save_kept = asked.duplicate()
+	if not waiting.is_empty():
+		_save_kept["auto"] = asked["auto"] and waiting["auto"]
+		_save_kept["leave"] = asked["leave"] or waiting["leave"]
+		_save_kept["steps"] = maxi(steps, int(waiting["steps"]))
+	WebSaves.watch(str(asked["path"]), label)
 
 
 ## Stage S46: the answer for a save that waits on the browser's storage.
@@ -4160,24 +4184,20 @@ func _check_kept() -> void:
 	var state := WebSaves.state()
 	if state == "waiting":
 		return
-	var auto: bool = _save_kept["auto"]
-	var steps: int = _save_kept["steps"]
+	var kept := _save_kept
 	_save_kept = {}
 	if state == "kept":
-		_saved_at = steps
-		if not auto:
-			_show_message("Game saved", false, 10.0)  # stage S22: a strip's message is a label: no full stop
-		_leave_after_save(true)
+		_save_done(kept)
 	else:
-		_save_problem("[b]Could not save[/b]: the browser did not keep it", auto)
-		_leave_after_save(false)
+		_save_problem("[b]Could not save[/b]: the browser did not keep it", kept["auto"])
 
 
-func _save_done(auto: bool) -> void:
-	_saved_at = game.steps_done()  # stage S25
-	if not auto:
+func _save_done(asked: Dictionary) -> void:
+	_saved_at = maxi(_saved_at, int(asked["steps"]))  # stage S25
+	if not asked["auto"]:
 		_show_message("Game saved", false, 10.0)  # stage S22: a strip's message is a label: no full stop
-	_leave_after_save(true)
+	if asked["leave"]:
+		new_game()  # stage S25: Save and leave, once the save is written
 
 
 ## Stage S46: a month's own save shows a problem once; a save the player asked for always does.
@@ -4188,15 +4208,41 @@ func _save_problem(words: String, auto: bool) -> void:
 	_show_message(words, true)
 
 
-func _leave_after_save(saved: bool) -> void:
-	if _leave_when_saved:
-		_leave_when_saved = false
-		if saved:
-			new_game()  # stage S25: Save and leave, once the save is written
+## Stage S46.1: the saves of this game on disk, the newest first: the player's own and, in a web
+## browser, the one at the last month's end.
+func saves_held() -> PackedStringArray:
+	var held := PackedStringArray()
+	for path in [save_path, WebSaves.month_save(save_path)]:
+		if save_path != "" and FileAccess.file_exists(path):
+			held.append(path)
+	if held.size() == 2 and FileAccess.get_modified_time(held[1]) > FileAccess.get_modified_time(held[0]):
+		held.reverse()
+	return held
 
 
+## Loads this game's save. Stage S46.1: with two (in a web browser), the player picks one.
 func load_game() -> void:
-	game.load_game(save_path)
+	var held := saves_held()
+	if held.size() < 2:
+		load_save(save_path)
+		return
+	close_popup()
+	var sheet := _new_sheet("Load", 560.0)
+	sheet.name = "load_sheet"
+	for path in held:
+		var label := WebSaves.label_of(path)
+		var kind := "Autosave" if path != save_path else "Your save"
+		var chosen := str(path)
+		sheet.add_action(kind + (": " + label if label != "" else ""), func() -> void:
+			sheet.close()
+			load_save(chosen), path == held[0]).name = "load_auto" if path != save_path else "load_own"
+	sheet.closed.connect(func() -> void: sheet.queue_free.call_deferred())
+	sheet.open()
+	_update_input()
+
+
+func load_save(path: String) -> void:
+	game.load_game(path)
 	_set_controls(true)
 
 
@@ -4363,7 +4409,7 @@ func _announce_term() -> void:
 	# Stage S31: through leave_game, as the Menu's New game: the game goes on after its term, so
 	# months not saved are asked about first (this button left them unasked).
 	_dialog.add_action("New game", leave_game).name = "new_game"
-	if FileAccess.file_exists(save_path):
+	if not saves_held().is_empty():
 		_dialog.add_action("Load", func() -> void:  # stage S26: the Menu's one name for it
 			_dialog.close()
 			load_game()).name = "load_save"
@@ -4488,7 +4534,7 @@ func _announce_election() -> void:
 	# Stage S20: a lost election is not a dead end: a new game, and the save only where there is one.
 	if lost:
 		_dialog.add_action("New game", new_game, true).name = "new_game"
-		if FileAccess.file_exists(save_path):
+		if not saves_held().is_empty():
 			_dialog.add_action("Load", func() -> void:  # stage S26: the Menu's one name for it
 				_dialog.close()
 				load_game()).name = "load_save"
@@ -4500,8 +4546,6 @@ func _announce_election() -> void:
 ## until its next election.
 func _restore_election() -> void:
 	_election_held_at = -1
-	_saved_at = 0  # stage S25
-	_leave_when_saved = false
 	politics.last_verdict = []
 	var held: Dictionary = game.last_election()
 	if held.is_empty() or play.get("politics", {}).is_empty():
@@ -6017,13 +6061,15 @@ func _process(_delta: float) -> void:
 				board.measuring = false
 				board.queue_layers()
 			"saved":
-				var auto := _autosaving
-				_autosaving = false
-				if event["error"] != "":
-					_save_problem("[b]Could not save[/b]: " + event["error"], auto)
-					_leave_after_save(false)
+				# Stage S46.1: the answer to the oldest save asked; one made for a game since
+				# left or loaded over is not this game's.
+				var asked: Dictionary = _saves_asked.pop_front() if not _saves_asked.is_empty() else {}
+				if asked.is_empty() or int(asked["game"]) != _game_serial:
+					pass
+				elif event["error"] != "":
+					_save_problem("[b]Could not save[/b]: " + event["error"], asked["auto"])
 				else:
-					_saved(auto)  # stage S46
+					_saved(asked)  # stage S46
 			"loaded":
 				whole = true
 				_measured.clear()  # stage S14.4: a saved table's effects follow at once
@@ -6033,6 +6079,10 @@ func _process(_delta: float) -> void:
 					failed = false
 					_drop_shown_game()  # stage S31
 					_saved_at = game.steps_done()  # stage S25: nothing to save yet
+					# Stage S46.1: a save of the game left, still waiting on the browser, says
+					# nothing about this one.
+					_game_serial += 1
+					_save_kept = {}
 					_report_from = {}
 					term_announced = game.steps_done() >= term
 					_changes_seen = game.changes().size()
@@ -6079,6 +6129,12 @@ func _process(_delta: float) -> void:
 			_running_on = false
 			_want_effects()
 			_explain_again()
+			# Stage S46: the month's own save, web build only. Stage S46.1: asked for before a
+			# run of quiet months goes on (_build_report runs the next month), so it holds the
+			# month it names.
+			if _month_ran and not _opening:
+				_autosave()
+			_month_ran = false
 			# Stage S13.6: once the months asked for have all run, the report.
 			if _opening:
 				_opening = false
@@ -6089,9 +6145,6 @@ func _process(_delta: float) -> void:
 					offer_pledges()
 			elif not _report_from.is_empty():
 				_build_report()
-			if _month_ran and not _opening:
-				_autosave()  # stage S46: web build only
-			_month_ran = false
 	elif _status.text == "working…" and not game.is_busy():
 		_set_controls(not failed and not lost)
 	# Stage S31: months pressed for while the engine was busy, once the month before them is
@@ -6568,7 +6621,7 @@ func _announce_leadership() -> void:
 	top.add_child(figures)
 	_dialog.body.add_child(top)
 	_dialog.add_action("New game", new_game, true).name = "new_game"
-	if FileAccess.file_exists(save_path):
+	if not saves_held().is_empty():
 		_dialog.add_action("Load", func() -> void:
 			_dialog.close()
 			load_game()).name = "load_save"

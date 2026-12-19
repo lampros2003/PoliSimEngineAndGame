@@ -40,17 +40,25 @@ static func play(args: PackedStringArray) -> int:
 	if error != "":
 		return _fail(error)
 	var hashes: PackedStringArray = game.hashes()
+	var steps: int = game.steps_done()
 	var save := ProjectSettings.globalize_path("user://release_run.psave")
 	game.save_game(save)
 	error = _wait(game)
+	# Stage S46.1: one more month after the save, so a load that did nothing would be seen.
+	if error == "":
+		_answer(game)
+		game.advance(1)
+		error = _wait(game)
+	if error == "" and game.steps_done() == steps:
+		error = "the month after the save did not run"
 	if error == "":
 		game.load_game(save)
 		error = _wait(game)
 	DirAccess.remove_absolute(save)
 	if error != "":
 		return _fail(error)
-	if ",".join(game.hashes()) != ",".join(hashes):
-		return _fail("the loaded game's hashes differ from the saved one's")
+	if game.steps_done() != steps or ",".join(game.hashes()) != ",".join(hashes):
+		return _fail("the loaded game is not the one saved (month %d of %d)" % [game.steps_done(), steps])
 	var lines := PackedStringArray(["step,hash"])
 	for i in hashes.size():
 		lines.append("%d,%s" % [i, hashes[i]])

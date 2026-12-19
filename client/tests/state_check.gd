@@ -266,6 +266,9 @@ func _load_during_question() -> void:
 		main.report.set_report("A month", [])
 	main.load_game()
 	await _settle()
+	# Stage S46.1: a game just loaded has no month to save (the leave sheet counted them all).
+	if main.unsaved():
+		_fail("7. a game just loaded counts %d months as not saved" % (main.game.steps_done() - main._saved_at))
 	if main.dilemma_title() != "" and main.unanswered_dilemmas().is_empty():
 		_fail("7. the question '%s' stayed open over a loaded game that asks none" % main.dilemma_title())
 	if main.report.has_report():
