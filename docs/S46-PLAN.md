@@ -154,3 +154,10 @@ are in the stage's scratch folder (`s46/pics`).
   `Cargo.toml` (the probe feature), `tools/build_web.py`, `.github/workflows/ci.yml`,
   `README.md`, `docs/GUIDE.md`, `docs/LICENCES.md`, `docs/S45-PLAN.md`, `docs/PLAN.md`.
 - Removed: `tools/package_windows.py`.
+
+## Checked by the lead (2026-12-19)
+
+- The agent ran the whole suite after its last edit: 421 Python tests, 15 goldens the same, 56
+  client checks, the web build and the Linux release build. The lead ran the goldens and the
+  words and generated-files tests again, and read the pictures.
+- The Windows release build runs for the first time in CI on this stage's pull request.
