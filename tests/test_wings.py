@@ -41,8 +41,9 @@ FILES = {
 }
 BLOC = {"conservative": 1, "labour": 0}
 # A seed on which the route to each ending reaches it, for each wing (found by trying seeds from 1).
+# Stage S43.6: Brexit's economics changed the terms; One Nation's first seed to a deal is now 32.
 ROUTES = {
-    "2017_conservative_one_nation": {"deal": 2, "no deal": 1, "stayed": 69},
+    "2017_conservative_one_nation": {"deal": 32, "no deal": 1, "stayed": 69},
     "2017_conservative": {"deal": 1, "no deal": 2, "stayed": 86},
     "2017_conservative_brexiteers": {"deal": 39, "no deal": 1, "stayed": 781},
     "2017_labour_left": {"deal": 1, "no deal": 3, "stayed": 5},

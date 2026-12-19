@@ -144,6 +144,96 @@ type = "real"
 unit = "1"
 value = 0.1
 
+[param.events_uncertainty_start]
+doc = "How unsure business was of what Brexit would bring in mid-2017, from 0 (settled) to 1 (no deal at hand)"
+type = "real"
+unit = "1"
+value = 0.4
+
+[param.events_uncertainty_months]
+doc = "Months over which uncertainty follows events, exponentially"
+type = "real"
+unit = "1"
+value = 3.0
+
+[param.events_investment_effect]
+doc = "How much lower business investment is with uncertainty at 1 than at 0"
+type = "real"
+unit = "1"
+value = 0.15
+
+[param.events_sterling_uncertainty]
+doc = "How much lower the pound is with uncertainty at 1 than at 0"
+type = "real"
+unit = "1"
+value = 0.1
+
+[param.events_sterling_hardness]
+doc = "How much lower the pound is with no deal expected than with Brexit stopped, for good"
+type = "real"
+unit = "1"
+value = 0.06
+
+[param.events_sterling_no_deal]
+doc = "How much lower the pound is for good after leaving with no deal"
+type = "real"
+unit = "1"
+value = 0.06
+
+[param.events_sterling_months]
+doc = "Months over which the pound follows events, exponentially"
+type = "real"
+unit = "1"
+value = 2.0
+
+[param.events_export_response]
+doc = "How far exports to the EU fall for each unit of barrier"
+type = "real"
+unit = "1"
+value = 2.5
+
+[param.events_import_response]
+doc = "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"
+type = "real"
+unit = "1"
+value = 1.5
+
+[param.events_productivity_most]
+doc = "How much lower output per job is heading at the barriers of no deal"
+type = "real"
+unit = "1"
+value = 0.1
+
+[param.events_no_deal_extra]
+doc = "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"
+type = "real"
+unit = "1"
+value = 1.2
+
+[param.events_kept_share]
+doc = "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"
+type = "real"
+unit = "1"
+value = 0.5
+
+[param.events_settlement_months]
+doc = "Months over which the rest of the settlement is paid after a deal's transition"
+type = "int"
+unit = "1"
+value = 96
+
+[param.events_force_ending]
+doc = "For the checks and the measures: the ending on exit day whatever the Commons does (1 a deal, 2 no deal, 4 stayed); 0 for none"
+type = "int"
+unit = "1"
+value = 0
+
+[param.events_force_place]
+doc = "For the checks and the measures: the deal's place from the start, on the line from 0 to 4; below nought for none"
+type = "real"
+unit = "1"
+value = -1.0
+
 [param.events_eu_payments]
 type = "money"
 unit = "GBP/month"
@@ -155,6 +245,12 @@ type = "real"
 unit = "person/year"
 value = 80000.0
 doc = "How much lower net migration from the EU is once free movement ends (about 100,000 a year came in the year to June 2017)"
+
+[param.events_settlement]
+type = "money"
+unit = "GBP/month"
+value = 200000000
+doc = "The rest of the settlement with the EU paid each month after a deal's transition, about £2.4bn a year: with the payments in the transition about £35bn in all"
 
 # ---------------------------------------------------------------- the Commons and the line
 
@@ -615,6 +711,64 @@ unit = "seat"
 phase = "politics"
 expr = "select(events_talks_open_age == 0, select(events_talks_open_choice == 1, prev(events_talks_open_majority_1), select(events_talks_open_choice == 2, prev(events_talks_open_majority_2), 0.0)), 0.0)"
 
+[var.events_talks_open_gdp_1]
+label = "GDP in the end"
+doc = "What the answer Accept the EU's order does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_talks_open_gdp_2]
+label = "GDP in the end"
+doc = "What the answer Insist on trade talks now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_talks_open_gdp_done]
+label = "GDP in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_talks_open_age == 0, select(events_talks_open_choice == 1, prev(events_talks_open_gdp_1), select(events_talks_open_choice == 2, prev(events_talks_open_gdp_2), 0.0)), 0.0)"
+
+[var.events_talks_open_prices_1]
+label = "Prices in the end"
+doc = "What the answer Accept the EU's order does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_talks_open_prices_2]
+label = "Prices in the end"
+doc = "What the answer Insist on trade talks now does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_talks_open_prices_done]
+label = "Prices in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_talks_open_age == 0, select(events_talks_open_choice == 1, prev(events_talks_open_prices_1), select(events_talks_open_choice == 2, prev(events_talks_open_prices_2), 0.0)), 0.0)"
+
 # ---------------------------------------------------------------- Unsafe cladding
 
 [var.events_cladding_starts]
@@ -911,6 +1065,84 @@ unit = "seat"
 phase = "politics"
 expr = "select(events_money_border_age == 0, select(events_money_border_choice == 1, prev(events_money_border_majority_1), select(events_money_border_choice == 2, prev(events_money_border_majority_2), select(events_money_border_choice == 3, prev(events_money_border_majority_3), 0.0))), 0.0)"
 
+[var.events_money_border_gdp_1]
+label = "GDP in the end"
+doc = "What the answer Agree all three does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_money_border_gdp_2]
+label = "GDP in the end"
+doc = "What the answer Agree the money, not the guarantee does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+
+[var.events_money_border_gdp_3]
+label = "GDP in the end"
+doc = "What the answer Refuse to pay does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_money_border_gdp_done]
+label = "GDP in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_money_border_age == 0, select(events_money_border_choice == 1, prev(events_money_border_gdp_1), select(events_money_border_choice == 2, prev(events_money_border_gdp_2), select(events_money_border_choice == 3, prev(events_money_border_gdp_3), 0.0))), 0.0)"
+
+[var.events_money_border_prices_1]
+label = "Prices in the end"
+doc = "What the answer Agree all three does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_money_border_prices_2]
+label = "Prices in the end"
+doc = "What the answer Agree the money, not the guarantee does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+
+[var.events_money_border_prices_3]
+label = "Prices in the end"
+doc = "What the answer Refuse to pay does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_money_border_prices_done]
+label = "Prices in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_money_border_age == 0, select(events_money_border_choice == 1, prev(events_money_border_prices_1), select(events_money_border_choice == 2, prev(events_money_border_prices_2), select(events_money_border_choice == 3, prev(events_money_border_prices_3), 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- A contractor collapses
 
 [var.events_contractor_starts]
@@ -1119,6 +1351,84 @@ type = "real"
 unit = "seat"
 phase = "politics"
 expr = "select(events_transition_age == 0, select(events_transition_choice == 1, prev(events_transition_majority_1), select(events_transition_choice == 2, prev(events_transition_majority_2), select(events_transition_choice == 3, prev(events_transition_majority_3), 0.0))), 0.0)"
+
+[var.events_transition_gdp_1]
+label = "GDP in the end"
+doc = "What the answer Accept the transition does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_transition_gdp_2]
+label = "GDP in the end"
+doc = "What the answer Ask for a shorter one does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+
+[var.events_transition_gdp_3]
+label = "GDP in the end"
+doc = "What the answer No transition does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_transition_gdp_done]
+label = "GDP in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_transition_age == 0, select(events_transition_choice == 1, prev(events_transition_gdp_1), select(events_transition_choice == 2, prev(events_transition_gdp_2), select(events_transition_choice == 3, prev(events_transition_gdp_3), 0.0))), 0.0)"
+
+[var.events_transition_prices_1]
+label = "Prices in the end"
+doc = "What the answer Accept the transition does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_transition_prices_2]
+label = "Prices in the end"
+doc = "What the answer Ask for a shorter one does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+
+[var.events_transition_prices_3]
+label = "Prices in the end"
+doc = "What the answer No transition does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_transition_prices_done]
+label = "Prices in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_transition_age == 0, select(events_transition_choice == 1, prev(events_transition_prices_1), select(events_transition_choice == 2, prev(events_transition_prices_2), select(events_transition_choice == 3, prev(events_transition_prices_3), 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- A nerve agent attack
 
@@ -1512,6 +1822,84 @@ unit = "seat"
 phase = "politics"
 expr = "select(events_final_text_age == 0, select(events_final_text_choice == 1, prev(events_final_text_majority_1), select(events_final_text_choice == 2, prev(events_final_text_majority_2), select(events_final_text_choice == 3, prev(events_final_text_majority_3), 0.0))), 0.0)"
 
+[var.events_final_text_gdp_1]
+label = "GDP in the end"
+doc = "What the answer Sign it does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+
+[var.events_final_text_gdp_2]
+label = "GDP in the end"
+doc = "What the answer Reopen the talks does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_final_text_gdp_3]
+label = "GDP in the end"
+doc = "What the answer Sign it, and promise MPs a say on the future does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+
+[var.events_final_text_gdp_done]
+label = "GDP in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_final_text_age == 0, select(events_final_text_choice == 1, prev(events_final_text_gdp_1), select(events_final_text_choice == 2, prev(events_final_text_gdp_2), select(events_final_text_choice == 3, prev(events_final_text_gdp_3), 0.0))), 0.0)"
+
+[var.events_final_text_prices_1]
+label = "Prices in the end"
+doc = "What the answer Sign it does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+
+[var.events_final_text_prices_2]
+label = "Prices in the end"
+doc = "What the answer Reopen the talks does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_final_text_prices_3]
+label = "Prices in the end"
+doc = "What the answer Sign it, and promise MPs a say on the future does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+
+[var.events_final_text_prices_done]
+label = "Prices in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_final_text_age == 0, select(events_final_text_choice == 1, prev(events_final_text_prices_1), select(events_final_text_choice == 2, prev(events_final_text_prices_2), select(events_final_text_choice == 3, prev(events_final_text_prices_3), 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- The Commons votes on the deal
 
 [var.events_deal_vote_starts]
@@ -1789,6 +2177,124 @@ unit = "1"
 plain = true
 phase = "politics"
 expr = "select(events_crossroads_age == 0, select(events_crossroads_choice == 1, prev(events_crossroads_capital_1), select(events_crossroads_choice == 2, prev(events_crossroads_capital_2), select(events_crossroads_choice == 3, prev(events_crossroads_capital_3), select(events_crossroads_choice == 4, prev(events_crossroads_capital_4), select(events_crossroads_choice == 5, prev(events_crossroads_capital_5), 0.0))))), 0.0)"
+
+[var.events_crossroads_gdp_1]
+label = "GDP in the end"
+doc = "What the answer Vote again does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_crossroads_gdp_2]
+label = "GDP in the end"
+doc = "What the answer Ask for more time does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+
+[var.events_crossroads_gdp_3]
+label = "GDP in the end"
+doc = "What the answer Call an election does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+
+[var.events_crossroads_gdp_4]
+label = "GDP in the end"
+doc = "What the answer Leave with no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((4.0) < 1.0, -0.012 + -0.015 * ((4.0) - 0.0), select((4.0) < 2.0, -0.027 + -0.009 * ((4.0) - 1.0), select((4.0) < 3.0, -0.036 + -0.008 * ((4.0) - 2.0), select((4.0) < 4.0, -0.044 + -0.008 * ((4.0) - 3.0), -0.052)))) + -0.011"
+
+[var.events_crossroads_gdp_5]
+label = "GDP in the end"
+doc = "What the answer Second referendum does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "(1.0 - events_remain_odds) * (select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052)))))"
+
+[var.events_crossroads_gdp_done]
+label = "GDP in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_crossroads_age == 0, select(events_crossroads_choice == 1, prev(events_crossroads_gdp_1), select(events_crossroads_choice == 2, prev(events_crossroads_gdp_2), select(events_crossroads_choice == 3, prev(events_crossroads_gdp_3), select(events_crossroads_choice == 4, prev(events_crossroads_gdp_4), select(events_crossroads_choice == 5, prev(events_crossroads_gdp_5), 0.0))))), 0.0)"
+
+[var.events_crossroads_prices_1]
+label = "Prices in the end"
+doc = "What the answer Vote again does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_crossroads_prices_2]
+label = "Prices in the end"
+doc = "What the answer Ask for more time does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+
+[var.events_crossroads_prices_3]
+label = "Prices in the end"
+doc = "What the answer Call an election does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+
+[var.events_crossroads_prices_4]
+label = "Prices in the end"
+doc = "What the answer Leave with no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((4.0) < 1.0, 0.004 + 0.009 * ((4.0) - 0.0), select((4.0) < 2.0, 0.013 + 0.003 * ((4.0) - 1.0), select((4.0) < 3.0, 0.016 + 0.003 * ((4.0) - 2.0), select((4.0) < 4.0, 0.019 + 0.004 * ((4.0) - 3.0), 0.023)))) + 0.028"
+
+[var.events_crossroads_prices_5]
+label = "Prices in the end"
+doc = "What the answer Second referendum does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "(1.0 - events_remain_odds) * (select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023)))))"
+
+[var.events_crossroads_prices_done]
+label = "Prices in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_crossroads_age == 0, select(events_crossroads_choice == 1, prev(events_crossroads_prices_1), select(events_crossroads_choice == 2, prev(events_crossroads_prices_2), select(events_crossroads_choice == 3, prev(events_crossroads_prices_3), select(events_crossroads_choice == 4, prev(events_crossroads_prices_4), select(events_crossroads_choice == 5, prev(events_crossroads_prices_5), 0.0))))), 0.0)"
 
 [var.events_crossroads_exit_1]
 label = "Exit day moves"
@@ -2076,6 +2582,104 @@ plain = true
 phase = "politics"
 expr = "select(events_deadline_age == 0, select(events_deadline_choice == 1, prev(events_deadline_capital_1), select(events_deadline_choice == 2, prev(events_deadline_capital_2), select(events_deadline_choice == 3, prev(events_deadline_capital_3), select(events_deadline_choice == 4, prev(events_deadline_capital_4), 0.0)))), 0.0)"
 
+[var.events_deadline_gdp_1]
+label = "GDP in the end"
+doc = "What the answer Put it to a vote does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_deadline_gdp_2]
+label = "GDP in the end"
+doc = "What the answer Ask for more time does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+
+[var.events_deadline_gdp_3]
+label = "GDP in the end"
+doc = "What the answer Call an election does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+
+[var.events_deadline_gdp_4]
+label = "GDP in the end"
+doc = "What the answer Leave with no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((4.0) < 1.0, -0.012 + -0.015 * ((4.0) - 0.0), select((4.0) < 2.0, -0.027 + -0.009 * ((4.0) - 1.0), select((4.0) < 3.0, -0.036 + -0.008 * ((4.0) - 2.0), select((4.0) < 4.0, -0.044 + -0.008 * ((4.0) - 3.0), -0.052)))) + -0.011"
+
+[var.events_deadline_gdp_done]
+label = "GDP in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_deadline_age == 0, select(events_deadline_choice == 1, prev(events_deadline_gdp_1), select(events_deadline_choice == 2, prev(events_deadline_gdp_2), select(events_deadline_choice == 3, prev(events_deadline_gdp_3), select(events_deadline_choice == 4, prev(events_deadline_gdp_4), 0.0)))), 0.0)"
+
+[var.events_deadline_prices_1]
+label = "Prices in the end"
+doc = "What the answer Put it to a vote does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_deadline_prices_2]
+label = "Prices in the end"
+doc = "What the answer Ask for more time does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+
+[var.events_deadline_prices_3]
+label = "Prices in the end"
+doc = "What the answer Call an election does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+
+[var.events_deadline_prices_4]
+label = "Prices in the end"
+doc = "What the answer Leave with no deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((4.0) < 1.0, 0.004 + 0.009 * ((4.0) - 0.0), select((4.0) < 2.0, 0.013 + 0.003 * ((4.0) - 1.0), select((4.0) < 3.0, 0.016 + 0.003 * ((4.0) - 2.0), select((4.0) < 4.0, 0.019 + 0.004 * ((4.0) - 3.0), 0.023)))) + 0.028"
+
+[var.events_deadline_prices_done]
+label = "Prices in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_deadline_age == 0, select(events_deadline_choice == 1, prev(events_deadline_prices_1), select(events_deadline_choice == 2, prev(events_deadline_prices_2), select(events_deadline_choice == 3, prev(events_deadline_prices_3), select(events_deadline_choice == 4, prev(events_deadline_prices_4), 0.0)))), 0.0)"
+
 [var.events_deadline_exit_1]
 label = "Exit day moves"
 doc = "What the answer Put it to a vote does to it"
@@ -2272,7 +2876,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "events_barrier_most * clamp(events_deal_place + -1.0, 0.0, 4.0) / 4.0"
+expr = "events_barrier_most * (0.25 + 0.75 * (clamp(events_deal_place + -1.0, 0.0, 4.0)) / 4.0)"
 
 [var.events_future_talks_barrier_2]
 label = "Barriers to EU trade, in the end"
@@ -2282,7 +2886,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "events_barrier_most * clamp(events_deal_place + 0.5, 0.0, 4.0) / 4.0"
+expr = "events_barrier_most * (0.25 + 0.75 * (clamp(events_deal_place + 0.5, 0.0, 4.0)) / 4.0)"
 
 [var.events_future_talks_barrier_3]
 label = "Barriers to EU trade, in the end"
@@ -2292,7 +2896,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "events_barrier_most * clamp(events_deal_place + 4.0, 0.0, 4.0) / 4.0"
+expr = "events_barrier_most * (0.25 + 0.75 * (clamp(events_deal_place + 4.0, 0.0, 4.0)) / 4.0)"
 
 [var.events_future_talks_barrier_done]
 label = "Barriers to EU trade, in the end"
@@ -2302,6 +2906,84 @@ unit = "1"
 plain = true
 phase = "politics"
 expr = "select(events_future_talks_age == 0, select(events_future_talks_choice == 1, prev(events_future_talks_barrier_1), select(events_future_talks_choice == 2, prev(events_future_talks_barrier_2), select(events_future_talks_choice == 3, prev(events_future_talks_barrier_3), 0.0))), 0.0)"
+
+[var.events_future_talks_gdp_1]
+label = "GDP in the end"
+doc = "What the answer A close deal, on EU rules does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_future_talks_gdp_2]
+label = "GDP in the end"
+doc = "What the answer A basic free trade deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_future_talks_gdp_3]
+label = "GDP in the end"
+doc = "What the answer Walk away at the end of 2020 does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 3.0), -0.052))))"
+
+[var.events_future_talks_gdp_done]
+label = "GDP in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_future_talks_age == 0, select(events_future_talks_choice == 1, prev(events_future_talks_gdp_1), select(events_future_talks_choice == 2, prev(events_future_talks_gdp_2), select(events_future_talks_choice == 3, prev(events_future_talks_gdp_3), 0.0))), 0.0)"
+
+[var.events_future_talks_prices_1]
+label = "Prices in the end"
+doc = "What the answer A close deal, on EU rules does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_future_talks_prices_2]
+label = "Prices in the end"
+doc = "What the answer A basic free trade deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_future_talks_prices_3]
+label = "Prices in the end"
+doc = "What the answer Walk away at the end of 2020 does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 3.0), 0.023))))"
+
+[var.events_future_talks_prices_done]
+label = "Prices in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_future_talks_age == 0, select(events_future_talks_choice == 1, prev(events_future_talks_prices_1), select(events_future_talks_choice == 2, prev(events_future_talks_prices_2), select(events_future_talks_choice == 3, prev(events_future_talks_prices_3), 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- After no deal: talks to repair trade
 
@@ -2398,7 +3080,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "events_barrier_most * clamp(events_deal_place + -1.0, 0.0, 4.0) / 4.0"
+expr = "events_barrier_most * (0.25 + 0.75 * (clamp(events_deal_place + -1.0, 0.0, 4.0)) / 4.0)"
 
 [var.events_repair_talks_barrier_2]
 label = "Barriers to EU trade, in the end"
@@ -2408,7 +3090,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "events_barrier_most * clamp(events_deal_place + -0.4, 0.0, 4.0) / 4.0"
+expr = "events_barrier_most * (0.25 + 0.75 * (clamp(events_deal_place + -0.4, 0.0, 4.0)) / 4.0)"
 
 [var.events_repair_talks_barrier_3]
 label = "Barriers to EU trade, in the end"
@@ -2418,7 +3100,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "events_barrier_most * events_deal_place / 4.0"
+expr = "events_barrier_most * (0.25 + 0.75 * (events_deal_place) / 4.0)"
 
 [var.events_repair_talks_barrier_done]
 label = "Barriers to EU trade, in the end"
@@ -2428,6 +3110,84 @@ unit = "1"
 plain = true
 phase = "politics"
 expr = "select(events_repair_talks_age == 0, select(events_repair_talks_choice == 1, prev(events_repair_talks_barrier_1), select(events_repair_talks_choice == 2, prev(events_repair_talks_barrier_2), select(events_repair_talks_choice == 3, prev(events_repair_talks_barrier_3), 0.0))), 0.0)"
+
+[var.events_repair_talks_gdp_1]
+label = "GDP in the end"
+doc = "What the answer Pay and seek a basic deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), -0.052)))) + -0.011"
+
+[var.events_repair_talks_gdp_2]
+label = "GDP in the end"
+doc = "What the answer Small deals on flights and haulage does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 3.0), -0.052)))) + -0.011"
+
+[var.events_repair_talks_gdp_3]
+label = "GDP in the end"
+doc = "What the answer Trade on world rules does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052)))) + -0.011"
+
+[var.events_repair_talks_gdp_done]
+label = "GDP in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_repair_talks_age == 0, select(events_repair_talks_choice == 1, prev(events_repair_talks_gdp_1), select(events_repair_talks_choice == 2, prev(events_repair_talks_gdp_2), select(events_repair_talks_choice == 3, prev(events_repair_talks_gdp_3), 0.0))), 0.0)"
+
+[var.events_repair_talks_prices_1]
+label = "Prices in the end"
+doc = "What the answer Pay and seek a basic deal does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), 0.023)))) + 0.028"
+
+[var.events_repair_talks_prices_2]
+label = "Prices in the end"
+doc = "What the answer Small deals on flights and haulage does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 3.0), 0.023)))) + 0.028"
+
+[var.events_repair_talks_prices_3]
+label = "Prices in the end"
+doc = "What the answer Trade on world rules does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023)))) + 0.028"
+
+[var.events_repair_talks_prices_done]
+label = "Prices in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_repair_talks_age == 0, select(events_repair_talks_choice == 1, prev(events_repair_talks_prices_1), select(events_repair_talks_choice == 2, prev(events_repair_talks_prices_2), select(events_repair_talks_choice == 3, prev(events_repair_talks_prices_3), 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- Brexit: the end of the transition
 
@@ -2717,7 +3477,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 initial = 2.0
-next = "select(events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now), 4.0, select(events_repair_talks_age == 0 and events_repair_talks_choice == 2, clamp(events_deal_place + -0.4, 0.0, 4.0), select(events_repair_talks_age == 0 and events_repair_talks_choice == 1, clamp(events_deal_place + -1.0, 0.0, 4.0), select(events_future_talks_age == 0 and events_future_talks_choice == 3, clamp(events_deal_place + 4.0, 0.0, 4.0), select(events_future_talks_age == 0 and events_future_talks_choice == 2, clamp(events_deal_place + 0.5, 0.0, 4.0), select(events_future_talks_age == 0 and events_future_talks_choice == 1, clamp(events_deal_place + -1.0, 0.0, 4.0), select(events_deadline_age == 0 and events_deadline_choice == 1, clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0), select(events_crossroads_age == 0 and events_crossroads_choice == 1, clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0), select(events_final_text_age == 0 and events_final_text_choice == 2, clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0), select(events_transition_age == 0 and events_transition_choice == 3, clamp(events_deal_place + 0.5, 0.0, 4.0), select(events_transition_age == 0 and events_transition_choice == 1, clamp(events_deal_place + -0.25, 0.0, 4.0), select(events_money_border_age == 0 and events_money_border_choice == 3, clamp(events_deal_place + 0.5, 0.0, 4.0), select(events_money_border_age == 0 and events_money_border_choice == 1, clamp(events_deal_place + -0.5, 0.0, 4.0), select(events_talks_open_age == 0 and events_talks_open_choice == 2, clamp(events_deal_place + 0.25, 0.0, 4.0), select(events_talks_open_age == 0 and events_talks_open_choice == 1, clamp(events_deal_place + -0.25, 0.0, 4.0), clamp(events_deal_place + select(events_brexit_stage == 0 and events_talks_stage >= 1 and events_talks_stage < 5, clamp(events_own_line - events_deal_place, 0.0 - events_pull, events_pull), 0.0), 0.0, 4.0))))))))))))))))"
+next = "select(events_force_place >= 0.0 and events_deal_place < 3.999, events_force_place, select(events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now or events_force_ending == 1), 4.0, select(events_repair_talks_age == 0 and events_repair_talks_choice == 2, clamp(events_deal_place + -0.4, 0.0, 4.0), select(events_repair_talks_age == 0 and events_repair_talks_choice == 1, clamp(events_deal_place + -1.0, 0.0, 4.0), select(events_future_talks_age == 0 and events_future_talks_choice == 3, clamp(events_deal_place + 4.0, 0.0, 4.0), select(events_future_talks_age == 0 and events_future_talks_choice == 2, clamp(events_deal_place + 0.5, 0.0, 4.0), select(events_future_talks_age == 0 and events_future_talks_choice == 1, clamp(events_deal_place + -1.0, 0.0, 4.0), select(events_deadline_age == 0 and events_deadline_choice == 1, clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0), select(events_crossroads_age == 0 and events_crossroads_choice == 1, clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0), select(events_final_text_age == 0 and events_final_text_choice == 2, clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0), select(events_transition_age == 0 and events_transition_choice == 3, clamp(events_deal_place + 0.5, 0.0, 4.0), select(events_transition_age == 0 and events_transition_choice == 1, clamp(events_deal_place + -0.25, 0.0, 4.0), select(events_money_border_age == 0 and events_money_border_choice == 3, clamp(events_deal_place + 0.5, 0.0, 4.0), select(events_money_border_age == 0 and events_money_border_choice == 1, clamp(events_deal_place + -0.5, 0.0, 4.0), select(events_talks_open_age == 0 and events_talks_open_choice == 2, clamp(events_deal_place + 0.25, 0.0, 4.0), select(events_talks_open_age == 0 and events_talks_open_choice == 1, clamp(events_deal_place + -0.25, 0.0, 4.0), clamp(events_deal_place + select(events_brexit_stage == 0 and events_talks_stage >= 1 and events_talks_stage < 5, clamp(events_own_line - events_deal_place, 0.0 - events_pull, events_pull), 0.0), 0.0, 4.0)))))))))))))))))"
 
 [var.events_talks_busy]
 doc = "Whether the Brexit talks are under way: the model's own questions wait until they end"
@@ -2802,7 +3562,7 @@ doc = "Where Brexit stands after this month: as events_brexit_stage"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(events_brexit_stage != 0, events_brexit_stage, select(events_remain_won, 4, select(events_month >= events_exit_next, select(events_talks_stage >= 6 or events_passed_now, 1, 2), 0)))"
+expr = "select(events_brexit_stage != 0, events_brexit_stage, select(events_remain_won, 4, select(events_month >= events_exit_next, select(events_force_ending > 0, events_force_ending, select(events_talks_stage >= 6 or events_passed_now, 1, 2)), 0)))"
 
 [state.events_brexit_stage]
 label = "Brexit"
@@ -2824,21 +3584,29 @@ expr = "select(events_brexit_stage == 2, 1.0 * (events_month - events_exit_month
 
 [var.events_barrier]
 label = "Barriers to EU trade"
-doc = "Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (0.10 with no deal), phased in over three years from the end of the transition, or over a year after no deal"
+doc = "Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (1% in the single market and customs union, 10% with no deal), phased in over three years from the end of the transition, or over a year after no deal"
 type = "real"
 unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "events_barrier_most * events_deal_place / 4.0 * clamp(events_out_months / select(events_brexit_stage == 2, 12.0, 36.0), 0.0, 1.0)"
+expr = "events_barrier_most * (0.25 + 0.75 * (events_deal_place) / 4.0) * clamp(events_out_months / select(events_brexit_stage == 2, 12.0, 36.0), 0.0, 1.0)"
 
 [var.events_free_movement_ended]
-doc = "How far the end of free movement has worked through, over two years"
+doc = "How far the end of free movement has worked through, over two years: none in the single market"
 type = "real"
 unit = "1"
 phase = "politics"
 initial = 0.0
-expr = "clamp(events_out_months / 24.0, 0.0, 1.0)"
+expr = "clamp(events_out_months / 24.0, 0.0, 1.0) * clamp(events_deal_place, 0.0, 1.0)"
+
+[var.events_eu_migration_cut]
+doc = "How much lower net migration from the EU is now, a year"
+type = "real"
+unit = "person/year"
+phase = "politics"
+initial = 0.0
+expr = "events_free_movement_ended * events_eu_migration"
 
 [var.events_payments_ended]
 doc = "Whether net payments to the EU have ended"
@@ -2847,6 +3615,72 @@ unit = "1"
 phase = "politics"
 initial = false
 expr = "events_out_months >= 0.0"
+
+[var.events_payments_saved]
+doc = "Net payments to the EU no longer made this month: all of them, or part in the single market"
+type = "money"
+unit = "GBP/month"
+phase = "politics"
+initial = 0
+expr = "select(events_payments_ended, round(events_eu_payments * trend_index * (1.0 - events_kept_share * clamp(1.0 - events_deal_place, 0.0, 1.0))), 0)"
+
+[var.events_settlement_now]
+doc = "The settlement with the EU paid this month: after a deal's transition, for some years"
+type = "money"
+unit = "GBP/month"
+phase = "politics"
+initial = 0
+expr = "select(events_brexit_stage == 1 and events_out_months >= 0.0 and events_out_months < events_settlement_months, round(events_settlement * trend_index), 0)"
+
+[var.events_uncertainty_target]
+doc = "Where uncertainty over Brexit is heading, from 0 (settled) to 1 (no deal at hand)"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "select(events_month < 2, events_uncertainty_start, select(events_brexit_stage == 4, 0.0, select(events_brexit_stage == 2, max(1.0 - 0.03 * events_out_months, 0.3), select(events_brexit_stage == 1, select(events_out_months < 0.0, 0.15, 0.0) + 0.1 * events_deal_place / 4.0, select(events_talks_stage >= 6, 0.15 + 0.1 * events_deal_place / 4.0, clamp(0.25 + 0.25 * events_own_line / 4.0 + 0.35 * clamp(1.0 - events_months_left / 24.0, 0.0, 1.0) + 0.15 * min(events_defeats, 1), 0.0, 1.0))))))"
+
+[state.events_uncertainty]
+label = "Uncertainty over Brexit"
+doc = "How unsure business is of what Brexit brings, from 0 (settled) to 1 (no deal at hand)"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.4
+next = "events_uncertainty + (events_uncertainty_target - events_uncertainty) / events_uncertainty_months"
+
+[var.events_investment_factor]
+doc = "Business investment against mid-2017's, for uncertainty over Brexit"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 1.0
+expr = "1.0 - events_investment_effect * (events_uncertainty - events_uncertainty_start)"
+
+[var.events_hardness]
+doc = "How hard a Brexit the markets expect, from 0 (none) to 1 (no deal)"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_brexit_stage == 4, 0.0, select(events_brexit_stage == 2, 1.0, events_barrier_most * (0.25 + 0.75 * (events_deal_place) / 4.0) / events_barrier_most))"
+
+[var.events_sterling_target]
+doc = "Where the pound is heading: lower with uncertainty over Brexit and the harder the Brexit expected, and lower again after no deal"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 1.0
+expr = "1.0 - events_sterling_uncertainty * (events_uncertainty - events_uncertainty_start) - events_sterling_hardness * (events_hardness - events_barrier_most * (0.25 + 0.75 * (2.0) / 4.0) / events_barrier_most) - select(events_brexit_stage == 2, events_sterling_no_deal, 0.0)"
+
+[var.events_productivity_loss]
+doc = "How much lower output per job is heading, for the barriers to trade with the EU"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra, 1.0)"
 
 [state.events_stage_age]
 doc = "Months since Brexit last changed stage (99 at most)"
@@ -3429,11 +4263,29 @@ expr = "{base} + events_brexit_standing"
 [patch.var.election_now]
 expr = "{base} or events_election_month > 0 and events_month == events_election_month"
 
-[patch.var.partner_barrier]
-expr = "{base} + select(coord(partner) == 0, prev(events_barrier), 0.0)"
+[patch.var.exports_by_partner]
+expr = "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)"
+
+[patch.var.imports_by_partner]
+expr = "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * prev(events_barrier), 0.0), 1.0)"
+
+[patch.var.tax_wedge_target]
+expr = "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand"
 
 [patch.flow.transfers_abroad]
-expr = "round({base} - select(prev(events_payments_ended), events_eu_payments * trend_index, 0.0))"
+expr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"
 
 [patch.var.policy_migration_factor]
-expr = "{base} - prev(events_free_movement_ended) * events_eu_migration / (year * per_step(sum(net_migration, region)))"
+expr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"
+
+[patch.var.policy_labour_force_growth]
+expr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"
+
+[patch.var.business_investment]
+expr = "round({base} * prev(events_investment_factor))"
+
+[patch.state.sterling]
+next = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months"
+
+[patch.var.productivity_target]
+expr = "{base} - 100.0 * prev(events_productivity_loss)"

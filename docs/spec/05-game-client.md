@@ -1289,6 +1289,13 @@ adds to the client:
   signed seats, more is better), `exit` ("Exit day moves", "+7 months") and `remain` ("Chance
   Brexit is stopped", a per cent, like a chance). Exit day and the referendum are neither good
   nor bad (`EVENT_BETTER`): Leave and Remain voters differ.
+- **Stage S43.6: two kinds more**, `gdp` ("GDP in the end", more is better) and `prices` ("Prices
+  in the end", less is better): what an answer leads to fifteen years on against staying in the
+  EU, a signed per cent ("−3.6%"). A question whose columns of figures (the approval, the budget,
+  the capital and the stated ones) are more than five gets a sheet a column wider for each more
+  (`question_width(name)`), up to 24 px from the window's edges. Where the widest sheet has no
+  room for every stated kind (its answers' words keep 200 px), the economy's give way, prices
+  first (`ECONOMY_KINDS`), so at 1366 the crossroads after a lost vote shows GDP and not prices.
 - **The report** under an answer that put the deal to the Commons says how it went, with the
   majority the sheet counted ("Deal passed  +4", "Deal voted down  −112", from `[play.events]
   vote`), and says exit day where the answer moved it ("Exit day  October 2019").

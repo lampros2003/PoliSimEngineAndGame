@@ -65,7 +65,61 @@ doc = "How much higher consumer prices would be, once adjusted, from VAT above i
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "vat_pass_through * (vat_factor / vat_factor_first - 1.0) + cost_pass_through * (carbon_tax_firms + customs_duties) / private_demand + carbon_tax_households / consumption + policy_duties / consumption"
+expr = "vat_pass_through * (vat_factor / vat_factor_first - 1.0) + cost_pass_through * (carbon_tax_firms + customs_duties) / private_demand + carbon_tax_households / consumption + policy_duties / consumption + sterling_wedge"
+
+# Stage S43.6: the pound and shop prices (tools/uk/years/2017.toml). A fall in the pound makes
+# imports dearer; part of it reaches shop prices over about a year.
+[param.sterling_pass_through]
+doc = "The share of a fall in the pound that reaches shop prices, in time: about a quarter (imports are about a third of what households buy and most of a fall reaches import prices; the Bank of England put it near 0.2 to 0.3 after 2016; a judgement)"
+type = "real"
+unit = "1"
+value = 0.25
+
+[param.sterling_still_to_come]
+doc = "What the pound's fall after the 2016 referendum still had to add to shop prices in mid-2017: about 0.9% (consumer inflation rose from 0.5% in mid-2016 to 3.1% in November 2017 and fell back near 2% by the end of 2018; a judgement)"
+type = "real"
+unit = "1"
+value = 0.009
+
+[param.sterling_tail_months]
+doc = "Months over which the rest of 2016's fall reached shop prices from mid-2017, exponentially (a judgement: with it, Bank Rate rises near its real path, to 0.5% in November 2017 and 0.75% in August 2018)"
+type = "real"
+unit = "1"
+value = 3.0
+
+[param.sterling_adjust_months]
+doc = "Months over which a new move in the pound reaches import prices, exponentially (a judgement: most of 2016's fall took about a year)"
+type = "real"
+unit = "1"
+value = 9.0
+
+[state.sterling]
+label = "The pound"
+doc = "The pound against the currencies of the UK's trading partners, with mid-2017 as 1. The Brexit years move it"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "sterling"
+
+[state.sterling_seen]
+doc = "The pound as import prices have taken it: it follows the pound over months"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "sterling_seen + (sterling - sterling_seen) / sterling_adjust_months"
+
+[state.sterling_wedge]
+label = "The pound, on shop prices"
+doc = "How much higher shop prices are from the pound's fall since 2016: what was still to come in mid-2017, and any move since, reached over months"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "sterling_wedge + (sterling_pass_through * (1.0 / sterling_seen - 1.0) + sterling_still_to_come - sterling_wedge) / sterling_tail_months"
 
 [var.tax_wedge]
 label = "Taxes on spending, on shop prices"

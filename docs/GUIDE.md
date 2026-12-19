@@ -77,6 +77,16 @@ The term ends in one of four places: left with a deal, left with no deal, still 
 exit day moved on, or Brexit stopped. After a deal come talks on the future and, in June 2020,
 the last chance to extend the transition; after no deal, talks to repair trade.
 
+Leaving costs the economy, more the harder the break. Barriers to trade with the EU rise as the
+deal moves toward no deal and phase in after the transition, or within a year of no deal. They cut
+exports, imports and productivity. Uncertainty while exit day nears with nothing settled holds
+back business investment and weakens the pound, which raises prices. The EU payments stop, less
+the settlement a deal pays. Free movement ends, and fewer EU workers come. Each Brexit question's
+sheet shows where each answer leaves **GDP in the end** and **Prices in the end**, fifteen years
+on against staying in: about −1% for the single market and customs union, −4% to −5% for a
+free trade deal, −6% with no deal. The Brexit aim's card shows what a change of aim does in a
+year.
+
 ## Pledges
 
 A new UK game starts with a choice: make three pledges from eight. Each is about one statistic

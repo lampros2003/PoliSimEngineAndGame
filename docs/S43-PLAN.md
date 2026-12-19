@@ -1050,6 +1050,109 @@ Run on 2026-12-19:
 - `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
 - The Python tests pass (392, 1 skipped).
 - All 15 goldens are the same. Four new 2017 goldens were recorded and `2017_labour` was recorded again.
-- All 54 client checks pass.
+- All 52 client checks pass.
 - The start screen with the wing table was looked at in a picture.
 - With random answers the One Nation and Brexiteer wings lost every first deal vote in 15 games. S43.10 reads this again.
+
+## S43.6, as built
+
+### What was built
+
+- Brexit's economics through the model's own channels (`tools/uk/brexit.py`, the "what leaving
+  does" section; the mod is regenerated):
+  - Barriers to EU trade (`events_barrier`): 2.5% at the line's 0 to 10% with no deal, phased in
+    over three years after the transition or one year after no deal. They cut exports to the EU
+    by 2.5 times the barrier and imports from it by 1.5 times, add to import prices, and lower
+    productivity by up to 10% (12% with no deal). The old `partner_barrier` patch is gone:
+    barriers no longer raise customs revenue.
+  - Uncertainty (`events_uncertainty`, 0 to 1): it rises as exit day nears with nothing ratified,
+    with a harder aim and after lost votes; a deal settles most of it, no deal keeps it high and
+    lets it fall 3 points a month. Business investment is 15% lower at full uncertainty.
+  - The pound (`sterling`, new in prices.toml): it falls 10% at full uncertainty, up to 6% with a
+    harder deal, and 6% more with no deal. A quarter of its fall reaches consumer prices over
+    about a year, and it lifts exports. It moves prices and exports only.
+  - EU payments: £750m a month stop at exit (half still paid at the line's 0). A deal pays the
+    settlement after the transition, £200m a month for eight years; with the payments during
+    the transition the bill is about £35bn.
+  - Migration: free movement ends with a deal past the line's 0 or with no deal; EU net
+    migration falls 80,000 a year and the labour force with it.
+  - `events_force_ending` and `events_force_place` force an ending at exit day for the tests.
+- Each Brexit question's sheet has two stated columns, "GDP in the end" and "Prices in the end"
+  (`brexit.ECONOMY`, read at the place the answer leaves the text, with no deal's figure after
+  no deal and the referendum's odds taken off). The client adds the kinds `gdp` and `prices`.
+  A sheet with more than five columns is a column wider for each more, up to 24 px from the
+  window's edges; at 1366 the crossroads leaves out prices. The Brexit aim's card shows a
+  change of aim in its "In a year" as before: aim 0 against 3 gives growth +0.14 points,
+  unemployment −0.23 points and the budget +£2.7bn in a year.
+- The 2017 calibration (`tools/uk/years/2017.toml`): the pound's fall of 2016 still in prices
+  (`sterling_wedge`: 0.9 points still to come, over three months) and exports
+  (`sterling_export_lift`: 3% over a year); productivity growth 0.5% a year (ONS output per hour,
+  2017 to 2019); world demand 4.5% a year (IMF WEO April 2019: world trade +5.4% in 2017, +3.8% in
+  2018).
+
+### Measured
+
+Each ending forced on the Conservative game against Brexit stopped at exit day, months 168 to 179
+(prices at month 179):
+
+| Ending | GDP | Prices | Investment | Exports | Borrowing |
+|---|---|---|---|---|---|
+| Deal at 0 | −1.2% | +0.4% | −2.3% | −4.2% | +£21bn |
+| Deal at 1 | −2.8% | +1.3% | −5.1% | −7.3% | +£37bn |
+| Deal at 2 | −3.6% | +1.6% | −7.2% | −10.3% | +£58bn |
+| Deal at 3 | −4.4% | +2.0% | −9.1% | −13.3% | +£80bn |
+| Deal at 4 | −5.2% | +2.3% | −11.0% | −16.2% | +£101bn |
+| No deal | −6.3% | +5.1% | −14.8% | −16.8% | +£121bn |
+
+Against the sources: HM Government (November 2018, 15 years): EEA −1.4%, the White Paper −3.9%,
+a free trade deal −4.9% to −6.7%, no deal −7.7% to −9.3%. NIESR (November 2018, by 2030): a deal
+−3.9%, no deal −5.5%. The OBR's 4% lower productivity with a trade deal.
+Bloom et al. (2019): investment about 11% lower. The deals sit in HM Government's figures; no deal
+sits between NIESR's and HM Government's. Borrowing is nominal, in about 2032's pounds.
+
+No deal in the short run: GDP −1.0% in its first year, −1.9% in the second, prices +3.3%,
+unemployment up 2.1 points at its peak, borrowing £26bn to £41bn a year higher. The OBR's no-deal
+scenario (July 2019): GDP about 2% lower by 2020-21, borrowing about £30bn a year higher. A deal
+costs little at first: the weaker pound lifts exports before the barriers come.
+
+Bank Rate with no change of policy (base scenario): 0.39% in November 2017, 0.79% in August 2018,
+0.87% at its highest (history 0.5% and 0.75%). Before, it fell to the 0.1% floor. The hindcast
+(`tools/uk/hindcast.py --from-2017`): 2018 GDP −0.3%, borrowing 2.4% against 2.4%, unemployment
+4.5% against 4.1%; 2019 GDP −1.0%, borrowing 2.4% against 2.2%, unemployment 4.3% against 3.8%
+(it was 4.5%). All inside the bands.
+
+The trade: the harder the ending, the lower GDP and the higher prices; Leave voters and the
+Brexiteer wing reward the harder ones. `brexit_check` still finds no answer beaten everywhere.
+
+### How it differs from the plan, and why
+
+- Barriers start at 2.5% at the line's 0 (the plan said 0): with none, the single market cost
+  0.5% of GDP, under HM Government's 1.4% for the EEA.
+- The sheets show GDP and prices in the end, not in a year: the endings differ little in the
+  first years, and a figure that small would mislead.
+
+### Tests
+
+- `tests/test_brexit_economy.py` (new, about 27 s): each ending's sign on GDP, prices,
+  investment, exports and imports at 15 years; the ranges above at 5 and 15 years; a harder
+  ending costs more; the sheets' figures match the model within half a point.
+- `tests/test_uk2017.py`: Bank Rate near 0.5% in November 2017 and 0.75% in August 2018, never
+  under 0.2% or over 1% in two years; the same two months in the hindcast.
+- `tests/test_wings.py`: One Nation's first seed to a deal is now 32 (it was 2). The route is the
+  same; Brexit's economics changed the terms.
+
+### What is left
+
+- Unemployment in 2019 is 4.3% against 3.8%.
+- The no-deal figure sits below HM Government's range; NIESR's is the nearer.
+
+## Verified (S43.6)
+
+Run on 2026-12-19:
+
+- `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
+- The Python tests pass (397, 1 skipped).
+- All 15 goldens are the same. The seven for 2017 were recorded again in this stage.
+- All 52 client checks pass.
+- A question sheet with "GDP in the end" and "Prices in the end" was looked at in a picture.
+- No deal costs 6.3% of GDP, less than the government's 2018 range of 7.7 to 9.3.
