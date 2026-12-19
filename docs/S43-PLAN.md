@@ -1042,3 +1042,14 @@ first wins on seed 781).
 again (its aim now starts at 0), `models/uk` unchanged; the client built; 54 client checks pass
 (four new start-screen runs, about 7 s), with `brexit_check` for both sides now failing any sheet
 that scrolls.
+
+## Verified (S43.5)
+
+Run on 2026-12-19:
+
+- `cargo fmt` and `cargo clippy` are clean. The Rust tests pass.
+- The Python tests pass (392, 1 skipped).
+- All 15 goldens are the same. Four new 2017 goldens were recorded and `2017_labour` was recorded again.
+- All 54 client checks pass.
+- The start screen with the wing table was looked at in a picture.
+- With random answers the One Nation and Brexiteer wings lost every first deal vote in 15 games. S43.10 reads this again.
