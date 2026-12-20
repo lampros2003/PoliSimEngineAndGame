@@ -6045,6 +6045,9 @@ func taboo_rows() -> Array:
 			var shown := str(board.nodes.get(key, {}).get("value", ""))
 			if shown != "" and shown != "–":
 				words = shown  # as the board says it ("4.0m", "100% of May 2017's level")
+			# A bare share says nothing under a taboo's name: name the figure ("Pensioners in poverty 26.2%").
+			if words.ends_with("%") and str(entry.get("label", "")) != "":
+				words = "%s %s" % [str(entry["label"]), words]
 		out.append([str(t["label"]), words, taboo_broken(t), str(t.get("issue", ""))])
 	return out
 

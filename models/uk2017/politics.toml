@@ -2378,7 +2378,7 @@ unit = "1"
 value = 24.0
 
 [var.care_per_older_person]
-label = "Social care per older person"
+label = "Care per older person against 2017"
 doc = "Public spending on social care per person aged 65 and over, after prices, against May 2017. It falls as the old grow in number unless spending keeps up"
 type = "real"
 unit = "1"

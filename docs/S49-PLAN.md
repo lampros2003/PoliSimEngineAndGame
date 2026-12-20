@@ -355,3 +355,21 @@ Expectations changed:
   were not read at the source.
 - Help with energy bills does not lower household poverty, only bills.
 - `taboo_check` needs a line in `tools/check_client.py`.
+
+### Verified by the lead (S49.2, S49.6, S49.7)
+
+Run on the merged tree, 20 December 2026:
+
+- `cargo fmt --check` and `cargo clippy -D warnings`: clean. Rust tests: all pass.
+- Python tests: 453 run, 1 skipped, all pass.
+- Goldens: 15 the same as recorded.
+- Client checks: 59 pass, with the new `taboo_check 2017_conservative` in the list. The first run
+  failed at the start screen because the engine library had not been rebuilt after the engine
+  changed; rebuilt, all pass.
+- Pictures read by eye. Two taboo figures were bare shares ("26.2%", "100.0%"); Parliament's
+  row now names them ("Pensioners in poverty 26.2%", "Care per older person against 2017
+  100.0%"). After that change: the taboo, politics, folds and text checks, 33 Python tests and
+  the goldens were run again and pass.
+
+Left: pensioner poverty starts at 26.2%, which looks too high against the published figure
+(about 16% after housing costs in 2016-17, remembered); to be set right with the policy work.
