@@ -285,6 +285,8 @@ def all_checks() -> list[tuple[str, object]]:
     checks.append(("board_many_check", plain("board_many_check", UK)))
     # Stage S50: the board's rules on the 2017 game's board too, at every size.
     checks.append(("board_check 2017_conservative", plain("board_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
+    checks.append(("board_many_check 2017_conservative", plain("board_many_check", [
+        "--scenario=models/uk2017/scenarios/2017_conservative.toml", "--counts=0,60"])))
     # Stage S35: the cabinet: its sheet, a reshuffle, a policy card's cost line, the report and the strip.
     checks.append(("cabinet_check", plain("cabinet_check", UK + REST)))
     # Stage S36: the party's base: the Parliament sheet's block, rebels on a bill, the warning, the challenge.

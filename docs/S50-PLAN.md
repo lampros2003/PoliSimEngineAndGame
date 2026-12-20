@@ -21,6 +21,9 @@ All in `client/scripts/web.gd` (the board), with two small hooks in `main.gd`.
 - An area that still has not the room takes its policies in two rows of its own, by turns a
   little outside and inside the ring, the outer row clear of the area names (`_area_rows`,
   `_place_zigzag`). The other areas keep one.
+- An area's share of the rim follows its statistics as much as its policies. An area whose
+  share is shorter than its discs need at their size as drawn asks for more, the room coming
+  from areas with length to spare.
 - Only when that fails too, or when one row would draw the policies under 0.36 of their size
   (`TWO_ROWS_BELOW`), does the whole rim take two rows:
   - the two rows take no more depth than one row of the largest discs did, so the statistics
@@ -36,6 +39,13 @@ All in `client/scripts/web.gd` (the board), with two small hooks in `main.gd`.
 - The real 2017 and 2025 boards stay in one row at 1366x768, 1920x1080 and 2560x1440, every
   policy named. On 2017, four or five areas (Tax, Transport, Foreign and trade, Law and order,
   Welfare) draw their discs at 0.61 to 0.85 of their size; no area takes two rows.
+
+- Where the areas begin round the rim is tried from several places (stage S14.5). The first
+  is laid out in full; the others are first looked at quickly (are the statistics' names
+  clear?), and only one that passes is laid out in full. Where no beginning in one row leaves
+  every statistic's name clear, the rim in two rows is tried as well, and the layout with
+  fewest faults kept. A statistic's name that does not read as its own counts as a fault here.
+  The real 2017 board takes about 2.5 s to lay out at 1366x768 headless (2025: 0.2 s).
 
 ### Names at rest
 
@@ -73,7 +83,7 @@ stand; a policy's may give way.
 - The rest of the board dims. The statistics those policies move stay lit, with their links.
 - Esc, the name again, or a click outside closes it. The keys return to the area's name.
 - Arrow keys reach every area name at rest, and every policy in an open area.
-  On a rim in one row a policy's neighbours along the rim come first when they lie within 45
+  On the rim a policy's neighbours along the rim come first when they lie within 45
   degrees of the arrow, so no disc on a crowded diagonal is out of reach (`step_from`).
 - Search and "Add policy" open the area of the policy found (`open_area_of`).
 
@@ -89,7 +99,8 @@ stand; a policy's may give way.
   Enter open, click outside and Esc close, a search opens the area. `--scenario=` checks
   another board, `--counts=` some counts only, `--shots=DIR` takes pictures.
 - `board_check.gd` now also runs on the 2017 board (`board_check 2017_conservative` in
-  `tools/check_client.py`).
+  `tools/check_client.py`), and `board_many_check.gd` on the 2017 board at its own 42 and at
+  60 policies (`board_many_check 2017_conservative`).
 - Expectations changed in `board_check.gd`, with their reasons:
   - a policy named at rest that `named_at_rest` says should not be is a fault; "no name at
     rest" is no longer a fault for a policy, and "labelled" counts statistics only (names now
@@ -100,7 +111,8 @@ stand; a policy's may give way.
 
 ## Limits
 
-- The 2017 board with 60 or more policies (it has more statistics than 2025) still has
-  statistics' names that collide at 1366x768. The proof at 140 is on the 2025 board.
+- The 2017 board is proved up to 60 policies (`board_many_check 2017_conservative`, two rows
+  at 60); 100 and 140 are proved on the 2025 board only. Every 2017 scenario passes
+  board_check, each policy that can be brought in at three sizes included.
 - With many policies a card can stand over other areas' dimmed names and policies (never
   its own area's name), since the statistics it lights leave no other room.

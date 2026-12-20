@@ -69,7 +69,7 @@ const ARC_WIDTH := 5.0  # stage S31: thinner (was 7)
 const APPROVAL_FULL := 0.6
 ## Stage S19: how many places for names a layout tries, over all the beginnings of the rim,
 ## before it keeps the best beginning found.
-const LAYOUT_WORK := 130000
+const LAYOUT_WORK := 330000
 ## Stage S19: a policy's gauge, in pixels at a unit scale of 1: how far outside its disc the
 ## gauge's middle line runs, and its thickness.
 const GAUGE_OFFSET := 6.0
@@ -991,23 +991,43 @@ func _lay_out() -> void:
 	# Stage S19: a board too full for every name is not tried from every beginning: once
 	# LAYOUT_WORK places have been tried, the best beginning so far is kept (a second or two,
 	# where the search for a beginning that labelled every node used to take four).
+	# Stage S50 (third pass): where no beginning gives a rim in one row with every statistic's
+	# name clear, the rim in two rows is tried too (a model grown by a few statistics or policies
+	# can leave one row too crowded), and the layout with fewest faults kept.
+	# Stage S50 (third pass): the first beginning is laid out in full; the others are first
+	# looked at quickly (_quick: are the statistics' names clear?), and only one that passes is
+	# laid out in full, so a crowded board does not take seconds.
 	var best := -1.0
+	var best_mode := 0
 	var fewest := 1 << 30
-	var last := -1.0
-	var work := 0
-	for turn in START_TURNS:
-		_layout_from(turn)
-		if _label_faults == 0:
-			return
-		last = turn
-		work += _label_work
-		if _label_faults < fewest:
-			fewest = _label_faults
-			best = turn
-		if work > LAYOUT_WORK:
-			break
-	if best != last:
-		_layout_from(best)
+	var first := true
+	for mode in 2:
+		if mode == 1 and _two_rows:
+			break  # the rim was in two rows already
+		var work := 0
+		for turn in START_TURNS:
+			_quick = not first
+			_layout_from(turn, mode == 1)
+			_quick = false
+			work += _label_work
+			if _label_faults == 0:
+				if first:
+					return
+				_layout_from(turn, mode == 1)
+				work += _label_work
+				if _label_faults == 0:
+					return
+			first = false
+			if _label_faults < fewest:
+				fewest = _label_faults
+				best = turn
+				best_mode = mode
+			if work > LAYOUT_WORK:
+				break
+	_layout_from(best, best_mode == 1)
+
+
+var _quick := false  # stage S50: a beginning of the rim only looked at (_lay_out)
 
 
 ## The layout with the first area beginning `turn` of a half turn before the top.
@@ -1080,27 +1100,41 @@ func _layout_from(turn: float, two := false) -> void:
 	# Stage S50: a rim too short for its policies in one row takes them in two (_rows).
 	_two_rows = two or fits < TWO_ROWS_BELOW
 	if not _two_rows and fits < 1.0:
-		# Stage S50 (second pass): a disc is never drawn under DISC_LEAST, so on a crowded rim the
-		# smallest discs take more than their share of its length: an area of small discs asks for
-		# what they need at the least, the room coming from areas of larger discs.
+		# Stage S50 (second pass): an area's share of the rim follows its statistics as much as its
+		# policies, and a disc is never drawn under DISC_LEAST: an area whose share is shorter than
+		# its discs need at their size as drawn (with 1.5 px between gauges) asks for more, a few
+		# times, the room coming from areas with length to spare.
 		var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * u
-		var least_pitch := 2.0 * (DISC_LEAST + gauge) + 6.0  # with 1.5 px between gauges, and the rim's curve
-		var ratio := fits
-		for attempt in 3:
+		var k := clampf(0.75 + 0.2 * u, 0.9, 1.0)
+		var scale := _node_scale
+		if fits < 0.55:
+			scale = clampf(0.66 * fits / 0.62, minf(8.0 / (RADIUS[1] * u * k), 0.66), 0.66)
+		var boost := []
+		var least := []  # each area's length in px for its discs at the step they need
+		for i in areas.size():
+			boost.append(1.0)
+			var px := area_gap
+			for key in areas[i]["policies"]:
+				px += 2.0 * (maxf(RADIUS[nodes[key]["tier"]] * u * scale * k, DISC_LEAST) + gauge) + 6.0  # 1.5 px between gauges, and the rim's curve
+			least.append(px)
+		for attempt in 8:
 			var floor_need := []
 			for i in areas.size():
-				var p := area_gap
-				for key in areas[i]["policies"]:
-					var want: float = (2.0 * RADIUS[nodes[key]["tier"]] + 32.0) * u + (26.0 * u if nodes[key]["tier"] == 3 else 0.0)
-					p += maxf(want, least_pitch / ratio)
-				floor_need.append(maxf(p, float(name_need[i])))
+				floor_need.append(maxf(float(p_need[i]) * float(boost[i]), float(name_need[i])))
 			var floored := _allocate(floor_need, i_need, start, outer, middle)
 			var floored_total := 0.0
 			for v in floored:
 				floored_total += v
+			var short := false
+			for i in areas.size():
+				var span: float = floored[i] / floored_total * outer.length()
+				if span < float(least[i]):
+					boost[i] = float(boost[i]) * float(least[i]) / maxf(span, 1.0) * 1.03
+					short = true
 			shares = floored
 			total_share = floored_total
-			ratio = outer.length() / floored_total
+			if not short:
+				break
 	if _two_rows:
 		var full := RADIUS[2] * u * clampf(0.75 + 0.2 * u, 0.9, 1.0)
 		var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * u
@@ -1181,7 +1215,16 @@ func _layout_from(turn: float, two := false) -> void:
 	nodes["centre"]["pos"] = _c
 	nodes["centre"]["r"] = centre_r
 	_order_nodes()
-	_place_labels()
+	if _quick:
+		# Stage S50 (third pass): a quick look at a beginning of the rim (_lay_out): the
+		# statistics' names with only the policies' that matter now.
+		_quiet = {}
+		for a in areas:
+			_quiet[str(a["name"])] = true
+		_place_labels_once(false)
+		_label_faults += _name_faults().size()
+	else:
+		_place_labels()
 	if _link_key != "":
 		_tessellate()
 	queue_layers()
@@ -1968,6 +2011,9 @@ func _place_labels(keep := false) -> void:
 		if not more:
 			break
 	_label_work = work
+	# Stage S50 (third pass): a statistic's name that still does not read as its own counts as a
+	# fault in choosing where round the rim the areas begin (_lay_out), as one with no place does.
+	_label_faults += _name_faults().size()
 
 
 var _quiet := {}  # stage S50: the areas whose policies' names do not stand at rest (_place_labels)
@@ -3804,10 +3850,10 @@ func step_from(from: String, dir: Vector2) -> String:
 	if not targets.has(from):
 		return ""
 	var at: Vector2 = targets[from]
-	# Stage S50 (second pass): on a crowded rim in one row, where the rim runs at 45 degrees a
-	# policy could be the nearest in no direction; a policy's neighbours along the rim come
-	# first, when they lie within 45 degrees of the arrow.
-	if not _two_rows and open_area == "" and nodes.has(from) and nodes[from]["kind"] == "policy":
+	# Stage S50 (second pass): on a crowded rim, where it runs at 45 degrees a policy could be
+	# the nearest in no direction; a policy's neighbours along the rim come first, when they lie
+	# within 45 degrees of the arrow.
+	if open_area == "" and nodes.has(from) and nodes[from]["kind"] == "policy":
 		var best := ""
 		var best_score := INF
 		for key in _rim_neighbours(from):
