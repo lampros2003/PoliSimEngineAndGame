@@ -522,3 +522,20 @@ Expectations changed:
 - The National Insurance bases and pensioner incomes of the household records.
 - The balance player compares a money lever in pounds with the row in pence, so it puts a bill
   that has passed up to three times more and spends months on it. Not changed here.
+
+### Verified by the lead (S49.8)
+
+Run on the merged tree, 20 December 2026:
+
+- `cargo fmt --check` and `cargo clippy -D warnings`: clean. Rust tests: all pass.
+- Python tests: 470 run, 1 skipped, all pass, the balance test as written.
+- Goldens: 15 the same as recorded.
+- Client checks: 59 pass.
+
+The first hand-in failed the balance test and let a do-nothing One Nation term keep office in
+12 of 16. The lead sent it back; the fixes are a cost for a lost deal vote and a careful plan
+that builds homes inside the green belt line. No bar was lowered.
+
+Left: pensioner poverty starts at 26.2% (published about 16%); the records' NI bases are too
+large; spending moves output by 1.4 to 1.7 times itself within a year; the board is full at
+about 40 policies (stage S50).
