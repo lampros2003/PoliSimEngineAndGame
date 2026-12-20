@@ -446,6 +446,13 @@ aid target.
   pensioners were about 16% in 2016-17 (HBAI, read). The gap is in the household records'
   pension incomes; Pension Credit did not close it (above). Emissions start at 566 Mt a year,
   right for the ONS residence basis. Not changed.
+- A deal the Commons voted down cost the government almost nothing, so a term of doing nothing
+  lost the deal, lost a vote of confidence and won the early election. Now each defeat, up to
+  three, lowers its standing by 0.03 (0.06 with Leave voters) until the country leaves
+  (`events_defeat_effect`, tools/uk/brexit.py). The Conservatives fell from about 40% in
+  January 2019 to about 30% in April over three defeats and a delay (the polls of the time,
+  remembered); this takes about 1.7 points by an election two defeats in. The delay's own cost
+  is on its answer, as before.
 
 ### Balance
 
@@ -467,19 +474,24 @@ After:
 
 | Wing | Careful | Plain | Random | Nothing |
 |---|---|---|---|---|
-| Conservative Mainstream | 9/16 (−1.1) | 9/16 (−0.3) | 0/16 (+1.3) | 2/16 (+1.6) |
-| One Nation | 16/16 (+8.3) | 16/16 (+8.8) | 3/16 (+2.4) | 12/16 (−6.2) |
-| Brexiteers | 10/16 (−1.0) | 16/16 (+1.6) | 1/16 (+2.9) | 2/16 (+2.2) |
-| Labour Moderates | 16/16 (+11.2) | 16/16 (+11.5) | 0/16 (−3.5) | 2/16 (−0.9) |
+| Conservative Mainstream | 15/16 (+1.0) | 15/16 (−0.1) | 0/16 (+1.3) | 2/16 (+1.5) |
+| One Nation | 16/16 (+8.8) | 16/16 (+9.2) | 2/16 (+3.2) | 2/16 (+2.8) |
+| Brexiteers | 14/16 (+1.2) | 16/16 (+1.6) | 1/16 (+2.9) | 2/16 (+1.7) |
+| Labour Moderates | 16/16 (+11.3) | 16/16 (+11.5) | 0/16 (−3.5) | 2/16 (−0.9) |
 | Labour left | 16/16 (+11.4) | 16/16 (+11.4) | 0/16 (−3.3) | 0/16 (−8.1) |
-| Heartland | 16/16 (+10.9) | 16/16 (+7.8) | 0/16 (−7.0) | 0/16 (−7.4) |
+| Heartland | 16/16 (+11.0) | 15/16 (+7.4) | 0/16 (−7.0) | 0/16 (−7.4) |
 
-The careful Mainstream and Brexiteer terms lose about 1.3 points. Their plan for the migration
-pledge cut net migration, and through the fault in rents that took rents from £1,100 to £880 to
-£970 by May 2022: housing and "rents, bills and pay" were worth +1.1 points. With rents at
-about £1,170 they are worth +0.3. Those wings were already within a point of losing (S49.7).
-One Nation doing nothing now reaches May 2022 in office in 12 of 16, against 2: before, its
-deal mostly failed and an early election put it out. Its vote at May 2022 is 6.2 points short.
+With the rents fault fixed alone, the careful Mainstream kept office in 9 of 16, the Brexiteers
+in 10, and One Nation doing nothing in 12. Two causes:
+
+- The careful plan for homes set planning rules to 4, past the green belt line. At twice the
+  capital it never passed, so homes rose only through social housing, the pledge broke and rents
+  had no answer. The plan now eases planning to 3, the line itself, and spends £500m a year on
+  social homes, not £300m (`tests/test_uk2017_terms.py`, `PLANS`): what a player who keeps out
+  of a National Taboo does. The pledge is still kept when the plan runs from the start.
+- One Nation doing nothing lost the deal three times, then a vote of confidence, and won the
+  early election by half a point, helped by rents below prices. Lost deal votes now cost it
+  (above), and it keeps office in 2 of 16.
 
 ### Tests
 
@@ -492,9 +504,11 @@ Expectations changed:
 - Employee and Class 4 National Insurance are checked as a share of the model's own receipts.
   The model's employee NI is £63.7bn against receipts of £51.6bn, and its Class 4 £5.2bn
   against about £3.2bn: a fault of the household records from before this stage.
-- `tests/test_uk2017_balance.py`, `test_care_keeps_office_on_both_sides`: not changed, and it
-  fails. The careful Mainstream keeps office on 2 of its 4 seeds; it asks 3. The cause is the
-  rents fault above. A decision for the owner: a careful plan that answers rents, or a lower bar.
+- `tests/test_uk2017_terms.py`, `PLANS["homes_built"]`: planning rules 3, not 4, and social
+  housing £500m a year, not £300m. Planning rules 4 cross the green belt line and never passed
+  in the balance runs. Every test bar is as it was; `test_care_keeps_office_on_both_sides` passes.
+- `tests/test_uk2017_terms.py`, `test_a_deal_voted_down_costs_the_government` (new): the
+  defeats cost the party 1 to 4 points by the early election.
 - The 2017 goldens were recorded again. The others did not move.
 
 ### What is left
@@ -506,3 +520,5 @@ Expectations changed:
   of a change in income in the same month).
 - Rents read the homes built as a rate too (0.3 points a year for each 1% more homes).
 - The National Insurance bases and pensioner incomes of the household records.
+- The balance player compares a money lever in pounds with the row in pence, so it puts a bill
+  that has passed up to three times more and spends months on it. Not changed here.

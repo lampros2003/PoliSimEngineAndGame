@@ -221,6 +221,8 @@ PARAMS = [
     ("rival_most", "real", 0.1, "The most of each of the main opposition's wings who vote with the government"),
     ("other_room", "real", 0.25, "How far from their place the other opposition parties still back the deal"),
     ("pull", "real", 0.05, "How far the text moves toward your Brexit aim each month of the talks"),
+    # Stage S49.8: a government whose deal is voted down loses standing (events_brexit_standing).
+    ("defeat_effect", "real", 0.03, "What each defeat of the deal, up to three, does to voters' view of the government until the country leaves; twice that with Leave voters"),
     ("line_effect", "real", 0.1, "What each step of the Brexit aim toward no deal does to Leave voters' view of the government (and the opposite to Remain voters')"),
     # Stage S43.5: by the wing that leads (WINGS).
     *[(f"remain_odds_{w[0]}", "real", w[4], f"The chance a second referendum stops Brexit, called by a government the {'Conservative' if bloc == 1 else 'Labour'} {w[1]} wing leads")
@@ -1241,7 +1243,12 @@ def write(out_dir: Path) -> tuple[str, str]:
         f" select(events_brexit_stage == 2 and events_stage_age < 12, 0.005 * {LEAVE} - 0.02 * {REMAIN},"
         f" select(events_brexit_stage == 4 and events_stage_age < 24, 0.02 * {REMAIN} - 0.04 * {LEAVE}, 0.0)))"
         " + select(events_referendum_month > 0 and events_month > events_referendum_month and events_month <= events_referendum_month + 12"
-        f" and events_brexit_stage != 4, 0.01 * {LEAVE} - 0.01 * {REMAIN}, 0.0)",
+        f" and events_brexit_stage != 4, 0.01 * {LEAVE} - 0.01 * {REMAIN}, 0.0)"
+        # Stage S49.8: each time the Commons votes the deal down, up to three, voters think less of
+        # a government that cannot pass its own deal, until the country leaves. The Conservatives
+        # fell from about 40% in January 2019 to about 30% in April, over three defeats and a delay
+        # (the polls of the time, remembered); the delay's own cost is on its answer.
+        f" - select(events_brexit_stage == 0, events_defeat_effect * min(events_defeats, 3) * (1.0 + {LEAVE}), 0.0)",
         dims=["voter_type"], doc="What the Brexit aim and what has happened to Brexit do to the government's standing with each kind of voter")
 
     # Stage S43.10: by where Brexit stands after this month's answers and votes, so in the month the
