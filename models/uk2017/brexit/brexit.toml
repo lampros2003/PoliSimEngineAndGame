@@ -132,6 +132,12 @@ type = "real"
 unit = "1"
 value = 0.05
 
+[param.events_defeat_effect]
+doc = "What each defeat of the deal, up to three, does to voters' view of the government until the country leaves; twice that with Leave voters"
+type = "real"
+unit = "1"
+value = 0.03
+
 [param.events_line_effect]
 doc = "What each step of the Brexit aim toward no deal does to Leave voters' view of the government (and the opposite to Remain voters')"
 type = "real"
@@ -4781,7 +4787,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "select(events_month > 1, events_line_effect * (events_own_line - 2.0) * (group_member[group: leave] - group_member[group: remain]), 0.0) + select(events_brexit_stage == 1 and events_stage_age < 12, 0.015 * group_member[group: leave] - 0.005 * group_member[group: remain], select(events_brexit_stage == 2 and events_stage_age < 12, 0.005 * group_member[group: leave] - 0.02 * group_member[group: remain], select(events_brexit_stage == 4 and events_stage_age < 24, 0.02 * group_member[group: remain] - 0.04 * group_member[group: leave], 0.0))) + select(events_referendum_month > 0 and events_month > events_referendum_month and events_month <= events_referendum_month + 12 and events_brexit_stage != 4, 0.01 * group_member[group: leave] - 0.01 * group_member[group: remain], 0.0)"
+expr = "select(events_month > 1, events_line_effect * (events_own_line - 2.0) * (group_member[group: leave] - group_member[group: remain]), 0.0) + select(events_brexit_stage == 1 and events_stage_age < 12, 0.015 * group_member[group: leave] - 0.005 * group_member[group: remain], select(events_brexit_stage == 2 and events_stage_age < 12, 0.005 * group_member[group: leave] - 0.02 * group_member[group: remain], select(events_brexit_stage == 4 and events_stage_age < 24, 0.02 * group_member[group: remain] - 0.04 * group_member[group: leave], 0.0))) + select(events_referendum_month > 0 and events_month > events_referendum_month and events_month <= events_referendum_month + 12 and events_brexit_stage != 4, 0.01 * group_member[group: leave] - 0.01 * group_member[group: remain], 0.0) - select(events_brexit_stage == 0, events_defeat_effect * min(events_defeats, 3) * (1.0 + group_member[group: leave]), 0.0)"
 
 [situation.events_exit_clock]
 label = "Exit day"

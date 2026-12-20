@@ -376,7 +376,7 @@ group_driver_labels = { income = "Their incomes", jobs = "Jobs where they live",
 # Stage S30.3: what each law moved from its 2024 setting does to each group now, by the
 # board's entry (tools/uk/group_laws.py writes the rows); the rest of the government's
 # standing; and points of approval for one unit of utility (a figure in pts is slope x term x 100).
-group_laws = { aid = "group_law_aid", alcohol_duty = "group_law_alcohol_duty", bus_fare_cap = "group_law_bus_fare_cap", cannabis_law = "group_law_cannabis_law", carbon_price = "group_law_carbon_price", child_benefit = "group_law_child_benefit", congestion_charge = "group_law_congestion_charge", corporation_tax = "group_law_corporation_tax", culture = "group_law_culture", defence = "group_law_defence", drinking_age = "group_law_drinking_age", energy_bill_help = "group_law_energy_bill_help", ev_grant = "group_law_ev_grant", farm_support = "group_law_farm_support", free_childcare = "group_law_free_childcare", free_school_meals = "group_law_free_school_meals", fuel_duty = "group_law_fuel_duty", government = "group_law_government", housing = "group_law_housing", identity_cards = "group_law_identity_cards", income_tax = "group_law_income_tax", insulation_programme = "group_law_insulation_programme", national_insurance = "group_law_national_insurance", nhs = "group_law_nhs", onshore_wind = "group_law_onshore_wind", pensions = "group_law_pensions", petrol_ban_year = "group_law_petrol_ban_year", planning_rules = "group_law_planning_rules", policing = "group_law_policing", prescription_charge = "group_law_prescription_charge", public_investment = "group_law_public_investment", public_pay_policy = "group_law_public_pay_policy", rail_ownership = "group_law_rail_ownership", rd_grants = "group_law_rd_grants", rent_controls = "group_law_rent_controls", schools = "group_law_schools", sentencing = "group_law_sentencing", social_care = "group_law_social_care", social_housing = "group_law_social_housing", strike_limits = "group_law_strike_limits", subsidies = "group_law_subsidies", sugar_levy = "group_law_sugar_levy", tobacco_duty = "group_law_tobacco_duty", trade_barriers = "group_law_trade_barriers", trade_union_law = "group_law_trade_union_law", transport = "group_law_transport", tuition_fee_cap = "group_law_tuition_fee_cap", universal_credit = "group_law_universal_credit", vat = "group_law_vat", visa_threshold = "group_law_visa_threshold", wealth_tax = "group_law_wealth_tax", winter_fuel_payment = "group_law_winter_fuel_payment" }
+group_laws = { aid = "group_law_aid", air_passenger_duty = "group_law_air_passenger_duty", alcohol_duty = "group_law_alcohol_duty", bus_fare_cap = "group_law_bus_fare_cap", cannabis_law = "group_law_cannabis_law", carbon_price = "group_law_carbon_price", child_benefit = "group_law_child_benefit", congestion_charge = "group_law_congestion_charge", corporation_tax = "group_law_corporation_tax", culture = "group_law_culture", defence = "group_law_defence", drinking_age = "group_law_drinking_age", energy_bill_help = "group_law_energy_bill_help", ev_grant = "group_law_ev_grant", farm_support = "group_law_farm_support", free_childcare = "group_law_free_childcare", free_school_meals = "group_law_free_school_meals", fuel_duty = "group_law_fuel_duty", government = "group_law_government", housing = "group_law_housing", identity_cards = "group_law_identity_cards", income_tax = "group_law_income_tax", inheritance_tax = "group_law_inheritance_tax", insulation_programme = "group_law_insulation_programme", national_insurance = "group_law_national_insurance", nhs = "group_law_nhs", onshore_wind = "group_law_onshore_wind", pensions = "group_law_pensions", petrol_ban_year = "group_law_petrol_ban_year", planning_rules = "group_law_planning_rules", policing = "group_law_policing", prescription_charge = "group_law_prescription_charge", public_investment = "group_law_public_investment", public_pay_policy = "group_law_public_pay_policy", rail_ownership = "group_law_rail_ownership", rd_grants = "group_law_rd_grants", rent_controls = "group_law_rent_controls", schools = "group_law_schools", sentencing = "group_law_sentencing", social_care = "group_law_social_care", social_housing = "group_law_social_housing", strike_limits = "group_law_strike_limits", subsidies = "group_law_subsidies", sugar_levy = "group_law_sugar_levy", tobacco_duty = "group_law_tobacco_duty", trade_barriers = "group_law_trade_barriers", trade_union_law = "group_law_trade_union_law", transport = "group_law_transport", tuition_fee_cap = "group_law_tuition_fee_cap", universal_credit = "group_law_universal_credit", vat = "group_law_vat", visa_threshold = "group_law_visa_threshold", wealth_tax = "group_law_wealth_tax", winter_fuel_payment = "group_law_winter_fuel_payment" }
 group_answers = "group_answers"
 group_slope = "group_slope"
 # Stage S30: the slow drift (models/uk/politics/README.md, "A slow drift"). Public sector workers follow public employment, which follows the public pay bill:
@@ -469,11 +469,14 @@ name = "Tax"
 icon = "tax"
 policies = [
   { key = "income_tax", label = "Income tax", icon = "income-tax", size = 3, levers = ["basic_rate", "higher_rate", "additional_rate", "personal_allowance", "higher_threshold", "additional_threshold", "allowance_taper_start"], moves = ["budget_balance", "median_income", "tax_burden", "inequality"] },
+  # Stage S49.8: inheritance tax, new.
   { key = "national_insurance", label = "National Insurance", icon = "national-insurance", size = 3, levers = ["ni_main_rate", "ni_upper_rate", "ni_primary_threshold", "ni_upper_limit", "ni_employer_rate", "ni_secondary_threshold", "class4_main_rate", "class4_upper_rate", "class4_lower", "class4_upper"], moves = ["budget_balance", "median_income", "tax_burden", "inequality"] },
-  { key = "vat", label = "VAT", icon = "vat", size = 3, levers = ["vat_rate"], moves = ["budget_balance", "consumer_inflation_annual", "tax_burden"] },
+  # Stage S49.8: VAT on home energy, the reduced rate, as VAT's second setting.
+  { key = "vat", label = "VAT", icon = "vat", size = 3, levers = ["vat_rate", "vat_home_energy"], moves = ["budget_balance", "consumer_inflation_annual", "tax_burden", "energy_bills"] },
   { key = "corporation_tax", label = "Corporation tax", icon = "corporation-tax", size = 2, levers = ["corporation_tax_rate"], moves = ["budget_balance", "business_investment", "business_confidence", "tax_burden"] },
   { key = "council_tax", label = "Council tax", icon = "council-tax", size = 1, levers = ["council_tax_bill"], moves = ["budget_balance", "tax_burden"] },
   # Stage S15.2
+  { key = "inheritance_tax", label = "Inheritance tax", icon = "house-prices", size = 1, levers = ["inheritance_tax_rate"], line = "Tax on estates above the threshold when someone dies.", moves = ["budget_balance", "tax_burden"] },
   { key = "wealth_tax", label = "Wealth tax", icon = "wealth-tax", size = 2, levers = ["net_wealth_tax"], off = 0, line = "A yearly tax on the largest savings.", moves = ["budget_balance", "inequality", "tax_burden"] },
 ]
 indicators = [
@@ -489,12 +492,13 @@ icon = "welfare"
 policies = [
   { key = "universal_credit", label = "Universal Credit", icon = "universal-credit", size = 3, levers = ["uc_single", "uc_single_young", "uc_couple", "uc_couple_young", "uc_child", "uc_first_child_older", "uc_work_allowance", "uc_taper", "uc_child_limit"], per = "for a single adult over 25 a year", moves = ["poverty_rate", "child_poverty_rate", "inequality", "budget_balance"] },
   { key = "child_benefit", label = "Child Benefit", icon = "child-benefit", size = 2, levers = ["child_benefit_eldest", "child_benefit_other", "hicbc_start", "hicbc_width"], per = "for the eldest child a year", moves = ["child_poverty_rate", "poverty_rate", "budget_balance"] },
-  { key = "pensions", label = "Pensions and benefits", icon = "pensions", size = 3, levers = ["benefits_bill"], moves = ["pensioner_poverty_rate", "poverty_rate", "inequality", "budget_balance"] },
+  # Stage S49.8: State Pension uprating, new, as the first setting of pensions and benefits.
+  { key = "pensions", label = "Pensions and benefits", icon = "pensions", size = 3, levers = ["state_pension_uprating", "benefits_bill"], levels = ["Prices", "Earnings", "Double lock", "Triple lock"], moves = ["pensioner_poverty_rate", "poverty_rate", "inequality", "budget_balance"] },
   { key = "state_pension_age", label = "State Pension age", icon = "pension-age", size = 2, levers = ["state_pension_age"], unit = "years", moves = ["pensioner_poverty_rate", "budget_balance"] },
-  { key = "jobseekers", label = "Unemployment benefit", icon = "jobseekers", size = 1, levers = ["benefit_per_unemployed"], per = "for each unemployed person a year", moves = ["poverty_rate", "budget_balance"] },
+  { key = "jobseekers", label = "Unemployment benefit", icon = "jobseekers", size = 1, levers = ["benefit_per_unemployed"], per = "for each unemployed person a year", moves = ["poverty_rate", "unemployment_rate", "budget_balance"] },
   { key = "winter_fuel_payment", label = "Winter Fuel Payment", icon = "winter-fuel", size = 2, levers = ["winter_fuel_payment"], levels = ["None", "Pension Credit only", "Universal"], off = 0, line = "A payment to pensioners each winter, to all or to the poorest.", moves = ["pensioner_poverty_rate", "budget_balance"] },
   # Stage S15.2
-  { key = "energy_bill_help", label = "Help with energy bills", icon = "energy-bills", size = 2, levers = ["energy_bill_help"], per = "a household a year", off = 0, line = "A discount on every household's energy bills.", moves = ["energy_bills", "budget_balance"] },
+  { key = "energy_bill_help", label = "Help with energy bills", icon = "energy-bills", size = 2, levers = ["energy_bill_help"], per = "a household a year", off = 0, line = "A discount on every household's energy bills.", moves = ["energy_bills", "poverty_rate", "budget_balance"] },
 ]
 indicators = [
   { row = "poverty_rate", icon = "poverty", size = 3, better = "low", per = "of people" },
@@ -567,6 +571,8 @@ policies = [
   { key = "fuel_duty", label = "Fuel duty", icon = "fuel-duty", size = 3, levers = ["fuel_duty"], unit = "pence", per = "a litre", off = 0, line = "Duty on petrol and diesel, a fixed amount a litre.", moves = ["budget_balance", "emissions", "consumer_inflation_annual", "ev_share", "congestion"] },
   { key = "ev_grant", label = "Extra electric car grant", icon = "ev-grant", size = 2, levers = ["ev_grant"], per = "a car", off = 0, line = "More on top of the £4,500 grant for a new battery-electric car.", moves = ["ev_share", "emissions", "budget_balance"] },
   { key = "bus_fare_cap", label = "Bus fare cap", icon = "bus-fare", size = 1, levers = ["bus_fare_cap"], per = "a journey", moves = ["congestion", "budget_balance"] },
+  # Stage S49.8: air passenger duty, and vehicle excise duty as its second setting.
+  { key = "air_passenger_duty", label = "Travel taxes", icon = "migration", size = 1, levers = ["air_passenger_duty", "vehicle_excise_duty"], unit = "multiple", line = "A tax on each air passenger, and the yearly tax on each vehicle.", moves = ["budget_balance", "emissions"] },
   # Stage S15.2
   { key = "rail_ownership", label = "Public ownership of rail", icon = "train", size = 2, levers = ["rail_ownership"], levels = ["Private operators", "Every operator now", "Trains, track and freight"], off = 0, line = "Take the railways into public ownership, with fares cut.", moves = ["congestion", "budget_balance"] },
 ]
@@ -580,7 +586,8 @@ indicators = [
 name = "Environment and energy"
 icon = "environment"
 policies = [
-  { key = "carbon_price", label = "Carbon price", icon = "carbon-price", size = 3, levers = ["carbon_price"], per = "a tonne", moves = ["emissions", "energy_bills", "budget_balance", "consumer_inflation_annual"] },
+  # Stage S49.8: the carbon price floor on power stations, £18 a tonne in 2017.
+  { key = "carbon_price", label = "Carbon price floor", icon = "carbon-price", size = 3, levers = ["carbon_price"], per = "a tonne", moves = ["emissions", "energy_bills", "budget_balance", "consumer_inflation_annual"] },
   { key = "petrol_ban_year", label = "Petrol car ban", icon = "petrol-ban", size = 2, levers = ["petrol_ban_year"], unit = "year", moves = ["ev_share", "emissions", "air_pollution"] },
   { key = "insulation_programme", label = "Home insulation", icon = "insulation", size = 2, levers = ["insulation_programme"], per = "a year", off = 0, line = "Public money to insulate homes, cutting bills and emissions.", moves = ["energy_bills", "emissions", "budget_balance"] },
   # Stage S15.2
@@ -623,7 +630,8 @@ icon = "trade"
 policies = [
   { key = "defence", label = "Defence", icon = "defence", size = 3, levers = ["spending_defence"], moves = ["budget_balance"] },
   { key = "trade_barriers", label = "Trade barriers", icon = "trade-barriers", size = 2, levers = ["trade_barrier_eu", "trade_barrier_united_states", "trade_barrier_china", "trade_barrier_rest_of_world"], per = "added to EU import prices", moves = ["trade_balance", "gdp", "budget_balance", "business_confidence"] },
-  { key = "aid", label = "Aid and transfers abroad", icon = "aid", size = 1, levers = ["transfers_abroad_bill"], moves = ["budget_balance"] },
+  # Stage S49.8: aid as a share of national income; the other payments abroad as its second setting.
+  { key = "aid", label = "Overseas aid", icon = "aid", size = 1, levers = ["aid_share_gni", "transfers_abroad_bill"], per = "of national income", line = "Aid to poorer countries, and other payments abroad.", moves = ["budget_balance"] },
   { key = "visa_threshold", label = "Visa salary threshold", icon = "visa", size = 2, levers = ["visa_threshold"], per = "a year", moves = ["net_migration_annual"] },
 ]
 indicators = [

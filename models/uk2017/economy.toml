@@ -171,7 +171,7 @@ label = "Aid and other transfers"
 from = "government"
 to = "rest_of_world"
 phase = "spending"
-expr = "round(transfers_abroad_bill * trend_index)"
+expr = "round(transfers_abroad_bill * trend_index) + aid_change"
 
 [flow.exports]
 label = "Exports"
@@ -483,7 +483,29 @@ doc = "Public sector net debt as a share of a year's output"
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "public_debt / (gdp * interest_months)"
+expr = "public_debt / (gdp_first * trend_index * gdp_trend_ratio_smoothed * interest_months)"
+
+# Stage S49.8: a year's output for the debt's share (tools/uk/years/2017.toml).
+[param.gdp_first]
+doc = "Output in May 2017, a month: the model's first month with no policy changed. It is fixed so that a policy's first month does not move the base"
+type = "money"
+unit = "GBP/month"
+value = 175200689962.22
+
+[param.gdp_smoothing_months]
+doc = "Months over which output against its trend is smoothed for the debt's share: twelve, as the ONS uses a year's output"
+type = "real"
+unit = "1"
+value = 12.0
+
+[state.gdp_trend_ratio_smoothed]
+doc = "Output against the first month's grown at the trend, smoothed over a year"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "gdp_trend_ratio_smoothed + (gdp / (gdp_first * trend_index) - gdp_trend_ratio_smoothed) / gdp_smoothing_months"
 
 [var.borrowing_to_gdp]
 label = "Borrowing as a share of GDP"

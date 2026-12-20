@@ -28,7 +28,20 @@ doc = "Firms' sales at their usual pay share, over pay per worker, as far as the
 type = "real"
 unit = "person"
 phase = "accounts"
-expr = "(labour_force - public_employment) * curve(wage_share * labour_share * private_demand / private_pay_per_worker / (labour_force - public_employment), labour_capacity)"
+expr = "(labour_force - public_employment) * curve(wage_share * labour_share * private_demand / private_pay_per_worker / (labour_force - public_employment), labour_capacity) - benefit_spell_elasticity * natural_unemployment * (benefit_per_unemployed / benefit_per_unemployed_2017 - 1.0) * labour_force"
+
+# Stage S49.8: unemployment benefit and the length of a spell out of work (tools/uk/years/2017.toml).
+[param.benefit_spell_elasticity]
+doc = "How much longer spells out of work get, as a share, for each 1% on unemployment benefit: 0.4 (a judgement inside the 0.3 to 0.8 Krueger and Meyer, 2002, report for the United States; remembered)"
+type = "real"
+unit = "1"
+value = 0.4
+
+[param.benefit_per_unemployed_2017]
+doc = "Benefit per unemployed person in May 2017, a month"
+type = "money"
+unit = "GBP/month/person"
+value = 349.65
 
 [param.rehiring_drag]
 doc = "How much long unemployment slows hiring: firms hire at hiring_speed over one plus this times long unemployment, so each point of it slows hiring by about half (the long-term unemployed are slower to place: lost skills and contacts, and employers' wariness; a judgement)"

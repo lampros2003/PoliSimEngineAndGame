@@ -172,7 +172,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "income"
-expr = "benefits_bill / state_pension_base"
+expr = "benefits_bill / state_pension_base * state_pension_uprated"
 
 [param.year]
 doc = "Months in a year: annual amounts divided by it are monthly"
@@ -1020,7 +1020,7 @@ type = "money"
 unit = "GBP/month/household"
 phase = "income"
 entity = "household"
-expr = "round((earn1 + pens1 - income_tax1 - employee_ni1 + earn2 + pens2 - income_tax2 - employee_ni2 + earn3 + pens3 - income_tax3 - employee_ni3 + earn4 + pens4 - income_tax4 - employee_ni4 + child_benefit_year - hicbc_year) / year) + universal_credit"
+expr = "round((earn1 + pens1 - income_tax1 - employee_ni1 + earn2 + pens2 - income_tax2 - employee_ni2 + earn3 + pens3 - income_tax3 - employee_ni3 + earn4 + pens4 - income_tax4 - employee_ni4 + child_benefit_year - hicbc_year + energy_bill_saving) / year) + universal_credit"
 doc = "Income after income tax and National Insurance, with Child Benefit and Means-tested benefits, a month"
 
 [var.household_earnings]
