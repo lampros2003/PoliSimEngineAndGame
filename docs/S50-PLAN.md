@@ -116,3 +116,24 @@ stand; a policy's may give way.
   board_check, each policy that can be brought in at three sizes included.
 - With many policies a card can stand over other areas' dimmed names and policies (never
   its own area's name), since the statistics it lights leave no other room.
+
+## Verified by the lead
+
+Run on the tree merged with S49.8, 20 December 2026:
+
+- `cargo fmt --check` and `cargo clippy -D warnings`: clean. Rust tests: all pass.
+- Python tests: 470 run, 1 skipped, all pass. Goldens: 15 the same. (Run before the last
+  layout fix, which changed only `client/scripts/web.gd` and the check list; after it the word,
+  plain-language and generated-file tests were run again: 24 pass.)
+- Client checks: 62 pass, with `board_check` and `board_many_check` on the 2017 board.
+- Pictures read by eye at 1366x768: the 2017 board at rest, an area open, 140 policies at rest
+  and with the fullest area open.
+
+Sent back twice before this: the first hand-in hid every policy name on the real boards and put
+the open area's card over the approval figure; the second failed `board_check` once the new
+policies of S49.8 were on the 2017 board.
+
+Left: on the 2017 board at 1366x768 five crowded areas name only the policies that matter now.
+An open area's card may stand away from its area when that side is full. The 2017 board takes
+about 2.5 s to lay out at 1366x768 without a graphics card. The 2017 board is proved to 60
+policies, the 2025 board to 140.
