@@ -2977,6 +2977,7 @@ func _open_to_introduce(key: String, preset := false) -> void:
 	if not board.available.has(key):
 		return
 	var origin := Rect2(get_viewport_rect().size / 2.0, Vector2.ONE)
+	board.open_area_of(key)  # stage S50: the board shows the area it joins
 	if popup.is_open():
 		popup.push(func() -> Control: return _node_content(key))
 	else:
@@ -3850,6 +3851,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					break
 			if not shut and report.visible:
 				report.dismiss()
+			elif not shut and board.open_area != "":
+				board.close_area()  # stage S50: an area opened on the board
 		get_viewport().set_input_as_handled()
 
 

@@ -40,6 +40,7 @@ LONG_LIMIT = {
     "map_check": 600, "contrast_check": 600, "bar_check": 600,
     # 22 questions, each measured: 190 s here, 272 s on the Windows CI machine, once over 300.
     "brexit_check": 900,
+    "board_many_check": 1500,  # stage S50: four boards at two sizes, every area opened
 }
 ERROR_MARKS = ("SCRIPT ERROR", "Parse Error")
 GRACE = 1.0  # seconds to let the rest of an error's lines arrive before the process is stopped
@@ -280,6 +281,10 @@ def all_checks() -> list[tuple[str, object]]:
         checks.append((script, plain(script, UK + (REST if script in RESTED else []))))
     # Stage S33: the pledges made at the start, tracked on the board, in the report and on election night.
     checks.append(("pledges_check", plain("pledges_check", UK)))
+    # Stage S50: the board with 60, 100 and 140 policies in force, and each area opened by its name.
+    checks.append(("board_many_check", plain("board_many_check", UK)))
+    # Stage S50: the board's rules on the 2017 game's board too, at every size.
+    checks.append(("board_check 2017_conservative", plain("board_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
     # Stage S35: the cabinet: its sheet, a reshuffle, a policy card's cost line, the report and the strip.
     checks.append(("cabinet_check", plain("cabinet_check", UK + REST)))
     # Stage S36: the party's base: the Parliament sheet's block, rebels on a bill, the warning, the challenge.
