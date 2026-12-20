@@ -25,7 +25,13 @@ from __future__ import annotations
 
 import csv
 import math
+import sys
 from pathlib import Path
+
+# Stage S49.3: the 2017 model's issues (tools/uk/issues.py), beside this file.
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import issues  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -627,8 +633,13 @@ def write(out_dir: Path, households: Path, year: str = "2024") -> tuple[str, flo
     table("drift.csv", "group,months,low,high",
           [f"{MEMBER.get(g[0], g[0])}," + ",".join(repr(x) for x in DRIFT.get(g[0], ("", 1.0, 1.0, 1.0))[1:])
            for g in GROUPS])
-    table("issue_weights.csv", "voter_age,issue,value",
-          [f"{AGES[g][0]},{i},{w[g]!r}" for g in range(len(AGES)) for i, w in ASSUMPTIONS["issue_weight"].items()])
+    if YEAR == "2017":  # Stage S49.3: the issues by the state of the country (tools/uk/issues.py)
+        table("issue_weights.csv", "voter_type,issue,value",
+              issues.weights(voter_types(), voters, estimated, ASSUMPTIONS["unemployment_effect"]["central"]))
+        table("issue_terms.csv", "issue,direction,span", issues.terms())
+    else:
+        table("issue_weights.csv", "voter_age,issue,value",
+              [f"{AGES[g][0]},{i},{w[g]!r}" for g in range(len(AGES)) for i, w in ASSUMPTIONS["issue_weight"].items()])
     with open(ROOT / "models" / ("uk" if YEAR == "2024" else "uk2017") / "data" / "labour_regions.csv", newline="",
               encoding="utf-8") as handle:
         labour = {r["region"]: (int(r["employed"]), int(r["unemployed"])) for r in csv.DictReader(handle)}
@@ -656,7 +667,7 @@ def write(out_dir: Path, households: Path, year: str = "2024") -> tuple[str, flo
         won = [sum(1 for c in opening.values() if c["winner"] == b and not c["sinn_fein_won"]) for b in BLOCS]
     table("seats.csv", "bloc,value", [f"{b},{n}" for b, n in zip(BLOCS, won)])
     text = rules(seats)
-    return (for_2017(text) if YEAR == "2017" else text), worst
+    return (issues.edit_2017(for_2017(text)) if YEAR == "2017" else text), worst
 
 
 def constituencies(path: Path | None = None) -> list[dict]:

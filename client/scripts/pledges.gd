@@ -209,11 +209,13 @@ class Choice extends VBoxContainer:
 	signal changed
 
 	var most := 3
-	## Each offered: {row, label, icon, now, target, kept, broken}; `heading` is filled later.
+	## Each offered: {row, label, icon, now, target, kept, broken, issue}; `heading` is filled later.
+	## Stage S49.4: `issue`, where a scenario gives it, is the issue the pledge makes count more
+	## and by how much ("NHS waits ×1.5"), in a column of its own.
 	var offered: Array = []
 	var rows: Array[Button] = []
 	var _heading: Array[Label] = []
-	var widths := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var widths := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 	func setup(pledges: Array, choose: int, width: float) -> void:
 		name = "pledge_choice"
@@ -223,9 +225,11 @@ class Choice extends VBoxContainer:
 		# The columns: the name takes what the figures leave.
 		var figure := Palette.em(144)
 		var stake := Palette.em(72)
-		widths = [0.0, figure, figure, figure, stake, stake]
+		var issue := Palette.em(152) if pledges.any(func(p: Dictionary) -> bool: return str(p.get("issue", "")) != "") else 0.0
+		widths = [0.0, figure, figure, figure, issue, stake, stake]
 		# The row's edges (8 a side), the box (24), the pictogram (32) and the gaps (8 between each).
-		widths[0] = maxf(width - 16.0 - 24.0 - 32.0 - 8.0 * 7.0 - figure * 3.0 - stake * 2.0, Palette.em(144))
+		widths[0] = maxf(width - 16.0 - 24.0 - 32.0 - 8.0 * (8.0 if issue > 0.0 else 7.0) - figure * 3.0 - issue - stake * 2.0,
+			Palette.em(144))
 		# What the points are, over the two columns of them.
 		var over := HBoxContainer.new()
 		over.name = "stakes_head"
@@ -245,8 +249,10 @@ class Choice extends VBoxContainer:
 		var lead := Control.new()
 		lead.custom_minimum_size = Vector2(24.0 + 8.0 + 32.0, 0)
 		head.add_child(lead)
-		var titles := ["Statistic", "Now", "Heading for", "Target", "Kept", "Broken"]
+		var titles := ["Statistic", "Now", "Heading for", "Target", "Counts more", "Kept", "Broken"]
 		for i in titles.size():
+			if widths[i] == 0.0 and i == 4:
+				continue
 			var label := Palette.column_head(titles[i])
 			label.custom_minimum_size = Vector2(widths[i], 0)
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
@@ -286,8 +292,11 @@ class Choice extends VBoxContainer:
 		box_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(box_icon)
 		line.add_child(Badge.new(p["icon"], 32.0, false))
-		var texts := [str(p["label"]), str(p["now"]), "…", str(p["target"]), str(p["kept"]), str(p["broken"])]
+		var texts := [str(p["label"]), str(p["now"]), "…", str(p["target"]), str(p.get("issue", "")), str(p["kept"]),
+			str(p["broken"])]
 		for i in texts.size():
+			if widths[i] == 0.0 and i == 4:
+				continue
 			var label := Label.new()
 			label.text = texts[i]
 			label.custom_minimum_size = Vector2(widths[i], 0)
@@ -306,8 +315,10 @@ class Choice extends VBoxContainer:
 			if i == 3:
 				label.add_theme_font_override("font", Palette.text(600))
 			if i == 4:
-				Palette.verdict(label, "good")
+				label.name = "issue"
 			if i == 5:
+				Palette.verdict(label, "good")
+			if i == 6:
 				Palette.verdict(label, "bad")
 			line.add_child(label)
 		button.toggled.connect(func(_on: bool) -> void: _update())

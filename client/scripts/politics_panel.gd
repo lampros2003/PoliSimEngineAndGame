@@ -1093,7 +1093,10 @@ func _show_issues(cells_of: Callable) -> void:
 			# Stage S17.1: no signed noughts ("Health −0.0%"). Stage S23: by format.gd's rule.
 			words = Format.percent_change(d)
 			# Stage S26: a nought is a muted nought (rule 8); it was ink.
-			tone = "nothing" if Format.is_nought(words) else ("good" if d > 0.0 else "bad")  # stage S25: a verdict's word
+			# Stage S49.3: an issue where less is better ([play.politics] `issue_lower`) is for the
+			# worse when it rises.
+			var better := d < 0.0 if labels[i] in settings.get("issue_lower", []) else d > 0.0
+			tone = "nothing" if Format.is_nought(words) else ("good" if better else "bad")  # stage S25: a verdict's word
 		else:
 			tone = "nothing"
 		var measure := str(measures.get(labels[i], settings.get("issue_measure", "")))
@@ -1108,6 +1111,9 @@ func _show_issues(cells_of: Callable) -> void:
 ## month's name): each [name, points, board key or ""], largest first, in two columns read down.
 ## A cause with a statistic on the board is a link to it.
 const CAUSES_SHOWN := 8
+## Stage S49.3: the causes election night shows, and those it showed last (for the checks).
+const CAUSES_NIGHT := 6
+var night_causes: Array = []
 
 
 func show_causes(causes: Array, since: String) -> void:
@@ -1120,12 +1126,20 @@ func show_causes(causes: Array, since: String) -> void:
 	if rows.is_empty():
 		return
 	_causes.add_child(Palette.caps("Approval since " + since))
+	_causes.add_child(causes_grid(rows))
+	# Read in the order shown, down the first column and then the second.
+	for cause in rows:
+		causes_shown.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
+
+
+## Stage S49.3: the causes as a grid of two columns read down, each a name (a link where it has a
+## statistic on the board) and its points. Parliament's sheet and election night show it.
+func causes_grid(rows: Array) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.name = "causes"
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 4)
-	_causes.add_child(grid)
 	var down := ceili(rows.size() / 2.0)
 	for i in down:
 		for j in [i, i + down]:
@@ -1157,9 +1171,7 @@ func show_causes(causes: Array, since: String) -> void:
 			var number := _cell(figure, "good" if points > 0.0 else "bad")
 			number.name = "cause_figure_%d" % j
 			grid.add_child(number)
-	# Read in the order shown, down the first column and then the second.
-	for cause in rows:
-		causes_shown.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
+	return grid
 
 
 ## Stage S19: the figures at the head of the sheet: each [key, name, figure, change, the
@@ -1533,7 +1545,8 @@ static func _largest(flags: PackedFloat64Array, seats: PackedFloat64Array) -> in
 ## beside it (its "307 seats · 19 short of 326" in red stood over a coalition's majority).
 ## Stage S23: `plate`, the sheet's plate, stands beside the verdicts; with none (a verdict
 ## rebuilt after a load) the place stays out of sight.
-func election_night(cells_of: Callable, player_governs: bool, plate: Control = null, own_party := -1) -> VBoxContainer:
+func election_night(cells_of: Callable, player_governs: bool, plate: Control = null, own_party := -1, causes := [],
+		since := "") -> VBoxContainer:
 	var seats: Dictionary = cells_of.call(str(settings.get("seats", "")))
 	var governing: Dictionary = cells_of.call(str(settings.get("governing", "")))
 	var intention: Dictionary = cells_of.call(str(settings.get("intention", "")))
@@ -1561,6 +1574,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 			in_government.append(i)
 			names.append(labels[i])
 			government_seats += int(now[i]) if i < now.size() else 0
+	night_causes.clear()
 	var box := VBoxContainer.new()
 	box.name = "election_night"
 	box.add_theme_constant_override("separation", 16)
@@ -1649,6 +1663,17 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		whole.add_child(verdict_figure(str(said[0]), "neither"))
 		standing.add_child(whole)
 	verdicts.add_child(standing)
+	# Stage S49.3: what moved your party's vote since the last election, as Parliament's sheet
+	# shows it: the issues by name, beside incomes, time in office and pledges.
+	var moved := causes.slice(0, CAUSES_NIGHT)
+	if not moved.is_empty():
+		var why := VBoxContainer.new()
+		why.name = "night_causes"
+		why.add_child(Palette.caps("Approval since " + since))
+		why.add_child(causes_grid(moved))
+		verdicts.add_child(why)
+		for cause in moved:
+			night_causes.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
 	var bottom := HBoxContainer.new()
 	bottom.name = "bottom"
 	bottom.add_theme_constant_override("separation", 24)

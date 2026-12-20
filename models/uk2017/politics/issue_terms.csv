@@ -1,0 +1,8 @@
+issue,direction,span
+nhs,-1,0.25
+schools,1,0.05
+crime,-1,0.1
+immigration,-1,0.5
+housing,-1,0.1
+poverty,-1,0.1
+environment,-1,0.1

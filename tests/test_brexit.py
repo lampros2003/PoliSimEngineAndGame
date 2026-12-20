@@ -209,7 +209,10 @@ class Brexit(unittest.TestCase):
         self.assertGreater(followed / lost, 0.5, (followed, lost))
         # Stage S43.8: with the partners' support counted, fewer deals fall twice, so the elections after a
         # lost vote come in fewer months (three in these games; it was more than three).
-        self.assertGreater(len(elections), 2, elections)  # the 2019 election is not fixed to a month
+        # Stage S49.5: with the issues in the vote, the one game that held a second election three
+        # months after the first (seed 1013, months 22 and 25) now has a clear result at 22. The
+        # elections fall in months 22 and 23.
+        self.assertGreater(len(elections), 1, elections)  # the 2019 election is not fixed to a month
 
     def test_the_exit_clock_counts_down(self):
         for side, game in self.all_games():

@@ -87,6 +87,38 @@ PLEDGES_2017 = [
 # Before it they weigh nothing and are not judged (`pledge_opening`), and `pledge_months_ahead`
 # tells the game which election judges them.
 SINCE_2017 = 2
+# Stage S49.4: in the 2017 game a pledge mostly makes its issue count more (tools/uk/issues.py,
+# pledge_salience). Its own stake is small: three kept are worth at most about 1.5 points (the
+# owner's decision). A broken one also costs trust with every voter, from the last year before
+# the election until the next one (docs/S49-PLAN.md, "S49.3 to S49.5, as built"). Measured over
+# 16 seeds a wing: three kept add about 1.0 point; three broken take about 2.9. At 0.028 or less
+# a One Nation term of doing nothing kept office in 12 of 16.
+STAKE_2017 = 0.015
+TRUST_2017 = 0.035
+TRUST = '''
+# Stage S49.4: a pledge broken costs trust with every voter: over the last year as it goes off
+# course, and from the election that judged it until the next one.
+[param.pledge_trust]
+doc = "What each pledge broken takes from the player's party's support, beside its stake, until the next election"
+type = "real"
+unit = "1"
+value = {trust}
+
+[var.pledges_broken]
+doc = "How many of the pledges made are off course"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "{broken}"
+
+[state.pledges_broken_held]
+doc = "The pledges broken at the last election, which cost trust until the next one"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+next = "select(election_now, select(pledge_weight > 0.99, pledges_broken, 0.0), pledges_broken_held)"
+'''
 OPENING_2017 = '''
 # Stage S43.8: the pledges are made in May 2017, before the general election of June. They count
 # from that election (pledge_since) and weigh nothing until it is past.
@@ -283,6 +315,13 @@ unit = "1"
 phase = "politics"
 expr = "pledge_weight * pledge_stake * ({total})"
 '''
+    if year == "2017":  # Stage S49.4: and the trust a broken pledge costs
+        broken = " + ".join(f"select(pledge_{row} and not pledge_{row}_on_course, 1.0, 0.0)" for row, *_ in pledges)
+        out += TRUST.format(trust=repr(TRUST_2017), broken=broken)
+        old = f'expr = "pledge_weight * pledge_stake * ({total})"'
+        out = out.replace(old, f'expr = "pledge_weight * (pledge_stake * ({total}) - pledge_trust * pledges_broken) - pledge_trust * pledges_broken_held"')
+        out = out.replace('doc = "What the pledges add to the player\'s party\'s support: each on course adds, each off course takes away, over the last year before the election"',
+                          'doc = "What the pledges add to the player\'s party\'s support: each on course adds, each off course takes away more, over the last year before the election; each broken at the last election takes away until the next"')
     return out
 
 
@@ -294,7 +333,10 @@ def head_2017() -> str:
              'expr = "select(pledge_opening, 0.0, select(pledge_term, 1.0 - safe_div(months_to_election, months_to_election + months_elapsed - 1 - pledge_since, 0.0), 1.0))"'),
             ('expr = "select(pledge_term, clamp((pledge_months - months_to_election) / pledge_months, 0.0, 1.0), 0.0)"',
              'expr = "select(pledge_term and not pledge_opening, clamp((pledge_months - months_to_election) / pledge_months, 0.0, 1.0), 0.0)"'),
-            ('unit = "1"\nvalue = 0\n', f'unit = "1"\nvalue = {SINCE_2017}\n')):
+            ('unit = "1"\nvalue = 0\n', f'unit = "1"\nvalue = {SINCE_2017}\n'),
+            ('# About 1.5 points of the vote for each pledge at the election (tests/test_pledges.py).\n',
+             '# Stage S49.4: small; a pledge mostly makes its issue count more (tools/uk/issues.py).\n'),
+            ('unit = "1"\nvalue = 0.08\n', f'unit = "1"\nvalue = {STAKE_2017!r}\n')):
         if out.count(old) != 1:
             raise SystemExit(f"pledges: {old!r} is not in the head once")
         out = out.replace(old, new)

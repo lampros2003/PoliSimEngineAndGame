@@ -21,6 +21,11 @@ It also holds two fixes of the stage: political capital in 2017 is earned on 201
 ratings, so a careful term does not sit near the most it can hold; and promising MPs a say at the
 vote costs no more than putting the vote once the promise was made at the final text. And the
 named causes of approval account for most of its fall in a term of doing nothing.
+
+Stage S49.5: the issues voters weigh (tools/uk/issues.py) and pledges as salience and trust
+(tools/uk/pledges.py). Three pledges kept add at most 1.5 points to the vote, and no one cause
+of approval makes more than 40% of its gross change in a careful term, each issue counted as
+the cause the game shows (docs/S49-PLAN.md, "S49.3 to S49.5, as built").
 """
 
 from __future__ import annotations
@@ -54,6 +59,9 @@ RESERVE = 35.0  # the capital a careful player keeps for the questions
 WAIT_UNTIL = 30  # the month a Conservative leader stops waiting for the deal
 PARTS = ("finances", "time", "inflation", "income", "jobs", "services", "standing", "stances", "conditions",
          "scandals", "pledges")
+# Stage S49.5: the issues, each a cause the game names; together they are `services`.
+ISSUES = ("nhs", "schools", "crime", "immigration", "housing", "poverty", "environment")
+CAUSES = tuple(p for p in PARTS if p != "services") + ISSUES
 
 
 def offered(path: Path) -> list[str]:
@@ -167,6 +175,27 @@ class Balance(unittest.TestCase):
         for wing in WINGS:
             with self.subTest(wing=wing):
                 self.assertLessEqual(self.office(wing, "random") + self.office(wing, "nothing"), 3)
+
+    def test_three_kept_pledges_are_worth_little(self):
+        # Stage S49.5: a pledge raises its issue's weight; its own stake is small. Labour's careful
+        # pledges are all kept by May 2022, and add more than nothing and at most 1.5 points.
+        for rows in self.rows["2017_labour", "careful"]:
+            last = rows[ELECTION]
+            self.assertEqual(last["pledges_broken"], 0)
+            self.assertGreater(last["approval_part_pledges"], 0.0)
+            self.assertLessEqual(last["approval_part_pledges"], 0.015)
+
+    def test_no_one_cause_decides_a_careful_term(self):
+        # Stage S49.5: at the election, no named cause is more than 40% of the gross change in
+        # approval since the first month, on either side.
+        for wing in WINGS:
+            for rows in self.rows[wing, "careful"]:
+                last = rows[ELECTION]
+                parts = {p: last[f"approval_part_{p}"] for p in CAUSES}
+                gross = sum(abs(v) for v in parts.values())
+                with self.subTest(wing=wing):
+                    self.assertTrue(abs(sum(last[f"approval_part_{p}"] for p in ISSUES) - last["approval_part_services"]) < 1e-9)
+                    self.assertLessEqual(max(abs(v) for v in parts.values()), 0.40 * gross, parts)
 
     def test_a_careful_term_spends_its_capital(self):
         # Stage S43.11: earned on 2017's scale, capital no longer sits near 100 in a careful term
