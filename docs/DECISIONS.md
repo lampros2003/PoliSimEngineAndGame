@@ -45,6 +45,9 @@ Nothing open here.
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-19 | What crossing a taboo's line costs | Twice the capital of the bill, and a blow to approval that fades over 24 months. A bill inside the line, or back toward it, costs nothing extra (`docs/S49-PLAN.md`, "S49.2, S49.6 and S49.7, as built") |
+| 2026-12-19 | The taboos' lines | The NHS: a real cut to health spending. Pensions: means-testing the Winter Fuel Payment. Fuel duty: any rise. Green belt: planning rules at a national release. Care: no line until paying for care is built |
+| 2026-12-19 | Identity cards, the drinking age, help with energy bills | Kept, with checked sizes: identity cards £0.5bn a year; the drinking age 0.25% of crime a year of age and no effect on alcohol deaths; energy help kept up with prices |
 | 2026-12-19 | The National Taboo set | The five proposed: the NHS, the pensions promise, fuel duty, care and the family home, the green belt |
 | 2026-12-19 | Where taboo policies sit | In their usual area, wearing the mark |
 | 2026-12-19 | The cuts | Only congestion charging and the sugar levy. "id cards are important, re digital id etc, so is drinking age these are not small policies, help with energy bills is outright huge!" |

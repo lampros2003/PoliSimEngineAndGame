@@ -226,3 +226,132 @@ Run on the tree merged with S47, 20 December 2026, with the 2017 goldens recorde
 
 Not met, and put to the owner: a careful term keeps office in 16 of 16; One Nation has no
 route to a deal in the route test.
+
+## S49.2, S49.6 and S49.7, as built
+
+The owner's rulings of 19 December 2026: cut only congestion charging and the sugar levy; keep
+identity cards, the drinking age and help with energy bills, each checked against the evidence;
+five National Taboos, each policy in its usual area wearing the mark. All in the 2017 game.
+
+### S49.2: the cuts and the three kept
+
+The edits are in `tools/uk/years/2017.toml`, each with its source beside it.
+
+- **Congestion charging and the sugar levy** stay in the model as they stood in 2017, with
+  `player = false`. The player cannot set them and the board does not show them. Congestion
+  charging is a local power (London's is the Mayor's). The levy raised about £240m in its first
+  year.
+- **Identity cards** cost about £0.5bn a year in 2017 pounds. They cost £1bn before. A judgement between
+  the Home Office's 2006 estimate (£5.4bn over ten years with passports; search results) and the
+  OBR's cost of the 2025 digital ID (£1.8bn over three years; as reported in the press). Their
+  effect on crime stays 0.5%, now a named parameter: about a third of the 175,000 identity frauds
+  Cifas recorded in 2017 (remembered; a judgement). Moves: crime and the budget balance.
+- **The drinking age** cuts crime 0.25% a year above 18; it was 0.5%. Carpenter and Dobkin (2015;
+  remembered) find arrests jump about 6% at the American drinking age of 21; those aged 18 to 20
+  commit about a tenth of crime (a judgement). Alcohol-specific deaths now follow the price of
+  alcohol alone: almost none are of the young. Moves: crime.
+- **Help with energy bills** is a discount in 2017 pounds, kept up with prices; it shrank as
+  prices rose. £100 a household costs £2.7bn a year. The Energy Bills Support Scheme of 2022 gave
+  £400, about £11bn (remembered). The ONS counted it as a payment, so it moves no inflation measure.
+
+### S49.6: the National Taboos
+
+`tools/uk/taboo.py` writes each one into `politics.toml`, and the `[taboo.<name>]` table the
+engine reads (`docs/spec/06-model-format-1.md`). One mechanism:
+
+- **Weight.** The taboo's issue counts `1 + weight` times as much. The weight is by group: `all`
+  for everyone, more for a group's members.
+- **The line.** A policy past its line counts as the issue made worse by `blow` (a share of its
+  measure). The blow holds while the line is crossed and fades evenly over 24 months after.
+- **Capital.** A bill that crosses the line costs twice its price. A bill that stays inside, or
+  comes back toward the line, costs nothing extra.
+
+| Taboo | Issue (statistic) | Weight | Line | Blow | Points at full blow |
+|---|---|---|---|---|---|
+| The NHS | NHS waits (waiting list) | 0.5 for all | Health spending below 2017's | 6% | −1.1 |
+| The pensions promise | Pensions (pensioners in poverty) | 0.25; pensioners 1.0 | Winter Fuel Payment means-tested | 15% | −0.8 |
+| Fuel duty | Fuel duty (pence a litre) | motorists and countryside 1.0 | Any rise above 57.95p | 10% | −0.4 |
+| Care and the family home | Care (social care per older person) | pensioners and home owners 0.5 | none yet | – | – |
+| The green belt | Green belt (hectares) | countryside 1.0; home owners 0.5 | Planning rules at "Green belt released" | 10% | −0.3 |
+
+Four issues are new, with the lightest model that holds: pensions (span 10%, share 4), care
+(span 10%, share 10), fuel duty (span 5%, share 2), green belt (span 5%, share 2). Green belt land
+is a new stock: 1.63m hectares in 2017 (remembered), released 0.3% a year at 2017's planning
+rules, none to 1.2% by level (judgements). The sources and judgements are in `taboo.py`'s
+docstring. The shares of fuel duty, green belt and care, every weight, every blow and the 24
+months are judgements.
+
+### S49.7: on the screen
+
+- The board: each taboo's policy, in its usual area, wears a red diamond at its top left (care's
+  statistic, which has no line). The diamond goes hollow while the line is crossed or the blow
+  fades. The policy's gauge has a red tick at the line.
+- The policy card: a row "National taboo · <name>" with figures: the line, "Capital to cross ×2",
+  "Approval if crossed −0.4 pts" (after crossing, "Approval now"), "Counts with voters ×2". A
+  waiting bill across the line shows its doubled cost before it is sent.
+- Parliament: "National taboos" lists the five with each one's figure now. The issues row folds
+  onto two lines (eleven issues).
+
+### Balance
+
+`tests/test_uk2017_balance.py`'s player over 16 seeds a wing, every way making three pledges.
+Before is the model at the start of this stage, played by the same script.
+
+Before:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+5.4) | 16/16 (+4.7) | 2/16 (+0.2) | 2/16 (+0.6) |
+| One Nation | 16/16 (+9.0) | 16/16 (+9.3) | 1/16 (+2.1) | 2/16 (+1.6) |
+| Brexiteers | 16/16 (+5.6) | 16/16 (+5.4) | 1/16 (+1.3) | 2/16 (+0.6) |
+| Labour Moderates | 16/16 (+8.3) | 16/16 (+7.7) | 0/16 (−4.0) | 2/16 (−1.5) |
+| Labour left | 16/16 (+7.7) | 16/16 (+7.7) | 0/16 (−3.7) | 0/16 (−8.3) |
+| Heartland | 16/16 (+7.8) | 16/16 (+6.8) | 0/16 (−5.4) | 0/16 (−8.5) |
+
+After:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 15/16 (+0.2) | 11/16 (+0.2) | 0/16 (+0.3) | 2/16 (+0.9) |
+| One Nation | 16/16 (+9.7) | 16/16 (+10.4) | 1/16 (+3.1) | 2/16 (+2.1) |
+| Brexiteers | 14/16 (+0.4) | 16/16 (+2.8) | 1/16 (+2.0) | 2/16 (+0.9) |
+| Labour Moderates | 16/16 (+10.4) | 16/16 (+10.6) | 0/16 (−4.1) | 2/16 (−1.2) |
+| Labour left | 16/16 (+10.6) | 16/16 (+10.6) | 0/16 (−3.8) | 0/16 (−9.6) |
+| Heartland | 16/16 (+9.8) | 16/16 (+5.9) | 0/16 (−6.2) | 0/16 (−9.8) |
+
+A careful Mainstream or Brexiteer term loses about 5 points. The NHS counts half again, so a
+waiting list left to grow costs 3.6 points; it cost 2.4. The plan for the homes pledge releases the
+green belt; at twice the capital it is passed later or not at all, so about one more pledge is
+broken. Pledges now cost 0.8 points; they gained 0.3. Care costs 0.6. Labour gains about 2 points from the NHS.
+A careful term is no longer a sure win on the right; careless terms still lose.
+
+### Tests
+
+- `tests/test_uk2017_taboo.py` (new, 9 tests): five taboos with their lines and capital; the
+  weight raised only on the five issues; a bill across the line costs twice the same step
+  inside it; staying inside costs nothing extra and no blow; the blow is whole while crossed,
+  under 55% at 12 months and gone at 24; the points the model states are those the vote moves;
+  the two cut policies cannot be set and are not on the board; the three kept have their sizes.
+- `crates/core/src/model.rs`: a unit test of crossing a line.
+- `client/tests/taboo_check.gd` (new): the five marks on the board, none hollow at the start;
+  each card's line, capital and points before crossing; a fuel duty rise waits costing twice a
+  cut of the same size; Parliament lists the five; passed, the fuel duty mark goes hollow. It is
+  not yet in `tools/check_client.py`.
+- `tests/test_generated.py`: `politics/taboo_weights.csv` is generated.
+
+Expectations changed:
+
+- `tests/test_uk2017_terms.py`, `DEAL`: the careful answer to the NHS's birthday is the 3.4%
+  settlement (the government's choice in June 2018). It was 2%. With the NHS a taboo and 2%, the
+  whips count the deal one vote short in December 2018. With 3.4% it passes in January 2019.
+- `tests/test_uk2017_balance.py`, `ISSUES`: the four new issues are added. The issues still add
+  up to `approval_part_services`, and each counts as a cause in the 40% test.
+- The 2017 goldens were recorded again. The others did not move.
+
+### What is left
+
+- Care has no line: the policy it belongs on, paying for care, is not built.
+- The identity card and drinking age figures and the green belt's size are remembered. They
+  were not read at the source.
+- Help with energy bills does not lower household poverty, only bills.
+- `taboo_check` needs a line in `tools/check_client.py`.

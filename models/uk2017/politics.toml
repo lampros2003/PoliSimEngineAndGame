@@ -338,8 +338,8 @@ next = "select(regional_unemployment_at_election < 0.0 or election_now, regional
 # and the referendum). A pledge on an issue makes it count half again as much for every voter.
 
 [dim.issue]
-members = ["nhs", "schools", "crime", "immigration", "housing", "poverty", "environment"]
-labels = ["NHS waits", "Schools", "Crime", "Immigration", "Housing", "Poverty", "Emissions"]
+members = ["nhs", "schools", "crime", "immigration", "housing", "poverty", "environment", "pensions", "care", "fuel", "green_belt"]
+labels = ["NHS waits", "Schools", "Crime", "Immigration", "Housing", "Poverty", "Emissions", "Pensions", "Care", "Fuel duty", "Green belt"]
 
 # How a change since the last election counts, in spans: a fall counts a quarter more than a
 # rise; a rise past one span counts a quarter (a judgement).
@@ -371,6 +371,19 @@ unit = "1"
 dims = ["issue"]
 data = "politics/issue_terms.csv"
 column = "span"
+
+[param.issue_taboo]
+doc = "1, and more where a National Taboo marks the issue: 1 plus the taboo's extra weight for each kind of voter"
+type = "real"
+unit = "1"
+dims = ["voter_type", "issue"]
+data = "politics/taboo_weights.csv"
+
+[param.issue_blow_slope]
+doc = "What a blow of one span counts for, per unit of the issue's weight: the reaction's slope for a change for the worse"
+type = "real"
+unit = "1"
+value = 1.25
 
 [param.issue_weight_scale]
 doc = "How much the issues count at all, against the central judgement"
@@ -422,14 +435,26 @@ type = "real"
 unit = "1"
 value = 0.2004531245858724
 
+[param.issue_base_pensioner_poverty]
+doc = "The share of pensioners in poverty in May 2017, the base of its issue"
+type = "real"
+unit = "1"
+value = 0.26214254281516514
+
+[param.issue_base_fuel_duty]
+doc = "The main rate of fuel duty in May 2017, the base of its issue: 57.95p a litre, frozen since March 2011 (OBR, fuel duties)"
+type = "real"
+unit = "GBP/litre"
+value = 57.95
+
 [var.issue_measure]
 label = "The issues, by measure"
-doc = "Each issue's statistic against its level in May 2017: the NHS waiting list, school attainment, crime, net migration, real rents, poverty, and emissions against the path to net zero"
+doc = "Each issue's statistic against its level in May 2017: the NHS waiting list, school attainment, crime, net migration, real rents, poverty, emissions against net zero, pensioner poverty, care per older person, fuel duty and the green belt"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["issue"]
-expr = "select(coord(issue) == 0, 1.0 * waiting_list / issue_base_waiting_list, select(coord(issue) == 1, school_attainment / issue_base_school_attainment, select(coord(issue) == 2, crime_incidents / issue_base_crime_incidents, select(coord(issue) == 3, net_migration_annual / issue_base_net_migration, select(coord(issue) == 4, real_rents, select(coord(issue) == 5, poverty_rate / issue_base_poverty_rate, emissions / net_zero_path))))))"
+expr = "select(coord(issue) == 0, 1.0 * waiting_list / issue_base_waiting_list, select(coord(issue) == 1, school_attainment / issue_base_school_attainment, select(coord(issue) == 2, crime_incidents / issue_base_crime_incidents, select(coord(issue) == 3, net_migration_annual / issue_base_net_migration, select(coord(issue) == 4, real_rents, select(coord(issue) == 5, poverty_rate / issue_base_poverty_rate, select(coord(issue) == 6, emissions / net_zero_path, select(coord(issue) == 7, pensioner_poverty_rate / issue_base_pensioner_poverty, select(coord(issue) == 8, care_per_older_person, select(coord(issue) == 9, fuel_duty / issue_base_fuel_duty, green_belt_area / green_belt_2017))))))))))"
 
 [state.issue_at_election]
 doc = "Each issue's measure at the last election; the base month's stands in for June 2017's (-1 until it is known)"
@@ -467,7 +492,17 @@ unit = "1"
 plain = true
 phase = "politics"
 dims = ["issue"]
-expr = "(1.0 - issue_level_share) * curve(issue_change, issue_reaction) + issue_level_share * select(issue_at_start <= 0.0, 0.0, clamp(issue_direction * (issue_measure / issue_at_start - 1.0) / issue_span, -1.0, 1.0))"
+expr = "(1.0 - issue_level_share) * curve(issue_change, issue_reaction) + issue_level_share * select(issue_at_start <= 0.0, 0.0, clamp(issue_direction * (issue_measure / issue_at_start - 1.0) / issue_span, -1.0, 1.0)) - issue_blow_slope * issue_blow"
+
+[var.issue_blow]
+label = "The taboos' blows, in spans"
+doc = "A National Taboo's line crossed counts as the issue made worse by the taboo's blow, in spans, while it is crossed; it fades over 24 months once it is not"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+dims = ["issue"]
+expr = "select(coord(issue) == 0, 0.24 * taboo_blow_nhs, select(coord(issue) == 7, 1.4999999999999998 * taboo_blow_pensions, select(coord(issue) == 9, 2.0 * taboo_blow_fuel_duty, select(coord(issue) == 10, 2.0 * taboo_blow_green_belt, 0.0))))"
 
 [var.issue_pledged]
 doc = "1 while the government has a pledge on the issue"
@@ -492,7 +527,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "issue"]
-expr = "issue_weight_scale * issue_weight * issue_salience * issue_state"
+expr = "issue_weight_scale * issue_weight * issue_taboo * issue_salience * issue_state"
 
 [var.government_standing]
 label = "Answers to questions and policies, on the government's standing"
@@ -2262,3 +2297,288 @@ unit = "1"
 phase = "politics"
 dims = ["group"]
 expr = "group_driver_issue[issue: environment]"
+
+[var.approval_part_pensions]
+label = "Pensions"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: pensions]"
+
+[var.group_driver_pensions]
+label = "Pensions"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: pensions]"
+
+[var.approval_part_care]
+label = "Care"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: care]"
+
+[var.group_driver_care]
+label = "Care"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: care]"
+
+[var.approval_part_fuel]
+label = "Fuel duty"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: fuel]"
+
+[var.group_driver_fuel]
+label = "Fuel duty"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: fuel]"
+
+[var.approval_part_green_belt]
+label = "Green belt"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: green_belt]"
+
+[var.group_driver_green_belt]
+label = "Green belt"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: green_belt]"
+
+# ---- stage S49.6: the National Taboos (tools/uk/taboo.py; docs/spec/06-model-format-1.md).
+# An issue the country weighs far beyond its size elsewhere: it counts more (issue_taboo), a
+# policy past its line counts as a blow to it that fades over 24 months once the line is no
+# longer crossed (issue_blow), and a bill that crosses the line costs twice the capital.
+
+[param.taboo_fade_months]
+doc = "The months over which a taboo's blow fades once its line is no longer crossed"
+type = "real"
+unit = "1"
+value = 24.0
+
+[var.care_per_older_person]
+label = "Social care per older person"
+doc = "Public spending on social care per person aged 65 and over, after prices, against May 2017. It falls as the old grow in number unless spending keeps up"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "service_level[function: social_care]"
+
+[param.green_belt_2017]
+doc = "Green belt land in England in March 2017: about 1.63 million hectares, 12.5% of the land (MHCLG, local authority green belt statistics; remembered)"
+type = "real"
+unit = "hectare"
+value = 1634700.0
+
+[state.green_belt_area]
+label = "Green belt land"
+doc = "Green belt land in England, about 1.63 million hectares in 2017. Local plans release about 0.3% a year; more under more liberal planning rules, and a national release under the most liberal (judgements)"
+type = "real"
+unit = "hectare"
+phase = "politics"
+initial = 1634700.0
+next = "green_belt_area * (1.0 - select(planning_rules == 0, 0.0, select(planning_rules == 1, 0.0015, select(planning_rules == 2, 0.003, select(planning_rules == 3, 0.006, 0.012)))) / 12.0)"
+
+[param.taboo_line_nhs]
+doc = "Where the taboo's line stands on the policy Health"
+type = "money"
+unit = "GBP/month"
+value = 13103570953
+
+[var.taboo_crossed_nhs]
+label = "The NHS: the line crossed"
+doc = "1 while the policy Health stands below the taboo's line"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "select(spending_health < taboo_line_nhs, 1.0, 0.0)"
+
+[state.taboo_blow_nhs]
+label = "The NHS: the blow"
+doc = "1 while the taboo's line is crossed; once it is not, it fades evenly to nothing over 24 months"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+next = "select(taboo_crossed_nhs > 0.5, 1.0, max(taboo_blow_nhs - 1.0 / taboo_fade_months, 0.0))"
+
+[var.taboo_points_nhs]
+label = "The NHS: what crossing the line costs"
+doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0 - issue_blow_slope * 0.24 * issue_weight_scale * issue_salience[issue: nhs] * sum(issue_weight[issue: nhs] * issue_taboo[issue: nhs] * own_slope_government, voter_type)"
+
+[taboo.nhs]
+label = "The NHS"
+doc = "The waiting list counts half again. A real cut to the NHS budget crosses the line."
+issue = "nhs"
+weight = { all = 0.5 }
+line = { lever = "spending_health", below = 13103570953 }
+blow = 0.06
+capital = 2.0
+figure = "waiting_list"
+fading = "taboo_blow_nhs"
+points = "taboo_points_nhs"
+
+[param.taboo_line_pensions]
+doc = "Where the taboo's line stands on the policy Winter Fuel Payment"
+type = "int"
+unit = "1"
+value = 2
+
+[var.taboo_crossed_pensions]
+label = "The pensions promise: the line crossed"
+doc = "1 while the policy Winter Fuel Payment stands below the taboo's line"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "select(winter_fuel_payment < taboo_line_pensions, 1.0, 0.0)"
+
+[state.taboo_blow_pensions]
+label = "The pensions promise: the blow"
+doc = "1 while the taboo's line is crossed; once it is not, it fades evenly to nothing over 24 months"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+next = "select(taboo_crossed_pensions > 0.5, 1.0, max(taboo_blow_pensions - 1.0 / taboo_fade_months, 0.0))"
+
+[var.taboo_points_pensions]
+label = "The pensions promise: what crossing the line costs"
+doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0 - issue_blow_slope * 1.4999999999999998 * issue_weight_scale * issue_salience[issue: pensions] * sum(issue_weight[issue: pensions] * issue_taboo[issue: pensions] * own_slope_government, voter_type)"
+
+[taboo.pensions]
+label = "The pensions promise"
+doc = "Pensioners' incomes count more. Means-testing the Winter Fuel Payment crosses the line."
+issue = "pensions"
+weight = { all = 0.25, pensioners = 1.0 }
+line = { lever = "winter_fuel_payment", below = 2 }
+blow = 0.15
+capital = 2.0
+figure = "pensioner_poverty_rate"
+fading = "taboo_blow_pensions"
+points = "taboo_points_pensions"
+
+[param.taboo_line_fuel_duty]
+doc = "Where the taboo's line stands on the policy Fuel duty"
+type = "real"
+unit = "GBP/litre"
+value = 57.95
+
+[var.taboo_crossed_fuel_duty]
+label = "Fuel duty: the line crossed"
+doc = "1 while the policy Fuel duty stands above the taboo's line"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "select(fuel_duty > taboo_line_fuel_duty, 1.0, 0.0)"
+
+[state.taboo_blow_fuel_duty]
+label = "Fuel duty: the blow"
+doc = "1 while the taboo's line is crossed; once it is not, it fades evenly to nothing over 24 months"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+next = "select(taboo_crossed_fuel_duty > 0.5, 1.0, max(taboo_blow_fuel_duty - 1.0 / taboo_fade_months, 0.0))"
+
+[var.taboo_points_fuel_duty]
+label = "Fuel duty: what crossing the line costs"
+doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0 - issue_blow_slope * 2.0 * issue_weight_scale * issue_salience[issue: fuel] * sum(issue_weight[issue: fuel] * issue_taboo[issue: fuel] * own_slope_government, voter_type)"
+
+[taboo.fuel_duty]
+label = "Fuel duty"
+doc = "Fuel duty counts more with drivers and the countryside. Any rise crosses the line."
+issue = "fuel"
+weight = { motorists = 1.0, countryside = 1.0 }
+line = { lever = "fuel_duty", above = 57.95 }
+blow = 0.1
+capital = 2.0
+figure = "fuel_duty"
+fading = "taboo_blow_fuel_duty"
+points = "taboo_points_fuel_duty"
+
+[taboo.care]
+label = "Care and the family home"
+doc = "Care for the old counts more with pensioners and home owners."
+issue = "care"
+weight = { pensioners = 0.5, home_owners = 0.5 }
+figure = "care_per_older_person"
+
+[param.taboo_line_green_belt]
+doc = "Where the taboo's line stands on the policy Planning rules"
+type = "int"
+unit = "1"
+value = 3
+
+[var.taboo_crossed_green_belt]
+label = "The green belt: the line crossed"
+doc = "1 while the policy Planning rules stands above the taboo's line"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "select(planning_rules > taboo_line_green_belt, 1.0, 0.0)"
+
+[state.taboo_blow_green_belt]
+label = "The green belt: the blow"
+doc = "1 while the taboo's line is crossed; once it is not, it fades evenly to nothing over 24 months"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+next = "select(taboo_crossed_green_belt > 0.5, 1.0, max(taboo_blow_green_belt - 1.0 / taboo_fade_months, 0.0))"
+
+[var.taboo_points_green_belt]
+label = "The green belt: what crossing the line costs"
+doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0 - issue_blow_slope * 2.0 * issue_weight_scale * issue_salience[issue: green_belt] * sum(issue_weight[issue: green_belt] * issue_taboo[issue: green_belt] * own_slope_government, voter_type)"
+
+[taboo.green_belt]
+label = "The green belt"
+doc = "The green belt counts more in the countryside. Releasing it across the country crosses the line."
+issue = "green_belt"
+weight = { countryside = 1.0, home_owners = 0.5 }
+line = { lever = "planning_rules", above = 3 }
+blow = 0.1
+capital = 2.0
+figure = "green_belt_area"
+fading = "taboo_blow_green_belt"
+points = "taboo_points_green_belt"

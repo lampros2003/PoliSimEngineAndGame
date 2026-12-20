@@ -6,3 +6,7 @@ immigration,-1,0.5
 housing,-1,0.1
 poverty,-1,0.1
 environment,-1,0.1
+pensions,-1,0.1
+care,1,0.1
+fuel,-1,0.05
+green_belt,1,0.05

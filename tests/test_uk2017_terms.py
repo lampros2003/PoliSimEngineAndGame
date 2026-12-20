@@ -47,8 +47,11 @@ PLANS = {
 # Stage S43.10: the answers of a careful player: on Brexit the answer with the largest majority the
 # sheet states, elsewhere these (the rest their first). With them the deal passes in January 2019.
 # The deficit pledge is kept with a deal and a plan; with the deal alone it is not.
+# Stage S49.6: with the NHS a National Taboo (its waiting list counts half again), a careful player
+# takes the larger NHS settlement, 3.4% a year, as the government did in June 2018 (it was 2%):
+# with 2% the whips count the deal one vote short in December 2018.
 DEAL = {"events_talks_open": 2, "events_cladding": 2, "events_credit_wait": 3, "events_money_border": 2,
-        "events_transition": 2, "events_nhs_birthday": 2, "events_building_safety": 2, "events_final_text": 3,
+        "events_transition": 2, "events_nhs_birthday": 1, "events_building_safety": 2, "events_final_text": 3,
         "events_deal_vote": 1}
 AFTER_THE_DEAL = 21
 

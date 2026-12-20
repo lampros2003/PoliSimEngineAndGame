@@ -52,7 +52,7 @@ pub const FUNCTIONS: [&str; 33] = [
     "wsum_by",
 ];
 const KEYWORDS: [&str; 5] = ["and", "or", "not", "true", "false"];
-const SECTIONS: [&str; 18] = [
+const SECTIONS: [&str; 19] = [
     "model",
     "legislature",
     "dim",
@@ -71,6 +71,8 @@ const SECTIONS: [&str; 18] = [
     "situation",
     "dilemma",
     "lag",
+    // Stage S49.6: the National Taboos (`[taboo.<name>]`).
+    "taboo",
 ];
 /// Format 1: the most cells one value may have.
 pub const MAX_CELLS: usize = 16_777_216;
@@ -348,6 +350,49 @@ pub struct Model {
     /// the pairs of values that set how many and the value that caps them, if any (its
     /// `rebels_most`): (lever, [(place, rate)], most).
     pub rebels: Vec<LeverRebels>,
+    /// Stage S49.6: the National Taboos, in the order of their names.
+    pub taboos: Vec<Taboo>,
+}
+
+/// Stage S49.6: a National Taboo (`[taboo.<name>]`): an issue a nation weighs far beyond its
+/// size elsewhere and, where it has one, a line on one policy. The model's own rows carry the
+/// extra weight and the blow of a crossed line (a generator writes them); the engine reads the
+/// line, so that a bill that crosses it costs `capital` times its price.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Taboo {
+    pub name: String,
+    pub label: String,
+    pub doc: String,
+    /// What it weighs, in the model's own words (an issue's key), for the client.
+    pub issue: String,
+    pub line: Option<TabooLine>,
+    /// The declaration as written, for the client (`weight`, `blow`, the rows it names).
+    pub spec: Toml,
+}
+
+/// Stage S49.6: a taboo's line on one lever: crossed while the lever stands past `at`
+/// (above it when `above`, below it otherwise).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TabooLine {
+    pub lever: usize,
+    pub at: f64,
+    pub above: bool,
+    /// What a bill that crosses the line costs, as a multiple of its price (1 or more).
+    pub capital: f64,
+}
+
+impl TabooLine {
+    /// Whether a value stands past the line.
+    pub fn past(&self, x: f64) -> bool {
+        if self.above { x > self.at } else { x < self.at }
+    }
+
+    /// Whether a bill moving the lever from `old` to `new` crosses the line: it ends past the
+    /// line and moves away from it. A bill back toward the line, or one that stays inside it,
+    /// does not.
+    pub fn crossed_by(&self, new: f64, old: f64) -> bool {
+        self.past(new) && if self.above { new > old } else { new < old }
+    }
 }
 
 /// Stage S9.1: a question put to the player, as the loader keeps it for the catalogue and
@@ -2002,6 +2047,7 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
     check_weights(&entities, &sectors, &loader, &phases)?;
     let (legislature, capital_factors) = check_legislature(&merged[section("legislature")], &loader, format)?;
     let rebels = check_rebels(&loader, legislature.is_some())?;
+    let taboos = check_taboos(&merged[section("taboo")], &loader, legislature.is_some_and(|l| l.capital.is_some()))?;
     let renamed = check_renamed(&merged[section("renamed")], &loader)?;
 
     for dim in &loader.dims {
@@ -2052,7 +2098,105 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         dilemmas,
         capital_factors,
         rebels,
+        taboos,
     })
+}
+
+const TABOO_KEYS: [&str; 10] =
+    ["label", "doc", "issue", "weight", "line", "blow", "capital", "figure", "fading", "points"];
+
+/// Stage S49.6: the National Taboos. Each takes `label`, and may take `doc`, `issue` (the key
+/// of what it weighs), `weight` (extra weight by group key, numbers of at least 0), `line` (a
+/// table `{ lever, above }` or `{ lever, below }`: a lever with a leaning and a range, and a
+/// number), `blow` (a number of at least 0), `capital` (a number of at least 1, with a line and
+/// political capital), and `figure`, `fading` and `points`, each the name of an element the
+/// client shows (the taboo's current figure, its fading blow and its cost in points).
+fn check_taboos(spec: &Toml, loader: &Loader, capital: bool) -> Result<Vec<Taboo>> {
+    let mut out = Vec::new();
+    for (name, value) in spec {
+        let what = format!("taboo.{name}");
+        let Value::Table(t) = value else { return model_err(format!("{what} must be a table")) };
+        if let Some(key) = t.keys().find(|k| !TABOO_KEYS.contains(&k.as_str())) {
+            return model_err(format!("{what}: unknown key {key:?} (it takes {})", TABOO_KEYS.join(", ")));
+        }
+        let text = |key: &str| -> Result<String> {
+            match t.get(key) {
+                None => Ok(String::new()),
+                Some(Value::String(s)) => Ok(s.clone()),
+                Some(_) => model_err(format!("{what}: '{key}' must be text")),
+            }
+        };
+        let label = text("label")?;
+        if label.is_empty() {
+            return model_err(format!("{what}: 'label' is needed"));
+        }
+        let number = |v: &Value| match v {
+            Value::Integer(i) => Some(*i as f64),
+            Value::Float(f) if f.is_finite() => Some(*f),
+            _ => None,
+        };
+        if let Some(weight) = t.get("weight") {
+            let ok = weight.as_table().is_some_and(|w| w.values().all(|v| number(v).is_some_and(|x| x >= 0.0)));
+            if !ok {
+                return model_err(format!("{what}: 'weight' must be a table of numbers of at least 0, by group"));
+            }
+        }
+        if let Some(blow) = t.get("blow")
+            && !number(blow).is_some_and(|x| x >= 0.0)
+        {
+            return model_err(format!("{what}: 'blow' must be a number of at least 0"));
+        }
+        for key in ["figure", "fading", "points"] {
+            let row = text(key)?;
+            if !row.is_empty() && !loader.sym_index.contains_key(&row) {
+                return model_err(format!("{what}: '{key}' {row:?} is not an element of the model"));
+            }
+        }
+        let factor = match t.get("capital") {
+            None => 1.0,
+            Some(v) => match number(v) {
+                Some(x) if x >= 1.0 => x,
+                _ => return model_err(format!("{what}: 'capital' must be a number of at least 1")),
+            },
+        };
+        let line = match t.get("line") {
+            None => {
+                if t.contains_key("capital") {
+                    return model_err(format!("{what}: 'capital' needs a 'line'"));
+                }
+                None
+            }
+            Some(Value::Table(l)) => {
+                let lever = l.get("lever").and_then(Value::as_str);
+                let side = match (l.get("above"), l.get("below")) {
+                    (Some(v), None) => number(v).map(|x| (x, true)),
+                    (None, Some(v)) => number(v).map(|x| (x, false)),
+                    _ => None,
+                };
+                let (Some(lever), Some((at, above)), 2) = (lever, side, l.len()) else {
+                    return model_err(format!(
+                        "{what}: 'line' must be {{ lever, above }} or {{ lever, below }}, a name and a number"
+                    ));
+                };
+                let found = loader.sym_index.get(lever).copied().filter(|&i| {
+                    let d = &loader.symbols[i];
+                    d.kind == Kind::Lever && d.spec.get("leaning").is_some() && d.range.is_some_and(|(lo, hi)| hi > lo)
+                });
+                let Some(id) = found else {
+                    return model_err(format!(
+                        "{what}: the line's lever {lever:?} must be a lever with a leaning and a range"
+                    ));
+                };
+                if t.contains_key("capital") && !capital {
+                    return model_err(format!("{what}: 'capital' needs a legislature with political capital"));
+                }
+                Some(TabooLine { lever: id, at, above, capital: factor })
+            }
+            Some(_) => return model_err(format!("{what}: 'line' must be a table")),
+        };
+        out.push(Taboo { name: name.clone(), label, doc: text("doc")?, issue: text("issue")?, line, spec: t.clone() });
+    }
+    Ok(out)
 }
 
 const LAG_KEYS: [&str; 6] = ["of", "steps", "initial", "label", "doc", "phase"];
@@ -3166,5 +3310,27 @@ mod csv_tests {
         for text in &texts {
             assert_eq!(parse_csv(text), parse_csv_by_char(text), "{text:?}");
         }
+    }
+}
+
+#[cfg(test)]
+mod taboo_tests {
+    use super::TabooLine;
+
+    /// Stage S49.6: a bill crosses a taboo's line only when it ends past the line and moves away
+    /// from it; a bill that stays inside, or comes back toward the line, does not.
+    #[test]
+    fn a_line_is_crossed_only_moving_away_past_it() {
+        let above = TabooLine { lever: 0, at: 57.95, above: true, capital: 2.0 };
+        assert!(above.crossed_by(60.0, 57.95));
+        assert!(above.crossed_by(62.0, 60.0));
+        assert!(!above.crossed_by(55.0, 57.95));
+        assert!(!above.crossed_by(59.0, 62.0));
+        assert!(!above.crossed_by(57.95, 60.0));
+        let below = TabooLine { lever: 0, at: 2.0, above: false, capital: 2.0 };
+        assert!(below.crossed_by(1.0, 2.0));
+        assert!(!below.crossed_by(3.0, 2.0));
+        assert!(!below.crossed_by(1.5, 1.0));
+        assert!(below.past(1.0) && !below.past(2.0));
     }
 }

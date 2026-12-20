@@ -1813,8 +1813,39 @@ impl PoliSim {
             return -1.0;
         }
         // Stage S35: times the lever's `capital_factor` (a minister's part), as the engine reckons it.
+        // Stage S49.6: and times a taboo's `capital` when the change crosses its line.
         let cost = polisim_core::bill_cost(bill, swing, d, new, old);
-        self.view.chamber.as_ref().map_or(cost, |c| c.price(cost, &name))
+        self.view.chamber.as_ref().map_or(cost, |c| c.price_bill(cost, d, new, old))
+    }
+
+    /// Stage S49.6: the National Taboos, each a dictionary: `name`, `label`, `doc`, `issue`, and
+    /// with a line `lever`, `at`, `above` (true when the line is crossed above `at`) and `capital`
+    /// (what a bill that crosses it costs, as a multiple); the rest of its declaration as written
+    /// (`weight`, `blow`, `figure`, `fading`, `points`).
+    #[func]
+    fn taboos(&self) -> VarArray {
+        let mut out = VarArray::new();
+        let Some(model) = &self.model else { return out };
+        for t in &model.taboos {
+            let mut d = VarDictionary::new();
+            for (key, value) in &t.spec {
+                if key != "line" {
+                    d.set(key.as_str(), &toml_to_variant(value));
+                }
+            }
+            d.set("name", t.name.as_str());
+            d.set("label", t.label.as_str());
+            d.set("doc", t.doc.as_str());
+            d.set("issue", t.issue.as_str());
+            if let Some(line) = t.line {
+                d.set("lever", model.symbols[line.lever].name.as_str());
+                d.set("at", line.at);
+                d.set("above", line.above);
+                d.set("capital", line.capital);
+            }
+            out.push(&d.to_variant());
+        }
+        out
     }
 
     /// Stage S35: the name of the value that scales the cost of `lever`'s bills (its

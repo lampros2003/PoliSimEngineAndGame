@@ -66,6 +66,7 @@ CALIBRATE_2017 += ["brexit/mod.toml", "brexit/brexit.toml"]  # Stage S43.3: tool
 CALIBRATE_2017 = [name for name in CALIBRATE_2017 if not name.startswith("cabinet/")]
 CALIBRATE_2017 += [f"cabinet_{side}/{name}" for side in ("conservative", "labour") for name in ("cabinet.toml", "mod.toml")]
 CALIBRATE_2017 += ["politics/issue_terms.csv"]  # Stage S49: tools/uk/issues.py
+CALIBRATE_2017 += ["politics/taboo_weights.csv"]  # Stage S49.6: tools/uk/taboo.py
 PIPELINE_CHECK = ["data/CHECKS.md"]
 AUDIT = ["STATISTICS.md"]
 

@@ -1273,9 +1273,6 @@ capital_factor = "cabinet_factor_health_secretary"
 [patch.lever.tobacco_duty]
 capital_factor = "cabinet_factor_health_secretary"
 
-[patch.lever.sugar_levy]
-capital_factor = "cabinet_factor_health_secretary"
-
 [patch.lever.prescription_charge]
 capital_factor = "cabinet_factor_health_secretary"
 
@@ -1361,9 +1358,6 @@ capital_factor = "cabinet_factor_environment_secretary"
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.rail_ownership]
-capital_factor = "cabinet_factor_environment_secretary"
-
-[patch.lever.congestion_charge]
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.carbon_price]

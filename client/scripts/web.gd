@@ -37,6 +37,7 @@ const Palette := preload("res://scripts/palette.gd")
 const Format := preload("res://scripts/format.gd")  # stage S32: a figure counted as it moves
 const Focus := preload("res://scripts/focus.gd")  # stage S25: whether a key brought the keyboard
 const Pledges := preload("res://scripts/pledges.gd")  # stage S33: the mark a pledged statistic wears
+const Taboo := preload("res://scripts/taboo.gd")  # stage S49.7: the National Taboo's mark
 
 signal node_pressed(key: String)
 signal hover_changed(key: String)
@@ -177,6 +178,15 @@ var pledged := {}:
 	set(value):
 		if value != pledged:
 			pledged = value
+			if _node_layer != null:
+				_node_layer.queue_redraw()
+## Stage S49.7: the National Taboos on the board: node key -> {broken (its line crossed, or its
+## blow still fading), line (where the line falls on the policy's gauge, 0 to 1, or -1)}. Each
+## wears the taboo's mark at its top left, and a policy's gauge a short red tick at its line.
+var taboo := {}:
+	set(value):
+		if value != taboo:
+			taboo = value
 			if _node_layer != null:
 				_node_layer.queue_redraw()
 ## Stage S15.1: situations on nodes: key -> [tone ("good", "bad", "plain")], a small flag each.
@@ -3650,6 +3660,14 @@ func _set_rim() -> void:
 ## Where a setting sits in its range, 0 to 1, for the gauge. Spending lines have ranges far
 ## wider than play (up to ten times the start); a gauge over those would never move, so for
 ## a range more than four times the start the gauge reads 0 to twice the start.
+## Stage S49.7: where `value` of a policy's first lever falls on its gauge (0 to 1, -1 for none).
+func gauge_at(key: String, value: Variant, start_value: Variant) -> float:
+	var n: Dictionary = nodes.get(key, {})
+	if n.is_empty() or n["kind"] != "policy" or (n["levers"] as PackedStringArray).is_empty():
+		return -1.0
+	return _gauge(_entries.get(str(n["levers"][0]), {}), value, start_value)
+
+
 func _gauge(entry: Dictionary, v: Variant, start_value: Variant) -> float:
 	if v == null or not entry.get("has_range", false):
 		return -1.0
@@ -4425,6 +4443,7 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 		var way := Vector2(cos(at), sin(at))
 		var half := (GAUGE_WIDTH * 0.5 + 3.0) * _unit
 		_node_layer.draw_line(c + way * (gr - half), c + way * (gr + half), Color(Palette.INK, a), maxf(2.0, 2.0 * _unit), true)
+	_taboo_line(n, c, gr, from, sweep, a)
 	var pf: float = n["pending"]
 	if pf >= 0.0:
 		var angle := from + sweep * pf
@@ -4435,6 +4454,24 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 		var m := c + Vector2(r * 0.72, -r * 0.72)
 		_node_layer.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
 		_node_layer.draw_arc(m, 6.0 * _unit, 0, TAU, 16, ink, 1.5, true)
+	_taboo_mark(n, c, r, a)
+
+
+## Stage S49.7: a National Taboo's mark at the node's top left (the waiting mark is at its top right).
+func _taboo_mark(n: Dictionary, c: Vector2, r: float, a: float) -> void:
+	if not taboo.has(n["key"]):
+		return
+	Taboo.draw_mark(_node_layer, c + Vector2(-r * 0.72, -r * 0.72), 7.0 * _unit, bool(taboo[n["key"]].get("broken", false)), a)
+
+
+## Stage S49.7: a short tick in the taboo's red across a policy's gauge where its line falls.
+func _taboo_line(n: Dictionary, c: Vector2, gr: float, from: float, sweep: float, a: float) -> void:
+	var line := float((taboo.get(n["key"], {}) as Dictionary).get("line", -1.0))
+	if line < 0.0:
+		return
+	var way := Vector2(cos(from + sweep * line), sin(from + sweep * line))
+	var half := (GAUGE_WIDTH * 0.5 + 3.0) * _unit
+	_node_layer.draw_line(c + way * (gr - half), c + way * (gr + half), Color(Taboo.COLOUR, a), maxf(3.0, 3.0 * _unit), true)
 
 
 ## The ring round the node whose popup is open: yellow between two ink hairlines. Stage S31:
@@ -4468,6 +4505,7 @@ func _draw_indicator(n: Dictionary, a: float) -> void:
 		_selected_ring(c, r, a)
 	_icon(n["icon"], c, r * 0.5, Color(Palette.INK, a))
 	_badge(n, c, r, a)
+	_taboo_mark(n, c, r, a)
 
 
 ## Stage S26: whether a statistic's ring is drawn broken: where less is better (its state
