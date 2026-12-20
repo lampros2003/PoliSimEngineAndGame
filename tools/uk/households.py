@@ -298,6 +298,44 @@ def pension_spread(hid: int, slot: int) -> float:
     return math.exp(random.Random(f"{SEED}-pension-{hid}-{slot}").gauss(0.0, ASSUMPTIONS["state_pension_spread"]))
 
 
+COUPLES = ("couple_no_children", "couple_one_or_two", "couple_three_plus", "couple_grown_children", "multi_family")
+
+
+def add_pensioners_benefits(records) -> None:
+    """Stage S49.9: the pensioners' benefits besides the State Pension that the poverty line counts
+    (DWP's Households Below Average Income counts every benefit in income before housing costs).
+    Each pensioner unit (a couple of pensioners, or one pensioner) draws from a stream of its own:
+    the income-related benefits (Pension Credit, Housing Benefit, Council Tax Reduction) go to the
+    poorer units, as a means test gives them; disability benefits (Attendance
+    Allowance and Disability Living Allowance) to any. They are paid to the unit's first member
+    and held in the pension column, beside the private pension, since the records have no other."""
+    (related_share, related_median), (disability_share, disability_median) = ASSUMPTIONS["pensioners_benefits"]
+    age = ASSUMPTIONS["state_pension_age"]
+    everyone = []
+    for r in records:
+        adults = r["people"][:r["adults"]]
+        old = [i for i, p in enumerate(adults) if p["age"] >= age]
+        units = []
+        if r["type"] in COUPLES and 0 in old and 1 in old:
+            units.append((0, 1))
+            old = [i for i in old if i > 1]
+        units += [(i,) for i in old]
+        everyone += [(r["id"], unit[0], [adults[i] for i in unit]) for unit in units]
+    # The income-related benefits are means-tested on income and, for Housing Benefit, rent: they
+    # go to units in the poorer three quarters by their own income (pensions and earnings, a couple's over
+    # 1.5), at random among them so that the series' share of all units has them. The records
+    # drawn stand for units alike before raking.
+    def own(unit):
+        return sum(p["pension"] + p["earnings"] for p in unit[2]) / (1.0 if len(unit[2]) == 1 else 1.5)
+    poorer = {(u[0], u[1]) for u in sorted(everyone, key=own)[:len(everyone) * 3 // 4]}
+    for rid, slot, unit in everyone:
+        draw = random.Random(f"{SEED}-pensioners-benefits-{rid}-{slot}")
+        if (rid, slot) in poorer and draw.random() < related_share * 4 / 3:
+            unit[0]["pension"] += related_median * math.exp(draw.gauss(0.0, 0.6))
+        if draw.random() < disability_share:
+            unit[0]["pension"] += disability_median * math.exp(draw.gauss(0.0, 0.3))
+
+
 def keep_state_pension_total(records, weights) -> None:
     """Scales every State Pension so that the weighted average over pensioners is the
     assumed average: the spread moves pensions between pensioners, not their total."""
@@ -443,6 +481,25 @@ YEAR_ASSUMPTIONS = {
         # Private pensions: 2024's median moved back by average weekly earnings (£505 in 2017,
         # £694 in 2024; ONS KAB9), about £4,400 a year.
         "private_pension_median": 4_400,
+        # Stage S49.9: the records left 26% of pensioners below the poverty line before housing
+        # costs, against 17% in 2016/17 (DWP, Households Below Average Income 1994/95 to 2016/17,
+        # pensioners' table 6.1tr; read). Two things were missing.
+        # First, the pensioners' benefits besides the State Pension (add_pensioners_benefits).
+        # DWP's Pensioners' Incomes Series 2016/17 (read): 24% of pensioner units had
+        # income-related benefits, £77 a week on average among them, and 21% had disability
+        # benefits, £81 a week. Which units get them (the poorer three quarters) and the spread
+        # of the amounts are judgements.
+        # Second, the poverty line itself sat too high, since too few earners had the lower pay
+        # of self-employment. Self-employed people were 15.8% of people in work in 2017 (27,065
+        # thousand employees of 32,128 thousand in work; ONS, the series in annual.csv), and their
+        # median income was 54% of employees' (£10,800 against £20,000 in 2013/14; BEIS, "The
+        # income of the self-employed", 2016, from the Family Resources Survey; read).
+        # Drawing the private pensions again from the Pensioners' Incomes Series (71% of units,
+        # median £158 a week) was tried and dropped: with the benefits it took pensioner poverty
+        # to 12% and child poverty to 26%.
+        "self_employed_share": 0.158,
+        "self_employed_pay_factor": 0.54,
+        "pensioners_benefits": ((0.24, 77 * 52), (0.21, 81 * 52)),
     },
 }
 
@@ -626,6 +683,8 @@ def main(argv: list[str] | None = None) -> int:
     pay_region, pay_age = load_pay(year, args.cache)
     rng = random.Random(SEED)
     records = build(rng, pop, counts, pay_region, pay_age)
+    if "pensioners_benefits" in ASSUMPTIONS:
+        add_pensioners_benefits(records)
 
     # Targets: all households; households by type; people by region, sex and age band;
     # people in work.

@@ -1231,6 +1231,12 @@ capital_factor = "cabinet_factor_chancellor"
 [patch.lever.vat_home_energy]
 capital_factor = "cabinet_factor_chancellor"
 
+[patch.lever.cgt_higher_rate]
+capital_factor = "cabinet_factor_chancellor"
+
+[patch.lever.dividend_allowance]
+capital_factor = "cabinet_factor_chancellor"
+
 [patch.lever.corporation_tax_rate]
 capital_factor = "cabinet_factor_chancellor"
 
@@ -1256,6 +1262,9 @@ capital_factor = "cabinet_factor_foreign_secretary"
 capital_factor = "cabinet_factor_foreign_secretary"
 
 [patch.lever.spending_public_order]
+capital_factor = "cabinet_factor_home_secretary"
+
+[patch.lever.police_officers]
 capital_factor = "cabinet_factor_home_secretary"
 
 [patch.lever.sentencing]
@@ -1318,12 +1327,6 @@ capital_factor = "cabinet_factor_work_secretary"
 [patch.lever.uc_first_child_older]
 capital_factor = "cabinet_factor_work_secretary"
 
-[patch.lever.uc_work_allowance]
-capital_factor = "cabinet_factor_work_secretary"
-
-[patch.lever.uc_taper]
-capital_factor = "cabinet_factor_work_secretary"
-
 [patch.lever.uc_child_limit]
 capital_factor = "cabinet_factor_work_secretary"
 
@@ -1337,6 +1340,12 @@ capital_factor = "cabinet_factor_work_secretary"
 capital_factor = "cabinet_factor_work_secretary"
 
 [patch.lever.hicbc_width]
+capital_factor = "cabinet_factor_work_secretary"
+
+[patch.lever.uc_taper]
+capital_factor = "cabinet_factor_work_secretary"
+
+[patch.lever.uc_work_allowance]
 capital_factor = "cabinet_factor_work_secretary"
 
 [patch.lever.state_pension_uprating]

@@ -51,7 +51,9 @@ ELECTION = 60  # the row of the election of May 2022
 # The wings played: the Brexit aim that passes a deal (docs/S43-PLAN.md, S43.10) and the pledges a
 # careful leader of the wing makes.
 WINGS = {
-    "2017_conservative": {"aim": 3, "pledges": ["net_migration_annual", "crime_incidents", "homes_built"], "wait": True},
+    # Stage S49.9: the homes bill before the crime bill, as Labour's plan has it: homes take two
+    # years to build, crime follows the police within one.
+    "2017_conservative": {"aim": 3, "pledges": ["net_migration_annual", "homes_built", "crime_incidents"], "wait": True},
     "2017_labour": {"aim": 1, "pledges": ["waiting_list", "homes_built", "crime_incidents"], "wait": False},
 }
 TALKS = ("events_talks_open", "events_money_border", "events_transition", "events_final_text")

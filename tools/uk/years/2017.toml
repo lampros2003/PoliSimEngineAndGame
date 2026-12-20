@@ -1758,3 +1758,28 @@ new = '''+ standing_winter_fuel + standing_visa_threshold + standing_s15_policie
 file = "statistics.toml"
 old = '''doc = "Consumer inflation plus a point (rents' real rise of the 2010s, a judgement), less 0.3 of the change in homes built by the policies, plus half the change in net migration;'''
 new = '''doc = "Consumer inflation less a point (ONS, 2017 to 2019), less 0.3 of the change in homes built by the policies, plus a point for each point of population growth from migration;'''
+
+# ---- Stage S49.9: the hooks of the second batch of new policies (tools/uk/new_policies.py).
+
+# Capital gains tax and dividend tax are paid by households beside income tax.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "net_wealth_tax_receipts + inheritance_tax_change"'''
+new = '''expr = "net_wealth_tax_receipts + inheritance_tax_change + cgt_change + dividend_tax_change"'''
+
+# Police officers are paid beside the police, courts and prisons budget.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "prison_cost_change + tuition_cost_change + school_meals_cost + childcare_cost + identity_cards_cost"'''
+new = '''expr = "prison_cost_change + tuition_cost_change + school_meals_cost + childcare_cost + identity_cards_cost + police_officers_cost"'''
+
+# Officers in post already follow the lever over a year, so they move crime directly.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "crime_2024 * (1.0 - police_crime_elasticity * (service_level[function: 3] - 1.0)) * crime_policy_level"'''
+new = '''expr = "crime_2024 * (1.0 - police_crime_elasticity * (service_level[function: 3] - 1.0)) * crime_policy_level * police_crime_factor"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''+ standing_s15_policies + standing_s49_8"'''
+new = '''+ standing_s15_policies + standing_s49_8 + standing_s49_9"'''

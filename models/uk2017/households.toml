@@ -704,7 +704,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "marginal(pay1, employee_ni) + marginal(profit1, class4_ni)"
+expr = "select(age1 >= state_pension_age, 0, marginal(pay1, employee_ni) + marginal(profit1, class4_ni))"
 
 [var.employer_ni1]
 type = "money"
@@ -772,7 +772,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "marginal(pay2, employee_ni) + marginal(profit2, class4_ni)"
+expr = "select(age2 >= state_pension_age, 0, marginal(pay2, employee_ni) + marginal(profit2, class4_ni))"
 
 [var.employer_ni2]
 type = "money"
@@ -840,7 +840,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "marginal(pay3, employee_ni) + marginal(profit3, class4_ni)"
+expr = "select(age3 >= state_pension_age, 0, marginal(pay3, employee_ni) + marginal(profit3, class4_ni))"
 
 [var.employer_ni3]
 type = "money"
@@ -908,7 +908,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "marginal(pay4, employee_ni) + marginal(profit4, class4_ni)"
+expr = "select(age4 >= state_pension_age, 0, marginal(pay4, employee_ni) + marginal(profit4, class4_ni))"
 
 [var.employer_ni4]
 type = "money"

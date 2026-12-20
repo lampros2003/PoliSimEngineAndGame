@@ -1160,14 +1160,14 @@ doc = "Where benefits_bill would bring stance_state to your party's place, as a 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 9.999999997325514)) / 19.999999994651027"
+expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 10.000000002699936)) / 20.000000005399873"
 
 [var.party_rate_benefits_bill_state]
 doc = "Rebels for moving benefits_bill its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 19.999999994651027"
+expr = "party_rebels_per_move * 20.000000005399873"
 
 [var.party_at_uc_single_state]
 doc = "Where uc_single would bring stance_state to your party's place, as a share of its range from its least"
@@ -1491,6 +1491,34 @@ unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 0.8999999999999999"
 
+[var.party_at_cgt_higher_rate_state]
+doc = "Where cgt_higher_rate would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (cgt_higher_rate - stance_base_cgt_higher_rate) / stance_step_cgt_higher_rate + (party_mine[party_stance: state] - stance_state) / 0.5 - (0.0 - 2.0)) / 7.0"
+
+[var.party_rate_cgt_higher_rate_state]
+doc = "Rebels for moving cgt_higher_rate its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 3.5"
+
+[var.party_at_dividend_allowance_state]
+doc = "Where dividend_allowance would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (dividend_allowance - stance_base_dividend_allowance) / stance_step_dividend_allowance + (party_mine[party_stance: state] - stance_state) / (0.0 - 0.3) - (0.0 - 5.0)) / 10.0"
+
+[var.party_rate_dividend_allowance_state]
+doc = "Rebels for moving dividend_allowance its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 3.0"
+
 [var.party_at_trade_union_law_order]
 doc = "Where trade_union_law would bring stance_order to your party's place, as a share of its range from its least"
 type = "real"
@@ -1602,6 +1630,20 @@ type = "real"
 unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 1.5"
+
+[var.party_at_police_officers_order]
+doc = "Where police_officers would bring stance_order to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (police_officers - stance_base_police_officers) / stance_step_police_officers + (party_mine[party_stance: order] - stance_order) / 0.5 - (0.0 - 6.6284)) / 14.0"
+
+[var.party_rate_police_officers_order]
+doc = "Rebels for moving police_officers its whole range away from your party's place on stance_order"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 7.0"
 
 [var.party_at_spending_environment_housing_green]
 doc = "Where spending_environment_housing would bring stance_green to your party's place, as a share of its range from its least"
@@ -2129,6 +2171,14 @@ rebels_most = "party_rebel_share"
 rebels = [{ place = "party_at_state_pension_uprating_state", rate = "party_rate_state_pension_uprating_state" }]
 rebels_most = "party_rebel_share"
 
+[patch.lever.cgt_higher_rate]
+rebels = [{ place = "party_at_cgt_higher_rate_state", rate = "party_rate_cgt_higher_rate_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.dividend_allowance]
+rebels = [{ place = "party_at_dividend_allowance_state", rate = "party_rate_dividend_allowance_state" }]
+rebels_most = "party_rebel_share"
+
 [patch.lever.sentencing]
 rebels = [{ place = "party_at_sentencing_order", rate = "party_rate_sentencing_order" }]
 rebels_most = "party_rebel_share"
@@ -2151,6 +2201,10 @@ rebels_most = "party_rebel_share"
 
 [patch.lever.identity_cards]
 rebels = [{ place = "party_at_identity_cards_order", rate = "party_rate_identity_cards_order" }, { place = "party_at_identity_cards_nation", rate = "party_rate_identity_cards_nation" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.police_officers]
+rebels = [{ place = "party_at_police_officers_order", rate = "party_rate_police_officers_order" }]
 rebels_most = "party_rebel_share"
 
 [patch.lever.carbon_price]
