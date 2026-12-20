@@ -151,6 +151,10 @@ func _initialize() -> void:
 			var kind: String = board.nodes[key]["kind"]
 			if kind == "group":
 				groups_labelled += 1 if board.nodes[key]["rest"] else 0
+			elif kind == "policy":
+				# Stage S50: a policy is named at rest only where it matters now (web.gd named_at_rest).
+				if board.nodes[key]["rest"] and not board.named_at_rest(key):
+					return _fail("at %dx%d %s is named at rest, and nothing about it matters now" % [view.x, view.y, key])
 			elif kind != "centre":
 				labels += 1
 				labelled += 1 if board.nodes[key]["rest"] else 0
@@ -160,7 +164,7 @@ func _initialize() -> void:
 		if groups_labelled != 0 and groups_labelled != board.keys_of("group").size():
 			return _fail("at %dx%d %d of the groups are labelled at rest" % [view.x, view.y, groups_labelled])
 		if labelled != labels:
-			var missing := Array(board.order).filter(func(k): return not board.nodes[k]["kind"] in ["centre", "group"] and not board.nodes[k]["rest"])
+			var missing := Array(board.order).filter(func(k): return board.nodes[k]["kind"] == "indicator" and not board.nodes[k]["rest"])
 			return _fail("at %dx%d only %d of %d nodes are labelled at rest: not %s" % [view.x, view.y, labelled, labels, missing])
 		rested.append("%d of %d and %d groups at %dx%d" % [labelled, labels, groups_labelled, view.x, view.y])
 	# Stage S19: every name with its own node, at the sizes people play at; a leader is the
@@ -810,7 +814,10 @@ static func label_faults(board) -> Dictionary:
 	for key in keys:
 		var n: Dictionary = board.nodes[key]
 		if not shown.has(key):
-			_fault(out, key, "no name at rest")
+			# Stage S50: a policy's name stands at rest only where it matters now and has room; the
+			# pointer and the keys show the others'. A statistic's always stands.
+			if n["kind"] != "policy":
+				_fault(out, key, "no name at rest")
 			continue
 		var rect: Rect2 = n["label_rect"]
 		var own := _gap(rect, n["pos"], board.node_reach(n))

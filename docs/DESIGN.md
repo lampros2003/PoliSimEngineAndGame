@@ -167,3 +167,8 @@ Guidelines (`docs/S24-PLAN.md`).
 30. **Flat and light.** The ground is one pale green-grey with a faint paper grain. A card is white with a hairline edge
     and a soft shadow below; nothing casts a hard offset shadow. Capitals are for a section's
     head; a column's or a tile's head is in sentence case (`Palette.column_head`).
+31. **The board names what matters now.** A statistic's name always stands; a policy's stands
+    at rest only where it matters now (a National Taboo, a pledge, changed this term, a bill
+    waiting, flagged by a situation), and shows at once under the pointer and the keys. An
+    area's name on the rim is drawn as a link and opens the area (held: `board_check.gd`,
+    `board_many_check.gd`).
