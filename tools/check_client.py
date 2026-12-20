@@ -297,6 +297,8 @@ def all_checks() -> list[tuple[str, object]]:
     # a game walked on the Conservative side through the pandemic, the gas jump and the invasion.
     checks.append(("world_check start", plain("world_check", [])))
     checks.append(("world_check 2017_conservative", plain("world_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
+    # Stage S49.7: the five National Taboos wear their mark, and a card shows the cost before the line is crossed.
+    checks.append(("taboo_check 2017_conservative", plain("taboo_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
     # Stage S43.8: the 2017 game's pledges on each side: offered, made, not judged in June 2017, the
     # supply question after it, and the months on to June 2018; each sheet fits 1366x768.
     for side in ("conservative", "labour"):

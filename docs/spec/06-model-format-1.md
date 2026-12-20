@@ -347,6 +347,29 @@ subtracted exactly, then made real), `max` and `min` its range as stored, and
 `capital_weight` 1 when not given. A lever without a range, or with `max` not above
 `min`, costs `bill_cost`. With a `capital_factor`, the cost is that times the factor.
 
+Stage S49.6: a model may declare **National Taboos**, one table each, `[taboo.<name>]`:
+
+```toml
+[taboo.fuel_duty]
+label = "Fuel duty"                         # needed: the name shown
+doc = "..."                                 # optional text
+issue = "fuel"                              # optional: the key of what it weighs (for the client)
+weight = { motorists = 1.0, countryside = 1.0 }   # optional: extra weight by group, numbers >= 0
+line = { lever = "fuel_duty", above = 57.95 }     # optional: { lever, above } or { lever, below }
+blow = 0.10                                 # optional, a number >= 0
+capital = 2.0                               # optional, a number >= 1; needs a line and capital
+figure = "taboo_figure_fuel_duty"           # optional: elements the client shows
+fading = "taboo_blow_fuel_duty"
+points = "taboo_points_fuel_duty"
+```
+
+The engine reads only the line and `capital`; the rest is for the client and the generator
+that writes the model's own rows (the weight, the blow and its fading are ordinary elements).
+The line's lever must have a leaning and a range. A bill **crosses** the line when the value
+it stores is past `at` (above it for `above`, below it for `below`) and it moves the lever
+further that way than it stood. Such a bill costs its cost above (with any `capital_factor`)
+times `capital`. A bill back toward the line, or one that ends inside it, costs as before.
+
 In part 1 of a step, the step's spending starts at 0. Before each bill is voted on, its
 cost is compared with what is left: the capital's start-of-step value less the step's
 spending so far. A bill that costs **more** than is left is **refused**: it is not voted

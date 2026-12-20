@@ -637,6 +637,8 @@ def write(out_dir: Path, households: Path, year: str = "2024") -> tuple[str, flo
         table("issue_weights.csv", "voter_type,issue,value",
               issues.weights(voter_types(), voters, estimated, ASSUMPTIONS["unemployment_effect"]["central"]))
         table("issue_terms.csv", "issue,direction,span", issues.terms())
+        # Stage S49.6: the National Taboos' extra weight on their issues (tools/uk/taboo.py).
+        table("taboo_weights.csv", "voter_type,issue,value", issues.taboo_weights(voter_types(), estimated))
     else:
         table("issue_weights.csv", "voter_age,issue,value",
               [f"{AGES[g][0]},{i},{w[g]!r}" for g in range(len(AGES)) for i, w in ASSUMPTIONS["issue_weight"].items()])

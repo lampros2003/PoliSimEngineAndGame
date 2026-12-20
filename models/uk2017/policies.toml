@@ -144,10 +144,10 @@ unit = "1"
 value = 0.1
 
 [param.drinking_age_crime]
-doc = "Crime falls this share for each year the drinking age rises above 18 (a judgement from studies of the American drinking age of 21)"
+doc = "Crime falls this share for each year the drinking age rises above 18 (a judgement: arrests rise about 6% at the American drinking age of 21, Carpenter and Dobkin 2015, and those aged 18 to 20 commit about a tenth of crime)"
 type = "real"
 unit = "1"
-value = 0.005
+value = 0.0025
 
 [param.crime_adjust_months]
 doc = "Months over which crime follows the policies that move it (a judgement)"
@@ -161,7 +161,13 @@ type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
-expr = "(1.0 - prison_crime_elasticity * (prison_population / prison_population_2024 - 1.0)) * (1.0 + alcohol_crime_elasticity * (alcohol_use - 1.0)) * (1.0 - drinking_age_crime * (drinking_age - 18)) * (1.0 - select(cannabis_law == 1, 0.005, select(cannabis_law == 2, 0.015, 0.0))) * (1.0 - 0.005 * identity_cards)"
+expr = "(1.0 - prison_crime_elasticity * (prison_population / prison_population_2024 - 1.0)) * (1.0 + alcohol_crime_elasticity * (alcohol_use - 1.0)) * (1.0 - drinking_age_crime * (drinking_age - 18)) * (1.0 - select(cannabis_law == 1, 0.005, select(cannabis_law == 2, 0.015, 0.0))) * (1.0 - identity_cards_crime * identity_cards)"
+
+[param.identity_cards_crime]
+doc = "Crime falls this share with an identity card for every adult: about a third of the 175,000 identity frauds Cifas recorded in 2017, of 11.0 million crimes (a judgement; Cifas, Fraudscape 2018, remembered)"
+type = "real"
+unit = "1"
+value = 0.005
 
 [state.crime_policy_level]
 label = "Crime: the policies' effect"
@@ -214,6 +220,7 @@ default = 1.0
 range = [0.0, 3.0]
 leaning = "left"
 capital_weight = 0.2
+player = false
 doc = "The levy on sugary soft drinks, as a multiple of the rates set in 2017. It raised £240m in its first year. A higher levy speeds the cut in sugar, a small gain to health."
 
 [lever.prescription_charge]
@@ -290,7 +297,7 @@ unit = "1"
 plain = true
 phase = "accounts"
 initial = 1.0
-next = "alcohol_harm + (1.0 + alcohol_harm_elasticity * (alcohol_use - 1.0) - alcohol_harm) / 24.0"
+next = "alcohol_harm + (1.0 + alcohol_harm_elasticity * (max(1.0 + alcohol_price_elasticity * alcohol_duty_price_share * (alcohol_duty - 1.0), 0.2) - 1.0) - alcohol_harm) / 24.0"
 
 [var.alcohol_deaths]
 label = "Alcohol-specific deaths (a year)"
@@ -1465,6 +1472,7 @@ default = 0.0
 range = [0.0, 20.0]
 leaning = "left"
 capital_weight = 0.5
+player = false
 doc = "A charge on each car trip into the centre of every large city. London's own charge stays as it is. None beyond London in 2017. Traffic, congestion and pollution fall."
 
 [param.congestion_trips]
@@ -1609,14 +1617,14 @@ range = [0, 1]
 leaning = "right"
 capital_weight = 0.5
 # Levels: 0 none, 1 for every adult.
-doc = "A national identity card for every adult: none in 2017. About £1bn a year; a little less crime and illegal working."
+doc = "A national identity card for every adult: none in 2017. About £0.5bn a year; a little less identity fraud."
 
 [var.identity_cards_cost]
-doc = "About £1bn a year (a judgement after the 2006 scheme's estimate of £5.4bn over ten years, in today's prices)"
+doc = "About £0.5bn a year in 2017 pounds (a judgement between the 2006 scheme's £5.4bn over ten years for cards and passports, and the OBR's £1.8bn over three years for the digital ID of 2025)"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(billion_a_year * trend_index * identity_cards)"
+expr = "round(0.5 * billion_a_year * trend_index * identity_cards)"
 
 [lever.strike_limits]
 label = "Limits on strikes"

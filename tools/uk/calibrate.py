@@ -690,6 +690,13 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         # Stage S43.2: the year's edits go in before the stances, the groups' laws and the scandals
         # read the policies, so that their zero is the year's own settings (it was 2024's).
         apply_edits(year, out_dir, ["model.toml", *files])
+    if people and year == "2017":
+        # Stage S49.6: the National Taboos, after the edits, so that a line sits at the year's own
+        # setting of its policy (tools/uk/taboo.py).
+        import issues
+        import taboo
+        with open(out_dir / "politics.toml", "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(taboo.section(out_dir, {k: span for k, _, _, _, _, span, _, _ in issues.ISSUES}))
     if people:  # Stage S30: scandals, a chance each month that a party is hit (tools/uk/scandals.py)
         import scandals
         (out_dir / "scandals.toml").write_text(scandals.write(year), encoding="utf-8", newline="\n")

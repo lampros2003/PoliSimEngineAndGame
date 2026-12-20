@@ -1396,3 +1396,98 @@ expr = "round(per_step(select(tuition_fee_cap >= tuition_fee_2024, (tuition_fee_
 file = "policies.toml"
 old = '''doc = "The most English universities may charge a home student a year: £9,250 in 2017-18, paid with student loans. A higher cap gives universities more, at a public cost for the loans never repaid, and puts some students off; the young dislike it."'''
 new = '''doc = "The most English universities may charge a home student a year: £9,250 in 2017-18, paid with loans. A higher cap adds to universities' funding and graduates' debt. A lower cap is made up by a grant. Both cost the public."'''
+
+# ---- Stage S49.2: the cuts and the three policies kept (docs/S49-PLAN.md, "S49.2, S49.6 and S49.7,
+# as built"). The owner's ruling (19 December 2026): cut only congestion charging and the sugar
+# levy; identity cards, the drinking age and help with energy bills stay, each checked against the
+# evidence.
+
+# Congestion charging is a local power in the UK (London's charge is the Mayor's), not a lever of a
+# national government; the soft drinks levy raised £240m in its first year (HMRC) and moves little a
+# voter weighs. Both leave the 2017 game: the player cannot set them, and they stay as they stood in
+# 2017 (no charge beyond London; the levy as set).
+[[edit]]
+file = "policies.toml"
+old = '''capital_weight = 0.5
+doc = "A charge on each car trip into the centre of every large city.'''
+new = '''capital_weight = 0.5
+player = false
+doc = "A charge on each car trip into the centre of every large city.'''
+
+[[edit]]
+file = "policies.toml"
+old = '''capital_weight = 0.2
+doc = "The levy on sugary soft drinks'''
+new = '''capital_weight = 0.2
+player = false
+doc = "The levy on sugary soft drinks'''
+
+# Identity cards: about £0.5bn a year in 2017 pounds (a judgement). The sources: the Home Office's
+# 2006 estimate for the 2006 scheme, £5.4bn over ten years for cards and passports together, so
+# about £0.54bn a year (search results; the report was not opened); the OBR's provisional cost of
+# the digital ID scheme announced in 2025, £1.8bn over three years, so about £0.6bn a year in 2025
+# pounds, about £0.47bn in 2017 pounds (OBR, Economic and fiscal outlook, November 2025, as
+# reported; not opened). It was £1bn a year.
+[[edit]]
+file = "policies.toml"
+old = '''About £1bn a year; a little less crime and illegal working."'''
+new = '''About £0.5bn a year; a little less identity fraud."'''
+
+[[edit]]
+file = "policies.toml"
+old = '''doc = "About £1bn a year (a judgement after the 2006 scheme's estimate of £5.4bn over ten years, in today's prices)"'''
+new = '''doc = "About £0.5bn a year in 2017 pounds (a judgement between the 2006 scheme's £5.4bn over ten years for cards and passports, and the OBR's £1.8bn over three years for the digital ID of 2025)"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "round(billion_a_year * trend_index * identity_cards)"'''
+new = '''expr = "round(0.5 * billion_a_year * trend_index * identity_cards)"'''
+
+# Its effect on crime stays 0.5%, about 55,000 of 11.0 million crimes a year: about a third of the
+# 175,000 cases of identity fraud Cifas recorded in 2017 (Cifas, Fraudscape 2018; remembered). A
+# judgement: no study measures what a card prevents. It is now said beside the effect.
+[[edit]]
+file = "policies.toml"
+old = '''* (1.0 - 0.005 * identity_cards)"'''
+new = '''* (1.0 - identity_cards_crime * identity_cards)"
+
+[param.identity_cards_crime]
+doc = "Crime falls this share with an identity card for every adult: about a third of the 175,000 identity frauds Cifas recorded in 2017, of 11.0 million crimes (a judgement; Cifas, Fraudscape 2018, remembered)"
+type = "real"
+unit = "1"
+value = 0.005'''
+
+# The drinking age: crime fell 0.5% for each year above 18; now 0.25%. Carpenter and Dobkin
+# ("The minimum legal drinking age and crime", Review of Economics and Statistics, 2015;
+# remembered) find arrests jump about 6% at 21 in the United States, where drinking becomes legal.
+# People aged 18 to 20 commit about a tenth of crime (a judgement), so an age of 21 cuts crime about
+# 0.6%, 0.2% a year of age. Alcohol drunk falls 0.3% a year of age (unchanged: those aged 18 to 20
+# drink about a twentieth of all alcohol, and Carpenter and Dobkin, 2009, find drinking rises about
+# a fifth at 21). Alcohol-specific deaths are almost all of older drinkers (ONS: few under 25), so
+# the drinking age no longer moves them: their harm follows the price of alcohol alone.
+[[edit]]
+file = "policies.toml"
+old = '''doc = "Crime falls this share for each year the drinking age rises above 18 (a judgement from studies of the American drinking age of 21)"
+type = "real"
+unit = "1"
+value = 0.005'''
+new = '''doc = "Crime falls this share for each year the drinking age rises above 18 (a judgement: arrests rise about 6% at the American drinking age of 21, Carpenter and Dobkin 2015, and those aged 18 to 20 commit about a tenth of crime)"
+type = "real"
+unit = "1"
+value = 0.0025'''
+
+[[edit]]
+file = "policies.toml"
+old = '''next = "alcohol_harm + (1.0 + alcohol_harm_elasticity * (alcohol_use - 1.0) - alcohol_harm) / 24.0"'''
+new = '''next = "alcohol_harm + (1.0 + alcohol_harm_elasticity * (max(1.0 + alcohol_price_elasticity * alcohol_duty_price_share * (alcohol_duty - 1.0), 0.2) - 1.0) - alcohol_harm) / 24.0"'''
+
+# Help with energy bills: a discount in 2017 pounds, so the typical bill falls by it at today's
+# prices (it fell by the 2017 pounds alone, so a discount shrank as prices rose). Its cost is the
+# discount times 27.2 million households: £2.7bn a year for each £100. The size is the Energy Bills
+# Support Scheme's: £400 a household in 2022-23, about £11bn (remembered). The Office for National
+# Statistics counted that discount as a payment to households, not a cut in prices (remembered), so
+# it moves no measure of inflation here either.
+[[edit]]
+file = "statistics.toml"
+old = '''- wind_built * wind_bill_saving - energy_bill_help"'''
+new = '''- wind_built * wind_bill_saving - energy_bill_help * consumer_price_index"'''

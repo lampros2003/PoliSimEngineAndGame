@@ -60,7 +60,9 @@ WAIT_UNTIL = 30  # the month a Conservative leader stops waiting for the deal
 PARTS = ("finances", "time", "inflation", "income", "jobs", "services", "standing", "stances", "conditions",
          "scandals", "pledges")
 # Stage S49.5: the issues, each a cause the game names; together they are `services`.
-ISSUES = ("nhs", "schools", "crime", "immigration", "housing", "poverty", "environment")
+# Stage S49.6: and the four the National Taboos add (tools/uk/issues.py).
+ISSUES = ("nhs", "schools", "crime", "immigration", "housing", "poverty", "environment",
+          "pensions", "care", "fuel", "green_belt")
 CAUSES = tuple(p for p in PARTS if p != "services") + ISSUES
 
 
