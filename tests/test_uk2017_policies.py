@@ -1,0 +1,201 @@
+"""Stage S49.8: the first batch of new policies of the 2017 game, and the faults fixed with them
+(docs/S49-PLAN.md, "S49.8, as built"; tools/uk/new_policies.py; tools/uk/years/2017.toml).
+
+Each policy's main figure moves the right way, at about the size its source gives, and its yield
+or cost is within 20% of the source's. Yields are a year's, in 2017-18 prices, in £m. The sources
+are scaled to 2017 as tools/uk/new_policies.py says:
+
+- Employee NI, 1 point on the main rate: HMRC's ready reckoner, £5,350m in 2026-27 at a rate of 8%
+  (read), scaled by employee NI receipts, £51,578m in 2017-18 against £49,404m in 2025-26 (read),
+  and to a rate of 12%: £3,724m, 7.2% of the receipts. The model's employee NI is £63.7bn a year
+  against receipts of £51.6bn, a fault of the records before this stage, so the yield is checked
+  as a share of the model's own receipts.
+- Employer NI, 1 point: £11,150m in 2026-27 at 15% (read), scaled by employer NI receipts, £72,542m
+  against £143,903m (read), and to a rate of 13.8%: £6,110m.
+- Class 4, 1 point on the main rate: £440m in 2026-27 at 6% (read), scaled by self-assessment NI,
+  £3,594m against £2,617m (read), and to 9%: £403m, 12.6% of Class 4 receipts of about £3.2bn
+  (Class 2 was about £0.4bn; remembered). The model's Class 4 is £5.2bn a year, so as above.
+- Inheritance tax, 1 point: £240m in 2027-28 (read), scaled by receipts, £5,205m against £8,467m
+  (read): £148m.
+- Vehicle excise duty, £5 a vehicle: £205m in 2026-27 (read), scaled by licensed vehicles, about
+  37.5m in 2017 against 41.5m (DfT; remembered): £185m.
+- Air passenger duty, doubled: receipts of £3,352m in 2017-18 (read), less the flights lost (a fare
+  elasticity of -0.8, InterVISTAS 2007; remembered).
+- VAT on home energy, 1 point on the reduced rate: £490m in 2026-27 (read), mostly energy, scaled
+  as in tools/uk/new_policies.py: £344m.
+- State Pension uprating: 1% of the State Pension, £93.8bn in 2017-18 (DWP; remembered): £938m a
+  point.
+- Overseas aid: £14.1bn was 0.7% of national income in 2017 (DFID, Statistics on International
+  Development; remembered): £2,014m for 0.1 point.
+- Universal Credit taper, 63% to 55%: about £1.9bn a year at full roll-out (HM Treasury, Autumn
+  Budget 2021 policy costings; remembered).
+"""
+
+from __future__ import annotations
+
+import functools
+import sys
+import tomllib
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+
+from engine import Simulation, load_model  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+UK2017 = ROOT / "models" / "uk2017"
+SCENARIO = UK2017 / "scenarios" / "2017_conservative.toml"
+SEED = 2017
+MONTHS = 13
+PENCE_PER_MILLION = 1e8  # pence in £1m
+
+
+@functools.lru_cache(maxsize=None)
+def model():
+    return load_model(UK2017)
+
+
+@functools.lru_cache(maxsize=None)
+def run(levers: tuple = ()) -> list[dict]:
+    return Simulation(model(), seed=SEED, levers=dict(levers)).run(MONTHS)
+
+
+def change(levers: dict, key: str, month: int = 1) -> float:
+    """What the levers do to a figure in a month, against 2017's settings."""
+    return run(tuple(sorted(levers.items())))[month][key] - run()[month][key]
+
+
+def a_year(levers: dict, key: str, month: int = 1) -> float:
+    """A money figure's change, a year, in £m."""
+    return change(levers, key, month) * 12 / PENCE_PER_MILLION
+
+
+class Yields(unittest.TestCase):
+    def near(self, got: float, source: float, share: float = 0.2):
+        self.assertGreater(got * source, 0.0, (got, source))  # the same sign
+        self.assertLessEqual(abs(got / source - 1.0), share, (got, source))
+
+    def test_employee_ni(self):
+        base = run()[1]["employee_ni_total"] * 12 / PENCE_PER_MILLION
+        got = a_year({"ni_main_rate": 0.13}, "employee_ni_total")
+        self.near(got / base, 3724.0 / 51578.0)
+
+    def test_employer_ni(self):
+        self.near(a_year({"ni_employer_rate": 0.148}, "employer_ni_total"), 6110.0)
+        # Its main other effect: fewer jobs, a little, within a year.
+        rise = change({"ni_employer_rate": 0.148}, "unemployment_rate", 12)
+        self.assertGreater(rise, 0.0)
+        self.assertLess(rise, 0.005)
+
+    def test_class4(self):
+        zero = a_year({"class4_main_rate": 0.0, "class4_upper_rate": 0.0}, "employee_ni_total")
+        got = a_year({"class4_main_rate": 0.10}, "employee_ni_total")
+        self.near(got / -zero, 403.0 / 3200.0)
+
+    def test_inheritance_tax(self):
+        self.near(a_year({"inheritance_tax_rate": 0.41}, "inheritance_tax_change"), 148.0)
+
+    def test_vehicle_excise_duty(self):
+        self.near(a_year({"vehicle_excise_duty": 165}, "vehicle_excise_duty_change"), 185.0)
+
+    def test_air_passenger_duty(self):
+        # Doubled: the receipts again, less what the flights lost would have paid.
+        lost = 0.8 * 0.12  # elasticity times the duty's share of a fare (tools/uk/new_policies.py)
+        self.near(a_year({"air_passenger_duty": 2.0}, "air_passenger_duty_change"), 3352.0 * (2 * (1 - lost) - 1))
+        # Flights fall about a tenth, and with them about a tenth of aviation's emissions, some
+        # 37 million tonnes a year in 2017 (BEIS; remembered): 2 to 6 million tonnes a year.
+        cut = -change({"air_passenger_duty": 2.0}, "emissions", 12) * 12 / 1e6
+        self.assertGreater(cut, 2.0)
+        self.assertLess(cut, 6.0)
+
+    def test_vat_on_home_energy(self):
+        self.near(a_year({"vat_home_energy": 0.06}, "vat_home_energy_change"), 344.0)
+        # At the standard rate bills rise by 20/5ths: 1.20 / 1.05, 14.3%; and poverty rises.
+        bills = run()[1]["energy_bills"]
+        self.assertAlmostEqual(change({"vat_home_energy": 0.2}, "energy_bills") / bills, 0.15 / 1.05, delta=0.01)
+        self.assertGreater(change({"vat_home_energy": 0.2}, "poverty_rate"), 0.0)
+
+    def test_state_pension_uprating(self):
+        # April 2018 is the twelfth month (row 11). Prices against the triple lock.
+        prices, triple = run((("state_pension_uprating", 0),)), run()
+        points = (triple[11]["state_pension_rise"] - prices[11]["state_pension_rise"]) * 100
+        self.assertGreater(points, 0.0)
+        saved = -a_year({"state_pension_uprating": 0}, "state_pension_uprating_cost", 12)
+        self.near(saved / points, 938.0)
+        self.assertGreater(change({"state_pension_uprating": 0}, "pensioner_poverty_rate", 12), 0.0)
+
+    def test_overseas_aid(self):
+        self.near(-a_year({"aid_share_gni": 0.006}, "aid_change"), 2014.0)
+        self.assertGreater(change({"aid_share_gni": 0.006}, "budget_balance"), 0.0)
+
+    def test_universal_credit_taper(self):
+        self.near(a_year({"uc_taper": 0.55}, "universal_credit_total"), 1900.0)
+        self.assertLess(change({"uc_taper": 0.55}, "poverty_rate"), 0.0)
+
+
+class Faults(unittest.TestCase):
+    def test_unemployment_benefit_raises_unemployment(self):
+        # Twice the benefit lengthens spells: unemployment rises within a year, by 0.5 to 2 points
+        # (an elasticity of spells to benefits of about 0.4; tools/uk/years/2017.toml).
+        b = model().symbols["benefit_per_unemployed"].spec["default"]
+        rise = change({"benefit_per_unemployed": 2 * b}, "unemployment_rate", 12)
+        self.assertGreater(rise, 0.005)
+        self.assertLess(rise, 0.02)
+
+    def test_the_carbon_price_starts_at_the_floor(self):
+        self.assertEqual(model().symbols["carbon_price"].spec["default"], 18)
+        # £22 more a tonne on power stations' emissions, about 69 million tonnes a year.
+        power = run()[1]["power_emissions"] * 12
+        self.assertAlmostEqual(a_year({"carbon_price": 40}, "budget_balance") / (22 * power / 1e6), 1.0, delta=0.2)
+        self.assertLess(change({"carbon_price": 40}, "emissions", 12), 0.0)
+
+    def test_spending_adds_to_debt_at_once(self):
+        # More on the NHS adds to the debt's share of output in the first month, not less.
+        h = model().symbols["spending_health"].spec["default"]
+        self.assertGreater(change({"spending_health": round(h * 1.1)}, "debt_to_gdp"), 0.0)
+
+    def test_rents_rise_more_slowly_than_prices(self):
+        # ONS, private rents: 1% to 2% a year in 2017 to 2019, below consumer inflation.
+        rows = run()
+        rents = rows[12]["rents"] / rows[0]["rents"] - 1.0
+        prices = rows[12]["consumer_price_index"] / rows[0]["consumer_price_index"] - 1.0
+        self.assertGreater(rents, 0.0)
+        self.assertLess(rents, prices)
+
+    def test_help_with_energy_bills_lowers_poverty(self):
+        self.assertLess(change({"energy_bill_help": 300}, "poverty_rate"), 0.0)
+
+
+class Board(unittest.TestCase):
+    # The new entries; the other new levers are settings of an entry already on the board
+    # (VAT on home energy in VAT, State Pension uprating first in pensions and benefits), since
+    # the board at 1366x768 holds about forty.
+    NEW = ("inheritance_tax", "air_passenger_duty", "aid")
+    LEVERS = ("inheritance_tax_rate", "air_passenger_duty", "vehicle_excise_duty", "vat_home_energy",
+              "state_pension_uprating", "aid_share_gni", "uc_taper", "ni_employer_rate", "class4_main_rate",
+              "carbon_price")
+
+    def test_each_new_policy_is_on_the_board_in_full(self):
+        web = tomllib.loads(SCENARIO.read_text())["play"]["web"]
+        items = {p["key"]: p for area in web["areas"] for p in area.get("policies", [])}
+        icons = {p.stem for p in (ROOT / "client" / "icons").rglob("*.svg")}
+        for key in self.NEW:
+            with self.subTest(key=key):
+                item = items[key]
+                self.assertTrue(item.get("line"))
+                self.assertTrue(item.get("moves"))
+                self.assertIn(item["icon"], icons)
+                self.assertIn(key, web["group_laws"])
+        placed = {lever for item in items.values() for lever in item["levers"]}
+        for lever in self.LEVERS:
+            with self.subTest(lever=lever):
+                self.assertIn(lever, placed)
+                self.assertIn("leaning", model().symbols[lever].spec)
+        # State Pension uprating's levels are read from the entry it leads.
+        self.assertEqual(items["pensions"]["levers"][0], "state_pension_uprating")
+        self.assertEqual(len(items["pensions"]["levels"]), 4)
+
+
+if __name__ == "__main__":
+    unittest.main()

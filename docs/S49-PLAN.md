@@ -373,3 +373,136 @@ Run on the merged tree, 20 December 2026:
 
 Left: pensioner poverty starts at 26.2%, which looks too high against the published figure
 (about 16% after housing costs in 2016-17, remembered); to be set right with the policy work.
+
+## S49.8, as built
+
+The first batch of new policies, and the faults found in the levers already there. The
+generator is `tools/uk/new_policies.py`, with the 2017 changes in `tools/uk/years/2017.toml`.
+Each figure has its source beside it, marked read, search result, remembered or judgement.
+
+### The policies
+
+A yield or cost is a year's, in 2017-18 prices. "Read" means the table was opened in this
+stage. HMRC's ready reckoner (June 2025, read) is scaled to 2017 by the tax's receipts (HMRC
+receipts, 2017-18 and 2025-26, read).
+
+| Policy | Lever, May 2017 | Main effect in the model | Source's size | Source | Kind |
+|---|---|---|---|---|---|
+| Inheritance tax (new entry) | 40% | 1 point: £130m | £148m | Ready reckoner, scaled | read |
+| Travel taxes: air passenger duty (new entry) | 2017 rates (×1) | Doubled: £2.7bn, flights −9.6%, 3.6 Mt CO2 a year less | Receipts £3.35bn; fare elasticity −0.8 | HMRC receipts; InterVISTAS 2007 | read; remembered |
+| Travel taxes: vehicle excise duty (second setting) | £160 a vehicle a year | £5: £188m | £185m | Ready reckoner, scaled by vehicles (37.5m, remembered) | read |
+| VAT on home energy (VAT's second setting) | 5% | 1 point: £291m; at 20%, bills +14.3%, poverty +0.2 pts | £344m | Ready reckoner, scaled | read |
+| State Pension uprating (first setting of pensions and benefits) | Triple lock | Prices instead: £0.96bn a year for each point less | £0.94bn a point | 1% of £93.8bn (DWP) | remembered |
+| Overseas aid (lever now a share of income) | 0.7% of GNI | 0.1 point: £2.07bn | £2.0bn | £14.1bn was 0.7% (DFID) | remembered |
+| Employers' National Insurance (existing lever, new stances) | 13.8% | 1 point: £6.0bn; unemployment +0.25 pts in a year | £6.1bn | Ready reckoner, scaled | read |
+| Class 4 National Insurance (existing lever, new stances) | 9% | 1 point: 10.6% of the model's Class 4 | 12.6% of receipts | Ready reckoner, scaled | read |
+| Universal Credit taper (existing lever, new stances) | 63% | 55%: £2.1bn; poverty −1.1 pts | about £1.9bn | Autumn Budget 2021 costings | remembered |
+| Carbon price floor (re-based) | £18 a tonne (was £0) | £40: £1.56bn; power emissions fall slowly | £22 × 69 Mt | Carbon Brief, 2017 | search result |
+
+Voters and Parliament: each new lever has a stance (`beliefs.py`, for 2017 only) and a term in
+`standing_s49_8` by voter group (home owners and pensioners on inheritance tax; motorists and the
+countryside on vehicle duty; high incomes and the young on flights; pensioners and low incomes on
+VAT on energy; the self-employed on Class 4; low incomes on the taper; pensioners on uprating).
+The sizes are judgements, at the scale of the earlier policy terms. The group laws gain rows
+for the two new entries. Each new lever has a capital weight in line with those of its area.
+
+The board holds what it held at 1366x768, about forty policies in force. A separate entry for
+each new lever (47 in force) put discs over one another at 1366x768, where they are already as
+small as a click allows. So VAT on home energy, State Pension uprating and vehicle excise duty
+are settings of entries already there; National Insurance and Universal Credit stay one entry
+each. Two entries are new (inheritance tax, travel taxes), and aid's entry now leads with the
+aid target.
+
+### Left out
+
+- Pension Credit: built, then taken out. The household records give £2.1bn a year against
+  about £5.4bn (DWP, remembered). Raising the guarantee moved pensioner poverty by 0.02 points,
+  since the guarantee (£159 a week) is under the poverty line for a single pensioner. Its
+  marginal cost has no source.
+- The two-child limit as its own policy: abolishing it cuts child poverty by 6.3 points in the
+  model, about twice published estimates. The model applies the limit to every child in 2017;
+  it applied only to births from April 2017. It stays a setting of Universal Credit.
+- Capital gains tax: HMRC's reckoner shows a rise loses money; the records hold no gains.
+- The dividend allowance: the records hold no dividends.
+- Working-age benefit uprating: the 2016-20 freeze is not in the base.
+- Police and roads as their own lines: they need the spending split of S49.10.
+
+### Faults fixed
+
+- Unemployment benefit lowered unemployment. Now a higher benefit lengthens spells (an
+  elasticity of 0.4, remembered): twice the benefit raises unemployment 1.3 points in a year.
+- Debt to GDP divided by a month's output times twelve, so more spending cut the share in its
+  first month (−0.75 points for +10% on the NHS). It now divides by May 2017's output grown at
+  the trend and smoothed over a year: +0.02 points in the first month.
+- Rents read the migration factor as a rate: no deal cut real rents by a fifth in a term.
+  Now 1% more people a year raises rents 1% (Migration Advisory Committee, 2018, remembered).
+  Rents also rose a point a year faster than prices; the ONS index rose 1.8%, 1.0% and 1.3% in
+  the years to May 2017, 2018 and 2019 (search result) against prices of 2% to 3%. They now rise
+  a point below prices: £1,100 to about £1,170 by May 2022.
+- The carbon price started at £0; it starts at the 2017 floor, £18, on power stations only.
+- Help with energy bills, and any change to bills, now counts in household income, so it
+  lowers poverty.
+- Pensioner poverty still starts at 26.2%. The model's line is before housing costs, where
+  pensioners were about 16% in 2016-17 (HBAI, read). The gap is in the household records'
+  pension incomes; Pension Credit did not close it (above). Emissions start at 566 Mt a year,
+  right for the ONS residence basis. Not changed.
+
+### Balance
+
+`tests/test_uk2017_balance.py`'s player over 16 seeds a wing, as in S49.7. Before is the model
+at the start of this stage.
+
+Before:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 15/16 (+0.2) | 11/16 (+0.2) | 0/16 (+0.3) | 2/16 (+0.9) |
+| One Nation | 16/16 (+9.7) | 16/16 (+10.4) | 1/16 (+3.1) | 2/16 (+2.1) |
+| Brexiteers | 14/16 (+0.4) | 16/16 (+2.8) | 1/16 (+2.0) | 2/16 (+0.9) |
+| Labour Moderates | 16/16 (+10.4) | 16/16 (+10.6) | 0/16 (−4.1) | 2/16 (−1.2) |
+| Labour left | 16/16 (+10.6) | 16/16 (+10.6) | 0/16 (−3.8) | 0/16 (−9.6) |
+| Heartland | 16/16 (+9.8) | 16/16 (+5.9) | 0/16 (−6.2) | 0/16 (−9.8) |
+
+After:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 9/16 (−1.1) | 9/16 (−0.3) | 0/16 (+1.3) | 2/16 (+1.6) |
+| One Nation | 16/16 (+8.3) | 16/16 (+8.8) | 3/16 (+2.4) | 12/16 (−6.2) |
+| Brexiteers | 10/16 (−1.0) | 16/16 (+1.6) | 1/16 (+2.9) | 2/16 (+2.2) |
+| Labour Moderates | 16/16 (+11.2) | 16/16 (+11.5) | 0/16 (−3.5) | 2/16 (−0.9) |
+| Labour left | 16/16 (+11.4) | 16/16 (+11.4) | 0/16 (−3.3) | 0/16 (−8.1) |
+| Heartland | 16/16 (+10.9) | 16/16 (+7.8) | 0/16 (−7.0) | 0/16 (−7.4) |
+
+The careful Mainstream and Brexiteer terms lose about 1.3 points. Their plan for the migration
+pledge cut net migration, and through the fault in rents that took rents from £1,100 to £880 to
+£970 by May 2022: housing and "rents, bills and pay" were worth +1.1 points. With rents at
+about £1,170 they are worth +0.3. Those wings were already within a point of losing (S49.7).
+One Nation doing nothing now reaches May 2022 in office in 12 of 16, against 2: before, its
+deal mostly failed and an early election put it out. Its vote at May 2022 is 6.2 points short.
+
+### Tests
+
+- `tests/test_uk2017_policies.py` (new, 16 tests): each policy's yield within 20% of its
+  source and its main figure the right way; the five fixed faults; the new entries and levers
+  on the board.
+
+Expectations changed:
+
+- Employee and Class 4 National Insurance are checked as a share of the model's own receipts.
+  The model's employee NI is £63.7bn against receipts of £51.6bn, and its Class 4 £5.2bn
+  against about £3.2bn: a fault of the household records from before this stage.
+- `tests/test_uk2017_balance.py`, `test_care_keeps_office_on_both_sides`: not changed, and it
+  fails. The careful Mainstream keeps office on 2 of its 4 seeds; it asks 3. The cause is the
+  rents fault above. A decision for the owner: a careful plan that answers rents, or a lower bar.
+- The 2017 goldens were recorded again. The others did not move.
+
+### What is left
+
+- The board holds about forty policies at 1366x768. To hold 140 it needs another way to show
+  them: two rows of policies round the rim where an area is full, or an area that opens to show
+  its policies, with only the most used on the rim.
+- Spending still moves output by 1.4 to 1.7 times itself within a year (households spend 94%
+  of a change in income in the same month).
+- Rents read the homes built as a rate too (0.3 points a year for each 1% more homes).
+- The National Insurance bases and pensioner incomes of the household records.

@@ -691,6 +691,12 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         # read the policies, so that their zero is the year's own settings (it was 2024's).
         apply_edits(year, out_dir, ["model.toml", *files])
     if people and year == "2017":
+        # Stage S49.8: the first batch of new policies (tools/uk/new_policies.py), after the edits that hook
+        # them into the accounts and before the stances and the groups' laws read the policies.
+        import new_policies
+        with open(out_dir / "policies.toml", "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(new_policies.section(out_dir))
+    if people and year == "2017":
         # Stage S49.6: the National Taboos, after the edits, so that a line sits at the year's own
         # setting of its policy (tools/uk/taboo.py).
         import issues
@@ -705,11 +711,11 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         (out_dir / "pledges.toml").write_text(pledges.write(year), encoding="utf-8", newline="\n")  # Stage S43.8: by year
     if people:  # stage S15.2: the stances and the new groups' reactions, from every lever written above
         import beliefs
-        (out_dir / "beliefs.toml").write_text(beliefs.write(out_dir).replace("{{public_pay_2024}}", str(monthly(v.public_pay))),
+        (out_dir / "beliefs.toml").write_text(beliefs.write(out_dir, year).replace("{{public_pay_2024}}", str(monthly(v.public_pay))),
                                               encoding="utf-8", newline="\n")
     if people:  # Stage S30.3: what each law does to each group now (tools/uk/group_laws.py)
         import group_laws
-        (out_dir / "group_laws.toml").write_text(group_laws.write(out_dir), encoding="utf-8", newline="\n")
+        (out_dir / "group_laws.toml").write_text(group_laws.write(out_dir, year), encoding="utf-8", newline="\n")
     # Stage S43.2: 2017 has the cabinet and the party, for either side (player_bloc); the deck of
     # questions is 2025's alone for now (docs/S43-PLAN.md, S43.5). Stage S43.3: 2017 has Brexit instead.
     mods = people and year in (STOCKS_YEAR, "2017")

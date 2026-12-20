@@ -43,14 +43,55 @@ central = 1.682142552739574e-07
 high = 2.535048613836688e-07
 
 [lever.carbon_price]
-label = "Carbon price"
+label = "Carbon price floor"
 group = "Environment"
 type = "money"
 unit = "GBP/tonne"
-default = 0
-range = [0, 300]
+default = 18
+range = [0, 100]
 leaning = "left"
-doc = "A price on every tonne of greenhouse gas, paid to the government by firms and households"
+doc = "The carbon price support power stations pay on each tonne of carbon dioxide: £18 since 2015. A higher floor cuts power emissions and raises receipts and energy bills."
+
+[param.carbon_price_2017]
+doc = "The carbon price support rate in May 2017: £18 a tonne"
+type = "money"
+unit = "GBP/tonne"
+value = 18
+
+[param.power_share_of_energy]
+doc = "Power stations' share of the energy and water industry's emissions in 2017: about 45%, some 69 of 154 million tonnes (BEIS, final UK greenhouse gas emissions 2017; remembered)"
+type = "real"
+unit = "1"
+value = 0.45
+
+[param.household_power_share]
+doc = "Households' share of electricity: about 36% in 2017 (BEIS, Energy Trends: domestic 105 of 293 TWh; remembered)"
+type = "real"
+unit = "1"
+value = 0.36
+
+[param.power_carbon_response]
+doc = "The monthly fall in power stations' emissions per pound of output, per penny a tonne of the floor above £18: 1% a year for each £10 (a judgement after Leroutier, 2022, remembered)"
+type = "real"
+unit = "tonne/GBP"
+value = 8.333333333333333e-07
+
+[state.power_intensity]
+label = "Power emissions per pound, against 2017"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "clamp(power_intensity * (1.0 - power_carbon_response * (carbon_price - carbon_price_2017)), 0.1, 2.0)"
+
+[var.power_emissions]
+label = "Power stations' emissions"
+type = "real"
+unit = "tonne/month"
+phase = "accounts"
+expr = "industry_emissions[industry: energy_water] * power_share_of_energy * power_intensity / (1.0 - power_share_of_energy + power_share_of_energy * power_intensity)"
+initial = 5761650.0
 
 [state.months_elapsed]
 doc = "Months since the game began"
@@ -68,7 +109,7 @@ unit = "1"
 plain = true
 phase = "accounts"
 initial = 1.0
-next = "emission_intensity * (1.0 - intensity_fall - carbon_price_response * carbon_price)"
+next = "emission_intensity * (1.0 - intensity_fall)"
 
 [var.industry_output_first]
 doc = "Each industry's output in the first month, at its prices"
@@ -94,7 +135,7 @@ type = "real"
 unit = "tonne/month"
 phase = "accounts"
 dims = ["industry"]
-expr = "industry_emissions_2024 * (industry_output / price_index) / industry_output_first * emission_intensity"
+expr = "industry_emissions_2024 * (industry_output / price_index) / industry_output_first * emission_intensity * select(coord(industry) == 1, 1.0 - power_share_of_energy + power_share_of_energy * power_intensity, select(coord(industry) == 5, aviation_emissions_factor, 1.0))"
 
 [var.firm_emissions]
 label = "Industries' emissions"
@@ -135,14 +176,14 @@ label = "Carbon price paid by firms"
 from = "firms"
 to = "government"
 phase = "spending"
-expr = "round(carbon_price * prev(firm_emissions))"
+expr = "round((1.0 - household_power_share) * (carbon_price - carbon_price_2017) * prev(power_emissions))"
 
 [flow.carbon_tax_households]
 label = "Carbon price paid by households"
 from = "households"
 to = "government"
 phase = "spending"
-expr = "round(carbon_price * prev(household_emissions))"
+expr = "round(household_power_share * (carbon_price - carbon_price_2017) * prev(power_emissions))"
 
 [param.start_month]
 doc = "The calendar month of the first month of a run: 0 for January"

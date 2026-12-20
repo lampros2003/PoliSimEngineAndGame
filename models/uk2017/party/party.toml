@@ -1421,6 +1421,76 @@ unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 1.0"
 
+[var.party_at_ni_employer_rate_state]
+doc = "Where ni_employer_rate would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (ni_employer_rate - stance_base_ni_employer_rate) / stance_step_ni_employer_rate + (party_mine[party_stance: state] - stance_state) / 0.7 - (0.0 - 6.9)) / 50.0"
+
+[var.party_rate_ni_employer_rate_state]
+doc = "Rebels for moving ni_employer_rate its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 35.0"
+
+[var.party_at_class4_main_rate_state]
+doc = "Where class4_main_rate would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (class4_main_rate - stance_base_class4_main_rate) / stance_step_class4_main_rate + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 4.5)) / 50.0"
+
+[var.party_rate_class4_main_rate_state]
+doc = "Rebels for moving class4_main_rate its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 15.0"
+
+[var.party_at_uc_taper_state]
+doc = "Where uc_taper would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (uc_taper - stance_base_uc_taper) / stance_step_uc_taper + (party_mine[party_stance: state] - stance_state) / (0.0 - 0.5) - (0.0 - 12.6)) / 20.0"
+
+[var.party_rate_uc_taper_state]
+doc = "Rebels for moving uc_taper its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 10.0"
+
+[var.party_at_inheritance_tax_rate_state]
+doc = "Where inheritance_tax_rate would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (inheritance_tax_rate - stance_base_inheritance_tax_rate) / stance_step_inheritance_tax_rate + (party_mine[party_stance: state] - stance_state) / 0.7 - (0.0 - 8.0)) / 12.0"
+
+[var.party_rate_inheritance_tax_rate_state]
+doc = "Rebels for moving inheritance_tax_rate its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 8.399999999999999"
+
+[var.party_at_state_pension_uprating_state]
+doc = "Where state_pension_uprating would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (state_pension_uprating - stance_base_state_pension_uprating) / stance_step_state_pension_uprating + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 3.0)) / 3.0"
+
+[var.party_rate_state_pension_uprating_state]
+doc = "Rebels for moving state_pension_uprating its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.8999999999999999"
+
 [var.party_at_trade_union_law_order]
 doc = "Where trade_union_law would bring stance_order to your party's place, as a share of its range from its least"
 type = "real"
@@ -1552,14 +1622,14 @@ doc = "Where carbon_price would bring stance_green to your party's place, as a s
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (carbon_price - stance_base_carbon_price) / stance_step_carbon_price + (party_mine[party_stance: green] - stance_green) / 1.0 - 0.0) / 12.0"
+expr = "(1.0 * (carbon_price - stance_base_carbon_price) / stance_step_carbon_price + (party_mine[party_stance: green] - stance_green) / 1.0 - (0.0 - 0.72)) / 4.0"
 
 [var.party_rate_carbon_price_green]
 doc = "Rebels for moving carbon_price its whole range away from your party's place on stance_green"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 12.0"
+expr = "party_rebels_per_move * 4.0"
 
 [var.party_at_fuel_duty_green]
 doc = "Where fuel_duty would bring stance_green to your party's place, as a share of its range from its least"
@@ -1659,6 +1729,34 @@ unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 2.8"
 
+[var.party_at_vehicle_excise_duty_green]
+doc = "Where vehicle_excise_duty would bring stance_green to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (vehicle_excise_duty - stance_base_vehicle_excise_duty) / stance_step_vehicle_excise_duty + (party_mine[party_stance: green] - stance_green) / 0.3 - (0.0 - 4.0)) / 10.0"
+
+[var.party_rate_vehicle_excise_duty_green]
+doc = "Rebels for moving vehicle_excise_duty its whole range away from your party's place on stance_green"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 3.0"
+
+[var.party_at_air_passenger_duty_green]
+doc = "Where air_passenger_duty would bring stance_green to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (air_passenger_duty - stance_base_air_passenger_duty) / stance_step_air_passenger_duty + (party_mine[party_stance: green] - stance_green) / 0.5 - (0.0 - 4.0)) / 8.0"
+
+[var.party_rate_air_passenger_duty_green]
+doc = "Rebels for moving air_passenger_duty its whole range away from your party's place on stance_green"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 4.0"
+
 [var.party_at_farm_support_nation]
 doc = "Where farm_support would bring stance_nation to your party's place, as a share of its range from its least"
 type = "real"
@@ -1728,6 +1826,20 @@ type = "real"
 unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 13.999999978802826"
+
+[var.party_at_aid_share_gni_nation]
+doc = "Where aid_share_gni would bring stance_nation to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (aid_share_gni - stance_base_aid_share_gni) / stance_step_aid_share_gni + (party_mine[party_stance: nation] - stance_nation) / (0.0 - 0.7) - (0.0 - 7.0)) / 15.0"
+
+[var.party_rate_aid_share_gni_nation]
+doc = "Rebels for moving aid_share_gni its whole range away from your party's place on stance_nation"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 10.5"
 
 # ---------------------------------------------------------------- money
 
@@ -1997,6 +2109,26 @@ rebels_most = "party_rebel_share"
 rebels = [{ place = "party_at_strike_limits_state", rate = "party_rate_strike_limits_state" }, { place = "party_at_strike_limits_order", rate = "party_rate_strike_limits_order" }]
 rebels_most = "party_rebel_share"
 
+[patch.lever.ni_employer_rate]
+rebels = [{ place = "party_at_ni_employer_rate_state", rate = "party_rate_ni_employer_rate_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.class4_main_rate]
+rebels = [{ place = "party_at_class4_main_rate_state", rate = "party_rate_class4_main_rate_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.uc_taper]
+rebels = [{ place = "party_at_uc_taper_state", rate = "party_rate_uc_taper_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.inheritance_tax_rate]
+rebels = [{ place = "party_at_inheritance_tax_rate_state", rate = "party_rate_inheritance_tax_rate_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.state_pension_uprating]
+rebels = [{ place = "party_at_state_pension_uprating_state", rate = "party_rate_state_pension_uprating_state" }]
+rebels_most = "party_rebel_share"
+
 [patch.lever.sentencing]
 rebels = [{ place = "party_at_sentencing_order", rate = "party_rate_sentencing_order" }]
 rebels_most = "party_rebel_share"
@@ -2053,10 +2185,22 @@ rebels_most = "party_rebel_share"
 rebels = [{ place = "party_at_congestion_charge_green", rate = "party_rate_congestion_charge_green" }]
 rebels_most = "party_rebel_share"
 
+[patch.lever.vehicle_excise_duty]
+rebels = [{ place = "party_at_vehicle_excise_duty_green", rate = "party_rate_vehicle_excise_duty_green" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.air_passenger_duty]
+rebels = [{ place = "party_at_air_passenger_duty_green", rate = "party_rate_air_passenger_duty_green" }]
+rebels_most = "party_rebel_share"
+
 [patch.lever.transfers_abroad_bill]
 rebels = [{ place = "party_at_transfers_abroad_bill_nation", rate = "party_rate_transfers_abroad_bill_nation" }]
 rebels_most = "party_rebel_share"
 
 [patch.lever.spending_defence]
 rebels = [{ place = "party_at_spending_defence_nation", rate = "party_rate_spending_defence_nation" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.aid_share_gni]
+rebels = [{ place = "party_at_aid_share_gni_nation", rate = "party_rate_aid_share_gni_nation" }]
 rebels_most = "party_rebel_share"

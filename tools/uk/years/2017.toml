@@ -1491,3 +1491,270 @@ new = '''next = "alcohol_harm + (1.0 + alcohol_harm_elasticity * (max(1.0 + alco
 file = "statistics.toml"
 old = '''- wind_built * wind_bill_saving - energy_bill_help"'''
 new = '''- wind_built * wind_bill_saving - energy_bill_help * consumer_price_index"'''
+
+# ---- Stage S49.8: faults that distort every new policy (docs/S49-PLAN.md, "S49.8, as built"), and
+# the hooks of the new policies (tools/uk/new_policies.py). Sources: "(read)" opened in stage S49.8,
+# "(search result)" a search engine's summary, "(remembered)" no page read, "(judgement)".
+
+# Unemployment benefit: a higher benefit lengthens spells out of work, so unemployment rises with it.
+# Krueger and Meyer ("Labor supply effects of social insurance", Handbook of Public Economics, 2002;
+# remembered) put the elasticity of the length of a spell to the benefit at about 0.3 to 0.8 in the
+# United States; 0.4 here (a judgement inside that range, low for the UK's flat-rate Jobseeker's
+# Allowance). Unemployment is spells times entries, so it rises by the same share. Before, the benefit
+# only added to demand and so cut unemployment.
+[[edit]]
+file = "labour.toml"
+old = '''expr = "(labour_force - public_employment) * curve(wage_share * labour_share * private_demand / private_pay_per_worker / (labour_force - public_employment), labour_capacity)"'''
+new = '''expr = "(labour_force - public_employment) * curve(wage_share * labour_share * private_demand / private_pay_per_worker / (labour_force - public_employment), labour_capacity) - benefit_spell_elasticity * natural_unemployment * (benefit_per_unemployed / benefit_per_unemployed_2017 - 1.0) * labour_force"
+
+# Stage S49.8: unemployment benefit and the length of a spell out of work (tools/uk/years/2017.toml).
+[param.benefit_spell_elasticity]
+doc = "How much longer spells out of work get, as a share, for each 1% on unemployment benefit: 0.4 (a judgement inside the 0.3 to 0.8 Krueger and Meyer, 2002, report for the United States; remembered)"
+type = "real"
+unit = "1"
+value = 0.4
+
+[param.benefit_per_unemployed_2017]
+doc = "Benefit per unemployed person in May 2017, a month"
+type = "money"
+unit = "GBP/month/person"
+value = 349.65'''
+
+# The debt's share of GDP was a month's output times twelve. A rise in spending lifts that month's
+# output at once and cut the share before any debt was added: +10% on the NHS took 0.75 points off
+# debt to GDP in the first month. The ONS divides by a year's output (ONS, public sector finances;
+# remembered: GDP over the twelve months centred on the month). Here the month's output against its
+# trend is smoothed over a year, so the share follows the debt.
+[[edit]]
+file = "economy.toml"
+old = '''expr = "public_debt / (gdp * interest_months)"'''
+new = '''expr = "public_debt / (gdp_first * trend_index * gdp_trend_ratio_smoothed * interest_months)"
+
+# Stage S49.8: a year's output for the debt's share (tools/uk/years/2017.toml).
+[param.gdp_first]
+doc = "Output in May 2017, a month: the model's first month with no policy changed. It is fixed so that a policy's first month does not move the base"
+type = "money"
+unit = "GBP/month"
+value = 175200689962.22
+
+[param.gdp_smoothing_months]
+doc = "Months over which output against its trend is smoothed for the debt's share: twelve, as the ONS uses a year's output"
+type = "real"
+unit = "1"
+value = 12.0
+
+[state.gdp_trend_ratio_smoothed]
+doc = "Output against the first month's grown at the trend, smoothed over a year"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "gdp_trend_ratio_smoothed + (gdp / (gdp_first * trend_index) - gdp_trend_ratio_smoothed) / gdp_smoothing_months"'''
+
+# Rents: net migration counted as if it were a rate of rent growth, so no deal (net arrivals about a
+# third of 2017's) cut real rents by about a fifth over a term. Now the change in net arrivals is a
+# change in the population's growth, and rents rise 1% for each 1% more people (Migration Advisory
+# Committee, EEA migration in the UK, 2018: a 1% rise in population from migration goes with about a
+# 1% rise in house prices; remembered). No deal now takes about a quarter of a point a year off rents.
+# Rents also rose a point a year faster than prices, "rents' real rise of the 2010s". In 2017 to 2019
+# they rose more slowly than prices: 1.8% in the year to May 2017 and 1.0% to May 2018 in Great Britain,
+# 1.3% to May 2019 in the UK (ONS, index of private housing rental prices, May bulletins; search
+# result), against consumer inflation of 2.9%, 2.4% and 2.0% (remembered). They now rise a point
+# below prices.
+[[edit]]
+file = "statistics.toml"
+old = '''expr = "consumer_inflation_annual + 0.01 - 0.3 * (homes_policy_level - 1.0) + 0.5 * (policy_migration_factor - 1.0)"'''
+new = '''expr = "consumer_inflation_annual - 0.01 - 0.3 * (homes_policy_level - 1.0) + rent_population_effect * (policy_migration_factor - 1.0) * net_migration_start / population_total"
+
+# Stage S49.8: rents and net migration (tools/uk/years/2017.toml).
+[param.rent_population_effect]
+doc = "How much faster rents rise a year for each 1% more people a year: 1 (Migration Advisory Committee, 2018: about 1% on house prices for each 1% more people from migration)"
+type = "real"
+unit = "1"
+value = 1.0
+
+[param.net_migration_start]
+doc = "Net migration in the year to mid-2017: about 204,000 (ONS, mid-year population estimates)"
+type = "real"
+unit = "person"
+value = 204000.0'''
+
+# The carbon price: the lever stood at £0, but in 2017 power stations paid the carbon price support,
+# £18 a tonne of carbon dioxide since April 2015 and frozen to 2021 (Carbon Brief, Autumn Budget 2017:
+# "about £24 a tonne, £18 from the UK's carbon price floor and £6 from the EU ETS"; search result).
+# The lever is now that floor: a price on power stations' emissions, from £18. The EU's price is not
+# the government's to set and stays in the trend. Power stations: about 45% of the energy and water
+# industry's 154 million tonnes in 2017 (about 69 million tonnes; BEIS, final UK greenhouse gas
+# emissions 2017, power stations; remembered). HMRC's ready reckoner: 1% on the carbon price support
+# rate raises £5m in 2026-27 (read), when power emissions were about 30 million tonnes (remembered);
+# £12m at 2017's, near £18 x 1% x 69 million tonnes, £12.4m. Households use about 36% of electricity
+# (BEIS, Energy Trends: domestic 105 of 293 TWh in 2017; remembered) and pay that share in bills.
+# Power emissions fall 1% a year for each £10 a tonne above £18 (a judgement; Leroutier, "Carbon
+# pricing and power sector decarbonization: evidence from the UK", Journal of Environmental Economics
+# and Management, 2022, remembered, finds the floor cut power emissions by about 6% a year).
+[[edit]]
+file = "emissions.toml"
+old = '''[lever.carbon_price]
+label = "Carbon price"
+group = "Environment"
+type = "money"
+unit = "GBP/tonne"
+default = 0
+range = [0, 300]
+leaning = "left"
+doc = "A price on every tonne of greenhouse gas, paid to the government by firms and households"'''
+new = '''[lever.carbon_price]
+label = "Carbon price floor"
+group = "Environment"
+type = "money"
+unit = "GBP/tonne"
+default = 18
+range = [0, 100]
+leaning = "left"
+doc = "The carbon price support power stations pay on each tonne of carbon dioxide: £18 since 2015. A higher floor cuts power emissions and raises receipts and energy bills."
+
+[param.carbon_price_2017]
+doc = "The carbon price support rate in May 2017: £18 a tonne"
+type = "money"
+unit = "GBP/tonne"
+value = 18
+
+[param.power_share_of_energy]
+doc = "Power stations' share of the energy and water industry's emissions in 2017: about 45%, some 69 of 154 million tonnes (BEIS, final UK greenhouse gas emissions 2017; remembered)"
+type = "real"
+unit = "1"
+value = 0.45
+
+[param.household_power_share]
+doc = "Households' share of electricity: about 36% in 2017 (BEIS, Energy Trends: domestic 105 of 293 TWh; remembered)"
+type = "real"
+unit = "1"
+value = 0.36
+
+[param.power_carbon_response]
+doc = "The monthly fall in power stations' emissions per pound of output, per penny a tonne of the floor above £18: 1% a year for each £10 (a judgement after Leroutier, 2022, remembered)"
+type = "real"
+unit = "tonne/GBP"
+value = 8.333333333333333e-07
+
+[state.power_intensity]
+label = "Power emissions per pound, against 2017"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "clamp(power_intensity * (1.0 - power_carbon_response * (carbon_price - carbon_price_2017)), 0.1, 2.0)"
+
+[var.power_emissions]
+label = "Power stations' emissions"
+type = "real"
+unit = "tonne/month"
+phase = "accounts"
+expr = "industry_emissions[industry: energy_water] * power_share_of_energy * power_intensity / (1.0 - power_share_of_energy + power_share_of_energy * power_intensity)"
+initial = 5761650.0'''
+
+[[edit]]
+file = "emissions.toml"
+old = '''next = "emission_intensity * (1.0 - intensity_fall - carbon_price_response * carbon_price)"'''
+new = '''next = "emission_intensity * (1.0 - intensity_fall)"'''
+
+[[edit]]
+file = "emissions.toml"
+old = '''expr = "industry_emissions_2024 * (industry_output / price_index) / industry_output_first * emission_intensity"'''
+new = '''expr = "industry_emissions_2024 * (industry_output / price_index) / industry_output_first * emission_intensity * select(coord(industry) == 1, 1.0 - power_share_of_energy + power_share_of_energy * power_intensity, select(coord(industry) == 5, aviation_emissions_factor, 1.0))"'''
+
+[[edit]]
+file = "emissions.toml"
+old = '''expr = "round(carbon_price * prev(firm_emissions))"'''
+new = '''expr = "round((1.0 - household_power_share) * (carbon_price - carbon_price_2017) * prev(power_emissions))"'''
+
+[[edit]]
+file = "emissions.toml"
+old = '''expr = "round(carbon_price * prev(household_emissions))"'''
+new = '''expr = "round(household_power_share * (carbon_price - carbon_price_2017) * prev(power_emissions))"'''
+
+# Farms do not pay the floor: it falls on power stations.
+[[edit]]
+file = "statistics.toml"
+old = '''+ 0.8 * farm_support_cost * year - carbon_price * farm_emissions_priced - farm_fuel_cost'''
+new = '''+ 0.8 * farm_support_cost * year - farm_fuel_cost'''
+
+# VAT on home energy (tools/uk/new_policies.py): bills carry the rate.
+[[edit]]
+file = "statistics.toml"
+old = '''expr = "energy_bills_2024 * consumer_price_index + (carbon_tax_households - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving - energy_bill_help * consumer_price_index"'''
+new = '''expr = "(energy_bills_2024 * consumer_price_index + (carbon_tax_households - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving) * (1.0 + vat_home_energy) / (1.0 + vat_home_energy_2017) - energy_bill_help * consumer_price_index"
+
+# Stage S49.8: what the policies save a household on its energy bill, a year, last month (help with
+# bills, insulation, wind, the carbon floor and VAT on home energy). It adds to households' incomes,
+# so help with bills lowers poverty in proportion (tools/uk/years/2017.toml).
+[state.energy_bill_saving]
+label = "Energy bills: what the policies save a household"
+type = "real"
+unit = "GBP/year/household"
+phase = "accounts"
+initial = 0.0
+next = "energy_bills_2024 * consumer_price_index - energy_bills"'''
+
+# Help with energy bills, and every other policy that lowers bills, counts in households' incomes, so it
+# lowers poverty in proportion: £100 a year is about £8 a month on every household's income.
+[[edit]]
+file = "households.toml"
+old = '''+ child_benefit_year - hicbc_year) / year) + universal_credit"'''
+new = '''+ child_benefit_year - hicbc_year + energy_bill_saving) / year) + universal_credit"'''
+
+# The State Pension on the records follows the uprating rule (tools/uk/new_policies.py).
+[[edit]]
+file = "households.toml"
+old = '''expr = "benefits_bill / state_pension_base"'''
+new = '''expr = "benefits_bill / state_pension_base * state_pension_uprated"'''
+
+# Overseas aid (tools/uk/new_policies.py) is paid abroad beside the other transfers.
+[[edit]]
+file = "economy.toml"
+old = '''expr = "round(transfers_abroad_bill * trend_index)"'''
+new = '''expr = "round(transfers_abroad_bill * trend_index) + aid_change"'''
+
+[[edit]]
+file = "calibration.toml"
+old = '''label = "Aid and other transfers (2017 prices)"'''
+new = '''label = "Other payments abroad (2017 prices)"'''
+
+[[edit]]
+file = "calibration.toml"
+old = '''doc = "Other current spending, including aid and payments abroad, in 2017 prices."'''
+new = '''doc = "Payments abroad beside the aid target, mostly to the EU budget, in 2017 prices. Aid at 0.7% of national income is in it at the start; Overseas aid moves aid."'''
+
+# The new policies' money (tools/uk/new_policies.py).
+[[edit]]
+file = "policies.toml"
+old = '''expr = "net_wealth_tax_receipts"'''
+new = '''expr = "net_wealth_tax_receipts + inheritance_tax_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "fuel_duty_change + alcohol_duty_change + tobacco_duty_change + sugar_levy_change + cannabis_tax_receipts"'''
+new = '''expr = "fuel_duty_change + alcohol_duty_change + tobacco_duty_change + sugar_levy_change + cannabis_tax_receipts + air_passenger_duty_change + vat_home_energy_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "prescription_charge_change + congestion_charge_receipts"'''
+new = '''expr = "prescription_charge_change + congestion_charge_receipts + vehicle_excise_duty_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "winter_fuel_change + energy_bill_help_cost"'''
+new = '''expr = "winter_fuel_change + energy_bill_help_cost + state_pension_uprating_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''+ standing_winter_fuel + standing_visa_threshold + standing_s15_policies"'''
+new = '''+ standing_winter_fuel + standing_visa_threshold + standing_s15_policies + standing_s49_8"'''
+
+# Stage S49.8: the doc of rent growth, after the change above.
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "Consumer inflation plus a point (rents' real rise of the 2010s, a judgement), less 0.3 of the change in homes built by the policies, plus half the change in net migration;'''
+new = '''doc = "Consumer inflation less a point (ONS, 2017 to 2019), less 0.3 of the change in homes built by the policies, plus a point for each point of population growth from migration;'''
