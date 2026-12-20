@@ -110,7 +110,11 @@ class Pledges(unittest.TestCase):
     def test_each_scenario_offers_pledges_the_model_measures(self):
         settings = tomllib.loads(CONSERVATIVE.read_text(encoding="utf-8"))["play"]["pledges"]
         self.assertEqual(settings["choose"], 3)
-        self.assertEqual(settings["stake"], 0.015)
+        # Stage S49.4: a pledge's own stake is small (three kept add about 1 point at the election)
+        # and a broken one costs trust beside it, both as measured (docs/S49-PLAN.md); it was 0.015.
+        self.assertEqual(settings["stake"], 0.0033)
+        self.assertEqual(settings["trust"], 0.0064)
+        self.assertEqual(settings["salience"], 1.5)
         lists = {}
         for path in sorted(SCENARIOS.glob("2017_*.toml")):
             with self.subTest(scenario=path.name):

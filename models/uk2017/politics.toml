@@ -330,28 +330,47 @@ dims = ["region"]
 initial = -1.0
 next = "select(regional_unemployment_at_election < 0.0 or election_now, regional_unemployment, regional_unemployment_at_election)"
 
-# ---- stage S8.3: the issues voters weigh beyond the economy
+# ---- stage S49.3: the issues voters weigh, by the state of the country (tools/uk/issues.py).
+# Each a statistic the model has. A voter weighs how far it has moved since the last election,
+# and a little where it stands against May 2017, in spans (a change voters see as large). The
+# weight is the issue's share of mentions in Ipsos's Issues Index for 2017, scaled to the fitted
+# effect of unemployment, times the kind of voter's own concern (by age, income, region, tenure
+# and the referendum). A pledge on an issue makes it count half again as much for every voter.
 
 [dim.issue]
-members = ["health", "education", "policing", "environment"]
-labels = ["Health", "Education", "Policing", "The environment"]
+members = ["nhs", "schools", "crime", "immigration", "housing", "poverty", "environment"]
+labels = ["NHS waits", "Schools", "Crime", "Immigration", "Housing", "Poverty", "Emissions"]
 
-# Stage S11.3: how voters take a change in an issue since the last election, a judgement
-# (docs/S11-PLAN.md). A fall counts half as much again as a rise; a rise counts in full up
-# to a fifth, and half beyond; level beyond a doubling or a halving. Voters punish what got
-# worse more than they reward what got better.
+# How a change since the last election counts, in spans: a fall counts a quarter more than a
+# rise; a rise past one span counts a quarter (a judgement).
 [table.issue_reaction]
 kind = "curve"
 x_unit = "1"
 unit = "1"
-points = [{ x = -1.0, y = -1.5 }, { x = 0.0, y = 0.0 }, { x = 0.2, y = 0.2 }, { x = 1.0, y = 0.6 }]
+points = [{ x = -2.0, y = -2.5 }, { x = 0.0, y = 0.0 }, { x = 0.5, y = 0.5 }, { x = 1.0, y = 0.75 }, { x = 2.0, y = 1.0 }]
 
 [param.issue_weight]
-doc = "How much each age band weighs each issue: utility for the government per unit of change since the last election (a judgement)"
+doc = "How much each kind of voter weighs each issue: utility for the government per span of change (Ipsos's shares of mentions in 2017, times the kind of voter's own concern)"
 type = "real"
 unit = "1"
-dims = ["voter_age", "issue"]
+dims = ["voter_type", "issue"]
 data = "politics/issue_weights.csv"
+
+[param.issue_direction]
+doc = "1 where more of the issue's measure is better, -1 where less is"
+type = "real"
+unit = "1"
+dims = ["issue"]
+data = "politics/issue_terms.csv"
+column = "direction"
+
+[param.issue_span]
+doc = "A change in the issue's measure, as a share, that voters see as large (a judgement)"
+type = "real"
+unit = "1"
+dims = ["issue"]
+data = "politics/issue_terms.csv"
+column = "span"
 
 [param.issue_weight_scale]
 doc = "How much the issues count at all, against the central judgement"
@@ -361,15 +380,56 @@ low = 0.5
 central = 1.0
 high = 1.5
 
+[param.issue_level_share]
+doc = "The part of an issue's weight on where it stands against May 2017; the rest is its change since the last election"
+type = "real"
+unit = "1"
+value = 0.3
+
+[param.pledge_salience]
+doc = "How much more an issue counts, for every voter, while the government has a pledge on it"
+type = "real"
+unit = "1"
+value = 0.5
+
+[param.issue_base_waiting_list]
+doc = "The NHS waiting list in May 2017, the base of its issue: about 4.0 million (NHS England, referral to treatment)"
+type = "int"
+unit = "person"
+value = 4007972
+
+[param.issue_base_school_attainment]
+doc = "The school attainment measure in May 2017, the base of its issue"
+type = "real"
+unit = "1"
+value = 0.426
+
+[param.issue_base_crime_incidents]
+doc = "Crime in the year to March 2017, the base of its issue: 11.0 million incidents (ONS, Crime Survey for England and Wales)"
+type = "real"
+unit = "incident/year"
+value = 11030000.0
+
+[param.issue_base_net_migration]
+doc = "Net migration a year in mid-2017, the base of its issue: about 204,000 (ONS, mid-year population estimates)"
+type = "real"
+unit = "person/year"
+value = 202444.0
+
+[param.issue_base_poverty_rate]
+doc = "The share of people in poverty in May 2017, the base of its issue"
+type = "real"
+unit = "1"
+value = 0.2004531245858724
+
 [var.issue_measure]
 label = "The issues, by measure"
-# Policing over crime since stage S13.5.
-doc = "Where each issue stands, 1 as at the start: the health, education and policing service levels (policing also over the policies' effect on crime), and the path to net zero over actual emissions"
+doc = "Each issue's statistic against its level in May 2017: the NHS waiting list, school attainment, crime, net migration, real rents, poverty, and emissions against the path to net zero"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["issue"]
-expr = "select(coord(issue) == 0, service_level[function: 0], select(coord(issue) == 1, service_level[function: 1], select(coord(issue) == 2, service_level[function: 3] / crime_policy_level, net_zero_path / emissions)))"
+expr = "select(coord(issue) == 0, 1.0 * waiting_list / issue_base_waiting_list, select(coord(issue) == 1, school_attainment / issue_base_school_attainment, select(coord(issue) == 2, crime_incidents / issue_base_crime_incidents, select(coord(issue) == 3, net_migration_annual / issue_base_net_migration, select(coord(issue) == 4, real_rents, select(coord(issue) == 5, poverty_rate / issue_base_poverty_rate, emissions / net_zero_path))))))"
 
 [state.issue_at_election]
 doc = "Each issue's measure at the last election; the base month's stands in for June 2017's (-1 until it is known)"
@@ -379,6 +439,60 @@ phase = "politics"
 dims = ["issue"]
 initial = -1.0
 next = "select(issue_at_election < 0.0 or election_now, issue_measure, issue_at_election)"
+
+[state.issue_at_start]
+doc = "Each issue's measure in the first month, May 2017 (-1 until it is known)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["issue"]
+initial = -1.0
+next = "select(issue_at_start < 0.0, issue_measure, issue_at_start)"
+
+[var.issue_change]
+label = "The issues since the election, in spans"
+doc = "How far each issue has moved since the last election, for the better, in spans"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+dims = ["issue"]
+expr = "select(issue_at_election <= 0.0, 0.0, issue_direction * (issue_measure / issue_at_election - 1.0) / issue_span)"
+
+[var.issue_state]
+label = "The state of the issues"
+doc = "What each issue counts for with voters, per unit of its weight: its change since the election, by the reaction, and where it stands against May 2017"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+dims = ["issue"]
+expr = "(1.0 - issue_level_share) * curve(issue_change, issue_reaction) + issue_level_share * select(issue_at_start <= 0.0, 0.0, clamp(issue_direction * (issue_measure / issue_at_start - 1.0) / issue_span, -1.0, 1.0))"
+
+[var.issue_pledged]
+doc = "1 while the government has a pledge on the issue"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["issue"]
+expr = "select(coord(issue) == 0, select(pledge_waiting_list, 1.0, 0.0), select(coord(issue) == 2, select(pledge_crime_incidents, 1.0, 0.0), select(coord(issue) == 3, select(pledge_net_migration_annual, 1.0, 0.0), select(coord(issue) == 4, select(pledge_homes_built, 1.0, 0.0), select(coord(issue) == 5, select(pledge_poverty_rate or pledge_child_poverty_rate, 1.0, 0.0), select(coord(issue) == 6, select(pledge_emissions, 1.0, 0.0), 0.0))))))"
+
+[var.issue_salience]
+label = "How much each issue counts"
+doc = "1, and half again for an issue the government has pledged on, once the pledges count (after the election they were made for)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["issue"]
+expr = "1.0 + select(pledge_opening, 0.0, pledge_salience * issue_pledged)"
+
+[var.voter_issue]
+doc = "What each issue does to the government's utility with each kind of voter"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type", "issue"]
+expr = "issue_weight_scale * issue_weight * issue_salience * issue_state"
 
 [var.government_standing]
 label = "Answers to questions and policies, on the government's standing"
@@ -400,13 +514,13 @@ dims = ["voter_type"]
 expr = "select(regional_unemployment_at_election[region: type_region] < 0.0, 0.0, vote_unemployment_effect * (regional_unemployment[region: type_region] - regional_unemployment_at_election[region: type_region]))"
 
 [var.voter_services]
-# Stage S13.4.
-doc = "The issues the voter type weighs, services and the climate, against the last election, on the government's utility: a driver of approval"
+# Stage S49.3: the issues by the state of the country.
+doc = "The issues the voter type weighs, against the last election and May 2017, on the government's utility: a driver of approval"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "issue_weight_scale * sum(select(issue_at_election < 0.0, 0.0, issue_weight[voter_age: type_age] * curve(issue_measure - issue_at_election, issue_reaction)), issue)"
+expr = "sum(voter_issue, issue)"
 
 # ---- stage S13.8: the public finances. Voters weigh borrowing, as a share of output and
 # smoothed over about a year (finances.toml), against its level at the last election, as they
@@ -485,7 +599,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "select(borrowing_at_election < -0.5 or borrowing_smoothed < -0.5, 0.0, max(vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction), -(vote_finances_most + (vote_finances_worst - vote_finances_most) * clamp((borrowing_smoothed - borrowing_at_election - vote_finances_from) / (vote_finances_reckless - vote_finances_from), 0.0, 1.0))))"
+expr = "(1.0 + select(pledge_budget_balance and not pledge_opening, pledge_salience, 0.0)) * select(borrowing_at_election < -0.5 or borrowing_smoothed < -0.5, 0.0, max(vote_finances_effect * finances_weight * curve(borrowing_smoothed - borrowing_at_election, finances_reaction), -(vote_finances_most + (vote_finances_worst - vote_finances_most) * clamp((borrowing_smoothed - borrowing_at_election - vote_finances_from) / (vote_finances_reckless - vote_finances_from), 0.0, 1.0))))"
 
 [var.voter_fundamentals]
 doc = "The fundamentals for each voter type: inflation, time in office, its own region's unemployment, the issues it weighs, the public finances, and answers to dilemmas"
@@ -2011,3 +2125,140 @@ type = "real"
 unit = "1"
 phase = "politics"
 expr = "vote_intention[bloc: player_bloc]"
+
+# ---- stage S49.3: each issue, as a cause of your party's approval and a driver of each group's
+
+[var.approval_part_issue]
+doc = "What each issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["issue"]
+expr = "sum(voter_issue * own_slope_government, voter_type)"
+
+[var.group_driver_issue]
+doc = "What each issue does to each group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group", "issue"]
+expr = "sum(voters * group_member * voter_issue, voter_type) / group_voters"
+
+[var.approval_part_nhs]
+label = "NHS waits"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: nhs]"
+
+[var.group_driver_nhs]
+label = "NHS waits"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: nhs]"
+
+[var.approval_part_schools]
+label = "Schools"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: schools]"
+
+[var.group_driver_schools]
+label = "Schools"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: schools]"
+
+[var.approval_part_crime]
+label = "Crime"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: crime]"
+
+[var.group_driver_crime]
+label = "Crime"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: crime]"
+
+[var.approval_part_immigration]
+label = "Immigration"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: immigration]"
+
+[var.group_driver_immigration]
+label = "Immigration"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: immigration]"
+
+[var.approval_part_housing]
+label = "Housing"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: housing]"
+
+[var.group_driver_housing]
+label = "Housing"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: housing]"
+
+[var.approval_part_poverty]
+label = "Poverty"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: poverty]"
+
+[var.group_driver_poverty]
+label = "Poverty"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: poverty]"
+
+[var.approval_part_environment]
+label = "Emissions"
+doc = "What this issue does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "approval_part_issue[issue: environment]"
+
+[var.group_driver_environment]
+label = "Emissions"
+doc = "What this issue does to the group's approval of the government, on average over its adults"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "group_driver_issue[issue: environment]"

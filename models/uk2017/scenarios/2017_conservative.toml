@@ -145,7 +145,13 @@ events_energy_bills = { icon = "energy-bills", tone = "brick", beside = ["prices
 [play.pledges]
 offered = ["net_migration_annual", "budget_balance", "homes_built", "waiting_list", "crime_incidents", "emissions"]
 choose = 3
-stake = 0.015
+# Stage S49.4: what a pledge kept adds to your vote at the election, and a broken one takes away
+# beside it in trust, in shares of the vote as measured (docs/S49-PLAN.md); and the issue each
+# makes count more for every voter, by `salience` (models/uk2017/politics.toml, pledge_salience).
+stake = 0.0033
+trust = 0.0064
+salience = 1.5
+issues = { waiting_list = "NHS waits", crime_incidents = "Crime", net_migration_annual = "Immigration", homes_built = "Housing", poverty_rate = "Poverty", child_poverty_rate = "Poverty", emissions = "Emissions", budget_balance = "Public finances" }
 
 # Stage S35: the cabinet (models/uk2017/cabinet_conservative, a mod written by tools/uk/cabinet.py),
 # which a game of this scenario runs with: `mod` is its folder. `sides` gives, for each side a
@@ -202,10 +208,10 @@ own_bloc = "own_bloc"
 # Stage S8.3: the issues voters weigh, now and at the last election.
 issues = "issue_measure"
 issues_at_election = "issue_at_election"
-# Stage S20: what each issue's change since the election measures, said over the issues
-# measured alike on the Parliament sheet: the three services' real spending per person
-# served, and the path to net zero over actual emissions.
-issue_measures = { "Health" = "Spending per person served", "Education" = "Spending per person served", "Policing" = "Spending per person served", "The environment" = "Path to net zero" }
+# Stage S49.3: each issue is one statistic (tools/uk/issues.py): what its change since the
+# election measures, and the issues where less is better (their rise is shown for the worse).
+issue_measures = { "NHS waits" = "NHS waiting list", "Schools" = "School attainment", "Crime" = "Crime", "Immigration" = "Net migration", "Housing" = "Rents after prices", "Poverty" = "People in poverty", "Emissions" = "Emissions against the path to net zero" }
+issue_lower = ["NHS waits", "Crime", "Immigration", "Housing", "Poverty", "Emissions"]
 # Stage S37: what holds your party's approval where it stands: each a term of the vote, in shares
 # of likely voters against the first month (tools/uk/voters.py writes the rows), and the board's
 # statistic it follows, if any. On Parliament's sheet, and in the month's report when approval
@@ -216,7 +222,14 @@ approval_causes = [
   { row = "approval_part_inflation", see = "consumer_inflation_annual" },
   { row = "approval_part_income" },
   { row = "approval_part_jobs", see = "unemployment_rate" },
-  { row = "approval_part_services" },
+  # Stage S49.3: each issue by the state of the country, in place of one row for them all.
+  { row = "approval_part_nhs", see = "waiting_list" },
+  { row = "approval_part_schools", see = "school_attainment" },
+  { row = "approval_part_crime", see = "crime_incidents" },
+  { row = "approval_part_immigration", see = "net_migration_annual" },
+  { row = "approval_part_housing", see = "rents" },
+  { row = "approval_part_poverty", see = "poverty_rate" },
+  { row = "approval_part_environment", see = "emissions" },
   { row = "approval_part_standing" },
   { row = "approval_part_stances" },
   { row = "approval_part_conditions" },
@@ -346,12 +359,12 @@ groups = [
   { key = "leave", label = "Leave voters", icon = "group-leave", row = "approval_leave", share = "share_leave", family = "The referendum", estimate = "the Electoral Commission's result in each region, with polls' shares by age and income" },
   { key = "remain", label = "Remain voters", icon = "group-remain", row = "approval_remain", share = "share_remain", family = "The referendum", estimate = "the Electoral Commission's result in each region, with polls' shares by age and income" },
 ]
-group_drivers = { income = "group_driver_income", jobs = "group_driver_jobs", prices_and_time = "group_driver_prices_and_time", services = "group_driver_services", standing = "group_driver_standing", finances = "group_driver_finances", stances = "group_driver_stances", conditions = "group_driver_conditions", scandals = "group_driver_scandals", pledges = "group_driver_pledges" }
+group_drivers = { income = "group_driver_income", jobs = "group_driver_jobs", prices_and_time = "group_driver_prices_and_time", nhs = "group_driver_nhs", schools = "group_driver_schools", crime = "group_driver_crime", immigration = "group_driver_immigration", housing = "group_driver_housing", poverty = "group_driver_poverty", environment = "group_driver_environment", standing = "group_driver_standing", finances = "group_driver_finances", stances = "group_driver_stances", conditions = "group_driver_conditions", scandals = "group_driver_scandals", pledges = "group_driver_pledges" }
 # Stage S13.4: a household as the group popup shows it: its flags and figures by name, the
 # data columns read in words through a dimension's labels ("column:dimension"), and its
 # account for the year (a "-" in front is taken away).
 household = { entity = "household", support = "household_support", net_income = "net_income", change = "income_change", adults = "adults", children = "children", region = "region_code:region", type = "type:household_type", account = ["household_earnings", "household_pensions", "-income_tax_year", "-employee_ni_year", "household_benefits"] }
-group_driver_labels = { income = "Their incomes", jobs = "Jobs where they live", prices_and_time = "Prices and time in office", services = "Public services and the climate", standing = "The government's decisions", finances = "The public finances", stances = "Where the government stands", conditions = "Rents, bills, pay and farm incomes", scandals = "Scandals", pledges = "Your pledges" }
+group_driver_labels = { income = "Their incomes", jobs = "Jobs where they live", prices_and_time = "Prices and time in office", standing = "The government's decisions", finances = "The public finances", stances = "Where the government stands", conditions = "Rents, bills, pay and farm incomes", scandals = "Scandals", pledges = "Your pledges" }
 # Stage S30.3: what each law moved from its 2024 setting does to each group now, by the
 # board's entry (tools/uk/group_laws.py writes the rows); the rest of the government's
 # standing; and points of approval for one unit of utility (a figure in pts is slope x term x 100).

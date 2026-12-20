@@ -4526,7 +4526,9 @@ func _announce_election() -> void:
 	# stood at the head of the sheet, and the panel reached for it there).
 	_show_dialog("Election night", "")
 	var plate := plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue")
-	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost, plate, _own_bloc()))
+	var since := _election_before(_election_held_at)
+	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost, plate, _own_bloc(),
+		_night_causes(since), fmt.month_name(since)))
 	var pledged := _pledge_verdicts()  # stage S33: which were kept and which broken
 	if pledged != null:
 		_dialog.body.add_child(pledged)
@@ -5645,6 +5647,21 @@ func pledge_stake() -> float:
 	return float(settings.get("stake", 0.0)) if settings is Dictionary else 0.0
 
 
+## Stage S49.4: what a broken pledge costs beside its stake, in trust ([play.pledges] `trust`).
+func pledge_trust() -> float:
+	var settings: Variant = play.get("pledges", {})
+	return float(settings.get("trust", 0.0)) if settings is Dictionary else 0.0
+
+
+## Stage S49.4: the issue a pledge makes count more, and by how much ("NHS waits ×1.5"), from
+## [play.pledges] `issues` (statistic = issue's name) and `salience`; "" where none is given.
+func _pledge_issue(row: String) -> String:
+	var settings: Variant = play.get("pledges", {})
+	if not settings is Dictionary or not (settings.get("issues", {}) as Dictionary).has(row):
+		return ""
+	return "%s ×%s" % [str(settings["issues"][row]), String.num(float(settings.get("salience", 1.0)), 2)]
+
+
 ## Stage S33: the sheet that offers the pledges, over the board of the first month, or after an
 ## election won for the new term (`renew`): each from where its statistic stands then, with the
 ## change the first term asked for. It cannot be closed: three are made, then the game goes on.
@@ -5665,7 +5682,8 @@ func offer_pledges(renew := false) -> void:
 			"now": _pledge_figure(entry, game.latest(str(p["row"]))),
 			"target": _pledge_figure(entry, _renewed_goal(str(p["row"])) if renew else game.latest("pledge_%s_target" % p["row"])),
 			"kept": fmt.change(approval, stake) if not approval.is_empty() else "",
-			"broken": fmt.change(approval, -stake) if not approval.is_empty() else ""})
+			"broken": fmt.change(approval, -stake - pledge_trust()) if not approval.is_empty() else "",
+			"issue": _pledge_issue(str(p["row"]))})
 	var sheet := _new_sheet("Make %d pledges" % choose, 1000.0)
 	sheet.name = "pledge_sheet"
 	sheet.set_closable(false)
@@ -5993,7 +6011,7 @@ func _pledge_verdicts() -> Control:
 	for p in shown:
 		grid.add_child(_term_cell(str(p["label"]), Palette.INK, false))
 		grid.add_child(_term_cell(str(p["verdict"]), Palette.INK, false, "body", "good" if p["on_course"] else "bad"))
-		var moved := fmt.change(approval, pledge_stake() if p["on_course"] else -pledge_stake()) if not approval.is_empty() else ""
+		var moved := fmt.change(approval, pledge_stake() if p["on_course"] else -pledge_stake() - pledge_trust()) if not approval.is_empty() else ""
 		grid.add_child(_term_cell(moved, Palette.INK, true, "body", "good" if p["on_course"] else "bad"))
 	box.add_child(grid)
 	return box
@@ -6560,6 +6578,22 @@ func _approval_turns(first: int) -> Array:
 		out.append(_report_line(str(cause[0]), Format.signed(points, 1) + " pts", "good" if points > 0.0 else "bad",
 			str(cause[2]) if str(cause[2]) != "" else "election", "  "))
 	return out
+
+
+## Stage S49.3: the months run at the election before the one held after `step` months (0 for
+## none): the causes on election night count from it.
+func _election_before(step: int) -> int:
+	var series: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
+	for i in range(mini(step, series.size()) - 2, -1, -1):
+		if series[i] >= 0.5:
+			return i + 1
+	return 0
+
+
+## Stage S49.3: the causes of approval since the month `since`, for election night, as the vote
+## was cast: no links, since the night's sheet stands over the board.
+func _night_causes(since: int) -> Array:
+	return approval_causes(since).map(func(c: Array) -> Array: return [c[0], c[1], ""])
 
 
 ## Stage S37: the move in approval, in points, the month's report explains, and the most causes it names.

@@ -50,8 +50,13 @@ BLOC = {"conservative": 1, "labour": 0}
 # Stage S43.10: a vote again no longer holds exit day off for good, and the scandals give way when a
 # term is full: One Nation's first seed to a deal is now 6 (on 33 the deal is voted down and the
 # country leaves with none).
+# Stage S49.5: the issues now move the vote. In a term with no policy the NHS waiting list grows,
+# One Nation's standing with its party is about 1.2 points lower at the vote on the deal, and the
+# whips count it 1 to 4 MPs short on every seed tried (0 to 1999, and 0 to 59 with more spent on
+# health or with the answers the party likes best). One Nation reached a deal in 1 of 64 balance
+# terms before (docs/S43-PLAN.md, S43.11) and in none now (docs/S49-PLAN.md). It has no seed here.
 ROUTES = {
-    "2017_conservative_one_nation": {"deal": 6, "no deal": 1, "stayed": 69},
+    "2017_conservative_one_nation": {"deal": None, "no deal": 1, "stayed": 69},
     "2017_conservative": {"deal": 1, "no deal": 2, "stayed": 86},
     "2017_conservative_brexiteers": {"deal": 6, "no deal": 1, "stayed": 1011},
     "2017_labour_left": {"deal": 1, "no deal": 3, "stayed": 5},

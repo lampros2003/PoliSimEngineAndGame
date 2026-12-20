@@ -28,12 +28,12 @@ type = "int"
 unit = "1"
 value = 6
 
-# About 1.5 points of the vote for each pledge at the election (tests/test_pledges.py).
+# Stage S49.4: small; a pledge mostly makes its issue count more (tools/uk/issues.py).
 [param.pledge_stake]
 doc = "What each pledge kept adds to the player's party's support at the election, and each pledge broken takes away"
 type = "real"
 unit = "1"
-value = 0.08
+value = 0.015
 
 [param.pledge_months]
 doc = "The months before the election over which the stakes grow to their whole size"
@@ -619,8 +619,31 @@ expr = "select(pledge_waiting_list, 1, 0) + select(pledge_poverty_rate, 1, 0) + 
 
 [var.pledge_effect]
 label = "Pledges"
-doc = "What the pledges add to the player's party's support: each on course adds, each off course takes away, over the last year before the election"
+doc = "What the pledges add to the player's party's support: each on course adds, each off course takes away more, over the last year before the election; each broken at the last election takes away until the next"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "pledge_weight * pledge_stake * (select(pledge_waiting_list, select(pledge_waiting_list_on_course, 1.0, -1.0), 0.0) + select(pledge_poverty_rate, select(pledge_poverty_rate_on_course, 1.0, -1.0), 0.0) + select(pledge_child_poverty_rate, select(pledge_child_poverty_rate_on_course, 1.0, -1.0), 0.0) + select(pledge_homes_built, select(pledge_homes_built_on_course, 1.0, -1.0), 0.0) + select(pledge_crime_incidents, select(pledge_crime_incidents_on_course, 1.0, -1.0), 0.0) + select(pledge_emissions, select(pledge_emissions_on_course, 1.0, -1.0), 0.0) + select(pledge_net_migration_annual, select(pledge_net_migration_annual_on_course, 1.0, -1.0), 0.0) + select(pledge_budget_balance, select(pledge_budget_balance_on_course, 1.0, -1.0), 0.0))"
+expr = "pledge_weight * (pledge_stake * (select(pledge_waiting_list, select(pledge_waiting_list_on_course, 1.0, -1.0), 0.0) + select(pledge_poverty_rate, select(pledge_poverty_rate_on_course, 1.0, -1.0), 0.0) + select(pledge_child_poverty_rate, select(pledge_child_poverty_rate_on_course, 1.0, -1.0), 0.0) + select(pledge_homes_built, select(pledge_homes_built_on_course, 1.0, -1.0), 0.0) + select(pledge_crime_incidents, select(pledge_crime_incidents_on_course, 1.0, -1.0), 0.0) + select(pledge_emissions, select(pledge_emissions_on_course, 1.0, -1.0), 0.0) + select(pledge_net_migration_annual, select(pledge_net_migration_annual_on_course, 1.0, -1.0), 0.0) + select(pledge_budget_balance, select(pledge_budget_balance_on_course, 1.0, -1.0), 0.0)) - pledge_trust * pledges_broken) - pledge_trust * pledges_broken_held"
+
+# Stage S49.4: a pledge broken costs trust with every voter: over the last year as it goes off
+# course, and from the election that judged it until the next one.
+[param.pledge_trust]
+doc = "What each pledge broken takes from the player's party's support, beside its stake, until the next election"
+type = "real"
+unit = "1"
+value = 0.035
+
+[var.pledges_broken]
+doc = "How many of the pledges made are off course"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "select(pledge_waiting_list and not pledge_waiting_list_on_course, 1.0, 0.0) + select(pledge_poverty_rate and not pledge_poverty_rate_on_course, 1.0, 0.0) + select(pledge_child_poverty_rate and not pledge_child_poverty_rate_on_course, 1.0, 0.0) + select(pledge_homes_built and not pledge_homes_built_on_course, 1.0, 0.0) + select(pledge_crime_incidents and not pledge_crime_incidents_on_course, 1.0, 0.0) + select(pledge_emissions and not pledge_emissions_on_course, 1.0, 0.0) + select(pledge_net_migration_annual and not pledge_net_migration_annual_on_course, 1.0, 0.0) + select(pledge_budget_balance and not pledge_budget_balance_on_course, 1.0, 0.0)"
+
+[state.pledges_broken_held]
+doc = "The pledges broken at the last election, which cost trust until the next one"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+next = "select(election_now, select(pledge_weight > 0.99, pledges_broken, 0.0), pledges_broken_held)"
