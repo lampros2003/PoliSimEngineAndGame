@@ -8,32 +8,40 @@ lets the board hold 140 policies at 1366x768 and stay readable at a glance.
 
 All in `client/scripts/web.gd` (the board), with two small hooks in `main.gd`.
 
-### The rim in two rows
+### The rim: degrade per area, only as far as crowding forces
 
-- When one row would draw the policies under 0.62 of their size (`TWO_ROWS_BELOW`), each area's
-  policies stand in two rows, by turns in the outer and the inner row, all one size.
-- The two rows take no more depth than one row of the largest discs did, so the statistics keep
-  their room. The outer row stands 6 px inside that depth, clear of the area names' letters.
-- Discs are never under 16 px across (`DISC_LEAST`, radius 8), so with the 4 px round each that
-  a click takes, each target is at least 24 px (WCAG 2.5.8, as stage S24 set).
-- Each area's share of the rim (`_share_rows`): first what it cannot do without (its discs at
-  the least, its statistics' discs side by side), then what is left goes to the statistics'
-  names, then to the policies' comfort. The inner row runs on a shorter ellipse, most down the
-  sides, and the share allows for it.
-- An area with room for its policies in one row keeps one row. An area with room for one more
-  keeps a place free at its end. An area starts in the row the one before it did not end in,
-  so two areas' neighbours are never both in the inner row.
-- `_settle_rows` places the rows again until no two discs come nearer than their gauges and
-  1 px, or their click margins: an area first gives up its free place; two discs too near in
-  one row start their area in the other row, then bring the inner row out; two too near across
-  the rows shrink the discs, then move the rows apart. If none is clear it keeps the nearest.
-- A policy brought in later takes a free place in its area, or a gap in either row, or just
-  inside the inner row (`_fitted_in_rows`). Failing that, only its own area spreads again. The
-  rest of the board stays put (board_check: no more than 5 other nodes move).
+- One row first, as before S50. No disc is drawn under 16 px across (`DISC_LEAST`, radius 8:
+  with the 4 px round a click takes, a 24 px target, WCAG 2.5.8 as stage S24 set); a disc held
+  at that size stands further in, its outer edge where it was, clear of the areas' names.
+- Since the smallest discs cannot shrink with the rest, an area of small discs asks for the
+  length they need at the least, and the room comes from areas of larger discs.
+- Two discs nearer than their gauges and 1.5 px, or their click margins (`_settle_row`): the
+  areas they stand in draw their discs a little smaller (`_area_scale`, 4% a step, never under
+  16 px).
+- An area that still has not the room takes its policies in two rows of its own, by turns a
+  little outside and inside the ring, the outer row clear of the area names (`_area_rows`,
+  `_place_zigzag`). The other areas keep one.
+- Only when that fails too, or when one row would draw the policies under 0.36 of their size
+  (`TWO_ROWS_BELOW`), does the whole rim take two rows:
+  - the two rows take no more depth than one row of the largest discs did, so the statistics
+    keep their room; the outer row stands 6 px inside that depth, clear of the area names;
+  - each area's share of the rim (`_share_rows`): first what it cannot do without (its discs at
+    the least, its statistics side by side), then the statistics' names, then the policies;
+  - an area with room for its policies in one row keeps one row; an area starts in the row the
+    one before it did not end in;
+  - `_settle_rows` places the rows again until no two discs come too near: an area gives up its
+    free place, starts in the other row, the inner row comes out, discs shrink, rows move apart;
+  - a policy brought in later takes a free place in its area (`_fitted_in_rows`), else only its
+    own area spreads again (board_check: no more than 5 other nodes move).
+- The real 2017 and 2025 boards stay in one row at 1366x768, 1920x1080 and 2560x1440, every
+  policy named. On 2017, four or five areas (Tax, Transport, Foreign and trade, Law and order,
+  Welfare) draw their discs at 0.61 to 0.85 of their size; no area takes two rows.
 
 ### Names at rest
 
-A policy's name stands at rest only where it matters now (`named_at_rest`):
+A policy's name stands at rest when its area is in one row and its names fit
+(`named_at_rest`). Where they do not, that area's names give way (`_quiet`), and its policies
+are named at rest only where they matter now:
 
 - a National Taboo's policy;
 - a pledge's policy;
@@ -41,22 +49,32 @@ A policy's name stands at rest only where it matters now (`named_at_rest`):
 - a bill waiting;
 - a policy a situation has flagged.
 
-The rest are discs with their icon and gauge. A name shows at once on hover and when the keys
-are on the disc, beside the disc toward the centre. A name with no clear place is not shown at
-rest. If a statistic's name has no clear place while policies' names stand, all names are
-placed again without the policies' (a statistic's name must stand; a policy's may give way).
+An area's names give way when one of them does not read as its own node's by board_check's
+rule (`_name_faults`), when two of them find no clear place, or when they stand near a
+statistic whose name finds none, or (the area with most) when more than one name in five
+would stand on a leader. An area in two rows names only the policies that matter now.
+A name shows at once on hover and when the keys are on the disc. A statistic's name must
+stand; a policy's may give way.
 
 ### Opening an area
 
-- An area's name on the rim is drawn as a link (blue, `Palette.BLUE`), and in the link-hover
-  colour under the pointer, with the pointing-hand cursor. No words say it opens.
+- An area's name on the rim stays in ink, with a small drawn chevron after it. Under the
+  pointer it takes the hover tint and the pointing-hand cursor; open, the chosen tint with an
+  ink edge. It is not blue: blue text is a link and nothing else (DESIGN.md rule 11), and a
+  blue rim was loud. No words say it opens.
 - A click on the name, or Enter when the keys are on it, opens the area. Its policies glide
-  (0.3 s, ease out) to a card in the middle of the board, in up to 6 columns of up to 20
-  policies, each disc with its whole name. The card is placed to cover as few of the lit
-  statistics as it can.
+  (0.3 s, ease out) to a card of up to 20 policies in up to 8 columns, each disc with its
+  whole name.
+- The card stands beside its own area, inside the board (`_card_plan`): it may not cover the
+  centre figure, nor any lit statistic's disc or name. It tries every column count and place
+  near the area's name and takes the nearest that covers nothing lit; each column is as wide
+  as its own names, and where no place is clear the card is laid out tighter (discs at the
+  least, closer rows).
 - The rest of the board dims. The statistics those policies move stay lit, with their links.
 - Esc, the name again, or a click outside closes it. The keys return to the area's name.
 - Arrow keys reach every area name at rest, and every policy in an open area.
+  On a rim in one row a policy's neighbours along the rim come first when they lie within 45
+  degrees of the arrow, so no disc on a crowded diagonal is out of reach (`step_from`).
 - Search and "Add policy" open the area of the policy found (`open_area_of`).
 
 ## Checks
@@ -64,24 +82,25 @@ placed again without the policies' (a statistic's name must stand; a policy's ma
 - `client/tests/board_many_check.gd` (new, in `tools/check_client.py`): the 2025 board as it
   is, then with copies of its policies added in memory to 60, 100 and 140, at 1366x768 and
   1920x1080. At rest: no discs or click margins overlap, no disc under 16 px, nothing in
-  `overlaps()`, every shown name belongs to its node (board_check's rule), only the policies
-  that matter are named, every policy found by the pointer and by the arrows. Every area
-  opened: every policy on the card with its whole name, found by pointer and keys; closed, all
-  back where it was. By hand: click and Enter open, click outside and Esc close, a search
-  opens the area. `--scenario=` checks another board, `--shots=DIR` takes pictures.
-- `board_check.gd`: a policy named at rest that does not matter now is a fault. "Labelled"
-  now counts statistics only, and "no name at rest" is no longer a fault for a policy.
+  `overlaps()`, every shown name belongs to its node (board_check's rule), every policy found
+  by the pointer and by the arrows. Every area opened: every policy on the card with its whole
+  name, found by pointer and keys; the card on the board, clear of the approval medallion and
+  of every lit statistic's disc and name; closed, all back where it was. By hand: click and
+  Enter open, click outside and Esc close, a search opens the area. `--scenario=` checks
+  another board, `--counts=` some counts only, `--shots=DIR` takes pictures.
+- `board_check.gd` now also runs on the 2017 board (`board_check 2017_conservative` in
+  `tools/check_client.py`).
+- Expectations changed in `board_check.gd`, with their reasons:
+  - a policy named at rest that `named_at_rest` says should not be is a fault; "no name at
+    rest" is no longer a fault for a policy, and "labelled" counts statistics only (names now
+    give way area by area);
+  - a figure the client does not know yet (`is_known` false) is expected as "–", not the
+    model's number. Majority for the deal is 0 in the model until Parliament votes; stage
+    S43.10 shows "–" for it on purpose. This was a fault in the check, not the client or model.
 
 ## Limits
 
-- In two rows the discs are at their least size (16 px) at every size checked, 2560x1440
-  included, because the two rows are held to one row's depth so the statistics keep their
-  room. The real 2017 board is in two rows at every size (one row would draw it under 0.62 of
-  its size), so its discs are 16 to 18 px.
 - The 2017 board with 60 or more policies (it has more statistics than 2025) still has
   statistics' names that collide at 1366x768. The proof at 140 is on the 2025 board.
-- A statistic lit by an open area can lie under the card. The card is shaped to avoid lit
-  statistics and their names, and the check counts them: none up to 100 policies; with 140,
-  8 of 120 at 1366x768 and 5 at 1920x1080 (the card for 18 policies is wide).
-- The 2017 board_check stops at a figure that is not this stage's: Majority for the deal shows
-  "–" at rest where the model has 0.
+- With many policies a card can stand over other areas' dimmed names and policies (never
+  its own area's name), since the statistics it lights leave no other room.

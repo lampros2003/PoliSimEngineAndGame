@@ -4,13 +4,15 @@ extends SceneTree
 ## memory, area by area, to 60, 100 and 140 policies in force (no area over OPEN_MOST), at 1366x768
 ## and 1920x1080. At rest: no two discs (with their gauges) overlap, nor the 4 px round each that a
 ## click takes; no disc is under DISC_LEAST; nothing overlaps (`overlaps`); every name shown at
-## rest belongs to its own node by board_check's rule and touches no other name or disc; every
-## policy is found by the pointer at its disc and by the arrows from the centre and back. Every
-## area opened by its name: each of its policies on the card with its whole name, the card on the
-## board, no two discs or names on it overlapping, each policy found by the pointer on its row
-## and by the arrows; closed, every node is where it was. A click on an area's name opens it and
-## a click outside shuts it; Enter on its name opens it with the keys on its first policy, Esc
-## shuts it with the keys back on its name; a policy found by search opens its area.
+## rest belongs to its own node by board_check's rule and touches no other name or disc; a
+## policy's name stands only where the board allows it (`named_at_rest`); every policy is found
+## by the pointer at its disc and by the arrows from the centre and back. Every area opened by
+## its name: each of its policies on the card with its whole name, no two discs or names on it
+## overlapping, each policy found by the pointer on its row and by the arrows; the card on the
+## board, clear of the approval medallion and of every statistic lit (its disc and its name);
+## closed, every node is where it was. A click on an area's name opens it and a click outside
+## shuts it; Enter on its name opens it with the keys on its first policy, Esc shuts it with the
+## keys back on its name; a policy found by search opens its area.
 ## With --shots=DIR (and a display) it photographs, at 1366x768, the board at rest and with its
 ## fullest area open, as it is and with 140 policies.
 
@@ -101,12 +103,23 @@ func _one(board, tag: String) -> String:
 		if wrong != "":
 			board.close_area()
 			return "%s open: %s" % [a["name"], wrong]
+		# Stage S50 (second pass): the card stands on the board, clear of the approval medallion
+		# and of every lit statistic, its disc and its name.
 		var card: Rect2 = board.open_card()
+		var under := []
 		for key in board.open_lit():
 			lit += 1
-			if board._rect_circle(card, board.nodes[key]["pos"], float(board.nodes[key]["r"])):
+			var n: Dictionary = board.nodes[key]
+			if board._rect_circle(card, n["pos"], float(n["r"])) or (n.get("rest", false) and card.intersects(n["label_rect"])):
 				covered += 1
+				under.append(key)
+		var centre: Dictionary = board.nodes["centre"]
+		var on_centre: bool = board._rect_circle(card, centre["pos"], float(centre["r"]))
+		var off: bool = not Rect2(Vector2.ZERO, board.size).encloses(card)
 		board.close_area()
+		if not under.is_empty() or on_centre or off:
+			return "%s open: its card %s%s%s" % [a["name"], "is over %s" % ", ".join(under) if not under.is_empty() else "",
+				" over the approval medallion" if on_centre else "", " off the board" if off else ""]
 		var moved := _moved(board, rest)
 		if moved != "":
 			return "%s closed: %s" % [a["name"], moved]

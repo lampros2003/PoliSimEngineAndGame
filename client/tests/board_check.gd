@@ -769,6 +769,8 @@ func _figures_wrong(board) -> String:
 				return "%s shows a figure, %s" % [key, shown]
 			continue
 		var model: String = main.fmt.value(main.entries[n["name"]], main.latest_value(str(n["row"])), true, false)
+		if not board.is_known(n, main.latest_value):
+			model = "–"  # stage S43.10: a figure that means nothing yet is a dash (the 2017 game's whips' count)
 		if shown != model:
 			return "%s shows %s at rest; the model has %s" % [key, shown, model]
 		var rect: Rect2 = n["label_rect"]

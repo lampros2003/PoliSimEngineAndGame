@@ -82,8 +82,10 @@ const AUTO_EACH_MOST := 30
 const SQUEEZE := 0.8
 const SQUEEZE_FROM := 2
 ## Stage S50: a rim whose policies in one row would be drawn smaller than this share of their size
-## takes them in two rows, set between each other, all of one size.
-const TWO_ROWS_BELOW := 0.62
+## takes them in two rows, set between each other (as does one whose discs in one row would come
+## too near each other at their least size: _settle_row). The 2017 game's 40 policies (0.4 to
+## 0.5 of their size) and the 2025 game's keep one row, as before.
+const TWO_ROWS_BELOW := 0.36
 ## Stage S50: the least radius of a policy's disc, in px: with the 4 px round it that a click takes
 ## (node_at), a target of 24 px (WCAG 2.5.8), as stage S24 set for a crowded rim.
 const DISC_LEAST := 8.0
@@ -949,6 +951,8 @@ func _fitted(key: String) -> bool:
 		return false
 	if _two_rows:
 		return _fitted_in_rows(key)  # stage S50
+	if _area_rows.has(str(nodes[key].get("area", ""))):
+		return false  # stage S50: an area in two rows of its own is laid out afresh
 	var before := _places_now()
 	var faults := _label_faults
 	for choice in 3:
@@ -1007,7 +1011,9 @@ func _lay_out() -> void:
 
 
 ## The layout with the first area beginning `turn` of a half turn before the top.
-func _layout_from(turn: float) -> void:
+func _layout_from(turn: float, two := false) -> void:
+	_area_scale = {}  # stage S50
+	_area_rows = {}
 	_widths.clear()
 	_shaped.clear()
 	_unit = clampf(minf(size.x / 1.55, size.y) / 800.0, 0.72, 2.2)
@@ -1072,7 +1078,29 @@ func _layout_from(turn: float) -> void:
 	var fits := outer.length() / total_share
 	_node_scale = clampf(fits, 0.66, 1.0)
 	# Stage S50: a rim too short for its policies in one row takes them in two (_rows).
-	_two_rows = fits < TWO_ROWS_BELOW
+	_two_rows = two or fits < TWO_ROWS_BELOW
+	if not _two_rows and fits < 1.0:
+		# Stage S50 (second pass): a disc is never drawn under DISC_LEAST, so on a crowded rim the
+		# smallest discs take more than their share of its length: an area of small discs asks for
+		# what they need at the least, the room coming from areas of larger discs.
+		var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * u
+		var least_pitch := 2.0 * (DISC_LEAST + gauge) + 6.0  # with 1.5 px between gauges, and the rim's curve
+		var ratio := fits
+		for attempt in 3:
+			var floor_need := []
+			for i in areas.size():
+				var p := area_gap
+				for key in areas[i]["policies"]:
+					var want: float = (2.0 * RADIUS[nodes[key]["tier"]] + 32.0) * u + (26.0 * u if nodes[key]["tier"] == 3 else 0.0)
+					p += maxf(want, least_pitch / ratio)
+				floor_need.append(maxf(p, float(name_need[i])))
+			var floored := _allocate(floor_need, i_need, start, outer, middle)
+			var floored_total := 0.0
+			for v in floored:
+				floored_total += v
+			shares = floored
+			total_share = floored_total
+			ratio = outer.length() / floored_total
 	if _two_rows:
 		var full := RADIUS[2] * u * clampf(0.75 + 0.2 * u, 0.9, 1.0)
 		var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * u
@@ -1136,6 +1164,9 @@ func _layout_from(turn: float) -> void:
 		f += share
 	if _two_rows:
 		_settle_rows(outer)  # stage S50
+	elif not _settle_row(outer):
+		_layout_from(turn, true)  # stage S50: one row will not hold them
+		return
 	# Interest groups on a ring round the centre; the centre itself. Stage S13.4: with groups
 	# the medallion is smaller, so the groups have a band of their own.
 	var group_keys := keys_of_unordered("group")  # the scenario's order (dictionaries keep it)
@@ -1368,6 +1399,69 @@ func _settle_rows(ring: Ring) -> void:
 		_place_all_rows(ring)
 
 
+## Stage S50 (second pass): a rim in one row with two discs nearer than their gauges and 1 px,
+## or the 4 px round each a click takes: the area (or the two areas) where they stand draw their
+## discs a little smaller, never under DISC_LEAST (`_area_scale`); an area that still has not the
+## room takes its policies in two rows of its own (`_area_rows`, _place_zigzag), the others
+## keeping one. False when even that does not fit (the whole rim then takes two rows).
+func _settle_row(ring: Ring) -> bool:
+	for attempt in 80:
+		if rows_short() >= 0.0:
+			return true
+		var moved := false
+		for key in _short_pair:
+			var name := str(nodes[key].get("area", ""))
+			var least: float = DISC_LEAST / (RADIUS[int(nodes[key]["tier"])] * _unit * _node_scale * clampf(0.75 + 0.2 * _unit, 0.9, 1.0))
+			var now := float(_area_scale.get(name, 1.0))
+			if not _area_rows.has(name) and now * 0.96 >= least:
+				_area_scale[name] = now * 0.96
+				moved = true
+		if not moved:
+			for key in _short_pair:
+				var name := str(nodes[key].get("area", ""))
+				if not _area_rows.has(name):
+					_area_rows[name] = true
+					moved = true
+					break
+		if not moved:
+			return false
+		for a in areas:
+			if a.has("pf0"):
+				_place_row(a["policies"], ring, a["pf0"], a["pf1"])
+	return rows_short() >= 0.0
+
+
+var _area_rows := {}  # stage S50: the areas of a rim in one row that take two rows of their own
+
+
+## Stage S50: an area's policies in two rows of their own on a rim in one row, by turns a little
+## outside and a little inside the ring, each disc as large as the step along the rim allows.
+func _place_zigzag(keys: Array, ring: Ring, f0: float, f1: float) -> void:
+	var n := keys.size()
+	if n == 0:
+		return
+	var k := clampf(0.75 + 0.2 * _unit, 0.9, 1.0)
+	var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * _unit
+	var step := (f1 - f0) * ring.length() / n
+	var most := maxf(minf(step - gauge - 1.5, step - 4.5), DISC_LEAST)
+	for i in n:
+		var node: Dictionary = nodes[keys[i]]
+		node["r"] = clampf(RADIUS[node["tier"]] * _unit * _node_scale * k, DISC_LEAST, most)
+	var reach := most + gauge
+	var half := maxf(sqrt(maxf(pow(2.0 * reach + 4.0, 2.0) - pow(0.85 * step, 2.0), 0.0)), 1.25 * reach) / 2.0
+	# The outer row reaches out to 10 px short of the areas' names' line (set RADIUS[3] and 12 px
+	# out, _layout_from), clear of their letters; the inner row takes the rest of the depth.
+	var out := minf(half, maxf(RADIUS[3] * _unit + 2.0 * _unit - reach, 0.0))
+	for i in n:
+		var node: Dictionary = nodes[keys[i]]
+		node["ring_f"] = f0 + (f1 - f0) * (float(i) + 0.5) / float(n)
+		node["rim_row"] = i % 2
+		node["pos"] = ring.offset_at(node["ring_f"], out if i % 2 == 0 else out - 2.0 * half)
+
+
+var _area_scale := {}  # stage S50: area name -> how much smaller its policies are drawn (_settle_row)
+
+
 func _place_all_rows(ring: Ring) -> void:
 	_next_row = 0
 	for a in areas:
@@ -1503,23 +1597,42 @@ func _place_rows(keys: Array, ring: Ring, f0: float, f1: float, free := false, f
 	var across := sqrt(pow(0.85 * pitch, 2.0) + pow(_row_out - _row_in, 2.0))
 	if free and not one and n > 0 and across >= 2.0 * reach + 1.5 and 1.7 * pitch >= maxf(2.0 * reach + 1.5, 2.0 * _two_r + 8.5):
 		slots = n + 1
+	# Stage S50 (second pass): an area in one row takes the largest discs its room allows (never
+	# over a middle-sized policy's), standing as far out as the two rows' outer row reaches.
+	var most := _two_r
+	if one and n > 0:
+		var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * _unit
+		most = maxf(((f1 - f0) * ring.length() / n - 8.0) / 2.0 - gauge - 0.5, _two_r)
 	var first := 1 - _next_row if flip else _next_row
 	for k in n:
 		var node: Dictionary = nodes[keys[k]]
 		node["ring_f"] = f0 + (f1 - f0) * (float(k) + 0.5) / float(slots)
 		node["rim_row"] = 0 if one else (k + first) % 2
 		_next_row = 1 - int(node["rim_row"])
-		node["pos"] = ring.offset_at(node["ring_f"], _row_out if node["rim_row"] == 0 else _row_in)
-		node["r"] = _two_r
+		# In one row each disc its own size, as on a rim in one row, as far as the room allows.
+		var r := clampf(RADIUS[node["tier"]] * _unit * clampf(0.75 + 0.2 * _unit, 0.9, 1.0), _two_r, most) if one else _two_r
+		node["pos"] = ring.offset_at(node["ring_f"], _row_out + _two_r - r if node["rim_row"] == 0 else _row_in)
+		node["r"] = r
 
 
 func _place_row(keys: Array, ring: Ring, f0: float, f1: float) -> void:
 	var n := keys.size()
+	if n > 0 and nodes[keys[0]]["kind"] == "policy" and _area_rows.has(str(nodes[keys[0]].get("area", ""))):
+		_place_zigzag(keys, ring, f0, f1)  # stage S50
+		return
 	for k in n:
 		var node: Dictionary = nodes[keys[k]]
 		node["ring_f"] = f0 + (f1 - f0) * (float(k) + 0.5) / float(n)
 		node["pos"] = ring.at(node["ring_f"])
 		node["r"] = RADIUS[node["tier"]] * _unit * _node_scale * clampf(0.75 + 0.2 * _unit, 0.9, 1.0)  # stage S14.1: a little smaller on a small screen
+		if node["kind"] == "policy":
+			# Stage S50: never under DISC_LEAST; a disc held at it stands that much further in, its
+			# outer edge where it was, clear of the areas' names.
+			var natural: float = node["r"] * float(_area_scale.get(str(node.get("area", "")), 1.0))
+			node["r"] = maxf(natural, DISC_LEAST)
+			if natural < DISC_LEAST:
+				node["pos"] = ring.offset_at(node["ring_f"], natural - DISC_LEAST)
+			node["rim_row"] = 0
 
 
 ## Stage S14.4: the groups as one circle round the centre medallion, as large as the
@@ -1797,6 +1910,155 @@ func _order_nodes() -> void:
 	_speak()
 
 
+## Stage S50 (second pass): the names placed, area by area as far as crowding forces. In an area
+## in one row every policy's name stands at rest; an area where one of its policies' names cannot
+## stand clear (`_name_faults`: board_check's rule, a name read as its own node's), or makes a
+## statistic's name fail, falls quiet: its policies keep their discs and drop their names (those
+## that matter now keep theirs), and the names are placed again. An area in two rows names only
+## the policies that matter now.
+func _place_labels(keep := false) -> void:
+	_quiet = {}
+	var work := 0
+	for attempt in 8:
+		_place_labels_once(keep and attempt == 0)
+		work += _label_work
+		var more := false
+		var faults := _name_faults()
+		# An area where two of the names to stand found no clear place falls quiet too (one name
+		# left out is only that name's).
+		var missing := {}
+		for key in keys_of_unordered("policy"):
+			if named_at_rest(key) and not nodes[key].get("rest", false) and not _quiet.has(area_of(key)):
+				missing[area_of(key)] = int(missing.get(area_of(key), 0)) + 1
+				if int(missing[area_of(key)]) >= 2:
+					faults[key] = [key]
+		for key in faults:
+			for culprit in faults[key]:
+				var name := area_of(culprit)
+				if name != "" and not _quiet.has(name):
+					_quiet[name] = true
+					more = true
+		# A statistic's name still at fault with no policy to blame: the policies' names all give
+		# way, once.
+		if not more and faults.keys().any(func(k): return nodes[k]["kind"] == "indicator"):
+			for a in areas:
+				if not _quiet.has(str(a["name"])):
+					_quiet[str(a["name"])] = true
+					more = true
+		# Too many names on leaders to read at a glance (board_check: one in five at most): the
+		# area with most policies' names on leaders falls quiet.
+		if not more:
+			var led := 0
+			var total := 0
+			var by_area := {}
+			for key in order:
+				if nodes[key]["kind"] in ["policy", "indicator"]:
+					total += 1
+					if (nodes[key].get("leader", PackedVector2Array()) as PackedVector2Array).size() == 2:
+						led += 1
+						if nodes[key]["kind"] == "policy" and not _quiet.has(area_of(key)):
+							by_area[area_of(key)] = int(by_area.get(area_of(key), 0)) + 1
+			if led * 5 > total and not by_area.is_empty():
+				var most: String = by_area.keys()[0]
+				for name in by_area:
+					if int(by_area[name]) > int(by_area[most]):
+						most = name
+				_quiet[most] = true
+				more = true
+		if not more:
+			break
+	_label_work = work
+
+
+var _quiet := {}  # stage S50: the areas whose policies' names do not stand at rest (_place_labels)
+
+
+## Stage S50: the names shown at rest that do not read as their own node's, by board_check's rule
+## (`label_faults` there: clear of its own node and near it, or on a short leader; every other
+## node plainly further; clear of the other names): key -> the policies to blame, each a policy
+## whose name is at fault or whose name or disc stands in a statistic's way.
+func _name_faults() -> Dictionary:
+	var out := {}
+	var u := _unit
+	var near := maxf(6.0, 8.0 * u)
+	var lead := maxf(4.0, 4.0 * u)
+	var keys: Array = Array(order).filter(func(k): return nodes[k]["kind"] in ["policy", "indicator"])
+	var shown: Array = []
+	for key in order:
+		var n: Dictionary = nodes[key]
+		if n["kind"] != "centre" and n.get("rest", false) and (n["label_rect"] as Rect2).size != Vector2.ZERO:
+			shown.append(key)
+	var blame := func(key: String, other: String) -> void:
+		if not out.has(key):
+			out[key] = []
+		for k in [key, other]:
+			if k != "" and nodes.has(k) and nodes[k]["kind"] == "policy" and not (out[key] as Array).has(k):
+				out[key].append(k)
+	for key in keys:
+		if not shown.has(key):
+			continue
+		var n: Dictionary = nodes[key]
+		var rect: Rect2 = n["label_rect"]
+		var own := _gap_to(rect, n["pos"], node_reach(n))
+		var own_side := _side_gap_to(rect, n["pos"], node_reach(n))
+		var leader: PackedVector2Array = n.get("leader", PackedVector2Array())
+		var led := leader.size() == 2
+		if own < 1.0 or (led and leader[0].distance_to(leader[1]) > 48.0 * u) or (not led and own > near):
+			blame.call(key, "")
+		for other in keys:
+			if other == key:
+				continue
+			var m: Dictionary = nodes[other]
+			var reach := node_reach(m)
+			var g := _gap_to(rect, m["pos"], reach)
+			if g < 3.0 or (led and (g < near or _side_gap_to(rect, m["pos"], reach) < near + lead)) \
+					or (not led and g < own + lead) or (not led and _side_gap_to(rect, m["pos"], reach) < own_side + 2.0 * lead) \
+					or (led and Geometry2D.get_closest_point_to_segment(m["pos"], leader[0], leader[1]).distance_to(m["pos"]) < reach + 2.0):
+				blame.call(key, other)
+		if led:
+			for other in shown:
+				if other != key and _segment_through(leader[0], leader[1], (nodes[other]["label_rect"] as Rect2).grow(1.0)):
+					blame.call(key, other)
+	for i in shown.size():
+		var a: Rect2 = nodes[shown[i]]["label_rect"]
+		var a_px: float = node_label_size(nodes[shown[i]])
+		for j in range(i + 1, shown.size()):
+			var b: Rect2 = nodes[shown[j]]["label_rect"]
+			var px: float = maxf(a_px, node_label_size(nodes[shown[j]]))
+			var across := maxf(a.position.x - b.end.x, b.position.x - a.end.x)
+			var down := maxf(a.position.y - b.end.y, b.position.y - a.end.y)
+			var wrong := (across < 0.0 and down < 0.0) or (down < 0.0 and across < maxf(8.0, px * 2.0 / 3.0)) \
+					or (across < 0.0 and (down < 2.0 or (-across > 0.5 * minf(a.size.x, b.size.x) and down < maxf(6.0, px * 0.5)))) \
+					or (across >= 0.0 and down >= 0.0 and maxf(across, down) < 2.0)
+			if wrong:
+				blame.call(shown[i], shown[j])
+				blame.call(shown[j], shown[i])
+	return out
+
+
+static func _gap_to(rect: Rect2, c: Vector2, r: float) -> float:
+	var q := Vector2(clampf(c.x, rect.position.x, rect.end.x), clampf(c.y, rect.position.y, rect.end.y))
+	return q.distance_to(c) - r
+
+
+static func _side_gap_to(rect: Rect2, c: Vector2, r: float) -> float:
+	var m := rect.get_center()
+	var least := INF
+	for at in [Vector2(m.x, rect.position.y), Vector2(m.x, rect.end.y), Vector2(rect.position.x, m.y), Vector2(rect.end.x, m.y)]:
+		least = minf(least, (at as Vector2).distance_to(c))
+	return least - r
+
+
+static func _segment_through(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for k in 4:
+		if Geometry2D.segment_intersects_segment(a, b, corners[k], corners[(k + 1) % 4]) != null:
+			return true
+	return false
+
+
 ## Stage S19: a name for every policy and statistic, each set where it belongs visibly to its
 ## own node. One rule for all of them (class Names, below): a name is tried all round its node,
 ## on one line and on two, against the node and a little off it; every place is scored and the
@@ -1810,9 +2072,10 @@ func _order_nodes() -> void:
 ## is dropped: one left in a place that was ruled out counts in `_label_faults`. Done when the
 ## board is laid out, never by the frame. Stage S14.4: then the groups, each just outside its
 ## arc: all of them when every one fits, else none (each shows its own when pointed at).
-func _place_labels(keep := false) -> void:
+func _place_labels_once(keep := false) -> void:
 	var faults_before := _label_faults
 	_label_faults = 0
+	var hard: Array = []  # stage S50: the statistics whose names found no clear place
 	if size.x < 10.0 or size.y < 10.0:
 		return
 	var font := Palette.display(500)
@@ -1923,6 +2186,7 @@ func _place_labels(keep := false) -> void:
 		rects.append(rect)
 		if names.cost[i] >= Names.HARD:
 			_label_faults += 1
+			hard.append(keys[i])
 	_label_work = names.tried
 	for key in keys:
 		if not nodes[key].get("rest", false):
@@ -1931,26 +2195,61 @@ func _place_labels(keep := false) -> void:
 	# Stage S50: and where any name is left without a clear place (on a full board a name held
 	# can keep another from the place it needs).
 	if keep and (_label_faults > faults_before or _label_faults > 0):
-		_place_labels(false)  # held names left one without a clear place: all are placed afresh
+		_place_labels_once(false)  # held names left one without a clear place: all are placed afresh
 		return
 	# Stage S50: a statistic's name must stand; a policy's at rest may give way. Where a statistic
 	# is left without a clear place and policies' names stand, all are placed again without them.
+	# Stage S50 (second pass): first only the areas of the policies named near it fall quiet.
 	if _label_faults > 0 and not _named.is_empty() and not _names_dropped:
+		var hushed := false
+		for key in hard:
+			for other in _named:
+				var name := area_of(other)
+				if not _quiet.has(name) and (nodes[other]["pos"] as Vector2).distance_to(nodes[key]["pos"]) < 160.0 * _unit:
+					_quiet[name] = true
+					hushed = true
+		if hushed:
+			_place_labels_once(false)
+			return
 		_names_dropped = true
-		_place_labels(false)
+		_place_labels_once(false)
 		_names_dropped = false
 		return
 	_place_group_labels(rects, font)
 
 
-## Stage S50: whether a policy's name stands at rest: only where it matters now. A National
-## Taboo's policy, a pledge's, one moved from where the game began or brought in since, one with
-## a bill waiting, one a situation has flagged. The rest show their names when pointed at, when
-## the keys are on them, and in their area opened. While the layout places the nodes (`_plain`)
-## no policy is named, so where they stand never depends on the month it was laid out.
+## Stage S50: whether a policy's name stands at rest. In an area in one row, every policy's,
+## where the area has room for them (not `_quiet`); and wherever it matters now (`matters_now`). The
+## rest show their names when pointed at, when the keys are on them, and in their area opened.
 func named_at_rest(key: String) -> bool:
 	var n: Dictionary = nodes.get(key, {})
-	if n.is_empty() or n["kind"] != "policy" or _plain:
+	if n.is_empty() or n["kind"] != "policy":
+		return false
+	var area := area_of(key)
+	if not _quiet.has(area) and _in_one_row(area):
+		return true
+	return not _plain and matters_now(key)
+
+
+## Stage S50: whether an area's policies stand in one row (on a rim in two rows, an area with
+## the room keeps one).
+func _in_one_row(name: String) -> bool:
+	var a := area_named(name)
+	if a.is_empty():
+		return false
+	for key in a["policies"]:
+		if nodes.has(key) and int(nodes[key].get("rim_row", 0)) != 0:
+			return false
+	return true
+
+
+## Stage S50: whether a policy matters now: a National Taboo's policy, a pledge's, one moved from
+## where the game began or brought in since, one with a bill waiting, one a situation has flagged.
+## While the layout places the nodes (`_plain`) none does, so where they stand never depends on
+## the month it was laid out.
+func matters_now(key: String) -> bool:
+	var n: Dictionary = nodes.get(key, {})
+	if n.is_empty() or n["kind"] != "policy":
 		return false
 	return taboo.has(key) or pledged.has(key) or node_flags.has(key) or n.get("ghost", false) \
 		or int(n.get("waiting", 0)) > 0 or not (n.get("away", {}) as Dictionary).is_empty() \
@@ -3052,34 +3351,46 @@ func _reopen(name: String) -> void:
 
 
 ## The card of an open area: its box, where its heading stands, its discs' radius, and for each
-## policy [where its disc stands, its name's box, its name's lines, the row it takes]. Columns of
-## the same width, filled downwards; of the numbers of columns that fit the board, the one that
-## covers fewest of the statistics its policies move, then fewest statistics, then the smallest.
+## policy [where its disc stands, its name's box, its name's lines, the row it takes]. Columns
+## filled downwards, each as wide as its names; 1 to 8 columns, placed as below. Stage S50
+## (second pass): where no place is clear of the lit statistics, the card is laid out again
+## tighter (its discs at the least, closer rows) and the better of the two kept.
 func _card_plan(keys: Array) -> Dictionary:
+	var plan := _card_try(keys, false)
+	if float(plan["score"]) < 1e4:
+		return plan
+	var tight := _card_try(keys, true)
+	return tight if float(tight["score"]) < float(plan["score"]) else plan
+
+
+func _card_try(keys: Array, tight: bool) -> Dictionary:
 	var u := _unit
 	var k := clampf(0.75 + 0.2 * u, 0.9, 1.0)
 	var r := clampf(RADIUS[2] * u * k * 0.8, DISC_LEAST + 2.0, RADIUS[2] * u * k)
+	if tight:
+		r = DISC_LEAST + 2.0
 	var reach := r + (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * u
 	var size_px := maxi(12, int(roundf(label_size() * 0.86)))
 	var font := Palette.display(500)
 	var line_h := size_px + 2.0
-	var most := 150.0 * maxf(u, 1.0)
+	var most := 200.0 * maxf(u, 1.0)
 	var lines_of := {}
-	var text_w := 0.0
+	var width_of := {}  # stage S50 (second pass): each name's width, so each column is as wide as its own
 	for key in keys:
 		var text := str(nodes[key]["label"])
 		var lines := PackedStringArray([text])
 		if _text_w(font, text, size_px) > most:
 			lines = wrap_label(text, font, size_px, 0.0)
 		lines_of[key] = lines
+		var lw := 0.0
 		for line in lines:
-			text_w = maxf(text_w, _text_w(font, line, size_px))
+			lw = maxf(lw, _text_w(font, line, size_px))
+		width_of[key] = lw
 	var two := lines_of.values().any(func(l): return (l as PackedStringArray).size() > 1)
-	var row_h := maxf(2.0 * reach + 8.0 * u, (2.0 if two else 1.0) * line_h + 8.0 * u)
+	var row_h := maxf(2.0 * reach + (4.0 if tight else 8.0) * u, (2.0 if two else 1.0) * line_h + (4.0 if tight else 8.0) * u)
 	var gap := 8.0 * u
-	var col_w := 2.0 * reach + gap + text_w
-	var col_gap := 24.0 * u
-	var pad := 16.0 * u
+	var col_gap := (12.0 if tight else 16.0) * u
+	var pad := (12.0 if tight else 16.0) * u
 	var head_px := maxi(12, int(roundf(13.0 * u)))
 	var head_h := head_px + 12.0 * u
 	var lit: Array = []
@@ -3088,47 +3399,121 @@ func _card_plan(keys: Array) -> Dictionary:
 			if nodes.has(other) and nodes[other]["kind"] == "indicator" and not lit.has(other):
 				lit.append(other)
 	var room := Rect2(Vector2.ZERO, size).grow(-8.0)
+	# Stage S50 (second pass): the card stands beside its own area, on the board, clear of the
+	# approval medallion, of every lit statistic and its name, and of the areas' names; among the
+	# places that are, the nearest its area. Each shape (1 to 6 columns) is tried at points over
+	# the board every 16 px.
+	var keep_out: Array = []  # [rect, cost]
+	if nodes.has("centre"):
+		var cr := float(nodes["centre"]["r"]) + 4.0 * u
+		keep_out.append([Rect2(_c - Vector2(cr, cr), Vector2(cr, cr) * 2.0), 1e5])
+	for g in _rim:
+		# Stage S50 (second pass): the open area's own name must show (it closes the area); another
+		# area's, dimmed while one is open, the card covers only where nothing else will do.
+		keep_out.append([_glyph_box(g).grow(2.0), 1e5 if str(g[0]) == open_area else 300.0])
+	var dim: Array = []
+	for key in nodes:
+		var n: Dictionary = nodes[key]
+		if n["kind"] != "indicator":
+			continue
+		var nr := float(n["r"]) + 4.0
+		var disc := Rect2(n["pos"] - Vector2(nr, nr), Vector2(nr, nr) * 2.0)
+		if lit.has(key):
+			keep_out.append([disc, 1e4])
+			if n.get("rest", false) and (n["label_rect"] as Rect2).size != Vector2.ZERO:
+				keep_out.append([(n["label_rect"] as Rect2).grow(4.0), 1e4])
+		else:
+			dim.append(disc)
+	var home := _c
+	var own := area_named(open_area)
+	if not own.is_empty() and own.has("name_at"):
+		home = _c + ((own["name_at"] as Vector2) - _c) * 0.75
 	var best := {}
 	var best_score := INF
-	for cols in range(1, mini(keys.size(), 6) + 1):
+	for cols in range(1, mini(keys.size(), 8) + 1):
 		var rows := int(ceil(float(keys.size()) / cols))
-		var w := 2.0 * pad + cols * col_w + (cols - 1) * col_gap
+		var widths := _card_columns(keys, rows, width_of, reach, gap)
+		var w := 2.0 * pad + _sum(widths) + (widths.size() - 1) * col_gap
 		var h := 2.0 * pad + head_h + rows * row_h
-		var card := Rect2(_c - Vector2(w, h) / 2.0, Vector2(w, h))
-		card.position = card.position.clamp(room.position, (room.end - card.size).max(room.position))
-		var score := 0.0
-		if not room.encloses(card):
-			score += 1e6
-		for key in nodes:
-			var n: Dictionary = nodes[key]
-			if n["kind"] == "indicator" and _rect_circle(card.grow(4.0), n["pos"], float(n["r"])):
-				score += 1000.0 if lit.has(key) else 10.0
-			elif lit.has(key) and card.grow(4.0).intersects(n.get("label_rect", Rect2())):
-				score += 500.0  # a lit statistic's name under the card
-		for g in _rim:
-			if _glyph_box(g).intersects(card):
-				score += 1e5
-		score += card.get_area() / 1e6
-		if score < best_score:
-			best_score = score
-			var items := {}
-			for i in keys.size():
-				var col := i / rows
-				var row := i % rows
-				var at := card.position + Vector2(pad + reach + col * (col_w + col_gap), pad + head_h + row * row_h + row_h / 2.0)
-				var lines: PackedStringArray = lines_of[keys[i]]
-				var lw := 0.0
-				for line in lines:
-					lw = maxf(lw, _text_w(font, line, size_px))
-				var name := Rect2(at.x + reach + gap, at.y - lines.size() * line_h / 2.0, lw, lines.size() * line_h)
-				var whole := Rect2(at.x - reach - 4.0 * u, at.y - row_h / 2.0, col_w + 8.0 * u, row_h)
-				items[keys[i]] = [at, name, lines, whole]
-			best = {"card": card, "head": card.position + Vector2(pad, pad + head_px * 0.85), "r": r, "items": items, "head_px": head_px}
-	_open_head_px = int(best.get("head_px", 12))
-	return best
+		if w > room.size.x or h > room.size.y:
+			continue
+		# The places nearest the area first: once one costs less than the next is from home, the
+		# rest cannot do better.
+		var spots: Array = []
+		var y := room.position.y
+		while y + h <= room.end.y:
+			var x := room.position.x
+			while x + w <= room.end.x:
+				spots.append([(Vector2(x, y) + Vector2(w, h) / 2.0).distance_to(home) + w * h / 4000.0, x, y])
+				x += 16.0
+			y += 16.0
+		spots.sort_custom(func(p, q): return p[0] < q[0])
+		for spot in spots:
+			var score: float = spot[0]
+			if score >= best_score:
+				break
+			var card := Rect2(spot[1], spot[2], w, h)
+			for item in keep_out:
+				if (item[0] as Rect2).intersects(card):
+					score += item[1]
+					if score >= best_score:
+						break
+			if score >= best_score:
+				continue
+			for d in dim:
+				if (d as Rect2).intersects(card):
+					score += 6.0
+			if score < best_score:
+				best_score = score
+				best = {"card": card, "rows": rows, "widths": widths, "score": score}
+	if best.is_empty():
+		var widths := _card_columns(keys, keys.size(), width_of, reach, gap)
+		var w := 2.0 * pad + float(widths[0])
+		var rows := keys.size()
+		best = {"card": Rect2(_c - Vector2(w, 2.0 * pad + head_h + rows * row_h) / 2.0, Vector2(w, 2.0 * pad + head_h + rows * row_h)), "rows": rows, "widths": widths, "score": INF}
+	var card: Rect2 = best["card"]
+	var rows: int = best["rows"]
+	var col_ws: Array = best["widths"]
+	var items := {}
+	for i in keys.size():
+		var col := i / rows
+		var row := i % rows
+		var left := 0.0
+		for c in col:
+			left += float(col_ws[c]) + col_gap
+		var col_w := float(col_ws[col])
+		var at := card.position + Vector2(pad + reach + left, pad + head_h + row * row_h + row_h / 2.0)
+		var lines: PackedStringArray = lines_of[keys[i]]
+		var lw := 0.0
+		for line in lines:
+			lw = maxf(lw, _text_w(font, line, size_px))
+		var name := Rect2(at.x + reach + gap, at.y - lines.size() * line_h / 2.0, lw, lines.size() * line_h)
+		var whole := Rect2(at.x - reach - 4.0 * u, at.y - row_h / 2.0, col_w + 8.0 * u, row_h)
+		items[keys[i]] = [at, name, lines, whole]
+	_open_head_px = head_px
+	return {"card": card, "head": card.position + Vector2(pad, pad + head_px * 0.85), "r": r, "items": items, "head_px": head_px, "score": best["score"]}
 
 
 var _open_head_px := 12
+
+
+## Stage S50 (second pass): the widths of a card's columns of `rows` policies each, each as wide
+## as its own disc, gap and longest name.
+func _card_columns(keys: Array, rows: int, width_of: Dictionary, reach: float, gap: float) -> Array:
+	var widths: Array = []
+	for i in keys.size():
+		var col := i / rows
+		if col >= widths.size():
+			widths.append(0.0)
+		widths[col] = maxf(widths[col], 2.0 * reach + gap + float(width_of[keys[i]]))
+	return widths
+
+
+func _sum(values: Array) -> float:
+	var total := 0.0
+	for v in values:
+		total += float(v)
+	return total
 
 
 ## The area whose name on the rim is under a point, or "".
@@ -3419,6 +3804,20 @@ func step_from(from: String, dir: Vector2) -> String:
 	if not targets.has(from):
 		return ""
 	var at: Vector2 = targets[from]
+	# Stage S50 (second pass): on a crowded rim in one row, where the rim runs at 45 degrees a
+	# policy could be the nearest in no direction; a policy's neighbours along the rim come
+	# first, when they lie within 45 degrees of the arrow.
+	if not _two_rows and open_area == "" and nodes.has(from) and nodes[from]["kind"] == "policy":
+		var best := ""
+		var best_score := INF
+		for key in _rim_neighbours(from):
+			var v: Vector2 = (targets.get(key, at) as Vector2) - at
+			var along := v.dot(dir)
+			if along >= 1.0 and absf(v.cross(dir)) <= along and along + 2.0 * absf(v.cross(dir)) < best_score:
+				best = key
+				best_score = along + 2.0 * absf(v.cross(dir))
+		if best != "":
+			return best
 	for cone in [true, false]:
 		var best := ""
 		var best_score := INF
@@ -3437,6 +3836,16 @@ func step_from(from: String, dir: Vector2) -> String:
 		if best != "":
 			return best
 	return ""
+
+
+## Stage S50: the policies either side of a policy along the rim.
+func _rim_neighbours(key: String) -> Array:
+	var rim: Array = keys_of_unordered("policy").filter(func(k): return nodes[k].has("ring_f"))
+	rim.sort_custom(func(a, b): return float(nodes[a]["ring_f"]) < float(nodes[b]["ring_f"]))
+	var i := rim.find(key)
+	if i < 0 or rim.size() < 2:
+		return []
+	return [rim[(i + rim.size() - 1) % rim.size()], rim[(i + 1) % rim.size()]]
 
 
 ## Stage S50: what the arrows step between, and where each stands: every node and every area's
@@ -4333,7 +4742,7 @@ func _restore(before: Dictionary) -> void:
 
 ## Stage S20: a policy's radius on the outer ring (as _place_row sets it).
 func _policy_r(node: Dictionary) -> float:
-	return RADIUS[node["tier"]] * _unit * _node_scale * clampf(0.75 + 0.2 * _unit, 0.9, 1.0)
+	return maxf(RADIUS[node["tier"]] * _unit * _node_scale * clampf(0.75 + 0.2 * _unit, 0.9, 1.0) * float(_area_scale.get(str(node.get("area", "")), 1.0)), DISC_LEAST)  # stage S50: never under DISC_LEAST
 
 
 ## Stage S20: places a policy that has come onto the board on the outer ring, in its place in
@@ -4817,15 +5226,17 @@ func _draw_base() -> void:
 		else:
 			_base.draw_line(item[0], item[1], ink, 1.5)
 	var font := Palette.display_turned(600, 2)
-	# Stage S50: an area's name opens it: it is drawn as a link (blue; darker under the pointer), and
-	# the open area's stands in the chosen tint with its ink edge; the others fade while one is open.
+	# Stage S50: an area's name opens it. It stays in ink, with a small chevron after it; under the
+	# pointer its band takes the hover tint (and the pointer the hand), and the open area's stands
+	# in the chosen tint with its ink edge; the others fade while one is open.
 	var colours := []
 	colours.resize(_rim.size())
-	colours.fill(Palette.BLUE)  # a link: it opens the area
+	colours.fill(Palette.INK)
+	var chevrons := []  # [glyph, colour] of each area's last letter
 	for a in areas:
 		var band: PackedVector2Array = a.get("band", PackedVector2Array())
 		var name := str(a["name"])
-		var colour := Palette.LINK_HOVER if name == area_hover or name == open_area else Palette.BLUE
+		var colour := Palette.INK
 		if open_area != "" and name != open_area:
 			colour = Color(colour, 0.35)
 		if band.size() > 2 and name == open_area:
@@ -4835,12 +5246,21 @@ func _draw_base() -> void:
 			_base.draw_polyline(edge, Palette.INK, 1.0, true)
 		elif band.size() > 2 and name == area_hover:
 			_base.draw_colored_polygon(band, Palette.HOVER)
-		for i in range(int(a.get("rim_from", 0)), mini(int(a.get("rim_to", 0)), _rim.size())):
+		var last := mini(int(a.get("rim_to", 0)), _rim.size()) - 1
+		for i in range(int(a.get("rim_from", 0)), last + 1):
 			colours[i] = colour
+		if last >= int(a.get("rim_from", 0)):
+			chevrons.append([_rim[last], Color(colour, colour.a * 0.7)])
 	for i in _rim.size():
 		var g: Array = _rim[i]
 		_base.draw_set_transform(g[1], g[2], Vector2.ONE)
 		_base.draw_string(font, Vector2(-g[3] / 2.0, g[4] * 0.36), g[0], HORIZONTAL_ALIGNMENT_LEFT, -1, g[4], colours[i])
+	for c in chevrons:
+		var g: Array = c[0]
+		var s := float(g[4]) * 0.34
+		var x := float(g[3]) / 2.0 + 3.0 * _unit + s * 0.5
+		_base.draw_set_transform(g[1], g[2], Vector2.ONE)
+		_base.draw_polyline(PackedVector2Array([Vector2(x - s * 0.3, -s * 0.6), Vector2(x + s * 0.3, 0.0), Vector2(x - s * 0.3, s * 0.6)]), c[1], maxf(1.5, 1.5 * _unit), true)
 	for g in _families:
 		_base.draw_set_transform(g[1], g[2], Vector2.ONE)
 		_base.draw_string(font, Vector2(-g[3] / 2.0, g[4] * 0.36), g[0], HORIZONTAL_ALIGNMENT_LEFT, -1, g[4], Palette.MUTED)
