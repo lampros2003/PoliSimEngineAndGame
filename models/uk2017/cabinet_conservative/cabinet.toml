@@ -1228,16 +1228,25 @@ capital_factor = "cabinet_factor_chancellor"
 [patch.lever.vat_rate]
 capital_factor = "cabinet_factor_chancellor"
 
+[patch.lever.vat_home_energy]
+capital_factor = "cabinet_factor_chancellor"
+
 [patch.lever.corporation_tax_rate]
 capital_factor = "cabinet_factor_chancellor"
 
 [patch.lever.council_tax_bill]
 capital_factor = "cabinet_factor_chancellor"
 
+[patch.lever.inheritance_tax_rate]
+capital_factor = "cabinet_factor_chancellor"
+
 [patch.lever.net_wealth_tax]
 capital_factor = "cabinet_factor_chancellor"
 
 [patch.lever.spending_defence]
+capital_factor = "cabinet_factor_foreign_secretary"
+
+[patch.lever.aid_share_gni]
 capital_factor = "cabinet_factor_foreign_secretary"
 
 [patch.lever.transfers_abroad_bill]
@@ -1330,6 +1339,9 @@ capital_factor = "cabinet_factor_work_secretary"
 [patch.lever.hicbc_width]
 capital_factor = "cabinet_factor_work_secretary"
 
+[patch.lever.state_pension_uprating]
+capital_factor = "cabinet_factor_work_secretary"
+
 [patch.lever.benefits_bill]
 capital_factor = "cabinet_factor_work_secretary"
 
@@ -1355,6 +1367,12 @@ capital_factor = "cabinet_factor_environment_secretary"
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.bus_fare_cap]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.air_passenger_duty]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.vehicle_excise_duty]
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.rail_ownership]

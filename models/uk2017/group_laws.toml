@@ -312,7 +312,15 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "belief_effect * ((-0.7 * (transfers_abroad_bill - stance_base_transfers_abroad_bill) / stance_step_transfers_abroad_bill * group_stance_weight_nation) * 1.0 / (1.0 + abs(stance_nation)))"
+expr = "belief_effect * ((-0.7 * (transfers_abroad_bill - stance_base_transfers_abroad_bill) / stance_step_transfers_abroad_bill * group_stance_weight_nation + -0.7 * (aid_share_gni - stance_base_aid_share_gni) / stance_step_aid_share_gni * group_stance_weight_nation) * 1.0 / (1.0 + abs(stance_nation)))"
+
+[var.group_law_air_passenger_duty]
+doc = "What the law air_passenger_duty does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "(0.0 - ((0.02 * group_with_motorists + 0.01 * group_with_countryside) * (vehicle_excise_duty - vehicle_excise_duty_2017) / ved_step)) + (0.0 - ((0.01 * group_with_high_income + 0.005 * group_with_young) * (air_passenger_duty - 1.0))) + belief_effect * ((0.3 * (vehicle_excise_duty - stance_base_vehicle_excise_duty) / stance_step_vehicle_excise_duty * group_stance_weight_green + 0.5 * (air_passenger_duty - stance_base_air_passenger_duty) / stance_step_air_passenger_duty * group_stance_weight_green) * 1.0 / (1.0 + abs(stance_green)))"
 
 [var.group_law_alcohol_duty]
 doc = "What the law alcohol_duty does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -474,6 +482,14 @@ phase = "politics"
 dims = ["group"]
 expr = "belief_effect * ((1.0 * (basic_rate - stance_base_basic_rate) / stance_step_basic_rate * group_stance_weight_state + 0.5 * (higher_rate - stance_base_higher_rate) / stance_step_higher_rate * group_stance_weight_state + 0.5 * (additional_rate - stance_base_additional_rate) / stance_step_additional_rate * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
+[var.group_law_inheritance_tax]
+doc = "What the law inheritance_tax does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "(0.0 - ((0.02 * group_with_home_owners + 0.01 * group_with_pensioner) * (inheritance_tax_rate - inheritance_tax_rate_2017) / 0.1)) + belief_effect * ((0.7 * (inheritance_tax_rate - stance_base_inheritance_tax_rate) / stance_step_inheritance_tax_rate * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+
 [var.group_law_insulation_programme]
 doc = "What the law insulation_programme does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
 type = "real"
@@ -488,7 +504,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "belief_effect * ((0.7 * (ni_main_rate - stance_base_ni_main_rate) / stance_step_ni_main_rate * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.0 - (0.03 * group_with_self_employed * (class4_main_rate - class4_rate_2017) / 0.01)) + belief_effect * ((0.7 * (ni_main_rate - stance_base_ni_main_rate) / stance_step_ni_main_rate * group_stance_weight_state + 0.7 * (ni_employer_rate - stance_base_ni_employer_rate) / stance_step_ni_employer_rate * group_stance_weight_state + 0.3 * (class4_main_rate - stance_base_class4_main_rate) / stance_step_class4_main_rate * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_nhs]
 doc = "What the law nhs does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -512,7 +528,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "belief_effect * ((1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.0 - (group_with_pensioner * select(state_pension_uprating == 2, 0.03, select(state_pension_uprating == 1, 0.05, select(state_pension_uprating == 0, 0.08, 0.0))))) + belief_effect * ((1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill * group_stance_weight_state + 0.3 * (state_pension_uprating - stance_base_state_pension_uprating) / stance_step_state_pension_uprating * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_petrol_ban_year]
 doc = "What the law petrol_ban_year does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -688,7 +704,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "belief_effect * ((0.7 * (uc_single - stance_base_uc_single) / stance_step_uc_single * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.0 - (0.02 * group_with_low_income * (uc_taper - uc_taper_2017) / 0.05)) + belief_effect * ((0.7 * (uc_single - stance_base_uc_single) / stance_step_uc_single * group_stance_weight_state + -0.5 * (uc_taper - stance_base_uc_taper) / stance_step_uc_taper * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_vat]
 doc = "What the law vat does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -696,7 +712,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "belief_effect * ((0.5 * (vat_rate - stance_base_vat_rate) / stance_step_vat_rate * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.0 - (0.03 * (group_with_pensioner + group_with_low_income) * (vat_home_energy - vat_home_energy_2017) / 0.05)) + belief_effect * ((0.5 * (vat_rate - stance_base_vat_rate) / stance_step_vat_rate * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_visa_threshold]
 doc = "What the law visa_threshold does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -728,7 +744,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "group_driver_standing + group_driver_stances - group_law_aid - group_law_alcohol_duty - group_law_bus_fare_cap - group_law_cannabis_law - group_law_carbon_price - group_law_child_benefit - group_law_congestion_charge - group_law_corporation_tax - group_law_culture - group_law_defence - group_law_drinking_age - group_law_energy_bill_help - group_law_ev_grant - group_law_farm_support - group_law_free_childcare - group_law_free_school_meals - group_law_fuel_duty - group_law_government - group_law_housing - group_law_identity_cards - group_law_income_tax - group_law_insulation_programme - group_law_national_insurance - group_law_nhs - group_law_onshore_wind - group_law_pensions - group_law_petrol_ban_year - group_law_planning_rules - group_law_policing - group_law_prescription_charge - group_law_public_investment - group_law_public_pay_policy - group_law_rail_ownership - group_law_rd_grants - group_law_rent_controls - group_law_schools - group_law_sentencing - group_law_social_care - group_law_social_housing - group_law_strike_limits - group_law_subsidies - group_law_sugar_levy - group_law_tobacco_duty - group_law_trade_barriers - group_law_trade_union_law - group_law_transport - group_law_tuition_fee_cap - group_law_universal_credit - group_law_vat - group_law_visa_threshold - group_law_wealth_tax - group_law_winter_fuel_payment"
+expr = "group_driver_standing + group_driver_stances - group_law_aid - group_law_air_passenger_duty - group_law_alcohol_duty - group_law_bus_fare_cap - group_law_cannabis_law - group_law_carbon_price - group_law_child_benefit - group_law_congestion_charge - group_law_corporation_tax - group_law_culture - group_law_defence - group_law_drinking_age - group_law_energy_bill_help - group_law_ev_grant - group_law_farm_support - group_law_free_childcare - group_law_free_school_meals - group_law_fuel_duty - group_law_government - group_law_housing - group_law_identity_cards - group_law_income_tax - group_law_inheritance_tax - group_law_insulation_programme - group_law_national_insurance - group_law_nhs - group_law_onshore_wind - group_law_pensions - group_law_petrol_ban_year - group_law_planning_rules - group_law_policing - group_law_prescription_charge - group_law_public_investment - group_law_public_pay_policy - group_law_rail_ownership - group_law_rd_grants - group_law_rent_controls - group_law_schools - group_law_sentencing - group_law_social_care - group_law_social_housing - group_law_strike_limits - group_law_subsidies - group_law_sugar_levy - group_law_tobacco_duty - group_law_trade_barriers - group_law_trade_union_law - group_law_transport - group_law_tuition_fee_cap - group_law_universal_credit - group_law_vat - group_law_visa_threshold - group_law_wealth_tax - group_law_winter_fuel_payment"
 
 [var.type_slope_rise]
 doc = "The voter type's adults times how fast its governing share rises: p (1 - p)"

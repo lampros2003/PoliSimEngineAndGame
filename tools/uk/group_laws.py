@@ -56,9 +56,9 @@ def top_terms(expr: str) -> list[str]:
             for t in terms if t]
 
 
-def entries() -> dict[str, str]:
+def entries(path: Path = SCENARIO) -> dict[str, str]:
     """Each lever on the board, by the key of its entry."""
-    scenario = tomllib.loads(SCENARIO.read_text(encoding="utf-8"))
+    scenario = tomllib.loads(path.read_text(encoding="utf-8"))
     found = {}
     for area in scenario["play"]["web"]["areas"]:
         for policy in area.get("policies", []):
@@ -67,12 +67,17 @@ def entries() -> dict[str, str]:
     return found
 
 
-def write(out_dir: Path) -> str:
+# Stage S49.8: the 2017 game's board, which splits National Insurance and Universal Credit and adds
+# new policies; a lever it does not show keeps the 2025 board's key.
+SCENARIO_2017 = ROOT / "models" / "uk2017" / "scenarios" / "2017_conservative.toml"
+
+
+def write(out_dir: Path, year: str = "2024") -> str:
     files = {name: tomllib.loads((out_dir / name).read_text(encoding="utf-8"))
              for name in ("policies.toml", "beliefs.toml")}
     levers = set(beliefs.levers(out_dir))
     var = {**files["policies.toml"]["var"], **files["beliefs.toml"]["var"]}
-    key_of = entries()
+    key_of = entries() if year != "2017" else {**entries(), **entries(SCENARIO_2017)}
 
     def lever_of(term: str) -> str:
         """The one lever a term reads, directly or through a var of its own."""
@@ -92,7 +97,7 @@ def write(out_dir: Path) -> str:
     standing = top_terms(var["policy_standing"]["expr"])
     for name in standing:
         expr = var[name]["expr"]
-        for term in top_terms(expr) if name == "standing_s15_policies" else [expr]:
+        for term in top_terms(expr) if name in ("standing_s15_policies", "standing_s49_8") else [expr]:
             parts.setdefault(key_of[lever_of(term)], []).append(term)
     places = top_terms(var["belief_standing"]["expr"])
     if not places[0].startswith("belief_effect * ("):
@@ -109,7 +114,7 @@ def write(out_dir: Path) -> str:
     named = sorted({h for terms in parts.values() for t in terms for h in MEMBER.findall(t)})
     over = lambda t: MEMBER.sub(lambda m: f"group_with_{m.group(1)}", t)
     stances: dict[str, list[str]] = {}
-    for lever, (_, weights) in beliefs.STANCES.items():
+    for lever, (_, weights) in beliefs.stances(year).items():
         for stance, w in weights.items():
             stances.setdefault(key_of[lever], []).append(
                 f"{w!r} * ({lever} - stance_base_{lever}) / stance_step_{lever} * group_stance_weight_{stance}")

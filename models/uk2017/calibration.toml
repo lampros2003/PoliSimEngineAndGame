@@ -52,14 +52,14 @@ range = [0, 4803000000]
 doc = "Subsidies to producers, in 2017 prices."
 
 [lever.transfers_abroad_bill]
-label = "Aid and other transfers (2017 prices)"
+label = "Other payments abroad (2017 prices)"
 group = "Spending"
 type = "money"
 unit = "GBP/month"
 default = 3523416667
 leaning = "left"
 range = [0, 10570250001]
-doc = "Other current spending, including aid and payments abroad, in 2017 prices."
+doc = "Payments abroad beside the aid target, mostly to the EU budget, in 2017 prices. Aid at 0.7% of national income is in it at the start; Overseas aid moves aid."
 
 [lever.vat_rate]
 label = "VAT standard rate"

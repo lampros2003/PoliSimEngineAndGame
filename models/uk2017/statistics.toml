@@ -416,7 +416,7 @@ value = 1100
 
 [var.rent_growth]
 label = "Rent growth, annual rate"
-doc = "Consumer inflation plus a point (rents' real rise of the 2010s, a judgement), less 0.3 of the change in homes built by the policies, plus half the change in net migration; capped at inflation by capped rises, at a point below it by strict controls"
+doc = "Consumer inflation less a point (ONS, 2017 to 2019), less 0.3 of the change in homes built by the policies, plus a point for each point of population growth from migration; capped at inflation by capped rises, at a point below it by strict controls"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -426,7 +426,20 @@ expr = "select(rent_controls == 2, min(rent_growth_free, consumer_inflation_annu
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "consumer_inflation_annual + 0.01 - 0.3 * (homes_policy_level - 1.0) + 0.5 * (policy_migration_factor - 1.0)"
+expr = "consumer_inflation_annual - 0.01 - 0.3 * (homes_policy_level - 1.0) + rent_population_effect * (policy_migration_factor - 1.0) * net_migration_start / population_total"
+
+# Stage S49.8: rents and net migration (tools/uk/years/2017.toml).
+[param.rent_population_effect]
+doc = "How much faster rents rise a year for each 1% more people a year: 1 (Migration Advisory Committee, 2018: about 1% on house prices for each 1% more people from migration)"
+type = "real"
+unit = "1"
+value = 1.0
+
+[param.net_migration_start]
+doc = "Net migration in the year to mid-2017: about 204,000 (ONS, mid-year population estimates)"
+type = "real"
+unit = "person"
+value = 204000.0
 
 [state.rents]
 label = "Rents"
@@ -481,7 +494,18 @@ doc = "A typical household's energy bill a year: about £1,120 in 2017. Up with 
 type = "real"
 unit = "GBP/year/household"
 phase = "accounts"
-expr = "energy_bills_2024 * consumer_price_index + (carbon_tax_households - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving - energy_bill_help * consumer_price_index"
+expr = "(energy_bills_2024 * consumer_price_index + (carbon_tax_households - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving) * (1.0 + vat_home_energy) / (1.0 + vat_home_energy_2017) - energy_bill_help * consumer_price_index"
+
+# Stage S49.8: what the policies save a household on its energy bill, a year, last month (help with
+# bills, insulation, wind, the carbon floor and VAT on home energy). It adds to households' incomes,
+# so help with bills lowers poverty in proportion (tools/uk/years/2017.toml).
+[state.energy_bill_saving]
+label = "Energy bills: what the policies save a household"
+type = "real"
+unit = "GBP/year/household"
+phase = "accounts"
+initial = 0.0
+next = "energy_bills_2024 * consumer_price_index - energy_bills"
 
 [param.wind_bill_saving]
 type = "money"
@@ -568,7 +592,7 @@ doc = "Total income from farming a year: £5.7bn in 2017. Up with farm support, 
 type = "real"
 unit = "GBP/year"
 phase = "accounts"
-expr = "farm_incomes_2024 * price_index * (1.0 - 0.25 * (trade_barrier_eu + trade_barrier_united_states + trade_barrier_china + trade_barrier_rest_of_world)) + 0.8 * farm_support_cost * year - carbon_price * farm_emissions_priced - farm_fuel_cost * (fuel_duty - fuel_duty_2024) / fuel_penny"
+expr = "farm_incomes_2024 * price_index * (1.0 - 0.25 * (trade_barrier_eu + trade_barrier_united_states + trade_barrier_china + trade_barrier_rest_of_world)) + 0.8 * farm_support_cost * year - farm_fuel_cost * (fuel_duty - fuel_duty_2024) / fuel_penny"
 
 [param.farm_fuel_cost]
 type = "money"

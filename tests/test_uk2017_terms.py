@@ -36,7 +36,9 @@ PLANS = {
     "waiting_list": {"spending_health": ("x", 1.08), "spending_social_care": ("x", 1.05)},
     "poverty_rate": {"uc_child": ("x", 1.2), "uc_child_limit": ("=", 3), "basic_rate": ("=", 0.21)},
     "child_poverty_rate": {"uc_child": ("x", 1.2), "uc_child_limit": ("=", 3), "child_benefit_eldest": ("x", 1.25)},
-    "homes_built": {"planning_rules": ("=", 4), "social_housing": ("=", 3e8)},
+    # Stage S49.8: planning rules eased to the green belt line, not past it (a careful player keeps
+    # out of a National Taboo), and more for social homes: £500m a year, not £300m.
+    "homes_built": {"planning_rules": ("=", 3), "social_housing": ("=", 5e8)},
     "crime_incidents": {"spending_public_order": ("x", 1.15), "sentencing": ("=", 3)},
     "emissions": {"carbon_price": ("=", 80), "insulation_programme": ("=", 3e8), "onshore_wind": ("=", 1)},
     "net_migration_annual": {"visa_threshold": ("=", 38000)},
@@ -181,6 +183,21 @@ class Pledges(unittest.TestCase):
         moved = made[early]["own_support"] - none[early]["own_support"]
         self.assertLess(moved, 0.0) if broken > kept else self.assertGreater(moved, 0.0)
         self.assertLessEqual(abs(moved), 0.015 * len(ROWS) + 1e-9)
+
+    def test_a_deal_voted_down_costs_the_government(self):
+        # Stage S49.8: each defeat of the deal, up to three, lowers the government's standing until
+        # the country leaves. With the first answers the deal falls; by the early election the
+        # defeats cost the party 1 to 4 points of its vote.
+        made = run(self.model, self.scenario, months=30, answer=1)
+        early = next(r["step"] for r in made if r["election_now"] and r["step"] > 1)
+        self.assertGreaterEqual(made[early - 1]["events_defeats"], 2)
+        scenario = load_scenario(CONSERVATIVE)
+        scenario.params["events_defeat_effect"] = 0.0
+        spared = run(self.model, scenario, months=early + 1, answer=1)
+        cost = spared[early - 1]["own_support"] - made[early - 1]["own_support"]
+        self.assertGreater(cost, 0.01)
+        self.assertLess(cost, 0.04)
+        self.assertEqual(made[1]["own_support"], spared[1]["own_support"])
 
 
 # A year the 2017 game must not name: the 2024 model's base year and the 2025 game's start. The run
