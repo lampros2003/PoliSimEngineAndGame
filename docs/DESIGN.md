@@ -167,3 +167,11 @@ Guidelines (`docs/S24-PLAN.md`).
 30. **Flat and light.** The ground is one pale green-grey with a faint paper grain. A card is white with a hairline edge
     and a soft shadow below; nothing casts a hard offset shadow. Capitals are for a section's
     head; a column's or a tile's head is in sentence case (`Palette.column_head`).
+31. **The board gives way area by area.** A statistic's name always stands. A crowded area
+    first draws its discs smaller, then drops its policies' names (keeping those that matter
+    now: a National Taboo, a pledge, changed this term, a bill waiting, flagged), then takes
+    two rows; the other areas stay as they were. A policy's name shows at once under the
+    pointer and the keys. An area's name on the rim stays in ink with a drawn chevron, takes
+    the hover tint and the hand under the pointer, and opens the area on a card beside it that
+    covers neither the centre nor a lit statistic (held: `board_check.gd`,
+    `board_many_check.gd`).
