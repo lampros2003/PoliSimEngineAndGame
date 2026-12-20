@@ -21,7 +21,7 @@ use toml::Value;
 
 use crate::compile::compile_formula;
 use crate::error::{Error, Result, model_err, sim_err};
-use crate::model::{Decl, Kind, Model, Raw, convert};
+use crate::model::{Decl, Kind, Model, Raw, TabooLine, convert};
 use crate::program::{Col, Program, Ty, Val};
 use crate::units::Unit;
 use crate::vm::{self, EvalCtx};
@@ -101,6 +101,8 @@ pub struct Chamber {
     /// most of the leading bloc's seats, as a share, that rebel on one bill (1 without
     /// `rebels_most`).
     pub rebels: BTreeMap<String, (Vec<(f64, f64)>, f64)>,
+    /// Stage S49.6: each lever with a National Taboo's line on it, and the line.
+    pub taboo: BTreeMap<String, TabooLine>,
 }
 
 /// Stage S13.1: how a bill would fare: the seats for it and in all, its cost in political
@@ -160,6 +162,22 @@ impl Chamber {
         }
     }
 
+    /// Stage S49.6: what a bill moving `d` from `old` to `new` costs, from its price before any
+    /// factor (`cost`): times the lever's `capital_factor`, and times its taboo's `capital` when
+    /// the bill crosses the taboo's line.
+    pub fn price_bill(&self, cost: f64, d: &Decl, new: Val, old: Val) -> f64 {
+        let cost = self.price(cost, &d.name);
+        let real = |v: Val| match v {
+            Val::I(i) => i as f64,
+            Val::F(f) => f,
+            Val::B(b) => f64::from(u8::from(b)),
+        };
+        match self.taboo.get(&d.name) {
+            Some(line) if line.crossed_by(real(new), real(old)) => cost * line.capital,
+            _ => cost,
+        }
+    }
+
     /// Stage S36: how many of the leading bloc's `seats` vote against a bill moving `d` from
     /// `old` to `new`: the sum over the lever's (place, rate) pairs of `rate * max(0, |new -
     /// place| - |old - place|)`, the values as shares of the lever's range, rounded down (after
@@ -207,7 +225,7 @@ impl Chamber {
         let everyone: i128 = self.seats.iter().map(|n| *n as i128).sum();
         let (cost, affordable) = match self.capital {
             Some((capital, bill, swing)) => {
-                let price = self.price(bill_cost(bill, swing, d, new, old), &d.name);
+                let price = self.price_bill(bill_cost(bill, swing, d, new, old), d, new, old);
                 let refused = price > capital - spent;
                 (Some(price), !refused)
             }
@@ -1096,6 +1114,12 @@ impl Simulation {
             capital,
             factor,
             rebels,
+            taboo: self
+                .model
+                .taboos
+                .iter()
+                .filter_map(|t| t.line.map(|l| (self.model.symbols[l.lever].name.clone(), l)))
+                .collect(),
         })
     }
 

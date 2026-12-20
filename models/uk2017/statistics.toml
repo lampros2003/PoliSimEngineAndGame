@@ -481,7 +481,7 @@ doc = "A typical household's energy bill a year: about £1,120 in 2017. Up with 
 type = "real"
 unit = "GBP/year/household"
 phase = "accounts"
-expr = "energy_bills_2024 * consumer_price_index + (carbon_tax_households - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving - energy_bill_help"
+expr = "energy_bills_2024 * consumer_price_index + (carbon_tax_households - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving - energy_bill_help * consumer_price_index"
 
 [param.wind_bill_saving]
 type = "money"

@@ -43,6 +43,7 @@ const Settings := preload("res://scripts/settings.gd")  # stage S29: every setti
 const Pledges := preload("res://scripts/pledges.gd")  # stage S33
 const Cabinet := preload("res://scripts/cabinet.gd")  # stage S35
 const Party := preload("res://scripts/party.gd")  # stage S36
+const Taboo := preload("res://scripts/taboo.gd")  # stage S49.7: the National Taboos
 const WebFiles := preload("res://scripts/web_files.gd")  # stage S45
 const Licences := preload("res://scripts/licences.gd")  # stage S45
 
@@ -94,6 +95,7 @@ const MAP_CREDIT := "\n[cell][b]The map[/b][/cell][cell]Source: Office for Natio
 var game: PoliSim
 var fmt := Format.new()
 var catalogue := {}
+var taboos := {}  # stage S49.7: the model's National Taboos, by name (Taboo.read)
 var entries := {}  # name -> catalogue entry
 var rows := {}  # row name -> catalogue entry
 var play := {}
@@ -1503,6 +1505,7 @@ func _model_changed() -> void:
 			situations.append(entry)
 			_situations_on[entry["name"]] = game.latest(str(entry["row"])) == true
 	dilemmas = catalogue.get("dilemmas", [])
+	taboos = Taboo.read(game)  # stage S49.7
 	_map_situations()
 	_build_index()
 	_kicker_words = [str(play.get("country", game.scenario_name())).to_upper(), ""]  # stage S26
@@ -1711,6 +1714,7 @@ func _refresh(stepped := false) -> void:
 		_cabinet_button.visible = not _cabinet.is_empty()  # none before the first month is in
 		_party = _read_party()  # stage S36: before the strip, whose flags warn of a challenge
 		_next_rows.clear()
+		politics.show_taboos(taboo_rows())  # stage S49.7: each month, after the board's figures
 	_ask_next_month()
 	strip.set_flags(_flags())
 	# Stage S15.1: each situation in force flags its node.
@@ -1721,6 +1725,7 @@ func _refresh(stepped := false) -> void:
 			var k: String = _situation_nodes[name]
 			flags[k] = Array(flags.get(k, [])) + ["good" if str(entry["situation"]) == "good" else "bad"]
 	board.node_flags = flags
+	_show_taboos()  # stage S49.7
 	_show_pledges()  # stage S33
 	_show_cabinet(capital)  # stage S35
 	_show_party()  # stage S36
@@ -2702,6 +2707,7 @@ func _node_content(key: String) -> Control:
 			_forecast_timer.start())  # stage S31: "In a year" kept the figures of the change withdrawn
 		card.follow.connect(func(name: String) -> void: _follow(name))
 		card.more_toggled.connect(popup.relayout)
+		_taboo_on_card(card, key)  # stage S49.7
 		return card
 	if node["kind"] == "group":
 		return _group_content(key)
@@ -2742,6 +2748,7 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 		_capital_card(card)
 		return card
 	_pledge_on_card(card, key)  # stage S33
+	_taboo_on_card(card, key)  # stage S49.7
 	card.follow.connect(func(target: String) -> void: _follow(target))
 	# Stage S15.5: the statistics off the board that this one stands for.
 	var see_also := []
@@ -5913,6 +5920,136 @@ func _pledge_on_card(card: Control, key: String) -> void:
 		card.add_child(line)
 		card.move_child(line, card.call("_after_head"))
 		return
+
+
+## Stage S49.7: the National Taboos. The board node each one marks: the policy its line is on, or
+## for a taboo with no line its figure's statistic.
+func taboo_node(t: Dictionary) -> String:
+	if t.has("lever"):
+		return board.policy_of(str(t["lever"]))
+	var key := "indicator:" + str(t.get("figure", ""))
+	return key if board.nodes.has(key) else ""
+
+
+## Stage S49.7: whether a taboo's line is crossed now, or its blow still fades.
+func taboo_broken(t: Dictionary) -> bool:
+	var fading: Variant = game.latest(str(t.get("fading", ""))) if str(t.get("fading", "")) != "" else null
+	var crossed := Taboo.past(t, game.latest(str(t["lever"]))) if t.has("lever") else false
+	return crossed or (fading != null and float(fading) > 0.0)
+
+
+func _show_taboos() -> void:
+	var marks := {}
+	for name in taboos:
+		var t: Dictionary = taboos[name]
+		var key := taboo_node(t)
+		if key == "":
+			continue
+		var line := -1.0
+		if t.has("lever"):
+			line = board.gauge_at(key, t["at"], _start_of(str(t["lever"])))
+		marks[key] = {"broken": taboo_broken(t), "line": line}
+	board.taboo = marks
+
+
+## Stage S49.7: the words for a taboo's line, as the policy's own setting reads: the first level past
+## it for a policy of levels ("Pension Credit only"), else "Above 57.95p" or "Below £157bn a year".
+func taboo_line_words(t: Dictionary) -> String:
+	if not t.has("lever"):
+		return ""
+	var lever := str(t["lever"])
+	var entry: Dictionary = entries.get(lever, {})
+	var key := board.policy_of(lever)
+	var levels: Array = board.nodes.get(key, {}).get("levels", []) if key != "" else []
+	if not levels.is_empty():
+		return Taboo.level_past(t, levels, int(entry.get("min", 0)))
+	return ("Above " if bool(t["above"]) else "Below ") + fmt.value(entry, t["at"], false, false)
+
+
+## Stage S49.7: a taboo's row on a card: its mark and "National taboo", then the line, what a bill
+## across it costs in capital, and what the blow costs in points of approval. Figures, no sentence.
+func _taboo_on_card(card: Control, key: String) -> void:
+	for name in taboos:
+		var t: Dictionary = taboos[name]
+		if taboo_node(t) != key:
+			continue
+		var old := card.get_node_or_null("taboo_row")
+		if old != null:
+			card.remove_child(old)
+			old.queue_free()
+		var box := VBoxContainer.new()
+		box.name = "taboo_row"
+		box.add_theme_constant_override("separation", 4)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 8)
+		var broken := taboo_broken(t)
+		head.add_child(Taboo.Mark.new(16.0, broken))
+		var caps := Palette.caps("National taboo · " + str(t["label"]))
+		caps.add_theme_color_override("font_color", Palette.INK)
+		head.add_child(caps)
+		box.add_child(head)
+		var grid := GridContainer.new()
+		grid.name = "taboo_figures"
+		grid.add_theme_constant_override("h_separation", 24)
+		grid.add_theme_constant_override("v_separation", 0)
+		var cells := []
+		if t.has("lever"):
+			var crossed := Taboo.past(t, game.latest(str(t["lever"])))
+			var points: Variant = game.latest(str(t.get("points", "")))
+			var fading: Variant = game.latest(str(t.get("fading", "")))
+			cells.append(["Line", "Crossed" if crossed else taboo_line_words(t), "bad" if crossed else ""])
+			cells.append(["Capital to cross", Taboo.times(float(t["capital"])), ""])
+			if crossed or (fading != null and float(fading) > 0.0):
+				cells.append(["Approval now", Taboo.points(float(points) * float(fading)) if points != null and fading != null else "–", "bad"])
+			else:
+				cells.append(["Approval if crossed", Taboo.points(float(points)) if points != null else "–", ""])
+		var weight: Dictionary = t.get("weight", {}) if t.get("weight", {}) is Dictionary else {}
+		var most := 0.0
+		for g in weight:
+			most = maxf(most, float(weight[g]))
+		cells.append(["Counts with voters", "×" + String.num(1.0 + most, 2).trim_suffix("0").trim_suffix(".") if most > 0.0 else "×1", ""])
+		grid.columns = cells.size()
+		for c in cells:
+			grid.add_child(Palette.column_head(str(c[0])))
+		for c in cells:
+			var figure := Label.new()
+			figure.text = str(c[1])
+			figure.add_theme_font_override("font", Palette.text(600))
+			Palette.set_type(figure, "body")
+			if str(c[2]) != "":
+				Palette.verdict(figure, str(c[2]))
+			else:
+				figure.add_theme_color_override("font_color", Palette.INK)
+			grid.add_child(figure)
+		box.add_child(grid)
+		card.add_child(box)
+		var at: int = card.call("_after_head") if card.has_method("_after_head") else 1
+		if card is LeverPanel and (card as LeverPanel)._controls != null:
+			at = (card as LeverPanel)._controls.get_index()
+		card.move_child(box, at)
+		return
+
+
+## Stage S49.7: the five taboos for Parliament's sheet: [label, figure now, broken, points words].
+func taboo_rows() -> Array:
+	var out := []
+	for name in taboos:
+		var t: Dictionary = taboos[name]
+		var row := str(t.get("figure", ""))
+		var entry: Dictionary = rows.get(row, entries.get(row, {}))
+		var value: Variant = game.latest(row)
+		var words := "–"
+		if value != null and not entry.is_empty():
+			words = fmt.value(entry, value, false, false)
+			var key := "indicator:" + row
+			var shown := str(board.nodes.get(key, {}).get("value", ""))
+			if shown != "" and shown != "–":
+				words = shown  # as the board says it ("4.0m", "100% of May 2017's level")
+			# A bare share says nothing under a taboo's name: name the figure ("Pensioners in poverty 26.2%").
+			if words.ends_with("%") and str(entry.get("label", "")) != "":
+				words = "%s %s" % [str(entry["label"]), words]
+		out.append([str(t["label"]), words, taboo_broken(t), str(t.get("issue", ""))])
+	return out
 
 
 func _show_pledges() -> void:

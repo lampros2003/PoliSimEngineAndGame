@@ -63,6 +63,18 @@ ISSUES = [
       "The share of people in poverty in May 2017, the base of its issue"),
      -1, 0.10, 15.0, "poverty_rate"),
     ("environment", "Emissions", "emissions / net_zero_path", None, -1, 0.10, 8.0, "emissions"),
+    # Stage S49.6: the National Taboos' issues that were not among the seven (tools/uk/taboo.py).
+    # Each is the lightest figure the model has or can add cheaply. Shares and spans: see taboo.py.
+    ("pensions", "Pensions", "pensioner_poverty_rate / issue_base_pensioner_poverty",
+     ("issue_base_pensioner_poverty", "real", "1", 0.26214254281516514,
+      "The share of pensioners in poverty in May 2017, the base of its issue"),
+     -1, 0.10, 4.0, "pensioner_poverty_rate"),
+    ("care", "Care", "care_per_older_person", None, 1, 0.10, 10.0, "care_per_older_person"),
+    ("fuel", "Fuel duty", "fuel_duty / issue_base_fuel_duty",
+     ("issue_base_fuel_duty", "real", "GBP/litre", 57.95,
+      "The main rate of fuel duty in May 2017, the base of its issue: 57.95p a litre, frozen since March 2011 (OBR, fuel duties)"),
+     -1, 0.05, 2.0, "fuel_duty"),
+    ("green_belt", "Green belt", "green_belt_area / green_belt_2017", None, 1, 0.05, 2.0, "green_belt_area"),
 ]
 
 # The tilts: a kind of voter's concern against the average, 1 for the average.
@@ -108,6 +120,14 @@ IMMIGRATION = {"leave": 40.0, "remain": 10.0, "neither": 28.0, "all": 26.0}
 # renters (private and social) take that tilt; home owners the rest, so the mean is one. With
 # region, not age, which tenure already follows.
 RENTERS = 23.0 / 14.0
+# Stage S49.6: the four taboo issues' tilts (judgements; no Ipsos table splits them). Pensions and
+# care by age band, as the State Pension and care fall on the old; fuel duty by car use; the green
+# belt by the countryside.
+AGE_TABOO = {
+    "pensions": [0.3, 0.4, 0.7, 1.2, 2.5],
+    "care": [0.4, 0.6, 0.9, 1.4, 1.6],
+}
+GROUP_TILT = {"fuel": ("motorists", 1.5, 0.5), "green_belt": ("countryside", 2.0, 0.8)}
 
 # How a change since the last election counts, in spans: a fall counts a quarter more than a
 # rise of the same size; a rise past one span counts a quarter (a judgement, after the curve of
@@ -141,6 +161,11 @@ def tilts(types: list[tuple[int, int, int, int]], voters: list[float], estimated
                 leave, remain = estimated["leave"][t], estimated["remain"][t]
                 x = (leave * IMMIGRATION["leave"] + remain * IMMIGRATION["remain"]
                      + (1.0 - leave - remain) * IMMIGRATION["neither"]) / IMMIGRATION["all"]
+            elif key in AGE_TABOO:
+                x = AGE_TABOO[key][a]
+            elif key in GROUP_TILT:
+                group, member, other = GROUP_TILT[key]
+                x = estimated[group][t] * member + (1.0 - estimated[group][t]) * other
             elif key == "housing":
                 renters = estimated["renters"][t]
                 x = renters * RENTERS + (1.0 - renters) * owners
@@ -168,6 +193,15 @@ def weights(types, voters, estimated, unemployment_effect: float) -> list[str]:
             for t in range(len(types)) for key, _, _, _, _, _, share, _ in ISSUES]
 
 
+def taboo_weights(types, estimated) -> list[str]:
+    """Stage S49.6: the lines of politics/taboo_weights.csv: 1 plus each National Taboo's extra
+    weight on its issue, by voter type (tools/uk/taboo.py); 1 for an issue with no taboo."""
+    import taboo
+    extra = taboo.extra_weights(types, estimated)
+    return [f"{t},{key},{1.0 + extra.get(key, [0.0] * len(types))[t]!r}"
+            for t in range(len(types)) for key, *_ in ISSUES]
+
+
 def terms() -> list[str]:
     """The lines of politics/issue_terms.csv: each issue's direction and span."""
     return [f"{key},{direction},{span!r}" for key, _, _, _, direction, span, _, _ in ISSUES]
@@ -187,6 +221,8 @@ def section() -> str:
         if rows:
             on = "select(" + " or ".join(f"pledge_{r}" for r in rows) + ", 1.0, 0.0)"
             pledged = f"select(coord(issue) == {k}, {on}, {pledged})"
+    import taboo
+    blows = taboo.blows([(k, span) for k, _, _, _, _, span, _, _ in ISSUES])
     bases = ""
     for *_, base, _, _, _, _ in ISSUES:
         if base is None:
@@ -241,6 +277,19 @@ dims = ["issue"]
 data = "politics/issue_terms.csv"
 column = "span"
 
+[param.issue_taboo]
+doc = "1, and more where a National Taboo marks the issue: 1 plus the taboo's extra weight for each kind of voter"
+type = "real"
+unit = "1"
+dims = ["voter_type", "issue"]
+data = "politics/taboo_weights.csv"
+
+[param.issue_blow_slope]
+doc = "What a blow of one span counts for, per unit of the issue's weight: the reaction's slope for a change for the worse"
+type = "real"
+unit = "1"
+value = 1.25
+
 [param.issue_weight_scale]
 doc = "How much the issues count at all, against the central judgement"
 type = "real"
@@ -263,7 +312,7 @@ value = {PLEDGE_SALIENCE!r}
 {bases}
 [var.issue_measure]
 label = "The issues, by measure"
-doc = "Each issue's statistic against its level in May 2017: the NHS waiting list, school attainment, crime, net migration, real rents, poverty, and emissions against the path to net zero"
+doc = "Each issue's statistic against its level in May 2017: the NHS waiting list, school attainment, crime, net migration, real rents, poverty, emissions against net zero, pensioner poverty, care per older person, fuel duty and the green belt"
 type = "real"
 unit = "1"
 phase = "politics"
@@ -306,7 +355,17 @@ unit = "1"
 plain = true
 phase = "politics"
 dims = ["issue"]
-expr = "(1.0 - issue_level_share) * curve(issue_change, issue_reaction) + issue_level_share * select(issue_at_start <= 0.0, 0.0, clamp(issue_direction * (issue_measure / issue_at_start - 1.0) / issue_span, -1.0, 1.0))"
+expr = "(1.0 - issue_level_share) * curve(issue_change, issue_reaction) + issue_level_share * select(issue_at_start <= 0.0, 0.0, clamp(issue_direction * (issue_measure / issue_at_start - 1.0) / issue_span, -1.0, 1.0)) - issue_blow_slope * issue_blow"
+
+[var.issue_blow]
+label = "The taboos' blows, in spans"
+doc = "A National Taboo's line crossed counts as the issue made worse by the taboo's blow, in spans, while it is crossed; it fades over 24 months once it is not"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+dims = ["issue"]
+expr = "{blows}"
 
 [var.issue_pledged]
 doc = "1 while the government has a pledge on the issue"
@@ -331,7 +390,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type", "issue"]
-expr = "issue_weight_scale * issue_weight * issue_salience * issue_state"
+expr = "issue_weight_scale * issue_weight * issue_taboo * issue_salience * issue_state"
 
 '''
 

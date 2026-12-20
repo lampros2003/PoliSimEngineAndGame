@@ -17,6 +17,7 @@ const CountryMap := preload("res://scripts/country_map.gd")
 const Format := preload("res://scripts/format.gd")
 const Party := preload("res://scripts/party.gd")  # stage S36
 const Bar := preload("res://scripts/bar.gd")  # stage S26: a change's verdict, as the top bar's
+const Taboo := preload("res://scripts/taboo.gd")  # stage S49.7
 
 ## One colour per bloc, in the dimension's order.
 ## Stage S17.1: each at least 3 to 1 against card stock (the gold, the yellow and the grey were
@@ -88,6 +89,9 @@ var _figures: HBoxContainer
 ## marked on the House below.
 var figures_shown := {}
 var _issues: VBoxContainer  # stage S31: a head over one row
+var _taboos: VBoxContainer  # stage S49.7: the National Taboos, each with its figure now
+## Stage S49.7: the taboos shown, label -> figure words (for the checks).
+var taboos_shown := {}
 ## Stage S37: what holds your approval where it stands, the vote's own terms: a head over the
 ## rows. For the checks: each row as shown, [name, figure].
 var _causes: VBoxContainer
@@ -194,6 +198,11 @@ func _ready() -> void:
 	_issues.add_theme_constant_override("separation", 4)
 	_issues.visible = false
 	box.add_child(_issues)
+	_taboos = VBoxContainer.new()
+	_taboos.name = "taboos"
+	_taboos.add_theme_constant_override("separation", 4)
+	_taboos.visible = false
+	box.add_child(_taboos)
 	# Stage S36: your party's block, under the government's figures.
 	party_block = Party.Block.new()
 	party_block.group_pressed.connect(func(key: String, origin: Rect2) -> void: group_pressed.emit(key, origin))
@@ -1077,8 +1086,10 @@ func _show_issues(cells_of: Callable) -> void:
 	# understood; a screen reader still says each one.
 	_issues.add_child(Palette.caps("Since the election"))  # a section head, in small capitals
 	var measures: Dictionary = settings.get("issue_measures", {}) if settings.get("issue_measures", {}) is Dictionary else {}
-	var run := HBoxContainer.new()
-	run.add_theme_constant_override("separation", 24)
+	# Stage S49.6: eleven issues in 2017; the row folds onto a second line in a narrow window.
+	var run := HFlowContainer.new()
+	run.add_theme_constant_override("h_separation", 24)
+	run.add_theme_constant_override("v_separation", 8)
 	# The row stands in from the head by a mark's room, so the marks that hang before the
 	# figures stay inside the head's left edge.
 	var indent := MarginContainer.new()
@@ -1105,6 +1116,33 @@ func _show_issues(cells_of: Callable) -> void:
 			tile.accessibility_description = measure
 		run.add_child(tile)
 		issues_shown[labels[i]] = words
+
+
+## Stage S49.7: the National Taboos in one row: each its mark (hollow once crossed) over its
+## name and its figure now. `rows` is [label, figure words, broken, issue] from main.gd.
+func show_taboos(rows: Array) -> void:
+	for child in _taboos.get_children():
+		_taboos.remove_child(child)
+		child.queue_free()
+	taboos_shown.clear()
+	_taboos.visible = not rows.is_empty()
+	if rows.is_empty():
+		return
+	_taboos.add_child(Palette.caps("National taboos"))
+	var run := HFlowContainer.new()
+	run.add_theme_constant_override("h_separation", 24)
+	run.add_theme_constant_override("v_separation", 8)
+	_taboos.add_child(run)
+	for r in rows:
+		var tile := HBoxContainer.new()
+		tile.name = "taboo_" + str(r[0]).to_snake_case()
+		tile.add_theme_constant_override("separation", 8)
+		var mark := Taboo.Mark.new(16.0, bool(r[2]))
+		mark.size_flags_vertical = Control.SIZE_SHRINK_END
+		tile.add_child(mark)
+		tile.add_child(_tile(str(r[0]), str(r[0]), str(r[1]), "", "", "", "issue"))
+		run.add_child(tile)
+		taboos_shown[str(r[0])] = str(r[1])
 
 
 ## Stage S37: the causes of your approval, the vote's own terms in points against `since` (a
