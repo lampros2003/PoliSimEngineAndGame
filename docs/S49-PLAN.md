@@ -212,3 +212,17 @@ Expectations changed because the election now works differently:
 - School attainment barely moves within a term, so schools move few votes.
 - The 2015 age and grade table stands in for 2017's; no 2017 table was found.
 - The renters' tilt is from a search result, not the page.
+
+### Verified by the lead
+
+Run on the tree merged with S47, 20 December 2026, with the 2017 goldens recorded again there:
+
+- `cargo fmt --check` and `cargo clippy -D warnings`: clean. Rust tests: all pass.
+- Python tests: 444 run, 1 skipped, all pass.
+- Goldens: 15 the same as recorded. The 2025 goldens did not move.
+- Client checks: 58 pass.
+- Pictures read by eye: election night lists the causes since the last election; the pledge
+  sheet shows "Counts more" for each pledge.
+
+Not met, and put to the owner: a careful term keeps office in 16 of 16; One Nation has no
+route to a deal in the route test.
