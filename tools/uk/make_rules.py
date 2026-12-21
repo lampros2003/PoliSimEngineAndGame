@@ -631,7 +631,13 @@ expr = "{expr}"
         rules += var(f"income{i}", f"earn{i} + pens{i}", doc="Taxable income, a year")
         rules += var(f"allowance{i}", f"max({up('personal_allowance')} - muldiv(max(income{i} - {up('allowance_taper_start')}, 0), 1, 2), 0)")
         rules += var(f"income_tax{i}", f"select(region_code == scotland_code, marginal(max(income{i} - allowance{i}, 0), scottish_income_tax), marginal(max(income{i} - allowance{i}, 0), rest_of_uk_income_tax))")
-        rules += var(f"employee_ni{i}", f"marginal(pay{i}, employee_ni) + marginal(profit{i}, class4_ni)")
+        ni = f"marginal(pay{i}, employee_ni) + marginal(profit{i}, class4_ni)"
+        if year == "2017":
+            # Stage S49.9: no Class 1 or Class 4 contributions from State Pension age (HMRC, National
+            # Insurance rates and categories; remembered). The 2017 records' working pensioners
+            # paid about £1.9bn a year that HMRC never received. The 2024 rules are left as they are.
+            ni = f"select(age{i} >= state_pension_age, 0, {ni})"
+        rules += var(f"employee_ni{i}", ni)
         rules += var(f"employer_ni{i}", f"marginal(pay{i}, employer_ni)")
     tax_terms = " + ".join(f"income_tax{i}" for i in range(1, ADULTS + 1))
     rules += var("income_tax_year", tax_terms, doc="Income tax of every adult, a year", label="Income tax")

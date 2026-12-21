@@ -153,10 +153,10 @@ unit = "1"
 phase = "politics"
 expr = "pledge_waiting_list_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Bring poverty below 19%
+# ---------------------------------------------------------------- Bring poverty below 18%
 
 [param.pledge_poverty_rate]
-doc = "Whether the government has pledged: Bring poverty below 19%"
+doc = "Whether the government has pledged: Bring poverty below 18%"
 type = "bool"
 unit = "1"
 value = false
@@ -165,19 +165,19 @@ value = false
 doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "real"
 unit = "1"
-value = 0.2004531245858724
+value = 0.19035138403245583
 
 [param.pledge_poverty_rate_goal]
 doc = "The pledge's target"
 type = "real"
 unit = "1"
-value = 0.19
+value = 0.18
 
 [param.pledge_poverty_rate_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "1"
-value = -0.010453124585872386
+value = -0.010351384032455835
 
 [var.pledge_poverty_rate_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -187,7 +187,7 @@ phase = "politics"
 expr = "pledge_poverty_rate_stride"
 
 [var.pledge_poverty_rate_taken]
-label = "Bring poverty below 19%"
+label = "Bring poverty below 18%"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -195,14 +195,14 @@ phase = "politics"
 expr = "pledge_poverty_rate"
 
 [var.pledge_poverty_rate_target]
-label = "Target: Bring poverty below 19%"
+label = "Target: Bring poverty below 18%"
 type = "real"
 unit = "1"
 phase = "politics"
 expr = "pledge_poverty_rate_goal"
 
 [var.pledge_poverty_rate_progress]
-label = "Progress: Bring poverty below 19%"
+label = "Progress: Bring poverty below 18%"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -211,17 +211,17 @@ phase = "politics"
 expr = "(poverty_rate - pledge_poverty_rate_start) / (pledge_poverty_rate_goal - pledge_poverty_rate_start)"
 
 [var.pledge_poverty_rate_on_course]
-label = "On course: Bring poverty below 19%"
+label = "On course: Bring poverty below 18%"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_poverty_rate_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Bring child poverty below 20%
+# ---------------------------------------------------------------- Bring child poverty below 21%
 
 [param.pledge_child_poverty_rate]
-doc = "Whether the government has pledged: Bring child poverty below 20%"
+doc = "Whether the government has pledged: Bring child poverty below 21%"
 type = "bool"
 unit = "1"
 value = false
@@ -230,19 +230,19 @@ value = false
 doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "real"
 unit = "1"
-value = 0.22079178079044273
+value = 0.23034269908559063
 
 [param.pledge_child_poverty_rate_goal]
 doc = "The pledge's target"
 type = "real"
 unit = "1"
-value = 0.2
+value = 0.21
 
 [param.pledge_child_poverty_rate_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "1"
-value = -0.02079178079044272
+value = -0.020342699085590638
 
 [var.pledge_child_poverty_rate_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -252,7 +252,7 @@ phase = "politics"
 expr = "pledge_child_poverty_rate_stride"
 
 [var.pledge_child_poverty_rate_taken]
-label = "Bring child poverty below 20%"
+label = "Bring child poverty below 21%"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -260,14 +260,14 @@ phase = "politics"
 expr = "pledge_child_poverty_rate"
 
 [var.pledge_child_poverty_rate_target]
-label = "Target: Bring child poverty below 20%"
+label = "Target: Bring child poverty below 21%"
 type = "real"
 unit = "1"
 phase = "politics"
 expr = "pledge_child_poverty_rate_goal"
 
 [var.pledge_child_poverty_rate_progress]
-label = "Progress: Bring child poverty below 20%"
+label = "Progress: Bring child poverty below 21%"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -276,7 +276,7 @@ phase = "politics"
 expr = "(child_poverty_rate - pledge_child_poverty_rate_start) / (pledge_child_poverty_rate_goal - pledge_child_poverty_rate_start)"
 
 [var.pledge_child_poverty_rate_on_course]
-label = "On course: Bring child poverty below 20%"
+label = "On course: Bring child poverty below 21%"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"

@@ -20,6 +20,16 @@ The policies here (the NI and Universal Credit taper splits need no new lever):
 - VAT on home energy: the reduced rate; energy bills.
 - State Pension uprating: prices, earnings, double lock or triple lock.
 - Overseas aid: its share of national income.
+
+Stage S49.9, the second batch (docs/S49-PLAN.md, "S49.9, as built"), read in that stage:
+- HMRC, "Capital gains tax: change to the dividend allowance", policy paper for the Spring
+  Budget 2017, GOV.UK (read).
+- National Audit Office, "The Police uplift programme" (2022), and Home Office police workforce
+  statistics, England and Wales, 31 March 2017 (read).
+The policies:
+- Capital gains tax: the higher rate; gains realised fall as it rises.
+- The dividend allowance; the people who pay more.
+- Police officers: their number in England and Wales; crime.
 """
 
 from __future__ import annotations
@@ -39,6 +49,10 @@ STANCES_2017 = {
     "air_passenger_duty": (0.25, {"green": 0.5}),
     "state_pension_uprating": (1, {"state": 0.3}),
     "aid_share_gni": (0.001, {"nation": -0.7}),
+    # Stage S49.9.
+    "cgt_higher_rate": (0.05, {"state": 0.5}),
+    "dividend_allowance": (1000, {"state": -0.3}),
+    "police_officers": (5000, {"order": 0.5}),
 }
 
 
@@ -351,4 +365,212 @@ doc = "The Universal Credit taper in May 2017: 63%"
 type = "real"
 unit = "1"
 value = 0.63
+
+# ================================================================= stage S49.9: the second batch
+
+# ---- Capital gains tax
+
+[lever.cgt_higher_rate]
+label = "Capital gains tax"
+group = "Taxes"
+type = "real"
+unit = "1"
+default = 0.2
+range = [0.1, 0.45]
+leaning = "left"
+capital_weight = 1.0
+doc = "The rate of capital gains tax for higher-rate taxpayers, who pay most of it: 20% since April 2016. It raised £7.8bn in 2017-18. Owners sell less when the rate rises, so 10 points more loses about £1.1bn a year once they adjust."
+
+[param.cgt_2017]
+doc = "Capital gains tax receipts in 2017-18, a month: £7,793m a year (HMRC, tax and NIC receipts, annual table; read)"
+type = "money"
+unit = "GBP/month"
+value = 649416666.67
+
+[param.cgt_rate_2017]
+doc = "The higher rate in May 2017: 20%"
+type = "real"
+unit = "1"
+value = 0.2
+
+[param.cgt_realisation_elasticity]
+# HMRC's ready reckoner (June 2025, read): 10 points on the higher rate loses £540m in 2026-27,
+# £2,060m in 2027-28 and £3,565m in 2028-29, as owners hold on to what they would have sold. The
+# last is 14.7% of 2025-26 receipts (£24,310m, read). Receipts here are the rate times gains
+# realised, and gains fall with the share kept to this power: 1.5 x 0.875 ^ 4.23 = 0.853, the
+# same 14.7% loss for 10 points from 2017's 20% (a judgement that the share lost holds from a
+# lower start).
+doc = "Gains realised fall with the share of a gain the owner keeps (1 less the rate) to this power: 4.23, so that 10 points more loses 14.7% of receipts, as HMRC's ready reckoner gives (read)"
+type = "real"
+unit = "1"
+value = 4.23
+
+[state.cgt_rate_in_force]
+label = "Capital gains tax: the rate owners act on"
+doc = "The rate as owners have adjusted to it: over about a year, as the ready reckoner's loss grows over its first years (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.2
+next = "cgt_rate_in_force + (cgt_higher_rate - cgt_rate_in_force) / 12.0"
+
+[var.capital_gains_realised]
+label = "Gains realised, against the start"
+doc = "Gains realised against 2017's, from the rate: 0.57 at 30%, so a rise of 10 points loses more than a third of the gains sold"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "pow((1.0 - cgt_rate_in_force) / (1.0 - cgt_rate_2017), cgt_realisation_elasticity)"
+
+[var.cgt_change]
+label = "Capital gains tax: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(cgt_2017 * trend_index * (cgt_rate_in_force / cgt_rate_2017 * capital_gains_realised - 1.0))"
+
+# ---- The dividend allowance
+
+[lever.dividend_allowance]
+label = "Dividend allowance"
+group = "Taxes"
+type = "money"
+unit = "GBP/year/person"
+default = 5000
+range = [0, 10000]
+leaning = "right"
+capital_weight = 0.5
+doc = "Dividends a person may receive each year before dividend tax: £5,000 since April 2016. The government cut it to £2,000 from April 2018, which raised about £800m a year from 2.3 million people, mostly company owners who pay themselves in dividends."
+
+[param.dividend_allowance_2017]
+doc = "The dividend allowance in May 2017: £5,000"
+type = "money"
+unit = "GBP/year/person"
+value = 5000
+
+[param.dividend_yield_per_step]
+# GOV.UK, "Dividend allowance reduction" (tax information and impact note, 2017; read): the cut
+# from £5,000 to £2,000 raises £870m in 2019-20, £825m in 2020-21 and £930m in 2021-22. £870m is
+# about £810m at 2017-18's money income (nominal GDP grew about 7% over the two years; remembered).
+doc = "What each £1,000 of allowance below £5,000 raises a year: £270m, a third of the £810m the cut to £2,000 raised (GOV.UK, 2017; read). Above £5,000 each £1,000 costs half that, since fewer people receive so much in dividends (a judgement)"
+type = "money"
+unit = "GBP/year"
+value = 270000000.0
+
+[param.dividend_payers_2017]
+doc = "People who paid more when the allowance fell from £5,000 to £2,000: 2.27 million, £315 a year each on average (GOV.UK, 2017; read)"
+type = "real"
+unit = "person"
+value = 2270000.0
+
+[param.dividend_step]
+doc = "£1,000 a year: the step of the dividend allowance at which its yield and reactions are stated"
+type = "money"
+unit = "GBP/year/person"
+value = 1000
+
+[state.dividend_allowance_in_force]
+label = "Dividend allowance in force, against 2017's"
+doc = "The allowance as tax is paid on it, over £5,000: a change counts over about a year, since a cut starts in April and is paid through self-assessment the January after (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "dividend_allowance_in_force + (dividend_allowance / dividend_allowance_2017 - dividend_allowance_in_force) / 12.0"
+
+[var.dividend_allowance_cut]
+doc = "Thousands of pounds of allowance below £5,000, and half of those above"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "(1.0 - dividend_allowance_in_force) * dividend_allowance_2017 / dividend_step * select(dividend_allowance_in_force < 1.0, 1.0, 0.5)"
+
+[var.dividend_tax_change]
+label = "Dividend tax: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(dividend_yield_per_step * dividend_allowance_cut / year * trend_index)"
+
+[var.dividend_payers_hit]
+label = "People paying more dividend tax"
+doc = "People who pay more dividend tax than in 2017: 2.27 million for a cut to £2,000 (GOV.UK, 2017; read), in proportion to the cut (a judgement)"
+type = "real"
+unit = "person"
+phase = "labour"
+expr = "dividend_payers_2017 * max(1.0 - dividend_allowance_in_force, 0.0) * dividend_allowance_2017 / (3.0 * dividend_step)"
+
+# ---- Police officers
+
+[lever.police_officers]
+label = "Police officers"
+group = "Spending"
+type = "int"
+unit = "person"
+default = 123142
+range = [90000, 160000]
+leaning = "left"
+capital_weight = 1.5
+doc = "Police officers in England and Wales: 123,142 on 31 March 2017, 20,000 fewer than in 2010. Each officer more costs about £89,000 a year with the staff and kit behind them, and 10,000 more cut crime about 2%."
+
+[param.police_officers_2017]
+doc = "Police officers in England and Wales on 31 March 2017, full-time equivalent: 123,142 (Home Office, Police workforce, England and Wales, 31 March 2017; read)"
+type = "real"
+unit = "person"
+value = 123142.0
+
+[param.police_officer_cost]
+# NAO, "The Police uplift programme" (2022; read): £18.5bn over ten years for 20,000 more officers,
+# with their staff and equipment, about £92,500 an officer a year. Moved back from 2019-20 to
+# 2017-18 by prices, about 4% (remembered): £89,000.
+doc = "What an officer more costs a year, with the staff and kit behind them: about £89,000 (NAO, The Police uplift programme, 2022; read)"
+type = "money"
+unit = "GBP/year/person"
+value = 89000
+
+[param.police_officer_crime_elasticity]
+# The Home Office estimated that the 20,000 officers of the uplift would prevent about 505,000
+# crimes a year (NAO, 2022; read): 4.6% of 11.0 million crimes for 16.2% more officers, an
+# elasticity of 0.28. Draca, Machin and Witt (American Economic Review, 2011; search result) found
+# about 0.3 to 0.4 for London's police after July 2005.
+doc = "Crime falls this share for each 1% more police officers: 0.28 (the Home Office's estimate for the uplift, in NAO, 2022; read)"
+type = "real"
+unit = "1"
+value = 0.28
+
+[state.police_officers_in_post]
+label = "Police officers in post"
+doc = "Officers in post follow the number the government funds over about a year, as forces recruit and train them (a judgement; the uplift's 20,000 took three and a half years)"
+type = "real"
+unit = "person"
+phase = "accounts"
+initial = 123142.0
+next = "police_officers_in_post + (police_officers - police_officers_in_post) / 12.0"
+
+[var.police_officers_cost]
+label = "Police officers: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round((police_officers_in_post - police_officers_2017) * police_officer_cost / year * trend_index)"
+
+[var.police_crime_factor]
+doc = "Crime against the start from the officers in post"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "max(1.0 - police_officer_crime_elasticity * (police_officers_in_post / police_officers_2017 - 1.0), 0.5)"
+
+[var.standing_s49_9]
+doc = "Capital gains tax: high incomes -0.02 for each 10 points above 20%. The dividend allowance: the self-employed -0.02 and high incomes -0.01 for each £1,000 below £5,000 (judgements, at the scale of the terms above)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "-0.02 * group_member[group: high_income] * (cgt_higher_rate - cgt_rate_2017) / 0.1 - (0.02 * group_member[group: self_employed] + 0.01 * group_member[group: high_income]) * (dividend_allowance_2017 - dividend_allowance) / dividend_step"
 '''

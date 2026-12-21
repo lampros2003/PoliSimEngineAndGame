@@ -61,10 +61,12 @@ PLEDGES = [
 PLEDGES_2017 = [
     ("waiting_list", "int", "person", 4007972, 3800000,
      "Cut the NHS waiting list below 3.8 million"),
-    ("poverty_rate", "real", "1", 0.2004531245858724, 0.19,
-     "Bring poverty below 19%"),
-    ("child_poverty_rate", "real", "1", 0.22079178079044273, 0.2,
-     "Bring child poverty below 20%"),
+    # Stage S49.9: from the rebuilt records' starts (19.0% and 23.0%; they were 20.0% and 22.1%),
+    # the same cuts in points.
+    ("poverty_rate", "real", "1", 0.19035138403245583, 0.18,
+     "Bring poverty below 18%"),
+    ("child_poverty_rate", "real", "1", 0.23034269908559063, 0.21,
+     "Bring child poverty below 21%"),
     ("homes_built", "real", "home/year", 217350.0, 250000.0,
      "Build 250,000 homes a year"),
     # Stage S43.10: from the year to March 2017's 11.0 million (it was 2018's 10.6 million), the same cut.
