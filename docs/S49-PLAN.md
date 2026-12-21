@@ -732,3 +732,11 @@ for the lead.
   dividend income.
 - Working-age uprating needs the legacy benefits and tax credits in the records; roads need a
   source for what spending does to congestion.
+
+### State of S49.9 on 21 December 2026 (the lead)
+
+S49.9 is on the session branch and not on main. Its model work passes (474 Python tests, the
+balance test as written). It is held back because the 2017 board fails `board_check` and
+`board_many_check` at 65 entries. The layout fix (stage S50.1) was started and stopped when the
+subagents' weekly usage ran out; it can resume on 23 December. The full suite has not been run
+by the lead on this tree.
