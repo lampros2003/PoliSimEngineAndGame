@@ -30,6 +30,15 @@ The policies:
 - Capital gains tax: the higher rate; gains realised fall as it rises.
 - The dividend allowance; the people who pay more.
 - Police officers: their number in England and Wales; crime.
+
+Stage S49.10, the third batch (docs/S49-PLAN.md, "S49.10, as built"):
+- HM Treasury, Summer Budget 2015 and its policy costings, and OBR, Economic and fiscal outlook,
+  July 2015 (read); DWP benefit expenditure and caseload tables, Autumn Budget 2018 (read).
+- Wyper and others, The Lancet (2023), and Public Health Scotland on minimum unit pricing (search
+  result).
+The policies:
+- Working-age benefit uprating: frozen until April 2019, or with prices.
+- A minimum unit price for alcohol; sales and deaths.
 """
 
 from __future__ import annotations
@@ -53,6 +62,9 @@ STANCES_2017 = {
     "cgt_higher_rate": (0.05, {"state": 0.5}),
     "dividend_allowance": (1000, {"state": -0.3}),
     "police_officers": (5000, {"order": 0.5}),
+    # Stage S49.10.
+    "working_age_uprating": (1, {"state": 0.3}),
+    "minimum_unit_price": (1, {"order": 0.2}),
 }
 
 
@@ -242,10 +254,12 @@ capital_weight = 2.0
 doc = "How the State Pension rises each April: with prices, with earnings, by the higher of the two (the double lock), or by the highest of the two and 2.5% (the triple lock, since 2011). Each point is about £0.9bn a year, and it lasts."
 
 [param.state_pension_share]
-doc = "The State Pension's share of the pensions and benefits bill: £93.8bn of about £180bn in 2017-18 (DWP benefit expenditure tables; remembered)"
+# Stage S49.10: the bill no longer holds working-age Housing Benefit and disability benefits,
+# which the households now hold (it was 0.52 of about £180bn).
+doc = "The State Pension's share of the pensions and benefits bill: £93.8bn of about £140bn in 2017-18 (DWP benefit expenditure tables, outturn 2017/18; read)"
 type = "real"
 unit = "1"
-value = 0.52
+value = 0.67
 
 [param.triple_lock_floor]
 doc = "The least the triple lock gives: 2.5% a year"
@@ -566,6 +580,125 @@ plain = true
 phase = "accounts"
 expr = "max(1.0 - police_officer_crime_elasticity * (police_officers_in_post / police_officers_2017 - 1.0), 0.5)"
 
+# ================================================================= stage S49.10: the third batch
+
+# ---- Working-age benefit uprating
+# HM Treasury, Summer Budget 2015 and its policy costings (read): working-age benefits, tax credits
+# and Local Housing Allowance frozen for four years from 2016-17 save £940m in 2017-18, £2,325m in
+# 2018-19 and £3,885m in 2019-20, "about £4bn a year by 2019-20". It covers Jobseeker's Allowance,
+# Employment and Support Allowance (not its support component), Income Support, Child Benefit,
+# Housing Benefit, tax credits and Universal Credit's amounts; not disability, carers' or
+# pensioners' benefits. The step to 2018-19, £1,385m, the April 2018 uprating, over OBR's forecast
+# of 1.6% for consumer prices in 2017 (July 2015; read) is about £0.87bn a point.
+# The households hold most of what is frozen: the means test (£26bn), Child Benefit (£11bn) and
+# working-age Housing Benefit (£17bn) move by benefit_cash_index (households.toml). The rest is in
+# the benefits bill: the means-tested benefits the households' single means test misses (tax
+# credits, Universal Credit, Income Support, Jobseeker's Allowance and income-based ESA came to
+# £43.7bn in Great Britain in 2017-18, against the households' £26bn; DWP benefit expenditure
+# tables and HMRC receipts; read), £18.7bn with Northern Ireland's, 13.4% of the bill.
+# Contributory ESA, held with the households' disability benefits, is left to move with prices.
+
+[lever.working_age_uprating]
+label = "Working-age benefit uprating"
+group = "Welfare"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 1.5
+# Levels: 0 frozen until April 2019 (the law in 2017), 1 with prices from April 2018.
+doc = "How working-age benefits, tax credits and Child Benefit rise each April: frozen in cash until April 2019, as the law of 2015 set, or with prices. Each point of prices is about £0.9bn a year, and it lasts."
+
+[param.working_age_bill_share]
+doc = "The share of the pensions and benefits bill that the freeze holds and the households do not: £18.7bn of £140bn (the means-tested benefits beyond the households' single means test; DWP and HMRC tables, 2017-18; read)"
+type = "real"
+unit = "1"
+value = 0.134
+
+[param.freeze_last_month]
+doc = "The last April the freeze holds, as months since January 2017: April 2019"
+type = "int"
+unit = "1"
+value = 27
+
+[var.working_age_rise]
+label = "Working-age benefits' rise this April"
+doc = "Nothing while the freeze holds; prices otherwise"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "select(working_age_uprating == 0 and start_month + months_elapsed <= freeze_last_month, 0.0, consumer_inflation_annual)"
+
+[state.benefit_cash_index]
+label = "Working-age benefits against 2017"
+doc = "The cash amounts of working-age benefits, tax credits and Child Benefit against 2017-18's: 1 at the start. Each April they rise by the uprating rule"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "select(calendar_month == 3, benefit_cash_index * (1.0 + working_age_rise), benefit_cash_index)"
+
+[var.working_age_bill_change]
+label = "Working-age uprating: the bill's part against the trend"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(benefits_bill * working_age_bill_share * (benefit_cash_index - trend_index))"
+
+# ---- Minimum unit price for alcohol
+# Public Health Scotland and the University of Glasgow (Wyper and others, The Lancet, March 2023;
+# search result): Scotland's minimum unit price of 50p, from May 2018, cut deaths wholly caused by
+# alcohol by 13.4% and hospital admissions by 4.1% in its first two and a half years, against
+# England, most among men and the poorest two fifths; and an earlier Public Health Scotland report
+# found sales 3% lower (search result). Here the price is set for the whole of the UK. Sales fall
+# 3%, which the alcohol duty receipts follow (about £0.35bn a year of £11.4bn); the deaths fall
+# 13.4% over two and a half years, a fall the duty's own path to deaths does not count.
+
+[lever.minimum_unit_price]
+label = "Minimum unit price for alcohol"
+group = "Health"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 0.5
+# Levels: 0 none (England and Wales in 2017; Scotland's was then before the courts), 1 50p a unit.
+doc = "A floor price for each unit of alcohol, 50p as in Scotland from May 2018. It cut sales about 3% and deaths wholly caused by alcohol 13.4% there, most among the heaviest drinkers and the poorest."
+
+[param.mup_sales_fall]
+doc = "Alcohol sold falls this share with a 50p minimum unit price: 3% (Public Health Scotland; search result)"
+type = "real"
+unit = "1"
+value = 0.03
+
+[param.mup_deaths_fall]
+doc = "Deaths wholly caused by alcohol fall this share once a 50p minimum unit price has taken effect: 13.4% (Wyper and others, The Lancet, 2023; search result)"
+type = "real"
+unit = "1"
+value = 0.134
+
+[state.mup_in_force]
+label = "Minimum unit price in force"
+doc = "How far the price's effect on deaths has come: nine tenths within two and a half years, the study's span (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "mup_in_force + (minimum_unit_price - mup_in_force) / 12.0"
+
+[var.mup_deaths_factor]
+doc = "Alcohol deaths against those without a minimum unit price"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "1.0 - mup_deaths_fall * mup_in_force"
+
 [var.standing_s49_9]
 doc = "Capital gains tax: high incomes -0.02 for each 10 points above 20%. The dividend allowance: the self-employed -0.02 and high incomes -0.01 for each £1,000 below £5,000 (judgements, at the scale of the terms above)"
 type = "real"
@@ -573,4 +706,12 @@ unit = "1"
 phase = "politics"
 dims = ["voter_type"]
 expr = "-0.02 * group_member[group: high_income] * (cgt_higher_rate - cgt_rate_2017) / 0.1 - (0.02 * group_member[group: self_employed] + 0.01 * group_member[group: high_income]) * (dividend_allowance_2017 - dividend_allowance) / dividend_step"
+
+[var.standing_s49_10]
+doc = "The minimum unit price: drinkers -0.02 (a judgement, at the scale of the terms above; the alcohol duty's own term holds drinkers' reaction to the price of a drink)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "-0.02 * group_member[group: drinkers] * minimum_unit_price"
 '''

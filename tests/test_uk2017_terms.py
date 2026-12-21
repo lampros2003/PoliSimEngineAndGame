@@ -52,9 +52,12 @@ PLANS = {
 # Stage S49.6: with the NHS a National Taboo (its waiting list counts half again), a careful player
 # takes the larger NHS settlement, 3.4% a year, as the government did in June 2018 (it was 2%):
 # with 2% the whips count the deal one vote short in December 2018.
+# Stage S49.10: and in October 2018 a Budget that cuts taxes for middle earners, as the real one
+# did (it raised the personal allowance and the higher-rate threshold a year early). With the
+# records rebuilt and the first answer, spending on services, the whips count the deal a vote short.
 DEAL = {"events_talks_open": 2, "events_cladding": 2, "events_credit_wait": 3, "events_money_border": 2,
-        "events_transition": 2, "events_nhs_birthday": 1, "events_building_safety": 2, "events_final_text": 3,
-        "events_deal_vote": 1}
+        "events_transition": 2, "events_nhs_birthday": 1, "events_building_safety": 2, "events_budget_2018": 2,
+        "events_final_text": 3, "events_deal_vote": 1}
 AFTER_THE_DEAL = 21
 
 

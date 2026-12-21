@@ -100,6 +100,11 @@ def careful_answer(row: dict, name: str, n: int, capital: float, rng: random.Ran
             if paid[k] and majority[k] > (3 if k == 0 else 0):
                 return k + 1
         return 4
+    # Stage S49.10: with the NHS a National Taboo a careful player takes the settlement the
+    # government took in June 2018, 3.4% a year, as test_uk2017_terms does (S49.6). With the
+    # records rebuilt the party's favourite left the whips a vote short of the deal in one seed.
+    if name == "events_nhs_birthday" and paid[0]:
+        return 1
     if name in ("events_crossroads", "events_deadline"):
         return 1 if majority[0] > 0 and paid[0] else (2 if paid[1] else 1)
     if name == "events_future_talks" or name.startswith("scandal_") or name == "events_conference":

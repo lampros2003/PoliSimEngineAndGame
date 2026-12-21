@@ -7,219 +7,226 @@ Open Government Licence v3.0. No survey microdata are used.
 20,000 records; seed 20241; calibration converged in 7 Newton steps; weights rounded
 to whole households, which is the only source of the errors below.
 
-Largest error: 0.028%.
+Largest error: 0.021%.
 
 ## Assumptions
 
 - `employment_rate`: [(16, 17, 0.25), (18, 24, 0.62), (25, 34, 0.84), (35, 49, 0.85), (50, 64, 0.72), (65, 69, 0.24), (70, 90, 0.06)]
 - `self_employed_share`: 0.158
-- `self_employed_pay_factor`: 0.54
+- `self_employed_pay_factor`: 0.5
 - `lone_parent_female_share`: 0.86
 - `state_pension_age`: 65
 - `state_pension_full`: 8296.6
 - `state_pension_average_share`: 0.85
 - `state_pension_spread`: 0.25
-- `private_pension_share`: 0.6
-- `private_pension_median`: 4400
-- `pay_tails`: (0.4, 2.0)
-- `pareto_index`: 2.0
+- `private_pension_share`: 0.71
+- `private_pension_median`: 5200
+- `pay_tails`: (0.4, 1.75)
+- `pareto_index`: 1.35
 - `communal_share_75_plus`: 0.05
 - `communal_share_16_24`: 0.04
 - `older_couple_share`: 0.5
 - `pensioners_benefits`: ((0.24, 4004), (0.21, 4212))
+- `lone_parent_employment`: 0.678
+- `upper_pay_power`: 0.9
+- `self_employed_top`: (0.02, 150000, 2.0)
+- `investment_income`: ([11500, 13000, 15000, 20000, 30000, 50000, 70000, 100000, 150000, 200000, 300000, 500000, 1000000], [1850, 2700, 6450, 8660, 7510, 1970, 975, 478, 170, 120, 69, 37, 18], [('savings', [(84, 455), (107, 633), (273, 1730), (457, 3510), (641, 5680), (240, 2810), (153, 2160), (93, 1510), (36, 683), (27, 666), (16, 477), (9, 396), (5, 517)]), ('savings', [(1260, 158), (1970, 348), (4550, 940), (6550, 1550), (6190, 1640), (1480, 509), (691, 346), (233, 240), (87, 118), (65, 122), (42, 110), (24, 94), (13, 197)]), ('dividends', [(52, 27), (157, 123), (570, 1410), (1100, 5350), (1560, 18700), (456, 8140), (287, 8250), (186, 5600), (72, 2650), (56, 2730), (38, 2890), (23, 2590), (13, 7020)])], 1.0)
+- `working_age_benefits`: {'housing_lone_parents': (1679000, 905370.0, 5370, 0.95), 'housing_others': (17707000, 2249520.0, 5266, 0.22), 'disability': (0.165, 0.026, 4850), 'carer': (0.9, 3260.4), 'esa_contributory': (0.5, 5500), 'children_dla': (0.031, 4370)}
+- `council_tax`: (0.7, 1.3, 0.8)
+- `year_totals`: {'savings': 27570000000.0, 'dividends': 65500000000.0, 'housing_benefit': 16686000000.0, 'disability_benefits': 20074700000.0, 'council_tax': 31694000000.0}
 
 ## Targets
 
 | Target | Published | Records | Error % |
 |---|---:|---:|---:|
-| households, all | 27,226,000 | 27,225,783 | -0.001 |
-| households: one_under_65 | 3,927,000 | 3,926,927 | -0.002 |
-| households: one_65_plus | 3,788,000 | 3,787,998 | -0.000 |
-| households: unrelated_adults | 845,000 | 844,999 | -0.000 |
-| households: couple_no_children | 7,797,000 | 7,796,898 | -0.001 |
-| households: couple_one_or_two | 5,098,000 | 5,097,952 | -0.001 |
-| households: couple_three_plus | 983,000 | 982,993 | -0.001 |
-| households: couple_grown_children | 1,816,000 | 1,816,016 | +0.001 |
-| households: lone_parent | 1,679,000 | 1,678,994 | -0.000 |
+| households, all | 27,226,000 | 27,226,164 | +0.001 |
+| households: one_under_65 | 3,927,000 | 3,926,940 | -0.002 |
+| households: one_65_plus | 3,788,000 | 3,788,122 | +0.003 |
+| households: unrelated_adults | 845,000 | 845,008 | +0.001 |
+| households: couple_no_children | 7,797,000 | 7,797,047 | +0.001 |
+| households: couple_one_or_two | 5,098,000 | 5,098,024 | +0.000 |
+| households: couple_three_plus | 983,000 | 982,998 | -0.000 |
+| households: couple_grown_children | 1,816,000 | 1,816,014 | +0.001 |
+| households: lone_parent | 1,679,000 | 1,679,013 | +0.001 |
 | households: lone_parent_grown | 989,000 | 989,000 | +0.000 |
-| households: multi_family | 304,000 | 304,006 | +0.002 |
-| people in households: north_east female 0-15 | 226,762 | 226,753 | -0.004 |
-| people in households: north_east female 16-24 | 138,826 | 138,822 | -0.003 |
-| people in households: north_east female 25-34 | 166,435 | 166,429 | -0.004 |
-| people in households: north_east female 35-49 | 246,320 | 246,316 | -0.002 |
-| people in households: north_east female 50-64 | 272,392 | 272,367 | -0.009 |
-| people in households: north_east female 65-74 | 146,732 | 146,716 | -0.011 |
-| people in households: north_east female 75-90 | 125,299 | 125,298 | -0.001 |
-| people in households: north_east male 0-15 | 238,927 | 238,913 | -0.006 |
-| people in households: north_east male 16-24 | 143,250 | 143,249 | -0.000 |
-| people in households: north_east male 25-34 | 159,920 | 159,907 | -0.008 |
-| people in households: north_east male 35-49 | 235,761 | 235,759 | -0.001 |
-| people in households: north_east male 50-64 | 262,191 | 262,167 | -0.009 |
+| households: multi_family | 304,000 | 303,998 | -0.001 |
+| people in households: north_east female 0-15 | 226,762 | 226,761 | -0.000 |
+| people in households: north_east female 16-24 | 138,826 | 138,823 | -0.002 |
+| people in households: north_east female 25-34 | 166,435 | 166,438 | +0.002 |
+| people in households: north_east female 35-49 | 246,320 | 246,329 | +0.004 |
+| people in households: north_east female 50-64 | 272,392 | 272,371 | -0.008 |
+| people in households: north_east female 65-74 | 146,732 | 146,736 | +0.003 |
+| people in households: north_east female 75-90 | 125,299 | 125,315 | +0.013 |
+| people in households: north_east male 0-15 | 238,927 | 238,932 | +0.002 |
+| people in households: north_east male 16-24 | 143,250 | 143,253 | +0.002 |
+| people in households: north_east male 25-34 | 159,920 | 159,913 | -0.004 |
+| people in households: north_east male 35-49 | 235,761 | 235,762 | +0.000 |
+| people in households: north_east male 50-64 | 262,191 | 262,169 | -0.008 |
 | people in households: north_east male 65-74 | 137,487 | 137,481 | -0.004 |
-| people in households: north_east male 75-90 | 90,484 | 90,475 | -0.010 |
-| people in households: north_west female 0-15 | 669,623 | 669,617 | -0.001 |
-| people in households: north_west female 16-24 | 378,867 | 378,864 | -0.001 |
-| people in households: north_west female 25-34 | 490,831 | 490,822 | -0.002 |
-| people in households: north_west female 35-49 | 703,188 | 703,140 | -0.007 |
-| people in households: north_west female 50-64 | 704,735 | 704,702 | -0.005 |
-| people in households: north_west female 65-74 | 378,916 | 378,937 | +0.005 |
-| people in households: north_west female 75-90 | 325,635 | 325,632 | -0.001 |
-| people in households: north_west male 0-15 | 705,870 | 705,857 | -0.002 |
-| people in households: north_west male 16-24 | 382,632 | 382,641 | +0.002 |
-| people in households: north_west male 25-34 | 473,153 | 473,159 | +0.001 |
-| people in households: north_west male 35-49 | 688,646 | 688,615 | -0.005 |
-| people in households: north_west male 50-64 | 690,854 | 690,811 | -0.006 |
+| people in households: north_east male 75-90 | 90,484 | 90,503 | +0.021 |
+| people in households: north_west female 0-15 | 669,623 | 669,633 | +0.001 |
+| people in households: north_west female 16-24 | 378,867 | 378,863 | -0.001 |
+| people in households: north_west female 25-34 | 490,831 | 490,833 | +0.000 |
+| people in households: north_west female 35-49 | 703,188 | 703,159 | -0.004 |
+| people in households: north_west female 50-64 | 704,735 | 704,738 | +0.000 |
+| people in households: north_west female 65-74 | 378,916 | 378,960 | +0.012 |
+| people in households: north_west female 75-90 | 325,635 | 325,598 | -0.011 |
+| people in households: north_west male 0-15 | 705,870 | 705,887 | +0.002 |
+| people in households: north_west male 16-24 | 382,632 | 382,631 | -0.000 |
+| people in households: north_west male 25-34 | 473,153 | 473,160 | +0.002 |
+| people in households: north_west male 35-49 | 688,646 | 688,639 | -0.001 |
+| people in households: north_west male 50-64 | 690,854 | 690,870 | +0.002 |
 | people in households: north_west male 65-74 | 357,897 | 357,869 | -0.008 |
-| people in households: north_west male 75-90 | 236,193 | 236,217 | +0.010 |
-| people in households: yorkshire female 0-15 | 498,472 | 498,473 | +0.000 |
-| people in households: yorkshire female 16-24 | 298,148 | 298,145 | -0.001 |
-| people in households: yorkshire female 25-34 | 357,354 | 357,351 | -0.001 |
-| people in households: yorkshire female 35-49 | 519,816 | 519,836 | +0.004 |
-| people in households: yorkshire female 50-64 | 517,777 | 517,766 | -0.002 |
-| people in households: yorkshire female 65-74 | 283,681 | 283,654 | -0.009 |
-| people in households: yorkshire female 75-90 | 244,911 | 244,939 | +0.012 |
-| people in households: yorkshire male 0-15 | 523,848 | 523,842 | -0.001 |
-| people in households: yorkshire male 16-24 | 304,037 | 304,023 | -0.004 |
-| people in households: yorkshire male 25-34 | 346,871 | 346,861 | -0.003 |
-| people in households: yorkshire male 35-49 | 511,741 | 511,772 | +0.006 |
-| people in households: yorkshire male 50-64 | 509,906 | 509,887 | -0.004 |
-| people in households: yorkshire male 65-74 | 266,553 | 266,554 | +0.000 |
-| people in households: yorkshire male 75-90 | 176,919 | 176,920 | +0.001 |
-| people in households: east_midlands female 0-15 | 425,809 | 425,807 | -0.000 |
-| people in households: east_midlands female 16-24 | 257,824 | 257,819 | -0.002 |
-| people in households: east_midlands female 25-34 | 303,414 | 303,421 | +0.002 |
-| people in households: east_midlands female 35-49 | 463,803 | 463,802 | -0.000 |
-| people in households: east_midlands female 50-64 | 464,367 | 464,387 | +0.004 |
-| people in households: east_midlands female 65-74 | 260,306 | 260,349 | +0.016 |
-| people in households: east_midlands female 75-90 | 214,473 | 214,462 | -0.005 |
-| people in households: east_midlands male 0-15 | 448,008 | 448,019 | +0.002 |
-| people in households: east_midlands male 16-24 | 267,524 | 267,527 | +0.001 |
-| people in households: east_midlands male 25-34 | 294,460 | 294,467 | +0.002 |
-| people in households: east_midlands male 35-49 | 453,845 | 453,866 | +0.005 |
-| people in households: east_midlands male 50-64 | 455,912 | 455,923 | +0.002 |
-| people in households: east_midlands male 65-74 | 247,410 | 247,451 | +0.017 |
-| people in households: east_midlands male 75-90 | 161,503 | 161,463 | -0.025 |
-| people in households: west_midlands female 0-15 | 555,491 | 555,512 | +0.004 |
-| people in households: west_midlands female 16-24 | 306,507 | 306,514 | +0.002 |
-| people in households: west_midlands female 25-34 | 387,057 | 387,060 | +0.001 |
-| people in households: west_midlands female 35-49 | 565,466 | 565,469 | +0.000 |
-| people in households: west_midlands female 50-64 | 544,471 | 544,493 | +0.004 |
-| people in households: west_midlands female 65-74 | 300,601 | 300,594 | -0.002 |
-| people in households: west_midlands female 75-90 | 266,726 | 266,733 | +0.003 |
-| people in households: west_midlands male 0-15 | 586,039 | 586,045 | +0.001 |
-| people in households: west_midlands male 16-24 | 319,476 | 319,479 | +0.001 |
-| people in households: west_midlands male 25-34 | 376,588 | 376,569 | -0.005 |
-| people in households: west_midlands male 35-49 | 558,428 | 558,449 | +0.004 |
-| people in households: west_midlands male 50-64 | 536,144 | 536,173 | +0.005 |
-| people in households: west_midlands male 65-74 | 282,455 | 282,454 | -0.000 |
-| people in households: west_midlands male 75-90 | 197,042 | 197,046 | +0.002 |
-| people in households: east female 0-15 | 569,154 | 569,170 | +0.003 |
-| people in households: east female 16-24 | 294,240 | 294,244 | +0.001 |
-| people in households: east female 25-34 | 400,845 | 400,840 | -0.001 |
-| people in households: east female 35-49 | 625,101 | 625,105 | +0.001 |
-| people in households: east female 50-64 | 595,138 | 595,144 | +0.001 |
-| people in households: east female 65-74 | 336,312 | 336,331 | +0.006 |
-| people in households: east female 75-90 | 293,507 | 293,550 | +0.015 |
-| people in households: east male 0-15 | 600,848 | 600,852 | +0.001 |
-| people in households: east male 16-24 | 306,229 | 306,228 | -0.000 |
-| people in households: east male 25-34 | 386,825 | 386,821 | -0.001 |
-| people in households: east male 35-49 | 607,785 | 607,824 | +0.006 |
-| people in households: east male 50-64 | 579,205 | 579,216 | +0.002 |
-| people in households: east male 65-74 | 311,910 | 311,919 | +0.003 |
-| people in households: east male 75-90 | 220,302 | 220,349 | +0.021 |
-| people in households: london female 0-15 | 852,714 | 852,644 | -0.008 |
-| people in households: london female 16-24 | 488,485 | 488,488 | +0.001 |
-| people in households: london female 25-34 | 856,415 | 856,381 | -0.004 |
-| people in households: london female 35-49 | 1,003,858 | 1,003,825 | -0.003 |
-| people in households: london female 50-64 | 701,592 | 701,601 | +0.001 |
-| people in households: london female 65-74 | 288,589 | 288,641 | +0.018 |
-| people in households: london female 75-90 | 251,707 | 251,777 | +0.028 |
-| people in households: london male 0-15 | 891,306 | 891,245 | -0.007 |
-| people in households: london male 16-24 | 470,508 | 470,513 | +0.001 |
-| people in households: london male 25-34 | 773,508 | 773,476 | -0.004 |
-| people in households: london male 35-49 | 996,658 | 996,616 | -0.004 |
-| people in households: london male 50-64 | 671,278 | 671,284 | +0.001 |
-| people in households: london male 65-74 | 254,845 | 254,860 | +0.006 |
-| people in households: london male 75-90 | 179,056 | 179,076 | +0.011 |
-| people in households: south_east female 0-15 | 829,976 | 829,993 | +0.002 |
-| people in households: south_east female 16-24 | 451,405 | 451,405 | -0.000 |
-| people in households: south_east female 25-34 | 571,557 | 571,587 | +0.005 |
-| people in households: south_east female 35-49 | 931,429 | 931,370 | -0.006 |
-| people in households: south_east female 50-64 | 877,769 | 877,737 | -0.004 |
-| people in households: south_east female 65-74 | 484,375 | 484,381 | +0.001 |
-| people in households: south_east female 75-90 | 431,631 | 431,570 | -0.014 |
-| people in households: south_east male 0-15 | 877,176 | 877,189 | +0.001 |
-| people in households: south_east male 16-24 | 468,761 | 468,752 | -0.002 |
-| people in households: south_east male 25-34 | 551,918 | 551,948 | +0.005 |
-| people in households: south_east male 35-49 | 898,210 | 898,184 | -0.003 |
-| people in households: south_east male 50-64 | 857,874 | 857,796 | -0.009 |
-| people in households: south_east male 65-74 | 445,010 | 445,026 | +0.004 |
-| people in households: south_east male 75-90 | 315,977 | 315,947 | -0.010 |
-| people in households: south_west female 0-15 | 469,133 | 469,139 | +0.001 |
-| people in households: south_west female 16-24 | 278,298 | 278,303 | +0.002 |
-| people in households: south_west female 25-34 | 335,361 | 335,353 | -0.002 |
-| people in households: south_west female 35-49 | 523,299 | 523,266 | -0.006 |
-| people in households: south_west female 50-64 | 562,258 | 562,261 | +0.001 |
-| people in households: south_west female 65-74 | 338,879 | 338,872 | -0.002 |
-| people in households: south_west female 75-90 | 297,486 | 297,436 | -0.017 |
-| people in households: south_west male 0-15 | 493,138 | 493,135 | -0.001 |
-| people in households: south_west male 16-24 | 290,344 | 290,343 | -0.000 |
-| people in households: south_west male 25-34 | 331,563 | 331,580 | +0.005 |
-| people in households: south_west male 35-49 | 506,415 | 506,382 | -0.007 |
-| people in households: south_west male 50-64 | 537,866 | 537,891 | +0.005 |
-| people in households: south_west male 65-74 | 315,824 | 315,831 | +0.002 |
-| people in households: south_west male 75-90 | 222,716 | 222,669 | -0.021 |
-| people in households: wales female 0-15 | 268,867 | 268,864 | -0.001 |
+| people in households: north_west male 75-90 | 236,193 | 236,176 | -0.007 |
+| people in households: yorkshire female 0-15 | 498,472 | 498,501 | +0.006 |
+| people in households: yorkshire female 16-24 | 298,148 | 298,149 | +0.000 |
+| people in households: yorkshire female 25-34 | 357,354 | 357,374 | +0.006 |
+| people in households: yorkshire female 35-49 | 519,816 | 519,835 | +0.004 |
+| people in households: yorkshire female 50-64 | 517,777 | 517,798 | +0.004 |
+| people in households: yorkshire female 65-74 | 283,681 | 283,718 | +0.013 |
+| people in households: yorkshire female 75-90 | 244,911 | 244,935 | +0.010 |
+| people in households: yorkshire male 0-15 | 523,848 | 523,859 | +0.002 |
+| people in households: yorkshire male 16-24 | 304,037 | 304,035 | -0.001 |
+| people in households: yorkshire male 25-34 | 346,871 | 346,891 | +0.006 |
+| people in households: yorkshire male 35-49 | 511,741 | 511,769 | +0.006 |
+| people in households: yorkshire male 50-64 | 509,906 | 509,905 | -0.000 |
+| people in households: yorkshire male 65-74 | 266,553 | 266,566 | +0.005 |
+| people in households: yorkshire male 75-90 | 176,919 | 176,931 | +0.007 |
+| people in households: east_midlands female 0-15 | 425,809 | 425,811 | +0.000 |
+| people in households: east_midlands female 16-24 | 257,824 | 257,817 | -0.003 |
+| people in households: east_midlands female 25-34 | 303,414 | 303,426 | +0.004 |
+| people in households: east_midlands female 35-49 | 463,803 | 463,769 | -0.007 |
+| people in households: east_midlands female 50-64 | 464,367 | 464,348 | -0.004 |
+| people in households: east_midlands female 65-74 | 260,306 | 260,320 | +0.005 |
+| people in households: east_midlands female 75-90 | 214,473 | 214,446 | -0.012 |
+| people in households: east_midlands male 0-15 | 448,008 | 448,032 | +0.005 |
+| people in households: east_midlands male 16-24 | 267,524 | 267,530 | +0.002 |
+| people in households: east_midlands male 25-34 | 294,460 | 294,450 | -0.003 |
+| people in households: east_midlands male 35-49 | 453,845 | 453,821 | -0.005 |
+| people in households: east_midlands male 50-64 | 455,912 | 455,898 | -0.003 |
+| people in households: east_midlands male 65-74 | 247,410 | 247,416 | +0.002 |
+| people in households: east_midlands male 75-90 | 161,503 | 161,485 | -0.011 |
+| people in households: west_midlands female 0-15 | 555,491 | 555,464 | -0.005 |
+| people in households: west_midlands female 16-24 | 306,507 | 306,516 | +0.003 |
+| people in households: west_midlands female 25-34 | 387,057 | 387,072 | +0.004 |
+| people in households: west_midlands female 35-49 | 565,466 | 565,429 | -0.007 |
+| people in households: west_midlands female 50-64 | 544,471 | 544,467 | -0.001 |
+| people in households: west_midlands female 65-74 | 300,601 | 300,619 | +0.006 |
+| people in households: west_midlands female 75-90 | 266,726 | 266,721 | -0.002 |
+| people in households: west_midlands male 0-15 | 586,039 | 586,010 | -0.005 |
+| people in households: west_midlands male 16-24 | 319,476 | 319,481 | +0.001 |
+| people in households: west_midlands male 25-34 | 376,588 | 376,598 | +0.003 |
+| people in households: west_midlands male 35-49 | 558,428 | 558,391 | -0.007 |
+| people in households: west_midlands male 50-64 | 536,144 | 536,132 | -0.002 |
+| people in households: west_midlands male 65-74 | 282,455 | 282,470 | +0.005 |
+| people in households: west_midlands male 75-90 | 197,042 | 197,003 | -0.020 |
+| people in households: east female 0-15 | 569,154 | 569,173 | +0.003 |
+| people in households: east female 16-24 | 294,240 | 294,246 | +0.002 |
+| people in households: east female 25-34 | 400,845 | 400,861 | +0.004 |
+| people in households: east female 35-49 | 625,101 | 625,112 | +0.002 |
+| people in households: east female 50-64 | 595,138 | 595,143 | +0.001 |
+| people in households: east female 65-74 | 336,312 | 336,330 | +0.005 |
+| people in households: east female 75-90 | 293,507 | 293,551 | +0.015 |
+| people in households: east male 0-15 | 600,848 | 600,869 | +0.004 |
+| people in households: east male 16-24 | 306,229 | 306,225 | -0.001 |
+| people in households: east male 25-34 | 386,825 | 386,838 | +0.003 |
+| people in households: east male 35-49 | 607,785 | 607,809 | +0.004 |
+| people in households: east male 50-64 | 579,205 | 579,232 | +0.005 |
+| people in households: east male 65-74 | 311,910 | 311,946 | +0.012 |
+| people in households: east male 75-90 | 220,302 | 220,334 | +0.015 |
+| people in households: london female 0-15 | 852,714 | 852,706 | -0.001 |
+| people in households: london female 16-24 | 488,485 | 488,461 | -0.005 |
+| people in households: london female 25-34 | 856,415 | 856,389 | -0.003 |
+| people in households: london female 35-49 | 1,003,858 | 1,003,849 | -0.001 |
+| people in households: london female 50-64 | 701,592 | 701,571 | -0.003 |
+| people in households: london female 65-74 | 288,589 | 288,533 | -0.019 |
+| people in households: london female 75-90 | 251,707 | 251,684 | -0.009 |
+| people in households: london male 0-15 | 891,306 | 891,324 | +0.002 |
+| people in households: london male 16-24 | 470,508 | 470,514 | +0.001 |
+| people in households: london male 25-34 | 773,508 | 773,498 | -0.001 |
+| people in households: london male 35-49 | 996,658 | 996,654 | -0.000 |
+| people in households: london male 50-64 | 671,278 | 671,277 | -0.000 |
+| people in households: london male 65-74 | 254,845 | 254,805 | -0.016 |
+| people in households: london male 75-90 | 179,056 | 179,027 | -0.016 |
+| people in households: south_east female 0-15 | 829,976 | 829,980 | +0.001 |
+| people in households: south_east female 16-24 | 451,405 | 451,401 | -0.001 |
+| people in households: south_east female 25-34 | 571,557 | 571,579 | +0.004 |
+| people in households: south_east female 35-49 | 931,429 | 931,467 | +0.004 |
+| people in households: south_east female 50-64 | 877,769 | 877,799 | +0.003 |
+| people in households: south_east female 65-74 | 484,375 | 484,461 | +0.018 |
+| people in households: south_east female 75-90 | 431,631 | 431,700 | +0.016 |
+| people in households: south_east male 0-15 | 877,176 | 877,167 | -0.001 |
+| people in households: south_east male 16-24 | 468,761 | 468,753 | -0.002 |
+| people in households: south_east male 25-34 | 551,918 | 551,913 | -0.001 |
+| people in households: south_east male 35-49 | 898,210 | 898,281 | +0.008 |
+| people in households: south_east male 50-64 | 857,874 | 857,927 | +0.006 |
+| people in households: south_east male 65-74 | 445,010 | 445,055 | +0.010 |
+| people in households: south_east male 75-90 | 315,977 | 315,982 | +0.002 |
+| people in households: south_west female 0-15 | 469,133 | 469,094 | -0.008 |
+| people in households: south_west female 16-24 | 278,298 | 278,288 | -0.004 |
+| people in households: south_west female 25-34 | 335,361 | 335,354 | -0.002 |
+| people in households: south_west female 35-49 | 523,299 | 523,297 | -0.000 |
+| people in households: south_west female 50-64 | 562,258 | 562,259 | +0.000 |
+| people in households: south_west female 65-74 | 338,879 | 338,881 | +0.001 |
+| people in households: south_west female 75-90 | 297,486 | 297,484 | -0.001 |
+| people in households: south_west male 0-15 | 493,138 | 493,122 | -0.003 |
+| people in households: south_west male 16-24 | 290,344 | 290,344 | -0.000 |
+| people in households: south_west male 25-34 | 331,563 | 331,567 | +0.001 |
+| people in households: south_west male 35-49 | 506,415 | 506,417 | +0.000 |
+| people in households: south_west male 50-64 | 537,866 | 537,873 | +0.001 |
+| people in households: south_west male 65-74 | 315,824 | 315,872 | +0.015 |
+| people in households: south_west male 75-90 | 222,716 | 222,708 | -0.004 |
+| people in households: wales female 0-15 | 268,867 | 268,880 | +0.005 |
 | people in households: wales female 16-24 | 158,218 | 158,215 | -0.002 |
-| people in households: wales female 25-34 | 190,280 | 190,271 | -0.005 |
-| people in households: wales female 35-49 | 285,609 | 285,608 | -0.000 |
-| people in households: wales female 50-64 | 311,600 | 311,622 | +0.007 |
-| people in households: wales female 65-74 | 180,713 | 180,714 | +0.000 |
-| people in households: wales female 75-90 | 153,396 | 153,396 | +0.000 |
-| people in households: wales male 0-15 | 282,759 | 282,756 | -0.001 |
-| people in households: wales male 16-24 | 166,842 | 166,837 | -0.003 |
-| people in households: wales male 25-34 | 185,349 | 185,345 | -0.002 |
-| people in households: wales male 35-49 | 274,872 | 274,891 | +0.007 |
-| people in households: wales male 50-64 | 298,311 | 298,315 | +0.001 |
-| people in households: wales male 65-74 | 171,207 | 171,208 | +0.000 |
-| people in households: wales male 75-90 | 114,105 | 114,080 | -0.022 |
-| people in households: scotland female 0-15 | 442,054 | 442,038 | -0.004 |
-| people in households: scotland female 16-24 | 281,446 | 281,456 | +0.004 |
-| people in households: scotland female 25-34 | 356,523 | 356,506 | -0.005 |
-| people in households: scotland female 35-49 | 535,784 | 535,773 | -0.002 |
-| people in households: scotland female 50-64 | 575,187 | 575,211 | +0.004 |
-| people in households: scotland female 65-74 | 295,059 | 295,024 | -0.012 |
-| people in households: scotland female 75-90 | 250,087 | 250,022 | -0.026 |
-| people in households: scotland male 0-15 | 464,268 | 464,274 | +0.001 |
-| people in households: scotland male 16-24 | 278,566 | 278,561 | -0.002 |
-| people in households: scotland male 25-34 | 343,247 | 343,245 | -0.001 |
-| people in households: scotland male 35-49 | 509,104 | 509,076 | -0.005 |
-| people in households: scotland male 50-64 | 547,354 | 547,368 | +0.003 |
-| people in households: scotland male 65-74 | 270,532 | 270,537 | +0.002 |
-| people in households: scotland male 75-90 | 173,074 | 173,026 | -0.027 |
-| people in households: northern_ireland female 0-15 | 188,734 | 188,737 | +0.002 |
-| people in households: northern_ireland female 16-24 | 97,991 | 97,993 | +0.002 |
-| people in households: northern_ireland female 25-34 | 126,110 | 126,120 | +0.008 |
-| people in households: northern_ireland female 35-49 | 189,205 | 189,195 | -0.005 |
-| people in households: northern_ireland female 50-64 | 177,800 | 177,812 | +0.007 |
-| people in households: northern_ireland female 65-74 | 87,203 | 87,211 | +0.009 |
-| people in households: northern_ireland female 75-90 | 75,044 | 75,045 | +0.001 |
-| people in households: northern_ireland male 0-15 | 197,957 | 197,954 | -0.002 |
-| people in households: northern_ireland male 16-24 | 102,955 | 102,955 | -0.000 |
-| people in households: northern_ireland male 25-34 | 121,012 | 121,019 | +0.006 |
-| people in households: northern_ireland male 35-49 | 181,031 | 181,019 | -0.007 |
-| people in households: northern_ireland male 50-64 | 173,808 | 173,823 | +0.008 |
-| people in households: northern_ireland male 65-74 | 81,424 | 81,428 | +0.005 |
-| people in households: northern_ireland male 75-90 | 52,736 | 52,736 | -0.001 |
-| people in work: north_east | 1,201,107 | 1,201,039 | -0.006 |
-| people in work: north_west | 3,420,237 | 3,420,133 | -0.003 |
-| people in work: yorkshire | 2,575,238 | 2,575,216 | -0.001 |
-| people in work: east_midlands | 2,281,097 | 2,281,169 | +0.003 |
-| people in work: west_midlands | 2,719,793 | 2,719,857 | +0.002 |
-| people in work: east | 3,050,952 | 3,050,982 | +0.001 |
-| people in work: london | 4,559,176 | 4,559,109 | -0.001 |
-| people in work: south_east | 4,591,870 | 4,591,793 | -0.002 |
-| people in work: south_west | 2,787,695 | 2,787,715 | +0.001 |
-| people in work: wales | 1,448,269 | 1,448,281 | +0.001 |
-| people in work: scotland | 2,654,607 | 2,654,588 | -0.001 |
-| people in work: northern_ireland | 837,958 | 837,977 | +0.002 |
+| people in households: wales female 25-34 | 190,280 | 190,283 | +0.002 |
+| people in households: wales female 35-49 | 285,609 | 285,618 | +0.003 |
+| people in households: wales female 50-64 | 311,600 | 311,561 | -0.013 |
+| people in households: wales female 65-74 | 180,713 | 180,732 | +0.010 |
+| people in households: wales female 75-90 | 153,396 | 153,392 | -0.002 |
+| people in households: wales male 0-15 | 282,759 | 282,757 | -0.001 |
+| people in households: wales male 16-24 | 166,842 | 166,840 | -0.001 |
+| people in households: wales male 25-34 | 185,349 | 185,344 | -0.003 |
+| people in households: wales male 35-49 | 274,872 | 274,884 | +0.004 |
+| people in households: wales male 50-64 | 298,311 | 298,286 | -0.008 |
+| people in households: wales male 65-74 | 171,207 | 171,227 | +0.012 |
+| people in households: wales male 75-90 | 114,105 | 114,105 | -0.000 |
+| people in households: scotland female 0-15 | 442,054 | 442,064 | +0.002 |
+| people in households: scotland female 16-24 | 281,446 | 281,433 | -0.005 |
+| people in households: scotland female 25-34 | 356,523 | 356,524 | +0.000 |
+| people in households: scotland female 35-49 | 535,784 | 535,785 | +0.000 |
+| people in households: scotland female 50-64 | 575,187 | 575,155 | -0.006 |
+| people in households: scotland female 65-74 | 295,059 | 295,013 | -0.015 |
+| people in households: scotland female 75-90 | 250,087 | 250,130 | +0.017 |
+| people in households: scotland male 0-15 | 464,268 | 464,281 | +0.003 |
+| people in households: scotland male 16-24 | 278,566 | 278,567 | +0.000 |
+| people in households: scotland male 25-34 | 343,247 | 343,235 | -0.004 |
+| people in households: scotland male 35-49 | 509,104 | 509,090 | -0.003 |
+| people in households: scotland male 50-64 | 547,354 | 547,329 | -0.005 |
+| people in households: scotland male 65-74 | 270,532 | 270,523 | -0.003 |
+| people in households: scotland male 75-90 | 173,074 | 173,081 | +0.004 |
+| people in households: northern_ireland female 0-15 | 188,734 | 188,735 | +0.001 |
+| people in households: northern_ireland female 16-24 | 97,991 | 97,991 | +0.000 |
+| people in households: northern_ireland female 25-34 | 126,110 | 126,112 | +0.002 |
+| people in households: northern_ireland female 35-49 | 189,205 | 189,192 | -0.007 |
+| people in households: northern_ireland female 50-64 | 177,800 | 177,799 | -0.001 |
+| people in households: northern_ireland female 65-74 | 87,203 | 87,204 | +0.001 |
+| people in households: northern_ireland female 75-90 | 75,044 | 75,046 | +0.002 |
+| people in households: northern_ireland male 0-15 | 197,957 | 197,958 | +0.001 |
+| people in households: northern_ireland male 16-24 | 102,955 | 102,954 | -0.001 |
+| people in households: northern_ireland male 25-34 | 121,012 | 121,018 | +0.005 |
+| people in households: northern_ireland male 35-49 | 181,031 | 181,028 | -0.002 |
+| people in households: northern_ireland male 50-64 | 173,808 | 173,798 | -0.006 |
+| people in households: northern_ireland male 65-74 | 81,424 | 81,420 | -0.005 |
+| people in households: northern_ireland male 75-90 | 52,736 | 52,742 | +0.011 |
+| people in work: north_east | 1,201,107 | 1,201,067 | -0.003 |
+| people in work: north_west | 3,420,237 | 3,420,232 | -0.000 |
+| people in work: yorkshire | 2,575,238 | 2,575,307 | +0.003 |
+| people in work: east_midlands | 2,281,097 | 2,281,060 | -0.002 |
+| people in work: west_midlands | 2,719,793 | 2,719,718 | -0.003 |
+| people in work: east | 3,050,952 | 3,051,047 | +0.003 |
+| people in work: london | 4,559,176 | 4,559,098 | -0.002 |
+| people in work: south_east | 4,591,870 | 4,592,094 | +0.005 |
+| people in work: south_west | 2,787,695 | 2,787,683 | -0.000 |
+| people in work: wales | 1,448,269 | 1,448,220 | -0.003 |
+| people in work: scotland | 2,654,607 | 2,654,541 | -0.002 |
+| people in work: northern_ireland | 837,958 | 837,934 | -0.003 |

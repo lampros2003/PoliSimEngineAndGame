@@ -7,17 +7,17 @@ label = "Pensions and other benefits (2017 prices)"
 group = "Spending"
 type = "money"
 unit = "GBP/month"
-default = 14815161594
+default = 11616754233
 leaning = "left"
 capital_weight = 3
-range = [0, 29630323188]
+range = [0, 23233508466]
 # Child Benefit and Universal Credit come from the households.
 doc = "Benefits other than for unemployment, mostly the State Pension, in 2017 prices. Child Benefit and Universal Credit are separate policies."
 
 [param.state_pension_base]
 type = "money"
 unit = "GBP/month"
-value = 14815161594
+value = 11616754233
 doc = "The benefits bill's 2024 setting, against which the households' State Pensions move"
 
 [lever.benefit_per_unemployed]
@@ -96,13 +96,13 @@ doc = "Total council tax, in 2017 prices. 2017: £31.7bn a year."
 [param.other_income_tax_rate]
 type = "real"
 unit = "1"
-value = 0.098915386295
+value = 0.027878675206
 doc = "Income tax on other income, as a share of it"
 
 [param.ni_scale]
 type = "real"
 unit = "1"
-value = 0.944647137655
+value = 0.971807934857
 doc = "Published National Insurance against the households' contributions in the base month"
 
 [param.public_pay_per_worker]
