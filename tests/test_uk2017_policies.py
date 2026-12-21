@@ -38,6 +38,19 @@ figures grow with the economy's trend, so each is checked against the trend):
 - Police officers, 10,000 more: £89,000 an officer a year (NAO, 2022; read): £890m. Crime falls
   0.28% for each 1% more officers (the Home Office's estimate for the uplift, in NAO, 2022; read):
   2.27%.
+
+Stage S49.10, the records against receipts and the third batch:
+- Income tax: £180,049m in 2017-18 (HMRC receipts; read), within 5%. A penny on each rate, from
+  HMRC's ready reckoner of June 2025 for 2027-28 (basic £8,250m, higher £2,150m, additional
+  £265m; read) scaled by income tax receipts, £180.05bn against the OBR's £378.48bn for 2027-28
+  (read): £3,925m, £1,023m and £126m, within 15%.
+- Poverty before housing costs, 2016-17 (DWP, HBAI; read): all 16%, children 19%, pensioners 17%,
+  each within a point.
+- Working-age benefit uprating: the freeze's step to 2018-19, £1,385m, over the OBR's 1.6% for
+  prices (HM Treasury, Summer Budget 2015; read): £870m a point. Unfrozen, child poverty falls.
+- Minimum unit price, 50p: sales 3% lower (Public Health Scotland; search result), so alcohol
+  duty, £11.44bn in 2017-18 (read), falls about £343m a year; deaths wholly caused by alcohol fall
+  13.4% (Wyper and others, The Lancet, 2023; search result).
 """
 
 from __future__ import annotations
@@ -190,6 +203,46 @@ class SecondBatch(unittest.TestCase):
         self.assertGreater(change({"police_officers": 113142}, "crime_incidents", 12), 0.0)
 
 
+class Records(unittest.TestCase):
+    """Stage S49.10: the households' income tax and poverty against the published figures."""
+    near = Yields.near
+
+    def test_income_tax_receipts(self):
+        self.near(run()[1]["income_tax_total"] * 12 / PENCE_PER_MILLION, 180049.0, 0.05)
+
+    def test_a_penny_on_each_rate(self):
+        for lever, value, source in (("basic_rate", 0.21, 3925.0), ("higher_rate", 0.41, 1023.0),
+                                     ("additional_rate", 0.46, 126.0)):
+            with self.subTest(lever=lever):
+                self.near(a_year({lever: value}, "income_tax_total"), source, 0.15)
+
+    def test_poverty(self):
+        b = run()[1]
+        for key, source in (("poverty_rate", 0.16), ("child_poverty_rate", 0.19), ("pensioner_poverty_rate", 0.17)):
+            with self.subTest(key=key):
+                self.assertAlmostEqual(b[key], source, delta=0.01)
+
+
+class ThirdBatch(unittest.TestCase):
+    """Stage S49.10."""
+    near = Yields.near
+
+    def test_working_age_uprating(self):
+        # April 2018 is row 11; benefits are paid at the new rates from row 12.
+        unfrozen, frozen = run((("working_age_uprating", 1),)), run()
+        points = (unfrozen[12]["benefit_cash_index"] / frozen[12]["benefit_cash_index"] - 1.0) * 100
+        self.assertGreater(points, 1.0)
+        cost = a_year({"working_age_uprating": 1}, "benefits", 12)
+        self.near(cost / points, 870.0)
+        self.assertLess(change({"working_age_uprating": 1}, "child_poverty_rate", 12), 0.0)
+        self.assertLess(change({"working_age_uprating": 1}, "budget_balance", 12), 0.0)
+
+    def test_minimum_unit_price(self):
+        self.near(a_year({"minimum_unit_price": 1}, "alcohol_duty_change", 12), -0.03 * 11440.0)
+        moved, base = long_run({"minimum_unit_price": 1}, "alcohol_deaths")
+        self.near(moved / base - 1.0, -0.134)
+
+
 class Faults(unittest.TestCase):
     def test_unemployment_benefit_raises_unemployment(self):
         # Twice the benefit lengthens spells: unemployment rises within a year, by 0.5 to 2 points
@@ -228,10 +281,12 @@ class Board(unittest.TestCase):
     # lever of S49.8 that was a setting of another entry is now an entry of its own.
     NEW = ("inheritance_tax", "air_passenger_duty", "aid",
            "employer_ni", "self_employed_ni", "vat_home_energy", "capital_gains_tax", "dividend_allowance",
-           "uc_taper", "state_pension_uprating", "police_officers", "vehicle_excise_duty")
+           "uc_taper", "state_pension_uprating", "police_officers", "vehicle_excise_duty",
+           "working_age_uprating", "minimum_unit_price")  # Stage S49.10: the last two
     LEVERS = ("inheritance_tax_rate", "air_passenger_duty", "vehicle_excise_duty", "vat_home_energy",
               "state_pension_uprating", "aid_share_gni", "uc_taper", "ni_employer_rate", "class4_main_rate",
-              "carbon_price", "cgt_higher_rate", "dividend_allowance", "police_officers")
+              "carbon_price", "cgt_higher_rate", "dividend_allowance", "police_officers",
+              "working_age_uprating", "minimum_unit_price")
 
     def test_each_new_policy_is_on_the_board_in_full(self):
         web = tomllib.loads(SCENARIO.read_text())["play"]["web"]

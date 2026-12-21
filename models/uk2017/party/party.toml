@@ -1160,14 +1160,14 @@ doc = "Where benefits_bill would bring stance_state to your party's place, as a 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 10.000000002699936)) / 20.000000005399873"
+expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 10.000000002582476)) / 20.000000005164953"
 
 [var.party_rate_benefits_bill_state]
 doc = "Rebels for moving benefits_bill its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 20.000000005399873"
+expr = "party_rebels_per_move * 20.000000005164953"
 
 [var.party_at_uc_single_state]
 doc = "Where uc_single would bring stance_state to your party's place, as a share of its range from its least"
@@ -1519,6 +1519,20 @@ unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 3.0"
 
+[var.party_at_working_age_uprating_state]
+doc = "Where working_age_uprating would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (working_age_uprating - stance_base_working_age_uprating) / stance_step_working_age_uprating + (party_mine[party_stance: state] - stance_state) / 0.3 - 0.0) / 1.0"
+
+[var.party_rate_working_age_uprating_state]
+doc = "Rebels for moving working_age_uprating its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.3"
+
 [var.party_at_trade_union_law_order]
 doc = "Where trade_union_law would bring stance_order to your party's place, as a share of its range from its least"
 type = "real"
@@ -1644,6 +1658,20 @@ type = "real"
 unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 7.0"
+
+[var.party_at_minimum_unit_price_order]
+doc = "Where minimum_unit_price would bring stance_order to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (minimum_unit_price - stance_base_minimum_unit_price) / stance_step_minimum_unit_price + (party_mine[party_stance: order] - stance_order) / 0.2 - 0.0) / 1.0"
+
+[var.party_rate_minimum_unit_price_order]
+doc = "Rebels for moving minimum_unit_price its whole range away from your party's place on stance_order"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.2"
 
 [var.party_at_spending_environment_housing_green]
 doc = "Where spending_environment_housing would bring stance_green to your party's place, as a share of its range from its least"
@@ -2179,6 +2207,10 @@ rebels_most = "party_rebel_share"
 rebels = [{ place = "party_at_dividend_allowance_state", rate = "party_rate_dividend_allowance_state" }]
 rebels_most = "party_rebel_share"
 
+[patch.lever.working_age_uprating]
+rebels = [{ place = "party_at_working_age_uprating_state", rate = "party_rate_working_age_uprating_state" }]
+rebels_most = "party_rebel_share"
+
 [patch.lever.sentencing]
 rebels = [{ place = "party_at_sentencing_order", rate = "party_rate_sentencing_order" }]
 rebels_most = "party_rebel_share"
@@ -2205,6 +2237,10 @@ rebels_most = "party_rebel_share"
 
 [patch.lever.police_officers]
 rebels = [{ place = "party_at_police_officers_order", rate = "party_rate_police_officers_order" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.minimum_unit_price]
+rebels = [{ place = "party_at_minimum_unit_price_order", rate = "party_rate_minimum_unit_price_order" }]
 rebels_most = "party_rebel_share"
 
 [patch.lever.carbon_price]

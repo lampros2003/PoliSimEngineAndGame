@@ -1783,3 +1783,27 @@ new = '''expr = "crime_2024 * (1.0 - police_crime_elasticity * (service_level[fu
 file = "policies.toml"
 old = '''+ standing_s15_policies + standing_s49_8"'''
 new = '''+ standing_s15_policies + standing_s49_8 + standing_s49_9"'''
+
+# ---- Stage S49.10: the hooks of the third batch of new policies (tools/uk/new_policies.py).
+
+# The working-age benefits the households do not hold follow the uprating rule.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "winter_fuel_change + energy_bill_help_cost + state_pension_uprating_cost"'''
+new = '''expr = "winter_fuel_change + energy_bill_help_cost + state_pension_uprating_cost + working_age_bill_change"'''
+
+# The minimum unit price cuts what is drunk, and the deaths beyond what the duty's path counts.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "max(1.0 + alcohol_price_elasticity * alcohol_duty_price_share * (alcohol_duty - 1.0), 0.2) * (1.0 - drinking_age_alcohol * (drinking_age - 18))"'''
+new = '''expr = "max(1.0 + alcohol_price_elasticity * alcohol_duty_price_share * (alcohol_duty - 1.0), 0.2) * (1.0 - drinking_age_alcohol * (drinking_age - 18)) * (1.0 - mup_sales_fall * minimum_unit_price)"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "alcohol_deaths_2024 * alcohol_harm"'''
+new = '''expr = "alcohol_deaths_2024 * alcohol_harm * mup_deaths_factor"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''+ standing_s15_policies + standing_s49_8 + standing_s49_9"'''
+new = '''+ standing_s15_policies + standing_s49_8 + standing_s49_9 + standing_s49_10"'''

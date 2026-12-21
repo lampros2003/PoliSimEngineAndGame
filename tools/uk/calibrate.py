@@ -352,7 +352,9 @@ def household_base(year: str = STOCKS_YEAR) -> dict[str, float]:
     from engine import Simulation, load_model  # the engine, built with cargo build --release
     row = Simulation(load_model(model_dir(year) / "households"), seed=1).step()
     return {"income_tax": row["income_tax_total"], "ni": row["employee_ni_total"] + row["employer_ni_total"],
-            "benefits": row["child_benefit_total"] + row["universal_credit_total"]}
+            # Stage S49.10: the 2017 records' working-age Housing Benefit and disability benefits too.
+            "benefits": row["child_benefit_total"] + row["universal_credit_total"]
+            + row.get("housing_benefit_total", 0) + row.get("disability_benefits_total", 0)}
 
 
 def mortgage_per_income(source: Path, stock: float = 1.65e12) -> float:
@@ -618,6 +620,8 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
                           else "round(nics_rate * (wages + public_pay))")
     fills["benefits_expr"] = ("round((benefits_bill + benefit_per_unemployed * unemployed) * trend_index) + child_benefit_total + universal_credit_total"
                               if people else "round((benefits_bill + benefit_per_unemployed * unemployed) * trend_index)")
+    if year == "2017":  # Stage S49.10: the benefits the 2017 records hold besides
+        fills["benefits_expr"] += " + housing_benefit_total + disability_benefits_total"
     # Stage S6.3: with the 2024 base, trade is by partner (trade.toml).
     fills["exports_expr"] = ("round(sum(exports_by_partner, partner) * productivity / 100.0)" if people
                              else "round(exports_base * world_index * export_demand)")

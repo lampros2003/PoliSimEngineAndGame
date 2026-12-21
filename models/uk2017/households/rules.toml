@@ -446,6 +446,56 @@ leaning = "right"
 doc = "The age from which people can draw the State Pension: 65 for men in 2017, women's rising to it"
 range = [55, 75]
 
+[param.dividend_ordinary_rate]
+doc = "Income tax on dividends within the basic-rate band, 2017-18 (GOV.UK, tax on dividends)"
+type = "real"
+unit = "1"
+value = 0.075
+
+[param.dividend_upper_rate]
+doc = "Income tax on dividends within the higher-rate band, 2017-18"
+type = "real"
+unit = "1"
+value = 0.325
+
+[param.dividend_additional_rate]
+doc = "Income tax on dividends above the additional-rate threshold, 2017-18"
+type = "real"
+unit = "1"
+value = 0.381
+
+[param.dividend_free_amount]
+doc = "Dividends a person may have each year free of tax, 2017-18: £5,000 (the dividend allowance; the policy of that name costs its changes on its own)"
+type = "money"
+unit = "GBP/year/household"
+value = 5000
+
+[param.additional_rate_2017]
+doc = "The additional rate in 2017-18, from which top incomes respond"
+type = "real"
+unit = "1"
+value = 0.45
+
+[param.top_income_elasticity]
+doc = "How far the whole taxable income of additional-rate taxpayers falls as their rate rises: the change in income for each change in the share of the top pound kept. Set so that a penny on the additional rate yields what HMRC's ready reckoner gives (June 2025, scaled to 2017-18 receipts: about £126m; read). HMRC's estimate for the 50p rate (2012; remembered), about 0.48 on income above the threshold alone, gives about twice that yield"
+type = "real"
+unit = "1"
+value = 0.39
+
+[var.top_income_response]
+label = "Top incomes against 2017"
+doc = "Reported income of additional-rate taxpayers against what it would be at 2017's rate"
+type = "real"
+unit = "1"
+plain = true
+phase = "rules"
+expr = "pow((1.0 - additional_rate) / (1.0 - additional_rate_2017), top_income_elasticity)"
+
+[table.dividend_tax]
+kind = "marginal"
+unit = "GBP/year/household"
+bands = [{ from = "0", rate = "dividend_ordinary_rate" }, { from = "higher_threshold", rate = "dividend_upper_rate" }, { from = "additional_threshold", rate = "dividend_additional_rate" }]
+
 [table.rest_of_uk_income_tax]
 kind = "marginal"
 unit = "GBP/year/household"
@@ -503,27 +553,74 @@ entity = "household"
 expr = "select(self_employed1, earn1, 0)"
 doc = "Self-employment profit, a year"
 
+[var.sav1]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "savings1"
+doc = "Savings and property income now, a year"
+
+[var.div1]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "dividends1"
+doc = "Dividends now, a year"
+
+[var.top1]
+type = "bool"
+unit = "1"
+phase = "rules"
+entity = "household"
+expr = "earn1 + pens1 + sav1 + div1 > additional_threshold"
+
 [var.income1]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "earn1 + pens1"
-doc = "Taxable income, a year"
+expr = "select(top1, round((earn1 + pens1 + sav1) * top_income_response), earn1 + pens1 + sav1)"
+doc = "Taxable income other than dividends, a year"
+
+[var.dividend1]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "select(top1, round(div1 * top_income_response), div1)"
+doc = "Taxable dividends, a year"
 
 [var.allowance1]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "max(personal_allowance - muldiv(max(income1 - allowance_taper_start, 0), 1, 2), 0)"
+expr = "max(personal_allowance - muldiv(max(income1 + dividend1 - allowance_taper_start, 0), 1, 2), 0)"
+
+[var.taxable1]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "max(income1 - allowance1, 0)"
+doc = "Taxable income other than dividends, after the allowance"
+
+[var.taxable_all1]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "max(income1 + dividend1 - allowance1, 0)"
+doc = "Taxable income with dividends, after the allowance"
 
 [var.income_tax1]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(max(income1 - allowance1, 0), scottish_income_tax), marginal(max(income1 - allowance1, 0), rest_of_uk_income_tax))"
+expr = "select(region_code == scotland_code, marginal(taxable1, scottish_income_tax), marginal(taxable1, rest_of_uk_income_tax)) + marginal(taxable_all1, dividend_tax) - marginal(min(taxable_all1, taxable1 + dividend_free_amount), dividend_tax)"
 
 [var.employee_ni1]
 type = "money"
@@ -571,27 +668,74 @@ entity = "household"
 expr = "select(self_employed2, earn2, 0)"
 doc = "Self-employment profit, a year"
 
+[var.sav2]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "savings2"
+doc = "Savings and property income now, a year"
+
+[var.div2]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "dividends2"
+doc = "Dividends now, a year"
+
+[var.top2]
+type = "bool"
+unit = "1"
+phase = "rules"
+entity = "household"
+expr = "earn2 + pens2 + sav2 + div2 > additional_threshold"
+
 [var.income2]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "earn2 + pens2"
-doc = "Taxable income, a year"
+expr = "select(top2, round((earn2 + pens2 + sav2) * top_income_response), earn2 + pens2 + sav2)"
+doc = "Taxable income other than dividends, a year"
+
+[var.dividend2]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "select(top2, round(div2 * top_income_response), div2)"
+doc = "Taxable dividends, a year"
 
 [var.allowance2]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "max(personal_allowance - muldiv(max(income2 - allowance_taper_start, 0), 1, 2), 0)"
+expr = "max(personal_allowance - muldiv(max(income2 + dividend2 - allowance_taper_start, 0), 1, 2), 0)"
+
+[var.taxable2]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "max(income2 - allowance2, 0)"
+doc = "Taxable income other than dividends, after the allowance"
+
+[var.taxable_all2]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "max(income2 + dividend2 - allowance2, 0)"
+doc = "Taxable income with dividends, after the allowance"
 
 [var.income_tax2]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(max(income2 - allowance2, 0), scottish_income_tax), marginal(max(income2 - allowance2, 0), rest_of_uk_income_tax))"
+expr = "select(region_code == scotland_code, marginal(taxable2, scottish_income_tax), marginal(taxable2, rest_of_uk_income_tax)) + marginal(taxable_all2, dividend_tax) - marginal(min(taxable_all2, taxable2 + dividend_free_amount), dividend_tax)"
 
 [var.employee_ni2]
 type = "money"
@@ -639,27 +783,74 @@ entity = "household"
 expr = "select(self_employed3, earn3, 0)"
 doc = "Self-employment profit, a year"
 
+[var.sav3]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "savings3"
+doc = "Savings and property income now, a year"
+
+[var.div3]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "dividends3"
+doc = "Dividends now, a year"
+
+[var.top3]
+type = "bool"
+unit = "1"
+phase = "rules"
+entity = "household"
+expr = "earn3 + pens3 + sav3 + div3 > additional_threshold"
+
 [var.income3]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "earn3 + pens3"
-doc = "Taxable income, a year"
+expr = "select(top3, round((earn3 + pens3 + sav3) * top_income_response), earn3 + pens3 + sav3)"
+doc = "Taxable income other than dividends, a year"
+
+[var.dividend3]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "select(top3, round(div3 * top_income_response), div3)"
+doc = "Taxable dividends, a year"
 
 [var.allowance3]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "max(personal_allowance - muldiv(max(income3 - allowance_taper_start, 0), 1, 2), 0)"
+expr = "max(personal_allowance - muldiv(max(income3 + dividend3 - allowance_taper_start, 0), 1, 2), 0)"
+
+[var.taxable3]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "max(income3 - allowance3, 0)"
+doc = "Taxable income other than dividends, after the allowance"
+
+[var.taxable_all3]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "max(income3 + dividend3 - allowance3, 0)"
+doc = "Taxable income with dividends, after the allowance"
 
 [var.income_tax3]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(max(income3 - allowance3, 0), scottish_income_tax), marginal(max(income3 - allowance3, 0), rest_of_uk_income_tax))"
+expr = "select(region_code == scotland_code, marginal(taxable3, scottish_income_tax), marginal(taxable3, rest_of_uk_income_tax)) + marginal(taxable_all3, dividend_tax) - marginal(min(taxable_all3, taxable3 + dividend_free_amount), dividend_tax)"
 
 [var.employee_ni3]
 type = "money"
@@ -707,27 +898,74 @@ entity = "household"
 expr = "select(self_employed4, earn4, 0)"
 doc = "Self-employment profit, a year"
 
+[var.sav4]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "savings4"
+doc = "Savings and property income now, a year"
+
+[var.div4]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "dividends4"
+doc = "Dividends now, a year"
+
+[var.top4]
+type = "bool"
+unit = "1"
+phase = "rules"
+entity = "household"
+expr = "earn4 + pens4 + sav4 + div4 > additional_threshold"
+
 [var.income4]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "earn4 + pens4"
-doc = "Taxable income, a year"
+expr = "select(top4, round((earn4 + pens4 + sav4) * top_income_response), earn4 + pens4 + sav4)"
+doc = "Taxable income other than dividends, a year"
+
+[var.dividend4]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "select(top4, round(div4 * top_income_response), div4)"
+doc = "Taxable dividends, a year"
 
 [var.allowance4]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "max(personal_allowance - muldiv(max(income4 - allowance_taper_start, 0), 1, 2), 0)"
+expr = "max(personal_allowance - muldiv(max(income4 + dividend4 - allowance_taper_start, 0), 1, 2), 0)"
+
+[var.taxable4]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "max(income4 - allowance4, 0)"
+doc = "Taxable income other than dividends, after the allowance"
+
+[var.taxable_all4]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "max(income4 + dividend4 - allowance4, 0)"
+doc = "Taxable income with dividends, after the allowance"
 
 [var.income_tax4]
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(max(income4 - allowance4, 0), scottish_income_tax), marginal(max(income4 - allowance4, 0), rest_of_uk_income_tax))"
+expr = "select(region_code == scotland_code, marginal(taxable4, scottish_income_tax), marginal(taxable4, rest_of_uk_income_tax)) + marginal(taxable_all4, dividend_tax) - marginal(min(taxable_all4, taxable4 + dividend_free_amount), dividend_tax)"
 
 [var.employee_ni4]
 type = "money"
@@ -773,7 +1011,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "max(max(income1, income2), max(income3, income4))"
+expr = "max(max(income1 + dividend1, income2 + dividend2), max(income3 + dividend3, income4 + dividend4))"
 
 [var.child_benefit_year]
 type = "money"
@@ -840,13 +1078,37 @@ entity = "household"
 expr = "select(age1 < state_pension_age, max(uc_standard + uc_children - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0)"
 doc = "Means-tested benefits, a month (no housing element)"
 
+[var.housing_benefit_year]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "housing_benefit"
+doc = "Working-age Housing Benefit, a year"
+
+[var.disability_benefits_year]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "disability_benefits"
+doc = "Working-age disability benefits and Carer's Allowance, a year"
+
+[var.council_tax_year]
+type = "money"
+unit = "GBP/year/household"
+phase = "rules"
+entity = "household"
+expr = "council_tax_net"
+doc = "Council tax after any reduction, a year"
+
 [var.net_income]
 label = "Net income"
 type = "money"
 unit = "GBP/month/household"
 phase = "rules"
 entity = "household"
-expr = "round((earn1 + pens1 - income_tax1 - employee_ni1 + earn2 + pens2 - income_tax2 - employee_ni2 + earn3 + pens3 - income_tax3 - employee_ni3 + earn4 + pens4 - income_tax4 - employee_ni4 + child_benefit_year - hicbc_year) / year) + universal_credit"
+expr = "round((earn1 + pens1 - income_tax1 - employee_ni1 + earn2 + pens2 - income_tax2 - employee_ni2 + earn3 + pens3 - income_tax3 - employee_ni3 + earn4 + pens4 - income_tax4 - employee_ni4 + sav1 + div1 + sav2 + div2 + sav3 + div3 + sav4 + div4 + housing_benefit_year + disability_benefits_year - council_tax_year + child_benefit_year - hicbc_year) / year) + universal_credit"
 doc = "Income after income tax and National Insurance, with Child Benefit and Means-tested benefits, a month"
 
 [var.household_earnings]
@@ -873,7 +1135,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "rules"
 entity = "household"
-expr = "child_benefit_year - hicbc_year + round(universal_credit * year)"
+expr = "child_benefit_year - hicbc_year + round(universal_credit * year) + housing_benefit_year + disability_benefits_year"
 doc = "Child Benefit net of the High Income Child Benefit Charge, and Means-tested benefits, a year"
 
 [var.income_tax_total]
@@ -910,6 +1172,20 @@ type = "money"
 unit = "GBP/month"
 phase = "totals"
 expr = "round(wsum(household, universal_credit) / household_unit)"
+
+[var.housing_benefit_total]
+label = "Housing Benefit, working age"
+type = "money"
+unit = "GBP/month"
+phase = "totals"
+expr = "round(wsum(household, housing_benefit_year) / year / household_unit)"
+
+[var.disability_benefits_total]
+label = "Disability benefits, working age"
+type = "money"
+unit = "GBP/month"
+phase = "totals"
+expr = "round(wsum(household, disability_benefits_year) / year / household_unit)"
 
 [param.household_unit]
 doc = "Turns a sum over households (unit household) into an amount for the nation"

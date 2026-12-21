@@ -732,3 +732,146 @@ for the lead.
   dividend income.
 - Working-age uprating needs the legacy benefits and tax credits in the records; roads need a
   source for what spending does to congestion.
+
+### State of S49.9 on 21 December 2026 (the lead)
+
+S49.9 is on the session branch and not on main. Its model work passes (474 Python tests, the
+balance test as written). It is held back because the 2017 board fails `board_check` and
+`board_many_check` at 65 entries. The layout fix (stage S50.1) was started and stopped when the
+subagents' weekly usage ran out; it can resume on 23 December. The full suite has not been run
+by the lead on this tree.
+
+## S49.10, as built
+
+The household records brought to the published income tax and poverty, the working-age
+benefits put in them, and the third batch of policies. The records are `tools/uk/households.py`
+and `tools/uk/make_rules.py` (2017 only); the policies `tools/uk/new_policies.py`, with the hooks
+in `tools/uk/years/2017.toml`. Each figure has its source beside it, marked read, search result,
+remembered or judgement. `models/uk` did not move.
+
+### The records
+
+Income tax on the records was £147bn against receipts of £180bn, and child poverty 23% against
+19%. What was missing, from the Survey of Personal Incomes 2016-17 (HMRC, tables 3.6 and 3.7,
+read) and DWP's benefit expenditure tables for 2017/18 (read):
+
+- Savings, property and dividend income (£27.6bn and £65.5bn), drawn by range of total income as
+  the survey has them, and dividend tax with its £5,000 allowance and 7.5%, 32.5% and 38.1% rates.
+- Large incomes: a Pareto tail above the 99th percentile (index 1.35, fitted to the survey's
+  taxpayers from £50,000 up) and a tail of large self-employed profits (104,000 above £150,000).
+  Additional-rate taxpayers' income falls as their rate rises, set so a penny yields the ready
+  reckoner's £126m (HMRC's 2012 estimate for the 50p rate gave about twice that; remembered).
+- Working-age Housing Benefit (£16.7bn), disability and carers' benefits and contributory ESA
+  (£20.1bn), each with Northern Ireland's at Great Britain's rate (judgement). Who receives them
+  within the poorer part of each group is a judgement.
+- Council tax (£31.7bn), taken off income before housing costs as HBAI does.
+- Lone parents in work at 67.8% (ONS, read), not the average rate.
+
+| A year, May 2017 | Before | After | Published |
+|---|---|---|---|
+| Income tax | £147.3bn | £177.9bn | £180.0bn (HMRC receipts; read) |
+| 1p on the basic rate | | £4.19bn | £3.93bn |
+| 1p on the higher rate | | £1.12bn | £1.02bn |
+| 1p on the additional rate | | £126m | £126m |
+| Everyone in poverty (BHC) | 19.0% | 16.1% | 16% (HBAI 2016/17; read) |
+| Children | 23.1% | 18.3% | 19% |
+| Pensioners | 16.4% | 16.8% | 17% |
+| Median income, a week | £477 | about £495 | £494 |
+| Employee Class 1 and self-employed NI | £58.3bn | £56.9bn | £55.2bn |
+| Class 4 | £3.5bn | £3.8bn | about £3.2bn |
+| Employer NI | £80.1bn | £77.4bn | £72.5bn |
+
+The penny yields are HMRC's ready reckoner of June 2025 for 2027-28 (read), scaled by income tax
+receipts, £180.05bn against the OBR's £378.48bn (read). The 2017 reckoner (a search result, not
+opened) gave £4.05bn, £0.84bn and £0.10bn; against it the higher rate is a third too high. The
+State Pension share of the benefits bill is now 0.67 (£93.8bn of about £140bn; read), not 0.52.
+Self-employed pay is half employees' (0.50, from 0.54) so Class 4 stays near receipts with the
+new tail. The economy's income tax beyond the records falls to 2.4% of other income.
+
+### The policies
+
+| Policy | Start, May 2017 | Main effect in the model | Source's size | Source | Kind |
+|---|---|---|---|---|---|
+| Working-age benefit uprating (new) | Frozen to April 2019 | With prices: £0.94bn a year a point; £2.3bn in 2018-19; child poverty −1.6 points, everyone −0.7 | £0.87bn a point | HM Treasury, Summer Budget 2015 costings: £940m, £2,325m, £3,885m; the step to 2018-19 over the OBR's 1.6% | read |
+| Minimum unit price (new) | None | 50p: duty −£0.35bn a year; deaths wholly from alcohol −12.4% by 30 months | sales −3%; deaths −13.4% | Public Health Scotland; Wyper and others, The Lancet 2023 | search result |
+
+The freeze covers Universal Credit's amounts, Child Benefit and working-age Housing Benefit in
+the records (they move by a cash index each April), and 13.4% of the benefits bill for what the
+records' single means test misses (£18.7bn of tax credits and legacy benefits; DWP and HMRC,
+read). Disability, carers' and pensioners' benefits are outside it, as in the law. The price's
+effect on deaths builds over about two and a half years (judgement); drinkers think a little less
+of the government (judgement). Stances: uprating on the state (0.3), the price on order (0.2).
+Capital 1.5 and 0.5.
+
+### Left out
+
+- Disability benefit rates: who receives them in the records is a judgement, and raising them
+  moved relative poverty the wrong way. No figure for disabled people's incomes to check it.
+- The benefit cap: the records' Housing Benefit is not tied to rent or family size.
+- The bank levy, stamp duty and the apprenticeship levy: no figure for their main effect.
+- The other grade B rows were not reached.
+
+### Balance
+
+16 seeds a wing. Before is the model at the start of this stage.
+The careful plan is the balance test's.
+
+Before:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+0.8) | 15/16 (−0.2) | 0/16 (+1.4) | 2/16 (+1.6) |
+| One Nation | 16/16 (+8.8) | 16/16 (+9.3) | 2/16 (+3.3) | 2/16 (+3.0) |
+| Brexiteers | 14/16 (+1.1) | 16/16 (+1.5) | 1/16 (+3.0) | 2/16 (+1.8) |
+| Labour Moderates | 16/16 (+11.2) | 16/16 (+11.5) | 0/16 (−3.5) | 2/16 (−0.8) |
+| Labour left | 16/16 (+11.4) | 16/16 (+11.4) | 0/16 (−3.2) | 0/16 (−8.1) |
+| Heartland | 16/16 (+11.0) | 15/16 (+7.2) | 0/16 (−5.8) | 0/16 (−7.4) |
+
+After:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+4.9) | 16/16 (+4.2) | 0/16 (+0.5) | 2/16 (+1.1) |
+| One Nation | 16/16 (+11.7) | 16/16 (+12.4) | 1/16 (+3.7) | 2/16 (+2.4) |
+| Brexiteers | 16/16 (+5.3) | 16/16 (+5.2) | 1/16 (+2.5) | 2/16 (+1.1) |
+| Labour Moderates | 16/16 (+10.3) | 16/16 (+6.3) | 0/16 (−3.6) | 1/16 (−0.3) |
+| Labour left | 16/16 (+6.2) | 16/16 (+6.2) | 0/16 (−4.2) | 0/16 (−9.7) |
+| Heartland | 16/16 (+10.0) | 16/16 (+8.4) | 0/16 (−6.4) | 0/16 (−8.4) |
+
+With the records rebuilt the party thought about a point less of the government, and the whips
+counted the deal one vote short in December 2018: the careful Conservative of seed 2 met an early
+election. Two answers a real player would find, both what the government did, fix it; the model
+was not changed for it:
+
+- `tests/test_uk2017_balance.py`: the careful player takes the NHS settlement of 3.4% a year, as
+  `test_uk2017_terms` already did (S49.6), not the party's favourite.
+- `tests/test_uk2017_terms.py`, `DEAL`: the October 2018 Budget cuts taxes for middle earners (it
+  raised the personal allowance and the higher-rate threshold a year early).
+- `tests/test_world.py`, `HISTORY`: the deal passes with MPs promised a say. With the freeze in
+  the law and every Brexit question given its first answer, the Conservatives lost the election of
+  May 2019 by half a point of support (0.406 against 0.412), so no one in office met the virus.
+  Unfrozen, they won it. The world test is about the shocks of 2020 and 2022, not Brexit.
+
+### Tests
+
+- `tests/test_uk2017_policies.py`: `Records` (income tax within 5% of receipts, the three penny
+  yields within 15%, the three poverty rates within a point) and `ThirdBatch` (uprating's cost a
+  point within 20%, child poverty and the budget the right way; the price's duty and deaths
+  within 20%); both new entries in `Board`.
+
+Expectations changed:
+
+- The two careful answers above.
+- The 2017 poverty pledges start from 16.1% and 18.3% with the same cuts in points: below 15% and
+  16% (were 18% and 21%). The deficit pledge is below £8bn a year (was £15bn): with the freeze in
+  the law the deficit falls to about £14bn by 2022 of itself (the OBR's March 2017 forecast had
+  £17bn for 2021-22; remembered); a penny on income tax and VAT takes it to about £5bn.
+- The issue bases of poverty and pensions are the new start values.
+- The 2017 goldens were recorded again. The others did not move.
+
+### What is left
+
+- The higher rate's penny is a third above the 2017 reckoner (search result), within 15% of the
+  2025 one scaled.
+- Employer NI is 7% above receipts and Class 4 18%.
+- Disability benefits, the benefit cap and the levies, above.

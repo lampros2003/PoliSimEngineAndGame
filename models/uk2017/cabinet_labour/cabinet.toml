@@ -1288,6 +1288,9 @@ capital_factor = "cabinet_factor_health_secretary"
 [patch.lever.alcohol_duty]
 capital_factor = "cabinet_factor_health_secretary"
 
+[patch.lever.minimum_unit_price]
+capital_factor = "cabinet_factor_health_secretary"
+
 [patch.lever.tobacco_duty]
 capital_factor = "cabinet_factor_health_secretary"
 
@@ -1349,6 +1352,9 @@ capital_factor = "cabinet_factor_work_secretary"
 capital_factor = "cabinet_factor_work_secretary"
 
 [patch.lever.state_pension_uprating]
+capital_factor = "cabinet_factor_work_secretary"
+
+[patch.lever.working_age_uprating]
 capital_factor = "cabinet_factor_work_secretary"
 
 [patch.lever.benefits_bill]

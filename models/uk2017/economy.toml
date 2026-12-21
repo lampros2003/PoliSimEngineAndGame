@@ -55,7 +55,7 @@ label = "Social benefits"
 from = "government"
 to = "households"
 phase = "income"
-expr = "round((benefits_bill + benefit_per_unemployed * unemployed) * trend_index) + child_benefit_total + universal_credit_total + policy_benefits"
+expr = "round((benefits_bill + benefit_per_unemployed * unemployed) * trend_index) + child_benefit_total + universal_credit_total + housing_benefit_total + disability_benefits_total + policy_benefits"
 
 [var.payout_factor]
 label = "Firms' payout relative to 2017"

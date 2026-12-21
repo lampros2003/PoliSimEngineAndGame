@@ -62,11 +62,12 @@ PLEDGES_2017 = [
     ("waiting_list", "int", "person", 4007972, 3800000,
      "Cut the NHS waiting list below 3.8 million"),
     # Stage S49.9: from the rebuilt records' starts (19.0% and 23.0%; they were 20.0% and 22.1%),
-    # the same cuts in points.
-    ("poverty_rate", "real", "1", 0.19035138403245583, 0.18,
-     "Bring poverty below 18%"),
-    ("child_poverty_rate", "real", "1", 0.23034269908559063, 0.21,
-     "Bring child poverty below 21%"),
+    # the same cuts in points. Stage S49.10: the records rebuilt again start at 16.1% and 18.3%,
+    # near the published 16% and 19%; the same cuts in points from there.
+    ("poverty_rate", "real", "1", 0.16093986145895187, 0.15,
+     "Bring poverty below 15%"),
+    ("child_poverty_rate", "real", "1", 0.18343107689600646, 0.16,
+     "Bring child poverty below 16%"),
     ("homes_built", "real", "home/year", 217350.0, 250000.0,
      "Build 250,000 homes a year"),
     # Stage S43.10: from the year to March 2017's 11.0 million (it was 2018's 10.6 million), the same cut.
@@ -79,8 +80,12 @@ PLEDGES_2017 = [
     # Stage S43.10: £15bn, not £40bn. With a deal the deficit falls to about £22bn by 2022 of itself
     # (£15bn to £28bn), so £40bn was kept for nothing; a penny on income tax and on VAT keeps £15bn.
     # With no deal it rises to about £66bn and no plan keeps it: leaving without one costs it.
-    ("budget_balance", "money", "GBP/month", -4681025239.05, -1250000000.0,
-     "Cut the deficit below £15bn a year"),
+    # Stage S49.10: £8bn, not £15bn. With the benefit freeze in the law as it stood in 2017, the
+    # deficit falls to about £14bn by 2022 of itself (the OBR's forecast of March 2017 had £17bn
+    # for 2021-22; remembered), so £15bn was kept for nothing. The penny on income tax and on VAT
+    # takes it to about £5bn.
+    ("budget_balance", "money", "GBP/month", -4681025239.05, -666666666.67,
+     "Cut the deficit below £8bn a year"),
 ]
 
 # Stage S43.8: in the 2017 game the pledges are made in May 2017, for the general election of June,
