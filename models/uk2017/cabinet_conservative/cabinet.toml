@@ -1252,6 +1252,12 @@ capital_factor = "cabinet_factor_chancellor"
 [patch.lever.corporation_tax_rate]
 capital_factor = "cabinet_factor_chancellor"
 
+[patch.lever.bank_surcharge]
+capital_factor = "cabinet_factor_chancellor"
+
+[patch.lever.bank_levy]
+capital_factor = "cabinet_factor_chancellor"
+
 [patch.lever.council_tax_bill]
 capital_factor = "cabinet_factor_chancellor"
 
@@ -1318,6 +1324,9 @@ capital_factor = "cabinet_factor_education_secretary"
 [patch.lever.tuition_fee_cap]
 capital_factor = "cabinet_factor_education_secretary"
 
+[patch.lever.maintenance_grant]
+capital_factor = "cabinet_factor_education_secretary"
+
 [patch.lever.free_school_meals]
 capital_factor = "cabinet_factor_education_secretary"
 
@@ -1340,9 +1349,6 @@ capital_factor = "cabinet_factor_work_secretary"
 capital_factor = "cabinet_factor_work_secretary"
 
 [patch.lever.uc_first_child_older]
-capital_factor = "cabinet_factor_work_secretary"
-
-[patch.lever.uc_child_limit]
 capital_factor = "cabinet_factor_work_secretary"
 
 [patch.lever.child_benefit_eldest]
@@ -1384,6 +1390,15 @@ capital_factor = "cabinet_factor_work_secretary"
 [patch.lever.energy_bill_help]
 capital_factor = "cabinet_factor_work_secretary"
 
+[patch.lever.uc_child_limit]
+capital_factor = "cabinet_factor_work_secretary"
+
+[patch.lever.benefit_cap]
+capital_factor = "cabinet_factor_work_secretary"
+
+[patch.lever.local_housing_allowance]
+capital_factor = "cabinet_factor_work_secretary"
+
 [patch.lever.spending_transport]
 capital_factor = "cabinet_factor_environment_secretary"
 
@@ -1403,6 +1418,12 @@ capital_factor = "cabinet_factor_environment_secretary"
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.rail_ownership]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.rail_fare_rise]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.strategic_roads]
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.carbon_price]

@@ -34,8 +34,10 @@ ELECTION = 60  # May 2022, the next general election after June 2017's, with no 
 # ("x", k) scales the 2017 setting; ("=", v) sets it.
 PLANS = {
     "waiting_list": {"spending_health": ("x", 1.08), "spending_social_care": ("x", 1.05)},
-    "poverty_rate": {"uc_child": ("x", 1.2), "uc_child_limit": ("=", 3), "basic_rate": ("=", 0.21)},
-    "child_poverty_rate": {"uc_child": ("x", 1.2), "uc_child_limit": ("=", 3), "child_benefit_eldest": ("x", 1.25)},
+    # Stage S53: the two-child limit now reaches only children born since April 2017, so ending it lowers
+    # poverty slowly, as DWP has it. The child element carries more of both plans (35% more, was 20%).
+    "poverty_rate": {"uc_child": ("x", 1.35), "uc_child_limit": ("=", 4), "basic_rate": ("=", 0.21)},
+    "child_poverty_rate": {"uc_child": ("x", 1.35), "uc_child_limit": ("=", 4), "child_benefit_eldest": ("x", 1.25)},
     # Stage S49.8: planning rules eased to the green belt line, not past it (a careful player keeps
     # out of a National Taboo), and more for social homes: £500m a year, not £300m.
     "homes_built": {"planning_rules": ("=", 3), "social_housing": ("=", 5e8)},

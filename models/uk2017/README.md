@@ -254,8 +254,34 @@ Many starting values of statistics and policies (prisoners, crime, smoking, rent
 energy bills and others) are marked "remembered" in `tools/uk/years/2017.toml`. They have not
 yet been checked against the publisher.
 
+## Sources of the fifth batch of policies (stage S53)
+
+Read:
+
+- HM Treasury: Summer Budget 2015, Budget 2015 and Autumn Budget 2021 policy costings.
+- DWP: the two-child limit's effect on poverty (November 2025); benefit cap statistics to May 2017;
+  the benefit cap's impact assessment (August 2016).
+- Alma Economics for Crisis: Local Housing Allowance, options for reform (2019).
+- HMRC: tax receipts from the banking sector (2019).
+- IFS: briefing notes BN174 (2015) and BN211 (2017) on student finance.
+- DfT: rail factsheet 2018; rail fares freeze estimate (2025); rail demand study (2016); economic
+  analysis of the road investment strategy (2015).
+- ORR: rail fares index, January 2018; passenger rail usage, 2018-19.
+- National Audit Office: Progress with the Road Investment Strategy (2017).
+
+Search results only:
+
+- IFS on ending the two-child limit (2024).
+- YouGov on the two-child limit (July 2024).
+- The net cost of the 2026 rail fares freeze (a written answer, December 2025).
+
 ## Known weaknesses
 
+- Stage S53: child poverty does not rise by itself as the two-child limit reaches more children. The
+  records already leave out third and later children.
+- Stage S53: the records give most disability benefits to homes well above the poverty line. A cut in
+  the rates would lower poverty, against DWP's estimate, so the rates are not a policy yet.
+- Stage S53: benefits held back by the benefit cap are a total. They are not taken from particular homes.
 - The pound moves consumer prices, exports and imports only. There is no exchange rate in the trade block.
 - Stage S43.6: Bank Rate follows its rule from 0.25%. With the pound's fall of 2016 still in
   prices (`sterling_wedge`, CPI reached 3.1% in November 2017) and in exports

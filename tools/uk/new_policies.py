@@ -56,6 +56,31 @@ The policies:
 - The National Living Wage; pay and jobs.
 - Flood defences; homes protected.
 - Help to Buy; homes built.
+
+Stage S53, the fifth batch. Read in that stage:
+- HM Treasury, Summer Budget 2015 policy costings; Budget 2015 policy costings; Autumn Budget 2021
+  policy costings.
+- DWP, "Removing the two-child limit on Universal Credit: impact on low income poverty levels"
+  (November 2025); "Benefit cap: number of households capped to May 2017"; "Welfare Reform and Work
+  Act: impact assessment for the benefit cap" (August 2016).
+- Alma Economics for Crisis, "Local Housing Allowance: options for reform" (2019).
+- HMRC, "PAYE and corporate tax receipts from the banking sector" (2019).
+- Institute for Fiscal Studies, BN174 (2015) and BN211 (2017), on student finance.
+- DfT, "Rail fares freeze: passenger savings estimate" (2025), "Rail factsheet 2018", "Phase 2 rail
+  demand forecasting estimation study" (2016) and "Road investment strategy: economic analysis"
+  (2015); ORR, "Passenger rail usage 2018-19 Q4".
+- National Audit Office, "Progress with the Road Investment Strategy" (2017).
+Search results only:
+- IFS on ending the two-child limit (2024); YouGov on the limit (July 2024); a written answer on the
+  net cost of the 2026 rail fares freeze (December 2025).
+The policies:
+- The two-child limit (its lever is Universal Credit's; tools/uk/make_rules.py); child poverty.
+- The benefit cap; households capped.
+- Local Housing Allowance; homelessness and poverty.
+- The bank surcharge and the bank levy.
+- Student maintenance grants; graduates' debt.
+- Regulated rail fares; rail journeys.
+- Strategic roads; congestion.
 """
 
 from __future__ import annotations
@@ -91,6 +116,15 @@ STANCES_2017 = {
     "national_living_wage": (1, {"state": 0.5}),
     "flood_defences": (400_000_000, {"green": 0.3}),
     "help_to_buy": (1, {"state": 0.2}),
+    # Stage S53. More children counted, a looser cap and higher rates all move the state outwards.
+    "uc_child_limit": (1, {"state": 0.2}),
+    "benefit_cap": (1, {"state": -0.2}),
+    "local_housing_allowance": (1, {"state": 0.2}),
+    "bank_surcharge": (0.04, {"state": 0.3}),
+    "bank_levy": (0.5, {"state": 0.3}),
+    "maintenance_grant": (3500, {"state": 0.3}),
+    "rail_fare_rise": (0.05, {"state": -0.2}),
+    "strategic_roads": (83_333_333, {"green": -0.3}),
 }
 
 
@@ -1206,4 +1240,465 @@ unit = "1"
 phase = "politics"
 dims = ["voter_type"]
 expr = "0.01 * (group_member[group: young] + group_member[group: renters]) * first_time_buyer_relief - 0.01 * group_member[group: self_employed] * (business_rates_multiplier - business_rates_multiplier_2017) / 0.05 + (0.012 + 0.01 * (group_member[group: pensioner] + group_member[group: low_income])) * energy_price_cap + (0.02 * group_member[group: low_income] - 0.01 * group_member[group: self_employed]) * (national_living_wage / national_living_wage_2017 - 1.0) * 7.5 + 0.01 * group_member[group: countryside] * (flood_defences / flood_defences_2017 - 1.0) - 0.01 * (group_member[group: young] + group_member[group: renters]) * (1 - help_to_buy) - 0.2 * (council_tax_bill / council_tax_base - 1.0)"
+
+# ================================================================= stage S53: the fifth batch
+
+# ---- The two-child limit
+# HM Treasury, Summer Budget 2015 policy costings (read): the limit saves £315m in 2017-18, £700m,
+# £1,055m and £1,365m in 2020-21, as more children are born under it. The lever is Universal Credit's
+# `uc_child_limit` (households.toml). It counts for children born since April 2017, a share that grows
+# to all children over 18 years. The households hold £24.7bn of £43.7bn of means-tested benefits, so the
+# benefits bill holds the rest of the change.
+# DWP (November 2025; read): ending the limit takes 1.7 points off child poverty before housing costs in
+# 2026-27, its tenth year, and 2.2 in 2030-31. IFS (2024; search result): £2.5bn a year in the end, and 4 points off
+# absolute child poverty.
+
+[param.two_child_months]
+doc = "Months until every child was born under the two-child limit: 18 years"
+type = "real"
+unit = "1"
+value = 216.0
+
+[state.two_child_births]
+label = "Third and later children born under the two-child limit"
+doc = "The share of third and later children the limit reaches: those born since April 2017, and families who claim afresh. It starts at nine months' worth, fitted to the four years of HM Treasury, Summer Budget 2015 policy costings"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0417
+next = "min(two_child_births + 1.0 / two_child_months, 1.0)"
+
+[param.means_tested_beyond]
+doc = "Means-tested benefits outside the households' single means test, for each pound within it: 0.77, £43.7bn against £24.7bn in 2017-18 (DWP and HMRC tables; read)"
+type = "real"
+unit = "1"
+value = 0.77
+
+[var.two_child_bill_change]
+label = "Two-child limit: change beyond the households"
+doc = "The part of a change in the two-child limit paid through the older benefits, which the households do not hold"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(means_tested_beyond * prev(two_child_total))"
+
+# ---- The benefit cap
+# DWP, benefit cap statistics to May 2017 (read): 68,079 households capped at May 2017, against 20,124 a
+# year before under the cap of £26,000. Half lost £50 a week or less, a third £50 to £100 and 2% over
+# £200: about £62 on average, £220m a year. DWP's impact assessment of August 2016 (read) has the
+# lower cap save £155m in 2017-18, which leaves £65m for the cap of £26,000: 20,124 x £62 a week.
+# No figure was found for poverty before housing costs, so none is given.
+
+[lever.benefit_cap]
+label = "Benefit cap"
+group = "Welfare"
+type = "int"
+unit = "1"
+default = 2
+range = [0, 2]
+leaning = "right"
+capital_weight = 0.8
+# Levels: 0 none, 1 £26,000 (2013 to 2016), 2 £20,000 and £23,000 in London (since November 2016).
+doc = "The most a family out of work may get in benefits a year: £20,000, or £23,000 in London, since November 2016. It was £26,000 before. In May 2017 it held back 68,000 families, seven in ten of them lone parents, by about £62 a week."
+
+[param.benefit_cap_saving_lower]
+doc = "What the lower cap saves a month beyond the cap of £26,000: £155m in 2017-18 (DWP, impact assessment, August 2016; read)"
+type = "money"
+unit = "GBP/month"
+value = 12916666.67
+
+[param.benefit_cap_saving_first]
+doc = "What a cap of £26,000 saves a month: £65m a year, 20,124 families at about £62 a week (DWP, benefit cap statistics to May 2017; read)"
+type = "money"
+unit = "GBP/month"
+value = 5416666.67
+
+[var.benefit_cap_cost]
+label = "Benefit cap: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round((select(benefit_cap <= 1, benefit_cap_saving_lower, 0) + select(benefit_cap == 0, benefit_cap_saving_first, 0)) * trend_index)"
+
+[param.capped_lower]
+doc = "Families held back by the cap of £20,000, and £23,000 in London, in May 2017: 68,079 (DWP, benefit cap statistics to May 2017; read)"
+type = "real"
+unit = "household"
+value = 68079.0
+
+[param.capped_first]
+doc = "Families held back by the cap of £26,000 in May 2016: 20,124 (the same)"
+type = "real"
+unit = "household"
+value = 20124.0
+
+[var.households_capped]
+label = "Families held back by the benefit cap"
+doc = "Families whose benefits the cap cuts: 68,079 in May 2017, 20,124 under the cap of £26,000 in May 2016 (DWP; read)"
+type = "real"
+unit = "household"
+phase = "labour"
+expr = "select(benefit_cap == 2, capped_lower, select(benefit_cap == 1, capped_first, 0.0))"
+
+# ---- Local Housing Allowance
+# Alma Economics for Crisis, "Local Housing Allowance: options for reform" (2019; read), table B1, scenario 3a:
+# moving the rates to the 30th percentile of local rents each year costs £480m in 2019-20 and
+# £820m, £1,121m, £1,390m, £1,632m and £1,858m in the years after. The rates were frozen from April 2016.
+# So the gap to local rents grows from nothing in April 2016 to £480m in the middle of 2019-20, and £340m
+# a year after. 2,100 households are kept from homelessness in the first year and 8,000 in the sixth,
+# and 55,000 fewer are in poverty by then.
+
+[lever.local_housing_allowance]
+label = "Local Housing Allowance"
+group = "Welfare"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 0.8
+# Levels: 0 frozen in cash (April 2016 to March 2020), 1 set each year at the 30th percentile of local rents.
+doc = "The most rent that benefits will pay a private tenant: frozen in cash since April 2016, or set each year so that three in ten local homes are within it. Rents move away from frozen rates, so catching up costs more each year: about £480m in 2019-20."
+
+[param.lha_gap_first]
+doc = "What rates at the 30th percentile cost for each month since April 2016, a year: £480m at 42 months, the middle of 2019-20 (Alma Economics, 2019; read)"
+type = "money"
+unit = "GBP/year"
+value = 11428571.43
+
+[param.lha_gap_later]
+doc = "The same for each month after the middle of 2019-20: £340m a year (Alma Economics, 2019: £480m to £820m; read)"
+type = "money"
+unit = "GBP/year"
+value = 28333333.33
+
+[param.working_age_housing_benefit]
+doc = "Working-age Housing Benefit in the households in 2017-18: £16.7bn"
+type = "money"
+unit = "GBP/year"
+value = 16700000000.0
+
+[param.private_rent_share]
+doc = "The part of working-age Housing Benefit that goes to private tenants: about two fifths (a judgement). With prices uprating it, that much of the gap is already closed"
+type = "real"
+unit = "1"
+value = 0.4
+
+[var.lha_months]
+doc = "Months since the freeze of April 2016"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "12.0 + months_elapsed + 1.0"
+
+[var.lha_gap]
+label = "Local Housing Allowance: the gap to local rents"
+doc = "What it would cost a year to bring the rates to the 30th percentile of local rents"
+type = "real"
+unit = "GBP/year"
+phase = "labour"
+expr = "max(lha_gap_first * min(lha_months, 42.0) + lha_gap_later * max(lha_months - 42.0, 0.0) - working_age_housing_benefit * private_rent_share * (benefit_cash_index - 1.0), 0.0)"
+
+[var.lha_factor]
+doc = "Working-age Housing Benefit against what the frozen rates pay"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "1.0 + local_housing_allowance * lha_gap / (working_age_housing_benefit * benefit_cash_index)"
+
+[param.lha_homes_kept]
+doc = "Households kept from homelessness for each penny a year on the rates: 8,000 for £1,858m (Alma Economics, 2019; read)"
+type = "real"
+unit = "year/GBP"
+value = 0.000000043057
+
+[var.lha_homeless_fewer]
+label = "Households kept from homelessness by Local Housing Allowance"
+doc = "Counted as households fewer in temporary accommodation, one for one (a judgement)"
+type = "real"
+unit = "1"
+plain = "households"
+phase = "labour"
+expr = "local_housing_allowance * lha_gap * lha_homes_kept"
+
+# ---- The bank surcharge and the bank levy
+# HMRC, "PAYE and corporate tax receipts from the banking sector" (2019; read): the levy raised £2.8bn and the surcharge
+# £1.8bn in 2017-18. The surcharge has been 8% of bank profits above £25m since January 2016; the levy was
+# 0.17% of short-term debts and 0.085% of long-term ones in 2017.
+# Checks on a step: HM Treasury, Budget 2015 policy costings (read), the levy from 0.156% to 0.21% raises £925m, £2.9bn for 0.17%;
+# Autumn Budget 2021 policy costings (read), the surcharge from 8% to 3% above £100m costs £975m in 2024-25, £195m a point.
+# HMRC (2021; read) expects a cut in the surcharge to have "a small positive impact on business investment", with no
+# figure. Here bank taxes weigh on business confidence as corporation tax does, pound for pound (a judgement).
+
+[lever.bank_surcharge]
+label = "Bank surcharge"
+group = "Taxes"
+type = "real"
+unit = "1"
+default = 0.08
+range = [0.0, 0.2]
+leaning = "left"
+capital_weight = 0.6
+doc = "An extra tax on banks' profits above £25m, on top of corporation tax: 8% since January 2016. It raised £1.8bn in 2017-18, so each point is about £225m a year."
+
+[param.bank_surcharge_2017]
+doc = "The surcharge in May 2017: 8% (HMRC, 2019; read)"
+type = "real"
+unit = "1"
+value = 0.08
+
+[param.bank_surcharge_receipts_2017]
+doc = "The surcharge's receipts in 2017-18, a month: £1.8bn a year (HMRC, 2019; read)"
+type = "money"
+unit = "GBP/month"
+value = 150000000.0
+
+[var.bank_surcharge_change]
+label = "Bank surcharge: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(bank_surcharge_receipts_2017 * trend_index * (bank_surcharge / bank_surcharge_2017 - 1.0))"
+
+[lever.bank_levy]
+label = "Bank levy"
+group = "Taxes"
+type = "real"
+unit = "1"
+default = 1.0
+range = [0.0, 2.0]
+leaning = "left"
+capital_weight = 0.6
+doc = "A yearly tax on what large banks owe, as a multiple of the 2017 rates: 0.17% of short-term debts and half that on long-term ones. It raised £2.8bn in 2017-18."
+
+[param.bank_levy_receipts_2017]
+doc = "The levy's receipts in 2017-18, a month: £2.8bn a year (HMRC, 2019; read)"
+type = "money"
+unit = "GBP/month"
+value = 233333333.33
+
+[var.bank_levy_change]
+label = "Bank levy: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(bank_levy_receipts_2017 * trend_index * (bank_levy - 1.0))"
+
+[param.corporation_tax_point]
+doc = "A point of corporation tax in 2017-18, a month: about £2.9bn a year, a nineteenth of £55bn (HMRC, tax and NIC receipts, annual table; read)"
+type = "money"
+unit = "GBP/month"
+value = 241666666.67
+
+[var.bank_taxes_confidence]
+doc = "What a change in the bank surcharge and levy takes off business confidence, a point for each point of corporation tax it is worth"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "(bank_surcharge_receipts_2017 * (bank_surcharge / bank_surcharge_2017 - 1.0) + bank_levy_receipts_2017 * (bank_levy - 1.0)) / corporation_tax_point"
+
+# ---- Student maintenance grants
+# Institute for Fiscal Studies, BN174 (2015; read): grants of up to £3,489 a year (2016 prices) went to students from homes
+# with under £42,620 a year and came to £2.0bn for a year's 362,000 students. They were ended for new
+# students in September 2016 and replaced by loans. IFS, BN211 (2017; read): bringing them back "would increase measured
+# public borrowing by around £2 billion" and make "no difference to the amount of cash-in-pockets". The loans
+# they replace are not lent, so the debt hardly moves, and households spend no more (economy.toml). £2.0bn over 362,000 is £5,525 a student, about £6,260 off the
+# debt with its interest. Since the cash is the same, no effect on student numbers is given.
+
+[lever.maintenance_grant]
+label = "Student maintenance grant"
+group = "Education"
+type = "money"
+unit = "GBP/student"
+default = 0
+range = [0, 5000]
+leaning = "left"
+capital_weight = 0.8
+doc = "A grant a year for living costs to students from poorer homes in England, in place of part of their loan. New students have had none since September 2016. A grant of up to £3,500 adds about £2bn a year to the deficit and takes about £6,300 off the average graduate's debt."
+
+[param.maintenance_grant_2015]
+doc = "The full grant before it was ended: £3,489 a year (IFS, BN174, 2015; read)"
+type = "money"
+unit = "GBP/student"
+value = 3489
+
+[param.maintenance_grants_cost_full]
+doc = "What grants of up to £3,489 cost a month once every year of students has them: £2.0bn a year (IFS, BN174, 2015, and BN211, 2017; read)"
+type = "money"
+unit = "GBP/month"
+value = 166666666.67
+
+[param.maintenance_grant_off_debt]
+doc = "What each pound of the full grant takes off the average debt on graduation: £1.80, as £3,489 takes off £6,260 (IFS, BN174, 2015: £2.0bn over 362,000 students, with interest as on fees; read)"
+type = "real"
+unit = "1"
+value = 1.795
+
+[state.maintenance_grant_paid]
+label = "Student maintenance grant, as paid"
+doc = "The full grant on average over all years of students. It starts with new students each September: half the change the first year, and half of what is left each year after (a judgement; a degree takes three years)"
+type = "real"
+unit = "GBP/student"
+phase = "accounts"
+initial = 0.0
+next = "select(calendar_month == 8, maintenance_grant_paid + (maintenance_grant - maintenance_grant_paid) / 2.0, maintenance_grant_paid)"
+
+[var.maintenance_grants_cost]
+label = "Student maintenance grants: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(maintenance_grants_cost_full * maintenance_grant_paid / maintenance_grant_2015 * trend_index)"
+
+[state.maintenance_loans_unlent]
+label = "Student loans the grants have replaced"
+doc = "The debt is lower by the loans not made"
+type = "money"
+unit = "GBP"
+phase = "accounts"
+initial = 0
+next = "maintenance_loans_unlent + times_step(maintenance_grants_cost)"
+
+# ---- Regulated rail fares
+# DfT, "Rail factsheet 2018" (read): passengers paid £9.7bn in 2017-18. ORR, "Rail fares index, January 2018" (read): the government caps the
+# yearly rise in regulated fares at July's rise in retail prices. DfT, "Rail fares freeze: passenger savings estimate" (2025; read): fares 5.8%
+# lower save passengers £600m, with other fares moving in line. A written answer (December 2025; search result) puts the net cost at £145m, as more people
+# travel: an elasticity of about -0.76. DfT's estimation study (2016; read) has "around -0.6 seems reasonable". ORR (read):
+# 1.76bn journeys in 2018-19, up 3.0% on the year, so 1.71bn in 2017-18.
+
+[lever.rail_fare_rise]
+label = "Rail fare rises"
+group = "Transport"
+type = "real"
+unit = "1"
+default = 0.0
+range = [-0.1, 0.05]
+leaning = "right"
+capital_weight = 0.6
+doc = "How much more than retail prices regulated rail fares may rise each January, season tickets and off-peak returns among them: no more since 2014. Passengers paid £9.7bn in 2017-18. Each point less saves them £97m a year and costs the public about £25m, as more people travel."
+
+[param.rail_revenue_2017]
+doc = "What rail passengers paid in 2017-18, a month: £9.7bn a year (DfT, Rail factsheet 2018; read)"
+type = "money"
+unit = "GBP/month"
+value = 808333333.33
+
+[param.rail_fare_elasticity]
+doc = "Journeys change by this for each 1% on fares: -0.76, from DfT's £600m saved and £145m net cost for fares 5.8% lower (2025; read, and search result). DfT's study of 2016 has about -0.6 (read)"
+type = "real"
+unit = "1"
+value = -0.76
+
+[param.rail_journeys_2017]
+doc = "Rail journeys in Great Britain in 2017-18: 1.71bn (ORR, passenger rail usage 2018-19 Q4; read)"
+type = "real"
+unit = "journey"
+value = 1708000000.0
+
+[state.rail_fares_level]
+label = "Rail fares against retail prices"
+doc = "Fares against 2017's, after retail prices. It moves each January"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "select(calendar_month == 0, rail_fares_level * (1.0 + rail_fare_rise), rail_fares_level)"
+
+[state.rail_demand]
+doc = "Journeys against what they would be at 2017's fares: they follow fares over about six months (a judgement; the elasticity is for a year)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "rail_demand + (pow(rail_fares_level, rail_fare_elasticity) - rail_demand) / 4.0"
+
+[var.rail_journeys]
+label = "Rail journeys"
+doc = "Journeys by rail a year in Great Britain: about 1.71bn in 2017-18. They move with fares; nothing else moves them here"
+type = "real"
+unit = "journey"
+phase = "labour"
+expr = "rail_journeys_2017 * rail_demand"
+
+[var.rail_fares_cost]
+label = "Rail fares: cost against the start"
+doc = "Fares not paid, which the public makes up to the operators"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "0 - round(rail_revenue_2017 * trend_index * (rail_fares_level * rail_demand - 1.0))"
+
+# ---- Strategic roads
+# National Audit Office, "Progress with the Road Investment Strategy" (2017; read): £11.4bn of capital for England's motorways and main A roads
+# from 2015 to 2020, £2.28bn a year. DfT, "Road investment strategy: economic analysis" (2015; read): £9.4bn on 127 schemes cuts the time lost to
+# congestion across all roads by 1.9%.
+
+[lever.strategic_roads]
+label = "Motorways and main roads"
+group = "Transport"
+type = "money"
+unit = "GBP/month"
+default = 190000000
+range = [0, 400000000]
+leaning = "right"
+capital_weight = 0.6
+doc = "Capital for England's motorways and main A roads: £11.4bn from 2015 to 2020, about £2.3bn a year. Schemes take years to build. Each £1bn more cuts the time all drivers lose to congestion by about 0.2%."
+
+[param.strategic_roads_2017]
+doc = "Capital for the strategic road network a month: £11.4bn over five years (NAO, 2017; read)"
+type = "money"
+unit = "GBP/month"
+value = 190000000
+
+[param.strategic_roads_programme]
+doc = "The schemes of the first strategy: £9.4bn (DfT, 2015; read)"
+type = "money"
+unit = "GBP"
+value = 9400000000.0
+
+[param.strategic_roads_time]
+doc = "The time lost to congestion that those schemes save, across all roads: 1.9% (DfT, 2015; read)"
+type = "real"
+unit = "1"
+value = 0.019
+
+[var.strategic_roads_cost]
+label = "Motorways and main roads: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round((strategic_roads - strategic_roads_2017) * trend_index)"
+
+[state.strategic_roads_building]
+doc = "Schemes finished a month follow the money over about two years (a judgement), against 2017's programme"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "strategic_roads_building + (strategic_roads / strategic_roads_2017 - 1.0 - strategic_roads_building) / 24.0"
+
+[state.strategic_roads_saved]
+label = "Time saved on the roads by motorways and main roads"
+doc = "The share of time lost to congestion that schemes beyond 2017's programme have saved"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "strategic_roads_saved + strategic_roads_time * strategic_roads_building * times_step(strategic_roads_2017 * 1.0) / strategic_roads_programme"
+
+# ---- What the groups think of the fifth batch (judgements, sized as the terms above).
+
+[var.standing_s53]
+doc = "The two-child limit ended: parents and low incomes +0.01, everyone -0.006 (60% would keep it and 28% would end it: YouGov, July 2024, search result). The benefit cap ended: low incomes +0.01, everyone -0.004. Local Housing Allowance at local rents: renters +0.015. The bank surcharge and the bank levy: high incomes -0.005 for each doubling. A maintenance grant of £3,489: the young +0.015 and parents +0.005. Rail fares: people in work -0.015 and the young -0.005 for each 5 points a year above prices. Motorways and main roads: motorists +0.01 and the countryside +0.005 for each doubling (judgements, at the scale of the terms above)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "(0.01 * (group_member[group: parents] + group_member[group: low_income]) - 0.006) * (uc_child_limit - 2) / 2.0 + (0.01 * group_member[group: low_income] - 0.004) * (2 - benefit_cap) / 2.0 + 0.015 * group_member[group: renters] * local_housing_allowance - 0.005 * group_member[group: high_income] * (bank_surcharge / bank_surcharge_2017 - 1.0) - 0.005 * group_member[group: high_income] * (bank_levy - 1.0) + (0.015 * group_member[group: young] + 0.005 * group_member[group: parents]) * maintenance_grant / maintenance_grant_2015 - (0.015 * group_member[group: in_work] + 0.005 * group_member[group: young]) * rail_fare_rise / 0.05 + (0.01 * group_member[group: motorists] + 0.005 * group_member[group: countryside]) * (strategic_roads / strategic_roads_2017 - 1.0)"
 '''

@@ -85,7 +85,7 @@ type = "real"
 unit = "1"
 plain = "households"
 phase = "accounts"
-expr = "max(temporary_accommodation_2024 * (1.0 - homeless_rent_controls * rent_controls + select(poverty_at_start < -0.5 or unemployment_at_start < -0.5, 0.0, homeless_poverty_effect * (working_age_poverty_rate - poverty_at_start) + homeless_unemployment_effect * (unemployment_rate - unemployment_at_start)) + homeless_mortgage_effect * (mortgage_rate - mortgage_rate_2024) + homeless_rent_effect * (real_rents - 1.0)) - homeless_social_share * social_homes_total / home_unit, 0.0)"
+expr = "max(temporary_accommodation_2024 * (1.0 - homeless_rent_controls * rent_controls + select(poverty_at_start < -0.5 or unemployment_at_start < -0.5, 0.0, homeless_poverty_effect * (working_age_poverty_rate - poverty_at_start) + homeless_unemployment_effect * (unemployment_rate - unemployment_at_start)) + homeless_mortgage_effect * (mortgage_rate - mortgage_rate_2024) + homeless_rent_effect * (real_rents - 1.0)) - homeless_social_share * social_homes_total / home_unit - lha_homeless_fewer, 0.0)"
 
 [param.home_unit]
 doc = "Turns a number of homes into a number of households"
@@ -565,7 +565,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
-expr = "business_confidence_2024 - 100.0 * (corporation_tax_rate - 0.19) - 300.0 * select(borrowing_cost_at_start < -0.5 or borrowing_cost_smoothed < -0.5, 0.0, borrowing_cost_smoothed - borrowing_cost_at_start) + 200.0 * (output_growth - 0.015) - 20.0 * (trade_barrier_eu + trade_barrier_united_states + trade_barrier_china + trade_barrier_rest_of_world) - 3.0 * (strike_days / strike_days_2024 - 1.0)"
+expr = "business_confidence_2024 - 100.0 * (corporation_tax_rate - 0.19) - bank_taxes_confidence - 300.0 * select(borrowing_cost_at_start < -0.5 or borrowing_cost_smoothed < -0.5, 0.0, borrowing_cost_smoothed - borrowing_cost_at_start) + 200.0 * (output_growth - 0.015) - 20.0 * (trade_barrier_eu + trade_barrier_united_states + trade_barrier_china + trade_barrier_rest_of_world) - 3.0 * (strike_days / strike_days_2024 - 1.0)"
 
 [state.business_confidence]
 label = "Business confidence"
@@ -632,7 +632,7 @@ type = "real"
 unit = "1"
 plain = "hours"
 phase = "accounts"
-expr = "congestion_2024 * select(real_gdp_at_start < 0.0, 1.0, pow(real_gdp / real_gdp_at_start, 1.5)) * (1.0 - 0.35 * min(0.02 * congestion_charge_pounds, 0.67)) * (1.0 - 0.03 * rail_ownership) * (1.0 + 0.02 * (bus_fare_cap / bus_fare_cap_2024 - 1.0)) * (1.0 - 0.1 * (spending_transport / spending_transport_2024 - 1.0))"
+expr = "congestion_2024 * select(real_gdp_at_start < 0.0, 1.0, pow(real_gdp / real_gdp_at_start, 1.5)) * (1.0 - 0.35 * min(0.02 * congestion_charge_pounds, 0.67)) * (1.0 - 0.03 * rail_ownership) * (1.0 + 0.02 * (bus_fare_cap / bus_fare_cap_2024 - 1.0)) * (1.0 - 0.1 * (spending_transport / spending_transport_2024 - 1.0)) * (1.0 - strategic_roads_saved)"
 
 [param.spending_transport_2024]
 type = "money"

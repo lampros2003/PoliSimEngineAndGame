@@ -127,7 +127,7 @@ label = "Household disposable income"
 type = "money"
 unit = "GBP/month"
 phase = "income"
-expr = "wages + public_pay + benefits + other_income + bank_payout - income_tax - national_insurance - council_tax - mortgage_interest_rise + mortgage_interest_fall"
+expr = "wages + public_pay + benefits - maintenance_grants_cost + other_income + bank_payout - income_tax - national_insurance - council_tax - mortgage_interest_rise + mortgage_interest_fall"
 
 # ================================================================= phase: spending
 
@@ -184,7 +184,7 @@ unit = "1"
 plain = true
 phase = "accounts"
 initial = 1.0
-next = "benefits_usual + (benefits / (benefits_first * trend_index) - benefits_usual) / income_usual_months"
+next = "benefits_usual + ((benefits - maintenance_grants_cost) / (benefits_first * trend_index) - benefits_usual) / income_usual_months"
 
 [var.income_new]
 doc = "Disposable income above what households are used to"
@@ -198,7 +198,7 @@ doc = "Benefits above what households are used to"
 type = "real"
 unit = "GBP/month"
 phase = "spending"
-expr = "benefits - benefits_usual * benefits_first * trend_index"
+expr = "benefits - maintenance_grants_cost - benefits_usual * benefits_first * trend_index"
 
 [param.spending_room_speed]
 doc = "How much household spending gives way a month for each point the economy's jobs run above their usual rate (fitted: the OBR's effects fade over five years)"
@@ -657,7 +657,7 @@ label = "Public sector net debt"
 type = "money"
 unit = "GBP"
 phase = "accounts"
-expr = "0 - gilts_issued + times_step(gilt_sales_banks + gilt_sales_abroad - gilt_buyback_banks - gilt_buyback_abroad) - help_to_buy_unlent"
+expr = "0 - gilts_issued + times_step(gilt_sales_banks + gilt_sales_abroad - gilt_buyback_banks - gilt_buyback_abroad) - help_to_buy_unlent - maintenance_loans_unlent"
 
 [var.debt_to_gdp]
 label = "Debt as a share of GDP"
