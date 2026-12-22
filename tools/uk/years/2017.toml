@@ -1535,7 +1535,7 @@ new = '''expr = "public_debt / (gdp_first * trend_index * gdp_trend_ratio_smooth
 doc = "Output in May 2017, a month: the model's first month with no policy changed. It is fixed so that a policy's first month does not move the base"
 type = "money"
 unit = "GBP/month"
-value = 175200689962.22
+value = 1.0  # first month: gdp
 
 [param.gdp_smoothing_months]
 doc = "Months over which output against its trend is smoothed for the debt's share: twelve, as the ONS uses a year's output"
@@ -1757,4 +1757,421 @@ new = '''+ standing_winter_fuel + standing_visa_threshold + standing_s15_policie
 [[edit]]
 file = "statistics.toml"
 old = '''doc = "Consumer inflation plus a point (rents' real rise of the 2010s, a judgement), less 0.3 of the change in homes built by the policies, plus half the change in net migration;'''
-new = '''doc = "Consumer inflation less a point (ONS, 2017 to 2019), less 0.3 of the change in homes built by the policies, plus a point for each point of population growth from migration;'''
+new = '''doc = "Consumer inflation less a point (ONS, 2017 to 2019), less 1.75% for each 1% more homes, plus a point for each point of population growth from migration;'''
+
+# ---- Stage S49.9: the hooks of the second batch of new policies (tools/uk/new_policies.py).
+
+# Capital gains tax and dividend tax are paid by households beside income tax.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "net_wealth_tax_receipts + inheritance_tax_change"'''
+new = '''expr = "net_wealth_tax_receipts + inheritance_tax_change + cgt_change + dividend_tax_change"'''
+
+# Police officers are paid beside the police, courts and prisons budget.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "prison_cost_change + tuition_cost_change + school_meals_cost + childcare_cost + identity_cards_cost"'''
+new = '''expr = "prison_cost_change + tuition_cost_change + school_meals_cost + childcare_cost + identity_cards_cost + police_officers_cost"'''
+
+# Officers in post already follow the lever over a year, so they move crime directly.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "crime_2024 * (1.0 - police_crime_elasticity * (service_level[function: 3] - 1.0)) * crime_policy_level"'''
+new = '''expr = "crime_2024 * (1.0 - police_crime_elasticity * (service_level[function: 3] - 1.0)) * crime_policy_level * police_crime_factor"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''+ standing_s15_policies + standing_s49_8"'''
+new = '''+ standing_s15_policies + standing_s49_8 + standing_s49_9"'''
+
+# ---- Stage S49.10: the hooks of the third batch of new policies (tools/uk/new_policies.py).
+
+# The working-age benefits the households do not hold follow the uprating rule.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "winter_fuel_change + energy_bill_help_cost + state_pension_uprating_cost"'''
+new = '''expr = "winter_fuel_change + energy_bill_help_cost + state_pension_uprating_cost + working_age_bill_change"'''
+
+# The minimum unit price cuts what is drunk, and the deaths beyond what the duty's path counts.
+[[edit]]
+file = "policies.toml"
+old = '''expr = "max(1.0 + alcohol_price_elasticity * alcohol_duty_price_share * (alcohol_duty - 1.0), 0.2) * (1.0 - drinking_age_alcohol * (drinking_age - 18))"'''
+new = '''expr = "max(1.0 + alcohol_price_elasticity * alcohol_duty_price_share * (alcohol_duty - 1.0), 0.2) * (1.0 - drinking_age_alcohol * (drinking_age - 18)) * (1.0 - mup_sales_fall * minimum_unit_price)"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "alcohol_deaths_2024 * alcohol_harm"'''
+new = '''expr = "alcohol_deaths_2024 * alcohol_harm * mup_deaths_factor"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''+ standing_s15_policies + standing_s49_8 + standing_s49_9"'''
+new = '''+ standing_s15_policies + standing_s49_8 + standing_s49_9 + standing_s49_10"'''
+
+# ---- Stage S49.11: how far public spending and taxes move output (docs/S49-PLAN.md, "S49.11, as
+# built"). The OBR's multipliers of June 2010, unchanged in July 2015 (OBR, box "Fiscal multipliers"
+# in the Economic and fiscal outlook, July 2015; read): 1.0 for capital spending, 0.6 for day to day
+# services and welfare, 0.35 for VAT, 0.3 for income tax and National Insurance, tapering to nothing
+# over five years. It counts a quarter of a change in day to day spending on services as a change in
+# its price, so its real effect is about 0.45. Before this stage a pound on services moved output by
+# 1.4 in the first year and nearly 1.0 in the sixth, a pound off income tax by 1.3, and VAT by nothing.
+# Four things were missing:
+# - households spend little of a change in income at first, and more of a change in benefits;
+# - prices and Bank Rate give back room when jobs run above or below their usual rate, so that the
+#   effect fades;
+# - pay that has run ahead of output per worker falls back;
+# - VAT raises what households pay, and they buy less.
+# Every term is nil in the first month. The sizes marked "fitted" are set so that the first six years
+# are the OBR's (tests/test_uk2017_economy.py).
+[[edit]]
+file = "economy.toml"
+old = '''expr = "min(round((spend_out_of_income + spending_shift) * disposable_income + spend_out_of_savings * household_money), disposable_income + per_step(household_money))"'''
+new = '''expr = "min(round(((spend_out_of_income + spending_shift) * (disposable_income - (1.0 - new_income_spent) * income_new + (new_benefits_spent - new_income_spent) * benefits_new) + spend_out_of_savings * household_money) * (1.0 - spending_room_given) * (1.0 + (1.0 - vat_volume_response) * vat_on_prices)), disposable_income + per_step(household_money))"
+
+[param.new_income_spent]
+doc = "The share of a change in income that households spend as they do their usual income, in its first months: a fifth. The rest is saved until it has become their usual income (fitted: the OBR's first-year effect of 0.3 for income tax and National Insurance)"
+type = "real"
+unit = "1"
+value = 0.2
+
+[param.new_benefits_spent]
+doc = "The same share for a change in benefits, which go to people with little saved: about seven tenths (fitted: the OBR's first-year effect of 0.6 for welfare)"
+type = "real"
+unit = "1"
+value = 0.68
+
+[param.income_usual_months]
+doc = "Months over which a change in income becomes usual, exponentially: thirty (a judgement)"
+type = "real"
+unit = "1"
+value = 30.0
+
+[param.disposable_income_first]
+doc = "Household disposable income in the first month"
+type = "money"
+unit = "GBP/month"
+value = 1.0  # first month: disposable_income
+
+[param.benefits_first]
+doc = "Social benefits in the first month"
+type = "money"
+unit = "GBP/month"
+value = 1.0  # first month: benefits
+
+[state.income_usual]
+doc = "Household disposable income as households are used to it, against the first month's grown at the trend"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "income_usual + (disposable_income / (disposable_income_first * trend_index) - income_usual) / income_usual_months"
+
+[state.benefits_usual]
+doc = "Social benefits as households are used to them, against the first month's grown at the trend"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "benefits_usual + (benefits / (benefits_first * trend_index) - benefits_usual) / income_usual_months"
+
+[var.income_new]
+doc = "Disposable income above what households are used to"
+type = "real"
+unit = "GBP/month"
+phase = "spending"
+expr = "disposable_income - income_usual * disposable_income_first * trend_index"
+
+[var.benefits_new]
+doc = "Benefits above what households are used to"
+type = "real"
+unit = "GBP/month"
+phase = "spending"
+expr = "benefits - benefits_usual * benefits_first * trend_index"
+
+[param.spending_room_speed]
+doc = "How much household spending gives way a month for each point the economy's jobs run above their usual rate (fitted: the OBR's effects fade over five years)"
+type = "real"
+unit = "1"
+value = 0.12
+
+[param.spending_room_months]
+doc = "Months over which dearer credit and prices reach household spending, exponentially: eighteen, as the Bank of England puts the full effect of Bank Rate at one to two years (remembered)"
+type = "real"
+unit = "1"
+value = 18.0
+
+[param.public_job_weight]
+doc = "How much a public job adds to the pressure on the economy, against a private one: four tenths, as a public job adds its pay to output, about £31,000 a year, and a private one about £65,000 (the model's accounts for 2017)"
+type = "real"
+unit = "1"
+value = 0.4
+
+[param.public_employment_first]
+doc = "Public sector employment in the first month"
+type = "real"
+unit = "person"
+value = 1.0  # first month: public_employment
+
+[state.spending_room]
+doc = "How much private spending has to give way while jobs run above their usual rate, or may grow while they run below it: what Bank Rate and prices do in the end"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "spending_room + spending_room_speed * jobs_pressure * select(jobs_pressure > 0.0, 1.0, spending_room_slump)"
+
+[param.spending_room_slump]
+doc = "How much of that speed is left when jobs run below their usual rate: half, since Bank Rate, 0.25% in 2017, had little further to fall (a judgement)"
+type = "real"
+unit = "1"
+value = 0.5
+
+[var.jobs_pressure]
+label = "Pressure on the economy, in jobs"
+doc = "How far jobs run above their usual rate, as a share of the labour force; a public job more than in 2017 counts at its smaller pay"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "natural_unemployment_now - unemployment_rate - (1.0 - public_job_weight) * (public_employment - public_employment_first) / labour_force"
+
+[state.spending_room_given]
+doc = "The room given up so far: it follows over about a year and a half"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "spending_room_given + (spending_room - spending_room_given) / spending_room_months"
+
+[param.vat_rate_2017]
+doc = "The standard rate of VAT in May 2017: 20%"
+type = "real"
+unit = "1"
+value = 0.2
+
+[param.vat_volume_response]
+doc = "How much less households buy for each 1% VAT adds to prices, soon after: half a per cent. They draw on savings for the rest (fitted: the OBR's first-year effect of 0.35)"
+type = "real"
+unit = "1"
+value = 0.5
+
+[var.vat_on_prices]
+doc = "What a change in VAT since May 2017 adds to the prices households pay"
+type = "real"
+unit = "1"
+phase = "spending"
+expr = "vat_pass_through * ((1.0 + vat_rate * vat_base_share) / (1.0 + vat_rate_2017 * vat_base_share) - 1.0)"
+
+[var.vat_new]
+doc = "VAT paid for the change in its rate since May 2017. Firms do not keep it, so it buys no imports, workers or investment"
+type = "real"
+unit = "GBP/month"
+phase = "spending"
+initial = 0.0
+expr = "consumption * vat_base_share * (vat_rate / (1.0 + vat_rate * vat_base_share) - vat_rate_2017 / (1.0 + vat_rate_2017 * vat_base_share))"'''
+
+[[edit]]
+file = "economy.toml"
+old = '''expr = "round(investment_share * investment_demand * prev(private_demand) * investment_rate_factor * confidence_factor)"'''
+new = '''expr = "round(investment_share * investment_demand * (prev(private_demand) - prev(vat_new)) * investment_rate_factor * confidence_factor)"'''
+
+[[edit]]
+file = "trade.toml"
+old = '''expr = "import_share * import_propensity * private_demand * import_share_by_partner'''
+new = '''expr = "import_share * import_propensity * (private_demand - vat_new) * import_share_by_partner'''
+
+[[edit]]
+file = "labour.toml"
+old = '''curve(wage_share * labour_share * private_demand / private_pay_per_worker'''
+new = '''curve(wage_share * labour_share * (private_demand - vat_new) / private_pay_per_worker'''
+
+# Output at 2017 prices: a quarter of a change in spending on services is its price, not its volume,
+# and VAT on prices is not output.
+[[edit]]
+file = "economy.toml"
+old = '''expr = "gdp / price_index"'''
+new = '''expr = "(gdp - services_price_share * (public_pay + procurement - services_first * trend_index) - consumption * vat_on_prices) / price_index"
+
+[param.services_price_share]
+doc = "The share of a change in day to day spending on services that is a change in its price: a quarter (OBR, June 2010)"
+type = "real"
+unit = "1"
+value = 0.25
+
+[param.services_first]
+doc = "Spending on public services in the first month"
+type = "money"
+unit = "GBP/month"
+value = 1.0  # first month: services'''
+
+[[edit]]
+file = "model.toml"
+old = '''+ wage_catchup * price_wedge_growth + productivity_change)"'''
+new = '''+ wage_catchup * price_wedge_growth + productivity_change - pay_ahead / pay_ahead_months)"
+
+# Stage S49.11: pay that has run ahead of output per worker falls back (tools/uk/years/2017.toml).
+[param.pay_ahead_months]
+doc = "Months over which pay that has run ahead of prices and output per worker falls back into line, exponentially: twelve (fitted with spending_room_speed: a lasting effect of spending on output came through pay that never fell back)"
+type = "real"
+unit = "1"
+value = 12.0
+
+[param.private_pay_first]
+doc = "Average private pay in the first month"
+type = "real"
+unit = "GBP/month/person"
+value = 1.0  # first month: private_pay_per_worker
+
+[var.pay_ahead]
+label = "Pay ahead of output per worker"
+doc = "How far private pay has risen beyond prices and output per worker since the first month"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "private_pay_per_worker / (private_pay_first * price_index * productivity / 100.0 * productivity_trend) - 1.0"'''
+
+# Rents and house prices read the homes built in a year where they should read all homes. A tenth more
+# building took 3 points a year off rents and 5% off house prices at once. Now 1% more homes, over what
+# 2017's rate of building would give, lowers both by 1.75%: 1.5% to 2% for the UK (Mulheirn, Tackling
+# the UK housing crisis: is supply the answer?, UK Collaborative Centre for Housing Evidence, 2019;
+# read), 2% on prices (Ministry of Housing, Analysis of the determinants of house price changes, April
+# 2018; read). England had 23.9 million dwellings in March 2017 (Ministry of Housing, Dwelling stock
+# estimates 2017; read), and builds 0.9% of that a year: a tenth more building for a year
+# lowers rents by about 0.16%. Temporary accommodation read the same rate; it follows rents already.
+[[edit]]
+file = "statistics.toml"
+old = '''consumer_inflation_annual - 0.01 - 0.3 * (homes_policy_level - 1.0) +'''
+new = '''consumer_inflation_annual - 0.01 - homes_price_effect * times_step((homes_built - homes_built_2024) / year) * 12.0 / dwellings_2017 +'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''[param.net_migration_start]'''
+new = '''[param.homes_price_effect]
+doc = "How far rents and house prices fall for each 1% more homes: 1.75% (Mulheirn, UK Collaborative Centre for Housing Evidence, 2019: 1.5% to 2%; Ministry of Housing, April 2018: 2% on prices)"
+type = "real"
+unit = "1"
+value = 1.75
+
+[param.dwellings_2017]
+doc = "Dwellings in England, March 2017: 23.9 million (Ministry of Housing, Dwelling stock estimates 2017)"
+type = "real"
+unit = "home"
+value = 23900000.0
+
+[state.homes_extra]
+label = "Homes the policies have added"
+doc = "Homes built since May 2017 over what 2017's rate of building would have given, as a share of all homes in England"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "homes_extra + times_step((homes_built - homes_built_2024) / year) / dwellings_2017"
+
+[param.net_migration_start]'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''expr = "house_price_2024 * consumer_price_index * max(1.0 - 8.0 * (mortgage_rate - mortgage_rate_2024), 0.5) * (1.0 - 0.5 * (homes_policy_level - 1.0))"'''
+new = '''expr = "house_price_2024 * consumer_price_index * max(1.0 - 8.0 * (mortgage_rate - mortgage_rate_2024), 0.5) * (1.0 - homes_price_effect * homes_extra)"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''doc = "The average house price: about £226,000 in 2017. It follows prices, falls 8% for each point on the mortgage rate and as more homes are built, over about a year (judgements)"'''
+new = '''doc = "The average house price: about £226,000 in 2017. It follows prices, falls 8% for each point on the mortgage rate (a judgement) and 1.75% for each 1% more homes, over about a year"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''[param.homeless_homes_effect]
+doc = "Temporary accommodation per unit of private homes built against 2024's (planning rules and rent controls, homes_policy_level): 10% more homes a year, 5% fewer households in temporary accommodation as rents ease (a judgement)"
+type = "real"
+unit = "1"
+value = 0.5
+
+'''
+new = ''''''
+
+[[edit]]
+file = "statistics.toml"
+old = '''expr = "max(temporary_accommodation_2024 * (1.0 - homeless_rent_controls * rent_controls - homeless_homes_effect * (homes_policy_level - 1.0) + select(poverty_at_start < -0.5 or unemployment_at_start < -0.5, 0.0, homeless_poverty_effect * (working_age_poverty_rate - poverty_at_start) + homeless_unemployment_effect * (unemployment_rate - unemployment_at_start)) + homeless_mortgage_effect * (mortgage_rate - mortgage_rate_2024) + homeless_rent_effect * (real_rents - 1.0)) - homeless_social_share * social_homes_total / home_unit, 0.0)"'''
+new = '''expr = "max(temporary_accommodation_2024 * (1.0 - homeless_rent_controls * rent_controls + select(poverty_at_start < -0.5 or unemployment_at_start < -0.5, 0.0, homeless_poverty_effect * (working_age_poverty_rate - poverty_at_start) + homeless_unemployment_effect * (unemployment_rate - unemployment_at_start)) + homeless_mortgage_effect * (mortgage_rate - mortgage_rate_2024) + homeless_rent_effect * (real_rents - 1.0)) - homeless_social_share * social_homes_total / home_unit, 0.0)"'''
+
+# ---- Stage S49.11: the hooks of the fourth batch of new policies (tools/uk/new_policies.py).
+
+[[edit]]
+file = "policies.toml"
+old = '''cgt_change + dividend_tax_change"'''
+new = '''cgt_change + dividend_tax_change + first_time_buyer_relief_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''congestion_charge_receipts + vehicle_excise_duty_change"'''
+new = '''congestion_charge_receipts + vehicle_excise_duty_change + business_rates_change + apprenticeship_levy_change + tax_inspectors_yield"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''identity_cards_cost + police_officers_cost"'''
+new = '''identity_cards_cost + police_officers_cost + tax_inspectors_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''social_housing_cost + rail_ownership_investment"'''
+new = '''social_housing_cost + rail_ownership_investment + flood_defences_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''standing_s49_9 + standing_s49_10"'''
+new = '''standing_s49_9 + standing_s49_10 + standing_s49_11"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''select(rent_controls == 2, 0.06, 0.0))) - homes_policy_level)'''
+new = '''select(rent_controls == 2, 0.06, 0.0))) * (1.0 - help_to_buy_homes * (1 - help_to_buy)) - homes_policy_level)'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''(1.0 - homes_price_effect * homes_extra)"'''
+new = '''(1.0 - homes_price_effect * homes_extra) * (1.0 + first_time_buyer_relief_prices * first_time_buyer_relief)"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''- energy_bill_help * consumer_price_index"'''
+new = '''- (energy_bill_help + energy_price_cap_share) * consumer_price_index"'''
+
+[[edit]]
+file = "economy.toml"
+old = '''gilts_issued + times_step(gilt_sales_banks + gilt_sales_abroad - gilt_buyback_banks - gilt_buyback_abroad)"'''
+new = '''gilts_issued + times_step(gilt_sales_banks + gilt_sales_abroad - gilt_buyback_banks - gilt_buyback_abroad) - help_to_buy_unlent"'''
+
+# The wage floor and the levy move pay (`pay_from_law`), and pay so moved is not pay that has run ahead.
+# A firm's sales pay for as many jobs as before, less those the wage floor costs.
+
+[[edit]]
+file = "model.toml"
+old = '''- pay_ahead / pay_ahead_months)"'''
+new = '''- pay_ahead / pay_ahead_months + pay_from_law / pay_from_law_last - 1.0)"'''
+
+[[edit]]
+file = "model.toml"
+old = '''productivity / 100.0 * productivity_trend) - 1.0"'''
+new = '''productivity / 100.0 * productivity_trend * pay_from_law_last) - 1.0"'''
+
+[[edit]]
+file = "labour.toml"
+old = '''(private_demand - vat_new) / private_pay_per_worker'''
+new = '''(private_demand - vat_new) / (private_pay_per_worker / pay_from_law_last)'''
+
+[[edit]]
+file = "labour.toml"
+old = '''* (benefit_per_unemployed / benefit_per_unemployed_2017 - 1.0) * labour_force"'''
+new = '''* (benefit_per_unemployed / benefit_per_unemployed_2017 - 1.0) * labour_force - living_wage_on_jobs * living_wage_in_force * labour_force"'''
+
+[[edit]]
+file = "labour.toml"
+old = '''expr = "natural_unemployment + hysteresis_effect'''
+new = '''expr = "natural_unemployment + living_wage_on_jobs * living_wage_in_force + hysteresis_effect'''
+
+[[edit]]
+file = "prices.toml"
+old = '''policy_duties / consumption + sterling_wedge"'''
+new = '''policy_duties / consumption + sterling_wedge + living_wage_on_prices * living_wage_in_force"'''

@@ -51,7 +51,9 @@ ELECTION = 60  # the row of the election of May 2022
 # The wings played: the Brexit aim that passes a deal (docs/S43-PLAN.md, S43.10) and the pledges a
 # careful leader of the wing makes.
 WINGS = {
-    "2017_conservative": {"aim": 3, "pledges": ["net_migration_annual", "crime_incidents", "homes_built"], "wait": True},
+    # Stage S49.9: the homes bill before the crime bill, as Labour's plan has it: homes take two
+    # years to build, crime follows the police within one.
+    "2017_conservative": {"aim": 3, "pledges": ["net_migration_annual", "homes_built", "crime_incidents"], "wait": True},
     "2017_labour": {"aim": 1, "pledges": ["waiting_list", "homes_built", "crime_incidents"], "wait": False},
 }
 TALKS = ("events_talks_open", "events_money_border", "events_transition", "events_final_text")
@@ -98,6 +100,11 @@ def careful_answer(row: dict, name: str, n: int, capital: float, rng: random.Ran
             if paid[k] and majority[k] > (3 if k == 0 else 0):
                 return k + 1
         return 4
+    # Stage S49.10: with the NHS a National Taboo a careful player takes the settlement the
+    # government took in June 2018, 3.4% a year, as test_uk2017_terms does (S49.6). With the
+    # records rebuilt the party's favourite left the whips a vote short of the deal in one seed.
+    if name == "events_nhs_birthday" and paid[0]:
+        return 1
     if name in ("events_crossroads", "events_deadline"):
         return 1 if majority[0] > 0 and paid[0] else (2 if paid[1] else 1)
     if name == "events_future_talks" or name.startswith("scandal_") or name == "events_conference":

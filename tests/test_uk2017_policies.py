@@ -7,14 +7,15 @@ are scaled to 2017 as tools/uk/new_policies.py says:
 
 - Employee NI, 1 point on the main rate: HMRC's ready reckoner, £5,350m in 2026-27 at a rate of 8%
   (read), scaled by employee NI receipts, £51,578m in 2017-18 against £49,404m in 2025-26 (read),
-  and to a rate of 12%: £3,724m, 7.2% of the receipts. The model's employee NI is £63.7bn a year
-  against receipts of £51.6bn, a fault of the records before this stage, so the yield is checked
-  as a share of the model's own receipts.
+  and to a rate of 12%: £3,724m. Stage S49.9 fixed the records, whose employee NI was £63.7bn a
+  year against receipts of £51.6bn, so the yield is checked against the receipts again.
 - Employer NI, 1 point: £11,150m in 2026-27 at 15% (read), scaled by employer NI receipts, £72,542m
   against £143,903m (read), and to a rate of 13.8%: £6,110m.
 - Class 4, 1 point on the main rate: £440m in 2026-27 at 6% (read), scaled by self-assessment NI,
-  £3,594m against £2,617m (read), and to 9%: £403m, 12.6% of Class 4 receipts of about £3.2bn
-  (Class 2 was about £0.4bn; remembered). The model's Class 4 is £5.2bn a year, so as above.
+  £3,594m against £2,617m (read), and to 9%: £403m. Stage S49.11: that scaled receipts that still
+  held Class 2. The reckoner has the main rate at 440 x 6 and the upper at 295 x 2, so the main rate is
+  82% of Class 4; Class 4 was £3,234m in 2017-18, the £3,594m less Class 2's £360m (HMRC, abolition
+  of Class 2 contributions; read). A point on 9% is £294m.
 - Inheritance tax, 1 point: £240m in 2027-28 (read), scaled by receipts, £5,205m against £8,467m
   (read): £148m.
 - Vehicle excise duty, £5 a vehicle: £205m in 2026-27 (read), scaled by licensed vehicles, about
@@ -27,8 +28,47 @@ are scaled to 2017 as tools/uk/new_policies.py says:
   point.
 - Overseas aid: £14.1bn was 0.7% of national income in 2017 (DFID, Statistics on International
   Development; remembered): £2,014m for 0.1 point.
-- Universal Credit taper, 63% to 55%: about £1.9bn a year at full roll-out (HM Treasury, Autumn
-  Budget 2021 policy costings; remembered).
+- Universal Credit taper, 63% to 55%: £2,980m in 2026-27 with £500 more of work allowance (HM Treasury,
+  Autumn Budget 2021 policy costings; read in Stage S49.11), at full roll-out: about £1.9bn a year at
+  2017-18's money income without the allowance.
+
+Stage S49.9, the second batch, four years on, once owners, payers and forces have adjusted (the
+figures grow with the economy's trend, so each is checked against the trend):
+- Capital gains tax, the higher rate 10 points up: HMRC's ready reckoner, -£3,565m in 2028-29 on
+  receipts of £24,310m in 2025-26 (read), the same share of 2017-18's £7,793m (read): -£1,143m.
+- The dividend allowance cut to £2,000: £870m in 2019-20 (GOV.UK, 2017; read), about £810m at
+  2017-18's money income; 2.27 million people pay more (read).
+- Police officers, 10,000 more: £89,000 an officer a year (NAO, 2022; read): £890m. Crime falls
+  0.28% for each 1% more officers (the Home Office's estimate for the uplift, in NAO, 2022; read):
+  2.27%.
+
+Stage S49.10, the records against receipts and the third batch:
+- Income tax: £180,049m in 2017-18 (HMRC receipts; read), within 5%. A penny on each rate, from
+  HMRC's ready reckoner of June 2025 for 2027-28 (basic £8,250m, higher £2,150m, additional
+  £265m; read) scaled by income tax receipts, £180.05bn against the OBR's £378.48bn for 2027-28
+  (read): £3,925m, £1,023m and £126m, within 15%.
+- Poverty before housing costs, 2016-17 (DWP, HBAI; read): all 16%, children 19%, pensioners 17%,
+  each within a point.
+- Working-age benefit uprating: the freeze's step to 2018-19, £1,385m, over the OBR's 1.6% for
+  prices (HM Treasury, Summer Budget 2015; read): £870m a point. Unfrozen, child poverty falls.
+- Minimum unit price, 50p: sales 3% lower (Public Health Scotland; search result), so alcohol
+  duty, £11.44bn in 2017-18 (read), falls about £343m a year; deaths wholly caused by alcohol fall
+  13.4% (Wyper and others, The Lancet, 2023; search result).
+
+Stage S49.11, National Insurance within 3% of receipts, and the fourth batch, each within 10% (all
+read unless marked; the pages are named in tools/uk/new_policies.py):
+- The higher-rate penny: HMRC's ready reckoner of 2017 has £1,200m in 2019-20 (search result; HMRC
+  has withdrawn the file), scaled by income tax receipts, £180.05bn against £193.2bn (HMRC,
+  November 2020; read): £1,118m. Its first year, 2018-19, is £840m, as part of the tax is paid a year late; the model has
+  the full year's.
+- First-time buyers' relief: £560m in 2018-19; house prices up 0.3% (OBR).
+- Business rates: 0.9 of a point less costs £240m in 2018-19.
+- The apprenticeship levy: £2.7bn in 2017-18; pay 0.3% lower for it (OBR).
+- Tax inspectors: 1,300 more bring in £135m, £360m, £640m and £920m in their second to fifth years.
+- An energy price cap: £1bn a year over 27.2 million households, £37 each (Ofgem).
+- The National Living Wage 13% higher: pay up 0.4%, prices up 0.1%, unemployment up 0.2 points (OBR).
+- Flood defences: £433m a year and 50,000 homes a year (NAO).
+- Help to Buy: £3.3bn lent a year; closed, 10.7% fewer homes built (NAO).
 """
 
 from __future__ import annotations
@@ -66,6 +106,21 @@ def change(levers: dict, key: str, month: int = 1) -> float:
     return run(tuple(sorted(levers.items())))[month][key] - run()[month][key]
 
 
+LONG = 49  # Stage S49.9: four years and a month
+
+
+@functools.lru_cache(maxsize=None)
+def run_long(levers: tuple = ()) -> list[dict]:
+    return Simulation(model(), seed=SEED, levers=dict(levers)).run(LONG)
+
+
+def long_run(levers: dict, key: str) -> tuple[float, float]:
+    """A figure four years on with the levers and without, over the economy's trend."""
+    month = LONG - 1
+    moved, base = run_long(tuple(sorted(levers.items())))[month], run_long()[month]
+    return moved[key] / moved["trend_index"], base[key] / base["trend_index"]
+
+
 def a_year(levers: dict, key: str, month: int = 1) -> float:
     """A money figure's change, a year, in £m."""
     return change(levers, key, month) * 12 / PENCE_PER_MILLION
@@ -76,10 +131,17 @@ class Yields(unittest.TestCase):
         self.assertGreater(got * source, 0.0, (got, source))  # the same sign
         self.assertLessEqual(abs(got / source - 1.0), share, (got, source))
 
+    def test_ni_receipts(self):
+        # Stage S49.9: the records' NI against HMRC's receipts for 2017-18 (read): employee Class 1,
+        # £51,578m, with self-assessment NI, £3,594m; employer, £72,542m; Class 4, £3,234m. Stage
+        # S49.11: the last two within 3% (they were 7% and 18% too high).
+        b = run()[1]
+        self.near(b["employee_ni_total"] * 12 / PENCE_PER_MILLION, 51578.0 + 3594.0)
+        self.near(b["employer_ni_total"] * 12 / PENCE_PER_MILLION, 72542.0, 0.03)
+        self.near(-a_year({"class4_main_rate": 0.0, "class4_upper_rate": 0.0}, "employee_ni_total"), 3234.0, 0.03)
+
     def test_employee_ni(self):
-        base = run()[1]["employee_ni_total"] * 12 / PENCE_PER_MILLION
-        got = a_year({"ni_main_rate": 0.13}, "employee_ni_total")
-        self.near(got / base, 3724.0 / 51578.0)
+        self.near(a_year({"ni_main_rate": 0.13}, "employee_ni_total"), 3724.0)
 
     def test_employer_ni(self):
         self.near(a_year({"ni_employer_rate": 0.148}, "employer_ni_total"), 6110.0)
@@ -89,9 +151,7 @@ class Yields(unittest.TestCase):
         self.assertLess(rise, 0.005)
 
     def test_class4(self):
-        zero = a_year({"class4_main_rate": 0.0, "class4_upper_rate": 0.0}, "employee_ni_total")
-        got = a_year({"class4_main_rate": 0.10}, "employee_ni_total")
-        self.near(got / -zero, 403.0 / 3200.0)
+        self.near(a_year({"class4_main_rate": 0.10}, "employee_ni_total"), 294.0, 0.1)
 
     def test_inheritance_tax(self):
         self.near(a_year({"inheritance_tax_rate": 0.41}, "inheritance_tax_change"), 148.0)
@@ -134,6 +194,174 @@ class Yields(unittest.TestCase):
         self.assertLess(change({"uc_taper": 0.55}, "poverty_rate"), 0.0)
 
 
+class SecondBatch(unittest.TestCase):
+    """Stage S49.9."""
+    near = Yields.near
+
+    def test_capital_gains_tax(self):
+        moved, base = long_run({"cgt_higher_rate": 0.3}, "cgt_change")
+        self.near((moved - base) * 12 / PENCE_PER_MILLION, -1143.0)
+        # Its main effect: gains realised fall, by more than a third for 10 points.
+        self.assertLess(run_long((("cgt_higher_rate", 0.3),))[LONG - 1]["capital_gains_realised"], 0.67)
+        # A rise loses money from the first year, as HMRC's reckoner has it (-£540m in its first year).
+        self.assertLess(change({"cgt_higher_rate": 0.3}, "cgt_change", 12), 0.0)
+
+    def test_dividend_allowance(self):
+        moved, base = long_run({"dividend_allowance": 2000}, "dividend_tax_change")
+        self.near((moved - base) * 12 / PENCE_PER_MILLION, 810.0)
+        self.near(run_long((("dividend_allowance", 2000),))[LONG - 1]["dividend_payers_hit"], 2.27e6)
+        # A higher allowance costs money.
+        self.assertLess(change({"dividend_allowance": 8000}, "dividend_tax_change", 12), 0.0)
+
+    def test_police_officers(self):
+        moved, base = long_run({"police_officers": 133142}, "police_officers_cost")
+        self.near((moved - base) * 12 / PENCE_PER_MILLION, 890.0)
+        moved, base = long_run({"police_officers": 133142}, "crime_incidents")
+        self.near(moved / base - 1.0, -0.28 * 10000 / 123142)
+        # Fewer officers, more crime.
+        self.assertGreater(change({"police_officers": 113142}, "crime_incidents", 12), 0.0)
+
+
+class Records(unittest.TestCase):
+    """Stage S49.10: the households' income tax and poverty against the published figures."""
+    near = Yields.near
+
+    def test_income_tax_receipts(self):
+        self.near(run()[1]["income_tax_total"] * 12 / PENCE_PER_MILLION, 180049.0, 0.05)
+
+    def test_a_penny_on_each_rate(self):
+        for lever, value, source in (("basic_rate", 0.21, 3925.0), ("higher_rate", 0.41, 1023.0),  # £1,118m from the reckoner of 2017 (below)
+                                     ("additional_rate", 0.46, 126.0)):
+            with self.subTest(lever=lever):
+                self.near(a_year({lever: value}, "income_tax_total"), source, 0.15)
+
+    def test_the_higher_rate_penny(self):
+        # Stage S49.11: HMRC's ready reckoner of 2017, a full year's yield (the docstring).
+        self.near(a_year({"higher_rate": 0.41}, "income_tax_total"), 1200.0 * 180.05 / 193.2, 0.1)
+
+    def test_poverty(self):
+        b = run()[1]
+        for key, source in (("poverty_rate", 0.16), ("child_poverty_rate", 0.19), ("pensioner_poverty_rate", 0.17)):
+            with self.subTest(key=key):
+                self.assertAlmostEqual(b[key], source, delta=0.01)
+
+
+class ThirdBatch(unittest.TestCase):
+    """Stage S49.10."""
+    near = Yields.near
+
+    def test_working_age_uprating(self):
+        # April 2018 is row 11; benefits are paid at the new rates from row 12.
+        unfrozen, frozen = run((("working_age_uprating", 1),)), run()
+        points = (unfrozen[12]["benefit_cash_index"] / frozen[12]["benefit_cash_index"] - 1.0) * 100
+        self.assertGreater(points, 1.0)
+        cost = a_year({"working_age_uprating": 1}, "benefits", 12)
+        self.near(cost / points, 870.0)
+        self.assertLess(change({"working_age_uprating": 1}, "child_poverty_rate", 12), 0.0)
+        self.assertLess(change({"working_age_uprating": 1}, "budget_balance", 12), 0.0)
+
+    def test_minimum_unit_price(self):
+        self.near(a_year({"minimum_unit_price": 1}, "alcohol_duty_change", 12), -0.03 * 11440.0)
+        moved, base = long_run({"minimum_unit_price": 1}, "alcohol_deaths")
+        self.near(moved / base - 1.0, -0.134)
+
+
+class FourthBatch(unittest.TestCase):
+    """Stage S49.11: each cost or yield within 10% of the published figure, a year on (from month 12:
+    2018-19), and its main effect."""
+
+    def near(self, got: float, source: float, share: float = 0.1):
+        Yields.near(self, got, source, share)
+
+    def over(self, levers: dict, key: str, year: int) -> float:
+        """A money figure's change in a whole year of the game (0 the first), in £m."""
+        moved, base = run_long(tuple(sorted(levers.items()))), run_long()
+        return sum(moved[m][key] - base[m][key] for m in range(12 * year, 12 * year + 12)) / PENCE_PER_MILLION
+
+    def in_the_end(self, levers: dict, key: str) -> float:
+        moved, base = long_run(levers, key)
+        return moved / base - 1.0
+
+    def test_first_time_buyer_relief(self):
+        on = {"first_time_buyer_relief": 1}
+        self.near(self.over(on, "first_time_buyer_relief_change", 1), -560.0)
+        self.near(self.in_the_end(on, "house_price_target"), 0.003)
+        self.assertLess(change(on, "budget_balance", 12), 0.0)
+
+    def test_business_rates(self):
+        self.near(self.over({"business_rates_multiplier": 0.479 * 0.991}, "business_rates_change", 1), -240.0)
+        self.assertGreater(change({"business_rates_multiplier": 0.5}, "budget_balance", 12), 0.0)
+
+    def test_apprenticeship_levy(self):
+        none = {"apprenticeship_levy": 0.0}
+        self.near(self.over(none, "apprenticeship_levy_change", 0), -2700.0)
+        self.near(self.in_the_end(none, "private_pay_per_worker"), 0.003)
+
+    def test_tax_inspectors(self):
+        more = {"tax_inspectors": 1300}
+        for year, source in ((1, 135.0), (2, 360.0), (3, 640.0)):
+            with self.subTest(year=year):
+                self.near(self.over(more, "tax_inspectors_yield", year), source)
+        self.assertGreater(self.over(more, "tax_inspectors_cost", 1), 0.0)
+        self.assertGreater(self.over(more, "budget_balance", 2), 0.0)
+
+    def test_energy_price_cap(self):
+        cap = {"energy_price_cap": 1}
+        homes = 27.2e6
+        saved = -change(cap, "energy_bills", 12) / run()[12]["consumer_price_index"] * homes / PENCE_PER_MILLION
+        self.near(saved, 1000.0)
+        self.assertLess(change(cap, "poverty_rate", 12), 0.0)
+
+    def test_national_living_wage(self):
+        higher = {"national_living_wage": 8.48}
+        self.near(change(higher, "private_pay_per_worker", 12) / run()[12]["private_pay_per_worker"], 0.004)
+        self.assertAlmostEqual(change(higher, "unemployment_rate", 12), 0.002, delta=0.0005)
+        self.assertAlmostEqual(change(higher, "consumer_price_index", 12), 0.001, delta=0.0005)
+        self.near(change(higher, "living_wage_pay_rises", 12), 6e6, 0.15)
+        # The low-paid gain it, not everyone: poverty falls.
+        self.assertLess(change(higher, "poverty_rate", 12), 0.0)
+
+    def test_flood_defences(self):
+        none = {"flood_defences": 0}
+        self.near(self.over(none, "flood_defences_cost", 0), -433.0)
+        base = run_long()
+        self.near(base[48]["flood_homes_protected"] - base[36]["flood_homes_protected"], 50000.0)
+        self.assertLess(self.in_the_end(none, "flood_homes_protected"), -0.4)
+
+    def test_help_to_buy(self):
+        closed = {"help_to_buy": 0}
+        moved, base = run_long(tuple(closed.items())), run_long()
+        self.near(-(moved[12]["help_to_buy_unlent"] - moved[0]["help_to_buy_unlent"]) / PENCE_PER_MILLION, -3300.0)
+        built = moved[48]["homes_built"] / base[48]["homes_built"] - 1.0
+        self.assertLess(built, -0.08)  # 10.7% in the end, over about two years
+        self.assertGreater(built, -0.107)
+        self.assertGreater(moved[48]["house_prices"], base[48]["house_prices"])
+
+
+class Homes(unittest.TestCase):
+    """Stage S49.11: rents and house prices read all the homes there are: 1% more lowers rents 1.5% to 2%
+    (Mulheirn, UK Collaborative Centre for Housing Evidence, 2019; read) and prices about 2% (Ministry of
+    Housing, April 2018; read)."""
+
+    def test_rents_and_prices_follow_the_stock(self):
+        # Eight years on: by then Bank Rate, which moves house prices too, is back where it was.
+        moved, base = (Simulation(model(), seed=2017, levers=levers).run(97)[96] for levers in ({"planning_rules": 3}, {}))
+        stock = moved["homes_extra"]
+        self.assertGreater(stock, 0.003)
+        rents = moved["rents"] / moved["consumer_price_index"] / (base["rents"] / base["consumer_price_index"]) - 1.0
+        self.assertGreater(-rents / stock, 1.4)
+        self.assertLess(-rents / stock, 2.1)
+        prices = moved["house_price_target"] / moved["consumer_price_index"] / (base["house_price_target"] / base["consumer_price_index"]) - 1.0
+        self.assertGreater(-prices / stock, 1.4)
+        self.assertLess(-prices / stock, 2.3)
+
+    def test_one_year_of_extra_building_moves_rents_little(self):
+        # A tenth more homes for a year, 22,000, is 0.09% of 23.9 million: rents 0.2% lower at most.
+        moved = change({"planning_rules": 3}, "rents", 12) / run()[12]["rents"]
+        self.assertLess(moved, 0.0)
+        self.assertGreater(moved, -0.002)
+
+
 class Faults(unittest.TestCase):
     def test_unemployment_benefit_raises_unemployment(self):
         # Twice the benefit lengthens spells: unemployment rises within a year, by 0.5 to 2 points
@@ -168,13 +396,21 @@ class Faults(unittest.TestCase):
 
 
 class Board(unittest.TestCase):
-    # The new entries; the other new levers are settings of an entry already on the board
-    # (VAT on home energy in VAT, State Pension uprating first in pensions and benefits), since
-    # the board at 1366x768 holds about forty.
-    NEW = ("inheritance_tax", "air_passenger_duty", "aid")
+    # The new entries. Stage S49.9: the board holds 140 policies (docs/S50-PLAN.md), so each new
+    # lever of S49.8 that was a setting of another entry is now an entry of its own.
+    NEW = ("inheritance_tax", "air_passenger_duty", "aid",
+           "employer_ni", "self_employed_ni", "vat_home_energy", "capital_gains_tax", "dividend_allowance",
+           "uc_taper", "state_pension_uprating", "police_officers", "vehicle_excise_duty",
+           "working_age_uprating", "minimum_unit_price",
+           # Stage S49.11.
+           "national_living_wage", "apprenticeship_levy", "business_rates", "tax_inspectors", "energy_price_cap",
+           "flood_defences", "help_to_buy", "first_time_buyer_relief")
     LEVERS = ("inheritance_tax_rate", "air_passenger_duty", "vehicle_excise_duty", "vat_home_energy",
               "state_pension_uprating", "aid_share_gni", "uc_taper", "ni_employer_rate", "class4_main_rate",
-              "carbon_price")
+              "carbon_price", "cgt_higher_rate", "dividend_allowance", "police_officers",
+              "working_age_uprating", "minimum_unit_price", "national_living_wage", "apprenticeship_levy",
+              "business_rates_multiplier", "tax_inspectors", "energy_price_cap", "flood_defences", "help_to_buy",
+              "first_time_buyer_relief")
 
     def test_each_new_policy_is_on_the_board_in_full(self):
         web = tomllib.loads(SCENARIO.read_text())["play"]["web"]
@@ -192,9 +428,12 @@ class Board(unittest.TestCase):
             with self.subTest(lever=lever):
                 self.assertIn(lever, placed)
                 self.assertIn("leaning", model().symbols[lever].spec)
-        # State Pension uprating's levels are read from the entry it leads.
-        self.assertEqual(items["pensions"]["levers"][0], "state_pension_uprating")
-        self.assertEqual(len(items["pensions"]["levels"]), 4)
+        # State Pension uprating's levels are read from the entry it leads, now its own (S49.9).
+        self.assertEqual(items["state_pension_uprating"]["levers"][0], "state_pension_uprating")
+        self.assertEqual(len(items["state_pension_uprating"]["levels"]), 4)
+        # Each lever is on one entry only.
+        every = [lever for item in items.values() for lever in item["levers"]]
+        self.assertEqual(len(every), len(set(every)))
 
 
 if __name__ == "__main__":

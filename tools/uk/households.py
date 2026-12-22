@@ -200,6 +200,11 @@ def load_pay(year: int = 2024, cache: Path = CACHE):
 def pay_at(u: float, points: list[float | None]) -> float:
     """Pay at percentile u (0 to 1), log-linear between ASHE's percentiles, with tails."""
     known = [(p / 100, v) for p, v in zip(PERCENTILES, points) if v]
+    # Stage S49.10: a year may narrow the spread above the median (ASSUMPTIONS["upper_pay_power"]).
+    power = ASSUMPTIONS.get("upper_pay_power", 1.0)
+    if power != 1.0:
+        median = dict(known)[0.5]
+        known = [(p, median * (v / median) ** power if p > 0.5 else v) for p, v in known]
     low_tail, high_tail = ASSUMPTIONS["pay_tails"]
     known = [(0.01, known[0][1] * low_tail)] + known + [(0.99, known[-1][1] * high_tail)]
     if u > 0.99:
@@ -222,9 +227,12 @@ def build(rng: random.Random, pop, counts, pay_region, pay_age):
         ages = list(range(lo, hi + 1))
         return rng.choices(ages, weights=[ages_all[a] for a in ages])[0]
 
-    def employed(age):
+    def employed(age, lone_parent=False):
         for lo, hi, rate in ASSUMPTIONS["employment_rate"]:
             if lo <= age <= hi:
+                # Stage S49.10: a lone parent's chance, where the year sets one (one draw either way).
+                if lone_parent and "lone_parent_employment" in ASSUMPTIONS and age < 65:
+                    rate = ASSUMPTIONS["lone_parent_employment"]
                 return rng.random() < rate
         return False
 
@@ -266,8 +274,8 @@ def build(rng: random.Random, pop, counts, pay_region, pay_age):
             for _ in range(rng.randint(kmin, kmax)):
                 children.append(rng.randint(0, min(17, max(0, youngest_parent - 18))))
         people = []
-        for age, sex in adults:
-            work = employed(age)
+        for slot, (age, sex) in enumerate(adults):
+            work = employed(age, key == "lone_parent" and slot == 0)
             self_employed = work and rng.random() < ASSUMPTIONS["self_employed_share"]
             earnings = pay(sex, region, age) if work else 0.0
             if self_employed:
@@ -296,6 +304,186 @@ def pension_spread(hid: int, slot: int) -> float:
     """A pensioner's State Pension against the average, before scaling: drawn from a stream
     of its own (the record and the adult), so the other draws of the build do not move."""
     return math.exp(random.Random(f"{SEED}-pension-{hid}-{slot}").gauss(0.0, ASSUMPTIONS["state_pension_spread"]))
+
+
+COUPLES = ("couple_no_children", "couple_one_or_two", "couple_three_plus", "couple_grown_children", "multi_family")
+
+
+def add_pensioners_benefits(records) -> None:
+    """Stage S49.9: the pensioners' benefits besides the State Pension that the poverty line counts
+    (DWP's Households Below Average Income counts every benefit in income before housing costs).
+    Each pensioner unit (a couple of pensioners, or one pensioner) draws from a stream of its own:
+    the income-related benefits (Pension Credit, Housing Benefit, Council Tax Reduction) go to the
+    poorer units, as a means test gives them; disability benefits (Attendance
+    Allowance and Disability Living Allowance) to any. They are paid to the unit's first member
+    and held in the pension column, beside the private pension, since the records have no other."""
+    (related_share, related_median), (disability_share, disability_median) = ASSUMPTIONS["pensioners_benefits"]
+    age = ASSUMPTIONS["state_pension_age"]
+    everyone = []
+    for r in records:
+        adults = r["people"][:r["adults"]]
+        old = [i for i, p in enumerate(adults) if p["age"] >= age]
+        units = []
+        if r["type"] in COUPLES and 0 in old and 1 in old:
+            units.append((0, 1))
+            old = [i for i in old if i > 1]
+        units += [(i,) for i in old]
+        everyone += [(r["id"], unit[0], [adults[i] for i in unit]) for unit in units]
+    # The income-related benefits are means-tested on income and, for Housing Benefit, rent: they
+    # go to units in the poorer three quarters by their own income (pensions and earnings, a couple's over
+    # 1.5), at random among them so that the series' share of all units has them. The records
+    # drawn stand for units alike before raking.
+    def own(unit):
+        return sum(p["pension"] + p["earnings"] for p in unit[2]) / (1.0 if len(unit[2]) == 1 else 1.5)
+    poorer = {(u[0], u[1]) for u in sorted(everyone, key=own)[:len(everyone) * 3 // 4]}
+    for rid, slot, unit in everyone:
+        draw = random.Random(f"{SEED}-pensioners-benefits-{rid}-{slot}")
+        if (rid, slot) in poorer and draw.random() < related_share * 4 / 3:
+            unit[0]["pension"] += related_median * math.exp(draw.gauss(0.0, 0.6))
+        if draw.random() < disability_share:
+            unit[0]["pension"] += disability_median * math.exp(draw.gauss(0.0, 0.3))
+
+
+def add_top_self_employment(records) -> None:
+    """Stage S49.10: the self-employed with large profits. Drawn as employees' pay, every
+    self-employed person sat below about £100,000. HMRC's Survey of Personal Incomes 2017-18
+    (table 3.6; read) has 104,000 taxpayers with total incomes of £150,000 or more holding £31bn
+    of self-employment income. A share of the self-employed (the first figure) takes a profit
+    from a Pareto tail above the second, with the third as its index, in place of the drawn one.
+    Each draw is from a stream of its own (the record and the adult)."""
+    share, floor, index = ASSUMPTIONS["self_employed_top"]
+    for r in records:
+        for slot, p in enumerate(r["people"][:r["adults"]]):
+            if not p["self_employed"]:
+                continue
+            draw = random.Random(f"{SEED}-top-profit-{r['id']}-{slot}")
+            if draw.random() < share:
+                p["earnings"] = max(p["earnings"], floor * max(1.0 - draw.random(), 1e-4) ** (-1.0 / index))
+
+
+def add_investment_income(records) -> None:
+    """Stage S49.10: savings and dividends, which the records lacked. HMRC's Survey of Personal
+    Incomes 2017-18, table 3.7 (read), gives by range of total income the taxpayers with
+    property, interest and dividend income and the amounts. Each adult whose own income
+    (pay and pensions) falls in a range has each kind with the range's share of taxpayers
+    (against table 3.6's taxpayers with earned income in that range), at the range's mean
+    amount with a spread (log-normal, mean one; judgement). Property and interest income are
+    held as savings, taxed at the main rates; dividends at the dividend rates. Each adult draws
+    from a stream of its own. The totals are scaled to the survey's after weighting."""
+    bands, taxpayers, kinds, spread = ASSUMPTIONS["investment_income"]
+    for r in records:
+        for slot, p in enumerate(r["people"][:r["adults"]]):
+            p["savings"] = p["dividends"] = 0.0
+            own = p["earnings"] + p["pension"]
+            draw = random.Random(f"{SEED}-investment-{r['id']}-{slot}")
+            for column, table in kinds:
+                # The survey's ranges are of total income, this income included: the range is the
+                # highest whose span holds own income plus the range's mean amount.
+                fits = [i for i, lo in enumerate(bands) if lo <= own + table[i][1] / table[i][0] * 1000
+                        < (bands[i + 1] if i + 1 < len(bands) else math.inf)]
+                if not fits:
+                    continue
+                b = fits[-1]
+                n, amount = table[b]
+                if draw.random() < n / taxpayers[b]:
+                    p[column] += amount / n * 1000 * math.exp(draw.gauss(0.0, spread) - spread * spread / 2)
+
+
+def add_working_age_benefits(records) -> None:
+    """Stage S49.10: working-age Housing Benefit and disability benefits, which the records
+    lacked though the poverty line counts them (DWP, Households Below Average Income, before
+    housing costs). Caseloads and amounts are DWP's benefit expenditure and caseload tables,
+    outturn 2017/18 (Autumn Budget 2018; read), for Great Britain.
+
+    Housing Benefit goes to working-age households (the first adult under State Pension age)
+    among the poorer by own income (pay and pensions over the modified OECD scale), lone
+    parents' apart from others', at random within that pool so that each group's caseload
+    has it. Disability benefits (Personal Independence Payment and Disability Living Allowance)
+    go to working-age adults, more often to those out of work; Carer's Allowance to another
+    adult out of work in the household of one; contributory Employment and Support Allowance to
+    some of those out of work; Disability Living Allowance to children. Who gets them is a
+    judgement; the totals are scaled to DWP's after weighting. Each household draws from a
+    stream of its own."""
+    cfg = ASSUMPTIONS["working_age_benefits"]
+    spa = ASSUMPTIONS["state_pension_age"]
+
+    def own(r):
+        gross = sum(p["earnings"] + p["pension"] for p in r["people"][:r["adults"]])
+        return gross / (1 + 0.5 * (r["adults"] - 1) + 0.3 * r["children"])
+
+    working_age = [r for r in records if r["people"][0]["age"] < spa]
+    for r in records:
+        r["housing_benefit"] = r["disability_benefits"] = 0.0
+    for lone, (households, caseload, amount, pool) in (
+            (True, cfg["housing_lone_parents"]), (False, cfg["housing_others"])):
+        group = sorted((r for r in working_age if (r["type"] == "lone_parent") == lone), key=lambda r: (own(r), r["id"]))
+        chance = caseload / households / pool
+        for r in group[:int(len(group) * pool)]:
+            draw = random.Random(f"{SEED}-housing-benefit-{r['id']}")
+            if draw.random() < chance:
+                r["housing_benefit"] = amount * math.exp(draw.gauss(0.0, 0.35) - 0.35 * 0.35 / 2)
+    (out_of_work, in_work, amount), (carer, carer_amount), (esa, esa_amount), (child, child_amount) = (
+        cfg["disability"], cfg["carer"], cfg["esa_contributory"], cfg["children_dla"])
+    for r in records:
+        draw = random.Random(f"{SEED}-disability-{r['id']}")
+        adults = r["people"][:r["adults"]]
+        total = 0.0
+        for slot, p in enumerate(adults):
+            if p["age"] >= spa:
+                continue
+            working = p["employee"] or p["self_employed"]
+            if draw.random() < (in_work if working else out_of_work):
+                total += amount * math.exp(draw.gauss(0.0, 0.4) - 0.08)
+                if not working and draw.random() < esa:
+                    total += esa_amount
+                others = [q for i, q in enumerate(adults) if i != slot and q["age"] < spa
+                          and not (q["employee"] or q["self_employed"])]
+                if others and draw.random() < carer:
+                    total += carer_amount
+        for _ in range(r["children"]):
+            if draw.random() < child:
+                total += child_amount
+        r["disability_benefits"] = total
+
+
+def add_council_tax(records) -> None:
+    """Stage S49.10: council tax, which Households Below Average Income takes off income before
+    housing costs as it takes off income tax. Without it the median sat too high. Each household
+    pays the average times a factor that rises with its rank by own income from the first figure
+    to the second (the band of a home goes with its owner's income, loosely; judgement), less the
+    single person discount of a quarter for one adult (the law). Working-age households on
+    Housing Benefit have council tax reduction of the third figure's share of it, as nearly all
+    of them do (judgement). Pensioners' reduction is among their income-related benefits
+    (add_pensioners_benefits). The total is scaled to the year's council tax (ONS, the model's
+    annual.csv) after weighting."""
+    low, high, reduction = ASSUMPTIONS["council_tax"]
+
+    def own(r):
+        gross = sum(p["earnings"] + p["pension"] + p.get("savings", 0.0) + p.get("dividends", 0.0)
+                    for p in r["people"][:r["adults"]])
+        return gross / (1 + 0.5 * (r["adults"] - 1) + 0.3 * r["children"])
+
+    order = sorted(records, key=lambda r: (own(r), r["id"]))
+    for rank, r in enumerate(order):
+        tax = (low + (high - low) * rank / len(order)) * (0.75 if r["adults"] == 1 else 1.0)
+        if r.get("housing_benefit", 0.0) > 0:
+            tax *= 1.0 - reduction
+        r["council_tax"] = tax
+
+
+def keep_year_totals(records, weights) -> None:
+    """Stage S49.10: scales each of the year's added incomes so that its weighted total is
+    the published one (ASSUMPTIONS["year_totals"], £ a year): who has them stays as drawn."""
+    for column, target in ASSUMPTIONS["year_totals"].items():
+        if column in ("savings", "dividends"):
+            items = [p for r in records for p in r["people"][:r["adults"]]]
+            total = sum(w * p[column] for r, w in zip(records, weights) for p in r["people"][:r["adults"]])
+        else:
+            items = records
+            total = sum(w * r[column] for r, w in zip(records, weights))
+        scale = target / total
+        for item in items:
+            item[column] *= scale
 
 
 def keep_state_pension_total(records, weights) -> None:
@@ -443,6 +631,108 @@ YEAR_ASSUMPTIONS = {
         # Private pensions: 2024's median moved back by average weekly earnings (£505 in 2017,
         # £694 in 2024; ONS KAB9), about £4,400 a year.
         "private_pension_median": 4_400,
+        # Stage S49.9: the records left 26% of pensioners below the poverty line before housing
+        # costs, against 17% in 2016/17 (DWP, Households Below Average Income 1994/95 to 2016/17,
+        # pensioners' table 6.1tr; read). Two things were missing.
+        # First, the pensioners' benefits besides the State Pension (add_pensioners_benefits).
+        # DWP's Pensioners' Incomes Series 2016/17 (read): 24% of pensioner units had
+        # income-related benefits, £77 a week on average among them, and 21% had disability
+        # benefits, £81 a week. Which units get them (the poorer three quarters) and the spread
+        # of the amounts are judgements.
+        # Second, the poverty line itself sat too high, since too few earners had the lower pay
+        # of self-employment. Self-employed people were 15.8% of people in work in 2017 (27,065
+        # thousand employees of 32,128 thousand in work; ONS, the series in annual.csv), and their
+        # median income was 54% of employees' (£10,800 against £20,000 in 2013/14; BEIS, "The
+        # income of the self-employed", 2016, from the Family Resources Survey; read).
+        # Drawing the private pensions again from the Pensioners' Incomes Series (71% of units,
+        # median £158 a week) was tried and dropped: with the benefits it took pensioner poverty
+        # to 12% and child poverty to 26%.
+        "self_employed_share": 0.158,
+        # Stage S49.10: 0.50, not 0.54. With the large profits drawn from a tail of their own
+        # (self_employed_top below), 0.54 gave Class 4 contributions of £4.2bn against about £3.2bn
+        # (HMRC receipts, self-assessed National Insurance less Class 2; read). 0.50 gives £3.8bn and
+        # a point on the main rate £349m (HMRC's ready reckoner, scaled: £403m), and £104bn of
+        # self-employment income against the Survey of Personal Incomes' £90bn for taxpayers, to
+        # which those below the personal allowance add a little.
+        # Stage S49.11: 0.445. Class 4 stood 18% above receipts at 0.50. It now gives £3.25bn against
+        # £3.2bn: self-assessed National Insurance of £3,594m less Class 2, which cost about £360m to
+        # abolish (HMRC, "Abolition of Class 2 National Insurance contributions", 2016; read). The
+        # self-employed now hold £96bn against the survey's £90bn for taxpayers. The survey's median
+        # of 54% (above) is of their whole income, not of profits.
+        "self_employed_pay_factor": 0.445,
+        "pensioners_benefits": ((0.24, 77 * 52), (0.21, 81 * 52)),
+        # Stage S49.10: the records held £147bn of income tax against £180bn of receipts in 2017-18
+        # (HMRC, tax receipts and National Insurance contributions; read), and child poverty of 23%
+        # against 19% (Households Below Average Income 2016/17, before housing costs; read). Against
+        # HMRC's Survey of Personal Incomes 2017-18 (tables 2.5, 3.6 and 3.7; read) the records had
+        # no savings or dividends, too few people above £150,000 and private pensions of about
+        # £43bn; against DWP's benefit tables they had no working-age Housing Benefit or disability
+        # benefits; and their net incomes kept council tax, which the poverty line takes off.
+        # Lone parents in work: 67.8% in January to March 2017 (ONS, Working and workless
+        # households; read). The records had about four in five.
+        "lone_parent_employment": 0.678,
+        # Private pensions: 71% of pensioner units had one (DWP, Pensioners' Incomes Series 2016/17;
+        # read). The survey's £97bn of pensions other than the State Pension includes those drawn
+        # before State Pension age; taking a quarter of it for them (judgement) leaves about £73bn.
+        # This median gives about £60bn: it is set so that pensioners in poverty come to the
+        # published 17% (judgement), and a larger one takes them below 16%.
+        "private_pension_share": 0.71,
+        "private_pension_median": 5_200,
+        # Pay above the median: ASHE's annual pay is of employees in the same job for over a year,
+        # who earn more than others. Drawn as it is, the records had 5.9 million people paying the
+        # higher or additional rate against the survey's 4.6 million. Pay above each median is
+        # narrowed (its ratio to the median raised to this power) so that the count comes to about
+        # 5.3 million, with the rest of the gap in pensions and dividends; the 99th percentile is
+        # then this multiple of the 90th, and beyond it the Pareto index is this. Fitted to the
+        # survey's taxpayers and income in each range from £50,000 up (judgement in form).
+        "upper_pay_power": 0.9,
+        "pay_tails": (0.4, 1.75),
+        "pareto_index": 1.35,
+        # Self-employment above £150,000: the survey's 104,000 such taxpayers held £31bn of it. This
+        # share of the self-employed (about 100,000 people) draws from a Pareto tail above £150,000
+        # with index 2, whose mean of £300,000 is the survey's £31bn over 104,000.
+        "self_employed_top": (0.02, 150_000, 2.0),
+        # The survey's table 3.7 by range of total income (lower bound, £): taxpayers with earned
+        # income in each range (table 3.6, thousands), then for property, interest and dividend
+        # income the taxpayers who had it (thousands) and the amount (£m). The spread is a judgement.
+        "investment_income": (
+            [11_500, 13_000, 15_000, 20_000, 30_000, 50_000, 70_000, 100_000, 150_000, 200_000, 300_000,
+             500_000, 1_000_000],
+            [1850, 2700, 6450, 8660, 7510, 1970, 975, 478, 170, 120, 69, 37, 18],
+            [("savings", [(84, 455), (107, 633), (273, 1730), (457, 3510), (641, 5680), (240, 2810), (153, 2160),
+                          (93, 1510), (36, 683), (27, 666), (16, 477), (9, 396), (5, 517)]),
+             ("savings", [(1260, 158), (1970, 348), (4550, 940), (6550, 1550), (6190, 1640), (1480, 509), (691, 346),
+                          (233, 240), (87, 118), (65, 122), (42, 110), (24, 94), (13, 197)]),
+             ("dividends", [(52, 27), (157, 123), (570, 1410), (1100, 5350), (1560, 18700), (456, 8140), (287, 8250),
+                            (186, 5600), (72, 2650), (56, 2730), (38, 2890), (23, 2590), (13, 7020)])],
+            1.0),
+        # Working-age benefits, DWP's outturn for 2017/18 in Great Britain (benefit expenditure and
+        # caseload tables, Autumn Budget 2018; read), with Northern Ireland's added at Great
+        # Britain's rate (3% more; judgement). Housing Benefit: lone parents 879,000 claims and
+        # £4.72bn, other working-age households 2,184,000 and £11.50bn; as (households in the group,
+        # claims, mean amount a year, the poorer share of the group among whom the claims fall;
+        # that last a judgement). Disability: Personal Independence Payment and Disability Living
+        # Allowance, 2,228,000 working-age people, £10.80bn, given to this share of those out of
+        # work and of those in work (judgement: two in three out of work), the mean a year; Carer's
+        # Allowance, 884,000 of working age, £2.01bn; contributory Employment and Support
+        # Allowance, £4.71bn; Disability Living Allowance for 451,000 children, £1.97bn.
+        "working_age_benefits": {
+            "housing_lone_parents": (1_679_000, 879_000 * 1.03, 5_370, 0.95),
+            "housing_others": (17_707_000, 2_184_000 * 1.03, 5_266, 0.22),
+            "disability": (0.165, 0.026, 4_850),
+            "carer": (0.9, 62.70 * 52),
+            "esa_contributory": (0.5, 5_500),
+            "children_dla": (0.031, 4_370),
+        },
+        # Council tax: rising with income from 0.7 to 1.3 of the average, four fifths of it
+        # reduced for those on Housing Benefit (add_council_tax).
+        "council_tax": (0.7, 1.3, 0.8),
+        # The totals the added incomes are scaled to after weighting, £ a year: the survey's
+        # property and interest income (£21.2bn and £6.37bn) and dividends (£65.5bn); DWP's
+        # working-age Housing Benefit (£16.2bn) and disability benefits as above (£19.49bn), each
+        # with Northern Ireland's; council tax, £31.7bn in 2017 (ONS, models/uk/data/annual.csv).
+        "year_totals": {"savings": 27.57e9, "dividends": 65.5e9, "housing_benefit": 16.2e9 * 1.03,
+                        "disability_benefits": 19.49e9 * 1.03, "council_tax": 31.694e9},
     },
 }
 
@@ -626,6 +916,17 @@ def main(argv: list[str] | None = None) -> int:
     pay_region, pay_age = load_pay(year, args.cache)
     rng = random.Random(SEED)
     records = build(rng, pop, counts, pay_region, pay_age)
+    if "pensioners_benefits" in ASSUMPTIONS:
+        add_pensioners_benefits(records)
+    # Stage S49.10: the year's further incomes, where its assumptions hold them.
+    if "self_employed_top" in ASSUMPTIONS:
+        add_top_self_employment(records)
+    if "investment_income" in ASSUMPTIONS:
+        add_investment_income(records)
+    if "working_age_benefits" in ASSUMPTIONS:
+        add_working_age_benefits(records)
+    if "council_tax" in ASSUMPTIONS:
+        add_council_tax(records)
 
     # Targets: all households; households by type; people by region, sex and age band;
     # people in work.
@@ -676,6 +977,8 @@ def main(argv: list[str] | None = None) -> int:
     weights, iterations = calibrate(records, targets[1:], targets[0][0])
     whole = [max(1, round(w)) for w in weights]
     keep_state_pension_total(records, whole)
+    if "year_totals" in ASSUMPTIONS:
+        keep_year_totals(records, whole)
 
     # ---- write
     OUT.mkdir(parents=True, exist_ok=True)
@@ -686,6 +989,11 @@ def main(argv: list[str] | None = None) -> int:
     columns += [f"{f}{i}" for f in ("earnings", "self_employed", "pension") for i in range(1, 5)]
     columns += ["income_decile", "girls", "boys", "older_girls", "older_boys"]
     columns += [f"state_pension{i}" for i in range(1, 5)]
+    # Stage S49.10: the year's further incomes, where it has them.
+    extra = "investment_income" in ASSUMPTIONS
+    if extra:
+        columns += [f"{f}{i}" for f in ("savings", "dividends") for i in range(1, 5)]
+        columns += ["housing_benefit", "disability_benefits", "council_tax_net"]
     deciles = income_deciles(records, whole)
     writer.writerow(columns)
     for r, w in zip(records, whole):
@@ -712,6 +1020,10 @@ def main(argv: list[str] | None = None) -> int:
         for lo, hi, sex in ((0, 15, "female"), (0, 15, "male"), (16, 17, "female"), (16, 17, "male")):
             cells.append(sum(1 for p in children if lo <= p["age"] <= hi and p["sex"] == sex))
         cells += ["{:.2f}".format(adults[i]["state_pension"]) if i < len(adults) else "0.00" for i in range(4)]
+        if extra:
+            cells += ["{:.2f}".format(adults[i][f]) if i < len(adults) else "0.00" for f in ("savings", "dividends")
+                      for i in range(4)]
+            cells += ["{:.2f}".format(r[f]) for f in ("housing_benefit", "disability_benefits", "council_tax")]
         writer.writerow(cells)
     (OUT / "households.csv").write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
 

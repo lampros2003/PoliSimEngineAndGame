@@ -539,3 +539,502 @@ that builds homes inside the green belt line. No bar was lowered.
 Left: pensioner poverty starts at 26.2% (published about 16%); the records' NI bases are too
 large; spending moves output by 1.4 to 1.7 times itself within a year; the board is full at
 about 40 policies (stage S50).
+
+## S49.9, as built
+
+The second batch of policies of the 2017 game, and the two faults batch one left in the
+household records. The generator is `tools/uk/new_policies.py`, with the hooks in
+`tools/uk/years/2017.toml`; the records are `tools/uk/households.py`. Each figure has its source
+beside it, marked read (opened in this stage), search result, remembered or judgement.
+
+### The policies
+
+The board now holds 140 policies (S50), so each lever batch one folded into another entry is an
+entry of its own again. A yield or cost is a year's, in 2017-18 prices. The three new levers are
+checked four years on, once owners, payers and police forces have adjusted.
+
+| Policy | Start, May 2017 | Main effect in the model | Source's size | Source | Kind |
+|---|---|---|---|---|---|
+| Capital gains tax (new) | Higher rate 20% | 10 points more: −£1.12bn a year; gains realised −43% | −£1.14bn | HMRC ready reckoner, 2028-29, as a share of receipts (£7.8bn in 2017-18) | read; the power on the share kept (4.23) is fitted, a judgement |
+| Dividend allowance (new) | £5,000 | Cut to £2,000: +£0.80bn a year; 2.24 million pay more | +£0.81bn; 2.27 million | GOV.UK, dividend allowance reduction (2017), £870m in 2019-20 moved back by money income | read; the move back remembered |
+| Police officers (new) | 123,142 in England and Wales | 10,000 more: £0.87bn a year; crime −2.2% | £0.89bn; −2.3% | Home Office police workforce, March 2017; NAO, The Police uplift programme (2022): £92,500 an officer, 505,000 crimes prevented for 20,000 officers | read |
+| Employee National Insurance (own entry) | 12% | 1 point: £4.34bn | £3.72bn | Ready reckoner, scaled by receipts | read |
+| Employer National Insurance (own entry) | 13.8% | 1 point: £5.79bn; unemployment +0.25 points in a year | £6.11bn | Ready reckoner, scaled | read |
+| Self-employed National Insurance (own entry) | Class 4, 9% | 1 point: £380m | £403m | Ready reckoner, scaled | read |
+| VAT on home energy (own entry) | 5% | 1 point: £291m; at 20%, bills +14.3% and poverty +0.14 points | £344m | Ready reckoner, scaled | read |
+| Vehicle excise duty (own entry) | £160 a vehicle | £5: £188m | £185m | Ready reckoner, scaled by vehicles (37.5 million) | read; vehicles remembered |
+| Air passenger duty (its entry, no longer "Travel taxes") | 2017 rates | Doubled: £2.7bn; flights −9.6% | Receipts £3.35bn, fare elasticity −0.8 | HMRC receipts; InterVISTAS 2007 | read; remembered |
+| State Pension uprating (own entry) | Triple lock | Prices instead: £0.93bn a year a point | £0.94bn a point | 1% of £93.8bn | remembered |
+| Universal Credit taper (own entry, with the work allowance) | 63% | 55%: £2.27bn; poverty −0.9 points | about £1.9bn | Autumn Budget 2021 costings | remembered |
+
+Universal Credit's rates keep the two-child limit as a setting. Pensions and benefits is now the
+bill alone.
+
+Voters and Parliament: each new lever has a stance (capital gains tax and the dividend
+allowance on the state, police officers on order) and the two taxes a term in
+`standing_s49_9` (high incomes on capital gains tax; the self-employed and high incomes on the
+allowance). The sizes are judgements at the scale of batch one's. Police officers move the crime
+issue. Capital weights: capital gains tax 1.0 and the allowance 0.5, as the design gives;
+officers 1.5, half the design's 3 for the whole police budget, which stays an entry.
+
+How each works:
+
+- Capital gains tax: receipts are the rate times gains realised, and gains fall with the share
+  of a gain the owner keeps to the power 4.23. Owners adjust over about a year. A rise loses
+  money from its first year, as HMRC's reckoner has it.
+- The dividend allowance: £270m a year for each £1,000 below £5,000, half that above (a
+  judgement: fewer people receive so much). It counts over a year, through self-assessment.
+- Police officers: officers in post follow the number funded over about a year. Each costs
+  £89,000 a year with the staff and kit behind them (the NAO's £92,500 for 2019-20, moved back
+  by prices). Crime falls 0.28% for each 1% more officers in post, on top of the police, courts
+  and prisons budget (Draca, Machin and Witt, 2011, search result, found 0.3 to 0.4).
+
+### Left out
+
+The design lists 15 grade A policies that were not yet entries of their own. Eleven are built.
+There is no further grade A row to reach 20; the next rows are grade B, each needing a new
+variable. Four were left out:
+
+- Working-age benefit uprating: the freeze of 2016 to 2020 fell on about £80bn of benefits and
+  tax credits; the records hold Universal Credit and Child Benefit, about £34bn. The OBR's
+  saving from the freeze, £3.9bn in 2019-20 (search result), could not be met within a fifth.
+- Roads: the cost is grounded (national roads £4.3bn and local roads £5.8bn in 2017-18;
+  PESA 2019, table 5.2, read). The main effect is not. New roads fill with new traffic (Duranton
+  and Turner, American Economic Review 2011; remembered), and no source gives what a pound of
+  roads does to the hours lost to congestion in the UK.
+- Pension Credit: the rebuilt records hold pensioners' income-related benefits (below) with
+  their pensions, so a guarantee cannot be told apart from them. Its cost, £5.4bn (NAO 2018),
+  stays in the benefits bill.
+- The two-child limit as its own entry: abolishing it cuts child poverty by about twice the
+  published estimates, since the model applies it to every child.
+
+### Faults fixed
+
+Pensioner poverty. The records left 26.2% of pensioners below the poverty line in May 2017,
+before housing costs. DWP's Households Below Average Income for 2016/17 (table 6.1tr, read)
+gives 17% before housing costs and 16% after. Two things were missing from the records:
+
+- Pensioners' benefits besides the State Pension. DWP's Pensioners' Incomes Series 2016/17
+  (read): 24% of pensioner units had income-related benefits, £77 a week on average among them,
+  and 21% had disability benefits, £81 a week. These now go to the poorer three quarters of
+  units and to any unit respectively (judgements), in the pension column.
+- Too few earners on the lower pay of self-employment, which held the median, and so the poverty
+  line, too high. Self-employed people were 15.8% of people in work in 2017 (ONS, in
+  `annual.csv`), not 13%, and their median income 54% of employees' (BEIS, "The income of the
+  self-employed", 2016, from the Family Resources Survey; read), not 80%.
+
+| Start, May 2017 | Before | After | Published |
+|---|---|---|---|
+| Pensioners in poverty | 26.2% | 16.4% | 17% (read) |
+| Children in poverty | 22.1% | 23.1% | about 19% (remembered) |
+| Everyone in poverty | 20.0% | 19.0% | 16% (read) |
+| Median income, a week | £482 | £477 | £494 (read) |
+
+Child poverty rose a point, away from the published figure. Drawing private pensions again from
+the Pensioners' Incomes Series (71% of units, median £158 a week; read) was tried and dropped:
+with the benefits it took pensioner poverty to 12% and child poverty to 26%. The issue bases of
+poverty and pensions (`tools/uk/issues.py`) are the new start values.
+
+National Insurance. The records' employee NI was £63.7bn a year against HMRC receipts of
+£51.6bn, and their Class 4 £5.2bn against about £3.2bn. With the self-employment above, and no
+Class 1 or Class 4 from State Pension age (`tools/uk/make_rules.py`, 2017 only; HMRC rates and
+categories, remembered), they are now:
+
+| A year | Records | HMRC receipts, 2017-18 (read) |
+|---|---|---|
+| Employee Class 1 and self-employed | £58.3bn | £55.2bn (£51.6bn and £3.6bn) |
+| Class 4 | £3.5bn | about £3.2bn |
+| Employer | £80.1bn | £72.5bn |
+
+The NI tests compare with HMRC's receipts again. Income tax on the records fell from £155.7bn
+to £147.3bn against receipts of £180.0bn (the records hold no savings or dividend income); the
+economy's income tax and NI are still scaled to the published totals, and match them.
+
+### Balance
+
+`tests/test_uk2017_balance.py`'s player over 16 seeds a wing. Before is the model at the start
+of this stage.
+
+Before:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 15/16 (+1.0) | 15/16 (−0.1) | 0/16 (+1.3) | 2/16 (+1.5) |
+| One Nation | 16/16 (+8.8) | 16/16 (+9.2) | 2/16 (+3.2) | 2/16 (+2.8) |
+| Brexiteers | 14/16 (+1.2) | 16/16 (+1.6) | 1/16 (+2.9) | 2/16 (+1.7) |
+| Labour Moderates | 16/16 (+11.3) | 16/16 (+11.5) | 0/16 (−3.5) | 2/16 (−0.9) |
+| Labour left | 16/16 (+11.4) | 16/16 (+11.4) | 0/16 (−3.3) | 0/16 (−8.1) |
+| Heartland | 16/16 (+11.0) | 15/16 (+7.4) | 0/16 (−7.0) | 0/16 (−7.4) |
+
+After, with the careful plan below:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+0.8) | 15/16 (−0.2) | 0/16 (+1.4) | 2/16 (+1.6) |
+| One Nation | 16/16 (+8.8) | 16/16 (+9.3) | 2/16 (+3.3) | 2/16 (+3.0) |
+| Brexiteers | 14/16 (+1.1) | 16/16 (+1.5) | 1/16 (+3.0) | 2/16 (+1.8) |
+| Labour Moderates | 16/16 (+11.2) | 16/16 (+11.5) | 0/16 (−3.5) | 2/16 (−0.8) |
+| Labour left | 16/16 (+11.4) | 16/16 (+11.4) | 0/16 (−3.2) | 0/16 (−8.1) |
+| Heartland | 16/16 (+11.0) | 15/16 (+7.2) | 0/16 (−5.8) | 0/16 (−7.4) |
+
+With the rebuilt records the careful Mainstream lost seed 2 of the balance test's four (2 of 4,
+where 3 are needed): its vote share moved about a tenth of a point, and the seats with it. On
+that seed and seed 1 it misses the homes pledge by under 2,000 homes, since the homes bill passes
+last, after the crime bill. The careful plan now passes the homes bill before the crime bill, as
+Labour's plan already does: homes take two years to build, crime follows the police within a
+year (`tests/test_uk2017_balance.py`, `WINGS`). That is the answer of the plan, not of the model.
+A careful plan of 20,000 more police officers in place of 15% more on police, courts and prisons
+was tried and did not help.
+
+### Tests
+
+- `tests/test_uk2017_policies.py`: a class for the second batch (capital gains tax, the dividend
+  allowance and police officers, each within a fifth of its source four years on, its main
+  effect the right way and of the right size, and the first year's sign); a test of the records'
+  NI against HMRC's receipts; the new entries on the board, each lever on one entry only.
+
+Expectations changed:
+
+- Employee and Class 4 National Insurance are checked against HMRC's receipts again, as the
+  brief asked, now the records are fixed (they were checked as a share of the model's own).
+- The Board test reads State Pension uprating's levels from its own entry, not from pensions
+  and benefits, since it is now an entry of its own.
+- `tests/test_uk2017_balance.py`, `WINGS["2017_conservative"]`: the pledges' bills in the order
+  migration, homes, crime (they were migration, crime, homes). Every bar is as it was.
+- The 2017 poverty pledges (`tools/uk/pledges.py`, `PLEDGES_2017`) start from the rebuilt
+  records' 19.0% and 23.0% and keep the same cuts in points: below 18% and below 21% (they were
+  19% and 20%). At 19% a term of doing nothing kept the poverty pledge
+  (`test_a_term_of_doing_nothing_keeps_none`).
+- The 2017 goldens were recorded again. The others did not move.
+
+Run on 20 December 2026: Rust tests all pass; Python tests 474 run, 1 skipped, all pass, the
+balance test as written; goldens: only the 2017 ones moved. Client checks: 59 pass and 2 fail,
+the two board checks below (perf_check not run).
+
+### The board
+
+`board_check` fails on the 2017 board (every 2017 scenario shares it). At 1366x768, bringing in
+Help with energy bills, in Welfare, moves seven nodes of Health and Education, where at most
+five may move: nhs, social_care, alcohol_duty, tobacco_duty, prescription_charge, schools and
+culture. With smaller discs for the new Welfare entries the board fails sooner, on the crime
+indicator's label against the group ring; with a smaller disc for police officers, on the
+emissions and air pollution labels. `board_many_check 2017_conservative --counts=0,60` passes at
+the board's own size and fails at 60 policies, at 1366x768 at rest: the crime indicator's label
+overlaps the group ring and five groups. `client/scripts/web.gd` is not changed; the layout is
+for the lead.
+
+### What is left
+
+- The board layout above.
+- Child poverty starts at 23.1%, about 4 points above the published figure, and a point higher
+  than before.
+- Income tax on the records is £147bn against receipts of £180bn: they hold no savings or
+  dividend income.
+- Working-age uprating needs the legacy benefits and tax credits in the records; roads need a
+  source for what spending does to congestion.
+
+### State of S49.9 (the lead)
+
+S49.9 went to main on 22 December 2026 with S49.10, S49.11 and the board fix (stage S50.1).
+
+## S49.10, as built
+
+The household records brought to the published income tax and poverty, the working-age
+benefits put in them, and the third batch of policies. The records are `tools/uk/households.py`
+and `tools/uk/make_rules.py` (2017 only); the policies `tools/uk/new_policies.py`, with the hooks
+in `tools/uk/years/2017.toml`. Each figure has its source beside it, marked read, search result,
+remembered or judgement. `models/uk` did not move.
+
+### The records
+
+Income tax on the records was £147bn against receipts of £180bn, and child poverty 23% against
+19%. What was missing, from the Survey of Personal Incomes 2016-17 (HMRC, tables 3.6 and 3.7,
+read) and DWP's benefit expenditure tables for 2017/18 (read):
+
+- Savings, property and dividend income (£27.6bn and £65.5bn), drawn by range of total income as
+  the survey has them, and dividend tax with its £5,000 allowance and 7.5%, 32.5% and 38.1% rates.
+- Large incomes: a Pareto tail above the 99th percentile (index 1.35, fitted to the survey's
+  taxpayers from £50,000 up) and a tail of large self-employed profits (104,000 above £150,000).
+  Additional-rate taxpayers' income falls as their rate rises, set so a penny yields the ready
+  reckoner's £126m (HMRC's 2012 estimate for the 50p rate gave about twice that; remembered).
+- Working-age Housing Benefit (£16.7bn), disability and carers' benefits and contributory ESA
+  (£20.1bn), each with Northern Ireland's at Great Britain's rate (judgement). Who receives them
+  within the poorer part of each group is a judgement.
+- Council tax (£31.7bn), taken off income before housing costs as HBAI does.
+- Lone parents in work at 67.8% (ONS, read), not the average rate.
+
+| A year, May 2017 | Before | After | Published |
+|---|---|---|---|
+| Income tax | £147.3bn | £177.9bn | £180.0bn (HMRC receipts; read) |
+| 1p on the basic rate | | £4.19bn | £3.93bn |
+| 1p on the higher rate | | £1.12bn | £1.02bn |
+| 1p on the additional rate | | £126m | £126m |
+| Everyone in poverty (BHC) | 19.0% | 16.1% | 16% (HBAI 2016/17; read) |
+| Children | 23.1% | 18.3% | 19% |
+| Pensioners | 16.4% | 16.8% | 17% |
+| Median income, a week | £477 | about £495 | £494 |
+| Employee Class 1 and self-employed NI | £58.3bn | £56.9bn | £55.2bn |
+| Class 4 | £3.5bn | £3.8bn | about £3.2bn |
+| Employer NI | £80.1bn | £77.4bn | £72.5bn |
+
+The penny yields are HMRC's ready reckoner of June 2025 for 2027-28 (read), scaled by income tax
+receipts, £180.05bn against the OBR's £378.48bn (read). The 2017 reckoner (a search result, not
+opened) gave £4.05bn, £0.84bn and £0.10bn; against it the higher rate is a third too high. The
+State Pension share of the benefits bill is now 0.67 (£93.8bn of about £140bn; read), not 0.52.
+Self-employed pay is half employees' (0.50, from 0.54) so Class 4 stays near receipts with the
+new tail. The economy's income tax beyond the records falls to 2.4% of other income.
+
+### The policies
+
+| Policy | Start, May 2017 | Main effect in the model | Source's size | Source | Kind |
+|---|---|---|---|---|---|
+| Working-age benefit uprating (new) | Frozen to April 2019 | With prices: £0.94bn a year a point; £2.3bn in 2018-19; child poverty −1.6 points, everyone −0.7 | £0.87bn a point | HM Treasury, Summer Budget 2015 costings: £940m, £2,325m, £3,885m; the step to 2018-19 over the OBR's 1.6% | read |
+| Minimum unit price (new) | None | 50p: duty −£0.35bn a year; deaths wholly from alcohol −12.4% by 30 months | sales −3%; deaths −13.4% | Public Health Scotland; Wyper and others, The Lancet 2023 | search result |
+
+The freeze covers Universal Credit's amounts, Child Benefit and working-age Housing Benefit in
+the records (they move by a cash index each April), and 13.4% of the benefits bill for what the
+records' single means test misses (£18.7bn of tax credits and legacy benefits; DWP and HMRC,
+read). Disability, carers' and pensioners' benefits are outside it, as in the law. The price's
+effect on deaths builds over about two and a half years (judgement); drinkers think a little less
+of the government (judgement). Stances: uprating on the state (0.3), the price on order (0.2).
+Capital 1.5 and 0.5.
+
+### Left out
+
+- Disability benefit rates: who receives them in the records is a judgement, and raising them
+  moved relative poverty the wrong way. No figure for disabled people's incomes to check it.
+- The benefit cap: the records' Housing Benefit is not tied to rent or family size.
+- The bank levy, stamp duty and the apprenticeship levy: no figure for their main effect.
+- The other grade B rows were not reached.
+
+### Balance
+
+16 seeds a wing. Before is the model at the start of this stage.
+The careful plan is the balance test's.
+
+Before:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+0.8) | 15/16 (−0.2) | 0/16 (+1.4) | 2/16 (+1.6) |
+| One Nation | 16/16 (+8.8) | 16/16 (+9.3) | 2/16 (+3.3) | 2/16 (+3.0) |
+| Brexiteers | 14/16 (+1.1) | 16/16 (+1.5) | 1/16 (+3.0) | 2/16 (+1.8) |
+| Labour Moderates | 16/16 (+11.2) | 16/16 (+11.5) | 0/16 (−3.5) | 2/16 (−0.8) |
+| Labour left | 16/16 (+11.4) | 16/16 (+11.4) | 0/16 (−3.2) | 0/16 (−8.1) |
+| Heartland | 16/16 (+11.0) | 15/16 (+7.2) | 0/16 (−5.8) | 0/16 (−7.4) |
+
+After:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+4.9) | 16/16 (+4.2) | 0/16 (+0.5) | 2/16 (+1.1) |
+| One Nation | 16/16 (+11.7) | 16/16 (+12.4) | 1/16 (+3.7) | 2/16 (+2.4) |
+| Brexiteers | 16/16 (+5.3) | 16/16 (+5.2) | 1/16 (+2.5) | 2/16 (+1.1) |
+| Labour Moderates | 16/16 (+10.3) | 16/16 (+6.3) | 0/16 (−3.6) | 1/16 (−0.3) |
+| Labour left | 16/16 (+6.2) | 16/16 (+6.2) | 0/16 (−4.2) | 0/16 (−9.7) |
+| Heartland | 16/16 (+10.0) | 16/16 (+8.4) | 0/16 (−6.4) | 0/16 (−8.4) |
+
+With the records rebuilt the party thought about a point less of the government, and the whips
+counted the deal one vote short in December 2018: the careful Conservative of seed 2 met an early
+election. Two answers a real player would find, both what the government did, fix it; the model
+was not changed for it:
+
+- `tests/test_uk2017_balance.py`: the careful player takes the NHS settlement of 3.4% a year, as
+  `test_uk2017_terms` already did (S49.6), not the party's favourite.
+- `tests/test_uk2017_terms.py`, `DEAL`: the October 2018 Budget cuts taxes for middle earners (it
+  raised the personal allowance and the higher-rate threshold a year early).
+- `tests/test_world.py`, `HISTORY`: the deal passes with MPs promised a say. With the freeze in
+  the law and every Brexit question given its first answer, the Conservatives lost the election of
+  May 2019 by half a point of support (0.406 against 0.412), so no one in office met the virus.
+  Unfrozen, they won it. The world test is about the shocks of 2020 and 2022, not Brexit.
+
+### Tests
+
+- `tests/test_uk2017_policies.py`: `Records` (income tax within 5% of receipts, the three penny
+  yields within 15%, the three poverty rates within a point) and `ThirdBatch` (uprating's cost a
+  point within 20%, child poverty and the budget the right way; the price's duty and deaths
+  within 20%); both new entries in `Board`.
+
+Expectations changed:
+
+- The two careful answers above.
+- The 2017 poverty pledges start from 16.1% and 18.3% with the same cuts in points: below 15% and
+  16% (were 18% and 21%). The deficit pledge is below £8bn a year (was £15bn): with the freeze in
+  the law the deficit falls to about £14bn by 2022 of itself (the OBR's March 2017 forecast had
+  £17bn for 2021-22; remembered); a penny on income tax and VAT takes it to about £5bn.
+- The issue bases of poverty and pensions are the new start values.
+- The 2017 goldens were recorded again. The others did not move.
+
+### What is left
+
+- The higher rate's penny is a third above the 2017 reckoner (search result), within 15% of the
+  2025 one scaled.
+- Employer NI is 7% above receipts and Class 4 18%.
+- Disability benefits, the benefit cap and the levies, above.
+
+## S49.11, as built
+
+Four faults in the economy put right, and a fourth batch of eight policies. The economy's edits are
+in `tools/uk/years/2017.toml` ("Stage S49.11"); the policies in `tools/uk/new_policies.py`, with
+their hooks in the same file as the edits. Each figure has its source beside it, marked read,
+search result, remembered or judgement. `models/uk` did not move.
+
+### Spending, taxes and output
+
+Output over a year of the game, for each £1 the change costs that year. The figures are the OBR's of
+June 2010, unchanged in July 2015 ("Fiscal multipliers", Economic and fiscal outlook, July 2015;
+read). The OBR lets them fall to nothing over about five years.
+
+| Change | Before, year 1 | Now, year 1 | OBR, year 1 | Now, year 6 |
+|---|---|---|---|---|
+| Capital spending | 1.18 | 0.81 | 1.0 | 0.05 |
+| NHS and schools | 1.40 to 1.51 | 0.59 to 0.60 | 0.6 | −0.03 to 0.01 |
+| NHS, a cut | | 0.72 | 0.6 | −0.04 |
+| Benefits | 1.18 | 0.62 | 0.6 | 0.06 |
+| VAT | 0.01 | 0.33 | 0.35 | 0.05 |
+| Income tax, basic rate | 1.27 | 0.34 | 0.3 | 0.15 |
+| Employee NI | 1.15 | 0.33 | 0.3 | 0.14 |
+| Employer NI | 1.19 | 0.34 | 0.3 | 0.14 |
+
+Before, the effect was still 0.8 to 1.0 in year six. What was added:
+
+- Households spend 20% of a change in income at first and all of it as it becomes usual, over 30
+  months; 68% of a change in benefits (fitted).
+- When jobs run above their usual rate, prices and Bank Rate take back room over 18 months, and
+  half as much when they run below (fitted).
+- Pay that has run ahead of output per worker falls back over a year (fitted).
+- VAT raises what households pay, and they buy less.
+- `calibrate.py` reads the model's own first month back into it, so each term is nil at the start.
+
+Income tax and NI still move output a little too much in years two to four: 0.4 where the OBR's
+path is about 0.2.
+
+With these effects fading, the losses from Brexit were too small. `tools/uk/brexit.py` was fitted
+again: a trade deal costs 4.8% of GDP over fifteen years and no deal 7.9% (HM Government, November
+2018: 4.9% to 6.7%, and 7.7% to 9.3%).
+
+### Rents and house prices
+
+They read the homes built in a year. Now they read all the homes there are, 23.9 million in England
+(Department for Communities and Local Government, March 2017; read).
+
+| | Before | Now | Source |
+|---|---|---|---|
+| A tenth more homes built, on rents | −3 points a year, each year | −0.1% after one year | |
+| 1% more homes, on rents | | −1.7% | −1.5% to −2% (Mulheirn, CaCHE, 2019; read) |
+| 1% more homes, on house prices | | −2.1% | −2% (Ministry of Housing, April 2018; read) |
+
+### The records
+
+| A year, May 2017 | Before | Now | Published |
+|---|---|---|---|
+| Employer NI | £77.4bn | £74.7bn | £72.5bn (HMRC; read) |
+| Class 4 | £3.8bn | £3.24bn | £3.23bn (HMRC; read, less Class 2) |
+| Income tax | £177.9bn | £176.4bn | £180.0bn |
+| 1p on the higher rate | £1,120m | £1,116m | £1,118m |
+| 1p on Class 4 | | £291m | £294m |
+| Everyone in poverty (BHC) | 16.1% | 16.6% | 16% |
+| Children | 18.3% | 19.4% | 19% |
+| Pensioners | 16.8% | 16.4% | 17% |
+
+- Employer NI: the relief for workers under 21 and the Employment Allowance were missing.
+- Class 4: self-employed pay is 0.445 of employees', from 0.50.
+- The higher rate's penny: HMRC's 2017 ready reckoner is withdrawn (410), so its £1,200m for 2019-20
+  is a search result. Scaled by income tax receipts, £180.05bn against £193.2bn (HMRC; read), it is
+  £1,118m. The £0.84bn that S49.10 set against the model is the first year, when part of the tax is
+  not yet paid; the model has no such delay.
+- Universal Credit counts the self-employed as earning at least 35 hours at the National Living Wage
+  (the minimum income floor; Universal Credit Regulations 2013, regulation 62; read). Without it, low profits drew £2bn too much.
+
+### The policies
+
+| Policy | Start, May 2017 | Money in the model | Published | Main effect in the model | Published | Source (all read) |
+|---|---|---|---|---|---|---|
+| Stamp duty for first-time buyers | As others pay | −£570m in 2018-19 | −£560m | House prices +0.3% | +0.3% | HM Treasury, Autumn Budget 2017 costings; OBR, November 2017 |
+| Business rates | 47.9p, £29.3bn | 0.9 of a point less: −£241m | −£240m | Firms pay it | | HM Treasury, Autumn Budget 2017 costings; OBR, November 2017 |
+| Apprenticeship levy | 0.5% | £2.74bn | £2.7bn | Pay −0.3% | −0.3% | OBR, November 2017 and November 2015 |
+| Tax inspectors | None extra | 1,300 more bring in £129m, £373m, £645m, £882m in years 2 to 5 | £135m, £360m, £640m, £920m | The yield; cost £41,000 each | | HM Treasury, Summer Budget 2015 costings; HMRC accounts 2017-18 |
+| Energy price cap | None | None to the Treasury | | Bills −£37 a household | £1bn over all homes | Ofgem, November 2018 |
+| National Living Wage | £7.50 | | | 13% higher: pay +0.42%, prices +0.10%, unemployment +0.16 points in year 1, +0.23 in year 2 | +0.4%, +0.1%, +0.2 | OBR, July 2015, annex B |
+| Flood defences | £430m a year | £438m | £433m | 50,000 homes better protected a year | 50,000 | National Audit Office, 2020 |
+| Help to Buy | Open | £3.3bn lent a year | £3.3bn | Closed: homes built −10.2% by year 6 | −10.7% | National Audit Office, 2019 |
+
+The living wage raises the pay of low-paid employees of 25 and over, not everyone's. The records hold a
+year's pay and not hours, so part-timers on more than the wage cannot be told apart; the gain is
+spread over all who earn under £17,000 a year (full time at the 25th percentile of hourly pay,
+£8.94; ONS, Annual Survey of Hours and Earnings 2017; read), sized so that total pay rises as the
+OBR has it. Help to Buy's loans are in the debt and not in the deficit. What each group thinks of
+each policy, the stances and the capital are judgements.
+
+### Left out
+
+- Annual investment allowance: the cost was read (£600m in 2019-20 for a £1m allowance); no
+  figure for the investment it brings on its own.
+- Maintenance grants: the saving was read (£2.5bn by 2020-21); the figure for students was seen in
+  an abstract only.
+- Bank levy: no figure for its main effect.
+- Local Housing Allowance: no cost figure found.
+- Rail fares: the response of journeys was read; the share of fares that is regulated was not found.
+- Disability benefits, the benefit cap, Pension Credit, the two-child limit and roads: not taken
+  again, as the missing figures were not found. The other grade B rows were not reached.
+
+### Balance
+
+16 seeds a wing, as in S49.10. The table before is S49.10's "After".
+
+Before:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+4.9) | 16/16 (+4.2) | 0/16 (+0.5) | 2/16 (+1.1) |
+| One Nation | 16/16 (+11.7) | 16/16 (+12.4) | 1/16 (+3.7) | 2/16 (+2.4) |
+| Brexiteers | 16/16 (+5.3) | 16/16 (+5.2) | 1/16 (+2.5) | 2/16 (+1.1) |
+| Labour Moderates | 16/16 (+10.3) | 16/16 (+6.3) | 0/16 (−3.6) | 1/16 (−0.3) |
+| Labour left | 16/16 (+6.2) | 16/16 (+6.2) | 0/16 (−4.2) | 0/16 (−9.7) |
+| Heartland | 16/16 (+10.0) | 16/16 (+8.4) | 0/16 (−6.4) | 0/16 (−8.4) |
+
+After:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+4.1) | 16/16 (+2.7) | 0/16 (+0.3) | 2/16 (+1.4) |
+| One Nation | 16/16 (+11.1) | 16/16 (+9.5) | 1/16 (+3.6) | 2/16 (+2.7) |
+| Brexiteers | 16/16 (+4.6) | 16/16 (+4.5) | 1/16 (+2.0) | 2/16 (+0.9) |
+| Labour Moderates | 16/16 (+8.8) | 16/16 (+4.9) | 0/16 (−3.6) | 1/16 (−0.3) |
+| Labour left | 16/16 (+5.0) | 16/16 (+5.0) | 0/16 (−4.2) | 0/16 (−9.8) |
+| Heartland | 16/16 (+8.1) | 15/16 (+7.6) | 0/16 (−6.5) | 0/16 (−8.7) |
+
+The model was not changed for it.
+
+### Tests
+
+- `tests/test_uk2017_economy.py` (new): the first year's multipliers within 0.2 of the OBR's, the
+  sixth year's under 0.2, and nothing moved at the start.
+- `tests/test_uk2017_policies.py`: `FourthBatch` (each within 10%), `Homes`, employer NI and Class 4
+  within 3%, the higher rate's penny within 10%, and the eight new entries in `Board`.
+
+Three expectations changed:
+
+- `test_class4`: £294m, from £403m. The old figure scaled receipts that held Class 2.
+- `tests/test_uk2017_issues.py`: housing is made worse by planning rules at 0 and a visa threshold of
+  £20,000, as planning rules alone now move rents 0.1% in that time. The run is 22 months, from 20,
+  and one test reads each cause against the same month of a plain game.
+- `tests/test_uk2017_terms.py`, the budget plan: VAT at 21.5%, from 21%. One point left the pledge at
+  97%, as VAT now lowers spending.
+
+### Open
+
+- Strict rent controls give the same rents as none: rents rise 1 point less than prices already.
+- Income tax and NI fade a little more slowly than the OBR's.
+- Business rates change receipts and profits; no published figure was found for jobs or shops closed.
+- Employer NI is 3.0% above receipts.
+
+## Verified by the lead, 22 December 2026 (S49.9, S49.10, S49.11 with S50.1)
+
+Run on the merged tree with nothing else on the machine:
+
+- `cargo fmt`, `cargo clippy` and the Rust tests pass.
+- 493 Python tests pass. One is skipped; it needs downloads.
+- All 15 recorded runs match.
+- All 62 client checks pass. The 2017 board has 75 entries.
+- The three test plans changed in S49.10 pick a different answer. No pass bar moved.

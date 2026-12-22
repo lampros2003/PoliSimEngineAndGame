@@ -38,7 +38,11 @@ UK2017 = ROOT / "models" / "uk2017"
 SIDES = ("conservative", "labour")
 MODS = {side: [UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"] for side in SIDES}
 WARNINGS = {"pandemic": "events_virus_warning", "gas": "events_gas_warning", "invasion": "events_war_warning"}
-HISTORY = {"events_lockdown": 2, "events_furlough": 1, "events_way_out": 2, "events_ukraine": 1, "events_energy_bills": 1}
+# Stage S49.10: and the deal passed with MPs promised a say on what follows, so the government is
+# in office when the virus comes, as it was. With the benefit freeze in the 2017 law and every Brexit
+# question given its first answer, the election of May 2019 was lost by half a point of support.
+HISTORY = {"events_lockdown": 2, "events_furlough": 1, "events_way_out": 2, "events_ukraine": 1, "events_energy_bills": 1,
+           "events_deal_vote": 3}
 QUESTIONS = {"events_lockdown": ("pandemic", 0), "events_furlough": ("pandemic", 1), "events_way_out": ("pandemic", 11),
              "events_ukraine": ("invasion", 0), "events_energy_bills": ("invasion", 5)}
 KEPT = ["step", "player_governs", "real_gdp", "unemployment_rate", "consumer_inflation_annual", "gdp", "waiting_list",

@@ -65,7 +65,7 @@ doc = "How much higher consumer prices would be, once adjusted, from VAT above i
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "vat_pass_through * (vat_factor / vat_factor_first - 1.0) + cost_pass_through * (carbon_tax_firms + customs_duties) / private_demand + carbon_tax_households / consumption + policy_duties / consumption + sterling_wedge"
+expr = "vat_pass_through * (vat_factor / vat_factor_first - 1.0) + cost_pass_through * (carbon_tax_firms + customs_duties) / private_demand + carbon_tax_households / consumption + policy_duties / consumption + sterling_wedge + living_wage_on_prices * living_wage_in_force"
 
 # Stage S43.6: the pound and shop prices (tools/uk/years/2017.toml). A fall in the pound makes
 # imports dearer; part of it reaches shop prices over about a year.

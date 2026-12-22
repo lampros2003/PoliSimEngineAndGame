@@ -55,7 +55,7 @@ label = "Social benefits"
 from = "government"
 to = "households"
 phase = "income"
-expr = "round((benefits_bill + benefit_per_unemployed * unemployed) * trend_index) + child_benefit_total + universal_credit_total + policy_benefits"
+expr = "round((benefits_bill + benefit_per_unemployed * unemployed) * trend_index) + child_benefit_total + universal_credit_total + housing_benefit_total + disability_benefits_total + policy_benefits"
 
 [var.payout_factor]
 label = "Firms' payout relative to 2017"
@@ -136,7 +136,150 @@ label = "Household spending"
 from = "households"
 to = "firms"
 phase = "spending"
-expr = "min(round((spend_out_of_income + spending_shift) * disposable_income + spend_out_of_savings * household_money), disposable_income + per_step(household_money))"
+expr = "min(round(((spend_out_of_income + spending_shift) * (disposable_income - (1.0 - new_income_spent) * income_new + (new_benefits_spent - new_income_spent) * benefits_new) + spend_out_of_savings * household_money) * (1.0 - spending_room_given) * (1.0 + (1.0 - vat_volume_response) * vat_on_prices)), disposable_income + per_step(household_money))"
+
+[param.new_income_spent]
+doc = "The share of a change in income that households spend as they do their usual income, in its first months: a fifth. The rest is saved until it has become their usual income (fitted: the OBR's first-year effect of 0.3 for income tax and National Insurance)"
+type = "real"
+unit = "1"
+value = 0.2
+
+[param.new_benefits_spent]
+doc = "The same share for a change in benefits, which go to people with little saved: about seven tenths (fitted: the OBR's first-year effect of 0.6 for welfare)"
+type = "real"
+unit = "1"
+value = 0.68
+
+[param.income_usual_months]
+doc = "Months over which a change in income becomes usual, exponentially: thirty (a judgement)"
+type = "real"
+unit = "1"
+value = 30.0
+
+[param.disposable_income_first]
+doc = "Household disposable income in the first month"
+type = "money"
+unit = "GBP/month"
+value = 112230556160.5
+
+[param.benefits_first]
+doc = "Social benefits in the first month"
+type = "money"
+unit = "GBP/month"
+value = 18321139493.76
+
+[state.income_usual]
+doc = "Household disposable income as households are used to it, against the first month's grown at the trend"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "income_usual + (disposable_income / (disposable_income_first * trend_index) - income_usual) / income_usual_months"
+
+[state.benefits_usual]
+doc = "Social benefits as households are used to them, against the first month's grown at the trend"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "benefits_usual + (benefits / (benefits_first * trend_index) - benefits_usual) / income_usual_months"
+
+[var.income_new]
+doc = "Disposable income above what households are used to"
+type = "real"
+unit = "GBP/month"
+phase = "spending"
+expr = "disposable_income - income_usual * disposable_income_first * trend_index"
+
+[var.benefits_new]
+doc = "Benefits above what households are used to"
+type = "real"
+unit = "GBP/month"
+phase = "spending"
+expr = "benefits - benefits_usual * benefits_first * trend_index"
+
+[param.spending_room_speed]
+doc = "How much household spending gives way a month for each point the economy's jobs run above their usual rate (fitted: the OBR's effects fade over five years)"
+type = "real"
+unit = "1"
+value = 0.12
+
+[param.spending_room_months]
+doc = "Months over which dearer credit and prices reach household spending, exponentially: eighteen, as the Bank of England puts the full effect of Bank Rate at one to two years (remembered)"
+type = "real"
+unit = "1"
+value = 18.0
+
+[param.public_job_weight]
+doc = "How much a public job adds to the pressure on the economy, against a private one: four tenths, as a public job adds its pay to output, about £31,000 a year, and a private one about £65,000 (the model's accounts for 2017)"
+type = "real"
+unit = "1"
+value = 0.4
+
+[param.public_employment_first]
+doc = "Public sector employment in the first month"
+type = "real"
+unit = "person"
+value = 5941172.697074673
+
+[state.spending_room]
+doc = "How much private spending has to give way while jobs run above their usual rate, or may grow while they run below it: what Bank Rate and prices do in the end"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "spending_room + spending_room_speed * jobs_pressure * select(jobs_pressure > 0.0, 1.0, spending_room_slump)"
+
+[param.spending_room_slump]
+doc = "How much of that speed is left when jobs run below their usual rate: half, since Bank Rate, 0.25% in 2017, had little further to fall (a judgement)"
+type = "real"
+unit = "1"
+value = 0.5
+
+[var.jobs_pressure]
+label = "Pressure on the economy, in jobs"
+doc = "How far jobs run above their usual rate, as a share of the labour force; a public job more than in 2017 counts at its smaller pay"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "natural_unemployment_now - unemployment_rate - (1.0 - public_job_weight) * (public_employment - public_employment_first) / labour_force"
+
+[state.spending_room_given]
+doc = "The room given up so far: it follows over about a year and a half"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "spending_room_given + (spending_room - spending_room_given) / spending_room_months"
+
+[param.vat_rate_2017]
+doc = "The standard rate of VAT in May 2017: 20%"
+type = "real"
+unit = "1"
+value = 0.2
+
+[param.vat_volume_response]
+doc = "How much less households buy for each 1% VAT adds to prices, soon after: half a per cent. They draw on savings for the rest (fitted: the OBR's first-year effect of 0.35)"
+type = "real"
+unit = "1"
+value = 0.5
+
+[var.vat_on_prices]
+doc = "What a change in VAT since May 2017 adds to the prices households pay"
+type = "real"
+unit = "1"
+phase = "spending"
+expr = "vat_pass_through * ((1.0 + vat_rate * vat_base_share) / (1.0 + vat_rate_2017 * vat_base_share) - 1.0)"
+
+[var.vat_new]
+doc = "VAT paid for the change in its rate since May 2017. Firms do not keep it, so it buys no imports, workers or investment"
+type = "real"
+unit = "GBP/month"
+phase = "spending"
+initial = 0.0
+expr = "consumption * vat_base_share * (vat_rate / (1.0 + vat_rate * vat_base_share) - vat_rate_2017 / (1.0 + vat_rate_2017 * vat_base_share))"
 
 [flow.dwellings]
 label = "Household investment in homes"
@@ -213,7 +356,7 @@ label = "Business investment"
 type = "money"
 unit = "GBP/month"
 phase = "spending"
-expr = "round(investment_share * investment_demand * prev(private_demand) * investment_rate_factor * confidence_factor)"
+expr = "round(investment_share * investment_demand * (prev(private_demand) - prev(vat_new)) * investment_rate_factor * confidence_factor)"
 
 [var.private_demand]
 label = "Sales by firms"
@@ -426,7 +569,19 @@ label = "Output at 2017 prices"
 type = "real"
 unit = "GBP/month"
 phase = "accounts"
-expr = "gdp / price_index"
+expr = "(gdp - services_price_share * (public_pay + procurement - services_first * trend_index) - consumption * vat_on_prices) / price_index"
+
+[param.services_price_share]
+doc = "The share of a change in day to day spending on services that is a change in its price: a quarter (OBR, June 2010)"
+type = "real"
+unit = "1"
+value = 0.25
+
+[param.services_first]
+doc = "Spending on public services in the first month"
+type = "money"
+unit = "GBP/month"
+value = 33015416667.0
 
 [var.employment]
 label = "People in work"
@@ -475,7 +630,7 @@ label = "Public sector net debt"
 type = "money"
 unit = "GBP"
 phase = "accounts"
-expr = "0 - gilts_issued + times_step(gilt_sales_banks + gilt_sales_abroad - gilt_buyback_banks - gilt_buyback_abroad)"
+expr = "0 - gilts_issued + times_step(gilt_sales_banks + gilt_sales_abroad - gilt_buyback_banks - gilt_buyback_abroad) - help_to_buy_unlent"
 
 [var.debt_to_gdp]
 label = "Debt as a share of GDP"
@@ -490,7 +645,7 @@ expr = "public_debt / (gdp_first * trend_index * gdp_trend_ratio_smoothed * inte
 doc = "Output in May 2017, a month: the model's first month with no policy changed. It is fixed so that a policy's first month does not move the base"
 type = "money"
 unit = "GBP/month"
-value = 175200689962.22
+value = 175200689962.69
 
 [param.gdp_smoothing_months]
 doc = "Months over which output against its trend is smoothed for the debt's share: twelve, as the ONS uses a year's output"

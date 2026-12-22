@@ -212,7 +212,28 @@ type = "real"
 unit = "GBP/month/person"
 phase = "accounts"
 initial = 259824.244687915
-next = "private_pay_per_worker * (1.0 + inflation + productivity_growth + wage_curve * curve(natural_unemployment_now - unemployment_rate, wage_shape) + pay_shock + wage_catchup * price_wedge_growth + productivity_change)"
+next = "private_pay_per_worker * (1.0 + inflation + productivity_growth + wage_curve * curve(natural_unemployment_now - unemployment_rate, wage_shape) + pay_shock + wage_catchup * price_wedge_growth + productivity_change - pay_ahead / pay_ahead_months + pay_from_law / pay_from_law_last - 1.0)"
+
+# Stage S49.11: pay that has run ahead of output per worker falls back (tools/uk/years/2017.toml).
+[param.pay_ahead_months]
+doc = "Months over which pay that has run ahead of prices and output per worker falls back into line, exponentially: twelve (fitted with spending_room_speed: a lasting effect of spending on output came through pay that never fell back)"
+type = "real"
+unit = "1"
+value = 12.0
+
+[param.private_pay_first]
+doc = "Average private pay in the first month"
+type = "real"
+unit = "GBP/month/person"
+value = 259824.244687915
+
+[var.pay_ahead]
+label = "Pay ahead of output per worker"
+doc = "How far private pay has risen beyond prices and output per worker since the first month"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "private_pay_per_worker / (private_pay_first * price_index * productivity / 100.0 * productivity_trend * pay_from_law_last) - 1.0"
 
 [state.trend_index]
 label = "Trend size of the economy (2017 = 1)"

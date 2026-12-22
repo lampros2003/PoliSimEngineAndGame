@@ -238,13 +238,13 @@ value = 2.5
 doc = "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"
 type = "real"
 unit = "1"
-value = 1.5
+value = 0.9
 
 [param.events_productivity_most]
 doc = "How much lower output per job is heading at the barriers of no deal"
 type = "real"
 unit = "1"
-value = 0.1
+value = 0.07
 
 [param.events_no_deal_extra]
 doc = "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"
@@ -961,7 +961,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_talks_open_gdp_2]
 label = "GDP in the end"
@@ -971,7 +971,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_talks_open_gdp_done]
 label = "GDP in the end"
@@ -990,7 +990,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_talks_open_prices_2]
 label = "Prices in the end"
@@ -1000,7 +1000,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.25, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + 0.25, 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_talks_open_prices_done]
 label = "Prices in the end"
@@ -1354,7 +1354,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_money_border_gdp_2]
 label = "GDP in the end"
@@ -1364,7 +1364,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+expr = "select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056))))"
 
 [var.events_money_border_gdp_3]
 label = "GDP in the end"
@@ -1374,7 +1374,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_money_border_gdp_done]
 label = "GDP in the end"
@@ -1393,7 +1393,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.5, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + -0.5, 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_money_border_prices_2]
 label = "Prices in the end"
@@ -1403,7 +1403,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024))))"
 
 [var.events_money_border_prices_3]
 label = "Prices in the end"
@@ -1413,7 +1413,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_money_border_prices_done]
 label = "Prices in the end"
@@ -1641,7 +1641,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_transition_gdp_2]
 label = "GDP in the end"
@@ -1651,7 +1651,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+expr = "select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056))))"
 
 [var.events_transition_gdp_3]
 label = "GDP in the end"
@@ -1661,7 +1661,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_transition_gdp_done]
 label = "GDP in the end"
@@ -1680,7 +1680,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.25, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + -0.25, 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_transition_prices_2]
 label = "Prices in the end"
@@ -1690,7 +1690,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024))))"
 
 [var.events_transition_prices_3]
 label = "Prices in the end"
@@ -1700,7 +1700,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_transition_prices_done]
 label = "Prices in the end"
@@ -2063,7 +2063,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+expr = "select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056))))"
 
 [var.events_final_text_gdp_2]
 label = "GDP in the end"
@@ -2073,7 +2073,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_final_text_gdp_3]
 label = "GDP in the end"
@@ -2083,7 +2083,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+expr = "select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056))))"
 
 [var.events_final_text_gdp_done]
 label = "GDP in the end"
@@ -2102,7 +2102,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024))))"
 
 [var.events_final_text_prices_2]
 label = "Prices in the end"
@@ -2112,7 +2112,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_final_text_prices_3]
 label = "Prices in the end"
@@ -2122,7 +2122,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024))))"
 
 [var.events_final_text_prices_done]
 label = "Prices in the end"
@@ -2527,7 +2527,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_crossroads_gdp_2]
 label = "GDP in the end"
@@ -2537,7 +2537,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+expr = "select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056))))"
 
 [var.events_crossroads_gdp_3]
 label = "GDP in the end"
@@ -2547,7 +2547,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+expr = "select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056))))"
 
 [var.events_crossroads_gdp_4]
 label = "GDP in the end"
@@ -2557,7 +2557,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((4.0) < 1.0, -0.012 + -0.015 * ((4.0) - 0.0), select((4.0) < 2.0, -0.027 + -0.009 * ((4.0) - 1.0), select((4.0) < 3.0, -0.036 + -0.008 * ((4.0) - 2.0), select((4.0) < 4.0, -0.044 + -0.008 * ((4.0) - 3.0), -0.052)))) + -0.011"
+expr = "select((4.0) < 1.0, -0.01 + -0.022 * ((4.0) - 0.0), select((4.0) < 2.0, -0.032 + -0.008 * ((4.0) - 1.0), select((4.0) < 3.0, -0.04 + -0.008 * ((4.0) - 2.0), select((4.0) < 4.0, -0.048 + -0.008 * ((4.0) - 3.0), -0.056)))) + -0.023"
 
 [var.events_crossroads_gdp_5]
 label = "GDP in the end"
@@ -2567,7 +2567,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "(1.0 - events_remain_odds) * (select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052)))))"
+expr = "(1.0 - events_remain_odds) * (select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056)))))"
 
 [var.events_crossroads_gdp_done]
 label = "GDP in the end"
@@ -2586,7 +2586,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_crossroads_prices_2]
 label = "Prices in the end"
@@ -2596,7 +2596,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024))))"
 
 [var.events_crossroads_prices_3]
 label = "Prices in the end"
@@ -2606,7 +2606,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024))))"
 
 [var.events_crossroads_prices_4]
 label = "Prices in the end"
@@ -2616,7 +2616,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((4.0) < 1.0, 0.004 + 0.009 * ((4.0) - 0.0), select((4.0) < 2.0, 0.013 + 0.003 * ((4.0) - 1.0), select((4.0) < 3.0, 0.016 + 0.003 * ((4.0) - 2.0), select((4.0) < 4.0, 0.019 + 0.004 * ((4.0) - 3.0), 0.023)))) + 0.028"
+expr = "select((4.0) < 1.0, 0.004 + 0.009 * ((4.0) - 0.0), select((4.0) < 2.0, 0.013 + 0.004 * ((4.0) - 1.0), select((4.0) < 3.0, 0.017 + 0.003 * ((4.0) - 2.0), select((4.0) < 4.0, 0.02 + 0.004 * ((4.0) - 3.0), 0.024)))) + 0.031"
 
 [var.events_crossroads_prices_5]
 label = "Prices in the end"
@@ -2626,7 +2626,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "(1.0 - events_remain_odds) * (select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023)))))"
+expr = "(1.0 - events_remain_odds) * (select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024)))))"
 
 [var.events_crossroads_prices_done]
 label = "Prices in the end"
@@ -2980,7 +2980,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_deadline_gdp_2]
 label = "GDP in the end"
@@ -2990,7 +2990,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+expr = "select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056))))"
 
 [var.events_deadline_gdp_3]
 label = "GDP in the end"
@@ -3000,7 +3000,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052))))"
+expr = "select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056))))"
 
 [var.events_deadline_gdp_4]
 label = "GDP in the end"
@@ -3010,7 +3010,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((4.0) < 1.0, -0.012 + -0.015 * ((4.0) - 0.0), select((4.0) < 2.0, -0.027 + -0.009 * ((4.0) - 1.0), select((4.0) < 3.0, -0.036 + -0.008 * ((4.0) - 2.0), select((4.0) < 4.0, -0.044 + -0.008 * ((4.0) - 3.0), -0.052)))) + -0.011"
+expr = "select((4.0) < 1.0, -0.01 + -0.022 * ((4.0) - 0.0), select((4.0) < 2.0, -0.032 + -0.008 * ((4.0) - 1.0), select((4.0) < 3.0, -0.04 + -0.008 * ((4.0) - 2.0), select((4.0) < 4.0, -0.048 + -0.008 * ((4.0) - 3.0), -0.056)))) + -0.023"
 
 [var.events_deadline_gdp_done]
 label = "GDP in the end"
@@ -3029,7 +3029,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.25, 0.25), 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_deadline_prices_2]
 label = "Prices in the end"
@@ -3039,7 +3039,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024))))"
 
 [var.events_deadline_prices_3]
 label = "Prices in the end"
@@ -3049,7 +3049,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023))))"
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024))))"
 
 [var.events_deadline_prices_4]
 label = "Prices in the end"
@@ -3059,7 +3059,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((4.0) < 1.0, 0.004 + 0.009 * ((4.0) - 0.0), select((4.0) < 2.0, 0.013 + 0.003 * ((4.0) - 1.0), select((4.0) < 3.0, 0.016 + 0.003 * ((4.0) - 2.0), select((4.0) < 4.0, 0.019 + 0.004 * ((4.0) - 3.0), 0.023)))) + 0.028"
+expr = "select((4.0) < 1.0, 0.004 + 0.009 * ((4.0) - 0.0), select((4.0) < 2.0, 0.013 + 0.004 * ((4.0) - 1.0), select((4.0) < 3.0, 0.017 + 0.003 * ((4.0) - 2.0), select((4.0) < 4.0, 0.02 + 0.004 * ((4.0) - 3.0), 0.024)))) + 0.031"
 
 [var.events_deadline_prices_done]
 label = "Prices in the end"
@@ -3305,7 +3305,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_future_talks_gdp_2]
 label = "GDP in the end"
@@ -3315,7 +3315,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_future_talks_gdp_3]
 label = "GDP in the end"
@@ -3325,7 +3325,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 3.0), -0.052))))"
+expr = "select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 3.0), -0.056))))"
 
 [var.events_future_talks_gdp_done]
 label = "GDP in the end"
@@ -3344,7 +3344,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_future_talks_prices_2]
 label = "Prices in the end"
@@ -3354,7 +3354,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 0.5, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + 0.5, 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_future_talks_prices_3]
 label = "Prices in the end"
@@ -3364,7 +3364,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 3.0), 0.023))))"
+expr = "select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + 4.0, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + 4.0, 0.0, 4.0)) - 3.0), 0.024))))"
 
 [var.events_future_talks_prices_done]
 label = "Prices in the end"
@@ -3509,7 +3509,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), -0.052)))) + -0.011"
+expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), -0.056)))) + -0.023"
 
 [var.events_repair_talks_gdp_2]
 label = "GDP in the end"
@@ -3519,7 +3519,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 1.0, -0.012 + -0.015 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 2.0, -0.027 + -0.009 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 3.0, -0.036 + -0.008 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 4.0, -0.044 + -0.008 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 3.0), -0.052)))) + -0.011"
+expr = "select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 1.0, -0.01 + -0.022 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 2.0, -0.032 + -0.008 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 3.0, -0.04 + -0.008 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 4.0, -0.048 + -0.008 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 3.0), -0.056)))) + -0.023"
 
 [var.events_repair_talks_gdp_3]
 label = "GDP in the end"
@@ -3529,7 +3529,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, -0.012 + -0.015 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.027 + -0.009 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.036 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.044 + -0.008 * ((events_deal_place) - 3.0), -0.052)))) + -0.011"
+expr = "select((events_deal_place) < 1.0, -0.01 + -0.022 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, -0.032 + -0.008 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, -0.04 + -0.008 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, -0.048 + -0.008 * ((events_deal_place) - 3.0), -0.056)))) + -0.023"
 
 [var.events_repair_talks_gdp_done]
 label = "GDP in the end"
@@ -3548,7 +3548,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), 0.023)))) + 0.028"
+expr = "select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -1.0, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + -1.0, 0.0, 4.0)) - 3.0), 0.024)))) + 0.031"
 
 [var.events_repair_talks_prices_2]
 label = "Prices in the end"
@@ -3558,7 +3558,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 2.0, 0.013 + 0.003 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 3.0, 0.016 + 0.003 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 4.0, 0.019 + 0.004 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 3.0), 0.023)))) + 0.028"
+expr = "select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 1.0, 0.004 + 0.009 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 0.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 2.0, 0.013 + 0.004 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 1.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 3.0, 0.017 + 0.003 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 2.0), select((clamp(events_deal_place + -0.4, 0.0, 4.0)) < 4.0, 0.02 + 0.004 * ((clamp(events_deal_place + -0.4, 0.0, 4.0)) - 3.0), 0.024)))) + 0.031"
 
 [var.events_repair_talks_prices_3]
 label = "Prices in the end"
@@ -3568,7 +3568,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.003 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.016 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.019 + 0.004 * ((events_deal_place) - 3.0), 0.023)))) + 0.028"
+expr = "select((events_deal_place) < 1.0, 0.004 + 0.009 * ((events_deal_place) - 0.0), select((events_deal_place) < 2.0, 0.013 + 0.004 * ((events_deal_place) - 1.0), select((events_deal_place) < 3.0, 0.017 + 0.003 * ((events_deal_place) - 2.0), select((events_deal_place) < 4.0, 0.02 + 0.004 * ((events_deal_place) - 3.0), 0.024)))) + 0.031"
 
 [var.events_repair_talks_prices_done]
 label = "Prices in the end"
