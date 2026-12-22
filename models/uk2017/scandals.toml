@@ -303,7 +303,7 @@ effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scan
 [[dilemma.scandal_expenses.option]]
 name = "stand"
 label = "Let them pay it back"
-doc = "The minister repays and stays. Nothing happens now, but more may come out in the next six months"
+doc = "The minister repays and stays. Nothing happens now, but there is a 54% chance that more comes out in the next six months"
 effect = { scandal_running = "select(coord(bloc) == player_bloc and scandal_expenses_age == 0, 7, {base})", scandal_watch = "select(scandal_expenses_age == 0, 6, {base})" }
 
 [[dilemma.scandal_expenses.option]]
@@ -327,7 +327,7 @@ effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scan
 [[dilemma.scandal_contract.option]]
 name = "stand"
 label = "Defend the contract"
-doc = "Nothing happens now, but more may come out in the next six months"
+doc = "Nothing happens now, but there is a 54% chance that more comes out in the next six months"
 effect = { scandal_running = "select(coord(bloc) == player_bloc and scandal_contract_age == 0, 7, {base})", scandal_watch = "select(scandal_contract_age == 0, 6, {base})" }
 
 [[dilemma.scandal_contract.option]]
@@ -351,7 +351,7 @@ effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scan
 [[dilemma.scandal_messages.option]]
 name = "stand"
 label = "Call them private jokes"
-doc = "Nothing happens now, but more may come out in the next six months. Voters of 65 and over think less of the government for six months"
+doc = "Nothing happens now, but there is a 54% chance that more comes out in the next six months. Voters of 65 and over think less of the government for six months"
 effect = { scandal_running = "select(coord(bloc) == player_bloc and scandal_messages_age == 0, 7, {base})", scandal_watch = "select(scandal_messages_age == 0, 6, {base})", government_standing = "{base} - select(scandal_messages_age < 6 and type_age == 4, 0.02, 0.0)" }
 
 [[dilemma.scandal_messages.option]]
@@ -375,7 +375,7 @@ effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scan
 [[dilemma.scandal_conduct.option]]
 name = "stand"
 label = "Stand by them"
-doc = "Nothing happens now, but more may come out in the next six months. Public sector workers think less of the government for a year"
+doc = "Nothing happens now, but there is a 54% chance that more comes out in the next six months. Public sector workers think less of the government for a year"
 effect = { scandal_running = "select(coord(bloc) == player_bloc and scandal_conduct_age == 0, 7, {base})", scandal_watch = "select(scandal_conduct_age == 0, 6, {base})", government_standing = "{base} - select(scandal_conduct_age < 12, 0.02 * group_member[group: public_sector], 0.0)" }
 
 [[dilemma.scandal_conduct.option]]

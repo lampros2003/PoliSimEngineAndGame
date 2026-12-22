@@ -28,7 +28,7 @@ doc = "Firms' sales at their usual pay share, over pay per worker, as far as the
 type = "real"
 unit = "person"
 phase = "accounts"
-expr = "(labour_force - public_employment) * curve(wage_share * labour_share * (private_demand - vat_new) / (private_pay_per_worker / pay_from_law_last) / (labour_force - public_employment), labour_capacity) - benefit_spell_elasticity * natural_unemployment * (benefit_per_unemployed / benefit_per_unemployed_2017 - 1.0) * labour_force - living_wage_on_jobs * living_wage_in_force * labour_force"
+expr = "(labour_force - public_employment) * curve(wage_share * labour_share * (private_demand - vat_new + tariff_home_goods) / (private_pay_per_worker / pay_from_law_last) / (labour_force - public_employment), labour_capacity) - benefit_spell_elasticity * natural_unemployment * (benefit_per_unemployed / benefit_per_unemployed_2017 - 1.0) * labour_force - living_wage_on_jobs * living_wage_in_force * labour_force"
 
 # Stage S49.8: unemployment benefit and the length of a spell out of work (tools/uk/years/2017.toml).
 [param.benefit_spell_elasticity]

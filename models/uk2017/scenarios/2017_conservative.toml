@@ -217,6 +217,7 @@ issues_at_election = "issue_at_election"
 # Stage S49.3: each issue is one statistic (tools/uk/issues.py): what its change since the
 # election measures, and the issues where less is better (their rise is shown for the worse).
 issue_measures = { "NHS waits" = "NHS waiting list", "Schools" = "School attainment", "Crime" = "Crime", "Immigration" = "Net migration", "Housing" = "Rents after prices", "Poverty" = "People in poverty", "Emissions" = "Emissions against the path to net zero", "Pensions" = "Pensioners in poverty", "Care" = "Social care per older person", "Fuel duty" = "Fuel duty a litre", "Green belt" = "Green belt land" }
+issue_titles = { "Emissions" = "Emissions against the net zero path" }
 issue_lower = ["NHS waits", "Crime", "Immigration", "Housing", "Poverty", "Emissions", "Pensions", "Fuel duty"]
 # Stage S49.7: the National Taboos (models/uk2017/politics.toml, [taboo]; tools/uk/taboo.py). The
 # issues they mark wear the taboo's mark on Parliament's sheet, with the taboo's figure.
@@ -534,7 +535,7 @@ name = "Health"
 icon = "health"
 policies = [
   { key = "nhs", label = "The NHS", icon = "hospital", size = 3, levers = ["spending_health"], moves = ["waiting_list", "healthy_life_expectancy", "service_level_overall", "budget_balance"] },
-  { key = "social_care", label = "Social care", icon = "social-care", size = 2, levers = ["spending_social_care"], moves = ["care_per_older_person", "service_level_overall", "waiting_list", "budget_balance"] },
+  { key = "social_care", label = "Social care", icon = "social-care", size = 2, levers = ["spending_social_care"], moves = ["care_per_older_person", "service_level_overall", "budget_balance"] },
   { key = "alcohol_duty", label = "Alcohol duty", icon = "alcohol-duty", size = 2, levers = ["alcohol_duty"], unit = "multiple", moves = ["alcohol_deaths", "budget_balance"] },
   { key = "minimum_unit_price", label = "Minimum unit price", icon = "alcohol-deaths", size = 1, levers = ["minimum_unit_price"], levels = ["None", "50p a unit"], line = "A floor price for each unit of alcohol.", moves = ["alcohol_deaths", "budget_balance"] },
   { key = "tobacco_duty", label = "Tobacco duty", icon = "tobacco-duty", size = 1, levers = ["tobacco_duty"], unit = "multiple", moves = ["smoking_prevalence", "budget_balance"] },

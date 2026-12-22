@@ -25,8 +25,17 @@ gilt_yield = { low = 0.0074, central = 0.0124, high = 0.0174 }
 productivity_growth_annual = { low = 0.0, central = 0.005, high = 0.01 }
 # Stage S43.6: world trade grew fast in 2017 and 2018 (IMF, World Economic Outlook, April 2019:
 # world trade volumes up 5.4% in 2017 and 3.8% in 2018; remembered): nominal demand for UK exports
-# about 4.5% a year, a point above 2024's assumption.
-world_demand_growth_annual = { low = 0.035, central = 0.045, high = 0.055 }
+# about 4% a year, half a point above 2024's assumption (stage S52: it was 4.5%, which took exports
+# to £731bn in 2019 against £723bn; the WTO put the growth of world goods trade at 2.9% in
+# 2018 and -0.1% in 2019: press release 855, April 2020; read).
+world_demand_growth_annual = { low = 0.03, central = 0.04, high = 0.05 }
+# Stage S52: the labour force grew 0.8% in 2018 and 1.0% in 2019 (ONS, people in work and out of work;
+# models/uk/data/annual.csv: 33.61, 33.89 and 34.23 million), not the 0.6% of 2024's assumption. With it
+# the economy's trend is about 1.4% a year, near the Bank of England's own estimate for these years.
+labour_force_growth_annual = { low = 0.006, central = 0.009, high = 0.012 }
+# Stage S52: the Bank of England put the rate of unemployment that keeps inflation on target at 4.25%
+# in February 2018, down from 4.5% (Inflation Report, May 2018, "Supply"; read).
+natural_unemployment = { low = 0.0375, central = 0.0425, high = 0.0475 }
 
 # ---- Edits to the files written. Each `old` must occur exactly once in `file`. The names
 # that end in _2024 keep their names: in this model they hold mid-2017's values.
@@ -51,7 +60,7 @@ type = "real"
 unit = "1"
 phase = "accounts"
 initial = 0.0475'''
-new = '''doc = "The Bank of England's main interest rate. It started at 0.25% in 2017 and moves a sixth of the way to its target each month"
+new = '''doc = "The Bank of England's main interest rate. It started at 0.25% in 2017 and moves a quarter of the way to its target each month"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -1894,7 +1903,7 @@ expr = "benefits - benefits_usual * benefits_first * trend_index"
 doc = "How much household spending gives way a month for each point the economy's jobs run above their usual rate (fitted: the OBR's effects fade over five years)"
 type = "real"
 unit = "1"
-value = 0.12
+value = 0.14
 
 [param.spending_room_months]
 doc = "Months over which dearer credit and prices reach household spending, exponentially: eighteen, as the Bank of England puts the full effect of Bank Rate at one to two years (remembered)"
@@ -2175,3 +2184,521 @@ new = '''expr = "natural_unemployment + living_wage_on_jobs * living_wage_in_for
 file = "prices.toml"
 old = '''policy_duties / consumption + sterling_wedge"'''
 new = '''policy_duties / consumption + sterling_wedge + living_wage_on_prices * living_wage_in_force"'''
+
+# ================================================================= stage S52: the record with nothing done
+# (docs/S52-PLAN.md; tests/test_uk2017_record.py holds each to its published figure)
+
+# Consumer prices. The game opened with consumer inflation at 2.0%; it was 2.9% in May 2017, 3.1% in
+# November, 2.4% in May 2018 and 2.0% in May 2019 (ONS, D7G7; read). The pound's fall had already put
+# a point on the year's prices when the game starts. A yearly rate counts the last twelve months alike,
+# so a change is on average half a year old in it: six months, where it was twelve.
+[[edit]]
+file = "prices.toml"
+old = '''(12.0 * price_wedge_growth - prev(wedge_inflation_annual)) / 12.0"
+initial = 0.0'''
+new = '''(12.0 * price_wedge_growth - prev(wedge_inflation_annual)) / 6.0"
+initial = 0.0114
+
+# The part of it from the pound, which the Bank looked through (finances.toml).
+[var.pound_prices]
+doc = "What the pound's fall has added to shop prices since mid-2017"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "prev(pound_prices) + (sterling_wedge - prev(pound_prices)) / price_adjust_months"
+initial = 0.0
+
+[var.pound_inflation]
+label = "Inflation from the pound's fall"
+doc = "The part of consumer inflation that comes from the pound's fall, after the 2016 referendum and since"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "prev(pound_inflation) + (12.0 * (pound_prices - prev(pound_prices)) - prev(pound_inflation)) / 6.0"
+initial = 0.0114'''
+
+[[edit]]
+file = "prices.toml"
+old = '''at an annual rate, averaged over about a year'''
+new = '''over the last year'''
+
+# Bank Rate. The Bank did not act on the inflation the pound's fall was bringing: it said it had to weigh
+# that against jobs, and raised Bank Rate as slack ran out (Monetary Policy Summary, November 2017; read).
+[[edit]]
+file = "finances.toml"
+old = '''bank_rate_2024 - bank_rate_inflation_weight * (consumer_inflation_annual - inflation_goal)'''
+new = '''bank_rate_2024 - bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal)'''
+
+[[edit]]
+file = "finances.toml"
+old = '''clamp(bank_rate_neutral + bank_rate_inflation_weight * (consumer_inflation_annual - inflation_goal)'''
+new = '''clamp(bank_rate_neutral + bank_rate_cut_2016 * min(months_elapsed / bank_rate_cut_months, 1.0) - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal)'''
+
+[[edit]]
+file = "finances.toml"
+old = '''[param.bank_rate_floor]'''
+new = '''[param.bank_rate_cut_2016]
+doc = "The cut of August 2016, from 0.5% to 0.25%, which the Bank took back in November 2017 (Bank of England, Bank Rate history)"
+type = "real"
+unit = "1"
+value = 0.0025
+
+[param.bank_rate_cut_months]
+doc = "Months until the Bank wants the cut of 2016 back: one. Bank Rate follows over four months, and stood at 0.5% in November 2017"
+type = "real"
+unit = "1"
+value = 1.0
+
+[param.bank_natural_revision]
+doc = "How far the Bank's own estimate of the natural rate of unemployment stood above the later one until February 2018: 4.5% against 4.25% (Bank of England, Inflation Report, May 2018)"
+type = "real"
+unit = "1"
+value = 0.0025
+
+[param.bank_natural_revised]
+doc = "Months from the start of the game to February 2018"
+type = "int"
+unit = "1"
+value = 9
+
+[param.bank_rate_floor]'''
+
+# Imports. The fall of 2016 raised what the UK pays for imports too: they grew 6.1% in 2018 and 3.8%
+# in 2019 (ONS, imports at current prices: £678bn, £719bn, £747bn; models/uk/data/annual.csv), and the
+# trade deficit stayed at £22bn to £25bn a year. The game had the fall raise exports alone, so the
+# deficit turned into a surplus.
+[[edit]]
+file = "economy.toml"
+old = '''expr = "round(sum(imports_by_partner, partner))"'''
+new = '''expr = "round(sum(imports_by_partner, partner))"
+
+[param.sterling_import_effect]
+doc = "How much more the UK pays for imports for a fall in the pound, as a share of the fall, in time: a quarter. Import prices rise by most of the fall and people buy less from abroad (a judgement)"
+type = "real"
+unit = "1"
+value = 0.25
+
+[param.sterling_imports_to_come]
+doc = "What the pound's fall of 2016 still had to add to what the UK pays for imports in mid-2017: about 2% (imports grew 6.1% in 2018, ONS; a judgement)"
+type = "real"
+unit = "1"
+value = 0.02
+
+[state.sterling_import_lift]
+label = "The pound, on imports"
+doc = "How much more the UK pays for imports from the pound's fall since 2016"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "sterling_import_lift + (sterling_import_effect * (1.0 / sterling_seen - 1.0) + sterling_imports_to_come - sterling_import_lift) / sterling_export_months"'''
+
+[[edit]]
+file = "trade.toml"
+old = '''import_share * import_propensity * (private_demand - vat_new)'''
+new = '''import_share * import_propensity * (1.0 + sterling_import_lift) * (private_demand - vat_new)'''
+
+# Strikes. Real public pay fell as the pound raised prices, but the disputes of 2017 were already about
+# that: 276,000 days were lost in 2017, 273,000 in 2018 and 234,000 in 2019 (ONS, BBFW; read).
+# So the pound's fall is left out of what strikes answer.
+[[edit]]
+file = "statistics.toml"
+old = '''exp(-20.0 * (public_real_pay - 1.0))'''
+new = '''exp(-20.0 * (public_real_pay * (1.0 + pound_prices) - 1.0))'''
+
+# Net migration: 204,000 in the year to mid-2017, 218,000 to mid-2018 and 228,000 to mid-2019 (ONS,
+# mid-year population estimates, components of change; myeb2024, read). It was flat at 2017's.
+[[edit]]
+file = "policies.toml"
+old = '''[var.policy_migration_factor]'''
+new = '''[param.migration_growth]
+doc = "Net migration's growth a year from mid-2017 to mid-2019, of 2017's: 5.9% (204,000, 218,000 and 228,000; ONS, mid-year population estimates)"
+type = "real"
+unit = "1"
+value = 0.059
+
+[var.migration_trend]
+doc = "Net migration against 2017's, with policies unchanged: up for two years, and level from mid-2019"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "1.0 + migration_growth * min(months_elapsed, 24) / 12.0"
+
+[var.policy_migration_factor]'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "year * per_step(sum(net_migration, region)) * policy_migration_factor"'''
+new = '''expr = "year * per_step(sum(net_migration, region)) * (policy_migration_factor + migration_trend - 1.0)"'''
+
+[[edit]]
+file = "population.toml"
+old = '''net_migration * migration_profile * policy_migration_factor"'''
+new = '''net_migration * migration_profile * (policy_migration_factor + migration_trend - 1.0)"'''
+
+# What households pay for dearer imports. When the pound raises shop prices people buy a little less and
+# pay the rest: the saving ratio fell from 7.2% in 2016 to 5.6% in 2017 (ONS, NRJS; read). Before, dearer imports came out of firms' sales alone.
+[[edit]]
+file = "economy.toml"
+old = '''* (1.0 + (1.0 - vat_volume_response) * vat_on_prices)), disposable_income'''
+new = '''* (1.0 + (1.0 - vat_volume_response) * vat_on_prices + (1.0 - pound_volume_response) * sterling_wedge)), disposable_income'''
+
+[[edit]]
+file = "economy.toml"
+old = '''[var.vat_on_prices]'''
+new = '''[param.pound_volume_response]
+doc = "How much less households buy for each 1% a fall in the pound adds to prices: a quarter of one per cent. They draw on savings for the rest (a judgement: household spending grew 4.1% in 2018 with prices up 2.5%, ONS)"
+type = "real"
+unit = "1"
+value = 0.25
+
+[var.vat_on_prices]'''
+
+# The Bank's cut of August 2016 and the £60bn of gilts it bought then take one to two years to reach
+# spending in full, so some was still to come when the game starts. Unemployment went on falling, from 4.4%
+# in 2017 to 4.1% in 2018 and 3.8% in 2019 (ONS; models/uk/data/annual.csv).
+[[edit]]
+file = "economy.toml"
+old = '''phase = "accounts"
+initial = 0.0
+next = "spending_room + spending_room_speed'''
+new = '''phase = "accounts"
+initial = -0.01 # what the Bank's easing of August 2016 still had to add to spending: 1% (a judgement, from the fall in unemployment to 2019)
+next = "spending_room + spending_room_speed'''
+
+# Firms do not plan on the pound's push to prices lasting, so it does not make borrowing look cheap in
+# 2017 and dear in 2019: business investment had fallen in the game's second year; it rose (ONS).
+[[edit]]
+file = "finances.toml"
+old = '''expr = "0.5 * bank_rate + 0.5 * gilt_yield_now - consumer_inflation_annual"'''
+new = '''expr = "0.5 * bank_rate + 0.5 * gilt_yield_now - (consumer_inflation_annual - pound_inflation)"'''
+
+[[edit]]
+file = "finances.toml"
+old = '''exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement)"
+type = "real"
+unit = "1"
+value = 6.0'''
+new = '''exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement; it raised Bank Rate in November 2017 and August 2018)"
+type = "real"
+unit = "1"
+value = 3.5'''
+
+# ---- Stage S52: the State Pension age. Raising it changed National Insurance, Universal Credit and
+# who counts as a pensioner, and left every State Pension in payment. The rise from 65 to 66 (2018 to
+# 2020) saved £5.1bn a year of State Pensions, added £0.5bn to other benefits and £0.4bn to tax: £4.9bn
+# a year in all (Institute for Fiscal Studies, "How did increasing the state pension age from 65 to 66
+# affect household incomes?", R211, 2022; read). Here people under the age lose their pension, and a
+# lower age pays those above it the average one.
+[[edit]]
+file = "households.toml"
+old = '''[lever.state_pension_age]'''
+new = '''[param.state_pension_age_2017]
+doc = "The State Pension age in May 2017: 65 for men, women's rising to it"
+type = "int"
+unit = "1"
+value = 65
+
+[param.state_pension_average]
+doc = "The State Pension someone newly over the age gets: £7,080 a year, the average of the records' (DWP, benefit expenditure tables, 2017/18)"
+type = "money"
+unit = "GBP/year/household"
+value = 7080
+
+[var.state_pension_age_change1]
+type = "money"
+unit = "GBP/year/household"
+phase = "labour"
+entity = "household"
+expr = "select(age1 >= state_pension_age, select(age1 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension1)"
+
+[var.state_pension_age_change2]
+type = "money"
+unit = "GBP/year/household"
+phase = "labour"
+entity = "household"
+expr = "select(age2 >= state_pension_age, select(age2 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension2)"
+
+[var.state_pension_age_change3]
+type = "money"
+unit = "GBP/year/household"
+phase = "labour"
+entity = "household"
+expr = "select(age3 >= state_pension_age, select(age3 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension3)"
+
+[var.state_pension_age_change4]
+type = "money"
+unit = "GBP/year/household"
+phase = "labour"
+entity = "household"
+expr = "select(age4 >= state_pension_age, select(age4 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension4)"
+
+[var.state_pension_age_cost]
+label = "State Pension age: change in what is paid"
+doc = "State Pensions paid to people newly over the age, less those no longer paid to people under it"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated) * trend_index)"
+
+[lever.state_pension_age]'''
+
+[[edit]]
+file = "households.toml"
+old = '''round(pension1 * trend_index + state_pension1 * (state_pension_level - 1.0) * trend_index)'''
+new = '''round(pension1 * trend_index + state_pension1 * (state_pension_level - 1.0) * trend_index + state_pension_age_change1 * state_pension_level * trend_index)'''
+
+[[edit]]
+file = "households.toml"
+old = '''round(pension2 * trend_index + state_pension2 * (state_pension_level - 1.0) * trend_index)'''
+new = '''round(pension2 * trend_index + state_pension2 * (state_pension_level - 1.0) * trend_index + state_pension_age_change2 * state_pension_level * trend_index)'''
+
+[[edit]]
+file = "households.toml"
+old = '''round(pension3 * trend_index + state_pension3 * (state_pension_level - 1.0) * trend_index)'''
+new = '''round(pension3 * trend_index + state_pension3 * (state_pension_level - 1.0) * trend_index + state_pension_age_change3 * state_pension_level * trend_index)'''
+
+[[edit]]
+file = "households.toml"
+old = '''round(pension4 * trend_index + state_pension4 * (state_pension_level - 1.0) * trend_index)'''
+new = '''round(pension4 * trend_index + state_pension4 * (state_pension_level - 1.0) * trend_index + state_pension_age_change4 * state_pension_level * trend_index)'''
+
+[[edit]]
+file = "policies.toml"
+old = '''state_pension_uprating_cost + working_age_bill_change"'''
+new = '''state_pension_uprating_cost + working_age_bill_change + state_pension_age_cost"'''
+
+# ---- Stage S52: council tax. A higher bill raised money and took nothing from any household, so it
+# cost no approval. Each household's own bill now moves with it.
+[[edit]]
+file = "households.toml"
+old = '''[var.council_tax_year]'''
+new = '''[param.council_tax_base]
+doc = "Council tax in 2017, a month, against which each household's bill moves: £31.7bn a year (ONS, public sector finances)"
+type = "money"
+unit = "GBP/month"
+value = 2641166667
+
+[var.council_tax_year]'''
+
+[[edit]]
+file = "households.toml"
+old = '''round(council_tax_net * price_index)"'''
+new = '''round(council_tax_net * price_index * (council_tax_bill / council_tax_base))"'''
+
+# ---- Stage S52: the carbon price below 2017's £18. Its receipts are the change from the start, and a
+# payment cannot be negative, so any price below £18 ended the run. A lower price now pays back.
+[[edit]]
+file = "emissions.toml"
+old = '''expr = "round((1.0 - household_power_share) * (carbon_price - carbon_price_2017) * prev(power_emissions))"'''
+new = '''expr = "max(carbon_tax_firms_change, 0)"
+
+[flow.carbon_tax_firms_cut]
+label = "Carbon price firms no longer pay"
+from = "government"
+to = "firms"
+phase = "spending"
+expr = "max(0 - carbon_tax_firms_change, 0)"
+
+[var.carbon_tax_firms_change]
+label = "Carbon price paid by firms, against the start"
+type = "money"
+unit = "GBP/month"
+phase = "spending"
+expr = "round((1.0 - household_power_share) * (carbon_price - carbon_price_2017) * prev(power_emissions))"'''
+
+[[edit]]
+file = "emissions.toml"
+old = '''expr = "round(household_power_share * (carbon_price - carbon_price_2017) * prev(power_emissions))"'''
+new = '''expr = "max(carbon_tax_households_change, 0)"
+
+[flow.carbon_tax_households_cut]
+label = "Carbon price households no longer pay"
+from = "government"
+to = "households"
+phase = "spending"
+expr = "max(0 - carbon_tax_households_change, 0)"
+
+[var.carbon_tax_households_change]
+label = "Carbon price paid by households, against the start"
+type = "money"
+unit = "GBP/month"
+phase = "spending"
+expr = "round(household_power_share * (carbon_price - carbon_price_2017) * prev(power_emissions))"'''
+
+[[edit]]
+file = "economy.toml"
+old = '''customs_duties + carbon_tax_firms + carbon_tax_households"'''
+new = '''customs_duties + carbon_tax_firms_change + carbon_tax_households_change"'''
+
+[[edit]]
+file = "prices.toml"
+old = '''(carbon_tax_firms + customs_duties) / private_demand + carbon_tax_households / consumption'''
+new = '''(carbon_tax_firms_change + customs_duties) / private_demand + carbon_tax_households_change / consumption'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''(carbon_tax_households - energy_bills_saved)'''
+new = '''(carbon_tax_households_change - energy_bills_saved)'''
+
+# Emissions. Per pound of output they fell about 4% a year: the UK's fell from 470 million tonnes in 2017
+# to 460 in 2018 and 449 in 2019 (BEIS, 2019 UK greenhouse gas emissions, final figures; read), while
+# output grew 1.6% and 1.4%. The game had 3% a year, 2024's judgement.
+[[edit]]
+file = "emissions.toml"
+old = '''(a judgement: about 3% a year)"
+type = "real"
+unit = "1"
+low = 0.001682142552739574
+central = 0.002535048613836688
+high = 0.003396053198917559'''
+new = '''(about 4% a year, as from 2017 to 2019; BEIS)"
+type = "real"
+unit = "1"
+low = 0.002535048613836688
+central = 0.003396053198917559
+high = 0.004265318777560645'''
+
+# A tariff. It cut what the UK buys abroad by twice the tariff, as it cuts exports, and no one at home
+# made the goods instead: output rose by 1% to 3% while unemployment rose by two points, and prices
+# fell after a year. Imports now fall by about four fifths of the tariff, as for barriers after leaving the EU
+# (tools/uk/brexit.py), and firms at home take on people for the part they make instead. In 151
+# countries a tariff lowered output and raised unemployment a little, and hardly moved the trade
+# balance (Furceri, Hannan, Ostry and Rose, IMF WP/19/9; abstract, search result only).
+[[edit]]
+file = "trade.toml"
+old = '''(private_demand - vat_new) * import_share_by_partner * max(1.0 - trade_response * partner_barrier, 0.0)"'''
+new = '''(private_demand - vat_new) * import_share_by_partner * max(1.0 - tariff_import_response * partner_barrier, 0.0)"
+
+[param.tariff_import_response]
+doc = "How much less is bought from a partner for each 1% a tariff adds to the price: 0.78%, as for barriers after leaving the EU (a judgement)"
+type = "real"
+unit = "1"
+value = 0.78
+
+[var.tariff_home_goods]
+label = "Goods made at home in place of imports under a tariff"
+doc = "What firms at home sell in place of the imports a tariff keeps out; it takes workers as their other sales do"
+type = "real"
+unit = "GBP/month"
+phase = "spending"
+expr = "import_share * import_propensity * (1.0 + sterling_import_lift) * (private_demand - vat_new) * sum(import_share_by_partner * min(tariff_import_response * partner_barrier, 1.0), partner)"'''
+
+[[edit]]
+file = "labour.toml"
+old = '''(labour_force - public_employment) * curve(wage_share * labour_share * (private_demand - vat_new)'''
+new = '''(labour_force - public_employment) * curve(wage_share * labour_share * (private_demand - vat_new + tariff_home_goods)'''
+
+# Rent controls. Rents rise a point less than prices with no controls (ONS), so a cap at inflation, and
+# a strict one a point below it, never changed them. A cap binds on the rents that would have risen
+# fastest, so the average rises by less: a point a year, and three with strict limits. (Judgements. The
+# ifo Institute put rents under Berlin's strict cap about 11 points below those of other cities within a
+# year or so; search result only.)
+[[edit]]
+file = "statistics.toml"
+old = '''expr = "select(rent_controls == 2, min(rent_growth_free, consumer_inflation_annual - 0.01), select(rent_controls == 1, min(rent_growth_free, consumer_inflation_annual), rent_growth_free))"'''
+new = '''expr = "rent_growth_free - select(rent_controls == 2, 0.03, select(rent_controls == 1, 0.01, 0.0))"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''; capped at inflation by capped rises, at a point below it by strict controls"'''
+new = '''; a point less with capped rises and three with strict controls (judgements)"'''
+
+# Onshore wind lowered bills and no emissions. £1bn a year of support pays about £36 for each
+# megawatt hour above the market price (strike prices of £79 to £82.50 in 2015: DECC, search result
+# only; a market price of about £45, a judgement): 28 terawatt hours, each of which saves 357,000 tonnes
+# from gas (BEIS, Digest of UK Energy Statistics 2018, table 5D; read): 9.9 million tonnes a year.
+[[edit]]
+file = "emissions.toml"
+old = '''expr = "firm_emissions + household_emissions"'''
+new = '''expr = "firm_emissions + household_emissions - wind_built * wind_emissions_saved"
+
+[param.wind_emissions_saved]
+doc = "Emissions a month saved by what £1bn a year of support for onshore wind builds: 28 terawatt hours a year in place of gas at 357 tonnes a gigawatt hour (BEIS, 2018)"
+type = "real"
+unit = "tonne/month"
+value = 825000'''
+
+# Tuition fees. A rise pleased voters and a cut cost votes. In June 2017 49% called ending fees a good
+# idea and 36% the wrong priority (YouGov, in Times Higher Education; search result only).
+[[edit]]
+file = "policies.toml"
+old = '''- group_member[group: parents] * 0.003 * max(tuition_fee_cap - tuition_fee_2024, 0)) / tuition_fee_step"'''
+new = '''- group_member[group: parents] * 0.003 * max(tuition_fee_cap - tuition_fee_2024, 0) - 0.006 * (tuition_fee_cap - tuition_fee_2024)) / tuition_fee_step"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''the young -0.01, parents -0.003; for each £1,000 below: the young +0.005"'''
+new = '''the young -0.01, parents -0.003; for each £1,000 below: the young +0.005; everyone 0.006 more, down or up (the scale is a judgement)"'''
+
+# Shops pass on almost all of a tariff (Amiti, Redding and Weinstein, 2019, on the United States' tariffs
+# of 2018: complete pass-through; search result only), where the carbon price is shared with profits.
+[[edit]]
+file = "prices.toml"
+old = '''cost_pass_through * (carbon_tax_firms_change + customs_duties) / private_demand'''
+new = '''(cost_pass_through * carbon_tax_firms_change + tariff_pass_through * customs_duties) / private_demand'''
+
+[[edit]]
+file = "prices.toml"
+old = '''[param.cost_pass_through]
+doc = "The share of firms' carbon price and customs duties they pass on to consumers; the rest falls on profits (a judgement)"'''
+new = '''[param.tariff_pass_through]
+doc = "The share of customs duties firms pass on to consumers: all of it (Amiti, Redding and Weinstein, 2019)"
+type = "real"
+unit = "1"
+value = 1.0
+
+[param.cost_pass_through]
+doc = "The share of firms' carbon price they pass on to consumers; the rest falls on profits (a judgement)"'''
+
+# Income tax with the additional rate set to start below the higher rate stopped the game with an
+# error. The additional rate now starts no lower than the higher rate.
+[[edit]]
+file = "households.toml"
+old = '''rate = "dividend_upper_rate" }, { from = "round(additional_threshold * price_index)"'''
+new = '''rate = "dividend_upper_rate" }, { from = "round(max(additional_threshold, higher_threshold) * price_index)"'''
+
+[[edit]]
+file = "households.toml"
+old = '''rate = "higher_rate" }, { from = "round(additional_threshold * price_index)"'''
+new = '''rate = "higher_rate" }, { from = "round(max(additional_threshold, higher_threshold) * price_index)"'''
+
+# National Insurance's upper limit under its lower one did the same.
+[[edit]]
+file = "households.toml"
+old = '''rate = "ni_main_rate" }, { from = "round(ni_upper_limit * price_index)"'''
+new = '''rate = "ni_main_rate" }, { from = "round(max(ni_upper_limit, ni_primary_threshold) * price_index)"'''
+
+[[edit]]
+file = "households.toml"
+old = '''rate = "class4_main_rate" }, { from = "round(class4_upper * price_index)"'''
+new = '''rate = "class4_main_rate" }, { from = "round(max(class4_upper, class4_lower) * price_index)"'''
+
+# Growth read 0% in May 2017 and climbed for months, as the average it is taken from began at that
+# month's output with nothing before it. It now begins where growth of 2% a year would have put it (the
+# game's own first year; the ONS puts the year to the second quarter of 2017 at 3.1% as now revised, series IHYR; read).
+[[edit]]
+file = "situations.toml"
+old = '''(real_gdp - prev(real_gdp_smoothed)) / 3.0, real_gdp)"'''
+new = '''(real_gdp - prev(real_gdp_smoothed)) / 3.0, real_gdp * (1.0 - 2.0 * output_growth_start / 12.0))"'''
+
+[[edit]]
+file = "situations.toml"
+old = '''(real_gdp_smoothed / prev(real_gdp_smoothed) - 1.0), 0.0)"'''
+new = '''(real_gdp_smoothed / prev(real_gdp_smoothed) - 1.0), output_growth_start)"
+
+[param.output_growth_start]
+doc = "Growth a year as the game begins: 2%"
+type = "real"
+unit = "1"
+value = 0.02'''
+
+# The card of inflation named this part "Wedge inflation annual".
+[[edit]]
+file = "prices.toml"
+old = '''[var.wedge_inflation_annual]
+'''
+new = '''[var.wedge_inflation_annual]
+label = "Shop prices over home output prices"
+'''

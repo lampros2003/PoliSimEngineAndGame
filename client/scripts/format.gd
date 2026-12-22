@@ -530,7 +530,7 @@ func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String
 		size = count_text(absf(d))  # stage S22: a count's change whole and grouped, as the count
 	elif is_plain(entry):
 		size = count_text(absf(d))
-	elif measure_noun(entry) != "" and absf(d) >= 1e6:
+	elif measure_noun(entry) != "" and absf(d) >= 1e4:  # stage S52: a smaller move too ("−822,506 tonnes"), from 10,000
 		size = compact(absf(d)) + " " + measure_noun(entry)  # stage S22: "−1.0m tonnes"
 	else:
 		size = grouped(absf(d), 3) if absf(d) < 1e4 else compact(absf(d))

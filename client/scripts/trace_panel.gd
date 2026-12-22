@@ -202,7 +202,7 @@ func show_explanation(e: Dictionary) -> void:
 			# Stage S19: a level that builds on itself (a waiting list, a debt) has its own earlier
 			# move among its inputs: what it would have done with everything else as the month
 			# before. Under the statistic's own name that read as the headline said twice.
-			line["text"] = "Unchanged"
+			line["text"] = "Already under way"  # stage S52: it read "Unchanged +27,269"
 		elif symbol != "":
 			line["follow"] = str(input_entry.get("kind", "")) in ["var", "flow", "state", "account"]
 			# Stage S20: a policy's setting is named by what changed in it ("Basic rate 20.0% →

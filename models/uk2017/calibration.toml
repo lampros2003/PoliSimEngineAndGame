@@ -222,9 +222,9 @@ doc = "Share of the employment gap firms close each month"
 [param.labour_force_growth]
 type = "real"
 unit = "1"
-low = 0.000249656907
-central = 0.000498630248
-high = 0.000746923923
+low = 0.000498630248
+central = 0.000746923923
+high = 0.000994541801
 doc = "Monthly growth of the labour force"
 
 [param.productivity_growth]
@@ -238,9 +238,9 @@ doc = "Monthly growth of output per worker"
 [param.world_growth]
 type = "real"
 unit = "1"
-low = 0.002870898719
-central = 0.0036748094
-high = 0.004471698917
+low = 0.002466269772
+central = 0.003273739782
+high = 0.004074123784
 doc = "Monthly growth of world demand for exports, nominal"
 
 [param.inflation_target]
@@ -252,9 +252,9 @@ doc = "Monthly inflation at the natural rate of unemployment"
 [param.natural_unemployment]
 type = "real"
 unit = "1"
-low = 0.04
-central = 0.045
-high = 0.05
+low = 0.0375
+central = 0.0425
+high = 0.0475
 doc = "Unemployment rate at which inflation is on target"
 
 [param.phillips_slope]

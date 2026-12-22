@@ -84,6 +84,11 @@ ROOT = Path(__file__).resolve().parents[2]
 JUL_2017, AUG_2017, OCT_2017, DEC_2017 = 2, 3, 5, 7
 JAN_2018, FEB_2018, MAR_2018, MAY_2018, JUN_2018, JUL_2018, OCT_2018, NOV_2018 = 8, 9, 10, 12, 13, 14, 17, 18
 JAN_2019, MAR_2019, MAY_2019 = 20, 22, 24
+# Stage S52: the settlement of June 2018 began in April 2019 and grew year by year (NHS England,
+# NHS Long Term Plan). £4.2bn a year on health spending of £157bn is 2.7%, and treats 2.7% more
+# patients. It began at once and treated 4% more, so the list fell by 0.3 million in a year when it
+# rose by 0.2 million.
+SETTLED = "clamp(({age} - 10) / 24.0, 0.0, 1.0)"
 SEP_2020 = 40
 JUN_2020 = 37
 DEC_2020 = 43
@@ -254,9 +259,11 @@ BARRIER = "events_barrier_most * (0.25 + 0.75 * ({place}) / 4.0)"
 # after leaving came from output per job. `productivity_most` went from 0.10 to 0.07 and
 # `import_response` from 1.5 to 0.9 to keep the figures among the sources: a trade deal costs output
 # per job about 4% (the OBR's figure), and no deal 7.9% of GDP (HM Government: 7.7% to 9.3%).
+# Stage S52: with a dearer pound's worth of imports in the trade figures from the start, they are 0.06
+# and 0.78, for the same figures; prices end up 6.7% higher with no deal (5.5% before).
 ECONOMY = {
     "gdp": {"deal": [-0.010, -0.032, -0.040, -0.048, -0.056], "no_deal": -0.079},
-    "prices": {"deal": [0.004, 0.013, 0.017, 0.020, 0.024], "no_deal": 0.055},
+    "prices": {"deal": [0.005, 0.016, 0.021, 0.025, 0.029], "no_deal": 0.067},
 }
 
 # Stage S43.6: uncertainty over Brexit in mid-2017 (the state's first value and the level business
@@ -286,13 +293,14 @@ PARAMS = [
     # come from the state of the country give way once it is nearly full; the deck's dated questions
     # and the Brexit votes do not.
     ("term_questions", "int", 26, "The most questions put in a game; the scandals, the model's own questions and those from the state of the country give way to keep within it"),
-    ("strike_line", "real", 1.3, "Days lost to strikes, against 2017's, above which rail workers strike"),
+    ("strike_line", "real", 1.0, "Days lost to strikes, against 2017's, above which rail workers strike"),
     ("rival_room", "real", 0.5, "How far from their place the main opposition's wings still back the deal"),
     ("rival_most", "real", 0.1, "The most of each of the main opposition's wings who vote with the government"),
     ("other_room", "real", 0.25, "How far from their place the other opposition parties still back the deal"),
     # Stage S51: a deal written with the opposition. On 1 April 2019 the Commons voted on a customs
     # union with no party line on the government's side: 273 for, 276 against.
-    ("joint_room", "real", 0.95, "How far from their place the main opposition's wings back a deal written with them"),
+    # Stage S52: 0.98 (it was 0.95): the party stands a point lower with the waiting list growing as it did.
+    ("joint_room", "real", 0.98, "How far from their place the main opposition's wings back a deal written with them"),
     ("joint_most", "real", 0.85, "The most of each of the main opposition's wings who back a deal written with them"),
     ("joint_own", "real", 1.3, "How far from its place one of your party's wings backs a deal written with the opposition, at a standing of 60: the whip holds fewer"),
     ("joint_step", "real", 0.8, "The room less for each step between your Brexit aim and the trade in a deal written with the opposition"),
@@ -314,8 +322,8 @@ PARAMS = [
     ("sterling_no_deal", "real", 0.06, "How much lower the pound is for good after leaving with no deal"),
     ("sterling_months", "real", 2.0, "Months over which the pound follows events, exponentially"),
     ("export_response", "real", 2.5, "How far exports to the EU fall for each unit of barrier"),
-    ("import_response", "real", 0.9, "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"),
-    ("productivity_most", "real", 0.07, "How much lower output per job is heading at the barriers of no deal"),
+    ("import_response", "real", 0.78, "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"),
+    ("productivity_most", "real", 0.06, "How much lower output per job is heading at the barriers of no deal"),
     ("no_deal_extra", "real", 1.2, "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"),
     ("kept_share", "real", 0.5, "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"),
     ("settlement_months", "int", 96, "Months over which the rest of the settlement is paid after a deal's transition"),
@@ -515,10 +523,13 @@ QUESTIONS = [
      "doc": "The NHS turns 70 in July. Its leaders ask for a funding settlement for the next five years. Health economists say it needs about 3.3% a year more to stand still, and 4% to improve. Growth alone will not pay for it",
      "plate": {"icon": "hospital", "tone": "blue", "beside": ["money-stack", "money-stack"]},
      "options": [
-         O("full", "3.4% a year for five years", "Public purchases are 2% higher for good, about £4.2bn a year. Hospitals treat 4% more patients",
-           {"procurement": "round({base} * 1.02)", "treatments": "{base} * 1.04"}, party=side(-3.0, 5.0)),
-         O("smaller", "2% a year", "Public purchases are 1% higher for good, about £2.1bn a year. Hospitals treat 2% more patients",
-           {"procurement": "round({base} * 1.01)", "treatments": "{base} * 1.02"}),
+         O("full", "3.4% a year for five years", "From next April public purchases rise over two years to 2% more for good, about £4.2bn a year. Hospitals come to treat 2.7% more patients. Voters of 65 and over think better of the government for a year",
+           {"procurement": f"round({{base}} * (1.0 + 0.02 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.027 * {SETTLED})",
+            # Stage S52: the money starts next April, so the sheet showed the Conservatives a cost and no gain.
+            # Half of what no settlement costs (a judgement).
+            "government_standing": standing(12, other="select(type_age == 4, 0.01, 0.0)")}, party=side(-3.0, 5.0), stated={"budget": "-4.2"}),
+         O("smaller", "2% a year", "From next April public purchases rise over two years to 1% more for good, about £2.1bn a year. Hospitals come to treat 1.3% more patients",
+           {"procurement": f"round({{base}} * (1.0 + 0.01 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.013 * {SETTLED})"}, stated={"budget": "-2.1"}),
          O("none", "No new settlement", "Nothing is spent. Voters of 65 and over think less of the government for a year",
            {"government_standing": standing(12, other="select(type_age == 4, -0.02, 0.0)")}, party=side(2.0, -8.0))]},
     # Stage S43.8: the building safety review reports a year after the fire; what was said about
@@ -1244,7 +1255,8 @@ def write(out_dir: Path) -> tuple[str, str]:
             for kind in o["stated"]:
                 kinds.setdefault(kind, None)
         for kind in kinds:
-            label = {"exit": "Exit day moves", "remain": "Brexit stopped", "deaths": "Deaths"}[kind]  # Stage S43.5: two lines at most
+            label = {"exit": "Exit day moves", "remain": "Brexit stopped", "deaths": "Deaths",
+                     "budget": "Budget in the end"}[kind]  # Stage S43.5: two lines at most
             stated(kind, label, [o["stated"].get(kind, "0.0") for o in opts])
         if any(o["chance"] for o in opts):
             label = "Government falls"  # Stage S43.5: a chance, two lines at most

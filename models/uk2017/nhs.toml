@@ -7,10 +7,10 @@
 # real health spending; and a share leaves for other reasons, as it did in 2017.
 
 [param.waiting_list_2024]
-doc = "People waiting for treatment in England at the end of 2017"
+doc = "People waiting for treatment in England at April 2017, the month before the game starts"
 type = "int"
 unit = "person"
-value = 3995928
+value = 3945154
 
 [param.record_waiting_list]
 doc = "The longest the list has been, in August 2007 (NHS England's series from 2007)"
@@ -22,19 +22,31 @@ value = 4186974
 doc = "New referrals for treatment a month in 2017, in England"
 type = "real"
 unit = "person/month"
-value = 1670588.4166666667
+value = 1692600.75
 
 [param.treatments_2024]
 doc = "Treatments that ended a wait, a month in 2017, in England"
 type = "real"
 unit = "person/month"
-value = 1379530.0833333333
+value = 1383131.1666666667
+
+[param.referral_growth]
+doc = "How much faster referrals grow a year than the population's need for health care: with it they rise 2.4% a year, as from the year to May 2018 to the year to May 2019 (NHS England, referral to treatment)"
+type = "real"
+unit = "1"
+value = 0.014
+
+[param.treatment_growth]
+doc = "How much treatments grow a year with real health spending unchanged: with it they rise 2.1% a year, as from the year to May 2018 to the year to May 2019 (NHS England, referral to treatment)"
+type = "real"
+unit = "1"
+value = 0.019
 
 [param.waiting_removal_rate]
 doc = "The share of the list that leaves it each month for reasons other than treatment, as in 2017"
 type = "real"
 unit = "1/month"
-value = 0.06982464163548201
+value = 0.06982367926330614
 
 [param.treatment_response]
 doc = "How treatments follow real health spending: 1 means 10% more real spending treats 10% more patients (a judgement)"
@@ -58,7 +70,7 @@ doc = "People referred for planned hospital treatment in England this month; mor
 type = "real"
 unit = "person/month"
 phase = "accounts"
-expr = "referrals_2024 * health_need / people_served_first[function: health] * health_demand_factor"
+expr = "referrals_2024 * (1.0 + referral_growth * (months_elapsed - 6) / 12.0) * health_need / people_served_first[function: health] * health_demand_factor"
 
 [var.treatments]
 label = "Treatments"
@@ -66,7 +78,7 @@ doc = "Waits that ended in treatment this month, in England. They follow real he
 type = "real"
 unit = "person/month"
 phase = "accounts"
-expr = "max(0.0, treatments_2024 * curve(health_spending_ratio, treatment_curve))"
+expr = "max(0.0, treatments_2024 * (1.0 + treatment_growth * (months_elapsed - 6) / 12.0) * curve(health_spending_ratio, treatment_curve))"
 
 # Stage S11.3: how treatments follow real health spending, a judgement (docs/S11-PLAN.md).
 # At 2017's spending (1.0) treatments are 2017's. A rise of up to a fifth adds treatment_response
@@ -87,7 +99,7 @@ doc = "People waiting for planned hospital treatment in England. NHS England cou
 type = "int"
 unit = "person"
 phase = "accounts"
-initial = 3995928
+initial = 3945154
 next = "max(0, round(waiting_list + times_step(referrals - treatments - waiting_removal_rate * waiting_list)))"
 
 [var.waiting_months]

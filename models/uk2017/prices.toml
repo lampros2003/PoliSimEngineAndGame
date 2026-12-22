@@ -18,8 +18,14 @@ low = 0.6
 central = 0.9
 high = 1.0
 
+[param.tariff_pass_through]
+doc = "The share of customs duties firms pass on to consumers: all of it (Amiti, Redding and Weinstein, 2019)"
+type = "real"
+unit = "1"
+value = 1.0
+
 [param.cost_pass_through]
-doc = "The share of firms' carbon price and customs duties they pass on to consumers; the rest falls on profits (a judgement)"
+doc = "The share of firms' carbon price they pass on to consumers; the rest falls on profits (a judgement)"
 type = "real"
 unit = "1"
 low = 0.3
@@ -65,7 +71,7 @@ doc = "How much higher consumer prices would be, once adjusted, from VAT above i
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "vat_pass_through * (vat_factor / vat_factor_first - 1.0) + cost_pass_through * (carbon_tax_firms + customs_duties) / private_demand + carbon_tax_households / consumption + policy_duties / consumption + sterling_wedge + living_wage_on_prices * living_wage_in_force"
+expr = "vat_pass_through * (vat_factor / vat_factor_first - 1.0) + (cost_pass_through * carbon_tax_firms_change + tariff_pass_through * customs_duties) / private_demand + carbon_tax_households_change / consumption + policy_duties / consumption + sterling_wedge + living_wage_on_prices * living_wage_in_force"
 
 # Stage S43.6: the pound and shop prices (tools/uk/years/2017.toml). A fall in the pound makes
 # imports dearer; part of it reaches shop prices over about a year.
@@ -150,12 +156,31 @@ initial = 1.0
 next = "price_index * (1.0 + inflation) * (1.0 + tax_wedge)"
 
 [var.wedge_inflation_annual]
-doc = "Consumer inflation above the deflator's, at an annual rate, averaged over about a year"
+label = "Shop prices over home output prices"
+doc = "Consumer inflation above the deflator's, over the last year"
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "prev(wedge_inflation_annual) + (12.0 * price_wedge_growth - prev(wedge_inflation_annual)) / 12.0"
+expr = "prev(wedge_inflation_annual) + (12.0 * price_wedge_growth - prev(wedge_inflation_annual)) / 6.0"
+initial = 0.0114
+
+# The part of it from the pound, which the Bank looked through (finances.toml).
+[var.pound_prices]
+doc = "What the pound's fall has added to shop prices since mid-2017"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "prev(pound_prices) + (sterling_wedge - prev(pound_prices)) / price_adjust_months"
 initial = 0.0
+
+[var.pound_inflation]
+label = "Inflation from the pound's fall"
+doc = "The part of consumer inflation that comes from the pound's fall, after the 2016 referendum and since"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "prev(pound_inflation) + (12.0 * (pound_prices - prev(pound_prices)) - prev(pound_inflation)) / 6.0"
+initial = 0.0114
 
 [var.consumer_inflation_annual]
 label = "Consumer price inflation"

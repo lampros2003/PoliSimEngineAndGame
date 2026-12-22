@@ -205,7 +205,10 @@ class Brexit(unittest.TestCase):
     def test_a_lost_vote_brings_an_early_election_in_most_terms(self):
         lost = followed = 0
         elections = set()
-        for side, game in self.all_games():
+        # Stage S52: 80 games, where it was 32. The share is about 0.6 before the stage and 0.54 after it, and
+        # half of 17 lost votes is too few to tell either from a half.
+        wider = [(side, play(self.models[side], self.scenarios[side], seed)) for side in SIDES for seed in range(1016, 1040)]
+        for side, game in [*self.all_games(), *wider]:
             rows = game["rows"]
             first = next((r["step"] for r in rows if r["events_lost_now"]), None)
             held = [r["step"] for r in rows if r["election_now"] and r["step"] > 1]
@@ -262,7 +265,9 @@ class Brexit(unittest.TestCase):
         for side in SIDES:
             for q in QUESTIONS:
                 name = f"events_{q['name']}"
-                months = q["month"] - 1 if "month" in q else 15
+                # Stage S52: the waiting list now passes its line in the first winter, as in January 2018, so the
+                # winter question is put before it comes by itself.
+                months = q["month"] - 1 if "month" in q else 5 if q["name"] == "winter" else 15
                 for k, option in enumerate(q["options"], 1):
                     with self.subTest(side=side, question=name, answer=option["name"]):
                         asked, done, after = self.forced(side, name, k, months)

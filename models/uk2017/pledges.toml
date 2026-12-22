@@ -100,7 +100,7 @@ value = false
 doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "int"
 unit = "person"
-value = 4007972
+value = 3973736
 
 [param.pledge_waiting_list_goal]
 doc = "The pledge's target"
@@ -112,7 +112,7 @@ value = 3800000
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "int"
 unit = "person"
-value = -207972
+value = -173736
 
 [var.pledge_waiting_list_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -413,10 +413,10 @@ unit = "1"
 phase = "politics"
 expr = "pledge_crime_incidents_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Cut emissions to 485 million tonnes a year
+# ---------------------------------------------------------------- Cut emissions to 470 million tonnes a year
 
 [param.pledge_emissions]
-doc = "Whether the government has pledged: Cut emissions to 485 million tonnes a year"
+doc = "Whether the government has pledged: Cut emissions to 470 million tonnes a year"
 type = "bool"
 unit = "1"
 value = false
@@ -431,13 +431,13 @@ value = 47199500.0
 doc = "The pledge's target"
 type = "real"
 unit = "tonne/month"
-value = 40416666.666666664
+value = 39166666.666666664
 
 [param.pledge_emissions_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "tonne/month"
-value = -6782833.333333336
+value = -8032833.333333336
 
 [var.pledge_emissions_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -447,7 +447,7 @@ phase = "politics"
 expr = "pledge_emissions_stride"
 
 [var.pledge_emissions_taken]
-label = "Cut emissions to 485 million tonnes a year"
+label = "Cut emissions to 470 million tonnes a year"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -455,14 +455,14 @@ phase = "politics"
 expr = "pledge_emissions"
 
 [var.pledge_emissions_target]
-label = "Target: Cut emissions to 485 million tonnes a year"
+label = "Target: Cut emissions to 470 million tonnes a year"
 type = "real"
 unit = "tonne/month"
 phase = "politics"
 expr = "pledge_emissions_goal"
 
 [var.pledge_emissions_progress]
-label = "Progress: Cut emissions to 485 million tonnes a year"
+label = "Progress: Cut emissions to 470 million tonnes a year"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -471,7 +471,7 @@ phase = "politics"
 expr = "(emissions - pledge_emissions_start) / (pledge_emissions_goal - pledge_emissions_start)"
 
 [var.pledge_emissions_on_course]
-label = "On course: Cut emissions to 485 million tonnes a year"
+label = "On course: Cut emissions to 470 million tonnes a year"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"

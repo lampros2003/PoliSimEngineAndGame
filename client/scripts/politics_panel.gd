@@ -1111,7 +1111,10 @@ func _show_issues(cells_of: Callable) -> void:
 		else:
 			tone = "nothing"
 		var measure := str(measures.get(labels[i], settings.get("issue_measure", "")))
-		var tile := _tile(labels[i], labels[i], words, "", "nothing", "", "issue", tone)
+		# Stage S52: an issue whose name alone does not say what its figure measures is shown by a longer
+		# one ([play.politics] `issue_titles`): "Emissions over the net zero path", not "Emissions +1.7%".
+		var titles: Dictionary = settings.get("issue_titles", {}) if settings.get("issue_titles", {}) is Dictionary else {}
+		var tile := _tile(labels[i], str(titles.get(labels[i], labels[i])), words, "", "nothing", "", "issue", tone)
 		if measure != "":
 			tile.accessibility_description = measure
 		run.add_child(tile)

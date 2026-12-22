@@ -524,6 +524,12 @@ def write_2017() -> str:
         if old not in own:
             raise SystemExit(f"scandals: {old!r} is not in the text")
         own = own.replace(old, new)
+    # Stage S52: the answer that stands by a minister gives its risk as a figure: 12% a month for six
+    # months (scandal_grows_odds) is 54%.
+    old, new = "more may come out in the next six months", "there is a 54% chance that more comes out in the next six months"
+    if own.count(old) != len(KINDS) or "value = 0.12\n" not in head:
+        raise SystemExit("scandals: the words or the odds of standing by a minister are not where write_2017 looks")
+    own = own.replace(old, new)
     out = head + "\n# ---------------------------------------------------------------- your own party's scandals\n"
     out += "# Four kinds, one drawn at random. Each answer costs something: capital and a small fall,\n"
     out += "# a risk of a larger fall later, or a longer fall now.\n" + own

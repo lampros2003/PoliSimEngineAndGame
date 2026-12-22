@@ -59,7 +59,7 @@ PLEDGES = [
 # reaches by May 2022 and within what one determined plan reaches (docs/S43-PLAN.md, "S43.8, as
 # built"). The same eight statistics, so the board and the cards need nothing new.
 PLEDGES_2017 = [
-    ("waiting_list", "int", "person", 4007972, 3800000,
+    ("waiting_list", "int", "person", 3973736, 3800000,
      "Cut the NHS waiting list below 3.8 million"),
     # Stage S49.9: from the rebuilt records' starts (19.0% and 23.0%; they were 20.0% and 22.1%),
     # the same cuts in points. Stage S49.10: the records rebuilt again start at 16.1% and 18.3%,
@@ -73,8 +73,8 @@ PLEDGES_2017 = [
     # Stage S43.10: from the year to March 2017's 11.0 million (it was 2018's 10.6 million), the same cut.
     ("crime_incidents", "real", "incident/year", 11030000.0, 10700000.0,
      "Cut crime to 10.7 million incidents a year"),
-    ("emissions", "real", "tonne/month", 47199500.0, 40416666.666666664,
-     "Cut emissions to 485 million tonnes a year"),
+    ("emissions", "real", "tonne/month", 47199500.0, 39166666.666666664,
+     "Cut emissions to 470 million tonnes a year"),
     ("net_migration_annual", "real", "person/year", 202444.0, 100000.0,
      "Bring net migration below 100,000"),
     # Stage S43.10: £15bn, not £40bn. With a deal the deficit falls to about £22bn by 2022 of itself

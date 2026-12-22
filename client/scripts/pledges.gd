@@ -216,6 +216,7 @@ class Choice extends VBoxContainer:
 	var rows: Array[Button] = []
 	var _heading: Array[Label] = []
 	var widths := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var _cells := {}  # column -> its labels, the head's first
 
 	func setup(pledges: Array, choose: int, width: float) -> void:
 		name = "pledge_choice"
@@ -257,6 +258,7 @@ class Choice extends VBoxContainer:
 			label.custom_minimum_size = Vector2(widths[i], 0)
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 			head.add_child(label)
+			_cells[i] = [label]
 		var head_margin := MarginContainer.new()
 		head_margin.add_theme_constant_override("margin_left", 8)
 		head_margin.add_theme_constant_override("margin_bottom", 4)
@@ -264,7 +266,25 @@ class Choice extends VBoxContainer:
 		add_child(head_margin)
 		for p in pledges:
 			add_child(_row(p))
+		_line_up()
 		_update()
+
+	## Stage S52: each column of figures as wide as its widest, so a long one ("11,030,000 crimes a year")
+	## no longer pushes the rest of its row out from under the heads.
+	func _line_up() -> void:
+		var more := 0.0
+		for i in _cells:
+			if i == 0:
+				continue
+			var widest: float = widths[i]
+			for label: Label in _cells[i]:
+				label.custom_minimum_size.x = 0.0
+				widest = maxf(widest, ceilf(label.get_combined_minimum_size().x) + Palette.em(8))
+			more += widest - widths[i]
+			for label: Label in _cells[i]:
+				label.custom_minimum_size.x = widest
+		for label: Label in _cells[0]:
+			label.custom_minimum_size.x = maxf(widths[0] - more, Palette.em(112))
 
 	func _row(p: Dictionary) -> Button:
 		var button := Button.new()
@@ -321,6 +341,7 @@ class Choice extends VBoxContainer:
 			if i == 6:
 				Palette.verdict(label, "bad")
 			line.add_child(label)
+			_cells[i].append(label)
 		button.toggled.connect(func(_on: bool) -> void: _update())
 		button.accessibility_name = "%s: now %s, target %s" % [str(p["label"]), str(p["now"]), str(p["target"])]
 		rows.append(button)
@@ -333,6 +354,7 @@ class Choice extends VBoxContainer:
 			var row := str(offered[i]["row"])
 			if figures.has(row):
 				_heading[i].text = str(figures[row])
+		_line_up()
 
 	## The rows ticked, by their statistic.
 	func chosen() -> PackedStringArray:

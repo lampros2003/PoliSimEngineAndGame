@@ -159,10 +159,34 @@ unit = "1"
 value = 1.0
 
 [param.bank_rate_smooth_months]
-doc = "Months over which Bank Rate closes the gap to its rule, exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement)"
+doc = "Months over which Bank Rate closes the gap to its rule, exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement; it raised Bank Rate in November 2017 and August 2018)"
 type = "real"
 unit = "1"
-value = 6.0
+value = 3.5
+
+[param.bank_rate_cut_2016]
+doc = "The cut of August 2016, from 0.5% to 0.25%, which the Bank took back in November 2017 (Bank of England, Bank Rate history)"
+type = "real"
+unit = "1"
+value = 0.0025
+
+[param.bank_rate_cut_months]
+doc = "Months until the Bank wants the cut of 2016 back: one. Bank Rate follows over four months, and stood at 0.5% in November 2017"
+type = "real"
+unit = "1"
+value = 1.0
+
+[param.bank_natural_revision]
+doc = "How far the Bank's own estimate of the natural rate of unemployment stood above the later one until February 2018: 4.5% against 4.25% (Bank of England, Inflation Report, May 2018)"
+type = "real"
+unit = "1"
+value = 0.0025
+
+[param.bank_natural_revised]
+doc = "Months from the start of the game to February 2018"
+type = "int"
+unit = "1"
+value = 9
 
 [param.bank_rate_floor]
 doc = "The lowest Bank Rate: 0.1%, as from March 2020 to December 2021"
@@ -182,7 +206,7 @@ type = "real"
 unit = "1"
 phase = "accounts"
 initial = -1.0
-next = "select(bank_rate_neutral < -0.5, bank_rate_2024 - bank_rate_inflation_weight * (consumer_inflation_annual - inflation_goal) - bank_rate_slack_weight * (natural_unemployment_now - unemployment_rate), bank_rate_neutral)"
+next = "select(bank_rate_neutral < -0.5, bank_rate_2024 - bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal) - bank_rate_slack_weight * (natural_unemployment_now - unemployment_rate), bank_rate_neutral)"
 
 [var.bank_rate_rule]
 label = "Bank Rate the rule asks for"
@@ -190,11 +214,11 @@ doc = "The neutral rate, plus 1.5 points for each point consumer inflation runs 
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "select(bank_rate_neutral < -0.5, bank_rate, clamp(bank_rate_neutral + bank_rate_inflation_weight * (consumer_inflation_annual - inflation_goal) + bank_rate_slack_weight * (natural_unemployment_now - unemployment_rate), bank_rate_floor, bank_rate_ceiling))"
+expr = "select(bank_rate_neutral < -0.5, bank_rate, clamp(bank_rate_neutral + bank_rate_cut_2016 * min(months_elapsed / bank_rate_cut_months, 1.0) - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal) + bank_rate_slack_weight * (natural_unemployment_now - unemployment_rate), bank_rate_floor, bank_rate_ceiling))"
 
 [state.bank_rate]
 label = "Bank Rate"
-doc = "The Bank of England's main interest rate. It started at 0.25% in 2017 and moves a sixth of the way to its target each month"
+doc = "The Bank of England's main interest rate. It started at 0.25% in 2017 and moves a quarter of the way to its target each month"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -333,7 +357,7 @@ doc = "Half Bank Rate (bank loans) and half the gilt yield (bonds), less consume
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "0.5 * bank_rate + 0.5 * gilt_yield_now - consumer_inflation_annual"
+expr = "0.5 * bank_rate + 0.5 * gilt_yield_now - (consumer_inflation_annual - pound_inflation)"
 
 [state.borrowing_cost_at_start]
 doc = "The real cost of borrowing in the base month; -1 until it is known"

@@ -195,7 +195,7 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 | Child poverty | 22.1% | 20% |
 | Homes built a year | 217,350 | 250,000 |
 | Crime a year | 11.0 million | 10.7 million |
-| Emissions a year | 566 Mt | 485 Mt |
+| Emissions a year | 566 Mt | 470 Mt |
 | Net migration a year | 202,000 | 100,000 |
 | Budget deficit a year | £56bn | £15bn |
 
@@ -256,19 +256,19 @@ yet been checked against the publisher.
 
 ## Known weaknesses
 
-- The pound moves consumer prices and exports only. There is no exchange rate in the trade block.
+- The pound moves consumer prices, exports and imports only. There is no exchange rate in the trade block.
 - Stage S43.6: Bank Rate follows its rule from 0.25%. With the pound's fall of 2016 still in
   prices (`sterling_wedge`, CPI reached 3.1% in November 2017) and in exports
-  (`sterling_export_lift`), it reaches 0.39% in November 2017 and 0.79% in August 2018 (in fact
-  0.5% and 0.75%). Before, it fell to its 0.1% floor within 20 months.
-- Unemployment is 4.5% in 2018 and 4.3% in 2019 in the run with history's policy. In fact it
+  (`sterling_export_lift`), it reaches 0.43% in November 2017 and 0.61% in August 2018 (in fact
+  0.5% and 0.75%), and 0.78% in May 2019 (0.75%). The rule is smooth; the Bank moved in steps.
+- Unemployment is 4.3% in May 2018 and 4.1% in May 2019 with nothing done. In fact it
   fell to 4.1% and 3.8%. The natural rate is the OBR's estimate of November 2017, 4.5%. It was
   cut later; using that would be hindsight.
 - The households' income tax is 98% of receipts, employer National Insurance 103% and Class 4 100%
   (stages S49.10 and S49.11). A fixed rate on other income makes up the rest of income tax.
 - Stage S49.11: cuts in income tax and National Insurance move output by 0.4 for each £1 in their
   second to fourth years. The OBR's figure starts at 0.3 and falls.
-- Strict rent controls give the same rents as none: rents already rise less than prices.
+- Rent controls lower the rise in rents by 1 point a year (capped) or 3 (strict). Both are judgements.
 - The public sector pay cap of 1% in 2017 is not the start. The plans uprate pay at 2%, about
   what was awarded over 2017 to 2019.
 - There is one means test, Universal Credit at 2017-18 rates. In 2017 most claimants were still

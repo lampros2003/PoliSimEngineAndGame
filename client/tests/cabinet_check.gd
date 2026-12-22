@@ -301,7 +301,7 @@ func _initialize() -> void:
 	main.open_overlay("cabinet")
 	await _settle()
 	var empty: Control = panel.find_child("post_" + str(post["key"]), true, false)
-	if _text(empty, "name") != "No minister" or (empty.find_child("change", true, false) as Button).text != "Appoint":
+	if _text(empty, "name") != "No " + str(post["label"]) or (empty.find_child("change", true, false) as Button).text != "Appoint":
 		return _fail("the empty post reads %s" % _text(empty, "name"))
 	# Stage S37: an empty post waits for the player on the strip, with the questions before every
 	# situation, never folded under "N more" however crowded the strip; it opens its back benches.
