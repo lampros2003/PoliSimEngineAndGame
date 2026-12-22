@@ -222,7 +222,7 @@ impl Names {
             stack: f64::max(6.0, text_px * 0.5) + 0.5,
             soft: 16.0 * unit,
         };
-        for n in given.chunks_exact(NODE_IN) {
+        for n in given.chunks(NODE_IN).filter(|n| n.len() == NODE_IN) {
             let forms = (n[5] as usize).min(2);
             let halves: Vec<(f64, f64)> = [(n[6], n[7]), (n[8], n[9])][..forms].to_vec();
             let (level, form) = (n[13] as usize, n[14] as usize);
@@ -284,7 +284,8 @@ impl Names {
             }
             self.nodes[i].near = near;
             self.nodes[i].letters = letters
-                .chunks_exact(4)
+                .chunks(4)
+                .filter(|r| r.len() == 4)
                 .map(|r| Bounds { x: r[0] + r[2] / 2.0, y: r[1] + r[3] / 2.0, a: r[2] / 2.0, b: r[3] / 2.0 })
                 .filter(|r| (r.x - x).abs() < r.a + spans[i] && (r.y - y).abs() < r.b + spans[i])
                 .collect();
@@ -772,7 +773,7 @@ mod tests {
     fn names_of_near_nodes_do_not_overlap() {
         let nodes: Vec<f64> = (0..5).flat_map(|i| node(150.0 + 45.0 * f64::from(i), 100.0, 2.0)).collect();
         let out = placed(&BOARD, &[], &nodes);
-        let names: Vec<&[f64]> = out[1..].chunks_exact(NODE_OUT).collect();
+        let names: Vec<&[f64]> = out[1..].chunks(NODE_OUT).filter(|n| n.len() == NODE_OUT).collect();
         for (i, p) in names.iter().enumerate() {
             assert!(p[6] < HARD, "name {i} has a clear place: {p:?}");
             for q in &names[i + 1..] {
