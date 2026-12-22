@@ -733,13 +733,9 @@ for the lead.
 - Working-age uprating needs the legacy benefits and tax credits in the records; roads need a
   source for what spending does to congestion.
 
-### State of S49.9 on 21 December 2026 (the lead)
+### State of S49.9 (the lead)
 
-S49.9 is on the session branch and not on main. Its model work passes (474 Python tests, the
-balance test as written). It is held back because the 2017 board fails `board_check` and
-`board_many_check` at 65 entries. The layout fix (stage S50.1) was started and stopped when the
-subagents' weekly usage ran out; it can resume on 23 December. The full suite has not been run
-by the lead on this tree.
+S49.9 went to main on 22 December 2026 with S49.10, S49.11 and the board fix (stage S50.1).
 
 ## S49.10, as built
 
@@ -1032,3 +1028,13 @@ Three expectations changed:
 - Income tax and NI fade a little more slowly than the OBR's.
 - Business rates change receipts and profits; no published figure was found for jobs or shops closed.
 - Employer NI is 3.0% above receipts.
+
+## Verified by the lead, 22 December 2026 (S49.9, S49.10, S49.11 with S50.1)
+
+Run on the merged tree with nothing else on the machine:
+
+- `cargo fmt`, `cargo clippy` and the Rust tests pass.
+- 493 Python tests pass. One is skipped; it needs downloads.
+- All 15 recorded runs match.
+- All 62 client checks pass. The 2017 board has 75 entries.
+- The three test plans changed in S49.10 pick a different answer. No pass bar moved.

@@ -45,6 +45,9 @@ Nothing open here.
 
 | Date | Decision | Chosen |
 |---|---|---|
+| 2026-12-22 | Should One Nation have a route to a Brexit deal? | Yes, taken by the lead while the owner was away: a wing with no route is a dead end. Built in S51. Open on the decision page for the owner to overrule |
+| 2026-12-22 | Should a careful government still be able to lose? | Left as it is: careful play keeps office in at least 12 of 16 seeds. Taken by the lead; open for the owner to overrule |
+| 2026-12-22 | Statistics' names on a crowded board | A name gives way at rest and shows on hover. No name is hidden on today's board. Built in S50.1 (`docs/DESIGN.md` rule 31) |
 | 2026-12-19 | What crossing a taboo's line costs | Twice the capital of the bill, and a blow to approval that fades over 24 months. A bill inside the line, or back toward it, costs nothing extra (`docs/S49-PLAN.md`, "S49.2, S49.6 and S49.7, as built") |
 | 2026-12-19 | The taboos' lines | The NHS: a real cut to health spending. Pensions: means-testing the Winter Fuel Payment. Fuel duty: any rise. Green belt: planning rules at a national release. Care: no line until paying for care is built |
 | 2026-12-19 | Identity cards, the drinking age, help with energy bills | Kept, with checked sizes: identity cards £0.5bn a year; the drinking age 0.25% of crime a year of age and no effect on alcohol deaths; energy help kept up with prices |

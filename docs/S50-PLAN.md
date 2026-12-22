@@ -191,3 +191,9 @@ First layout of the 2017 board, on a four-core machine with nothing else running
 | 1440x900 | 5.1 s | 1.2 to 1.4 s |
 
 Left: a board of 80 policies or more can still take 1 to 4 s to lay out the first time.
+
+## Verified by the lead, 22 December 2026 (S50.1)
+
+- All 62 client checks pass on the real 75-entry board, with `board_check` as it was.
+- `events_check` takes 157 s. It took over 300 s on the first version of the fix.
+- The web build with `crates/godot/src/names.rs` is checked by CI.
