@@ -11,6 +11,7 @@
 //! Units: values read back are as the engine stores them (money in minor units, such as
 //! pence). Lever settings are written as a person types them (money in major units).
 
+mod names;
 mod play;
 
 use std::collections::BTreeMap;

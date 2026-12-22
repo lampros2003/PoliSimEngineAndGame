@@ -158,24 +158,36 @@ policies, the 2025 board to 140.
 - **An open area's card.** On a full board the card may put its longer names on two lines, to
   stay clear of the statistics it lights.
 
-Statistics' names hidden at rest on the 2017 board, of 48:
+- **The names are placed in the library.** Working out where the names go moved from the client's
+  script to `crates/godot/src/names.rs`, which has its own tests. A name can now make room for
+  another by moving a second one, so Months to exit day keeps its name when it is flagged.
+- **Room kept for a flag.** A layout is chosen only if each statistic with a figure would still
+  have its name with a flag on it, where one can be found.
+- **The arrows reach everything.** Where a node is the nearest from nowhere, the arrow that comes
+  closest to it goes to it.
+
+Statistics' names hidden at rest on the 2017 board, of 49:
 
 | Policies | 1366x768 | 1440x900 | 1920x1080 |
 | --- | --- | --- | --- |
-| 53 (in force today) | 0 | 0 | 0 |
+| 59 (in force today) | 0 | 0 | 0 |
 | 60 | 1 | 0 | 0 |
-| 67 | 1 | 0 | 0 |
-| 75 | 0 | 3 | 0 |
-| 80 | 0 | 4 | 0 |
-| 100 | 2 | 6 | 0 |
-| 140 | 11 | 8 | 0 |
+| 67 | 0 | 0 | 0 |
+| 75 | 0 | 0 | 0 |
+| 80 | 0 | 1 | 0 |
+| 100 | 0 | 0 | 0 |
+| 140 | 4 | 0 | 0 |
 
 Expectation changed: `board_many_check.gd` asked for every statistic's name at rest. It now asks
 that every statistic is found by the pointer and the keys, that no two names shown overlap, that
 a name that gave way can still be shown, and that no more than a third give way. It also runs at
 1440x900. `board_check.gd` still asks for every statistic's name on the boards in force.
 
-At 1440x900 with 80 policies or more, every name used to fit only because some discs overlapped.
+First layout of the 2017 board, on a four-core machine with nothing else running:
 
-Left: a full 2017 board is slow to lay out the first time. At 1366x768 it takes about 5 s today
-and about 15 s with 67 policies; the version before took 11 s and 14 s on the same machine.
+| Size | Before | Now |
+| --- | --- | --- |
+| 1366x768 | 3.1 s | 0.3 to 0.4 s |
+| 1440x900 | 5.1 s | 1.2 to 1.4 s |
+
+Left: a board of 80 policies or more can still take 1 to 4 s to lay out the first time.
