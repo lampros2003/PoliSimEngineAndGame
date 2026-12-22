@@ -39,6 +39,7 @@ const Focus := preload("res://scripts/focus.gd")
 const Bar := preload("res://scripts/bar.gd")  # stage S25: a change's verdict, by the bar's rule
 const AnswerFigures := preload("res://scripts/answer_figures.gd")  # stage S28
 const WhipCount := preload("res://scripts/whip_count.gd")  # stage S43.4
+const DealView := preload("res://scripts/deal_view.gd")  # stage S51
 const Settings := preload("res://scripts/settings.gd")  # stage S29: every setting read one way
 const Pledges := preload("res://scripts/pledges.gd")  # stage S33
 const Cabinet := preload("res://scripts/cabinet.gd")  # stage S35
@@ -2432,6 +2433,16 @@ func _situation_figures(card: IndicatorCard) -> void:
 		if whips != null:
 			card.add_child(whips)
 			card.move_child(whips, grid.get_index() + 1)
+	# Stage S51: and the deal's four parts and two gauges between them.
+	var old_deal := card.find_child("deal_view", false, false)
+	if old_deal != null:
+		card.remove_child(old_deal)
+		old_deal.queue_free()
+	if str(_deal().get("situation", "")) == card.name_shown:
+		var deal := _deal_view(null)
+		if deal != null:
+			card.add_child(deal)
+			card.move_child(deal, grid.get_index() + 1)
 
 
 ## For the checks: the situation's figures as its card shows them, ["Approval it costs −4.8 pts", ...].
@@ -2462,7 +2473,7 @@ func _whips() -> Dictionary:
 
 
 ## Stage S43.4: the whips' count as the model has it now, wing by wing and party by party, in
-## `columns` columns of rows; null while there is no count (before the talks, after the deal).
+## `columns` columns of rows (3: beside the deal, stage S51); null while there is no count (before the talks, after the deal).
 func _whip_count(columns: int) -> Control:
 	var spec := _whips()
 	if spec.is_empty() or game == null or game.latest(str(spec.get("counted", ""))) != true:
@@ -2471,6 +2482,9 @@ func _whip_count(columns: int) -> Control:
 	var ayes: Dictionary = game.cells(str(spec["ayes"]))
 	var noes: Dictionary = game.cells(str(spec["noes"]))
 	var blocs: Dictionary = game.cells(str(spec["bloc"]))
+	# Stage S51: the part of the deal each wing that votes against holds against it, on a card.
+	var part: Dictionary = game.cells(str(_deal()["part"])) if columns == 1 and _deal().has("part") else {}
+	var part_names: PackedStringArray = game.cells(str(_deal()["asked"])).get("labels", PackedStringArray()) if not part.is_empty() else PackedStringArray()
 	if seats.is_empty() or ayes.is_empty() or noes.is_empty() or blocs.is_empty():
 		return null
 	var labels: PackedStringArray = seats.get("labels", PackedStringArray())
@@ -2478,13 +2492,54 @@ func _whip_count(columns: int) -> Control:
 	for i in (seats["values"] as PackedFloat64Array).size():
 		var bloc := int(blocs["values"][i])
 		rows.append({"label": labels[i] if i < labels.size() else str(i), "seats": seats["values"][i], "ayes": ayes["values"][i],
-			"noes": noes["values"][i], "colour": PoliticsPanel.BLOC_COLOURS[bloc % PoliticsPanel.BLOC_COLOURS.size()]})
+			"noes": noes["values"][i], "part": part_names[int(part["values"][i]) - 1] if not part.is_empty() and int(part["values"][i]) > 0 else "",
+			"colour": PoliticsPanel.BLOC_COLOURS[bloc % PoliticsPanel.BLOC_COLOURS.size()]})
 	var count := WhipCount.new()
 	count.show_count(rows, columns)
 	whip_count_shown = count
 	return count
 
 
+## Stage S51: the scenario's Brexit deal in its four parts ([play.events] `deal`), or {}.
+func _deal() -> Dictionary:
+	return play.get("events", {}).get("deal", {})
+
+
+## Stage S51: the deal as the model has it now: its four parts, how far the EU accepts it and GDP in
+## the end; null while the whips count no deal. On a question's sheet, with the whips' `count` in it.
+func _deal_view(count: Control) -> Control:
+	var spec := _deal()
+	if spec.is_empty() or game == null or game.latest(str(_whips().get("counted", ""))) != true:
+		return null
+	var rows := {}
+	for key in ["asked", "text", "most", "against"]:
+		rows[key] = game.cells(str(spec[key]))
+		if (rows[key] as Dictionary).is_empty():
+			return null
+	var labels: PackedStringArray = rows["asked"].get("labels", PackedStringArray())
+	var parts := []
+	for i in labels.size():
+		var asked := float(rows["asked"]["values"][i])
+		var words := ""
+		var levels: Array = spec["levels"][i]
+		if levels.is_empty():  # the money: an amount
+			words = Format.billions(float(game.latest(str(spec["bill"]))))
+		else:
+			words = str(levels[clampi(roundi(asked), 0, levels.size() - 1)])
+		parts.append({"label": labels[i], "words": words, "asked": asked, "text": rows["text"]["values"][i], "most": rows["most"]["values"][i],
+			"against": rows["against"]["values"][i]})
+	var irish: Dictionary = spec.get("irish", {})
+	if not irish.is_empty() and game.latest(str(irish["row"])) == true:
+		parts[int(irish["part"])]["note"] = str(irish["words"])
+	var view := DealView.new()
+	view.show_deal(parts, {"accept": game.latest(str(spec["accept"])), "signs": spec["signs"], "gdp": game.latest(str(spec["gdp"])),
+		"no_deal": spec["no_deal"], "ticks": spec.get("ticks", [])}, count)
+	deal_view_shown = view
+	return view
+
+
+## For the checks: the deal's view last built (on a sheet or a card).
+var deal_view_shown: Control
 ## For the checks: the whips' count last built (on a sheet or a card).
 var whip_count_shown: Control
 
@@ -4714,10 +4769,15 @@ func ask_dilemma() -> void:
 	# it stands, beside the answer's own words; the buttons work before the figures come.
 	answer_figures = null
 	if game.has_method("request_answers"):
-		if str(d.get("doc", "")) != "":
+		# Stage S51: the deal in its four parts, its two gauges and the whips' count stand first on the
+		# sheet of the final text and of the vote, in place of the question's words: they show it all.
+		var deal: Control = _deal_view(_whip_count(3)) if _deal().get("questions", []).has(name) else null
+		if deal != null:
+			sheet.body.add_child(deal)
+		elif str(d.get("doc", "")) != "":
 			sheet.add_text(str(d["doc"]) + ".")
 		# Stage S43.4: a vote on the Brexit deal: the whips' count, wing by wing, before the answers.
-		if _whips().get("questions", []).has(name):
+		if deal == null and _whips().get("questions", []).has(name):
 			var whips := _whip_count(2)
 			if whips != null:
 				sheet.body.add_child(whips)
@@ -4749,17 +4809,25 @@ func ask_dilemma() -> void:
 		var tag := _answers_tag(name)
 		if _answers_kept.get("tag", "") == tag:
 			_show_answer_figures(_answers_kept)
-		elif str(catalogue.get("capital", "")) != "" and _answers_first.get("tag", "") != FIRST_MONTH + tag:
-			# Stage S30: the first month alone first, for what each answer costs in capital at once;
-			# the year's look follows it (the bridge keeps only the newest look at answers).
-			_year_asked = ""  # stage S43.10: the newest request is the one that counts
-			game.request_answers(name, 1, FIRST_MONTH + tag)
-		elif _year_asked != tag:
-			_year_asked = tag
-			game.request_answers(name, _answer_months(), tag)
+		else:
+			_ask_answers(name, tag)
 	sheet.open()
 	Sound.play("question")
 	_update_input()
+
+
+## Stage S51: asks the engine for the looks at a question's answers that are not here yet.
+func _ask_answers(name: String, tag: String) -> void:
+	if str(catalogue.get("capital", "")) != "" and _answers_first.get("tag", "") != FIRST_MONTH + tag:
+		# Stage S30: the first month alone first, for what each answer costs in capital at once;
+		# the year's look follows it (the bridge keeps only the newest look at answers).
+		_year_asked = ""  # stage S43.10: the newest request is the one that counts
+		_look_asked = FIRST_MONTH + tag
+		game.request_answers(name, 1, _look_asked)
+	elif _year_asked != tag:
+		_year_asked = tag
+		_look_asked = tag
+		game.request_answers(name, _answer_months(), tag)
 
 
 ## Stage S37: how far a question's look ahead runs: a year, or to the election if it comes first.
@@ -4810,6 +4878,9 @@ func _event_kinds(name: String) -> Array:
 	kinds = kinds.filter(func(kind): return kind in ["majority", "chance"] or _event_kind_moves(name, kind))
 	var room := get_viewport_rect().size.x - 2.0 * 24.0 - 64.0 - WORDS_LEAST
 	var most := floori(room / _column_width()) - FIXED_COLUMNS
+	# Stage S51: the deal's sheet has GDP in the end on its gauge, so prices leave the answers' words room.
+	if _deal().get("questions", []).has(name):
+		kinds.erase("prices")
 	while kinds.size() > most and kinds.size() > 0 and ECONOMY_KINDS.has(kinds[-1]):
 		kinds.pop_back()
 	return kinds
@@ -4851,6 +4922,8 @@ const FIRST_MONTH := "first:"
 ## Stage S43.10: the tag of the year's look when it is the last look asked for ("" when a first
 ## month's look was asked since): it is asked once a tag, and a second reply is let go.
 var _year_asked := ""
+## Stage S51: the tag of the newest look asked for, of either kind.
+var _look_asked := ""
 
 
 ## Stage S30: the looks at a question's answers kept for the sheet put again are dropped when a
@@ -4860,6 +4933,7 @@ func _forget_answer_looks() -> void:
 	_answers_kept = {}
 	_answers_first = {}
 	_year_asked = ""
+	_look_asked = ""
 	_answer_part = {}  # stage S38 pass 2
 	_answer_part_before = {}
 
@@ -4911,6 +4985,13 @@ func _show_answer_figures(event: Dictionary) -> void:
 	if answer_figures == null or not is_instance_valid(answer_figures):
 		return
 	var tag := _answers_tag(_dilemma_asked)
+	# Stage S51: the newest look came, but a parameter or a change waiting moved on while it ran and
+	# the sheet still waits: it measured another game, so it is asked for again. (The sheet waited for good.)
+	var came := str(event.get("tag", ""))
+	if came != tag and came != FIRST_MONTH + tag:
+		if came == _look_asked and answer_figures.measuring and unanswered_dilemmas().any(func(d: Dictionary) -> bool: return str(d["name"]) == _dilemma_asked):
+			_ask_answers(_dilemma_asked, tag)
+		return
 	# Stage S30: the first month's look came: kept, and the year's asked for.
 	# Stage S43.10: once only. A sheet put again before its first reply asked twice, and the second
 	# reply asked for the year again after the sheet was filled: it was measured twice, and its
@@ -4919,8 +5000,7 @@ func _show_answer_figures(event: Dictionary) -> void:
 		if _year_asked == tag or not answer_figures.measuring:
 			return
 		_answers_first = event
-		_year_asked = tag
-		game.request_answers(_dilemma_asked, _answer_months(), tag)
+		_ask_answers(_dilemma_asked, tag)
 		return
 	if str(event.get("tag", "")) != tag or not answer_figures.measuring:
 		return
@@ -6850,10 +6930,11 @@ func _event_answers(name: String, count: int) -> Array:
 		for k in range(1, count + 1):
 			var v: Variant = game.latest("%s_%s_%d" % [name, kind, k])
 			var x := float(v) if v != null else 0.0
-			d.append(x)
+			# Stage S51: how far the EU accepts a text is good or bad by the line it signs at.
+			d.append(x - float(_deal().get("signs", 0.0)) if kind == "accept" else x)
 			texts.append(_event_figure(kind, x))
 		out.append({"label": _event_label(name, kind), "texts": texts, "d": d, "better": EVENT_BETTER.get(kind, "high"),
-			"chance": kind in ["chance", "remain"]})
+			"chance": kind in ["chance", "remain"], "level": kind == "accept"})
 	return out
 
 
@@ -6862,7 +6943,8 @@ const EVENTS := "events_"
 ## Stage S43.6: "gdp" and "prices", what a Brexit answer leads to in the end against staying in.
 ## Stage S43.8: "partner", how far an answer moves the partners' support for the government.
 ## Stage S43.9: "deaths", the deaths above the usual a wave brings as an answer meets it.
-const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "exit", "remain", "barrier",
+## Stage S51: "accept", how far the EU accepts the deal's text an answer leaves, out of 100.
+const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "accept", "exit", "remain", "barrier",
 	"partner", "deaths", "gdp", "prices"]
 ## Which way is better for each kind of figure; "" for neither (Stage S43.3: exit day moving later
 ## and the chance Brexit is stopped are good to some and bad to others).
@@ -6886,6 +6968,8 @@ static func _event_figure(kind: String, v: float) -> String:
 			return Format.percent_change(v, 1)
 		"deaths":  # Stage S43.9: a count, "52,000"
 			return Format.grouped(roundf(v))
+		"accept":  # Stage S51: a score out of 100
+			return Format.grouped(roundf(v))
 		"exit":  # Stage S43.3: how far an answer moves exit day
 			var months := roundi(v)
 			return Format.signed(months, 0) + (" month" if absi(months) == 1 else " months") if months != 0 else "0"
@@ -6900,7 +6984,7 @@ func _event_label(name: String, kind: String) -> String:
 			return "Party"
 		"bills":
 			return "Bills cost"
-		"chance", "election", "rebels", "majority", "exit", "remain", "barrier", "partner", "gdp", "prices", "deaths":
+		"chance", "election", "rebels", "majority", "accept", "exit", "remain", "barrier", "partner", "gdp", "prices", "deaths":
 			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
 	if game.latest(name + "_loyalty2_1") == null:
 		return "Loyalty"

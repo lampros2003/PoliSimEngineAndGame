@@ -115,10 +115,10 @@ func set_stated(items: Array) -> void:
 		var texts := PackedStringArray(item["texts"])
 		for i in texts.size():
 			var none: bool = float(item["d"][i]) == 0.0 if item.get("chance", false) and i < (item["d"] as Array).size() else Format.is_nought(texts[i])
-			if none:
+			if none and not item.get("level", false):  # stage S51: a level of nought is a figure ("EU accepts 0")
 				texts[i] = ""
 		_stated.append({"given": ["stated:" + str(item["label"]), str(item["label"]), {}, "stated", 3, str(item.get("better", "high"))],
-			"d": item["d"], "texts": texts, "stated": true})
+			"d": item["d"], "texts": texts, "stated": true, "level": item.get("level", false)})
 
 
 ## The columns of figures at most: one more where the model states some.
@@ -313,7 +313,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 			var d: Array = item["d"]
 			var given: Array = item["given"]
 			var better := str(given[5]) if given.size() > 5 else ""
-			var tone := "nothing" if (waiting and not item.get("stated", false)) or texts[i] == "" or Format.is_nought(texts[i]) or d.is_empty() \
+			var tone := "nothing" if (waiting and not item.get("stated", false)) or texts[i] == "" or (Format.is_nought(texts[i]) and not item.get("level", false)) or d.is_empty() \
 				else Bar.verdict(better, float(d[i]))
 			Palette.verdict(figure, tone)
 			# Stage S30: a cost the player cannot pay: the figure in weight, its answer's button off (main).

@@ -33,6 +33,8 @@ var chosen := PackedStringArray()
 var world := false
 ## Stage S39 pass 2: the answers whose chance went wrong in play, told in the report.
 var went_wrong := 0
+## Stage S51: the sheets on which the deal's parts, gauges and count were read.
+var deals_seen := 0
 ## The month the save is made in: September 2018, over a year after the election (the Commons can bring the government down) and between rounds of the talks.
 const SAVE_AT := 16
 
@@ -117,6 +119,7 @@ func _initialize() -> void:
 			_answer_all(name)
 			await _settle()
 			main.whip_count_shown = null  # stage S43.4: the sheet builds its own
+			main.deal_view_shown = null
 			main.ask_dilemma()
 			await _settle()
 			if main.dilemma_title() != str(d.get("label", name)):
@@ -142,7 +145,8 @@ func _initialize() -> void:
 				# An answer that leaves the figure alone shows nothing; stage S39 pass 2: an answer
 				# with no chance too.
 				for k in texts.size():
-					if (float(column["d"][k]) == 0.0) if column.get("chance", false) else Format.is_nought(texts[k]):
+					# Stage S51: a level ("EU accepts") of nought is shown.
+					if false if column.get("level", false) else (float(column["d"][k]) == 0.0) if column.get("chance", false) else Format.is_nought(texts[k]):
 						texts[k] = ""
 				if not shown.has(label) or PackedStringArray(shown[label]) != texts:
 					return _fail("%s: the column %s reads %s, the model states %s" % [name, label, shown.get(label), texts])
@@ -158,6 +162,14 @@ func _initialize() -> void:
 						return _fail("%s: answer %d shows %s, the model's odds are %s" % [name, k + 1, shown[label][k], odds])
 			if main.dilemma_dialog.find_child("whatever", true, false) == null or str(main.answer_figures.whatever.get(main.politics.approval_word(), main.answer_figures.whatever.get("Approval", ""))) == "":
 				return _fail("%s: the sheet has no \"Regardless\" row with Approval" % name)
+			# Stage S51: the sheets of the final text and of the vote show the deal and the whips' count.
+			if main._deal().get("questions", []).has(name):
+				var deal_fault := _deal_faults(main.dilemma_dialog, name)
+				if deal_fault == "":
+					deal_fault = _whip_faults(main.dilemma_dialog, name)
+				if deal_fault != "":
+					return _fail(deal_fault)
+				deals_seen += 1
 			if answer == 1:
 				dominated.append_array(_dominated(name, options, judged, shown))
 				await _shot("q-" + name.trim_prefix("events_"))
@@ -211,7 +223,7 @@ func _initialize() -> void:
 						return _fail("%s, answer %d: the odds offered were %s, the report shows %s" % [name, answer, want, under])
 			# Stage S43.3: the vote on the deal, with the majority the sheet counted; exit day where it moved.
 			var counted := str(promised.get("Majority for the deal", ""))
-			if name == "events_deal_vote" and answer <= 3:
+			if name == "events_deal_vote" and answer != 4:  # stage S51: 4 is the delay
 				var words: Array = main.play.get("events", {}).get("vote", [])
 				var said := ""
 				for w in words:
@@ -260,6 +272,8 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(main.save_path)
 	if not dominated.is_empty():
 		return _fail("an answer no better than another anywhere: " + "; ".join(dominated))
+	if deals_seen == 0 and (chosen.is_empty() or chosen.has("deal_vote")):
+		return _fail("no sheet showed the deal")
 	if look:
 		print("brexit_check --look: %d sheets" % questions.size())
 		quit(0)
@@ -340,6 +354,7 @@ func _clock_faults() -> String:
 		main._dialog.close()
 		await _settle()
 	main.whip_count_shown = null  # stage S43.4: the card builds its own
+	main.deal_view_shown = null
 	main.open_situation("events_exit_clock")
 	await _settle()
 	var want := PackedStringArray([
@@ -356,6 +371,9 @@ func _clock_faults() -> String:
 		return whip_fault
 	if main.whip_count_shown.ayes - main.whip_count_shown.noes != roundi(float(main.game.latest("events_majority_now"))):
 		return "the exit clock's whips' count gives %d, its majority is %s" % [main.whip_count_shown.ayes - main.whip_count_shown.noes, main.game.latest("events_majority_now")]
+	var deal_fault := _deal_faults(main.deal_view_shown.get_parent() if main.deal_view_shown != null else null, "the exit clock")  # stage S51
+	if deal_fault != "":
+		return deal_fault
 	await _shot("clock")
 	main.close_popup()
 	await _settle()
@@ -393,6 +411,44 @@ func _whip_faults(holder: Node, tag: String) -> String:
 	var totals := count.find_child("whip_totals", true, false) as Label
 	if totals == null or totals.text != "For %d · Against %d" % [count.ayes, count.noes]:
 		return "%s: the whips' totals read %s" % [tag, totals.text if totals != null else "nothing"]
+	return ""
+
+
+## Stage S51: the deal inside `holder`: a row on screen for each of its four parts with the model's
+## place, the EU's and the votes lost, and the two gauges with the model's figures, all of it within
+## the holder's width ("" when so; `_fits` holds a sheet to the window without a scroll).
+func _deal_faults(holder: Node, tag: String) -> String:
+	var view: Control = main.deal_view_shown
+	if holder == null or view == null or not is_instance_valid(view) or not holder.is_ancestor_of(view):
+		return "%s: the deal is not shown" % tag
+	if not view.is_visible_in_tree():
+		return "%s: the deal is hidden" % tag
+	var spec: Dictionary = main._deal()
+	var asked: Dictionary = main.game.cells(str(spec["asked"]))
+	var text: Dictionary = main.game.cells(str(spec["text"]))
+	var against: Dictionary = main.game.cells(str(spec["against"]))
+	var want := []
+	for i in (asked["values"] as PackedFloat64Array).size():
+		want.append([str(asked["labels"][i]), "%.3f" % asked["values"][i], "%.3f" % text["values"][i], roundi(against["values"][i])])
+	var shown := []
+	for row in view.shown:
+		if str(row[1]) == "":
+			return "%s: the deal's %s says nothing" % [tag, row[0]]
+		shown.append([str(row[0]), "%.3f" % row[2], "%.3f" % row[3], int(row[4])])
+	if want.size() != 4 or str(shown) != str(want):
+		return "%s: the deal shows %s, the model has %s" % [tag, shown, want]
+	var accept := "%d of 100" % roundi(float(main.game.latest(str(spec["accept"]))))
+	var gdp := Format.percent_change(float(main.game.latest(str(spec["gdp"]))), 1)
+	if view.accept_shown != accept or view.gdp_shown != gdp:
+		return "%s: the gauges read %s and %s, the model %s and %s" % [tag, view.accept_shown, view.gdp_shown, accept, gdp]
+	var room := (holder as Control).get_global_rect().grow(0.5)
+	for node in ["deal_parts", "eu_gauge", "gdp_gauge"]:
+		var piece := view.find_child(node, true, false) as Control
+		if piece == null or not piece.is_visible_in_tree() or piece.size.y < 12.0:
+			return "%s: the deal has no %s" % [tag, node]
+		var at := piece.get_global_rect()
+		if at.position.x < room.position.x or at.end.x > room.end.x:
+			return "%s: the deal's %s runs out of its card: %s in %s" % [tag, node, at, room]
 	return ""
 
 

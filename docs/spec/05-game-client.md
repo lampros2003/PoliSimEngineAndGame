@@ -1325,6 +1325,20 @@ adds to the client:
   party with seats: its party's colour, its name, a bar as long as its seats (the part for the
   deal in the good fill, the part against in the bad fill) and "80–0". The rows sum to the
   totals (`client/scripts/whip_count.gd`).
+- **The deal in four parts** (stage S51, `[play.events] deal`, `client/scripts/deal_view.gd`): rows
+  over the model's `events_part`: `asked` (the text's place, 0 close to the EU to 4 apart), `text`
+  (as the EU would sign it), `most` (how far apart it accepts in full), `against` (votes lost);
+  `levels` (words for each part's places; none for the money, whose `bill` is in £bn), `irish` (the
+  guarantee's row, the part it stands by and its words), `accept` and `signs`, `gdp`, `no_deal` and
+  `ticks`. A row for each part has its name, its words, a line and its votes lost: the line's thick
+  stretch is what the EU accepts, a dot the text's place, a ring a place past it with an upright
+  where the EU would sign. Two gauges stand under the rows: "EU accepts 82 of 100" with an upright
+  at 50, and "GDP in the end" from nought to no deal. The sheets of `questions` (the final text and
+  the vote) show it with the whips' count beside it, in place of the question's words; the
+  `situation`'s card shows it between its figures and the count, and the card's count names the part
+  each wing holds against the deal (`part`). A stated kind `accept` ("EU accepts", 0 to 100, more is
+  better) says where each answer of the talks leaves the EU. The deal's sheets leave out "Prices in
+  the end", so the answers' words keep their room.
 - **A second referendum's result** (stage S43.4, `[play.events] referendum`: `held`, a boolean of
   the month, and `remain`, Remain's share): the month's report gives a line "Second referendum:
   Leave 54.1%", the winner and its share.
@@ -1346,7 +1360,8 @@ and a sheet whose body scrolls fails the check. A question's plate is left out w
 would scroll with it (`sheet.gd` `_place`); the cabinet sheet shows each minister's wing under
 their side where `[play.cabinet] wings` names them (`cabinet_wing_of`). Stage S43.8: the clock's
 card shows the partners' support; on Labour's side the check puts its supply terms, the building
-safety bill and the questions of the state (the NHS winter, rail strikes) too.
+safety bill and the questions of the state (the NHS winter, rail strikes) too. Stage S51: the deal's
+four parts, votes lost and gauges as the model has them, on the clock's card and on both sheets.
 
 ## A whole term, played with everything on (stage S40)
 
