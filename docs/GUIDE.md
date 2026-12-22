@@ -45,8 +45,9 @@ starts Valmora, which the start screen does not list.)
 ## Brexit (the 2017 games)
 
 From the first month a card on the strip says **Exit day**: March 2019. Its card shows exit day,
-the months to go and, once the talks begin, the whips' count of a vote on the deal today: each
-wing of the two main parties and each other party, with its votes for and against. The board's
+the months to go and, once the talks begin, the deal in its four parts, how far the EU accepts it,
+GDP in the end, and the whips' count of a vote on the deal today: each wing of the two main parties
+and each other party, with its votes for and against and the part of the deal it holds against it. The board's
 **Brexit** area holds the same months and majority, your **Brexit aim**, and the barriers to
 trade with the EU once you leave.
 
@@ -59,10 +60,21 @@ month. A harder aim pleases Leave voters and loses Remain voters; a softer one t
 ring has both groups under **The referendum**, sized from the 2016 result in each region.
 
 The talks come as dated questions: the order of business (July 2017), money and the Irish border
-(December 2017), a transition (February 2018) and the final text (November 2018). Each answer
-moves the text toward a close deal or toward a clean break. Each wing of your party has its place
-on the line, and so do your partners. A wing backs the deal while the text sits near its place,
-more so when your party stands high and your aim sits near it. The sheet's **Majority for the
+(December 2017), a transition (February 2018) and the final text (November 2018).
+
+The deal has four parts: **trade**, **money**, **borders** and **laws**. Each answer moves one or
+more of them toward the EU or apart from it. On each part's line the thick stretch is what the EU
+accepts. A ring marks a part past it, and a short upright where the EU would sign.
+
+- The single market comes only with free movement, the EU court and the payments.
+- No deal comes without the money, or without an answer on the Irish border: a guarantee for
+  Northern Ireland, or a whole country that stays close in trade and laws.
+- The EU signs at 50 of 100. Once you sign, any part it refuses moves to its terms.
+
+Each wing of your party judges the parts by its own lines, and so do your partners. Brexiteers mind
+the court and free movement most, One Nation and Labour's Moderates mind trade, and the DUP minds the
+Irish border. **Votes lost** says how many votes each part costs. A wing gives the deal more room
+when your party stands high and your aim sits near its own. The sheet's **Majority for the
 deal** column says where each answer leaves the count, and the vote's sheet shows the count wing
 by wing. Between the rounds come other questions of the
 years: unsafe cladding, the wait for Universal Credit, a contractor that collapses, the NHS at 70,
@@ -81,7 +93,9 @@ long in the winter, a winter crisis asks what to do with planned operations. If 
 while the railways are private and strikes are not limited, rail strikes ask whose side you take.
 Each September the party conference asks what your speech says.
 
-The Commons votes on the deal in January 2019, or later if you reopened the talks or delay. Lose
+The Commons votes on the deal in January 2019, or later if you reopened the talks or delay. You can
+write the deal with the opposition: a customs union and EU rules on goods for their votes. It costs
+capital, your standing with the party, most of all its right, and your partners' support. Lose
 it and you choose: put it again, ask the EU for more time, call an election, leave with no deal,
 or hold a second referendum. Each but the election carries a stated chance that the Commons
 votes the government down, which brings an election the month after. If exit day comes with
@@ -100,7 +114,7 @@ back business investment and weakens the pound, which raises prices. The EU paym
 the settlement a deal pays. Free movement ends, and fewer EU workers come. Each Brexit question's
 sheet shows where each answer leaves **GDP in the end** and **Prices in the end**, fifteen years
 on against staying in: about −1% for the single market and customs union, −4% to −5% for a
-free trade deal, −6% with no deal. The Brexit aim's card shows what a change of aim does in a
+free trade deal, −8% with no deal. The Brexit aim's card shows what a change of aim does in a
 year.
 
 ## Pledges

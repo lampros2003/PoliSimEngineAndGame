@@ -59,11 +59,11 @@ func show_count(rows: Array, columns := 2) -> void:
 	head.add_child(majority)
 	add_child(head)
 	if columns >= 2:
-		_by_party(rows, largest)
+		_by_party(rows, largest, columns == 2)
 		return
 	var grid := GridContainer.new()
 	grid.name = "whip_rows"
-	grid.columns = 4 * columns
+	grid.columns = 5 * columns  # stage S51: with the part of the deal that costs its votes
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 4)
 	add_child(grid)
@@ -83,6 +83,10 @@ func show_count(rows: Array, columns := 2) -> void:
 		label.text = str(row["label"])
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(label)
+		var part := Label.new()
+		part.text = str(row.get("part", ""))
+		part.theme_type_variation = "Muted"
+		grid.add_child(part)
 		var bar := SeatBar.new()
 		bar.part = float(row["seats"]) / largest
 		bar.for_share = float(a) / maxf(float(a + n), 1.0)
@@ -100,7 +104,8 @@ func show_count(rows: Array, columns := 2) -> void:
 ## Stage S43.5: the count in party lines: a party in wings ("Conservative: One Nation") on a line of
 ## its own, its name then each wing's name, bar and figures; every other party on the lines after,
 ## its name and figures, as many to a line as there is room for.
-func _by_party(rows: Array, largest: float) -> void:
+## Stage S51: no `bars` where the count stands beside the deal's parts.
+func _by_party(rows: Array, largest: float, bars := true) -> void:
 	var parties := []
 	var at := {}
 	for row in rows:
@@ -114,19 +119,19 @@ func _by_party(rows: Array, largest: float) -> void:
 		(parties[at[party]]["rows"] as Array).append(row)
 	var others := HFlowContainer.new()
 	others.name = "whip_others"
-	others.add_theme_constant_override("h_separation", 24)
+	others.add_theme_constant_override("h_separation", 24 if bars else 16)
 	others.add_theme_constant_override("v_separation", 4)
 	for party in parties:
 		var wings: Array = party["rows"]
 		if wings.size() > 1:
 			var line := HBoxContainer.new()
 			line.name = "whip_party"
-			line.add_theme_constant_override("separation", 8)
+			line.add_theme_constant_override("separation", 8 if bars else 12)
 			line.add_child(_chip(party["colour"]))
 			var name_label := Label.new()
 			name_label.text = str(party["name"])
 			name_label.add_theme_font_override("font", Palette.text(600))
-			name_label.custom_minimum_size.x = Palette.em(104.0)
+			name_label.custom_minimum_size.x = Palette.em(104.0 if bars else 96.0)
 			line.add_child(name_label)
 			for row in wings:
 				var a := roundi(float(row["ayes"]))
@@ -137,14 +142,15 @@ func _by_party(rows: Array, largest: float) -> void:
 				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				var wing := Label.new()
 				wing.text = str(row["label"]).get_slice(": ", 1)
-				wing.custom_minimum_size.x = Palette.em(96.0)  # Stage S43.5: name, bar and figure kept together, the room after them
+				wing.custom_minimum_size.x = Palette.em(96.0 if bars else 88.0)  # Stage S43.5: name, bar and figure kept together, the room after them
 				cell.add_child(wing)
-				var bar := SeatBar.new()
-				bar.part = float(row["seats"]) / largest
-				bar.for_share = float(a) / maxf(float(a + n), 1.0)
-				bar.custom_minimum_size = Vector2(Palette.em(72.0), BAR_HEIGHT)
-				bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				cell.add_child(bar)
+				if bars:
+					var bar := SeatBar.new()
+					bar.part = float(row["seats"]) / largest
+					bar.for_share = float(a) / maxf(float(a + n), 1.0)
+					bar.custom_minimum_size = Vector2(Palette.em(72.0), BAR_HEIGHT)
+					bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					cell.add_child(bar)
 				cell.add_child(_figure(a, n))
 				line.add_child(cell)
 			add_child(line)

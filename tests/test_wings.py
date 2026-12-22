@@ -54,12 +54,15 @@ BLOC = {"conservative": 1, "labour": 0}
 # One Nation's standing with its party is about 1.2 points lower at the vote on the deal, and the
 # whips count it 1 to 4 MPs short on every seed tried (0 to 1999, and 0 to 59 with more spent on
 # health or with the answers the party likes best). One Nation reached a deal in 1 of 64 balance
-# terms before (docs/S43-PLAN.md, S43.11) and in none now (docs/S49-PLAN.md). It has no seed here.
+# terms before (docs/S43-PLAN.md, S43.11) and in none now (docs/S49-PLAN.md). It had no seed here.
+# Stage S51: a soft deal can be carried with the opposition's votes, so One Nation has a route again:
+# 10 of the seeds 1 to 24 reach a deal by it, and one with its partners' votes. It costs the party's standing and the DUP's support.
+# The Socialist left's first seed to no deal is now 2 (on 3 the least-liked answer still passes the deal).
 ROUTES = {
-    "2017_conservative_one_nation": {"deal": None, "no deal": 1, "stayed": 69},
+    "2017_conservative_one_nation": {"deal": 1, "no deal": 1, "stayed": 69},
     "2017_conservative": {"deal": 1, "no deal": 2, "stayed": 86},
     "2017_conservative_brexiteers": {"deal": 6, "no deal": 1, "stayed": 1011},
-    "2017_labour_left": {"deal": 1, "no deal": 3, "stayed": 5},
+    "2017_labour_left": {"deal": 1, "no deal": 2, "stayed": 5},
     "2017_labour": {"deal": 1, "no deal": 1, "stayed": 5},
     "2017_labour_heartland": {"deal": 1, "no deal": 3, "stayed": 69},
 }
@@ -93,12 +96,14 @@ def route(model: Model, scenario, seed: int, goal: str, months: int = 40) -> str
                 continue
             pick = rng.randint(1, n)
             if name == "events_deal_vote":
-                counts = [row.get(f"events_deal_vote_majority_{k}") or 0.0 for k in (1, 2, 3)]
+                # Stage S51: 5 is the soft deal carried with the opposition's votes. It costs most, so it
+                # is taken only where the others fail.
+                counts = {k: row.get(f"events_deal_vote_majority_{k}") or 0.0 for k in (1, 2, 3, 5)}
                 if goal == "deal":
-                    best = max(range(3), key=lambda k: counts[k])
-                    pick = best + 1 if counts[best] > 0 else 4
+                    best = max((1, 2, 3), key=lambda k: counts[k])
+                    pick = best if counts[best] > 0 else 5 if counts[5] > 0 else 4
                 else:
-                    pick = min(range(3), key=lambda k: counts[k]) + 1
+                    pick = min(counts, key=lambda k: counts[k])
             elif name == "events_crossroads":
                 pick = {"deal": 1, "no deal": 4, "stayed": 5}[goal]
             elif name == "events_deadline":

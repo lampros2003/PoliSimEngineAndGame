@@ -23,6 +23,13 @@ Stage S43.8: the calendar and the model's state put at most 26 questions in a te
 the questions a lost vote brings come on top; stage S43.10: those come within the 26 too); the supply terms come to each side in July 2017 and
 the questions that come from the model's state each come in some terms; an answer moves the
 partners' support by what its sheet states.
+
+Stage S51: the deal has four parts. The EU's staircase holds: no single market without free
+movement, the EU court and the payments; no deal without the money or an answer on the Irish border;
+a free trade deal with none of the first three. A text the EU refuses moves to its terms, and is
+then accepted. The two gauges sit by the figures published in 2018. Each wing judges the parts by its
+own lines, the votes lost by part are the noes of those who judge it, and the deal carried with the
+opposition's votes puts trade no further than a customs union.
 """
 
 from __future__ import annotations
@@ -39,7 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
 
 from engine import Model, Simulation, load_scenario  # noqa: E402
-from brexit import MAR_2019, PARAMS, QUESTIONS, WHIPS  # noqa: E402
+from brexit import DUP, ECONOMY, EU_SIGNS, LINES, MAR_2019, MONEY_BILL, PARAMS, PARTS, PART_STATE, QUESTIONS, WHIPS  # noqa: E402
 import voters  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,7 +77,10 @@ def play(model: Model, scenario, seed: int) -> dict:
             whips.append({"step": row["step"], "stated": row["events_deal_vote_majority_1"],
                           "now": row["events_majority_now"], "total": sim.rt.S["events_total_seats"],
                           "seats": list(sim.rt.S["events_whip_seats"]), "ayes": list(sim.rt.S["events_whip_ayes"]),
-                          "noes": list(sim.rt.S["events_whip_noes"])})
+                          "noes": list(sim.rt.S["events_whip_noes"]),
+                          "part": list(sim.rt.S["events_whip_part"]), "against": list(sim.rt.S["events_deal_against"]),
+                          "text": list(sim.rt.S["events_deal_text"]), "asked": list(sim.rt.S["events_deal_asked"]),
+                          "accept": row["events_deal_accept"], "guarantee": sim.rt.S["events_guarantee"]})
         for name, n in options.items():
             if row.get(name + "_open"):
                 asked.setdefault(row["step"] + 1, []).append(name)
@@ -263,7 +273,7 @@ class Brexit(unittest.TestCase):
                         if f"{name}_partner_{k}" in asked:  # Stage S43.8: the support moves by what the sheet states
                             moved = min(max(asked["events_partner_trust"] + asked[f"{name}_partner_{k}"], 0.0), 100.0)
                             self.assertAlmostEqual(done["events_partner_trust"], moved, msg="partner trust")
-                        if q["name"] == "deal_vote" and k <= 3:  # the Commons votes as the sheet counted
+                        if q["name"] == "deal_vote" and option["name"] != "delay":  # the Commons votes as the sheet counted
                             self.assertEqual(done["events_vote_majority"], asked[f"{name}_majority_{k}"])
                             self.assertEqual(done["events_passed_now"], asked[f"{name}_majority_{k}"] > 0)
                         if f"{name}_exit_{k}" in asked and not done["events_fell"]:
@@ -346,6 +356,104 @@ class Brexit(unittest.TestCase):
         gap = [ends[a]["approval_leave"] - ends[a]["approval_remain"] for a in (0, 1, 3, 4)]
         self.assertEqual(gap, sorted(gap))  # Leave voters like a harder aim, Remain voters a softer one
         self.assertGreater(gap[-1] - gap[0], 0.005)  # about a point of approval between the two ends
+
+    # ------------------------------------------------------------------ stage S51: the four parts
+
+    def eu(self, trade, money, borders, laws, guarantee=True) -> tuple[float, list[float]]:
+        """How far the EU accepts a text, and the text it would sign, by the model's own formulas."""
+        with open(UK2017 / "brexit" / "brexit.toml", "rb") as handle:
+            var = tomllib.load(handle)["var"]
+        places = dict(zip(PARTS, (trade, money, borders, laws)))
+
+        def whole(name: str, part: str | None = None) -> str:
+            text = var[name]["expr"].replace("events_guarantee", str(guarantee).lower())
+            text = text.replace("events_deal_asked[events_part: trade]", str(float(trade)))
+            for inner in ("events_deal_text_most", "events_deal_text_gap", "events_deal_text_cost", "events_deal_asked"):
+                if inner in text:
+                    text = text.replace(inner, f"({whole(inner)})")
+            for p, state in PART_STATE.items():
+                text = text.replace(state, str(float(places[p])))
+            return text if part is None else text.replace("coord(events_part)", str(PARTS.index(part)))
+
+        sim = self.eu_sim = getattr(self, "eu_sim", None) or self.fresh()
+        cost = whole("events_deal_text_cost")
+        accept = sim.evaluate(whole("events_deal_accept"))
+        total = sim.evaluate(cost)
+        signed = [sim.evaluate(f"{places[p]} - ({whole('events_deal_text_gap', p)}) * max(1.0 - {EU_SIGNS} / max({total}, 1.0), 0.0)") for p in PARTS]
+        return accept, signed
+
+    def fresh(self):
+        s = self.scenarios["conservative"]
+        sim = Simulation(self.models["conservative"], 3, s.preset, s.params, s.levers, {})
+        sim.step()
+        return sim
+
+    def test_the_eu_staircase(self):
+        # What the EU had on offer in Barnier's slide of December 2017, each with its own terms kept.
+        for name, text in {"single market": (0, 0, 0, 0), "customs union": (1, 1, 3, 1.5), "association": (2, 2, 4, 2),
+                           "free trade": (3, 2, 4, 3)}.items():
+            self.assertAlmostEqual(self.eu(*text)[0], 100.0, msg=name)
+        refused = {
+            "single market with no free movement": (0, 0, 3, 0),
+            "single market with no court": (0, 0, 0, 3),
+            "single market with no payments": (0, 2, 0, 0),
+            "free trade with no money": (3, 4, 4, 3),
+            "a customs union with no money": (1, 4, 3, 1.5),
+        }
+        for name, text in refused.items():
+            accept, signed = self.eu(*text)
+            self.assertLess(accept, EU_SIGNS, name)
+            again, _ = self.eu(*signed)  # moved to the EU's terms, it signs
+            self.assertGreaterEqual(again, EU_SIGNS - 1e-6, name)
+            self.assertTrue(all(b <= a + 1e-9 for a, b in zip(text, signed)), (name, signed))  # nothing moves apart
+        # The Irish border: free trade needs the guarantee; without it the whole country stays close.
+        self.assertGreaterEqual(self.eu(3, 2, 4, 3, guarantee=True)[0], EU_SIGNS)
+        self.assertLess(self.eu(3, 2, 4, 3, guarantee=False)[0], EU_SIGNS)
+        self.assertAlmostEqual(self.eu(2, 2, 4, 2, guarantee=False)[0], 100.0)
+
+    def test_the_gauges_sit_by_the_published_figures(self):
+        """HM Government, "EU Exit: Long-term economic analysis" (November 2018), GDP after 15 years with
+        no change to migration: EEA -1.4%, free trade deal -4.9%, no deal -7.7%. NIESR (November 2018):
+        a customs union -2.8%. HM Government's explainer of the Withdrawal Agreement: £35bn to £39bn."""
+        deal = ECONOMY["gdp"]["deal"]
+        for ours, published in ((deal[0], -0.014), (deal[1], -0.028), (deal[3], -0.049), (ECONOMY["gdp"]["no_deal"], -0.077)):
+            self.assertAlmostEqual(ours, published, delta=0.005)
+        self.assertEqual(MONEY_BILL[1:3], [39.0, 35.0])
+        with open(UK2017 / "scenarios" / "2017_conservative.toml", "rb") as handle:
+            spec = tomllib.load(handle)["play"]["events"]["deal"]
+        self.assertEqual((spec["signs"], spec["no_deal"], spec["ticks"]), (EU_SIGNS, ECONOMY["gdp"]["no_deal"], [["Trade deal", deal[3]]]))
+        self.assertEqual(len(spec["levels"]), len(PARTS))
+
+    def test_each_wing_judges_the_parts_by_its_own_lines(self):
+        care = {key: dict(zip(PARTS, weights)) for key, (_, weights) in LINES.items()}
+        for key, weights in care.items():
+            self.assertAlmostEqual(sum(weights.values()), 1.0, msg=key)
+        brexiteers = care["con_brexiteers"]
+        self.assertGreater(brexiteers["laws"] + brexiteers["borders"], brexiteers["trade"])
+        for key in ("con_one_nation", "lab_moderates"):
+            self.assertGreater(care[key]["trade"], 0.5, key)
+        joined, blamed = 0, set()
+        for side, game in self.all_games():
+            for w in game["whips"]:
+                with self.subTest(side=side, step=w["step"]):
+                    self.assertGreaterEqual(w["accept"] if w["text"] == w["asked"] else 100.0, EU_SIGNS - 1e-6)
+                    for k in range(len(PARTS)):  # the votes a part loses are those of the wings that hold it against the deal
+                        self.assertEqual(w["against"][k], sum(n for n, p in zip(w["noes"], w["part"]) if p == k + 1))
+                    if w["guarantee"] and w["noes"][DUP] > 0 and side == "conservative":
+                        self.assertEqual(w["part"][DUP], PARTS.index("borders") + 1)
+                        joined += 1
+                    blamed.update(p for p in w["part"] if p)
+        self.assertGreater(joined, 0)
+        self.assertGreater(len(blamed), 1, blamed)
+
+    def test_a_deal_with_the_opposition_is_a_customs_union(self):
+        for side in SIDES:
+            asked, done, _ = self.forced(side, "events_deal_vote", 5, 15)
+            self.assertAlmostEqual(done["events_deal_place"], 1.0)
+            self.assertLess(asked["events_deal_vote_party_5"], asked["events_deal_vote_party_1"])
+            # Closer than the Conservatives' text, so better for GDP; further than Labour's.
+            better = asked["events_deal_vote_gdp_5"] > asked["events_deal_vote_gdp_1"]
+            self.assertEqual(better, side == "conservative")
 
     def test_leave_and_remain_voters_match_the_2016_result(self):
         voters.use_year("2017")

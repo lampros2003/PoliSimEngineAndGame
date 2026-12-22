@@ -59,6 +59,12 @@ What it holds (docs/S43-PLAN.md, section 3 and "S43.3, as built"):
   months left, the majority the deal would have now and the partners' support. Three more
   situations mark the endings.
 
+- Stage S51: the deal has four parts, trade, money, borders and laws (PARTS), each a place from 0 to
+  4. The aim and the answers move them. The EU's acceptance (EU_MOST, EU_COST) and the economy's
+  figure (ECONOMY) are read from them, each wing and party judges each part (LINES), and a text the
+  EU refuses is signed only on its terms. "Talk to the opposition" at the vote is the soft deal
+  carried by other parties' votes (docs/S51-PLAN.md).
+
 The model's own questions wait while two others are put in the month, as the 2025 deck has it.
 Stage S43.8: of those, the 2017 game keeps only the bank rescue, the floods and the gilt crisis.
 The sizes are judgements; tests/test_brexit.py holds what the deck does over many games.
@@ -173,6 +179,66 @@ WHIPS = [
 ]
 DUP = [w[0] for w in WHIPS].index("dup")
 
+# Stage S51: the four parts of the deal, each a place on a line from 0 (close to the EU) to 4 (apart),
+# with the state that holds what the government asks for. Trade is the line the game had:
+#   trade    0 single market and customs union, 1 a customs union, 2 a close partnership, 3 a free
+#            trade deal, 4 world trade terms
+#   money    0 the settlement and yearly payments, 1 £39bn, 2 £35bn, 3 £20bn, 4 nothing (MONEY_BILL)
+#   borders  0 free movement, 2 a preference for EU workers, 3 and over free movement ends
+#   laws     0 the EU court and all its rules, 1 its rules on goods, 2 its court on EU law, 3
+#            arbitration, 4 no role
+# The Irish border answer goes with borders: the guarantee for Northern Ireland (agreed in December
+# 2017), or without it the whole country staying close enough in trade and laws.
+PARTS = ["trade", "money", "borders", "laws"]
+PART_LABELS = ["Trade", "Money", "Borders", "Laws"]
+PART_STATE = {"trade": "events_deal_place", "money": "events_deal_money", "borders": "events_deal_borders", "laws": "events_deal_laws"}
+# Where the text stands as the talks open: the Lancaster House speech of January 2017 ruled out free
+# movement and the EU court and asked for the closest trade it could have without them.
+PART_START = {"trade": 2.0, "money": 2.5, "borders": 3.0, "laws": 3.0}
+# What each level of the Brexit aim asks for on the three parts beside trade.
+AIM_PARTS = {"money": [0.0, 1.0, 2.0, 2.0, 4.0], "borders": [0.0, 2.5, 3.0, 4.0, 4.0], "laws": [0.0, 1.5, 2.0, 3.0, 4.0]}
+# The settlement at each place of the money part, in £bn. HM Government's central estimate of the
+# settlement of December 2017 was £35bn to £39bn.
+MONEY_BILL = [39.0, 39.0, 35.0, 20.0, 0.0]
+TRANSITION_BILL = 15.75  # £bn paid in the 21 months of the transition (events_eu_payments)
+
+# Stage S51: the EU's staircase. For each place of trade (0 to 4), how far apart the other parts may
+# stand for the EU to accept them in full: the slide Michel Barnier showed the European Council on 15
+# December 2017 maps the UK's red lines to the models on offer (single market: the court, free
+# movement, payments and the rules; an association: the court and the rules; a customs union: no
+# trade policy of its own; Canada: none of these), and the guidelines of 29 April 2017 hold that the
+# four freedoms are indivisible and a free trade deal must keep a level playing field.
+EU_MOST = {"money": [0.0, 2.0, 2.0, 2.0, 2.0], "borders": [0.0, 3.0, 4.0, 4.0, 4.0], "laws": [0.0, 1.5, 2.0, 3.0, 3.5]}
+# Without the guarantee for Northern Ireland, trade and laws may stand no further apart than this
+# (paragraph 49 of the Joint Report of December 2017: else full alignment with the rules that
+# support the open border).
+IRISH_MOST = 2.0
+# What each step past the EU's most takes off its acceptance (100 at the most); it signs at EU_SIGNS
+# or more. The money and the Irish border come first in the guidelines, so they cost most.
+EU_COST = {"trade": 60.0, "money": 120.0, "borders": 35.0, "laws": 35.0}
+EU_COST_IRISH = 60.0  # laws, while there is no guarantee for Northern Ireland
+EU_SIGNS = 50.0
+
+# Stage S51: where each wing or party wants each part (trade is its place in WHIPS), and how much of
+# its judgement each part takes (adding to 1). The Conservative right minds the court and free
+# movement most; One Nation and Labour's moderates how close trade is; the DUP the Irish border (a
+# rule of its own in share()). Judgements, as the places were.
+LINES = {  # (money, borders, laws), (care for trade, money, borders, laws)
+    "con_one_nation": ((1.5, 3.0, 2.0), (0.70, 0.05, 0.10, 0.15)),
+    "con_mainstream": ((2.0, 3.5, 2.5), (0.50, 0.10, 0.20, 0.20)),
+    "con_brexiteers": ((3.0, 4.0, 4.0), (0.35, 0.05, 0.25, 0.35)),
+    "lab_left": ((1.5, 2.0, 1.5), (0.60, 0.10, 0.15, 0.15)),
+    "lab_moderates": ((1.0, 1.5, 1.0), (0.75, 0.05, 0.10, 0.10)),
+    "lab_heartland": ((2.0, 3.5, 2.5), (0.50, 0.10, 0.30, 0.10)),
+    "liberal": ((0.0, 0.0, 0.0), (0.50, 0.05, 0.25, 0.20)),
+    "ukip": ((4.0, 4.0, 4.0), (0.25, 0.15, 0.30, 0.30)),
+    "green": ((0.0, 0.0, 0.0), (0.45, 0.05, 0.30, 0.20)),
+    "snp": ((0.0, 0.0, 0.0), (0.60, 0.05, 0.20, 0.15)),
+    "plaid": ((0.0, 0.0, 0.0), (0.60, 0.05, 0.20, 0.15)),
+    "dup": ((2.0, 3.0, 2.5), (0.50, 0.05, 0.30, 0.15)),
+    "others": ((1.0, 2.0, 1.5), (0.60, 0.10, 0.15, 0.15)),
+}
+
 # Stage S43.6: the barriers to trade with the EU once a deal's place is reached, as a share of prices:
 # 2.5% at the single market and customs union (the line's 0) to the most (10%) with no deal.
 BARRIER = "events_barrier_most * (0.25 + 0.75 * ({place}) / 4.0)"
@@ -224,6 +290,13 @@ PARAMS = [
     ("rival_room", "real", 0.5, "How far from their place the main opposition's wings still back the deal"),
     ("rival_most", "real", 0.1, "The most of each of the main opposition's wings who vote with the government"),
     ("other_room", "real", 0.25, "How far from their place the other opposition parties still back the deal"),
+    # Stage S51: a deal written with the opposition. On 1 April 2019 the Commons voted on a customs
+    # union with no party line on the government's side: 273 for, 276 against.
+    ("joint_room", "real", 0.95, "How far from their place the main opposition's wings back a deal written with them"),
+    ("joint_most", "real", 0.85, "The most of each of the main opposition's wings who back a deal written with them"),
+    ("joint_own", "real", 1.3, "How far from its place one of your party's wings backs a deal written with the opposition, at a standing of 60: the whip holds fewer"),
+    ("joint_step", "real", 0.8, "The room less for each step between your Brexit aim and the trade in a deal written with the opposition"),
+    ("joint_other", "real", 0.6, "How far from their place the other opposition parties back a deal written with the opposition"),
     ("pull", "real", 0.05, "How far the text moves toward your Brexit aim each month of the talks"),
     # Stage S49.8: a government whose deal is voted down loses standing (events_brexit_standing).
     ("defeat_effect", "real", 0.03, "What each defeat of the deal, up to three, does to voters' view of the government until the country leaves; twice that with Leave voters"),
@@ -251,14 +324,16 @@ PARAMS = [
 ]
 
 
-def O(name, label, doc, effect=None, months=None, party=0.0, capital=0.0, move=None, chance=None, stated=None, partner=0.0):
+def O(name, label, doc, effect=None, months=None, party=0.0, capital=0.0, move=None, chance=None, stated=None, partner=0.0, parts=None):
     """One answer. `effect` maps an element to a formula ({base}, {age} of its question); `party`
     and `capital` are figures or formulas; `move` how far it moves the deal's place (a number, or
     "toward" for a step to the party's own line); `chance` the odds the Commons then votes the
     government down; `stated` more columns: {kind: formula}; `partner` (stage S43.8) how far it
-    moves the support of the parties that keep the government in office (0 to 100)."""
+    moves the support of the parties that keep the government in office (0 to 100); `parts` (stage
+    S51) what it does to the deal's other parts, and to trade where `move` is not enough: a number
+    to move by, or ("to", x) or ("most", x) to set it or bring it down to a place."""
     return {"name": name, "label": label, "doc": doc, "effect": effect or {}, "months": months, "party": party,
-            "capital": capital, "move": move, "chance": chance, "stated": stated or {}, "partner": partner}
+            "capital": capital, "move": move, "chance": chance, "stated": stated or {}, "partner": partner, "parts": parts or {}}
 
 
 def side(con, lab) -> str:
@@ -323,6 +398,9 @@ DEATHS = {"first": {k: round(world.summed(v) * world.MONTHLY_DEATHS, -3) for k, 
 # MPs were promised a say on the next stage at the final text: the concession holds for every vote after.
 SAID = "select(events_final_text_choice == 3, 1.0, 0.0)"
 
+# Stage S51: the deal was written with the opposition, and no election has come since.
+JOINT = "events_joint"
+
 # Neither turning point has been answered with no deal (4) or a referendum (5): a later one may come.
 NOT_DECIDED = "not (events_crossroads_choice >= 4 or events_deadline_choice == 4)"
 
@@ -363,10 +441,10 @@ QUESTIONS = [
      "options": [
          O("accept", "Accept the EU's order", "Business is reassured for six months. Leave voters see a climbdown",
            {"business_confidence_target": "{base} + select({age} < 6, 2.0, 0.0)",
-            "government_standing": standing(6, leave=-0.01)}, move=-0.25, party=wing((3.0, 0.0, -5.0), (0.0, 3.0, -3.0))),
+            "government_standing": standing(6, leave=-0.01)}, move=-0.25, parts={"money": -0.5, "laws": -0.5}, party=wing((3.0, 0.0, -5.0), (0.0, 3.0, -3.0))),
          O("insist", "Insist on trade talks now", "The talks stall over the summer. Business confidence falls for six months. Leave voters approve",
            {"business_confidence_target": "{base} - select({age} < 6, 3.0, 0.0)",
-            "government_standing": standing(6, leave=0.01)}, move=0.25, capital=5.0, party=wing((-5.0, 0.0, 4.0), (0.0, -5.0, 3.0)))]},
+            "government_standing": standing(6, leave=0.01)}, move=0.25, parts={"laws": 0.25}, capital=5.0, party=wing((-5.0, 0.0, 4.0), (0.0, -5.0, 3.0)))]},
     {"name": "cladding", "month": AUG_2017,
      "label": "Unsafe cladding",
      "doc": "Since the tower block fire in west London in June, tests have found cladding that fails safety checks on many tall blocks of flats. Councils, housing associations and owners ask who will pay to take it down",
@@ -400,12 +478,12 @@ QUESTIONS = [
      "options": [
          O("all", "Agree all three", "Talks on trade can begin. Business confidence rises for a year. The DUP will not back a deal with the guarantee unless it is bought",
            {"business_confidence_target": "{base} + select({age} < 12, 3.0, 0.0)",
-            "government_standing": standing(12, leave=-0.01, remain=0.005)}, move=-0.5, party=wing((2.0, 0.0, -6.0), (0.0, 3.0, -4.0)), partner=side(-25.0, 5.0)),
-         O("no_border", "Agree the money, not the guarantee", "The talks drag on into the new year",
-           {"business_confidence_target": "{base} - select({age} < 6, 1.0, 0.0)"}, capital=8.0, partner=side(5.0, -5.0)),
+            "government_standing": standing(12, leave=-0.01, remain=0.005)}, move=-0.5, parts={"money": ("to", 1.5), "laws": -0.25}, party=wing((2.0, 0.0, -6.0), (0.0, 3.0, -4.0)), partner=side(-25.0, 5.0)),
+         O("no_border", "Agree the money, not the guarantee", "The talks drag on into the new year. Without the guarantee the EU will want the whole country to stay close",
+           {"business_confidence_target": "{base} - select({age} < 6, 1.0, 0.0)"}, parts={"money": ("to", 1.5)}, capital=8.0, partner=side(5.0, -5.0)),
          O("refuse", "Refuse to pay", "The talks stall. Business confidence falls for a year. Leave voters approve; Remain voters do not",
            {"business_confidence_target": "{base} - select({age} < 12, 4.0, 0.0)",
-            "government_standing": standing(12, leave=0.01, remain=-0.01)}, move=0.5, capital=4.0, party=wing((-6.0, 0.0, 4.0), (-3.0, -6.0, 2.0)), partner=side(0.0, -15.0))]},
+            "government_standing": standing(12, leave=0.01, remain=-0.01)}, move=0.5, parts={"money": ("to", 4.0)}, capital=4.0, party=wing((-6.0, 0.0, 4.0), (-3.0, -6.0, 2.0)), partner=side(0.0, -15.0))]},
     {"name": "contractor", "month": JAN_2018,
      "label": "A contractor collapses",
      "doc": "One of the largest firms that builds and runs public services has gone into liquidation. Its staff work in schools, prisons, hospitals and on the railways. Its debts are larger than anyone said",
@@ -426,12 +504,12 @@ QUESTIONS = [
      "options": [
          O("accept", "Accept the transition", "Trade with the EU stays as it is until the end of 2020. Business confidence rises for a year. Leave voters are uneasy",
            {"business_confidence_target": "{base} + select({age} < 12, 4.0, 0.0)",
-            "government_standing": standing(12, leave=-0.01)}, move=-0.25, party=wing((3.0, 0.0, -4.0), (2.0, 3.0, -2.0))),
+            "government_standing": standing(12, leave=-0.01)}, move=-0.25, parts={"borders": -0.5, "laws": -0.5}, party=wing((3.0, 0.0, -4.0), (2.0, 3.0, -2.0))),
          O("shorter", "Ask for a shorter one", "Months of haggling. Business confidence rises a little",
-           {"business_confidence_target": "{base} + select({age} < 12, 1.0, 0.0)"}, capital=6.0),
+           {"business_confidence_target": "{base} + select({age} < 12, 1.0, 0.0)"}, parts={"borders": -0.25, "laws": -0.25}, capital=6.0),
          O("none", "No transition", "Trade barriers start on exit day. Business investment is 1% lower for good. Leave voters approve",
            {"business_investment": "round({base} * 0.99)", "business_confidence_target": "{base} - select({age} < 12, 5.0, 0.0)",
-            "government_standing": standing(12, leave=0.015, remain=-0.01)}, move=0.5, party=wing((-6.0, -2.0, 4.0), (-4.0, -6.0, 2.0)))]},
+            "government_standing": standing(12, leave=0.015, remain=-0.01)}, move=0.5, parts={"borders": 0.5, "laws": 0.5}, party=wing((-6.0, -2.0, 4.0), (-4.0, -6.0, 2.0)))]},
     {"name": "nhs_birthday", "month": MAY_2018,
      "label": "The NHS at 70",
      "doc": "The NHS turns 70 in July. Its leaders ask for a funding settlement for the next five years. Health economists say it needs about 3.3% a year more to stand still, and 4% to improve. Growth alone will not pay for it",
@@ -474,7 +552,7 @@ QUESTIONS = [
      "doc": "The withdrawal agreement and a declaration on the future are agreed. The Commons will vote on them. Your Chief Whip warns that many of your MPs will vote against",
      "plate": {"icon": "law", "tone": "blue", "beside": ["parliament", "parliament"]},
      "options": [
-         O("sign", "Sign it", "The vote is in January. Business is reassured",
+         O("sign", "Sign it", "The vote is in January. Any part the EU refuses moves to its terms. Business is reassured",
            {"business_confidence_target": "{base} + select({age} < 6, 2.0, 0.0)"}),
          O("reopen", "Reopen the talks", "The text moves toward your party's line. The vote waits until February",
            {"business_confidence_target": "{base} - select({age} < 6, 3.0, 0.0)"}, move="toward", capital=10.0, party=4.0),
@@ -486,16 +564,23 @@ QUESTIONS = [
      "doc": "The deal goes to the Commons this month. Your Chief Whip has counted the votes",
      "plate": {"icon": "parliament", "tone": "blue", "beside": ["vote", "vote"]},
      "options": [
-         O("now", "Put it to the vote", "The Commons votes as the whips count it", capital=3.0),
-         O("partner", "Buy your partners' votes", "£1bn for the nations your partners speak for. Voters there approve",
+         O("now", "Put it to the vote", "As the whips count it", capital=3.0),
+         O("partner", "Buy your partners' votes", "£1bn for their nations",
            {"subsidies": "round({base} * select({age} < 24, 1.026, 1.0))",
             "government_standing": standing(12, other=f"select({CON}, select(type_region == 11, 0.05, 0.0), select(type_region == 10, 0.03, 0.0))")}, capital=5.0, party=3.0, partner=20.0),
          # Stage S43.11: once promised at the final text the promise is made: it costs no more than
          # putting the deal to the vote, and does no more.
-         O("say", "Promise MPs a say", "Your own MPs give the text more room. They will hold you to it",
+         O("say", "Promise MPs a say", "Fewer of your own MPs rebel",
            capital=f"select({SAID} > 0.5, 3.0, 12.0)", party=f"select({SAID} > 0.5, 0.0, -3.0)"),
-         O("delay", "Delay the vote", "The vote comes in two months, if exit day is not first",
-           {"business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=-5.0)]},
+         O("delay", "Delay the vote", "For two months",
+           {"business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=-5.0),
+         # Stage S51: the soft deal carried by the opposition's votes, as the government sought in the
+         # talks of April and May 2019 after a customs union lost by three votes on 1 April. Once it is
+         # written so, the text and the votes stay until an election, and it costs no more than a vote.
+         O("opposition", "Win the opposition's votes", "A customs union",
+           {"government_standing": standing(12, leave=-0.02, remain=0.005)}, capital=f"select({JOINT}, 3.0, 12.0)",
+           party=f"select({JOINT}, 0.0, {wing((-4.0, -10.0, -16.0), (-10.0, -4.0, -6.0))})", partner=f"select({JOINT}, 0.0, {side(-30.0, -15.0)})",
+           move=("to", 1.0), parts={"money": ("to", 1.5), "borders": ("to", 3.0), "laws": ("to", 1.5)})]},
     # After the Commons votes the deal down. Only here can a second referendum be called.
     {"name": "crossroads", "brexit": True, "turn": True, "again": 1,
      "start": f"events_brexit_stage == 0 and events_talks_stage < 6 and {NOT_DECIDED} and events_lost_now",
@@ -720,27 +805,49 @@ def number(x: float) -> str:
     return repr(float(x) + 0.0) if x != 0 else "0.0"
 
 
-def share(dp: str, st: str, paid: str = "false", conc: str = "0.0", trust: str = "events_partner_trust") -> str:
-    """Stage S43.4: the share of each wing or party (over events_whip) that backs the deal with the
-    text at `dp`, the party's standing `st`, the partners paid or not, and `conc` of the
-    concession made (0 or 1). Your party's wings judge the text and your Brexit aim; the parties
-    that support you judge the text (the DUP none with the guarantee on the border, unless paid);
-    the main opposition's wings give a few votes at most; the rest judge the text."""
-    room = (f"select(events_whip_role == 0, events_own_room + events_own_per_point * (({st}) + events_whip_trust - 60.0)"
-            f" - events_own_per_step * abs(events_own_line - events_whip_place) + events_own_loyal * events_whip_main"
-            f" + events_concession * ({conc}),"
+def share(text: str, st: str, paid: str = "false", conc: str = "0.0", trust: str = "events_partner_trust",
+          guarantee: str = "events_guarantee", joint: str = JOINT) -> str:
+    """Stage S43.4: the share of each wing or party (over events_whip) that backs the deal. Stage S51:
+    `text` is a row over the four parts; each wing or party judges each part by its own line and
+    cares for some more (LINES). `st` is the party's standing, `paid` whether the partners are paid,
+    `conc` the concession made (0 or 1), `guarantee` whether the text holds the guarantee on the
+    border, `joint` whether it was written with the opposition. Your party's wings judge the text
+    and your Brexit aim; the parties that support you the text (the DUP none with the guarantee,
+    unless paid); the main opposition's wings give a few votes at most unless it is their deal too;
+    the rest judge the text."""
+    # A deal written with the opposition has no loyalists' votes and no promise to hold them by, and
+    # the further it is from your own aim the fewer follow.
+    room = (f"select(events_whip_role == 0, events_own_per_point * (({st}) + events_whip_trust - 60.0)"
+            f" - events_own_per_step * abs(events_own_line - events_whip_place)"
+            f" + select({joint}, events_joint_own - events_joint_step * abs(events_own_line - {text}[events_part: trade]),"
+            f" events_own_room + events_own_loyal * events_whip_main + events_concession * ({conc})),"
             f" select(events_whip_role == 1, events_partner_room + events_partner_per_point * (({trust}) - 60.0),"
-            " select(events_whip_role == 2, events_rival_room, events_other_room)))")
-    judged = f"clamp(0.5 + ({room} - abs(({dp}) - events_whip_place)) / events_ramp, 0.0, 1.0)"
-    judged = f"select(events_whip_role == 2, min({judged}, events_rival_most), {judged})"
+            f" select(events_whip_role == 2, select({joint}, events_joint_room, events_rival_room),"
+            f" select({joint}, events_joint_other, events_other_room))))")
+    judged = f"clamp(0.5 + ({room} - sum(events_whip_care * abs({text} - events_whip_line), events_part)) / events_ramp, 0.0, 1.0)"
+    judged = f"select(events_whip_role == 2, min({judged}, select({joint}, events_joint_most, events_rival_most)), {judged})"
     # The DUP will not back a text with the guarantee, unless bought; partners bought back it whole.
-    judged = f"select(coord(events_whip) == {DUP} and events_guarantee, 0.0, {judged})"
+    judged = f"select(coord(events_whip) == {DUP} and ({guarantee}), 0.0, {judged})"
     return f"select(events_whip_role == 1 and ({paid}), 1.0, {judged})"
 
 
-def majority(dp: str, st: str, paid: str = "false", conc: str = "0.0", trust: str = "events_partner_trust") -> str:
+def majority(text: str, st: str, **how) -> str:
     """The Commons majority for the deal (ayes less noes): each wing's and party's ayes, whole, summed."""
-    return f"(2.0 * sum(round(events_whip_seats * {share(dp, st, paid, conc, trust)}), events_whip) - events_total_seats)"
+    return f"(2.0 * sum(round(events_whip_seats * {share(text, st, **how)}), events_whip) - events_total_seats)"
+
+
+def eu_most(part: str, trade: str, guarantee: str) -> str:
+    """Stage S51: how far apart `part` may stand for the EU to accept it in full, with trade at `trade`
+    (EU_MOST), and with no guarantee for Northern Ireland at most IRISH_MOST for trade and laws."""
+    if part == "trade":
+        return f"select({guarantee}, 4.0, {IRISH_MOST})"
+    most = interpolate(EU_MOST[part], trade)
+    return f"min({most}, select({guarantee}, 4.0, {IRISH_MOST}))" if part == "laws" else most
+
+
+def by_part(values: list[str]) -> str:
+    """A formula over events_part: the value for each part, in PARTS' order."""
+    return chain(values, "coord(events_part) + 1")
 
 
 def chain(cases: list[str], var: str, default: str = "0.0") -> str:
@@ -751,15 +858,26 @@ def chain(cases: list[str], var: str, default: str = "0.0") -> str:
     return out
 
 
-def moved(q: dict, o: dict) -> str:
-    """The deal's place after an answer, as a formula of its place now."""
-    if o["move"] is None:
-        return "events_deal_place"
-    if o["move"] == "toward":
-        return "clamp(events_deal_place + clamp(events_own_line - events_deal_place, -0.5, 0.5), 0.0, 4.0)"
+def aim_part(part: str, aim: str = "events_own_line") -> str:
+    """Stage S51: the place the Brexit aim asks for on a part of the deal (AIM_PARTS)."""
+    return aim if part == "trade" else interpolate(AIM_PARTS[part], aim)
+
+
+def moved(q: dict, o: dict, part: str = "trade") -> str:
+    """The place of a part of the deal after an answer, as a formula of its place now."""
+    now, aim = PART_STATE[part], aim_part(part)
+    move = o["parts"].get(part, o["move"] if part == "trade" else None)
+    if move is None and o["move"] is not None and (o["move"] == "toward" or q.get("turn")):
+        move = o["move"]  # Stage S51: a step to the party's line is a step on every part
+    if move is None:
+        return now
+    if move == "toward":
+        return f"clamp({now} + clamp({aim} - {now}, -0.5, 0.5), 0.0, 4.0)"
+    if isinstance(move, tuple):
+        return num(move[1]) if move[0] == "to" else f"min({now}, {num(move[1])})"
     if q.get("turn"):  # changes won toward the party's own line
-        return f"clamp(events_deal_place + clamp(events_own_line - events_deal_place, {-o['move']}, {o['move']}), 0.0, 4.0)"
-    return f"clamp(events_deal_place + {number(o['move'])}, 0.0, 4.0)"
+        return f"clamp({now} + clamp({aim} - {now}, {-move}, {move}), 0.0, 4.0)"
+    return f"clamp({now} + {number(move)}, 0.0, 4.0)"
 
 
 def interpolate(values: list[float], x: str) -> str:
@@ -771,14 +889,24 @@ def interpolate(values: list[float], x: str) -> str:
     return out
 
 
+def redrawn(q: dict, o: dict) -> bool:
+    """Stage S51: whether the answer changes the text of a deal not yet ratified (or signs it)."""
+    if not q.get("brexit") or q["name"] in ("future_talks", "repair_talks", "transition_ends"):
+        return False
+    return o["move"] is not None or bool(o["parts"]) or q["name"] == "money_border"
+
+
 def in_the_end(kind: str, q: dict, o: dict) -> str:
     """Stage S43.6: what the answer `o` to `q` leads to in the end, against staying in the EU (a
     share): the ending's figure in ECONOMY at the place the text then has; no deal's after an answer
     that leaves with none or after no deal; nothing with the chance a referendum stops Brexit."""
     table = ECONOMY[kind]
-    if q["name"] == "deal_vote" or q["name"] == "transition_ends":
+    if q["name"] == "transition_ends":
         return "0.0"
-    place = "4.0" if o["name"] == "no_deal" else moved(q, o)
+    # Stage S51: the deal as the EU would sign it.
+    signed = q["name"] not in ("future_talks", "repair_talks")
+    text = f"events_{q['name']}_text_{1 + q['options'].index(o)}[events_part: trade]" if redrawn(q, o) else "events_deal_text[events_part: trade]"
+    place = "4.0" if o["name"] == "no_deal" else text if signed else moved(q, o)
     no_deal = o["name"] == "no_deal" or q["name"] == "repair_talks"
     figure = interpolate(table["deal"], place)
     if no_deal:
@@ -866,6 +994,17 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="Where each wing or party wants the deal, on the line from 0 to 4 (a judgement)")
     var("events_whip_main", "real", over([w[5] for w in WHIPS]), dims=["events_whip"],
         doc="1 for a party's largest wing, its loyalists and ministers; 0 else")
+    # Stage S51: the four parts of the deal, each wing's and party's line on each, and how much it cares.
+    lines.append("[dim.events_part]")
+    lines.append("members = [" + ", ".join(f'"{k}"' for k in PARTS) + "]")
+    lines.append("labels = [" + ", ".join(f'"{k}"' for k in PART_LABELS) + "]")
+    lines.append("")
+    for name, table, doc in (
+            ("events_whip_line", [[w[4], *LINES[w[0]][0]] for w in WHIPS], "Where each wing or party wants each part of the deal, from 0 (close to the EU) to 4 (apart)"),
+            ("events_whip_care", [list(LINES[w[0]][1]) for w in WHIPS], "How much of each wing's or party's judgement of the deal each part takes (adding to 1)")):
+        for row in table:
+            assert len(row) == 4 and (name == "events_whip_line" or abs(sum(row) - 1.0) < 1e-9), (name, row)
+        var(name, "real", by_part([over([row[j] for row in table]) for j in range(4)]), dims=["events_whip", "events_part"], doc=doc)
     # A wing's seats are its share of its party's, whole; the last wing has the rest.
     seats = []
     for k, w in enumerate(WHIPS):
@@ -902,17 +1041,51 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_remain_odds", "real", wing(tuple(f"events_remain_odds_{w[0]}" for w in WINGS[1]),
                                            tuple(f"events_remain_odds_{w[0]}" for w in WINGS[0])),
         doc="The chance a second referendum stops Brexit, called by your government")
-    var("events_guarantee", "bool", "events_money_border_choice == 1", doc="Whether the text holds the guarantee on the Irish border")
+    var("events_guarantee", "bool", "events_money_border_choice == 1 or events_force_place >= 0.0", doc="Whether the text holds the guarantee on the Irish border")
+
+    # Stage S51: a text as asked, and as the EU would sign it: what each part stands past the EU's most
+    # costs acceptance, and a text under EU_SIGNS moves toward the EU's terms until it is signed.
+    def draw(asked: str, text: str, places: list[str], guarantee: str, accept: str, accept_label=None, gap: str = ""):
+        gap = gap or f"{text}_gap"
+        var(asked, "real", by_part(places), dims=["events_part"], doc="Where the government's text puts each part of the deal, from 0 (close to the EU) to 4 (apart)")
+        trade = f"{asked}[events_part: trade]"
+        var(f"{text}_most", "real", by_part([eu_most(p, trade, guarantee) for p in PARTS]), dims=["events_part"],
+            doc="How far apart each part may stand for the EU to accept it in full")
+        var(gap, "real", f"max({asked} - {text}_most, 0.0)", dims=["events_part"], doc="How far each part stands past what the EU accepts in full")
+        cost = by_part([f"select({guarantee}, {EU_COST[p]}, {EU_COST_IRISH})" if p == "laws" else num(EU_COST[p]) for p in PARTS])
+        var(f"{text}_cost", "real", f"sum({cost} * {gap}, events_part)", doc="What the text costs with the EU, for every part past what it accepts in full")
+        var(accept, "real", f"clamp(100.0 - {text}_cost, 0.0, 100.0)", label=accept_label,
+            doc=f"How far the EU accepts the text, 0 to 100; it signs at {EU_SIGNS:.0f} or more")
+        var(text, "real", f"{asked} - {gap} * max(1.0 - {100.0 - EU_SIGNS} / max({text}_cost, 1.0), 0.0)", dims=["events_part"],
+            doc="Where each part of the deal stands as the EU would sign it")
+    draw("events_deal_asked", "events_deal_text", [PART_STATE[p] for p in PARTS], "events_guarantee", "events_deal_accept", "EU accepts")
+    var("events_deal_gdp", "real", interpolate(ECONOMY["gdp"]["deal"], "events_deal_text[events_part: trade]"), label="GDP in the end",
+        doc="GDP fifteen years on with the deal as the EU would sign it, against staying in the EU")
+    var("events_deal_bill", "real", interpolate(MONEY_BILL, PART_STATE["money"]), doc="The settlement the text offers, in £bn")
     # Stage S43.4: the whips' count, wing by wing and party by party, for the text as it stands. It
     # is counted from the first round of talks until the deal is ratified or the country leaves.
     var("events_whip_counted", "bool", "events_stage_next == 0 and events_talks_stage >= 1 and events_talks_stage < 6 and not events_passed_now",
         doc="Whether the whips count the deal now: from the first round of talks until it is ratified or the country leaves")
-    var("events_whip_ayes", "real", f"select(events_whip_counted, round(events_whip_seats * {share('events_deal_place', 'party_standing_new', conc=SAID)}), 0.0)",
+    var("events_whip_ayes", "real", f"select(events_whip_counted, round(events_whip_seats * {share('events_deal_text', 'party_standing_new', conc=SAID)}), 0.0)",
         label="For the deal", unit="seat", dims=["events_whip"],
         doc="The MPs of each wing or party who would vote for the deal now, as the whips count it")
     var("events_whip_noes", "real", "select(events_whip_counted, events_whip_seats - events_whip_ayes, 0.0)",
         label="Against the deal", unit="seat", dims=["events_whip"],
         doc="The MPs of each wing or party who would vote against the deal now")
+    # Stage S51: the part of the deal that costs each wing or party's votes: the one it minds most. A
+    # party that votes against for being the opposition has none.
+    var("events_whip_minds", "real", "events_whip_care * abs(events_deal_text - events_whip_line)", dims=["events_whip", "events_part"],
+        doc="How much each wing or party minds each part of the deal")
+    minds = [f"events_whip_minds[events_part: {p}]" for p in PARTS]
+    worst = "0"
+    for k in range(4, 0, -1):
+        worst = f"select({minds[k - 1]} >= max(max({minds[0]}, {minds[1]}), max({minds[2]}, {minds[3]})), {k}, {worst})"
+    var("events_whip_part", "int",
+        f"select(events_whip_noes <= 0.0 or events_whip_role == 2 and not {JOINT}, 0,"
+        f" select(coord(events_whip) == {DUP} and events_guarantee, 3, {worst}))",
+        dims=["events_whip"], doc="The part of the deal that costs its votes: 1 trade, 2 money, 3 borders, 4 laws; 0 for none")
+    var("events_deal_against", "real", "sum(select(events_whip_part == coord(events_part) + 1, events_whip_noes, 0.0), events_whip)",
+        label="Votes lost", unit="seat", dims=["events_part"], doc="The MPs who vote against the deal for each part of it")
     var("events_majority_now", "real", "select(events_whip_counted, 2.0 * sum(events_whip_ayes, events_whip) - events_total_seats, 0.0)",
         label="Majority for the deal", unit="seat",
         doc="Ayes less noes if the deal were put to the Commons now, as the whips count it: the sum of each wing's and party's")
@@ -1006,6 +1179,16 @@ def write(out_dir: Path) -> tuple[str, str]:
             var(f"{n}_{kind}_done", "real", f"select({now}, {chain([f'prev({n}_{kind}_{k})' for k in range(1, len(values) + 1)], f'{n}_choice')}, 0.0)",
                 label=label, plain=(plain and unit == "1") or None, unit=unit, doc="What the answer given this month did to it")
 
+        # Stage S51: the text each answer leaves, as asked and as the EU would sign it.
+        def guaranteed(k: int) -> str:
+            return ("true" if opts[k - 1]["name"] == "all" else "false") if q["name"] == "money_border" else "events_guarantee"
+        for k, o in enumerate(opts, 1):
+            if redrawn(q, o):
+                draw(f"{n}_asked_{k}", f"{n}_text_{k}", [moved(q, o, p) for p in PARTS], guaranteed(k), f"{n}_eu_{k}")
+
+        def text_after(k: int) -> str:
+            return f"{n}_text_{k}" if redrawn(q, opts[k - 1]) else "events_deal_text"
+
         # The party's standing: an answer's own figure, and where it moves the text, a point for each
         # step toward or away from the party's line (16 for a whole step).
         parties = []
@@ -1029,8 +1212,8 @@ def write(out_dir: Path) -> tuple[str, str]:
         if q["name"] == "deal_vote":
             st = "party_standing_new"
             # Put now: the whips' count as the sheet shows it, wing by wing (events_whip_ayes).
-            votes = ["2.0 * sum(events_whip_ayes, events_whip) - events_total_seats", majority("events_deal_place", st, paid="true", conc=SAID),
-                     majority("events_deal_place", st, conc="1.0"), "0.0"]
+            votes = ["2.0 * sum(events_whip_ayes, events_whip) - events_total_seats", majority("events_deal_text", st, paid="true", conc=SAID),
+                     majority("events_deal_text", st, conc="1.0"), "0.0", majority(text_after(5), st, conc=SAID, joint="true")]
             stated("majority", "Majority for the deal", votes, unit="seat")
         elif q.get("brexit") and not q.get("turn") and q["name"] not in ("future_talks", "repair_talks", "transition_ends"):
             votes = []
@@ -1039,9 +1222,12 @@ def write(out_dir: Path) -> tuple[str, str]:
                     votes.append("0.0")
                     continue
                 conc = "1.0" if (q["name"] == "final_text" and o["name"] == "say") else "0.0"
-                votes.append(majority(moved(q, o), f"party_standing_new + {parties[k]}", conc=conc,
+                votes.append(majority(text_after(k + 1), f"party_standing_new + {parties[k]}", conc=conc, guarantee=guaranteed(k + 1),
                                       trust=f"clamp(events_partner_trust + {num(o['partner'])}, 0.0, 100.0)"))
             stated("majority", "Majority for the deal", votes, unit="seat")
+            # Stage S51: how far the EU accepts the text each answer leaves (before it is signed).
+            if q["name"] != "final_text":
+                stated("accept", "EU accepts", [f"round({n}_eu_{k})" if redrawn(q, o) else "round(events_deal_accept)" for k, o in enumerate(opts, 1)])
         # After exit: the barriers to trade with the EU each answer leads to, once phased in.
         if q["name"] in ("future_talks", "repair_talks"):
             stated("barrier", "Barriers to EU trade, in the end", [BARRIER.format(place=moved(q, o)) for o in opts])
@@ -1095,11 +1281,11 @@ def write(out_dir: Path) -> tuple[str, str]:
     # ------------------------------------------------------------------ the vote and the timetable
     lines.append("# ---------------------------------------------------------------- the vote and the timetable\n")
     v = "events_deal_vote"
-    var("events_vote_majority", "real", unit="seat", expr=f"select({v}_age == 0 and {v}_choice >= 1 and {v}_choice <= 3, {v}_majority_done, 0.0)",
+    var("events_vote_majority", "real", unit="seat", expr=f"select({v}_age == 0 and {v}_choice >= 1 and {v}_choice != 4, {v}_majority_done, 0.0)",
         doc="The majority the deal got in the Commons this month (nought for no vote)")
-    var("events_passed_now", "bool", f"{v}_age == 0 and {v}_choice >= 1 and {v}_choice <= 3 and {v}_majority_done > 0.0",
+    var("events_passed_now", "bool", f"{v}_age == 0 and {v}_choice >= 1 and {v}_choice != 4 and {v}_majority_done > 0.0",
         doc="Whether the Commons passed the deal this month")
-    var("events_lost_now", "bool", f"{v}_age == 0 and {v}_choice >= 1 and {v}_choice <= 3 and {v}_majority_done <= 0.0",
+    var("events_lost_now", "bool", f"{v}_age == 0 and {v}_choice >= 1 and {v}_choice != 4 and {v}_majority_done <= 0.0",
         doc="Whether the Commons voted the deal down this month")
     c = "events_crossroads"
     var("events_turn", "int", "select(events_crossroads_age == 0, events_crossroads_choice, select(events_deadline_age == 0, events_deadline_choice, 0))",
@@ -1123,21 +1309,40 @@ def write(out_dir: Path) -> tuple[str, str]:
     talks = f"select(events_passed_now or events_referendum_now and not events_remain_won, 6, select({answered} == 1, max({talks}, 5), {talks}))"
     state("events_talks_stage", "int", 0, talks, label="Brexit talks",
           doc="The rounds of talks done: 1 the order of talks, 2 money and the border, 3 a transition, 5 the final text, 6 a deal ratified")
-    # Stage S43.4: each month of talks before the final text, the text moves a little toward the Brexit aim.
-    place = ("clamp(events_deal_place + select(events_brexit_stage == 0 and events_talks_stage >= 1 and events_talks_stage < 5,"
-             " clamp(events_own_line - events_deal_place, 0.0 - events_pull, events_pull), 0.0), 0.0, 4.0)")
-    for q in QUESTIONS:
-        if not q.get("brexit"):
-            continue
-        for k, o in enumerate(q["options"], 1):
-            if o["move"] is not None:
-                place = f"select(events_{q['name']}_age == 0 and events_{q['name']}_choice == {k}, {moved(q, o)}, {place})"
-    # Leaving with no deal puts the text at the far end: the barriers then fall only through talks.
-    place = f"select(events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now or events_force_ending == 1), 4.0, {place})"
-    # Stage S43.6: for the checks and the measures, a place set from the start (not after no deal).
-    place = f"select(events_force_place >= 0.0 and events_deal_place < 3.999, events_force_place, {place})"
-    state("events_deal_place", "real", 2.0, place, label="The deal's place",
-          doc="Where the agreed text sits on the line from 0 (stay in the single market and customs union) to 4 (leave with no deal)")
+    # Stage S43.4: each month of talks before the final text, the text moves a little toward the Brexit
+    # aim. Stage S51: every part does. An answer moves the parts; from the final text on, the parts
+    # stand as the EU signs them. Leaving with no deal puts them at the far end: the barriers then fall
+    # only through talks. Stage S43.6: for the checks and the measures a place set from the start (not
+    # after no deal), the other parts at what that aim asks for.
+    no_deal_now = "events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now or events_force_ending == 1)"
+    for p in PARTS:
+        now = PART_STATE[p]
+        place = (f"clamp({now} + select(events_brexit_stage == 0 and events_talks_stage >= 1 and events_talks_stage < 5,"
+                 f" clamp({aim_part(p)} - {now}, 0.0 - events_pull, events_pull), 0.0), 0.0, 4.0)")
+        for q in QUESTIONS:
+            if not q.get("brexit"):
+                continue
+            n = f"events_{q['name']}"
+            for k, o in enumerate(q["options"], 1):
+                after = None
+                if q["name"] == "final_text":
+                    after = f"{n}_text_{k}[events_part: {p}]" if redrawn(q, o) else f"events_deal_text[events_part: {p}]"
+                elif q["name"] == "deal_vote" or q.get("turn"):
+                    after = f"{n}_text_{k}[events_part: {p}]" if redrawn(q, o) else None
+                elif redrawn(q, o) or p == "trade" and o["move"] is not None:
+                    after = moved(q, o, p)
+                if after is not None and after != now:
+                    place = f"select({n}_age == 0 and {n}_choice == {k}, {after}, {place})"
+        place = f"select({no_deal_now}, 4.0, {place})"
+        place = f"select(events_force_place >= 0.0 and events_deal_place < 3.999, {aim_part(p, 'events_force_place')}, {place})"
+        label, doc = {
+            "trade": ("The deal's place", "Where the text puts trade with the EU, from 0 (stay in the single market and customs union) to 4 (leave with no deal)"),
+            "money": ("Money", "Where the text puts the settlement with the EU, from 0 (paid in full, with yearly payments) to 4 (nothing)"),
+            "borders": ("Borders", "Where the text puts free movement, from 0 (kept) to 4 (ended)"),
+            "laws": ("Laws", "Where the text puts the EU's rules and court, from 0 (both kept) to 4 (no role)")}[p]
+        state(now, "real", PART_START[p], place, label=label, doc=doc)
+    state("events_joint", "bool", False, "select(election_now, false, select(events_deal_vote_age == 0 and events_deal_vote_choice == 5, true, events_joint))",
+          doc="Whether the deal was written with the opposition, with no election since")
     var("events_talks_busy", "bool", "events_brexit_stage == 0 and events_talks_stage >= 1",
         doc="Whether the Brexit talks are under way: the model's own questions wait until they end")
     state("events_mine_last", "int", 0, "events_brexit_opening + events_dated_opening + events_state_opening",
@@ -1195,17 +1400,19 @@ def write(out_dir: Path) -> tuple[str, str]:
         # Stage S47: a share of prices, shown as a per cent ("0.0"; a plain number hid that it was one).
         label="Barriers to EU trade", initial=0.0,
         doc="Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (1% in the single market and customs union, 10% with no deal), phased in over three years from the end of the transition, or over a year after no deal")
-    # Stage S43.6: free movement ends unless the country stays in the single market (the line's 0);
-    # a text between keeps part of it.
-    var("events_free_movement_ended", "real", "clamp(events_out_months / 24.0, 0.0, 1.0) * clamp(events_deal_place, 0.0, 1.0)", initial=0.0,
+    # Stage S43.6: free movement ends unless the country keeps it; stage S51: by the borders part of the
+    # deal, a preference for EU workers keeping part of it.
+    var("events_free_movement_ended", "real", "clamp(events_out_months / 24.0, 0.0, 1.0) * clamp(events_deal_borders / 3.0, 0.0, 1.0)", initial=0.0,
         doc="How far the end of free movement has worked through, over two years: none in the single market")
     var("events_eu_migration_cut", "real", "events_free_movement_ended * events_eu_migration", unit="person/year", initial=0.0,
         doc="How much lower net migration from the EU is now, a year")
     var("events_payments_ended", "bool", "events_out_months >= 0.0", initial=False, doc="Whether net payments to the EU have ended")
-    var("events_payments_saved", "money", "select(events_payments_ended, round(events_eu_payments * trend_index * (1.0 - events_kept_share * clamp(1.0 - events_deal_place, 0.0, 1.0))), 0)",
+    var("events_payments_saved", "money", "select(events_payments_ended, round(events_eu_payments * trend_index * (1.0 - events_kept_share * clamp(1.0 - events_deal_money, 0.0, 1.0))), 0)",
         unit="GBP/month", initial=0, doc="Net payments to the EU no longer made this month: all of them, or part in the single market")
+    var("events_settlement_part", "real", f"max(events_deal_bill - {TRANSITION_BILL}, 0.0) / {MONEY_BILL[2] - TRANSITION_BILL}", initial=1.0,
+        doc="The settlement left after the transition, as a share of what £35bn leaves, by the money part of the deal")
     var("events_settlement_now", "money",
-        "select(events_brexit_stage == 1 and events_out_months >= 0.0 and events_out_months < events_settlement_months, round(events_settlement * trend_index), 0)",
+        "select(events_brexit_stage == 1 and events_out_months >= 0.0 and events_out_months < events_settlement_months, round(events_settlement * trend_index * events_settlement_part), 0)",
         unit="GBP/month", initial=0, doc="The settlement with the EU paid this month: after a deal's transition, for some years")
     # Stage S43.6: uncertainty. Business holds back investment and the pound falls while no deal
     # is ratified, more as exit day nears and the harder the aim; a ratified deal settles it, no

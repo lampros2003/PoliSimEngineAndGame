@@ -181,6 +181,12 @@ vote = ["The Commons passed the deal", "The Commons voted the deal down"]
 # dimension; `bloc` each row's party, for its colour; `counted` whether there is a count). Shown
 # on the sheets of `questions` and on the card of the situation `situation`.
 whips = { seats = "events_whip_seats", ayes = "events_whip_ayes", noes = "events_whip_noes", bloc = "events_whip_bloc", counted = "events_whip_counted", questions = ["events_deal_vote", "events_final_text"], situation = "events_exit_clock" }
+# Stage S51: the deal in its four parts (rows over one dimension: `asked` where the text puts each part, from 0,
+# close to the EU, to 4, apart; `most` how far apart the EU accepts in full; `text` where the EU would
+# sign it; `against` the votes each part costs; `part` the part each wing is against), `levels` the words for each part's places (none for the
+# money, whose `bill` is in £bn), the Irish border's guarantee, how far the EU accepts it and signs, and
+# GDP in the end with a trade deal's and no deal's figures (tools/uk/brexit.py, ECONOMY).
+deal = { asked = "events_deal_asked", text = "events_deal_text", most = "events_deal_text_most", against = "events_deal_against", part = "events_whip_part", levels = [["Single market", "Customs union", "Close partnership", "Free trade deal", "World trade terms"], [], ["Free movement", "Easy work visas", "EU workers first", "Free movement ends", "Free movement ends"], ["EU rules and court", "EU rules on goods", "EU court on EU law", "Arbitration", "No EU role"]], bill = "events_deal_bill", irish = { row = "events_guarantee", part = 2, words = "Irish border guarantee" }, accept = "events_deal_accept", signs = 50, gdp = "events_deal_gdp", no_deal = -0.079, ticks = [["Trade deal", -0.048]], questions = ["events_final_text", "events_deal_vote"], situation = "events_exit_clock" }
 # Stage S43.4: a second referendum held: Remain's share of the vote, over a half when it wins.
 referendum = { held = "events_referendum_now", remain = "events_remain_share" }
 

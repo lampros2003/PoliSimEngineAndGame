@@ -120,6 +120,11 @@ static func compact(amount: float) -> String:
 	return grouped(amount, 2)
 
 
+## Stage S51: a sum given in billions of pounds, whole ("£39bn").
+static func billions(bn: float) -> String:
+	return "£%dbn" % roundi(bn) if roundi(bn) != 0 else "£0"
+
+
 ## Stage S22: an amount of money in a short form, in whole pounds below a million ("£1,325",
 ## where it was "£1,324.80" beside "£3.32tn" and "£870.6m"); `pence` keeps them for the price of
 ## one thing ("£9.90 an item": see keeps_pence).
