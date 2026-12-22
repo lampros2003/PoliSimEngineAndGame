@@ -97,7 +97,7 @@ def write(out_dir: Path, year: str = "2024") -> str:
     standing = top_terms(var["policy_standing"]["expr"])
     for name in standing:
         expr = var[name]["expr"]
-        for term in top_terms(expr) if name in ("standing_s15_policies", "standing_s49_8", "standing_s49_9", "standing_s49_10") else [expr]:
+        for term in top_terms(expr) if name in ("standing_s15_policies", "standing_s49_8", "standing_s49_9", "standing_s49_10", "standing_s49_11") else [expr]:
             parts.setdefault(key_of[lever_of(term)], []).append(term)
     places = top_terms(var["belief_standing"]["expr"])
     if not places[0].startswith("belief_effect * ("):

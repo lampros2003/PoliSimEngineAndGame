@@ -1174,6 +1174,12 @@ capital_factor = "cabinet_factor_chancellor"
 [patch.lever.rd_grants]
 capital_factor = "cabinet_factor_chancellor"
 
+[patch.lever.national_living_wage]
+capital_factor = "cabinet_factor_chancellor"
+
+[patch.lever.apprenticeship_levy]
+capital_factor = "cabinet_factor_chancellor"
+
 [patch.lever.basic_rate]
 capital_factor = "cabinet_factor_chancellor"
 
@@ -1235,6 +1241,12 @@ capital_factor = "cabinet_factor_chancellor"
 capital_factor = "cabinet_factor_chancellor"
 
 [patch.lever.dividend_allowance]
+capital_factor = "cabinet_factor_chancellor"
+
+[patch.lever.business_rates_multiplier]
+capital_factor = "cabinet_factor_chancellor"
+
+[patch.lever.tax_inspectors]
 capital_factor = "cabinet_factor_chancellor"
 
 [patch.lever.corporation_tax_rate]
@@ -1408,6 +1420,12 @@ capital_factor = "cabinet_factor_environment_secretary"
 [patch.lever.farm_support]
 capital_factor = "cabinet_factor_environment_secretary"
 
+[patch.lever.energy_price_cap]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.flood_defences]
+capital_factor = "cabinet_factor_environment_secretary"
+
 [patch.lever.spending_environment_housing]
 capital_factor = "cabinet_factor_environment_secretary"
 
@@ -1418,6 +1436,12 @@ capital_factor = "cabinet_factor_environment_secretary"
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.rent_controls]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.help_to_buy]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.first_time_buyer_relief]
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.brexit_line]

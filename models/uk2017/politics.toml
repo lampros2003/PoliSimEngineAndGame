@@ -433,13 +433,13 @@ value = 202444.0
 doc = "The share of people in poverty in May 2017, the base of its issue"
 type = "real"
 unit = "1"
-value = 0.16093986145895187
+value = 0.16557281856489148
 
 [param.issue_base_pensioner_poverty]
 doc = "The share of pensioners in poverty in May 2017, the base of its issue: 17% before housing costs (DWP, Households Below Average Income 2016/17)"
 type = "real"
 unit = "1"
-value = 0.16794353677120252
+value = 0.1638667696603726
 
 [param.issue_base_fuel_duty]
 doc = "The main rate of fuel duty in May 2017, the base of its issue: 57.95p a litre, frozen since March 2011 (OBR, fuel duties)"

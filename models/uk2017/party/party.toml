@@ -1160,14 +1160,14 @@ doc = "Where benefits_bill would bring stance_state to your party's place, as a 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 10.000000002582476)) / 20.000000005164953"
+expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 10.000000001704732)) / 20.000000003409465"
 
 [var.party_rate_benefits_bill_state]
 doc = "Rebels for moving benefits_bill its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 20.000000005164953"
+expr = "party_rebels_per_move * 20.000000003409465"
 
 [var.party_at_uc_single_state]
 doc = "Where uc_single would bring stance_state to your party's place, as a share of its range from its least"
@@ -1533,6 +1533,104 @@ unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 0.3"
 
+[var.party_at_first_time_buyer_relief_state]
+doc = "Where first_time_buyer_relief would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (first_time_buyer_relief - stance_base_first_time_buyer_relief) / stance_step_first_time_buyer_relief + (party_mine[party_stance: state] - stance_state) / (0.0 - 0.2) - 0.0) / 1.0"
+
+[var.party_rate_first_time_buyer_relief_state]
+doc = "Rebels for moving first_time_buyer_relief its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.2"
+
+[var.party_at_business_rates_multiplier_state]
+doc = "Where business_rates_multiplier would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (business_rates_multiplier - stance_base_business_rates_multiplier) / stance_step_business_rates_multiplier + (party_mine[party_stance: state] - stance_state) / 0.4 - (0.0 - 2.58)) / 5.0"
+
+[var.party_rate_business_rates_multiplier_state]
+doc = "Rebels for moving business_rates_multiplier its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 2.0"
+
+[var.party_at_apprenticeship_levy_state]
+doc = "Where apprenticeship_levy would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (apprenticeship_levy - stance_base_apprenticeship_levy) / stance_step_apprenticeship_levy + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 1.0)) / 2.9999999999999996"
+
+[var.party_rate_apprenticeship_levy_state]
+doc = "Rebels for moving apprenticeship_levy its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.8999999999999998"
+
+[var.party_at_tax_inspectors_state]
+doc = "Where tax_inspectors would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (tax_inspectors - stance_base_tax_inspectors) / stance_step_tax_inspectors + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 2.0)) / 4.0"
+
+[var.party_rate_tax_inspectors_state]
+doc = "Rebels for moving tax_inspectors its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 1.2"
+
+[var.party_at_energy_price_cap_state]
+doc = "Where energy_price_cap would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (energy_price_cap - stance_base_energy_price_cap) / stance_step_energy_price_cap + (party_mine[party_stance: state] - stance_state) / 0.5 - 0.0) / 1.0"
+
+[var.party_rate_energy_price_cap_state]
+doc = "Rebels for moving energy_price_cap its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.5"
+
+[var.party_at_national_living_wage_state]
+doc = "Where national_living_wage would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (national_living_wage - stance_base_national_living_wage) / stance_step_national_living_wage + (party_mine[party_stance: state] - stance_state) / 0.5 - (0.0 - 1.0)) / 3.5"
+
+[var.party_rate_national_living_wage_state]
+doc = "Rebels for moving national_living_wage its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 1.75"
+
+[var.party_at_help_to_buy_state]
+doc = "Where help_to_buy would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (help_to_buy - stance_base_help_to_buy) / stance_step_help_to_buy + (party_mine[party_stance: state] - stance_state) / 0.2 - (0.0 - 1.0)) / 1.0"
+
+[var.party_rate_help_to_buy_state]
+doc = "Rebels for moving help_to_buy its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.2"
+
 [var.party_at_trade_union_law_order]
 doc = "Where trade_union_law would bring stance_order to your party's place, as a share of its range from its least"
 type = "real"
@@ -1826,6 +1924,20 @@ type = "real"
 unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 4.0"
+
+[var.party_at_flood_defences_green]
+doc = "Where flood_defences would bring stance_green to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (flood_defences - stance_base_flood_defences) / stance_step_flood_defences + (party_mine[party_stance: green] - stance_green) / 0.3 - (0.0 - 0.09)) / 0.3"
+
+[var.party_rate_flood_defences_green]
+doc = "Rebels for moving flood_defences its whole range away from your party's place on stance_green"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.09"
 
 [var.party_at_farm_support_nation]
 doc = "Where farm_support would bring stance_nation to your party's place, as a share of its range from its least"
@@ -2211,6 +2323,34 @@ rebels_most = "party_rebel_share"
 rebels = [{ place = "party_at_working_age_uprating_state", rate = "party_rate_working_age_uprating_state" }]
 rebels_most = "party_rebel_share"
 
+[patch.lever.first_time_buyer_relief]
+rebels = [{ place = "party_at_first_time_buyer_relief_state", rate = "party_rate_first_time_buyer_relief_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.business_rates_multiplier]
+rebels = [{ place = "party_at_business_rates_multiplier_state", rate = "party_rate_business_rates_multiplier_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.apprenticeship_levy]
+rebels = [{ place = "party_at_apprenticeship_levy_state", rate = "party_rate_apprenticeship_levy_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.tax_inspectors]
+rebels = [{ place = "party_at_tax_inspectors_state", rate = "party_rate_tax_inspectors_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.energy_price_cap]
+rebels = [{ place = "party_at_energy_price_cap_state", rate = "party_rate_energy_price_cap_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.national_living_wage]
+rebels = [{ place = "party_at_national_living_wage_state", rate = "party_rate_national_living_wage_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.help_to_buy]
+rebels = [{ place = "party_at_help_to_buy_state", rate = "party_rate_help_to_buy_state" }]
+rebels_most = "party_rebel_share"
+
 [patch.lever.sentencing]
 rebels = [{ place = "party_at_sentencing_order", rate = "party_rate_sentencing_order" }]
 rebels_most = "party_rebel_share"
@@ -2281,6 +2421,10 @@ rebels_most = "party_rebel_share"
 
 [patch.lever.air_passenger_duty]
 rebels = [{ place = "party_at_air_passenger_duty_green", rate = "party_rate_air_passenger_duty_green" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.flood_defences]
+rebels = [{ place = "party_at_flood_defences_green", rate = "party_rate_flood_defences_green" }]
 rebels_most = "party_rebel_share"
 
 [patch.lever.transfers_abroad_bill]

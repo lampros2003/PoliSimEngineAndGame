@@ -64,7 +64,7 @@ PLEDGES_2017 = [
     # Stage S49.9: from the rebuilt records' starts (19.0% and 23.0%; they were 20.0% and 22.1%),
     # the same cuts in points. Stage S49.10: the records rebuilt again start at 16.1% and 18.3%,
     # near the published 16% and 19%; the same cuts in points from there.
-    ("poverty_rate", "real", "1", 0.16093986145895187, 0.15,
+    ("poverty_rate", "real", "1", 0.16557281856489148, 0.15,
      "Bring poverty below 15%"),
     ("child_poverty_rate", "real", "1", 0.18343107689600646, 0.16,
      "Bring child poverty below 16%"),

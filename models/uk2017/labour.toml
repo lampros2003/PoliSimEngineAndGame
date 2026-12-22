@@ -28,7 +28,7 @@ doc = "Firms' sales at their usual pay share, over pay per worker, as far as the
 type = "real"
 unit = "person"
 phase = "accounts"
-expr = "(labour_force - public_employment) * curve(wage_share * labour_share * private_demand / private_pay_per_worker / (labour_force - public_employment), labour_capacity) - benefit_spell_elasticity * natural_unemployment * (benefit_per_unemployed / benefit_per_unemployed_2017 - 1.0) * labour_force"
+expr = "(labour_force - public_employment) * curve(wage_share * labour_share * (private_demand - vat_new) / (private_pay_per_worker / pay_from_law_last) / (labour_force - public_employment), labour_capacity) - benefit_spell_elasticity * natural_unemployment * (benefit_per_unemployed / benefit_per_unemployed_2017 - 1.0) * labour_force - living_wage_on_jobs * living_wage_in_force * labour_force"
 
 # Stage S49.8: unemployment benefit and the length of a spell out of work (tools/uk/years/2017.toml).
 [param.benefit_spell_elasticity]
@@ -82,7 +82,7 @@ doc = "The rate at which inflation is on target, raised for a time by long unemp
 type = "real"
 unit = "1"
 phase = "labour"
-expr = "natural_unemployment + hysteresis_effect * min(long_unemployment, long_unemployment_most)"
+expr = "natural_unemployment + living_wage_on_jobs * living_wage_in_force + hysteresis_effect * min(long_unemployment, long_unemployment_most)"
 
 # Pay rises faster than prices and productivity when unemployment is below the (current)
 # natural rate, a point a year for each point (wage_curve), as before; when it is above, pay

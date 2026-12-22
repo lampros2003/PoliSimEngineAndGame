@@ -184,9 +184,13 @@ BARRIER = "events_barrier_most * (0.25 + 0.75 * ({place}) / 4.0)"
 # analysis of November 2018 (GDP 1.4% lower in an EEA arrangement, 4.9% to 6.7% with a free trade
 # deal, 7.7% to 9.3% with no deal) and of the OBR's 4% loss of productivity with a trade deal;
 # NIESR (2018) put a deal at 3.9% and no deal at 5.5% by 2030.
+# Stage S49.11: once spending and taxes stopped moving output for good, most of the fall in output
+# after leaving came from output per job. `productivity_most` went from 0.10 to 0.07 and
+# `import_response` from 1.5 to 0.9 to keep the figures among the sources: a trade deal costs output
+# per job about 4% (the OBR's figure), and no deal 7.9% of GDP (HM Government: 7.7% to 9.3%).
 ECONOMY = {
-    "gdp": {"deal": [-0.012, -0.027, -0.036, -0.044, -0.052], "no_deal": -0.063},
-    "prices": {"deal": [0.004, 0.013, 0.016, 0.019, 0.023], "no_deal": 0.051},
+    "gdp": {"deal": [-0.010, -0.032, -0.040, -0.048, -0.056], "no_deal": -0.079},
+    "prices": {"deal": [0.004, 0.013, 0.017, 0.020, 0.024], "no_deal": 0.055},
 }
 
 # Stage S43.6: uncertainty over Brexit in mid-2017 (the state's first value and the level business
@@ -237,8 +241,8 @@ PARAMS = [
     ("sterling_no_deal", "real", 0.06, "How much lower the pound is for good after leaving with no deal"),
     ("sterling_months", "real", 2.0, "Months over which the pound follows events, exponentially"),
     ("export_response", "real", 2.5, "How far exports to the EU fall for each unit of barrier"),
-    ("import_response", "real", 1.5, "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"),
-    ("productivity_most", "real", 0.10, "How much lower output per job is heading at the barriers of no deal"),
+    ("import_response", "real", 0.9, "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"),
+    ("productivity_most", "real", 0.07, "How much lower output per job is heading at the barriers of no deal"),
     ("no_deal_extra", "real", 1.2, "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"),
     ("kept_share", "real", 0.5, "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"),
     ("settlement_months", "int", 96, "Months over which the rest of the settlement is paid after a deal's transition"),

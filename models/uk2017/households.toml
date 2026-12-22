@@ -688,6 +688,18 @@ type = "money"
 unit = "GBP/year/household"
 value = 5000
 
+[param.uc_income_floor]
+doc = "The least a self-employed person counts as earning for Universal Credit, unless the youngest child is under three: 35 hours a week at the National Living Wage of £7.50, less income tax and National Insurance, £12,580 a year (Universal Credit Regulations 2013, regulation 62; read)"
+type = "money"
+unit = "GBP/year/household"
+value = 12580
+
+[param.employment_allowance_per_job]
+doc = "The Employment Allowance and the relief for apprentices under 25, over the 23.7 million jobs that pay employer National Insurance: £2,100m and £110m in 2017-18, £93 a job (HMRC, non-structural tax relief statistics, August 2023; read). Employees under 21 pay none below the upper earnings limit, by rule"
+type = "money"
+unit = "GBP/year/household"
+value = 93
+
 [param.additional_rate_2017]
 doc = "The additional rate in 2017-18, from which top incomes respond"
 type = "real"
@@ -744,7 +756,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round(earnings1 * pay_uprating)"
+expr = "round(earnings1 * pay_uprating / (1.0 + living_wage_on_pay * living_wage_in_force) * (1.0 + select(self_employed1 or age1 < 25, 0.0, living_wage_low_pay * living_wage_in_force * clamp((living_wage_pay_to - earnings1) / (living_wage_pay_to - living_wage_pay_full), 0.0, 1.0))))"
 doc = "Pay or profit now, a year"
 
 [var.pens1]
@@ -852,14 +864,14 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "marginal(pay1, employer_ni)"
+expr = "max(marginal(pay1, employer_ni) - select(age1 < 21, marginal(min(pay1, round(ni_upper_limit * price_index)), employer_ni), 0) - round(employment_allowance_per_job * price_index), 0)"
 
 [var.earn2]
 type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round(earnings2 * pay_uprating)"
+expr = "round(earnings2 * pay_uprating / (1.0 + living_wage_on_pay * living_wage_in_force) * (1.0 + select(self_employed2 or age2 < 25, 0.0, living_wage_low_pay * living_wage_in_force * clamp((living_wage_pay_to - earnings2) / (living_wage_pay_to - living_wage_pay_full), 0.0, 1.0))))"
 doc = "Pay or profit now, a year"
 
 [var.pens2]
@@ -967,14 +979,14 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "marginal(pay2, employer_ni)"
+expr = "max(marginal(pay2, employer_ni) - select(age2 < 21, marginal(min(pay2, round(ni_upper_limit * price_index)), employer_ni), 0) - round(employment_allowance_per_job * price_index), 0)"
 
 [var.earn3]
 type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round(earnings3 * pay_uprating)"
+expr = "round(earnings3 * pay_uprating / (1.0 + living_wage_on_pay * living_wage_in_force) * (1.0 + select(self_employed3 or age3 < 25, 0.0, living_wage_low_pay * living_wage_in_force * clamp((living_wage_pay_to - earnings3) / (living_wage_pay_to - living_wage_pay_full), 0.0, 1.0))))"
 doc = "Pay or profit now, a year"
 
 [var.pens3]
@@ -1082,14 +1094,14 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "marginal(pay3, employer_ni)"
+expr = "max(marginal(pay3, employer_ni) - select(age3 < 21, marginal(min(pay3, round(ni_upper_limit * price_index)), employer_ni), 0) - round(employment_allowance_per_job * price_index), 0)"
 
 [var.earn4]
 type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round(earnings4 * pay_uprating)"
+expr = "round(earnings4 * pay_uprating / (1.0 + living_wage_on_pay * living_wage_in_force) * (1.0 + select(self_employed4 or age4 < 25, 0.0, living_wage_low_pay * living_wage_in_force * clamp((living_wage_pay_to - earnings4) / (living_wage_pay_to - living_wage_pay_full), 0.0, 1.0))))"
 doc = "Pay or profit now, a year"
 
 [var.pens4]
@@ -1197,7 +1209,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "marginal(pay4, employer_ni)"
+expr = "max(marginal(pay4, employer_ni) - select(age4 < 21, marginal(min(pay4, round(ni_upper_limit * price_index)), employer_ni), 0) - round(employment_allowance_per_job * price_index), 0)"
 
 [var.income_tax_year]
 label = "Income tax"
@@ -1272,7 +1284,7 @@ type = "money"
 unit = "GBP/month/household"
 phase = "income"
 entity = "household"
-expr = "round((earn1 - income_tax1 - employee_ni1 + select(uc_couple_unit, earn2 - income_tax2 - employee_ni2, 0)) / year)"
+expr = "round((select(self_employed1 and not (children >= 1 and youngest_child < 3), max(earn1 - income_tax1 - employee_ni1, round(uc_income_floor * price_index)), earn1 - income_tax1 - employee_ni1) + select(uc_couple_unit, select(self_employed2 and not (children >= 1 and youngest_child < 3), max(earn2 - income_tax2 - employee_ni2, round(uc_income_floor * price_index)), earn2 - income_tax2 - employee_ni2), 0)) / year)"
 
 [var.uc_unearned]
 type = "money"

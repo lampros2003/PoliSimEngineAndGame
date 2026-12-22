@@ -1011,7 +1011,7 @@ unit = "1"
 plain = true
 phase = "accounts"
 initial = 1.0
-next = "homes_policy_level + ((1.0 + planning_step * (planning_rules - 2)) * (1.0 - select(rent_controls == 1, 0.02, select(rent_controls == 2, 0.06, 0.0))) - homes_policy_level) / 24.0"
+next = "homes_policy_level + ((1.0 + planning_step * (planning_rules - 2)) * (1.0 - select(rent_controls == 1, 0.02, select(rent_controls == 2, 0.06, 0.0))) * (1.0 - help_to_buy_homes * (1 - help_to_buy)) - homes_policy_level) / 24.0"
 
 [state.social_homes_rate]
 label = "Social homes built a year by the programme"
@@ -1157,7 +1157,7 @@ doc = "Taxes households pay that the policies add, alongside income tax: the wea
 type = "money"
 unit = "GBP/month"
 phase = "income"
-expr = "net_wealth_tax_receipts + inheritance_tax_change + cgt_change + dividend_tax_change"
+expr = "net_wealth_tax_receipts + inheritance_tax_change + cgt_change + dividend_tax_change + first_time_buyer_relief_change"
 
 [var.policy_duties]
 label = "Duties and levies: change from the start"
@@ -1172,7 +1172,7 @@ label = "Charges: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "prescription_charge_change + congestion_charge_receipts + vehicle_excise_duty_change"
+expr = "prescription_charge_change + congestion_charge_receipts + vehicle_excise_duty_change + business_rates_change + apprenticeship_levy_change + tax_inspectors_yield"
 
 [var.policy_purchases]
 label = "Policies' purchases"
@@ -1180,14 +1180,14 @@ doc = "Prisons, the public cost of tuition fees and free school meals, against 2
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "prison_cost_change + tuition_cost_change + school_meals_cost + childcare_cost + identity_cards_cost + police_officers_cost"
+expr = "prison_cost_change + tuition_cost_change + school_meals_cost + childcare_cost + identity_cards_cost + police_officers_cost + tax_inspectors_cost"
 
 [var.policy_investment]
 label = "Policies' investment"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "insulation_cost + social_housing_cost + rail_ownership_investment"
+expr = "insulation_cost + social_housing_cost + rail_ownership_investment + flood_defences_cost"
 
 [var.policy_subsidies]
 label = "Policies' subsidies"
@@ -1387,7 +1387,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "standing_drinking_age + standing_sentencing + standing_cannabis + standing_alcohol_duty + standing_tobacco_duty + standing_sugar_levy + standing_prescription_charge + standing_fuel_duty + standing_ev_grant + standing_bus_fare_cap + standing_insulation + standing_petrol_ban + standing_tuition + standing_school_meals + standing_planning + standing_social_housing + standing_rent_controls + standing_winter_fuel + standing_visa_threshold + standing_s15_policies + standing_s49_8 + standing_s49_9 + standing_s49_10"
+expr = "standing_drinking_age + standing_sentencing + standing_cannabis + standing_alcohol_duty + standing_tobacco_duty + standing_sugar_levy + standing_prescription_charge + standing_fuel_duty + standing_ev_grant + standing_bus_fare_cap + standing_insulation + standing_petrol_ban + standing_tuition + standing_school_meals + standing_planning + standing_social_housing + standing_rent_controls + standing_winter_fuel + standing_visa_threshold + standing_s15_policies + standing_s49_8 + standing_s49_9 + standing_s49_10 + standing_s49_11"
 
 # ================================================================= stage S15.2: twelve more policies
 #
@@ -2344,6 +2344,464 @@ unit = "1"
 phase = "politics"
 dims = ["voter_type"]
 expr = "-0.02 * group_member[group: drinkers] * minimum_unit_price"
+# ================================================================= stage S49.11: the fourth batch
+
+# ---- Stamp duty relief for first-time buyers
+# HM Treasury, Autumn Budget 2017 policy costings (read): no stamp duty on a first home up to £300,000
+# from 22 November 2017 costs £560m in 2018-19, £585m in 2019-20 and £610m in 2020-21. OBR, Economic
+# and fiscal outlook, November 2017, box 4.3 (read): house prices rise about 0.3%, "the main gainers
+# from the policy are people who already own property", and about 3,500 more first-time purchases.
+
+[lever.first_time_buyer_relief]
+label = "First-time buyers' stamp duty"
+group = "Housing"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "right"
+capital_weight = 0.5
+# Levels: 0 as others pay (2017), 1 none up to £300,000 (from November 2017).
+doc = "Stamp duty on a first home: the same as other buyers pay, or none up to £300,000. The relief costs about £560m a year and raises house prices about 0.3%."
+
+[param.first_time_buyer_relief_cost]
+doc = "What the relief costs a month: £560m in 2018-19 (HM Treasury, Autumn Budget 2017 policy costings; read), £545m at 2017-18's money income"
+type = "money"
+unit = "GBP/month"
+value = 45416666.67
+
+[param.first_time_buyer_relief_prices]
+doc = "How much the relief raises house prices: 0.3% (OBR, November 2017; read)"
+type = "real"
+unit = "1"
+value = 0.003
+
+[var.first_time_buyer_relief_change]
+label = "First-time buyers' relief: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "0 - round(first_time_buyer_relief_cost * trend_index * first_time_buyer_relief)"
+
+# ---- Business rates
+# OBR, Economic and fiscal outlook, November 2017, table 4.6 (read): £29.3bn in 2017-18. HM Treasury,
+# Autumn Budget 2017 policy costings (read): raising the multiplier with consumer prices, not retail
+# prices, from April 2018 costs £240m in 2018-19 after business taxes: about 0.9 of a point (3.0%,
+# ONS, read, against 3.9% in September 2017, search result) on £30.5bn, £275m, of which about £50m comes back in
+# business taxes. The receipts here are net of that.
+
+[lever.business_rates_multiplier]
+label = "Business rates"
+group = "Taxes"
+type = "real"
+unit = "1"
+default = 0.479
+range = [0.35, 0.6]
+leaning = "left"
+capital_weight = 1.0
+doc = "The tax on shops, offices and factories, as a share of the rent a property would fetch in a year: 47.9p in the pound in 2017-18. It raised £29.3bn. Each penny is about £530m a year after other taxes. Firms pay it with or without a profit."
+
+[param.business_rates_2017]
+doc = "Business rates in 2017-18, a month: £29.3bn a year (OBR, Economic and fiscal outlook, November 2017; read)"
+type = "money"
+unit = "GBP/month"
+value = 2441666666.67
+
+[param.business_rates_multiplier_2017]
+doc = "The multiplier in England in 2017-18: 47.9p in the pound (Department for Communities and Local Government, NNDR1 2017-18; search result)"
+type = "real"
+unit = "1"
+value = 0.479
+
+[param.business_rates_kept]
+doc = "What the Treasury keeps of a change in business rates, after firms set it against their other taxes: 87%, £240m of £275m (HM Treasury, Autumn Budget 2017 policy costings; read)"
+type = "real"
+unit = "1"
+value = 0.874
+
+[var.business_rates_change]
+label = "Business rates: change from the start"
+doc = "Receipts in proportion to the multiplier, less what firms save in other taxes. The rateable values are set every few years, so they do not move with it"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(business_rates_2017 * business_rates_kept * trend_index * (business_rates_multiplier / business_rates_multiplier_2017 - 1.0))"
+
+# ---- The apprenticeship levy
+# OBR, Economic and fiscal outlook, November 2017, table 4.6 (read): £2.7bn in 2017-18. OBR, Economic
+# and fiscal outlook, November 2015 (read): the levy, 0.5% of large employers' pay bills, is "economically
+# equivalent to a payroll tax"; most of it falls on wages in the end, "a cumulative reduction in average
+# earnings of around 0.3 per cent by 2020-21".
+
+[lever.apprenticeship_levy]
+label = "Apprenticeship levy"
+group = "Taxes"
+type = "real"
+unit = "1"
+default = 0.005
+range = [0.0, 0.015]
+leaning = "left"
+capital_weight = 0.6
+doc = "A tax on employers with a pay bill over £3m, spent on training apprentices: 0.5% of the pay bill since April 2017, £2.7bn in 2017-18. In time most of it comes out of pay, which is 0.3% lower for it."
+
+[param.apprenticeship_levy_receipts_2017]
+doc = "The levy's receipts in 2017-18, a month: £2.7bn a year (OBR, November 2017; read)"
+type = "money"
+unit = "GBP/month"
+value = 225000000.0
+
+[param.apprenticeship_levy_2017]
+doc = "The levy's rate since April 2017: 0.5%"
+type = "real"
+unit = "1"
+value = 0.005
+
+[param.apprenticeship_levy_on_pay]
+doc = "How much lower average pay is, in the end, for the levy at 0.5%: 0.3% (OBR, November 2015; read)"
+type = "real"
+unit = "1"
+value = 0.003
+
+[param.pay_pass_through_months]
+doc = "Months over which the levy reaches pay, exponentially: eighteen, so that nine tenths is there in about the three and a half years of the OBR's figure"
+type = "real"
+unit = "1"
+value = 18.0
+
+[var.apprenticeship_levy_change]
+label = "Apprenticeship levy: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(apprenticeship_levy_receipts_2017 * trend_index * (apprenticeship_levy / apprenticeship_levy_2017 - 1.0))"
+
+[state.levy_in_pay]
+label = "Apprenticeship levy: the part that has reached pay"
+doc = "Average pay, for a levy above or below 0.5%, as a share"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "levy_in_pay + (0.0 - apprenticeship_levy_on_pay * (apprenticeship_levy / apprenticeship_levy_2017 - 1.0) - levy_in_pay) / pay_pass_through_months"
+
+# ---- Tax inspectors
+# HM Treasury, Summer Budget 2015 policy costings (read), "Local compliance resource": about 1,300 more
+# HMRC staff to deal with mid-size businesses, public bodies and affluent people bring in £15m, £135m,
+# £360m, £640m and £920m in their first five years, as they are recruited and trained and as people
+# reviewed comply later. Three steps of fifteen months each and £1,100m in the end give £10m,
+# £129m, £374m, £646m and £884m. HMRC's staff cost £2,456m in 2017-18 for about 60,000 people, £41,000 each
+# (HMRC, Annual Report and Accounts 2017-18; read).
+
+[lever.tax_inspectors]
+label = "Tax inspectors"
+group = "Taxes"
+type = "int"
+unit = "person"
+default = 0
+range = [-5000, 5000]
+leaning = "left"
+capital_weight = 0.5
+doc = "HMRC staff who check returns and chase unpaid tax, more or fewer than in 2017. Each 1,000 cost about £40m a year. They bring in about £100m in their second year and £700m in their fifth, once trained."
+
+[param.tax_inspector_cost]
+doc = "What a member of HMRC's staff costs a year: £41,000 (HMRC, Annual Report and Accounts 2017-18: £2,456m for about 60,000 people; read)"
+type = "money"
+unit = "GBP/year/person"
+value = 41000
+
+[param.tax_inspector_yield]
+doc = "What one more member of compliance staff brings in a year in the end: £846,000, £1,100m for 1,300 (fitted to the five years of HM Treasury, Summer Budget 2015 policy costings; read)"
+type = "money"
+unit = "GBP/year/person"
+value = 846154
+
+[param.tax_inspector_months]
+doc = "Months each of three steps takes: posts filled, staff trained, and cases closed with those checked paying in full later (fitted with the yield)"
+type = "real"
+unit = "1"
+value = 15.0
+
+[state.tax_inspectors_hired]
+label = "Tax inspectors in post"
+type = "real"
+unit = "person"
+phase = "accounts"
+initial = 0.0
+next = "tax_inspectors_hired + (tax_inspectors - tax_inspectors_hired) / tax_inspector_months"
+
+[state.tax_inspectors_trained]
+label = "Tax inspectors trained"
+type = "real"
+unit = "person"
+phase = "accounts"
+initial = 0.0
+next = "tax_inspectors_trained + (tax_inspectors_hired - tax_inspectors_trained) / tax_inspector_months"
+
+[state.tax_inspectors_working]
+label = "Tax inspectors whose work has come in full"
+type = "real"
+unit = "person"
+phase = "accounts"
+initial = 0.0
+next = "tax_inspectors_working + (tax_inspectors_trained - tax_inspectors_working) / tax_inspector_months"
+
+[var.tax_inspectors_yield]
+label = "Tax inspectors: what they bring in"
+doc = "Tax paid that would have gone unpaid, against 2017's staff"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(tax_inspectors_working * tax_inspector_yield / year * trend_index)"
+
+[var.tax_inspectors_cost]
+label = "Tax inspectors: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(tax_inspectors_hired * tax_inspector_cost / year * trend_index)"
+
+# ---- An energy price cap
+# Ofgem, "Energy price cap will give 11 million a fairer deal from 1 January" (November 2018; read): the cap
+# on default tariffs saves about £76 a year on average for 11 million customers, "around £1 billion"
+# in all. Spread over all 27.2 million households it is about £37 each. The suppliers bear it.
+
+[lever.energy_price_cap]
+label = "Energy price cap"
+group = "Environment"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 0.8
+# Levels: 0 none (2017; prepayment meters apart), 1 on default tariffs (from January 2019).
+doc = "A cap set by Ofgem on what suppliers may charge the 11 million customers on their standard tariffs. It saves them about £76 a year each, £1bn in all, which the suppliers lose."
+
+[param.energy_price_cap_saving]
+doc = "What the cap saves customers a year: about £1bn (Ofgem, November 2018; read)"
+type = "money"
+unit = "GBP/year"
+value = 1000000000.0
+
+[var.energy_price_cap_share]
+doc = "What the cap takes off a household's bill, on average over all households, at 2017's prices"
+type = "real"
+unit = "GBP/year/household"
+phase = "accounts"
+expr = "energy_price_cap_saving * energy_price_cap / (homes_2024 * household_per_home)"
+
+# ---- The National Living Wage
+# OBR, Economic and fiscal outlook, July 2015, annex B (read): a wage floor for people of 25 and over 13%
+# higher than it would have been raises pay for about 6 million people, average earnings by 0.4%
+# and consumer prices by 0.1%, and puts 0.2 points on unemployment, about 60,000 people, once in full.
+# "The overall effects [move] linearly" with the size of the response, and half of what firms pay is passed on
+# to prices. The lever is the wage at 2017's pay: the law's path to 60% of median pay by 2020 goes on.
+
+[lever.national_living_wage]
+label = "National Living Wage"
+group = "Economy"
+type = "money"
+unit = "GBP/h"
+default = 7.5
+range = [6.5, 10.0]
+leaning = "left"
+capital_weight = 1.5
+doc = "The least an employer may pay someone of 25 or over for an hour's work: £7.50 from April 2017. It rises with pay after that. £1 more raises pay for about 6 million people and costs about 60,000 jobs."
+
+[param.national_living_wage_2017]
+doc = "The National Living Wage from April 2017: £7.50 an hour (National Minimum Wage (Amendment) Regulations 2017; read)"
+type = "money"
+unit = "GBP/h"
+value = 7.5
+
+[param.living_wage_step]
+doc = "The rise the OBR's figures are for: 13% (July 2015; read)"
+type = "real"
+unit = "1"
+value = 0.13
+
+[param.living_wage_on_pay]
+doc = "Average pay, for a wage floor 13% higher: 0.4% up (OBR, July 2015; read)"
+type = "real"
+unit = "1"
+value = 0.004
+
+[param.living_wage_on_jobs]
+doc = "The share of workers out of a job for a wage floor 13% higher: 0.2% (OBR, July 2015: 60,000 people; read)"
+type = "real"
+unit = "1"
+value = 0.002
+
+[param.living_wage_on_prices]
+doc = "Consumer prices, for a wage floor 13% higher: 0.1% up (OBR, July 2015; read)"
+type = "real"
+unit = "1"
+value = 0.001
+
+[param.living_wage_people]
+doc = "People whose pay rises with a wage floor 13% higher: about 6 million (OBR, July 2015; read)"
+type = "real"
+unit = "person"
+value = 6000000.0
+
+[param.living_wage_low_pay]
+# The records hold a year's pay and not hours, so part-timers on more than the wage floor cannot be told
+# from those on it. 8.1 million employees of 25 and over earn less than £17,000 a year. Raised by 13%
+# they would gain £8.8bn; the OBR's 0.4% of all pay is £3.1bn, so each gains 4.6%.
+doc = "The rise in a year's pay of each low-paid employee of 25 or over, for a wage floor 13% higher: 4.6%, so that all pay rises by the OBR's 0.4%"
+type = "real"
+unit = "1"
+value = 0.0455
+
+[param.living_wage_pay_full]
+doc = "A year's pay at the National Living Wage of 2017, full time: £14,235, 36.5 hours a week. Below it the whole rise counts"
+type = "money"
+unit = "GBP/year/household"
+value = 14235
+
+[param.living_wage_pay_to]
+doc = "The year's pay past which the wage floor changes nothing: £17,000, full time at about the 25th percentile of hourly pay, as far as the OBR has the rise reach (£8.94 an hour; ONS, Annual Survey of Hours and Earnings 2017, table 1.6a; read)"
+type = "money"
+unit = "GBP/year/household"
+value = 17000
+
+[state.living_wage_in_force]
+label = "National Living Wage: how far the change has reached"
+doc = "The change in the wage in steps of 13%, reached over about a year: it is set each April and firms adjust after (a judgement)"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "living_wage_in_force + ((national_living_wage / national_living_wage_2017 - 1.0) / living_wage_step - living_wage_in_force) / 6.0"
+
+[var.living_wage_pay_rises]
+label = "People whose pay the wage floor raises"
+doc = "Against the wage floor of 2017"
+type = "real"
+unit = "person"
+phase = "accounts"
+expr = "living_wage_people * max(living_wage_in_force, 0.0)"
+
+[var.pay_from_law]
+label = "Pay, for the wage floor and the apprenticeship levy"
+doc = "Average pay against what it would be with the wage floor and the levy of 2017"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "1.0 + living_wage_on_pay * living_wage_in_force + levy_in_pay"
+
+[state.pay_from_law_last]
+doc = "The same, a month before"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "pay_from_law"
+
+# ---- Flood defences
+# National Audit Office, "Managing flood risk" (2020; read): £2.6bn of capital from 2015 to 2021 better protects
+# 300,000 homes: £433m and 50,000 homes a year.
+
+[lever.flood_defences]
+label = "Flood defences"
+group = "Environment"
+type = "money"
+unit = "GBP/month"
+default = 36000000
+range = [0, 120000000]
+leaning = "left"
+capital_weight = 0.4
+doc = "Public money for flood and coastal defences in England: about £430m a year from 2015 to 2021, which better protects 50,000 homes a year. Schemes take about two years to build."
+
+[param.flood_defences_2017]
+doc = "Flood defence capital a month: £2.6bn over six years (NAO, 2020; read), £36m a month"
+type = "money"
+unit = "GBP/month"
+value = 36000000
+
+[param.flood_homes_a_month]
+doc = "Homes better protected a month at the 2017 programme: 300,000 over six years (NAO, 2020; read)"
+type = "real"
+unit = "home/month"
+value = 4166.6667
+
+[var.flood_defences_cost]
+label = "Flood defences: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round((flood_defences - flood_defences_2017) * trend_index)"
+
+[state.flood_defences_built]
+label = "Flood schemes finished, against 2017's rate"
+doc = "Schemes finished follow the money over about two years (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "flood_defences_built + (flood_defences / flood_defences_2017 - flood_defences_built) / 24.0"
+
+[state.flood_homes_protected]
+label = "Homes better protected from floods"
+doc = "Homes in England better protected since May 2017"
+type = "real"
+unit = "home"
+phase = "accounts"
+initial = 0.0
+next = "flood_homes_protected + times_step(flood_homes_a_month * flood_defences_built)"
+
+# ---- Help to Buy
+# National Audit Office, "Help to Buy: Equity Loan scheme, progress review" (2019; read): £3.3bn lent in 2017-18; "the
+# rate of building had increased by 14.5% because of the scheme". New building was 183,570 of the
+# 217,350 net additions of 2016-17 (Department for Communities and Local Government; read): without
+# it 183,570 x (1 - 1 / 1.145), about 23,200 fewer homes a year. The loans are lent and paid back with a share of the
+# price, so they add to the debt and not to the deficit.
+
+[lever.help_to_buy]
+label = "Help to Buy"
+group = "Housing"
+type = "int"
+unit = "1"
+default = 1
+range = [0, 1]
+leaning = "right"
+capital_weight = 0.8
+# Levels: 0 closed, 1 as in 2017.
+doc = "Government loans of up to 20% of the price of a new home, 40% in London. It lent £3.3bn in 2017-18, which adds to the debt until it is paid back, and builders put up about 14% more homes for it."
+
+[param.help_to_buy_loans]
+doc = "Lent a month in 2017-18: £3.3bn a year (NAO, 2019; read)"
+type = "money"
+unit = "GBP/month"
+value = 275000000.0
+
+[param.help_to_buy_homes]
+doc = "The share of a year's homes that would not be built without the scheme: 10.7%, 23,200 of 217,350 (NAO, 2019: 14.5% on new building; read)"
+type = "real"
+unit = "1"
+value = 0.107
+
+[state.help_to_buy_unlent]
+label = "Help to Buy: loans not made since it closed"
+doc = "The debt is lower by the loans not made"
+type = "money"
+unit = "GBP"
+phase = "accounts"
+initial = 0
+next = "help_to_buy_unlent + times_step(round(help_to_buy_loans * trend_index * (1.0 - help_to_buy)))"
+
+# ---- What the groups think of the fourth batch (judgements, sized as the terms above).
+
+[var.standing_s49_11]
+doc = "First-time buyers' relief: the young and renters +0.01. Business rates: the self-employed -0.01 for each 5p above 47.9p. The apprenticeship levy: none beyond the stances. The energy price cap: pensioners and low incomes +0.01. The National Living Wage: low incomes +0.02 and the self-employed -0.01 for each £1 above £7.50. Flood defences: the countryside +0.01 for each £400m a year above 2017's. Help to Buy closed: the young and renters -0.01 (judgements, at the scale of the terms above)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "0.01 * (group_member[group: young] + group_member[group: renters]) * first_time_buyer_relief - 0.01 * group_member[group: self_employed] * (business_rates_multiplier - business_rates_multiplier_2017) / 0.05 + 0.01 * (group_member[group: pensioner] + group_member[group: low_income]) * energy_price_cap + (0.02 * group_member[group: low_income] - 0.01 * group_member[group: self_employed]) * (national_living_wage / national_living_wage_2017 - 1.0) * 7.5 + 0.01 * group_member[group: countryside] * (flood_defences / flood_defences_2017 - 1.0) - 0.01 * (group_member[group: young] + group_member[group: renters]) * (1 - help_to_buy)"
 
 # Stage S43.4: the government's aim in the Brexit talks. GENERATED by tools/uk/brexit.py, added by
 # tools/uk/calibrate.py for 2017; do not edit. The Brexit mod (models/uk2017/brexit) reads it.

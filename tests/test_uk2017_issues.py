@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UK2017 = ROOT / "models" / "uk2017"
 CONSERVATIVE = UK2017 / "scenarios" / "2017_conservative.toml"
 MODS = [UK2017 / "cabinet_conservative", UK2017 / "party", UK2017 / "brexit"]
-MONTHS = 20  # to the end of 2018: before any early election, which would set the issues' base again
+MONTHS = 22  # to early 2019: before any early election, which would set the issues' base again
 KEYS = [i[0] for i in issues.ISSUES]
 # One change for the worse to each issue's statistic, from the start: (the issue, its statistic,
 # the levers). Each also does other things; the test reads only its own issue's term.
@@ -35,7 +35,9 @@ WORSE = [
     ("nhs", "waiting_list", {"spending_health": ("x", 0.9)}),
     ("crime", "crime_incidents", {"spending_public_order": ("x", 0.8)}),
     ("immigration", "net_migration_annual", {"visa_threshold": ("=", 20000)}),
-    ("housing", "real_rents", {"planning_rules": ("=", 0)}),
+    # Stage S49.11: rents read all the homes there are, so the strictest planning rules alone move
+    # them 0.1% by early 2019 (0.4% while rents read a year's building). More people come too.
+    ("housing", "real_rents", {"planning_rules": ("=", 0), "visa_threshold": ("=", 20000)}),
     ("poverty", "poverty_rate", {"uc_child": ("x", 0.7)}),
     ("environment", "emissions", {"fuel_duty": ("=", 20.0)}),
     ("schools", "school_attainment", {"spending_education": ("x", 0.85)}),
@@ -77,7 +79,7 @@ class Issues(unittest.TestCase):
     def setUpClass(cls):
         cls.scenario = load_scenario(CONSERVATIVE)
         cls.model = Model(CONSERVATIVE, mods=MODS)
-        cls.base, _ = run(cls.model, cls.scenario)
+        cls.base, cls.base_sim = run(cls.model, cls.scenario)
 
     def test_each_issue_made_worse_costs_votes(self):
         last = self.base[-1]
@@ -100,12 +102,14 @@ class Issues(unittest.TestCase):
         groups = [g[0] for g in voters.GROUPS] + [g[0] for g in voters.REFERENDUM_GROUPS]
         at = {g: groups.index(g) for g in groups}
         for key, row, levers, more, less in (
-                ("housing", "real_rents", {"planning_rules": ("=", 0)}, "renters", "home_owners"),
+                ("housing", "real_rents", {"planning_rules": ("=", 0), "visa_threshold": ("=", 20000)}, "renters", "home_owners"),
                 ("immigration", "net_migration_annual", {"visa_threshold": ("=", 20000)}, "leave", "remain"),
                 ("nhs", "waiting_list", {"spending_health": ("x", 0.9)}, "pensioners", "young")):
             with self.subTest(issue=key):
                 worse, sim = run(self.model, self.scenario, levers)
-                driver = sim.evaluate(f"group_driver_{key}[group: {at[more]}]"), sim.evaluate(f"group_driver_{key}[group: {at[less]}]")
+                # Stage S49.11: against the same month of the plain game, where rents fall against prices.
+                driver = [sim.evaluate(d) - self.base_sim.evaluate(d) for d in
+                          (f"group_driver_{key}[group: {at[more]}]", f"group_driver_{key}[group: {at[less]}]")]
                 self.assertLess(driver[0], driver[1], (key, more, less, driver))
                 self.assertLess(driver[0], 0.0)
 

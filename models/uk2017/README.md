@@ -264,10 +264,11 @@ yet been checked against the publisher.
 - Unemployment is 4.5% in 2018 and 4.3% in 2019 in the run with history's policy. In fact it
   fell to 4.1% and 3.8%. The natural rate is the OBR's estimate of November 2017, 4.5%. It was
   cut later; using that would be hindsight.
-- The households' income tax is 82% of the published total (80% for 2024); a fixed rate on other
-  income makes up the rest. National Insurance is scaled by 0.89.
-- The benefit freeze (April 2016 to March 2020) is not modelled. The rules uprate benefit
-  amounts with prices, so working-age benefits are a little too high in 2018 and 2019.
+- The households' income tax is 98% of receipts, employer National Insurance 103% and Class 4 100%
+  (stages S49.10 and S49.11). A fixed rate on other income makes up the rest of income tax.
+- Stage S49.11: cuts in income tax and National Insurance move output by 0.4 for each £1 in their
+  second to fourth years. The OBR's figure starts at 0.3 and falls.
+- Strict rent controls give the same rents as none: rents already rise less than prices.
 - The public sector pay cap of 1% in 2017 is not the start. The plans uprate pay at 2%, about
   what was awarded over 2017 to 2019.
 - There is one means test, Universal Credit at 2017-18 rates. In 2017 most claimants were still

@@ -44,7 +44,9 @@ PLANS = {
     "net_migration_annual": {"visa_threshold": ("=", 38000)},
     # Stage S43.10: a penny on income tax and on VAT, from February 2019 once the deal has passed
     # (DEAL, AFTER_THE_DEAL): a tax rise before the vote costs the deal the party's votes.
-    "budget_balance": {"basic_rate": ("=", 0.21), "vat_rate": ("=", 0.21)},
+    # Stage S49.11: a point and a half on VAT, not a point: a tax rise now slows spending as the OBR has
+    # it, and with one point the deficit falls just short (0.97 of the way).
+    "budget_balance": {"basic_rate": ("=", 0.21), "vat_rate": ("=", 0.215)},
 }
 # Stage S43.10: the answers of a careful player: on Brexit the answer with the largest majority the
 # sheet states, elsewhere these (the rest their first). With them the deal passes in January 2019.

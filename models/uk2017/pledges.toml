@@ -165,7 +165,7 @@ value = false
 doc = "Where the statistic stood when the pledge was made: May 2017 for the first term"
 type = "real"
 unit = "1"
-value = 0.16093986145895187
+value = 0.16557281856489148
 
 [param.pledge_poverty_rate_goal]
 doc = "The pledge's target"
@@ -177,7 +177,7 @@ value = 0.15
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "1"
-value = -0.010939861458951872
+value = -0.015572818564891483
 
 [var.pledge_poverty_rate_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"

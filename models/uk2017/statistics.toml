@@ -18,12 +18,6 @@ type = "real"
 unit = "1"
 value = 0.05
 
-[param.homeless_homes_effect]
-doc = "Temporary accommodation per unit of private homes built against 2017's (planning rules and rent controls, homes_policy_level): 10% more homes a year, 5% fewer households in temporary accommodation as rents ease (a judgement)"
-type = "real"
-unit = "1"
-value = 0.5
-
 [param.homeless_social_share]
 doc = "The share of the programme's new social homes let to households in temporary accommodation: about a third of new general needs lettings go to homeless households (MHCLG, Social housing lettings in England, 2023-24; a judgement)"
 type = "real"
@@ -91,7 +85,7 @@ type = "real"
 unit = "1"
 plain = "households"
 phase = "accounts"
-expr = "max(temporary_accommodation_2024 * (1.0 - homeless_rent_controls * rent_controls - homeless_homes_effect * (homes_policy_level - 1.0) + select(poverty_at_start < -0.5 or unemployment_at_start < -0.5, 0.0, homeless_poverty_effect * (working_age_poverty_rate - poverty_at_start) + homeless_unemployment_effect * (unemployment_rate - unemployment_at_start)) + homeless_mortgage_effect * (mortgage_rate - mortgage_rate_2024) + homeless_rent_effect * (real_rents - 1.0)) - homeless_social_share * social_homes_total / home_unit, 0.0)"
+expr = "max(temporary_accommodation_2024 * (1.0 - homeless_rent_controls * rent_controls + select(poverty_at_start < -0.5 or unemployment_at_start < -0.5, 0.0, homeless_poverty_effect * (working_age_poverty_rate - poverty_at_start) + homeless_unemployment_effect * (unemployment_rate - unemployment_at_start)) + homeless_mortgage_effect * (mortgage_rate - mortgage_rate_2024) + homeless_rent_effect * (real_rents - 1.0)) - homeless_social_share * social_homes_total / home_unit, 0.0)"
 
 [param.home_unit]
 doc = "Turns a number of homes into a number of households"
@@ -416,7 +410,7 @@ value = 1100
 
 [var.rent_growth]
 label = "Rent growth, annual rate"
-doc = "Consumer inflation less a point (ONS, 2017 to 2019), less 0.3 of the change in homes built by the policies, plus a point for each point of population growth from migration; capped at inflation by capped rises, at a point below it by strict controls"
+doc = "Consumer inflation less a point (ONS, 2017 to 2019), less 1.75% for each 1% more homes, plus a point for each point of population growth from migration; capped at inflation by capped rises, at a point below it by strict controls"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -426,7 +420,7 @@ expr = "select(rent_controls == 2, min(rent_growth_free, consumer_inflation_annu
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "consumer_inflation_annual - 0.01 - 0.3 * (homes_policy_level - 1.0) + rent_population_effect * (policy_migration_factor - 1.0) * net_migration_start / population_total"
+expr = "consumer_inflation_annual - 0.01 - homes_price_effect * times_step((homes_built - homes_built_2024) / year) * 12.0 / dwellings_2017 + rent_population_effect * (policy_migration_factor - 1.0) * net_migration_start / population_total"
 
 # Stage S49.8: rents and net migration (tools/uk/years/2017.toml).
 [param.rent_population_effect]
@@ -434,6 +428,27 @@ doc = "How much faster rents rise a year for each 1% more people a year: 1 (Migr
 type = "real"
 unit = "1"
 value = 1.0
+
+[param.homes_price_effect]
+doc = "How far rents and house prices fall for each 1% more homes: 1.75% (Mulheirn, UK Collaborative Centre for Housing Evidence, 2019: 1.5% to 2%; Ministry of Housing, April 2018: 2% on prices)"
+type = "real"
+unit = "1"
+value = 1.75
+
+[param.dwellings_2017]
+doc = "Dwellings in England, March 2017: 23.9 million (Ministry of Housing, Dwelling stock estimates 2017)"
+type = "real"
+unit = "home"
+value = 23900000.0
+
+[state.homes_extra]
+label = "Homes the policies have added"
+doc = "Homes built since May 2017 over what 2017's rate of building would have given, as a share of all homes in England"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "homes_extra + times_step((homes_built - homes_built_2024) / year) / dwellings_2017"
 
 [param.net_migration_start]
 doc = "Net migration in the year to mid-2017: about 204,000 (ONS, mid-year population estimates)"
@@ -468,11 +483,11 @@ value = 226000
 type = "real"
 unit = "GBP/home"
 phase = "accounts"
-expr = "house_price_2024 * consumer_price_index * max(1.0 - 8.0 * (mortgage_rate - mortgage_rate_2024), 0.5) * (1.0 - 0.5 * (homes_policy_level - 1.0))"
+expr = "house_price_2024 * consumer_price_index * max(1.0 - 8.0 * (mortgage_rate - mortgage_rate_2024), 0.5) * (1.0 - homes_price_effect * homes_extra) * (1.0 + first_time_buyer_relief_prices * first_time_buyer_relief)"
 
 [state.house_prices]
 label = "House prices"
-doc = "The average house price: about £226,000 in 2017. It follows prices, falls 8% for each point on the mortgage rate and as more homes are built, over about a year (judgements)"
+doc = "The average house price: about £226,000 in 2017. It follows prices, falls 8% for each point on the mortgage rate (a judgement) and 1.75% for each 1% more homes, over about a year"
 type = "real"
 unit = "GBP/home"
 phase = "accounts"
@@ -494,7 +509,7 @@ doc = "A typical household's energy bill a year: about £1,120 in 2017. Up with 
 type = "real"
 unit = "GBP/year/household"
 phase = "accounts"
-expr = "(energy_bills_2024 * consumer_price_index + (carbon_tax_households - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving) * (1.0 + vat_home_energy) / (1.0 + vat_home_energy_2017) - energy_bill_help * consumer_price_index"
+expr = "(energy_bills_2024 * consumer_price_index + (carbon_tax_households - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving) * (1.0 + vat_home_energy) / (1.0 + vat_home_energy_2017) - (energy_bill_help + energy_price_cap_share) * consumer_price_index"
 
 # Stage S49.8: what the policies save a household on its energy bill, a year, last month (help with
 # bills, insulation, wind, the carbon floor and VAT on home energy). It adds to households' incomes,

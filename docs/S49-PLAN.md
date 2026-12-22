@@ -875,3 +875,160 @@ Expectations changed:
   2025 one scaled.
 - Employer NI is 7% above receipts and Class 4 18%.
 - Disability benefits, the benefit cap and the levies, above.
+
+## S49.11, as built
+
+Four faults in the economy put right, and a fourth batch of eight policies. The economy's edits are
+in `tools/uk/years/2017.toml` ("Stage S49.11"); the policies in `tools/uk/new_policies.py`, with
+their hooks in the same file as the edits. Each figure has its source beside it, marked read,
+search result, remembered or judgement. `models/uk` did not move.
+
+### Spending, taxes and output
+
+Output over a year of the game, for each £1 the change costs that year. The figures are the OBR's of
+June 2010, unchanged in July 2015 ("Fiscal multipliers", Economic and fiscal outlook, July 2015;
+read). The OBR lets them fall to nothing over about five years.
+
+| Change | Before, year 1 | Now, year 1 | OBR, year 1 | Now, year 6 |
+|---|---|---|---|---|
+| Capital spending | 1.18 | 0.81 | 1.0 | 0.05 |
+| NHS and schools | 1.40 to 1.51 | 0.59 to 0.60 | 0.6 | −0.03 to 0.01 |
+| NHS, a cut | | 0.72 | 0.6 | −0.04 |
+| Benefits | 1.18 | 0.62 | 0.6 | 0.06 |
+| VAT | 0.01 | 0.33 | 0.35 | 0.05 |
+| Income tax, basic rate | 1.27 | 0.34 | 0.3 | 0.15 |
+| Employee NI | 1.15 | 0.33 | 0.3 | 0.14 |
+| Employer NI | 1.19 | 0.34 | 0.3 | 0.14 |
+
+Before, the effect was still 0.8 to 1.0 in year six. What was added:
+
+- Households spend 20% of a change in income at first and all of it as it becomes usual, over 30
+  months; 68% of a change in benefits (fitted).
+- When jobs run above their usual rate, prices and Bank Rate take back room over 18 months, and
+  half as much when they run below (fitted).
+- Pay that has run ahead of output per worker falls back over a year (fitted).
+- VAT raises what households pay, and they buy less.
+- `calibrate.py` reads the model's own first month back into it, so each term is nil at the start.
+
+Income tax and NI still move output a little too much in years two to four: 0.4 where the OBR's
+path is about 0.2.
+
+With these effects fading, the losses from Brexit were too small. `tools/uk/brexit.py` was fitted
+again: a trade deal costs 4.8% of GDP over fifteen years and no deal 7.9% (HM Government, November
+2018: 4.9% to 6.7%, and 7.7% to 9.3%).
+
+### Rents and house prices
+
+They read the homes built in a year. Now they read all the homes there are, 23.9 million in England
+(Department for Communities and Local Government, March 2017; read).
+
+| | Before | Now | Source |
+|---|---|---|---|
+| A tenth more homes built, on rents | −3 points a year, each year | −0.1% after one year | |
+| 1% more homes, on rents | | −1.7% | −1.5% to −2% (Mulheirn, CaCHE, 2019; read) |
+| 1% more homes, on house prices | | −2.1% | −2% (Ministry of Housing, April 2018; read) |
+
+### The records
+
+| A year, May 2017 | Before | Now | Published |
+|---|---|---|---|
+| Employer NI | £77.4bn | £74.7bn | £72.5bn (HMRC; read) |
+| Class 4 | £3.8bn | £3.24bn | £3.23bn (HMRC; read, less Class 2) |
+| Income tax | £177.9bn | £176.4bn | £180.0bn |
+| 1p on the higher rate | £1,120m | £1,116m | £1,118m |
+| 1p on Class 4 | | £291m | £294m |
+| Everyone in poverty (BHC) | 16.1% | 16.6% | 16% |
+| Children | 18.3% | 19.4% | 19% |
+| Pensioners | 16.8% | 16.4% | 17% |
+
+- Employer NI: the relief for workers under 21 and the Employment Allowance were missing.
+- Class 4: self-employed pay is 0.445 of employees', from 0.50.
+- The higher rate's penny: HMRC's 2017 ready reckoner is withdrawn (410), so its £1,200m for 2019-20
+  is a search result. Scaled by income tax receipts, £180.05bn against £193.2bn (HMRC; read), it is
+  £1,118m. The £0.84bn that S49.10 set against the model is the first year, when part of the tax is
+  not yet paid; the model has no such delay.
+- Universal Credit counts the self-employed as earning at least 35 hours at the National Living Wage
+  (the minimum income floor; Universal Credit Regulations 2013, regulation 62; read). Without it, low profits drew £2bn too much.
+
+### The policies
+
+| Policy | Start, May 2017 | Money in the model | Published | Main effect in the model | Published | Source (all read) |
+|---|---|---|---|---|---|---|
+| Stamp duty for first-time buyers | As others pay | −£570m in 2018-19 | −£560m | House prices +0.3% | +0.3% | HM Treasury, Autumn Budget 2017 costings; OBR, November 2017 |
+| Business rates | 47.9p, £29.3bn | 0.9 of a point less: −£241m | −£240m | Firms pay it | | HM Treasury, Autumn Budget 2017 costings; OBR, November 2017 |
+| Apprenticeship levy | 0.5% | £2.74bn | £2.7bn | Pay −0.3% | −0.3% | OBR, November 2017 and November 2015 |
+| Tax inspectors | None extra | 1,300 more bring in £129m, £373m, £645m, £882m in years 2 to 5 | £135m, £360m, £640m, £920m | The yield; cost £41,000 each | | HM Treasury, Summer Budget 2015 costings; HMRC accounts 2017-18 |
+| Energy price cap | None | None to the Treasury | | Bills −£37 a household | £1bn over all homes | Ofgem, November 2018 |
+| National Living Wage | £7.50 | | | 13% higher: pay +0.42%, prices +0.10%, unemployment +0.16 points in year 1, +0.23 in year 2 | +0.4%, +0.1%, +0.2 | OBR, July 2015, annex B |
+| Flood defences | £430m a year | £438m | £433m | 50,000 homes better protected a year | 50,000 | National Audit Office, 2020 |
+| Help to Buy | Open | £3.3bn lent a year | £3.3bn | Closed: homes built −10.2% by year 6 | −10.7% | National Audit Office, 2019 |
+
+The living wage raises the pay of low-paid employees of 25 and over, not everyone's. The records hold a
+year's pay and not hours, so part-timers on more than the wage cannot be told apart; the gain is
+spread over all who earn under £17,000 a year (full time at the 25th percentile of hourly pay,
+£8.94; ONS, Annual Survey of Hours and Earnings 2017; read), sized so that total pay rises as the
+OBR has it. Help to Buy's loans are in the debt and not in the deficit. What each group thinks of
+each policy, the stances and the capital are judgements.
+
+### Left out
+
+- Annual investment allowance: the cost was read (£600m in 2019-20 for a £1m allowance); no
+  figure for the investment it brings on its own.
+- Maintenance grants: the saving was read (£2.5bn by 2020-21); the figure for students was seen in
+  an abstract only.
+- Bank levy: no figure for its main effect.
+- Local Housing Allowance: no cost figure found.
+- Rail fares: the response of journeys was read; the share of fares that is regulated was not found.
+- Disability benefits, the benefit cap, Pension Credit, the two-child limit and roads: not taken
+  again, as the missing figures were not found. The other grade B rows were not reached.
+
+### Balance
+
+16 seeds a wing, as in S49.10. The table before is S49.10's "After".
+
+Before:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+4.9) | 16/16 (+4.2) | 0/16 (+0.5) | 2/16 (+1.1) |
+| One Nation | 16/16 (+11.7) | 16/16 (+12.4) | 1/16 (+3.7) | 2/16 (+2.4) |
+| Brexiteers | 16/16 (+5.3) | 16/16 (+5.2) | 1/16 (+2.5) | 2/16 (+1.1) |
+| Labour Moderates | 16/16 (+10.3) | 16/16 (+6.3) | 0/16 (−3.6) | 1/16 (−0.3) |
+| Labour left | 16/16 (+6.2) | 16/16 (+6.2) | 0/16 (−4.2) | 0/16 (−9.7) |
+| Heartland | 16/16 (+10.0) | 16/16 (+8.4) | 0/16 (−6.4) | 0/16 (−8.4) |
+
+After:
+
+| Wing | Careful | Plain | Random | Nothing |
+|---|---|---|---|---|
+| Conservative Mainstream | 16/16 (+4.1) | 16/16 (+2.7) | 0/16 (+0.3) | 2/16 (+1.4) |
+| One Nation | 16/16 (+11.1) | 16/16 (+9.5) | 1/16 (+3.6) | 2/16 (+2.7) |
+| Brexiteers | 16/16 (+4.6) | 16/16 (+4.5) | 1/16 (+2.0) | 2/16 (+0.9) |
+| Labour Moderates | 16/16 (+8.8) | 16/16 (+4.9) | 0/16 (−3.6) | 1/16 (−0.3) |
+| Labour left | 16/16 (+5.0) | 16/16 (+5.0) | 0/16 (−4.2) | 0/16 (−9.8) |
+| Heartland | 16/16 (+8.1) | 15/16 (+7.6) | 0/16 (−6.5) | 0/16 (−8.7) |
+
+The model was not changed for it.
+
+### Tests
+
+- `tests/test_uk2017_economy.py` (new): the first year's multipliers within 0.2 of the OBR's, the
+  sixth year's under 0.2, and nothing moved at the start.
+- `tests/test_uk2017_policies.py`: `FourthBatch` (each within 10%), `Homes`, employer NI and Class 4
+  within 3%, the higher rate's penny within 10%, and the eight new entries in `Board`.
+
+Three expectations changed:
+
+- `test_class4`: £294m, from £403m. The old figure scaled receipts that held Class 2.
+- `tests/test_uk2017_issues.py`: housing is made worse by planning rules at 0 and a visa threshold of
+  £20,000, as planning rules alone now move rents 0.1% in that time. The run is 22 months, from 20,
+  and one test reads each cause against the same month of a plain game.
+- `tests/test_uk2017_terms.py`, the budget plan: VAT at 21.5%, from 21%. One point left the pledge at
+  97%, as VAT now lowers spending.
+
+### Open
+
+- Strict rent controls give the same rents as none: rents rise 1 point less than prices already.
+- Income tax and NI fade a little more slowly than the OBR's.
+- Business rates change receipts and profits; no published figure was found for jobs or shops closed.
+- Employer NI is 3.0% above receipts.

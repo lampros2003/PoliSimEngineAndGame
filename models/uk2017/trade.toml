@@ -103,7 +103,7 @@ type = "real"
 unit = "GBP/month"
 phase = "spending"
 dims = ["partner"]
-expr = "import_share * import_propensity * private_demand * import_share_by_partner * max(1.0 - trade_response * partner_barrier, 0.0)"
+expr = "import_share * import_propensity * (private_demand - vat_new) * import_share_by_partner * max(1.0 - trade_response * partner_barrier, 0.0)"
 
 [flow.customs_duties]
 label = "Customs duties"

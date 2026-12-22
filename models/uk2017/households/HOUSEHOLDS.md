@@ -13,7 +13,7 @@ Largest error: 0.021%.
 
 - `employment_rate`: [(16, 17, 0.25), (18, 24, 0.62), (25, 34, 0.84), (35, 49, 0.85), (50, 64, 0.72), (65, 69, 0.24), (70, 90, 0.06)]
 - `self_employed_share`: 0.158
-- `self_employed_pay_factor`: 0.5
+- `self_employed_pay_factor`: 0.445
 - `lone_parent_female_share`: 0.86
 - `state_pension_age`: 65
 - `state_pension_full`: 8296.6

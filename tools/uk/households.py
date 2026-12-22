@@ -654,7 +654,12 @@ YEAR_ASSUMPTIONS = {
         # a point on the main rate £349m (HMRC's ready reckoner, scaled: £403m), and £104bn of
         # self-employment income against the Survey of Personal Incomes' £90bn for taxpayers, to
         # which those below the personal allowance add a little.
-        "self_employed_pay_factor": 0.50,
+        # Stage S49.11: 0.445. Class 4 stood 18% above receipts at 0.50. It now gives £3.25bn against
+        # £3.2bn: self-assessed National Insurance of £3,594m less Class 2, which cost about £360m to
+        # abolish (HMRC, "Abolition of Class 2 National Insurance contributions", 2016; read). The
+        # self-employed now hold £96bn against the survey's £90bn for taxpayers. The survey's median
+        # of 54% (above) is of their whole income, not of profits.
+        "self_employed_pay_factor": 0.445,
         "pensioners_benefits": ((0.24, 77 * 52), (0.21, 81 * 52)),
         # Stage S49.10: the records held £147bn of income tax against £180bn of receipts in 2017-18
         # (HMRC, tax receipts and National Insurance contributions; read), and child poverty of 23%

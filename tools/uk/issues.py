@@ -59,14 +59,14 @@ ISSUES = [
      -1, 0.50, 26.0, "net_migration_annual"),
     ("housing", "Housing", "real_rents", None, -1, 0.10, 17.0, "real_rents"),
     ("poverty", "Poverty", "poverty_rate / issue_base_poverty_rate",
-     ("issue_base_poverty_rate", "real", "1", 0.16093986145895187,  # Stage S49.10: the records as rebuilt
+     ("issue_base_poverty_rate", "real", "1", 0.16557281856489148,  # Stage S49.11: the records as rebuilt
       "The share of people in poverty in May 2017, the base of its issue"),
      -1, 0.10, 15.0, "poverty_rate"),
     ("environment", "Emissions", "emissions / net_zero_path", None, -1, 0.10, 8.0, "emissions"),
     # Stage S49.6: the National Taboos' issues that were not among the seven (tools/uk/taboo.py).
     # Each is the lightest figure the model has or can add cheaply. Shares and spans: see taboo.py.
     ("pensions", "Pensions", "pensioner_poverty_rate / issue_base_pensioner_poverty",
-     ("issue_base_pensioner_poverty", "real", "1", 0.16794353677120252,  # Stage S49.10: the records as rebuilt
+     ("issue_base_pensioner_poverty", "real", "1", 0.1638667696603726,  # Stage S49.11: the records as rebuilt
       "The share of pensioners in poverty in May 2017, the base of its issue: 17% before housing costs (DWP, Households Below Average Income 2016/17)"),
      -1, 0.10, 4.0, "pensioner_poverty_rate"),
     ("care", "Care", "care_per_older_person", None, 1, 0.10, 10.0, "care_per_older_person"),

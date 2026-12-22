@@ -618,6 +618,18 @@ type = "money"
 unit = "{y}"
 value = 5000
 
+[param.uc_income_floor]
+doc = "The least a self-employed person counts as earning for Universal Credit, unless the youngest child is under three: 35 hours a week at the National Living Wage of £7.50, less income tax and National Insurance, £12,580 a year (Universal Credit Regulations 2013, regulation 62; read)"
+type = "money"
+unit = "{y}"
+value = 12580
+
+[param.employment_allowance_per_job]
+doc = "The Employment Allowance and the relief for apprentices under 25, over the 23.7 million jobs that pay employer National Insurance: £2,100m and £110m in 2017-18, £93 a job (HMRC, non-structural tax relief statistics, August 2023; read). Employees under 21 pay none below the upper earnings limit, by rule"
+type = "money"
+unit = "{y}"
+value = 93
+
 [param.additional_rate_2017]
 doc = "The additional rate in 2017-18, from which top incomes respond"
 type = "real"
@@ -682,7 +694,13 @@ expr = "{expr}"
 
     for i in range(1, ADULTS + 1):
         if integrated:
-            rules += var(f"earn{i}", f"round(earnings{i} * pay_uprating)", doc="Pay or profit now, a year")
+            earn = f"earnings{i} * pay_uprating"
+            if year == "2017":
+                # Stage S49.11: the National Living Wage raises the pay of those on low pay, not
+                # everyone's (tools/uk/new_policies.py). Hours are not on the records.
+                earn = (f"earnings{i} * pay_uprating / (1.0 + living_wage_on_pay * living_wage_in_force) * (1.0 + select(self_employed{i} or age{i} < 25, 0.0,"
+                        f" living_wage_low_pay * living_wage_in_force * clamp((living_wage_pay_to - earnings{i}) / (living_wage_pay_to - living_wage_pay_full), 0.0, 1.0)))")
+            rules += var(f"earn{i}", f"round({earn})", doc="Pay or profit now, a year")
             # Stage S14.5: the State Pension part follows the benefits bill, of which it is most.
             rules += var(f"pens{i}", f"round(pension{i} * trend_index + state_pension{i} * (state_pension_level - 1.0) * trend_index)",
                          doc="Pensions now, a year: the State Pension part moves with the benefits bill")
@@ -717,7 +735,13 @@ expr = "{expr}"
             # paid about £1.9bn a year that HMRC never received. The 2024 rules are left as they are.
             ni = f"select(age{i} >= state_pension_age, 0, {ni})"
         rules += var(f"employee_ni{i}", ni)
-        rules += var(f"employer_ni{i}", f"marginal(pay{i}, employer_ni)")
+        employer_ni = f"marginal(pay{i}, employer_ni)"
+        if year == "2017":
+            # Stage S49.11: the reliefs HMRC gives employers (params below). Without them the records'
+            # employers paid 7% more than HMRC received.
+            employer_ni = (f"max({employer_ni} - select(age{i} < 21, marginal(min(pay{i}, {up('ni_upper_limit')}), employer_ni), 0)"
+                           f" - {up('employment_allowance_per_job')}, 0)")
+        rules += var(f"employer_ni{i}", employer_ni)
     tax_terms = " + ".join(f"income_tax{i}" for i in range(1, ADULTS + 1))
     rules += var("income_tax_year", tax_terms, doc="Income tax of every adult, a year", label="Income tax")
     rules += var("employee_ni_year", " + ".join(f"employee_ni{i}" for i in range(1, ADULTS + 1)),
@@ -735,7 +759,11 @@ expr = "{expr}"
     rules += var("uc_couple_unit", "adults >= 2 and (type >= 3 and type <= 6 or type == 9)", unit="1", kind="bool")
     rules += var("uc_standard", f"select(uc_couple_unit, select(age1 < 25 and age2 < 25, {cash('uc_couple_young')}, {cash('uc_couple')}), select(age1 < 25, {cash('uc_single_young')}, {cash('uc_single')}))", unit=m_unit)
     rules += var("uc_children", f"{cash('uc_child')} * min(children, uc_child_limit) + select(children >= 1 and youngest_child >= {R['first_child_age']}, {cash('uc_first_child_older')} - {cash('uc_child')}, 0)", unit=m_unit)
-    rules += var("uc_net_earnings", "round((earn1 - income_tax1 - employee_ni1 + select(uc_couple_unit, earn2 - income_tax2 - employee_ni2, 0)) / year)", unit=m_unit)
+    # Stage S49.11: the minimum income floor. Without it the self-employed on low earnings drew most.
+    net = "earn{i} - income_tax{i} - employee_ni{i}"
+    if year == "2017":
+        net = "select(self_employed{i} and not (children >= 1 and youngest_child < 3), max(" + net + ", " + up("uc_income_floor") + "), " + net + ")"
+    rules += var("uc_net_earnings", f"round(({net.format(i=1)} + select(uc_couple_unit, {net.format(i=2)}, 0)) / year)", unit=m_unit)
     rules += var("uc_unearned", "round((pens1 + select(uc_couple_unit, pens2, 0)) / year)", unit=m_unit)
     rules += var("uc_work_allowed", f"select(children >= 1, {cash('uc_work_allowance')}, 0)", unit=m_unit)
     rules += var("universal_credit", "select(age1 < state_pension_age, max(uc_standard + uc_children - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0)", unit=m_unit,

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import math
 import tomllib
 from fractions import Fraction
@@ -763,7 +764,26 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     if people and year != STOCKS_YEAR:
         # Stage S43.8: the words that still name 2024 or 2025 name the year's own figures and dates.
         apply_rewording(year, out_dir)
+    if people and year == "2017":
+        fill_first_month(out_dir)
     return v
+
+
+def fill_first_month(out_dir: Path) -> None:
+    """Stage S49.11: the first month's own figures, read from the model itself. The year's edits write
+    them as "1.0  # first month: name". Output reads the others, so the model is read twice."""
+    from engine import Simulation, load_model
+    texts = {out_dir / name: (out_dir / name).read_text(encoding="utf-8") for name in ("model.toml", "economy.toml")}
+    states = tomllib.loads(texts[out_dir / "model.toml"])["state"]
+    for _ in range(2):
+        row = Simulation(load_model(out_dir), seed=1).step()
+        row["services"] = row["public_pay"] + row["procurement"]
+        # Money is read in pence and written in pounds; people and pay a worker are plain numbers.
+        first = {name: repr(round(row[name] / 100, 2)) for name in ("gdp", "disposable_income", "benefits", "services")}
+        first["public_employment"] = repr(row["public_employment"])
+        first["private_pay_per_worker"] = repr(states["private_pay_per_worker"]["initial"])
+        for path, text in texts.items():
+            path.write_text(re.sub(r"1\.0  # first month: (\w+)", lambda m: first[m.group(1)], text), encoding="utf-8", newline="\n")
 
 
 # Stage S43.1: the month of the year each month of a run falls in, 0 for January. 2025's
