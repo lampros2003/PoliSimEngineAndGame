@@ -591,7 +591,7 @@ value = 10
                       ("uc_work_allowance", "Universal Credit work allowance with children, no housing costs")):
         rules += lever(name, R["uc"][name], m, doc.replace("Universal Credit", means), rng=(0, 10000))
     rules += lever("uc_taper", R["uc_taper"], "1", f"{means} lost for each pound of net earnings above the work allowance", "real", (0, 1))
-    rules += lever("uc_child_limit", R["uc_child_limit"], "1", f"Children who attract the {means} child element (the two-child limit)", "int", (1, 4) if levers_too else (0, 20))
+    rules += lever("uc_child_limit", R["uc_child_limit"], "1", "How many children benefits pay for, among those born since April 2017. Older children all count, so a change grows with each year of births: ending the limit costs about £300m in its first year and £1.4bn in its fourth." if levers_too else f"Children who attract the {means} child element (the two-child limit)", "int", (1, 4) if levers_too else (0, 20))
     rules += lever("state_pension_age", R["state_pension_age"][0], "1", R["state_pension_age"][1], "int", (55, 75))
 
     if further:

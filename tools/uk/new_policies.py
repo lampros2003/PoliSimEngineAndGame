@@ -1297,7 +1297,7 @@ unit = "1"
 default = 2
 range = [0, 2]
 leaning = "right"
-capital_weight = 0.8
+capital_weight = 0.4
 # Levels: 0 none, 1 £26,000 (2013 to 2016), 2 £20,000 and £23,000 in London (since November 2016).
 doc = "The most a family out of work may get in benefits a year: £20,000, or £23,000 in London, since November 2016. It was £26,000 before. In May 2017 it held back 68,000 families, seven in ten of them lone parents, by about £62 a week."
 

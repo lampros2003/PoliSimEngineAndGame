@@ -651,7 +651,7 @@ type = "int"
 unit = "1"
 default = 2
 leaning = "left"
-doc = "Children who attract the Means-tested benefits child element (the two-child limit)"
+doc = "How many children benefits pay for, among those born since April 2017. Older children all count, so a change grows with each year of births: ending the limit costs about £300m in its first year and £1.4bn in its fourth."
 range = [1, 4]
 
 [param.state_pension_age_2017]
