@@ -88,6 +88,11 @@ class Record(unittest.TestCase):
         for rows in self.games.values():
             self.assertGreater(rows[24]["waiting_list"], rows[0]["waiting_list"] + 250000)
 
+    def test_homes_built(self):
+        # Stage S54. Ministry of Housing, net additional dwellings, England 2018-19 (read): 217,350 in 2016-17,
+        # 222,190 in 2017-18 and 241,340 in 2018-19, each at the middle of its year. It stood at 217,350.
+        self.each("homes_built", {0: 217.35, 5: 222.2, 17: 241.3}, 9.0, 1e-3, ("no command",))
+
     def test_strikes(self):
         # ONS, days lost in a year: 276,000 in 2017, 273,000 in 2018 and 234,000 in 2019. They rose.
         self.each("strike_days", {0: 276.0, 12: 273.0}, 15.0, 1e-3)

@@ -191,9 +191,9 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 | Pledge | May 2017 | Target by May 2022 |
 |---|---|---|
 | NHS waiting list | 4.0 million | 3.8 million |
-| Poverty | 20.0% | 19% |
-| Child poverty | 22.1% | 20% |
-| Homes built a year | 217,350 | 250,000 |
+| Poverty | 15.1% | 14% |
+| Child poverty | 18.7% | 16.5% |
+| Homes built a year | 217,350 | 275,000 |
 | Crime a year | 11.0 million | 10.7 million |
 | Emissions a year | 566 Mt | 470 Mt |
 | Net migration a year | 202,000 | 100,000 |
@@ -275,12 +275,43 @@ Search results only:
 - YouGov on the two-child limit (July 2024).
 - The net cost of the 2026 rail fares freeze (a written answer, December 2025).
 
+## Disability benefits and homes built (stage S54)
+
+The records gave a third of disability benefits to people in work, half to homes with children, and 48% of
+the adults in homes with them were in the top two fifths of incomes. They now follow published shares by work, age, family and income
+(`tools/uk/households.py`, `working_age_benefits`). Each fifth of incomes, from the poorest, has this
+share of the working-age adults in homes with these benefits:
+
+| | 1 | 2 | 3 | 4 | 5 | In poverty |
+|---|---|---|---|---|---|---|
+| DWP, 2016/17 | 20% | 32% | 27% | 14% | 7% | 16% |
+| The records before | 7% | 20% | 25% | 24% | 24% | 5% |
+| The records now | 17% | 31% | 29% | 15% | 8% | 13% |
+
+Read:
+
+- DWP: Households Below Average Income 2016/17, working-age tables 5.3db and 5.9db; Spring Statement 2025
+  health and disability benefit reforms, impacts, tables A2 and B2; Disability Living Allowance claimants in
+  hospital (2015), table 1.
+- IFS: Living standards of working-age disability benefits recipients in the UK (WP22/24, 2022), table 1.
+- Mind: Response to PIP mobility statistics (2020), which prints table 8 of DWP's equality analysis of 2017.
+- MHCLG: Housing supply, net additional dwellings, England 2018-19.
+
+Search results only:
+
+- MHCLG: net additional dwellings, 2019-20 (about 243,000).
+
 ## Known weaknesses
 
 - Stage S53: child poverty does not rise by itself as the two-child limit reaches more children. The
   records already leave out third and later children.
-- Stage S53: the records give most disability benefits to homes well above the poverty line. A cut in
-  the rates would lower poverty, against DWP's estimate, so the rates are not a policy yet.
+- Stage S54: the rates of disability benefits are not a policy; the rules on who qualifies are. A cut of a
+  tenth in every award would lower median income, and the poverty line with it, by as much as it takes from
+  the poor, so relative poverty would hardly move. No published figure was found for such a cut.
+- Stage S54: 13% of working-age adults in homes with disability benefits are below the poverty line (16% in
+  DWP's survey). The records have more people in such homes than the survey, which misses some benefits.
+- Stage S54: poverty starts at 15.1% (16% in 2016/17). It was 16.6% before the benefits were placed as published.
+- Stage S54: homes built follow one rising path with nothing done. Bank Rate and house prices do not move it.
 - Stage S53: benefits held back by the benefit cap are a total. They are not taken from particular homes.
 - The pound moves consumer prices, exports and imports only. There is no exchange rate in the trade block.
 - Stage S43.6: Bank Rate follows its rule from 0.25%. With the pound's fall of 2016 still in

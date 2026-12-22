@@ -1160,14 +1160,14 @@ doc = "Where benefits_bill would bring stance_state to your party's place, as a 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 10.000000001704732)) / 20.000000003409465"
+expr = "(1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + (party_mine[party_stance: state] - stance_state) / 1.0 - (0.0 - 9.999999997442867)) / 19.999999994885734"
 
 [var.party_rate_benefits_bill_state]
 doc = "Rebels for moving benefits_bill its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 20.000000003409465"
+expr = "party_rebels_per_move * 19.999999994885734"
 
 [var.party_at_uc_single_state]
 doc = "Where uc_single would bring stance_state to your party's place, as a share of its range from its least"
@@ -1728,6 +1728,20 @@ type = "real"
 unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 0.6000000000000001"
+
+[var.party_at_disability_rules_state]
+doc = "Where disability_rules would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (disability_rules - stance_base_disability_rules) / stance_step_disability_rules + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 1.0)) / 2.0"
+
+[var.party_rate_disability_rules_state]
+doc = "Rebels for moving disability_rules its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.6"
 
 [var.party_at_trade_union_law_order]
 doc = "Where trade_union_law would bring stance_order to your party's place, as a share of its range from its least"
@@ -2489,6 +2503,10 @@ rebels_most = "party_rebel_share"
 
 [patch.lever.rail_fare_rise]
 rebels = [{ place = "party_at_rail_fare_rise_state", rate = "party_rate_rail_fare_rise_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.disability_rules]
+rebels = [{ place = "party_at_disability_rules_state", rate = "party_rate_disability_rules_state" }]
 rebels_most = "party_rebel_share"
 
 [patch.lever.sentencing]

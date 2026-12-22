@@ -20,7 +20,7 @@ Largest error: 0.021%.
 - `state_pension_average_share`: 0.85
 - `state_pension_spread`: 0.25
 - `private_pension_share`: 0.71
-- `private_pension_median`: 5200
+- `private_pension_median`: 5000
 - `pay_tails`: (0.4, 1.75)
 - `pareto_index`: 1.35
 - `communal_share_75_plus`: 0.05
@@ -31,7 +31,7 @@ Largest error: 0.021%.
 - `upper_pay_power`: 0.9
 - `self_employed_top`: (0.02, 150000, 2.0)
 - `investment_income`: ([11500, 13000, 15000, 20000, 30000, 50000, 70000, 100000, 150000, 200000, 300000, 500000, 1000000], [1850, 2700, 6450, 8660, 7510, 1970, 975, 478, 170, 120, 69, 37, 18], [('savings', [(84, 455), (107, 633), (273, 1730), (457, 3510), (641, 5680), (240, 2810), (153, 2160), (93, 1510), (36, 683), (27, 666), (16, 477), (9, 396), (5, 517)]), ('savings', [(1260, 158), (1970, 348), (4550, 940), (6550, 1550), (6190, 1640), (1480, 509), (691, 346), (233, 240), (87, 118), (65, 122), (42, 110), (24, 94), (13, 197)]), ('dividends', [(52, 27), (157, 123), (570, 1410), (1100, 5350), (1560, 18700), (456, 8140), (287, 8250), (186, 5600), (72, 2650), (56, 2730), (38, 2890), (23, 2590), (13, 7020)])], 1.0)
-- `working_age_benefits`: {'housing_lone_parents': (1679000, 905370.0, 5370, 0.95), 'housing_others': (17707000, 2249520.0, 5266, 0.22), 'disability': (0.165, 0.026, 4850), 'carer': (0.9, 3260.4), 'esa_contributory': (0.5, 5500), 'children_dla': (0.031, 4370)}
+- `working_age_benefits`: {'housing_lone_parents': (1679000, 905370.0, 5370, 0.95), 'housing_others': (17707000, 2249520.0, 5266, 0.22), 'households': 27226000, 'disability': (2294840.0, 0.15, 4850), 'disability_ages': {16: 267650, 25: 132670, 30: 140390, 35: 154490, 40: 220660, 45: 292790, 50: 345540, 55: 365530, 60: 394380}, 'disability_families': {'single': 0.52, 'single with children': 0.06, 'couple': 0.29, 'couple with children': 0.13}, 'disability_tilt': 4.0, 'carer': (0.9, 3260.4), 'esa_contributory': (0.5, 5500), 'children_dla': (0.031, 4370)}
 - `council_tax`: (0.7, 1.3, 0.8)
 - `year_totals`: {'savings': 27570000000.0, 'dividends': 65500000000.0, 'housing_benefit': 16686000000.0, 'disability_benefits': 20074700000.0, 'council_tax': 31694000000.0}
 

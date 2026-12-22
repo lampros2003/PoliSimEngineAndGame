@@ -151,16 +151,16 @@ end = "healthy_life_expectancy > hle_2024 - 0.1 * hle_year"
 
 [situation.housing_shortage]
 label = "Housing shortage"
-doc = "Homes built in England are running below about 200,000 a year, 8% fewer than in 2016-17 (217,350)"
-start = "homes_built < 0.92 * homes_built_2024"
-end = "homes_built > 0.96 * homes_built_2024"
+doc = "Homes built in England are more than 8% below what 2017's policies would build"
+start = "homes_built < 0.92 * homes_built_2024 * homes_trend"
+end = "homes_built > 0.96 * homes_built_2024 * homes_trend"
 
 [situation.building_boom]
 label = "House-building boom"
-doc = "Homes built in England are running above about 232,600 a year, 7% more than in 2016-17 (217,350)"
+doc = "Homes built in England are more than 7% above what 2017's policies would build"
 good = true
-start = "homes_built > 1.07 * homes_built_2024"
-end = "homes_built < 1.04 * homes_built_2024"
+start = "homes_built > 1.07 * homes_built_2024 * homes_trend"
+end = "homes_built < 1.04 * homes_built_2024 * homes_trend"
 
 [situation.migration_high]
 label = "Net migration high"

@@ -64,12 +64,14 @@ PLEDGES_2017 = [
     # Stage S49.9: from the rebuilt records' starts (19.0% and 23.0%; they were 20.0% and 22.1%),
     # the same cuts in points. Stage S49.10: the records rebuilt again start at 16.1% and 18.3%,
     # near the published 16% and 19%; the same cuts in points from there.
-    ("poverty_rate", "real", "1", 0.16557281856489148, 0.15,
-     "Bring poverty below 15%"),
-    ("child_poverty_rate", "real", "1", 0.18343107689600646, 0.16,
-     "Bring child poverty below 16%"),
-    ("homes_built", "real", "home/year", 217350.0, 250000.0,
-     "Build 250,000 homes a year"),
+    # Stage S54: 15.1% and 18.7% once disability benefits go to the homes that have them; about the same cuts.
+    ("poverty_rate", "real", "1", 0.1506, 0.14,
+     "Bring poverty below 14%"),
+    ("child_poverty_rate", "real", "1", 0.1872, 0.165,
+     "Bring child poverty below 16.5%"),
+    # Stage S54: 275,000, not 250,000, which building now nears with nothing done.
+    ("homes_built", "real", "home/year", 217350.0, 275000.0,
+     "Build 275,000 homes a year"),
     # Stage S43.10: from the year to March 2017's 11.0 million (it was 2018's 10.6 million), the same cut.
     ("crime_incidents", "real", "incident/year", 11030000.0, 10700000.0,
      "Cut crime to 10.7 million incidents a year"),

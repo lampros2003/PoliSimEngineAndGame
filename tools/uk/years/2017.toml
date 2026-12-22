@@ -632,12 +632,12 @@ new = '''Crime is more than 2% above its 2017 level (11.0 million incidents a ye
 [[edit]]
 file = "situations.toml"
 old = '''running below about 203,000 a year, 8% fewer than in 2023-24 (221,070)'''
-new = '''running below about 200,000 a year, 8% fewer than in 2016-17 (217,350)'''
+new = '''more than 8% below what 2017's policies would build'''
 
 [[edit]]
 file = "situations.toml"
 old = '''running above about 236,500 a year, 7% more than in 2023-24 (221,070)'''
-new = '''running above about 232,600 a year, 7% more than in 2016-17 (217,350)'''
+new = '''more than 7% above what 2017's policies would build'''
 
 [[edit]]
 file = "situations.toml"
@@ -1838,10 +1838,10 @@ old = '''expr = "min(round((spend_out_of_income + spending_shift) * disposable_i
 new = '''expr = "min(round(((spend_out_of_income + spending_shift) * (disposable_income - (1.0 - new_income_spent) * income_new + (new_benefits_spent - new_income_spent) * benefits_new) + spend_out_of_savings * household_money) * (1.0 - spending_room_given) * (1.0 + (1.0 - vat_volume_response) * vat_on_prices)), disposable_income + per_step(household_money))"
 
 [param.new_income_spent]
-doc = "The share of a change in income that households spend as they do their usual income, in its first months: a fifth. The rest is saved until it has become their usual income (fitted: the OBR's first-year effect of 0.3 for income tax and National Insurance)"
+doc = "The share of a change in income that households spend as they do their usual income, in its first months: nearly a quarter. The rest is saved until it has become their usual income (fitted: the OBR's first-year effect of 0.3 for income tax and National Insurance; fitted again in stage S54 to the rebuilt records)"
 type = "real"
 unit = "1"
-value = 0.2
+value = 0.23
 
 [param.new_benefits_spent]
 doc = "The same share for a change in benefits, which go to people with little saved: about seven tenths (fitted: the OBR's first-year effect of 0.6 for welfare)"
@@ -2051,7 +2051,7 @@ expr = "private_pay_per_worker / (private_pay_first * price_index * productivity
 [[edit]]
 file = "statistics.toml"
 old = '''consumer_inflation_annual - 0.01 - 0.3 * (homes_policy_level - 1.0) +'''
-new = '''consumer_inflation_annual - 0.01 - homes_price_effect * times_step((homes_built - homes_built_2024) / year) * 12.0 / dwellings_2017 +'''
+new = '''consumer_inflation_annual - 0.01 - homes_price_effect * times_step((homes_built - homes_built_2024 * homes_trend) / year) * 12.0 / dwellings_2017 +'''
 
 [[edit]]
 file = "statistics.toml"
@@ -2070,12 +2070,12 @@ value = 23900000.0
 
 [state.homes_extra]
 label = "Homes the policies have added"
-doc = "Homes built since May 2017 over what 2017's rate of building would have given, as a share of all homes in England"
+doc = "Homes built since May 2017 over what 2017's policies would have given, as a share of all homes in England"
 type = "real"
 unit = "1"
 phase = "accounts"
 initial = 0.0
-next = "homes_extra + times_step((homes_built - homes_built_2024) / year) / dwellings_2017"
+next = "homes_extra + times_step((homes_built - homes_built_2024 * homes_trend) / year) / dwellings_2017"
 
 [param.net_migration_start]'''
 
@@ -2728,7 +2728,7 @@ new = '''rail_ownership_investment + flood_defences_cost + strategic_roads_cost"
 [[edit]]
 file = "policies.toml"
 old = '''standing_s49_10 + standing_s49_11"'''
-new = '''standing_s49_10 + standing_s49_11 + standing_s53"'''
+new = '''standing_s49_10 + standing_s49_11 + standing_s53 + standing_s54"'''
 
 [[edit]]
 file = "policies.toml"
@@ -2770,3 +2770,51 @@ new = '''((benefits - maintenance_grants_cost) / (benefits_first * trend_index) 
 file = "economy.toml"
 old = '''expr = "benefits - benefits_usual'''
 new = '''expr = "benefits - maintenance_grants_cost - benefits_usual'''
+
+# ---- Stage S54: homes built rise with nothing done, as they did. Net additional dwellings in England:
+# 217,350 in 2016-17, 222,190 in 2017-18 and 241,340 in 2018-19 (Ministry of Housing, Housing supply: net
+# additional dwellings, England 2018-19, December 2019; read), 243,000 in 2019-20 (search result). The rate rose
+# through 2017 from schemes already started and Help to Buy, so it nears an eighth more in about a year's time
+# constant (round figures). Rents, house prices and the two situations read homes against this path, as before
+# against the flat one, so the rise by itself moves none of them.
+[[edit]]
+file = "policies.toml"
+old = '''[var.homes_built]
+'''
+new = '''[param.homes_trend_end]
+doc = "Homes built a year in the end with 2017's policies, against 2016-17: an eighth more (241,340 in 2018-19 against 217,350; Ministry of Housing, net additional dwellings, 2018-19)"
+type = "real"
+unit = "1"
+value = 1.125
+
+[state.homes_trend]
+label = "Homes built with 2017's policies"
+doc = "Homes built a year with nothing changed, against 2016-17. It rises over about two years, as schemes already started in 2017 are finished"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "homes_trend + (homes_trend_end - homes_trend) / 12.0"
+
+[var.homes_built]
+'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "homes_built_2024 * homes_policy_level + social_homes_rate"'''
+new = '''expr = "homes_built_2024 * homes_trend * homes_policy_level + social_homes_rate"'''
+
+[[edit]]
+file = "situations.toml"
+old = '''start = "homes_built < 0.92 * homes_built_2024"
+end = "homes_built > 0.96 * homes_built_2024"'''
+new = '''start = "homes_built < 0.92 * homes_built_2024 * homes_trend"
+end = "homes_built > 0.96 * homes_built_2024 * homes_trend"'''
+
+[[edit]]
+file = "situations.toml"
+old = '''start = "homes_built > 1.07 * homes_built_2024"
+end = "homes_built < 1.04 * homes_built_2024"'''
+new = '''start = "homes_built > 1.07 * homes_built_2024 * homes_trend"
+end = "homes_built < 1.04 * homes_built_2024 * homes_trend"'''

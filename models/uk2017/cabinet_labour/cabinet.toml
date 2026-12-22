@@ -1399,6 +1399,9 @@ capital_factor = "cabinet_factor_work_secretary"
 [patch.lever.local_housing_allowance]
 capital_factor = "cabinet_factor_work_secretary"
 
+[patch.lever.disability_rules]
+capital_factor = "cabinet_factor_work_secretary"
+
 [patch.lever.spending_transport]
 capital_factor = "cabinet_factor_environment_secretary"
 

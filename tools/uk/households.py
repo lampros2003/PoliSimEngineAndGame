@@ -399,11 +399,14 @@ def add_working_age_benefits(records) -> None:
     among the poorer by own income (pay and pensions over the modified OECD scale), lone
     parents' apart from others', at random within that pool so that each group's caseload
     has it. Disability benefits (Personal Independence Payment and Disability Living Allowance)
-    go to working-age adults, more often to those out of work; Carer's Allowance to another
+    go to working-age adults by the published shares in work, in each age band and in each kind
+    of family (stage S54), and more often to those in poorer homes; Carer's Allowance to another
     adult out of work in the household of one; contributory Employment and Support Allowance to
-    some of those out of work; Disability Living Allowance to children. Who gets them is a
-    judgement; the totals are scaled to DWP's after weighting. Each household draws from a
-    stream of its own."""
+    some of those out of work; Disability Living Allowance to children (these last three are
+    judgements). The totals are scaled to DWP's after weighting. Each household draws from a
+    stream of its own. Each home with these benefits has a place from 0 to 1 (disability_order),
+    spread evenly over the homes in order of own income, by which a rule takes in or leaves out
+    some of them."""
     cfg = ASSUMPTIONS["working_age_benefits"]
     spa = ASSUMPTIONS["state_pension_age"]
 
@@ -422,8 +425,38 @@ def add_working_age_benefits(records) -> None:
             draw = random.Random(f"{SEED}-housing-benefit-{r['id']}")
             if draw.random() < chance:
                 r["housing_benefit"] = amount * math.exp(draw.gauss(0.0, 0.35) - 0.35 * 0.35 / 2)
-    (out_of_work, in_work, amount), (carer, carer_amount), (esa, esa_amount), (child, child_amount) = (
-        cfg["disability"], cfg["carer"], cfg["esa_contributory"], cfg["children_dla"])
+    # Stage S54: each adult's chance is raked to the published margins, times a factor that falls
+    # with the home's place by own income, so that those on these benefits fall across the income
+    # range as DWP counts them.
+    (caseload, in_work, amount), by_age, by_family, tilt, (carer, carer_amount), (esa, esa_amount), (child, child_amount) = (
+        cfg["disability"], cfg["disability_ages"], cfg["disability_families"], cfg["disability_tilt"], cfg["carer"],
+        cfg["esa_contributory"], cfg["children_dla"])
+    order = sorted(records, key=lambda r: (own(r), r["id"]))
+    place = {r["id"]: math.exp(-tilt * rank / len(order)) for rank, r in enumerate(order)}
+
+    def groups(r, slot):
+        """The published margins an adult falls in: in work or not, the age band, and the family
+        (a grown child or another adult of the home is a single person without children)."""
+        p = r["people"][slot]
+        couple = r["type"] in COUPLES and slot < 2
+        parent = r["children"] > 0 and (couple or slot == 0)
+        return (("work", p["employee"] or p["self_employed"]), ("age", max(lo for lo in by_age if lo <= p["age"])),
+                ("family", ("couple" if couple else "single") + (" with children" if parent else "")))
+
+    people = caseload * len(records) / cfg["households"]  # the records drawn stand for units alike before raking
+    margins = {("work", True): people * in_work, ("work", False): people * (1 - in_work)}
+    margins |= {("age", lo): people * n / sum(by_age.values()) for lo, n in by_age.items()}
+    margins |= {("family", kind): people * share for kind, share in by_family.items()}
+    factor = dict.fromkeys(margins, 1.0)
+    able = [(place[r["id"]], *groups(r, slot)) for r in records for slot, p in enumerate(r["people"][:r["adults"]]) if p["age"] < spa]
+    for _ in range(50):  # raked to the margins in turn
+        for k in (1, 2, 3):
+            sums = dict.fromkeys(margins, 0.0)
+            for row in able:
+                sums[row[k]] += row[0] * factor[row[1]] * factor[row[2]] * factor[row[3]]
+            for g, got in sums.items():
+                if got:
+                    factor[g] *= margins[g] / got
     for r in records:
         draw = random.Random(f"{SEED}-disability-{r['id']}")
         adults = r["people"][:r["adults"]]
@@ -432,7 +465,7 @@ def add_working_age_benefits(records) -> None:
             if p["age"] >= spa:
                 continue
             working = p["employee"] or p["self_employed"]
-            if draw.random() < (in_work if working else out_of_work):
+            if draw.random() < place[r["id"]] * math.prod(factor[g] for g in groups(r, slot)):
                 total += amount * math.exp(draw.gauss(0.0, 0.4) - 0.08)
                 if not working and draw.random() < esa:
                     total += esa_amount
@@ -444,6 +477,11 @@ def add_working_age_benefits(records) -> None:
             if draw.random() < child:
                 total += child_amount
         r["disability_benefits"] = total
+    # The golden ratio's multiples spread any share of the homes evenly over their order by income.
+    for r in records:
+        r["disability_order"] = 0.0
+    for rank, r in enumerate(r for r in order if r["disability_benefits"] > 0):
+        r["disability_order"] = rank * 0.6180339887498949 % 1.0
 
 
 def add_council_tax(records) -> None:
@@ -675,9 +713,10 @@ YEAR_ASSUMPTIONS = {
         # read). The survey's £97bn of pensions other than the State Pension includes those drawn
         # before State Pension age; taking a quarter of it for them (judgement) leaves about £73bn.
         # This median gives about £60bn: it is set so that pensioners in poverty come to the
-        # published 17% (judgement), and a larger one takes them below 16%.
+        # published 17% (judgement), and a larger one takes them below 16%. Stage S54: £5,000, not
+        # £5,200, for the same reason: with disability benefits placed as published the line is lower.
         "private_pension_share": 0.71,
-        "private_pension_median": 5_200,
+        "private_pension_median": 5_000,
         # Pay above the median: ASHE's annual pay is of employees in the same job for over a year,
         # who earn more than others. Drawn as it is, the records had 5.9 million people paying the
         # higher or additional rate against the survey's 4.6 million. Pay above each median is
@@ -712,14 +751,34 @@ YEAR_ASSUMPTIONS = {
         # £4.72bn, other working-age households 2,184,000 and £11.50bn; as (households in the group,
         # claims, mean amount a year, the poorer share of the group among whom the claims fall;
         # that last a judgement). Disability: Personal Independence Payment and Disability Living
-        # Allowance, 2,228,000 working-age people, £10.80bn, given to this share of those out of
-        # work and of those in work (judgement: two in three out of work), the mean a year; Carer's
+        # Allowance, 2,228,000 working-age people, £10.80bn (people, the share of them in work, the
+        # mean a year); Carer's
         # Allowance, 884,000 of working age, £2.01bn; contributory Employment and Support
         # Allowance, £4.71bn; Disability Living Allowance for 451,000 children, £1.97bn.
+        # Stage S54: who has them. The records gave a third of them to people in work, half to homes
+        # with children, with 48% of the adults in the top two fifths of incomes, so a cut left most of those hit well
+        # above the poverty line and lowered the line itself. Now from published shares:
+        # - 15% are in work, 10% full time and 5% part time; 52% are single without children, 6% single
+        #   parents, 29% couples without children and 13% couples with them (IFS, "Living standards of
+        #   working-age disability benefits recipients in the UK", WP22/24, 2022, table 1: 2012-13 and
+        #   2019-20 averaged; read);
+        # - by age, people on Disability Living Allowance in February 2015 and on Personal Independence
+        #   Payment in July 2015 (DWP, "Disability Living Allowance: claimants in hospital", 2015,
+        #   table 1; read);
+        # - by income: of working-age adults in families with these benefits, 20%, 32%, 27%, 14% and 7%
+        #   are in each fifth of incomes before housing costs, and 16% are in poverty (DWP, Households
+        #   Below Average Income 2016/17, tables 5.3db and 5.9db; read). The tilt towards poorer homes is
+        #   set by it: the records have 17%, 31%, 29%, 15% and 8%, and 13% in poverty.
         "working_age_benefits": {
             "housing_lone_parents": (1_679_000, 879_000 * 1.03, 5_370, 0.95),
             "housing_others": (17_707_000, 2_184_000 * 1.03, 5_266, 0.22),
-            "disability": (0.165, 0.026, 4_850),
+            "households": 27_226_000,
+            "disability": (2_228_000 * 1.03, 0.15, 4_850),
+            "disability_ages": {16: 267_650, 25: 132_670, 30: 140_390, 35: 154_490, 40: 220_660, 45: 292_790,
+                                50: 345_540, 55: 365_530, 60: 394_380},
+            "disability_families": {"single": 0.52, "single with children": 0.06, "couple": 0.29,
+                                    "couple with children": 0.13},
+            "disability_tilt": 4.0,
             "carer": (0.9, 62.70 * 52),
             "esa_contributory": (0.5, 5_500),
             "children_dla": (0.031, 4_370),
@@ -993,7 +1052,7 @@ def main(argv: list[str] | None = None) -> int:
     extra = "investment_income" in ASSUMPTIONS
     if extra:
         columns += [f"{f}{i}" for f in ("savings", "dividends") for i in range(1, 5)]
-        columns += ["housing_benefit", "disability_benefits", "council_tax_net"]
+        columns += ["housing_benefit", "disability_benefits", "council_tax_net", "disability_order"]
     deciles = income_deciles(records, whole)
     writer.writerow(columns)
     for r, w in zip(records, whole):
@@ -1024,6 +1083,7 @@ def main(argv: list[str] | None = None) -> int:
             cells += ["{:.2f}".format(adults[i][f]) if i < len(adults) else "0.00" for f in ("savings", "dividends")
                       for i in range(4)]
             cells += ["{:.2f}".format(r[f]) for f in ("housing_benefit", "disability_benefits", "council_tax")]
+            cells.append("{:.4f}".format(r["disability_order"]))
         writer.writerow(cells)
     (OUT / "households.csv").write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
 

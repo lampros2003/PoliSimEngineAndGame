@@ -81,6 +81,14 @@ The policies:
 - Student maintenance grants; graduates' debt.
 - Regulated rail fares; rail journeys.
 - Strategic roads; congestion.
+
+Stage S54. Read in that stage:
+- DWP, "Spring Statement 2025 health and disability benefit reforms: impacts" (2025), tables A2 and B2.
+- DWP's equality analysis of the Personal Independence Payment rules of February 2017, table 8, as printed in
+  Mind, "Response to PIP mobility statistics" (2020).
+The policy:
+- Disability benefit rules: who qualifies; poverty. (The records' placing of these benefits, and its
+  sources, are in tools/uk/households.py.)
 """
 
 from __future__ import annotations
@@ -125,6 +133,8 @@ STANCES_2017 = {
     "maintenance_grant": (3500, {"state": 0.3}),
     "rail_fare_rise": (0.05, {"state": -0.2}),
     "strategic_roads": (83_333_333, {"green": -0.3}),
+    # Stage S54.
+    "disability_rules": (1, {"state": 0.3}),
 }
 
 
@@ -1701,4 +1711,83 @@ unit = "1"
 phase = "politics"
 dims = ["voter_type"]
 expr = "(0.01 * (group_member[group: parents] + group_member[group: low_income]) - 0.006) * (uc_child_limit - 2) / 2.0 + (0.01 * group_member[group: low_income] - 0.004) * (2 - benefit_cap) / 2.0 + 0.015 * group_member[group: renters] * local_housing_allowance - 0.005 * group_member[group: high_income] * (bank_surcharge / bank_surcharge_2017 - 1.0) - 0.005 * group_member[group: high_income] * (bank_levy - 1.0) + (0.015 * group_member[group: young] + 0.005 * group_member[group: parents]) * maintenance_grant / maintenance_grant_2015 - (0.015 * group_member[group: in_work] + 0.005 * group_member[group: young]) * rail_fare_rise / 0.05 + (0.01 * group_member[group: motorists] + 0.005 * group_member[group: countryside]) * (strategic_roads / strategic_roads_2017 - 1.0)"
+
+# ================================================================= stage S54: disability benefits
+
+# ---- Disability benefit rules
+# DWP, "Spring Statement 2025 health and disability benefit reforms: impacts" (read): a stricter test for
+# Personal Independence Payment (four points on one daily living activity) saves £3.5bn of £34.2bn in
+# 2029-30 (table A2) and puts 200,000 more people in relative poverty before housing costs, 300,000
+# after them (table B2). At 2017's pay (£505 a week against about £790 on the OBR's forecast; remembered)
+# £3.5bn is £2.2bn, 11% of the £20bn a year of disability benefits, Employment and Support Allowance and
+# Carer's Allowance the households hold. So 11% of the homes with an award lose it. DWP's savings build up
+# over four years as claims and reviews come in; here nine tenths of the change is through in 41 months.
+# The rates themselves are not a lever: a cut of a tenth in every award lowers median income, and the
+# poverty line with it, by as much as it takes from the poor, and no published figure was found for it.
+# The other way: the Upper Tribunal ruled late in 2016 that distress on journeys counts for the mobility
+# part. The government's rules of February 2017 shut it out. DWP's equality analysis of those rules, table 8
+# (in Mind, 2020; read): 164,000 of the people then on it would have £35.65, £57.45 or £21.80 a week more
+# (21,000, 71,500 and 71,500 people), £39 on average, £334m a year.
+
+[lever.disability_rules]
+label = "Disability benefit rules"
+group = "Welfare"
+type = "int"
+unit = "1"
+default = 1
+range = [0, 2]
+leaning = "left"
+capital_weight = 1.0
+# Levels: 0 a stricter test, 1 the rules of February 2017, 2 distress on journeys counts too.
+doc = "Who qualifies for disability benefits. A stricter test takes them from one home in nine: £2bn a year less in the end, and near 200,000 more people in poverty. The wider rule, set by a tribunal and undone in 2017, pays 164,000 people £39 a week more."
+
+[param.disability_stricter_share]
+doc = "Homes that lose their disability benefits under the stricter test: 11%, £2.2bn a year at 2017's pay (DWP, Spring Statement 2025 health and disability benefit reforms, table A2: £3.5bn in 2029-30; read)"
+type = "real"
+unit = "1"
+value = 0.11
+
+[param.disability_wider_share]
+doc = "Homes that get more under the wider rule: 164,000 people (DWP's equality analysis of February 2017, in Mind, 2020; read) of 2.42 million homes with these benefits"
+type = "real"
+unit = "1"
+value = 0.068
+
+[param.disability_award_rise]
+doc = "What the wider rule adds to an award: £39.13 a week on average (DWP's equality analysis of February 2017, in Mind, 2020; read)"
+type = "money"
+unit = "GBP/year/household"
+value = 2035
+
+[param.disability_review_months]
+doc = "How fast awards follow the rules, as cases are reviewed: nine tenths of the way in 41 months, as DWP's savings build up over four years"
+type = "real"
+unit = "1"
+value = 18.0
+
+[state.disability_awards_lost]
+label = "Disability benefit awards lost"
+doc = "The share of homes with disability benefits that a stricter test has taken them from"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "disability_awards_lost + (select(disability_rules == 0, disability_stricter_share, 0.0) - disability_awards_lost) / disability_review_months"
+
+[state.disability_awards_raised]
+label = "Disability benefit awards raised"
+doc = "The share of homes with disability benefits that the wider rule has given more"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "disability_awards_raised + (select(disability_rules == 2, disability_wider_share, 0.0) - disability_awards_raised) / disability_review_months"
+
+[var.standing_s54]
+doc = "Disability benefit rules, each step wider: low incomes +0.01 and those out of work +0.01, everyone -0.002 (judgements, at the scale of the terms above)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "(0.01 * group_member[group: low_income] + 0.01 * group_member[group: out_of_work] - 0.002) * (disability_rules - 1)"
 '''
