@@ -127,3 +127,7 @@ Search result only:
 
 - The size of rent controls' effect and the market price of power are judgements.
 - The wage floor costs approval among the better off, by less than a point.
+
+## Verified by the lead
+
+Run on the merged tree, 2026-12-22: format and lints clean; Rust tests pass; 516 Python tests pass (1 skipped); 15 goldens the same; all client checks pass. The 2025 game's files are unchanged.
