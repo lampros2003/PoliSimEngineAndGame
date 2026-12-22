@@ -2702,3 +2702,71 @@ old = '''[var.wedge_inflation_annual]
 new = '''[var.wedge_inflation_annual]
 label = "Shop prices over home output prices"
 '''
+
+# ---- Stage S53: the hooks of the fifth batch of new policies (tools/uk/new_policies.py).
+
+[[edit]]
+file = "policies.toml"
+old = '''working_age_bill_change + state_pension_age_cost"'''
+new = '''working_age_bill_change + state_pension_age_cost + two_child_bill_change + benefit_cap_cost + maintenance_grants_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''apprenticeship_levy_change + tax_inspectors_yield"'''
+new = '''apprenticeship_levy_change + tax_inspectors_yield + bank_surcharge_change + bank_levy_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''rd_grants_cost + onshore_wind_cost"'''
+new = '''rd_grants_cost + onshore_wind_cost + rail_fares_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''rail_ownership_investment + flood_defences_cost"'''
+new = '''rail_ownership_investment + flood_defences_cost + strategic_roads_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''standing_s49_10 + standing_s49_11"'''
+new = '''standing_s49_10 + standing_s49_11 + standing_s53"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "round(3.4 * tuition_fee_cap + graduate_other_debt)"'''
+new = '''expr = "round(3.4 * tuition_fee_cap + graduate_other_debt - maintenance_grant_off_debt * maintenance_grant)"'''
+
+[[edit]]
+file = "economy.toml"
+old = '''- help_to_buy_unlent"'''
+new = '''- help_to_buy_unlent - maintenance_loans_unlent"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''- homeless_social_share * social_homes_total / home_unit, 0.0)"'''
+new = '''- homeless_social_share * social_homes_total / home_unit - lha_homeless_fewer, 0.0)"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''expr = "business_confidence_2024 - 100.0 * (corporation_tax_rate - 0.19)'''
+new = '''expr = "business_confidence_2024 - 100.0 * (corporation_tax_rate - 0.19) - bank_taxes_confidence'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''* (1.0 - 0.1 * (spending_transport / spending_transport_2024 - 1.0))"'''
+new = '''* (1.0 - 0.1 * (spending_transport / spending_transport_2024 - 1.0)) * (1.0 - strategic_roads_saved)"'''
+
+# A maintenance grant takes the place of a loan, so students have no more to spend (IFS, BN211, 2017).
+[[edit]]
+file = "economy.toml"
+old = '''"wages + public_pay + benefits + other_income'''
+new = '''"wages + public_pay + benefits - maintenance_grants_cost + other_income'''
+
+[[edit]]
+file = "economy.toml"
+old = '''(benefits / (benefits_first * trend_index) - benefits_usual)'''
+new = '''((benefits - maintenance_grants_cost) / (benefits_first * trend_index) - benefits_usual)'''
+
+[[edit]]
+file = "economy.toml"
+old = '''expr = "benefits - benefits_usual'''
+new = '''expr = "benefits - maintenance_grants_cost - benefits_usual'''

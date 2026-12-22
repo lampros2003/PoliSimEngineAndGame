@@ -69,6 +69,18 @@ read unless marked; the pages are named in tools/uk/new_policies.py):
 - The National Living Wage 13% higher: pay up 0.4%, prices up 0.1%, unemployment up 0.2 points (OBR).
 - Flood defences: £433m a year and 50,000 homes a year (NAO).
 - Help to Buy: £3.3bn lent a year; closed, 10.7% fewer homes built (NAO).
+
+Stage S53, the fifth batch (read, and named in tools/uk/new_policies.py, unless marked):
+- The two-child limit: £315m, £700m, £1,055m and £1,365m in its first four years (HM Treasury, Summer
+  Budget 2015). Ended, child poverty 1.7 points lower in its tenth year (DWP, 2025).
+- The benefit cap: 68,079 families in May 2017 (DWP); the lower cap saves £155m (DWP, 2016).
+- Local Housing Allowance at local rents: £480m in 2019-20 and £820m in 2020-21; 2,100 and 3,700
+  households kept from homelessness (Alma Economics for Crisis, 2019).
+- The bank surcharge and levy: £1.8bn and £2.8bn in 2017-18 (HMRC, 2019).
+- Maintenance grants of £3,489: £2.0bn a year (IFS, 2015 and 2017); about £6,260 less debt a graduate.
+- Rail fares 5.8% lower: £600m saved by passengers (DfT, 2025), £145m net (search result).
+- Motorways and main roads: £2.28bn a year (NAO, 2017); £9.4bn saves 1.9% of the time lost to
+  congestion (DfT, 2015).
 """
 
 from __future__ import annotations
@@ -391,6 +403,90 @@ class FourthBatch(unittest.TestCase):
         self.assertGreater(moved[48]["house_prices"], base[48]["house_prices"])
 
 
+@functools.lru_cache(maxsize=None)
+def seeded(seed: int, levers: tuple = (), months: int = LONG) -> list[dict]:
+    return Simulation(model(), seed=seed, levers=dict(levers)).run(months)
+
+
+class FifthBatch(unittest.TestCase):
+    """Stage S53: each cost or yield, and each main effect, in a range about its source over several seeds."""
+    SEEDS = (2017, 1, 2, 3, 4, 5)
+
+    def pairs(self, levers: dict):
+        """Each seed's run with the levers and without."""
+        return [(seeded(seed, tuple(sorted(levers.items()))), seeded(seed)) for seed in self.SEEDS]
+
+    def between(self, got: float, low: float, high: float):
+        self.assertGreaterEqual(got, low)
+        self.assertLessEqual(got, high)
+
+    def year(self, moved: list, base: list, keys: tuple, year: int) -> float:
+        """What the money figures change in a whole year of the game (0 the first), in £m."""
+        months = range(12 * year, 12 * year + 12)
+        return sum(moved[m][k] - base[m][k] for m in months for k in keys) / PENCE_PER_MILLION
+
+    def test_two_child_limit(self):
+        cost = ("universal_credit_total", "two_child_bill_change")
+        for moved, base in self.pairs({"uc_child_limit": 4}):
+            for year, source in enumerate((315.0, 700.0, 1055.0, 1365.0)):
+                self.between(self.year(moved, base, cost, year), 0.7 * source, 1.35 * source)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 3), -500.0)
+            self.between(moved[48]["child_poverty_rate"] - base[48]["child_poverty_rate"], -0.022, -0.007)
+
+    def test_benefit_cap(self):
+        for moved, base in self.pairs({"benefit_cap": 1}):
+            self.between(self.year(moved, base, ("benefit_cap_cost",), 0), 140.0, 170.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -80.0)
+            self.assertEqual(round(base[12]["households_capped"]), 68079)
+            self.assertEqual(round(moved[12]["households_capped"]), 20124)
+        for moved, base in self.pairs({"benefit_cap": 0}):
+            self.between(self.year(moved, base, ("benefit_cap_cost",), 0), 200.0, 245.0)
+            self.assertEqual(moved[12]["households_capped"], 0.0)
+
+    def test_local_housing_allowance(self):
+        # The third year of the game is May 2019 to April 2020.
+        for moved, base in self.pairs({"local_housing_allowance": 1}):
+            self.between(self.year(moved, base, ("housing_benefit_total",), 2), 400.0, 600.0)
+            self.between(self.year(moved, base, ("housing_benefit_total",), 3), 650.0, 1000.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 2), -200.0)
+            self.between(moved[48]["homelessness"] - base[48]["homelessness"], -5100.0, -1500.0)
+            self.assertLess(moved[48]["poverty_rate"], base[48]["poverty_rate"])
+
+    def test_bank_taxes(self):
+        for levers, key, source in (({"bank_surcharge": 0.0}, "bank_surcharge_change", -1800.0),
+                                    ({"bank_levy": 0.0}, "bank_levy_change", -2800.0)):
+            for moved, base in self.pairs(levers):
+                self.between(self.year(moved, base, (key,), 0) / source, 0.95, 1.1)
+                self.between(self.year(moved, base, ("budget_balance",), 0) / source, 0.8, 1.2)
+                self.between(moved[36]["business_confidence"] - base[36]["business_confidence"], 0.3, 1.2)
+                self.assertGreater(moved[36]["business_investment"], base[36]["business_investment"])
+
+    def test_maintenance_grants(self):
+        for moved, base in self.pairs({"maintenance_grant": 3489}):
+            # Seven eighths of students have the grant by the fourth year.
+            self.between(self.year(moved, base, ("maintenance_grants_cost",), 3), 1600.0, 2200.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 3), -1300.0)
+            self.between((moved[48]["graduate_debt"] - base[48]["graduate_debt"]) / 100.0, -6900.0, -5600.0)
+            # The loans are not lent, so the debt hardly moves.
+            self.assertLess(abs(moved[48]["debt_to_gdp"] - base[48]["debt_to_gdp"]), 0.001)
+
+    def test_rail_fares(self):
+        # Fares rise once in the game's first year, in January 2018: a year from the summer after.
+        for moved, base in self.pairs({"rail_fare_rise": -0.058}):
+            cost = 12 * (moved[18]["rail_fares_cost"] - base[18]["rail_fares_cost"]) / PENCE_PER_MILLION
+            self.between(cost, 110.0, 210.0)
+            self.between(moved[18]["rail_journeys"] / base[18]["rail_journeys"] - 1.0, 0.035, 0.048)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 2), -200.0)
+
+    def test_motorways_and_main_roads(self):
+        for moved, base in self.pairs({"strategic_roads": 400_000_000}):
+            spent = self.year(moved, base, ("strategic_roads_cost",), 0)
+            self.between(spent, 2400.0, 2700.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -1500.0)
+            # Four years of £2.5bn more is a little over the £9.4bn that saves 1.9%, much of it still being built.
+            self.between(moved[48]["congestion"] / base[48]["congestion"] - 1.0, -0.019, -0.006)
+
+
 class Homes(unittest.TestCase):
     """Stage S49.11: rents and house prices read all the homes there are: 1% more lowers rents 1.5% to 2%
     (Mulheirn, UK Collaborative Centre for Housing Evidence, 2019; read) and prices about 2% (Ministry of
@@ -457,13 +553,17 @@ class Board(unittest.TestCase):
            "working_age_uprating", "minimum_unit_price",
            # Stage S49.11.
            "national_living_wage", "apprenticeship_levy", "business_rates", "tax_inspectors", "energy_price_cap",
-           "flood_defences", "help_to_buy", "first_time_buyer_relief")
+           "flood_defences", "help_to_buy", "first_time_buyer_relief",
+           # Stage S53.
+           "two_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge", "bank_levy",
+           "maintenance_grant", "rail_fares", "strategic_roads")
     LEVERS = ("inheritance_tax_rate", "air_passenger_duty", "vehicle_excise_duty", "vat_home_energy",
               "state_pension_uprating", "aid_share_gni", "uc_taper", "ni_employer_rate", "class4_main_rate",
               "carbon_price", "cgt_higher_rate", "dividend_allowance", "police_officers",
               "working_age_uprating", "minimum_unit_price", "national_living_wage", "apprenticeship_levy",
               "business_rates_multiplier", "tax_inspectors", "energy_price_cap", "flood_defences", "help_to_buy",
-              "first_time_buyer_relief")
+              "first_time_buyer_relief", "uc_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge",
+              "bank_levy", "maintenance_grant", "rail_fare_rise", "strategic_roads")
 
     def test_each_new_policy_is_on_the_board_in_full(self):
         web = tomllib.loads(SCENARIO.read_text())["play"]["web"]

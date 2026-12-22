@@ -651,8 +651,8 @@ type = "int"
 unit = "1"
 default = 2
 leaning = "left"
-doc = "Children who attract the Means-tested benefits child element (the two-child limit)"
-range = [0, 20]
+doc = "How many children benefits pay for, among those born since April 2017. Older children all count, so a change grows with each year of births: ending the limit costs about £300m in its first year and over £1bn in its fourth."
+range = [1, 4]
 
 [param.state_pension_age_2017]
 doc = "The State Pension age in May 2017: 65 for men, women's rising to it"
@@ -1320,12 +1320,20 @@ phase = "income"
 entity = "household"
 expr = "select(uc_couple_unit, select(age1 < 25 and age2 < 25, round(uc_couple_young * benefit_cash_index), round(uc_couple * benefit_cash_index)), select(age1 < 25, round(uc_single_young * benefit_cash_index), round(uc_single * benefit_cash_index)))"
 
+[var.uc_two_child_change]
+type = "money"
+unit = "GBP/month/household"
+phase = "income"
+entity = "household"
+expr = "round(round(uc_child * benefit_cash_index) * two_child_births * (select(uc_child_limit >= 4, children, min(children, uc_child_limit)) - min(children, 2)))"
+doc = "The child element for third and later children, against the two-child limit"
+
 [var.uc_children]
 type = "money"
 unit = "GBP/month/household"
 phase = "income"
 entity = "household"
-expr = "round(uc_child * benefit_cash_index) * min(children, uc_child_limit) + select(children >= 1 and youngest_child >= 0, round(uc_first_child_older * benefit_cash_index) - round(uc_child * benefit_cash_index), 0)"
+expr = "round(uc_child * benefit_cash_index) * min(children, 2) + uc_two_child_change + select(children >= 1 and youngest_child >= 0, round(uc_first_child_older * benefit_cash_index) - round(uc_child * benefit_cash_index), 0)"
 
 [var.uc_net_earnings]
 type = "money"
@@ -1356,12 +1364,20 @@ entity = "household"
 expr = "select(age1 < state_pension_age, max(uc_standard + uc_children - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0)"
 doc = "Means-tested benefits, a month (no housing element)"
 
+[var.two_child_paid]
+type = "money"
+unit = "GBP/month/household"
+phase = "income"
+entity = "household"
+expr = "select(uc_two_child_change == 0, 0, universal_credit - select(age1 < state_pension_age, max(uc_standard + uc_children - uc_two_child_change - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0))"
+doc = "What a change in the two-child limit adds to the household's benefits, a month"
+
 [var.housing_benefit_year]
 type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round(housing_benefit * benefit_cash_index)"
+expr = "round(housing_benefit * benefit_cash_index * lha_factor)"
 doc = "Working-age Housing Benefit, a year"
 
 [var.disability_benefits_year]
@@ -1456,6 +1472,14 @@ type = "money"
 unit = "GBP/month"
 phase = "income"
 expr = "round(wsum(household, universal_credit) / household_unit)"
+
+[var.two_child_total]
+label = "Two-child limit: change in the households' benefits"
+type = "money"
+unit = "GBP/month"
+phase = "income"
+expr = "round(wsum(household, two_child_paid) / household_unit)"
+initial = 0
 
 [var.housing_benefit_total]
 label = "Housing Benefit, working age"
