@@ -709,6 +709,8 @@ func _build_layout() -> void:
 	pledge_tracker = Pledges.Tracker.new()
 	pledge_tracker.position = Vector2(8, BAR_HEIGHT + STRIP_HEIGHT + 8)
 	pledge_tracker.row_pressed.connect(func(key: String) -> void: open_node(key))
+	# Stage S53: its rows know their size only once they are laid out, and it grows with its verdicts.
+	pledge_tracker.resized.connect(_clear_tracker)
 	add_child(pledge_tracker)
 	_build_bar()
 	# Stage S26: a keyboard tooltip on the bar or the strip goes under the strip (Focus._place_tip).
@@ -6145,6 +6147,13 @@ func _show_pledges() -> void:
 	for p in shown:
 		marks[p["key"]] = true
 	board.pledged = marks
+	_clear_tracker()
+
+
+## The report opens under the pledges' tracker and the board's names keep clear of it.
+func _clear_tracker() -> void:
+	if board == null or report == null:
+		return
 	# The month's report opens under the tracker, so the pledges stay in view beside the results.
 	var top := BAR_HEIGHT + STRIP_HEIGHT
 	if pledge_tracker.visible:

@@ -1517,7 +1517,7 @@ default = 0
 range = [0, 5000]
 leaning = "left"
 capital_weight = 0.8
-doc = "A grant a year for living costs to students from poorer homes in England, in place of part of their loan. New students have had none since September 2016. A grant of up to £3,500 adds about £2bn a year to the deficit and takes about £6,300 off the average graduate's debt."
+doc = "A yearly grant for living costs to students from poorer homes in England, in place of part of their loan. It ended for new students in 2016. A grant of £3,500 adds £2bn a year to the deficit and takes about £6,300 off a graduate's debt."
 
 [param.maintenance_grant_2015]
 doc = "The full grant before it was ended: £3,489 a year (IFS, BN174, 2015; read)"
@@ -1578,7 +1578,7 @@ default = 0.0
 range = [-0.1, 0.05]
 leaning = "right"
 capital_weight = 0.6
-doc = "How much more than retail prices regulated rail fares may rise each January, season tickets and off-peak returns among them: no more since 2014. Passengers paid £9.7bn in 2017-18. Each point less saves them £97m a year and costs the public about £25m, as more people travel."
+doc = "How far above retail prices season tickets and other regulated rail fares may rise each January: not at all since 2014. Each point less saves passengers £97m a year and costs the public about £25m, as more people travel."
 
 [param.rail_revenue_2017]
 doc = "What rail passengers paid in 2017-18, a month: £9.7bn a year (DfT, Rail factsheet 2018; read)"

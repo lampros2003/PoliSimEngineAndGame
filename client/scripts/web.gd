@@ -223,6 +223,8 @@ var keep_clear: Array = []:
 			return
 		keep_clear = value
 		if not nodes.is_empty() and size.x >= 10.0 and size.y >= 10.0 and not demo:
+			if _rim_ring != null:
+				_set_rim()  # stage S53: the areas' names keep clear of it too
 			_relabel()
 			queue_layers()
 
@@ -2290,6 +2292,10 @@ func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 	var fb := ring.fraction(middle + share * 0.44)
 	if fb < fa:
 		fb += 1.0
+	# Stage S53: a name under the pledge tracker moves along its own arc until it is clear.
+	if not lines.is_empty():
+		f_mid = _clear_of_boxes(ring, f_mid, width, size_px * (1.6 if lines.size() == 2 else 0.5), size_px * 0.5, room / 0.92)
+		middle = ring.angle(f_mid)
 	# Stage S13.4: the arc breaks behind the name, so no letter is struck through.
 	var fm := f_mid if f_mid >= fa else f_mid + 1.0
 	var half := (width / 2.0 + 10.0 * _unit) * per if not lines.is_empty() else 0.0
@@ -2327,6 +2333,31 @@ func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 	elif lines.size() == 1:
 		_curved_text(lines[0], ring, f_mid, INF, size_px, _rim)
 	a["rim_to"] = _rim.size()
+
+
+## Stage S53: where a name `width` wide, reaching `out` outside the ring and `inside` within it, stands
+## clear of the boxes over the board (keep_clear): `f_mid`, or the nearest place in the area's `room`
+## that is clear, or the one with the least of the name covered.
+func _clear_of_boxes(ring: Ring, f_mid: float, width: float, out: float, inside: float, room: float) -> float:
+	var per := 1.0 / ring.length()
+	var best := f_mid
+	var least := 1 << 30
+	var moved := 0.0
+	while moved <= maxf((room - width) / 2.0, 0.0):
+		for side in [moved, -moved]:
+			var covered := 0
+			for i in 13:
+				for d in [out, 0.0, -inside]:
+					var point := ring.offset_at(f_mid + (side + (i / 12.0 - 0.5) * width) * per, d)
+					if keep_clear.any(func(box: Rect2) -> bool: return box.has_point(point)):
+						covered += 1
+			if covered < least:
+				least = covered
+				best = f_mid + side * per
+			if least == 0:
+				return best
+		moved += 4.0
+	return best
 
 
 ## Stage S14.1: letters set along a ring, centred at the fraction `f_mid` of the way round,
@@ -6107,7 +6138,10 @@ func _draw_centre(n: Dictionary) -> void:
 				line = [line[0], words, maxi(12, int(line[2] * across / wide)), line[3]]
 			fitted.append(line + [FIGURE_GAP])  # stage S32: a little air between the figure and its change
 			continue
-		if words != shown_seats() and words.contains(" ") and _text_w(line[0], words, maxi(12, int(line[2] * 0.85))) > r * 1.35:
+		# Stage S53: the seats stay on one line while they fit the disc at 12 pixels.
+		var splits: bool = _text_w(line[0], words, 12) > 2.0 * (r - 14.0 * _unit) if words == shown_seats() \
+			else _text_w(line[0], words, maxi(12, int(line[2] * 0.85))) > r * 1.35
+		if splits and words.contains(" "):
 			# Stage S17.1: a line in two parts goes on two lines at its point, which goes ("Capital
 			# 47.0 ·" was left with it hanging).
 			var point := words.find(" · ")

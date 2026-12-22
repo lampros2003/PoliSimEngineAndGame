@@ -508,6 +508,8 @@ unit = "1"
 '''
     # Stage S49.10: the 2017 records' savings, dividends, working-age benefits and council tax.
     further = year == "2017"
+    # Stage S53: in the 2017 game, not in the households' model alone, benefits read tools/uk/new_policies.py.
+    levers_too = further and integrated
     if further:
         for i in range(1, ADULTS + 1):
             model += money_column(f"savings{i}") + money_column(f"dividends{i}")
@@ -589,7 +591,7 @@ value = 10
                       ("uc_work_allowance", "Universal Credit work allowance with children, no housing costs")):
         rules += lever(name, R["uc"][name], m, doc.replace("Universal Credit", means), rng=(0, 10000))
     rules += lever("uc_taper", R["uc_taper"], "1", f"{means} lost for each pound of net earnings above the work allowance", "real", (0, 1))
-    rules += lever("uc_child_limit", R["uc_child_limit"], "1", f"Children who attract the {means} child element (the two-child limit)", "int", (1, 4) if year == "2017" else (0, 20))
+    rules += lever("uc_child_limit", R["uc_child_limit"], "1", f"Children who attract the {means} child element (the two-child limit)", "int", (1, 4) if levers_too else (0, 20))
     rules += lever("state_pension_age", R["state_pension_age"][0], "1", R["state_pension_age"][1], "int", (55, 75))
 
     if further:
@@ -759,13 +761,13 @@ expr = "{expr}"
     rules += var("uc_couple_unit", "adults >= 2 and (type >= 3 and type <= 6 or type == 9)", unit="1", kind="bool")
     rules += var("uc_standard", f"select(uc_couple_unit, select(age1 < 25 and age2 < 25, {cash('uc_couple_young')}, {cash('uc_couple')}), select(age1 < 25, {cash('uc_single_young')}, {cash('uc_single')}))", unit=m_unit)
     counted = "min(children, uc_child_limit)"
-    if year == "2017":
+    if levers_too:
         # Stage S53: the limit counts for children born since April 2017, a share that grows each month
         # (`two_child_births`, tools/uk/new_policies.py). At 4 there is no limit.
         rules += var("uc_two_child_change", f"round({cash('uc_child')} * two_child_births * (select(uc_child_limit >= 4, children, min(children, uc_child_limit)) - min(children, 2)))", unit=m_unit,
                      doc="The child element for third and later children, against the two-child limit")
         counted = "min(children, 2)"
-    rules += var("uc_children", f"{cash('uc_child')} * {counted}{' + uc_two_child_change' if year == '2017' else ''} + select(children >= 1 and youngest_child >= {R['first_child_age']}, {cash('uc_first_child_older')} - {cash('uc_child')}, 0)", unit=m_unit)
+    rules += var("uc_children", f"{cash('uc_child')} * {counted}{' + uc_two_child_change' if levers_too else ''} + select(children >= 1 and youngest_child >= {R['first_child_age']}, {cash('uc_first_child_older')} - {cash('uc_child')}, 0)", unit=m_unit)
     # Stage S49.11: the minimum income floor. Without it the self-employed on low earnings drew most.
     net = "earn{i} - income_tax{i} - employee_ni{i}"
     if year == "2017":
@@ -775,7 +777,7 @@ expr = "{expr}"
     rules += var("uc_work_allowed", f"select(children >= 1, {cash('uc_work_allowance')}, 0)", unit=m_unit)
     rules += var("universal_credit", "select(age1 < state_pension_age, max(uc_standard + uc_children - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0)", unit=m_unit,
                  doc=f"{means}, a month (no housing element)")
-    if year == "2017":
+    if levers_too:
         rules += var("two_child_paid", "select(uc_two_child_change == 0, 0, universal_credit - select(age1 < state_pension_age, max(uc_standard + uc_children - uc_two_child_change - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0))", unit=m_unit,
                      doc="What a change in the two-child limit adds to the household's benefits, a month")
     # National totals, a month (money per month for the nation).
@@ -792,7 +794,7 @@ expr = "{expr}"
     if further:
         # Stage S49.10: Housing Benefit and disability benefits move with prices, as other benefit
         # amounts do; council tax too.
-        rules += var("housing_benefit_year", "round(housing_benefit * benefit_cash_index * lha_factor)" if year == "2017" else cash("housing_benefit"), doc="Working-age Housing Benefit, a year")
+        rules += var("housing_benefit_year", "round(housing_benefit * benefit_cash_index * lha_factor)" if levers_too else cash("housing_benefit"), doc="Working-age Housing Benefit, a year")
         rules += var("disability_benefits_year", up("disability_benefits"),
                      doc="Working-age disability benefits and Carer's Allowance, a year")
         rules += var("council_tax_year", up("council_tax_net"), doc="Council tax after any reduction, a year")
@@ -814,7 +816,7 @@ expr = "{expr}"
     rules += total("employer_ni_total", "round(wsum(household, employer_ni_year) / year / household_unit)", "National Insurance, employers")
     rules += total("child_benefit_total", "round(wsum(household, child_benefit_year - hicbc_year) / year / household_unit)", "Child Benefit, net of the charge")
     rules += total("universal_credit_total", "round(wsum(household, universal_credit) / household_unit)", means)
-    if year == "2017":
+    if levers_too:
         rules += total("two_child_total", "round(wsum(household, two_child_paid) / household_unit)", "Two-child limit: change in the households' benefits") + "initial = 0\n"
     if further:
         rules += total("housing_benefit_total", "round(wsum(household, housing_benefit_year) / year / household_unit)", "Housing Benefit, working age")
