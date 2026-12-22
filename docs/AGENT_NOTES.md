@@ -4,14 +4,20 @@ These hold for every agent that works on this repository.
 
 ## Scope
 
-- Work only in your own worktree. Do not commit, push or open pull requests. The lead does that.
+- Work on the session branch the lead names. Commit and push a checkpoint to it about once an
+  hour and before you hand back. A checkpoint that is not fully checked has `[skip ci]` in its
+  message. Push to no other branch. Open no pull request. Use the commit trailer the lead gives.
+- Keep a stage small: one to two hours. Hand back what is done and list what is left.
 - `models/uk` (the 2025 game) is frozen. Its recorded runs must not change.
 - Do not edit `tools/check_client.py`, or the folds, contrast, focus and perf checks. Tell the lead
   the name of any new check; the lead registers it.
 - Lower no test bar. Skip, disable or weaken no test. If a fix changes an expectation, say exactly
   which and why.
 - Stop only processes you started, by pid. Never by a name pattern.
-- Use `-j 2` for cargo and for `tools/run_tests.py` when told another job is running.
+- New tests check a range over many seeds. Do not pin an outcome to one seed. When a model change
+  breaks a seed-pinned test, turn it into a range test that still checks the same thing.
+- "Close and sensible" is the bar for the do-nothing record. Do not fit it to a decimal place.
+- Write one line per stage in `docs/CHANGELOG.md`. Write no plan file.
 
 ## The game
 
@@ -42,6 +48,8 @@ Do not set one thing against another for effect.
 - Godot: `python3 tools/get_godot.py --to .godot-bin` prints the path of the binary (call it `G`).
 - 2017 model: edit `tools/uk/*.py` and `tools/uk/years/2017.toml`, then
   `python3 tools/uk/calibrate.py --base-year 2017`.
+- CI is the full gate. Run the fast checks (format, lints, Rust tests, Python tests, goldens) and
+  only the client checks your change touches (`check_client.py --only NAME`).
 - Checks: `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --release -- -D warnings`;
   `cargo test --release --workspace`; `cargo build --release --workspace`;
   `python3 tools/run_tests.py -j 2`; `python3 tools/record_goldens.py --check`;
