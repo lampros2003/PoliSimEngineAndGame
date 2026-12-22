@@ -13,11 +13,14 @@ extends SceneTree
 ## closed, every node is where it was. A click on an area's name opens it and a click outside
 ## shuts it; Enter on its name opens it with the keys on its first policy, Esc shuts it with the
 ## keys back on its name; a policy found by search opens its area.
+## Stage S50.1: and at 1440x900. On a crowded board a statistic's name may give way at rest
+## (web.gd _give_way): its disc is still found by the pointer and the arrows, its name shows when
+## pointed at, and no more than a third of the statistics' names give way.
 ## With --shots=DIR (and a display) it photographs, at 1366x768, the board at rest and with its
 ## fullest area open, as it is and with 140 policies.
 
 const BoardCheck := preload("res://tests/board_check.gd")
-const SIZES := [Vector2(1366, 768), Vector2(1920, 1080)]
+const SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080)]
 const COUNTS := [0, 60, 100, 140]  # 0: the scenario's own board
 const ARROWS := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 
@@ -27,6 +30,7 @@ var counts: Array = COUNTS
 var _copies: Array = []
 var _said: Array = []
 var _faults: Array = []
+var _gave_way := 0  # stage S50.1: the statistics' names that gave way on the board last looked at
 
 
 func _initialize() -> void:
@@ -132,8 +136,8 @@ func _one(board, tag: String) -> String:
 	var r_least := INF
 	for key in board.keys_of("policy"):
 		r_least = minf(r_least, float(board.nodes[key]["r"]))
-	_said.append("%s: %s, discs %.1f px across at the least, %d named at rest; %d areas opened (the fullest %s, %d), %d of %d statistics lit lay under the card" % [
-		tag, "two rows" if board._two_rows else "one row", 2.0 * r_least, named, board.areas.size(), fullest,
+	_said.append("%s: %s, discs %.1f px across at the least, %d named at rest, %d statistics' names gave way; %d areas opened (the fullest %s, %d), %d of %d statistics lit lay under the card" % [
+		tag, "two rows" if board._two_rows else "one row", 2.0 * r_least, named, _gave_way, board.areas.size(), fullest,
 		(board.area_named(fullest)["policies"] as Array).size(), covered, lit])
 	return ""
 
@@ -224,15 +228,29 @@ func _rest_wrong(board) -> String:
 				return "the discs of %s and %s overlap (%.1f px apart; rows %d and %d, at %.4f and %.4f, r %.1f)" % [keys[i], keys[j], d, a.get("rim_row", -1), b.get("rim_row", -1), a.get("ring_f", -1.0), b.get("ring_f", -1.0), a["r"]]
 			if d < float(a["r"]) + float(b["r"]) + 8.0:
 				return "the places a click takes round %s and %s overlap" % [keys[i], keys[j]]
-	var faults: Dictionary = BoardCheck.label_faults(board)
+	var faults: Dictionary = BoardCheck.label_faults(board, true)
 	if not faults.is_empty():
 		return "names: %s" % "; ".join(BoardCheck.fault_lines(faults))
+	var statistics := 0
+	var gave := 0
 	for key in keys:
 		var n: Dictionary = board.nodes[key]
+		if n["kind"] == "indicator":
+			statistics += 1
 		if n["kind"] == "indicator" and not n["rest"]:
-			return "%s has no name at rest" % key
+			if not board.gave_way(key):
+				return "%s has no name at rest" % key
+			# Stage S50.1: a name that gave way shows when its disc is pointed at.
+			gave += 1
+			if board.name_rect(n).size == Vector2.ZERO:
+				return "%s gave way at rest and has no name to show when pointed at" % key
+			if board.node_at(n["pos"]) != key:
+				return "%s gave way at rest, and the pointer on its disc finds %s" % [key, board.node_at(n["pos"])]
 		if n["kind"] == "policy" and n["rest"] and not board.named_at_rest(key):
 			return "%s is named at rest, and nothing about it matters now" % key
+	if gave * 3 > statistics:
+		return "%d of %d statistics' names gave way at rest" % [gave, statistics]
+	_gave_way = gave
 	board.set_hover("")
 	for key in board.keys_of("policy"):
 		if board.node_at(board.nodes[key]["pos"]) != key:

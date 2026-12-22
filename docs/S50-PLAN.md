@@ -137,3 +137,45 @@ Left: on the 2017 board at 1366x768 five crowded areas name only the policies th
 An open area's card may stand away from its area when that side is full. The 2017 board takes
 about 2.5 s to lay out at 1366x768 without a graphics card. The 2017 board is proved to 60
 policies, the 2025 board to 140.
+
+## S50.1, as built
+
+- **Slots kept.** Every policy that can be brought in has its place kept on the rim, so bringing
+  one in moves nothing else. A rim that would hold more than 100 policies keeps no places.
+- **Laid out once.** The same board at the same size is laid out once and its places kept.
+- **One row first.** Where the areas can begin round the rim so that it keeps one row, that
+  beginning is tried first.
+- **Room for the discs.** Where two rows still leave discs too close, the areas concerned get
+  more of the rim, and statistics may stand in two rows at the top and bottom too.
+- **Statistics' names give way.** A statistic's name stands at rest only where it is clear of
+  every other name, disc and ring. Where names collide after the layout, the one that matters
+  more stays: pledged, then a National Taboo, then one with a figure at rest, then the larger
+  disc. The other shows when pointed at, under the keys, when lit, and while its area is open.
+  Its disc and icon always stay.
+- **No flicker.** Which names give way is worked out with the layout and kept with it. It can
+  change only when what is on the board changes: a policy, a flag, or a bill that is named. A
+  new flag or a named bill can take the room of a name until it goes.
+- **An open area's card.** On a full board the card may put its longer names on two lines, to
+  stay clear of the statistics it lights.
+
+Statistics' names hidden at rest on the 2017 board, of 48:
+
+| Policies | 1366x768 | 1440x900 | 1920x1080 |
+| --- | --- | --- | --- |
+| 53 (in force today) | 0 | 0 | 0 |
+| 60 | 1 | 0 | 0 |
+| 67 | 1 | 0 | 0 |
+| 75 | 0 | 3 | 0 |
+| 80 | 0 | 4 | 0 |
+| 100 | 2 | 6 | 0 |
+| 140 | 11 | 8 | 0 |
+
+Expectation changed: `board_many_check.gd` asked for every statistic's name at rest. It now asks
+that every statistic is found by the pointer and the keys, that no two names shown overlap, that
+a name that gave way can still be shown, and that no more than a third give way. It also runs at
+1440x900. `board_check.gd` still asks for every statistic's name on the boards in force.
+
+At 1440x900 with 80 policies or more, every name used to fit only because some discs overlapped.
+
+Left: a full 2017 board is slow to lay out the first time. At 1366x768 it takes about 5 s today
+and about 15 s with 67 policies; the version before took 11 s and 14 s on the same machine.

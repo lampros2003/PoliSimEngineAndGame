@@ -53,7 +53,8 @@ const MAX_GROUP_LINKS := 3
 ## most by the standing table, the five its card lists.
 const MAX_TABLE_GROUP_LINKS := 5
 ## Stage S14.5: where the first area may begin, in half turns before the top, in order of trial.
-const START_TURNS := [0.22, 0.16, 0.28, 0.10, 0.34, 0.19, 0.25, 0.13, 0.31, 0.04, 0.40]
+## Stage S50.1: five more, between and beyond (a board grown to 140 policies found none clear).
+const START_TURNS := [0.22, 0.16, 0.28, 0.10, 0.34, 0.19, 0.25, 0.13, 0.31, 0.04, 0.40, 0.07, 0.37, 0.01, 0.43, 0.46]
 ## Stage S14.1: the group ring, in pixels at a unit scale of 1: the band's thickness, the gap
 ## between two families and between two groups of a family, and the approval arc's offset
 ## from the band and thickness.
@@ -68,8 +69,9 @@ const ARC_WIDTH := 5.0  # stage S31: thinner (was 7)
 ## Stage S14.4: approval that fills a group's arc: the arc is a gauge from nought to this.
 const APPROVAL_FULL := 0.6
 ## Stage S19: how many places for names a layout tries, over all the beginnings of the rim,
-## before it keeps the best beginning found.
-const LAYOUT_WORK := 330000
+## before it keeps the best beginning found. Stage S50.1: more, for the five more beginnings
+## (each first looked at quickly, so a board that finds a clear one soon does not use it).
+const LAYOUT_WORK := 900000
 ## Stage S19: a policy's gauge, in pixels at a unit scale of 1: how far outside its disc the
 ## gauge's middle line runs, and its thickness.
 const GAUGE_OFFSET := 6.0
@@ -262,6 +264,17 @@ var _inner_ring: Ring  # stage S20: the back row's ring, where the spokes betwee
 var _ring_start := 0.0  # stage S20: how far round the outer ring the first area begins
 var _start_set := {}  # stage S31: the policies in force when the game began (key -> true)
 var _laid := {}  # stage S31: the nodes on the board when it was last laid out
+## Stage S50.1: the most policies a rim keeps slots for, those on the board and those that can be
+## brought in (layout): beyond it the discs would be too small or too close.
+const RESERVE_MOST := 100
+var _laid_sig := ""  # stage S50.1: what the rim was last laid out for (_layout_sig) ...
+var _laid_places := {}  # ... the places it found (_places_now) ...
+var _laid_quiet := {}  # ... the areas whose names fell quiet ...
+var _laid_faults := 0  # ... and its faults (layout)
+var _laid_hidden := {}  # ... and the statistics whose names gave way
+## Stage S50.1: the statistics whose names give way at rest on a crowded board (key -> true), set
+## once from the layout (_give_way), so the same board shows the same names every month.
+var _hidden := {}
 var _plain := false  # stage S31: names placed for the first month's figures, without the flags
 var _plain_names := {}  # stage S31: each name as the layout set it, before figures and flags
 var _plain_faults := 0
@@ -361,6 +374,7 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 				if not (_consumers[used] as PackedStringArray).has(name):
 					_consumers[used].append(name)
 	nodes.clear()
+	_laid_sig = ""  # stage S50.1: new nodes, laid out afresh
 	available.clear()
 	_start_set.clear()
 	_laid.clear()
@@ -856,9 +870,8 @@ class Ring:
 
 ## Places every node for the board's current size: the board fills the room it is given.
 ## Stage S31: the board is laid out the same way whatever came before, so a loaded game shows
-## it as it was saved. The policies in force when the game began are laid out first, those of
-## them since repealed are taken off (each leaves a gap), and those brought in since are fitted
-## in one at a time in the areas' order (stage S20: the rest stay put). The nodes are placed
+## it as it was saved. Stage S50.1: every policy the scenario offers is laid out, in force or
+## not, and those not on the board are then taken off, each leaving its slot free. The nodes are placed
 ## with room for the first month's figures and without the flags; the names are then placed
 ## again for the figures and flags now shown (_relabel).
 func layout() -> void:
@@ -869,54 +882,55 @@ func layout() -> void:
 	var reopen := _shut_for_layout()  # stage S50: laid out at rest, the open area opened again after
 	_plain = true
 	var lit_was := key_lit
+	# Stage S50.1: every policy that can be brought in has its slot kept in its area: the rim is
+	# laid out with all of them, and those not on the board are then taken off, leaving their
+	# slots free. A policy brought in takes its own slot, so nothing else moves, whatever the
+	# board holds (stage S31 laid out the policies in force at the start, and fitted the others
+	# in among them, which moved the nodes beside them).
+	# A rim that would hold more than RESERVE_MOST policies so keeps no slots (it is laid out again
+	# when one is brought in).
 	var present: Array = []
-	var extras: Array = []
-	var gone: Array = []
-	var parked := {}
-	if not _start_set.is_empty():
-		for a in areas:
-			present.append(a["policies"])
-			if not a.has("all"):
-				continue
-			var base: Array = []
-			for key in a["all"]:
-				if _start_set.has(key):
-					base.append(key)
-					if not nodes.has(key) and available.has(key):
-						gone.append(key)
-				elif nodes.has(key):
-					extras.append(key)
-			a["policies"] = base
-		for key in gone:
-			nodes[key] = available[key]
-		for key in extras:
-			parked[key] = nodes[key]
-			nodes.erase(key)
-		if not gone.is_empty() or not extras.is_empty():
-			_order_nodes()
-	_lay_out()
-	if not gone.is_empty() or not extras.is_empty():
-		for key in gone:
-			nodes.erase(key)
-		for a in areas:
-			if a.has("all"):
-				a["policies"] = (a["policies"] as Array).filter(func(k): return nodes.has(k))
+	var spare: Array = []
+	var on_rim := 0
+	for a in areas:
+		present.append(a["policies"])
+		on_rim += (a["policies"] as Array).size()
+		if not a.has("all"):
+			continue
+		for key in a["all"]:
+			if not nodes.has(key) and available.has(key):
+				spare.append(key)
+	if on_rim + spare.size() > RESERVE_MOST:
+		spare.clear()
+	for a in areas:
+		if a.has("all") and not spare.is_empty():
+			a["policies"] = (a["all"] as Array).filter(func(k): return nodes.has(k) or available.has(k))
+	for key in spare:
+		nodes[key] = available[key]
+	if not spare.is_empty():
 		_order_nodes()
-		if not gone.is_empty():
-			_place_labels(true)
-		for key in extras:
-			nodes[key] = parked[key]
-			for a in areas:
-				if a.has("all") and (a["all"] as Array).has(key):
-					a["policies"] = (a["all"] as Array).filter(func(k): return nodes.has(k))
-			if not _fitted(key):
-				for k in extras:
-					nodes[k] = parked[k]
-				for i in areas.size():
-					areas[i]["policies"] = present[i]
-				_order_nodes()
-				_lay_out()
-				break
+	# Stage S50.1: the same board at the same size is laid out once; laid out again, the places
+	# found are set back (a policy brought in or taken off, a check that lays it out again).
+	var sig := _layout_sig()
+	if sig == _laid_sig:
+		_restore(_laid_places)
+		_quiet = _laid_quiet.duplicate()
+		_hidden = _laid_hidden.duplicate()
+		_label_faults = _laid_faults
+	else:
+		_hidden = {}
+		_lay_out()
+		_give_way()
+		_laid_sig = sig
+		_laid_places = _places_now()
+		_laid_quiet = _quiet.duplicate()
+		_laid_hidden = _hidden.duplicate()
+		_laid_faults = _label_faults
+	if not spare.is_empty():
+		# Their names go with them; every other name stays where the layout set it.
+		for key in spare:
+			nodes.erase(key)
+			_named.erase(key)
 		for i in areas.size():
 			areas[i]["policies"] = present[i]
 		_order_nodes()
@@ -943,34 +957,44 @@ func layout() -> void:
 	queue_layers()
 
 
-## Stage S31: a policy brought in since the game began, fitted in among the others (stage
-## S20: the next way of making room when a name is left without a clear place). False when
-## there is no way.
-func _fitted(key: String) -> bool:
-	if _outer_ring == null:
-		return false
-	if _two_rows:
-		return _fitted_in_rows(key)  # stage S50
-	if _area_rows.has(str(nodes[key].get("area", ""))):
-		return false  # stage S50: an area in two rows of its own is laid out afresh
-	var before := _places_now()
-	var faults := _label_faults
-	for choice in 3:
-		if _fit_in(key, choice):
-			_order_nodes()
-			_place_labels(true)
-			if _label_faults <= faults:
-				return true
-		_restore(before)
-		_label_faults = faults
-	return false
-
-
 ## Stage S31: the names placed again for the figures and the flags now shown, from where the
 ## layout set them, so that they too depend only on the board and what it shows.
 func _relabel() -> void:
 	var reopen := _shut_for_layout()
 	_named_for = _named_now()
+	_hidden = _laid_hidden.duplicate()
+	_plain_back()
+	_place_labels(true)
+	# Stage S50.1: where the names that matter now (a bill's, say) or a flag leave the statistics'
+	# names worse placed than the layout left them, the policies' names stand only when pointed at:
+	# first round the names the layout set, held, then with those near a fault placed afresh, then
+	# all. The way with the fewest faults is kept, and a statistic's name still at fault gives way.
+	for way in 3:
+		if _label_faults <= _plain_faults:
+			break
+		var got := _places_now()
+		var got_faults := _label_faults
+		var got_hard := _hard
+		var got_quiet := _quiet.duplicate()
+		_plain_back()
+		_names_dropped = true
+		if way == 0:
+			_place_held()
+		else:
+			_place_labels(way == 1)
+		_names_dropped = false
+		if _label_faults >= got_faults:
+			_restore(got)
+			_label_faults = got_faults
+			_hard = got_hard
+			_quiet = got_quiet
+	if _label_faults > _plain_faults:
+		_give_way()
+	_reopen(reopen)
+
+
+## Stage S50.1: the names as the layout set them (_relabel).
+func _plain_back() -> void:
 	for key in _plain_names:
 		if nodes.has(key):
 			for field in NAME_FIELDS:
@@ -978,8 +1002,117 @@ func _relabel() -> void:
 					nodes[key].erase(field)
 			nodes[key].merge(_plain_names[key], true)
 	_label_faults = _plain_faults
-	_place_labels(true)
-	_reopen(reopen)
+
+
+## Stage S50.1: a statistic's name stands at rest only where it is clear of every other name,
+## disc and ring (DESIGN rule 31, as for the policies'). Where names are still at fault once the
+## board is laid out, the statistic that matters least among them gives way (_stays_before), or,
+## where that one matters (_matters), a lesser one near it whose name was in its way; until none
+## is at fault. Then each that gave way takes its name back if there is room for it after all.
+## Its disc stays; its name shows when it is pointed at, has the keys, is lit, or its area is open.
+func _give_way() -> void:
+	var rank := {}
+	for i in order.size():
+		rank[order[i]] = i
+	for once in nodes.size():
+		var bad := _names_at_fault()
+		if bad.is_empty():
+			break
+		bad.sort_custom(func(a, b): return _stays_before(a, b, rank))
+		var key: String = bad[-1]
+		var ways: Array = _lesser_near(key) if _matters(key) else []
+		var gave := false
+		for other in ways:
+			var before := _places_now()
+			var hard := _hard
+			_hidden[other] = true
+			_place_held()
+			if _names_at_fault().size() < bad.size():
+				gave = true
+				break
+			_hidden.erase(other)
+			_restore(before)
+			_hard = hard
+		if not gave:
+			_hidden[key] = true
+			_place_held()
+	var back: Array = _hidden.keys()
+	back.sort_custom(func(a, b): return _stays_before(a, b, rank))
+	for key in back:
+		var before := _places_now()
+		var hard := _hard
+		var faults := _label_faults
+		_hidden.erase(key)
+		_place_held()
+		if not nodes[key].get("rest", false) or not _names_at_fault().is_empty() or _label_faults > faults:
+			_hidden[key] = true
+			_restore(before)
+			_hard = hard
+			_label_faults = faults
+
+
+## Stage S50.1: the names placed again with those clear where they stand held.
+func _place_held() -> void:
+	_held = true
+	_place_labels_once(true)
+	_held = false
+	_label_faults += _name_faults().size()
+
+
+## Stage S50.1: the statistics whose names stand at rest and are not clear.
+func _names_at_fault() -> Array:
+	var bad: Array = _hard.filter(func(k): return nodes.has(k) and nodes[k]["kind"] == "indicator" and not _hidden.has(k))
+	for key in _name_faults():
+		if nodes[key]["kind"] == "indicator" and not bad.has(key) and not _hidden.has(key):
+			bad.append(key)
+	return bad
+
+
+## Stage S50.1: the three nearest statistics to `key` that matter less, their names at rest.
+func _lesser_near(key: String) -> Array:
+	var at: Vector2 = nodes[key]["pos"]
+	var out: Array = keys_of_unordered("indicator").filter(func(k): return k != key and not _hidden.has(k) and not _matters(k) \
+		and nodes[k].get("rest", false) and at.distance_to(nodes[k]["pos"]) < 150.0 * _unit)
+	out.sort_custom(func(a, b): return at.distance_to(nodes[a]["pos"]) < at.distance_to(nodes[b]["pos"]))
+	return out.slice(0, 3)
+
+
+## Stage S50.1: whether a statistic's name matters at rest: pledged, a taboo's, or with a figure.
+func _matters(key: String) -> bool:
+	return pledged.has(key) or taboo.has(key) or bool(nodes[key].get("figured", false))
+
+
+## Stage S50.1: whether statistic `a`'s name keeps its place at rest before `b`'s (_give_way).
+func _stays_before(a: String, b: String, rank: Dictionary) -> bool:
+	var na: Dictionary = nodes[a]
+	var nb: Dictionary = nodes[b]
+	if pledged.has(a) != pledged.has(b):
+		return pledged.has(a)
+	if taboo.has(a) != taboo.has(b):
+		return taboo.has(a)
+	if bool(na.get("figured", false)) != bool(nb.get("figured", false)):
+		return bool(na.get("figured", false))
+	if not is_equal_approx(float(na["r"]), float(nb["r"])):
+		return float(na["r"]) > float(nb["r"])
+	return int(rank.get(a, 0)) < int(rank.get(b, 0))
+
+
+## Stage S50.1: whether a statistic's name gave way at rest (for the drawing and the checks).
+func gave_way(key: String) -> bool:
+	return _hidden.has(key)
+
+
+## Stage S50.1: what a layout depends on: the board's size, its areas and nodes in order, and
+## what sizes each node and its name at rest (a group's share, a statistic's starting figure).
+func _layout_sig() -> String:
+	var parts := PackedStringArray([str(size), str(demo)])
+	for a in areas:
+		parts.append("%s|%s|%s" % [a["name"], a["policies"], a["indicators"]])
+	for key in order:
+		var n: Dictionary = nodes[key]
+		parts.append("%s|%s|%s|%s|%s|%s" % [key, n.get("label", ""), n.get("tier", ""), n.get("start_figure", ""),
+			n.get("share_value", ""), n.get("long_label", "")])
+	return "\n".join(parts)
 
 
 ## Lays the board out afresh: the nodes now on it, with no regard to where they stood.
@@ -997,41 +1130,264 @@ func _lay_out() -> void:
 	# Stage S50 (third pass): the first beginning is laid out in full; the others are first
 	# looked at quickly (_quick: are the statistics' names clear?), and only one that passes is
 	# laid out in full, so a crowded board does not take seconds.
-	var best := -1.0
-	var best_mode := 0
-	var fewest := 1 << 30
-	var first := true
+	# Stage S50.1: every beginning is first looked at quickly, the first too (a crowded board's
+	# first beginning laid out in full and found wanting cost seconds), and where none passes the
+	# best few (MEND_STARTS) are laid out in turn with their statistics moved to free their names
+	# (_mend), until one is clear; else the one with fewest faults is kept.
+	var looked: Array = []  # [score, order looked at, beginning, mode, whether in two rows]
+	var in_two := {}  # stage S50.1: the beginnings that took two rows of themselves: not looked at again
 	for mode in 2:
 		if mode == 1 and _two_rows:
 			break  # the rim was in two rows already
 		var work := 0
 		for turn in START_TURNS:
-			_quick = not first
+			if mode == 1 and in_two.has(turn):
+				continue
+			_quick = true
 			_layout_from(turn, mode == 1)
 			_quick = false
+			if _two_rows:
+				in_two[turn] = true
 			work += _label_work
-			if _label_faults == 0:
-				if first:
-					return
+			if _label_faults == 0 and not _crowded:
 				_layout_from(turn, mode == 1)
 				work += _label_work
 				if _label_faults == 0:
 					return
-			first = false
-			if _label_faults < fewest:
-				fewest = _label_faults
-				best = turn
-				best_mode = mode
+			var score := _label_faults + (100 if _crowded else 0)  # discs too close: worst of all
+			looked.append([score, looked.size(), turn, mode, _two_rows])
 			if work > LAYOUT_WORK:
 				break
-	_layout_from(best, best_mode == 1)
+	looked.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var best: Array = []
+	var fewest := 1 << 30
+	var last: Array = []
+	_mending = true
+	var starts: Array = looked.slice(0, MEND_STARTS if int(looked[0][0]) < 100 else 1)
+	# The rim in one row comes first, where a beginning keeps it (DESIGN rule 31: two rows last).
+	var one_row: Array = looked.filter(func(a): return not a[4] and int(a[0]) < 100)
+	if not one_row.is_empty():
+		starts.erase(one_row[0])
+		starts.push_front(one_row[0])
+		starts = starts.slice(0, MEND_STARTS)
+	for start in starts:
+		_layout_from(start[2], start[3] == 1)
+		last = start
+		var left := _label_faults + (100 if _crowded else 0)
+		if left < fewest:
+			fewest = left
+			best = start
+		if left == 0:
+			break
+	if best != last:
+		_layout_from(best[2], best[3] == 1)
+	_mending = false
 
 
 var _quick := false  # stage S50: a beginning of the rim only looked at (_lay_out)
+var _row_boost := {}  # stage S50.1: area name -> how much more of the rim it asks in two rows
+var _row_rounds := 0  # stage S50.1: how many times each has asked, this beginning
+var _boosting := 0  # stage S50.1: how many times the rim has been laid out again for it
+var _crowded := false  # stage S50.1: the rim's two rows left two discs too close (_layout_from)
+var _flat_need: Array = []  # stage S50.1: each area's least share of the statistics' ring above and below the groups (_allocate)
+var _hard: Array = []  # stage S50.1: the statistics whose names found no clear place (_place_labels_once)
+var _release := {}  # stage S50.1: names not held in placing the names again (_place_labels_once)
+var _held := false  # stage S50.1: names placed round those held, with no other way tried (_mend)
+var _mending := false  # stage S50.1: the layout kept where no beginning passed mends its statistics (_mend)
+## Stage S50.1: how many beginnings of the rim are laid out in full and mended (_lay_out).
+const MEND_STARTS := 2
+## Stage S50.1: how much work _mend may do, in names placed again round those held (some 40 ms
+## each; placing all again counts five), and how many places for each statistic are tried so.
+const MEND_MOST := 20
+const MEND_AFRESH := 1
+## Stage S50.1: the ways a statistic whose name has no clear place is moved to make one (_mend),
+## in units: outwards and along the ring (_mend_steps).
+const MEND_OUT := [0.0, 10.0, -8.0, 18.0, 26.0, 34.0, 44.0]
+const MEND_ALONG := [0.0, 10.0, -10.0, 18.0, -18.0, 28.0, -28.0]
+
+
+## Stage S50.1: a statistic whose name finds no clear place (against the group ring, say, where a
+## crowded rim leaves the statistics little room) is moved a little, out from the centre or along
+## its ring, where its disc stands clear, and its name placed again round the others, held; the
+## first move that leaves fewer faults is kept. Bounded: a few moves for each such statistic.
+func _mend() -> void:
+	var tries := 0
+	for once in 3:
+		if _label_faults == 0:
+			return
+		var bad: Array = _hard.filter(func(k): return nodes.has(k) and nodes[k]["kind"] == "indicator")
+		for key in _name_faults():
+			if nodes[key]["kind"] == "indicator" and not bad.has(key):
+				bad.append(key)
+		if bad.is_empty():
+			return
+		var mended := false
+		for key in bad:
+			var n: Dictionary = nodes[key]
+			var home: Vector2 = n["pos"]
+			var out := (home - _c).normalized()
+			var along := Vector2(-out.y, out.x)
+			var before := _places_now()
+			var faults := _label_faults
+			var hard := _hard
+			# First its place is swapped with each other statistic's of its area (a long name
+			# goes where there is room for it) ...
+			var area: Dictionary = area_named(area_of(key))
+			var stats: Array = area.get("indicators", [])
+			var swapped := false
+			for other in stats.duplicate():
+				if other == key or not nodes.has(other) or tries >= MEND_MOST:
+					continue
+				_swap_places(area, key, other)
+				if not _disc_clear(key, nodes[key]["pos"]) or not _disc_clear(other, nodes[other]["pos"]):
+					_swap_places(area, key, other)  # discs of other sizes: the swap does not fit
+					continue
+				tries += 5
+				_held = true
+				_place_labels_once(false)
+				_held = false
+				_label_faults += _name_faults().size()
+				if _label_faults < faults:
+					swapped = true
+					break
+				_swap_places(area, key, other)
+				_restore(before)
+				_label_faults = faults
+				_hard = hard
+			if swapped:
+				mended = true
+				if _label_faults == 0:
+					return
+				continue
+			# ... then it is moved a little.
+			var clear := 0
+			for step in _mend_steps():
+				var p: Vector2 = home + (out * step.x + along * step.y) * _unit
+				if not _disc_clear(key, p):
+					continue
+				if tries >= MEND_MOST:
+					_restore(before)
+					_label_faults = faults
+					_hard = hard
+					return
+				tries += 1
+				n["pos"] = p
+				_held = true
+				_place_labels_once(true)
+				_label_faults += _name_faults().size()
+				# The first place clear for the disc is tried with every name placed again
+				# too (some five times the work).
+				clear += 1
+				if _label_faults >= faults and clear <= MEND_AFRESH:
+					tries += 5
+					_place_labels_once(false)
+					_label_faults += _name_faults().size()
+				_held = false
+				if _label_faults < faults:
+					mended = true
+					break
+				_restore(before)
+				_label_faults = faults
+				_hard = hard
+			if _label_faults == 0:
+				return
+		if not mended:
+			return
+
+
+## Stage S50.1: two statistics of an area change places (and places in its order).
+func _swap_places(area: Dictionary, a: String, b: String) -> void:
+	for field in ["pos", "ring_f", "rim_row"]:
+		var x: Variant = nodes[a].get(field)
+		var y: Variant = nodes[b].get(field)
+		if x != null and y != null:
+			nodes[a][field] = y
+			nodes[b][field] = x
+	var stats: Array = area["indicators"]
+	var i := stats.find(a)
+	var j := stats.find(b)
+	stats[i] = b
+	stats[j] = a
+	_order_nodes()
+
+
+## Stage S50.1: the moves _mend tries, nearest first.
+static func _mend_steps() -> Array:
+	var steps: Array = []
+	for o in MEND_OUT:
+		for a in MEND_ALONG:
+			if o != 0.0 or a != 0.0:
+				steps.append(Vector2(o, a))
+	steps.sort_custom(func(x, y): return x.length() < y.length())
+	return steps
+
+
+## Stage S50.1: two statistics whose discs stand too close (two rows of them on a short share)
+## are set apart: one is moved, as _mend moves one, to the nearest place clear of every disc.
+func _part_statistics() -> void:
+	for once in 8:
+		var pair := _stats_close()
+		if pair.is_empty():
+			return
+		var moved := false
+		for key in [pair[1], pair[0]]:
+			var n: Dictionary = nodes[key]
+			var home: Vector2 = n["pos"]
+			var out := (home - _c).normalized()
+			var along := Vector2(-out.y, out.x)
+			for step in _mend_steps():
+				var p: Vector2 = home + (out * step.x + along * step.y) * _unit
+				if _disc_clear(key, p, false):
+					n["pos"] = p
+					moved = true
+					break
+			if moved:
+				break
+		if not moved:
+			return
+
+
+## Stage S50.1: two statistics whose discs (with the room a click takes) stand too close, or [].
+func _stats_close() -> Array:
+	var keys: Array = keys_of_unordered("indicator")
+	for i in keys.size():
+		var a: Dictionary = nodes[keys[i]]
+		for j in range(i + 1, keys.size()):
+			var b: Dictionary = nodes[keys[j]]
+			var d := (a["pos"] as Vector2).distance_to(b["pos"])
+			if d < node_reach(a) + node_reach(b) + 1.5 or d < float(a["r"]) + float(b["r"]) + 8.5:
+				return [keys[i], keys[j]]
+	return []
+
+
+## Stage S50.1: whether a statistic's disc at `p` stands clear of every other node (with the room
+## a click takes round each), of the group ring and inside the rim.
+func _disc_clear(key: String, p: Vector2, ring := true) -> bool:
+	var n: Dictionary = nodes[key]
+	var reach := node_reach(n)
+	for other in order:
+		if other == key:
+			continue
+		var m: Dictionary = nodes[other]
+		if m["kind"] in ["policy", "indicator"]:
+			var d := p.distance_to(m["pos"])
+			if d < reach + node_reach(m) + 4.0 * _unit or d < float(n["r"]) + float(m["r"]) + 10.0:
+				return false
+	if ring and _group_ring != null and _group_ring.encloses(p, _group_band / 2.0 + (ARC_OFFSET + ARC_WIDTH + 8.0) * _unit + reach):
+		return false
+	if _inner_ring != null and _outer_ring != null:
+		var a := fposmod((p - _c).angle() + PI / 2.0, TAU)  # from the top, as Ring takes it
+		var rim := _outer_ring.offset_at(_outer_ring.fraction(a), 0.0).distance_to(_c)
+		if p.distance_to(_c) > rim - (RADIUS[3] * 2.0 + 8.0) * _unit:
+			return false
+	return true
 
 
 ## The layout with the first area beginning `turn` of a half turn before the top.
 func _layout_from(turn: float, two := false) -> void:
+	if _boosting == 0:
+		_row_boost = {}
+		_row_rounds = 0
 	_area_scale = {}  # stage S50
 	_area_rows = {}
 	_widths.clear()
@@ -1072,6 +1428,26 @@ func _layout_from(turn: float, two := false) -> void:
 		name_need.append(name_w * 1.15 + area_gap)
 		i_need.append(m)
 		a["rows"] = 1
+	# Stage S50.1: above and below the group ring the statistics' names stand side by side, over or
+	# under their nodes, in two staggered levels at most: an area there takes at least half the
+	# width of its statistics' names (down the sides they stack, and their discs set the need).
+	_mark_figured()
+	_flat_need = []
+	var name_font := Palette.display(500)
+	for a in areas:
+		var w := area_gap
+		for key in a["indicators"]:
+			var n: Dictionary = nodes[key]
+			var px := node_label_size(n)
+			var text := str(n["label"])
+			var wide := _text_w(name_font, text, px)
+			var split := wrap_label(text, name_font, px, 0.0)
+			if split.size() == 2:
+				wide = minf(wide, maxf(_text_w(name_font, split[0], px), _text_w(name_font, split[1], px)))
+			if n.get("figured", false):
+				wide = maxf(wide, _figure_room(n))
+			w += (wide + 8.0 * u) * 0.5
+		_flat_need.append(w)
 	var start := outer.fraction(TAU - PI * turn) if areas.size() > 2 else 0.0
 	_ring_start = start
 	var shares := _allocate(p_need, i_need, start, outer, middle)
@@ -1196,8 +1572,22 @@ func _layout_from(turn: float, two := false) -> void:
 		var polar_share := fposmod(to - from, TAU)
 		_rim_name(a, rim, from + polar_share * 0.5, polar_share)
 		f += share
+	if not _quick:
+		_part_statistics()
+	_crowded = false
 	if _two_rows:
 		_settle_rows(outer)  # stage S50
+		_crowded = rows_short() < 0.0  # stage S50.1: no rows found that keep every disc clear
+		# Stage S50.1: an area whose discs stay too close asks for more of the rim, a few times
+		# (its rows on the inner side of a curve are shorter than its share allows for).
+		if _crowded and not _quick and _row_rounds < 16:
+			_row_rounds += 1
+			for name in _short_areas():
+				_row_boost[name] = float(_row_boost.get(name, 1.0)) * 1.15
+			_boosting += 1
+			_layout_from(turn, true)
+			_boosting -= 1
+			return
 	elif not _settle_row(outer):
 		_layout_from(turn, true)  # stage S50: one row will not hold them
 		return
@@ -1225,6 +1615,8 @@ func _layout_from(turn: float, two := false) -> void:
 		_label_faults += _name_faults().size()
 	else:
 		_place_labels()
+		if _mending:
+			_mend()
 	if _link_key != "":
 		_tessellate()
 	queue_layers()
@@ -1249,10 +1641,13 @@ func _allocate(p_need: Array, i_need: Array, start: float, outer: Ring, middle: 
 			var span := _span(middle, outer.angle(f), outer.angle(f + share)) * middle.length()
 			# Stage S14.4: a second row only down the sides; above and below the group ring
 			# there is height for one, so an area there takes more of the rim instead.
-			var side := absf(sin(outer.angle(f + share / 2.0))) > 0.8 or groups.is_empty()
+			# Stage S50.1: on a rim whose policies' discs came too close, at the top and bottom too.
+			var side := absf(sin(outer.angle(f + share / 2.0))) > 0.8 or groups.is_empty() or _row_rounds > 0
 			var rows := 1 if i_need[i] <= span or not side else 2
 			areas[i]["rows"] = rows
 			var wanted: float = i_need[i] / rows
+			if not side and i < _flat_need.size():
+				wanted = maxf(wanted, float(_flat_need[i]))  # stage S50.1
 			if wanted > span * 1.001:
 				shares[i] *= wanted / span
 				short = true
@@ -1275,7 +1670,8 @@ func _share_rows(p_need: Array, i_need: Array, start: float, outer: Ring, middle
 	var p_least := []
 	var i_least := []
 	for i in areas.size():
-		p_least.append(minf(float(p_need[i]), _area_gap + (areas[i]["policies"] as Array).size() * (DISC_LEAST + gauge + 5.0)))
+		var boost := float(_row_boost.get(str(areas[i]["name"]), 1.0))  # stage S50.1
+		p_least.append(minf(float(p_need[i]) * boost, _area_gap + (areas[i]["policies"] as Array).size() * (DISC_LEAST + gauge + 5.0) * boost))
 		var m := _area_gap
 		for key in areas[i]["indicators"]:
 			m += (2.0 * RADIUS[nodes[key]["tier"]] + 8.0) * u
@@ -1283,6 +1679,8 @@ func _share_rows(p_need: Array, i_need: Array, start: float, outer: Ring, middle
 	# The inner row runs on a shorter ellipse than the ring, the more so down the sides: an area's
 	# policies want as much more of the ring as its inner row there is shorter.
 	var p_want := p_need.duplicate()
+	for i in areas.size():
+		p_want[i] = float(p_want[i]) * float(_row_boost.get(str(areas[i]["name"]), 1.0))
 	var d_in := -3.5 * (DISC_LEAST + gauge) - 4.0 * u
 	var first := _allocate(p_least, i_least, start, outer, middle)
 	var first_total := 0.0
@@ -1515,86 +1913,6 @@ func _place_all_rows(ring: Ring) -> void:
 var _flipped := {}  # stage S50: the areas that begin in the other row (_settle_rows)
 
 
-## Stage S50: a policy brought in on a rim in two rows takes a free place in its area's rows: in a
-## gap between two of the area's discs or beyond its ends, in either row (or a little inside the
-## inner row), the nearest to its own
-## place in the area's order that keeps clear of every other disc. The others stay put. False
-## when there is none (the rim is then laid out afresh).
-func _fitted_in_rows(key: String) -> bool:
-	var area: Dictionary = {}
-	for a in areas:
-		if (a["policies"] as Array).has(key):
-			area = a
-	if area.is_empty() or not area.has("pf0"):
-		return false
-	var node: Dictionary = nodes[key]
-	var f0: float = area["pf0"]
-	var f1: float = area["pf1"]
-	var mates: Array = (area["policies"] as Array).filter(func(k): return k != key and nodes.has(k) and nodes[k].has("ring_f"))
-	mates.sort_custom(func(x, y): return float(nodes[x]["ring_f"]) < float(nodes[y]["ring_f"]))
-	var step := (f1 - f0) / maxf(mates.size() + 1, 1)
-	var spots: Array = []
-	if mates.is_empty():
-		spots.append((f0 + f1) / 2.0)
-	else:
-		spots.append(float(nodes[mates[0]]["ring_f"]) - step)
-		for i in range(1, mates.size()):
-			spots.append((float(nodes[mates[i - 1]]["ring_f"]) + float(nodes[mates[i]]["ring_f"])) / 2.0)
-		spots.append(float(nodes[mates[-1]]["ring_f"]) + step)
-	var order: Array = area.get("all", area["policies"])
-	var own := order.find(key)
-	var wanted := -1  # the gap its own place in the order falls in
-	for i in mates.size():
-		if order.find(mates[i]) < own:
-			wanted = i
-	var before := _places_now()
-	var faults := _label_faults
-	var tries: Array = []
-	# In the inner row, or a little deeper where the inner row has no room.
-	for i in spots.size():
-		for row in [0, 1, 2, 3, 4, 5, 6, 7]:
-			tries.append([absi(i - (wanted + 1)), row, spots[i]])
-	tries.sort()
-	var policies: Array = keys_of_unordered("policy").filter(func(k): return k != key)
-	for t in tries:
-		var f: float = t[2]
-		if f < f0 - 1e-6 or f > f1 + 1e-6:
-			continue
-		node["r"] = _two_r
-		node["ring_f"] = f
-		node["rim_row"] = mini(t[1], 1)
-		node["pos"] = _outer_ring.offset_at(f, _row_out if t[1] == 0 else _row_in - (t[1] - 1) * 4.0 * _unit)
-		var clear := true
-		for k in policies:
-			var o: Dictionary = nodes[k]
-			var d := (node["pos"] as Vector2).distance_to(o["pos"])
-			if d < node_reach(node) + node_reach(o) + 1.5 or d < float(node["r"]) + float(o["r"]) + 8.5:
-				clear = false
-				break
-		if not clear:
-			continue
-		_order_nodes()
-		_place_labels(true)
-		if _label_faults <= faults and overlaps().is_empty():
-			return true
-		_restore(before)
-		_label_faults = faults
-	# Else the area's own discs spread again over its part of the rim, the newcomer among them in
-	# its place in the order; the rest of the rim stays put.
-	# It begins in the row the area began in, so its neighbours across the gaps keep theirs.
-	_next_row = int(nodes[mates[0]]["rim_row"]) if not mates.is_empty() else 0
-	var keys: Array = (area["policies"] as Array).filter(func(k): return nodes.has(k))
-	_place_rows(keys, _outer_ring, f0, f1)
-	if rows_short() >= -0.4:  # the margins rows_short keeps are half a pixel over the least
-		_order_nodes()
-		_place_labels(true)
-		if _label_faults <= faults and overlaps().is_empty():
-			return true
-	_restore(before)
-	_label_faults = faults
-	return false
-
-
 ## Stage S50: the least room to spare between two policies near each other on the rim, in px
 ## (under nought: too near).
 var _short_pair: Array = []  # the two policies nearest each other when rows_short last looked
@@ -1618,6 +1936,25 @@ func rows_short() -> float:
 	return least
 
 
+## Stage S50.1: the areas with two policies' discs nearer than rows_short allows.
+func _short_areas() -> Array:
+	var keys: Array = keys_of_unordered("policy")
+	keys.sort_custom(func(x, y): return fposmod(float(nodes[x].get("ring_f", 0.0)) - _ring_start, 1.0) < fposmod(float(nodes[y].get("ring_f", 0.0)) - _ring_start, 1.0))
+	var out: Array = []
+	for i in keys.size():
+		for k in [1, 2, 3]:
+			if keys.size() <= k:
+				continue
+			var a: Dictionary = nodes[keys[i]]
+			var b: Dictionary = nodes[keys[(i + k) % keys.size()]]
+			var d := (a["pos"] as Vector2).distance_to(b["pos"])
+			if d - node_reach(a) - node_reach(b) - 1.5 < 0.0 or d - float(a["r"]) - float(b["r"]) - 8.5 < 0.0:
+				for key in [keys[i], keys[(i + k) % keys.size()]]:
+					if not out.has(area_of(key)):
+						out.append(area_of(key))
+	return out
+
+
 ## Stage S50: an area's policies in two rows along the rim, by turns in the outer and the inner
 ## row, each a step on from the last, so that the two rows sit between each other. An area starts
 ## in the row the area before it did not end in (_next_row), so that two areas' neighbours across
@@ -1632,8 +1969,7 @@ func _place_rows(keys: Array, ring: Ring, f0: float, f1: float, free := false, f
 	# An area with room for its policies in one row has them in one, the outer.
 	var one := (f1 - f0) * ring.length() / maxf(n, 1) >= 2.0 * (_two_r + (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * _unit) + 8.0
 	# Where the area has room for one more at no less than the rim's least step, a place is kept
-	# free at its end, for a policy brought in later to take without moving the others
-	# (_fitted_in_rows).
+	# free at its end (stage S50.1: a policy brought in has a slot of its own, see layout).
 	var slots := n
 	var reach := _two_r + (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * _unit
 	var pitch := (f1 - f0) * ring.length() / (n + 1)
@@ -1960,10 +2296,12 @@ func _order_nodes() -> void:
 ## that matter now keep theirs), and the names are placed again. An area in two rows names only
 ## the policies that matter now.
 func _place_labels(keep := false) -> void:
-	_quiet = {}
+	if not keep:
+		_quiet = {}  # stage S50.1: names placed again round those kept keep the quiet areas too
 	var work := 0
 	for attempt in 8:
-		_place_labels_once(keep and attempt == 0)
+		var stood := _named_now().hash()
+		_place_labels_once(keep)  # stage S50.1: names kept in every attempt (an area fallen quiet only loses its own)
 		work += _label_work
 		var more := false
 		var faults := _name_faults()
@@ -2010,6 +2348,13 @@ func _place_labels(keep := false) -> void:
 				more = true
 		if not more:
 			break
+		# Stage S50.1: names still at fault once the areas to blame fell quiet: every area falls
+		# quiet (a crowded board tried area by area placed every name eight times, seconds).
+		if attempt >= 1 or (not keep and _named_now().hash() == stood):
+			for a in areas:
+				_quiet[str(a["name"])] = true
+			if not keep and _named_now().hash() == stood:
+				break  # the same names stand: placed again they would find the same places
 	_label_work = work
 	# Stage S50 (third pass): a statistic's name that still does not read as its own counts as a
 	# fault in choosing where round the rim the areas begin (_lay_out), as one with no place does.
@@ -2130,13 +2475,18 @@ func _place_labels_once(keep := false) -> void:
 	var was := {}
 	for key in nodes:
 		var n: Dictionary = nodes[key]
-		if keep and n.get("rest", false) and n.has("name_place") and n["kind"] in ["policy", "indicator"]:
+		if keep and not _release.has(key) and n.get("rest", false) and n.has("name_place") and n["kind"] in ["policy", "indicator"]:
 			was[key] = n
 		n["label_rect"] = Rect2()
 		n["rest"] = false
 		n["leader"] = PackedVector2Array()
 	var keys: Array = Array(order).filter(func(k): return nodes[k]["kind"] in ["policy", "indicator"])
-	keys.sort_custom(func(a, b): return _label_rank(a) > _label_rank(b))
+	# Stage S50.1: names of one rank in the order of their keys, so that a policy more or less on
+	# the board does not change the order the others are placed in.
+	var ranks := {}
+	for key in keys:
+		ranks[key] = _label_rank(key)
+	keys.sort_custom(func(a, b): return ranks[a] > ranks[b] or (ranks[a] == ranks[b] and str(a) < str(b)))
 	_mark_figured()
 	var names := Names.new()
 	names.unit = _unit
@@ -2161,8 +2511,9 @@ func _place_labels_once(keep := false) -> void:
 	for key in keys:
 		var node: Dictionary = nodes[key]
 		var size_px := node_label_size(node)
-		if node["kind"] == "policy" and not named.has(key):
+		if (node["kind"] == "policy" and not named.has(key)) or _hidden.has(key):
 			# Stage S50: a policy whose name does not stand at rest is only in the way of the others'.
+			# Stage S50.1: so is a statistic whose name gave way (_give_way).
 			names.add(node["pos"], node_reach(node), 2.0 * _unit, 0, [], size_px)
 			texts.append([])
 			continue
@@ -2240,7 +2591,23 @@ func _place_labels_once(keep := false) -> void:
 	_place_badges()
 	# Stage S50: and where any name is left without a clear place (on a full board a name held
 	# can keep another from the place it needs).
+	_hard = hard
+	if _held:
+		_place_group_labels(rects, font)  # stage S50.1: a statistic moved, the names round it held (_mend)
+		return
 	if keep and (_label_faults > faults_before or _label_faults > 0):
+		# Stage S50.1: first only the names near those left without a clear place are placed
+		# afresh, the others held (all placed afresh, a crowded board's names found new faults).
+		if _release.is_empty() and not hard.is_empty():
+			for key in hard:
+				for other in keys:
+					if (nodes[other]["pos"] as Vector2).distance_to(nodes[key]["pos"]) < 140.0 * _unit:
+						_release[other] = true
+			_held = true  # no further way: what the names near them find stands
+			_place_labels_once(true)
+			_held = false
+			_release = {}
+			return
 		_place_labels_once(false)  # held names left one without a clear place: all are placed afresh
 		return
 	# Stage S50: a statistic's name must stand; a policy's at rest may give way. Where a statistic
@@ -3405,11 +3772,18 @@ func _card_plan(keys: Array) -> Dictionary:
 	var plan := _card_try(keys, false)
 	if float(plan["score"]) < 1e4:
 		return plan
-	var tight := _card_try(keys, true)
-	return tight if float(tight["score"]) < float(plan["score"]) else plan
+	# Stage S50.1: and where that is not clear either, with its longer names on two lines, so that
+	# it is narrower.
+	for narrow in [false, true]:
+		var tight := _card_try(keys, true, narrow)
+		if float(tight["score"]) < float(plan["score"]):
+			plan = tight
+		if float(plan["score"]) < 1e4:
+			break
+	return plan
 
 
-func _card_try(keys: Array, tight: bool) -> Dictionary:
+func _card_try(keys: Array, tight: bool, narrow := false) -> Dictionary:
 	var u := _unit
 	var k := clampf(0.75 + 0.2 * u, 0.9, 1.0)
 	var r := clampf(RADIUS[2] * u * k * 0.8, DISC_LEAST + 2.0, RADIUS[2] * u * k)
@@ -3419,7 +3793,7 @@ func _card_try(keys: Array, tight: bool) -> Dictionary:
 	var size_px := maxi(12, int(roundf(label_size() * 0.86)))
 	var font := Palette.display(500)
 	var line_h := size_px + 2.0
-	var most := 200.0 * maxf(u, 1.0)
+	var most := (80.0 if narrow else 200.0) * maxf(u, 1.0)
 	var lines_of := {}
 	var width_of := {}  # stage S50 (second pass): each name's width, so each column is as wide as its own
 	for key in keys:
@@ -3468,9 +3842,13 @@ func _card_try(keys: Array, tight: bool) -> Dictionary:
 			keep_out.append([disc, 1e4])
 			if n.get("rest", false) and (n["label_rect"] as Rect2).size != Vector2.ZERO:
 				keep_out.append([(n["label_rect"] as Rect2).grow(4.0), 1e4])
+			elif _hidden.has(key):
+				# Stage S50.1: a name that gave way shows while its area is open, so the card leaves it clear.
+				keep_out.append([name_rect(n).grow(4.0), 2e3])
 		else:
 			dim.append(disc)
 	var home := _c
+	var step := 8.0 if tight else 16.0  # stage S50.1: a tight card looks at places between too
 	var own := area_named(open_area)
 	if not own.is_empty() and own.has("name_at"):
 		home = _c + ((own["name_at"] as Vector2) - _c) * 0.75
@@ -3491,8 +3869,8 @@ func _card_try(keys: Array, tight: bool) -> Dictionary:
 			var x := room.position.x
 			while x + w <= room.end.x:
 				spots.append([(Vector2(x, y) + Vector2(w, h) / 2.0).distance_to(home) + w * h / 4000.0, x, y])
-				x += 16.0
-			y += 16.0
+				x += step
+			y += step
 		spots.sort_custom(func(p, q): return p[0] < q[0])
 		for spot in spots:
 			var score: float = spot[0]
@@ -4412,7 +4790,7 @@ func route(link: Dictionary, bend: float) -> Array:
 	var crossed := 0
 	for i in points.size():
 		if points[i].distance_to(_c) < keep_out:
-			hard += 2  # under the medallion counts above off the board
+			hard += 50  # under the medallion counts above off the board (stage S50.1: far above)
 		elif room.has_area() and not room.has_point(points[i]):
 			hard += 1
 		var half_way := points[i].lerp(points[mini(i + 1, points.size() - 1)], 0.5)
@@ -4513,11 +4891,17 @@ func _curve(a: Dictionary, b: Dictionary, control: Vector2) -> PackedVector2Arra
 	var back := end - into * head * (1.0 - HEAD_NOTCH)
 	var c2 := back - into * (reach if b["kind"] == "group" else minf(reach, start.distance_to(back) * 0.3))
 	# Stage S44: a step of about 6 px along the curve's frame (never fewer than 24), so a tight bend
-	# shows no corners.
+	# shows no corners. Stage S50.1: and two more in its last step, where the curve turns into the
+	# head's way (a long link's last step met the straight piece under its head at a corner).
 	var steps := clampi(ceili((start.distance_to(c1) + c1.distance_to(c2) + c2.distance_to(back)) / (6.0 * _unit)), 24, 96)
-	var points := PackedVector2Array()
+	var ts: Array = []
 	for i in steps + 1:
-		var t := float(i) / steps
+		if i == steps:
+			ts.append(1.0 - 0.5 / steps)
+			ts.append(1.0 - 0.2 / steps)
+		ts.append(float(i) / steps)
+	var points := PackedVector2Array()
+	for t: float in ts:
 		var u := 1.0 - t
 		points.append(start * u * u * u + c1 * 3.0 * u * u * t + c2 * 3.0 * u * t * t + back * t * t * t)
 	points.append(end)
@@ -4762,11 +5146,6 @@ func _glide(before: Dictionary) -> void:
 		queue_layers(), 0.0, 1.0, 0.3)
 
 
-## Stage S20: the length of the outer ring a policy wants, as the layout allots it.
-func _need(node: Dictionary) -> float:
-	return ((2.0 * RADIUS[node["tier"]] + 32.0) + (26.0 if node["tier"] == 3 else 0.0)) * _unit * _node_scale
-
-
 func _restore(before: Dictionary) -> void:
 	for key in before:
 		if nodes.has(key):
@@ -4784,220 +5163,6 @@ func _restore(before: Dictionary) -> void:
 	if moved:
 		_set_rim()
 	_order_nodes()
-
-
-## Stage S20: a policy's radius on the outer ring (as _place_row sets it).
-func _policy_r(node: Dictionary) -> float:
-	return maxf(RADIUS[node["tier"]] * _unit * _node_scale * clampf(0.75 + 0.2 * _unit, 0.9, 1.0) * float(_area_scale.get(str(node.get("area", "")), 1.0)), DISC_LEAST)  # stage S50: never under DISC_LEAST
-
-
-## Stage S20: places a policy that has come onto the board on the outer ring, in its place in
-## its area's order, without moving the others where the gap between its neighbours holds it.
-## Where it does not, the room it lacks is taken from the nearest gaps round the ring that have
-## some to spare, either side, so that only the nodes between move, and by no more than that;
-## an area's end moves only when a node is pushed past it (its name along the rim is then set
-## again). `choice` takes the next way of making room when the first left a name without a
-## clear place. False when the ring has not the room (or no other way).
-func _fit_in(key: String, choice := 0) -> bool:
-	if areas.size() < 2:
-		return false
-	var ring := _outer_ring
-	var whole := ring.length()
-	var area_of := {}
-	for i in areas.size():
-		for k in areas[i]["policies"]:
-			area_of[k] = i
-	if not area_of.has(key):
-		return false
-	var node: Dictionary = nodes[key]
-	node["r"] = _policy_r(node)
-	# The others round the ring as they stand, from the first area's start (a newcomer may
-	# have taken a slot out of its area's order).
-	var p_of := {}
-	for k in area_of:
-		if nodes.has(k) and k != key:
-			p_of[k] = fposmod(float(nodes[k].get("ring_f", 0.0)) - _ring_start, 1.0) + _ring_start
-	var seq: Array = p_of.keys()
-	seq.sort_custom(func(a, b): return float(p_of[a]) < float(p_of[b]))
-	var count := seq.size()
-	if count < 2:
-		return false
-	var p: Array = seq.map(func(k): return p_of[k])
-	# Its own slot: after those of its area that come before it in the area's order, else
-	# before those that come after, else where its area falls round the ring.
-	var own_area: int = area_of[key]
-	var own: Array = areas[own_area]["policies"]
-	var mine := -1
-	for k in own.slice(0, own.find(key)):
-		if seq.has(k):
-			mine = maxi(mine, seq.find(k) + 1)
-	if mine < 0:
-		mine = count
-		for k in own.slice(own.find(key) + 1):
-			if seq.has(k):
-				mine = mini(mine, seq.find(k))
-		if mine == count:
-			for j in count:
-				if area_of[seq[j]] > own_area:
-					mine = j
-					break
-	var was: Array = p.duplicate()
-	var pad := _area_gap * 0.5 / whole
-	var sep := func(a: String, b: String) -> float:
-		return (_need(nodes[a]) + _need(nodes[b])) / 2.0 / whole + (2.0 * pad if area_of[a] != area_of[b] else 0.0)
-	# Gap g lies between seq[g] and seq[g + 1] (the last between the last and the first).
-	var length := func(g: int) -> float:
-		return (p[g + 1] - p[g]) if g < count - 1 else (p[0] + 1.0 - p[count - 1])
-	# Every slot of its area it could take (between two of its area's nodes, or at an end),
-	# and for each the fewest gaps either side whose slack together covers what it lacks there
-	# (the nodes between are those that move). Gaps may close below their full room (SQUEEZE
-	# of it, or down to their nodes' reach and a little) where that moves fewer nodes, each a
-	# little further. The slot that moves fewest is taken, its own place in the area's order
-	# first among equals.
-	var slots: Array = []
-	for j in count + 1:
-		var before_ok: bool = j > 0 and area_of[seq[j - 1]] == own_area
-		var after_ok: bool = j < count and area_of[seq[j]] == own_area
-		if j == mine or before_ok or after_ok:
-			slots.append(j)
-	var options: Array = []  # [nodes moved, squeeze, dl, dr, slot, lack, sep_l, sep_r]
-	for slot in slots:
-		var g0 := posmod(slot - 1, count)
-		var sep_l: float = sep.call(seq[g0], key)
-		var sep_r: float = sep.call(key, seq[(g0 + 1) % count])
-		var lack: float = sep_l + sep_r - length.call(g0)
-		if lack <= 1e-9:
-			options.append([0, 1.0, 0, 0, slot, lack, sep_l, sep_r])
-			continue
-		for squeeze in [1.0, SQUEEZE, 0.0]:
-			var sl: Array = [0.0]
-			var sr: Array = [0.0]
-			for d in count - 1:
-				sl.append(sl[-1] + _spare(seq, p, posmod(g0 - d - 1, count), squeeze, sep, whole))
-				sr.append(sr[-1] + _spare(seq, p, (g0 + d + 1) % count, squeeze, sep, whole))
-			for total in count:
-				var hit := -1
-				for dl in total + 1:
-					if float(sl[dl]) + float(sr[total - dl]) >= lack - 1e-12:
-						hit = dl
-						break
-				if hit >= 0:
-					if not options.any(func(o): return int(o[0]) == total and int(o[2]) == hit and int(o[4]) == slot):
-						options.append([total, squeeze, hit, total - hit, slot, lack, sep_l, sep_r])
-					break
-	# Gaps are closed below their full room only where that moves fewer nodes than full room
-	# would, by more than SQUEEZE_FROM.
-	var rank := func(o: Array) -> float:
-		var moves := float(o[0])
-		if float(o[1]) == 1.0:
-			moves -= SQUEEZE_FROM + 0.5  # full room, unless squeezing saves more than SQUEEZE_FROM
-		return moves * 100.0 + (1.0 - float(o[1])) * 10.0 + absi(int(o[4]) - mine) * 0.01
-	options.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
-	if choice >= options.size():
-		return false
-	var chosen: Array = options[choice]
-	mine = int(chosen[4])
-	var g0 := posmod(mine - 1, count)
-	var sep_l: float = chosen[6]
-	var sep_r: float = chosen[7]
-	var take_l: Array = []  # slack taken from the gap d + 1 to the left, and to the right
-	var take_r: Array = []
-	var left: float = chosen[5]
-	for d in int(chosen[2]):
-		take_l.append(minf(_spare(seq, p, posmod(g0 - d - 1, count), chosen[1], sep, whole), maxf(left, 0.0)))
-		left -= take_l[-1]
-	for d in int(chosen[3]):
-		take_r.append(minf(_spare(seq, p, (g0 + d + 1) % count, chosen[1], sep, whole), maxf(left, 0.0)))
-		left -= take_r[-1]
-	# A node moves by all that is taken beyond it.
-	var shift := 0.0
-	for d in range(take_l.size() - 1, -1, -1):
-		shift += float(take_l[d])
-		var j := posmod(g0 - d, count)
-		p[j] -= shift
-	shift = 0.0
-	for d in range(take_r.size() - 1, -1, -1):
-		shift += float(take_r[d])
-		var j := (g0 + 1 + d) % count
-		p[j] += shift
-	var left_at: float = p[g0]
-	var right_at: float = p[(g0 + 1) % count] + (1.0 if g0 == count - 1 else 0.0)
-	var mine_at := left_at + sep_l + maxf(right_at - left_at - sep_l - sep_r, 0.0) / 2.0
-	seq.insert(mine, key)
-	p.insert(mine, mine_at)
-	was.insert(mine, INF)
-	for j in seq.size():
-		nodes[seq[j]]["ring_f"] = fposmod(p[j], 1.0)
-		nodes[seq[j]]["pos"] = ring.at(p[j])
-	# An area's end moves only where a node now stands nearer it than it stood (or, for the
-	# newcomer, nearer than half its room and the gap between areas).
-	var moved_end := false
-	var near_to := func(v: float, end: float) -> float:  # a fraction unwrapped to within half a turn of `end`
-		return v - 1.0 if v > end + 0.5 else (v + 1.0 if v < end - 0.5 else v)
-	for i in areas.size():
-		var a: Dictionary = areas[i]
-		var b: Dictionary = areas[(i + 1) % areas.size()]
-		if not b.has("from"):
-			continue
-		var end := fposmod(ring.fraction(float(b["from"])) - _ring_start, 1.0) + _ring_start
-		var last := -1
-		var first := -1
-		for j in seq.size():
-			if area_of.get(seq[j], -1) == i or (seq[j] == key and (a["policies"] as Array).has(key)):
-				last = j
-			if first < 0 and (area_of.get(seq[j], -1) == (i + 1) % areas.size() or (seq[j] == key and (b["policies"] as Array).has(key))):
-				first = j
-		var push := 0.0
-		if last >= 0:
-			var room := _need(nodes[seq[last]]) / 2.0 / whole + pad
-			var near: float = near_to.call(p[last], end)
-			var allowed: float = minf(room, end - near_to.call(was[last], end)) if was[last] != INF else room
-			push = maxf(near + allowed - end, 0.0)
-		var pull := 0.0
-		if first >= 0:
-			var room := _need(nodes[seq[first]]) / 2.0 / whole + pad
-			var near: float = near_to.call(p[first], end)
-			var allowed: float = minf(room, near_to.call(was[first], end) - end) if was[first] != INF else room
-			pull = maxf(end - (near - allowed), 0.0)
-		if push > 1e-6 and pull > 1e-6:
-			return false
-		if push > 1e-6 or pull > 1e-6:
-			var angle := ring.angle(end + push - pull)
-			a["to"] = angle
-			b["from"] = angle
-			moved_end = true
-	# Nothing the nodes that moved now stand on (nearer another node's reach than they stood).
-	var old_at := {}
-	for j in seq.size():
-		if was[j] != INF:
-			old_at[seq[j]] = ring.at(float(was[j]))
-	for j in seq.size():
-		if absf(float(p[j]) - float(was[j])) < 1e-9:
-			continue
-		var k: String = seq[j]
-		var n: Dictionary = nodes[k]
-		for other in nodes:
-			var o: Dictionary = nodes[other]
-			if other == k or not o["kind"] in ["policy", "indicator"]:
-				continue
-			var d := (n["pos"] as Vector2).distance_to(o["pos"])
-			if d < node_reach(n) + node_reach(o) + 1.0 and (not old_at.has(k) or d < (old_at[k] as Vector2).distance_to(old_at.get(other, o["pos"])) - 0.5):
-				return false
-	if moved_end:
-		_set_rim()
-	return true
-
-
-## Stage S20: what a gap of the outer ring (between seq[g] and the next) can give up: its
-## length less its room (`sep`, a share `squeeze` of it), never closing to less than its two
-## nodes' reach and a few pixels.
-func _spare(seq: Array, p: Array, g: int, squeeze: float, sep: Callable, whole: float) -> float:
-	var count := seq.size()
-	var a: Dictionary = nodes[seq[g]]
-	var b: Dictionary = nodes[seq[(g + 1) % count]]
-	var length: float = (p[g + 1] - p[g]) if g < count - 1 else (p[0] + 1.0 - p[count - 1])
-	var least := maxf(squeeze * float(sep.call(seq[g], seq[(g + 1) % count])), (node_reach(a) + node_reach(b) + 6.0 * _unit) / whole)
-	return maxf(length - least, 0.0)
 
 
 ## Stage S20: the areas' arcs and names along the rim, and the spokes between them, from where
@@ -6358,7 +6523,9 @@ func _draw_label(n: Dictionary) -> void:
 	# at rest or when pointed at itself, never over a neighbour's.
 	# Stage S50: a policy with no name at rest shows it when pointed at, lit or open, not when linked.
 	var quiet: bool = (n["label_rect"] as Rect2).size == Vector2.ZERO
+	# Stage S50.1: a statistic whose name gave way shows it under the keys too, and in its area open.
 	var shown: bool = n.get("rest", false) or key == hover or key == selected or key == lit \
+		or (_hidden.has(key) and (key == key_lit or open_area == str(n.get("area", "")) or _open_lit.has(key))) \
 		or (_linked.has(key) and n["kind"] != "group" and not quiet) or (searching and matches.has(key) and matches.size() <= 6)
 	if not shown:
 		return

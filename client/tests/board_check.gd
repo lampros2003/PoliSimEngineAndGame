@@ -802,7 +802,10 @@ func _figures_wrong(board) -> String:
 ##    other's width, `stack` apart (the larger of 6 px and half the text's height): the gap
 ##    between two names is then plainly wider than the gap between the lines of one.
 ## A node's edge is what is drawn of it at rest (web.gd, node_reach: a policy's gauge counts).
-static func label_faults(board) -> Dictionary:
+## Stage S50.1: with `gave_way`, a statistic whose name gave way on a crowded board (web.gd
+## _give_way) is not at fault for having none at rest (board_many_check; this check's own boards
+## keep every statistic's name).
+static func label_faults(board, gave_way := false) -> Dictionary:
 	var out := {}
 	var u: float = board._unit
 	var near := maxf(6.0, 8.0 * u)
@@ -818,7 +821,7 @@ static func label_faults(board) -> Dictionary:
 		if not shown.has(key):
 			# Stage S50: a policy's name stands at rest only where it matters now and has room; the
 			# pointer and the keys show the others'. A statistic's always stands.
-			if n["kind"] != "policy":
+			if n["kind"] != "policy" and not (gave_way and board.gave_way(key)):
 				_fault(out, key, "no name at rest")
 			continue
 		var rect: Rect2 = n["label_rect"]
