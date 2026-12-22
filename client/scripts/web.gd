@@ -271,6 +271,10 @@ var _laid_sig := ""  # stage S50.1: what the rim was last laid out for (_layout_
 var _laid_places := {}  # ... the places it found (_places_now) ...
 var _laid_quiet := {}  # ... the areas whose names fell quiet ...
 var _laid_faults := 0  # ... and its faults (layout)
+var _laid_hidden := {}  # ... and the statistics whose names gave way
+## Stage S50.1: the statistics whose names give way at rest on a crowded board (key -> true), set
+## once from the layout (_give_way), so the same board shows the same names every month.
+var _hidden := {}
 var _plain := false  # stage S31: names placed for the first month's figures, without the flags
 var _plain_names := {}  # stage S31: each name as the layout set it, before figures and flags
 var _plain_faults := 0
@@ -911,12 +915,16 @@ func layout() -> void:
 	if sig == _laid_sig:
 		_restore(_laid_places)
 		_quiet = _laid_quiet.duplicate()
+		_hidden = _laid_hidden.duplicate()
 		_label_faults = _laid_faults
 	else:
+		_hidden = {}
 		_lay_out()
+		_give_way()
 		_laid_sig = sig
 		_laid_places = _places_now()
 		_laid_quiet = _quiet.duplicate()
+		_laid_hidden = _hidden.duplicate()
 		_laid_faults = _label_faults
 	if not spare.is_empty():
 		# Their names go with them; every other name stays where the layout set it.
@@ -954,22 +962,34 @@ func layout() -> void:
 func _relabel() -> void:
 	var reopen := _shut_for_layout()
 	_named_for = _named_now()
+	_hidden = _laid_hidden.duplicate()
 	_plain_back()
 	_place_labels(true)
-	# Stage S50.1: where the names that matter now (a bill's, say) leave the statistics' names worse
-	# placed than the layout left them, those names stand only when pointed at.
-	if _label_faults > _plain_faults and not _named_for.is_empty():
+	# Stage S50.1: where the names that matter now (a bill's, say) or a flag leave the statistics'
+	# names worse placed than the layout left them, the policies' names stand only when pointed at:
+	# first round the names the layout set, held, then with those near a fault placed afresh, then
+	# all. The way with the fewest faults is kept, and a statistic's name still at fault gives way.
+	for way in 3:
+		if _label_faults <= _plain_faults:
+			break
 		var got := _places_now()
 		var got_faults := _label_faults
+		var got_hard := _hard
 		var got_quiet := _quiet.duplicate()
 		_plain_back()
 		_names_dropped = true
-		_place_labels(true)
+		if way == 0:
+			_place_held()
+		else:
+			_place_labels(way == 1)
 		_names_dropped = false
 		if _label_faults >= got_faults:
 			_restore(got)
 			_label_faults = got_faults
+			_hard = got_hard
 			_quiet = got_quiet
+	if _label_faults > _plain_faults:
+		_give_way()
 	_reopen(reopen)
 
 
@@ -982,6 +1002,104 @@ func _plain_back() -> void:
 					nodes[key].erase(field)
 			nodes[key].merge(_plain_names[key], true)
 	_label_faults = _plain_faults
+
+
+## Stage S50.1: a statistic's name stands at rest only where it is clear of every other name,
+## disc and ring (DESIGN rule 31, as for the policies'). Where names are still at fault once the
+## board is laid out, the statistic that matters least among them gives way (_stays_before), or,
+## where that one matters (_matters), a lesser one near it whose name was in its way; until none
+## is at fault. Then each that gave way takes its name back if there is room for it after all.
+## Its disc stays; its name shows when it is pointed at, has the keys, is lit, or its area is open.
+func _give_way() -> void:
+	var rank := {}
+	for i in order.size():
+		rank[order[i]] = i
+	for once in nodes.size():
+		var bad := _names_at_fault()
+		if bad.is_empty():
+			break
+		bad.sort_custom(func(a, b): return _stays_before(a, b, rank))
+		var key: String = bad[-1]
+		var ways: Array = _lesser_near(key) if _matters(key) else []
+		var gave := false
+		for other in ways:
+			var before := _places_now()
+			var hard := _hard
+			_hidden[other] = true
+			_place_held()
+			if _names_at_fault().size() < bad.size():
+				gave = true
+				break
+			_hidden.erase(other)
+			_restore(before)
+			_hard = hard
+		if not gave:
+			_hidden[key] = true
+			_place_held()
+	var back: Array = _hidden.keys()
+	back.sort_custom(func(a, b): return _stays_before(a, b, rank))
+	for key in back:
+		var before := _places_now()
+		var hard := _hard
+		var faults := _label_faults
+		_hidden.erase(key)
+		_place_held()
+		if not nodes[key].get("rest", false) or not _names_at_fault().is_empty() or _label_faults > faults:
+			_hidden[key] = true
+			_restore(before)
+			_hard = hard
+			_label_faults = faults
+
+
+## Stage S50.1: the names placed again with those clear where they stand held.
+func _place_held() -> void:
+	_held = true
+	_place_labels_once(true)
+	_held = false
+	_label_faults += _name_faults().size()
+
+
+## Stage S50.1: the statistics whose names stand at rest and are not clear.
+func _names_at_fault() -> Array:
+	var bad: Array = _hard.filter(func(k): return nodes.has(k) and nodes[k]["kind"] == "indicator" and not _hidden.has(k))
+	for key in _name_faults():
+		if nodes[key]["kind"] == "indicator" and not bad.has(key) and not _hidden.has(key):
+			bad.append(key)
+	return bad
+
+
+## Stage S50.1: the three nearest statistics to `key` that matter less, their names at rest.
+func _lesser_near(key: String) -> Array:
+	var at: Vector2 = nodes[key]["pos"]
+	var out: Array = keys_of_unordered("indicator").filter(func(k): return k != key and not _hidden.has(k) and not _matters(k) \
+		and nodes[k].get("rest", false) and at.distance_to(nodes[k]["pos"]) < 150.0 * _unit)
+	out.sort_custom(func(a, b): return at.distance_to(nodes[a]["pos"]) < at.distance_to(nodes[b]["pos"]))
+	return out.slice(0, 3)
+
+
+## Stage S50.1: whether a statistic's name matters at rest: pledged, a taboo's, or with a figure.
+func _matters(key: String) -> bool:
+	return pledged.has(key) or taboo.has(key) or bool(nodes[key].get("figured", false))
+
+
+## Stage S50.1: whether statistic `a`'s name keeps its place at rest before `b`'s (_give_way).
+func _stays_before(a: String, b: String, rank: Dictionary) -> bool:
+	var na: Dictionary = nodes[a]
+	var nb: Dictionary = nodes[b]
+	if pledged.has(a) != pledged.has(b):
+		return pledged.has(a)
+	if taboo.has(a) != taboo.has(b):
+		return taboo.has(a)
+	if bool(na.get("figured", false)) != bool(nb.get("figured", false)):
+		return bool(na.get("figured", false))
+	if not is_equal_approx(float(na["r"]), float(nb["r"])):
+		return float(na["r"]) > float(nb["r"])
+	return int(rank.get(a, 0)) < int(rank.get(b, 0))
+
+
+## Stage S50.1: whether a statistic's name gave way at rest (for the drawing and the checks).
+func gave_way(key: String) -> bool:
+	return _hidden.has(key)
 
 
 ## Stage S50.1: what a layout depends on: the board's size, its areas and nodes in order, and
@@ -1014,18 +1132,22 @@ func _lay_out() -> void:
 	# laid out in full, so a crowded board does not take seconds.
 	# Stage S50.1: every beginning is first looked at quickly, the first too (a crowded board's
 	# first beginning laid out in full and found wanting cost seconds), and where none passes the
-	# best is laid out with its statistics moved to free their names (_mend).
-	var best := -1.0
-	var best_mode := 0
-	var fewest := 1 << 30
+	# best few (MEND_STARTS) are laid out in turn with their statistics moved to free their names
+	# (_mend), until one is clear; else the one with fewest faults is kept.
+	var looked: Array = []  # [score, order looked at, beginning, mode, whether in two rows]
+	var in_two := {}  # stage S50.1: the beginnings that took two rows of themselves: not looked at again
 	for mode in 2:
 		if mode == 1 and _two_rows:
 			break  # the rim was in two rows already
 		var work := 0
 		for turn in START_TURNS:
+			if mode == 1 and in_two.has(turn):
+				continue
 			_quick = true
 			_layout_from(turn, mode == 1)
 			_quick = false
+			if _two_rows:
+				in_two[turn] = true
 			work += _label_work
 			if _label_faults == 0 and not _crowded:
 				_layout_from(turn, mode == 1)
@@ -1033,28 +1155,51 @@ func _lay_out() -> void:
 				if _label_faults == 0:
 					return
 			var score := _label_faults + (100 if _crowded else 0)  # discs too close: worst of all
-			if score < fewest:
-				fewest = score
-				best = turn
-				best_mode = mode
+			looked.append([score, looked.size(), turn, mode, _two_rows])
 			if work > LAYOUT_WORK:
 				break
+	looked.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var best: Array = []
+	var fewest := 1 << 30
+	var last: Array = []
 	_mending = true
-	_layout_from(best, best_mode == 1)
+	var starts: Array = looked.slice(0, MEND_STARTS if int(looked[0][0]) < 100 else 1)
+	# The rim in one row comes first, where a beginning keeps it (DESIGN rule 31: two rows last).
+	var one_row: Array = looked.filter(func(a): return not a[4] and int(a[0]) < 100)
+	if not one_row.is_empty():
+		starts.erase(one_row[0])
+		starts.push_front(one_row[0])
+		starts = starts.slice(0, MEND_STARTS)
+	for start in starts:
+		_layout_from(start[2], start[3] == 1)
+		last = start
+		var left := _label_faults + (100 if _crowded else 0)
+		if left < fewest:
+			fewest = left
+			best = start
+		if left == 0:
+			break
+	if best != last:
+		_layout_from(best[2], best[3] == 1)
 	_mending = false
 
 
 var _quick := false  # stage S50: a beginning of the rim only looked at (_lay_out)
+var _row_boost := {}  # stage S50.1: area name -> how much more of the rim it asks in two rows
+var _row_rounds := 0  # stage S50.1: how many times each has asked, this beginning
+var _boosting := 0  # stage S50.1: how many times the rim has been laid out again for it
 var _crowded := false  # stage S50.1: the rim's two rows left two discs too close (_layout_from)
 var _flat_need: Array = []  # stage S50.1: each area's least share of the statistics' ring above and below the groups (_allocate)
 var _hard: Array = []  # stage S50.1: the statistics whose names found no clear place (_place_labels_once)
 var _release := {}  # stage S50.1: names not held in placing the names again (_place_labels_once)
 var _held := false  # stage S50.1: names placed round those held, with no other way tried (_mend)
 var _mending := false  # stage S50.1: the layout kept where no beginning passed mends its statistics (_mend)
+## Stage S50.1: how many beginnings of the rim are laid out in full and mended (_lay_out).
+const MEND_STARTS := 2
 ## Stage S50.1: how much work _mend may do, in names placed again round those held (some 40 ms
 ## each; placing all again counts five), and how many places for each statistic are tried so.
-const MEND_MOST := 120
-const MEND_AFRESH := 3
+const MEND_MOST := 20
+const MEND_AFRESH := 1
 ## Stage S50.1: the ways a statistic whose name has no clear place is moved to make one (_mend),
 ## in units: outwards and along the ring (_mend_steps).
 const MEND_OUT := [0.0, 10.0, -8.0, 18.0, 26.0, 34.0, 44.0]
@@ -1093,8 +1238,11 @@ func _mend() -> void:
 			for other in stats.duplicate():
 				if other == key or not nodes.has(other) or tries >= MEND_MOST:
 					continue
-				tries += 5
 				_swap_places(area, key, other)
+				if not _disc_clear(key, nodes[key]["pos"]) or not _disc_clear(other, nodes[other]["pos"]):
+					_swap_places(area, key, other)  # discs of other sizes: the swap does not fit
+					continue
+				tries += 5
 				_held = true
 				_place_labels_once(false)
 				_held = false
@@ -1127,7 +1275,7 @@ func _mend() -> void:
 				_held = true
 				_place_labels_once(true)
 				_label_faults += _name_faults().size()
-				# The first few places clear for the disc are tried with every name placed again
+				# The first place clear for the disc is tried with every name placed again
 				# too (some five times the work).
 				clear += 1
 				if _label_faults >= faults and clear <= MEND_AFRESH:
@@ -1174,9 +1322,47 @@ static func _mend_steps() -> Array:
 	return steps
 
 
+## Stage S50.1: two statistics whose discs stand too close (two rows of them on a short share)
+## are set apart: one is moved, as _mend moves one, to the nearest place clear of every disc.
+func _part_statistics() -> void:
+	for once in 8:
+		var pair := _stats_close()
+		if pair.is_empty():
+			return
+		var moved := false
+		for key in [pair[1], pair[0]]:
+			var n: Dictionary = nodes[key]
+			var home: Vector2 = n["pos"]
+			var out := (home - _c).normalized()
+			var along := Vector2(-out.y, out.x)
+			for step in _mend_steps():
+				var p: Vector2 = home + (out * step.x + along * step.y) * _unit
+				if _disc_clear(key, p, false):
+					n["pos"] = p
+					moved = true
+					break
+			if moved:
+				break
+		if not moved:
+			return
+
+
+## Stage S50.1: two statistics whose discs (with the room a click takes) stand too close, or [].
+func _stats_close() -> Array:
+	var keys: Array = keys_of_unordered("indicator")
+	for i in keys.size():
+		var a: Dictionary = nodes[keys[i]]
+		for j in range(i + 1, keys.size()):
+			var b: Dictionary = nodes[keys[j]]
+			var d := (a["pos"] as Vector2).distance_to(b["pos"])
+			if d < node_reach(a) + node_reach(b) + 1.5 or d < float(a["r"]) + float(b["r"]) + 8.5:
+				return [keys[i], keys[j]]
+	return []
+
+
 ## Stage S50.1: whether a statistic's disc at `p` stands clear of every other node (with the room
 ## a click takes round each), of the group ring and inside the rim.
-func _disc_clear(key: String, p: Vector2) -> bool:
+func _disc_clear(key: String, p: Vector2, ring := true) -> bool:
 	var n: Dictionary = nodes[key]
 	var reach := node_reach(n)
 	for other in order:
@@ -1187,7 +1373,7 @@ func _disc_clear(key: String, p: Vector2) -> bool:
 			var d := p.distance_to(m["pos"])
 			if d < reach + node_reach(m) + 4.0 * _unit or d < float(n["r"]) + float(m["r"]) + 10.0:
 				return false
-	if _group_ring != null and _group_ring.encloses(p, _group_band / 2.0 + (ARC_OFFSET + ARC_WIDTH + 8.0) * _unit + reach):
+	if ring and _group_ring != null and _group_ring.encloses(p, _group_band / 2.0 + (ARC_OFFSET + ARC_WIDTH + 8.0) * _unit + reach):
 		return false
 	if _inner_ring != null and _outer_ring != null:
 		var a := fposmod((p - _c).angle() + PI / 2.0, TAU)  # from the top, as Ring takes it
@@ -1199,6 +1385,9 @@ func _disc_clear(key: String, p: Vector2) -> bool:
 
 ## The layout with the first area beginning `turn` of a half turn before the top.
 func _layout_from(turn: float, two := false) -> void:
+	if _boosting == 0:
+		_row_boost = {}
+		_row_rounds = 0
 	_area_scale = {}  # stage S50
 	_area_rows = {}
 	_widths.clear()
@@ -1383,10 +1572,22 @@ func _layout_from(turn: float, two := false) -> void:
 		var polar_share := fposmod(to - from, TAU)
 		_rim_name(a, rim, from + polar_share * 0.5, polar_share)
 		f += share
+	if not _quick:
+		_part_statistics()
 	_crowded = false
 	if _two_rows:
 		_settle_rows(outer)  # stage S50
 		_crowded = rows_short() < 0.0  # stage S50.1: no rows found that keep every disc clear
+		# Stage S50.1: an area whose discs stay too close asks for more of the rim, a few times
+		# (its rows on the inner side of a curve are shorter than its share allows for).
+		if _crowded and not _quick and _row_rounds < 16:
+			_row_rounds += 1
+			for name in _short_areas():
+				_row_boost[name] = float(_row_boost.get(name, 1.0)) * 1.15
+			_boosting += 1
+			_layout_from(turn, true)
+			_boosting -= 1
+			return
 	elif not _settle_row(outer):
 		_layout_from(turn, true)  # stage S50: one row will not hold them
 		return
@@ -1440,7 +1641,8 @@ func _allocate(p_need: Array, i_need: Array, start: float, outer: Ring, middle: 
 			var span := _span(middle, outer.angle(f), outer.angle(f + share)) * middle.length()
 			# Stage S14.4: a second row only down the sides; above and below the group ring
 			# there is height for one, so an area there takes more of the rim instead.
-			var side := absf(sin(outer.angle(f + share / 2.0))) > 0.8 or groups.is_empty()
+			# Stage S50.1: on a rim whose policies' discs came too close, at the top and bottom too.
+			var side := absf(sin(outer.angle(f + share / 2.0))) > 0.8 or groups.is_empty() or _row_rounds > 0
 			var rows := 1 if i_need[i] <= span or not side else 2
 			areas[i]["rows"] = rows
 			var wanted: float = i_need[i] / rows
@@ -1468,7 +1670,8 @@ func _share_rows(p_need: Array, i_need: Array, start: float, outer: Ring, middle
 	var p_least := []
 	var i_least := []
 	for i in areas.size():
-		p_least.append(minf(float(p_need[i]), _area_gap + (areas[i]["policies"] as Array).size() * (DISC_LEAST + gauge + 5.0)))
+		var boost := float(_row_boost.get(str(areas[i]["name"]), 1.0))  # stage S50.1
+		p_least.append(minf(float(p_need[i]) * boost, _area_gap + (areas[i]["policies"] as Array).size() * (DISC_LEAST + gauge + 5.0) * boost))
 		var m := _area_gap
 		for key in areas[i]["indicators"]:
 			m += (2.0 * RADIUS[nodes[key]["tier"]] + 8.0) * u
@@ -1476,6 +1679,8 @@ func _share_rows(p_need: Array, i_need: Array, start: float, outer: Ring, middle
 	# The inner row runs on a shorter ellipse than the ring, the more so down the sides: an area's
 	# policies want as much more of the ring as its inner row there is shorter.
 	var p_want := p_need.duplicate()
+	for i in areas.size():
+		p_want[i] = float(p_want[i]) * float(_row_boost.get(str(areas[i]["name"]), 1.0))
 	var d_in := -3.5 * (DISC_LEAST + gauge) - 4.0 * u
 	var first := _allocate(p_least, i_least, start, outer, middle)
 	var first_total := 0.0
@@ -1729,6 +1934,25 @@ func rows_short() -> float:
 				_short_pair = [keys[i], keys[(i + k) % keys.size()]]
 			least = minf(least, sh)
 	return least
+
+
+## Stage S50.1: the areas with two policies' discs nearer than rows_short allows.
+func _short_areas() -> Array:
+	var keys: Array = keys_of_unordered("policy")
+	keys.sort_custom(func(x, y): return fposmod(float(nodes[x].get("ring_f", 0.0)) - _ring_start, 1.0) < fposmod(float(nodes[y].get("ring_f", 0.0)) - _ring_start, 1.0))
+	var out: Array = []
+	for i in keys.size():
+		for k in [1, 2, 3]:
+			if keys.size() <= k:
+				continue
+			var a: Dictionary = nodes[keys[i]]
+			var b: Dictionary = nodes[keys[(i + k) % keys.size()]]
+			var d := (a["pos"] as Vector2).distance_to(b["pos"])
+			if d - node_reach(a) - node_reach(b) - 1.5 < 0.0 or d - float(a["r"]) - float(b["r"]) - 8.5 < 0.0:
+				for key in [keys[i], keys[(i + k) % keys.size()]]:
+					if not out.has(area_of(key)):
+						out.append(area_of(key))
+	return out
 
 
 ## Stage S50: an area's policies in two rows along the rim, by turns in the outer and the inner
@@ -2076,6 +2300,7 @@ func _place_labels(keep := false) -> void:
 		_quiet = {}  # stage S50.1: names placed again round those kept keep the quiet areas too
 	var work := 0
 	for attempt in 8:
+		var stood := _named_now().hash()
 		_place_labels_once(keep)  # stage S50.1: names kept in every attempt (an area fallen quiet only loses its own)
 		work += _label_work
 		var more := false
@@ -2125,9 +2350,11 @@ func _place_labels(keep := false) -> void:
 			break
 		# Stage S50.1: names still at fault once the areas to blame fell quiet: every area falls
 		# quiet (a crowded board tried area by area placed every name eight times, seconds).
-		if attempt >= 1:
+		if attempt >= 1 or (not keep and _named_now().hash() == stood):
 			for a in areas:
 				_quiet[str(a["name"])] = true
+			if not keep and _named_now().hash() == stood:
+				break  # the same names stand: placed again they would find the same places
 	_label_work = work
 	# Stage S50 (third pass): a statistic's name that still does not read as its own counts as a
 	# fault in choosing where round the rim the areas begin (_lay_out), as one with no place does.
@@ -2254,7 +2481,12 @@ func _place_labels_once(keep := false) -> void:
 		n["rest"] = false
 		n["leader"] = PackedVector2Array()
 	var keys: Array = Array(order).filter(func(k): return nodes[k]["kind"] in ["policy", "indicator"])
-	keys.sort_custom(func(a, b): return _label_rank(a) > _label_rank(b))
+	# Stage S50.1: names of one rank in the order of their keys, so that a policy more or less on
+	# the board does not change the order the others are placed in.
+	var ranks := {}
+	for key in keys:
+		ranks[key] = _label_rank(key)
+	keys.sort_custom(func(a, b): return ranks[a] > ranks[b] or (ranks[a] == ranks[b] and str(a) < str(b)))
 	_mark_figured()
 	var names := Names.new()
 	names.unit = _unit
@@ -2279,8 +2511,9 @@ func _place_labels_once(keep := false) -> void:
 	for key in keys:
 		var node: Dictionary = nodes[key]
 		var size_px := node_label_size(node)
-		if node["kind"] == "policy" and not named.has(key):
+		if (node["kind"] == "policy" and not named.has(key)) or _hidden.has(key):
 			# Stage S50: a policy whose name does not stand at rest is only in the way of the others'.
+			# Stage S50.1: so is a statistic whose name gave way (_give_way).
 			names.add(node["pos"], node_reach(node), 2.0 * _unit, 0, [], size_px)
 			texts.append([])
 			continue
@@ -3539,11 +3772,18 @@ func _card_plan(keys: Array) -> Dictionary:
 	var plan := _card_try(keys, false)
 	if float(plan["score"]) < 1e4:
 		return plan
-	var tight := _card_try(keys, true)
-	return tight if float(tight["score"]) < float(plan["score"]) else plan
+	# Stage S50.1: and where that is not clear either, with its longer names on two lines, so that
+	# it is narrower.
+	for narrow in [false, true]:
+		var tight := _card_try(keys, true, narrow)
+		if float(tight["score"]) < float(plan["score"]):
+			plan = tight
+		if float(plan["score"]) < 1e4:
+			break
+	return plan
 
 
-func _card_try(keys: Array, tight: bool) -> Dictionary:
+func _card_try(keys: Array, tight: bool, narrow := false) -> Dictionary:
 	var u := _unit
 	var k := clampf(0.75 + 0.2 * u, 0.9, 1.0)
 	var r := clampf(RADIUS[2] * u * k * 0.8, DISC_LEAST + 2.0, RADIUS[2] * u * k)
@@ -3553,7 +3793,7 @@ func _card_try(keys: Array, tight: bool) -> Dictionary:
 	var size_px := maxi(12, int(roundf(label_size() * 0.86)))
 	var font := Palette.display(500)
 	var line_h := size_px + 2.0
-	var most := 200.0 * maxf(u, 1.0)
+	var most := (80.0 if narrow else 200.0) * maxf(u, 1.0)
 	var lines_of := {}
 	var width_of := {}  # stage S50 (second pass): each name's width, so each column is as wide as its own
 	for key in keys:
@@ -3602,9 +3842,13 @@ func _card_try(keys: Array, tight: bool) -> Dictionary:
 			keep_out.append([disc, 1e4])
 			if n.get("rest", false) and (n["label_rect"] as Rect2).size != Vector2.ZERO:
 				keep_out.append([(n["label_rect"] as Rect2).grow(4.0), 1e4])
+			elif _hidden.has(key):
+				# Stage S50.1: a name that gave way shows while its area is open, so the card leaves it clear.
+				keep_out.append([name_rect(n).grow(4.0), 2e3])
 		else:
 			dim.append(disc)
 	var home := _c
+	var step := 8.0 if tight else 16.0  # stage S50.1: a tight card looks at places between too
 	var own := area_named(open_area)
 	if not own.is_empty() and own.has("name_at"):
 		home = _c + ((own["name_at"] as Vector2) - _c) * 0.75
@@ -3625,8 +3869,8 @@ func _card_try(keys: Array, tight: bool) -> Dictionary:
 			var x := room.position.x
 			while x + w <= room.end.x:
 				spots.append([(Vector2(x, y) + Vector2(w, h) / 2.0).distance_to(home) + w * h / 4000.0, x, y])
-				x += 16.0
-			y += 16.0
+				x += step
+			y += step
 		spots.sort_custom(func(p, q): return p[0] < q[0])
 		for spot in spots:
 			var score: float = spot[0]
@@ -6279,7 +6523,9 @@ func _draw_label(n: Dictionary) -> void:
 	# at rest or when pointed at itself, never over a neighbour's.
 	# Stage S50: a policy with no name at rest shows it when pointed at, lit or open, not when linked.
 	var quiet: bool = (n["label_rect"] as Rect2).size == Vector2.ZERO
+	# Stage S50.1: a statistic whose name gave way shows it under the keys too, and in its area open.
 	var shown: bool = n.get("rest", false) or key == hover or key == selected or key == lit \
+		or (_hidden.has(key) and (key == key_lit or open_area == str(n.get("area", "")) or _open_lit.has(key))) \
 		or (_linked.has(key) and n["kind"] != "group" and not quiet) or (searching and matches.has(key) and matches.size() <= 6)
 	if not shown:
 		return
