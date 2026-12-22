@@ -136,7 +136,7 @@ label = "Household spending"
 from = "households"
 to = "firms"
 phase = "spending"
-expr = "min(round(((spend_out_of_income + spending_shift) * (disposable_income - (1.0 - new_income_spent) * income_new + (new_benefits_spent - new_income_spent) * benefits_new) + spend_out_of_savings * household_money) * (1.0 - spending_room_given) * (1.0 + (1.0 - vat_volume_response) * vat_on_prices)), disposable_income + per_step(household_money))"
+expr = "min(round(((spend_out_of_income + spending_shift) * (disposable_income - (1.0 - new_income_spent) * income_new + (new_benefits_spent - new_income_spent) * benefits_new) + spend_out_of_savings * household_money) * (1.0 - spending_room_given) * (1.0 + (1.0 - vat_volume_response) * vat_on_prices + (1.0 - pound_volume_response) * sterling_wedge)), disposable_income + per_step(household_money))"
 
 [param.new_income_spent]
 doc = "The share of a change in income that households spend as they do their usual income, in its first months: a fifth. The rest is saved until it has become their usual income (fitted: the OBR's first-year effect of 0.3 for income tax and National Insurance)"
@@ -204,7 +204,7 @@ expr = "benefits - benefits_usual * benefits_first * trend_index"
 doc = "How much household spending gives way a month for each point the economy's jobs run above their usual rate (fitted: the OBR's effects fade over five years)"
 type = "real"
 unit = "1"
-value = 0.12
+value = 0.14
 
 [param.spending_room_months]
 doc = "Months over which dearer credit and prices reach household spending, exponentially: eighteen, as the Bank of England puts the full effect of Bank Rate at one to two years (remembered)"
@@ -229,7 +229,7 @@ doc = "How much private spending has to give way while jobs run above their usua
 type = "real"
 unit = "1"
 phase = "accounts"
-initial = 0.0
+initial = -0.01 # what the Bank's easing of August 2016 still had to add to spending: 1% (a judgement, from the fall in unemployment to 2019)
 next = "spending_room + spending_room_speed * jobs_pressure * select(jobs_pressure > 0.0, 1.0, spending_room_slump)"
 
 [param.spending_room_slump]
@@ -265,6 +265,12 @@ doc = "How much less households buy for each 1% VAT adds to prices, soon after: 
 type = "real"
 unit = "1"
 value = 0.5
+
+[param.pound_volume_response]
+doc = "How much less households buy for each 1% a fall in the pound adds to prices: a quarter of one per cent. They draw on savings for the rest (a judgement: household spending grew 4.1% in 2018 with prices up 2.5%, ONS)"
+type = "real"
+unit = "1"
+value = 0.25
 
 [var.vat_on_prices]
 doc = "What a change in VAT since May 2017 adds to the prices households pay"
@@ -373,6 +379,27 @@ to = "rest_of_world"
 phase = "spending"
 expr = "round(sum(imports_by_partner, partner))"
 
+[param.sterling_import_effect]
+doc = "How much more the UK pays for imports for a fall in the pound, as a share of the fall, in time: a quarter. Import prices rise by most of the fall and people buy less from abroad (a judgement)"
+type = "real"
+unit = "1"
+value = 0.25
+
+[param.sterling_imports_to_come]
+doc = "What the pound's fall of 2016 still had to add to what the UK pays for imports in mid-2017: about 2% (imports grew 6.1% in 2018, ONS; a judgement)"
+type = "real"
+unit = "1"
+value = 0.02
+
+[state.sterling_import_lift]
+label = "The pound, on imports"
+doc = "How much more the UK pays for imports from the pound's fall since 2016"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "sterling_import_lift + (sterling_import_effect * (1.0 / sterling_seen - 1.0) + sterling_imports_to_come - sterling_import_lift) / sterling_export_months"
+
 [flow.vat]
 label = "VAT"
 from = "firms"
@@ -417,7 +444,7 @@ label = "Public sector receipts"
 type = "money"
 unit = "GBP/month"
 phase = "finance"
-expr = "income_tax + national_insurance + council_tax + vat + production_taxes + corporation_tax + other_receipts + customs_duties + carbon_tax_firms + carbon_tax_households"
+expr = "income_tax + national_insurance + council_tax + vat + production_taxes + corporation_tax + other_receipts + customs_duties + carbon_tax_firms_change + carbon_tax_households_change"
 
 [var.public_spending]
 label = "Public sector spending"

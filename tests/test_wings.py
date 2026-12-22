@@ -58,10 +58,11 @@ BLOC = {"conservative": 1, "labour": 0}
 # Stage S51: a soft deal can be carried with the opposition's votes, so One Nation has a route again:
 # 10 of the seeds 1 to 24 reach a deal by it, and one with its partners' votes. It costs the party's standing and the DUP's support.
 # The Socialist left's first seed to no deal is now 2 (on 3 the least-liked answer still passes the deal).
+# Stage S52: the Brexiteers' first seed to a deal is now 1 (on 6 the deal is voted down).
 ROUTES = {
     "2017_conservative_one_nation": {"deal": 1, "no deal": 1, "stayed": 69},
     "2017_conservative": {"deal": 1, "no deal": 2, "stayed": 86},
-    "2017_conservative_brexiteers": {"deal": 6, "no deal": 1, "stayed": 1011},
+    "2017_conservative_brexiteers": {"deal": 1, "no deal": 1, "stayed": 1011},
     "2017_labour_left": {"deal": 1, "no deal": 2, "stayed": 5},
     "2017_labour": {"deal": 1, "no deal": 1, "stayed": 5},
     "2017_labour_heartland": {"deal": 1, "no deal": 3, "stayed": 69},

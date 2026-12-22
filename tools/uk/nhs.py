@@ -102,12 +102,58 @@ def base(year: int = YEAR) -> dict[str, float]:
             "change": change, "record": record["waiting"], "record_month": record["month"]}
 
 
+def base_from(year: int, start: int = 5) -> dict[str, float]:
+    """Stage S52: the 2017 game starts in May, not at the end of the year. The list opens at April's
+    figure, so that the first month ends at May's, and the flows are the next twelve months', to
+    May 2018: with the calendar year's the list opened 34,000 too long and hardly grew."""
+    by_month = {m["month"]: m for m in table()}
+    names = [f"{year + (start + i) // 12}-{(start + i) % 12 + 1:02d}" for i in range(12)]
+    months = [by_month[n] for n in names]
+    first = by_month[f"{year}-{start:02d}"]
+    referrals = sum(m["referrals"] for m in months) / 12
+    treated = sum(m["treated"] for m in months) / 12
+    change = (months[-1]["waiting"] - first["waiting"]) / 12
+    removal = (referrals - treated - change) / (sum(m["waiting"] for m in months) / 12)
+    record = max((m for m in table() if m["month"] <= first["month"]), key=lambda m: m["waiting"])
+    return {"waiting": by_month[f"{year}-{start - 1:02d}"]["waiting"], "referrals": referrals, "treated": treated,
+            "removal": removal, "change": change, "record": record["waiting"], "record_month": record["month"]}
+
+
+# Stage S52: referrals rose 2.4% and treatments 2.1% from the year to May 2018 to the year to May 2019
+# (nhs_rtt.csv). The growth of the population's need and of real health spending gives the rest.
+WORDS_2017 = [
+    ("the end of 2017", "April 2017, the month before the game starts"),
+    ('expr = "referrals_2024 * ', 'expr = "referrals_2024 * (1.0 + referral_growth * (months_elapsed - 6) / 12.0) * '),
+    ("treatments_2024 * curve(", "treatments_2024 * (1.0 + treatment_growth * (months_elapsed - 6) / 12.0) * curve("),
+    ("[param.waiting_removal_rate]", """[param.referral_growth]
+doc = "How much faster referrals grow a year than the population's need for health care: with it they rise 2.4% a year, as from the year to May 2018 to the year to May 2019 (NHS England, referral to treatment)"
+type = "real"
+unit = "1"
+value = 0.014
+
+[param.treatment_growth]
+doc = "How much treatments grow a year with real health spending unchanged: with it they rise 2.1% a year, as from the year to May 2018 to the year to May 2019 (NHS England, referral to treatment)"
+type = "real"
+unit = "1"
+value = 0.019
+
+[param.waiting_removal_rate]"""),
+]
+
+
 def write(year: int = YEAR) -> str:
     """Returns nhs.toml's text."""
-    b = base(year)
+    b = base(year) if year == YEAR else base_from(year)
     text = rules(b["waiting"], b["referrals"], b["treated"], b["removal"], b["record"], b["record_month"])
     # Stage S43.1: every year the rules' words name is the base year (the names keep theirs).
-    return text if year == YEAR else re.sub(rf"(?<!_){YEAR}", str(year), text)
+    if year == YEAR:
+        return text
+    text = re.sub(rf"(?<!_){YEAR}", str(year), text)
+    for old, new in WORDS_2017:
+        if text.count(old) != 1:
+            raise SystemExit(f"nhs: {old!r} occurs {text.count(old)} times, not once")
+        text = text.replace(old, new)
+    return text
 
 
 def rules(waiting: int, referrals: float, treated: float, removal: float, record: int, record_month: str) -> str:

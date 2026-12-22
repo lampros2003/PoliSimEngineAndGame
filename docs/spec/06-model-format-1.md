@@ -365,7 +365,7 @@ points = "taboo_points_fuel_duty"
 
 The engine reads only the line and `capital`; the rest is for the client and the generator
 that writes the model's own rows (the weight, the blow and its fading are ordinary elements).
-The line's lever must have a leaning and a range. A bill **crosses** the line when the value
+The line of a money lever is in pounds, as its value is in the file. The line's lever must have a leaning and a range. A bill **crosses** the line when the value
 it stores is past `at` (above it for `above`, below it for `below`) and it moves the lever
 further that way than it stood. Such a bill costs its cost above (with any `capital_factor`)
 times `capital`. A bill back toward the line, or one that ends inside it, costs as before.

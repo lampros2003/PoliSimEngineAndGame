@@ -1697,6 +1697,13 @@ EDITS_2017 = [
     # The player's party is a parameter the scenario sets (Labour or the Conservatives).
     ("[bloc: centre_left]", "[bloc: player_bloc]", None),
     ("[option: centre_left]", "[option: player_bloc]", None),
+    # Stage S52: a rival party's scandal moves your approval too, by about three points, and no cause said
+    # so. With p your share of a type of voter, q the rival's and a the share not voting, a unit of the
+    # rival's utility moves yours by -q (p + s a), where s is your share of all voters.
+    ('expr = "sum((scandal_effect[bloc: player_bloc]) * own_slope_own, voter_type)"',
+     'expr = "sum(scandal_effect[bloc: player_bloc] * own_slope_own - voters * (choice[option: player_bloc] + own_support * '
+     'choice[option: abstain]) * (' + " + ".join(f"choice[option: {b}] * select(player_bloc == {k}, 0.0, scandal_effect[bloc: {b}])"
+     for k, b in enumerate(("centre_left", "centre_right"))) + ') / own_likely_voters, voter_type)"', 1),
     # Stage S43.2: the opening election, in the first month run, counts the polls of the month
     # before it, the base month, which the intercepts reproduce: so its result is the same every
     # game (the real one, or the swing a scenario sets), whatever the first month does.

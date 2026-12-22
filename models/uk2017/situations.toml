@@ -10,7 +10,7 @@ doc = "Output at 2017 prices, averaged exponentially over about a quarter"
 type = "real"
 unit = "GBP/month"
 phase = "accounts"
-expr = "select(prev(real_gdp_smoothed) > 0.0, prev(real_gdp_smoothed) + (real_gdp - prev(real_gdp_smoothed)) / 3.0, real_gdp)"
+expr = "select(prev(real_gdp_smoothed) > 0.0, prev(real_gdp_smoothed) + (real_gdp - prev(real_gdp_smoothed)) / 3.0, real_gdp * (1.0 - 2.0 * output_growth_start / 12.0))"
 # Read through prev(): nothing before the first month.
 initial = 0.0
 
@@ -20,7 +20,13 @@ doc = "How fast output is growing, after prices, at an annual rate"
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "select(prev(real_gdp_smoothed) > 0.0, 12.0 * (real_gdp_smoothed / prev(real_gdp_smoothed) - 1.0), 0.0)"
+expr = "select(prev(real_gdp_smoothed) > 0.0, 12.0 * (real_gdp_smoothed / prev(real_gdp_smoothed) - 1.0), output_growth_start)"
+
+[param.output_growth_start]
+doc = "Growth a year as the game begins: 2%"
+type = "real"
+unit = "1"
+value = 0.02
 
 [situation.recession]
 label = "Recession"

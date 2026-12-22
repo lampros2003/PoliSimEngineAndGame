@@ -1125,6 +1125,20 @@ phase = "accounts"
 initial = 0.0
 next = "migration_change + (visa_migration_scale * curve(visa_threshold / visa_threshold_2024, visa_migration) - migration_change) / 12.0"
 
+[param.migration_growth]
+doc = "Net migration's growth a year from mid-2017 to mid-2019, of 2017's: 5.9% (204,000, 218,000 and 228,000; ONS, mid-year population estimates)"
+type = "real"
+unit = "1"
+value = 0.059
+
+[var.migration_trend]
+doc = "Net migration against 2017's, with policies unchanged: up for two years, and level from mid-2019"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "1.0 + migration_growth * min(months_elapsed, 24) / 12.0"
+
 [var.policy_migration_factor]
 doc = "Net arrivals against the population model's own, the rate of the year to mid-2024"
 type = "real"
@@ -1140,7 +1154,7 @@ doc = "Net arrivals in the UK a year: about 204,000 in the year to mid-2017 (ONS
 type = "real"
 unit = "person/year"
 phase = "accounts"
-expr = "year * per_step(sum(net_migration, region)) * policy_migration_factor"
+expr = "year * per_step(sum(net_migration, region)) * (policy_migration_factor + migration_trend - 1.0)"
 
 [var.policy_labour_force_growth]
 doc = "This month's growth in the labour force from the policies' net migration"
@@ -1201,7 +1215,7 @@ label = "Policies' benefits"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "winter_fuel_change + energy_bill_help_cost + state_pension_uprating_cost + working_age_bill_change"
+expr = "winter_fuel_change + energy_bill_help_cost + state_pension_uprating_cost + working_age_bill_change + state_pension_age_cost"
 
 # ================================================================= reactions
 
@@ -1322,12 +1336,12 @@ dims = ["voter_type"]
 expr = "group_member[group: motorists] * (0.004 * max(petrol_ban_year - petrol_ban_2024, 0) - 0.01 * max(petrol_ban_2024 - petrol_ban_year, 0)) + group_member[group: young] * (0.012 * max(petrol_ban_2024 - petrol_ban_year, 0) - 0.012 * max(petrol_ban_year - petrol_ban_2024, 0))"
 
 [var.standing_tuition]
-doc = "For each £1,000 above £9,250: the young -0.01, parents -0.003; for each £1,000 below: the young +0.005"
+doc = "For each £1,000 above £9,250: the young -0.01, parents -0.003; for each £1,000 below: the young +0.005; everyone 0.006 more, down or up (the scale is a judgement)"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "(group_member[group: young] * (0.005 * max(tuition_fee_2024 - tuition_fee_cap, 0) - 0.01 * max(tuition_fee_cap - tuition_fee_2024, 0)) - group_member[group: parents] * 0.003 * max(tuition_fee_cap - tuition_fee_2024, 0)) / tuition_fee_step"
+expr = "(group_member[group: young] * (0.005 * max(tuition_fee_2024 - tuition_fee_cap, 0) - 0.01 * max(tuition_fee_cap - tuition_fee_2024, 0)) - group_member[group: parents] * 0.003 * max(tuition_fee_cap - tuition_fee_2024, 0) - 0.006 * (tuition_fee_cap - tuition_fee_2024)) / tuition_fee_step"
 
 [var.standing_school_meals]
 doc = "For each step wider: parents +0.01, lone parents +0.02 more, high incomes -0.003"
@@ -1922,6 +1936,14 @@ plain = true
 phase = "accounts"
 expr = "private_pay_per_worker / pay_last_april - 1.0"
 
+[state.inflation_september]
+doc = "Consumer inflation last September, by which April's rise in the State Pension is set: 1.0% in September 2016 (ONS, D7G7; read)"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.01
+next = "select(calendar_month == 8, consumer_inflation_annual, inflation_september)"
+
 [var.state_pension_rise]
 label = "State Pension rise this April"
 doc = "The rise the uprating rule gives: prices, earnings, the higher of the two, or the highest of the two and 2.5%"
@@ -1929,7 +1951,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
-expr = "select(state_pension_uprating == 0, consumer_inflation_annual, select(state_pension_uprating == 1, earnings_growth_april, select(state_pension_uprating == 2, max(consumer_inflation_annual, earnings_growth_april), max(max(consumer_inflation_annual, earnings_growth_april), triple_lock_floor))))"
+expr = "select(state_pension_uprating == 0, inflation_september, select(state_pension_uprating == 1, earnings_growth_april, select(state_pension_uprating == 2, max(inflation_september, earnings_growth_april), max(max(inflation_september, earnings_growth_april), triple_lock_floor))))"
 
 [state.state_pension_uprated]
 label = "State Pension against its trend"
@@ -2796,12 +2818,12 @@ next = "help_to_buy_unlent + times_step(round(help_to_buy_loans * trend_index * 
 # ---- What the groups think of the fourth batch (judgements, sized as the terms above).
 
 [var.standing_s49_11]
-doc = "First-time buyers' relief: the young and renters +0.01. Business rates: the self-employed -0.01 for each 5p above 47.9p. The apprenticeship levy: none beyond the stances. The energy price cap: pensioners and low incomes +0.01. The National Living Wage: low incomes +0.02 and the self-employed -0.01 for each £1 above £7.50. Flood defences: the countryside +0.01 for each £400m a year above 2017's. Help to Buy closed: the young and renters -0.01 (judgements, at the scale of the terms above)"
+doc = "First-time buyers' relief: the young and renters +0.01. Business rates: the self-employed -0.01 for each 5p above 47.9p. The apprenticeship levy: none beyond the stances. The energy price cap: everyone +0.012 (68% backed it in 2017: YouGov, read), pensioners and low incomes +0.01 more. The National Living Wage: low incomes +0.02 and the self-employed -0.01 for each £1 above £7.50. Flood defences: the countryside +0.01 for each £400m a year above 2017's. Help to Buy closed: the young and renters -0.01. Council tax: everyone -0.02 for each tenth more (judgements, at the scale of the terms above)"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "0.01 * (group_member[group: young] + group_member[group: renters]) * first_time_buyer_relief - 0.01 * group_member[group: self_employed] * (business_rates_multiplier - business_rates_multiplier_2017) / 0.05 + 0.01 * (group_member[group: pensioner] + group_member[group: low_income]) * energy_price_cap + (0.02 * group_member[group: low_income] - 0.01 * group_member[group: self_employed]) * (national_living_wage / national_living_wage_2017 - 1.0) * 7.5 + 0.01 * group_member[group: countryside] * (flood_defences / flood_defences_2017 - 1.0) - 0.01 * (group_member[group: young] + group_member[group: renters]) * (1 - help_to_buy)"
+expr = "0.01 * (group_member[group: young] + group_member[group: renters]) * first_time_buyer_relief - 0.01 * group_member[group: self_employed] * (business_rates_multiplier - business_rates_multiplier_2017) / 0.05 + (0.012 + 0.01 * (group_member[group: pensioner] + group_member[group: low_income])) * energy_price_cap + (0.02 * group_member[group: low_income] - 0.01 * group_member[group: self_employed]) * (national_living_wage / national_living_wage_2017 - 1.0) * 7.5 + 0.01 * group_member[group: countryside] * (flood_defences / flood_defences_2017 - 1.0) - 0.01 * (group_member[group: young] + group_member[group: renters]) * (1 - help_to_buy) - 0.2 * (council_tax_bill / council_tax_base - 1.0)"
 
 # Stage S43.4: the government's aim in the Brexit talks. GENERATED by tools/uk/brexit.py, added by
 # tools/uk/calibrate.py for 2017; do not edit. The Brexit mod (models/uk2017/brexit) reads it.

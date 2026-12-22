@@ -410,11 +410,11 @@ value = 1100
 
 [var.rent_growth]
 label = "Rent growth, annual rate"
-doc = "Consumer inflation less a point (ONS, 2017 to 2019), less 1.75% for each 1% more homes, plus a point for each point of population growth from migration; capped at inflation by capped rises, at a point below it by strict controls"
+doc = "Consumer inflation less a point (ONS, 2017 to 2019), less 1.75% for each 1% more homes, plus a point for each point of population growth from migration; a point less with capped rises and three with strict controls (judgements)"
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "select(rent_controls == 2, min(rent_growth_free, consumer_inflation_annual - 0.01), select(rent_controls == 1, min(rent_growth_free, consumer_inflation_annual), rent_growth_free))"
+expr = "rent_growth_free - select(rent_controls == 2, 0.03, select(rent_controls == 1, 0.01, 0.0))"
 
 [var.rent_growth_free]
 type = "real"
@@ -509,7 +509,7 @@ doc = "A typical household's energy bill a year: about £1,120 in 2017. Up with 
 type = "real"
 unit = "GBP/year/household"
 phase = "accounts"
-expr = "(energy_bills_2024 * consumer_price_index + (carbon_tax_households - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving) * (1.0 + vat_home_energy) / (1.0 + vat_home_energy_2017) - (energy_bill_help + energy_price_cap_share) * consumer_price_index"
+expr = "(energy_bills_2024 * consumer_price_index + (carbon_tax_households_change - energy_bills_saved) * year / (homes_2024 * household_per_home) - wind_built * wind_bill_saving) * (1.0 + vat_home_energy) / (1.0 + vat_home_energy_2017) - (energy_bill_help + energy_price_cap_share) * consumer_price_index"
 
 # Stage S49.8: what the policies save a household on its energy bill, a year, last month (help with
 # bills, insulation, wind, the carbon floor and VAT on home energy). It adds to households' incomes,
@@ -540,7 +540,7 @@ type = "real"
 unit = "1"
 plain = "days"
 phase = "accounts"
-expr = "strike_days_2024 * exp(-20.0 * (public_real_pay - 1.0)) * (1.0 + 0.4 * (1 - trade_union_law)) * (1.0 - 0.3 * strike_limits) * (1.0 + 0.1 * rail_ownership) * max(1.0 - 5.0 * select(unemployment_at_start < 0.0, 0.0, unemployment_rate - unemployment_at_start), 0.3)"
+expr = "strike_days_2024 * exp(-20.0 * (public_real_pay * (1.0 + pound_prices) - 1.0)) * (1.0 + 0.4 * (1 - trade_union_law)) * (1.0 - 0.3 * strike_limits) * (1.0 + 0.1 * rail_ownership) * max(1.0 - 5.0 * select(unemployment_at_start < 0.0, 0.0, unemployment_rate - unemployment_at_start), 0.3)"
 
 [state.strike_days]
 label = "Days lost to strikes"

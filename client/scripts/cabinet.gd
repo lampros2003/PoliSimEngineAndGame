@@ -459,7 +459,7 @@ class Sheet extends VBoxContainer:
 		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var name_label := Label.new()
 		name_label.name = "name"
-		name_label.text = str(m.get("name", "No minister"))
+		name_label.text = str(m.get("name", "No " + what))  # stage S52: "No Health Secretary"
 		Palette.set_type(name_label, "body")
 		name_label.add_theme_font_override("font", Palette.text(600))
 		if m.is_empty():

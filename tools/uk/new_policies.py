@@ -318,6 +318,14 @@ plain = true
 phase = "accounts"
 expr = "private_pay_per_worker / pay_last_april - 1.0"
 
+[state.inflation_september]
+doc = "Consumer inflation last September, by which April's rise in the State Pension is set: 1.0% in September 2016 (ONS, D7G7; read)"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.01
+next = "select(calendar_month == 8, consumer_inflation_annual, inflation_september)"
+
 [var.state_pension_rise]
 label = "State Pension rise this April"
 doc = "The rise the uprating rule gives: prices, earnings, the higher of the two, or the highest of the two and 2.5%"
@@ -325,7 +333,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
-expr = "select(state_pension_uprating == 0, consumer_inflation_annual, select(state_pension_uprating == 1, earnings_growth_april, select(state_pension_uprating == 2, max(consumer_inflation_annual, earnings_growth_april), max(max(consumer_inflation_annual, earnings_growth_april), triple_lock_floor))))"
+expr = "select(state_pension_uprating == 0, inflation_september, select(state_pension_uprating == 1, earnings_growth_april, select(state_pension_uprating == 2, max(inflation_september, earnings_growth_april), max(max(inflation_september, earnings_growth_april), triple_lock_floor))))"
 
 [state.state_pension_uprated]
 label = "State Pension against its trend"
@@ -1192,10 +1200,10 @@ next = "help_to_buy_unlent + times_step(round(help_to_buy_loans * trend_index * 
 # ---- What the groups think of the fourth batch (judgements, sized as the terms above).
 
 [var.standing_s49_11]
-doc = "First-time buyers' relief: the young and renters +0.01. Business rates: the self-employed -0.01 for each 5p above 47.9p. The apprenticeship levy: none beyond the stances. The energy price cap: pensioners and low incomes +0.01. The National Living Wage: low incomes +0.02 and the self-employed -0.01 for each £1 above £7.50. Flood defences: the countryside +0.01 for each £400m a year above 2017's. Help to Buy closed: the young and renters -0.01 (judgements, at the scale of the terms above)"
+doc = "First-time buyers' relief: the young and renters +0.01. Business rates: the self-employed -0.01 for each 5p above 47.9p. The apprenticeship levy: none beyond the stances. The energy price cap: everyone +0.012 (68% backed it in 2017: YouGov, read), pensioners and low incomes +0.01 more. The National Living Wage: low incomes +0.02 and the self-employed -0.01 for each £1 above £7.50. Flood defences: the countryside +0.01 for each £400m a year above 2017's. Help to Buy closed: the young and renters -0.01. Council tax: everyone -0.02 for each tenth more (judgements, at the scale of the terms above)"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "0.01 * (group_member[group: young] + group_member[group: renters]) * first_time_buyer_relief - 0.01 * group_member[group: self_employed] * (business_rates_multiplier - business_rates_multiplier_2017) / 0.05 + 0.01 * (group_member[group: pensioner] + group_member[group: low_income]) * energy_price_cap + (0.02 * group_member[group: low_income] - 0.01 * group_member[group: self_employed]) * (national_living_wage / national_living_wage_2017 - 1.0) * 7.5 + 0.01 * group_member[group: countryside] * (flood_defences / flood_defences_2017 - 1.0) - 0.01 * (group_member[group: young] + group_member[group: renters]) * (1 - help_to_buy)"
+expr = "0.01 * (group_member[group: young] + group_member[group: renters]) * first_time_buyer_relief - 0.01 * group_member[group: self_employed] * (business_rates_multiplier - business_rates_multiplier_2017) / 0.05 + (0.012 + 0.01 * (group_member[group: pensioner] + group_member[group: low_income])) * energy_price_cap + (0.02 * group_member[group: low_income] - 0.01 * group_member[group: self_employed]) * (national_living_wage / national_living_wage_2017 - 1.0) * 7.5 + 0.01 * group_member[group: countryside] * (flood_defences / flood_defences_2017 - 1.0) - 0.01 * (group_member[group: young] + group_member[group: renters]) * (1 - help_to_buy) - 0.2 * (council_tax_bill / council_tax_base - 1.0)"
 '''

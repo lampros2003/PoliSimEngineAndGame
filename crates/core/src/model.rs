@@ -2190,6 +2190,8 @@ fn check_taboos(spec: &Toml, loader: &Loader, capital: bool) -> Result<Vec<Taboo
                 if t.contains_key("capital") && !capital {
                     return model_err(format!("{what}: 'capital' needs a legislature with political capital"));
                 }
+                // Stage S52: a money lever's values are in minor units; its line is written in pounds.
+                let at = if loader.symbols[id].money { at * loader.minor as f64 } else { at };
                 Some(TabooLine { lever: id, at, above, capital: factor })
             }
             Some(_) => return model_err(format!("{what}: 'line' must be a table")),

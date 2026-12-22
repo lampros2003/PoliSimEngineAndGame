@@ -103,7 +103,21 @@ type = "real"
 unit = "GBP/month"
 phase = "spending"
 dims = ["partner"]
-expr = "import_share * import_propensity * (private_demand - vat_new) * import_share_by_partner * max(1.0 - trade_response * partner_barrier, 0.0)"
+expr = "import_share * import_propensity * (1.0 + sterling_import_lift) * (private_demand - vat_new) * import_share_by_partner * max(1.0 - tariff_import_response * partner_barrier, 0.0)"
+
+[param.tariff_import_response]
+doc = "How much less is bought from a partner for each 1% a tariff adds to the price: 0.78%, as for barriers after leaving the EU (a judgement)"
+type = "real"
+unit = "1"
+value = 0.78
+
+[var.tariff_home_goods]
+label = "Goods made at home in place of imports under a tariff"
+doc = "What firms at home sell in place of the imports a tariff keeps out; it takes workers as their other sales do"
+type = "real"
+unit = "GBP/month"
+phase = "spending"
+expr = "import_share * import_propensity * (1.0 + sterling_import_lift) * (private_demand - vat_new) * sum(import_share_by_partner * min(tariff_import_response * partner_barrier, 1.0), partner)"
 
 [flow.customs_duties]
 label = "Customs duties"

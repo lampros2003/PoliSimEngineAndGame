@@ -105,6 +105,14 @@ class TheLine(unittest.TestCase):
         # distance the other way, does not.
         self.assertAlmostEqual(self.cost("planning_rules", 4), 2.0 * self.cost("planning_rules", 0), places=6)
 
+    def test_cutting_the_nhs_costs_twice_the_capital(self):
+        # Stage S52: a money lever's line is written in pounds and its settings are held in pence, so the
+        # line stood a hundredth of the way up: no cut ever crossed it, and the card read "Below £1.57bn".
+        start = self.model.symbols["spending_health"].spec["default"]
+        self.assertAlmostEqual(12 * start / 1e9, 157.2, delta=0.5)
+        cut, rise = (self.cost("spending_health", round(start * k)) for k in (0.95, 1.05))
+        self.assertAlmostEqual(cut, 2.0 * rise, places=5)
+
     def test_staying_inside_the_line_costs_nothing_extra(self):
         # A rise in NHS spending, a cut in fuel duty, planning rules to "Liberal": inside every line.
         rows, sim = run(self.model, self.scenario, commands={3: {"fuel_duty": 55.0, "planning_rules": 3}}, months=10)

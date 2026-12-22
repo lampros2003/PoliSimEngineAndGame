@@ -42,9 +42,11 @@ ANCHOR_SHARE = 0.5
 # relative change voters see as large; judgements), the 2017 share, the board's statistic.
 ISSUES = [
     ("nhs", "NHS waits", "1.0 * waiting_list / issue_base_waiting_list",
-     ("issue_base_waiting_list", "int", "person", 4007972,
+     ("issue_base_waiting_list", "int", "person", 3973736,
       "The NHS waiting list in May 2017, the base of its issue: about 4.0 million (NHS England, referral to treatment)"),
-     -1, 0.25, 48.0, "waiting_list"),
+     # Stage S52: a span of 0.4, where it was 0.25. The list now grows as it did, 7% in the first year, and
+     # it had grown by about a third from 2014 to 2017 while the government was re-elected.
+     -1, 0.4, 48.0, "waiting_list"),
     ("schools", "Schools", "school_attainment / issue_base_school_attainment",
      ("issue_base_school_attainment", "real", "1", 0.426,
       "The school attainment measure in May 2017, the base of its issue"),

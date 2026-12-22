@@ -27,12 +27,12 @@ unit = "tonne/month"
 value = 47199416.666666664
 
 [param.intensity_fall]
-doc = "Monthly fall in emissions per pound of output without a carbon price (a judgement: about 3% a year)"
+doc = "Monthly fall in emissions per pound of output without a carbon price (about 4% a year, as from 2017 to 2019; BEIS)"
 type = "real"
 unit = "1"
-low = 0.001682142552739574
-central = 0.002535048613836688
-high = 0.003396053198917559
+low = 0.002535048613836688
+central = 0.003396053198917559
+high = 0.004265318777560645
 
 [param.carbon_price_response]
 doc = "Further monthly fall in emissions per pound of output, per penny of carbon price a tonne (a judgement: 2% a year more at £100 a tonne)"
@@ -161,7 +161,13 @@ doc = "All greenhouse gases, in tonnes of carbon dioxide equivalent a month"
 type = "real"
 unit = "tonne/month"
 phase = "accounts"
-expr = "firm_emissions + household_emissions"
+expr = "firm_emissions + household_emissions - wind_built * wind_emissions_saved"
+
+[param.wind_emissions_saved]
+doc = "Emissions a month saved by what £1bn a year of support for onshore wind builds: 28 terawatt hours a year in place of gas at 357 tonnes a gigawatt hour (BEIS, 2018)"
+type = "real"
+unit = "tonne/month"
+value = 825000
 
 [var.net_zero_path]
 label = "Path to net zero"
@@ -176,12 +182,40 @@ label = "Carbon price paid by firms"
 from = "firms"
 to = "government"
 phase = "spending"
+expr = "max(carbon_tax_firms_change, 0)"
+
+[flow.carbon_tax_firms_cut]
+label = "Carbon price firms no longer pay"
+from = "government"
+to = "firms"
+phase = "spending"
+expr = "max(0 - carbon_tax_firms_change, 0)"
+
+[var.carbon_tax_firms_change]
+label = "Carbon price paid by firms, against the start"
+type = "money"
+unit = "GBP/month"
+phase = "spending"
 expr = "round((1.0 - household_power_share) * (carbon_price - carbon_price_2017) * prev(power_emissions))"
 
 [flow.carbon_tax_households]
 label = "Carbon price paid by households"
 from = "households"
 to = "government"
+phase = "spending"
+expr = "max(carbon_tax_households_change, 0)"
+
+[flow.carbon_tax_households_cut]
+label = "Carbon price households no longer pay"
+from = "government"
+to = "households"
+phase = "spending"
+expr = "max(0 - carbon_tax_households_change, 0)"
+
+[var.carbon_tax_households_change]
+label = "Carbon price paid by households, against the start"
+type = "money"
+unit = "GBP/month"
 phase = "spending"
 expr = "round(household_power_share * (carbon_price - carbon_price_2017) * prev(power_emissions))"
 

@@ -5204,6 +5204,9 @@ func _build_report() -> void:
 		if str(node["row"]).begins_with(EVENTS):
 			continue
 		var entry: Dictionary = entries.get(node["name"], {})
+		# Stage S52: a count that runs on "since May 2017" grows every month; its growing is not news.
+		if str(entry.get("per", "")).begins_with("since"):
+			continue
 		var d := float(now) - float(before)
 		var shown: String = fmt.change(entry, d)
 		if shown == "no change":
@@ -6932,7 +6935,7 @@ func _event_answers(name: String, count: int) -> Array:
 			var x := float(v) if v != null else 0.0
 			# Stage S51: how far the EU accepts a text is good or bad by the line it signs at.
 			d.append(x - float(_deal().get("signs", 0.0)) if kind == "accept" else x)
-			texts.append(_event_figure(kind, x))
+			texts.append(fmt.change({"money": true}, x * 1e9 * fmt.minor) if kind == "budget" and x != 0.0 else _event_figure(kind, x))
 		out.append({"label": _event_label(name, kind), "texts": texts, "d": d, "better": EVENT_BETTER.get(kind, "high"),
 			"chance": kind in ["chance", "remain"], "level": kind == "accept"})
 	return out
@@ -6944,8 +6947,9 @@ const EVENTS := "events_"
 ## Stage S43.8: "partner", how far an answer moves the partners' support for the government.
 ## Stage S43.9: "deaths", the deaths above the usual a wave brings as an answer meets it.
 ## Stage S51: "accept", how far the EU accepts the deal's text an answer leaves, out of 100.
+## Stage S52: "budget", what an answer costs a year once in full, in billions, where the money starts later.
 const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "accept", "exit", "remain", "barrier",
-	"partner", "deaths", "gdp", "prices"]
+	"partner", "deaths", "budget", "gdp", "prices"]
 ## Which way is better for each kind of figure; "" for neither (Stage S43.3: exit day moving later
 ## and the chance Brexit is stopped are good to some and bad to others).
 const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low"}
@@ -6984,7 +6988,7 @@ func _event_label(name: String, kind: String) -> String:
 			return "Party"
 		"bills":
 			return "Bills cost"
-		"chance", "election", "rebels", "majority", "accept", "exit", "remain", "barrier", "partner", "gdp", "prices", "deaths":
+		"chance", "election", "rebels", "majority", "accept", "exit", "remain", "barrier", "partner", "budget", "gdp", "prices", "deaths":
 			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
 	if game.latest(name + "_loyalty2_1") == null:
 		return "Loyalty"

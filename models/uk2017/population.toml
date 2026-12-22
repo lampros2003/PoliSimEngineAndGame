@@ -101,7 +101,7 @@ type = "real"
 unit = "person"
 phase = "accounts"
 dims = ["region", "sex", "age"]
-expr = "net_migration * migration_profile * policy_migration_factor"
+expr = "net_migration * migration_profile * (policy_migration_factor + migration_trend - 1.0)"
 
 [state.population]
 label = "People"

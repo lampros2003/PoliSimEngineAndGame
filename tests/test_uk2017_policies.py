@@ -177,13 +177,65 @@ class Yields(unittest.TestCase):
         self.assertGreater(change({"vat_home_energy": 0.2}, "poverty_rate"), 0.0)
 
     def test_state_pension_uprating(self):
-        # April 2018 is the twelfth month (row 11). Prices against the triple lock.
-        prices, triple = run((("state_pension_uprating", 0),)), run()
-        points = (triple[11]["state_pension_rise"] - prices[11]["state_pension_rise"]) * 100
+        # April 2018 is the twelfth month (row 11). Stage S52: prices set it, at 3.0% (September 2017's
+        # rise; ONS), under the triple lock too, so the two rules part in April 2019 (row 23), when the
+        # lock gave 2.6% on earnings and prices would have given 2.4% (DWP, benefit and pension rates 2019 to 2020; read).
+        prices, triple = run_long((("state_pension_uprating", 0),)), run_long()
+        self.assertAlmostEqual(triple[11]["state_pension_rise"], 0.030, delta=0.003)
+        self.assertAlmostEqual(prices[11]["state_pension_rise"], 0.030, delta=0.003)
+        self.assertAlmostEqual(triple[23]["state_pension_rise"], 0.026, delta=0.003)
+        self.assertAlmostEqual(prices[23]["state_pension_rise"], 0.024, delta=0.003)
+        points = (triple[23]["state_pension_rise"] - prices[23]["state_pension_rise"]) * 100
         self.assertGreater(points, 0.0)
-        saved = -a_year({"state_pension_uprating": 0}, "state_pension_uprating_cost", 12)
-        self.near(saved / points, 938.0)
-        self.assertGreater(change({"state_pension_uprating": 0}, "pensioner_poverty_rate", 12), 0.0)
+        cost = [rows[24]["state_pension_uprating_cost"] * 12 / PENCE_PER_MILLION for rows in (prices, triple)]
+        self.near((cost[1] - cost[0]) / points, 938.0)
+        self.assertGreater(prices[24]["pensioner_poverty_rate"], triple[24]["pensioner_poverty_rate"])
+
+    def test_state_pension_age(self):
+        # Stage S52: the Institute for Fiscal Studies puts the rise from 65 to 66 at £5.1bn a year less in
+        # State Pensions, £0.5bn more in other benefits and £4.9bn a year in all (R211, 2022; read).
+        self.near(a_year({"state_pension_age": 66}, "state_pension_age_cost"), -5100.0)
+        self.near(a_year({"state_pension_age": 66}, "benefits"), -4600.0)
+        # Net of what people out of a pension no longer pay in tax and at the shops, which the Institute does
+        # not count, about £3.7bn.
+        self.near(a_year({"state_pension_age": 66}, "budget_balance"), 3700.0, 0.1)
+        # A year lower pays a year's more people.
+        self.near(a_year({"state_pension_age": 64}, "state_pension_age_cost"), 4900.0)
+
+    def test_council_tax(self):
+        # Stage S52: a tenth more raises £3.2bn a year, and households pay it: it raised the money and
+        # took nothing from anyone, so it cost no approval.
+        base = model().symbols["council_tax_bill"].spec["default"]
+        more = {"council_tax_bill": round(base * 1.1)}
+        self.near(a_year(more, "council_tax"), 3170.0, 0.05)
+        self.near(a_year(more, "budget_balance"), 3170.0)
+        moved, start = run_long(tuple(more.items())), run_long()
+        self.assertLess(moved[12]["disposable_income"], start[12]["disposable_income"])
+        # Raised in the game's fourth month, about 0.7 points of approval.
+        sim = Simulation(model(), seed=SEED)
+        sim.commands[3] = more
+        later = sim.run(MONTHS)
+        self.assertAlmostEqual(later[6]["own_support"] - start[6]["own_support"], -0.007, delta=0.003)
+
+    def test_a_tariff_raises_prices(self):
+        # Stage S52: a tariff on the EU raised unemployment by two points, raised output and lowered
+        # prices after a year.
+        tariff, start = run_long((("trade_barrier_eu", 0.1),)), run_long()
+        for month in (6, 12, 24):
+            self.assertGreater(tariff[month]["consumer_price_index"], start[month]["consumer_price_index"] * 1.003)
+            self.assertLess(tariff[month]["real_gdp"], start[month]["real_gdp"])
+
+    def test_rent_controls_lower_rents_and_wind_lowers_emissions(self):
+        # Stage S52: neither did anything.
+        self.near(change({"rent_controls": 1}, "rents", 12) / run_long()[12]["rents"], -0.0098, 0.2)
+        start = run_long()
+        wind = run_long((("onshore_wind", 83333333),))
+        self.assertLess(wind[24]["emissions"], start[24]["emissions"] * 0.992)
+
+    def test_the_carbon_price_may_fall_below_its_start(self):
+        # Stage S52: any price below £18 ended the run, as a payment cannot be negative.
+        self.assertLess(a_year({"carbon_price": 0}, "budget_balance", 6), 0.0)
+        self.assertGreater(a_year({"carbon_price": 0}, "emissions", 6), 0.0)
 
     def test_overseas_aid(self):
         self.near(-a_year({"aid_share_gni": 0.006}, "aid_change"), 2014.0)
@@ -318,8 +370,9 @@ class FourthBatch(unittest.TestCase):
         self.assertAlmostEqual(change(higher, "unemployment_rate", 12), 0.002, delta=0.0005)
         self.assertAlmostEqual(change(higher, "consumer_price_index", 12), 0.001, delta=0.0005)
         self.near(change(higher, "living_wage_pay_rises", 12), 6e6, 0.15)
-        # The low-paid gain it, not everyone: poverty falls.
-        self.assertLess(change(higher, "poverty_rate", 12), 0.0)
+        # The low-paid gain it, not everyone: poverty falls among people of working age. (Stage S52: among
+        # everyone it moves by less than 0.05 points either way, as the line it is measured by rises.)
+        self.assertLess(change(higher, "working_age_poverty_rate", 12), -0.0005)
 
     def test_flood_defences(self):
         none = {"flood_defences": 0}

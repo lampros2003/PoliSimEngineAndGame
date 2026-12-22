@@ -37,6 +37,10 @@ var went_wrong := 0
 var deals_seen := 0
 ## The month the save is made in: September 2018, over a year after the election (the Commons can bring the government down) and between rounds of the talks.
 const SAVE_AT := 16
+## Stage S52: the waiting list passes its line in the first winter now, as in January 2018, so the winter
+## question comes by itself before SAVE_AT, and for Labour the rail strikes do. They are forced from a
+## save made before that winter.
+const WINTER_SAVE_AT := 5
 
 
 func _initialize() -> void:
@@ -85,7 +89,13 @@ func _initialize() -> void:
 		questions = questions.filter(func(d): return chosen.has(str(d["name"]).trim_prefix("events_")))
 	questions = questions.filter(func(d): return str(d["name"]) not in off_deck)
 	# Past the election and the first round of the talks, every question answered with its first answer.
+	var first_save := ProjectSettings.globalize_path("user://brexit_check_winter.psave")
 	while int(main.game.steps_done()) < SAVE_AT:
+		if int(main.game.steps_done()) == WINTER_SAVE_AT:
+			_answer_all("")
+			await _until(func() -> bool: return not main.game.is_busy(), 30.0)
+			main.save_path = first_save
+			main.save_game()
 		_answer_all("")
 		await _until(func() -> bool: return not main.game.is_busy(), 30.0)
 		main.advance(1)
@@ -96,7 +106,8 @@ func _initialize() -> void:
 	var clock: String = await _clock_faults()
 	if clock != "":
 		return _fail(clock)
-	main.save_path = ProjectSettings.globalize_path("user://brexit_check.psave")
+	var last_save := ProjectSettings.globalize_path("user://brexit_check.psave")
+	main.save_path = last_save
 	main.save_game()
 	var answers_given := 0
 	var parts_checked := 0
@@ -105,8 +116,10 @@ func _initialize() -> void:
 		var d: Dictionary = questions[i]
 		var name := str(d["name"])
 		var options: Array = d["options"]
+		var early := name in ["events_winter", "events_rail_strikes"]
+		main.save_path = first_save if early else last_save
 		for answer in range(1, options.size() + 1):
-			if not await _load(SAVE_AT):
+			if not await _load(WINTER_SAVE_AT if early else SAVE_AT):
 				return _fail("%s: the save did not load" % name)
 			_params({"events_force": numbers[name]})
 			await _until(func() -> bool: return not main.game.is_busy(), 30.0)
@@ -269,7 +282,8 @@ func _initialize() -> void:
 				if str(own.get(label, "")) != want:
 					return _fail("%s, answer %d: the sheet promised %s %s by its month, the report shows %s (%s)" % [name, answer, label, want, own.get(label, ""), own])
 			parts_checked += 1
-	DirAccess.remove_absolute(main.save_path)
+	DirAccess.remove_absolute(first_save)
+	DirAccess.remove_absolute(last_save)
 	if not dominated.is_empty():
 		return _fail("an answer no better than another anywhere: " + "; ".join(dominated))
 	if deals_seen == 0 and (chosen.is_empty() or chosen.has("deal_vote")):
