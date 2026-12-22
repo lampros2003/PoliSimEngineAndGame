@@ -1831,14 +1831,15 @@ new = '''+ standing_s15_policies + standing_s49_8 + standing_s49_9 + standing_s4
 # - pay that has run ahead of output per worker falls back;
 # - VAT raises what households pay, and they buy less.
 # Every term is nil in the first month. The sizes marked "fitted" are set so that the first six years
-# are the OBR's (tests/test_uk2017_economy.py).
+# are the OBR's (tests/test_uk2017_economy.py). Stage S54: new_income_spent is 0.23, not 0.2, fitted
+# again to the rebuilt household records.
 [[edit]]
 file = "economy.toml"
 old = '''expr = "min(round((spend_out_of_income + spending_shift) * disposable_income + spend_out_of_savings * household_money), disposable_income + per_step(household_money))"'''
 new = '''expr = "min(round(((spend_out_of_income + spending_shift) * (disposable_income - (1.0 - new_income_spent) * income_new + (new_benefits_spent - new_income_spent) * benefits_new) + spend_out_of_savings * household_money) * (1.0 - spending_room_given) * (1.0 + (1.0 - vat_volume_response) * vat_on_prices)), disposable_income + per_step(household_money))"
 
 [param.new_income_spent]
-doc = "The share of a change in income that households spend as they do their usual income, in its first months: nearly a quarter. The rest is saved until it has become their usual income (fitted: the OBR's first-year effect of 0.3 for income tax and National Insurance; fitted again in stage S54 to the rebuilt records)"
+doc = "The share of a change in income that households spend as they do their usual income, in its first months: nearly a quarter. The rest is saved until it has become their usual income (fitted: the OBR's first-year effect of 0.3 for income tax and National Insurance)"
 type = "real"
 unit = "1"
 value = 0.23
