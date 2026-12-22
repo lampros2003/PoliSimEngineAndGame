@@ -137,3 +137,63 @@ Left: on the 2017 board at 1366x768 five crowded areas name only the policies th
 An open area's card may stand away from its area when that side is full. The 2017 board takes
 about 2.5 s to lay out at 1366x768 without a graphics card. The 2017 board is proved to 60
 policies, the 2025 board to 140.
+
+## S50.1, as built
+
+- **Slots kept.** Every policy that can be brought in has its place kept on the rim, so bringing
+  one in moves nothing else. A rim that would hold more than 100 policies keeps no places.
+- **Laid out once.** The same board at the same size is laid out once and its places kept.
+- **One row first.** Where the areas can begin round the rim so that it keeps one row, that
+  beginning is tried first.
+- **Room for the discs.** Where two rows still leave discs too close, the areas concerned get
+  more of the rim, and statistics may stand in two rows at the top and bottom too.
+- **Statistics' names give way.** A statistic's name stands at rest only where it is clear of
+  every other name, disc and ring. Where names collide after the layout, the one that matters
+  more stays: pledged, then a National Taboo, then one with a figure at rest, then the larger
+  disc. The other shows when pointed at, under the keys, when lit, and while its area is open.
+  Its disc and icon always stay.
+- **No flicker.** Which names give way is worked out with the layout and kept with it. It can
+  change only when what is on the board changes: a policy, a flag, or a bill that is named. A
+  new flag or a named bill can take the room of a name until it goes.
+- **An open area's card.** On a full board the card may put its longer names on two lines, to
+  stay clear of the statistics it lights.
+
+- **The names are placed in the library.** Working out where the names go moved from the client's
+  script to `crates/godot/src/names.rs`, which has its own tests. A name can now make room for
+  another by moving a second one, so Months to exit day keeps its name when it is flagged.
+- **Room kept for a flag.** A layout is chosen only if each statistic with a figure would still
+  have its name with a flag on it, where one can be found.
+- **The arrows reach everything.** Where a node is the nearest from nowhere, the arrow that comes
+  closest to it goes to it.
+
+Statistics' names hidden at rest on the 2017 board, of 49:
+
+| Policies | 1366x768 | 1440x900 | 1920x1080 |
+| --- | --- | --- | --- |
+| 59 (in force today) | 0 | 0 | 0 |
+| 60 | 1 | 0 | 0 |
+| 67 | 0 | 0 | 0 |
+| 75 | 0 | 0 | 0 |
+| 80 | 0 | 1 | 0 |
+| 100 | 0 | 0 | 0 |
+| 140 | 4 | 0 | 0 |
+
+Expectation changed: `board_many_check.gd` asked for every statistic's name at rest. It now asks
+that every statistic is found by the pointer and the keys, that no two names shown overlap, that
+a name that gave way can still be shown, and that no more than a third give way. It also runs at
+1440x900. `board_check.gd` still asks for every statistic's name on the boards in force.
+
+First layout of the 2017 board, on a four-core machine with nothing else running:
+
+| Size | Before | Now |
+| --- | --- | --- |
+| 1366x768 | 3.1 s | 0.3 to 0.4 s |
+| 1440x900 | 5.1 s | 1.2 to 1.4 s |
+
+Left: a board of 80 policies or more can still take 1 to 4 s to lay out the first time.
+
+## Verified by the lead, 22 December 2026 (S50.1)
+
+- All 62 client checks pass on the real 75-entry board, with `board_check` as it was.
+- `events_check` takes 157 s. It took over 300 s on the first version of the fix.
+- The web build with `crates/godot/src/names.rs` is checked by CI.
