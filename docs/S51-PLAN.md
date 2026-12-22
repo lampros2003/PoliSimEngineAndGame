@@ -156,3 +156,12 @@ Not read:
 - GDP follows trade alone. Free movement has its own effect on migration, but the gauge does not
   count it.
 - The exit clock's card scrolls at 1366x768, as it did before.
+
+## Verified by the lead, 22 December 2026
+
+Run on S51 merged with S49.9 to S49.11 and S50.1, with nothing else on the machine:
+
+- `cargo fmt`, `cargo clippy` and the Rust tests pass.
+- 497 Python tests pass. One is skipped; it needs downloads.
+- All 15 recorded runs match.
+- All 62 client checks pass. `brexit_check` takes 144 s for the Conservatives.
