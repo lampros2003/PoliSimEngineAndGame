@@ -161,7 +161,7 @@ doc = "All greenhouse gases, in tonnes of carbon dioxide equivalent a month"
 type = "real"
 unit = "tonne/month"
 phase = "accounts"
-expr = "firm_emissions + household_emissions - wind_built * wind_emissions_saved"
+expr = "firm_emissions + household_emissions - wind_built * wind_emissions_saved - plastic_tax_saved + carrier_bag_emissions"
 
 [param.wind_emissions_saved]
 doc = "Emissions a month saved by what £1bn a year of support for onshore wind builds: 28 terawatt hours a year in place of gas at 357 tonnes a gigawatt hour (BEIS, 2018)"

@@ -328,16 +328,64 @@ Search results only:
 Judgements, marked in the model: how fast each effect comes, the change from years of life in full
 health to healthy life expectancy, the duty lost with a £30 stake, and what each group thinks.
 
+## Sources of the seventh batch of policies (stage S60)
+
+Read:
+
+- Ministry of Housing: Rough Sleeping Initiative 2018, impact evaluation (2019); rough sleeping statistics,
+  autumn 2017. HMRC: quarterly stamp duty land tax statistics, third quarter of 2018.
+- HM Treasury: Summer Budget 2015 and Budget 2018 policy costings; Autumn Statement 2022; Autumn Budget 2024.
+  OBR: Economic and fiscal outlook, July 2015.
+- IFS: Tax, private school fees and state school spending (2023). IFS and the Education Endowment Foundation:
+  Magic Breakfast, evaluation report (2016). FFT Education Datalab: the cost of school breakfasts (2017).
+  DfE: pupil absence in schools in England, 2016 to 2017.
+- Home Office: evaluation of violence reduction units to March 2023; impact assessment of the family
+  migration rules (2012). PA: hospital stays after assaults, 2019-20, from NHS figures.
+- National Audit Office: Improving the prison estate (2020). Ministry of Justice: 10,000 extra prison places
+  (August 2019). National Offender Management Service: annual digest 2016/17.
+- Defra: technical report on roadside nitrogen dioxide (July 2017); impact assessment on the carrier bag
+  charge (2021). HMRC: impact note on the plastic packaging tax.
+- Frontier Economics for the BBC: Review of over-75s funding (2018). DWP: estimates of benefit take-up, 2017
+  to 2018. Independent Age: The cost of pensioner poverty and non-take-up of Pension Credit (2020).
+- Migration Observatory: the family migration rules of 2012. Migration Advisory Committee: Family visa
+  financial requirements review (2025).
+- A newspaper's report of a DWP memo of May 2015 on the benefit cap and child poverty.
+
+Search results only:
+
+- Second homes and homes to let bought in 2017-18, 252,000 (HMRC).
+
+Judgements, marked in the model: how fast each effect comes; each £30m for rough sleepers leaving the same
+share on the streets; the yield of the second-home surcharge away from 3% and 5%; one prisoner out of crowding
+for each new place; clean air zones in 21 of the 43 reporting zones; the plastic tax's effects in proportion to
+its rate; three quarters of those who do not claim Pension Credit reached by automatic payment; the investment
+allowance's share of the OBR's effect on investment; the curve of the family visa income; and what each
+group thinks.
+
 ## Known weaknesses
 
+- Stage S60: rough sleepers, second homes bought, pupils at private schools, absence, hospital stays after
+  violence and carrier bags move only with their own policies. They are off the board, beside a figure on it.
+- Stage S60: violence reduction units do not lower crime. The Home Office found no sure effect on it.
+- Stage S60: school breakfasts lower absence as much as in a trial in poorer areas, and do not move GCSE results.
+- Stage S60: new prison places cost only their building. Prisoners cost the same in a new place as in an old one.
+- Stage S60: clean air zones lower nitrogen dioxide and not fine particles, so they do not move healthy life. The
+  effect does not fade as old vehicles go. Drivers' costs move only what the groups think.
+- Stage S60: the records do not hold who claims Pension Credit or whose benefits are capped. Those two policies take
+  published numbers of people off the poverty rates. The number for the benefit cap is from before families
+  changed what they do.
+- Stage S60: a dearer second home does not move house prices or rents.
+- Stage S60: a larger investment allowance costs the same each year in the end. The tax firms pay later, as they have
+  less left to claim, is only in the figure it was fitted to.
 - Stage S57: homes no longer sold under Right to Buy do not lower homelessness, and the rents councils
   keep on them are not counted. Their tenants would have stayed in them for years.
 - Stage S57: crimes for each £1m of youth services are London's, taken for all of England.
 - Stage S57: more bus miles bring journeys at the average rate. Services that need support may bring fewer.
 - Stage S57: care home places, student nurses, losses on betting machines, bus journeys and council homes
   sold move only with their own policies. They are off the board, whose rim is full.
-- Stage S53: child poverty does not rise by itself as the two-child limit reaches more children. The
-  records already leave out third and later children.
+- Stage S60: child poverty rises by about 0.8 points in five years as the two-child limit reaches more children (DWP:
+  1.7 points in the tenth year). Total income and the bill for benefits do not show it, as the bill already
+  has the saving.
 - Stage S54: the rates of disability benefits are not a policy; the rules on who qualifies are. A cut of a
   tenth in every award would lower median income, and the poverty line with it, by as much as it takes from
   the poor, so relative poverty would hardly move. No published figure was found for such a cut.

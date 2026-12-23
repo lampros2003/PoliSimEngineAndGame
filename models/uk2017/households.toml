@@ -1553,6 +1553,22 @@ phase = "income"
 dims = ["region"]
 expr = "wsum_by(household, net_income, region, region_code) / wcount_by(household, true, region, region_code)"
 
+[var.two_child_lost]
+type = "money"
+unit = "GBP/month/household"
+phase = "income"
+entity = "household"
+expr = "select(universal_credit > 0, min(universal_credit, round(round(uc_child * benefit_cash_index) * (two_child_births - two_child_births_2017) * max(children - 2, 0))), 0)"
+doc = "What the two-child limit has taken from the household since the start, as it reaches more children, a month"
+
+[var.tv_licence_lost]
+type = "money"
+unit = "GBP/month/household"
+phase = "income"
+entity = "household"
+expr = "select(age1 >= 75 or age2 >= 75 or age3 >= 75 or age4 >= 75, select(tv_licences == 2, 0, select(tv_licences == 1, round(tv_licence_fee * tv_licence_paid_part), tv_licence_fee)), 0)"
+doc = "What the household pays for a TV licence that was free, a month"
+
 [var.people]
 label = "People in the household"
 type = "int"
@@ -1584,7 +1600,7 @@ type = "real"
 unit = "GBP/month/household"
 entity = "household"
 phase = "income"
-expr = "net_income / equivalence"
+expr = "(net_income - two_child_lost - tv_licence_lost) / equivalence"
 doc = "Net income, a month, as if the household were a couple without children"
 
 [var.median_income]
@@ -1615,7 +1631,7 @@ label = "People in poverty"
 type = "real"
 unit = "1"
 phase = "income"
-expr = "wsum(household, select(in_poverty, people, 0)) / wsum(household, people)"
+expr = "wsum(household, select(in_poverty, people, 0)) / wsum(household, people) - children_share * benefit_cap_child_poverty - pension_credit_poverty_all * pension_credit_paid"
 doc = "Share of people in households below 60% of median income, before housing costs. Incomes are adjusted for household size"
 
 [var.child_poverty_rate]
@@ -1623,7 +1639,7 @@ label = "Children in poverty"
 type = "real"
 unit = "1"
 phase = "income"
-expr = "wsum(household, select(in_poverty, children, 0)) / wsum(household, children)"
+expr = "wsum(household, select(in_poverty, children, 0)) / wsum(household, children) - benefit_cap_child_poverty"
 doc = "Share of children in households below the poverty line"
 
 [var.working_age_poverty_rate]
@@ -1639,7 +1655,7 @@ label = "Pensioners in poverty"
 type = "real"
 unit = "1"
 phase = "income"
-expr = "wsum(household, select(in_poverty, pensioners, 0)) / wsum(household, pensioners)"
+expr = "max(wsum(household, select(in_poverty, pensioners, 0)) / wsum(household, pensioners) - pension_credit_poverty * pension_credit_paid, 0.0)"
 doc = "Share of people over State Pension age in households below the poverty line"
 
 [dim.poverty_group]
