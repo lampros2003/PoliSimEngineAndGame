@@ -48,6 +48,9 @@ Do not set one thing against another for effect.
 - Godot: `python3 tools/get_godot.py --to .godot-bin` prints the path of the binary (call it `G`).
 - 2017 model: edit `tools/uk/*.py` and `tools/uk/years/2017.toml`, then
   `python3 tools/uk/calibrate.py --base-year 2017`.
+- New client checks build on `client/tests/check.gd`; new Python tests use `tests/support.py`.
+  Copy no helper.
+- CI runs on a pull request and on main, not on a bare branch push.
 - CI is the full gate. Run the fast checks (format, lints, Rust tests, Python tests, goldens) and
   only the client checks your change touches (`check_client.py --only NAME`).
 - Checks: `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --release -- -D warnings`;

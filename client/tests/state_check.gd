@@ -43,7 +43,7 @@ func _initialize() -> void:
 	main.advance(1)
 	await _settle()
 	await _press_while_busy()
-	await _press_at_term_end()
+	await _press_at_term_end(300)
 	await _card_below_strip()
 	_no_measuring_words()
 	await _double_click()
@@ -289,16 +289,21 @@ func _press_while_busy() -> void:
 		_fail("10. three presses of Next month (the engine busy: %s) ran %d months" % [busy, main.game.steps_done() - from])
 
 
-func _press_at_term_end() -> void:
+func _press_at_term_end(held: int) -> void:
+	# The main thread is held before Space, so the engine has most often finished the month but
+	# the month is not yet shown; on a slow machine the engine is still busy. Both must hold.
+	# (One term end only: the cases after this one count on the month the game is in.)
 	var term_was: int = main.term
 	var from: int = main.game.steps_done()
 	main.term = from + 1  # the month asked for ends the term
 	main.advance(1)
-	main._month_key()  # Space, while the engine is busy
+	if held > 0:
+		OS.delay_msec(held)
+	main._month_key()
 	await _settle()
 	var shown: bool = _is_up(main._dialog) and str(main._dialog.title) == "End of term"
 	if main.game.steps_done() != from + 1 or not (shown or not main.unanswered_dilemmas().is_empty()):
-		_fail("12. a press while the term's last month ran: %d months ran, the end of the term shown %s" % [main.game.steps_done() - from, shown])
+		_fail("12. a press while the term's last month ran (held %d ms): %d months ran, the end of the term shown %s" % [held, main.game.steps_done() - from, shown])
 	if is_instance_valid(main._dialog):
 		main._dialog.close()
 	main.term = term_was

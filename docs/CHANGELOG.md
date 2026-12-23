@@ -2,6 +2,7 @@
 
 One line per stage, newest first. Stages before S53 have their own `docs/S*-PLAN.md`.
 
+- **Fix** (2026-12-23): a press of Next month just after the engine finished a month, and before the month was shown, ran a second month, even past the end of the term. Such a press now waits (`state_check` case 12). CI runs once per branch; the desktop build retries a hung import.
 - **S56** (2026-12-23): a clean-up with no change in the game: the client's checks, the behaviour tests, the mods' generators and the popups' heads, cells and muted lines each have one shared copy, dead code is gone, and the behaviour tests start their slowest module first.
 - **Play link** (2026-12-23): CI publishes the web build of main to GitHub Pages once Pages is switched on (`tools/web/make_site.py`).
 - **S55** (2026-12-23): room on the board: a full rim takes two rows with every policy named from 1366x768 up, a board of some 130 entries fits, and it is laid out faster; rail journeys are on the 2017 board.
