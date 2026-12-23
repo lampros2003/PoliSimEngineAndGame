@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S46: whether a save is kept, in a web browser. There the engine writes a save into a
+## Whether a save is kept, in a web browser. There the engine writes a save into a
 ## folder in memory; Godot copies that folder to the browser's storage (IndexedDB) a frame later,
 ## and says nothing when the copy is done. So the game looks in the browser's storage itself and
 ## calls a save done only once the file there is the one just written. While it waits, the page
@@ -67,13 +67,13 @@ static func persistent() -> bool:
 	return not wanted() or OS.is_userfs_persistent()
 
 
-## Stage S46.1: the file of the save at each month's end, beside the player's own save `path`.
+## The file of the save at each month's end, beside the player's own save `path`.
 ## The two are kept apart, so the player's own save stays at the month they chose.
 static func month_save(path: String) -> String:
 	return path.get_basename() + "-month.psave"
 
 
-## Stage S46.1: the month a save holds, kept beside it in a small file ("" when not known).
+## The month a save holds, kept beside it in a small file ("" when not known).
 static func label_of(path: String) -> String:
 	return FileAccess.get_file_as_string(path + ".txt").strip_edges() if FileAccess.file_exists(path + ".txt") else ""
 

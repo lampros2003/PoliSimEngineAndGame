@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S36: the party's base. Each party has base groups and a place on each stance; your own
+## The party's base. Each party has base groups and a place on each stance; your own
 ## party's standing with you (0 to 100) moves with your base's approval and with how far your laws
 ## stand from its places. The model measures all of it (models/uk/party, a mod the scenario's
 ## [play.party] adds): the rebels each bill brings in the Commons, what the base adds to or takes
@@ -60,10 +60,10 @@ static func read(game: Object, catalogue: Dictionary) -> Dictionary:
 	var away := {}
 	var stance_keys: Array = members.get("party_stance", {}).get("members", [])
 	var stance_labels: Array = members.get("party_stance", {}).get("labels", [])
-	# Stage S36: what moves standing, cause by cause, as the model adds it up each month: the
+	# What moves standing, cause by cause, as the model adds it up each month: the
 	# answer to a challenge, each base group, each stance, the poll, the drift and resignations.
 	var causes := [["party_part_relief", "Leadership challenge"]]
-	# Stage S38: the answers to the questions of models/uk/events, where the game has them.
+	# The answers to the questions of models/uk/events, where the game has them.
 	if game.latest("events_party_now") != null:
 		causes.append(["events_party_now", "Your decisions"])
 	for b in base:
@@ -143,7 +143,7 @@ class Block extends HFlowContainer:
 		head.add_child(Palette.caps("Your party"))
 		standing.add_child(head)
 		var meter := Cabinet.Words.meter(float(data["standing"]), float(data["was"]), float(data["line"]), coming, "Party")
-		# Stage S37: "Last month" and "Next" over their figures, as on the Cabinet sheet.
+		# "Last month" and "Next" over their figures, as on the Cabinet sheet.
 		var moves := meter.find_child("moved", false, false) != null
 		var ahead := meter.find_child("next", false, false) != null
 		if moves or ahead:
@@ -187,7 +187,7 @@ class Block extends HFlowContainer:
 			grid.add_child(share)
 			var moved := Label.new()
 			var d := float(g["change"])
-			# Stage S40: points of approval carry "pts", as every other change of approval does.
+			# Points of approval carry "pts", as every other change of approval does.
 			moved.text = (Format.signed(d, 1) if absf(d) >= 0.05 else "0.0") + " pts"
 			moved.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			moved.size_flags_vertical = Control.SIZE_SHRINK_CENTER

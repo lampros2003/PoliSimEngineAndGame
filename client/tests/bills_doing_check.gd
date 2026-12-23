@@ -1,10 +1,10 @@
 extends "res://tests/check.gd"
-## Stage S21: what the month's bills did, in the month's report (models/uk/scenarios/2025.toml).
+## What the month's bills did, in the month's report (models/uk/scenarios/2025.toml).
 ## After a quiet first month, a third off health spending passes and a month runs: once the
 ## bridge has run that month again without the bill (on a thread, after the date and board
 ## show the month), each figure that moved most carries its bills' part, "from your bills ...",
 ## which is the figure now less the same figure in a second game that ran the month with no
-## bill at all. A month with no bill carries nothing. Stage S23: a run of three months with a
+## bill at all. A month with no bill carries nothing. A run of three months with a
 ## bill in its first (stopped short by a question in its second) carries its bills' part too,
 ## against a third game that ran those months with the health cut alone, and the report of the
 ## span keeps its plural heading.
@@ -63,7 +63,7 @@ func _initialize() -> void:
 		await process_frame
 	if not main.bills_doing.is_empty():
 		return _fail("a month with no bill: %s" % [main.bills_doing])
-	# Stage S23: three months with a bill in the first (the basic rate up a point): run again on
+	# Three months with a bill in the first (the basic rate up a point): run again on
 	# a thread without it, from the game as it stood before them.
 	refused = main.game.set_lever("basic_rate", 0.21)
 	if refused != "":
@@ -84,7 +84,7 @@ func _initialize() -> void:
 	var span_filled := Time.get_ticks_msec() - started
 	if main.bills_doing.is_empty():
 		return _fail("a run of three months: no figure carries what the bill did: %s" % [main.report.lines_shown])
-	if int(main._without_bills.get("steps_done", -1)) != 3 + ran or main.report._kicker.text != "THE MONTHS' REPORT" + ("" if ran == 3 else " · %d OF 3 MONTHS" % ran):  # stage S27: a run cut short says so
+	if int(main._without_bills.get("steps_done", -1)) != 3 + ran or main.report._kicker.text != "THE MONTHS' REPORT" + ("" if ran == 3 else " · %d OF 3 MONTHS" % ran):  # a run cut short says so
 		return _fail("a run of three months: the bills' part of month %s, under %s" % [main._without_bills.get("steps_done"), main.report._kicker.text])
 	# The same game with the health cut and no later bill.
 	var cut := PoliSim.new()
@@ -142,7 +142,7 @@ func _asides(other: PoliSim) -> Array:
 	return said
 
 
-## Stage S38: a game of our own takes the parameters the game was given on the command line
+## A game of our own takes the parameters the game was given on the command line
 ## (the more-questions deck at rest), as the game does when it opens.
 func _as_main(other: PoliSim) -> void:
 	for pair: String in main._argument("params", "").split(",", false):

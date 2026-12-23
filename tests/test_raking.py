@@ -1,4 +1,4 @@
-"""Weights that change (docs/spec/06-model-format-1.md, stage S4.4) on the test model
+"""Weights that change (docs/spec/06-model-format-1.md) on the test model
 models/raking. The shared cases in conformance/rake_cases.toml are run by
 crates/core/tests/raking.rs."""
 

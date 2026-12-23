@@ -1,19 +1,19 @@
 extends SceneTree
-## Stage S14.1: the speed budget (docs/S14-PLAN.md, "Speed"), measured through the interface
+## The speed budget (docs/S14-PLAN.md, "Speed"), measured through the interface
 ## on models/uk/scenarios/2025.toml with the screen at 1920x1080: a click to a popup fully
 ## open (120 ms), a popup closed (80 ms), "Next month" to the board showing the new month
 ## (150 ms), twelve months (1 s), pointing at a node to its links (the same frame), and an
 ## idle second with a popup open (nothing on the board redrawn). Prints every number, then
-## fails if one is over its budget. Stage S14.4: months are timed while the effects table
+## fails if one is over its budget. Months are timed while the effects table
 ## runs (they never wait for it); pointing at a policy straight after a month shows measured
 ## links from the table held; a forecast after a control moves, to "In a year" filled, within
 ## 600 ms: the engine's own ~300 ms for a 12-month look ahead, up to ~450 ms here when the
 ## effects table (restarted by the lever change, on every core but one) runs beside it, the
 ## 50 ms pause before it is asked, and a few frames. The plan's 250 ms is below the engine's own.
-## Stage S15.1: a key typed into search (its matches, the list, the board dimmed) within 4 ms,
+## A key typed into search (its matches, the list, the board dimmed) within 4 ms,
 ## with no engine call.
 ##
-## Stage S17: the budgets are for the machine they were set on, and what they hold to account
+## The budgets are for the machine they were set on, and what they hold to account
 ## is the client; a slower machine is not a slower client (a shared Windows runner took
 ## 706 ms over a forecast that takes 323 ms here, with every other figure up as much, and
 ## the check failed on the same commit that passed beside it). So the machine is timed first,
@@ -81,7 +81,7 @@ func _initialize() -> void:
 	var idle_detail := str(_draws)
 	main.close_popup()
 	await _settle()
-	# Stage S15.1: a key typed into search: its matches, the list and the board's dimming, in
+	# A key typed into search: its matches, the list and the board's dimming, in
 	# the same call (no engine call), averaged over a typed word and back.
 	var typed := "unemployment"
 	var keyed := Time.get_ticks_usec()
@@ -250,7 +250,7 @@ func _advance(count: int) -> float:
 		while true:
 			await process_frame
 			var done: int = main.game.steps_done()
-			if not main.game.is_busy() and done > from and str(main._date.text) == main.fmt.month_name(done - 1):  # stage S20: the date is the month alone
+			if not main.game.is_busy() and done > from and str(main._date.text) == main.fmt.month_name(done - 1):  # the date is the month alone
 				break
 			if Time.get_ticks_usec() - began > 60_000_000:
 				return 99999.0

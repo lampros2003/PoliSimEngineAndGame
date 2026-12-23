@@ -1,4 +1,4 @@
-"""Stage S40: the events' deck costs a careless player and repays a careful one
+"""The events' deck costs a careless player and repays a careful one
 (models/uk/events, tools/uk/events.py).
 
 Each course below is played over a term with the scenario's mods (the cabinet, the party, the

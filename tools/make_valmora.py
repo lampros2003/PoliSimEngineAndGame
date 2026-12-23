@@ -26,7 +26,7 @@ SCALED = {
     "initial = 4_300_000_000": f"initial = {4_300_000_000 * FACTOR:_}",
     "initial = 3_440_000_000": f"initial = {3_440_000_000 * FACTOR:_}",
 }
-# Stage S31: the committed scenario, with its [play.web] board (stage S21), which this script had left out.
+# The committed scenario, with its [play.web] board, which this script had left out.
 TERM = '''# A five-year term in Valmora, an invented country of about eight million households.
 # The economy is the toy model's, scaled up (tools/make_valmora.py).
 
@@ -97,7 +97,7 @@ policies = [
 
 
 def main() -> None:
-    # Stage S31: `--out DIR` writes the model there (tests/test_generated.py checks it against models/valmora).
+    # `--out DIR` writes the model there (tests/test_generated.py checks it against models/valmora).
     global OUT
     if "--out" in sys.argv:
         OUT = Path(sys.argv[sys.argv.index("--out") + 1])

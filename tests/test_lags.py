@@ -1,4 +1,4 @@
-"""Lags (docs/spec/06-model-format-1.md, stage S10.5): what the loader makes. The shared
+"""Lags (docs/spec/06-model-format-1.md): what the loader makes. The shared
 cases in conformance/lag_cases.toml are run by crates/core/tests/lags.rs."""
 
 from __future__ import annotations

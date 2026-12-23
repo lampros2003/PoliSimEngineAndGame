@@ -1,4 +1,4 @@
-"""The 2017 Parliament (docs/S43-PLAN.md, stage S43.2), run as the game runs it: `polisim serve`
+"""The 2017 Parliament (docs/S43-PLAN.md), run as the game runs it: `polisim serve`
 on each side's scenario, with the cabinet and the party's base.
 
 The run starts in May 2017, in the 2015 Parliament, and its first month is the general election

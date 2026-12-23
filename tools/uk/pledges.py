@@ -1,4 +1,4 @@
-"""The UK's pledges (stage S33): promises the player makes at the start of a term, each about
+"""The UK's pledges: promises the player makes at the start of a term, each about
 one statistic on the board, with a target to reach by the election.
 
     python tools/uk/pledges.py          (normally run by tools/uk/calibrate.py)
@@ -53,7 +53,7 @@ PLEDGES = [
      "Cut the deficit below £140bn a year"),
 ]
 
-# Stage S43.8: the 2017 game's pledges, the kind of promises the parties made at the general
+# The 2017 game's pledges, the kind of promises the parties made at the general
 # election of June 2017 (in general terms). The starts are the 2017 scenarios' first month, May
 # 2017 (tests/test_pledges.py checks them); each target is beyond what a term of doing nothing
 # reaches by May 2022 and within what one determined plan reaches (docs/S43-PLAN.md, "S43.8, as
@@ -61,28 +61,28 @@ PLEDGES = [
 PLEDGES_2017 = [
     ("waiting_list", "int", "person", 3973736, 3800000,
      "Cut the NHS waiting list below 3.8 million"),
-    # Stage S49.9: from the rebuilt records' starts (19.0% and 23.0%; they were 20.0% and 22.1%),
-    # the same cuts in points. Stage S49.10: the records rebuilt again start at 16.1% and 18.3%,
+    # From the rebuilt records' starts (19.0% and 23.0%; they were 20.0% and 22.1%),
+    # the same cuts in points. The records rebuilt again start at 16.1% and 18.3%,
     # near the published 16% and 19%; the same cuts in points from there.
-    # Stage S54: 15.1% and 18.7% once disability benefits go to the homes that have them; about the same cuts.
+    # 15.1% and 18.7% once disability benefits go to the homes that have them; about the same cuts.
     ("poverty_rate", "real", "1", 0.1506, 0.14,
      "Bring poverty below 14%"),
     ("child_poverty_rate", "real", "1", 0.1872, 0.165,
      "Bring child poverty below 16.5%"),
-    # Stage S54: 275,000, not 250,000, which building now nears with nothing done.
+    # 275,000, not 250,000, which building now nears with nothing done.
     ("homes_built", "real", "home/year", 217350.0, 275000.0,
      "Build 275,000 homes a year"),
-    # Stage S43.10: from the year to March 2017's 11.0 million (it was 2018's 10.6 million), the same cut.
+    # From the year to March 2017's 11.0 million, the same cut.
     ("crime_incidents", "real", "incident/year", 11030000.0, 10700000.0,
      "Cut crime to 10.7 million incidents a year"),
     ("emissions", "real", "tonne/month", 47199500.0, 39166666.666666664,
      "Cut emissions to 470 million tonnes a year"),
     ("net_migration_annual", "real", "person/year", 202444.0, 100000.0,
      "Bring net migration below 100,000"),
-    # Stage S43.10: £15bn, not £40bn. With a deal the deficit falls to about £22bn by 2022 of itself
+    # £15bn, not £40bn. With a deal the deficit falls to about £22bn by 2022 of itself
     # (£15bn to £28bn), so £40bn was kept for nothing; a penny on income tax and on VAT keeps £15bn.
     # With no deal it rises to about £66bn and no plan keeps it: leaving without one costs it.
-    # Stage S49.10: £8bn, not £15bn. With the benefit freeze in the law as it stood in 2017, the
+    # £8bn, not £15bn. With the benefit freeze in the law as it stood in 2017, the
     # deficit falls to about £14bn by 2022 of itself (the OBR's forecast of March 2017 had £17bn
     # for 2021-22; remembered), so £15bn was kept for nothing. The penny on income tax and on VAT
     # takes it to about £5bn.
@@ -90,13 +90,13 @@ PLEDGES_2017 = [
      "Cut the deficit below £8bn a year"),
 ]
 
-# Stage S43.8: in the 2017 game the pledges are made in May 2017, for the general election of June,
+# In the 2017 game the pledges are made in May 2017, for the general election of June,
 # and count from that election to the next. `pledge_since` is the month of June's (months_elapsed
 # then, as the game sets it after an election won), so they are first judged at the next one.
 # Before it they weigh nothing and are not judged (`pledge_opening`), and `pledge_months_ahead`
 # tells the game which election judges them.
 SINCE_2017 = 2
-# Stage S49.4: in the 2017 game a pledge mostly makes its issue count more (tools/uk/issues.py,
+# In the 2017 game a pledge mostly makes its issue count more (tools/uk/issues.py,
 # pledge_salience). Its own stake is small: three kept are worth at most about 1.5 points (the
 # owner's decision). A broken one also costs trust with every voter, from the last year before
 # the election until the next one (docs/S49-PLAN.md, "S49.3 to S49.5, as built"). Measured over
@@ -299,7 +299,7 @@ expr = "pledge_{row}_progress >= pledge_line"
 
 
 def write(year: str = "2024") -> str:
-    """The text of pledges.toml: 2025's, or (stage S43.8) the 2017 game's."""
+    """The text of pledges.toml: 2025's, or the 2017 game's."""
     pledges = PLEDGES if year == "2024" else PLEDGES_2017
     out = HEAD if year == "2024" else head_2017()
     for p in pledges:
@@ -324,7 +324,7 @@ unit = "1"
 phase = "politics"
 expr = "pledge_weight * pledge_stake * ({total})"
 '''
-    if year == "2017":  # Stage S49.4: and the trust a broken pledge costs
+    if year == "2017":  # And the trust a broken pledge costs
         broken = " + ".join(f"select(pledge_{row} and not pledge_{row}_on_course, 1.0, 0.0)" for row, *_ in pledges)
         out += TRUST.format(trust=repr(TRUST_2017), broken=broken)
         old = f'expr = "pledge_weight * pledge_stake * ({total})"'
@@ -335,7 +335,7 @@ expr = "pledge_weight * pledge_stake * ({total})"
 
 
 def head_2017() -> str:
-    """Stage S43.8: the head for 2017: the pledges count from the general election of June 2017."""
+    """The head for 2017: the pledges count from the general election of June 2017."""
     out = HEAD.replace("where it stood in January 2025", "where it stood in May 2017")
     for old, new in (
             ('expr = "select(pledge_term, 1.0 - safe_div(months_to_election, months_to_election + months_elapsed - 1 - pledge_since, 0.0), 1.0)"',

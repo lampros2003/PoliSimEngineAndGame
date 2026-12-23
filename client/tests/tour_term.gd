@@ -1,11 +1,11 @@
 extends "res://tests/tour_base.gd"
-## Stage S37: a whole term of the 2025 UK scenario, played from the start screen as a reasonable
+## A whole term of the 2025 UK scenario, played from the start screen as a reasonable
 ## player would, with pledges, the cabinet and the party on (the default game). A tool for a
 ## person to look at, not a check: it is in no list of checks. It saves a numbered picture at each
 ## point where the game asks something of the player or tells them something, and a LOG.md of each
 ## month, into DIR (user://tour_term if none is given). Beside tour.gd, which photographs screens.
 ##
-## Stage S40: with the events too: it fills a post left empty as a player would, and counts what
+## With the events too: it fills a post left empty as a player would, and counts what
 ## asks the player each month without counting a question twice.
 ##
 ## Run from the repository's root (about 7 minutes; G is the Godot binary):
@@ -63,7 +63,7 @@ func _play() -> void:
 	while main.started and not main.lost and guard < 70:
 		guard += 1
 		var m: int = main.game.steps_done()
-		# Stage S41: Next month runs on through quiet months, so a planned move is made at the first
+		# Next month runs on through quiet months, so a planned move is made at the first
 		# month the player is asked again on or after its month.
 		for k in MOVES:
 			if k <= m and not _moved.has(k):
@@ -243,7 +243,7 @@ func _open_parliament(what: String) -> void:
 ## Next month pressed; every question it puts photographed and answered. True if a report opened.
 func _run_month() -> bool:
 	_month_questions = 0
-	# Stage S40: what the cabinet and the party ask as the month starts (empty posts, a minister who
+	# What the cabinet and the party ask as the month starts (empty posts, a minister who
 	# may resign, a challenge to come): with the questions put, the things this month asks.
 	_month_asks = main.strip.flags.filter(func(f): return bool(f.get("urgent", false)) and not str(f.get("key", "")).begins_with("dilemma_")).size()
 	await _questions()
@@ -318,7 +318,7 @@ func _after_month(now: int, reported: bool, months := 1) -> void:
 			wanted = true
 	if now % 12 == 0:
 		_approval.append("- %s, Parliament: %s" % [main.fmt.month_name(now - 1), "; ".join(main.approval_causes().slice(0, 8).map(func(c): return "%s %s pts" % [c[0], Format.signed(float(c[1]), 1)]))])
-	# Stage S41: a picture of every month as the player meets it, the report or the quiet line.
+	# A picture of every month as the player meets it, the report or the quiet line.
 	if reported:
 		var tag := "report"
 		for t in titles:
@@ -452,7 +452,7 @@ func _log_month(now: int, reported: bool, rows: int, titles: Array, months := 1)
 	var pledges := "%d on / %d off" % [on, off] if on + off > 0 else "not judged"
 	var flags: Array = main.strip.flags
 	var tones := ",".join(flags.map(func(f): return str(f.get("tone", "")) + ":" + str(f.get("key", ""))))
-	# Stage S40: a month's things are the questions put in it and what the cabinet and the party asked
+	# A month's things are the questions put in it and what the cabinet and the party asked
 	# as it started (the pennant of the question for next month counted it twice, once in each month).
 	var decide := _month_questions + _month_asks > 0
 	_log.append("| %d | %d | %s | %s | %s | %s | %s | %s | %d | %d | %s | %d | %s | %s |" % [now, months, main.fmt.month_name(now - 1),
@@ -504,7 +504,7 @@ func _write_log() -> void:
 	out.append("")
 	out.append("- Presses with nothing to decide: %d of %d" % [quiet, _decide.size()])
 	out.append("- Presses whose report opened: %d of %d" % [_reports, _decide.size()])
-	# Stage S41: in months, a press that ran on counts its quiet months before the last.
+	# In months, a press that ran on counts its quiet months before the last.
 	var months := 0
 	var still := 0
 	var longest_months := 0

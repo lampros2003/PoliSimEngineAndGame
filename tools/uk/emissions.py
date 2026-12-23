@@ -1,4 +1,4 @@
-"""Greenhouse gas emissions by industry (stage S8.2).
+"""Greenhouse gas emissions by industry.
 
     python tools/uk/emissions.py       extract models/uk/data/emissions.csv
 
@@ -8,7 +8,7 @@ emissions_ghg` downloads, and writes thousand tonnes of carbon dioxide equivalen
 for the model's 15 industries and households' own emissions (heating, cars), with the
 total in 1990 and 2024 for the trend.
 
-Stage S43.7: `--year 2017` extracts 2017's emissions from the same file into
+`--year 2017` extracts 2017's emissions from the same file into
 models/uk2017/data/emissions.csv; the 2017 model's emissions and its path to net zero start
 from them.
 """
@@ -25,7 +25,7 @@ YEAR = "2024"
 
 
 def out_file(year: str = YEAR) -> Path:
-    """Stage S43.7: each base year's emissions, in its own model's data folder."""
+    """Each base year's emissions, in its own model's data folder."""
     return OUT if year == YEAR else ROOT / "models" / f"uk{year}" / "data" / "emissions.csv"
 # The model's industries (tools/uk/industries.py) by SIC 2007 section; "households" is the
 # accounts' consumer expenditure.

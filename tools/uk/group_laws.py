@@ -1,4 +1,4 @@
-"""What each law does to each group now, for a group's card (stage S30.3).
+"""What each law does to each group now, for a group's card.
 
 Written into models/uk/group_laws.toml by tools/uk/calibrate.py, after policies.toml and
 beliefs.toml. A group's card shows one row for each law the player has moved from its 2024
@@ -69,7 +69,7 @@ def entries(path: Path = SCENARIO) -> dict[str, str]:
     return found
 
 
-# Stage S49.8: the 2017 game's board, which splits National Insurance and Universal Credit and adds
+# The 2017 game's board, which splits National Insurance and Universal Credit and adds
 # new policies; a lever it does not show keeps the 2025 board's key.
 SCENARIO_2017 = ROOT / "models" / "uk2017" / "scenarios" / "2017_conservative.toml"
 

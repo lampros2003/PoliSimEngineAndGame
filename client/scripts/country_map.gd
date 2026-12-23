@@ -1,5 +1,5 @@
 extends Control
-## Stage S18.4: the country as a map, in the manner of a printed statistical map: the land in
+## The country as a map, in the manner of a printed statistical map: the land in
 ## flat tints of one ink, darker where the figure is higher, an ink coast, a hard shadow under
 ## the land, and a key of the bands beneath. Each place the scenario names ([play.web] places)
 ## is one or more of the map's regions, printed as one piece: the lines between two regions of
@@ -42,7 +42,7 @@ var chosen := -1:
 			chosen = value
 			queue_redraw()
 ## What the figure is, for the key and the words under the pointer.
-var measure := "Approval"  # stage S19: the one word for it, as on the top bar and in the tables beside
+var measure := "Approval"  # the one word for it, as on the top bar and in the tables beside
 
 var _regions := {}  # code -> {name, rings: [PackedVector2Array]}: in the file's units, north at the top; only rings that can be filled
 var _lines: Array = []  # {a, b, points}
@@ -51,11 +51,11 @@ var _laid_for := Vector2(-1, -1)
 var _rings := {}  # code -> [PackedVector2Array] on the control
 var _paths: Array = []  # {a, b, points} on the control
 var _land := Rect2()
-## Stage S24: true while the place marked out was chosen by the keys; the ring the map wears
+## True while the place marked out was chosen by the keys; the ring the map wears
 ## while it holds the keyboard by them (Palette.focus_ring, as every control's).
 var by_key := false
 var _ring := Palette.focus_ring()
-## Stage S32: the map as a picture (the start screen's): the land in the main colour, the lines between
+## The map as a picture (the start screen's): the land in the main colour, the lines between
 ## regions in a paler one, no key, no figures, and nothing under the pointer or the keys. Set it
 ## before the map is in the tree. Parliament's map leaves it false.
 var plain := false:
@@ -77,7 +77,7 @@ func _init() -> void:
 		if chosen != -1 and not by_key:
 			chosen = -1
 			place_entered.emit(-1))
-	# Stage S24: the map takes the keyboard. The arrows step its places in the order of the table
+	# The map takes the keyboard. The arrows step its places in the order of the table
 	# beside it (Down and Right the next, Up and Left the one before; Home and End the first and
 	# the last), each marked out as under the pointer, its row in the table with it and its
 	# figure in the line beneath the key; Enter or Space does what a click does. A place too small
@@ -99,7 +99,7 @@ static func band_colour(i: int) -> Color:
 	return Palette.CARD.lerp(Palette.BLUE, lerpf(0.16, 1.0, float(clampi(i, 0, BANDS.size() - 1)) / float(BANDS.size() - 1)))
 
 
-## Stage S31: the bands when a place is above the top (a coalition's share passes 50%): 0 to 100
+## The bands when a place is above the top (a coalition's share passes 50%): 0 to 100
 ## in steps of 20, so the places do not all take the darkest tint.
 const WIDE_BANDS := [0.0, 0.2, 0.4, 0.6, 0.8]
 const WIDE_TOP := 1.0
@@ -114,17 +114,17 @@ static func band_of(value: float, bands: Array = BANDS) -> int:
 	return band
 
 
-## Stage S31: the bands the map uses now: BANDS, or WIDE_BANDS when any place is above TOP.
+## The bands the map uses now: BANDS, or WIDE_BANDS when any place is above TOP.
 func bands() -> Array:
 	return WIDE_BANDS if wide() else BANDS
 
 
-## Stage S31: the top of the key now.
+## The top of the key now.
 func top_mark() -> float:
 	return WIDE_TOP if wide() else TOP
 
 
-## Stage S31: the words at the edges of the key's bands: "0 10 20 30 40 50%", or "0 20 40 60 80 100%".
+## The words at the edges of the key's bands: "0 10 20 30 40 50%", or "0 20 40 60 80 100%".
 func key_marks() -> PackedStringArray:
 	var marks := bands().duplicate()
 	marks.append(top_mark())
@@ -134,7 +134,7 @@ func key_marks() -> PackedStringArray:
 	return words
 
 
-## Stage S31: true when a place with a figure is above TOP.
+## True when a place with a figure is above TOP.
 func wide() -> bool:
 	for place in places:
 		if not bool(place.get("silent", false)) and place.get("value") != null and float(place["value"]) > TOP + 1e-9:
@@ -159,7 +159,7 @@ func read(path: String) -> String:
 	source = str((parsed as Dictionary).get("attribution", ""))
 	var low := Vector2(INF, INF)
 	var high := Vector2(-INF, -INF)
-	# Stage S29: a shape that is not what GeoJSON says it is (a feature that is not an object, a
+	# A shape that is not what GeoJSON says it is (a feature that is not an object, a
 	# point that is not two numbers) is a fault, left out, and the rest drawn; never a script error.
 	var n := 0
 	var said_faults: Array = []  # what _points finds (an Array: a packed one would be copied)
@@ -219,7 +219,7 @@ func read(path: String) -> String:
 	return ""
 
 
-## A list of [x, y] as points, north turned to the top of the screen. Stage S29: a point that is
+## A list of [x, y] as points, north turned to the top of the screen. A point that is
 ## not two finite numbers is left out and said in `faults` (once for its shape, `where`).
 static func _points(list: Variant, faults: Array = [], where := "") -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -305,15 +305,15 @@ func _lay_out() -> void:
 	if _laid_for == size or _regions.is_empty():
 		return
 	_laid_for = size
-	var room := Vector2(maxf(size.x - 8.0, 16.0), maxf(size.y - Palette.em(KEY_HEIGHT) - 8.0, 16.0))  # stage S29: the key grows with the text
+	var room := Vector2(maxf(size.x - 8.0, 16.0), maxf(size.y - Palette.em(KEY_HEIGHT) - 8.0, 16.0))  # the key grows with the text
 	if plain:
-		room = Vector2(maxf(size.x, 16.0), maxf(size.y, 16.0))  # stage S32: no key; the land fills its room
+		room = Vector2(maxf(size.x, 16.0), maxf(size.y, 16.0))  # no key; the land fills its room
 	var scale := minf(room.x / maxf(_bounds.size.x, 1.0), room.y / maxf(_bounds.size.y, 1.0))
 	var drawn := _bounds.size * scale
 	# The land stands at the top of its room, the key close beneath it.
 	var origin := Vector2(floorf((size.x - 5.0 - drawn.x) * 0.5), 2.0)
 	if plain:
-		origin = ((size - drawn) * 0.5).floor()  # stage S32: in the middle of its room
+		origin = ((size - drawn) * 0.5).floor()  # in the middle of its room
 	_land = Rect2(origin, drawn)
 	_rings.clear()
 	for code in _regions:
@@ -378,7 +378,7 @@ func _key_input(event: InputEventKey) -> void:
 	accept_event()
 
 
-## Stage S24: marks place `index` out by the keys (-1 for none), as the pointer does.
+## Marks place `index` out by the keys (-1 for none), as the pointer does.
 func choose_by_key(index: int) -> void:
 	by_key = index >= 0
 	if index != chosen:
@@ -387,7 +387,7 @@ func choose_by_key(index: int) -> void:
 	queue_redraw()
 
 
-## Stage S24: what a screen reader is given: the map's name, each place and its figure in one
+## What a screen reader is given: the map's name, each place and its figure in one
 ## sentence (the table beside says the same, row by row), and while a place is marked out by
 ## the keys, that place as the description. Set as it is drawn, so only when it changes.
 func _speak() -> void:
@@ -427,12 +427,12 @@ func _draw() -> void:
 	_speak()
 	if has_focus(true):
 		draw_style_box(_ring, Rect2(Vector2.ZERO, size))
-	# The land: each region in its place's tint. Stage S31: no hard shadow under it.
+	# The land: each region in its place's tint. No hard shadow under it.
 	for code in _rings:
 		var index := place_of(code)
 		var place: Dictionary = places[index] if index >= 0 else {}
 		var silent := bool(place.get("silent", false))
-		var tint := Palette.PRESSED  # stage S31: a place with no figure yet, a shade off white
+		var tint := Palette.PRESSED  # a place with no figure yet, a shade off white
 		if index >= 0 and not silent and place.get("value") != null:
 			tint = band_colour(band_of(float(place["value"]), bands()))
 		elif silent:
@@ -450,7 +450,7 @@ func _draw() -> void:
 			draw_polyline(path["points"], Palette.INK, 1.5, true)
 		elif a != b:
 			draw_polyline(path["points"], Palette.INK, 1.0, true)
-	# The place marked out: its own edge, heavier. Stage S31: a white band under an ink line, so the
+	# The place marked out: its own edge, heavier. A white band under an ink line, so the
 	# edge shows on the darkest tint too (3 px of ink alone was lost there).
 	if chosen >= 0 and chosen < places.size():
 		var edge := []
@@ -466,7 +466,7 @@ func _draw() -> void:
 	_draw_key()
 
 
-## Stage S32: the land as a picture: the main colour, the regions parted by fine lines of a paler shade of it.
+## The land as a picture: the main colour, the regions parted by fine lines of a paler shade of it.
 func _draw_plain() -> void:
 	for code in _rings:
 		for ring in _rings[code]:
@@ -496,7 +496,7 @@ func _draw_key() -> void:
 	var body := Palette.text(500)
 	var strong := Palette.text(600)
 	var top := _land.end.y + 14.0
-	# Stage S29: the key is read with the card: its words grow with the text, and its bands widen
+	# The key is read with the card: its words grow with the text, and its bands widen
 	# with them so that the figures at their edges keep apart.
 	var caps_px := Palette.type_size("caps")
 	var under := Palette.em(15)

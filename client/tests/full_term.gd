@@ -5,13 +5,13 @@ extends "res://tests/check.gd"
 ## policies, a repeal) and every question answered as it comes, with a popup of each kind and
 ## both sheets opened along the way. It proves: no failed month; every bill's fate is what the
 ## report says (passed or refused), with the capital spent, earned and held adding up and
-## never negative; the month's report after every month (stage S14.1: open over the board
+## never negative; the month's report after every month (open over the board
 ## for a month with bills, else its one line under the date); the election in July
 ## 2029 with its result announced; and a game saved in month 24 and loaded plays months 24 to
-## 36 again to the same state hashes and headline figures. Stage S23: a game saved in month 59,
+## 36 again to the same state hashes and headline figures. A game saved in month 59,
 ## loaded at the end of the term and played to its end again, closes on the same end of term:
-## the election's verdict and the bills passed and voted down, as before the save. Stage S37:
-## election night's month has its report wait under the night's sheet, and open once it is put away.
+## the election's verdict and the bills passed and voted down, as before the save.
+## Election night's month has its report wait under the night's sheet, and open once it is put away.
 
 ## Decisions by the month they are made in (months run so far): ["type", lever, value in the
 ## lever's own terms], ["scale", lever, factor] (a money lever times factor), ["introduce",
@@ -105,9 +105,9 @@ func _initialize() -> void:
 	var elections := Array(main.game.series("election_now")).filter(func(v): return v >= 0.5).size()
 	if elections != 1 or main.term_announced != true or not str(main._dialog.title).begins_with("End of term"):
 		return _fail("after the term: %d elections, term announced %s" % [elections, main.term_announced])
-	# Stage S23: the end of the term after a load is the same end of term.
+	# The end of the term after a load is the same end of term.
 	var whole := _term_figures()
-	# Stage S31: these heads are in sentence case now.
+	# These heads are in sentence case now.
 	if whole.size() < 2 or not whole[0].begins_with("The election, " + ELECTION) or not whole[1].begins_with("Bills passed"):
 		return _fail("the end of the term: %s" % [whole])
 	main._dialog.close()
@@ -171,8 +171,8 @@ func _month() -> bool:
 	var lines: PackedStringArray = main.report.lines_shown
 	var said := {"passed": 0, "refused": 0}
 	for said_line in lines:
-		var line := said_line.get_slice(" · ", 0)  # stage S36: less the rebels ("passed · 8 rebels")
-		if line.contains(": refused, "):  # stage S22: "refused, 1.2 short"
+		var line := said_line.get_slice(" · ", 0)  # less the rebels ("passed · 8 rebels")
+		if line.contains(": refused, "):  # "refused, 1.2 short"
 			said["refused"] += 1
 		elif line.ends_with(": passed") or line.contains(" introduced at ") or line.ends_with(" repealed"):
 			said["passed"] += 1
@@ -205,7 +205,7 @@ func _month() -> bool:
 	if after < 0.0 or absf(spent - cost) > 1e-6 or (before >= 0.0 and spent > before + 1e-9) or before >= 0.0 and absf(after - clampf(before - spent + earned, 0.0, 100.0)) > 1e-6:
 		return _bad("%s: capital %.3f, spent %.3f (bills %.3f), earned %.3f, now %.3f" % [name, before, spent, cost, earned, after])
 	# The month's report, every month after the base one.
-	# Stage S37: in the election's month it waits under election night (checked below).
+	# In the election's month it waits under election night (checked below).
 	var night: bool = main.game.latest("election_now") == true and _is_up(main._dialog)
 	var told: bool = main.report.visible or main.notice_text().begins_with(name + ":") or night
 	if month > 0 and (main.report.title != name or not told or (put["passed"] + put["refused"] > 0 and not main.report.visible and not night)):
@@ -217,11 +217,11 @@ func _month() -> bool:
 	if election:
 		election_seats = int(main.game.latest("government_seats"))
 		var title := str(main._dialog.title) if is_instance_valid(main._dialog) else ""
-		if title != "Election night":  # stage S22: the title either way; the verdict says who governs
+		if title != "Election night":  # the title either way; the verdict says who governs
 			return _bad("%s: the election's sheet reads %s" % [name, title])
 		if main.lost:
 			return _bad("the script's government lost the election, with %d seats" % election_seats)
-		# Stage S37: the month's report waits under election night (it stood half under the sheet),
+		# The month's report waits under election night,
 		# and opens once the night's sheet is put away.
 		if main.report.visible:
 			return _bad("%s: the month's report stands over election night" % name)
@@ -233,8 +233,8 @@ func _month() -> bool:
 	while not main.unanswered_dilemmas().is_empty():
 		var d: Dictionary = main.unanswered_dilemmas()[0]
 		var key := str(d["name"])
-		# Stage S40: when the month's report opened, the question waits behind it for Decide (it opened
-		# over the report and hid it); with no report it is put at once.
+		# When the month's report opened, the question waits behind it for Decide; with no report it is put
+		# at once.
 		if main.dilemma_title() == "" and main.report.visible:
 			main.advance(1)  # Decide
 			await _settle()
@@ -319,7 +319,7 @@ func _headline() -> Dictionary:
 	return out
 
 
-## Stage S23: the end of the term's figures, each its heading and figure ("BILLS PASSED 24").
+## The end of the term's figures, each its heading and figure ("BILLS PASSED 24").
 func _term_figures() -> PackedStringArray:
 	var out := PackedStringArray()
 	var tiles: Node = main._dialog.body.find_child("term_figures", true, false) if is_instance_valid(main._dialog) else null

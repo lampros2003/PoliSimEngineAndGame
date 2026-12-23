@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S43.8: the 2017 game's pledges, the supply question and the months after, through the
+## The 2017 game's pledges, the supply question and the months after, through the
 ## interface, for the scenario given (either side). A new game, as from the start screen, opts in
 ## to the pledges: once May 2017 is in, a sheet offers the scenario's own list, judged at the
 ## election of May 2022, and fits 1366x768 with nothing to scroll. Three are made; the game opens

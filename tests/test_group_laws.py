@@ -1,4 +1,4 @@
-"""What each law does to each group now (stage S30.3): the rows a group's card reads,
+"""What each law does to each group now: the rows a group's card reads,
 written by tools/uk/group_laws.py into models/uk/group_laws.toml and named in the 2025
 scenario's [play.web] (group_laws, group_answers, group_slope)."""
 

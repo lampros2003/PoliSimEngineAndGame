@@ -1,31 +1,30 @@
 extends VBoxContainer
-## Stage S13.4: an interest group's popup. Its name and pictogram; its approval (the share
+## An interest group's popup. Its name and pictogram; its approval (the share
 ## of its likely voters who back the government) large, with the month's change; its
 ## history against the national rating; its share of the electorate as a hundred figures;
 ## what is moving it (the five drivers of its vote, as signed bars with plain names); the
 ## policies that move it most (each opens its popup); and eight of its households, drawn as
 ## figures, each opening to its account for the year.
 ##
-## Stage S19: bars and figures in place of sentences. "Driven by" lists only what is
+## Bars and figures in place of sentences. "Driven by" lists only what is
 ## pulling, the strongest first; the policies that matter are bars for and against, as the
 ## drivers are; the share of the electorate is a figure beside its heading over the hundred
 ## figures; an estimated group says where its estimate comes from there, and has no Households
 ## section; a household's tile says its income's change as a mark and a figure, on rows that
 ## line up from tile to tile.
 ##
-## Stage S30: "Driven by" names each law the player has moved from its 2024 setting
+## "Driven by" names each law the player has moved from its 2024 setting
 ## that moves the group (a link to its card), and the answers to questions, where the lumps
 ## "The government's decisions" and "Where the government stands" stood; every row has its figure
-## in points of approval. "Policies that matter most to them" is gone: it showed the size of steps
-## not taken.
+## in points of approval.
 
 const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
 const Chart := preload("res://scripts/chart.gd")
 const Bar := preload("res://scripts/bar.gd")
 const Format := preload("res://scripts/format.gd")
-const PoliticsPanel := preload("res://scripts/politics_panel.gd")  # stage S26: hang_mark, the rule for a row of tiles
-## Stage S26: the period of a household's change in income, after its figure ("−0.5% in a year").
+const PoliticsPanel := preload("res://scripts/politics_panel.gd")  # hang_mark, the rule for a row of tiles
+## The period of a household's change in income, after its figure ("−0.5% in a year").
 const IN_A_YEAR := " in a year"
 
 ## A board key to open ("policy:..."), or a household record to show.
@@ -44,18 +43,18 @@ var chart: Chart
 ## For tests: what is shown.
 var approval_text := ""
 var drivers_shown: Array = []  # every driver, [plain name, value], in the model's order
-var drivers_listed: Array = []  # stage S19: those on the card (not nought), the strongest first
-## Stage S30: every row on the card, folded or not, the strongest first: [label, points as a
+var drivers_listed: Array = []  # those on the card (not nought), the strongest first
+## Every row on the card, folded or not, the strongest first: [label, points as a
 ## fraction, the figure as said]; the laws among them, [policy key, label, points as a fraction];
 ## the answers' row's points (null while it is not shown).
 var rows_listed: Array = []
 var laws_listed: Array = []
 var answers_listed: Variant = null
-## Stage S30: the row for the answers to questions, and how many laws show before the rest fold.
+## The row for the answers to questions, and how many laws show before the rest fold.
 const ANSWERS := "Your decisions"
 const LAWS_SHOWN := 4
-var share_text := ""  # stage S19: the figure beside "Share of voters"
-## Stage S30: a group that changes size with policy (refresh's moves["drift"]; {} for one that
+var share_text := ""  # the figure beside "Share of voters"
+## A group that changes size with policy (refresh's moves["drift"]; {} for one that
 ## does not), the share it is heading for as shown ("" for none), and its share's catalogue entry
 ## (set by the screen before build) for the chart of its share over time.
 var drift := {}
@@ -67,11 +66,11 @@ var _mover_words: Label
 var _mover_target := ""
 var _share_chart: Chart
 var records: Array = []  # the households shown
-var estimate := ""  # stage S13.5: where an estimated group's membership comes from
+var estimate := ""  # where an estimated group's membership comes from
 var _note := ""
 var _figure: Label
 var _change: Label
-## Stage S26: the word for the group's backing of the government: "Approval" where the player's
+## The word for the group's backing of the government: "Approval" where the player's
 ## party governs alone, "Coalition" where more than one governs (the governing parties' share, as Parliament's
 ## head names it); set by the screen (PoliticsPanel.approval_word) before refresh.
 var word := "Approval"
@@ -81,16 +80,16 @@ var _share_figure: Label
 var _people: Control
 var _share := 0.0
 var _drivers: VBoxContainer
-var _lines := {}  # stage S30: a row by its id ("driver:0", "law:policy:fuel_duty", "answers")
-var _more_laws: Button  # stage S30: "▶  3 more laws"
+var _lines := {}  # a row by its id ("driver:0", "law:policy:fuel_duty", "answers")
+var _more_laws: Button  # "▶  3 more laws"
 var _laws_open := false
 var _ends: Control
 var _nothing: Label
 var _homes: GridContainer  # null for an estimated group
 var _homes_note: Label
 var _stance_note: Label
-var _moving_fold: Control  # stage S20: "Driven by", shown while something is
-# Stage S30: "One step up in": the laws in force whose next step would move the group most, from
+var _moving_fold: Control  # "Driven by", shown while something is
+# "One step up in": the laws in force whose next step would move the group most, from
 # `steps_of` (the screen's: [[policy key, label, step, points as a fraction, link]]), asked again
 # every half second while the card is open, as the effects table is measured.
 const STEPS_TITLE := "One step up in"
@@ -104,7 +103,7 @@ var _steps_fold: Control
 var stance_text := ""
 
 
-## Stage S15.3: the stance a belief group answers to, and where the government stands on it.
+## The stance a belief group answers to, and where the government stands on it.
 func set_stance(words: String) -> void:
 	var first := stance_text == "" and words != ""
 	stance_text = words
@@ -114,7 +113,7 @@ func set_stance(words: String) -> void:
 		# A group of belief opens on what moves it: where the government stands.
 		var fold := find_child("fold_driven_by", false, false)
 		if words != "" and fold != null:
-			fold.visible = true  # stage S20: it has the stance to show
+			fold.visible = true  # it has the stance to show
 		if first and fold != null and fold.has_meta("fold"):
 			for other in get_children():
 				if other != fold and other.has_meta("fold"):
@@ -124,11 +123,11 @@ func set_stance(words: String) -> void:
 
 ## `node` the board's group node; `drivers` [[plain name, value name]] in order (refresh makes
 ## their rows).
-## Stage S36: the box of the card's name, for the tags of the parties whose base it is.
+## The box of the card's name, for the tags of the parties whose base it is.
 var _titles: VBoxContainer
 
 
-## Stage S36: a tag under the group's name for each party whose base it is: the party's colour and
+## A tag under the group's name for each party whose base it is: the party's colour and
 ## "Centre-left base". `tags` is [{label, colour}].
 func set_bases(tags: Array) -> void:
 	if _titles == null:
@@ -182,24 +181,23 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	var figures := HBoxContainer.new()
 	figures.add_theme_constant_override("separation", 16)
 	add_child(figures)
-	# Stage S21: the name and the figure stay above the part of the popup that scrolls (opening
+	# The name and the figure stay above the part of the popup that scrolls (opening
 	# Households at 1366x768 scrolled them off the top).
 	set_meta("head", [head, figures])
 	_figure = Label.new()
 	_figure.name = "approval"
 	_figure.theme_type_variation = "Figure"
-	Palette.set_type(_figure, "headline")  # stage S29: sizes by kind
+	Palette.set_type(_figure, "headline")  # sizes by kind
 	figures.add_child(_figure)
 	var side := VBoxContainer.new()
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
 	side.add_theme_constant_override("separation", 0)
 	figures.add_child(side)
-	# Stage S13.5: approval counts only those who would vote, as a poll does.
-	# Stage S22: named by its one name, as Parliament's header and the top bar name it (it read
-	# "back the government" here, "back you" on a household and "Approval" on the board).
+	# Approval counts only those who would vote, as a poll does.
+	# Named by its one name, as Parliament's header and the top bar name it.
 	var backing := Palette.caps("Approval")
 	backing.name = "approval_word"
-	_word_label = backing  # stage S26: kept, as the popup moves the card's head out of the card
+	_word_label = backing  # kept, as the popup moves the card's head out of the card
 	Focus.tip(backing, "Of voters")
 	backing.mouse_filter = Control.MOUSE_FILTER_PASS
 	side.add_child(backing)
@@ -209,15 +207,15 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	_note_label = _muted("")
 	_note_label.visible = false
 	add_child(_note_label)
-	# Stage S14.1: one column of sections, one open at a time, so the popup fits the screen.
+	# One column of sections, one open at a time, so the popup fits the screen.
 	chart = Chart.new()
 	chart.fmt = fmt
 	chart.entry = entry
-	chart.custom_minimum_size = Vector2(0, Palette.em(180))  # stage S29: taller with its words
+	chart.custom_minimum_size = Vector2(0, Palette.em(180))  # taller with its words
 	add_child(Palette.fold("History", chart, true))
 	var moving := VBoxContainer.new()
 	moving.add_theme_constant_override("separation", 8)
-	# Stage S19: the two ends of the bars are named over them; a row to a driver, of which only
+	# The two ends of the bars are named over them; a row to a driver, of which only
 	# those pulling are shown, the strongest first (refresh); none pulling, two words say so.
 	_ends = _ends_row()
 	moving.add_child(_ends)
@@ -228,7 +226,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 		var name := Label.new()
 		name.text = str(drivers[i][0])
 		_add_line("driver:%d" % i, name)
-	# Stage S30: the laws past the strongest few fold, as a policy's other settings do ("More").
+	# The laws past the strongest few fold, as a policy's other settings do ("More").
 	_more_laws = Button.new()
 	_more_laws.name = "more_laws"
 	_more_laws.theme_type_variation = "Link"
@@ -244,13 +242,13 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	_nothing = _muted("Nothing yet")
 	_nothing.name = "nothing_moving"
 	moving.add_child(_nothing)
-	# Stage S15.3: for a belief group, which stance its "Where the government stands" reads.
+	# For a belief group, which stance its "Where the government stands" reads.
 	_stance_note = _muted("")
 	_stance_note.name = "stance_note"
 	_stance_note.add_theme_color_override("font_color", Palette.INK)
 	_stance_note.visible = false
 	moving.add_child(_stance_note)
-	_moving_fold = Palette.fold("Driven by", moving, false, true)  # stage S31: built into the tree when opened
+	_moving_fold = Palette.fold("Driven by", moving, false, true)  # built into the tree when opened
 	add_child(_moving_fold)
 	var stepping := VBoxContainer.new()
 	stepping.add_theme_constant_override("separation", 8)
@@ -273,7 +271,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	_people.custom_minimum_size = Vector2(0, 4 * 26)
 	_people.draw.connect(_draw_people)
 	share.add_child(_people)
-	# Stage S30: for a group that changes size with policy, what moves it (a link to the law's card,
+	# For a group that changes size with policy, what moves it (a link to the law's card,
 	# or the stance's name) and its share over time.
 	_mover_row = HBoxContainer.new()
 	_mover_row.name = "drift_mover"
@@ -299,16 +297,14 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	_share_chart.custom_minimum_size = Vector2(0, Palette.em(140))
 	_share_chart.visible = false
 	share.add_child(_share_chart)
-	# Stage S13.5: a group estimated from published shares has no households of its own.
-	# Stage S19: it says so here, under its share, and has no Households section to open on
+	# A group estimated from published shares has no households of its own.
+	# It says so here, under its share, and has no Households section to open on
 	# that one line.
 	estimate = str(node.get("estimate", ""))
-	if estimate != "":
-		pass  # Stage S31: the note "An estimate, from ..." is no longer shown; the group still has no Households.
 	var share_fold := Palette.fold("Share of voters", share)
 	add_child(share_fold)
 	_share_figure = _beside_heading(share_fold, "Share of voters")
-	# Stage S30: no "Policies that matter most to them": it showed what a step of each law would do,
+	# No "Policies that matter most to them": it showed what a step of each law would do,
 	# for laws never moved, and read as what the laws in force were doing.
 	if estimate != "":
 		return
@@ -325,8 +321,8 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	add_child(Palette.fold("Households", homes, false, true))
 
 
-## Stage S19: a row of "Driven by": a name 240 px wide and a bar from the middle, green
-## to the right (for), red to the left (against). Stage S30: and its figure in points after it.
+## A row of "Driven by": a name 240 px wide and a bar from the middle, green
+## to the right (for), red to the left (against). And its figure in points after it.
 ## Kept by `id`, hidden until refresh shows it.
 func _add_line(id: String, name: Control) -> HBoxContainer:
 	var line := _bar_line(name, _drivers)
@@ -334,37 +330,37 @@ func _add_line(id: String, name: Control) -> HBoxContainer:
 	return line["line"]
 
 
-## Stage S30: a row of a name, a bar and its figure, added to `into`: {line, bar, figure}.
+## A row of a name, a bar and its figure, added to `into`: {line, bar, figure}.
 func _bar_line(name: Control, into: VBoxContainer) -> Dictionary:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.visible = false
-	name.custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)  # stage S29: a column in ems
+	name.custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)  # a column in ems
 	if name is Label:
-		(name as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # stage S30: a long name takes two lines
+		(name as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long name takes two lines
 	row.add_child(name)
 	var bar := Bar.new()
 	bar.custom_minimum_size = Vector2(Palette.em(150), 18)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.set_better("high")  # stage S24: the fills of good and bad, told apart by every sight
+	bar.set_better("high")  # the fills of good and bad, told apart by every sight
 	row.add_child(bar)
 	var figure := Label.new()
 	figure.name = "figure"
 	figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	figure.custom_minimum_size = Vector2(Palette.em(FIGURE_WIDTH), 0)
 	row.add_child(figure)
-	bar.figure = figure  # stage S22: the figure in its bar's verdict
+	bar.figure = figure  # the figure in its bar's verdict
 	into.add_child(row)
 	return {"line": row, "bar": bar, "figure": figure}
 
 
-## Stage S30: the width of a row's figure ("−0.25 pts"), and of its name: the narrowest that
+## The width of a row's figure ("−0.25 pts"), and of its name: the narrowest that
 ## holds them, so a card beside the board's centre (popup.gd NARROWEST) keeps its rows.
 const FIGURE_WIDTH := 88.0
 const NAME_WIDTH := 224.0
 
 
-## Stage S30: a law's row: its name a link to its card (`target`, a board key), or plain words
+## A law's row: its name a link to its card (`target`, a board key), or plain words
 ## where it has no card on the board.
 func _law_line(id: String, label: String, target: String) -> void:
 	if _lines.has(id):
@@ -387,7 +383,7 @@ func _law_line(id: String, label: String, target: String) -> void:
 	_add_line(id, name)
 
 
-## Stage S19: the names of the bars' two ends, over them: "◀ AGAINST" and "FOR ▶".
+## The names of the bars' two ends, over them: "◀ AGAINST" and "FOR ▶".
 func _ends_row(over_figures := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -404,7 +400,7 @@ func _ends_row(over_figures := "") -> HBoxContainer:
 		ends.draw_string(caps, Vector2(0, Palette.em(12)), "◀  AGAINST", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
 		ends.draw_string(caps, Vector2(0, Palette.em(12)), "FOR  ▶", HORIZONTAL_ALIGNMENT_RIGHT, ends.size.x, px, Palette.MUTED))
 	row.add_child(ends)
-	var figures := Control.new()  # stage S30: over the figures' column
+	var figures := Control.new()  # over the figures' column
 	figures.custom_minimum_size = Vector2(Palette.em(FIGURE_WIDTH), 0)
 	if over_figures != "":
 		figures.draw.connect(func() -> void:
@@ -414,7 +410,7 @@ func _ends_row(over_figures := "") -> HBoxContainer:
 	return row
 
 
-## Stage S30: a step's name as wide as its words, short of the column less its step ("+3p").
+## A step's name as wide as its words, short of the column less its step ("+3p").
 static func _fit_name(name: HBoxContainer) -> void:
 	var link := name.get_child(0) as Control
 	if not link is Button or name.size.x <= 0.0:
@@ -427,7 +423,7 @@ static func _fit_name(name: HBoxContainer) -> void:
 		link.custom_minimum_size.x = width
 
 
-## Stage S30: "One step up in", filled from `steps_of` when what it gives has changed; shown only
+## "One step up in", filled from `steps_of` when what it gives has changed; shown only
 ## with a row (nothing before the effects are measured, and no word that they are being).
 func _update_steps() -> void:
 	if not steps_of.is_valid() or _steps == null:
@@ -444,7 +440,7 @@ func _update_steps() -> void:
 	for step in found:
 		if unit.is_empty() or not fmt.too_small(entry, float(step[3]), unit):
 			shown.append(step)
-	# Stage S30: while the player walks the card by the keyboard, no row or section comes or goes
+	# While the player walks the card by the keyboard, no row or section comes or goes
 	# (the order Tab follows stays as it was); the rows there are filled again, the rest waits.
 	var rows_now := _step_rows.filter(func(r): return (r["line"] as Control).visible).size()
 	if (shown.size() != rows_now or _steps_fold.visible == shown.is_empty()) and _keys_inside():
@@ -454,8 +450,7 @@ func _update_steps() -> void:
 	else:
 		_steps_had = found
 	steps_listed.clear()
-	# Stage S30: the rows are kept and filled again in place (they were built anew each time the
-	# effects table moved, and a row's link that held the keyboard went with them).
+	# The rows are kept and filled again in place.
 	while _step_rows.size() < shown.size():
 		_step_rows.append(_step_row())
 	for i in _step_rows.size():
@@ -492,7 +487,7 @@ func _update_steps() -> void:
 		get_tree().call_group("popups", "relayout")
 
 
-## Stage S30: true while the keyboard, moved by keys, is in the popup that holds this card.
+## True while the keyboard, moved by keys, is in the popup that holds this card.
 func _keys_inside() -> bool:
 	if not is_inside_tree() or not Focus.keys_last:
 		return false
@@ -503,7 +498,7 @@ func _keys_inside() -> bool:
 	return owner != null and up != null and (up == owner or up.is_ancestor_of(owner))
 
 
-## Stage S30: one row of "One step up in", hidden until filled: a link to the law's card, its
+## One row of "One step up in", hidden until filled: a link to the law's card, its
 ## step, a bar and the figure.
 var _step_rows: Array = []
 
@@ -537,7 +532,7 @@ func _step_row() -> Dictionary:
 	return line
 
 
-## Stage S19: a figure beside a fold's heading, where it is read with the section open or
+## A figure beside a fold's heading, where it is read with the section open or
 ## shut (the heading is the fold's own button: the figure stands on it, after its words).
 func _beside_heading(fold: Control, title: String) -> Label:
 	var head: Button = fold.get_child(0)
@@ -557,7 +552,7 @@ func _beside_heading(fold: Control, title: String) -> Label:
 
 ## The popup's width for this content.
 func popup_width() -> float:
-	return 640.0  # stage S14.1: one column, as every popup
+	return 640.0  # one column, as every popup
 
 
 func _muted(words: String) -> Label:
@@ -565,7 +560,7 @@ func _muted(words: String) -> Label:
 
 
 ## The approval, its change, the share and the drivers as they stand. `cells_of(name)` is
-## the bridge's cells(). Stage S30: `moves` the laws moved and the answers (see below).
+## the bridge's cells(). `moves` the laws moved and the answers (see below).
 func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, drivers: Array, moves := {}) -> void:
 	var now: Variant = value_of.call(row)
 	var was: Variant = before_of.call(row)
@@ -574,29 +569,29 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	_figure.text = approval_text
 	_note_label.text = _note
 	_note_label.visible = silent
-	# Stage S13.6: before the first month has run there is no figure yet, and it says so.
-	# Stage S20: in the first month there is no month to change from, and nothing is said; a
+	# Before the first month has run there is no figure yet, and it says so.
+	# In the first month there is no month to change from, and nothing is said; a
 	# change is in the headline's own unit and places, as the tables have it ("+0.20 pts").
-	# Stage S22: the sign and the figure in the good or bad colour, no arrow beside the sign; a
+	# The sign and the figure in the good or bad colour, no arrow beside the sign; a
 	# month it did not move is a muted nought in the figure's own form ("0.00 pts on last month").
 	_change.text = "awaiting the first month's figures" if now == null else ("" if was == null else fmt.nought(entry, now) + " on last month")
 	Palette.verdict(_change, "nothing")
 	if not _change.has_meta("mark_hangs"):
-		PoliticsPanel.hang_mark(_change)  # stage S26: flush under its heading, the mark in the gap before it
+		PoliticsPanel.hang_mark(_change)  # flush under its heading, the mark in the gap before it
 	if _word_label != null and _word_label.text != word.to_upper():
 		_word_label.text = word.to_upper()
 	var said: String = fmt.figure_change(entry, now, float(now) - float(was)) if now != null and was != null else "no change"
 	if not silent and said != "no change":
 		var d := float(now) - float(was)
 		_change.text = said + " on last month"
-		Palette.verdict(_change, Bar.verdict("high", d))  # stage S25: with its mark
+		Palette.verdict(_change, Bar.verdict("high", d))  # with its mark
 	elif silent:
 		_change.text = ""
 	var share: Variant = value_of.call(share_row) if share_row != "" else null
 	_share = float(share) if share != null else 0.0
-	# Stage S19: the share as a figure beside the heading; the hundred figures under it show it.
+	# The share as a figure beside the heading; the hundred figures under it show it.
 	share_text = fmt.percent(_share) if share != null else "–"
-	# Stage S30: a group that changes size with policy: where its share is heading under the laws
+	# A group that changes size with policy: where its share is heading under the laws
 	# as they stand (the share now times its target over its size now), after "heading for" (an arrow
 	# was read as "was, is"), when the two differ in a printed digit; and what moves it.
 	drift = moves.get("drift", {})
@@ -616,7 +611,7 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	_share_figure.text = share_text
 	_people.queue_redraw()
 	drivers_shown.clear()
-	# Stage S30: every row in points of approval: the model's term times the group's slope (its
+	# Every row in points of approval: the model's term times the group's slope (its
 	# approval for one unit of the term, now). `moves` (from the screen): "slope" and "answers"
 	# name rows over the groups; "laws" is [[policy key, label, points as a fraction, link]], the
 	# laws moved from 2024 that move this group. A model with no slope shows bars with no figures.
@@ -689,17 +684,16 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	_place_laws()
 	_ends.visible = not pulling.is_empty()
 	_nothing.visible = pulling.is_empty()
-	# Stage S20: no "Driven by" while nothing is (it stood open on "Nothing yet" in the
-	# first month); a group of belief always has where the government stands to show.
+	# No "Driven by" while nothing is; a group of belief always has where the government stands to show.
 	_show_fold(_moving_fold, not pulling.is_empty() or _stance_note.visible)
 	_update_steps()
 
 
-## Stage S30: the rows shown, by id, the strongest first.
+## The rows shown, by id, the strongest first.
 var _shown_ids: Array = []
 
 
-## Stage S30: the rows shown, the laws past the strongest LAWS_SHOWN folded under "N more laws"
+## The rows shown, the laws past the strongest LAWS_SHOWN folded under "N more laws"
 ## while that fold is shut (only where more than one would fold).
 func _place_laws() -> void:
 	var laws := _shown_ids.filter(func(id): return str(id).begins_with("law:"))
@@ -715,7 +709,7 @@ func _place_laws() -> void:
 		_more_laws.accessibility_name = words + (", expanded" if _laws_open else ", collapsed")
 
 
-## Stage S30: a row over the groups, this group's cell; nought where there is none.
+## A row over the groups, this group's cell; nought where there is none.
 func _term(cells_of: Callable, name: String) -> float:
 	var cells: Dictionary = cells_of.call(name)
 	var all: PackedFloat64Array = cells.get("values", PackedFloat64Array())
@@ -723,19 +717,19 @@ func _term(cells_of: Callable, name: String) -> float:
 
 
 ## The approval's history, with the national rating (`national`, [row, label]) to compare.
-## Stage S22: the two lines are named for whose approval each is: the group's ("Pensioners")
+## The two lines are named for whose approval each is: the group's ("Pensioners")
 ## and the nation's ("United Kingdom", the scenario's country, as the top bar names it), where
 ## they were "Approval" and "The country".
 func show_history(steps: PackedInt64Array, series_of: Callable, national: Array) -> void:
 	chart.series = [{"row": row, "label": _title_text, "values": series_of.call(row), "color": Palette.BLUE}]
 	if not national.is_empty():
 		var nation := _country()
-		chart.series.append({"row": national[0], "label": nation if nation != "" else str(national[1]), "values": series_of.call(str(national[0])), "color": Palette.MUTED, "removable": false})  # stage S27: a comparison, in no verdict's ink (chart.gd COMPARE)
+		chart.series.append({"row": national[0], "label": nation if nation != "" else str(national[1]), "values": series_of.call(str(national[0])), "color": Palette.MUTED, "removable": false})  # a comparison, in no verdict's ink (chart.gd COMPARE)
 	chart.set_data(steps, [])
-	# Stage S20: no History section until there are two months to join (it opened on a lone dot
-	# in an empty frame); the section that stands open in its place is the next one.
+	# No History section until there are two months to join; the section that stands open in its place
+	# is the next one.
 	_show_fold(chart.get_parent() as Control, chart.worth_showing())
-	# Stage S30: a group that changes size with policy: its share over time, under its hundred figures.
+	# A group that changes size with policy: its share over time, under its hundred figures.
 	if not drift.is_empty() and share_row != "":
 		_share_chart.series = [{"row": share_row, "label": _title_text, "values": series_of.call(share_row), "color": Palette.BLUE}]
 		_share_chart.set_data(steps, [])
@@ -744,7 +738,7 @@ func show_history(steps: PackedInt64Array, series_of: Callable, national: Array)
 		_share_chart.visible = false
 
 
-## Stage S22: the nation's name, the scenario's `country` (found with the screen's `play` among
+## The nation's name, the scenario's `country` (found with the screen's `play` among
 ## the card's ancestors); "" when the card is not on the screen.
 func _country() -> String:
 	var up := get_parent()
@@ -756,10 +750,10 @@ func _country() -> String:
 	return ""
 
 
-var _title_text := ""  # stage S22: the group's name, as its title has it
+var _title_text := ""  # the group's name, as its title has it
 
 
-## Stage S20: a section in the popup only while it has something to show; when the one that
+## A section in the popup only while it has something to show; when the one that
 ## stood open goes, the first other section there is opens in its place.
 func _show_fold(fold: Control, worth: bool) -> void:
 	if fold == null or fold.visible == worth:
@@ -793,7 +787,7 @@ func _draw_people() -> void:
 
 ## The sample households, each as a tile; `house` is [play.web] household, `words` the
 ## labels of the region and household-type dimensions: {column: PackedStringArray}.
-## What the fold says when no household comes back. Stage S17: after a game is loaded the
+## What the fold says when no household comes back. After a game is loaded the
 ## engine has no household figures until a month has run, and the screen says so.
 var none_found := "No households found."
 
@@ -801,7 +795,7 @@ var none_found := "No households found."
 func show_households(found: Array, house: Dictionary, words: Dictionary) -> void:
 	records = found
 	if _homes == null:
-		return  # stage S19: an estimated group has no Households section
+		return  # an estimated group has no Households section
 	for child in _homes.get_children():
 		child.queue_free()
 	_homes_note.text = none_found
@@ -812,16 +806,16 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 		tile.fmt = fmt
 		tile.word = word
 		tile.set_record(record, house, words)
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # stage S19: four across the card, no wider gap at its right
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # four across the card, no wider gap at its right
 		tile.pressed.connect(func() -> void: household_opened.emit(record))
 		_homes.add_child(tile)
 		tiles.append(tile)
-	# Stage S19: every tile keeps the same rows, so they read across: two lines for the region
+	# Every tile keeps the same rows, so they read across: two lines for the region
 	# or the kind only if one of these tiles needs two, a row for the change only if one has a
 	# change to say.
-	# Stage S30: across the card as the popup made it (narrower beside the board's centre).
+	# Across the card as the popup made it (narrower beside the board's centre).
 	var across := custom_minimum_size.x if custom_minimum_size.x > 0.0 else Palette.em(popup_width()) - 48.0
-	# Stage S30: four across where four tiles fit, else three (a card beside the board's centre).
+	# Four across where four tiles fit, else three (a card beside the board's centre).
 	_homes.columns = 4 if across >= 4.0 * Palette.em(HouseholdTile.TILE_WIDTH) + 3.0 * 12.0 else 3
 	var room := (across - (_homes.columns - 1) * 12.0) / float(_homes.columns) - HouseholdTile.EDGES
 	var place_lines := 1
@@ -830,7 +824,7 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 	for tile in tiles:
 		place_lines = maxi(place_lines, HouseholdTile.split(tile.place, Palette.text(600), room).size())
 		kind_lines = maxi(kind_lines, HouseholdTile.split(tile.kind, Palette.text(400), room).size())
-		any_change = any_change or tile.change_said != ""  # stage S26: a nought is said too, muted
+		any_change = any_change or tile.change_said != ""  # a nought is said too, muted
 	for tile in tiles:
 		tile.set_rows(place_lines, kind_lines, any_change)
 
@@ -838,12 +832,12 @@ func show_households(found: Array, house: Dictionary, words: Dictionary) -> void
 ## A household as a tile: a figure per adult and a smaller one per child, its region and
 ## kind in words, its net income a year with the change on a year before, and how likely
 ## its adults are to back the government.
-## Stage S19: each fact has its own row at the same height on every tile (the region and the
+## Each fact has its own row at the same height on every tile (the region and the
 ## kind two lines each, used or not), so the tiles read across as a table; the change in income
 ## is a signed figure in the colour of a rise or a fall ("−0.5%"), nothing when there is
 ## none; the last row is the headline's own word and figure ("Approval 11%").
 class HouseholdTile extends Button:
-	const TILE_WIDTH := 120.0  # stage S30: the least a tile takes ("+0.6% in a year" whole)
+	const TILE_WIDTH := 120.0  # the least a tile takes ("+0.6% in a year" whole)
 	const LINE := 17.0  # from one line of words to the next
 	const GAP := 3.0  # more between one fact and the next
 	const EDGES := 17.0  # the tile's width that is not for words: its margins and its shadow
@@ -858,9 +852,9 @@ class HouseholdTile extends Button:
 	var kind := ""
 	var income := ""
 	var change := 0.0  # the income's change on a year before, as a fraction
-	var change_said := ""  # its size and period ("−0.5% in a year"; stage S26: "0.0% in a year", muted), or "" for none
+	var change_said := ""  # its size and period ("−0.5% in a year"; "0.0% in a year", muted), or "" for none
 	var backing := ""
-	var word := "Approval"  # stage S26: the card's word for the backing (GroupCard.word)
+	var word := "Approval"  # the card's word for the backing (GroupCard.word)
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(Palette.em(TILE_WIDTH), 208)
@@ -880,23 +874,23 @@ class HouseholdTile extends Button:
 		if moved != null:
 			change = float(moved)
 			var by: String = fmt.percent(absf(change))
-			# Stage S26: with its period, in a few words: the card's head says "on last month", and
+			# With its period, in a few words: the card's head says "on last month", and
 			# this is on a year ago. A change that rounds to nought is a muted nought, so every
 			# tile's line stands at the same height (the line was dropped).
-			change_said = fmt.percent_change(change) + IN_A_YEAR  # stage S23: format's rule
+			change_said = fmt.percent_change(change) + IN_A_YEAR  # format's rule
 			if fmt.is_nought(by):
 				change = 0.0
 			else:
 				told.append("Income %s %s on a year ago" % ["up" if change > 0.0 else "down", by])
 		var support: Variant = record.get(str(house.get("support", "")))
 		if support != null:
-			# Stage S13.5: the chance an adult here votes for the government, counting those who
+			# The chance an adult here votes for the government, counting those who
 			# would not vote, so it reads lower than the group's approval (of those who would).
-			# Stage S22: by the one name for backing the government, the headline's ("9% back you"
+			# By the one name for backing the government, the headline's ("9% back you"
 			# was a fourth name for it).
-			backing = "%s %s" % [word, fmt.percent(float(support), 0)]  # stage S26: the card's word
+			backing = "%s %s" % [word, fmt.percent(float(support), 0)]  # the card's word
 		Focus.tip(self, "\n".join(told))
-		# Stage S24: a tile of drawn words: a screen reader is told them, as the eye reads them.
+		# A tile of drawn words: a screen reader is told them, as the eye reads them.
 		var spoken := PackedStringArray([kind, place, income])
 		if change_said != "":
 			spoken.append("income " + (fmt.spoken_change(change_said.trim_suffix(IN_A_YEAR)) + IN_A_YEAR if change != 0.0 else "unchanged" + IN_A_YEAR))
@@ -915,7 +909,7 @@ class HouseholdTile extends Button:
 		custom_minimum_size.y = _first() + (lines - 1) * _line() + (facts - 1) * _gap() + roundf(18.0 * Palette.text_scale)
 		queue_redraw()
 
-	## Stage S29: the rows of words grow with the text; the people over them keep their size.
+	## The rows of words grow with the text; the people over them keep their size.
 	func _line() -> float:
 		return roundf(LINE * Palette.text_scale)
 
@@ -947,10 +941,10 @@ class HouseholdTile extends Button:
 		_words(income, Palette.text(600), Palette.INK, y, 1)
 		y += _line() + _gap()
 		if change_said != "":
-			# Stage S22: the change's sign and size in the colour of a rise or a fall, as every change
+			# The change's sign and size in the colour of a rise or a fall, as every change
 			# is said ("+3.6%"; a drawn triangle stood where the sign should be).
-			# Stage S25: with its mark before it (Palette.draw_verdict), the words moved past its room.
-			# Stage S26: inside a box the mark keeps its room (the tile's edge is too near to hang it);
+			# With its mark before it (Palette.draw_verdict), the words moved past its room.
+			# Inside a box the mark keeps its room (the tile's edge is too near to hang it);
 			# a nought is muted and has no mark, at the same place as a change's words.
 			var px := Palette.type_size("tile")
 			var room := Palette.mark_room(px)
@@ -1011,7 +1005,7 @@ class GroupCardWords:
 class HouseholdAccount extends VBoxContainer:
 	var lines: Array = []  # [label, signed amount in minor units a year]
 	var net := 0.0
-	var change_said := ""  # stage S21: the income's change as shown beside it ("+3.6%"), or ""
+	var change_said := ""  # the income's change as shown beside it ("+3.6%"), or ""
 
 	func build(record: Dictionary, house: Dictionary, entries: Dictionary, fmt: RefCounted, words: Dictionary) -> void:
 		add_theme_constant_override("separation", 12)
@@ -1022,7 +1016,7 @@ class HouseholdAccount extends VBoxContainer:
 		title.text = GroupCardWords.word(record, str(house.get("type", "")), words)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		add_child(title)
-		set_meta("head", [kind, title])  # stage S21: above the part of the popup that scrolls
+		set_meta("head", [kind, title])  # above the part of the popup that scrolls
 		var place := Label.new()
 		place.theme_type_variation = "Muted"
 		var adults := int(record.get(str(house.get("adults", "adults")), 1))
@@ -1048,7 +1042,7 @@ class HouseholdAccount extends VBoxContainer:
 		var monthly := float(record.get(str(house.get("net_income", "")), 0.0))
 		net = monthly * fmt.steps_per_year
 		_line(grid, "Net income", net, fmt, true)
-		# Stage S21: under the net income, its change on a year before as the tile says it ("+3.6%",
+		# Under the net income, its change on a year before as the tile says it ("+3.6%",
 		# in the colour of a rise or a fall), and the month's in whole pounds, as every other
 		# figure here ("£2,431 a month", where it was "£2,431.54").
 		var foot := HBoxContainer.new()
@@ -1058,8 +1052,8 @@ class HouseholdAccount extends VBoxContainer:
 		change_said = ""
 		if moved != null:
 			var by: String = fmt.percent(absf(float(moved)))
-			# Stage S26: with its period, as the tile says it ("−0.5% in a year"); a nought is muted.
-			change_said = fmt.percent_change(float(moved)) + IN_A_YEAR  # stage S22: the sign, no arrow; stage S23: format's rule
+			# With its period, as the tile says it ("−0.5% in a year"); a nought is muted.
+			change_said = fmt.percent_change(float(moved)) + IN_A_YEAR  # the sign, no arrow; format's rule
 			var change := Label.new()
 			change.name = "income_change"
 			change.text = change_said
@@ -1069,7 +1063,7 @@ class HouseholdAccount extends VBoxContainer:
 			else:
 				Focus.tip(change, "Income %s %s on a year ago" % ["up" if float(moved) > 0.0 else "down", by])
 				change.mouse_filter = Control.MOUSE_FILTER_PASS
-				Palette.verdict(change, "good" if float(moved) > 0.0 else "bad")  # stage S25: with its mark
+				Palette.verdict(change, "good" if float(moved) > 0.0 else "bad")  # with its mark
 			foot.add_child(change)
 		var note := Label.new()
 		note.theme_type_variation = "Muted"

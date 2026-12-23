@@ -1,28 +1,27 @@
 extends PanelContainer
-## Politics (stage S5.5): the polls, the House of Commons by bloc, the next election. All
+## Politics: the polls, the House of Commons by bloc, the next election. All
 ## from the scenario's `[play.politics]` table, which names the model's values: voting
 ## intention, seats and the projection by bloc, which blocs govern, the government's poll
-## rating, turnout, the election flag and the months to the next election; and (stage S8.3)
-## the issues voters weigh, each against where it stood at the last election. Stage S13.2:
-## the Parliament sheet, with the House drawn as rows of seats, one dot each. Stage S13.4:
-## the country by group, each group's share, approval and month's change; a row opens the
+## rating, turnout, the election flag and the months to the next election; and
+## the issues voters weigh, each against where it stood at the last election.
+## The Parliament sheet, with the House drawn as rows of seats, one dot each.
+## The country by group, each group's share, approval and month's change; a row opens the
 ## group's popup.
-## Stage S19: one word for one number: the share of likely voters who back the government is
-## "Approval" here as on the top bar (it was "Polls" at the head of the sheet and "Backing the
-## government" in its tables and on its map).
+## One word for one number: the share of likely voters who back the government is
+## "Approval" here as on the top bar.
 
 const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
 const Format := preload("res://scripts/format.gd")
-const Party := preload("res://scripts/party.gd")  # stage S36
-const Bar := preload("res://scripts/bar.gd")  # stage S26: a change's verdict, as the top bar's
-const Taboo := preload("res://scripts/taboo.gd")  # stage S49.7
+const Party := preload("res://scripts/party.gd")
+const Bar := preload("res://scripts/bar.gd")  # a change's verdict, as the top bar's
+const Taboo := preload("res://scripts/taboo.gd")
 
 ## One colour per bloc, in the dimension's order.
-## Stage S17.1: each at least 3 to 1 against card stock (the gold, the yellow and the grey were
+## Each at least 3 to 1 against card stock (the gold, the yellow and the grey were
 ## under it), so a bloc's seats can be told from the sheet they are printed on.
-## Stage S23: the colours of Paul Tol's "muted" qualitative scheme (sronpersonalpages.nl/~pault,
+## The colours of Paul Tol's "muted" qualitative scheme (sronpersonalpages.nl/~pault,
 ## free to use; made to be told apart by readers who do not see red from green), each kept to
 ## its hue and moved in lightness only as far as it must be: to 3 to 1 on card stock, and so
 ## that every pair of the nine the UK's blocs use stays apart for normal sight and under
@@ -45,7 +44,7 @@ const Taboo := preload("res://scripts/taboo.gd")  # stage S49.7
 ## two) take colours far from good, bad and the waiting yellow (rose and wine are not brick and the game's
 ## red, nor Tol's green its sage), and the two yellows of the old set are now a sand and a
 ## blue. Tol's olive, which at 3 to 1 is sand again, is the tenth, which no scenario's bloc uses.
-## Stage S27: the same nine hues again, each at a new lightness and depth of colour, its hue
+## The same nine hues again, each at a new lightness and depth of colour, its hue
 ## kept. The third reading's colour-blind reader could not tell Liberal's seats from Green's,
 ## Centre-left's from Populist right's, or Welsh nationalist's from Others' (15.3, 12.1 and 13.6
 ## apart for a protanope: enough for patches, not for dots a few pixels across). A search over
@@ -65,20 +64,20 @@ const BLOC_COLOURS := [Color("#bd445e"), Color("#6e50d4"), Color("#7d7106"), Col
 	Color("#046989"), Color("#84044e"), Color("#da5ac5"), Color("#1b1b1b"), Color("#515210")]
 ## Seats per column of the House.
 const SEAT_ROWS := 10
-## Stage S23: the room over the House for the rule's words ("326 TO WIN"), and the room its words
+## The room over the House for the rule's words ("326 TO WIN"), and the room its words
 ## take in all, over the seats and on the one line under them (draw_house's `under`).
 const HOUSE_OVER := 18.0
 const HOUSE_WORDS := 40.0
-## Stage S19: an approval bar's track runs from nought to this, said once at its column's head.
+## An approval bar's track runs from nought to this, said once at its column's head.
 const BAR_FULL := 0.5
-## Stage S19: what the issues' percentages measure is said over them, in the scenario's own
+## What the issues' percentages measure is said over them, in the scenario's own
 ## words ([play.politics] `issue_measures` = { issue's label = words }, and `issue_measure`
-## for any it does not name). Stage S20: a scenario that gives none gets no heading (the UK's
+## for any it does not name). A scenario that gives none gets no heading (the UK's
 ## words were constants here, keyed on its labels).
 
 ## A group's row was pressed: its board key, and where on screen.
 signal group_pressed(key: String, origin: Rect2)
-## Stage S37: a cause of approval was pressed: the board key of the statistic it follows.
+## A cause of approval was pressed: the board key of the statistic it follows.
 signal cause_pressed(key: String, origin: Rect2)
 
 var fmt: RefCounted
@@ -88,18 +87,18 @@ var _figures: HBoxContainer
 ## the words on screen ("polls" is the government's approval). The seats it takes to win are
 ## marked on the House below.
 var figures_shown := {}
-var _issues: VBoxContainer  # stage S31: a head over one row
-var _taboos: VBoxContainer  # stage S49.7: the National Taboos, each with its figure now
-## Stage S49.7: the taboos shown, label -> figure words (for the checks).
+var _issues: VBoxContainer  # a head over one row
+var _taboos: VBoxContainer  # the National Taboos, each with its figure now
+## The taboos shown, label -> figure words (for the checks).
 var taboos_shown := {}
-## Stage S37: what holds your approval where it stands, the vote's own terms: a head over the
+## What holds your approval where it stands, the vote's own terms: a head over the
 ## rows. For the checks: each row as shown, [name, figure].
 var _causes: VBoxContainer
 var causes_shown: Array = []
 ## For the checks: what voters weigh beyond the economy, each against the last election, as
 ## the words on screen, by name.
 var issues_shown := {}
-## Stage S30: for the checks: each party with a scandal running, by its label, to the months left.
+## For the checks: each party with a scandal running, by its label, to the months left.
 var scandals_shown := {}
 var _election: Label
 var _bar: Control
@@ -108,9 +107,9 @@ var _rows: Array = []  # per bloc: {cells: [name, polls, change, seats, projecte
 var _seats := PackedFloat64Array()
 var _governing := PackedFloat64Array()
 var _groups_fold: Control
-## Stage S20: the row of tabs that chooses a section.
+## The row of tabs that chooses a section.
 var _tabs: HBoxContainer
-## Stage S15.3: the four stances ([play.web] stances), each a scale; and the country by place
+## The four stances ([play.web] stances), each a scale; and the country by place
 ## ([play.web] places). For the checks: the stances shown, as {item, value, words, control}.
 var stance_rows: Array = []
 var _stances: VBoxContainer
@@ -118,10 +117,10 @@ var _stances_fold: Control
 var _places: GridContainer
 var _places_fold: Control
 var _place_rows: Array = []
-## Stage S18.4: the country as a map beside the table of places (where the scenario names one:
+## The country as a map beside the table of places (where the scenario names one:
 ## [play.web] map), and the place marked out on both: under the pointer on either.
 var place_map: Control
-## Stage S36: your party's block under the map, and every party's base groups under the parties.
+## Your party's block under the map, and every party's base groups under the parties.
 var party_block: Party.Block
 var _bases: GridContainer
 var _parties_fold: Control
@@ -133,33 +132,33 @@ var group_info := {}
 var last_moved := {}
 var _groups: GridContainer
 var _group_rows: Array = []  # {key, row, share, note, cells: [share, bar, approval, change]}
-## Stage S19: the scale at the head of each table's column of bars.
+## The scale at the head of each table's column of bars.
 var _scales: Array[Control] = []
-## Stage S21: the last election night's verdict, [the player's party, its figure, a majority
-## or not], for the end of the term; empty before one. Stage S22: the government's verdict
+## The last election night's verdict, [the player's party, its figure, a majority
+## or not], for the end of the term; empty before one. The government's verdict
 ## (the parties in it, "Majority 4" or "Out of office", its colour), as election night says it.
 var last_verdict: Array = []
-## Stage S26: true while more than one party governs: their total is "Coalition", not "Approval".
+## True while more than one party governs: their total is "Coalition", not "Approval".
 var coalition := false
-## Stage S31: set by main the month after an election changed who governs. Backing for the
+## Set by main the month after an election changed who governs. Backing for the
 ## government then shows no change ("–" in the tables), since last month's figure was another
 ## government's.
 var new_government := false
-## Stage S22: the size a government's verdict ("Majority 4") is set at wherever it stands: at
+## The size a government's verdict ("Majority 4") is set at wherever it stands: at
 ## the head of Parliament, on election night and at the end of the term, as their figures.
-## Stage S29: its kind of type is "verdict" (Palette.TYPE).
-## Stage S23: election night's plate, a square beside the verdicts; and the width of each of the
+## Its kind of type is "verdict" (Palette.TYPE).
+## Election night's plate, a square beside the verdicts; and the width of each of the
 ## columns of figures in its table of results.
 const PLATE_SIDE := 120.0
 const RESULT_COLUMN := 56.0
-## Stage S30: the caption under a stance's middle: the 2024 settings, from which a stance counts
+## The caption under a stance's middle: the 2024 settings, from which a stance counts
 ## (a stance of [play.web] may name its own, `middle`).
 const MIDDLE := "2024"
 
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	# Stage S18.4: two columns: the House and the sections on the left; on the right, where the
+	# Two columns: the House and the sections on the left; on the right, where the
 	# scenario names a map, the country by place, in view whichever section is open.
 	var columns := HBoxContainer.new()
 	columns.name = "columns"
@@ -181,9 +180,9 @@ func _ready() -> void:
 	box.add_child(top)
 	_election = Label.new()
 	_election.add_theme_font_override("font", Palette.display(500))
-	Palette.set_type(_election, "lead")  # stage S29: sizes by kind
+	Palette.set_type(_election, "lead")  # sizes by kind
 	top.add_child(_election)
-	# Stage S19: the government's standing as figures, each under its name (it was a sentence).
+	# The government's standing as figures, each under its name.
 	_figures = HBoxContainer.new()
 	_figures.name = "figures"
 	_figures.add_theme_constant_override("separation", 32)
@@ -203,12 +202,12 @@ func _ready() -> void:
 	_taboos.add_theme_constant_override("separation", 4)
 	_taboos.visible = false
 	box.add_child(_taboos)
-	# Stage S36: your party's block, under the government's figures.
+	# Your party's block, under the government's figures.
 	party_block = Party.Block.new()
 	party_block.group_pressed.connect(func(key: String, origin: Rect2) -> void: group_pressed.emit(key, origin))
 	box.add_child(party_block)
 	_bar = Control.new()
-	_bar.custom_minimum_size = Vector2(600, Palette.em(164))  # stage S23: 14 more for the rule's words over the House
+	_bar.custom_minimum_size = Vector2(600, Palette.em(164))  # 14 more for the rule's words over the House
 	_bar.draw.connect(_draw_bar)
 	box.add_child(_bar)
 	_grid = GridContainer.new()
@@ -216,8 +215,8 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("h_separation", 16)
 	_grid.add_theme_constant_override("v_separation", 4)
 	Palette.rule_rows(_grid)
-	# Stage S14.1: the parties and the groups open one at a time, so the sheet fits the screen.
-	# Stage S20: as tabs in one row under the House, so every section's name is in view (as
+	# The parties and the groups open one at a time, so the sheet fits the screen.
+	# As tabs in one row under the House, so every section's name is in view (as
 	# headings stacked one under another, three were below the window's edge at 1366x768).
 	_tabs = HBoxContainer.new()
 	_tabs.name = "tabs"
@@ -228,7 +227,7 @@ func _ready() -> void:
 	var folds := VBoxContainer.new()
 	folds.add_theme_constant_override("separation", 0)
 	box.add_child(folds)
-	# Stage S36: under the parties, each one's base groups.
+	# Under the parties, each one's base groups.
 	var parties := VBoxContainer.new()
 	parties.name = "parties"
 	parties.add_theme_constant_override("separation", 16)
@@ -254,7 +253,7 @@ func _ready() -> void:
 	_groups.add_theme_constant_override("h_separation", 16)
 	_groups.add_theme_constant_override("v_separation", 4)
 	Palette.rule_rows(_groups)
-	# Stage S22: "The country" is the nation's own line on a chart, and nothing else; these
+	# "The country" is the nation's own line on a chart, and nothing else; these
 	# tables are each group's and each place's approval.
 	_groups_fold = _section("Approval by group", _groups)
 	folds.add_child(_groups_fold)
@@ -275,7 +274,7 @@ func _ready() -> void:
 	_open_fold(_stances_fold)
 
 
-## Stage S20: one section of the sheet under its tab. The section is a box as a fold is
+## One section of the sheet under its tab. The section is a box as a fold is
 ## ("fold_" and its name; meta "fold", a callable that shows or hides it; its body second), so
 ## what opens a fold opens it, and its tab shows while it does. Its first child is the button
 ## that chooses it, kept out of sight: its tab in the row above is the one the player presses.
@@ -307,13 +306,13 @@ func _section(title: String, body: Control) -> VBoxContainer:
 	var show := func(on: bool) -> void:
 		body.visible = on
 		tab.set_pressed_no_signal(on)
-		tab.accessibility_name = str(tab.get_meta("title", title)) + (", chosen" if on else "")  # stage S24: its words and its state, for a reader
+		tab.accessibility_name = str(tab.get_meta("title", title)) + (", chosen" if on else "")  # its words and its state, for a reader
 	show.call(false)
 	box.set_meta("fold", show)
 	return box
 
 
-## Stage S25: `color` is a colour, or a verdict's word ("good", "bad", "neither", "nothing"), which
+## `color` is a colour, or a verdict's word ("good", "bad", "neither", "nothing"), which
 ## Palette.verdict sets with its mark after the alignment.
 func _cell(text: String, color: Variant = Palette.TEXT, right := true, kind := "body") -> Label:
 	return Palette.cell(text, color, right, kind, 90)
@@ -321,7 +320,7 @@ func _cell(text: String, color: Variant = Palette.TEXT, right := true, kind := "
 
 ## Shows the panel when the scenario has a [play.politics] table.
 func build(play: Dictionary) -> void:
-	_bar.custom_minimum_size.y = Palette.em(164)  # stage S29: the House's words at the size of text now
+	_bar.custom_minimum_size.y = Palette.em(164)  # the House's words at the size of text now
 	settings = play.get("politics", {})
 	visible = not settings.is_empty()
 	for child in _grid.get_children():
@@ -330,12 +329,12 @@ func build(play: Dictionary) -> void:
 	_rows.clear()
 
 
-## Stage S13.4: a row per interest group on the board. Stage S15.3: and the stances and the
-## places the scenario's [play.web] gives (`web`). Stage S18.4: and the map it names, a path
+## A row per interest group on the board. And the stances and the
+## places the scenario's [play.web] gives (`web`). And the map it names, a path
 ## from the scenario's folder (`folder`).
 func build_groups(board: Control, web := {}, folder := "") -> void:
 	_build_stances(web.get("stances", []))
-	# Stage S15.3: the stances open first where there are any (the House above shows the
+	# The stances open first where there are any (the House above shows the
 	# parties); else the parties' table.
 	if web.get("stances", []).is_empty():
 		_open_fold(_parties_fold)
@@ -367,7 +366,7 @@ func _build_ring_groups(board: Control) -> void:
 		name.theme_type_variation = "LinkRow"
 		name.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		name.custom_minimum_size = Vector2(Palette.em(190), 0)
-		# Stage S19: the group's own pictogram, as its arc of the board's ring wears it and in
+		# The group's own pictogram, as its arc of the board's ring wears it and in
 		# the board's ink: the ring's pictures and these names teach each other.
 		if node.get("icon") is Texture2D:
 			name.icon = Palette.sized(node["icon"], 18)
@@ -388,18 +387,18 @@ func _build_ring_groups(board: Control) -> void:
 			"button": name, "cells": cells})
 
 
-## Stage S19: the head of a table of groups or places. Over the bars, their scale: the track's
+## The head of a table of groups or places. Over the bars, their scale: the track's
 ## two ends ("0" and "50%"; unmarked, a bar at 36% read as 72%) and the name of the tick that
 ## crosses every bar. The figures beside the bars are headed "Approval"; the last column holds
-## changes and is headed so (it was "Last month").
+## changes and is headed so.
 func _head_row(grid: GridContainer) -> void:
-	# Stage S31: the scales kept are those still standing in another table. After a game of a model
+	# The scales kept are those still standing in another table. After a game of a model
 	# with no table of groups or places, the old scales were freed while still listed; erasing them
 	# from the typed list failed with an error, and the list kept them.
 	var kept: Array[Control] = []
 	kept.assign(_scales.filter(func(c): return is_instance_valid(c) and c.get_parent() != grid and c.get_parent() != null))
 	_scales = kept
-	# Stage S22: "Share of the electorate", as a group's popup names the same figure.
+	# "Share of the electorate", as a group's popup names the same figure.
 	for heading in ["", "Share of voters", "scale", "Approval", "Change"]:
 		if heading != "scale":
 			grid.add_child(_cell(heading, Palette.MUTED, heading != "", "caption"))
@@ -413,15 +412,15 @@ func _head_row(grid: GridContainer) -> void:
 		_scales.append(scale)
 
 
-## The scale over a column of approval bars: nought at its left end, BAR_FULL at its right (stage
-## S26: or the table's own top, meta "full", where a figure passes it),
+## The scale over a column of approval bars: nought at its left end, BAR_FULL at its right (or the
+## table's own top, meta "full", where a figure passes it),
 ## and the tick at the national figure, named.
 func _draw_scale(c: Control) -> void:
 	var font := Palette.display(600, 1)
-	var px := Palette.type_size("caption")  # stage S29: read with the sheet, it grows with the text
+	var px := Palette.type_size("caption")  # read with the sheet, it grows with the text
 	var w := c.size.x
 	var base := c.size.y - 4.0
-	var top := float(c.get_meta("full", BAR_FULL))  # stage S26: as far as the table must reach
+	var top := float(c.get_meta("full", BAR_FULL))  # as far as the table must reach
 	var full := "%d%%" % roundi(top * 100.0)
 	var full_w := font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var nought_w := font.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -434,16 +433,16 @@ func _draw_scale(c: Control) -> void:
 	c.draw_line(Vector2(x, c.size.y - 8.0), Vector2(x, c.size.y + 2.0), Palette.INK, 2.0)
 	var words := "national"
 	var words_w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	# Stage S26: the tick's name on the side that has room, never over the end's figures ("0" and
-	# the scale's top): to the left of the tick where it ends short of the top's figure (it was
-	# drawn over "50%" when the coalition's figure lay at the end of the scale), else to the right.
+	# The tick's name on the side that has room, never over the end's figures ("0" and
+	# the scale's top): to the left of the tick where it ends short of the top's figure, else to the
+	# right.
 	if x - 6.0 - words_w >= nought_w + 8.0 and x - 6.0 <= w - full_w - 8.0:
 		c.draw_string(font, Vector2(x - 6.0 - words_w, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
 	elif x + 6.0 + words_w <= w - full_w - 8.0:
 		c.draw_string(font, Vector2(x + 6.0, base), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
 
 
-## Stage S15.3: the stances: each a labelled scale, its ends named with their belief groups.
+## The stances: each a labelled scale, its ends named with their belief groups.
 func _build_stances(list: Array) -> void:
 	for child in _stances.get_children():
 		_stances.remove_child(child)
@@ -460,9 +459,9 @@ func _build_stances(list: Array) -> void:
 		stance_rows.append(info)
 
 
-## Stage S15.3: one stance: a line with ticks and nought in the middle; the marker where the
+## One stance: a line with ticks and nought in the middle; the marker where the
 ## government stands; each end's words and its belief group.
-## Stage S19: the ends' own words name the scale (a title over it said them again, in the
+## The ends' own words name the scale (a title over it said them again, in the
 ## other order); each end is numbered between its words and its tick ("The market −3"), and
 ## the middle under its own, so the marker's place has a scale; each group's figure is said to
 ## be its approval (bare, it read as the group's share of the country); what moved the stance
@@ -473,13 +472,13 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	var body := Palette.text(500)
 	var strong := Palette.text(600)
 	var value := float(info["value"])
-	# Stage S36: your party's place on the scale, where the game has the party's base.
+	# Your party's place on the scale, where the game has the party's base.
 	var row := str(item.get("row", ""))
 	var places: PackedFloat64Array = party.get("places", {}).get(row, PackedFloat64Array())
 	var player := int(party.get("player", 0))
 	var mine := places[player] if player < places.size() else NAN
 	var span := maxf(3.0, ceilf(maxf(absf(value), 0.0 if is_nan(mine) else absf(mine)) * 1.2))
-	# Stage S29: the ends' words, the figures and the lines under the scale grow with the text (k).
+	# The ends' words, the figures and the lines under the scale grow with the text (k).
 	var em := Palette.text_scale
 	var caps_px := Palette.type_size("caps")
 	var px := Palette.type_size("caption")
@@ -492,12 +491,12 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	for k in range(-int(span), int(span) + 1):
 		var x := lerpf(x0, x1, (float(k) + span) / (2.0 * span))
 		c.draw_line(Vector2(x, y - (7.0 if k == 0 else 4.0)), Vector2(x, y + (7.0 if k == 0 else 4.0)), Palette.INK if k == 0 else Color(Palette.INK, 0.5), 1.5 if k == 0 else 1.0)
-	# Stage S30: the middle is the 2024 settings, and says so ("0" was read as nothing done).
+	# The middle is the 2024 settings, and says so ("0" was read as nothing done).
 	c.draw_string(body, Vector2((x0 + x1) / 2.0 - 40.0, y + roundf(21.0 * em)), str(item.get("middle", MIDDLE)), HORIZONTAL_ALIGNMENT_CENTER, 80.0, caps_px, Palette.MUTED)
 	c.draw_string(body, Vector2(x0 - numbered, y + roundf(5.0 * em)), Format.signed(-span), HORIZONTAL_ALIGNMENT_RIGHT, numbered - 8.0, caps_px, Palette.MUTED)
 	c.draw_string(body, Vector2(x1 + 8.0, y + roundf(5.0 * em)), Format.signed(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, caps_px, Palette.MUTED)
 	var mx := lerpf(x0, x1, (clampf(value, -span, span) + span) / (2.0 * span))
-	# Stage S36: your party's place, a ring in its colour on the line, named under it; the stretch
+	# Your party's place, a ring in its colour on the line, named under it; the stretch
 	# from it to the laws tinted for the worse where the laws stand further from it than in 2024.
 	if not is_nan(mine):
 		var party_x := lerpf(x0, x1, (clampf(mine, -span, span) + span) / (2.0 * span))
@@ -519,7 +518,7 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	c.draw_polyline(marker, Palette.INK, 1.5, true)
 	# Where the marker stands, beside it (at nought the scale's own "2024" says it).
 	if absf(value) >= 0.05:
-		var stands := Format.signed(value, 1)  # stage S23: steps along a stance have no unit
+		var stands := Format.signed(value, 1)  # steps along a stance have no unit
 		var stands_w := strong.get_string_size(stands, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var at := mx + 14.0 if mx + 14.0 + stands_w <= x1 - 8.0 else mx - 14.0 - stands_w
 		c.draw_string(strong, Vector2(at, y - 7.0), stands, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.INK)
@@ -538,7 +537,7 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 		c.draw_string(body, Vector2(x0, y + roundf(42.0 * em)), str(info["words"]), HORIZONTAL_ALIGNMENT_CENTER, x1 - x0, px, Palette.MUTED)
 
 
-## Stage S15.3: the regions, off the ring: a row each, as in the groups' table.
+## The regions, off the ring: a row each, as in the groups' table.
 func _build_places(list: Array) -> void:
 	for child in _places.get_children():
 		_places.remove_child(child)
@@ -564,7 +563,7 @@ func _build_places(list: Array) -> void:
 			"name": name, "label": str(item.get("label", "")), "regions": item.get("regions", [])})
 
 
-## Stage S18.4: the map beside the places' table: read from the file the scenario names, each
+## The map beside the places' table: read from the file the scenario names, each
 ## place the regions the scenario gives it. No map, or one that cannot be read, and the table
 ## stands alone (`place_map.error` says why).
 func _build_map(file: String, folder: String, list: Array) -> void:
@@ -582,7 +581,7 @@ func _build_map(file: String, folder: String, list: Array) -> void:
 	place_map.visible = true
 
 
-## Stage S21: as the sheet opens: within six months of an election it opens on the parties
+## As the sheet opens: within six months of an election it opens on the parties
 ## (the polls are what the player needs then; it opened on the stances three months before
 ## one). `months` is the months to the election, or null.
 func opening(months: Variant) -> void:
@@ -590,11 +589,11 @@ func opening(months: Variant) -> void:
 		_open_fold(_parties_fold)
 
 
-## Stage S30: the section of the scales of where the government stands, by its title.
+## The section of the scales of where the government stands, by its title.
 const STANCES_TITLE := "Where the government stands"
 
 
-## Stage S30: opens the section titled `title`, as pressing its tab does (a group's card links to
+## Opens the section titled `title`, as pressing its tab does (a group's card links to
 ## the scales). False when the sheet has no such section showing.
 func open_section(title: String) -> bool:
 	var fold := find_child("fold_" + title.to_lower().replace(" ", "_").replace(",", ""), true, false) as Control
@@ -641,12 +640,12 @@ func _draw_place_chosen() -> void:
 	_places.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), Palette.INK)
 
 
-## A group's approval as a bar from nought to a half (stage S26: or its table's top), with a tick at the national rating
+## A group's approval as a bar from nought to a half (or its table's top), with a tick at the national rating
 ## (both said once, at the column's head: _draw_scale).
 func _draw_approval(bar: Control) -> void:
 	var v := float(bar.get_meta("approval", 0.0))
 	var national := float(bar.get_meta("national", -1.0))
-	var top := float(bar.get_meta("full", BAR_FULL))  # stage S26: its table's scale
+	var top := float(bar.get_meta("full", BAR_FULL))  # its table's scale
 	var w := bar.size.x
 	bar.draw_rect(Rect2(0, 3, w, bar.size.y - 6), Color(Palette.RULE, 0.5))
 	bar.draw_rect(Rect2(0, 3, w * clampf(v / top, 0.0, 1.0), bar.size.y - 6), Palette.BLUE)
@@ -657,7 +656,7 @@ func _draw_approval(bar: Control) -> void:
 
 func _show_groups(latest: Callable, previous: Callable) -> void:
 	var national: Variant = latest.call(str(settings.get("support", "")))
-	# Stage S26: each table's scale reaches the largest figure it must show, the national tick or
+	# Each table's scale reaches the largest figure it must show, the national tick or
 	# a row: half, as before, unless one passes it, then the next tenth above (a coalition's 55%
 	# lay at the end of the scale, and its tick's name over "50%").
 	for pair in [[_groups, _group_rows], [_places, _place_rows]]:
@@ -685,7 +684,7 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		info["words"] = str(last_moved.get(str(info["item"].get("row", "")), ""))
 		(info["control"] as Control).queue_redraw()
 	var compare := false
-	# Stage S22: each table's changes in one unit, by format.gd's rule for points, as the top bar
+	# Each table's changes in one unit, by format.gd's rule for points, as the top bar
 	# says the government's ("−0.08 pts"; it was "−0.1" with no unit here).
 	var units: Array[Dictionary] = []
 	for list in [_group_rows, _place_rows]:
@@ -712,23 +711,22 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		cells[1].set_meta("national", float(national) if national != null else -1.0)
 		Focus.tip(cells[1], g["note"] if silent else "")
 		cells[1].queue_redraw()
-		# Stage S25: a row with no figure says "none" in its cell, as the map does (a dash means not
-		# yet known, rule 8); its note, the model's words, stays its tooltip, and the sentence under
-		# the table that explained the dash (stage S24) is gone.
+		# A row with no figure says "none" in its cell, as the map does (a dash means not
+		# yet known, rule 8); its note, the model's words, stays its tooltip.
 		cells[2].text = "–" if now == null else ("none" if silent else fmt.percent(float(now)))
 		cells[2].add_theme_color_override("font_color", Palette.MUTED if silent else Palette.TEXT)
 		Focus.tip(cells[2], g["note"] if silent else "")
 		cells[3].text = "–"
-		Palette.verdict(cells[3], "nothing")  # stage S25: no mark left from a month before
+		Palette.verdict(cells[3], "nothing")  # no mark left from a month before
 		if now != null and was != null and not silent:
 			var d := float(now) - float(was)
-			# Stage S20: a signed figure in the good or bad colour, as the month's report says a change
-			# (an arrow before it said the sign again). Stage S22: a group's or a place's approval is
+			# A signed figure in the good or bad colour, as the month's report says a change
+			# (an arrow before it said the sign again). A group's or a place's approval is
 			# better higher; nothing is a muted nought in the column's form.
 			var unit: Dictionary = units[0 if at < _group_rows.size() else 1]
 			cells[3].text = in_points(fmt, d, unit)
 			if not fmt.too_small(_rate(), d, unit):
-				Palette.verdict(cells[3], "good" if d > 0.0 else "bad")  # stage S25: with its mark
+				Palette.verdict(cells[3], "good" if d > 0.0 else "bad")  # with its mark
 	_compare(_groups, 4, compare)
 	_compare(_places, 4, compare)
 	if place_map.visible:
@@ -740,8 +738,8 @@ func _show_groups(latest: Callable, previous: Callable) -> void:
 		place_map.queue_redraw()
 
 
-## Stage S20: shows a table's column of changes (`column` of its five), or leaves it out while
-## there is no month to compare with (it was a column of dashes in the first month), as the
+## Shows a table's column of changes (`column` of its five), or leaves it out while
+## there is no month to compare with, as the
 ## Budget does. A row hidden keeps its change hidden.
 func _compare(grid: GridContainer, column: int, on: bool) -> void:
 	grid.columns = 5 if on else 4
@@ -753,9 +751,8 @@ func _compare(grid: GridContainer, column: int, on: bool) -> void:
 func _ensure_rows(labels: PackedStringArray) -> void:
 	if _rows.size() == labels.size():
 		return
-	# Stage S26: a party's share in the polls is its approval: the player's party's figure here is
-	# the top bar's "Approval", under the same word (it stood under "Polls" here and "Approval" at
-	# the head of the sheet).
+	# A party's share in the polls is its approval: the player's party's figure here is
+	# the top bar's "Approval", under the same word.
 	for heading in ["", "Approval", "Change", "Seats", "If held now"]:
 		_grid.add_child(_cell(heading, Palette.MUTED, heading != "", "caption"))
 	for i in labels.size():
@@ -767,7 +764,7 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		swatch.add_child(dot)
 		var name := _cell(labels[i], Palette.TEXT, false)
-		# Stage S30: the column's width is the row's, so a scandal's mark stands right after the name.
+		# The column's width is the row's, so a scandal's mark stands right after the name.
 		swatch.custom_minimum_size.x = 18.0 + Palette.em(190)
 		name.size_flags_horizontal = Control.SIZE_FILL
 		swatch.add_child(name)
@@ -780,7 +777,7 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 		_rows.append({"swatch": swatch, "cells": cells, "scandal": mark})
 
 
-## Stage S30: the mark of a scandal running on a party's row: the megaphone, "Scandal" and the
+## The mark of a scandal running on a party's row: the megaphone, "Scandal" and the
 ## months it has left ("Scandal · 3 mo left", as the top bar names a run of months). Ink: a scandal is
 ## neither good nor bad for the row (it is good news for the player only when the party is not
 ## theirs, and the strip says so). Hidden while none runs.
@@ -831,7 +828,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	_seats = seats.get("values", PackedFloat64Array())
 	_governing = governing.get("values", PackedFloat64Array())
 	var held_now: PackedFloat64Array = projected.get("values", PackedFloat64Array())
-	# Stage S30: the months each party's scandal has left (the model's `scandal_running`, or the row
+	# The months each party's scandal has left (the model's `scandal_running`, or the row
 	# [play.politics] `scandal` names); none in a model without scandals.
 	var scandal: PackedFloat64Array = cells_of.call(str(settings.get("scandal", "scandal_running"))).get("values", PackedFloat64Array())
 	scandals_shown = {}
@@ -845,7 +842,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	for i in mini(now.size(), before.size()):
 		biggest = maxf(biggest, absf(now[i] - before[i]))
 	var unit: Dictionary = fmt.column(_rate(), biggest)
-	# Stage S26: the player's own party, whose share is the top bar's "Approval" ([play.politics]
+	# The player's own party, whose share is the top bar's "Approval" ([play.politics]
 	# `own`): its change is good or bad, as on the top bar; another party's is ink.
 	var own_now: Variant = latest.call(str(settings.get("own", ""))) if str(settings.get("own", "")) != "" else null
 	var own_at := -1
@@ -863,19 +860,19 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 		line["swatch"].visible = share >= 0.005 or seat_count > 0.0
 		for c in cells.slice(1):
 			c.visible = line["swatch"].visible
-		# Stage S22: a governing party is set in weight, not in the blue that means a link.
+		# A governing party is set in weight, not in the blue that means a link.
 		_in_government(cells[0], in_government)
 		cells[1].text = fmt.percent(share)
-		# Stage S31: the month after a change of government, the parties' shares are not set against
+		# The month after a change of government, the parties' shares are not set against
 		# last month's either (the player's party's is the Approval above).
 		if i < before.size() and not new_government:
 			var d := share - before[i]
-			# Stage S20: a party's change is neither good nor bad: ink, and grey when nought.
-			# Stage S22: in points by format.gd's rule, as the top bar says a change in approval.
+			# A party's change is neither good nor bad: ink, and grey when nought.
+			# In points by format.gd's rule, as the top bar says a change in approval.
 			cells[2].text = in_points(fmt, d, unit)
 			var nought: bool = fmt.too_small(_rate(), d, unit)
 			if i == own_at:
-				Palette.verdict(cells[2], "nothing" if nought else Bar.verdict("high", d))  # stage S26: as the top bar
+				Palette.verdict(cells[2], "nothing" if nought else Bar.verdict("high", d))  # as the top bar
 			elif cells[2].has_meta("verdict"):
 				Palette.verdict(cells[2], "nothing" if nought else "neither")
 			else:
@@ -902,7 +899,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	var majority := int(settings.get("majority", int(total / 2.0) + 1))
 	var support: Variant = latest.call(str(settings.get("support", "")))
 	var support_before: Variant = null if new_government else previous.call(str(settings.get("support", "")))
-	# Stage S26: "Approval" is the player's own party's share, as on the top bar and at the board's
+	# "Approval" is the player's own party's share, as on the top bar and at the board's
 	# centre (political capital is earned on it); the governing parties' total, where the
 	# government is more than one party, is "Coalition", as election night names a coalition's seats.
 	coalition = government_at.size() > 1
@@ -912,13 +909,13 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 		["government", "Government", _listed(government) if not government.is_empty() else "None", "", "nothing", ""],
 		["seats", "Seats", "%d of %d" % [int(government_seats), int(total)], "", "nothing", ""],
 	]
-	# Stage S21: the seats' margin over the line to win, in the good or bad colour.
-	# Stage S22: "Majority 172" as election night and the end of the term say it, in their case
-	# and at their size (it was "majority 172", small).
+	# The seats' margin over the line to win, in the good or bad colour.
+	# "Majority 172" as election night and the end of the term say it, in their case
+	# and at their size.
 	if not government.is_empty():
 		var said := verdict(int(government_seats), int(total), majority)
 		figures[1][3] = str(said[0]) if bool(said[1]) else "%d short of %d" % [majority - int(government_seats), majority]
-		figures[1][4] = "good" if bool(said[1]) else "bad"  # stage S25: a verdict's word
+		figures[1][4] = "good" if bool(said[1]) else "bad"  # a verdict's word
 		figures[1].append("verdict")
 	var approval: Variant = own_now if own_now != null else support
 	if approval != null:
@@ -933,7 +930,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	if turnout != null:
 		figures.append(["turnout", "Turnout", fmt.percent(float(turnout)), "", "nothing", "If an election were held now"])
 	_show_figures(figures, labels, government_at)
-	_show_bases()  # stage S36: the parties in view may have changed
+	_show_bases()  # the parties in view may have changed
 	_show_issues(cells_of)
 	_show_groups(latest, previous)
 	_bar.set_meta("majority", majority)
@@ -941,7 +938,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	_bar.accessibility_name = house_said(labels, _seats, _governing, majority)
 
 
-## Stage S36: your party's block (its standing, `next` where it will be next month while changes
+## Your party's block (its standing, `next` where it will be next month while changes
 ## wait, below 0 for none, and its base groups), each party's base groups under the parties, and
 ## your party's place on each stance's scale. {} for a game without the party's base.
 func show_party(data: Dictionary, next := -1.0) -> void:
@@ -953,7 +950,7 @@ func show_party(data: Dictionary, next := -1.0) -> void:
 		(info["control"] as Control).queue_redraw()
 
 
-## Stage S36: each party's base groups, under the parties' table: a row for each party in view.
+## Each party's base groups, under the parties' table: a row for each party in view.
 func _show_bases() -> void:
 	for child in _bases.get_children():
 		_bases.remove_child(child)
@@ -982,21 +979,21 @@ func _show_bases() -> void:
 			_bases.add_child(names)
 
 
-## Stage S26: a share's change on last month as the top bar says it: [the signed figure in points
+## A share's change on last month as the top bar says it: [the signed figure in points
 ## ("" when it does not move), its verdict's word].
 func _moved(now: Variant, before: Variant) -> Array:
 	if before == null:
 		return ["", "nothing"]
 	var d := float(now) - float(before)
-	# Stage S20: no arrow, and in points, as the top bar says it.
-	# Stage S22: by format.gd itself, so this figure reads as the top bar's does.
+	# No arrow, and in points, as the top bar says it.
+	# By format.gd itself, so this figure reads as the top bar's does.
 	var said: String = fmt.change(_rate(), d)
 	if said == "no change":
 		return ["", "nothing"]
-	return [said, Bar.verdict("high", d)]  # stage S25: a verdict's word
+	return [said, Bar.verdict("high", d)]  # a verdict's word
 
 
-## Stage S26: whose share the tables of groups and places hold: the government's, which is the
+## Whose share the tables of groups and places hold: the government's, which is the
 ## player's party's "Approval" when it governs alone and the governing parties' "Coalition" when
 ## more than one governs (a noun: "together" stood where a noun must); the tabs, the columns'
 ## heads, the map's name, a group's card and tag, a household, the report's and the strip's lines
@@ -1005,19 +1002,19 @@ func approval_word() -> String:
 	return together_word() if coalition else "Approval"
 
 
-## Stage S31: a group's share in running words, after its name ("The young: coalition approval",
+## A group's share in running words, after its name ("The young: coalition approval",
 ## "High incomes: approval"). "Coalition" alone there was read as a party's name.
 func approval_words() -> String:
 	return together_word().to_lower() + " approval" if coalition else "approval"
 
 
-## Stage S43.3: the noun for the governing parties together: "Coalition", or where the partners
+## The noun for the governing parties together: "Coalition", or where the partners
 ## back the government from outside it ([play.politics] `supply`), "Government side".
 func together_word() -> String:
 	return SUPPLY if settings.get("supply", false) else COALITION
 
 
-## Stage S43.3: election night's head over the governing parties: "Coalition", or with partners
+## Election night's head over the governing parties: "Coalition", or with partners
 ## who back it from outside, "With the support of the DUP" (`partners`, their names).
 func together_head(partners: PackedStringArray) -> String:
 	if not settings.get("supply", false) or partners.is_empty():
@@ -1026,7 +1023,7 @@ func together_head(partners: PackedStringArray) -> String:
 	return "Government, with the support of the " + named
 
 
-## Stage S26: the one noun for the governing parties together, their share or their seats.
+## The one noun for the governing parties together, their share or their seats.
 const COALITION := "Coalition"
 const SUPPLY := "Government side"
 
@@ -1050,7 +1047,7 @@ func _name_government() -> void:
 		place_map.queue_redraw()
 
 
-## Stage S8.3: "What voters weigh, against the last election: Health −8%, ...", from the
+## "What voters weigh, against the last election: Health −8%, ...", from the
 ## measures named by `issues` and `issues_at_election` (1 where things stood).
 func _show_issues(cells_of: Callable) -> void:
 	var now: Dictionary = cells_of.call(str(settings.get("issues", "")))
@@ -1061,18 +1058,17 @@ func _show_issues(cells_of: Callable) -> void:
 	_issues.visible = not labels.is_empty() and values.size() == labels.size() and before.size() == labels.size()
 	if not _issues.visible:
 		return
-	# Stage S19: figures under their names, after the words they are measured from (it was a
-	# sentence in grey).
+	# Figures under their names, after the words they are measured from.
 	for child in _issues.get_children():
 		_issues.remove_child(child)
 		child.queue_free()
 	issues_shown.clear()
-	# Stage S31: one head, "Since the election", over one row of the issues and their changes. The
+	# One head, "Since the election", over one row of the issues and their changes. The
 	# measures' names ("Spending per person served") stood over them as second heads and were not
 	# understood; a screen reader still says each one.
 	_issues.add_child(Palette.caps("Since the election"))  # a section head, in small capitals
 	var measures: Dictionary = settings.get("issue_measures", {}) if settings.get("issue_measures", {}) is Dictionary else {}
-	# Stage S49.6: eleven issues in 2017; the row folds onto a second line in a narrow window.
+	# Eleven issues in 2017; the row folds onto a second line in a narrow window.
 	var run := HFlowContainer.new()
 	run.add_theme_constant_override("h_separation", 24)
 	run.add_theme_constant_override("v_separation", 8)
@@ -1087,17 +1083,17 @@ func _show_issues(cells_of: Callable) -> void:
 		var tone := "neither"
 		if before[i] > 0.0:
 			var d := values[i] / before[i] - 1.0
-			# Stage S17.1: no signed noughts ("Health −0.0%"). Stage S23: by format.gd's rule.
+			# No signed noughts ("Health −0.0%"). By format.gd's rule.
 			words = Format.percent_change(d)
-			# Stage S26: a nought is a muted nought (rule 8); it was ink.
-			# Stage S49.3: an issue where less is better ([play.politics] `issue_lower`) is for the
+			# A nought is a muted nought (rule 8); it was ink.
+			# An issue where less is better ([play.politics] `issue_lower`) is for the
 			# worse when it rises.
 			var better := d < 0.0 if labels[i] in settings.get("issue_lower", []) else d > 0.0
-			tone = "nothing" if Format.is_nought(words) else ("good" if better else "bad")  # stage S25: a verdict's word
+			tone = "nothing" if Format.is_nought(words) else ("good" if better else "bad")  # a verdict's word
 		else:
 			tone = "nothing"
 		var measure := str(measures.get(labels[i], settings.get("issue_measure", "")))
-		# Stage S52: an issue whose name alone does not say what its figure measures is shown by a longer
+		# An issue whose name alone does not say what its figure measures is shown by a longer
 		# one ([play.politics] `issue_titles`): "Emissions over the net zero path", not "Emissions +1.7%".
 		var titles: Dictionary = settings.get("issue_titles", {}) if settings.get("issue_titles", {}) is Dictionary else {}
 		var tile := _tile(labels[i], str(titles.get(labels[i], labels[i])), words, "", "nothing", "", "issue", tone)
@@ -1107,7 +1103,7 @@ func _show_issues(cells_of: Callable) -> void:
 		issues_shown[labels[i]] = words
 
 
-## Stage S49.7: the National Taboos in one row: each its mark (hollow once crossed) over its
+## The National Taboos in one row: each its mark (hollow once crossed) over its
 ## name and its figure now. `rows` is [label, figure words, broken, issue] from main.gd.
 func show_taboos(rows: Array) -> void:
 	for child in _taboos.get_children():
@@ -1134,11 +1130,11 @@ func show_taboos(rows: Array) -> void:
 		taboos_shown[str(r[0])] = str(r[1])
 
 
-## Stage S37: the causes of your approval, the vote's own terms in points against `since` (a
+## The causes of your approval, the vote's own terms in points against `since` (a
 ## month's name): each [name, points, board key or ""], largest first, in two columns read down.
 ## A cause with a statistic on the board is a link to it.
 const CAUSES_SHOWN := 8
-## Stage S49.3: the causes election night shows, and those it showed last (for the checks).
+## The causes election night shows, and those it showed last (for the checks).
 const CAUSES_NIGHT := 6
 var night_causes: Array = []
 
@@ -1159,7 +1155,7 @@ func show_causes(causes: Array, since: String) -> void:
 		causes_shown.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
 
 
-## Stage S49.3: the causes as a grid of two columns read down, each a name (a link where it has a
+## The causes as a grid of two columns read down, each a name (a link where it has a
 ## statistic on the board) and its points. Parliament's sheet and election night show it.
 func causes_grid(rows: Array) -> GridContainer:
 	var grid := GridContainer.new()
@@ -1201,7 +1197,7 @@ func causes_grid(rows: Array) -> GridContainer:
 	return grid
 
 
-## Stage S19: the figures at the head of the sheet: each [key, name, figure, change, the
+## The figures at the head of the sheet: each [key, name, figure, change, the
 ## change's colour, tooltip], the name in small capitals over the figure.
 func _show_figures(list: Array, labels := PackedStringArray(), government_at: Array = []) -> void:
 	for child in _figures.get_children():
@@ -1210,7 +1206,7 @@ func _show_figures(list: Array, labels := PackedStringArray(), government_at: Ar
 	figures_shown.clear()
 	for item in list:
 		var tile := _tile(str(item[0]), str(item[1]), str(item[2]), str(item[3]), item[4], str(item[5]))
-		# Stage S22: a verdict beside the figure is set as a verdict is everywhere.
+		# A verdict beside the figure is set as a verdict is everywhere.
 		if item.size() > 6 and str(item[3]) != "":
 			var line: HBoxContainer = (tile.get_meta("figure") as Label).get_parent()
 			var small := line.get_child(line.get_child_count() - 1)
@@ -1218,14 +1214,14 @@ func _show_figures(list: Array, labels := PackedStringArray(), government_at: Ar
 			small.queue_free()
 			var said := verdict_figure(str(item[3]), str(item[4]))
 			said.size_flags_vertical = Control.SIZE_SHRINK_END
-			# Stage S26: its mark hangs before it (hang_mark), in the gap after the figure.
+			# Its mark hangs before it (hang_mark), in the gap after the figure.
 			if said.has_meta("mark_hangs"):
 				line.add_theme_constant_override("separation", 8 + int(Palette.mark_room(Palette.type_size("verdict"))))
 			line.add_child(said)
 		if str(item[0]) == "government":
 			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			Focus.tip(tile, str(item[2]))
-			# Stage S21: a government of more than one bloc is its blocs' squares and seats (the
+			# A government of more than one bloc is its blocs' squares and seats (the
 			# names under the pointer), not a list of names cut with an ellipsis; one bloc keeps
 			# its name.
 			if government_at.size() > 1:
@@ -1238,13 +1234,13 @@ func _show_figures(list: Array, labels := PackedStringArray(), government_at: Ar
 		figures_shown[str(item[0])] = str(item[2])
 
 
-## Stage S22: an entry that reads as a share (a fraction shown as a percentage), for format.gd's
+## An entry that reads as a share (a fraction shown as a percentage), for format.gd's
 ## changes in points. Made afresh each time, as format.gd may mark what it is given.
 static func _rate() -> Dictionary:
 	return {"type": "real", "unit": "1"}
 
 
-## Stage S22: a change of a share in a column's unit (format.gd `column`): "−0.08 pts"; one the
+## A change of a share in a column's unit (format.gd `column`): "−0.08 pts"; one the
 ## column cannot show is its nought in the column's own form ("0.00 pts"), never "no change"
 ## among figures.
 static func in_points(format: RefCounted, d: float, unit: Dictionary) -> String:
@@ -1253,8 +1249,7 @@ static func in_points(format: RefCounted, d: float, unit: Dictionary) -> String:
 	return format.change_in(_rate(), d, unit)
 
 
-## Stage S22: a governing party's name in the table: set in weight (it was in link blue, which
-## opens nothing here), with the words under the pointer.
+## A governing party's name in the table: set in weight, with the words under the pointer.
 static func _in_government(name: Label, governs: bool) -> void:
 	name.add_theme_color_override("font_color", Palette.TEXT)
 	name.add_theme_font_override("font", Palette.text(700 if governs else 400))
@@ -1263,14 +1258,14 @@ static func _in_government(name: Label, governs: bool) -> void:
 
 
 ## A figure under its name in small capitals, with its change beside it where it has one.
-## Stage S25: `moved_tone` and `tone` are verdicts' words, set by Palette.verdict with their marks;
+## `moved_tone` and `tone` are verdicts' words, set by Palette.verdict with their marks;
 ## no `tone` is a figure that says none, in ink.
 func _tile(key: String, heading: String, words: String, moved: String, moved_tone: String, tip: String, kind := "verdict", tone := "") -> VBoxContainer:
 	var tile := VBoxContainer.new()
 	tile.name = key
 	tile.add_theme_constant_override("separation", 0)
 	Focus.tip(tile, tip)
-	tile.add_child(Palette.column_head(heading))  # stage S31: a tile's head, in sentence case
+	tile.add_child(Palette.column_head(heading))  # a tile's head, in sentence case
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
 	tile.add_child(line)
@@ -1278,11 +1273,10 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 	figure.text = words
 	figure.add_theme_font_override("font", Palette.display(500))
 	Palette.set_type(figure, kind)
-	# Stage S25: a figure that says no verdict (the government, the seats, the approval) stays flush
-	# under its heading. Stage S26: so does one that may (an issue's change): in a row of tiles every
+	# A figure that says no verdict (the government, the seats, the approval) stays flush
+	# under its heading. So does one that may (an issue's change): in a row of tiles every
 	# figure stands flush under its heading, and a verdict's mark hangs into the gap before it
-	# (`hang_mark`), as the top bar's change has its mark in the gap after the figure (it kept
-	# 12 px of room, so a nought or a dash stood in from its heading and a marked figure did not).
+	# (`hang_mark`), as the top bar's change has its mark in the gap after the figure.
 	if tone == "":
 		figure.add_theme_color_override("font_color", Palette.INK)
 	else:
@@ -1301,7 +1295,7 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 	return tile
 
 
-## Stage S26: the rule for a row of tiles (a heading over a figure): the figure stands flush under
+## The rule for a row of tiles (a heading over a figure): the figure stands flush under
 ## its heading, and a verdict's mark, set by Palette.verdict, hangs into the gap before it rather
 ## than keeping its room inside the label. Call it after the label's first Palette.verdict; the
 ## gap before the tile (24 px or more in every row of tiles) holds the mark (12 px).
@@ -1321,13 +1315,13 @@ static func _listed(names: PackedStringArray) -> String:
 
 ## The House of Commons as rows of seats, one dot per seat, the governing blocs first,
 ## filled column by column so each bloc reads as a band; a rule marks the majority.
-## Stage S27: as many rows to a column as fill the House's box best (house_rows), now that the
+## As many rows to a column as fill the House's box best (house_rows), now that the
 ## gaps between blocs take room of their own.
 func _draw_bar() -> void:
 	draw_house(_bar, _seats, _governing, float(_bar.get_meta("majority", 0.0)), house_rows(_bar.size, _seats, _governing))
 
 
-## Stage S27: the room, in seats' widths, between one bloc's seats and the next, and between the
+## The room, in seats' widths, between one bloc's seats and the next, and between the
 ## government's and the rest's. A reader who does not see red from green could not tell
 ## Liberal's seats from Green's, nor Centre-left's from Populist right's (the third reading's
 ## C, docs/S27-PLAN.md): each bloc now starts a column of its own and stands apart from its
@@ -1337,7 +1331,7 @@ const BLOC_GAP := 0.6
 const GOVERNMENT_GAP := 1.6
 
 
-## Stage S27: where each bloc's seats stand, in seats' widths from the left: [bloc, first
+## Where each bloc's seats stand, in seats' widths from the left: [bloc, first
 ## column, columns, seats] in the House's order (the governing blocs first), and the width of
 ## the whole.
 static func house_layout(seats: PackedFloat64Array, governing: PackedFloat64Array, rows: int) -> Dictionary:
@@ -1360,18 +1354,18 @@ static func house_layout(seats: PackedFloat64Array, governing: PackedFloat64Arra
 	return {"blocs": blocs, "width": x}
 
 
-## Stage S21: the House drawn on any control (Parliament's head and election night's), so the
+## The House drawn on any control (Parliament's head and election night's), so the
 ## two are one drawing. `majority` is the seats it takes to win (0: half the House and one).
-## Stage S23: `rows` of seats to a column (election night's House is a block beside its table).
+## `rows` of seats to a column (election night's House is a block beside its table).
 ## Whose seats are whose is not told by colour alone: the government's seats stand first and
 ## an empty column parts them from the rest, and a bloc whose band is wide enough has its seats
 ## under it, the figure the tables give beside its name.
-## Stage S23: `under` is the room the House's words take, over the seats and under them. The
+## `under` is the room the House's words take, over the seats and under them. The
 ## rule's words stand over the House at the rule's head, where they never meet the blocs' seats
 ## under it (at election night's width some of those fell to a second line, "260  74  326 TO
 ## WIN" over "208  39"); the seats are on one line, and a bloc's left out where its band is too
 ## narrow for them or a neighbour's stand there first.
-## Stage S27: each bloc in columns of its own, parted from the next by a gap (house_layout), so a
+## Each bloc in columns of its own, parted from the next by a gap (house_layout), so a
 ## band is told from its neighbour by a shape, not by colour alone. A bloc's seats stand under
 ## its band or, where a neighbour's are there first, over it (beside the rule's words, never on
 ## them), centred on the band; only where neither line has room are they left to the table.
@@ -1381,7 +1375,7 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 		total += seats[i]
 	if total <= 0.0:
 		return
-	# Stage S29: the House's counts are read with its sheet: they, and the room for them over and
+	# The House's counts are read with its sheet: they, and the room for them over and
 	# under the seats, grow with the text.
 	var em := Palette.text_scale
 	var caps_px := Palette.type_size("caps")
@@ -1410,20 +1404,20 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 	var bottom := top + rows * cell
 	c.draw_line(Vector2(x, top - 4.0), Vector2(x, bottom + 4.0), Palette.INK, 2.0)
 	var font := Palette.display(600, 1)
-	# Stage S19: the rule is the seats it takes to win a vote, and says so ("MAJORITY: 326" read
-	# as the government's own majority, which is its seats past this rule). Stage S23: over its
+	# The rule is the seats it takes to win a vote, and says so ("MAJORITY: 326" read
+	# as the government's own majority, which is its seats past this rule). Over its
 	# head, centred on it, and kept inside the control at either end.
 	var to_win := "%s TO WIN" % Format.count_text(majority)
 	var to_win_w := font.get_string_size(to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px).x
 	var said_at := clampf(x - to_win_w / 2.0, 0.0, maxf(0.0, c.size.x - to_win_w))
 	c.draw_string(font, Vector2(said_at, top - 8.0), to_win, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.INK)
-	# Stage S31: every bloc's seats under its band, in the House's order, or none: where any two
+	# Every bloc's seats under its band, in the House's order, or none: where any two
 	# would meet, none are drawn (the table and the government's figure give every count). Some
 	# counts under the bands and some over them, in another order than the table's, were misread.
 	var figures := Palette.text(500)
 	var spans := []
 	for band in bands:
-		var words := Format.count_text(seats[band[0]])  # stage S23: whole seats, a count
+		var words := Format.count_text(seats[band[0]])  # whole seats, a count
 		var w := figures.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px).x
 		var mid := (float(band[1]) + float(band[2])) / 2.0
 		var left := clampf(mid - w / 2.0, 0.0, maxf(0.0, c.size.x - w))
@@ -1435,7 +1429,7 @@ static func draw_house(c: Control, seats: PackedFloat64Array, governing: PackedF
 		c.draw_string(figures, Vector2(float(s[1]), bottom + roundf(17.0 * em)), str(s[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, caps_px, Palette.MUTED)
 
 
-## Stage S24: the House in one sentence, for a screen reader (it is a drawing): "Government 397
+## The House in one sentence, for a screen reader (it is a drawing): "Government 397
 ## of 650 seats, majority 144: Centre-left 294, Liberal 73; others: Right 150, ...", the
 ## government's blocs first, each part largest first.
 static func house_said(labels: PackedStringArray, seats: PackedFloat64Array, governing: PackedFloat64Array, majority: int) -> String:
@@ -1467,13 +1461,13 @@ static func house_said(labels: PackedStringArray, seats: PackedFloat64Array, gov
 	return words
 
 
-## Stage S23: the rows of seats to a column that give the largest seats in a box of `area`.
+## The rows of seats to a column that give the largest seats in a box of `area`.
 static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: PackedFloat64Array, under := HOUSE_WORDS) -> int:
 	var best := SEAT_ROWS
 	var best_cell := 0.0
-	under = roundf(under * Palette.text_scale)  # stage S29: as draw_house keeps it
+	under = roundf(under * Palette.text_scale)  # as draw_house keeps it
 	for rows in range(SEAT_ROWS, 61):
-		# Stage S27: the House's width as house_layout sets it, gaps and all.
+		# The House's width as house_layout sets it, gaps and all.
 		var columns: float = house_layout(seats, governing, rows)["width"]
 		var cell := minf(area.x / maxf(columns, 1.0), (area.y - under) / rows)
 		if cell > best_cell:
@@ -1482,13 +1476,13 @@ static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: Pack
 	return best
 
 
-## Stage S21: a government as its blocs: each a square in its colour and its seats, the
+## A government as its blocs: each a square in its colour and its seats, the
 ## bloc's name under the pointer (a coalition's names, listed, were cut with an ellipsis).
 static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, which: Array, kind := "verdict", summed := false) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "blocs"
 	row.add_theme_constant_override("separation", 16)
-	# Stage S33: `summed` writes a coalition as its sum, "303 + 19 + 4 = 326 seats".
+	# `summed` writes a coalition as its sum, "303 + 19 + 4 = 326 seats".
 	var total := 0
 	for i in which:
 		if summed and i != which[0]:
@@ -1529,7 +1523,7 @@ static func _sum_word(words: String, kind: String) -> Label:
 	return label
 
 
-## Stage S21: a government's standing in one figure: "Majority 22", or "307 seats · 19 short
+## A government's standing in one figure: "Majority 22", or "307 seats · 19 short
 ## of 326", and whether it is a majority.
 static func verdict(seats: int, total: int, majority: int) -> Array:
 	if seats >= majority:
@@ -1537,9 +1531,9 @@ static func verdict(seats: int, total: int, majority: int) -> Array:
 	return ["%d seats · %d short of %d" % [seats, majority - seats, majority], false]
 
 
-## Stage S22: a government's verdict ("Majority 4", "19 short of 326", "Out of office") as one
+## A government's verdict ("Majority 4", "19 short of 326", "Out of office") as one
 ## figure, in one case and at one size wherever it stands, in its colour.
-## Stage S25: `tone` is a verdict's word: the figure wears its mark (Palette.verdict) wherever it
+## `tone` is a verdict's word: the figure wears its mark (Palette.verdict) wherever it
 ## stands, Parliament's head, election night and the end of the term alike.
 static func verdict_figure(words: String, tone: String) -> Label:
 	var figure := Label.new()
@@ -1551,11 +1545,11 @@ static func verdict_figure(words: String, tone: String) -> Label:
 		figure.add_theme_color_override("font_color", Palette.INK)  # another's standing: flush under its heading
 	else:
 		Palette.verdict(figure, tone)
-		hang_mark(figure)  # stage S26: flush under its heading too, its mark in the gap before it
+		hang_mark(figure)  # flush under its heading too, its mark in the gap before it
 	return figure
 
 
-## Stage S21: the governing bloc (`flags` above a half) with the most `seats`, or -1.
+## The governing bloc (`flags` above a half) with the most `seats`, or -1.
 static func _largest(flags: PackedFloat64Array, seats: PackedFloat64Array) -> int:
 	var out := -1
 	for i in mini(flags.size(), seats.size()):
@@ -1564,13 +1558,13 @@ static func _largest(flags: PackedFloat64Array, seats: PackedFloat64Array) -> in
 	return out
 
 
-## Election night (stage S21, which drew it as a table of text): the verdict, one figure in the
+## Election night (which drew it as a table of text): the verdict, one figure in the
 ## good or bad colour; the new House drawn as Parliament draws it; the government as its blocs;
 ## each bloc's votes, seats and change, the player's party's change in the good or bad colour.
-## Stage S22: the verdict is the government's, which says whether the player governs ("Majority
+## The verdict is the government's, which says whether the player governs ("Majority
 ## 4", or "Out of office"); the player's own party's seats and their change are a second figure
 ## beside it (its "307 seats · 19 short of 326" in red stood over a coalition's majority).
-## Stage S23: `plate`, the sheet's plate, stands beside the verdicts; with none (a verdict
+## `plate`, the sheet's plate, stands beside the verdicts; with none (a verdict
 ## rebuilt after a load) the place stays out of sight.
 func election_night(cells_of: Callable, player_governs: bool, plate: Control = null, own_party := -1, causes := [],
 		since := "") -> VBoxContainer:
@@ -1587,7 +1581,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	for n in now:
 		total += int(n)
 	var majority := int(settings.get("majority", total / 2 + 1))
-	# The player's party: `own_party` where the scenario names it (stage S43.2: [play.politics]
+	# The player's party: `own_party` where the scenario names it ([play.politics]
 	# `own_bloc`, for a 2017 game may be played from opposition), else the largest of those that
 	# governed before.
 	var own := own_party if own_party >= 0 and own_party < labels.size() else _largest(gov_before, before)
@@ -1610,12 +1604,12 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	head.add_theme_constant_override("separation", 32)
 	var said := verdict(government_seats, total, majority)
 	var words := str(said[0]) if player_governs else "Out of office"
-	var tone := ("good" if bool(said[1]) else "bad") if player_governs else "bad"  # stage S25: a verdict's word
+	var tone := ("good" if bool(said[1]) else "bad") if player_governs else "bad"  # a verdict's word
 	last_verdict = [_listed(names), words, tone]
 	var outcome := VBoxContainer.new()
 	outcome.add_child(Palette.caps("Your government"))
 	var verdict_said := verdict_figure(words, tone)
-	verdict_said.accessibility_live = AccessibilityServer.LIVE_POLITE  # stage S24: election night's verdict is read out
+	verdict_said.accessibility_live = AccessibilityServer.LIVE_POLITE  # election night's verdict is read out
 	outcome.add_child(verdict_said)
 	head.add_child(outcome)
 	if own >= 0:
@@ -1638,12 +1632,12 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 			Focus.tip(moved, "Seats won or lost")
 			moved.add_theme_font_override("font", Palette.text(600))
 			Palette.set_type(moved, "caption")
-			Palette.verdict(moved, "good" if change > 0 else "bad")  # stage S25: with its mark
+			Palette.verdict(moved, "good" if change > 0 else "bad")  # with its mark
 			moved.size_flags_vertical = Control.SIZE_SHRINK_END
 			line.add_child(moved)
 		party.add_child(line)
 		head.add_child(party)
-	# Stage S23: the sheet in two bands, so it fits a window of 1366x768 without a scroll (at
+	# The sheet in two bands, so it fits a window of 1366x768 without a scroll (at
 	# 1440x900 the table scrolled under the plate): the plate beside the verdicts, as a square,
 	# and the House beside the table.
 	var top := HBoxContainer.new()
@@ -1675,7 +1669,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	for b in in_government:
 		if b != own:
 			partners.append(labels[b])
-	# Stage S43.10: another's government names its parties; a swatch and a figure alone did not say whose.
+	# Another's government names its parties; a swatch and a figure alone did not say whose.
 	var theirs := PackedStringArray()
 	for b in in_government:
 		theirs.append(labels[b])
@@ -1686,11 +1680,11 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	# Another's government: its own standing, in ink (the player's is the verdict above).
 	if not player_governs and in_government.size() > 1:
 		var whole := VBoxContainer.new()
-		whole.add_child(Palette.caps(together_word()))  # stage S26: the one noun, as Parliament's head says the share
+		whole.add_child(Palette.caps(together_word()))  # the one noun, as Parliament's head says the share
 		whole.add_child(verdict_figure(str(said[0]), "neither"))
 		standing.add_child(whole)
 	verdicts.add_child(standing)
-	# Stage S49.3: what moved your party's vote since the last election, as Parliament's sheet
+	# What moved your party's vote since the last election, as Parliament's sheet
 	# shows it: the issues by name, beside incomes, time in office and pledges.
 	var moved := causes.slice(0, CAUSES_NIGHT)
 	if not moved.is_empty():
@@ -1711,7 +1705,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	house.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	house.draw.connect(func() -> void: draw_house(house, now, gov, float(majority), house_rows(house.size, now, gov, 44.0), 44.0))
 	house.resized.connect(house.queue_redraw)
-	house.accessibility_name = house_said(labels, now, gov, majority)  # stage S24: the drawing in words
+	house.accessibility_name = house_said(labels, now, gov, majority)  # the drawing in words
 	bottom.add_child(house)
 	var grid := GridContainer.new()
 	grid.name = "results"
@@ -1745,10 +1739,10 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		grid.add_child(_cell("%d" % n))
 		var change := n - was
 		# The player's own party's change is good or bad; another's is ink, and grey when nought.
-		# Stage S25: as a verdict's word, set with its mark by `_cell`.
+		# As a verdict's word, set with its mark by `_cell`.
 		var change_tone := "nothing" if change == 0 else ("neither" if i != own else ("good" if change > 0 else "bad"))
 		grid.add_child(_cell(Format.signed(change), change_tone))
-	# Stage S23: the table's columns of figures as narrow as their words, so the House beside it
+	# The table's columns of figures as narrow as their words, so the House beside it
 	# keeps its seats large; the names as wide as the longest.
 	for cell in grid.get_children():
 		if cell is Label and (cell as Label).horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:

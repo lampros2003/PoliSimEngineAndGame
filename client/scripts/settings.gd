@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S29: the one way a setting is read from user://settings.cfg. The file is the player's (or
+## The one way a setting is read from user://settings.cfg. The file is the player's (or
 ## anyone's) to edit, so a value of the wrong kind ("yes" for a tick, a list for a size), a number
 ## out of its range or not a number at all, a key or a section missing, or a file that does not
 ## parse is simply the default: no settings file, however wrong, stops the game or raises an error

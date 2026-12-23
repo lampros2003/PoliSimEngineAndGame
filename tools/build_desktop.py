@@ -219,7 +219,7 @@ def last_line(done: subprocess.CompletedProcess) -> str:
 
 
 def check_executable(archive: Path, name: str) -> None:
-    """Stage S46.1: the zip marks the Linux game as a program (unzip then keeps it runnable)."""
+    """The zip marks the Linux game as a program (unzip then keeps it runnable)."""
     with zipfile.ZipFile(archive) as z:
         mode = z.getinfo(name).external_attr >> 16
     if not mode & 0o111:
@@ -272,7 +272,7 @@ def main() -> int:
                 info = zipfile.ZipInfo.from_file(path, (Path(folder.name) / path.relative_to(folder)).as_posix())
                 info.compress_type = zipfile.ZIP_DEFLATED
                 if platform == "linux" and path.name == PLATFORMS[platform][1]:
-                    # Stage S46.1: the game can be run once unpacked, wherever the zip was made.
+                    # The game can be run once unpacked, wherever the zip was made.
                     info.create_system = 3
                     info.external_attr = (0o100755 << 16)
                 with path.open("rb") as source:

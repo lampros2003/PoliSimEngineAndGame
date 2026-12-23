@@ -1,4 +1,4 @@
-"""Dilemmas (docs/spec/06-model-format-1.md, stage S9.1): what the loader keeps. The shared
+"""Dilemmas (docs/spec/06-model-format-1.md): what the loader keeps. The shared
 cases in conformance/dilemma_cases.toml are run by crates/core/tests/dilemmas.rs."""
 
 from __future__ import annotations

@@ -14,17 +14,17 @@ SEED = 2025
 GROUPS = ["young", "midlife", "pensioners", "low_income", "middle_income", "high_income", "in_work", "out_of_work",
           "parents", "lone_parents", "self_employed", "scotland", "wales", "northern_ireland", "london", "north",
           "midlands", "south",
-          # Stage S13.5: estimated from published shares (models/uk/POLICIES.md, Groups).
+          # Estimated from published shares (models/uk/POLICIES.md, Groups).
           "motorists", "home_owners", "renters", "drinkers", "smokers",
-          # Stage S15.2: beliefs, work and places (models/uk/politics/README.md).
+          # Beliefs, work and places (models/uk/politics/README.md).
           "socialists", "capitalists", "liberals", "conservatives", "environmentalists", "patriots",
           "public_sector", "trade_unionists", "farmers", "town", "countryside"]
 PARTITIONS = {"age": ["young", "midlife", "pensioners"],
               "income": ["low_income", "middle_income", "high_income"],
               "place": ["scotland", "wales", "northern_ireland", "london", "north", "midlands", "south"],
               "tenure": ["home_owners", "renters"],
-              "settlement": ["town", "countryside"]}  # stage S15.2
-DRIVERS = ["income", "jobs", "prices_and_time", "services", "standing", "finances", "stances", "conditions"]  # finances: S13.8; stances, conditions: S15.2
+              "settlement": ["town", "countryside"]}
+DRIVERS = ["income", "jobs", "prices_and_time", "services", "standing", "finances", "stances", "conditions"]
 OPTIONS = 10  # nine blocs and not voting, the last
 YEAR = 13  # the base month and a year after a change made in the second
 
@@ -87,7 +87,7 @@ class BaseMonth(unittest.TestCase):
         self.assertLess(row["share_lone_parents"], 0.06)
         self.assertGreater(row["share_pensioners"], 0.2)
         self.assertLess(row["share_pensioners"], 0.3)
-        # Stage S13.5: the estimated groups hold their published shares of all adults where one
+        # The estimated groups hold their published shares of all adults where one
         # is given (smokers 10.6%, home owners 65%), give or take the cap at 98% and the
         # households' reweighting in the first month.
         self.assertAlmostEqual(row["share_smokers"], 0.106, places=2)
@@ -96,7 +96,7 @@ class BaseMonth(unittest.TestCase):
         self.assertLess(row["share_motorists"], 0.85)
 
     def test_london_has_the_fewest_motorists_and_home_owners(self):
-        # Stage S13.6: by region from the censuses: London has about 58% of households with a
+        # By region from the censuses: London has about 58% of households with a
         # car (the other regions 72% to 83%) and 45% owning their home (60% to 66%).
         sim, _ = first_month()
         voters, member, region = sim.column("voters"), sim.column("group_member"), sim.column("type_region")
@@ -138,7 +138,7 @@ class Policies(unittest.TestCase):
         self.assertLess(high, low)
 
     def test_no_child_benefit_costs_parents_more_than_pensioners(self):
-        # Stage S13.4: the State Pension age does not move pensioners' approval: in the model it
+        # The State Pension age does not move pensioners' approval: in the model it
         # only bounds Universal Credit, which pensions mostly exhaust. Child Benefit is the lever
         # that clearly hits one group.
         cut = {"child_benefit_eldest": 0, "child_benefit_other": 0}
@@ -147,10 +147,10 @@ class Policies(unittest.TestCase):
         self.assertLess(parents, pensioners)
 
     def test_a_fuel_duty_rise_costs_most_among_motorists_and_least_in_london(self):
-        # Stage S13.6: after a 10p fuel duty rise, motorists' approval falls by more than the
+        # After a 10p fuel duty rise, motorists' approval falls by more than the
         # nation's and London's. London has the fewest motorists, so its voters' reaction to
         # the duty itself is the mildest of any place in Great Britain (Northern Ireland has no
-        # governing bloc to lose). Stage S13.7 cut that reaction to a quarter, so most of what a
+        # governing bloc to lose). That reaction is small, so most of what a
         # rise costs is now through prices and real incomes, which fall on every place, and
         # London's approval no longer falls least of all: the places are compared on the
         # reaction, the part that depends on who drives.
@@ -159,7 +159,7 @@ class Policies(unittest.TestCase):
         nation = after_a_year(**rise)[1]["government_support"] - after_a_year()[1]["government_support"]
         self.assertLess(motorists, nation)
         self.assertLess(nation, london)
-        # Stage S15.2: London no longer falls at all: its environmentalists and liberals welcome
+        # London no longer falls at all: its environmentalists and liberals welcome
         # the green stance a higher duty takes (beliefs.toml), and it drives least.
         sim = after_a_year(**rise)[0]
         voters, member, standing = sim.column("voters"), sim.column("group_member"), sim.column("standing_fuel_duty")

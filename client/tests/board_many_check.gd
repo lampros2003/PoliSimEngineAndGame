@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S50: a board with many more policies. The scenario's board (models/uk/scenarios/2025.toml
+## A board with many more policies. The scenario's board (models/uk/scenarios/2025.toml
 ## unless --scenario names another) as it is, and then with copies of its policies added in
 ## memory, area by area, to 60, 100 and 140 policies in force (no area over OPEN_MOST), at 1366x768
 ## and 1920x1080. At rest: no two discs (with their gauges) overlap, nor the 4 px round each that a
@@ -13,10 +13,10 @@ extends "res://tests/check.gd"
 ## closed, every node is where it was. A click on an area's name opens it and a click outside
 ## shuts it; Enter on its name opens it with the keys on its first policy, Esc shuts it with the
 ## keys back on its name; a policy found by search opens its area.
-## Stage S50.1: and at 1440x900. On a crowded board a statistic's name may give way at rest
+## And at 1440x900. On a crowded board a statistic's name may give way at rest
 ## (web.gd _give_way): its disc is still found by the pointer and the arrows, its name shows when
 ## pointed at, and no more than a third of the statistics' names give way.
-## Stage S55: and the scenario's own board with 20 made-up entries more (--extra=N for others), policies and
+## And the scenario's own board with 20 made-up entries more (--extra=N for others), policies and
 ## statistics. The board as it is names every policy at rest. With the extra entries no more than
 ## one policy in five is without its name, and none that matters now.
 ## With --shots=DIR (and a display) it photographs, at 1366x768, the board at rest and with its
@@ -28,11 +28,11 @@ const COUNTS := [0, 60, 100, 140]  # 0: the scenario's own board
 const ARROWS := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 
 var counts: Array = COUNTS
-var extra := 20  # stage S55: made-up entries added to the scenario's own board, as a case of its own
+var extra := 20  # made-up entries added to the scenario's own board, as a case of its own
 var _copies: Array = []
 var _said: Array = []
 var _faults: Array = []
-var _gave_way := 0  # stage S50.1: the statistics' names that gave way on the board last looked at
+var _gave_way := 0  # the statistics' names that gave way on the board last looked at
 
 
 func _initialize() -> void:
@@ -120,7 +120,7 @@ func _one(board, tag: String) -> String:
 		if wrong != "":
 			board.close_area()
 			return "%s open: %s" % [a["name"], wrong]
-		# Stage S50 (second pass): the card stands on the board, clear of the approval medallion
+		# The card stands on the board, clear of the approval medallion
 		# and of every lit statistic, its disc and its name.
 		var card: Rect2 = board.open_card()
 		var under := []
@@ -222,7 +222,7 @@ func _fill(board, total: int) -> void:
 	board.layout()
 
 
-## Stage S55: `total` made-up entries more on the scenario's own board: seven policies (_fill) to every
+## `total` made-up entries more on the scenario's own board: seven policies (_fill) to every
 ## three statistics, each statistic a copy of one of its area's under a name of its own.
 func _extra(board, total: int) -> void:
 	_fill(board, 0)
@@ -273,7 +273,7 @@ func _rest_wrong(board) -> String:
 		if n["kind"] == "indicator" and not n["rest"]:
 			if not board.gave_way(key):
 				return "%s has no name at rest" % key
-			# Stage S50.1: a name that gave way shows when its disc is pointed at.
+			# A name that gave way shows when its disc is pointed at.
 			gave += 1
 			if board.name_rect(n).size == Vector2.ZERO:
 				return "%s gave way at rest and has no name to show when pointed at" % key

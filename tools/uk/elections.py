@@ -1,4 +1,4 @@
-"""The 2024 general election and the census by constituency (stage S5.0).
+"""The 2024 general election and the census by constituency.
 
     python tools/uk/elections.py       extract from the cached downloads and check
 
@@ -28,7 +28,7 @@ Writes into models/uk/data/elections/:
 The game shows blocs, not parties (docs/S5-PLAN.md): the parties are mapped to blocs here
 and their names go no further.
 
-Stage S43.2: `python tools/uk/elections.py --year 2017 --cache DIR` writes the 2017 model's
+`python tools/uk/elections.py --year 2017 --cache DIR` writes the 2017 model's
 elections instead, into models/uk2017/data/elections/: ge2017.csv (the opening election's
 result, which the first month reproduces) and ge2015.csv (the Parliament the game opens on),
 each checked against the published totals by party, and ELECTIONS.md. In these years the
@@ -75,7 +75,7 @@ AGES = ["age_0_15", "age_16_24", "age_25_34", "age_35_49", "age_50_64", "age_65_
 WORK = {"1": "in_employment", "2": "unemployed", "3": "inactive"}
 
 
-# Stage S43.2: the 2015 and 2017 elections. UKIP is the populist right; in Northern Ireland the
+# The 2015 and 2017 elections. UKIP is the populist right; in Northern Ireland the
 # bloc is the Democratic Unionist Party alone.
 PARTY_BLOC_2017 = dict(PARTY_BLOC, **{"UK Independence Party": "populist_right"})
 NI_PARTY = "Democratic Unionist Party"
@@ -215,7 +215,7 @@ def main() -> int:
 
 
 def results(path: Path, parties_path: Path, bloc: object) -> tuple[dict, list[str], int, int]:
-    """Stage S43.2: one election's seats by constituency, as main() reads 2024's, with the checks
+    """One election's seats by constituency, as main() reads 2024's, with the checks
     against the published totals by party. Returns the seats, the problems, the valid votes and
     the electorate."""
     rows = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8-sig"))))
@@ -266,7 +266,7 @@ def results(path: Path, parties_path: Path, bloc: object) -> tuple[dict, list[st
 
 
 def main_2017(cache: Path) -> int:
-    """Stage S43.2: the 2017 model's elections: 2017's result and 2015's Parliament."""
+    """The 2017 model's elections: 2017's result and 2015's Parliament."""
     out = ROOT / "models" / "uk2017" / "data" / "elections"
     out.mkdir(parents=True, exist_ok=True)
     problems: list[str] = []

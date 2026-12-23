@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S45: where the game's own files are (the models, and the notices). On a desktop they are
+## Where the game's own files are (the models, and the notices). On a desktop they are
 ## next to the project. In a web browser there is no disk: the engine reads its files through the
 ## browser's in-memory file system, so the web build carries them in one archive
 ## (tools/build_web.py) and they are written out there once, the first time they are asked for.
@@ -12,7 +12,7 @@ static var _unpacked := false
 
 
 ## The folder that holds `models/` (or its parent, on a desktop checkout: main.gd looks in both).
-## Stage S46: in a game exported for a desktop (tools/build_desktop.py), the folder of the
+## In a game exported for a desktop (tools/build_desktop.py), the folder of the
 ## executable, where the build puts the models; res:// is then inside the game's pack.
 static func root() -> String:
 	if not OS.has_feature("web"):

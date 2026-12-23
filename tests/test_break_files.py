@@ -1,4 +1,4 @@
-"""Stage S29: broken files thrown at the runner (tools/break_files.py, `--quick`, seed 29).
+"""Broken files thrown at the runner (tools/break_files.py, `--quick`, seed 29).
 
 A saved game or an engine save cut short, with a bit turned, a count made huge or made by a
 newer version; a model file, a scenario, a mod or a language file with a key removed or

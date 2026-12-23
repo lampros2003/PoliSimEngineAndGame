@@ -34,16 +34,16 @@ func _initialize() -> void:
 	var lines := PackedStringArray(["label,text"])
 	for line in main.budget._lines:
 		var entry: Dictionary = line["entry"]
-		# Stage S26: the text quoted, as a figure may now be grouped ("£1,123.45bn": the Budget's
+		# The text quoted, as a figure may now be grouped ("£1,123.45bn": the Budget's
 		# amount columns are in one unit, the totals in their lines' unit).
 		lines.append("%s,\"%s\"" % [str(entry.get("label", line["name"])), line["cells"][0].text])
-	# Stage S13.2: the NHS waiting list, as its node on the board shows it.
+	# The NHS waiting list, as its node on the board shows it.
 	main.hover("indicator:waiting_list")
 	lines.append("headline waiting_list,\"%s\"" % main.board.nodes["indicator:waiting_list"]["value"])
 	main.hover("")
 	for key in ["revenue", "spending", "balance"]:
 		var cells: Array = main.budget._totals.get(key, [])
-		# Stage S21: the totals have a fourth cell, the change since the game began; the first is
+		# The totals have a fourth cell, the change since the game began; the first is
 		# still the amount.
 		if cells.size() >= 3:
 			lines.append("%s,\"%s\"" % [key, cells[0].text])
@@ -83,7 +83,7 @@ func _dump_breakdowns(shown: PackedStringArray, month: int) -> void:
 		main.open_indicator(total)
 		await _settle()
 		var panel = main.indicator_card().breakdown if main.indicator_card() != null else null
-		# Stage S15.5: "Who gains, who loses" opens when its heading is pressed, as a player does.
+		# "Who gains, who loses" opens when its heading is pressed, as a player does.
 		if panel != null and panel.get_parent().has_meta("fold"):
 			(panel.get_parent().get_meta("fold") as Callable).call(true)
 		if panel == null or not panel.visible:

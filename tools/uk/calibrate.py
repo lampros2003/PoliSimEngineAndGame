@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_BASE = "2024"
 STOCKS_YEAR = "2024"  # the year the opening stocks and money amounts in assumptions.toml describe
 MONTHS = 12
-# Stage S43.1: the base years whose model has people, industries and households, each its own
+# The base years whose model has people, industries and households, each its own
 # tree. A year's own data (its population, the targets its households are raked to) are in the
 # tree's data folder; the national accounts (models/uk/data/annual.csv) serve every year. What
 # else differs from 2024 is in tools/uk/years/<year>.toml: values the calibration reads, and
@@ -61,7 +61,7 @@ def apply_edits(year: str, out_dir: Path, files: list[str]) -> None:
         path.write_text(text.replace(edit["old"], edit["new"]), encoding="utf-8", newline="\n")
 
 
-# Stage S43.8: the lines a year's rewording may touch: the words a player reads, never expressions
+# The lines a year's rewording may touch: the words a player reads, never expressions
 # or the comments that explain how the model was built.
 WORDED = ("doc =", "label =", "summary =", "text =", "title =")
 
@@ -111,7 +111,7 @@ def load_data() -> dict[str, dict[str, Fraction]]:
 
 
 def load_assumptions(year: str = STOCKS_YEAR) -> dict:
-    """The assumptions, with a base year's own values in place (stage S43.1: [behaviour] in
+    """The assumptions, with a base year's own values in place ([behaviour] in
     tools/uk/years/<year>.toml, the gilt yield at that year's)."""
     a = tomllib.loads((HERE / "assumptions.toml").read_text(encoding="utf-8"))
     a["behaviour"].update(year_table(year).get("behaviour", {}) if year in PEOPLE_YEARS else {})
@@ -212,7 +212,7 @@ def derive(year: str, data: dict | None = None, a: dict | None = None) -> Simple
     effective = v.vat / v.consumption
     v.vat_base_share = effective / (1 - effective) / v.vat_rate
     v.profit = v.private_demand - v.imports - v.private_pay - v.vat - v.production_taxes - v.other_income
-    # Stage S43.7: a year may name the month whose rates the game starts from (2017: May, when
+    # A year may name the month whose rates the game starts from (2017: May, when
     # corporation tax was 19%; the year's average, 19.25%, mixes in 20% from before April).
     start = year_table(year).get("rates_month")
     v.ct_rate = (rate_in_force(a, "corporation_tax_rate", int(year), start) if start
@@ -310,8 +310,8 @@ def invert(matrix: list[list[float]]) -> list[list[float]]:
 
 
 def write_industries(out_dir: Path, year: str = STOCKS_YEAR) -> dict[str, str]:
-    """Format 1: the industries block's coefficients from the 2023 input-output tables (stage
-    S43.7: the 2017 tables for the 2017 model). Returns the template's fills."""
+    """Format 1: the industries block's coefficients from the 2023 input-output tables (the 2017 tables for the
+    2017 model). Returns the template's fills."""
     data_dir = model_dir(year) / "data"
 
     def table(name):
@@ -353,13 +353,13 @@ def household_base(year: str = STOCKS_YEAR) -> dict[str, float]:
     from engine import Simulation, load_model  # the engine, built with cargo build --release
     row = Simulation(load_model(model_dir(year) / "households"), seed=1).step()
     return {"income_tax": row["income_tax_total"], "ni": row["employee_ni_total"] + row["employer_ni_total"],
-            # Stage S49.10: the 2017 records' working-age Housing Benefit and disability benefits too.
+            # The 2017 records' working-age Housing Benefit and disability benefits too.
             "benefits": row["child_benefit_total"] + row["universal_credit_total"]
             + row.get("housing_benefit_total", 0) + row.get("disability_benefits_total", 0)}
 
 
 def mortgage_per_income(source: Path, stock: float = 1.65e12) -> float:
-    """Stage S14.5: a mortgage's balance per pound of its household's gross income (pay and
+    """A mortgage's balance per pound of its household's gross income (pay and
     pensions, a year), so that the households' expected mortgages (finances.toml,
     `mortgage_share` by the first adult's age) add up to the stock outstanding."""
     total = 0.0
@@ -391,11 +391,11 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     ranges = a if a is not None else load_assumptions(year)
     a = pick(ranges, "central")
     v = derive(year, data, a)
-    # Stage S6.0: each preset derives its own share of income spent, so that every preset
+    # Each preset derives its own share of income spent, so that every preset
     # reproduces the base month.
     by_preset = {p: derive(year, data, pick(ranges, p)) for p in PRESETS}
     # The people, industries and households start from a year's own data, so only a base year
-    # with a tree of its own has them (stage S43.1: 2024 and 2017).
+    # with a tree of its own has them (2024 and 2017).
     people = year in PEOPLE_YEARS
     base = household_base(year) if people else None
     be = a["behaviour"]
@@ -430,12 +430,12 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         out.append(f'type = "{kind}"')
         out.append(f'unit = "{unit}"')
         out.append(f"default = {default}")
-        if people:  # S5.4: with a parliament, raising spending or a tax rate is a move to the left
+        if people:  # With a parliament, raising spending or a tax rate is a move to the left
             out.append('leaning = "left"')
-            if weight is not None:  # stage S13.7: what a bill weighs in political capital
+            if weight is not None:  # what a bill weighs in political capital
                 out.append(f"capital_weight = {weight}")
         out.append(f"range = [{rng[0]}, {rng[1]}]")
-        if note:  # Stage S26: a modeller's note goes in a comment, the doc is the player's
+        if note:  # A modeller's note goes in a comment, the doc is the player's
             out.append(f"# {note}")
         out.append(f'doc = "{doc}"')
         out.append("")
@@ -443,12 +443,12 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     def bn(x):
         return float(x) / 1000
 
-    # Levers: monthly amounts in base-year prices, and tax rates. Stage S13.7: the benefits bill
+    # Levers: monthly amounts in base-year prices, and tax rates. The benefits bill
     # and public investment (about 24% and 13% of the spending the player sets) weigh 3 in
     # political capital, as the big functions do (functions.py); VAT (about £8bn a year a point)
     # and corporation tax (about £3.5bn) weigh 2, as the main income tax and National Insurance
     # rates do (make_rules.py).
-    # Stage S8.0: with the 2024 base the public pay bill and purchases are the sums of the
+    # With the 2024 base the public pay bill and purchases are the sums of the
     # spending by function (functions.toml), each function a lever of its own.
     if not people:
         lever("public_pay_bill", "Public sector pay bill", monthly(v.public_pay), "GBP/month",
@@ -463,7 +463,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
            "Benefit and Universal Credit are separate policies." if people else
            f"Benefits other than for unemployment, mostly the State Pension, in {year} prices."),
           weight=3, note="Child Benefit and Universal Credit come from the households." if people else "")
-    if people:  # stage S14.5: the households' State Pensions move with the bill (households.toml)
+    if people:  # the households' State Pensions move with the bill (households.toml)
         param("state_pension_base", other_benefits, "GBP/month", "money",
               "The benefits bill's 2024 setting, against which the households' State Pensions move")
     bpu = pounds_and_pence(v.benefit_per_unemployed)
@@ -585,7 +585,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         if sys_path_tools not in sys.path:
             sys.path.insert(0, sys_path_tools)
         import jobs
-        # Stage S6.4: jobs by industry, at their 2024 numbers in the base month: per person in
+        # Jobs by industry, at their 2024 numbers in the base month: per person in
         # work as the model counts them there (public employment from the rounded pay bill).
         in_work = float(r12(v.private_employment)) + monthly(v.public_pay) / money(v.pay_per_worker / MONTHS)
         fills.update(jobs.write(out_dir, in_work, year))
@@ -621,32 +621,32 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
                           else "round(nics_rate * (wages + public_pay))")
     fills["benefits_expr"] = ("round((benefits_bill + benefit_per_unemployed * unemployed) * trend_index) + child_benefit_total + universal_credit_total"
                               if people else "round((benefits_bill + benefit_per_unemployed * unemployed) * trend_index)")
-    if year == "2017":  # Stage S49.10: the benefits the 2017 records hold besides
+    if year == "2017":  # The benefits the 2017 records hold besides
         fills["benefits_expr"] += " + housing_benefit_total + disability_benefits_total"
-    # Stage S6.3: with the 2024 base, trade is by partner (trade.toml).
+    # With the 2024 base, trade is by partner (trade.toml).
     fills["exports_expr"] = ("round(sum(exports_by_partner, partner) * productivity / 100.0)" if people
                              else "round(exports_base * world_index * export_demand)")
     fills["imports_expr"] = ("round(sum(imports_by_partner, partner))" if people
                              else "round(import_share * import_propensity * private_demand)")
     # Customs duties (trade.toml) are public receipts too.
     fills["customs_receipts"] = " + customs_duties + carbon_tax_firms + carbon_tax_households" if people else ""
-    # Stage S9.3: private pay makes up part of consumer prices' rise above the deflator's.
+    # Private pay makes up part of consumer prices' rise above the deflator's.
     fills["pay_catchup"] = " + wage_catchup * price_wedge_growth" if people else ""
-    # Stage S13.5: where the policies of policies.toml reach the economy, each a single term
+    # Where the policies of policies.toml reach the economy, each a single term
     # that is zero (or a factor of one) with every policy at its 2024 setting.
     hooks = {"policy_purchases": " + policy_purchases", "policy_investment": " + policy_investment",
              "policy_subsidies": " + policy_subsidies", "policy_duties": " + policy_duties",
              "policy_charges": " + policy_charges", "dwellings_factor": " * homes_policy_level",
              "policy_labour": " + policy_labour_force_growth"}
     fills.update({k: (v if people else "") for k, v in hooks.items()})
-    # Stage S13.8: the yield on new gilts carries the lenders' premium (finances.toml).
+    # The yield on new gilts carries the lenders' premium (finances.toml).
     fills["new_gilt_yield"] = "gilt_yield_now" if people else "gilt_yield + gilt_yield_shift"
-    # Stage S14.5: interest rates reach the Treasury, households and firms (finances.toml);
+    # Interest rates reach the Treasury, households and firms (finances.toml);
     # each term is nil at the base month's rates, and none is in the hindcast model.
     rates = {"reserves_interest": " + reserves_interest", "mortgage_income": " - mortgage_interest_rise + mortgage_interest_fall",
              "investment_rates": " * investment_rate_factor * confidence_factor", "firm_interest": " + firm_interest_rise - firm_interest_fall"}
     fills.update({k: (val if people else "") for k, val in rates.items()})
-    # Stage S14.5: firms hoard labour and long unemployment raises the natural rate for a time
+    # Firms hoard labour and long unemployment raises the natural rate for a time
     # (labour.toml); the hindcast model keeps the plain hiring speed and natural rate.
     target = "(labour_force - public_employment) * curve(wage_share * labour_share * private_demand / private_pay_per_worker / (labour_force - public_employment), labour_capacity)"
     fills["private_employment_next"] = (
@@ -654,7 +654,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         " hiring_speed / (1.0 + rehiring_drag * min(long_unemployment, long_unemployment_most)))"
         " * (private_employment_wanted - private_employment)" if people
         else f"private_employment + hiring_speed * ({target} - private_employment)")
-    # Stage S14.5: the state hires and lets staff go over months too (labour.toml), so a cut
+    # The state hires and lets staff go over months too (labour.toml), so a cut
     # to a service does not put its staff out of work in a single month.
     fills["public_employment_expr"] = (
         "public_employment_held + select(public_pay_bill / public_pay_per_worker < public_employment_held, firing_speed,"
@@ -662,11 +662,11 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         else "public_pay_bill / public_pay_per_worker")
     fills["public_employment_2024"] = repr(monthly(v.public_pay) / money(v.pay_per_worker / MONTHS))
     fills["natural_rate"] = "natural_unemployment_now" if people else "natural_unemployment"
-    # Stage S14.5: productivity (statistics.toml) feeds pay and exports.
+    # Productivity (statistics.toml) feeds pay and exports.
     fills["productivity_pay"] = " + productivity_change" if people else ""
     fills["business_investment_2024"] = monthly(v.business_investment)
     fills["public_investment_2024"] = monthly(v.public_investment)
-    # Stage S15.2: public sector pay policy (policies.toml) and roads and railways' 2024 setting.
+    # Public sector pay policy (policies.toml) and roads and railways' 2024 setting.
     fills["public_pay_policy"] = " * public_pay_level" if people else ""
     if people:
         functions_toml = tomllib.loads((out_dir / "functions.toml").read_text(encoding="utf-8"))
@@ -692,66 +692,66 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
             raise SystemExit(f"{name}: a placeholder was not filled")
         (out_dir / name).write_text(text, encoding="utf-8", newline="\n")
     if people and year != STOCKS_YEAR:
-        # Stage S43.2: the year's edits go in before the stances, the groups' laws and the scandals
-        # read the policies, so that their zero is the year's own settings (it was 2024's).
+        # The year's edits go in before the stances, the groups' laws and the scandals
+        # read the policies, so that their zero is the year's own settings.
         apply_edits(year, out_dir, ["model.toml", *files])
     if people and year == "2017":
-        # Stage S49.8: the first batch of new policies (tools/uk/new_policies.py), after the edits that hook
+        # The first batch of new policies (tools/uk/new_policies.py), after the edits that hook
         # them into the accounts and before the stances and the groups' laws read the policies.
         import new_policies
         with open(out_dir / "policies.toml", "a", encoding="utf-8", newline="\n") as handle:
             handle.write(new_policies.section(out_dir))
     if people and year == "2017":
-        # Stage S49.6: the National Taboos, after the edits, so that a line sits at the year's own
+        # The National Taboos, after the edits, so that a line sits at the year's own
         # setting of its policy (tools/uk/taboo.py).
         import issues
         import taboo
         with open(out_dir / "politics.toml", "a", encoding="utf-8", newline="\n") as handle:
             handle.write(taboo.section(out_dir, {k: span for k, _, _, _, _, span, _, _ in issues.ISSUES}))
-    if people:  # Stage S30: scandals, a chance each month that a party is hit (tools/uk/scandals.py)
+    if people:  # Scandals, a chance each month that a party is hit (tools/uk/scandals.py)
         import scandals
         (out_dir / "scandals.toml").write_text(scandals.write(year), encoding="utf-8", newline="\n")
-    if people:  # Stage S33: pledges, the player's own aims for a term (tools/uk/pledges.py)
+    if people:  # Pledges, the player's own aims for a term (tools/uk/pledges.py)
         import pledges
-        (out_dir / "pledges.toml").write_text(pledges.write(year), encoding="utf-8", newline="\n")  # Stage S43.8: by year
-    if people:  # stage S15.2: the stances and the new groups' reactions, from every lever written above
+        (out_dir / "pledges.toml").write_text(pledges.write(year), encoding="utf-8", newline="\n")  # By year
+    if people:  # the stances and the new groups' reactions, from every lever written above
         import beliefs
         (out_dir / "beliefs.toml").write_text(beliefs.write(out_dir, year).replace("{{public_pay_2024}}", str(monthly(v.public_pay))),
                                               encoding="utf-8", newline="\n")
-    if people:  # Stage S30.3: what each law does to each group now (tools/uk/group_laws.py)
+    if people:  # What each law does to each group now (tools/uk/group_laws.py)
         import group_laws
         (out_dir / "group_laws.toml").write_text(group_laws.write(out_dir, year), encoding="utf-8", newline="\n")
-    # Stage S43.2: 2017 has the cabinet and the party, for either side (player_bloc); the deck of
-    # questions is 2025's alone for now (docs/S43-PLAN.md, S43.5). Stage S43.3: 2017 has Brexit instead.
+    # 2017 has the cabinet and the party, for either side (player_bloc); the deck of
+    # questions is 2025's alone for now (docs/S43-PLAN.md, S43.5). 2017 has Brexit instead.
     mods = people and year in (STOCKS_YEAR, "2017")
     if mods and year == "2017":
-        # Stage S43.4: the Brexit aim is a policy of the model itself, so that a scenario can set where
+        # The Brexit aim is a policy of the model itself, so that a scenario can set where
         # it starts. It goes in after the stances and the groups' laws read the policies, and before the
-        # cabinet, whose Brexit Secretary answers for it (stage S43.5).
+        # cabinet, whose Brexit Secretary answers for it.
         import brexit
         with open(out_dir / "policies.toml", "a", encoding="utf-8", newline="\n") as handle:
             handle.write(brexit.LINE)
     if mods:
         from mod_text import write_mod
-    if mods:  # Stage S35: the cabinet, a mod the game adds (tools/uk/cabinet.py). Stage S43.5: 2017 has a cast for each side.
+    if mods:  # The cabinet, a mod the game adds (tools/uk/cabinet.py). 2017 has a cast for each side.
         import cabinet
         for side in (("conservative", "labour") if year == "2017" else ("",)):
             write_mod(out_dir / (f"cabinet_{side}" if side else "cabinet"), "cabinet", cabinet.write(out_dir, year, side))
-    if mods:  # Stage S36: the party's base, a mod the game adds after the cabinet (tools/uk/party_base.py)
+    if mods:  # The party's base, a mod the game adds after the cabinet (tools/uk/party_base.py)
         import party_base
         write_mod(out_dir / "party", "party", party_base.write(out_dir, year))
-    if mods and year == STOCKS_YEAR:  # Stage S38: more questions at a steady pace, a mod the game adds after the party (tools/uk/events.py)
+    if mods and year == STOCKS_YEAR:  # More questions at a steady pace, a mod the game adds after the party (tools/uk/events.py)
         import events
         write_mod(out_dir / "events", "events", events.write(out_dir))
-    if mods and year == "2017":  # Stage S43.3: Brexit as a deck of dated questions (tools/uk/brexit.py)
+    if mods and year == "2017":  # Brexit as a deck of dated questions (tools/uk/brexit.py)
         import brexit
         write_mod(out_dir / "brexit", "brexit", brexit.write(out_dir))
     if people and year != STOCKS_YEAR:
-        # Stage S43.1: the calendar month, for questions and events dated in the year.
+        # The calendar month, for questions and events dated in the year.
         with open(out_dir / "emissions.toml", "a", encoding="utf-8", newline="\n") as handle:
             handle.write(CALENDAR)
     if people and year != STOCKS_YEAR:
-        # Stage S43.8: the words that still name 2024 or 2025 name the year's own figures and dates.
+        # The words that still name 2024 or 2025 name the year's own figures and dates.
         apply_rewording(year, out_dir)
     if people and year == "2017":
         fill_first_month(out_dir)
@@ -759,7 +759,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
 
 
 def fill_first_month(out_dir: Path) -> None:
-    """Stage S49.11: the first month's own figures, read from the model itself. The year's edits write
+    """The first month's own figures, read from the model itself. The year's edits write
     them as "1.0  # first month: name". Output reads the others, so the model is read twice."""
     from engine import Simulation, load_model
     texts = {out_dir / name: (out_dir / name).read_text(encoding="utf-8") for name in ("model.toml", "economy.toml")}
@@ -775,8 +775,8 @@ def fill_first_month(out_dir: Path) -> None:
             path.write_text(re.sub(r"1\.0  # first month: (\w+)", lambda m: first[m.group(1)], text), encoding="utf-8", newline="\n")
 
 
-# Stage S43.1: the month of the year each month of a run falls in, 0 for January. 2025's
-# questions count months from January (months_elapsed); another start reads this. Stage S43.2:
+# The month of the year each month of a run falls in, 0 for January. 2025's
+# questions count months from January (months_elapsed); another start reads this.
 # May, so that the 2017 games' first month after the start is the general election of June.
 CALENDAR = """
 [param.start_month]

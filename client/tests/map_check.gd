@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S18.4: the country as a map (models/uk/scenarios/2025.toml, one month in). The
+## The country as a map (models/uk/scenarios/2025.toml, one month in). The
 ## scenario names a map and it reads: twelve regions, every one of which can be filled, with
 ## the acknowledgement its publisher asks for. Every place of the scenario is made of regions
 ## the map has, and every region of the map belongs to exactly one place, so no land is left
@@ -121,7 +121,7 @@ func _initialize() -> void:
 		main.politics._open_fold(main.politics._stances_fold)
 		main.close_overlay()
 		await _frames(8)
-	# Stage S31: with a place above 50% (a coalition's share), the tones and the key run 0 to 100 in
+	# With a place above 50% (a coalition's share), the tones and the key run 0 to 100 in
 	# steps of 20; otherwise 0 to 50 in steps of 10. Every place took the darkest tint before.
 	var kept: Array = map.places.duplicate(true)
 	if " ".join(map.key_marks()) != "0 10 20 30 40 50%" or CountryMap.band_of(0.45, map.bands()) != 4:
@@ -141,7 +141,7 @@ func _initialize() -> void:
 	main.politics._build_map("../map/none.geojson", main.scenario_path.get_base_dir(), places)
 	if map.visible or map.error == "" or main.map_credit() != "":
 		return _fail("a map that is not there is shown, or nothing says why not: '%s'" % map.error)
-	# Stage S29: broken maps. Features that are not a list, and points that are not numbers in
+	# Broken maps. Features that are not a list, and points that are not numbers in
 	# every shape: nothing can be drawn, so the table stands alone, as with no map, and the error
 	# says why; points that are not numbers in one region only: that region is a fault, left out,
 	# and the rest drawn. None of them a script error (the check's log is read for one).

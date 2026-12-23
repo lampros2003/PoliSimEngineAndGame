@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S35: the cabinet through the interface (models/uk/scenarios/2025.toml, whose
+## The cabinet through the interface (models/uk/scenarios/2025.toml, whose
 ## [play.cabinet] adds the mod models/uk/cabinet). The top bar has a Cabinet button, and C opens
 ## the sheet: a row for each of the seven posts with its minister, their ability, loyalty, side
 ## and what bills in the post's areas cost with them. A policy card names the minister's part of a
@@ -10,7 +10,7 @@ extends "res://tests/check.gd"
 ## go empties the post. A minister below the restless line
 ## is flagged on the strip and in the report with the months left; left there, they resign: the
 ## report says so, the post stands empty and its bills cost more.
-## Stage S35 (pass 2): the column of what bills cost is headed with the capital's coin. A bill
+## The column of what bills cost is headed with the capital's coin. A bill
 ## waiting names on its policy card how it moves each minister's loyalty next month ("Marsh
 ## loyalty −15"), the figures the model will apply; the sheet shows where each loyalty will be
 ## ("→ 42", a ghost tick on the gauge) and last month's move beside each figure. A change waiting
@@ -83,7 +83,7 @@ func _initialize() -> void:
 	await _settle()
 	var card = main.policy_card()
 	var part: Label = card.find_child("minister", true, false) if card != null else null
-	# Stage S37: the part is the saving beside the Chancellor's roundel, after the full price struck through.
+	# The part is the saving beside the Chancellor's roundel, after the full price struck through.
 	var face: Control = card.find_child("face", true, false) if card != null else null
 	var full: Label = card.find_child("full_price", true, false) if card != null else null
 	if part == null or not part.visible or not part.text.begins_with(Format.MINUS) or Palette.verdict_of(part) != "good" \
@@ -293,7 +293,7 @@ func _initialize() -> void:
 	var empty: Control = panel.find_child("post_" + str(post["key"]), true, false)
 	if _text(empty, "name") != "No " + str(post["label"]) or (empty.find_child("change", true, false) as Button).text != "Appoint":
 		return _fail("the empty post reads %s" % _text(empty, "name"))
-	# Stage S37: an empty post waits for the player on the strip, with the questions before every
+	# An empty post waits for the player on the strip, with the questions before every
 	# situation, never folded under "N more" however crowded the strip; it opens its back benches.
 	main.close_overlay()
 	await _settle()
@@ -346,7 +346,7 @@ func _loyalty_line(card: Control) -> String:
 	var moves: Array = main._loyalty_moves()
 	if moves.is_empty():
 		return "the bill moves no minister's loyalty next month"
-	# Stage S36 pass 2: the party's move stands first and apart, the ministers under "Cabinet".
+	# The party's move stands first and apart, the ministers under "Cabinet".
 	if line == null or not line.is_visible_in_tree():
 		return "the policy card does not show the loyalty moves %s" % [moves]
 	var shown := line.find_children("minister_*", "Label", false, false).size() + line.find_children("party", "Label", true, false).size()
@@ -359,7 +359,7 @@ func _loyalty_line(card: Control) -> String:
 	for i in moves.size():
 		var m: Dictionary = moves[i]
 		if m.get("party", false):
-			# Stage S36: the party's standing, first, as party_check checks it.
+			# The party's standing, first, as party_check checks it.
 			var said: Label = line.find_child("party", true, false)
 			if line.get_child(0).name != "party_group" or said.text != "Party " + Format.signed(roundf(float(main._next_rows["party_policy"]))):
 				return "the policy card's party move reads \"%s\"" % said.text
@@ -369,7 +369,7 @@ func _loyalty_line(card: Control) -> String:
 		for x in main._cabinet["ministers"]:
 			if str(x["name"]) == str(m["full"]):
 				number = int(x["number"])
-		var want := "%s %s" % [str(m["name"]), Format.signed(roundf(policy[number - 1]))]  # stage S37: one form for all
+		var want := "%s %s" % [str(m["name"]), Format.signed(roundf(policy[number - 1]))]  # one form for all
 		if label.text != want:
 			return "the policy card reads \"%s\", not \"%s\"" % [label.text, want]
 		if Palette.verdict_of(label) != ("bad" if m["worse"] else "neither"):

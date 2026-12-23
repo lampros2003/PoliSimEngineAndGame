@@ -255,7 +255,7 @@ expr = "wcount(household, household_weight > 3000)"
 
 
 def main() -> None:
-    # Stage S31: `--out DIR` writes the model there (tests/test_generated.py checks it against models/raking).
+    # `--out DIR` writes the model there (tests/test_generated.py checks it against models/raking).
     global OUT
     if "--out" in sys.argv:
         OUT = Path(sys.argv[sys.argv.index("--out") + 1])

@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S33: pledges through the interface (models/uk/scenarios/2025.toml). A new game, as from
+## Pledges through the interface (models/uk/scenarios/2025.toml). A new game, as from
 ## the start screen, opts in to the pledges (a scripted run plays with none unless it asks): once
 ## its first month is in, a sheet offers eight, each with where its statistic stands, where it is
 ## heading, its target and what it gains or loses at the election; it cannot be closed, and its

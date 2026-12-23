@@ -23,7 +23,6 @@ LEVERS = tomllib.loads((UK / "policies.toml").read_text(encoding="utf-8"))["leve
 GROUPS = ["young", "midlife", "pensioners", "low_income", "middle_income", "high_income", "in_work", "out_of_work",
           "parents", "lone_parents", "self_employed", "scotland", "wales", "northern_ireland", "london", "north",
           "midlands", "south", "motorists", "home_owners", "renters", "drinkers", "smokers",
-          # Stage S15.2
           "socialists", "capitalists", "liberals", "conservatives", "environmentalists", "patriots",
           "public_sector", "trade_unionists", "farmers", "town", "countryside"]
 
@@ -52,7 +51,7 @@ def change(name: str, column: str) -> float:
 
 class Neutral(unittest.TestCase):
     def test_every_policy_at_its_default_gives_the_recorded_hashes(self):
-        # Stage S13.7: with the scenario's own parameters (its wear of office), as recorded.
+        # With the scenario's own parameters (its wear of office), as recorded.
         params = tomllib.loads((UK / "scenarios" / "2025.toml").read_text(encoding="utf-8"))["params"]
         sim = Simulation(load(UK), seed=SEED, params=params, levers={k: spec["default"] for k, spec in LEVERS.items()})
         golden = [row["hash"] for row in table(UK / "golden" / "2025.hashes.csv")][:3]
@@ -236,7 +235,7 @@ class Extremes(unittest.TestCase):
     (the engine checks them), the levers stay put, and the indicators stay in bounds."""
 
     def test_nothing_explodes(self):
-        # Stage S31: the two ends are independent runs, so they run side by side.
+        # The two ends are independent runs, so they run side by side.
         both = run_side_by_side(UK, (0, 1), lambda m, end: Simulation(
             m, seed=SEED, levers={k: spec["range"][end] for k, spec in LEVERS.items()}).run(FIVE_YEARS))
         for end, rows in zip((0, 1), both):

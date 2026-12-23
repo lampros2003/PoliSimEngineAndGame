@@ -82,7 +82,7 @@ class Server:
         for m in mods:
             args += ["--mod", str(m)]
         self.process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
-        # Stage S54: replies are read through a buffer. Unbuffered, a line was read a byte at a time.
+        # Replies are read through a buffer. Unbuffered, a line was read a byte at a time.
         self.replies = io.BufferedReader(self.process.stdout, 1 << 16)
         self.closing: list[int] = []  # runs to close before the next request
         _RUNNING.add(self)
@@ -213,7 +213,7 @@ def load_model(path, mods=()) -> Model:
 
 
 def run_side_by_side(path, items, work, workers: int = 3, mods=()) -> list:
-    """Stage S31: `[work(model, item) for item in items]`, with the items shared among up to
+    """`[work(model, item) for item in items]`, with the items shared among up to
     `workers` threads. Each thread has a model, so a served process, of its own: one process
     runs one request at a time, and the threads wait in the pipe, not in Python. The results
     come back in the order of `items`; an error in `work` is raised here. Use it for runs
@@ -325,7 +325,7 @@ class Simulation:
         return rows
 
     def set_param(self, name: str, value) -> None:
-        """Stage S33: sets a parameter with no dimensions from the next step on."""
+        """Sets a parameter with no dimensions from the next step on."""
         self._ask(f"param {name} {toml(value)}")
 
     def column(self, name: str) -> list:

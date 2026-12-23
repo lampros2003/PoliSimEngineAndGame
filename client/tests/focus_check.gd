@@ -1,5 +1,5 @@
 extends SceneTree
-## Stage S17.1: the keyboard, walked through every popup and sheet on the real bridge
+## The keyboard, walked through every popup and sheet on the real bridge
 ## (models/uk/scenarios/2025.toml): a policy, a statistic, a group of voters and a situation;
 ## The Budget, Parliament, Add policy, the key, help; a question put to the player. With
 ## Next month holding the keyboard, each is opened and Tab pressed once for every control in
@@ -8,7 +8,7 @@ extends SceneTree
 ## to the first; Shift+Tab goes back), and each control that holds it shows a ring that can
 ## be seen (2 px, 3 to 1 against the ground round it). Esc then closes the card and Next
 ## month has the keyboard again (a question too: it waits on the strip, and no month runs
-## until it is answered). Stage S24: where the last control shows its tooltip (a key gave it the
+## until it is answered). Where the last control shows its tooltip (a key gave it the
 ## keyboard), the first Esc puts the tooltip away and leaves the card open, the second closes it.
 
 const Focus := preload("res://scripts/focus.gd")
@@ -17,7 +17,7 @@ var main: Control
 var _home: Control
 var _walked := PackedStringArray()
 var _controls := 0
-var _tooltips := 0  # stage S24: cards whose last control showed its tooltip, put away by Esc first
+var _tooltips := 0  # cards whose last control showed its tooltip, put away by Esc first
 
 
 func _initialize() -> void:
@@ -139,7 +139,7 @@ func _walk(what: String, open: Callable, card_of: Callable, is_open: Callable, c
 	await _key(KEY_TAB, true)
 	if root.gui_get_focus_owner() != list[-1]:
 		return "%s: Shift+Tab from the first control is on %s, not the last" % [what, _name(card, root.gui_get_focus_owner())]
-	# Stage S24: a control a key gives the keyboard shows its tooltip (focus.gd); Esc then puts the
+	# A control a key gives the keyboard shows its tooltip (focus.gd); Esc then puts the
 	# tooltip away and nothing else: the card stays open with the keyboard where it was.
 	if Focus.showing_for() != null:
 		await _key(KEY_ESCAPE)
@@ -180,7 +180,7 @@ func _key(code: Key, shift := false) -> void:
 
 
 ## 400 ms of the scene tree's own time, the clock a card's fade runs on, then two frames. By
-## the wall clock one slow frame could end the wait before the fade had moved (stage S32).
+## the wall clock one slow frame could end the wait before the fade had moved.
 func _opened() -> void:
 	await _settle()
 	await create_timer(0.4).timeout

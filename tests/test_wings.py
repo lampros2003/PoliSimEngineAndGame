@@ -1,4 +1,4 @@
-"""The wings of the 2017 game (stage S43.5, docs/S43-PLAN.md, "S43.5, as built").
+"""The wings of the 2017 game (docs/S43-PLAN.md, "S43.5, as built").
 
 Each side is played from one of its three wings, a scenario file each in models/uk2017/scenarios
 (the one with no wing in its name is the middle wing). The tests hold that:
@@ -8,7 +8,7 @@ Each side is played from one of its three wings, a scenario file each in models/
 - each wing can reach every ending its side can reach: a route of answers (the deal put while the
   whips' count is for it, or the hard or the second-referendum answer at each crossroads) reaches
   the deal, no deal and a second referendum that stops Brexit in at least the share of games that
-  ROUTES names (stage S54; it was one seed for each);
+  ROUTES names (it was one seed for each);
 - no wing is best on every count: over a few seeded terms with every question answered at random,
   and on the figures the sheets state, each wing of a side is best on at least one count and
   behind another wing on at least one;
@@ -36,10 +36,10 @@ FILES = {
     "labour": ["2017_labour_left", "2017_labour", "2017_labour_heartland"],
 }
 BLOC = {"conservative": 1, "labour": 0}
-# Stage S54: how many of the games on seeds 1 to GAMES[ending] must reach each ending by its route.
+# How many of the games on seeds 1 to GAMES[ending] must reach each ending by its route.
 # On those seeds they reach the deal in 6, 11, 8, 11, 7 and 11 of 12 games, no deal in 12 of 12 (8 for the
 # Socialist left, whose least-liked answer can still pass the deal) and a held referendum in 3, 3, 3, 5, 6 and 6.
-# Each bar leaves room for a few games to change; none is under what one pinned seed asked for. One Nation often needs the soft deal carried by the opposition (stage S51).
+# Each bar leaves room for a few games to change; none is under what one pinned seed asked for. One Nation often needs the soft deal carried by the opposition.
 # A second referendum is won at long odds (3% to 30%), so those games are played with the odds at one: they
 # count how often the route wins its confidence vote and holds the referendum, and that a win keeps
 # the country in. The wing's own odds are held above zero apart (test_each_wing_reaches_each_ending).
@@ -54,7 +54,7 @@ ROUTES = {
 }
 ODDS = {"conservative": ("con_one_nation", "con_mainstream", "con_brexiteers"), "labour": ("lab_left", "lab_moderates", "lab_heartland")}
 ENDINGS = {1: "deal", 2: "no deal", 4: "stayed"}
-SEEDS = range(1000, 1012)  # stage S54: twelve terms, where it was four
+SEEDS = range(1000, 1012)  # twelve terms, where it was four
 MONTHS = 30  # past the vote on the deal and exit day
 
 
@@ -83,7 +83,7 @@ def route(model: Model, scenario, seed: int, goal: str, months: int = 40) -> str
                 continue
             pick = rng.randint(1, n)
             if name == "events_deal_vote":
-                # Stage S51: 5 is the soft deal carried with the opposition's votes. It costs most, so it
+                # 5 is the soft deal carried with the opposition's votes. It costs most, so it
                 # is taken only where the others fail.
                 counts = {k: row.get(f"events_deal_vote_majority_{k}") or 0.0 for k in (1, 2, 3, 5)}
                 if goal == "deal":

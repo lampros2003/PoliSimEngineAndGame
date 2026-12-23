@@ -1,4 +1,4 @@
-"""Stage S49.11: how far public spending and taxes move output in the 2017 game (docs/S49-PLAN.md,
+"""How far public spending and taxes move output in the 2017 game (docs/S49-PLAN.md,
 "S49.11, as built"; tools/uk/years/2017.toml).
 
 The figures are the OBR's (Office for Budget Responsibility, Economic and fiscal outlook, box "Fiscal

@@ -106,7 +106,7 @@ def write(out_dir: Path, year: str = "2024") -> str:
         out += [f"[var.stance_{stance}]", f'label = "{label}"',
                 f'doc = "Clear moves of policy since 2024, net, {sense}"', 'type = "real"', 'unit = "1"',
                 'plain = true', 'phase = "politics"', f'expr = "{" + ".join(terms[stance])}"', ""]
-    # Stage S30: the share divided by is the group's share without its drift
+    # The share divided by is the group's share without its drift
     # (group_undrifted_share), so each side's mean over the electorate is its drift: a group that
     # has grown with policy counts for more, and one that has shrunk for less.
     # Each group's membership over its share of all adults: above one where the group is
@@ -115,7 +115,7 @@ def write(out_dir: Path, year: str = "2024") -> str:
     # A stance's pull saturates at SATURATION clear moves (S s / (S + |s|)). Each side is counted by
     # its membership over its share of adults, whose mean over the electorate is one, so the
     # electorate's mean reaction to any stance move is nil: a stance moves support from one side
-    # to the other and hands out no votes of its own. Stage S30: that holds while no group has
+    # to the other and hands out no votes of its own. That holds while no group has
     # drifted; a side that has grown by a tenth gains a tenth more than the other side loses.
     pull = {s: f"({SATURATION!r} * stance_{s} / ({SATURATION!r} + abs(stance_{s})))" for s in REACTIONS}
     belief = " + ".join(f"{pull[s]} * ({' + '.join(f'{w!r} * group_member[group: {g}] / group_undrifted_share[group: {g}]' for g, w in groups)})"

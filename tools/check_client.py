@@ -5,7 +5,7 @@
 Needs the engine library in client/bin (see tools/build_client.py) and the runner built
 with `cargo build --release`. Exits with status 1 if any check fails.
 
-Stage S31: every check runs through one helper (`run_script`). It reads the output as it
+Every check runs through one helper (`run_script`). It reads the output as it
 arrives, stops the check at the first SCRIPT ERROR or Parse Error, and stops it at a time
 limit of its own. Each run has its own data folder (XDG_DATA_HOME on Linux, APPDATA on
 Windows), so no check touches the player's settings or another check's. `--jobs N` runs N
@@ -40,7 +40,7 @@ LONG_LIMIT = {
     "map_check": 600, "contrast_check": 600, "bar_check": 600,
     # 22 questions, each measured: 190 s here, 272 s on the Windows CI machine, once over 300.
     "brexit_check": 900,
-    "board_many_check": 1500,  # stage S50: four boards at two sizes, every area opened
+    "board_many_check": 1500,  # four boards at two sizes, every area opened
 }
 ERROR_MARKS = ("SCRIPT ERROR", "Parse Error")
 GRACE = 1.0  # seconds to let the rest of an error's lines arrive before the process is stopped
@@ -173,13 +173,13 @@ def reload_check(ctx: Context) -> Outcome:
 
 
 def language_check(ctx: Context) -> Outcome:
-    # Stage S7.4: Valmora in French, through the start screen and a save.
+    # Valmora in French, through the start screen and a save.
     run = ctx.run("res://tests/language_check.gd", [f"--save={ctx.scratch('language') / 'french.psave'}"])
     return failure(run, "res://tests/language_check.gd") if run.problem else Outcome(True, [last_line(run)])
 
 
 def migration_check(ctx: Context) -> Outcome:
-    # Stage S7.0: a save outlives its model files (another copy of Valmora).
+    # A save outlives its model files (another copy of Valmora).
     problem, lines = check_migration(ctx, ctx.scratch("migrate"))
     return Outcome(not problem, lines, problem)
 
@@ -206,7 +206,7 @@ def budget_check(ctx: Context) -> Outcome:
 
 
 UK = ["--scenario=models/uk/scenarios/2025.toml"]
-# Stage S38: the more-questions deck at rest. These checks play months to see something else (a
+# The more-questions deck at rest. These checks play months to see something else (a
 # scandal, a bill, a report, a key) and were written when months passed with no question; the deck
 # now puts one most months. events_check, full_term and the tour play it.
 REST = ["--params=events_pace_first=0,events_pace_step=0"]
@@ -220,37 +220,37 @@ def all_checks() -> list[tuple[str, object]]:
         ("scripted_run", compared("scripted_run", [])),
         ("ui_run", compared("ui_run", ["--scenario=models/toy/scenarios/baseline.toml"])),
         ("reload_run", reload_check),
-        # Stage S7.3: a recession brought on, announced and shown.
+        # A recession brought on, announced and shown.
         ("situations_check", plain("situations_check", UK + REST)),
-        # Stage S9.1: a dilemma asked, waited for and answered (Valmora's dock strike mod).
+        # A dilemma asked, waited for and answered (Valmora's dock strike mod).
         ("dilemma_check", plain("dilemma_check", ["--scenario=models/valmora/scenarios/dock_strike.toml", *REST])),
-        # Stage S10.5: a lag in the catalogue, the icon web and Why (Valmora's year-on-year mod).
+        # A lag in the catalogue, the icon web and Why (Valmora's year-on-year mod).
         ("lag_check", plain("lag_check", ["--scenario=models/valmora/scenarios/year_on_year.toml"])),
         ("language_check", language_check),
-        # Stage S7.1: the start screen, with the example mod chosen.
+        # The start screen, with the example mod chosen.
         ("start_screen", plain("start_screen", [])),
-        # Stage S43.2: each side of the 2017 Parliament picked from the list and started.
+        # Each side of the 2017 Parliament picked from the list and started.
         ("start_screen 2017_conservative", plain("start_screen", ["--start=The+United+Kingdom,+2017:+Conservatives"])),
         ("start_screen 2017_labour", plain("start_screen", ["--start=The+United+Kingdom,+2017:+Labour"])),
-        # Stage S43.5: and each side's other two wings, pressed on the start screen, start with their own values.
+        # And each side's other two wings, pressed on the start screen, start with their own values.
         *[(f"start_screen {name} wing {w}", plain("start_screen", [f"--start=The+United+Kingdom,+2017:+{side}", f"--wing={w}"]))
           for name, side in (("2017_conservative", "Conservatives"), ("2017_labour", "Labour")) for w in (0, 2)],
-        # Stage S47: a 2017 game started by clicks and keys, its pledges made, then the board clicked.
+        # A 2017 game started by clicks and keys, its pledges made, then the board clicked.
         ("start_click_check", plain("start_click_check", [])),
         ("start_click_check 2017_labour", plain("start_click_check", ["--scenario-title=The+United+Kingdom,+2017:+Labour", "--wing=0"])),
         ("migrate_check", migration_check),
         ("second_model", plain("second_model", ["--scenario=models/mini/scenarios/island.toml"])),
-        # Stage S5.4: a bill voted down by a coalition, through the interface.
+        # A bill voted down by a coalition, through the interface.
         ("bill_vote", plain("bill_vote", ["--scenario=models/uk/scenarios/hung_parliament.toml", *REST])),
-        # Stage S6.1: the model's chain from a lever to the poll rating, walked through the popups.
+        # The model's chain from a lever to the poll rating, walked through the popups.
         ("web_walk", plain("web_walk", UK)),
     ]
-    # Stage S5.5: the politics panel, and losing an election.
+    # The politics panel, and losing an election.
     for scenario, expect in (("2025", "office"), ("early_election", "lost"), ("early_election", "run")):
         checks.append((f"politics_check {scenario} {expect}",
                        plain("politics_check", [f"--scenario=models/uk/scenarios/{scenario}.toml", f"--expect={expect}",
                                                   *(REST if expect == "run" else [])])))
-    # Stage S43.2: the 2017 Parliament from either side: the opening election won, the player's
+    # The 2017 Parliament from either side: the opening election won, the player's
     # party and its seats on election night, the government's parties, the new House.
     for side, own, seats, government, house in (
             ("conservative", "Conservative", 317, "Conservative and DUP", "262,317,12,0,1,35,4,10,2"),
@@ -259,69 +259,69 @@ def all_checks() -> list[tuple[str, object]]:
                        plain("politics_check", [f"--scenario=models/uk2017/scenarios/2017_{side}.toml", "--expect=elected",
                                                   f"--own={own}", f"--seats={seats}", f"--government={government}",
                                                   f"--house={house}"])))
-    # Stage S43.2: a bill carried in the 2017 Parliament on each side, with its partners' votes.
+    # A bill carried in the 2017 Parliament on each side, with its partners' votes.
     for side, bill, ayes, partners in (("conservative", "basic_rate:19", 327, "DUP"),
                                        ("labour", "basic_rate:21", 332, "SNP")):
         checks.append((f"bill_vote 2017_{side}",
                        plain("bill_vote", [f"--scenario=models/uk2017/scenarios/2017_{side}.toml", f"--bill={bill}",
                                            f"--ayes={ayes}", f"--with={partners}"])))
-    # Stage S13.2 to S13.5: the board; political capital; looking ahead; the people; real policies,
+    # The board; political capital; looking ahead; the people; real policies,
     # introduced and repealed. A full term played as a player would, with a save and a load on the way.
     for script in ("board_check", "capital_check", "forecast_check", "people_check", "policies_check", "add_search_check",
                    "full_term", "feel_check"):
         checks.append((script, plain(script, UK + (REST if script in RESTED else []))))
-    # Stage S17.1: contrast measured; every fold of every popup and sheet at two sizes; the keyboard
+    # Contrast measured; every fold of every popup and sheet at two sizes; the keyboard
     # through every popup and sheet; the top bar's order of giving way. The contrast check starts
     # from the start screen, so it takes no scenario.
     for script in ("contrast_check", "folds_check", "focus_check", "bar_check"):
         checks.append((script, plain(script, [] if script == "contrast_check" else UK)))
-    # Stages S18, S21, S24, S29: the map, the plates, what a month's bills did, the keyboard, what a
+    # The map, the plates, what a month's bills did, the keyboard, what a
     # screen reader is given, and the size of text.
     for script in ("map_check", "plates_check", "bills_doing_check", "keyboard_check", "reader_check", "text_check", "state_check"):
         checks.append((script, plain(script, UK + (REST if script in RESTED else []))))
-    # Stage S33: the pledges made at the start, tracked on the board, in the report and on election night.
+    # The pledges made at the start, tracked on the board, in the report and on election night.
     checks.append(("pledges_check", plain("pledges_check", UK)))
-    # Stage S50: the board with 60, 100 and 140 policies in force, and each area opened by its name.
+    # The board with 60, 100 and 140 policies in force, and each area opened by its name.
     checks.append(("board_many_check", plain("board_many_check", UK)))
-    # Stage S50: the board's rules on the 2017 game's board too, at every size.
+    # The board's rules on the 2017 game's board too, at every size.
     checks.append(("board_check 2017_conservative", plain("board_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
-    # Stage S50.1: and its board from the policies in force to 140, past the second policy batch, at
+    # And its board from the policies in force to 140, past the second policy batch, at
     # 1366x768, 1440x900 and 1920x1080 (a statistic's name may give way on a crowded board).
     checks.append(("board_many_check 2017_conservative", plain("board_many_check", [
         "--scenario=models/uk2017/scenarios/2017_conservative.toml", "--counts=0,60,67,75,80,100,140"])))
-    # Stage S35: the cabinet: its sheet, a reshuffle, a policy card's cost line, the report and the strip.
+    # The cabinet: its sheet, a reshuffle, a policy card's cost line, the report and the strip.
     checks.append(("cabinet_check", plain("cabinet_check", UK + REST)))
-    # Stage S36: the party's base: the Parliament sheet's block, rebels on a bill, the warning, the challenge.
+    # The party's base: the Parliament sheet's block, rebels on a bill, the warning, the challenge.
     checks.append(("party_check", plain("party_check", UK + REST)))
-    checks.append(("events_check", plain("events_check", UK)))  # stage S38
-    # Stage S43.3: Brexit and the dated questions of 2017 to 2019: every question on the Conservative
+    checks.append(("events_check", plain("events_check", UK)))
+    # Brexit and the dated questions of 2017 to 2019: every question on the Conservative
     # side, the rounds of Brexit on Labour's (the other questions differ there only in the party's figure).
-    # Stage S43.8: on Labour's too its supply terms, the building safety bill and the questions of the state.
+    # On Labour's too its supply terms, the building safety bill and the questions of the state.
     checks.append(("brexit_check 2017_conservative", plain("brexit_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
     checks.append(("brexit_check 2017_labour", plain("brexit_check", [
         "--scenario=models/uk2017/scenarios/2017_labour.toml",
         "--questions=supply_partners,talks_open,money_border,transition,building_safety,final_text,deal_vote,crossroads,deadline,"
         "future_talks,repair_talks,transition_ends,winter,rail_strikes"])))
-    # Stage S43.9: the world's shocks after 2019: the start screen's tick that shifts their dates, and
+    # The world's shocks after 2019: the start screen's tick that shifts their dates, and
     # a game walked on the Conservative side through the pandemic, the gas jump and the invasion.
     checks.append(("world_check start", plain("world_check", [])))
     checks.append(("world_check 2017_conservative", plain("world_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
-    # Stage S49.7: the five National Taboos wear their mark, and a card shows the cost before the line is crossed.
+    # The five National Taboos wear their mark, and a card shows the cost before the line is crossed.
     checks.append(("taboo_check 2017_conservative", plain("taboo_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
-    # Stage S43.8: the 2017 game's pledges on each side: offered, made, not judged in June 2017, the
+    # The 2017 game's pledges on each side: offered, made, not judged in June 2017, the
     # supply question after it, and the months on to June 2018; each sheet fits 1366x768.
     for side in ("conservative", "labour"):
         checks.append((f"pledges_2017_check 2017_{side}",
                        plain("pledges_2017_check", [f"--scenario=models/uk2017/scenarios/2017_{side}.toml"])))
     checks.append(("budget_dump", budget_check))
-    # Stage S14.1: the speed budget, measured and asserted. Run last and alone.
+    # The speed budget, measured and asserted. Run last and alone.
     checks.append(("perf_check", plain("perf_check", UK)))
     return checks
 
 
 def main() -> int:
     # The checks' lines hold characters a Windows console's own encoding lacks (a true minus
-    # with a word joiner after it, since stage S21's "bills doing" line): say them in UTF-8,
+    # with a word joiner after it): say them in UTF-8,
     # and never fail a run for a character that cannot be written.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -345,13 +345,13 @@ def main() -> int:
             print(f"no check matches {args.only!r}", file=sys.stderr)
             return 1
 
-    # Stage S17.1: the spacing scale, read from the scripts' source.
+    # The spacing scale, read from the scripts' source.
     problems = check_spacing()
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
     print("spacing: every margin and gap in client/scripts on the scale, or its reason beside it")
-    # Stage S22: two rules of docs/DESIGN.md, read from the scripts' source.
+    # Two rules of docs/DESIGN.md, read from the scripts' source.
     problems = check_design()
     if problems:
         print("\n".join(problems), file=sys.stderr)
@@ -420,12 +420,12 @@ def run_checks(ctx: Context, checks: list[tuple[str, object]], jobs: int) -> int
 
 
 def check_design() -> list[str]:
-    """Stage S22: two of the rules of docs/DESIGN.md that a reading of the source can hold.
+    """Two of the rules of docs/DESIGN.md that a reading of the source can hold.
     Rule 5: every figure goes through format.gd, so a script that puts a sign on a number
     itself is a fault unless its line says "by hand:" and why. Rule 11: blue text is a link,
     so a script that sets blue on a control's words is a fault unless its line says "a link:"
     and what it opens (palette.gd, where the Link styles are made, is not read).
-    Stage S25: rules 10, 17 and 23: good and bad are set with their mark, by Palette.verdict
+    Rules 10, 17 and 23: good and bad are set with their mark, by Palette.verdict
     or Palette.draw_verdict alone, so a script that names Palette.GOOD or Palette.BAD itself
     is a fault unless its line says "said without colour:" and what says it, or "not a
     verdict:" and what it is (palette.gd and contrast.gd, which make and measure them, are
@@ -449,7 +449,7 @@ def check_design() -> list[str]:
 
 
 def check_spacing() -> list[str]:
-    """Stage S17.1: every margin, and every gap between one thing and the next, that the
+    """Every margin, and every gap between one thing and the next, that the
     client's scripts set is nought or on the scale named once in palette.gd (`SPACE`), or
     has "off the scale:" and the reason on its line. Read from the source, so it holds for
     screens no check opens: container separations and margins, style boxes' content margins,
@@ -569,7 +569,7 @@ def compare_uk_budget(text: str) -> list[str]:
         return sum((-1 if c.startswith("-") else 1) * float(year[c.lstrip("-")]) for c in columns) * 1e6
 
     problems = []
-    # Stage S9.0: the NHS waiting list shows whole, as the runner has it (on the board since S13.2).
+    # The NHS waiting list shows whole, as the runner has it.
     out = subprocess.run([str(ROOT / "target" / "release" / EXE), "run", str(ROOT / "models" / "uk" / "scenarios" / "2025.toml"),
                           "--steps", "1", "--columns", "waiting_list"], capture_output=True, encoding="utf-8", timeout=600)
     want = int(out.stdout.splitlines()[1]) if out.returncode == 0 else None
@@ -599,7 +599,7 @@ UK_GROUPS = {
     "By region": ["North East", "North West", "Yorkshire and The Humber", "East Midlands", "West Midlands",
                   "East of England", "London", "South East", "South West", "Wales", "Scotland", "Northern Ireland"],
 }
-# Stage S6.4: jobs and pay by industry, each with its own national line.
+# Jobs and pay by industry, each with its own national line.
 UK_INDUSTRIES = ["Agriculture, forestry and fishing", "Mining, energy, water and waste", "Manufacturing",
                  "Construction", "Wholesale and retail trade", "Transport and storage", "Accommodation and food",
                  "Information and communication", "Finance and insurance", "Real estate",
@@ -607,7 +607,7 @@ UK_INDUSTRIES = ["Agriculture, forestry and fishing", "Mining, energy, water and
                  "Health and social work", "Arts, recreation and other services"]
 UK_INDUSTRY_BREAKDOWNS = {"Jobs, by industry": "Workforce jobs",
                           "Pay per employee job, by industry": "Pay per employee job"}
-# Stage S8.1: service levels and spending by function.
+# Service levels and spending by function.
 UK_FUNCTIONS = ["Health", "Education", "Defence", "Police, courts and prisons", "Transport", "Social care",
                 "Environment and housing", "Culture, sport and recreation", "Government and the economy"]
 UK_FUNCTION_BREAKDOWNS = {"Service level, by function": "Service level, all public services",

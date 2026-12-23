@@ -1,10 +1,10 @@
-"""More questions at a steady pace (stage S38, models/uk/events, a mod written by tools/uk/events.py).
+"""More questions at a steady pace (models/uk/events, a mod written by tools/uk/events.py).
 
 Over 24 games of a term (seeds 1000 to 1023, three pledges drawn for each, every question answered
-at random as it comes) the tests hold the pace: stage S40, about one month in three or four brings
+at random as it comes) the tests hold the pace: about one month in three or four brings
 a question (14 to 21 a term, the model's own included), a run of quiet months is never longer than
 seven, two questions in a month are rare and three never come; terms differ in which questions
-they bring. Over the same games and 24 more at the busier pace of stage S38 (where every question
+they bring. Over the same games and 24 more at the busier pace (where every question
 comes in some game), each question comes only when its trigger
 holds (the conference in September, a heatwave in summer, a pledge's review only from halfway
 through the term and only when that pledge is made and off course, once a pledge and twice a term
@@ -30,7 +30,7 @@ from engine import Model, Simulation, load_scenario
 from events import AGAIN_IN_TERM, PLEDGES, QUESTIONS, subject_of
 
 SEEDS = range(1000, 1024)
-# Stage S40: the pace of stage S38, two months in three: the games at it bring every question.
+# A busier pace, two months in three: the games at it bring every question.
 BUSY = {"events_pace_first": 0.45, "events_pace_step": 0.3}
 MONTHS = 54  # a term: the election is in July 2029, the 55th month
 PLEDGE_KEYS = [p[0] for p in PLEDGES]
@@ -83,7 +83,7 @@ class Events(unittest.TestCase):
     # ------------------------------------------------------------------ the pace
 
     def test_one_month_in_three_or_four_brings_a_question(self):
-        # Stage S40: the owner asked for fewer, "about every 4 months"; it was two months in three.
+        # The owner asked for fewer, "about every 4 months"; it was two months in three.
         asked = statistics.mean(1 - p["quiet"] / MONTHS for p in self.paces)
         was = statistics.mean(1 - p["quiet"] / MONTHS for p in self.before)
         self.assertGreater(asked, 0.24, asked)
@@ -94,7 +94,7 @@ class Events(unittest.TestCase):
         self.assertLess(questions, 21, questions)
 
     def test_quiet_runs_are_short(self):
-        # Stage S40: the deck fills the quiet the model's own questions leave; it waited for none.
+        # The deck fills the quiet the model's own questions leave; it waited for none.
         longest = [p["longest"] for p in self.paces]
         self.assertLessEqual(max(longest), 7, longest)
         self.assertLessEqual(statistics.mean(longest), 6.5, longest)
@@ -111,7 +111,7 @@ class Events(unittest.TestCase):
                     self.assertEqual(names, new, (month, names))  # the deck puts none beside another
 
     def test_quiet_while_the_cabinet_and_the_party_ask_two_things(self):
-        # Stage S40: a month that starts with two things the cabinet and the party ask (an empty
+        # A month that starts with two things the cabinet and the party ask (an empty
         # post, a minister who may resign, a challenge to come) gets no question from the deck.
         busy = 0
         for game in self.games + self.busy:
@@ -129,7 +129,7 @@ class Events(unittest.TestCase):
                               for a, b in itertools.combinations(self.before, 2))
         self.assertLess(common, 0.58, common)
         self.assertLess(common, was - 0.08, (common, was))
-        seen = set().union(*(pace(g)["set"] for g in self.busy))  # stage S40: at the busier pace
+        seen = set().union(*(pace(g)["set"] for g in self.busy))  # at the busier pace
         for q in QUESTIONS:
             with self.subTest(question=q["name"]):
                 self.assertIn(f"events_{q['name']}", seen)
@@ -263,7 +263,7 @@ class Events(unittest.TestCase):
         key = self.model.dims["cabinet_minister"].members[minister - 1]
         self.assertEqual(done[f"events_loyalty_{key}"], 12.0)
         asked, done = self.forced("events_trade_deal", 1)
-        self.assertEqual(done["events_capital_now"], -10.0)  # stage S40: 15 before; the deal now buys more for less
+        self.assertEqual(done["events_capital_now"], -10.0)  # 15 before; the deal now buys more for less
         asked, done = self.forced("events_conference", 1)
         self.assertEqual(done["events_party_now"], 10.0)
 

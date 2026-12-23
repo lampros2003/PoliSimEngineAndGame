@@ -52,7 +52,7 @@ class Households(unittest.TestCase):
 
 class Employment(unittest.TestCase):
     def test_people_in_work_by_region_follow_the_survey(self):
-        # Stage S6.2: each region's share of people in work is the Annual Population Survey's.
+        # Each region's share of people in work is the Annual Population Survey's.
         workers = {}
         for r in rows():
             n = sum(1 for i in range(1, 5) if float(r[f"earnings{i}"]) > 0)
@@ -63,7 +63,7 @@ class Employment(unittest.TestCase):
 
 
 class Rules(unittest.TestCase):
-    """The 2024-25 tax and benefit rules on the households (milestone S4.2)."""
+    """The 2024-25 tax and benefit rules on the households."""
 
     @classmethod
     def setUpClass(cls):
@@ -94,7 +94,7 @@ class Rules(unittest.TestCase):
 
 
 class Breakdowns(unittest.TestCase):
-    """Who gains, who loses (milestone S4.5): net income per household by income decile,
+    """Who gains, who loses: net income per household by income decile,
     household type and region, which must add up to the national figures."""
 
     @classmethod

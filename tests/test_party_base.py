@@ -1,4 +1,4 @@
-"""The party's base (stage S36, models/uk/party, a mod written by tools/uk/party_base.py).
+"""The party's base (models/uk/party, a mod written by tools/uk/party_base.py).
 
 The tests hold the rules as built: each party's base groups lean to it in the model's own vote;
 your party's standing starts near its level and moves with your base and with how far your laws
@@ -188,7 +188,7 @@ class PartyBase(unittest.TestCase):
             # At most 15% of what the month earns before the cabinet's costs (1.5 a month, and up
             # to 5 more on the poll rating).
             self.assertLessEqual(abs(r["party_funds"]), SIZE["funds_most"] * 6.5 + 1e-9)
-            # Stage S40: less what holding near the top holds back.
+            # Less what holding near the top holds back.
             self.assertAlmostEqual(r["capital_earned"], t["capital_earned"] + r["party_funds"] - r["party_capital_slowed"], places=9)
         self.assertLess(rows[-1]["party_funds"], -0.1)  # the base has turned away: less capital
 
@@ -324,7 +324,7 @@ class PartyBase(unittest.TestCase):
             self.assertAlmostEqual(b["capital_earned"], a["capital_earned"] + b["party_funds"] - b["party_capital_slowed"], places=9)
 
     def test_capital_slows_near_the_top(self):
-        # Stage S40: a government that passes nothing filled its capital to the most in under a
+        # A government that passes nothing filled its capital to the most in under a
         # year and it sat there. What it earns now slows above 50, to none at the most.
         plain = self.sim(plain=True).run(24)
         ours = self.sim().run(24)

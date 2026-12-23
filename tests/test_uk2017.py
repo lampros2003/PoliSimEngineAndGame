@@ -1,4 +1,4 @@
-"""The UK model carried back to 2017 (docs/S43-PLAN.md, stage S43.1).
+"""The UK model carried back to 2017 (docs/S43-PLAN.md).
 
 models/uk2017 is written by the same generators as models/uk, with base year 2017. Its
 first month is one twelfth of the 2017 national accounts and public finances. These tests
@@ -63,7 +63,7 @@ class Households(unittest.TestCase):
 
     def test_the_calibration_scales_are_near_one(self):
         # The households' National Insurance is scaled to the published total; a scale far
-        # from one would mean the records do not fit 2017. Stage S43.7: built from ASHE 2017 the
+        # from one would mean the records do not fit 2017. Built from ASHE 2017 the
         # records pay 0.89 of their National Insurance (0.92 carried back, 0.98 for 2024): at
         # 2017's 12% employee rate the households' pay over the threshold counts for more than
         # HMRC collected, as it does by about 4% in 2024 (salary sacrifice, part-year jobs and the
@@ -82,8 +82,8 @@ class BankRate(unittest.TestCase):
             self.assertGreater(row["bank_rate"], 0.0015, f"step {row['step']}")
 
     def test_it_follows_history_with_no_change_of_policy(self):
-        # Stage S43.6: the Bank raised Bank Rate to 0.5% in November 2017 and to 0.75% in August 2018.
-        # Stage S52: those are steps 6 and 15 (step 0 is May 2017); the test read steps 4 and 13.
+        # The Bank raised Bank Rate to 0.5% in November 2017 and to 0.75% in August 2018.
+        # Those are steps 6 and 15 (step 0 is May 2017); the test read steps 4 and 13.
         # With the fall of the pound in 2016 still in prices and exports, the rule
         # gives about the same; before, the path fell to its floor within two years.
         rows = {row["step"]: row for row in run()}
@@ -103,8 +103,8 @@ class History(unittest.TestCase):
         for year, errors in result["errors"].items():
             for what, limit in hindcast.FROM_2017_BANDS.items():
                 self.assertLess(abs(errors[what]), limit, f"{year} {what}: {errors[what]:+.2f}")
-        # Stage S43.6: and Bank Rate, set by the model's own rule, near history's 0.5% in November
-        # 2017 and 0.75% in August 2018 (stage S52: steps 6 and 15, where it read 4 and 13).
+        # And Bank Rate, set by the model's own rule, near history's 0.5% in November
+        # 2017 and 0.75% in August 2018 (steps 6 and 15, where it read 4 and 13).
         bank = {row["step"]: row["bank_rate"] for row in result["rows"]}
         self.assertAlmostEqual(bank[6], 0.005, delta=0.0015)
         self.assertAlmostEqual(bank[15], 0.0075, delta=0.0015)

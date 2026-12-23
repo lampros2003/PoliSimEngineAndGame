@@ -1,4 +1,4 @@
-"""Stage S15.2: groups by belief, work and place; stances; twelve policies; twelve statistics
+"""Groups by belief, work and place; stances; twelve policies; twelve statistics
 (docs/S15-PLAN.md; models/uk/politics/README.md, "Beliefs, work and places";
 models/uk/POLICIES.md, "Stage S15.2"). Each test says in its name what it checks."""
 
@@ -46,7 +46,7 @@ class Groups(unittest.TestCase):
     def test_every_new_group_has_a_plausible_share(self):
         row = run(steps=1)[1][0]
         shares = {g: row[f"share_{g}"] for g in NEW_GROUPS}
-        # Stage S16.2: the belief groups from More in Common's segments (tools/uk/segments.toml).
+        # The belief groups from More in Common's segments (tools/uk/segments.toml).
         self.assertAlmostEqual(shares["socialists"], 0.234, places=2)
         self.assertAlmostEqual(shares["liberals"], 0.264, places=2)
         self.assertAlmostEqual(shares["public_sector"], 6.14e6 / 53.5e6, places=2)
@@ -70,7 +70,7 @@ class Groups(unittest.TestCase):
         self.assertGreater(share("liberals", 6), share("liberals", 2))
 
     def test_the_regions_leave_the_ring_but_stay_in_the_model_and_smokers_are_on_it(self):
-        # Stage S30: smokers came back to the ring; their share drifts with the tobacco duty.
+        # Smokers came back to the ring; their share drifts with the tobacco duty.
         ring = [g["key"] for g in SCENARIO["play"]["web"]["groups"]]
         for key in ("scotland", "wales", "london", "north"):
             self.assertNotIn(key, ring)
@@ -82,7 +82,7 @@ class Groups(unittest.TestCase):
 
 
 class Segments(unittest.TestCase):
-    """Stage S16.2: each belief group is a stated mix of More in Common's seven segments, whose
+    """Each belief group is a stated mix of More in Common's seven segments, whose
     sizes are published; the groups' national shares are the mix's arithmetic."""
 
     def test_the_six_groups_national_shares_equal_the_mappings_arithmetic(self):
@@ -145,7 +145,7 @@ class Stances(unittest.TestCase):
     def test_a_stance_move_leaves_the_electorates_mean_reaction_nil(self):
         # Each side counts by membership over its share of adults, and town and countryside by
         # membership less share, so the mean over the electorate is nil whatever the move.
-        # Stage S30: each side counts by its share without its drift, so its mean is its drift.
+        # Each side counts by its share without its drift, so its mean is its drift.
         # The mean is nil while no group has drifted, and a group's drift less one after.
         groups = load(UK).dims["group"].members
         sides = {"state": [("socialists", 1.0), ("capitalists", -1.0)],
@@ -172,7 +172,7 @@ class Strategies(unittest.TestCase):
     def test_the_reformer_does_not_lose_to_doing_nothing(self):
         sys.path.insert(0, str(ROOT / "tools" / "uk"))
         import strategies
-        # Stage S31: the two plays are independent and each has a scenario (so a served process) of its own.
+        # The two plays are independent and each has a scenario (so a served process) of its own.
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=2) as pool:
             played = list(pool.map(lambda k: strategies.play(strategies.load_scenario(strategies.SCENARIO), k), ("a", "e")))

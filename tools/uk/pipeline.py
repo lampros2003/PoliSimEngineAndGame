@@ -1,4 +1,4 @@
-"""The United Kingdom's data pipeline (stage S3.0).
+"""The United Kingdom's data pipeline.
 
     python tools/uk/pipeline.py fetch      download every dataset in sources.toml into .cache/uk/
                                            (or only those named: fetch giltyield)
@@ -233,7 +233,7 @@ def check(out: Path = OUT) -> int:
 
 def main() -> int:
     args = sys.argv[1:]
-    # Stage S26: `check --out DIR` writes CHECKS.md elsewhere (tests/test_generated.py compares it).
+    # `check --out DIR` writes CHECKS.md elsewhere (tests/test_generated.py compares it).
     out = OUT
     if "--out" in args:
         at = args.index("--out")

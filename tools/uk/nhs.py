@@ -1,4 +1,4 @@
-"""The NHS waiting list (stage S9.0).
+"""The NHS waiting list.
 
     python tools/uk/nhs.py       extract models/uk/data/nhs_rtt.csv
 
@@ -10,7 +10,7 @@ pathways completed by treatment, admitted and not. The model uses 2024's months,
 2023 and the longest list on record.
 
 The model's waiting list is a stock. Each month referrals join it, in proportion to the
-population weighted by its need for health care (S8.1); treatments leave it, following real
+population weighted by its need for health care; treatments leave it, following real
 health spending; and a share leaves for other reasons (validation, treatment elsewhere,
 patients who no longer need it), which the data give as the gap between the flows and the
 change in the list.
@@ -86,7 +86,7 @@ def table() -> list[dict]:
 
 def base(year: int = YEAR) -> dict[str, float]:
     """A year's monthly flows (2024's), the list at the end of it, and the longest list on
-    record by then (stage S43.1: another base year sees no later month)."""
+    record by then (another base year sees no later month)."""
     every = [m for m in table() if m["month"] <= f"{year}-12"]
     by_month = {m["month"]: m for m in every}
     t = [by_month[f"{year - 1}-12"]] + [by_month[f"{year}-{m:02d}"] for m in range(1, 13)]
@@ -103,7 +103,7 @@ def base(year: int = YEAR) -> dict[str, float]:
 
 
 def base_from(year: int, start: int = 5) -> dict[str, float]:
-    """Stage S52: the 2017 game starts in May, not at the end of the year. The list opens at April's
+    """The 2017 game starts in May, not at the end of the year. The list opens at April's
     figure, so that the first month ends at May's, and the flows are the next twelve months', to
     May 2018: with the calendar year's the list opened 34,000 too long and hardly grew."""
     by_month = {m["month"]: m for m in table()}
@@ -119,7 +119,7 @@ def base_from(year: int, start: int = 5) -> dict[str, float]:
             "removal": removal, "change": change, "record": record["waiting"], "record_month": record["month"]}
 
 
-# Stage S52: referrals rose 2.4% and treatments 2.1% from the year to May 2018 to the year to May 2019
+# Referrals rose 2.4% and treatments 2.1% from the year to May 2018 to the year to May 2019
 # (nhs_rtt.csv). The growth of the population's need and of real health spending gives the rest.
 WORDS_2017 = [
     ("the end of 2017", "April 2017, the month before the game starts"),
@@ -145,7 +145,7 @@ def write(year: int = YEAR) -> str:
     """Returns nhs.toml's text."""
     b = base(year) if year == YEAR else base_from(year)
     text = rules(b["waiting"], b["referrals"], b["treated"], b["removal"], b["record"], b["record_month"])
-    # Stage S43.1: every year the rules' words name is the base year (the names keep theirs).
+    # Every year the rules' words name is the base year (the names keep theirs).
     if year == YEAR:
         return text
     text = re.sub(rf"(?<!_){YEAR}", str(year), text)

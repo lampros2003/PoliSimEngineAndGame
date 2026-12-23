@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S49.7: the National Taboo's mark (docs/S49-DESIGN.md, part 3; docs/S49-PLAN.md, "S49.2,
+## The National Taboo's mark (docs/S49-DESIGN.md, part 3; docs/S49-PLAN.md, "S49.2,
 ## S49.6 and S49.7, as built"). A taboo is an issue the country weighs far beyond its size
 ## elsewhere, and a line on one policy. The model declares each one ([taboo.<name>], read through
 ## the bridge's `taboos()`): its label, its line (lever, `at`, `above`), what crossing it costs in

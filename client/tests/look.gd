@@ -6,15 +6,15 @@ extends "res://tests/check.gd"
 ## "indicator:gdp", "centre"), --entry=NAME any value's popup, --overlay=budget|parliament
 ## a sheet, --hover=KEY points at a node, --type=lever:value types a change into a policy
 ## popup first (and --then=N plays N more months), --dilemma=1 leaves the question on screen, --effects=1 waits for the measured
-## effects table first (for hover links). Stage S13.4: --node=group:KEY opens a group's
-## popup, and --household=N then opens its Nth household's account. Stage S13.6: --report=1
-## shows the month's report. Stage S14.1: --key=1 the key.
-## Stage S15.1: --add=1|KEY the Add policy sheet, --search=WORDS (+ for a space) the search,
-## --situation=NAME a situation lit on its node. Stage S13.5: --introduce and
+## effects table first (for hover links). --node=group:KEY opens a group's
+## popup, and --household=N then opens its Nth household's account. --report=1
+## shows the month's report. --key=1 the key.
+## --add=1|KEY the Add policy sheet, --search=WORDS (+ for a space) the search,
+## --situation=NAME a situation lit on its node. --introduce and
 ## --draft (below). For a person to look at; needs a
 ## display. Godot's --resolution WxH before --path sets the window size.
-## Stage S43.2: --choose=N, on the start screen, picks the Nth scenario of its list (from 0).
-## Stage S43.3: --answers=NAME:K,NAME:K answers those questions with answer K (others with the first).
+## --choose=N, on the start screen, picks the Nth scenario of its list (from 0).
+## --answers=NAME:K,NAME:K answers those questions with answer K (others with the first).
 
 
 func _initialize() -> void:
@@ -55,7 +55,7 @@ func _initialize() -> void:
 		if args.has("then"):
 			main.advance(int(args["then"]))
 			await _settle()
-	# Stage S13.5: --introduce=KEY:VALUE[,KEY:VALUE] introduces policies not in force (and
+	# --introduce=KEY:VALUE[,KEY:VALUE] introduces policies not in force (and
 	# --then=N plays on); --draft=KEY:VALUE opens one to be introduced with that setting picked.
 	if args.has("introduce"):
 		for item in str(args["introduce"]).split(","):
@@ -90,10 +90,10 @@ func _initialize() -> void:
 		main.open_indicator(str(args["entry"]))
 	if args.has("hover"):
 		main.hover(str(args["hover"]))
-	# Stage S13.6: --report=1 shows the last month's report.
+	# --report=1 shows the last month's report.
 	if args.has("report"):
 		main.report.reopen()
-	# Stage S15.1: --add=1 (or --add=KEY) the Add policy sheet; --search=WORDS the search
+	# --add=1 (or --add=KEY) the Add policy sheet; --search=WORDS the search
 	# with its results; --situation=NAME a situation's popup on its lit node.
 	if args.has("add"):
 		if str(args["add"]).begins_with("area:"):
@@ -102,16 +102,16 @@ func _initialize() -> void:
 			main.open_add_policy("" if str(args["add"]) == "1" else str(args["add"]))
 	if args.has("search"):
 		main.search_for(str(args["search"]).replace("+", " "))
-		if args.has("pick"):  # stage S15.5: --pick=N opens the Nth match (from 0)
+		if args.has("pick"):  # --pick=N opens the Nth match (from 0)
 			main._open_result(main.search.found[int(args["pick"])])
 	if args.has("situation"):
 		main.open_situation(str(args["situation"]))
-	# Stage S16.1: --menu=1 opens the menu; --notice=1 shows a problem notice.
+	# --menu=1 opens the menu; --notice=1 shows a problem notice.
 	if args.has("menu"):
 		main._menu.show_popup()
 	if args.has("notice"):
 		main._show_message("[b]Could not load[/b]: the save file is from a newer version of the game.", true)
-	# Stage S14.1: --key=1 shows the key.
+	# --key=1 shows the key.
 	if args.has("key"):
 		main.show_key()
 	await _settle()
@@ -125,7 +125,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S43.3: the answer --answers gives a question, else the first.
+## The answer --answers gives a question, else the first.
 static func _answer_for(name: String, given: String) -> int:
 	for pair in given.split(",", false):
 		if pair.get_slice(":", 0) == name:

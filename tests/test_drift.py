@@ -1,5 +1,5 @@
-"""Stage S30.2: a slow drift (docs/S30-PLAN.md, point 2; models/uk/politics/README.md, "A slow
-drift"). A few groups grow and shrink with policy, slowly and within limits. Stage S34: the core
+"""A slow drift (docs/S30-PLAN.md, point 2; models/uk/politics/README.md, "A slow
+drift"). A few groups grow and shrink with policy, slowly and within limits. The core
 vote is gone, and every month's vote is the fitted logit. Each test says in its name what it checks."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ OPTIONS = 10  # nine blocs and not voting
 BLOCS = 9
 # Bills cost no political capital here, so a majority government passes every scripted change.
 FREE = {"capital_bill": 0.0, "capital_swing": 0.0}
-# The worst government that could be scripted in stage S30.2: each lever at whichever end of its
+# The worst government that could be scripted in each lever at whichever end of its
 # range cost the government most over two years, added most hated first, kept if the economy
 # bore it for a term and it took the government lower. It takes the governing party from 34% to
 # about 6% of the vote.
@@ -95,7 +95,7 @@ class TheFirstMonth(unittest.TestCase):
 
 class TheFittedVote(unittest.TestCase):
     def test_every_months_vote_is_the_fitted_logit(self):
-        """Stage S34: no share of a choice is held. After two years of the worst government and a
+        """No share of a choice is held. After two years of the worst government and a
         scandal, each voter type's choice is still the logit of its utilities."""
         params = {**FREE, "scandal_sure_government_month": 4}
         sim = Simulation(load(UK), seed=SEED, params=params, commands={1: dict(WORST)})
@@ -158,7 +158,7 @@ class TheDrift(unittest.TestCase):
         self.assertLess(mean, -0.01)
 
     def test_the_laws_rows_add_up_where_groups_have_drifted(self):
-        """Stage S30: after four years of the right lean, with groups up to a tenth bigger or
+        """After four years of the right lean, with groups up to a tenth bigger or
         smaller, each group's law rows (group_laws.toml) still add up to its mean of the policies'
         standing and the stances, worked out from the voter types."""
         import tomllib
@@ -177,7 +177,7 @@ class TheDrift(unittest.TestCase):
 
 class TheSlope(unittest.TestCase):
     def test_the_groups_slope_holds_after_a_large_fall(self):
-        """Stage S30: group_slope (group_laws.toml) is the rate of each group's approval. After two
+        """group_slope (group_laws.toml) is the rate of each group's approval. After two
         years of the worst government, a tiny rise in every voter type's governing term moves each
         group's approval by the slope times the rise, to a thousandth."""
         def go(wear):
@@ -206,7 +206,7 @@ class TheScreens(unittest.TestCase):
         self.assertEqual(set(movers), DRIFTING | {"renters"})
         for group, mover in movers.items():
             self.assertIn(group, groups())
-            # Stage S30: an empty mover means no one law moves the group (public sector workers).
+            # An empty mover means no one law moves the group (public sector workers).
             if group == "public_sector":
                 self.assertEqual(mover, "", group)
                 continue

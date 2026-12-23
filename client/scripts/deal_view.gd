@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Stage S51: the Brexit deal in four parts (trade, money, borders, laws), as the model has it
+## The Brexit deal in four parts (trade, money, borders, laws), as the model has it
 ## ([play.events] `deal`). A row a part: its name, what the text says, a track from close to the EU
 ## to apart from it with the text's place marked, and the votes that part costs in the whips'
 ## count. The filled stretch of a track is what the EU accepts in full; a text past it wears a ring

@@ -428,7 +428,7 @@ class Loader(unittest.TestCase):
 
 
 class Exp(unittest.TestCase):
-    """Stage S5.1: exp by a fixed algorithm (docs/spec/02-formula-language-v0.md). Its accuracy
+    """Exp by a fixed algorithm (docs/spec/02-formula-language-v0.md). Its accuracy
     and limits: crates/core/src/program.rs."""
 
     def test_in_a_formula(self):
@@ -439,7 +439,7 @@ class Exp(unittest.TestCase):
 
 
 class LnSqrtPow(unittest.TestCase):
-    """Stage S10.6: ln, sqrt and pow by fixed algorithms (docs/spec/02-formula-language-v0.md).
+    """Ln, sqrt and pow by fixed algorithms (docs/spec/02-formula-language-v0.md).
     Their accuracy and limits: crates/core/src/program.rs."""
 
     def test_in_a_formula(self):

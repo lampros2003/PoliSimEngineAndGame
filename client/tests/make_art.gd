@@ -1,6 +1,6 @@
 extends SceneTree
-## Stage S31: a flat field without rays (scripts/plate.gd). Stage S34: in the main colour, Commons green.
-## Stage S18.2: makes the game's own icon and opening picture from the plate that heads its
+## A flat field without rays (scripts/plate.gd). In the main colour, Commons green.
+## Makes the game's own icon and opening picture from the plate that heads its
 ## sheets (scripts/plate.gd), so they are in the house style and from the same open pictograms:
 ##   client/icon.png    256 x 256: the seat of government in a roundel on a green field;
 ##   client/splash.png  the same over the game's name, shown on the ground while the game loads.

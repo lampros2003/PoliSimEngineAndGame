@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S45: the Licences sheet, from Menu → Credits. It shows THIRD-PARTY-NOTICES.md (shipped
+## The Licences sheet, from Menu → Credits. It shows THIRD-PARTY-NOTICES.md (shipped
 ## beside the game, or inside the web build) and Godot's own notices, as Godot gives them:
 ## its licence, the copyright of each of its parts, and the text of each licence they use.
 ## docs/LICENCES.md says why each is needed.

@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S18.2 and S18.3: the game's own pictures (models/uk/scenarios/2025.toml). The game
+## The game's own pictures (models/uk/scenarios/2025.toml). The game
 ## has an icon and an opening picture, of a size to be seen. Every pictogram in client/icons
 ## has its line in the credits there, and the credits name no file that is gone. Every
 ## question the model can put, election night won and lost, and the end of a term has a plate
@@ -66,7 +66,7 @@ func _initialize() -> void:
 		if not right:
 			return _fail("%s's plate is not made as the scenario gives it" % name)
 	var plain: Control = main.plate_for("no_such_question", "podium", "ochre")
-	var fell_back: bool = plain.icon == "podium" and plain.tone == Palette.MAIN and plain.beside.is_empty()  # Stage S34: the tone "ochre" is the main colour
+	var fell_back: bool = plain.icon == "podium" and plain.tone == Palette.MAIN and plain.beside.is_empty()  # The tone "ochre" is the main colour
 	plain.free()
 	if not fell_back:
 		return _fail("a question with no plate of its own does not get the plain one")
@@ -90,7 +90,7 @@ func _initialize() -> void:
 		return _fail("the question's sheet does not begin with its plate")
 	if plate.icon != str(plates[asked]["icon"]):
 		return _fail("%s is shown with the plate of %s" % [asked, plate.icon])
-	# Stage S28: as high as Plate.height_for gives for the window: the short height at 1366x768.
+	# As high as Plate.height_for gives for the window: the short height at 1366x768.
 	var problem := _plate_fits(sheet, plate, 768.0)
 	if problem != "":
 		return _fail(problem)
@@ -101,7 +101,7 @@ func _initialize() -> void:
 	if not soft.is_empty():
 		return _fail("on the question's sheet: %s" % ", ".join(soft))
 	var short_size := plate.size
-	# Stage S28: and the full height in a window as tall as SHORT_WINDOW, the question put again.
+	# And the full height in a window as tall as SHORT_WINDOW, the question put again.
 	sheet.close()
 	root.size = Vector2i(1440, int(Plate.SHORT_WINDOW))
 	await _frames(6)
@@ -124,7 +124,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S28: the plate at the head of a question's sheet in a window `window_height` high: the
+## The plate at the head of a question's sheet in a window `window_height` high: the
 ## sheet's width across, and the height Plate.height_for gives that window; inside its sheet.
 func _plate_fits(sheet: Control, plate: Control, window_height: float) -> String:
 	var high := Plate.height_for(window_height)

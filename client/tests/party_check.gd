@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S36: the party's base through the interface (models/uk/scenarios/2025.toml, whose
+## The party's base through the interface (models/uk/scenarios/2025.toml, whose
 ## [play.party] adds the mod models/uk/party). The Parliament sheet shows your party's block (its
 ## standing on the cabinet's gauge, its base groups with their approval and its change since the
 ## start), every party's base groups and your party's place on each stance; it fits 1366x768, its
@@ -7,7 +7,7 @@ extends "res://tests/check.gd"
 ## "Centre-left core constituency". A bill that leaves the party's places shows its rebels on the vote line, the
 ## preview's own figure, and its move to the party's standing first on the loyalty line ("■ Party
 ## −6"), apart from the ministers under "Cabinet"; the sheet shows where standing will be ("→ 42").
-## Stage S36 pass 2: the rest comes by a New Labour course a player could take, nothing of the
+## The rest comes by a New Labour course a player could take, nothing of the
 ## party's rules changed: each month standing moves within its cap and a clear move in the report
 ## names its causes; the strip warns of a challenge, a warning kept through a save and a load; a
 ## bill falls on its rebels, at most a third of the party, said on the card as in the report; the
@@ -46,7 +46,7 @@ func _initialize() -> void:
 	names.sort()
 	if names != ["base_public_sector", "base_trade_unionists"]:
 		return _fail("the party's base groups read %s" % [names])
-	# Stage S40: the base's change since the start is in points of approval, with its unit.
+	# The base's change since the start is in points of approval, with its unit.
 	var grid: Control = block.find_child("base", true, false)
 	var moves: Array = grid.get_children().filter(func(c): return c is Label).slice(3).filter(func(l): return str((l as Label).text).ends_with(" pts"))
 	if moves.size() != 2:
@@ -113,7 +113,7 @@ func _initialize() -> void:
 	var item: Label = policy.find_child("party", true, false)
 	if move == 0.0 or item == null or not item.is_visible_in_tree() or item.text != "Party " + Format.signed(move):
 		return _fail("the loyalty line reads %s, the model's move %s" % [item.text if item != null else "nothing", move])
-	# Stage S36 pass 2: the party's move first and apart, beside its colour's square, and the
+	# The party's move first and apart, beside its colour's square, and the
 	# ministers' under a "Cabinet" of their own.
 	var loyalty: Control = policy.find_child("loyalty", true, false)
 	var group: Control = loyalty.get_child(0)
@@ -136,7 +136,7 @@ func _initialize() -> void:
 	main.close_popup()
 	await _settle()
 	# --------------------------------------------------------------- a New Labour course
-	# Stage S36 pass 2: the warning, the challenge and its answers come by a course a player
+	# the warning, the challenge and its answers come by a course a player
 	# could take (tests/test_party_base.py's New Labour without its last cut, which would leave no
 	# capital for a bill while the party warns: business and top taxes cut, union law tightened
 	# twice and benefits cut, over seven months), each other question answered with its first
@@ -242,12 +242,12 @@ func _initialize() -> void:
 	if shown.get("Party", PackedStringArray()) != stated:
 		return _fail("the answers' Party column reads %s, not %s" % [shown.get("Party"), stated])
 	var odds := Party.odds(main._party)
-	# Stage S39 pass 2: an answer with no chance shows an empty cell, as other columns do.
+	# An answer with no chance shows an empty cell, as other columns do.
 	if shown.get("Chance of losing", PackedStringArray()) != PackedStringArray(["", odds, ""]):
 		return _fail("the chance of losing reads %s, not %s" % [shown.get("Chance of losing"), odds])
 	var price := Format.signed(-roundf(float(main._party["buy_capital"])))
 	var capital_said: Array = shown.keys().filter(func(k): return str(k).begins_with("Political capital"))
-	# Stage S38 pass 2: an answer that costs nothing shows nothing in the column.
+	# An answer that costs nothing shows nothing in the column.
 	if capital_said.size() != 1 or shown[capital_said[0]] != PackedStringArray(["", "", price]):
 		return _fail("the capital column reads %s, not blank, blank, %s" % [shown, price])
 	faults = await _fits(main.dilemma_dialog.card, "the challenge", true)
@@ -327,7 +327,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S36 pass 2: the New Labour course, by month (from 1, the month after the first): the
+## The New Labour course, by month (from 1, the month after the first): the
 ## changes a player puts, the cuts in shares of the setting the game began with.
 func _course_changes(month: int) -> Dictionary:
 	match month:
@@ -346,7 +346,7 @@ func _course_changes(month: int) -> Dictionary:
 var _start := {}
 
 
-## Stage S36 pass 2: runs the course month by month until `done` holds or `months` have passed,
+## Runs the course month by month until `done` holds or `months` have passed,
 ## each other question answered with its first answer. Each month the party's standing moves no
 ## more than its cap (an answer's relief apart), and a report that names a clear move of it names
 ## what made it. "" when `done` came, else what went wrong.
@@ -387,7 +387,7 @@ func _course(done: Callable, months: int) -> String:
 
 
 ## A bill on the board that its rebels vote down and the capital pays for: {lever, typed, preview},
-## or {} for none. Stage S36 pass 2: the smallest such move of each setting towards either end, in
+## or {} for none. The smallest such move of each setting towards either end, in
 ## twentieths of the way (a whole way costs more capital than a low party leaves).
 func _failing_bill() -> Dictionary:
 	for lever in main.board_levers():
@@ -410,7 +410,7 @@ func _failing_bill() -> Dictionary:
 
 
 ## The vote line as a preview gives it: "398–252  ·  30 rebels" (a bill that falls is said the same
-## way, its cross and colour saying it; stage S36 pass 2).
+## way, its cross and colour saying it).
 func _vote(preview: Dictionary) -> String:
 	var ayes := int(preview["votes_for"])
 	var noes := int(preview["seats"]) - ayes

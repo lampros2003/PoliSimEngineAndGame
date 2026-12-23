@@ -1,5 +1,5 @@
 extends SceneTree
-## Stage S17.1: contrast, measured (WCAG 2.1). First the pairs: every ink the scripts draw
+## Contrast, measured (WCAG 2.1). First the pairs: every ink the scripts draw
 ## words or meaning in against the ground it stands on (scripts/contrast.gd, `pairs`), text
 ## at 4.5 to 1, text of 18 px or more and marks that carry meaning at 3 to 1. Then the
 ## screens tests/folds_check.gd does not open, each walked as it stands and every piece of
@@ -7,19 +7,19 @@ extends SceneTree
 ## under it at rest, after months have moved the figures, with bills waiting that cost more
 ## than there is, and with a problem announced; the search's matches.
 ## Run without --scenario: it starts the first country on the start screen itself.
-## Stage S23: and the colours of the blocs that country's House is drawn in, every pair apart
+## And the colours of the blocs that country's House is drawn in, every pair apart
 ## for normal sight and under simulated protanopia and deuteranopia (scripts/contrast.gd).
-## Stage S24: and good told from bad by every sight: the green and red of text and of fills
+## And good told from bad by every sight: the green and red of text and of fills
 ## held VERDICT_APART apart for normal sight, protanopia, deuteranopia and tritanopia, the
 ## ochre of a change waiting clear of the red, and the four clear of ink (Contrast.verdict_pairs).
-## Stage S25: and good, bad and neither told apart without colour (Contrast.sign_faults): each
+## And good, bad and neither told apart without colour (Contrast.sign_faults): each
 ## verdict's mark (a dot, a ring, none) set with its colour by Palette.verdict, and a bar for
 ## the worse drawn hollow, not as a bar for neither is.
-## Stage S25 (lot W): with the approved text pair back, the text pair is no longer held 25 apart
+## With the approved text pair back, the text pair is no longer held 25 apart
 ## for every sight (the mark tells good from bad): bad text is held 12 L* lighter than ink, and
 ## good text 15 from muted, for normal sight, protanopia and deuteranopia; a change waiting is
 ## told from bad by the ring (Contrast.sign_faults). The fills stay 25 apart for every sight.
-## Stage S26: the fills are held 25 apart no more (docs/S26-PLAN.md, "One green and one red": with
+## The fills are held 25 apart no more (docs/S26-PLAN.md, "One green and one red": with
 ## every verdict a fill carries also told by a sign, the fills go back to the pair the owner
 ## approved, one green and one red). Held instead: every such sign, from the drawing code
 ## (Contrast.sign_faults: a bar, the arrow, the badge that is the same arrow, a ring broken or
@@ -42,10 +42,10 @@ func _initialize() -> void:
 			_faults.append("%s: #%s on #%s is %.2f to 1, under %.1f" % [pair[0], (pair[1] as Color).to_html(false), (pair[2] as Color).to_html(false), got, pair[3]])
 		if got / float(pair[3]) < float(closest[1]):
 			closest = ["%s, %.2f against %.1f" % [pair[0], got, pair[3]], got / float(pair[3])]
-	# Stage S24: good and bad apart for every sight.
+	# Good and bad apart for every sight.
 	for line in Contrast.verdict_faults():
 		_faults.append("good and bad: " + line)
-	# Stage S25: and good, bad and neither told apart without colour: a mark for each verdict
+	# And good, bad and neither told apart without colour: a mark for each verdict
 	# set with its colour by one helper, a hollow bar for the worse.
 	var signs := Contrast.sign_faults()
 	for line in signs:
@@ -73,7 +73,7 @@ func _initialize() -> void:
 	await _settle()
 	if not main.started:
 		return _fail("the game did not start: %s" % main.notice_text())
-	# Stage S23: every pair of the colours the country's blocs use (at least the first eight) is
+	# Every pair of the colours the country's blocs use (at least the first eight) is
 	# apart for normal sight and for a reader who does not see red from green (Contrast.APART).
 	var blocs: PackedStringArray = main.game.cells(str(main.play.get("politics", {}).get("intention", ""))).get("labels", PackedStringArray())
 	if blocs.is_empty():
@@ -118,7 +118,7 @@ func _initialize() -> void:
 	main.search.clear_search()
 	main.search.release_focus()
 	await _settle()
-	# Stage S31: the guide is gone, and its walk with it.
+	# The guide is gone, and its walk with it.
 	while main.effects_running:
 		await process_frame
 	if not _faults.is_empty():
@@ -136,13 +136,13 @@ func _initialize() -> void:
 ## Measures what is under `under`, once anything fading in has finished.
 func _walk(what: String, under: Control) -> void:
 	# The scene tree's own time, the clock a fade runs on: by the wall clock one slow frame
-	# could end the wait before the fade had moved (stage S32).
+	# could end the wait before the fade had moved.
 	await create_timer(0.4).timeout
 	await process_frame
 	await process_frame
 	for line in Contrast.faults(under):
 		_faults.append("%s: %s" % [what, line])
-	# Stage S18.1: and every pictogram in it made at the size it is shown at.
+	# And every pictogram in it made at the size it is shown at.
 	for line in Contrast.Palette.unsharp(under):
 		_faults.append("%s: %s" % [what, line])
 

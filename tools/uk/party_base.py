@@ -1,4 +1,4 @@
-"""The party's base (stage S36): the groups that stand behind each party, each party's place on
+"""The party's base: the groups that stand behind each party, each party's place on
 the beliefs, and your own party's standing with you.
 
     python tools/uk/party_base.py [--out models/uk]      (normally run by tools/uk/calibrate.py)
@@ -98,7 +98,7 @@ PLACES = {
     "other": (0.0, 0.0, 0.0, 0.0),
 }
 
-# Stage S43.2: the 2017 model's places. State or market is five times the party's place on the
+# The 2017 model's places. State or market is five times the party's place on the
 # left-right axis of 2017 (tools/uk/voters.py, POLITICS_2017), with the sign turned: Labour at -0.6
 # stands three clear moves towards the state, the DUP at 0.5 two and a half towards the market. The
 # other three stances are 2024's judgements until the wings come (docs/S43-PLAN.md, S43.5).
@@ -133,7 +133,7 @@ PARAMS = [
     ("odds_most", "real", 0.6, "The greatest chance of losing a vote on your leadership"),
     ("buy_capital", "real", 15.0, "Political capital it costs to buy off the rebels"),
     ("buy_relief", "real", 15.0, "Standing gained by buying off the rebels"),
-    # Stage S40: capital held and not spent earns less, so that a full store is a choice with a cost.
+    # Capital held and not spent earns less, so that a full store is a choice with a cost.
     ("capital_slow_from", "real", 50.0, "Above this political capital the capital earned each month slows, to none at the most it can hold"),
 ]
 
@@ -177,7 +177,7 @@ def bills(out_dir: Path) -> list[tuple[str, str, float, float, float]]:
 
 
 def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
-    """The text of the mod's mod.toml and party.toml. Stage S43.2: in the 2017 model the player's
+    """The text of the mod's mod.toml and party.toml. In the 2017 model the player's
     party is the parameter player_bloc (Labour or the Conservatives), read when the game runs."""
     places = PLACES_2017 if year == "2017" else PLACES
     politics = tomllib.loads((out_dir / "politics.toml").read_text(encoding="utf-8"))
@@ -190,11 +190,11 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
             if g not in groups:
                 raise SystemExit(f"party_base: {bloc}'s base group {g} is not a group of the model")
     me = blocs.index(PLAYER)
-    # Stage S43.2: your party in a formula, the count of its base groups, and the groups that may be
+    # Your party in a formula, the count of its base groups, and the groups that may be
     # in it (one cause each for the report).
     own = "player_bloc" if year == "2017" else PLAYER
     count = "party_base_count" if year == "2017" else f"{len(BASES[PLAYER])}.0"
-    # Stage S43.5: in 2017 the wing you lead holds a group in your party's core constituency, added to the
+    # In 2017 the wing you lead holds a group in your party's core constituency, added to the
     # party's own when it is not one of them (brexit.WINGS): Remain voters for One Nation and the
     # Moderates, Leave voters for the Brexiteers and the Heartland, the young for the Socialist left.
     wings = {}
@@ -245,7 +245,7 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
     lines.append("# ---------------------------------------------------------------- the rules' sizes\n")
     for name, ty, value, doc in PARAMS:
         if name == "spread" and year == "2017":
-            value = 0.0  # Stage S43.5: standing starts at the level, so the start screen's trust figures are the game's
+            value = 0.0  # Standing starts at the level, so the start screen's trust figures are the game's
         add("param", name, doc=doc, type=ty, unit="1", value=value)
 
     lines.append("# ---------------------------------------------------------------- each party's places\n")
@@ -274,7 +274,7 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
             f"Where each party stands on {label}, in clear moves from the 2024 laws", dims=["bloc"])
     masks = [sum(1 << i for i, bloc in enumerate(blocs) if g in BASES[bloc]) for g in groups]
     shown = [str(m) for m in masks]
-    for b, names in wings.items():  # Stage S43.5: the wing's group, while you lead that wing
+    for b, names in wings.items():  # The wing's group, while you lead that wing
         for w, g in enumerate(names):
             i = groups.index(g)
             if not masks[i] & (1 << b):
@@ -300,7 +300,7 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
             "The number of groups in your party's core constituency")
 
     lines.append("# ---------------------------------------------------------------- approval since the start\n")
-    # Stage S43.2: a 2017 game opens with the general election, so the start is taken again in the
+    # A 2017 game opens with the general election, so the start is taken again in the
     # first month of the new government (the third of the run), when approval is of it, and that
     # month counts no change.
     again = " or months_elapsed == 3" if year == "2017" else ""
@@ -422,7 +422,7 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
         lever_patches.setdefault(lever, []).append(f'{{ place = "party_at_{lever}_{key}", rate = "party_rate_{lever}_{key}" }}')
 
     lines.append("# ---------------------------------------------------------------- money\n")
-    # Stage S43.11: the rating read on the year's scale, as capital.toml reads it (in 2017 from 28%
+    # The rating read on the year's scale, as capital.toml reads it (in 2017 from 28%
     # to 56%: tools/uk/years/2017.toml).
     rating = ("clamp((own_support - 0.28) / 0.28, 0.0, 1.0)" if year == "2017"
               else "clamp((own_support - 0.20) / 0.20, 0.0, 1.0)")
@@ -432,7 +432,7 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
         "What your core constituency's approval adds to the political capital earned this month (below 0: takes away)",
         "From your core constituency", plain=True)
 
-    # Stage S40: in a careful term capital piled up to the most it can hold and sat there unused.
+    # In a careful term capital piled up to the most it can hold and sat there unused.
     # What is earned each month (with your base's part) now slows above `party_capital_slow_from`,
     # to none at the most: capital kept back costs the capital it would have earned.
     var("capital_slowed", "real",
@@ -497,7 +497,7 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
         'effect = { capital_earned = "{base} - select(party_challenge_age == 0, party_buy_capital, 0.0)", party_relief = "{base} + select(party_challenge_age == 0, party_buy_relief, 0.0)" }',
         "",
     ]
-    if year == "2017":  # Stage S43.2: words for either party
+    if year == "2017":  # Words for either party
         question = [line.replace("The unions and the members want a change of course",
                                  "Your back benchers and members want a change of course")
                     .replace('label = "Give the unions a pay rise"', 'label = "Raise public sector pay"') for line in question]

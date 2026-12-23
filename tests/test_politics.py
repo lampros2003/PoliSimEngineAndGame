@@ -61,7 +61,7 @@ class BaseMonth(unittest.TestCase):
 
 class Regions(unittest.TestCase):
     def test_unemployment_by_region_keeps_the_surveys_differences(self):
-        # Stage S6.2: the national rate times each region's relative rate in the 2024 survey.
+        # The national rate times each region's relative rate in the 2024 survey.
         sim, row = first_month()
         regional = sim.column("regional_unemployment")
         survey = table(UK / "data" / "labour_regions.csv")
@@ -91,7 +91,7 @@ if __name__ == "__main__":
 
 
 class Elections(unittest.TestCase):
-    """Stage S5.3: seats, elections and governments."""
+    """Seats, elections and governments."""
 
     def test_the_base_month_projects_the_2024_seats(self):
         sim, row = first_month()

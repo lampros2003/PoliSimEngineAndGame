@@ -1,12 +1,12 @@
 extends RefCounted
-## Stage S13.6: the interface's few sounds, quiet and short. One player per sound, made the
+## The interface's few sounds, quiet and short. One player per sound, made the
 ## first time it is wanted; a slider's click is rate-limited so dragging does not rattle.
 ## Nothing plays, and no player is made, without a display (headless runs) or with the sound
 ## off. On or off and the volume are kept in user://settings.cfg.
-## Stage S32: music, one quiet piece looped low under the interface's sounds ("Waiting II" by
+## Music, one quiet piece looped low under the interface's sounds ("Waiting II" by
 ## Kistol, CC0; client/sounds/CREDITS.md). It follows the sound's volume, has its own on or off
 ## (the Menu's "Music"), and fades in when it starts.
-## Stage S42: sounds of a desk: paper, wood, a gavel and two bells, all recorded and CC0
+## Sounds of a desk: paper, wood, a gavel and two bells, all recorded and CC0
 ## (client/sounds/CREDITS.md). Each file is trimmed, mono and levelled, so the loudness lives
 ## in the files: every event at one level, the slider's tap a few dB under it. Pointing at the
 ## board makes no sound. tests/feel_check.gd measures every file against the bands below.
@@ -15,10 +15,10 @@ extends RefCounted
 const FILES := {"open": ["paper_open"], "close": ["paper_close"], "change": ["tap_1", "tap_2", "tap_3"],
 	"bill": ["gavel"], "withdraw": ["file_close"], "month": ["page_turn"], "notice": ["thud"],
 	"question": ["bell_ring"], "election": ["bell_low"]}
-## Stage S42: the sounds heard most vary a little in pitch each time (1.04: about 4% up or down),
+## The sounds heard most vary a little in pitch each time (1.04: about 4% up or down),
 ## so a run of them does not tire the ear.
 const PITCH := {"change": 1.04, "month": 1.03}
-## Stage S42: what each sound's file must measure, for the check: the longest it may sound, in
+## What each sound's file must measure, for the check: the longest it may sound, in
 ## milliseconds, and its loudness (the RMS of its loud part, dB under full scale) as low and high.
 const LONGEST := {"change": 250, "election": 2500}
 const LONGEST_REST := 600
@@ -31,7 +31,7 @@ const Settings := preload("res://scripts/settings.gd")
 
 static var enabled := true
 static var volume := 0.5
-## Stage S32: the music on or off, under the sound's own switch.
+## The music on or off, under the sound's own switch.
 static var music := true
 const MUSIC_FILE := "res://sounds/waiting_ii.ogg"
 ## Its level against the interface's sounds: well under them.
@@ -47,7 +47,7 @@ static var _last := {}
 
 
 static func load_settings() -> void:
-	# Stage S29: read as every setting is (settings.gd): a wrong value is the default.
+	# Read as every setting is (settings.gd): a wrong value is the default.
 	enabled = Settings.read("sound", "on", true)
 	volume = Settings.read("sound", "volume", 0.5, 0.0, 1.0)
 	music = Settings.read("sound", "music", true)
@@ -63,7 +63,7 @@ static func save_settings() -> void:
 	update_music()
 
 
-## Stage S32: the music as the settings have it: playing (made the first time, faded in) while
+## The music as the settings have it: playing (made the first time, faded in) while
 ## it would be heard, stopped otherwise. Never made without a display.
 static func update_music() -> void:
 	var on := music and audible()
@@ -129,7 +129,7 @@ static func play(name: String) -> void:
 	player.play()
 
 
-## Stage S42: the stream a sound plays: its file, or a randomizer over its files that varies
+## The stream a sound plays: its file, or a randomizer over its files that varies
 ## the pitch where PITCH says. Also used by the check, which measures each file.
 static func stream(name: String) -> AudioStream:
 	var files: Array = FILES[name]

@@ -1,4 +1,4 @@
-"""Stage S14.5: the economy (docs/S14-PLAN.md, "The economy"). Each class states one
+"""The economy (docs/S14-PLAN.md, "The economy"). Each class states one
 mechanism in plain words and checks it on the engine, from the 2025 scenario's parameters.
 Every new term is nil in the base month (tests/test_uk.py checks the 2024 accounts)."""
 
@@ -182,8 +182,8 @@ class BorrowingCliff(unittest.TestCase):
 
     def test_borrowing_just_under_the_old_line_no_longer_escapes(self):
         # Pensions and benefits a fifth higher, borrowed: about 1.1 points above the start by the
-        # third year, under S13.8's line of 1.2. Most seeds now meet the crisis before the election.
-        # Stage S31: the twelve seeds are independent, so they run side by side (three served
+        # third year, under the line of 1.2. Most seeds now meet the crisis before the election.
+        # The twelve seeds are independent, so they run side by side (three served
         # processes); the asserts are as before, in the order of the seeds.
         commands = {1: {"benefits_bill": setting("benefits_bill", 1.22)}}
         runs = run_side_by_side(UK, range(1, 13), lambda m, seed: Simulation(m, seed=seed, params=PARAMS, commands=commands).run(54))

@@ -1,9 +1,9 @@
 extends Control
 ## A time-series chart drawn by hand: one or two figures sharing one unit, policy changes
 ## marked on the time axis, values shown under the pointer. Click a legend entry to
-## remove that figure. Stage S13.2: drawn straight onto the popup's card stock.
+## remove that figure. Drawn straight onto the popup's card stock.
 ##
-## Stage S20: a second figure of another unit, or of a size so unlike the first's that one axis
+## A second figure of another unit, or of a size so unlike the first's that one axis
 ## would flatten them both (a balance of −£145bn beside receipts of £1.1tn), has a scale of its
 ## own on the right. Each scale's figures are then in its line's colour, and the legend names
 ## the lines; two figures that can share one axis honestly still do.
@@ -14,27 +14,27 @@ signal series_removed(row: String)
 
 var fmt: RefCounted  # format.gd
 var entry := {}  # catalogue entry that sets the unit of the axis
-var series: Array = []  # {row, label, values: PackedFloat64Array (already scaled for display), color, entry (stage S20: its own unit, if not `entry`'s), stepped (stage S23: a policy's setting, drawn as steps)}
+var series: Array = []  # {row, label, values: PackedFloat64Array (already scaled for display), color, entry (its own unit, if not `entry`'s), stepped (a policy's setting, drawn as steps)}
 var steps := PackedInt64Array()
 var markers: Array = []  # {step, text}
 var hover := -1
-## Stage S24: true while the month read out was chosen by the keys (it stays when the pointer
+## True while the month read out was chosen by the keys (it stays when the pointer
 ## leaves); the ring the chart wears then (Palette.focus_ring, as every control's).
 var _keyed := false
 var _ring := Palette.focus_ring()
 var _legend_boxes: Array = []  # [Rect2, row]
-## Stage S19: a history of one month is a dot in an empty frame. Until it has two points the
+## A history of one month is a dot in an empty frame. Until it has two points the
 ## chart is not shown, and nor is what stands over it: `heading`, when the popup names it, or
 ## else the small-capitals label just before the chart in its box (a policy's "History"). A
 ## chart under no heading of its own (in a section that opens and shuts) is left as it is.
 var heading: Control
 
 const PAD_LEFT := 96.0
-## Stage S17.1: the room the value labels have, PAD_LEFT or what the widest of them needs
+## The room the value labels have, PAD_LEFT or what the widest of them needs
 ## ("54.00p a litre" was cut short).
 var _pad_left := PAD_LEFT
 const PAD_RIGHT := 18.0
-## Stage S20: PAD_RIGHT, or the room a second scale's figures need.
+## PAD_RIGHT, or the room a second scale's figures need.
 var _pad_right := PAD_RIGHT
 const PAD_TOP := 40.0
 const PAD_BOTTOM := 34.0
@@ -42,14 +42,14 @@ const PAD_BOTTOM := 34.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	# Stage S24: a chart takes the keyboard in its card's order: Left and Right step the month
+	# A chart takes the keyboard in its card's order: Left and Right step the month
 	# read out, Home and End go to the first and the last, as the pointer reads them. Its ring
 	# is the house ring, drawn by _draw while it holds the keyboard by the keys.
 	focus_mode = Control.FOCUS_ALL
 	set_meta("focus_drawn", true)
 	focus_entered.connect(_focus_moved.bind(true))
 	focus_exited.connect(_focus_moved.bind(false))
-	# Stage S14.1: the size its popup gives it, or this.
+	# The size its popup gives it, or this.
 	if custom_minimum_size == Vector2.ZERO:
 		custom_minimum_size = Vector2(Palette.em(320), Palette.em(220))
 	_show_when_worth()
@@ -65,7 +65,7 @@ func set_data(new_steps: PackedInt64Array, new_markers: Array) -> void:
 
 
 ## True when there is a line to draw: two months or more.
-## Stage S27: three. A line between two months says no more than the card's figure and its
+## Three. A line between two months says no more than the card's figure and its
 ## change beside it, and all three readers of the third reading called one "barely worth
 ## showing" (rule 9, which kept a chart of one point out, now keeps out one of two).
 const FEWEST := 3
@@ -88,19 +88,19 @@ func _show_when_worth() -> void:
 
 
 func _plot_rect() -> Rect2:
-	# Stage S14.1: one line needs no legend (the popup's title names it), so no room for one.
-	# Stage S29: the room over the plot (the legend) and under it (the months) grows with the text.
+	# One line needs no legend (the popup's title names it), so no room for one.
+	# The room over the plot (the legend) and under it (the months) grows with the text.
 	var top := Palette.em(PAD_TOP if series.size() > 1 else 14.0)
 	return Rect2(_pad_left, top, maxf(10.0, size.x - _pad_left - _pad_right), maxf(10.0, size.y - top - Palette.em(PAD_BOTTOM)))
 
 
-## Stage S20: the entry that sets a series' unit: its own, or the chart's.
+## The entry that sets a series' unit: its own, or the chart's.
 func _entry_of(s: Dictionary) -> Dictionary:
 	var own: Dictionary = s.get("entry", {})
 	return own if not own.is_empty() else entry
 
 
-## Stage S20: the lowest and highest of a series' values, or [INF, -INF] for none.
+## The lowest and highest of a series' values, or [INF, -INF] for none.
 static func _extent(s: Dictionary) -> Vector2:
 	var out := Vector2(INF, -INF)
 	for v in s["values"]:
@@ -109,7 +109,7 @@ static func _extent(s: Dictionary) -> Vector2:
 	return out
 
 
-## Stage S20: true when the second series takes a scale of its own: it is in another unit, or
+## True when the second series takes a scale of its own: it is in another unit, or
 ## the two are of such different sizes (one at least three times the other) that on one axis
 ## either line would take under a quarter of its height. Two that overlap, or are near enough
 ## in size for the gap between them to mean something (a group's approval and the country's),
@@ -134,7 +134,7 @@ func split() -> bool:
 	return unlike and flattened
 
 
-## Stage S27: the least span of a level's scale, as a share of its size.
+## The least span of a level's scale, as a share of its size.
 const LEVEL_ROOM := 0.1
 
 
@@ -150,7 +150,7 @@ func _range(among: Array) -> Vector2:
 	var per := _per_of(_entry_of(among[0]), maxf(absf(lo), absf(hi))) if not among.is_empty() else 0.0
 	if lo == hi:
 		var pad := absf(lo) * 0.05 if lo != 0.0 else 1.0  # a flat line, a little room round it
-		# Stage S20: out to the gridlines either side of it, as a line that moves has (a flat line
+		# Out to the gridlines either side of it, as a line that moves has (a flat line
 		# stood in a frame whose top and foot were bare, between marks that were not its ends).
 		var around := _nice_ticks(lo - pad, hi + pad, 5, per)
 		if around.size() < 2:
@@ -160,7 +160,7 @@ func _range(among: Array) -> Vector2:
 			step = maxf(step, 1.0)  # a whole number (an age) has a mark either side of it
 		var ends := Vector2(floorf(lo / step + 1e-9) * step, ceilf(hi / step - 1e-9) * step)
 		return ends if ends.y - ends.x > step * 0.5 else Vector2(ends.x - step, ends.y + step)
-	# Stage S27: a level's scale spans at least a tenth of its size (LEVEL_ROOM), centred on the
+	# A level's scale spans at least a tenth of its size (LEVEL_ROOM), centred on the
 	# line, so that a fall of 5% stands half the height and not the whole of it (all three readers
 	# of the third reading read the scale as exaggerating the fall). Not from nought, which would
 	# flatten every line; and not a rate's, whose points are its own measure (4.3% to 4.7% is the
@@ -178,12 +178,12 @@ func _range(among: Array) -> Vector2:
 			hi = wide.y
 	var span := hi - lo
 	var r := Vector2(lo - span * 0.08, hi + span * 0.08)
-	# Stage S16.1: out to the gridlines either side of the data, so every line sits between two
+	# Out to the gridlines either side of the data, so every line sits between two
 	# labelled values.
-	# Stage S19: and again if the wider range takes wider steps (poverty's line ran from over its
+	# And again if the wider range takes wider steps (poverty's line ran from over its
 	# top gridline: the range ended at 19.85% and the marks, a tenth apart, at 19.8%).
 	for again in 3:
-		# Stage S30: the step itself, not two ticks' gap: a range finer than a step of two places
+		# The step itself, not two ticks' gap: a range finer than a step of two places
 		# (0.01%) has under two ticks inside it, and is widened out to one step.
 		var raw := (r.y - r.x) / 5.0
 		if raw <= 0.0:
@@ -219,38 +219,37 @@ func _y(v: float, rect: Rect2, r: Vector2) -> float:
 	return rect.end.y - rect.size.y * (v - r.x) / (r.y - r.x)
 
 
-## Stage S27: the one rule for a chart's lines: the first is the thing the card is about, in its
+## The one rule for a chart's lines: the first is the thing the card is about, in its
 ## own colour; every line after it is a comparison (the country beside a group, a statistic
 ## chosen in "Compare with…"), in an ink that carries no verdict, thinner, whatever colour its
-## caller gave it. The country's line was brick, which since S26 is the red of the worse, and two
-## readers of three read it as bad (the third reading); its scale was in the red text shade.
-## Stage S27: the grey of an ink rule thinned (Palette.LINE, 3.5 to 1 on card stock), which reads
+## caller gave it. Brick is the red of the worse, and readers take a line in it as bad.
+## The grey of an ink rule thinned (Palette.LINE, 3.5 to 1 on card stock), which reads
 ## as the background the line of the card stands out from; its scale's figures in the muted ink.
 const COMPARE := Palette.LINE
 const LINE_WIDTH := 2.5
 const COMPARE_WIDTH := 1.5
 
 
-## Stage S27: the colour series `n` is drawn in.
+## The colour series `n` is drawn in.
 func colour_of(n: int) -> Color:
 	return series[n]["color"] if n == 0 else COMPARE
 
 
-## Stage S20: a series' colour for words and figures: the shade of it that reads on card stock
+## A series' colour for words and figures: the shade of it that reads on card stock
 ## (brick and sage are for fills; their text is the deeper red and green of the palette).
-## Stage S24: so are the fills of good and bad, BETTER and WORSE.
+## So are the fills of good and bad, BETTER and WORSE.
 static func _ink_of(colour: Color) -> Color:
-	# Stage S25: a scale's figures in its line's ink say which line they measure, not good or bad.
+	# A scale's figures in its line's ink say which line they measure, not good or bad.
 	if colour == Palette.BRICK or colour == Palette.WORSE:
 		return Palette.BAD  # not a verdict: the text shade of the second line's brick
 	if colour == COMPARE:
-		return Palette.MUTED  # stage S27: a comparison's scale, in the ink of a caption
+		return Palette.MUTED  # a comparison's scale, in the ink of a caption
 	if colour == Palette.SAGE or colour == Palette.BETTER:
 		return Palette.GOOD  # not a verdict: the text shade of a sage line
 	return colour
 
 
-## Stage S20: the right-hand scale's range, so that its marks fall on the left one's `steps`
+## The right-hand scale's range, so that its marks fall on the left one's `steps`
 ## gridlines: the smallest round step (1, 2, 2.5 or 5 of a power of ten) that spans the
 ## series' values (`extent`) in that many steps, from a whole step below its lowest.
 static func _aligned(extent: Vector2, steps: int, per := 0.0) -> Vector2:
@@ -267,7 +266,7 @@ static func _aligned(extent: Vector2, steps: int, per := 0.0) -> Vector2:
 	for k in 12:
 		var step: float = power * [1.0, 2.0, 2.5, 5.0][k % 4] * pow(10.0, floorf(k / 4.0))
 		if step < raw or (per > 0.0 and _places(PackedFloat64Array([step]), per) > MOST_PLACES):
-			continue  # stage S30: and a mark of at most two places
+			continue  # and a mark of at most two places
 		var start := floorf(lo / step + 1e-9) * step
 		if start + step * steps >= hi - step * 1e-9:
 			# Centred on the line, as far as whole steps allow.
@@ -277,7 +276,7 @@ static func _aligned(extent: Vector2, steps: int, per := 0.0) -> Vector2:
 	return Vector2(lo, hi)
 
 
-## Stage S30: the first round step (1, 2, 2.5 or 5 of a power of ten) of at least `raw` whose
+## The first round step (1, 2, 2.5 or 5 of a power of ten) of at least `raw` whose
 ## mark needs at most MOST_PLACES places in the scale's unit `per` (0: any): 0.05% and not
 ## 0.025%, which marked every gridline to three places ("23.500%" over "23.475%").
 const MOST_PLACES := 2
@@ -293,7 +292,7 @@ static func _step_from(power: float, raw: float, per := 0.0) -> float:
 	return power * 10.0
 
 
-## Stage S30: the unit a scale's marks are counted in (as _marks has it: a percentage point, a
+## The unit a scale's marks are counted in (as _marks has it: a percentage point, a
 ## penny, a pound, a million, a billion...), for _step_from; 0 for marks in words or levels.
 func _per_of(e: Dictionary, top: float) -> float:
 	var pence := str(e.get("show_as", "")) == "pence"
@@ -312,10 +311,10 @@ func _per_of(e: Dictionary, top: float) -> float:
 	return per
 
 
-## Stage S20: a scale's gridline values, out to both ends of its range (see _range).
+## A scale's gridline values, out to both ends of its range (see _range).
 static func _ticks_for(r: Vector2, per := 0.0) -> PackedFloat64Array:
 	var ticks := _nice_ticks(r.x, r.y, 5, per)
-	# Stage S17.1: the gridlines at both ends of the range are drawn and marked, so no line runs
+	# The gridlines at both ends of the range are drawn and marked, so no line runs
 	# outside the marked values (the ends are whole steps: see _range).
 	if ticks.size() > 1:
 		var step: float = ticks[1] - ticks[0]
@@ -326,13 +325,13 @@ static func _ticks_for(r: Vector2, per := 0.0) -> PackedFloat64Array:
 	return ticks
 
 
-## Stage S20: true when the value `t` of a scale of entry `e` has a mark: a whole-number value
+## True when the value `t` of a scale of entry `e` has a mark: a whole-number value
 ## (an age, a year, a level) is marked at whole numbers only.
 static func _marked_at(e: Dictionary, t: float) -> bool:
 	return not (((e.get("type", "") == "int" and not e.get("money", false)) or e.has("levels")) and not is_equal_approx(t, roundf(t)))
 
 
-## Stage S20: each tick's mark, "" where it reads as the one below it (stage S17.1: £2.91tn twice).
+## Each tick's mark, "" where it reads as the one below it (£2.91tn twice).
 func _said_marks(ticks: PackedFloat64Array, e: Dictionary) -> Dictionary:
 	var out := {}
 	var last := ""
@@ -343,13 +342,13 @@ func _said_marks(ticks: PackedFloat64Array, e: Dictionary) -> Dictionary:
 	return out
 
 
-## Stage S19: the marks of the value axis, one for each gridline. All of them in one unit, the
+## The marks of the value axis, one for each gridline. All of them in one unit, the
 ## largest's ("£0.5tn" under "£1.0tn", not "£500.00bn"), and to the fewest places that tell
 ## them all apart and are true ("−£145bn", "54p", "19.6%", "20.25%", "£2,905bn": no row of
 ## noughts, and no two gridlines with one mark between them). What the amount is of ("a
 ## litre") is in the popup's title, not on every mark.
 func _marks(ticks: PackedFloat64Array, e: Dictionary) -> PackedStringArray:
-	# Stage S20: `e` is the scale's own entry (the right-hand one's, for a second scale).
+	# `e` is the scale's own entry (the right-hand one's, for a second scale).
 	var out := PackedStringArray()
 	var pence := str(e.get("show_as", "")) == "pence"
 	if fmt == null or e.has("levels") or (e.has("show_as") and not pence):
@@ -370,13 +369,13 @@ func _marks(ticks: PackedFloat64Array, e: Dictionary) -> PackedStringArray:
 	else:
 		if money:
 			per = float(fmt.minor)
-		# A number of people or of things is whole, as value() has it (stage S22: to a billion,
+		# A number of people or of things is whole, as value() has it (to a billion,
 		# Format.COUNT_WHOLE_TO, and a plain number with it).
 		var whole_to: float = fmt.COUNT_WHOLE_TO if (fmt.counted(e) or fmt.is_plain(e) or e.get("type", "") == "int") and not money else 1e6
 		var units := [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]]
 		for i in units.size():
 			if top / per >= maxf(float(units[i][0]), whole_to):
-				# Stage S20: the next unit down where the largest's would take more than two places
+				# The next unit down where the largest's would take more than two places
 				# ("£1,122.5bn", not "£1.1225tn" over "£1.1300tn").
 				var at := i
 				while at + 1 < units.size() and _places(ticks, per * float(units[at][0])) > 2 \
@@ -386,7 +385,7 @@ func _marks(ticks: PackedFloat64Array, e: Dictionary) -> PackedStringArray:
 				suffix = str(units[at][1])
 				break
 	var places := _places(ticks, per)
-	# Stage S22: a measure's short form carries its unit ("450m tonnes"): "m" alone stands only
+	# A measure's short form carries its unit ("450m tonnes"): "m" alone stands only
 	# after money.
 	var noun: String = fmt.measure_noun(e)
 	if noun != "" and suffix in ["m", "bn", "tn"]:
@@ -423,7 +422,7 @@ func _label(v: float, e: Dictionary) -> String:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	# Stage S29: the axis, the legend and the read-out are read with the card: they grow with the text.
+	# The axis, the legend and the read-out are read with the card: they grow with the text.
 	var small := Palette.type_size("caption")
 	var k := Palette.text_scale
 	_speak()
@@ -437,7 +436,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(_pad_left, size.y * 0.5), "No history yet",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("body"), Palette.MUTED)
 		return
-	# Stage S20: the first series' scale on the left, and a second's on the right when it takes
+	# The first series' scale on the left, and a second's on the right when it takes
 	# one of its own (split); each scale's figures then in its line's colour.
 	var two := split()
 	var r := _range(series.slice(0, 1) if two else series)
@@ -477,7 +476,7 @@ func _draw() -> void:
 	if r.x < 0.0 and r.y > 0.0:
 		var zero := _y(0.0, rect, r)
 		draw_line(Vector2(rect.position.x, zero), Vector2(rect.end.x, zero), Palette.MUTED, 1.0)
-	# Time axis. Stage S19: the first month and the last are named under the two ends of the
+	# Time axis. The first month and the last are named under the two ends of the
 	# plot, each inside it (the one name there was sat under the value marks and read as one of
 	# them, and the line's end had no date); between them the start of each year, or of each
 	# quarter when short, where there is room.
@@ -523,7 +522,7 @@ func _draw() -> void:
 		var on := r2 if two and n == 1 else r
 		var points := PackedVector2Array()
 		var values: PackedFloat64Array = s["values"]
-		# Stage S23: a policy's setting is a step: it holds until the month it changes, then stands
+		# A policy's setting is a step: it holds until the month it changes, then stands
 		# at the new one (a rate that went from 20% to 21% in a day was a slope across a month).
 		var stepped: bool = s.get("stepped", false)
 		for i in mini(values.size(), steps.size()):
@@ -542,7 +541,7 @@ func _draw() -> void:
 		var s: Dictionary = series[n]
 		var text: String = s["label"] + ("  ×" if series.size() > 1 and s != series[0] and s.get("removable", true) else "")
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
-		# Stage S27: a stretch of the line itself, its colour and its weight, where a square stood.
+		# A stretch of the line itself, its colour and its weight, where a square stood.
 		var mid := roundf(20.0 * k)
 		draw_line(Vector2(x, mid), Vector2(x + 12, mid), colour_of(n), LINE_WIDTH if n == 0 else COMPARE_WIDTH + 0.5)
 		draw_string(font, Vector2(x + 18, mid + roundf(5.0 * k)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Palette.TEXT)
@@ -616,7 +615,7 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-## Stage S24: the month `index` read out (the line down it, each figure, the policy changes
+## The month `index` read out (the line down it, each figure, the policy changes
 ## that month), as under the pointer; for the keys, and for the checks.
 func read_month(index: int) -> void:
 	_keyed = true
@@ -631,7 +630,7 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 
-## Stage S24: the keyboard came (by the keys: the ring shows, the last month is read out) or
+## The keyboard came (by the keys: the ring shows, the last month is read out) or
 ## went (the read-out goes with it).
 func _focus_moved(entered: bool) -> void:
 	if entered and has_focus(true) and hover < 0 and steps.size() > 0:
@@ -642,7 +641,7 @@ func _focus_moved(entered: bool) -> void:
 	queue_redraw()
 
 
-## Stage S24: what a screen reader is given: the chart's name says what it shows and how far
+## What a screen reader is given: the chart's name says what it shows and how far
 ## ("Unemployment, January 2025 to May 2028: 4.3% to 4.7%", a line each), and its description
 ## the month read out, with each figure. Set as it is drawn, so only when it changes.
 func _speak() -> void:

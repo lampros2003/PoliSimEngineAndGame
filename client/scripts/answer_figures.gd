@@ -1,8 +1,8 @@
 extends VBoxContainer
-## Stage S28: a question's answers, each with what it would do, in figures, on the question's
+## A question's answers, each with what it would do, in figures, on the question's
 ## sheet: a row an answer, its label and the model's words for it, then its figures; a column a
 ## figure: approval always, the Budget balance where the answers differ in it, then the
-## statistics, groups of voters or Budget lines the answers differ on most (stage S30: no column
+## statistics, groups of voters or Budget lines the answers differ on most (no column
 ## that says the same for every answer). Each figure is the change from now to the month the
 ## look ahead reached, with its verdict's mark (`Palette.verdict`), in one unit down its column.
 ## The figures are the engine's own (the bridge's `request_answers`): each answer given and the
@@ -10,15 +10,15 @@ extends VBoxContainer
 ## so the heading names that month ("By September 2025"), or says "In a year". While they are
 ## worked out the columns stand with dashes (not yet known) under "Measuring…", as a policy's
 ## card does; the answers' buttons work all the while.
-## Stage S30: where an answer costs or earns political capital (sacking a minister), a column
+## Where an answer costs or earns political capital (sacking a minister), a column
 ## "Political capital" with each answer's figure in whole capital, the change in what the month
 ## earns (`set_capital`); a cost larger than the capital the player has is marked (`short`).
-## Stage S38 pass 2: a first, muted row, "Regardless", gives where each figure goes by
+## A first, muted row, "Regardless", gives where each figure goes by
 ## then with the question left unanswered (the engine's `none`); each answer's row gives only its
 ## own part, the difference from that row, and nothing where it makes none. A column no answer
 ## changes is not shown, but for approval.
 
-## Stage S43.10: the first row's words: what comes whatever the answer.
+## The first row's words: what comes whatever the answer.
 const WHATEVER := "Whatever you choose"
 const Palette := preload("res://scripts/palette.gd")
 const Bar := preload("res://scripts/bar.gd")
@@ -38,27 +38,27 @@ var words: PackedStringArray = []
 var shown := {}
 ## For the checks: the columns shown, as [row key, label, entry, texts].
 var shown_rows := []
-## Stage S38 pass 2: for the checks and the report: by column label, the "Regardless" text,
+## For the checks and the report: by column label, the "Regardless" text,
 ## and by row key the value there with no answer and the column's largest part (its unit).
 var whatever := {}
 var paths := {}
-## Stage S38 pass 2: each column shown, by its heading: {d (one an answer), better}.
+## Each column shown, by its heading: {d (one an answer), better}.
 var judged := {}
 var heading_text := ""
 var measuring := true
 var months := 0
-## Stage S43.10: how many times the figures were filled. One sheet has one measurement: a second
+## How many times the figures were filled. One sheet has one measurement: a second
 ## fill (a late reply to a request made twice) could change its columns after the player read them.
 var fills := 0
 var _grid: GridContainer
 var _width := 0.0
-## Stage S30: false in a game without political capital: no capital column ever.
+## False in a game without political capital: no capital column ever.
 var _capital_on := true
-## Stage S30: the capital column for the next fill ({} for none): {given, d, texts}; and, for the
+## The capital column for the next fill ({} for none): {given, d, texts}; and, for the
 ## checks and main, which answers cost more capital than the player has.
 var _capital_item := {}
 var short: Array = []
-## Stage S36: columns whose figures the model states ({given, d, texts}), shown whatever
+## Columns whose figures the model states ({given, d, texts}), shown whatever
 ## and with one column more room: a leadership challenge's "Party" and "Chance of losing".
 var _stated: Array = []
 
@@ -81,7 +81,7 @@ func setup(labels: PackedStringArray, docs: PackedStringArray, format: RefCounte
 	_grid.add_theme_constant_override("h_separation", GAP)
 	_grid.add_theme_constant_override("v_separation", 8)
 	add_child(_grid)
-	# Stage S31: no note under the table on what an answer costs; the table says it.
+	# No note under the table on what an answer costs; the table says it.
 
 
 ## The awaiting state: the answers with their words, and approval's and the balance's columns
@@ -103,19 +103,19 @@ func awaiting(first: Array) -> void:
 	_lay_out(columns + _stated, true)
 
 
-## Stage S36: columns whose figures the model states, one an answer: each {label, texts, d,
+## Columns whose figures the model states, one an answer: each {label, texts, d,
 ## better} (`d` the signed sizes for the verdicts, `better` "high" or "low"). Call before awaiting.
 func set_stated(items: Array) -> void:
 	_stated = []
 	for item in items:
 		if (item["texts"] as PackedStringArray).size() != answers.size():
 			continue
-		# Stage S38 pass 2: an answer that leaves the figure alone shows nothing. Stage S39 pass 2: an
+		# An answer that leaves the figure alone shows nothing. An
 		# answer with no chance too, as other columns leave a cell empty ("0%" read as a figure).
 		var texts := PackedStringArray(item["texts"])
 		for i in texts.size():
 			var none: bool = float(item["d"][i]) == 0.0 if item.get("chance", false) and i < (item["d"] as Array).size() else Format.is_nought(texts[i])
-			if none and not item.get("level", false):  # stage S51: a level of nought is a figure ("EU accepts 0")
+			if none and not item.get("level", false):  # a level of nought is a figure ("EU accepts 0")
 				texts[i] = ""
 		_stated.append({"given": ["stated:" + str(item["label"]), str(item["label"]), {}, "stated", 3, str(item.get("better", "high"))],
 			"d": item["d"], "texts": texts, "stated": true, "level": item.get("level", false)})
@@ -126,7 +126,7 @@ func _most() -> int:
 	return COLUMNS_MOST + (1 if not _stated.is_empty() else 0)
 
 
-## Stage S30: what each answer does to the political capital in the month it is given: `d` the
+## What each answer does to the political capital in the month it is given: `d` the
 ## change, one an answer, in what the month earns (a cost is negative), `have` the capital the
 ## player has to spend (with the bills waiting paid). Whole figures: the costs are whole. No column
 ## when every answer says the same (an answer that neither costs nor earns). Call before fill.
@@ -137,7 +137,7 @@ func set_capital(d: Array, have: float, label := "Political capital") -> void:
 		return
 	var texts := PackedStringArray()
 	for x in d:
-		# Stage S38 pass 2: an answer that neither costs nor earns shows nothing.
+		# An answer that neither costs nor earns shows nothing.
 		texts.append("" if roundf(float(x)) == 0.0 else Format.signed(roundf(float(x)), 0))
 	if not Array(texts).any(func(t): return t != ""):
 		return
@@ -147,7 +147,7 @@ func set_capital(d: Array, have: float, label := "Political capital") -> void:
 	# Every answer short: the question must still be answered, so none is marked.
 	if not short.has(false):
 		short = []
-	# Stage S30: an answer out of reach: the column's heading says what is left to spend, beside the
+	# An answer out of reach: the column's heading says what is left to spend, beside the
 	# cost (a reader set the cost against the top bar's capital before the bills waiting).
 	if short.has(true):
 		label += "\n%.1f left" % maxf(have, 0.0)
@@ -155,7 +155,7 @@ func set_capital(d: Array, have: float, label := "Political capital") -> void:
 
 
 ## The figures arrived: `rows` row name to one value per answer (the bridge's "answers" event),
-## `none` row name to its value with no answer (stage S38 pass 2), `candidates` the rows that may
+## `none` row name to its value with no answer, `candidates` the rows that may
 ## be shown ([row, label, entry, kind, tier, better]; the first `always` of them first), `now` gives
 ## a row's value now (by its key, "-" for a negated row included), `month` the month reached.
 func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, now: Callable, ran: int, asked: int, month: String) -> void:
@@ -188,11 +188,11 @@ func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, no
 		var texts := _texts(entry, d, base)
 		var item := {"given": given, "d": d, "texts": texts, "path": path, "base": float(base),
 			"whatever": _texts(entry, [path - float(base)], base, false)[0], "top": _top(d)}
-		# Stage S30: approval stands whatever, as the one figure every question is judged by.
+		# Approval stands whatever, as the one figure every question is judged by.
 		if i == 0:
 			kept.append(item)
 			continue
-		# Stage S38 pass 2: a column no answer changes tells nothing of the choice.
+		# A column no answer changes tells nothing of the choice.
 		if not Array(texts).any(func(t): return t != ""):
 			continue
 		if i < always:
@@ -204,10 +204,10 @@ func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, no
 		item["rank"] = size * tier * tier
 		rest.append(item)
 	rest.sort_custom(func(a, b): return a["rank"] > b["rank"])
-	# Stage S30: the capital column stands after the ones always shown, before the rest.
+	# The capital column stands after the ones always shown, before the rest.
 	if not _capital_item.is_empty():
 		kept.append(_capital_item)
-	kept.append_array(_stated)  # stage S36
+	kept.append_array(_stated)
 	var columns: Array = kept + rest.slice(0, maxi(_most() - kept.size(), 0))
 	if columns.is_empty():
 		visible = false
@@ -220,7 +220,7 @@ func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, no
 		whatever[str(given[1])] = str(item.get("whatever", ""))
 		if item.has("path"):
 			paths[str(given[0])] = {"path": item["path"], "top": item["top"], "entry": given[2], "base": item["base"], "label": str(given[1]),
-				"better": str(given[5]) if given.size() > 5 else "", "d": item["d"]}  # stage S39 pass 2: each answer's part, as shown
+				"better": str(given[5]) if given.size() > 5 else "", "d": item["d"]}  # each answer's part, as shown
 	_lay_out(columns, false)
 
 
@@ -231,13 +231,13 @@ static func _top(d: Array) -> float:
 	return top
 
 
-## Each answer's change down a column, in one unit (the largest's). Stage S38 pass 2: an answer's
+## Each answer's change down a column, in one unit (the largest's). An answer's
 ## part too small to show is nothing (""); with `blank` false, a nought muted in that form.
 func _texts(entry: Dictionary, d: Array, base: Variant, blank := true) -> PackedStringArray:
 	return say(fmt, entry, d, base, _top(d), blank)
 
 
-## Stage S38 pass 2: changes `d` said in the unit of a column whose largest change is `top`; the
+## Changes `d` said in the unit of a column whose largest change is `top`; the
 ## month's report says an answer's part this way, to the sheet's own unit.
 static func say(format: RefCounted, entry: Dictionary, d: Array, base: Variant, top: float, blank := true) -> PackedStringArray:
 	var unit: Dictionary = format.column(entry, top)
@@ -259,8 +259,8 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 		child.queue_free()
 	_grid.columns = 1 + columns.size()
 	# The answers' words keep one width whatever the figures, so nothing moves when they come.
-	var column := Palette.em(FIGURE_WIDTH)  # stage S29: a column in ems
-	# Stage S43.3: more columns than the most (a sheet with many stated figures) narrow the words.
+	var column := Palette.em(FIGURE_WIDTH)  # a column in ems
+	# More columns than the most (a sheet with many stated figures) narrow the words.
 	var wide := _width - maxi(_most(), columns.size()) * (column + GAP)
 	var head := Palette.caps(heading_text)
 	head.name = "heading"
@@ -276,11 +276,11 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 		title.custom_minimum_size = Vector2(column, 0)
 		title.size_flags_vertical = Control.SIZE_SHRINK_END
 		_grid.add_child(title)
-	# Stage S38 pass 2: what comes whatever the answer, muted, before the answers' own parts.
+	# What comes whatever the answer, muted, before the answers' own parts.
 	if not waiting:
 		var plain := Label.new()
 		plain.name = "whatever"
-		plain.text = WHATEVER  # stage S43.10: plain words ("Regardless" read as a word missing its "of")
+		plain.text = WHATEVER  # plain words ("Regardless" read as a word missing its "of")
 		plain.custom_minimum_size = Vector2(wide, 0)
 		Palette.verdict(plain, "nothing")
 		_grid.add_child(plain)
@@ -316,7 +316,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 			var tone := "nothing" if (waiting and not item.get("stated", false)) or texts[i] == "" or (Format.is_nought(texts[i]) and not item.get("level", false)) or d.is_empty() \
 				else Bar.verdict(better, float(d[i]))
 			Palette.verdict(figure, tone)
-			# Stage S30: a cost the player cannot pay: the figure in weight, its answer's button off (main).
+			# A cost the player cannot pay: the figure in weight, its answer's button off (main).
 			if item.get("capital", false) and i < short.size() and short[i]:
 				figure.add_theme_font_override("font", Palette.text(700))
 				figure.name = "short_%d" % (i + 1)

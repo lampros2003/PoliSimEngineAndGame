@@ -1,4 +1,4 @@
-"""Brexit as a deck of dated questions (stage S43.3, models/uk2017/brexit, written by tools/uk/brexit.py).
+"""Brexit as a deck of dated questions (models/uk2017/brexit, written by tools/uk/brexit.py).
 
 Over 16 terms on each side of the 2017 Parliament (seeds 1000 to 1015, every question answered at
 random as it comes) the tests hold that each round of the talks opens in its own month and each
@@ -11,7 +11,7 @@ question can be put (`events_force`) and each of its answers given, and an answe
 sheet states: the party's standing, the political capital, the majority for the deal, how far
 exit day moves, the chance the government falls and the chance Brexit is stopped.
 
-Stage S43.4: whenever the deal is put to the Commons the majority the sheet states is the whips'
+Whenever the deal is put to the Commons the majority the sheet states is the whips'
 count, bloc by bloc (each wing's or party's ayes less its noes), and the vote gives it; the count
 is shown only once the talks have begun. The Brexit aim costs the political capital the bill's
 sheet states, moves the text toward it, and turns Leave and Remain voters apart. Leave and Remain
@@ -19,12 +19,13 @@ voters match the 2016 result: each region's Leave share within 0.1 points, the c
 0.5 points, turnout within 1 point. A second referendum's result is a share that agrees with
 whether Brexit was stopped.
 
-Stage S43.8: the calendar and the model's state put at most 26 questions in a term (scandals and
-the questions a lost vote brings come on top; stage S43.10: those come within the 26 too); the supply terms come to each side in July 2017 and
+The calendar and the model's state put at most 26 questions in a term (scandals and
+the questions a lost vote brings come on top; those come within the 26 too); the supply terms come to each
+side in July 2017 and
 the questions that come from the model's state each come in some terms; an answer moves the
 partners' support by what its sheet states.
 
-Stage S51: the deal has four parts. The EU's staircase holds: no single market without free
+The deal has four parts. The EU's staircase holds: no single market without free
 movement, the EU court and the payments; no deal without the money or an answer on the Irish border;
 a free trade deal with none of the first three. A text the EU refuses moves to its terms, and is
 then accepted. The two gauges sit by the figures published in 2018. Each wing judges the parts by its
@@ -46,13 +47,13 @@ from brexit import DUP, ECONOMY, EU_SIGNS, LINES, MAR_2019, MONEY_BILL, PARAMS, 
 import voters
 
 SIDES = ("conservative", "labour")
-BLOC = {"conservative": 1, "labour": 0}  # Stage S43.8: player_bloc, for the questions of one side
+BLOC = {"conservative": 1, "labour": 0}  # player_bloc, for the questions of one side
 SEEDS = range(1000, 1016)
 MONTHS = 60
-# Stage S52: more games for the early elections after a lost vote. Stage S54: to three years, by when the
+# More games for the early elections after a lost vote. To three years, by when the
 # deal has been voted on and any early election held.
 WIDER, WIDER_MONTHS = range(1016, 1040), 36
-FORCED = range(1, 9)  # Stage S54: the games each answer is put in, and those of the aim's bill and the soft deal
+FORCED = range(1, 9)  # The games each answer is put in, and those of the aim's bill and the soft deal
 KEPT = ["step", "player_governs", "election_now", "events_brexit_stage", "events_exit_month", "events_month",
         "events_months_left", "events_lost_now", "events_passed_now", "events_referendum_now", "events_remain_won",
         "events_vote_majority", "events_majority_now", "events_whip_counted", "events_remain_share",
@@ -67,7 +68,7 @@ def play(model: Model, scenario, seed: int, months: int = MONTHS) -> dict:
     rows, whips = [], []
     for row, put in played(sim, months, lambda row, name, answers: rng.randint(1, answers)):
         rows.append({k: row.get(k) for k in KEPT})
-        if row.get("events_deal_vote_open"):  # Stage S43.4: the whips' count the sheet is put with
+        if row.get("events_deal_vote_open"):  # The whips' count the sheet is put with
             whips.append({"step": row["step"], "stated": row["events_deal_vote_majority_1"],
                           "now": row["events_majority_now"], "total": sim.rt.S["events_total_seats"],
                           "seats": list(sim.rt.S["events_whip_seats"]), "ayes": list(sim.rt.S["events_whip_ayes"]),
@@ -114,7 +115,7 @@ class Brexit(unittest.TestCase):
                 months = [m for m, names in game["asked"].items() if name in names]
                 governing = game["rows"][q["month"] - 1]["player_governs"]
                 with self.subTest(side=side, question=name):
-                    # Stage S43.8: a question for the other side is never put; one that requires an
+                    # A question for the other side is never put; one that requires an
                     # earlier answer is put at most once, in its months.
                     if "side" in q and q["side"] != BLOC[side]:
                         self.assertEqual(months, [])
@@ -139,9 +140,9 @@ class Brexit(unittest.TestCase):
             self.assertLessEqual(longest, 12, (side, counts))
 
     def test_at_most_26_questions_a_term(self):
-        """Stage S43.8: the calendar and the model's state put at most 26 questions in a term. Scandals
+        """The calendar and the model's state put at most 26 questions in a term. Scandals
         come by chance and a lost vote on the deal brings its own (the vote again, the crossroads); with
-        them a term averages under 24. Stage S43.10: and with them it has at most 26 too (the scandals
+        them a term averages under 24. And with them it has at most 26 too (the scandals
         and the questions of the model and of the state of the country give way)."""
         again = {"events_deal_vote", "events_crossroads", "events_deadline"}
         for side in SIDES:
@@ -155,7 +156,7 @@ class Brexit(unittest.TestCase):
             self.assertLessEqual(max(totals), 26, (side, totals))
 
     def test_the_questions_of_the_years_each_come(self):
-        """Stage S43.8: the supply terms come to each side in July 2017 and only to that side; the
+        """The supply terms come to each side in July 2017 and only to that side; the
         building safety bill, the NHS winter crisis and the rail strikes each come in some terms."""
         for side in SIDES:
             mine, other = ("events_supply_dup", "events_supply_partners")[::1 if side == "conservative" else -1]
@@ -200,7 +201,7 @@ class Brexit(unittest.TestCase):
     def test_a_lost_vote_brings_an_early_election_in_most_terms(self):
         lost = followed = 0
         elections = set()
-        # Stage S52: 80 games, where it was 32. The share is about 0.6 before the stage and 0.54 after it, and
+        # 80 games. The share is about 0.54, and
         # half of 17 lost votes is too few to tell either from a half.
         for side, game in [*self.all_games(), *self.wider]:
             rows = game["rows"]
@@ -209,14 +210,14 @@ class Brexit(unittest.TestCase):
             elections.update(held)
             if first is not None:
                 lost += 1
-                # Stage S43.4: an election in the month of the lost vote (the government fell on the turn
+                # An election in the month of the lost vote (the government fell on the turn
                 # that put it) follows it too.
                 followed += any(m >= first for m in held)
         self.assertGreater(lost, 8)
         self.assertGreater(followed / lost, 0.5, (followed, lost))
-        # Stage S43.8: with the partners' support counted, fewer deals fall twice, so the elections after a
+        # With the partners' support counted, fewer deals fall twice, so the elections after a
         # lost vote come in fewer months (three in these games; it was more than three).
-        # Stage S49.5: with the issues in the vote, the one game that held a second election three
+        # With the issues in the vote, the one game that held a second election three
         # months after the first (seed 1013, months 22 and 25) now has a clear result at 22. The
         # elections fall in months 22 and 23.
         self.assertGreater(len(elections), 1, elections)  # the 2019 election is not fixed to a month
@@ -269,7 +270,7 @@ class Brexit(unittest.TestCase):
         return [got[item] for item in range(len(wanted))]
 
     def test_every_answer_does_what_its_sheet_states(self):
-        """Stage S54: each answer on a seed of its own among FORCED, so that no one game decides it."""
+        """Each answer on a seed of its own among FORCED, so that no one game decides it."""
         for side in SIDES:
             by_seed: dict[int, list] = {seed: [] for seed in FORCED}
             for n, q in enumerate(QUESTIONS):
@@ -286,10 +287,10 @@ class Brexit(unittest.TestCase):
                 name, option = f"events_{q['name']}", q["options"][k - 1]
                 with self.subTest(side=side, question=name, answer=option["name"]):
                     self.assertEqual(done[f"{name}_choice"], k)
-                    for kind in ("party", "capital", "majority", "chance", "partner"):  # Stage S43.8: the partners' support
+                    for kind in ("party", "capital", "majority", "chance", "partner"):  # The partners' support
                         if f"{name}_{kind}_{k}" in asked:
                             self.assertAlmostEqual(done[f"{name}_{kind}_done"], asked[f"{name}_{kind}_{k}"], msg=kind)
-                    if f"{name}_partner_{k}" in asked:  # Stage S43.8: the support moves by what the sheet states
+                    if f"{name}_partner_{k}" in asked:  # The support moves by what the sheet states
                         moved = min(max(asked["events_partner_trust"] + asked[f"{name}_partner_{k}"], 0.0), 100.0)
                         self.assertAlmostEqual(done["events_partner_trust"], moved, msg="partner trust")
                     if q["name"] == "deal_vote" and option["name"] != "delay":  # the Commons votes as the sheet counted
@@ -302,13 +303,13 @@ class Brexit(unittest.TestCase):
 
     def test_brexit_is_stopped_only_at_long_odds(self):
         odds = {p[0]: p[2] for p in PARAMS}
-        # Stage S43.5: the odds go by the player's wing.
+        # The odds go by the player's wing.
         for wing in ("con_one_nation", "con_mainstream", "con_brexiteers"):
             self.assertLessEqual(odds[f"remain_odds_{wing}"], 0.06)  # near impossible for a Conservative government
         for wing in ("lab_left", "lab_moderates", "lab_heartland"):
             self.assertLessEqual(odds[f"remain_odds_{wing}"], 0.3)  # possible, at long odds, for Labour
 
-    # ------------------------------------------------------------------ stage S43.4
+    # ------------------------------------------------------------------
 
     def test_the_vote_is_the_whips_count_bloc_by_bloc(self):
         counted = 0
@@ -356,14 +357,14 @@ class Brexit(unittest.TestCase):
                 sim.commands[4] = {"brexit_line": aim}
             return [row for row, _ in played(sim, 16)], sim.votes[0] if aim != 3 else None
 
-        # Stage S54: over four games, where it was one.
+        # Over four games, where it was one.
         items = [(seed, aim) for seed in FORCED[:4] for aim in aims]
         games = run_side_by_side(UK2017 / "scenarios" / "2017_conservative.toml", items, game, mods=MODS["conservative"])
         place, gap = {}, {}
         for (seed, aim), (rows, vote) in zip(items, games):
             if aim != 3:
                 self.assertEqual(vote["lever"], "brexit_line")
-                # Stage S43.5: times the Brexit Secretary's factor (an able one makes the bill cheaper).
+                # Times the Brexit Secretary's factor (an able one makes the bill cheaper).
                 factor = rows[3]["cabinet_factor_brexit_secretary"]
                 self.assertNotEqual(factor, 1.0)
                 self.assertAlmostEqual(vote["cost"], factor * (capital["bill"] + capital["swing"] * lever["capital_weight"] * abs(aim - 3) / span))
@@ -377,7 +378,7 @@ class Brexit(unittest.TestCase):
                 self.assertEqual(gap[seed], sorted(gap[seed]))  # Leave voters like a harder aim, Remain voters a softer one
                 self.assertGreater(gap[seed][-1] - gap[seed][0], 0.005)  # about a point of approval between the two ends
 
-    # ------------------------------------------------------------------ stage S51: the four parts
+    # ------------------------------------------------------------------ the four parts
 
     def eu(self, trade, money, borders, laws, guarantee=True) -> tuple[float, list[float]]:
         """How far the EU accepts a text, and the text it would sign, by the model's own formulas."""

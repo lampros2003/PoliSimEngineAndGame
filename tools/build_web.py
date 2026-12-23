@@ -38,7 +38,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import release_files  # noqa: E402  (stage S46: the files and templates every build shares)
+import release_files  # noqa: E402  (the files and templates every build shares)
 
 ROOT = release_files.ROOT
 EMSCRIPTEN = "4.0.20"
@@ -114,7 +114,7 @@ def build_engine(jobs: int, toolchain: str, probe: bool = False) -> Path:
                "-Zbuild-std=std,panic_abort", "--target", TARGET]
     target = ROOT / "target"
     if probe:
-        # Stage S46: built apart, so the library of a release is never the probe's.
+        # Built apart, so the library of a release is never the probe's.
         target = target / "panic-probe"
         command += ["--features", "panic-probe", "--target-dir", str(target)]
     run(command, cwd=ROOT, env=env)

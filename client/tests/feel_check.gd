@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S13.6: the feel of the game, through the interface (models/uk/scenarios/2025.toml).
+## The feel of the game, through the interface (models/uk/scenarios/2025.toml).
 ## At step 0 (a --scenario game) every figure shows the awaiting state, and every popup kind,
 ## the Budget and Parliament open with no "nan"; no change too small to show reads as a
 ## negative nought or "+0.00"; a bill refused
@@ -8,16 +8,16 @@ extends "res://tests/check.gd"
 ## pointer while the effects table arrives change at most once (from the formulas' to the
 ## measured); B, P, Esc and K do their jobs, and Space does nothing in a focused field; a
 ## game from the start screen opens with its first month played and every figure filled;
-## the sound helper asks for its sounds and makes no player headless. Stage S14.1: the refusal
+## the sound helper asks for its sounds and makes no player headless. The refusal
 ## is told once, in the report, not also in a notice; the report floats over the board, whose
 ## size it leaves alone, and the date opens it again; K opens the key, drawn by the board's own
-## code; Esc closes the report. Stage S14.4: a loaded game has its links on the first hover,
+## code; Esc closes the report. A loaded game has its links on the first hover,
 ## from the table saved with it, and asks for no other; the report never covers the centre and
-## is gone the moment the next month is asked for. Stage S25: Enter runs no month, Space does;
+## is gone the moment the next month is asked for. Enter runs no month, Space does;
 ## the month's news is on the line once its report is closed; the line keeps its first figure whole
-## when the pennants are more than the room. Stage S27: a report of fifteen lines at 1366x768
+## when the pennants are more than the room. A report of fifteen lines at 1366x768
 ## stays inside the window, its lines scrolling under its head with the sign of more below.
-## Stage S32: the centre without political capital, its rim the term gone; plain rings by default;
+## The centre without political capital, its rim the term gone; plain rings by default;
 ## no motion without a display; a figure counted part-way; the paper's grain, faint. The election
 ## line: "Election in N months", "Election next month" on the waiting yellow (the early election),
 ## "Out of office" once lost; none and no seats line in Valmora, which has no election.
@@ -79,17 +79,17 @@ func _initialize() -> void:
 			return _fail("%s: a tiny change reads %s" % [name, fmt.change(entry, -1e-9)])
 	if Format.percent(-0.00001) != "0.0%" and Format.percent(-0.00001) != "0%":
 		return _fail("a tiny negative share reads %s" % Format.percent(-0.00001))
-	# Stage S23: the model says which values in no unit are plain numbers. Business confidence
+	# The model says which values in no unit are plain numbers. Business confidence
 	# (39 in 2024) reads "39.0" and moves in its own points, never "3900.0%" or "+150.0 pts", and
 	# from the model's mark, before any value of it is seen: no guess from its size is left, so
-	# a share the model leaves a share reads as one at any size. Stage S38 pass 2: a change says the
+	# a share the model leaves a share reads as one at any size. A change says the
 	# unit the model names for it ("+1.5 points"), as the board does.
 	var confidence: Dictionary = main.entries.get("business_confidence", {})
 	var unemployment: Dictionary = main.entries.get("unemployment_rate", {})
 	var plain_said := [fmt.value(confidence, 39.0, true, false), fmt.change(confidence, 1.5), fmt.value(unemployment, 3.0, true, false)]
 	if not confidence.get("plain", false) or unemployment.get("plain", true) or plain_said != ["39.0", "+1.5 points", "300.0%"]:
 		return _fail("plain numbers: business confidence %s (marked %s), unemployment %s" % [plain_said, confidence.get("plain"), unemployment.get("plain")])
-	# Stage S31: the guide is gone; a --scenario game opens on the board.
+	# The guide is gone; a --scenario game opens on the board.
 	# The base month, by the keyboard; then a month with a big change: a VAT rate the capital
 	# cannot pay for, and a basic rate it can.
 	_press(KEY_SPACE, 32)
@@ -100,7 +100,7 @@ func _initialize() -> void:
 	main.type_lever("basic_rate", 23.0)
 	main.close_popup()
 	await _settle()
-	# Stage S25: Space runs a month; Enter never does (it pressed things and ran months by accident).
+	# Space runs a month; Enter never does (it pressed things and ran months by accident).
 	if root.gui_get_focus_owner() != null:
 		root.gui_get_focus_owner().release_focus()
 	_press(KEY_ENTER)
@@ -113,9 +113,9 @@ func _initialize() -> void:
 		return _fail("Space did not run the month (%d steps)" % main.game.steps_done())
 	var lines: PackedStringArray = main.report.lines_shown.duplicate()
 	# The capital pays for the first bill in line, and not then for the second.
-	var refused := Array(lines).filter(func(l): return l.contains(": refused, "))  # stage S22: "refused, 9.5 short"
-	var passed := Array(lines).filter(func(l): return l.get_slice(" · ", 0).ends_with(": passed"))  # stage S36: with any rebels after
-	# Stage S19: a figure that moved is its name and its signed change (an arrow stood between).
+	var refused := Array(lines).filter(func(l): return l.contains(": refused, "))  # "refused, 9.5 short"
+	var passed := Array(lines).filter(func(l): return l.get_slice(" · ", 0).ends_with(": passed"))  # with any rebels after
+	# A figure that moved is its name and its signed change (an arrow stood between).
 	var moves := Array(lines).filter(func(l): return l.contains("  +") or l.contains("  −"))
 	if not main.report.visible or refused.is_empty() or passed.is_empty() or moves.size() < 3:
 		return _fail("the month's report: %s" % [lines])
@@ -128,11 +128,10 @@ func _initialize() -> void:
 	await _settle()
 	if board.size != board_size or board.nodes["centre"]["pos"] != spot:
 		return _fail("the board changed with the report: %s to %s" % [board_size, board.size])
-	# Stage S25: in a month whose report opened, the line has the month's news once it is closed
-	# (it was empty then).
+	# In a month whose report opened, the line has the month's news once it is closed.
 	if not main.notice_text().begins_with(main.report.title + ": "):
 		return _fail("the report of %s closed, the line reads '%s'" % [main.report.title, main.notice_text()])
-	# Stage S25: the strip never cuts its line short of its first figure: with more pennants than
+	# The strip never cuts its line short of its first figure: with more pennants than
 	# room, one more goes behind "+N" first.
 	var strip: Control = main.strip
 	var kept_flags: Array = strip.flags
@@ -161,8 +160,8 @@ func _initialize() -> void:
 	_press(KEY_ESCAPE)
 	if main.report.visible:
 		return _fail("Esc did not close the report")
-	# Stage S27: a report of fifteen lines at 1366x768 stays inside the window: its lines scroll
-	# under its head with the sign that there is more below (it ran off the foot of the screen).
+	# A report of fifteen lines at 1366x768 stays inside the window: its lines scroll
+	# under its head with the sign that there is more below.
 	var kept := [main.report.title, main.report.get("_sections"), main.report.cut_short()]
 	var many_lines := []
 	for i in 15:
@@ -195,7 +194,7 @@ func _initialize() -> void:
 	if changes > 1 or board._links.is_empty() or not measured:
 		return _fail("pointing at Income tax while effects arrived: %d link sets, measured %s" % [changes, measured])
 	main.hover("")
-	# Stage S14.4: a game saved with its effects table, loaded: the table comes with it, so the
+	# A game saved with its effects table, loaded: the table comes with it, so the
 	# links are there on the first hover and nothing is asked for again.
 	var saved_to: String = main.save_path
 	main.save_path = ProjectSettings.globalize_path("user://feel_check.psave")
@@ -236,7 +235,7 @@ func _initialize() -> void:
 	_press(KEY_ESCAPE)
 	if main._key_sheet.visible:
 		return _fail("Esc did not close the key")
-	# Stage S18.2: F11 takes the whole screen, and the menu shows it ticked; F11 again gives the
+	# F11 takes the whole screen, and the menu shows it ticked; F11 again gives the
 	# window back (without a display there is no window to change: the setting is what is read).
 	var menu: PopupMenu = main._menu.get_popup()
 	_press(KEY_F11)
@@ -255,7 +254,7 @@ func _initialize() -> void:
 		return _fail("Space in a field ran a month")
 	main.close_popup()
 	await _settle()
-	# Stage S31: the guide's steps, their pointers and Esc to skip it are gone with the guide.
+	# The guide's steps, their pointers and Esc to skip it are gone with the guide.
 	main.size = Vector2(1366, 768)
 	await _settle()
 	# The next month closes the report at once, and is asked for at once.
@@ -274,7 +273,7 @@ func _initialize() -> void:
 		return _fail("the start screen's game: %d steps, report %s" % [main.game.steps_done(), main.report.visible])
 	if str(board.centre.get("figure", "–")) == "–" or str(board.centre.get("election", "")) == "":
 		return _fail("the centre after the opening month: %s" % [board.centre])
-	# Stage S32: the centre says approval and the election only (the top bar keeps political
+	# The centre says approval and the election only (the top bar keeps political
 	# capital), and its rim how much of the term has gone; the rings are plain unless a scenario
 	# asks for them by kind; without a display a month's change is in place at once; a figure
 	# counts up in the form of its new value, and two of different forms do not count; the paper's
@@ -311,7 +310,7 @@ func _initialize() -> void:
 			return _fail("%s is blank after the opening month" % key)
 	if Sound.players() != 0:
 		return _fail("a sound player was made in a headless run")
-	# Stage S42: pointing at the board asks for no sound; every sound's files load and measure
+	# Pointing at the board asks for no sound; every sound's files load and measure
 	# within their bands; the credits name every file, and no file lies unused.
 	var before_hover := Sound.asked.size()
 	board.hover_changed.emit("indicator:gdp")
@@ -321,7 +320,7 @@ func _initialize() -> void:
 	var sounds := _sound_files()
 	if sounds.begins_with("!"):
 		return _fail(sounds.substr(1))
-	# Stage S32: the centre's election line. Many months left: "Election in N months", not waiting.
+	# The centre's election line. Many months left: "Election in N months", not waiting.
 	var far := str(board.centre.get("election", ""))
 	if not RegEx.create_from_string("^Election in [0-9]+ months$").search(far) or board.centre.get("election_soon", true):
 		return _fail("the centre's election with many months left: '%s', soon %s" % [far, board.centre.get("election_soon")])
@@ -365,7 +364,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S41: Next month runs on through months with nothing to decide or to read. In the 2025 game,
+## Next month runs on through months with nothing to decide or to read. In the 2025 game,
 ## pressed through 40 months with every question answered: each press runs 1 to 12 months, several
 ## run on, and a run of several months ends on something to read or decide (a bill, a situation
 ## begun or ended, a pledge, the party, the cabinet, a question, a chance answer, the month before
@@ -373,7 +372,7 @@ func _initialize() -> void:
 ## every situation that began or ended in it and every question waiting. An answer stated in full
 ## before it was given does not stop a run. A press during a run ends it after the month running.
 ## In "Most affected", a group's approval is there only where it moved apart from the whole country's.
-## Stage S42: every sound's files, decoded and measured: its length (no longer than its band),
+## Every sound's files, decoded and measured: its length (no longer than its band),
 ## its peak (1 dB of headroom at least) and its loudness, the RMS of its loud part (the 5 ms
 ## windows within 20 dB of the loudest), within its band. The slider's taps sit 3 dB or more under
 ## the softest event. CREDITS.md names every file, and every .ogg in the folder is played or is
@@ -545,7 +544,7 @@ func _texts(node: Node) -> String:
 	return " | ".join(out).to_lower()
 
 
-## "nan" or "inf" as a word of its own: stage S13.8's "The public finances" holds "nan".
+## "nan" or "inf" as a word of its own: "The public finances" holds "nan".
 func _has_nan(text: String) -> bool:
 	var word := RegEx.create_from_string("\\b(nan|inf)\\b")
 	return word.search(text) != null

@@ -3,8 +3,7 @@
 The model is calibrated so that its first month is one twelfth of the 2024 national
 accounts and public finances. These tests hold it to that, check that money, gilts and
 loans balance on every step, and check that thirty years of unchanged policy stay inside
-broad, plausible ranges. They are not a validation against history: that is the hindcast
-(S3.4).
+broad, plausible ranges. They are not a validation against history: that is the hindcast.
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ def run(steps: int = STEPS, preset: str = "central"):
 
 
 def quarter_off_services() -> dict[str, int]:
-    """Every public service cut by a quarter: each function's spending lever (stage S8.0) at
+    """Every public service cut by a quarter: each function's spending lever at
     three quarters of its 2024 setting, in pounds a month."""
     return {d.name: d.spec["default"] * 3 // 4 for d in load(UK).symbols.values()
             if d.kind == "lever" and d.name.startswith("spending_")}
@@ -87,7 +86,7 @@ class Presets(unittest.TestCase):
             self.assertEqual(len(run(3, preset)), 3)
 
     def test_every_preset_reproduces_the_base_month(self):
-        # Stage S6.0: the presets differ in how the economy and the voters move, not in where
+        # The presets differ in how the economy and the voters move, not in where
         # they start: consumption, GDP, unemployment and the polls of the first month agree.
         central = run(3, "central")[0]
         for preset in ("low", "high"):
@@ -103,7 +102,7 @@ class Presets(unittest.TestCase):
 
 
 class Population(unittest.TestCase):
-    """The people block (S3.6): ONS's mid-2024 population by region, sex and age, moved on
+    """The people block: ONS's mid-2024 population by region, sex and age, moved on
     month by month."""
 
     def test_the_first_month_starts_from_the_published_population(self):
@@ -131,7 +130,7 @@ class Population(unittest.TestCase):
 
 
 class Industries(unittest.TestCase):
-    """The industries block (S3.6): spending turned into output by industry through the
+    """The industries block: spending turned into output by industry through the
     2023 input-output tables."""
 
     def test_the_leontief_inverse_turns_the_tables_final_demand_into_their_output(self):
@@ -170,7 +169,7 @@ class Industries(unittest.TestCase):
 
 
 class Households(unittest.TestCase):
-    """The households and their 2024-25 rules inside the national model (milestone S4.3)."""
+    """The households and their 2024-25 rules inside the national model."""
 
     def test_the_base_month_still_reproduces_2024(self):
         first, p = run()[0], published("2024")
@@ -190,7 +189,7 @@ class Households(unittest.TestCase):
         self.assertEqual(run()[0]["households_total"], base)
 
     def test_people_in_work_follow_the_economys_employment(self):
-        # Stage S4.4: raked each month from the second, the households' workers are the
+        # Raked each month from the second, the households' workers are the
         # economy's employment, to within rounding of the weights.
         for row in run()[1:]:
             self.assertLess(abs(row["workers_in_households"] / row["employment"] - 1), 1e-4, row["step"])
@@ -220,7 +219,7 @@ class Reproducibility(unittest.TestCase):
         #     --out models/uk/golden/2025.hashes.csv
         golden = [row["hash"] for row in table(UK / "golden" / "2025.hashes.csv")]
         self.assertEqual(len(golden), STEPS)
-        # Stage S13.7: with the scenario's own parameters (its wear of office), as recorded.
+        # With the scenario's own parameters (its wear of office), as recorded.
         params = tomllib.loads((UK / "scenarios" / "2025.toml").read_text(encoding="utf-8"))["params"]
         rows = Simulation(load(UK), seed=SEED, params=params).run(STEPS)
         self.assertEqual([row["hash"] for row in rows], golden)
@@ -231,7 +230,7 @@ if __name__ == "__main__":
 
 
 class Jobs(unittest.TestCase):
-    """Stage S6.4: jobs by industry, at their 2024 numbers in the first month
+    """Jobs by industry, at their 2024 numbers in the first month
     (models/uk/data/industry_jobs.csv, from ONS JOBS02), then each industry's share of the
     jobs following its output against the others'."""
 
@@ -291,7 +290,7 @@ class Jobs(unittest.TestCase):
 
 
 class Functions(unittest.TestCase):
-    """Stage S8.0: public spending by function (HM Treasury's PESA 2025 split), a lever per
+    """Public spending by function (HM Treasury's PESA 2025 split), a lever per
     function, adding up to the 2024 pay bill and purchases."""
 
     def test_the_functions_add_up_to_2024_pay_and_purchases(self):
@@ -330,7 +329,7 @@ class Functions(unittest.TestCase):
 
 
 class Services(unittest.TestCase):
-    """Stage S8.1: each function's service level, its real spending per person served
+    """Each function's service level, its real spending per person served
     against the first month, followed over some months."""
 
     def test_services_start_at_100_and_follow_a_cut_over_months(self):
@@ -371,7 +370,7 @@ class Services(unittest.TestCase):
 
 
 class Emissions(unittest.TestCase):
-    """Stage S8.2: greenhouse gas emissions by industry and from households, at their 2024
+    """Greenhouse gas emissions by industry and from households, at their 2024
     levels in the first month (models/uk/data/emissions.csv, ONS), and a carbon price."""
 
     def test_the_first_month_has_2024_emissions(self):
@@ -399,7 +398,7 @@ class Emissions(unittest.TestCase):
 
 
 class WaitingList(unittest.TestCase):
-    """Stage S9.0: the NHS waiting list, from NHS England's 2024 flows
+    """The NHS waiting list, from NHS England's 2024 flows
     (models/uk/data/nhs_rtt.csv): referrals join it, treatments and other removals leave it."""
 
     def test_the_first_month_moves_the_list_as_2024_did(self):
@@ -429,7 +428,7 @@ class WaitingList(unittest.TestCase):
 
 
 class History(unittest.TestCase):
-    """Stage S9.4: the voters' reactions to income and unemployment, combined with their fit
+    """The voters' reactions to income and unemployment, combined with their fit
     to the general elections of 2010 to 2024 (tools/uk/history.py, from the committed
     models/uk/data/elections/history.csv)."""
 
@@ -461,7 +460,7 @@ class History(unittest.TestCase):
 
 
 class Prices(unittest.TestCase):
-    """Stage S9.3: taxes on spending reach consumer prices (models/uk/prices.toml): a VAT
+    """Taxes on spending reach consumer prices (models/uk/prices.toml): a VAT
     rise by its pass-through share, the carbon price and customs duties by the share firms
     pass on, households' own carbon price in full; real incomes and voters follow."""
 
@@ -500,18 +499,18 @@ class Prices(unittest.TestCase):
 
 
 class Dilemmas(unittest.TestCase):
-    """Stage S9.2: the UK's dilemmas (models/uk/dilemmas.toml). The engine's
+    """The UK's dilemmas (models/uk/dilemmas.toml). The engine's
     crates/core/tests/uk_dilemmas.rs gives every answer and checks what it changes."""
 
     def test_the_dilemmas_and_the_pay_round(self):
         self.assertEqual([d["name"] for d in load(UK).dilemmas], [
             "pay_claim", "nhs_winter", "bank_rescue", "steelworks", "investor", "energy_shock", "water_company",
             "defence_summit", "prisons_full", "universities", "floods", "net_zero_warning",
-            # Stage S13.7: two chance questions from 2028.
+            # Two chance questions from 2028.
             "fuel_protest", "small_boats",
-            # Stage S13.8: lenders refuse the gilts.
+            # Lenders refuse the gilts.
             "gilt_crisis",
-            # Stage S30: scandals (scandals.toml): four kinds in your own party, the scandal that
+            # Scandals (scandals.toml): four kinds in your own party, the scandal that
             # grows, and one for each party that may govern beside yours.
             "scandal_expenses", "scandal_contract", "scandal_messages", "scandal_conduct", "scandal_grows",
             "scandal_partner_liberal", "scandal_partner_green", "scandal_partner_scottish_nationalist", "scandal_partner_welsh_nationalist"])
@@ -527,7 +526,7 @@ class Dilemmas(unittest.TestCase):
 
 
 class Issues(unittest.TestCase):
-    """Stage S8.3: voters weigh health, education, policing and the environment for the
+    """Voters weigh health, education, policing and the environment for the
     government, each as its change since the last election."""
 
     def test_the_issues_start_where_things_stood_and_a_health_cut_costs_votes(self):
@@ -548,7 +547,7 @@ class Issues(unittest.TestCase):
 
 
 class Trade(unittest.TestCase):
-    """Stage S6.3: trade by partner, at the 2024 shares (models/uk/data/trade_partners.csv)."""
+    """Trade by partner, at the 2024 shares (models/uk/data/trade_partners.csv)."""
 
     def test_partners_add_up_to_2024_trade(self):
         rows = table(UK / "data" / "trade_partners.csv")

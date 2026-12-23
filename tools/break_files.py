@@ -1,4 +1,4 @@
-"""Stage S29: throws broken files at the game and says what it did with each.
+"""Throws broken files at the game and says what it did with each.
 
 The game reads files a player or a modder can get wrong: a saved game, an engine save, a
 model's TOML and its data, a scenario, a mod, a language file. This script copies the
@@ -693,7 +693,7 @@ MEMORY = 2 << 30  # bytes of address space a case may take: more is an allocatio
 
 
 def _bound(pid: int) -> None:
-    """Stage S31: limits a started process's memory. This replaces `preexec_fn`, which is not
+    """Limits a started process's memory. This replaces `preexec_fn`, which is not
     safe to use from threads (the cases run in a thread pool) and makes every start slower.
     Only where `resource.prlimit` exists (Linux)."""
     try:
@@ -863,7 +863,7 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--quick", action="store_true", help="the cases the behaviour test runs")
     parser.add_argument("--only", default="", help="save, model, scenario, mod, text or data")
-    parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))  # Stage S31: was 2
+    parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))  # Was 2
     parser.add_argument("--keep", type=Path, help="keep the files of every case that did not end well here")
     parser.add_argument("--unnamed", action="store_true", help="also list refusals that do not name the file")
     parser.add_argument("--all", action="store_true", help="list every case and its message")

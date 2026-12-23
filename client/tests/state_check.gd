@@ -1,6 +1,6 @@
 extends "res://tests/check.gd"
-## Stage S31: the client's state after input that came at an awkward time, each case a bug found
-## and fixed in this stage:
+## The client's state after input that came at an awkward time, each case a bug found
+## and fixed:
 ## 1. a double click on a board node leaves its card open, and on the date the report (the second
 ##    press shut them);
 ## 2. the mouse wheel over a policy's slider scrolls the card and changes no setting (it put a bill);
@@ -13,19 +13,17 @@ extends "res://tests/check.gd"
 ##    is gone (R opened it);
 ## 8. Undo of a change waiting takes away its year ahead (it stayed);
 ## 9. the end of the term's New game asks first about months not saved, as the Menu's does;
-## 10. a press of Next month (a key, a click) while the engine is busy runs once it is free (it was
-##    lost: the button was disabled, and a second press replaced the first);
+## 10. a press of Next month (a key, a click) while the engine is busy runs once it is free;
 ## 11. the board after a load is laid out as it was before the save (a policy introduced had
 ##    been fitted in among the others, and a load laid the board out afresh, so the nodes and
 ##    their names stood in other places). Six months run between, so the figures have changed
 ##    since the policy came in.
 ## 12. a press of Next month while the last month of the term runs does not run past the end of the
-##    term (it ran a month under the sheet, as it ran one under election night: Space runs none
-##    while a sheet is open).
-## 13. a card opened from a Budget line starts below the strip (it covered half the strip's words).
+##    term.
+## 13. a card opened from a Budget line starts below the strip.
 ## 14. a node pointed at while the effects table comes in shows its name and detail only (it added
 ##    "measuring its effects…").
-## 15. Stage S32: two new games with other seeds meet their chances in other months (seed 30 puts
+## 15. Two new games with other seeds meet their chances in other months (seed 30 puts
 ##     the investor's question in month 3, seed 34 the floods' in month 2), and the same seed gives
 ##     the same game again;
 ## 16. a saved game, loaded, goes on month for month as the game it was saved from (its seed is in
@@ -263,7 +261,7 @@ func _load_during_question() -> void:
 		main.report.set_report("A month", [])
 	main.load_game()
 	await _settle()
-	# Stage S46.1: a game just loaded has no month to save (the leave sheet counted them all).
+	# A game just loaded has no month to save (the leave sheet counted them all).
 	if main.unsaved():
 		_fail("7. a game just loaded counts %d months as not saved" % (main.game.steps_done() - main._saved_at))
 	if main.dilemma_title() != "" and main.unanswered_dilemmas().is_empty():
@@ -369,7 +367,7 @@ func _layout_after_load() -> void:
 		_fail("11. after a load %d nodes or names stand elsewhere: %s" % [moved.size(), "; ".join(moved.slice(0, 4))])
 
 
-## 15 and 16. Stage S32: a new game's seed.
+## 15 and 16. A new game's seed.
 func _seeds() -> void:
 	var path: String = main.find_file("models/uk/scenarios/2025.toml")
 	var a: Dictionary = await _seeded_game(path, 30, 4)
@@ -402,7 +400,7 @@ func _seeds() -> void:
 		_fail("16. the loaded game parts from the game saved at month %d: questions %s / %s" % [at + 1, loaded["asked"], straight["asked"]])
 
 
-## Stage S32: a new game of `path` with `seed`, run to month `months` (each question answered with
+## A new game of `path` with `seed`, run to month `months` (each question answered with
 ## its first answer): the questions put, by month, and the months' hashes.
 func _seeded_game(path: String, seed: int, months: int) -> Dictionary:
 	main.start_from_screen(path, PackedStringArray(), false, "", seed)

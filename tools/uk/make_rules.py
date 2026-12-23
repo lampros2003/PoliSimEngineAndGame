@@ -1,4 +1,4 @@
-"""Write the UK's 2024-25 tax and benefit rules for the synthetic households (stage S4.2).
+"""Write the UK's 2024-25 tax and benefit rules for the synthetic households.
 
     python tools/uk/make_rules.py            writes models/uk/households/model.toml and rules.toml
     python tools/uk/make_rules.py --out DIR  the same, into DIR
@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "models" / "uk" / "households"
 ADULTS = 4
 
-# Stage S43.1: the rates and amounts of each base year's tax year, with the words each lever's
+# The rates and amounts of each base year's tax year, with the words each lever's
 # doc gives. 2024: the 2024-25 values above. 2017: 2017-18, from GOV.UK: Rates and thresholds
 # for employers 2017 to 2018 (personal allowance £11,500, basic rate band £33,500, additional
 # rate above £150,000; Scotland's higher rate from £31,500 of taxable income; National
@@ -230,7 +230,7 @@ def group_of(name: str) -> str:
     return ""
 
 
-# Stage S5.4: raising these moves policy to the right (a tax cut or a benefit cut); raising
+# Raising these moves policy to the right (a tax cut or a benefit cut); raising
 # any other lever here (a tax rate, the upper earnings and profits limits, a benefit
 # amount) moves it to the left.
 RIGHTWARD = {"personal_allowance", "allowance_taper_start", "ni_primary_threshold", "ni_secondary_threshold",
@@ -241,7 +241,7 @@ def leaning_of(name: str) -> str:
     return "right" if name in RIGHTWARD or name.endswith("_threshold") else "left"
 
 
-# Stage S13.7: what a bill on these rates weighs in political capital (capital.toml): the
+# What a bill on these rates weighs in political capital (capital.toml): the
 # rates of which a point raises £3bn a year or more (HMRC's ready reckoner: the basic rate
 # about £7bn, the main employee rate about £5bn, the employer rate about £8bn), so a big tax
 # decision costs more than a small one. The higher and additional rates (about £2bn and less)
@@ -265,7 +265,7 @@ doc = "{doc}"
     if rng:
         out += f"range = [{rng[0]}, {rng[1]}]\n"
     if group_of(name) == "Scottish income tax":
-        out += "player = false\n"  # stage S13.4: devolved, set by the Scottish Parliament
+        out += "player = false\n"  # devolved, set by the Scottish Parliament
     return out
 
 
@@ -286,8 +286,8 @@ def band(age: int) -> int:
 
 def write_alignment(folder: Path, employment_base: float, source: Path | None = None,
                     population_csv: Path | None = None) -> dict[str, float]:
-    """Data for keeping the households in line with the population and employment (stage
-    S4.4), from the records and the mid-2024 population: people in households as a share of
+    """Data for keeping the households in line with the population and employment, from the records and the
+    mid-2024 population: people in households as a share of
     everyone, by region, sex and age band; households by type; and people in work against
     the economy's employment. In the base month the targets equal the weighted records, so
     the households only move as the population and employment move."""
@@ -321,7 +321,7 @@ def write_alignment(folder: Path, employment_base: float, source: Path | None = 
            for r in range(len(REGIONS)) for s in range(2) for b in range(len(AGE_BANDS))])
     write("household_types.csv", "household_type,value", [f"{t},{n}" for t, n in zip(TYPES, types)])
     write("age_bands.csv", "age,value", [f"{a},{band(a)}" for a in range(91)])
-    # Stage S6.2: people in work by region, as shares of the economy's employment.
+    # People in work by region, as shares of the economy's employment.
     write("workers_by_region.csv", "region,value", [f"{REGIONS[r]},{workers[r] / employment_base!r}" for r in range(len(REGIONS))])
     return {"people_base": float(sum(people.values()))}
 
@@ -483,7 +483,7 @@ def build(integrated: bool, pay_base: str = "", alignment: dict[str, float] | No
         return f"round({name} * price_index)" if integrated else name
 
     def cash(name: str) -> str:
-        """Stage S49.10: a working-age benefit amount in the 2017 model, which moves each April by
+        """A working-age benefit amount in the 2017 model, which moves each April by
         the working-age uprating rule (benefit_cash_index, policies.toml), not with prices."""
         return f"round({name} * benefit_cash_index)" if integrated and year == "2017" else up(name)
     model = ENTITY.format(data="households/households.csv" if integrated else "households.csv")
@@ -506,9 +506,9 @@ unit = "1"
 type = "bool"
 unit = "1"
 '''
-    # Stage S49.10: the 2017 records' savings, dividends, working-age benefits and council tax.
+    # The 2017 records' savings, dividends, working-age benefits and council tax.
     further = year == "2017"
-    # Stage S53: in the 2017 game, not in the households' model alone, benefits read tools/uk/new_policies.py.
+    # In the 2017 game, not in the households' model alone, benefits read tools/uk/new_policies.py.
     levers_too = further and integrated
     if further:
         for i in range(1, ADULTS + 1):
@@ -704,12 +704,12 @@ expr = "{expr}"
         if integrated:
             earn = f"earnings{i} * pay_uprating"
             if year == "2017":
-                # Stage S49.11: the National Living Wage raises the pay of those on low pay, not
+                # The National Living Wage raises the pay of those on low pay, not
                 # everyone's (tools/uk/new_policies.py). Hours are not on the records.
                 earn = (f"earnings{i} * pay_uprating / (1.0 + living_wage_on_pay * living_wage_in_force) * (1.0 + select(self_employed{i} or age{i} < 25, 0.0,"
                         f" living_wage_low_pay * living_wage_in_force * clamp((living_wage_pay_to - earnings{i}) / (living_wage_pay_to - living_wage_pay_full), 0.0, 1.0)))")
             rules += var(f"earn{i}", f"round({earn})", doc="Pay or profit now, a year")
-            # Stage S14.5: the State Pension part follows the benefits bill, of which it is most.
+            # The State Pension part follows the benefits bill, of which it is most.
             rules += var(f"pens{i}", f"round(pension{i} * trend_index + state_pension{i} * (state_pension_level - 1.0) * trend_index)",
                          doc="Pensions now, a year: the State Pension part moves with the benefits bill")
         else:
@@ -718,7 +718,7 @@ expr = "{expr}"
         rules += var(f"pay{i}", f"select(self_employed{i}, 0, earn{i})", doc="Employee pay, a year")
         rules += var(f"profit{i}", f"select(self_employed{i}, earn{i}, 0)", doc="Self-employment profit, a year")
         if further:
-            # Stage S49.10: savings and dividends move with the trend, as private pensions do. Above
+            # Savings and dividends move with the trend, as private pensions do. Above
             # the additional-rate threshold the whole income reported responds to the top rate.
             grow = "round({} * trend_index)" if integrated else "{}"
             rules += var(f"sav{i}", grow.format(f"savings{i}"), doc="Savings and property income now, a year")
@@ -738,14 +738,14 @@ expr = "{expr}"
             rules += var(f"income_tax{i}", f"select(region_code == scotland_code, marginal(max(income{i} - allowance{i}, 0), scottish_income_tax), marginal(max(income{i} - allowance{i}, 0), rest_of_uk_income_tax))")
         ni = f"marginal(pay{i}, employee_ni) + marginal(profit{i}, class4_ni)"
         if year == "2017":
-            # Stage S49.9: no Class 1 or Class 4 contributions from State Pension age (HMRC, National
+            # No Class 1 or Class 4 contributions from State Pension age (HMRC, National
             # Insurance rates and categories; remembered). The 2017 records' working pensioners
             # paid about £1.9bn a year that HMRC never received. The 2024 rules are left as they are.
             ni = f"select(age{i} >= state_pension_age, 0, {ni})"
         rules += var(f"employee_ni{i}", ni)
         employer_ni = f"marginal(pay{i}, employer_ni)"
         if year == "2017":
-            # Stage S49.11: the reliefs HMRC gives employers (params below). Without them the records'
+            # The reliefs HMRC gives employers (params below). Without them the records'
             # employers paid 7% more than HMRC received.
             employer_ni = (f"max({employer_ni} - select(age{i} < 21, marginal(min(pay{i}, {up('ni_upper_limit')}), employer_ni), 0)"
                            f" - {up('employment_allowance_per_job')}, 0)")
@@ -755,7 +755,7 @@ expr = "{expr}"
     rules += var("employee_ni_year", " + ".join(f"employee_ni{i}" for i in range(1, ADULTS + 1)),
                  label="National Insurance", doc="Employee and self-employed National Insurance of every adult, a year")
     rules += var("employer_ni_year", " + ".join(f"employer_ni{i}" for i in range(1, ADULTS + 1)))
-    if further:  # Stage S49.10: adjusted net income holds dividends
+    if further:  # Adjusted net income holds dividends
         rules += var("top_income", "max(max(income1 + dividend1, income2 + dividend2), max(income3 + dividend3, income4 + dividend4))")
     else:
         rules += var("top_income", "max(max(income1, income2), max(income3, income4))")
@@ -768,13 +768,13 @@ expr = "{expr}"
     rules += var("uc_standard", f"select(uc_couple_unit, select(age1 < 25 and age2 < 25, {cash('uc_couple_young')}, {cash('uc_couple')}), select(age1 < 25, {cash('uc_single_young')}, {cash('uc_single')}))", unit=m_unit)
     counted = "min(children, uc_child_limit)"
     if levers_too:
-        # Stage S53: the limit counts for children born since April 2017, a share that grows each month
+        # The limit counts for children born since April 2017, a share that grows each month
         # (`two_child_births`, tools/uk/new_policies.py). At 4 there is no limit.
         rules += var("uc_two_child_change", f"round({cash('uc_child')} * two_child_births * (select(uc_child_limit >= 4, children, min(children, uc_child_limit)) - min(children, 2)))", unit=m_unit,
                      doc="The child element for third and later children, against the two-child limit")
         counted = "min(children, 2)"
     rules += var("uc_children", f"{cash('uc_child')} * {counted}{' + uc_two_child_change' if levers_too else ''} + select(children >= 1 and youngest_child >= {R['first_child_age']}, {cash('uc_first_child_older')} - {cash('uc_child')}, 0)", unit=m_unit)
-    # Stage S49.11: the minimum income floor. Without it the self-employed on low earnings drew most.
+    # The minimum income floor. Without it the self-employed on low earnings drew most.
     net = "earn{i} - income_tax{i} - employee_ni{i}"
     if year == "2017":
         net = "select(self_employed{i} and not (children >= 1 and youngest_child < 3), max(" + net + ", " + up("uc_income_floor") + "), " + net + ")"
@@ -798,10 +798,10 @@ expr = "{expr}"
 '''
     adults_net = " + ".join(f"earn{i} + pens{i} - income_tax{i} - employee_ni{i}" for i in range(1, ADULTS + 1))
     if further:
-        # Stage S49.10: Housing Benefit and disability benefits move with prices, as other benefit
+        # Housing Benefit and disability benefits move with prices, as other benefit
         # amounts do; council tax too.
         rules += var("housing_benefit_year", "round(housing_benefit * benefit_cash_index * lha_factor)" if levers_too else cash("housing_benefit"), doc="Working-age Housing Benefit, a year")
-        # Stage S54: in the game, awards lost or raised by the rules on who qualifies (tools/uk/new_policies.py).
+        # In the game, awards lost or raised by the rules on who qualifies (tools/uk/new_policies.py).
         rules += var("disability_benefits_year",
                      "round(select(disability_benefits <= 0 or disability_order < disability_awards_lost, 0, disability_benefits"
                      " + select(disability_order >= 1.0 - disability_awards_raised, disability_award_rise, 0)) * price_index)"
@@ -813,7 +813,7 @@ expr = "{expr}"
     rules += var("net_income", f"round(({adults_net} + child_benefit_year - hicbc_year) / year) + universal_credit",
                  unit=m_unit, doc=f"Income after income tax and National Insurance, with Child Benefit and {means}, a month",
                  label="Net income")
-    # Stage S13.4: the rest of a household's income statement, for the client's household views.
+    # The rest of a household's income statement, for the client's household views.
     rules += var("household_earnings", " + ".join(f"earn{i}" for i in range(1, ADULTS + 1)),
                  label="Earnings", doc="Pay and self-employment profit of every adult before tax, a year")
     rules += var("household_pensions", " + ".join(f"pens{i}" for i in range(1, ADULTS + 1)),
@@ -870,14 +870,14 @@ expr = "wsum_by(household, net_income, {dim}, {key}) / wcount_by(household, true
         f"select(adults >= {i} and age{i} >= state_pension_age, 1, 0)" for i in range(1, ADULTS + 1)))
     if integrated and alignment is not None:
         rules += alignment_rules(alignment)
-    if means != "Universal Credit":  # Stage S43.1: the one means test's name in the policy panel
+    if means != "Universal Credit":  # The one means test's name in the policy panel
         rules = rules.replace('group = "Universal Credit"', f'group = "{means}"')
     header = MODEL.replace("2024-25", R["tax_year"]).replace('id = "uk_households"', 'id = "uk_households"' if year == "2024"
                                                             else f'id = "uk{year}_households"')
     return (None if integrated else header + model), rules
 
 
-# Stage S11.4: who is below the poverty line, as the government's Households Below Average
+# Who is below the poverty line, as the government's Households Below Average
 # Income statistics count it (before housing costs): each household's net income divided
 # by the modified OECD scale, the median person's equivalised income, and the share of
 # people in households below 60% of it. The households know children under 16 and 16 or
@@ -992,7 +992,7 @@ doc = "Share of each group in households below the poverty line, before housing 
 def main() -> None:
     import argparse
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    # Stage S26: --out writes elsewhere, so tests/test_generated.py can compare with what is committed.
+    # --out writes elsewhere, so tests/test_generated.py can compare with what is committed.
     parser.add_argument("--out", type=Path, help="folder to write into (default models/uk/households, or models/uk<year>/households)")
     parser.add_argument("--year", default="2024", choices=sorted(RULES), help="stage S43.1: the tax year's rules (default 2024)")
     args = parser.parse_args()

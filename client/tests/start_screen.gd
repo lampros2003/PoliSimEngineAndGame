@@ -1,22 +1,22 @@
 extends "res://tests/check.gd"
-## Stage S7.1: the start screen, through the interface. Opens the client without
+## The start screen, through the interface. Opens the client without
 ## --scenario, checks that it lists the United Kingdom and Valmora and offers the example
 ## mod (mods/dog_licence) for the UK only, ticks it, starts a new game, and checks that the
 ## mod's lever is on the board, its receipts in the budget once set, and its name in the
-## title. Stage S17.1: the mod adds something the model lacks (a dog licence), and the
-## wealth tax that was the example, which doubles the UK's own since stage S15, is not
-## offered. Stage S32: the start screen lists the United Kingdom alone (Valmora has `listed =
+## title. The mod adds something the model lacks (a dog licence), and the
+## wealth tax that was the example, which doubles the UK's own is not
+## offered. The start screen lists the United Kingdom alone (Valmora has `listed =
 ## false`), by its name with no list of one, and has no language choice.
-## Stage S43.2: it lists the United Kingdom in 2025 first, then the 2017 Parliament from each
+## It lists the United Kingdom in 2025 first, then the 2017 Parliament from each
 ## side, in a list. With --start=TITLE it picks that scenario from the list, starts it, and checks
 ## that the game is that scenario's, in its 2015 Parliament with the player's party named.
-## Stage S43.5: a side of 2017 is one choice in the list, with its three wings in rows under it. With
+## A side of 2017 is one choice in the list, with its three wings in rows under it. With
 ## --wing=N (from 0) the check presses that wing's row, and the game starts with that wing's values:
 ## its place among the whips' rows, its Brexit aim, and the trust each wing of the party shows.
 
 const Settings := preload("res://scripts/settings.gd")
 const Sound := preload("res://scripts/sound.gd")
-## Stage S29: every key the game keeps in user://settings.cfg, and its default.
+## Every key the game keeps in user://settings.cfg, and its default.
 ## (A number with the range the game reads it in.)
 const KEPT := [["ui", "fullscreen", false], ["ui", "letter_keys", true], ["ui", "scale", 0.0, 0.0, 4.0], ["ui", "text_size", 1.0, 1.0, 2.0],
 	["sound", "on", true], ["sound", "volume", 0.5, 0.0, 1.0], ["sound", "music", true]]
@@ -67,7 +67,7 @@ func _broken_settings() -> String:
 
 
 const TITLES := ["The United Kingdom, 2025", "The United Kingdom, 2017: Conservatives", "The United Kingdom, 2017: Labour"]
-## Stage S43.5: each side's wings in their rows' order: the wing's names, its Brexit aim (the lever
+## Each side's wings in their rows' order: the wing's names, its Brexit aim (the lever
 ## brexit_line, tools/uk/brexit.py WINGS) and its first row among the whips' rows (the party's three).
 const WINGS := {
 	"The United Kingdom, 2017: Conservatives": {"names": ["One Nation", "Mainstream", "Brexiteers"], "aims": [2, 3, 4], "first_row": 0},
@@ -82,7 +82,7 @@ func _initialize() -> void:
 		if started != "":
 			return _fail(started)
 		return quit(0)
-	# Stage S29: no settings file, however wrong, stops the game: each key given a word, a list and
+	# No settings file, however wrong, stops the game: each key given a word, a list and
 	# an absurd number in turn, the scene started on it, the start screen shows and every setting
 	# is its default. The file is put back as it was.
 	var problem: String = await _broken_settings()
@@ -93,17 +93,17 @@ func _initialize() -> void:
 	if screen == null or not screen.visible or main.started:
 		return _fail("the start screen is not shown")
 	var titles := PackedStringArray()
-	for k in screen._choice.item_count:  # stage S43.5: a side's wings are one item
+	for k in screen._choice.item_count:  # a side's wings are one item
 		titles.append(screen._choice.get_item_text(k))
 	if titles != PackedStringArray(TITLES):
 		return _fail("the start screen lists %s" % [titles])
-	# Stage S32: no language to choose. Stage S43.2: three scenarios, in a list, 2025 chosen first.
+	# No language to choose. Three scenarios, in a list, 2025 chosen first.
 	var named: Label = screen.find_child("scenario_name", true, false)
 	if not screen._choice.is_visible_in_tree() or screen._choice.selected != 0 or named == null or named.is_visible_in_tree():
 		return _fail("the scenarios are not in a list with 2025 chosen: list shown %s, chosen %d" % [screen._choice.visible, screen._choice.selected])
 	if screen.find_child("language_choice", true, false) != null:
 		return _fail("the start screen offers a language")
-	# Stage S32: the country as a picture beside the card: the UK's map, plain (no key, nothing under
+	# The country as a picture beside the card: the UK's map, plain (no key, nothing under
 	# the pointer), clear of the card; a scenario with no map (Valmora's) shows the card alone.
 	root.size = Vector2i(1366, 768)
 	await _settle()
@@ -115,7 +115,7 @@ func _initialize() -> void:
 		return _fail("the map %s runs under the card %s" % [map.get_global_rect(), screen.get("_card").get_global_rect()])
 	if screen.map_of(main.find_file("models/valmora/scenarios/term.toml")) != "":
 		return _fail("Valmora, which has no map, is given one")
-	# Stage S32: no seed of its own in a run without a display: the scenario's.
+	# No seed of its own in a run without a display: the scenario's.
 	if main.new_seed() != main.NO_SEED:
 		return _fail("a run without a display gives a new game the seed %d, not the scenario's" % main.new_seed())
 	if screen.tick("wealth_tax"):
@@ -129,14 +129,14 @@ func _initialize() -> void:
 	# What the mod adds is not in the model without it.
 	if not main.board_levers().has("dog_licence_fee"):
 		return _fail("the mod's lever is not on the board")
-	# Stage S21: drawn with the pictogram the mod names for its lever (`icon = "id-card"`).
+	# Drawn with the pictogram the mod names for its lever (`icon = "id-card"`).
 	var dog_key: String = main.board.holds("dog_licence_fee")
 	var dog_icon: Texture2D = main.board.nodes.get(dog_key, {}).get("icon")
 	if dog_icon == null or dog_icon.resource_path != "res://icons/id-card.svg":
 		return _fail("the dog licence's node %s is drawn with %s" % [dog_key, dog_icon.resource_path if dog_icon != null else "nothing"])
-	# Stage S21: the country's name is whole on the bar with the count of mods ("UNITED KINGDOM
+	# The country's name is whole on the bar with the count of mods ("UNITED KINGDOM
 	# +1"); the mods' names are under the pointer (with them on the bar the name was cut).
-	# Stage S26: the count in words, "UNITED KINGDOM · 1 MOD" ("+1" read as a change), and whole.
+	# The count in words, "UNITED KINGDOM · 1 MOD" ("+1" read as a change), and whole.
 	if not main.title_text().begins_with("UNITED KINGDOM · 1 MOD ·") or not main._country.tooltip_text.to_upper().contains("WITH A DOG LICENCE") \
 			or main._country.size.x + 0.5 < main._country.custom_minimum_size.x:
 		return _fail("the title does not name the mod: %s / %s" % [main.title_text(), main._country.tooltip_text])
@@ -158,8 +158,8 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S43.2: the scenario of this title picked from the list and started. "" when all is well.
-## Stage S43.5: `wing` (from 0), the row of the wing pressed first; -1 for the one chosen at first.
+## The scenario of this title picked from the list and started. "" when all is well.
+## `wing` (from 0), the row of the wing pressed first; -1 for the one chosen at first.
 func _start(title: String, wing := -1) -> String:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -177,7 +177,7 @@ func _start(title: String, wing := -1) -> String:
 	var summary := str(screen._summary.text)
 	if summary == "" or summary != str(screen.scenarios[screen.selected()].get("summary", "")) or not screen.get("_map_half").visible:
 		return "picked, %s shows the summary '%s' and its map %s" % [title, summary, screen.get("_map_half").visible]
-	# Stage S43.5: a side of 2017 shows its wings, one row each, in the card in the window; the row pressed is the game started.
+	# A side of 2017 shows its wings, one row each, in the card in the window; the row pressed is the game started.
 	var wings: Dictionary = WINGS.get(title, {})
 	var told := ""
 	var want_trust: Array = []
