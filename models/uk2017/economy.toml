@@ -362,7 +362,7 @@ label = "Business investment"
 type = "money"
 unit = "GBP/month"
 phase = "spending"
-expr = "round(investment_share * investment_demand * (prev(private_demand) - prev(vat_new)) * investment_rate_factor * confidence_factor)"
+expr = "round(investment_share * investment_demand * (prev(private_demand) - prev(vat_new)) * investment_rate_factor * confidence_factor * (1.0 + investment_allowance_effect * investment_allowance_claimed))"
 
 [var.private_demand]
 label = "Sales by firms"

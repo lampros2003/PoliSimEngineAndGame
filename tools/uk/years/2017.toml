@@ -2886,3 +2886,60 @@ new = '''+ (1.4 * rd_grants_cost + rd_tax_credit_added * rd_tax_credit_cost) / g
 file = "statistics.toml"
 old = '''(firms add their own; a judgement). Productivity follows it'''
 new = '''and the tax credit 2.5 times itself. Productivity follows it'''
+
+# ---- Stage S60: the hooks of the seventh batch of new policies (tools/uk/new_policies.py).
+
+[[edit]]
+file = "policies.toml"
+old = '''youth_services_cost + refugees_cost"'''
+new = '''youth_services_cost + refugees_cost + rough_sleeping_cost + private_pupils_cost + school_breakfasts_cost + violence_reduction_cost + clean_air_cost + family_visa_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''council_building_cost + right_to_buy_cost"'''
+new = '''council_building_cost + right_to_buy_cost + prison_places_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''air_passenger_duty_change + vat_home_energy_change"'''
+new = '''air_passenger_duty_change + vat_home_energy_change + school_fees_vat_receipts + plastic_tax_receipts + carrier_bag_vat"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''betting_duty_change + health_surcharge_change"'''
+new = '''betting_duty_change + health_surcharge_change + investment_allowance_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''dividend_tax_change + first_time_buyer_relief_change"'''
+new = '''dividend_tax_change + first_time_buyer_relief_change + second_home_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''benefit_cap_cost + maintenance_grants_cost"'''
+new = '''benefit_cap_cost + maintenance_grants_cost + tv_licences_cost + pension_credit_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''standing_s54 + standing_s57"'''
+new = '''standing_s54 + standing_s57 + standing_s60"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''(health_surcharge / health_surcharge_2017 - 1.0) - migration_change) / 12.0"'''
+new = '''(health_surcharge / health_surcharge_2017 - 1.0) + visa_migration_scale * curve(family_visa_income / family_visa_income_2017, family_visa_migration) - migration_change) / 12.0"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''following the visa threshold, refugee resettlement and the health surcharge over about a year'''
+new = '''following the visa threshold, refugee resettlement, the health surcharge and the family visa income over about a year'''
+
+[[edit]]
+file = "emissions.toml"
+old = '''- wind_built * wind_emissions_saved"'''
+new = '''- wind_built * wind_emissions_saved - plastic_tax_saved + carrier_bag_emissions"'''
+
+[[edit]]
+file = "economy.toml"
+old = '''* investment_rate_factor * confidence_factor)"'''
+new = '''* investment_rate_factor * confidence_factor * (1.0 + investment_allowance_effect * investment_allowance_claimed))"'''

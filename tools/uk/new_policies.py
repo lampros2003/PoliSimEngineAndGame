@@ -115,6 +115,35 @@ The policies:
 - Youth services; crime. The top stake on betting machines; money lost on them.
 - Refugee resettlement and the immigration health surcharge; net migration.
 - Bus services; bus journeys. The research and development tax credit; research and development.
+
+Stage S60, the seventh batch. Read in that stage:
+- Ministry of Housing, "Rough Sleeping Initiative 2018: impact evaluation" (2019) and "Rough sleeping statistics: autumn
+  2017, England"; HMRC, quarterly stamp duty land tax statistics, Q3 2018; HM Treasury, Autumn Budget 2024.
+- Institute for Fiscal Studies, "Tax, private school fees and state school spending" (2023).
+- Institute for Fiscal Studies and the Education Endowment Foundation, "Magic Breakfast: evaluation report" (2016); FFT
+  Education Datalab on the cost of school breakfasts (May 2017); DfE, "Pupil absence in schools in England: 2016 to 2017".
+- Home Office, "Violence reduction units: evaluation for the year ending March 2023"; PA's count of NHS England's hospital
+  figures for 2019-20, in a newspaper.
+- National Audit Office, "Improving the prison estate" (2020); Ministry of Justice, "10,000 extra prison places" (August
+  2019); National Offender Management Service, annual digest 2016/17.
+- Defra, "UK plan for tackling roadside nitrogen dioxide concentrations: technical report" (July 2017).
+- HMRC, "Introduction of plastic packaging tax", impact note; Defra, impact assessment on the carrier bag charge (2021).
+- Frontier Economics for the BBC, "Review of over-75s funding" (2018).
+- DWP, "Income-related benefits: estimates of take-up, 2017 to 2018"; Independent Age, "The cost of pensioner poverty and
+  non-take-up of Pension Credit" (2020).
+- HM Treasury, Summer Budget 2015 and Budget 2018 policy costings, and Autumn Statement 2022; OBR, July 2015.
+- Migration Observatory on the family migration rules of 2012; Migration Advisory Committee, "Family visa financial
+  requirements review" (2025); Home Office, impact assessment of the family migration rules (2012).
+- A newspaper's report of a DWP memo on the benefit cap and child poverty (May 2015).
+Search results only:
+- The 252,000 second homes and lets bought in 2017-18.
+The policies:
+- Help for rough sleepers; people sleeping rough. The second-home surcharge; second homes and lets bought.
+- VAT on private school fees; pupils at private schools. School breakfasts; absence from primary school.
+- Violence reduction units; hospital stays after violence. Prison places; prisoners in crowded cells.
+- Clean air zones; nitrogen dioxide on the worst roads. A plastic packaging tax; emissions. The carrier bag charge; bags.
+- Free TV licences and how Pension Credit is claimed; pensioner poverty.
+- The Annual Investment Allowance; business investment. The family visa income; net migration.
 """
 
 from __future__ import annotations
@@ -168,6 +197,19 @@ STANCES_2017 = {
     "health_surcharge": (200, {"nation": 0.3}),
     "bus_services": (20_000_000, {"green": 0.2}),
     "rd_tax_credit": (0.05, {"state": -0.2}),
+    "rough_sleeping_help": (2_500_000, {"state": 0.2}),
+    "second_home_surcharge": (0.02, {"state": 0.3}),
+    "school_fees_vat": (0.2, {"state": 0.7}),
+    "school_breakfasts": (1, {"state": 0.3}),
+    "violence_reduction": (6_000_000, {"order": 0.2}),
+    "prison_places": (41_666_667, {"order": 0.4}),
+    "clean_air_zones": (1, {"green": 0.4}),
+    "plastic_packaging_tax": (200, {"green": 0.4}),
+    "bag_charge": (1, {"green": 0.2}),
+    "tv_licences": (1, {"state": 0.2}),
+    "pension_credit_claims": (1, {"state": 0.3}),
+    "investment_allowance": (400_000, {"state": -0.1}),
+    "family_visa_income": (10_000, {"nation": 0.4}),
 }
 
 
@@ -1301,6 +1343,12 @@ doc = "Months until every child was born under the two-child limit: 18 years"
 type = "real"
 unit = "1"
 value = 216.0
+
+[param.two_child_births_2017]
+doc = "The share the limit has reached at the start, already in the records of who is poor"
+type = "real"
+unit = "1"
+value = 0.0417
 
 [state.two_child_births]
 label = "Third and later children born under the two-child limit"
@@ -2449,4 +2497,839 @@ unit = "1"
 phase = "politics"
 dims = ["voter_type"]
 expr = "(0.012 * group_member[group: renters] - 0.003 * group_member[group: home_owners]) * council_borrowing + (0.008 * group_member[group: renters] + 0.004 * group_member[group: low_income] - 0.006 * group_member[group: trade_unionists]) * (right_to_buy - 2) + (0.01 * group_member[group: public_sector] + 0.006 * group_member[group: low_income]) * (public_health_grant / public_health_grant_2017 - 1.0) + (0.02 * group_member[group: pensioner] + 0.008 * group_member[group: home_owners] - 0.004 * group_member[group: young]) * care_cost_cap + (0.012 * group_member[group: public_sector] + 0.006 * group_member[group: young]) * nurse_bursary + (0.008 * group_member[group: young] + 0.008 * group_member[group: parents]) * (youth_services / youth_services_2017 - 1.0) + (0.005 * group_member[group: parents] + 0.004 * group_member[group: low_income] - 0.002 * group_member[group: young]) * betting_stake + (0.008 * group_member[group: remain] - 0.012 * group_member[group: leave]) * (refugees_resettled / refugees_resettled_2017 - 1.0) + (0.007 * group_member[group: leave] - 0.005 * group_member[group: remain]) * (health_surcharge / health_surcharge_2017 - 1.0) + (0.008 * group_member[group: low_income] + 0.008 * group_member[group: pensioner] + 0.008 * group_member[group: countryside]) * (bus_services / bus_services_2017 - 1.0) + (0.004 * group_member[group: high_income] - 0.002 * group_member[group: trade_unionists]) * (rd_tax_credit - rd_tax_credit_2017) / 0.05"
+
+# ---- Help for rough sleepers
+# Ministry of Housing, 2019 (read): £30m in 2018-19 for 83 areas; 2,748 people slept rough there in autumn 2018, against 4,069 without
+# the money, 32% fewer. Ministry of Housing, autumn 2017 (read): 4,751 people in England, 15% more than in 2016.
+
+[lever.rough_sleeping_help]
+label = "Help for rough sleepers"
+group = "Housing"
+type = "money"
+unit = "GBP/month"
+default = 0
+range = [0, 8000000]
+leaning = "left"
+capital_weight = 0.3
+doc = "Money for councils to help people off the streets: outreach teams, beds and support. None beyond the usual in 2017. £30m a year cut the number sleeping rough by about 1,300 in the areas that had it."
+
+[param.rough_sleepers_2017]
+doc = "People sleeping rough in England on a night in autumn 2017: 4,751 (Ministry of Housing; read)"
+type = "real"
+unit = "person"
+value = 4751.0
+
+[param.rough_sleepers_reached]
+doc = "How many would have slept rough in autumn 2018 in the 83 areas without the money: 4,069 (Ministry of Housing, 2019; read)"
+type = "real"
+unit = "person"
+value = 4069.0
+
+[param.rough_sleepers_left]
+doc = "The share still on the streets there for each £30m a year: 2,748 of 4,069 (the same; read). That each £30m more leaves the same share again is a judgement"
+type = "real"
+unit = "1"
+value = 0.675
+
+[param.rough_sleeping_step]
+doc = "£30m a year, a month (the same; read)"
+type = "money"
+unit = "GBP/month"
+value = 2500000
+
+[state.rough_sleepers_fewer]
+label = "Fewer sleeping rough"
+doc = "People no longer sleeping rough for the money. They follow it over about half a year: the areas had it from summer 2018 and the count was in autumn"
+type = "real"
+unit = "person"
+phase = "accounts"
+initial = 0.0
+next = "rough_sleepers_fewer + (rough_sleepers_reached * (1.0 - pow(rough_sleepers_left, rough_sleeping_help / rough_sleeping_step)) - rough_sleepers_fewer) / 6.0"
+
+[var.rough_sleepers]
+label = "People sleeping rough"
+doc = "People sleeping rough in England on a night in autumn: 4,751 in 2017. Money to help them lowers it; nothing else moves it here"
+type = "real"
+unit = "person"
+phase = "labour"
+expr = "rough_sleepers_2017 - rough_sleepers_fewer"
+
+[var.rough_sleeping_cost]
+label = "Help for rough sleepers: cost"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(rough_sleeping_help * trend_index)"
+
+# ---- The surcharge on second homes
+# HMRC, quarterly statistics (read): the extra 3% brought in £437m in the third quarter of 2018, about £1.75bn a year. HM Treasury, Autumn Budget
+# 2024 (read): from 3% to 5% raises £310m a year by 2029-30, about £205m at 2017's money income, and 130,000 more homes go to people who will live
+# in them over five years. HMRC (search result): 252,000 such purchases in 2017-18. A curve rate x e^(-20 x rate) fits both yields.
+
+[lever.second_home_surcharge]
+label = "Stamp duty on second homes"
+group = "Housing"
+type = "real"
+unit = "1"
+default = 0.03
+range = [0, 0.08]
+leaning = "left"
+capital_weight = 0.5
+doc = "Extra stamp duty on a second home or a home to let: 3% of the price since April 2016. It brings in about £1.75bn a year. At 5% it brings in about £200m more, and about 26,000 more homes a year go to people who will live in them."
+
+[param.second_home_surcharge_2017]
+doc = "The surcharge in May 2017: 3% (HMRC; read)"
+type = "real"
+unit = "1"
+value = 0.03
+
+[param.second_home_base]
+doc = "What the surcharge would bring in a month for each 100% if buyers did not change: fitted to £1.75bn a year at 3% (HMRC, third quarter of 2018, times four; read)"
+type = "money"
+unit = "GBP/month"
+value = 8857000000
+
+[param.second_home_fall]
+doc = "How fast the yield falls off as the rate rises: fitted to £205m a year more at 5% (HM Treasury, Autumn Budget 2024: £310m in 2029-30; read)"
+type = "real"
+unit = "1"
+value = 20.0
+
+[param.second_home_purchases_2017]
+doc = "Second homes and homes to let bought in 2017-18: 252,000 (HMRC; search result)"
+type = "real"
+unit = "home/year"
+value = 252000.0
+
+[param.second_home_purchases_point]
+doc = "Fewer such purchases a year for each point: 13,000, half of the 130,000 homes over five years for two points (HM Treasury, Autumn Budget 2024; read). Taken as the same at every rate (a judgement)"
+type = "real"
+unit = "home/year"
+value = 13000.0
+
+[state.second_homes_fewer]
+doc = "Purchases a year fewer than at 3%. Buyers follow the rate over about a year (a judgement)"
+type = "real"
+unit = "home/year"
+phase = "accounts"
+initial = 0.0
+next = "second_homes_fewer + (second_home_purchases_point * 100.0 * (second_home_surcharge - second_home_surcharge_2017) - second_homes_fewer) / 12.0"
+
+[var.second_home_purchases]
+label = "Second homes and lets bought"
+doc = "Second homes and homes to let bought in a year: 252,000 in 2017-18. The surcharge moves it; nothing else does here"
+type = "real"
+unit = "home/year"
+phase = "labour"
+expr = "second_home_purchases_2017 - second_homes_fewer"
+
+[var.second_home_change]
+label = "Second-home surcharge: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(second_home_base * (second_home_surcharge * exp(0.0 - second_home_fall * second_home_surcharge) - second_home_surcharge_2017 * exp(0.0 - second_home_fall * second_home_surcharge_2017)) * trend_index)"
+
+# ---- VAT on private school fees
+# Institute for Fiscal Studies, 2023 (read): £1.6bn a year in 2022-23, about £1.3bn at 2017's money income; 3% to 7% of pupils leave in time, and the
+# state spends £100m to £300m more on them, £165m in the middle at 2017's money income; 560,000 to 570,000 pupils in England.
+
+[lever.school_fees_vat]
+label = "VAT on private school fees"
+group = "Education"
+type = "real"
+unit = "1"
+default = 0.0
+range = [0.0, 0.2]
+leaning = "left"
+capital_weight = 0.7
+doc = "VAT on the fees of private schools: none in 2017. At 20% it brings in about £1.3bn a year. About one pupil in twenty moves to a state school in time, at about £165m a year."
+
+[param.school_fees_vat_full]
+doc = "The full rate of VAT"
+type = "real"
+unit = "1"
+value = 0.2
+
+[param.school_fees_vat_yield]
+doc = "What 20% brings in a month: £1.6bn a year in 2022-23, £1.31bn at 2017's money income (Institute for Fiscal Studies, 2023; read)"
+type = "money"
+unit = "GBP/month"
+value = 109166666.67
+
+[param.private_pupils_2017]
+doc = "Pupils at private schools in England: 560,000 to 570,000 (the same; read)"
+type = "real"
+unit = "person"
+value = 565000.0
+
+[param.private_pupils_leave]
+doc = "The share who leave in time at 20%: 5%, the middle of 3% to 7% (the same; read)"
+type = "real"
+unit = "1"
+value = 0.05
+
+[param.private_pupils_state_cost]
+doc = "What the state spends a month on that 5%: £200m a year in 2022-23, £165m at 2017's money income (the same; read)"
+type = "money"
+unit = "GBP/month"
+value = 13666666.67
+
+[state.private_pupils_left]
+doc = "The share of pupils who have left. Few move part-way through a school, so it takes about three years (a judgement; the study says the medium to long run)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "private_pupils_left + (private_pupils_leave * school_fees_vat / school_fees_vat_full - private_pupils_left) / 36.0"
+
+[var.private_pupils]
+label = "Pupils at private schools"
+doc = "Pupils at private schools in England: about 565,000. VAT on fees lowers it; nothing else moves it here"
+type = "real"
+unit = "person"
+phase = "labour"
+expr = "private_pupils_2017 * (1.0 - private_pupils_left)"
+
+[var.school_fees_vat_receipts]
+label = "VAT on private school fees"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(school_fees_vat_yield * school_fees_vat / school_fees_vat_full * trend_index)"
+
+[var.private_pupils_cost]
+label = "State school places for pupils who leave private schools"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(private_pupils_state_cost * private_pupils_left / private_pupils_leave * trend_index)"
+
+# ---- School breakfasts
+# FFT Education Datalab, May 2017 (read): £174m a year if one pupil in five eats one, for 3.7m pupils in nearly 17,000 primary schools. Institute for Fiscal
+# Studies and Education Endowment Foundation, 2016 (read): 0.88 fewer half-days of absence a pupil a year in schools that offered it. DfE, 2016 to 2017 (read):
+# 4.0% of half-days missed in primary schools, 7.2 days a pupil.
+
+[lever.school_breakfasts]
+label = "School breakfasts"
+group = "Education"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 0.4
+# Levels: 0 none beyond schools' own, 1 every primary school.
+doc = "A free breakfast for every pupil in England's primary schools who wants one: none in 2017. About £174m a year if one in five eats it. In a trial, pupils missed about half a day less of school a year."
+
+[param.school_breakfasts_price]
+doc = "What breakfasts cost a month: £174m a year with one pupil in five (FFT Education Datalab, 2017; read)"
+type = "money"
+unit = "GBP/month"
+value = 14500000
+
+[param.primary_absence_2017]
+doc = "Half-days missed in primary schools in 2016/17: 4.0% (DfE; read)"
+type = "real"
+unit = "1"
+value = 0.04
+
+[param.breakfast_absence]
+doc = "How much less is missed with breakfasts: 0.88 half-days a pupil (Magic Breakfast evaluation, 2016; read) of the 14.4 missed. The trial was in poorer areas; its result is taken for every school (a judgement)"
+type = "real"
+unit = "1"
+value = 0.00244
+
+[state.breakfasts_running]
+doc = "The share of schools serving breakfasts. They start over about half a year (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "breakfasts_running + (school_breakfasts - breakfasts_running) / 6.0"
+
+[var.primary_absence]
+label = "Absence from primary school"
+doc = "The share of half-days missed in England's primary schools: 4.0% in 2016/17. School breakfasts lower it; nothing else moves it here"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "primary_absence_2017 - breakfast_absence * breakfasts_running"
+
+[var.school_breakfasts_cost]
+label = "School breakfasts: cost"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(school_breakfasts_price * breakfasts_running * trend_index)"
+
+# ---- Violence reduction units
+# Home Office, evaluation to March 2023 (read): £315m over four years, about £71m a year at 2017's money income, for units in the 20 police areas with
+# the most violence and for patrols where it happens; 3,220 hospital stays fewer in three and three-quarter years, 859 a year. No sure effect was
+# found on homicides, on stays for knife wounds or on recorded crime, so crime does not move here. PA, 2020 (read): 28,905 stays after
+# assaults in England in 2019-20.
+
+[lever.violence_reduction]
+label = "Violence reduction units"
+group = "Law and order"
+type = "money"
+unit = "GBP/month"
+default = 0
+range = [0, 12000000]
+leaning = "left"
+capital_weight = 0.3
+doc = "Teams of police, schools, councils and the NHS that work against serious violence, and patrols where it happens most. None in 2017. £71m a year kept about 860 people a year out of hospital. No sure effect was found on crime as a whole."
+
+[param.violence_reduction_step]
+doc = "About £71m a year, a month: what the units and patrols had (Home Office, 2023; read)"
+type = "money"
+unit = "GBP/month"
+value = 5916666.67
+
+[param.violence_stays_2017]
+doc = "People admitted to hospital in England after an assault: 28,905 in 2019-20 (PA, from NHS figures; read), taken for 2017 (a judgement)"
+type = "real"
+unit = "person/year"
+value = 28900.0
+
+[param.violence_stays_per_million]
+doc = "Hospital stays a year fewer for each £1m a year: 859 for £71m (Home Office, 2023; read)"
+type = "real"
+unit = "person/year"
+value = 12.1
+
+[state.violence_stays_fewer]
+doc = "Hospital stays a year fewer. They follow the money over about a year (a judgement)"
+type = "real"
+unit = "person/year"
+phase = "accounts"
+initial = 0.0
+next = "violence_stays_fewer + (violence_stays_per_million * violence_reduction / million_a_year - violence_stays_fewer) / 12.0"
+
+[var.violence_stays]
+label = "Hospital stays after violence"
+doc = "People admitted to hospital in England after an assault, a year: about 28,900. Violence reduction units lower it; nothing else moves it here"
+type = "real"
+unit = "person/year"
+phase = "labour"
+expr = "violence_stays_2017 - violence_stays_fewer"
+
+[var.violence_reduction_cost]
+label = "Violence reduction units: cost"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(violence_reduction * trend_index)"
+
+# ---- Prison places
+# Ministry of Justice, August 2019 (read): up to £2.5bn for 10,000 places, £250,000 each, about £234,000 at 2017's money income. National Audit Office, 2020
+# (read): of 10,000 places promised by 2020, 206 were built by then and 3,566 were expected by 2023-24. Annual digest 2016/17 (read): 24.5% of prisoners
+# in crowded cells.
+
+[lever.prison_places]
+label = "New prison places"
+group = "Law and order"
+type = "money"
+unit = "GBP/month"
+default = 0
+range = [0, 83333333]
+leaning = "right"
+capital_weight = 0.5
+doc = "Money to build prison places in England and Wales beyond the plans of 2017. £500m a year pays for about 2,100 places a year, open some two and a half years later. A quarter of prisoners were held in crowded conditions in 2017."
+
+[param.prison_places_step]
+doc = "£500m a year, a month: £2.5bn over five years (Ministry of Justice; read)"
+type = "money"
+unit = "GBP/month"
+value = 41666666.67
+
+[param.prison_places_per_billion]
+doc = "Places £1bn pays for: 4,270, at £250,000 each in 2019 (Ministry of Justice; read)"
+type = "real"
+unit = "person/year"
+value = 4270.0
+
+[param.prisoners_crowded_2017]
+doc = "Prisoners in crowded conditions in 2016/17: 24.5% of about 86,000 (annual digest; read)"
+type = "real"
+unit = "person"
+value = 21070.0
+
+[state.prison_building]
+doc = "Building finished a month, against £1bn a year. It follows the money over about two and a half years (a judgement; the last programme ran far later than that)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "prison_building + (prison_places / billion_a_year - prison_building) / 30.0"
+
+[state.prison_places_open]
+label = "New prison places"
+doc = "Places opened beyond the plans of 2017"
+type = "real"
+unit = "person"
+phase = "accounts"
+initial = 0.0
+next = "prison_places_open + times_step(prison_places_per_billion * prison_building / year)"
+
+[var.prisoners_crowded]
+label = "Prisoners in crowded conditions"
+doc = "The share of prisoners held where there are more than the place was made for: 24.5% in 2016/17. Each prisoner more adds one and each new place takes one out (a judgement)"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "clamp((prisoners_crowded_2017 + prison_population - prison_population_2024 - prison_places_open) / prison_population, 0.0, 1.0)"
+
+[var.prison_places_cost]
+label = "New prison places: cost"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(prison_places * trend_index)"
+
+# ---- Clean air zones
+# Defra, technical report, July 2017 (read): charging the most polluting vehicles in 21 more places, beyond London and the five cities already named, costs the
+# government £250m and the public £1.2bn over ten years, and is worth £400m in better health. In its first year it lowers nitrogen dioxide by 8.6
+# micrograms a cubic metre in the zones. Table C.1: the worst road in each of the 43 reporting zones averages 50.6 micrograms in 2017, and 38.0 in
+# 2022 with nothing more done. The legal limit is 40.
+
+[lever.clean_air_zones]
+label = "Clean air zones"
+group = "Environment"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 0.6
+# Levels: 0 London and five cities, 1 21 more places.
+doc = "Zones where the most polluting vehicles pay to drive. In 21 more places they cost the government about £25m a year and drivers about £120m, and cut nitrogen dioxide there by 8.6 micrograms a cubic metre, from their third year."
+
+[param.clean_air_price]
+doc = "What 21 more zones cost the government a month: £250m over ten years (Defra, 2017; read), taken as even over the years (a judgement)"
+type = "money"
+unit = "GBP/month"
+value = 2083333.33
+
+[param.roadside_no2_2017]
+doc = "Nitrogen dioxide on the worst road of a reporting zone in 2017, the average of the 43 zones: 50.6 micrograms a cubic metre (Defra, 2017, table C.1; read)"
+type = "real"
+unit = "1"
+value = 50.6
+
+[param.roadside_no2_fall]
+doc = "How fast it falls a year as old vehicles go: 5.75%, to 38.0 in 2022 (the same; read)"
+type = "real"
+unit = "1"
+value = 0.0575
+
+[param.clean_air_no2]
+doc = "What the zones take off that average: 8.6 micrograms (the same; read) in 21 places, taken as 21 of the 43 zones (a judgement)"
+type = "real"
+unit = "1"
+value = 4.2
+
+[state.clean_air_months]
+doc = "Months since the zones were ordered"
+type = "real"
+unit = "1"
+plain = "months"
+phase = "accounts"
+initial = 0.0
+next = "select(clean_air_zones == 0, 0.0, min(clean_air_months + 1.0, 36.0))"
+
+[var.roadside_no2]
+label = "Nitrogen dioxide on the worst roads"
+doc = "Micrograms a cubic metre on the worst road of each part of the UK, on average: 50.6 in 2017, and falling as old vehicles go. The legal limit is 40. Clean air zones lower it from their third year"
+type = "real"
+unit = "1"
+plain = "micrograms a cubic metre"
+phase = "labour"
+expr = "roadside_no2_2017 * exp(0.0 - roadside_no2_fall * months_elapsed / 12.0) - clean_air_no2 * clamp((clean_air_months - 24.0) / 6.0, 0.0, 1.0)"
+
+[var.clean_air_cost]
+label = "Clean air zones: cost"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(clean_air_price * clean_air_zones * trend_index)"
+
+# ---- A tax on plastic packaging
+# HMRC, impact note (read): £200 a tonne on packaging with less than 30% recycled plastic brings in £235m in 2022-23, about £193m at 2017's money income, and
+# saves nearly 200,000 tonnes of carbon a year, with about 40% more recycled plastic used.
+
+[lever.plastic_packaging_tax]
+label = "Plastic packaging tax"
+group = "Environment"
+type = "money"
+unit = "GBP/tonne"
+default = 0
+range = [0, 400]
+leaning = "left"
+capital_weight = 0.4
+doc = "A tax on packaging with less than 30% recycled plastic: none in 2017. At £200 a tonne it brings in about £190m a year and saves nearly 200,000 tonnes of carbon a year."
+
+[param.plastic_tax_rate]
+doc = "The rate the figures are for: £200 a tonne (HMRC; read)"
+type = "money"
+unit = "GBP/tonne"
+value = 200
+
+[param.plastic_tax_yield]
+doc = "What £200 a tonne brings in a month: £235m in 2022-23, £193m at 2017's money income (HMRC; read)"
+type = "money"
+unit = "GBP/month"
+value = 16083333.33
+
+[param.plastic_tax_carbon]
+doc = "Emissions saved a month at £200 a tonne: 200,000 tonnes a year (HMRC; read). Other rates are in proportion (a judgement)"
+type = "real"
+unit = "tonne/month"
+value = 16666.67
+
+[state.plastic_tax_saved]
+label = "Emissions saved by the plastic packaging tax"
+doc = "Tonnes a month. Makers change over about a year (a judgement)"
+type = "real"
+unit = "tonne/month"
+phase = "accounts"
+initial = 0.0
+next = "plastic_tax_saved + (plastic_tax_carbon * plastic_packaging_tax / plastic_tax_rate - plastic_tax_saved) / 12.0"
+
+[var.plastic_tax_receipts]
+label = "Plastic packaging tax"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(plastic_tax_yield * plastic_packaging_tax / plastic_tax_rate * trend_index)"
+
+# ---- The charge for carrier bags
+# Defra, impact assessment, 2021 (read): 4,145 million single-use bags in England in 2018, 982 million of them from large shops; 20 a person a year there, against 140
+# in 2014, before the 5p charge of October 2015. At 10p in every shop, 1,098 million in the end; £151m of VAT and 0.32m tonnes of carbon over ten years.
+
+[lever.bag_charge]
+label = "Carrier bag charge"
+group = "Environment"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 0.2
+# Levels: 0 5p at large shops (2017), 1 10p at every shop.
+doc = "The least a shop in England must charge for a single-use plastic bag: 5p at large shops since October 2015. At 10p in every shop, about 70% fewer bags are used in the end."
+
+[param.carrier_bags_2017]
+doc = "Single-use bags from shops in England: 4,145 million in 2018 (Defra, 2021; read), taken for 2017 (a judgement)"
+type = "real"
+unit = "1"
+value = 4145000000.0
+
+[param.carrier_bags_every_shop]
+doc = "The same with 10p at every shop, in the end: 1,098 million (the same; read)"
+type = "real"
+unit = "1"
+value = 1098000000.0
+
+[param.carrier_bag_carbon]
+doc = "Tonnes of carbon a month for each million bags a year: 0.32m tonnes over ten years for some 2,600 million fewer a year (the same; read)"
+type = "real"
+unit = "tonne/month"
+value = 1.03
+
+[param.carrier_bag_vat_more]
+doc = "VAT on the 10p charge a month: £151m over ten years (the same; read)"
+type = "money"
+unit = "GBP/month"
+value = 1200000
+
+[state.carrier_bags]
+label = "Single-use carrier bags"
+doc = "Single-use bags from shops in England a year: 4,145 million in 2018. The charge moves it, over about a year and a half (fitted to Defra's path)"
+type = "real"
+unit = "1"
+plain = "bags"
+phase = "accounts"
+initial = 4145000000.0
+next = "carrier_bags + (select(bag_charge == 1, carrier_bags_every_shop, carrier_bags_2017) - carrier_bags) / 18.0"
+
+[var.carrier_bag_emissions]
+label = "Emissions from carrier bags, against the start"
+type = "real"
+unit = "tonne/month"
+phase = "accounts"
+expr = "carrier_bag_carbon * (carrier_bags - carrier_bags_2017) / 1000000.0"
+
+[var.carrier_bag_vat]
+label = "VAT on carrier bags: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(carrier_bag_vat_more * bag_charge * trend_index)"
+
+# ---- Free TV licences
+# Frontier Economics for the BBC, 2018 (read): free licences for everyone over 75 cost £745m in 2021/22, about £640m at 2017's money income. Kept only for
+# those on Pension Credit they cost £209m, £461m less at 2017's; ended, the saving is £673m net, £580m at 2017's. The licence was £150.50 a year in 2018/19.
+
+[lever.tv_licences]
+label = "Free TV licences"
+group = "Welfare"
+type = "int"
+unit = "1"
+default = 2
+range = [0, 2]
+leaning = "left"
+capital_weight = 0.6
+# Levels: 0 nobody, 1 over 75 and on Pension Credit, 2 everyone over 75 (2017).
+doc = "Who has a free TV licence, worth about £150 a year: everyone over 75 since 2000. Keeping it only for those on Pension Credit saves about £460m a year. Ending it saves about £580m."
+
+[param.tv_licences_saved_all]
+doc = "Saved a month with no free licences: £673m in 2021/22 net of those who do not pay, £580m a year at 2017's money income (Frontier Economics, 2018; read)"
+type = "money"
+unit = "GBP/month"
+value = 48333333.33
+
+[param.tv_licences_saved_part]
+doc = "Saved a month with Pension Credit only: £536m in 2021/22, £461m a year at 2017's money income (the same; read)"
+type = "money"
+unit = "GBP/month"
+value = 38416666.67
+
+[param.tv_licence_fee]
+doc = "A TV licence a month: £150.50 a year (the same; read)"
+type = "money"
+unit = "GBP/month/household"
+value = 12.54
+
+[param.tv_licence_paid_part]
+doc = "The share of those over 75 who pay when only Pension Credit gives a free one: 84% (the same; read). The records do not hold who has Pension Credit, so each home loses that share of the fee (a judgement)"
+type = "real"
+unit = "1"
+value = 0.84
+
+[var.tv_licences_cost]
+label = "Free TV licences: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "0 - round(select(tv_licences == 0, tv_licences_saved_all, select(tv_licences == 1, tv_licences_saved_part, 0)) * trend_index)"
+
+# ---- How Pension Credit is claimed
+# DWP, 2017 to 2018 (read): six in ten of those entitled claim; up to 1.2 million families miss up to £2.5bn a year, about £2,000 each. Independent Age, 2020 (read):
+# if all claimed, almost 450,000 people would leave poverty.
+
+[lever.pension_credit_claims]
+label = "Pension Credit claims"
+group = "Welfare"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 0.5
+# Levels: 0 people must claim, 1 paid without a claim.
+doc = "Pension Credit tops up the income of poorer pensioners. Four in ten of those entitled did not claim it in 2017. Paid without a claim, it costs up to about £1.9bn a year more and takes some 340,000 people out of poverty."
+
+[param.pension_credit_reached]
+doc = "The share of those who did not claim that automatic payment reaches: three quarters, so that nine in ten have it (a judgement)"
+type = "real"
+unit = "1"
+value = 0.75
+
+[param.pension_credit_unclaimed]
+doc = "Pension Credit not claimed, a month: up to £2.5bn a year (DWP, 2017 to 2018; read)"
+type = "money"
+unit = "GBP/month"
+value = 208333333.33
+
+[param.pension_credit_poverty]
+doc = "The share of pensioners in poverty who would not be if all claimed: 450,000 (Independent Age, 2020; read) of 11.9 million"
+type = "real"
+unit = "1"
+value = 0.0378
+
+[param.pension_credit_poverty_all]
+doc = "The same as a share of everyone: 450,000 of 65.6 million"
+type = "real"
+unit = "1"
+value = 0.0069
+
+[state.pension_credit_paid]
+doc = "The share of what was not claimed that is now paid. It comes over about half a year (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "pension_credit_paid + (pension_credit_reached * pension_credit_claims - pension_credit_paid) / 6.0"
+
+[var.pension_credit_cost]
+label = "Pension Credit claims: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(pension_credit_unclaimed * pension_credit_paid * trend_index)"
+
+# ---- The benefit cap and poverty
+# The records do not hold which families are capped. A DWP memo of May 2015, as a newspaper reported it (read): the cap of £23,000 puts 40,000 children in poverty, on top
+# of 50,000 under the cap of £26,000, before anyone changes what they do.
+
+[param.benefit_cap_poverty_lower]
+doc = "Children out of poverty with the cap back at £26,000, as a share of all: 40,000 of about 13.8 million (DWP memo, in a newspaper; read)"
+type = "real"
+unit = "1"
+value = 0.0029
+
+[param.benefit_cap_poverty_first]
+doc = "The same from £26,000 to no cap: 50,000 more (the same; read)"
+type = "real"
+unit = "1"
+value = 0.0036
+
+[param.children_share]
+doc = "Children as a share of everyone: 13.8 of 65.6 million"
+type = "real"
+unit = "1"
+value = 0.21
+
+[var.benefit_cap_child_poverty]
+doc = "The share of children in poverty who are not with a looser benefit cap than in 2017"
+type = "real"
+unit = "1"
+phase = "income"
+expr = "select(benefit_cap <= 1, benefit_cap_poverty_lower, 0.0) + select(benefit_cap == 0, benefit_cap_poverty_first, 0.0)"
+
+# ---- The Annual Investment Allowance
+# What a firm may take off its profits at once for machines and plant. HM Treasury, Summer Budget 2015 (read): £200,000, not £25,000, costs £795m to £895m a year,
+# about £740m at 2017's money income. Budget 2018 (read): £1m costs £600m in its second year. Autumn Statement 2022 (read): £1m for good costs £1,495m in 2025-26 at a
+# corporation tax of 25%, about £800m at 19% and 2017's money income. OBR, July 2015 (read): the £200,000 allowance, a corporation tax of 18% and the bank surcharge
+# together raise business investment by 0.6%; by its share of the cost the allowance has a quarter of that (a judgement).
+
+[lever.investment_allowance]
+label = "Annual Investment Allowance"
+group = "Economy"
+type = "money"
+unit = "GBP/firm"
+default = 200000
+range = [25000, 1000000]
+leaning = "right"
+capital_weight = 0.4
+doc = "How much a firm may spend on machines each year and take off its profits at once: £200,000 since 2016. £1m costs about £800m a year in time and adds about 0.15% to business investment. £25,000 saves about £740m."
+
+[param.investment_allowance_2017]
+doc = "The allowance since January 2016: £200,000 (HM Treasury, Summer Budget 2015; read)"
+type = "money"
+unit = "GBP/firm"
+value = 200000
+
+[param.investment_allowance_high]
+doc = "The higher allowance the figures are for: £1m (HM Treasury, Budget 2018; read). Between the figures the cost is in proportion (a judgement)"
+type = "money"
+unit = "GBP/firm"
+value = 1000000
+
+[param.investment_allowance_low]
+doc = "The lower allowance the figures are for: £25,000 (HM Treasury, Summer Budget 2015; read)"
+type = "money"
+unit = "GBP/firm"
+value = 25000
+
+[param.investment_allowance_more]
+doc = "What £1m costs a month in time: £800m a year (HM Treasury, Autumn Statement 2022, scaled; read)"
+type = "money"
+unit = "GBP/month"
+value = 66666666.67
+
+[param.investment_allowance_less]
+doc = "What £25,000 saves a month in time: £740m a year (HM Treasury, Summer Budget 2015, scaled; read)"
+type = "money"
+unit = "GBP/month"
+value = 61666666.67
+
+[param.investment_allowance_effect]
+doc = "Business investment with £1m, not £200,000, and with £200,000, not £25,000: 0.15% each (from the OBR, July 2015; a judgement)"
+type = "real"
+unit = "1"
+value = 0.0015
+
+[state.investment_allowance_claimed]
+doc = "The allowance as firms claim it: 1 is £1m, 0 is £200,000 and -1 is £25,000. It comes through over about 14 months, as in the costings: £215m, then £600m (Budget 2018)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "investment_allowance_claimed + (select(investment_allowance > investment_allowance_2017, (investment_allowance - investment_allowance_2017) / (investment_allowance_high - investment_allowance_2017), (investment_allowance - investment_allowance_2017) / (investment_allowance_2017 - investment_allowance_low)) - investment_allowance_claimed) / 14.0"
+
+[var.investment_allowance_change]
+label = "Annual Investment Allowance: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "0 - round(investment_allowance_claimed * select(investment_allowance_claimed > 0.0, investment_allowance_more, investment_allowance_less) * trend_index)"
+
+# ---- The income needed to bring a partner to the UK
+# Migration Observatory (read): partner visas fell by 9,388 in the first year of the £18,600 rule of 2012. Migration Advisory Committee, 2025 (read): nine in ten partners
+# stay, and a threshold £5,000 lower than £29,000 might add up to 8,000 a year to net migration. Home Office, 2012 (read): over ten years the package saves £530m of welfare
+# and £970m of public services and loses £330m of visa fees, for some 15,700 fewer people a year. Its lost taxes are left out: here they follow the people.
+
+[lever.family_visa_income]
+label = "Family visa income"
+group = "Foreign and trade"
+type = "money"
+unit = "GBP/year"
+default = 18600
+range = [0, 40000]
+leaning = "right"
+capital_weight = 0.6
+doc = "What a person must earn a year to bring a husband, wife or partner from outside Europe: £18,600 since 2012. With no rule, about 8,400 more people come a year. At £30,000, about 16,000 fewer."
+
+[param.family_visa_income_2017]
+doc = "The income in May 2017: £18,600 (Home Office; read)"
+type = "money"
+unit = "GBP/year"
+value = 18600
+
+[table.family_visa_migration]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Net migration a year, in thousands, against the income over £18,600: 9,388 visas, nine tenths of whom stay; above it,
+# £3,750 more at 2017's pay (£5,000 in 2024) keeps 8,000 away, less at high incomes, as few would be left (a judgement).
+points = [{ x = 0.0, y = 8.4 }, { x = 1.0, y = 0.0 }, { x = 1.61, y = -16.0 }, { x = 2.15, y = -21.0 }]
+
+[param.family_visa_saving]
+doc = "What the public spends a month for each thousand people a year who come this way: £117m a year for 15,700, over the first ten years (Home Office, 2012; read)"
+type = "money"
+unit = "GBP/month"
+value = 621000
+
+[state.family_visa_migrants]
+doc = "Net migration a year from a change in the income, in thousands, as the costs follow it: over about three years (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "family_visa_migrants + (curve(family_visa_income / family_visa_income_2017, family_visa_migration) - family_visa_migrants) / 36.0"
+
+[var.family_visa_cost]
+label = "Family visas: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(family_visa_saving * family_visa_migrants * trend_index)"
+
+# ---- What the groups think of the seventh batch (judgements, sized as the terms above).
+
+[var.standing_s60]
+doc = "£30m a year for rough sleepers: Remain voters +0.004, low incomes +0.003. Two points more on second homes: renters +0.004, the young +0.003, high incomes -0.006. VAT on school fees: high incomes -0.02, low incomes +0.006, trade unionists +0.006. School breakfasts: parents +0.012, low incomes +0.005. £71m a year for violence reduction units: the young +0.004, parents +0.004. £500m a year for prison places: Leave voters +0.006, pensioners +0.004. Clean air zones: motorists -0.016, the self-employed -0.008, the young +0.006. £200 a tonne on plastic packaging: Remain voters +0.004, the young +0.004, the self-employed -0.002. The bag charge at every shop: the young +0.003, Remain voters +0.003, low incomes -0.002. Each step of fewer free TV licences: pensioners -0.014. Pension Credit paid without a claim: pensioners +0.012, low incomes +0.006. Each £200,000 more of the investment allowance: the self-employed +0.0015, high incomes +0.0005. The family visa income doubled: Leave voters +0.008, Remain voters -0.008 (judgements, at the scale of the terms above)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "(0.004 * group_member[group: remain] + 0.003 * group_member[group: low_income]) * rough_sleeping_help / rough_sleeping_step + (0.004 * group_member[group: renters] + 0.003 * group_member[group: young] - 0.006 * group_member[group: high_income]) * (second_home_surcharge - second_home_surcharge_2017) / 0.02 + (0.0 - 0.02 * group_member[group: high_income] + 0.006 * group_member[group: low_income] + 0.006 * group_member[group: trade_unionists]) * school_fees_vat / school_fees_vat_full + (0.012 * group_member[group: parents] + 0.005 * group_member[group: low_income]) * school_breakfasts + (0.004 * group_member[group: young] + 0.004 * group_member[group: parents]) * violence_reduction / violence_reduction_step + (0.006 * group_member[group: leave] + 0.004 * group_member[group: pensioner]) * prison_places / prison_places_step + (0.0 - 0.016 * group_member[group: motorists] - 0.008 * group_member[group: self_employed] + 0.006 * group_member[group: young]) * clean_air_zones + (0.004 * group_member[group: remain] + 0.004 * group_member[group: young] - 0.002 * group_member[group: self_employed]) * plastic_packaging_tax / plastic_tax_rate + (0.003 * group_member[group: young] + 0.003 * group_member[group: remain] - 0.002 * group_member[group: low_income]) * bag_charge + 0.014 * group_member[group: pensioner] * (tv_licences - 2) + (0.012 * group_member[group: pensioner] + 0.006 * group_member[group: low_income]) * pension_credit_claims + (0.0015 * group_member[group: self_employed] + 0.0005 * group_member[group: high_income]) * (investment_allowance / investment_allowance_2017 - 1.0) + (0.008 * group_member[group: leave] - 0.008 * group_member[group: remain]) * (family_visa_income / family_visa_income_2017 - 1.0)"
 '''

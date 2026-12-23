@@ -399,6 +399,13 @@ class FourthBatch(unittest.TestCase):
 # The sixth batch, whose levers, entries and rows of a group's card have the same names.
 SIXTH = ("council_borrowing", "right_to_buy", "public_health_grant", "care_cost_cap", "nurse_bursary", "youth_services",
          "betting_stake", "refugees_resettled", "health_surcharge", "bus_services", "rd_tax_credit")
+SEVENTH = ("rough_sleeping_help", "second_home_surcharge", "school_fees_vat", "school_breakfasts", "violence_reduction",
+           "prison_places", "clean_air_zones", "plastic_packaging_tax", "bag_charge", "tv_licences",
+           "pension_credit_claims", "investment_allowance", "family_visa_income")
+# Those of the seventh that stand on the card of an older policy, and that policy.
+JOINED = {"prison_places": "policing", "violence_reduction": "youth_services", "rough_sleeping_help": "housing",
+          "second_home_surcharge": "capital_gains_tax", "school_fees_vat": "vat", "investment_allowance": "corporation_tax",
+          "family_visa_income": "visa_threshold"}
 
 
 class Batch(unittest.TestCase):
@@ -635,6 +642,155 @@ class SixthBatch(Batch):
                 self.assertGreater(max(abs(float(x)) for x in sim.column(f"group_law_{key}")), 0.002)
 
 
+class SeventhBatch(Batch):
+    """Each cost or yield, and each main effect, in a range about its source over several seeds. Money is at 2017's money
+    income, as the sources are scaled in tools/uk/new_policies.py."""
+
+    def test_rough_sleeping_help(self):
+        # £30m a year, 1,321 fewer (Ministry of Housing, 2019).
+        for moved, base in self.pairs({"rough_sleeping_help": 2_500_000}):
+            self.between(self.year(moved, base, ("rough_sleeping_cost",), 0), 29.0, 32.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -15.0)
+            self.assertAlmostEqual(base[24]["rough_sleepers"], 4751.0, delta=1.0)
+            self.between(moved[24]["rough_sleepers"] - base[24]["rough_sleepers"], -1400.0, -1200.0)
+
+    def test_second_home_surcharge(self):
+        # 5%: £205m a year more and 26,000 fewer purchases (HM Treasury, 2024). None: the £1.75bn it brings in (HMRC, 2018).
+        for level, change, purchases in ((0.05, 205.0, -26e3), (0.0, -1748.0, 39e3)):
+            for moved, base in self.pairs({"second_home_surcharge": level}):
+                self.between(self.year(moved, base, ("second_home_change",), 0) / change, 0.9, 1.15)
+                self.between(self.year(moved, base, ("budget_balance",), 0) / change, 0.6, 1.2)
+                self.between((moved[48]["second_home_purchases"] - base[48]["second_home_purchases"]) / purchases, 0.9, 1.05)
+
+    def test_school_fees_vat(self):
+        # £1.31bn a year; 3% to 7% of 565,000 pupils leave in the end, at £82m to £245m (Institute for Fiscal Studies, 2023).
+        for moved, base in self.pairs({"school_fees_vat": 0.2}):
+            self.between(self.year(moved, base, ("school_fees_vat_receipts",), 0), 1250.0, 1400.0)
+            self.between(self.year(moved, base, ("private_pupils_cost",), 3), 80.0, 200.0)
+            self.assertGreater(self.year(moved, base, ("budget_balance",), 1), 900.0)
+            self.between(moved[48]["private_pupils"] / base[48]["private_pupils"] - 1.0, -0.05, -0.03)
+
+    def test_school_breakfasts(self):
+        # £174m a year (FFT Education Datalab, 2017); 0.88 half-days a pupil on 14.4 (Magic Breakfast evaluation, 2016).
+        for moved, base in self.pairs({"school_breakfasts": 1}):
+            self.between(self.year(moved, base, ("school_breakfasts_cost",), 1), 160.0, 195.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 1), -90.0)
+            self.between((moved[24]["primary_absence"] - base[24]["primary_absence"]) * 360, -0.92, -0.8)
+
+    def test_violence_reduction(self):
+        # £71m a year: 859 fewer hospital stays a year, and no sure effect on crime (Home Office, 2023).
+        for moved, base in self.pairs({"violence_reduction": 5_916_667}):
+            self.between(self.year(moved, base, ("violence_reduction_cost",), 0), 69.0, 76.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -40.0)
+            self.between(moved[36]["violence_stays"] - base[36]["violence_stays"], -900.0, -750.0)
+            self.between(moved[36]["crime_incidents"] / base[36]["crime_incidents"] - 1.0, -0.001, 0.001)
+
+    def test_prison_places(self):
+        # £500m a year is 2,135 places a year, some two and a half years later.
+        for moved, base in self.pairs({"prison_places": 41_666_667}):
+            self.between(self.year(moved, base, ("prison_places_cost",), 0), 495.0, 530.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -300.0)
+            self.assertLess(moved[12]["prison_places_open"], 600.0)
+            self.between(moved[48]["prison_places_open"], 3000.0, 5500.0)
+            self.assertAlmostEqual(base[0]["prisoners_crowded"], 0.245, delta=0.001)
+            self.between(moved[48]["prisoners_crowded"] - base[48]["prisoners_crowded"], -0.065, -0.03)
+        for moved, base in self.pairs({"sentencing": 4}):
+            self.assertGreater(moved[36]["prisoners_crowded"], base[36]["prisoners_crowded"] + 0.03)
+
+    def test_clean_air_zones(self):
+        # £25m a year; 8.6 micrograms in half of the areas from the third year (Defra, 2017).
+        for moved, base in self.pairs({"clean_air_zones": 1}):
+            self.between(self.year(moved, base, ("clean_air_cost",), 0), 24.0, 27.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -10.0)
+            self.assertAlmostEqual(moved[18]["roadside_no2"], base[18]["roadside_no2"])
+            self.between(moved[36]["roadside_no2"] - base[36]["roadside_no2"], -4.4, -4.0)
+            for month, source in ((0, 50.6), (24, 45.7), (48, 40.4)):  # Table C.1, with nothing more done
+                self.assertAlmostEqual(base[month]["roadside_no2"], source, delta=1.0)
+
+    def test_plastic_packaging_tax(self):
+        # £193m a year and 200,000 tonnes of carbon a year (HMRC).
+        for moved, base in self.pairs({"plastic_packaging_tax": 200}):
+            self.between(self.year(moved, base, ("plastic_tax_receipts",), 0), 185.0, 205.0)
+            self.assertGreater(self.year(moved, base, ("budget_balance",), 0), 120.0)
+            self.between((moved[36]["emissions"] - base[36]["emissions"]) * 12, -260e3, -150e3)
+
+    def test_carrier_bag_charge(self):
+        # Defra, 2021: 4,002 million bags in 2019 and 1,349 million in the fourth year of 10p at every shop.
+        for moved, base in self.pairs({"bag_charge": 1}):
+            self.between(moved[48]["carrier_bags"] / base[48]["carrier_bags"], 0.27, 0.37)
+            self.assertLess(self.year(moved, base, ("carrier_bag_emissions",), 3), 0.0)
+            self.between(self.year(moved, base, ("carrier_bag_vat",), 0), 13.0, 17.0)
+
+    def test_tv_licences(self):
+        # £461m and £580m a year saved (Frontier Economics, 2018, at 2017's money income).
+        for level, saved in ((1, 461.0), (0, 580.0)):
+            for moved, base in self.pairs({"tv_licences": level}):
+                self.between(-self.year(moved, base, ("tv_licences_cost",), 0) / saved, 0.97, 1.08)
+                self.assertGreater(self.year(moved, base, ("budget_balance",), 0), 0.5 * saved)
+                self.between(moved[12]["pensioner_poverty_rate"] - base[12]["pensioner_poverty_rate"], 0.0, 0.01)
+
+    def test_pension_credit_claims(self):
+        # Three quarters of £2.5bn a year (DWP) and of the 450,000 people (Independent Age).
+        for moved, base in self.pairs({"pension_credit_claims": 1}):
+            self.between(self.year(moved, base, ("pension_credit_cost",), 1), 1700.0, 2100.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 1), -1200.0)
+            fewer = [(moved[36][k] - base[36][k]) * people for k, people in (("pensioner_poverty_rate", 11.9e6), ("poverty_rate", 65.6e6))]
+            for got in fewer:
+                self.between(got, -380e3, -290e3)
+
+    def test_investment_allowance(self):
+        # £1m: £215m, then £600m (Budget 2018), about £800m in the end. £25,000: £740m a year in the end.
+        for moved, base in self.pairs({"investment_allowance": 1_000_000}):
+            for year, source in enumerate((-215.0, -600.0)):
+                self.between(self.year(moved, base, ("investment_allowance_change",), year) / source, 0.85, 1.3)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 1), -400.0)
+            self.between(moved[48]["business_investment"] / base[48]["business_investment"] - 1.0, 0.0005, 0.003)
+        for moved, base in self.pairs({"investment_allowance": 25_000}):
+            self.between(self.year(moved, base, ("investment_allowance_change",), 3), 650.0, 850.0)
+            self.assertLess(moved[48]["business_investment"], base[48]["business_investment"])
+
+    def test_family_visa_income(self):
+        # 9,388 visas in the first year of the rule, nine tenths of whom stay (Migration Observatory; Migration Advisory Committee).
+        for level, low, high in ((0, 7000.0, 9000.0), (30_000, -17000.0, -12000.0)):
+            for moved, base in self.pairs({"family_visa_income": level}):
+                self.between(moved[48]["net_migration_annual"] - base[48]["net_migration_annual"], low, high)
+        for moved, base in self.pairs({"family_visa_income": 0}):
+            self.between(self.year(moved, base, ("family_visa_cost",), 3), 35.0, 65.0)
+
+    def test_someone_is_for_or_against_each(self):
+        sim = Simulation(load(UK2017), seed=2017, levers={
+            "rough_sleeping_help": 8_000_000, "second_home_surcharge": 0.08, "school_fees_vat": 0.2, "school_breakfasts": 1,
+            "violence_reduction": 12_000_000, "prison_places": 83_333_333, "clean_air_zones": 1, "plastic_packaging_tax": 400,
+            "bag_charge": 1, "tv_licences": 0, "pension_credit_claims": 1, "investment_allowance": 1_000_000, "family_visa_income": 40_000})
+        sim.run(12)
+        for key in SEVENTH:
+            with self.subTest(key=key):
+                self.assertGreater(max(abs(float(x)) for x in sim.column(f"group_law_{JOINED.get(key, key)}")), 0.002)
+
+
+class ChildPoverty(Batch):
+    """What the records of households cannot show of who is poor, by published estimates."""
+
+    def test_it_rises_as_the_two_child_limit_reaches_more_children(self):
+        # DWP, November 2025: 1.7 points of child poverty in the limit's tenth year, some 0.8 in its fifth.
+        poor = "wsum(household, select(({}) / equivalence < poverty_line, children, 0)) / wsum(household, children)"
+        for seed in self.SEEDS:
+            sim = Simulation(load(UK2017), seed=seed)
+            rows = sim.run(1)
+            self.assertAlmostEqual(rows[0]["child_poverty_rate"], sim.evaluate(poor.format("net_income")), delta=0.0005)
+            rows = sim.run(53)
+            self.between(rows[-1]["child_poverty_rate"] - sim.evaluate(poor.format("net_income")), 0.004, 0.013)
+            self.assertGreater(rows[-1]["child_poverty_rate"], rows[0]["child_poverty_rate"] + 0.01)
+
+    def test_a_looser_benefit_cap_lowers_it(self):
+        # A DWP memo of 2015: 40,000 children under the lower cap, on top of 50,000 under the first, of about 13.8 million.
+        for level, children in ((1, 40e3), (0, 90e3)):
+            for moved, base in self.pairs({"benefit_cap": level}):
+                fewer = [(base[m]["child_poverty_rate"] - moved[m]["child_poverty_rate"]) * 13.8e6 for m in range(12, 48)]
+                self.between(sum(fewer) / 36 / children, 0.8, 1.3)
+                self.assertLess(moved[24]["poverty_rate"], base[24]["poverty_rate"])
+
+
 class Homes(unittest.TestCase):
     """Rents and house prices read all the homes there are: 1% more lowers rents 1.5% to 2%
     (Mulheirn, UK Collaborative Centre for Housing Evidence, 2019; read) and prices about 2% (Ministry of
@@ -703,14 +859,14 @@ class Board(unittest.TestCase):
            "flood_defences", "help_to_buy", "first_time_buyer_relief",
            "two_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge", "bank_levy",
            "maintenance_grant", "rail_fares", "strategic_roads",
-           "disability_rules", *SIXTH)
+           "disability_rules", *SIXTH, *(k for k in SEVENTH if k not in JOINED))
     LEVERS = ("inheritance_tax_rate", "air_passenger_duty", "vehicle_excise_duty", "vat_home_energy",
               "state_pension_uprating", "aid_share_gni", "uc_taper", "ni_employer_rate", "class4_main_rate",
               "carbon_price", "cgt_higher_rate", "dividend_allowance", "police_officers",
               "working_age_uprating", "minimum_unit_price", "national_living_wage", "apprenticeship_levy",
               "business_rates_multiplier", "tax_inspectors", "energy_price_cap", "flood_defences", "help_to_buy",
               "first_time_buyer_relief", "uc_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge",
-              "bank_levy", "maintenance_grant", "rail_fare_rise", "strategic_roads", "disability_rules", *SIXTH)
+              "bank_levy", "maintenance_grant", "rail_fare_rise", "strategic_roads", "disability_rules", *SIXTH, *SEVENTH)
 
     def test_each_new_policy_is_on_the_board_in_full(self):
         web = tomllib.loads(SCENARIO.read_text())["play"]["web"]
@@ -723,6 +879,9 @@ class Board(unittest.TestCase):
                 self.assertTrue(item.get("moves"))
                 self.assertIn(item["icon"], icons)
                 self.assertIn(key, web["group_laws"])
+        for lever, key in JOINED.items():
+            with self.subTest(lever=lever):
+                self.assertIn(lever, items[key]["levers"])
         placed = {lever for item in items.values() for lever in item["levers"]}
         for lever in self.LEVERS:
             with self.subTest(lever=lever):

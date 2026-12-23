@@ -866,7 +866,24 @@ phase = "{tp}"
 dims = ["{dim}"]
 expr = "wsum_by(household, net_income, {dim}, {key}) / wcount_by(household, true, {dim}, {key})"
 '''
-    rules += POVERTY.replace("{tp}", tp).replace("{pensioners}", " + ".join(
+    poverty = POVERTY
+    if levers_too:
+        # What the records cannot show, by published estimates (tools/uk/new_policies.py). It moves who is poor and no money:
+        # the bill for benefits already has the saving from the two-child limit and the free TV licences.
+        rules += var("two_child_lost", f"select(universal_credit > 0, min(universal_credit, round({cash('uc_child')} * (two_child_births - two_child_births_2017) * max(children - 2, 0))), 0)", unit=m_unit,
+                     doc="What the two-child limit has taken from the household since the start, as it reaches more children, a month")
+        rules += var("tv_licence_lost", f"select({' or '.join(f'age{i} >= 75' for i in range(1, ADULTS + 1))}, select(tv_licences == 2, 0, select(tv_licences == 1, round(tv_licence_fee * tv_licence_paid_part), tv_licence_fee)), 0)", unit=m_unit,
+                     doc="What the household pays for a TV licence that was free, a month")
+        for old, new in (("net_income / equivalence", "(net_income - two_child_lost - tv_licence_lost) / equivalence"),
+                         ("wsum(household, select(in_poverty, people, 0)) / wsum(household, people)",
+                          "wsum(household, select(in_poverty, people, 0)) / wsum(household, people) - children_share * benefit_cap_child_poverty - pension_credit_poverty_all * pension_credit_paid"),
+                         ("wsum(household, select(in_poverty, children, 0)) / wsum(household, children)",
+                          "wsum(household, select(in_poverty, children, 0)) / wsum(household, children) - benefit_cap_child_poverty"),
+                         ("wsum(household, select(in_poverty, pensioners, 0)) / wsum(household, pensioners)",
+                          "max(wsum(household, select(in_poverty, pensioners, 0)) / wsum(household, pensioners) - pension_credit_poverty * pension_credit_paid, 0.0)")):
+            assert poverty.count(old) == 1, old
+            poverty = poverty.replace(old, new)
+    rules += poverty.replace("{tp}", tp).replace("{pensioners}", " + ".join(
         f"select(adults >= {i} and age{i} >= state_pension_age, 1, 0)" for i in range(1, ADULTS + 1)))
     if integrated and alignment is not None:
         rules += alignment_rules(alignment)
