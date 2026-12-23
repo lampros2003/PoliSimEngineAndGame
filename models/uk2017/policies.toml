@@ -4352,7 +4352,7 @@ default = 0
 range = [0, 83333333]
 leaning = "right"
 capital_weight = 0.5
-doc = "Money to build prison places in England and Wales beyond the plans of 2017. £500m a year pays for about 2,100 places a year, at about £234,000 each. They open some two and a half years after the money starts. A quarter of prisoners were in crowded cells in 2017."
+doc = "Money to build prison places in England and Wales beyond the plans of 2017. £500m a year pays for about 2,100 places a year, open some two and a half years later. A quarter of prisoners were held in crowded conditions in 2017."
 
 [param.prison_places_step]
 doc = "£500m a year, a month: £2.5bn over five years (Ministry of Justice; read)"
@@ -4367,7 +4367,7 @@ unit = "person/year"
 value = 4270.0
 
 [param.prisoners_crowded_2017]
-doc = "Prisoners in crowded cells in 2016/17: 24.5% of about 86,000 (annual digest; read)"
+doc = "Prisoners in crowded conditions in 2016/17: 24.5% of about 86,000 (annual digest; read)"
 type = "real"
 unit = "person"
 value = 21070.0
@@ -4391,8 +4391,8 @@ initial = 0.0
 next = "prison_places_open + times_step(prison_places_per_billion * prison_building / year)"
 
 [var.prisoners_crowded]
-label = "Prisoners in crowded cells"
-doc = "The share of prisoners held with more in the cell than it was made for: 24.5% in 2016/17. Each prisoner more adds one and each new place takes one out (a judgement)"
+label = "Prisoners in crowded conditions"
+doc = "The share of prisoners held where there are more than the place was made for: 24.5% in 2016/17. Each prisoner more adds one and each new place takes one out (a judgement)"
 type = "real"
 unit = "1"
 phase = "labour"
@@ -4421,7 +4421,7 @@ range = [0, 1]
 leaning = "left"
 capital_weight = 0.6
 # Levels: 0 London and five cities, 1 21 more places.
-doc = "Zones where the most polluting lorries, buses, vans and cars pay to drive. London and five cities were to have them in 2017. In 21 more places they cost the government about £25m a year and drivers about £120m, and cut nitrogen dioxide there by 8.6 micrograms a cubic metre. They take about two years to set up."
+doc = "Zones where the most polluting vehicles pay to drive. In 21 more places they cost the government about £25m a year and drivers about £120m, and cut nitrogen dioxide there by 8.6 micrograms a cubic metre, from their third year."
 
 [param.clean_air_price]
 doc = "What 21 more zones cost the government a month: £250m over ten years (Defra, 2017; read), taken as even over the years (a judgement)"
@@ -4745,7 +4745,7 @@ range = [0, 2]
 leaning = "right"
 capital_weight = 0.4
 # Levels: 0 £25,000, 1 £200,000 (2017), 2 £1 million.
-doc = "How much a firm may spend on machines and plant each year and take off its profits at once: £200,000 since 2016. £1m costs about £800m a year in time. £25,000 saves about £740m. The Office for Budget Responsibility expects a small effect on investment."
+doc = "How much a firm may spend on machines each year and take off its profits at once: £200,000 since 2016. £1m costs about £800m a year in time and adds about 0.15% to business investment. £25,000 saves about £740m."
 
 [param.investment_allowance_more]
 doc = "What £1m costs a month in time: £800m a year (HM Treasury, Autumn Statement 2022, scaled; read)"

@@ -30,8 +30,11 @@ PLANS = {
     "waiting_list": {"spending_health": ("x", 1.08), "spending_social_care": ("x", 1.05)},
     # The two-child limit now reaches only children born since April 2017, so ending it lowers
     # poverty slowly, as DWP has it. The child element carries more of both plans (35% more, was 20%).
-    "poverty_rate": {"uc_child": ("x", 1.35), "uc_child_limit": ("=", 4), "basic_rate": ("=", 0.21)},
-    "child_poverty_rate": {"uc_child": ("x", 1.35), "uc_child_limit": ("=", 4), "child_benefit_eldest": ("x", 1.25)},
+    # The limit now adds to child poverty each year it stands, so ending it keeps poverty from rising and
+    # no longer lowers it below 2017's; both plans end the benefit freeze as well.
+    "poverty_rate": {"uc_child": ("x", 1.35), "uc_child_limit": ("=", 4), "working_age_uprating": ("=", 1), "basic_rate": ("=", 0.21)},
+    "child_poverty_rate": {"uc_child": ("x", 1.35), "uc_child_limit": ("=", 4), "working_age_uprating": ("=", 1),
+                           "child_benefit_eldest": ("x", 1.25)},
     # Planning rules eased to the green belt line, not past it (a careful player keeps
     # out of a National Taboo), and more for social homes: £500m a year, not £300m.
     "homes_built": {"planning_rules": ("=", 3), "social_housing": ("=", 5e8)},
