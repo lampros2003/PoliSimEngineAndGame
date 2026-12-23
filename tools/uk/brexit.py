@@ -77,7 +77,7 @@ from pathlib import Path
 
 import world
 
-from mod_text import chain, number, other_questions, run
+from mod_text import add_table, chain, number, other_questions, run
 
 # Months counted from May 2017 (0): the game's first month is May 2017 and the election is June.
 JUL_2017, AUG_2017, OCT_2017, DEC_2017 = 2, 3, 5, 7
@@ -912,20 +912,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines = [HEAD]
 
     def add(kind: str, name: str, **spec) -> None:
-        lines.append(f"[{kind}.{name}]")
-        for k, v in spec.items():
-            if v is None:
-                continue
-            if isinstance(v, bool):
-                v = "true" if v else "false"
-            elif isinstance(v, str):
-                v = '"' + v.replace('"', '\\"') + '"'
-            elif isinstance(v, float):
-                v = repr(v)
-            elif isinstance(v, list):
-                v = "[" + ", ".join(f'"{x}"' for x in v) + "]"
-            lines.append(f"{k} = {v}")
-        lines.append("")
+        add_table(lines, f"{kind}.{name}", spec)
 
     def var(name, ty, expr, doc=None, label=None, plain=None, unit="1", initial=None, dims=None, phase="politics"):
         add("var", name, label=label, doc=doc, type=ty, unit=unit, plain=plain, phase=phase, dims=dims, initial=initial, expr=expr)
@@ -1703,11 +1690,6 @@ def shocks(var, state, add, lines) -> None:
     add("situation", "events_new_terms", label="New trade terms with the EU",
         doc="The transition is over. Goods crossing to the EU face checks and forms, and barriers rise over three years",
         start="events_world_on and events_brexit_stage == 1 and events_out_months >= 0.0 and events_out_months < 12.0")
-
-
-def plates() -> dict:
-    """Each question's plate, for the scenario's [play.plates]."""
-    return {f"events_{q['name']}": q["plate"] for q in QUESTIONS}
 
 
 if __name__ == "__main__":

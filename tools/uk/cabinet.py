@@ -33,7 +33,7 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from mod_text import ROOT, by_member, run
+from mod_text import ROOT, add_table, by_member, run
 
 SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
 
@@ -236,16 +236,7 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
     lines = [HEAD]
 
     def add(kind: str, name: str, **spec) -> None:
-        lines.append(f"[{kind}.cabinet_{name}]")
-        for k, v in spec.items():
-            if isinstance(v, bool):
-                v = "true" if v else "false"
-            elif isinstance(v, str):
-                v = '"' + v.replace('"', '\\"') + '"'
-            elif isinstance(v, list):
-                v = "[" + ", ".join('"' + x + '"' for x in v) + "]"
-            lines.append(f"{k} = {v}")
-        lines.append("")
+        add_table(lines, f"{kind}.cabinet_{name}", spec)
 
     add("dim", "post", members=[p[0] for p in POSTS], labels=[p[1] for p in POSTS])
     add("dim", "minister", members=keys, labels=[m[1] for m in MINISTERS])
@@ -279,16 +270,8 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
             type="int", unit="1", value=-1 if wings else keys.index(holder) + 1)
 
     def dims(name: str, ty: str, expr: str, dim: str, label: str = "", doc: str = "", plain: bool = False) -> None:
-        spec = {}
-        if label:
-            spec["label"] = label
-        if doc:
-            spec["doc"] = doc
-        spec.update(type=ty, unit="1")
-        if plain:
-            spec["plain"] = True
-        spec.update(phase="politics", dims=[f"cabinet_{dim}"], expr=expr)
-        add("var", name, **spec)
+        add("var", name, label=label or None, doc=doc or None, type=ty, unit="1", plain=plain or None,
+            phase="politics", dims=[f"cabinet_{dim}"], expr=expr)
 
     def per(suffix: str) -> list[str]:
         return [f"cabinet_{k}_{suffix}" for k in keys]

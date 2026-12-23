@@ -478,11 +478,8 @@ expr = "sum(service_level * function_spending, function) / sum(function_spending
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--year", default="2024")
-    parser.add_argument("--cache", type=Path, default=CACHE)
-    args = parser.parse_args()
+    from pipeline import year_and_cache
+    args = year_and_cache(__doc__)
     values = extract(args.year, args.cache)
     for name, (pay, proc) in values.items():
         print(f"{name:20} pay {pay:9,.0f}  procurement {proc:9,.0f}  (£m, {EDITIONS[args.year][1]})")

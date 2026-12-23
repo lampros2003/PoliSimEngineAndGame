@@ -53,7 +53,6 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-FADE_MONTHS = 24.0
 CAPITAL = 2.0
 
 # key, label, issue, weight by group, line (lever, "above" or "below", the value, or None for the

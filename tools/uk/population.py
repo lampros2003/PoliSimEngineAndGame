@@ -150,20 +150,7 @@ def main() -> int:
 
     # ---- life table, 2022-2024
     life = openpyxl.load_workbook(CACHE / "lifetables.xlsx", read_only=True, data_only=True)
-    sheet = life["2022-2024"]
-    rows = list(sheet.iter_rows(values_only=True))
-    header_at = next(i for i, r in enumerate(rows) if r and r[0] == "age")
-    header = rows[header_at]
-    starts = {"male": 0, "female": header.index("age", 1)}
-    table_rows = [r for r in rows[header_at + 1:] if r and isinstance(r[0], (int, float))]
-    qx_rows = []
-    for sex in ("female", "male"):
-        s = starts[sex]
-        by_age = {int(r[s]): r[s: s + 6] for r in table_rows if r[s] is not None}
-        for age in range(TOP_AGE):
-            qx_rows.append([sex, age, by_age[age][2]])
-        e90 = float(by_age[TOP_AGE][5])
-        qx_rows.append([sex, TOP_AGE, round(1 - math.exp(-1 / e90), 6)])
+    qx_rows = life_table(life, "2022-2024")
     write_csv(OUT / "life_table.csv", ["sex", "age", "qx"], qx_rows)
 
     # ---- provenance
