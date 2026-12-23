@@ -63,6 +63,10 @@ func _initialize() -> void:
 		return _fail("the election of June 2017 judges the pledges made for the next")
 	main._dialog.close()
 	await _settle()
+	# The vote as cast, or the run to May 2022 once it is in: never a dash.
+	var cast: Array = main.pledge_tracker.vote_shown
+	if cast.is_empty() or not cast[0][0] in ["Vote, June 2017", "Vote, May 2022"]:
+		return _fail("in the month of the election the box under the pledges says %s" % [cast])
 	await _until(func() -> bool: return main.pledge_sheet != null, 1.0)
 	if main.pledge_sheet != null:
 		return _fail("the election of June 2017 asks for new pledges")

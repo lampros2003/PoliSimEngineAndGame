@@ -136,7 +136,7 @@ class Tracker extends PanelContainer:
 		visible = false
 
 	## What your vote is heading for at the next election as things stand, against the last: `head` its
-	## month, `total` in points, and the `causes` that count most, each [name, points, board key].
+	## month, `total` in points (NAN not known), and the `causes` that count most, each [name, points, board key].
 	## A row opens its cause's statistic, or Parliament ("centre"). The box has room for `rows` causes from the
 	## start, a dash where one is not yet known, so that the board round it never moves.
 	func show_vote(head: String, total: float, causes: Array, rows: int) -> void:
@@ -146,8 +146,8 @@ class Tracker extends PanelContainer:
 		vote_shown.clear()
 		for i in _vote_rows.size():
 			var button := _vote_rows[i]
-			var known := not causes.is_empty() if i == 0 else i <= causes.size()
-			var cause: Array = [head, total, "centre"] if i == 0 else (causes[i - 1] if known else ["–", 0.0, ""])
+			var known := not is_nan(total) if i == 0 else i <= causes.size()
+			var cause: Array = [head, total if known else 0.0, "centre"] if i == 0 else (causes[i - 1] if known else ["–", 0.0, ""])
 			var points := float(cause[1])
 			var name_label: Label = button.get_child(0).get_node("name")
 			var figure: Label = button.get_child(0).get_node("figure")

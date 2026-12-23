@@ -1810,7 +1810,7 @@ func _refresh_sheets(fresh := true) -> void:
 ## game with an outlook, since the last election, and what each is heading for at the next (`_outlook`).
 func _show_causes() -> void:
 	var outlook: bool = play.get("politics", {}).get("outlook") == true
-	var since := _election_before(game.steps_done() + 1) if outlook else 0
+	var since := _vote_since() if outlook else 0
 	if government_changed_since(since + 1 if since > 0 else 0):
 		politics.show_causes([], "")
 		return
@@ -6234,17 +6234,24 @@ func _show_pledges() -> void:
 const VOTE_CAUSES := 3
 
 
+## The election the vote's causes count from: the last one. In the month of an election the one before
+## it, for the vote as cast, until the run to the next is in.
+func _vote_since() -> int:
+	return game.steps_done() if _election_now() and not _outlook.is_empty() else _election_before(game.steps_done())
+
+
+func _election_now() -> bool:
+	return game.latest(str(play.get("politics", {}).get("election", ""))) == true
+
+
 ## Under the pledges, the vote's move since the last election and its largest causes: at the next
 ## one as things stand, and in the month of an election as it was cast.
 func _show_vote() -> void:
-	var since := _election_before(game.steps_done() + 1)
+	var since := _vote_since()
 	var ahead: Dictionary = _outlook.get("rows", {})
-	var month := int(_outlook.get("election", -1))
-	if since == game.steps_done() and _outlook.is_empty():
-		since = _election_before(since)
-		month = game.steps_done() - 1
-	var known := month >= 0 and not (lost and not ahead.is_empty())
-	pledge_tracker.show_vote("Vote, " + fmt.month_name(month) if known else "Vote", approval_moved(since, ahead) if known else 0.0,
+	var month := int(_outlook.get("election", game.steps_done() - 1 if _election_now() else -1))
+	var known := month >= 0
+	pledge_tracker.show_vote("Vote, " + fmt.month_name(month) if known else "Vote", approval_moved(since, ahead) if known else NAN,
 		approval_causes(since, ahead).slice(0, VOTE_CAUSES) if known else [], VOTE_CAUSES)
 
 
@@ -6363,7 +6370,7 @@ func _process(_delta: float) -> void:
 				_stepped_waiting = true
 				_month_ran = true
 				_pledges_next = []  # a new term's pledges are the model's own from this month
-				if game.latest(str(play.get("politics", {}).get("election", ""))) == true:
+				if _election_now():
 					_forget_outlook()  # it told of an election to come
 				_measured.clear()  # the new month's table is to come; the last one's links stay shown
 				effects_running = false
