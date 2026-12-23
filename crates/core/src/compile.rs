@@ -636,10 +636,7 @@ impl<'a> Builder<'a> {
             }
             "sum_by" => {
                 arg_count(fname, args, 4)?;
-                if let Some(entity) = ctx {
-                    let entity = &self.model.entities[entity].name;
-                    return Err(format!("sum_by() is not available in a per-{entity} formula"));
-                }
+                self.only_national(fname, ctx)?;
                 let d = self.dim_arg(&args[1], fname)?;
                 let t = self.dim_arg(&args[3], fname)?;
                 if !self.scope.contains(&t) {
@@ -692,10 +689,7 @@ impl<'a> Builder<'a> {
                 if args.len() < 2 {
                     return Err(format!("{fname}() takes a value and at least one dimension"));
                 }
-                if let Some(entity) = ctx {
-                    let entity = &self.model.entities[entity].name;
-                    return Err(format!("{fname}() is not available in a per-{entity} formula"));
-                }
+                self.only_national(fname, ctx)?;
                 let mut over: Vec<usize> = Vec::new();
                 for node in &args[1..] {
                     let d = self.dim_arg(node, fname)?;
@@ -814,10 +808,7 @@ impl<'a> Builder<'a> {
                 if args.len() < 2 {
                     return Err("sum() takes a value and at least one dimension".to_string());
                 }
-                if let Some(entity) = ctx {
-                    let entity = &self.model.entities[entity].name;
-                    return Err(format!("sum() is not available in a per-{entity} formula"));
-                }
+                self.only_national(fname, ctx)?;
                 let mut summed: Vec<usize> = Vec::new();
                 for node in &args[1..] {
                     let d = self.dim_arg(node, "sum")?;
@@ -835,17 +826,7 @@ impl<'a> Builder<'a> {
             }
             "wsum_by" | "wcount_by" => {
                 arg_count(fname, args, 4)?;
-                if let Some(entity) = ctx {
-                    let entity = &self.model.entities[entity].name;
-                    return Err(format!("{fname}() cannot be used inside a per-{entity} formula"));
-                }
-                let entity = match &args[0] {
-                    Node::Name(name) => self.model.entity_index.get(name.as_str()).copied(),
-                    _ => None,
-                };
-                let Some(entity) = entity else {
-                    return Err(format!("{fname}(): the first argument must be the name of an entity"));
-                };
+                let entity = self.entity_arg(fname, args, ctx)?;
                 let dim = self.dim_arg(&args[2], fname)?;
                 if !self.scope.contains(&dim) {
                     return Err(format!("{fname}(): {} is not in scope here", self.dim_name(dim)));
@@ -1040,8 +1021,18 @@ impl<'a> Builder<'a> {
         Ok(Built { ty: Ty::Real, unit: Some(spec.unit.clone()), reg: d })
     }
 
-    fn aggregate(&mut self, fname: &str, args: &[Node], ctx: Option<usize>) -> Check<(usize, Built, Builder<'_>)> {
-        arg_count(fname, args, 2)?;
+    /// Refuses `fname` in a formula run for each record.
+    fn only_national(&self, fname: &str, ctx: Option<usize>) -> Check<()> {
+        match ctx {
+            Some(entity) => {
+                Err(format!("{fname}() is not available in a per-{} formula", self.model.entities[entity].name))
+            }
+            None => Ok(()),
+        }
+    }
+
+    /// The entity whose records `fname` adds up: its first argument.
+    fn entity_arg(&self, fname: &str, args: &[Node], ctx: Option<usize>) -> Check<usize> {
         if let Some(entity) = ctx {
             let entity = &self.model.entities[entity].name;
             return Err(format!("{fname}() cannot be used inside a per-{entity} formula"));
@@ -1050,9 +1041,12 @@ impl<'a> Builder<'a> {
             Node::Name(name) => self.model.entity_index.get(name.as_str()).copied(),
             _ => None,
         };
-        let Some(entity) = entity else {
-            return Err(format!("{fname}(): the first argument must be the name of an entity"));
-        };
+        entity.ok_or_else(|| format!("{fname}(): the first argument must be the name of an entity"))
+    }
+
+    fn aggregate(&mut self, fname: &str, args: &[Node], ctx: Option<usize>) -> Check<(usize, Built, Builder<'_>)> {
+        arg_count(fname, args, 2)?;
+        let entity = self.entity_arg(fname, args, ctx)?;
         let mut sub = Builder::new(self.model, self.deps, self.lagged);
         let inner = sub.build(&args[1], Some(entity))?;
         Ok((entity, inner, sub))
