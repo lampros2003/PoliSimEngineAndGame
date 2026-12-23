@@ -404,7 +404,7 @@ SEVENTH = ("rough_sleeping_help", "second_home_surcharge", "school_fees_vat", "s
            "pension_credit_claims", "investment_allowance", "family_visa_income")
 # Those of the seventh that stand on the card of an older policy, and that policy.
 JOINED = {"prison_places": "policing", "violence_reduction": "youth_services", "rough_sleeping_help": "housing",
-          "second_home_surcharge": "capital_gains_tax", "school_fees_vat": "vat", "investment_allowance": "corporation_tax",
+          "second_home_surcharge": "first_time_buyer_relief", "school_fees_vat": "vat", "investment_allowance": "corporation_tax",
           "family_visa_income": "visa_threshold"}
 
 

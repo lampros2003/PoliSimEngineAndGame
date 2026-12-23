@@ -101,6 +101,8 @@ var groups: Array = []  # [play.web] groups
 ## bring them in): key -> node, kept off the board and offered by the Add policy sheet. A policy
 ## whose bill to introduce waits is on the board as a ghost.
 var available := {}
+## The statistics off the board because their figure is over: key -> [node, area].
+var _over := {}
 var _appear := {}  # key -> 0..1, a policy just come into force growing onto the board
 ## Measured effects a year on, from the bridge: lever -> {row: signed strength}.
 var effects := {}
@@ -377,6 +379,7 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 	nodes.clear()
 	_laid_sig = ""  # new nodes, laid out afresh
 	available.clear()
+	_over.clear()
 	_start_set.clear()
 	_laid.clear()
 	_plain_names.clear()
@@ -428,9 +431,13 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 					nodes[key]["moves"] = PackedStringArray(Array(p["moves"]).map(func(r): return str(r)))
 				a["policies"].append(key)
 				# How its first lever reads (levels, a unit, what an amount is for),
-				# written into the catalogue entry so every screen says it the same way; and the
-				# setting at which it is not in force, held as the engine stores it.
+				# written into the catalogue entry so every screen says it the same way (`pers`
+				# has what the amounts of its other levers are for); and the setting at which it
+				# is not in force, held as the engine stores it.
 				_describe(entries.get(own[0], {}), p)
+				var pers: Dictionary = p.get("pers", {})
+				for lever in pers:
+					_describe(entries.get(str(lever), {}), {"per": pers[lever]})
 				nodes[key]["line"] = str(p.get("line", ""))
 				if p.has("off") and own.size() == 1:
 					var off := float(p["off"])
@@ -446,6 +453,10 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 					PackedStringArray(), row, rows[row.trim_prefix("-")], str(i.get("better", "")))
 				if str(i.get("known", "")) != "":  # a row true while the figure means something
 					nodes[key]["known"] = str(i["known"])
+				if i.has("felt"):  # the row voters judge by, where it is another
+					nodes[key]["felt"] = str(i["felt"])
+				if i.has("while"):  # a row that is false once the figure is over
+					nodes[key]["while"] = str(i["while"])
 				a["indicators"].append(key)
 			a["all"] = a["policies"].duplicate()
 			if not a["policies"].is_empty() or not a["indicators"].is_empty():
@@ -555,9 +566,10 @@ func available_in(area: String) -> PackedStringArray:
 ## Puts each policy on the board or off it: in force (its lever off its `off`
 ## setting), a ghost (a bill to introduce it waiting) or available to introduce (offered by the Add
 ## policy sheet, not on the board). A ghost that
-## comes into force grows onto the board. True when the board changed.
-func _sync(lever_of: Callable, pending: Dictionary) -> bool:
-	var changed := false
+## comes into force grows onto the board. And a statistic whose figure is over (`while`) off it.
+## True when the board changed.
+func _sync(lever_of: Callable, pending: Dictionary, value_of := Callable()) -> bool:
+	var changed := value_of.is_valid() and _sync_statistics(value_of)
 	for a in areas:
 		if not a.has("all"):
 			continue  # an automatic board's area: every policy always in force
@@ -603,6 +615,27 @@ func _sync(lever_of: Callable, pending: Dictionary) -> bool:
 				_appear[key] = k
 				_node_layer.queue_redraw(), 0.001, 1.0, 0.6)
 			tween.tween_callback(func() -> void: _appear.erase(key))
+	return changed
+
+
+## Takes the statistics that are over off the board (into `_over`), and puts one back that runs
+## again (an earlier month loaded). True when the board changed.
+func _sync_statistics(value_of: Callable) -> bool:
+	var changed := false
+	for a in areas:
+		for key in a["indicators"].duplicate():
+			if nodes[key].has("while") and value_of.call(nodes[key]["while"]) == false:
+				_over[key] = [nodes[key], a]
+				nodes.erase(key)
+				a["indicators"].erase(key)
+				changed = true
+	for key in _over.keys():
+		var node: Dictionary = _over[key][0]
+		if value_of.call(node["while"]) == true:
+			nodes[key] = node
+			_over[key][1]["indicators"].append(key)
+			_over.erase(key)
+			changed = true
 	return changed
 
 
@@ -5030,7 +5063,7 @@ func _curve(a: Dictionary, b: Dictionary, control: Vector2) -> PackedVector2Arra
 ## group's "state" is its approval's "good", "mixed" or "bad", or "none".
 func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_of: Callable, pending: Dictionary, pulse := false) -> void:
 	# Policies come onto the board and leave it as bills pass.
-	var relayout := _sync(lever_of, pending)
+	var relayout := _sync(lever_of, pending, value_of)
 	var regroup := false
 	var refigured := false
 	var reworth := false  # a policy's money first known, which orders the names (keeps_before)

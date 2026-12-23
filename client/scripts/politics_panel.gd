@@ -1665,9 +1665,10 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	var box := VBoxContainer.new()
 	box.name = "election_night"
 	box.add_theme_constant_override("separation", 16)
-	var head := HBoxContainer.new()
+	var head := HFlowContainer.new()
 	head.name = "verdicts"
-	head.add_theme_constant_override("separation", 32)
+	head.add_theme_constant_override("h_separation", 32)
+	head.add_theme_constant_override("v_separation", 12)
 	var said := verdict(government_seats, total, majority)
 	var words := str(said[0]) if player_governs else "Out of office"
 	var tone := ("good" if bool(said[1]) else "bad") if player_governs else "bad"  # a verdict's word
@@ -1725,10 +1726,13 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	verdicts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(verdicts)
 	verdicts.add_child(head)
-	var standing := HFlowContainer.new()
-	standing.name = "standing"
-	standing.add_theme_constant_override("h_separation", 32)
-	standing.add_theme_constant_override("v_separation", 12)
+	# The government beside the verdicts on a wide sheet, under them on a narrow one.
+	var standing := head
+	if not wide:
+		standing = HFlowContainer.new()
+		standing.name = "standing"
+		standing.add_theme_constant_override("h_separation", 32)
+		standing.add_theme_constant_override("v_separation", 12)
 	var government := VBoxContainer.new()
 	var shared := in_government.size() > 1
 	var partners := PackedStringArray()
@@ -1739,9 +1743,14 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	var theirs := PackedStringArray()
 	for b in in_government:
 		theirs.append(labels[b])
+	# Of three or more, the first and how many more: the table under it has them in bold, and
+	# their seats stand without the sum, on one line with the verdicts.
+	var many := not player_governs and theirs.size() > 2
+	if many:
+		theirs = PackedStringArray([theirs[0], "%d more" % (theirs.size() - 1)])
 	var new_head := "The new government: " + " and ".join(theirs) if not theirs.is_empty() else "The new government"
 	government.add_child(Palette.caps((together_head(partners) if shared else "Government") if player_governs else new_head))
-	government.add_child(blocs_row(labels, now, in_government, "verdict", shared))
+	government.add_child(blocs_row(labels, now, in_government, "verdict", shared and not many))
 	standing.add_child(government)
 	# Another's government: its own standing, in ink (the player's is the verdict above).
 	if not player_governs and in_government.size() > 1:
@@ -1749,7 +1758,8 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		whole.add_child(Palette.caps(together_word()))  # the one noun, as Parliament's head says the share
 		whole.add_child(verdict_figure(str(said[0]), "neither"))
 		standing.add_child(whole)
-	verdicts.add_child(standing)
+	if standing != head:
+		verdicts.add_child(standing)
 	# What moved your party's vote since the last election, as Parliament's sheet
 	# shows it: the issues by name, beside incomes, time in office and pledges.
 	var moved := summed(causes, CAUSES_NIGHT, [vote_moved, 0.0])

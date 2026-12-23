@@ -480,7 +480,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.0 - (0.02 * group_with_high_income * (cgt_higher_rate - cgt_rate_2017) / 0.1)) + (0.004 * group_with_renters + 0.003 * group_with_young - 0.006 * group_with_high_income) * (second_home_surcharge - second_home_surcharge_2017) / 0.02 + belief_effect * ((0.5 * (cgt_higher_rate - stance_base_cgt_higher_rate) / stance_step_cgt_higher_rate * group_stance_weight_state + 0.3 * (second_home_surcharge - stance_base_second_home_surcharge) / stance_step_second_home_surcharge * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.0 - (0.02 * group_with_high_income * (cgt_higher_rate - cgt_rate_2017) / 0.1)) + belief_effect * ((0.5 * (cgt_higher_rate - stance_base_cgt_higher_rate) / stance_step_cgt_higher_rate * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_carbon_price]
 doc = "What the law carbon_price does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -632,7 +632,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "0.01 * (group_with_young + group_with_renters) * first_time_buyer_relief + belief_effect * ((-0.2 * (first_time_buyer_relief - stance_base_first_time_buyer_relief) / stance_step_first_time_buyer_relief * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "0.01 * (group_with_young + group_with_renters) * first_time_buyer_relief + (0.004 * group_with_renters + 0.003 * group_with_young - 0.006 * group_with_high_income) * (second_home_surcharge - second_home_surcharge_2017) / 0.02 + belief_effect * ((-0.2 * (first_time_buyer_relief - stance_base_first_time_buyer_relief) / stance_step_first_time_buyer_relief * group_stance_weight_state + 0.3 * (second_home_surcharge - stance_base_second_home_surcharge) / stance_step_second_home_surcharge * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_flood_defences]
 doc = "What the law flood_defences does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"

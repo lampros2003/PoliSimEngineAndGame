@@ -1246,9 +1246,6 @@ capital_factor = "cabinet_factor_chancellor"
 [patch.lever.cgt_higher_rate]
 capital_factor = "cabinet_factor_chancellor"
 
-[patch.lever.second_home_surcharge]
-capital_factor = "cabinet_factor_chancellor"
-
 [patch.lever.dividend_allowance]
 capital_factor = "cabinet_factor_chancellor"
 
@@ -1532,6 +1529,9 @@ capital_factor = "cabinet_factor_environment_secretary"
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.first_time_buyer_relief]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.second_home_surcharge]
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.council_borrowing]

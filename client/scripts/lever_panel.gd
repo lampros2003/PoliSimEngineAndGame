@@ -1152,8 +1152,9 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			var chosen: bool = shown != null and int(roundf(float(shown) - float(entry.get("min", 0.0)))) == i
 			var step: Button = steps[i]
 			step.set_pressed_no_signal(chosen)
-			# A step chosen but not yet in force is yellow, the colour of what waits.
-			var waits: bool = chosen and (introducing or pending.has(name))
+			# A step chosen but not yet in force is yellow, the colour of what waits. A policy
+			# not in force stands at its off setting, where nothing waits.
+			var waits: bool = chosen and (not is_equal_approx(float(shown), float(off_stored)) if introducing else pending.has(name))
 			if waits:
 				step.add_theme_stylebox_override("pressed", Palette._flat(Palette.WAITING, Palette.INK, 2, 4, 8, 0))
 				step.add_theme_color_override("font_pressed_color", Palette.INK)

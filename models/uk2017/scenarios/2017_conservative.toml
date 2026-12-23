@@ -43,7 +43,7 @@ amounts = "year"
 run_on = 12
 # Stage S13.2: short names for the top bar and the board. Stage S15.3: a policy's key gives it
 # a shorter name on the board (its popup keeps the whole one).
-labels = { first_time_buyer_relief = "First-time buyers' stamp duty", free_childcare = "Free childcare", clean_air_zones = "Clean air zones", pension_credit_claims = "Pension Credit", national_insurance = "Employee NI", employer_ni = "Employer NI", self_employed_ni = "Self-employed NI", winter_fuel_payment = "Winter fuel", state_pension_uprating = "Pension uprating", working_age_uprating = "Benefit uprating", state_pension_age = "Pension age", disability_rules = "Disability rules", care_per_older_person = "Care for older people", households_capped = "Families capped", local_housing_allowance = "Housing allowance", vat_home_energy = "Energy VAT", strategic_roads = "Main roads", national_living_wage = "Living wage", flood_homes_protected = "Flood protection", bag_charge = "Bag charge", plastic_packaging_tax = "Plastic tax", schools = "Schools", culture = "Culture", policing = "Police and courts", housing = "Local services", government = "Running the government", visa_threshold = "Visa threshold", prescription_charge = "Prescriptions", homelessness = "Homelessness", government_support = "Approval", gdp = "GDP", unemployment_rate = "Unemployment", consumer_inflation_annual = "Inflation", budget_balance = "Budget balance", debt_to_gdp = "Debt to GDP", output_growth = "Growth", pay_per_employee_job = "Pay per job", workforce_jobs = "Jobs", public_receipts = "Tax receipts", poverty_rate = "Poverty", child_poverty_rate = "Child poverty", pensioner_poverty_rate = "Pensioner poverty", working_age_poverty_rate = "Working-age poverty", median_income = "Median income", net_income_average = "Household income", treatments = "NHS treatments", service_level_overall = "Public services", household_emissions = "Homes' emissions", emissions = "Emissions", dwellings = "Housing stock", crime_incidents = "Crime", prison_population = "Prisoners", healthy_life_expectancy = "Healthy life", smoking_prevalence = "Smoking", alcohol_deaths = "Alcohol deaths", ev_share = "Electric cars", school_attainment = "School results", homes_built = "Homes built", net_migration_annual = "Net migration", inequality = "Inequality", tax_burden = "Tax burden", rents = "Rents", house_prices = "House prices", energy_bills = "Energy bills", strike_days = "Days lost to strikes", business_confidence = "Business confidence", farm_incomes = "Farm incomes", congestion = "Congestion", air_pollution = "Air pollution", research_development = "R&D spending", output_per_hour = "Output per hour", university_funding = "University funding", graduate_debt = "Graduate debt", fee_paying_students_now = "University students", trade_balance = "Trade balance", bank_rate = "Bank Rate", mortgage_rate = "Mortgage rate", productivity = "Productivity", stance_state = "State or market", stance_order = "Liberty or order", stance_green = "Green", stance_nation = "The nation" }
+labels = { first_time_buyer_relief = "Stamp duty", free_childcare = "Free childcare", clean_air_zones = "Clean air zones", pension_credit_claims = "Pension Credit", national_insurance = "Employee NI", employer_ni = "Employer NI", self_employed_ni = "Self-employed NI", winter_fuel_payment = "Winter fuel", state_pension_uprating = "Pension uprating", working_age_uprating = "Benefit uprating", state_pension_age = "Pension age", disability_rules = "Disability rules", care_per_older_person = "Care for older people", households_capped = "Families capped", local_housing_allowance = "Housing allowance", vat_home_energy = "Energy VAT", strategic_roads = "Main roads", national_living_wage = "Living wage", flood_homes_protected = "Flood protection", bag_charge = "Bag charge", plastic_packaging_tax = "Plastic tax", schools = "Schools", culture = "Culture", policing = "Police and courts", housing = "Local services", government = "Running the government", visa_threshold = "Visa threshold", prescription_charge = "Prescriptions", homelessness = "Homelessness", government_support = "Approval", gdp = "GDP", unemployment_rate = "Unemployment", consumer_inflation_annual = "Inflation", budget_balance = "Budget balance", debt_to_gdp = "Debt to GDP", output_growth = "Growth", pay_per_employee_job = "Pay per job", workforce_jobs = "Jobs", public_receipts = "Tax receipts", poverty_rate = "Poverty", child_poverty_rate = "Child poverty", pensioner_poverty_rate = "Pensioner poverty", working_age_poverty_rate = "Working-age poverty", median_income = "Median income", net_income_average = "Household income", treatments = "NHS treatments", service_level_overall = "Public services", household_emissions = "Homes' emissions", emissions = "Emissions", dwellings = "Housing stock", crime_incidents = "Crime", prison_population = "Prisoners", healthy_life_expectancy = "Healthy life", smoking_prevalence = "Smoking", alcohol_deaths = "Alcohol deaths", ev_share = "Electric cars", school_attainment = "School results", homes_built = "Homes built", net_migration_annual = "Net migration", inequality = "Inequality", tax_burden = "Tax burden", rents = "Rents", house_prices = "House prices", energy_bills = "Energy bills", strike_days = "Days lost to strikes", business_confidence = "Business confidence", farm_incomes = "Farm incomes", congestion = "Congestion", air_pollution = "Air pollution", research_development = "R&D spending", output_per_hour = "Output per hour", university_funding = "University funding", graduate_debt = "Graduate debt", fee_paying_students_now = "University students", trade_balance = "Trade balance", bank_rate = "Bank Rate", mortgage_rate = "Mortgage rate", productivity = "Productivity", stance_state = "State or market", stance_order = "Liberty or order", stance_green = "Green", stance_nation = "The nation" }
 headline = ["government_support", "gdp", "unemployment_rate", "consumer_inflation_annual", "budget_balance", "debt_to_gdp"]
 # Stage S17.1: on a top bar short of room these give way in this order, the first first:
 # the size of the economy moves least from month to month (its growth is on the board), then
@@ -482,13 +482,13 @@ policies = [
 ]
 indicators = [
   { row = "gdp", icon = "gdp", size = 3, better = "high" },
-  { row = "unemployment_rate", icon = "unemployment", size = 3, better = "low" },
-  { row = "consumer_inflation_annual", icon = "prices", size = 3, better = "low" },
+  { row = "unemployment_rate", icon = "unemployment", size = 3, better = "low", per = "of the workforce" },
+  { row = "consumer_inflation_annual", icon = "prices", size = 3, better = "low", per = "a year" },
   { row = "output_growth", icon = "growth", size = 2, better = "high", per = "a year" },
   # Stage S13.8: the yield on new gilts, with the lenders' premium.
-  { row = "gilt_yield_now", icon = "debt", size = 2, better = "low", places = 2 },
+  { row = "gilt_yield_now", icon = "debt", size = 2, better = "low", places = 2, per = "a year" },
   # Stage S14.5: Bank Rate (neither good nor bad) and productivity; the mortgage rate is in Housing.
-  { row = "bank_rate", icon = "bank-rate", size = 2, places = 2 },
+  { row = "bank_rate", icon = "bank-rate", size = 2, places = 2, per = "a year" },
   { row = "output_per_hour", icon = "productivity", size = 2, better = "high", per = "an hour" },
   { row = "pay_per_employee_job", icon = "pay", size = 2, better = "high", per = "a year" },
   { row = "business_investment", icon = "investment", size = 1, better = "high" },
@@ -502,30 +502,30 @@ indicators = [
 name = "Tax"
 icon = "tax"
 policies = [
-  { key = "income_tax", label = "Income tax", icon = "income-tax", size = 3, levers = ["basic_rate", "higher_rate", "additional_rate", "personal_allowance", "higher_threshold", "additional_threshold", "allowance_taper_start"], moves = ["budget_balance", "median_income", "tax_burden", "inequality"] },
+  { key = "income_tax", label = "Income tax", icon = "income-tax", size = 3, levers = ["basic_rate", "higher_rate", "additional_rate", "personal_allowance", "higher_threshold", "additional_threshold", "allowance_taper_start"], per = "of taxable income", pers = { higher_rate = "of taxable income", additional_rate = "of taxable income" }, moves = ["budget_balance", "median_income", "tax_burden", "inequality"] },
   # Stage S49.9: National Insurance as three policies, employees', employers' and the self-employed's.
-  { key = "national_insurance", label = "Employee National Insurance", icon = "national-insurance", size = 3, levers = ["ni_main_rate", "ni_upper_rate", "ni_primary_threshold", "ni_upper_limit"], line = "Paid by employees on their pay above £8,164 a year.", moves = ["budget_balance", "median_income", "tax_burden", "inequality"] },
-  { key = "employer_ni", label = "Employer National Insurance", icon = "jobs", size = 2, levers = ["ni_employer_rate", "ni_secondary_threshold"], line = "Paid by employers on each worker's pay above £8,164 a year.", moves = ["budget_balance", "unemployment_rate", "tax_burden"] },
-  { key = "self_employed_ni", label = "Self-employed National Insurance", icon = "group-self-employed", size = 1, levers = ["class4_main_rate", "class4_upper_rate", "class4_lower", "class4_upper"], line = "Paid by the self-employed on profits above £8,164 a year.", moves = ["budget_balance", "tax_burden"] },
-  { key = "vat", label = "VAT", icon = "vat", size = 3, levers = ["vat_rate", "school_fees_vat"], moves = ["private_pupils", "budget_balance", "consumer_inflation_annual", "tax_burden"] },
+  { key = "national_insurance", label = "Employee National Insurance", icon = "national-insurance", size = 3, levers = ["ni_main_rate", "ni_upper_rate", "ni_primary_threshold", "ni_upper_limit"], per = "of pay", pers = { ni_upper_rate = "of pay" }, line = "Paid by employees on their pay above £8,164 a year.", moves = ["budget_balance", "median_income", "tax_burden", "inequality"] },
+  { key = "employer_ni", label = "Employer National Insurance", icon = "jobs", size = 2, levers = ["ni_employer_rate", "ni_secondary_threshold"], per = "of pay", line = "Paid by employers on each worker's pay above £8,164 a year.", moves = ["budget_balance", "unemployment_rate", "tax_burden"] },
+  { key = "self_employed_ni", label = "Self-employed National Insurance", icon = "group-self-employed", size = 1, levers = ["class4_main_rate", "class4_upper_rate", "class4_lower", "class4_upper"], per = "of profits", pers = { class4_upper_rate = "of profits" }, line = "Paid by the self-employed on profits above £8,164 a year.", moves = ["budget_balance", "tax_burden"] },
+  { key = "vat", label = "VAT", icon = "vat", size = 3, levers = ["vat_rate", "school_fees_vat"], per = "of the price", pers = { school_fees_vat = "of the fees" }, moves = ["private_pupils", "budget_balance", "consumer_inflation_annual", "tax_burden"] },
   # Stage S49.9: VAT on home energy, capital gains tax and the dividend allowance as policies of their own.
-  { key = "vat_home_energy", label = "VAT on home energy", icon = "energy-bills", size = 1, levers = ["vat_home_energy"], line = "The reduced rate of VAT on gas and electricity for homes.", moves = ["energy_bills", "poverty_rate", "budget_balance"] },
-  { key = "capital_gains_tax", label = "Capital gains tax", icon = "investment", size = 1, levers = ["cgt_higher_rate", "second_home_surcharge"], line = "Tax on the gain when shares, a second home or a business are sold, and extra stamp duty on buying a second home.", moves = ["second_home_purchases", "budget_balance", "tax_burden"] },
+  { key = "vat_home_energy", label = "VAT on home energy", icon = "energy-bills", size = 1, levers = ["vat_home_energy"], per = "of the price", line = "The reduced rate of VAT on gas and electricity for homes.", moves = ["energy_bills", "poverty_rate", "budget_balance"] },
+  { key = "capital_gains_tax", label = "Capital gains tax", icon = "investment", size = 1, levers = ["cgt_higher_rate"], per = "of the gain", line = "Tax on the gain when shares, a second home or a business are sold.", moves = ["budget_balance", "tax_burden"] },
   { key = "dividend_allowance", label = "Dividend allowance", icon = "bank", size = 1, levers = ["dividend_allowance"], per = "a year", line = "Dividends a person may receive each year before dividend tax.", moves = ["budget_balance", "tax_burden"] },
   { key = "business_rates", label = "Business rates", icon = "government", size = 2, levers = ["business_rates_multiplier"], per = "of a property's yearly rent", line = "The tax on shops, offices and factories.", moves = ["budget_balance", "tax_burden"] },
   { key = "tax_inspectors", label = "Tax inspectors", icon = "money-stack", size = 1, levers = ["tax_inspectors"], unit = "count", per = "against 2017", line = "HMRC staff who check returns and chase unpaid tax.", moves = ["budget_balance"] },
-  { key = "corporation_tax", label = "Corporation tax", icon = "corporation-tax", size = 2, levers = ["corporation_tax_rate", "investment_allowance"], moves = ["budget_balance", "business_investment", "business_confidence", "tax_burden"] },
+  { key = "corporation_tax", label = "Corporation tax", icon = "corporation-tax", size = 2, levers = ["corporation_tax_rate", "investment_allowance"], per = "of profits", moves = ["budget_balance", "business_investment", "business_confidence", "tax_burden"] },
   # Stage S53
-  { key = "bank_surcharge", label = "Bank surcharge", icon = "bank", size = 1, levers = ["bank_surcharge"], off = 0, line = "Extra tax on banks' profits above £25m, on top of corporation tax.", moves = ["budget_balance", "business_confidence", "tax_burden"] },
+  { key = "bank_surcharge", label = "Bank surcharge", icon = "bank", size = 1, levers = ["bank_surcharge"], per = "of profits", off = 0, line = "Extra tax on banks' profits above £25m, on top of corporation tax.", moves = ["budget_balance", "business_confidence", "tax_burden"] },
   { key = "bank_levy", label = "Bank levy", icon = "bank-rate", size = 1, levers = ["bank_levy"], unit = "multiple", off = 0, line = "A yearly tax on what the largest banks owe.", moves = ["budget_balance", "business_confidence", "tax_burden"] },
   { key = "council_tax", label = "Council tax", icon = "council-tax", size = 1, levers = ["council_tax_bill"], moves = ["budget_balance", "tax_burden"] },
   # Stage S15.2
-  { key = "inheritance_tax", label = "Inheritance tax", icon = "house-prices", size = 1, levers = ["inheritance_tax_rate"], line = "Tax on estates above the threshold when someone dies.", moves = ["budget_balance", "tax_burden"] },
-  { key = "wealth_tax", label = "Wealth tax", icon = "wealth-tax", size = 2, levers = ["net_wealth_tax"], off = 0, line = "A yearly tax on the largest savings.", moves = ["budget_balance", "inequality", "tax_burden"] },
+  { key = "inheritance_tax", label = "Inheritance tax", icon = "house-prices", size = 1, levers = ["inheritance_tax_rate"], per = "of the estate", line = "Tax on estates above the threshold when someone dies.", moves = ["budget_balance", "tax_burden"] },
+  { key = "wealth_tax", label = "Wealth tax", icon = "wealth-tax", size = 2, levers = ["net_wealth_tax"], per = "of savings a year", off = 0, line = "A yearly tax on the largest savings.", moves = ["budget_balance", "inequality", "tax_burden"] },
 ]
 indicators = [
   { row = "budget_balance", icon = "balance", size = 3, better = "high" },
-  { row = "debt_to_gdp", icon = "debt", size = 3, better = "low" },
+  { row = "debt_to_gdp", icon = "debt", size = 3, better = "low", per = "of GDP" },
   # Stage S15.2: receipts as a share of output (neither good nor bad).
   { row = "tax_burden", icon = "tax", size = 2, per = "of GDP" },
 ]
@@ -537,7 +537,7 @@ policies = [
   { key = "universal_credit", label = "Universal Credit", icon = "universal-credit", size = 3, levers = ["uc_single", "uc_single_young", "uc_couple", "uc_couple_young", "uc_child", "uc_first_child_older"], per = "for a single adult over 25 a year", moves = ["poverty_rate", "child_poverty_rate", "inequality", "budget_balance"] },
   { key = "child_benefit", label = "Child Benefit", icon = "child-benefit", size = 2, levers = ["child_benefit_eldest", "child_benefit_other", "hicbc_start", "hicbc_width"], per = "for the eldest child a year", moves = ["child_poverty_rate", "poverty_rate", "budget_balance"] },
   # Stage S49.9: the Universal Credit taper and State Pension uprating as policies of their own.
-  { key = "uc_taper", label = "Universal Credit taper", icon = "welfare", size = 2, levers = ["uc_taper", "uc_work_allowance"], line = "How fast Universal Credit is withdrawn as earnings rise.", moves = ["poverty_rate", "inequality", "budget_balance"] },
+  { key = "uc_taper", label = "Universal Credit taper", icon = "welfare", size = 2, levers = ["uc_taper", "uc_work_allowance"], per = "of net earnings", line = "How fast Universal Credit is withdrawn as earnings rise.", moves = ["poverty_rate", "inequality", "budget_balance"] },
   { key = "state_pension_uprating", label = "State Pension uprating", icon = "pensioner", size = 2, levers = ["state_pension_uprating"], levels = ["Prices", "Earnings", "Double lock", "Triple lock"], line = "How the State Pension rises each April.", moves = ["pensioner_poverty_rate", "budget_balance"] },
   { key = "working_age_uprating", label = "Working-age benefit uprating", icon = "snowflake", size = 2, levers = ["working_age_uprating"], levels = ["Frozen to 2019", "With prices"], line = "How working-age benefits, tax credits and Child Benefit rise each April.", moves = ["child_poverty_rate", "poverty_rate", "budget_balance"] },
   { key = "pensions", label = "Pensions and benefits", icon = "pensions", size = 3, levers = ["benefits_bill"], moves = ["pensioner_poverty_rate", "poverty_rate", "inequality", "budget_balance"] },
@@ -556,10 +556,10 @@ policies = [
   { key = "pension_credit_claims", label = "Automatic Pension Credit", icon = "pensioner", size = 1, levers = ["pension_credit_claims"], levels = ["Must be claimed", "Paid without a claim"], off = 0, line = "How poorer pensioners get their top-up.", moves = ["pensioner_poverty_rate", "poverty_rate", "budget_balance"] },
 ]
 indicators = [
-  { row = "poverty_rate", icon = "poverty", size = 3, better = "low", per = "of people" },
+  { row = "poverty_rate", icon = "poverty", size = 3, better = "low", per = "of people", felt = "poverty_felt" },
   { row = "child_poverty_rate", icon = "child", size = 2, better = "low", per = "of children" },
   { row = "median_income", icon = "income", size = 2, better = "high" },
-  { row = "pensioner_poverty_rate", icon = "pensioner", size = 1, better = "low", per = "of pensioners" },
+  { row = "pensioner_poverty_rate", icon = "pensioner", size = 1, better = "low", per = "of pensioners", felt = "pensioner_poverty_felt" },
   # Stage S15.2
   { row = "inequality", icon = "inequality", size = 2, better = "low", per = "on the Gini scale" },
   # Stage S53
@@ -573,7 +573,7 @@ policies = [
   { key = "nhs", label = "The NHS", icon = "hospital", size = 3, levers = ["spending_health"], moves = ["waiting_list", "healthy_life_expectancy", "service_level_overall", "budget_balance"] },
   { key = "social_care", label = "Social care", icon = "social-care", size = 2, levers = ["spending_social_care"], moves = ["care_per_older_person", "service_level_overall", "budget_balance"] },
   { key = "alcohol_duty", label = "Alcohol duty", icon = "alcohol-duty", size = 2, levers = ["alcohol_duty"], unit = "multiple", moves = ["alcohol_deaths", "budget_balance"] },
-  { key = "minimum_unit_price", label = "Minimum unit price", icon = "alcohol-deaths", size = 1, levers = ["minimum_unit_price"], levels = ["None", "50p a unit"], line = "A floor price for each unit of alcohol.", moves = ["alcohol_deaths", "budget_balance"] },
+  { key = "minimum_unit_price", label = "Minimum unit price", icon = "alcohol-deaths", size = 1, levers = ["minimum_unit_price"], levels = ["None", "50p a unit"], off = 0, line = "A floor price for each unit of alcohol.", moves = ["alcohol_deaths", "budget_balance"] },
   { key = "tobacco_duty", label = "Tobacco duty", icon = "tobacco-duty", size = 1, levers = ["tobacco_duty"], unit = "multiple", moves = ["smoking_prevalence", "budget_balance"] },
   { key = "prescription_charge", label = "Prescription charge", icon = "prescription", size = 1, levers = ["prescription_charge"], per = "an item", off = 0, line = "A charge for each prescription item in England.", moves = ["budget_balance"] },
   # Stage S57
@@ -680,7 +680,7 @@ indicators = [
   { row = "emissions", icon = "emissions", size = 3, better = "low" },
   # Stage S15.2
   { row = "energy_bills", icon = "energy-bills", size = 2, better = "low" },
-  { row = "air_pollution", icon = "air-pollution", size = 1, better = "low" },
+  { row = "air_pollution", icon = "air-pollution", size = 1, better = "low", per = "micrograms a cubic metre" },
   { row = "farm_incomes", icon = "farm-incomes", size = 1, better = "high" },
   { row = "flood_homes_protected", icon = "flood", size = 1, better = "high", unit = "count", per = "since May 2017" },
 ]
@@ -693,18 +693,18 @@ policies = [
   { key = "planning_rules", label = "Planning rules", icon = "planning", size = 3, levers = ["planning_rules"], levels = ["Very restrictive", "Restrictive", "As in 2017", "Liberal", "Green belt released"], moves = ["homes_built", "house_prices", "rents", "homelessness", "green_belt_area"] },
   { key = "social_housing", label = "Social housing", icon = "social-housing", size = 2, levers = ["social_housing"], per = "a year", off = 0, line = "Public money to build new social homes.", moves = ["homes_built", "homelessness", "rents", "budget_balance"] },
   { key = "rent_controls", label = "Rent controls", icon = "rent-controls", size = 2, levers = ["rent_controls"], levels = ["None", "Capped rises", "Strict"], off = 0, line = "Cap private rent rises each year, or set strict limits.", moves = ["rents", "homes_built", "homelessness"] },
-  { key = "help_to_buy", label = "Help to Buy", icon = "homes-built", size = 2, levers = ["help_to_buy"], levels = ["Closed", "As in 2017"], line = "Government loans toward the price of a new home.", moves = ["homes_built", "house_prices", "debt_to_gdp"] },
-  { key = "first_time_buyer_relief", label = "First-time buyers' relief", icon = "house-prices", size = 1, levers = ["first_time_buyer_relief"], levels = ["As others pay", "None up to £300,000"], off = 0, line = "Stamp duty on a first home.", moves = ["house_prices", "budget_balance"] },
+  { key = "help_to_buy", label = "Help to Buy", icon = "homes-built", size = 2, levers = ["help_to_buy"], levels = ["Closed", "As in 2017"], off = 0, line = "Government loans toward the price of a new home.", moves = ["homes_built", "house_prices", "debt_to_gdp"] },
+  { key = "first_time_buyer_relief", label = "Stamp duty", icon = "house-prices", size = 1, levers = ["first_time_buyer_relief", "second_home_surcharge"], pers = { second_home_surcharge = "of the price" }, levels = ["As others pay", "None up to £300,000"], line = "Tax on buying a home.", moves = ["house_prices", "second_home_purchases", "budget_balance"] },
   # Stage S57
-  { key = "council_borrowing", label = "Council building", icon = "council-tax", size = 1, levers = ["council_borrowing"], levels = ["Capped, as in 2017", "No cap"], line = "How much councils may borrow to build homes.", moves = ["homes_built", "homelessness", "budget_balance"] },
-  { key = "right_to_buy", label = "Right to Buy", icon = "homes", size = 1, levers = ["right_to_buy"], levels = ["Ended", "Discounts of 2011", "As in 2017"], line = "Council tenants' right to buy their home at a discount.", moves = ["council_homes_sold", "budget_balance"] },
+  { key = "council_borrowing", label = "Council building", icon = "council-tax", size = 1, levers = ["council_borrowing"], levels = ["Capped, as in 2017", "No cap"], off = 0, line = "How much councils may borrow to build homes.", moves = ["homes_built", "homelessness", "budget_balance"] },
+  { key = "right_to_buy", label = "Right to Buy", icon = "homes", size = 1, levers = ["right_to_buy"], levels = ["Ended", "Discounts of 2011", "As in 2017"], off = 0, line = "Council tenants' right to buy their home at a discount.", moves = ["council_homes_sold", "budget_balance"] },
 ]
 indicators = [
   { row = "homes_built", icon = "homes-built", size = 2, better = "high", unit = "count", per = "homes a year" },
   # Stage S14.5: households in temporary accommodation; and the mortgage rate, what home
   # owners pay (neither good nor bad).
   { row = "homelessness", icon = "homelessness", size = 2, better = "low", unit = "count", per = "households in temporary homes" },
-  { row = "mortgage_rate", icon = "mortgage-rate", size = 1, places = 2 },
+  { row = "mortgage_rate", icon = "mortgage-rate", size = 1, places = 2, per = "a year" },
   # Stage S15.2: rents (a bad thing when they rise) and house prices (neither good nor bad).
   { row = "rents", icon = "rents", size = 2, better = "low" },
   { row = "house_prices", icon = "house-prices", size = 1 },
@@ -717,7 +717,7 @@ name = "Foreign and trade"
 icon = "trade"
 policies = [
   { key = "defence", label = "Defence", icon = "defence", size = 3, levers = ["spending_defence"], moves = ["budget_balance"] },
-  { key = "trade_barriers", label = "Trade barriers", icon = "trade-barriers", size = 2, levers = ["trade_barrier_eu", "trade_barrier_united_states", "trade_barrier_china", "trade_barrier_rest_of_world"], per = "added to EU import prices", moves = ["trade_balance", "gdp", "budget_balance", "business_confidence"] },
+  { key = "trade_barriers", label = "Trade barriers", icon = "trade-barriers", size = 2, levers = ["trade_barrier_eu", "trade_barrier_united_states", "trade_barrier_china", "trade_barrier_rest_of_world"], per = "added to import prices", pers = { trade_barrier_united_states = "added to import prices", trade_barrier_china = "added to import prices", trade_barrier_rest_of_world = "added to import prices" }, moves = ["trade_balance", "gdp", "budget_balance", "business_confidence"] },
   # Stage S49.8: aid as a share of national income; the other payments abroad as its second setting.
   { key = "aid", label = "Overseas aid", icon = "aid", size = 1, levers = ["aid_share_gni", "transfers_abroad_bill"], per = "of national income", line = "Aid to poorer countries, and other payments abroad.", moves = ["budget_balance"] },
   { key = "visa_threshold", label = "Visa salary threshold", icon = "visa", size = 2, levers = ["visa_threshold", "family_visa_income"], per = "a year", moves = ["net_migration_annual"] },
@@ -735,6 +735,7 @@ indicators = [
 # today, and the barriers to trade with the EU that leaving brings. Stage S43.4: the government's
 # Brexit aim, a policy the player sets. Stage S43.10: `known` names a row that is true while the
 # figure means something; the board shows a dash when it is not (no exit day ahead, no count yet).
+# `while` names a row; once it is false the statistic is off the board.
 [[play.web.areas]]
 name = "Brexit"
 icon = "trade-barriers"
@@ -742,7 +743,7 @@ policies = [
   { key = "brexit_line", label = "Brexit aim", icon = "handshake", size = 3, levers = ["brexit_line"], levels = ["Single market and customs union", "A customs union", "A close partnership", "A free trade deal", "Ready to leave with no deal"], moves = ["gdp", "output_growth", "business_investment", "budget_balance", "unemployment_rate", "events_barrier", "events_majority_now"] },
 ]
 indicators = [
-  { row = "events_months_left", icon = "parliament", size = 3, unit = "count", per = "months", known = "events_member" },
-  { row = "events_majority_now", icon = "vote", size = 3, better = "high", known = "events_whip_counted" },
+  { row = "events_months_left", icon = "parliament", size = 3, unit = "count", per = "months", while = "events_member" },
+  { row = "events_majority_now", icon = "vote", size = 3, better = "high", known = "events_whip_counted", while = "events_member" },
   { row = "events_barrier", icon = "trade-barriers", size = 2, better = "low", per = "added to prices" },
 ]

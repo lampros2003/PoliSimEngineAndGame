@@ -425,6 +425,29 @@ func set_see_also(items: Array) -> void:
 	move_child(line, head.get_index() if head != null else mini(3, get_child_count() - 1))
 
 
+## The figure voters judge by where it is another than this one (`felt`): a link to it, with
+## its figure now (`said`).
+func set_felt(label: String, name: String, said: String) -> void:
+	if _felt == null:
+		var line := HBoxContainer.new()
+		line.name = "felt"
+		line.add_theme_constant_override("separation", 8)
+		var caps := Palette.caps("Voters go by")
+		caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(caps)
+		_felt = Button.new()
+		_felt.theme_type_variation = "Link"
+		Palette.set_type(_felt, "body")
+		_felt.pressed.connect(func() -> void: follow.emit(name))
+		line.add_child(_felt)
+		add_child(line)
+		move_child(line, _after_head())
+	_felt.text = "%s  %s" % [label, said]
+
+
+var _felt: Button
+
+
 ## What stands before a situation's statistic: it set the situation off only if the
 ## situation holds ("Not in force" stood over "Triggered by Growth −0.4%").
 func _set_off_words() -> String:
@@ -477,7 +500,7 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 		if _set_off_caps != null:
 			_set_off_caps.text = _set_off_words().to_upper()
 		return
-	_figure.text = fmt.value(entry, now, true, false)
+	_figure.text = fmt.value(entry, now)
 	# Before the first month has run there is no figure yet, and it says so.
 	# In the first month, with no month to change from, nothing is said ("no change
 	# yet"); a change is in the headline figure's own unit and places ("352.7m ▼ −0.6m", where

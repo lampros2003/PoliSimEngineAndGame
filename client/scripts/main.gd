@@ -3468,6 +3468,9 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 		ind.refresh(latest_value, previous_value, str(node.get("better", "")))
 		if not board.is_known(node, latest_value):  # as the board shows it
 			ind.unknown()
+		var felt := str(node.get("felt", ""))  # the row voters judge it by
+		if rows.has(felt) and game.latest(felt) != null:
+			ind.set_felt(str(rows[felt].get("label", felt)), str(rows[felt]["name"]), fmt.value(rows[felt], game.latest(felt), true, false))
 		if ind.situation:
 			_show_trigger(ind)
 		var markers := []
