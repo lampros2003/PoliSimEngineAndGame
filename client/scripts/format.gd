@@ -482,6 +482,18 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 	return text + (unit_words(unit) if with_unit else "")
 
 
+## A value as value() writes it, in two: its figure ("9.00", "−£56.17bn", "1.69 billion") and the
+## words of its unit ("micrograms a cubic metre", "a year"), "" where it has none.
+static func apart(text: String) -> PackedStringArray:
+	var at := 0
+	while at < text.length() and not text[at] in "0123456789":
+		at += 1
+	at = text.find(" ", at)
+	if at >= 0 and text.substr(at + 1).begins_with("billion"):
+		at = text.find(" ", at + 1)
+	return PackedStringArray([text, ""]) if at < 0 else PackedStringArray([text.left(at), text.substr(at + 1)])
+
+
 ## The scenario's words after a figure, with the space before them; none before a
 ## per cent sign ("19.6% net balance").
 static func _per_words(entry: Dictionary) -> String:

@@ -23,7 +23,7 @@ from __future__ import annotations
 import random
 import unittest
 
-from tests.support import UK2017
+from tests.support import MODS_2017, UK2017
 from engine import Model, Simulation, load_scenario
 from tests.test_uk2017_balance import ELECTION, ISSUES, PARTS, careful_answer, num
 
@@ -77,10 +77,10 @@ STEPS = {
 STEPS["poverty_rate"] = STEPS["child_poverty_rate"]
 
 
-def side_of(side: str, folder=UK2017):
+def side_of(side: str):
     """The model and the scenario of a side's middle wing."""
-    path = folder / "scenarios" / f"2017_{side}.toml"
-    return Model(path, mods=[folder / f"cabinet_{side}", folder / "party", folder / "brexit"]), load_scenario(path)
+    path = UK2017 / "scenarios" / f"2017_{side}.toml"
+    return Model(path, mods=MODS_2017[side]), load_scenario(path)
 
 
 def term(model: Model, scenario, side: str, plan: str, seed: int, months=ELECTION, watch=lambda sim, row: None) -> list[dict]:

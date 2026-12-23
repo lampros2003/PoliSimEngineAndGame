@@ -24,7 +24,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from tests.support import UK2017, played
+from tests.support import MODS_2017, UK2017, played
 from engine import Model, Simulation, load_scenario, run_side_by_side
 from brexit import WHIPS, WINGS
 import cabinet
@@ -60,8 +60,7 @@ MONTHS = 30  # past the vote on the deal and exit day
 
 
 def mods(name: str) -> list[Path]:
-    side = "labour" if "labour" in name else "conservative"
-    return [UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"]
+    return MODS_2017["labour" if "labour" in name else "conservative"]
 
 
 def load(name: str):

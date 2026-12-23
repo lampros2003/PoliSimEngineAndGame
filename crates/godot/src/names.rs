@@ -57,14 +57,14 @@ struct Place {
     form: usize,
 }
 
-/// Every place, cheapest first.
-fn places() -> &'static [Place] {
-    static ALL: OnceLock<Vec<Place>> = OnceLock::new();
-    ALL.get_or_init(|| {
+/// Every place for a name of `forms` forms (1 or 2), cheapest first.
+fn places(forms: usize) -> &'static [Place] {
+    static ALL: [OnceLock<Vec<Place>>; 2] = [const { OnceLock::new() }; 2];
+    ALL[forms - 1].get_or_init(|| {
         let mut all = Vec::new();
         for (level, off_cost) in OFF_COST.iter().enumerate() {
             for turn in -TURNS / 2 + 1..=TURNS / 2 {
-                for form in 0..2 {
+                for form in 0..forms {
                     let turned = TURN_COST * f64::from(turn.abs()) / (f64::from(TURNS) / 4.0);
                     let prior = off_cost + turned + TWO_LINE_COST * form as f64;
                     all.push(Place { prior, level, turn, form });
@@ -114,10 +114,14 @@ struct Node {
     far_most: f64,
     /// The place kept for its name while it is not set.
     home: Bounds,
-    /// The others near enough to matter, nearest first, and how far off each is.
+    /// The others near enough to matter, nearest first, and how far off each is; and of those,
+    /// the ones with a name.
     near: Vec<(f64, usize)>,
+    named: Vec<(f64, usize)>,
     /// The rim's letters its name could reach.
     letters: Vec<Bounds>,
+    /// The places tried so far for its name, in the order of `places`.
+    spots: Vec<Spot>,
 }
 
 /// Where a node's name is now.
@@ -136,23 +140,20 @@ struct Name {
     leader: Option<Segment>,
 }
 
-/// A place being tried for a name.
+/// A place for the name of one node, and what it costs whatever the other names do: the nodes,
+/// the rim's letters, the group ring and the board's edge never move while names are placed, so
+/// this part is worked out once for each place (`Names::spots`).
 #[derive(Clone, Copy)]
-struct Try {
+struct Spot {
+    place: Place,
     at: Bounds,
-    /// How far off its node, and its middle from the node's.
-    off: f64,
-    dx: f64,
-    dy: f64,
-    led: bool,
-    prior: f64,
-}
-
-/// What rules a place out: the names in its way (which might move), or something that cannot.
-#[derive(Default)]
-struct InWay {
-    blocked: bool,
-    names: Vec<usize>,
+    /// How far from its node's middle the name reaches.
+    out: f64,
+    leader: Option<Segment>,
+    /// `HARD` or more: something that cannot move is in the way.
+    fixed: f64,
+    /// What stands near it, before the names not yet set are counted and `SOFT_MOST` holds it.
+    crowd: f64,
 }
 
 struct Names {
@@ -262,7 +263,7 @@ impl Names {
             if let Some(&(a, b)) = node.halves.last() {
                 let (dx, dy) = self.beside(node.prefer, a, b, node.reach + node.touch);
                 home = Bounds { x: node.x + dx, y: node.y + dy, a, b };
-                self.far_most = self.far_most.max(dx.hypot(dy) + a.hypot(b));
+                self.far_most = self.far_most.max(length(dx, dy) + length(a, b));
             }
             let node = &mut self.nodes[i];
             node.span_near = span_near;
@@ -270,18 +271,20 @@ impl Names {
         }
         let mut room = Vec::new();
         for i in 0..self.nodes.len() {
+            if self.nodes[i].halves.is_empty() {
+                continue;
+            }
             let (x, y, reach) = (self.nodes[i].x, self.nodes[i].y, self.nodes[i].reach);
             let mut near = Vec::new();
             for (j, other) in self.nodes.iter().enumerate() {
-                let d = (x - other.x).hypot(y - other.y);
+                let d = length(x - other.x, y - other.y);
                 if j != i && d < spans[i] + spans[j] + self.side {
                     near.push((d, j));
                 }
             }
             near.sort_by(|p, q| p.0.total_cmp(&q.0).then(p.1.cmp(&q.1)));
-            if !self.nodes[i].halves.is_empty() {
-                room.push((near.first().map_or(1e9, |n| n.0 - reach - self.nodes[n.1].reach), i));
-            }
+            room.push((near.first().map_or(1e9, |n| n.0 - reach - self.nodes[n.1].reach), i));
+            self.nodes[i].named = near.iter().filter(|n| !self.nodes[n.1].halves.is_empty()).copied().collect();
             self.nodes[i].near = near;
             self.nodes[i].letters = letters
                 .chunks(4)
@@ -298,14 +301,24 @@ impl Names {
         if level == 0 { self.nodes[i].touch } else { OFF[level] * self.unit }
     }
 
-    /// The place `p` for the name of node `i`.
-    fn trying(&self, i: usize, p: &Place) -> Try {
+    /// The `k`th place for the name of node `i`, cheapest first.
+    fn spot(&mut self, i: usize, k: usize) -> Option<&Spot> {
+        if k == self.nodes[i].spots.len() {
+            self.add_spot(i, k)?;
+        }
+        self.nodes[i].spots.get(k)
+    }
+
+    /// Works out the next of them; nothing where there is none.
+    fn add_spot(&mut self, i: usize, k: usize) -> Option<()> {
         let node = &self.nodes[i];
+        let p = places(node.halves.len()).get(k)?;
         let (a, b) = node.halves[p.form];
-        let off = self.off(i, p.level);
-        let (dx, dy) = self.beside((node.prefer + p.turn).rem_euclid(TURNS), a, b, node.reach + off);
-        let at = Bounds { x: node.x + dx, y: node.y + dy, a, b };
-        Try { at, off, dx, dy, led: p.level >= LED_FROM, prior: p.prior }
+        let turn = (node.prefer + p.turn).rem_euclid(TURNS);
+        let (dx, dy) = self.beside(turn, a, b, node.reach + self.off(i, p.level));
+        let spot = self.look(i, p, dx, dy);
+        self.nodes[i].spots.push(spot);
+        Some(())
     }
 
     fn place(&mut self) {
@@ -316,17 +329,15 @@ impl Names {
         let mut held = Vec::new();
         for i in 0..count {
             if let Some((dx, dy, p)) = self.nodes[i].held {
-                let (a, b) = self.nodes[i].halves[p.form];
-                let at = Bounds { x: self.nodes[i].x + dx, y: self.nodes[i].y + dy, a, b };
-                let off = self.off(i, p.level);
-                let found = Try { at, off, dx, dy, led: p.level >= LED_FROM, prior: p.prior };
-                self.put(i, &p, &found, p.prior);
+                let found = self.look(i, &p, dx, dy);
+                self.put(i, &found, p.prior);
                 held.push((i, found));
             }
         }
         for (i, found) in held {
             self.names[i].placed = false;
-            let cost = self.cost(i, &found, f64::INFINITY, None);
+            let cost = self.cost(i, &found, f64::INFINITY);
+            self.tried += 1;
             if cost < HARD {
                 self.names[i].placed = true;
                 self.names[i].cost = cost;
@@ -376,7 +387,7 @@ impl Names {
                 let mine = node.span_near.max(self.names[i].far) + self.side;
                 let again = !self.names[i].placed
                     || node
-                        .near
+                        .named
                         .iter()
                         .take_while(|n| n.0 <= mine + self.far_most)
                         .any(|&(d, j)| (moved[j] || now[j]) && d <= mine + self.nodes[j].far_most);
@@ -404,41 +415,40 @@ impl Names {
     fn make_room(&mut self, i: usize, ceiling: f64, deeper: usize, fixed: &mut Vec<usize>) -> bool {
         let mut tries = 0;
         let was = self.total();
-        for p in places() {
-            if p.prior >= ceiling || self.tried >= WORK_MOST {
+        for k in 0.. {
+            let Some(found) = self.spot(i, k) else { break };
+            let (prior, fixed_there) = (found.place.prior, found.fixed >= HARD);
+            if prior >= ceiling || self.tried >= WORK_MOST {
                 break;
             }
-            if p.form >= self.nodes[i].halves.len() {
+            self.tried += 1;
+            if fixed_there {
                 continue;
             }
-            let found = self.trying(i, p);
-            let mut in_way = InWay::default();
-            self.names[i].placed = false;
-            self.cost(i, &found, f64::INFINITY, Some(&mut in_way));
-            self.names[i].placed = true;
-            if in_way.blocked || in_way.names.len() > 3 || in_way.names.iter().any(|j| fixed.contains(j)) {
+            let found = self.nodes[i].spots[k];
+            let in_way = self.in_way(i, &found);
+            if in_way.len() > 3 || in_way.iter().any(|j| fixed.contains(j)) {
                 continue;
             }
             // Stage S20: a name held where it stood moves only to give another a clear place.
-            if ceiling < HARD && in_way.names.iter().any(|&j| self.frozen[j]) {
+            if ceiling < HARD && in_way.iter().any(|&j| self.frozen[j]) {
                 continue;
             }
             tries += 1;
             let kept = self.names.clone();
-            self.put(i, p, &found, p.prior);
+            self.put(i, &found, found.place.prior);
             fixed.push(i);
-            let fits = in_way.names.iter().all(|&j| {
+            let fits = in_way.iter().all(|&j| {
                 self.place_one(j, ceiling).is_some() || (deeper > 0 && self.make_room(j, ceiling, deeper - 1, fixed))
             });
             fixed.pop();
             if fits {
-                self.names[i].placed = false;
-                let cost = self.cost(i, &found, f64::INFINITY, None);
-                self.names[i].placed = true;
+                let cost = self.cost(i, &found, f64::INFINITY);
+                self.tried += 1;
                 self.names[i].cost = cost;
                 // One making room for another need not be the better for it itself.
                 if cost < ceiling && (!fixed.is_empty() || self.total() < was) {
-                    for &j in &in_way.names {
+                    for &j in &in_way {
                         self.frozen[j] = false;
                     }
                     return true;
@@ -458,13 +468,12 @@ impl Names {
     }
 
     /// Sets a name at a place.
-    fn put(&mut self, i: usize, p: &Place, found: &Try, cost: f64) {
-        let far = found.dx.hypot(found.dy) + found.at.a.hypot(found.at.b);
+    fn put(&mut self, i: usize, found: &Spot, cost: f64) {
+        let (p, far) = (found.place, found.out);
         self.nodes[i].far_most = self.nodes[i].far_most.max(far);
         self.far_most = self.far_most.max(far);
-        let leader = found.led.then(|| self.leader(i, &found.at));
-        self.names[i] =
-            Name { placed: true, at: found.at, form: p.form, level: p.level, cost, prior: p.prior, far, leader };
+        let (at, leader) = (found.at, found.leader);
+        self.names[i] = Name { placed: true, at, form: p.form, level: p.level, cost, prior: p.prior, far, leader };
     }
 
     /// Finds the best place for a name among those of its neighbours that are set, costing less
@@ -472,28 +481,22 @@ impl Names {
     /// was).
     fn place_one(&mut self, i: usize, limit: f64) -> Option<bool> {
         let was = self.names[i];
-        self.names[i].placed = false;
         let mut best = limit;
         let mut best_place = None;
-        for p in places() {
-            if p.prior >= best {
-                break;
+        for k in 0.. {
+            let Some(found) = self.spot(i, k).filter(|s| s.place.prior < best) else { break };
+            let mut cost = found.fixed;
+            self.tried += 1;
+            if cost < best {
+                cost = self.cost(i, &self.nodes[i].spots[k], best);
             }
-            if p.form >= self.nodes[i].halves.len() {
-                continue;
-            }
-            let found = self.trying(i, p);
-            let cost = self.cost(i, &found, best, None);
             if cost < best {
                 best = cost;
-                best_place = Some((p, found));
+                best_place = Some(k);
             }
         }
-        let Some((p, found)) = best_place else {
-            self.names[i].placed = was.placed;
-            return None;
-        };
-        self.put(i, p, &found, best);
+        let found = self.nodes[i].spots[best_place?];
+        self.put(i, &found, best);
         let now = self.names[i].at;
         let same = |a: f64, b: f64| (a - b).abs() < 1e-3;
         Some(!(was.placed && same(now.x, was.at.x) && same(now.y, was.at.y) && same(now.a, was.at.a)))
@@ -522,17 +525,21 @@ impl Names {
         let node = &self.nodes[i];
         let qx = node.x.clamp(at.x - at.a, at.x + at.a);
         let qy = node.y.clamp(at.y - at.b, at.y + at.b);
-        let d = (qx - node.x).hypot(qy - node.y).max(1e-6);
+        let d = length(qx - node.x, qy - node.y).max(1e-6);
         let reach = node.reach / d;
         Segment { x0: node.x + (qx - node.x) * reach, y0: node.y + (qy - node.y) * reach, x1: qx, y1: qy }
     }
 
-    /// What a place costs: its own cost and what stands near it. A place ruled out costs `HARD`
-    /// or more. Gives up once over `limit` (a better place is known).
-    fn cost(&mut self, i: usize, found: &Try, limit: f64, mut in_way: Option<&mut InWay>) -> f64 {
-        self.tried += 1;
-        let Bounds { x: px, y: py, a, b } = found.at;
-        let mut c = found.prior;
+    /// The place `p` for the name of node `i`, its middle (`dx`, `dy`) from the node's: where it
+    /// stands, and what it costs before the other names are counted. A place ruled out costs
+    /// `HARD` or more.
+    fn look(&self, i: usize, p: &Place, dx: f64, dy: f64) -> Spot {
+        let node = &self.nodes[i];
+        let (a, b) = node.halves[p.form];
+        let (px, py) = (node.x + dx, node.y + dy);
+        let at = Bounds { x: px, y: py, a, b };
+        let (off, led) = (self.off(i, p.level), p.level >= LED_FROM);
+        let mut c = p.prior;
         // The board's edge, the group ring and the rim's letters.
         if px - a < 4.0 || py - b < 4.0 || px + a > self.board.0 - 4.0 || py + b > self.board.1 - 4.0 {
             c += 5.0 * HARD;
@@ -544,138 +551,150 @@ impl Names {
                 c += 5.0 * HARD;
             }
         }
-        let leader = found.led.then(|| self.leader(i, &found.at));
-        if found.led && self.rim.0 > 0.0 {
+        let leader = led.then(|| self.leader(i, &at));
+        if led && self.rim.0 > 0.0 {
             let (rx, ry) = ((px - self.keep.0) / self.rim.0, (py - self.keep.1) / self.rim.1);
             if rx * rx + ry * ry > 1.0 {
                 c += OUTSIDE_COST;
             }
         }
-        let node = &self.nodes[i];
         if node.letters.iter().any(|r| {
             ((px - r.x).abs() < a + r.a && (py - r.y).abs() < b + r.b) || leader.is_some_and(|l| meets(&l, r, 0.0))
         }) {
             c += 5.0 * HARD;
         }
+        // How near its own node it reads: to the middles of its sides.
+        let own_mid = length(dx, dy.abs() - b).min(length(dx.abs() - a, dy)) - node.reach;
+        let at_length = length(dx, dy);
+        let out = at_length + length(a, b);
+        let node_cut = out + self.reach_most + self.soft + self.lead_mid + (off + a.max(b)).max(at_length);
+        let own_middle = at_length - node.reach; // from its own node's edge to the name's middle
+        let mut crowd = if led { 0.0 } else { SKEW_COST * dx.abs().min(dy.abs()) / self.soft };
+        for &(_, j) in node.near.iter().take_while(|n| n.0 <= node_cut) {
+            // The other node: not touched, and not as near the name as its own.
+            let other = &self.nodes[j];
+            let (dx, dy) = ((other.x - px).abs(), (other.y - py).abs());
+            let (ex, ey) = (dx - a, dy - b);
+            let g = length(ex.max(0.0), ey.max(0.0)) - other.reach;
+            let mid = || length(dx, ey).min(length(ex, dy)) - other.reach;
+            if g < self.clear {
+                c += 3.0 * HARD + (self.clear - g) * 40.0;
+            } else if led {
+                if g < self.near_px + 1.0 {
+                    c += HARD + (self.near_px + 1.0 - g) * 40.0;
+                } else if mid() < self.near_px + self.lead {
+                    c += HARD + (self.near_px + self.lead - mid()) * 40.0;
+                }
+            } else if g < off + self.lead {
+                c += HARD + (off + self.lead - g) * 40.0;
+            } else {
+                let over = mid() - own_mid - self.lead_mid;
+                if over < 0.0 {
+                    c += HARD - over * 40.0;
+                } else {
+                    if over < self.soft {
+                        crowd += CROWD_COST * (1.0 - over / self.soft);
+                    }
+                    let nearer = own_middle + self.lead_mid - (length(dx, dy) - other.reach);
+                    if nearer > 0.0 {
+                        crowd += MIDDLE_COST * (nearer / self.soft).min(1.0);
+                    }
+                }
+            }
+            if leader.is_some_and(|l| point_to_segment(other.x, other.y, &l) < other.reach + 3.0) {
+                c += HARD;
+            }
+        }
+        Spot { place: *p, at, out, leader, fixed: c, crowd }
+    }
+
+    /// What a place costs with the other names as they stand. Gives up once over `limit` (a
+    /// better place is known).
+    fn cost(&self, i: usize, found: &Spot, limit: f64) -> f64 {
+        let (mut c, mut crowd) = (found.fixed, found.crowd);
         if c >= limit {
             return c;
         }
-        if c >= HARD
-            && let Some(way) = in_way.as_deref_mut()
-        {
-            way.blocked = true;
-        }
-        // How near its own node it reads: to the middles of its sides.
-        let (at_x, at_y) = (found.dx, found.dy);
-        let own_mid = at_x.hypot(at_y.abs() - b).min((at_x.abs() - a).hypot(at_y)) - node.reach;
-        let at_length = at_x.hypot(at_y);
-        let out = at_length + a.hypot(b); // how far from its node the name reaches
-        let node_cut = out + self.reach_most + self.soft + self.lead_mid + (found.off + a.max(b)).max(at_length);
-        let name_cut = out + self.far_most + self.side;
-        let own_middle = at_length - node.reach; // from its own node's edge to the name's middle
-        let mut crowd = if found.led { 0.0 } else { SKEW_COST * at_x.abs().min(at_y.abs()) / self.soft };
-        for &(d, j) in &node.near {
-            if d > node_cut && d > name_cut {
-                break;
-            }
-            let (other, name) = (&self.nodes[j], &self.names[j]);
-            let mut before = c;
-            if d <= node_cut {
-                // The other node: not touched, and not as near the name as its own.
-                let (dx, dy) = ((other.x - px).abs(), (other.y - py).abs());
-                let (ex, ey) = (dx - a, dy - b);
-                let g = ex.max(0.0).hypot(ey.max(0.0)) - other.reach;
-                let mid = || dx.hypot(ey).min(ex.hypot(dy)) - other.reach;
-                if g < self.clear {
-                    c += 3.0 * HARD + (self.clear - g) * 40.0;
-                } else if found.led {
-                    if g < self.near_px + 1.0 {
-                        c += HARD + (self.near_px + 1.0 - g) * 40.0;
-                    } else if mid() < self.near_px + self.lead {
-                        c += HARD + (self.near_px + self.lead - mid()) * 40.0;
-                    }
-                } else if g < found.off + self.lead {
-                    c += HARD + (found.off + self.lead - g) * 40.0;
-                } else {
-                    let over = mid() - own_mid - self.lead_mid;
-                    if over < 0.0 {
-                        c += HARD - over * 40.0;
-                    } else {
-                        if over < self.soft {
-                            crowd += CROWD_COST * (1.0 - over / self.soft);
-                        }
-                        let nearer = own_middle + self.lead_mid - (dx.hypot(dy) - other.reach);
-                        if nearer > 0.0 {
-                            crowd += MIDDLE_COST * (nearer / self.soft).min(1.0);
-                        }
-                    }
-                }
-                if leader.is_some_and(|l| point_to_segment(other.x, other.y, &l) < other.reach + 3.0) {
-                    c += HARD;
-                }
-                if c >= before + HARD
-                    && let Some(way) = in_way.as_deref_mut()
-                {
-                    way.blocked = true;
-                    before = c;
-                }
-            }
+        let name_cut = found.out + self.far_most + self.side;
+        for &(d, j) in self.nodes[i].named.iter().take_while(|n| n.0 <= name_cut) {
+            let name = &self.names[j];
             if name.placed {
-                if d <= out + name.far + self.side {
-                    // The other name: clear of it, and not stacked with it.
-                    let across = (name.at.x - px).abs() - (name.at.a + a);
-                    let down = (name.at.y - py).abs() - (name.at.b + b);
-                    if across < self.side && down < self.stack {
-                        if across < 0.0 && down < 0.0 {
-                            c += 3.0 * HARD + (-across).min(-down) * 40.0;
-                        } else if down < 0.0 {
-                            c += HARD + (self.side - across) * 40.0;
-                        } else if across < 0.0 {
-                            let need = if -across > name.at.a.min(a) { self.stack } else { self.row };
-                            if down < need {
-                                c += HARD + (need - down) * 40.0;
-                            }
-                        } else if across.max(down) < 3.0 {
-                            c += HARD;
-                        }
-                    }
-                    if leader.is_some_and(|l| meets(&l, &name.at, 2.0)) {
-                        c += HARD;
-                    }
-                    if let Some(theirs) = &name.leader {
-                        if meets(theirs, &found.at, 2.0) {
-                            c += HARD;
-                        }
-                        if leader.is_some_and(|l| cross(&l, theirs)) {
-                            c += HARD;
-                        }
-                    }
-                    if c >= before + HARD
-                        && let Some(way) = in_way.as_deref_mut()
-                    {
-                        way.names.push(j);
+                if d <= found.out + name.far + self.side {
+                    c += self.between(found, name);
+                    if c >= limit {
+                        return c;
                     }
                 }
-            } else if !found.led && !other.halves.is_empty() {
+            } else if found.leader.is_none() {
                 // A name not yet set: the place kept for it.
-                let across = (other.home.x - px).abs() - (other.home.a + a);
-                let down = (other.home.y - py).abs() - (other.home.b + b);
+                let home = &self.nodes[j].home;
+                let across = (home.x - found.at.x).abs() - (home.a + found.at.a);
+                let down = (home.y - found.at.y).abs() - (home.b + found.at.b);
                 if across < self.side && down < self.stack && (across < 0.0 || down < 0.0) {
                     crowd += KEPT_COST;
                 }
             }
-            if c >= limit {
-                return c;
-            }
         }
         c + crowd.min(SOFT_MOST)
     }
+
+    /// The names in the way of a place, the first four at most.
+    fn in_way(&self, i: usize, found: &Spot) -> Vec<usize> {
+        let near = self.nodes[i].named.iter().take_while(|n| n.0 <= found.out + self.far_most + self.side);
+        near.filter(|&&(d, j)| {
+            let name = &self.names[j];
+            name.placed && d <= found.out + name.far + self.side && self.between(found, name) >= HARD
+        })
+        .map(|n| n.1)
+        .take(4)
+        .collect()
+    }
+
+    /// What another name set near it adds to a place's cost: nothing where the two stand clear of
+    /// each other and are not stacked, else `HARD` or more.
+    fn between(&self, found: &Spot, name: &Name) -> f64 {
+        let mut c = 0.0;
+        let across = (name.at.x - found.at.x).abs() - (name.at.a + found.at.a);
+        let down = (name.at.y - found.at.y).abs() - (name.at.b + found.at.b);
+        if across < self.side && down < self.stack {
+            if across < 0.0 && down < 0.0 {
+                c += 3.0 * HARD + (-across).min(-down) * 40.0;
+            } else if down < 0.0 {
+                c += HARD + (self.side - across) * 40.0;
+            } else if across < 0.0 {
+                let need = if -across > name.at.a.min(found.at.a) { self.stack } else { self.row };
+                if down < need {
+                    c += HARD + (need - down) * 40.0;
+                }
+            } else if across.max(down) < 3.0 {
+                c += HARD;
+            }
+        }
+        if found.leader.is_some_and(|l| meets(&l, &name.at, 2.0)) {
+            c += HARD;
+        }
+        if let Some(theirs) = &name.leader {
+            if meets(theirs, &found.at, 2.0) {
+                c += HARD;
+            }
+            if found.leader.is_some_and(|l| cross(&l, theirs)) {
+                c += HARD;
+            }
+        }
+        c
+    }
+}
+
+/// The length of a step across and down. (`hypot` gives the same to the last digit or so, at some
+/// ten times the cost, and this is most of the work.)
+fn length(x: f64, y: f64) -> f64 {
+    (x * x + y * y).sqrt()
 }
 
 fn point_to_segment(px: f64, py: f64, l: &Segment) -> f64 {
     let (dx, dy) = (l.x1 - l.x0, l.y1 - l.y0);
     let t = (((px - l.x0) * dx + (py - l.y0) * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0);
-    (l.x0 + dx * t - px).hypot(l.y0 + dy * t - py)
+    length(l.x0 + dx * t - px, l.y0 + dy * t - py)
 }
 
 /// Whether a segment passes through a box, `grow` larger each way.
@@ -773,7 +792,7 @@ impl Shown {
     fn gaps(&self, x: f64, y: f64, reach: f64) -> (f64, f64) {
         let (dx, dy) = ((x - self.at.x).abs(), (y - self.at.y).abs());
         let (ex, ey) = (dx - self.at.a, dy - self.at.b);
-        (ex.max(0.0).hypot(ey.max(0.0)) - reach, dx.hypot(ey).min(ex.hypot(dy)) - reach)
+        (length(ex.max(0.0), ey.max(0.0)) - reach, length(dx, ey).min(length(ex, dy)) - reach)
     }
 }
 
@@ -797,7 +816,7 @@ fn faults(unit: f64, given: &[f64]) -> Vec<i32> {
     for (i, n) in all.iter().enumerate().filter(|(_, n)| n.named()) {
         if n.reach >= 0.0 {
             let (own, own_side) = n.gaps(n.x, n.y, n.reach);
-            let long = |l: &Segment| (l.x1 - l.x0).hypot(l.y1 - l.y0) > 48.0 * unit;
+            let long = |l: &Segment| length(l.x1 - l.x0, l.y1 - l.y0) > 48.0 * unit;
             if own < 1.0 || n.leader.as_ref().map_or(own > near, long) {
                 blame(i, i);
             }

@@ -51,6 +51,9 @@ fn a_stopped_forecast_leaves_the_game_untouched_and_a_later_one_equals_playing()
     let whole = session.forecast(&[("basic_rate".to_string(), Value::Float(0.25))], 4).unwrap();
     assert_eq!(shared, whole);
     assert_eq!(whole.as_is, as_is);
+    // With nothing changed, one run stands for both branches.
+    let same = fork.clone().forecast(None, &[], 4, &|| false).unwrap().unwrap();
+    assert_eq!((&same.as_is, &same.changed), (&as_is, &as_is));
 
     let mut changed = open(TERM, 1);
     changed.set_lever("vat_rate", Value::Float(0.22)).unwrap();

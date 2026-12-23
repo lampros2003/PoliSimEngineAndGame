@@ -9,6 +9,7 @@ extends "res://tests/check.gd"
 ## There the seats, the pledges and the causes at the next election read as the engine's run to May
 ## 2022 gives them. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
 ## ("pledges.png", "supply.png", "board-2018.png"), and Parliament ("parliament.png").
+## Then the term is run out and the election lost: its night fits too ("night-lost.png").
 
 
 const JUNE_2018 := 14  # months done: May 2017 is the first
@@ -140,8 +141,35 @@ func _initialize() -> void:
 	if main.pledges_made().size() != 3 or main.pledge_tracker.buttons.size() != 3:
 		return _fail("in June 2018 the tracker shows %d pledges" % main.pledge_tracker.buttons.size())
 	await _shot("board-2018")
-	print("pledges_2017_check: %d pledges offered, judged in May 2022, the sheet fitting 1366x768; three made; none judged or asked for in June 2017; %s put and fitting; the card's target due by May 2022; on to June 2018 with the tracker" % [offered.size(), supply])
+	wrong = await _lost_night()
+	if wrong != "":
+		return _fail(wrong)
+	print("pledges_2017_check: %d pledges offered, judged in May 2022, the sheet fitting 1366x768; three made; none judged or asked for in June 2017; %s put and fitting; the card's target due by May 2022; on to June 2018 with the tracker; an election lost, its night fitting too" % [offered.size(), supply])
 	quit(0)
+
+
+## The term run out with the voters set against the player: the night of the election lost, with the
+## parties, the causes and the pledges, stands whole in the window. "" when all is well.
+func _lost_night() -> String:
+	_params({"side_swing": -0.4 if str(main.scenario_path).contains("labour") else 0.4})
+	var months := 0
+	while not main.lost and months < 60:
+		months += 1
+		await _answer_each()
+		if _is_up(main._dialog):
+			main._dialog.close()
+			await _settle()
+		if main.report.visible:
+			main.report.dismiss()
+		main.advance(1)
+		await _settle()
+	if not main.lost or not _is_up(main._dialog) or main._dialog.title != "Election night":
+		return "no election was lost by month %d" % int(main.game.steps_done())
+	await _open()
+	await _shot("night-lost")
+	if main._dialog.find_child("pledge_verdicts", true, false) == null or main.politics.night_causes.is_empty():
+		return "the night of the election lost leaves out the pledges or the causes"
+	return "\n".join(await _fits(main._dialog.card, "the night of an election lost"))
 
 
 ## The run on to May 2022 with nothing more decided: the centre's seats, the box under the pledges and
@@ -171,5 +199,16 @@ func _election_ahead() -> String:
 		return "Parliament's causes %s come to %s at the election, not %s" % [causes, then.text if then != null else "nothing", moved]
 	await _shot("parliament")
 	main.close_overlay()
+	await _settle()
+	# A bill put is in the run, and one withdrawn is out of it.
+	main.open_node("policy:income_tax")
+	await _open()
+	main.type_lever("basic_rate", 26.0)
+	if not await _until(func() -> bool: return main._outlook["rows"]["own_support"] != ahead["own_support"], 60.0):
+		return "a penny on income tax put the run to the election nowhere else"
+	main.policy_card().lever_cancelled.emit("basic_rate")
+	if not await _until(func() -> bool: return main._outlook["rows"]["own_support"] == ahead["own_support"], 60.0):
+		return "the bill withdrawn is still in the run to the election"
+	main.close_popup()
 	await _settle()
 	return ""

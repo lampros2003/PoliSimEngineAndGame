@@ -31,13 +31,11 @@ from __future__ import annotations
 
 import random
 import statistics
-import tomllib
 import unittest
-from pathlib import Path
 
-from tests.support import UK2017
+from tests.support import MODS_2017, UK2017
 from engine import Model, Simulation, load_scenario
-from tests.test_uk2017_terms import PLANS
+from tests.test_uk2017_terms import PLANS, offered
 
 SCENARIOS = UK2017 / "scenarios"
 SEEDS = (0, 1, 2, 3)
@@ -60,13 +58,6 @@ PARTS = ("finances", "time", "inflation", "income", "jobs", "services", "standin
 ISSUES = ("nhs", "schools", "crime", "immigration", "housing", "poverty", "environment",
           "pensions", "care", "fuel", "green_belt")
 CAUSES = tuple(p for p in PARTS if p != "services") + ISSUES
-
-
-def offered(path: Path) -> list[str]:
-    play = tomllib.loads(path.read_text(encoding="utf-8")).get("play", {})
-    if "offered" in play.get("pledges", {}):
-        return play["pledges"]["offered"]
-    return offered(path.parent / play["from"])
 
 
 def num(row: dict, key: str) -> float:
@@ -159,7 +150,7 @@ class Balance(unittest.TestCase):
             path = SCENARIOS / f"{wing}.toml"
             side = "labour" if "labour" in wing else "conservative"
             scenario = load_scenario(path)
-            model = Model(path, mods=[UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"])
+            model = Model(path, mods=MODS_2017[side])
             for way in ("careful", "random", "nothing"):
                 cls.rows[wing, way] = [term(model, scenario, wing, seed, way) for seed in SEEDS]
 
@@ -227,7 +218,7 @@ class Balance(unittest.TestCase):
         # first month. The rest is the voters growing older and the partners' share.
         path = SCENARIOS / "2017_labour_left.toml"
         scenario = load_scenario(path)
-        model = Model(path, mods=[UK2017 / "cabinet_labour", UK2017 / "party", UK2017 / "brexit"])
+        model = Model(path, mods=MODS_2017["labour"])
         rows = term(model, scenario, "2017_labour_left", 0, "nothing")
         last = rows[ELECTION]
         self.assertTrue(last["election_now"])

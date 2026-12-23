@@ -247,8 +247,7 @@ means the first month. Only docs, labels and texts change, never expressions.
   motorists, home owners, drinkers and farmers, are 2024's.
 - The voters' model: its groups, issues and weights are 2024's, refitted on the 2017 households
   to the 2017 result by region.
-- Dilemmas, beliefs and group laws, as written for 2025. Pledges are written but the 2017
-  scenarios offer none.
+- Dilemmas, beliefs and group laws, as written for 2025.
 - Some policy settings stay at their 2024 values: childcare, strike law, trade union law and
   onshore wind.
 

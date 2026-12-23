@@ -261,13 +261,6 @@ static func card(margin := 24, shadow := 6, border := 1, colour := CARD) -> Styl
 	return box
 
 
-static func panel_style(color: Color = CARD, _radius: int = 0, margin: int = 16) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_content_margin_all(margin)
-	return box
-
-
 ## A flat box: a fill, an edge `width` px wide, margins. No box casts a hard shadow
 ## (`_shadow` is kept so callers need not change), and a visible edge is a hairline: a wider
 ## one is asked for only by a caller that sets it after (a chosen row's left edge, a tab's foot).

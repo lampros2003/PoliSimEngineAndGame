@@ -4,9 +4,16 @@ extends "res://tests/check.gd"
 ## on a card is cut short, and a card lies inside the window. A setting moved from its start has the
 ## start's own year under its tick. A policy introduced at a level is named by the level, and a change
 ## in a count of whole things is whole. A long sheet uses the window's height. With --shots=DIR a card with a change waiting is photographed.
+## No figure is a bare number: a statistic's card says what its figure is of or in, and so does
+## every setting beside its field. A policy whose lowest setting is none of it can be out of force;
+## its card then says so, with nothing in the yellow of a change waiting until another setting is
+## picked. The statistics of the way out of the EU leave the board once it is over. The poverty
+## cards give the figure voters go by.
 
 const PopupCard := preload("res://scripts/popup.gd")
 const CUT := "\u2026"
+## A lowest setting that is none of the policy, by its first word.
+const NONE := ["None", "Nobody", "Closed", "Ended", "Capped", "Illegal"]
 
 
 func _initialize() -> void:
@@ -22,6 +29,9 @@ func _initialize() -> void:
 		return _fail("the start's tick is captioned %s in a game that starts in %s" % [main.fmt.rates_year, start])
 	var opened := 0
 	var sums := 0
+	var fault := await _statistics_faults()
+	if fault != "":
+		return _fail(fault)
 	for area in main.play["web"]["areas"]:
 		for policy in area.get("policies", []):
 			var key := "policy:" + str(policy["key"])
@@ -44,8 +54,14 @@ func _initialize() -> void:
 						return _fail("%s cuts \"%s\"" % [key, c.text])
 				if str(c.text).ends_with(CUT):
 					return _fail("%s says \"%s\"" % [key, c.text])
+			fault = await _off_faults(key, policy, card)
+			if fault != "":
+				return _fail(fault)
 			for lever in policy["levers"]:
 				var entry: Dictionary = main.entries.get(str(lever), {})
+				if not entry.is_empty() and not entry.has("levels") and not str(entry.get("show_as", "")) in ["multiple", "years", "year"] \
+						and main.fmt.setting_unit(entry) == "":
+					return _fail("%s's setting %s is a bare number: %s" % [key, lever, main.fmt.value(entry, main.game.latest(str(lever)))])
 				if entry.is_empty() or entry.has("levels") or not main.fmt.is_money(entry):
 					continue
 				var unit: String = main.fmt.setting_unit(entry)
@@ -77,8 +93,72 @@ func _initialize() -> void:
 		var room := await _cut(heights[0], heights[1])
 		if absf(room - heights[2]) > 4.0:
 			return _fail("rows of %d and %d in a room of 500 are cut at %s" % [heights[0], heights[1], room])
-	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money say their unit; a long sheet takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
+	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money and every other figure say their unit; a policy at none of it is out of force; a long sheet takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
 	quit(0)
+
+
+## Every statistic's card gives its figure with its unit, and the poverty cards the figure voters go
+## by. "" when all is well.
+func _statistics_faults() -> String:
+	var number := RegEx.create_from_string("^[+\u2212\u2060]*£?[0-9,.]+(tn|bn|m| billion)?%?")
+	var felt := 0
+	for key in main.board.keys_of("indicator"):
+		var node: Dictionary = main.board.nodes[key]
+		var entry: Dictionary = main.entries[node["name"]]
+		var said: String = main.fmt.value(entry, main.latest_value(str(node["row"])))
+		var shown: Array = [said]
+		if main.fmt.is_plain(entry):
+			shown.append(str(node["value"]))  # on the board too, where its name does not say it
+		main.open_node(key)
+		await _settle()
+		var card: Control = main.indicator_card()
+		if card._figure.text != "–":
+			shown.append((card._figure.text + " " + card._unit.text).strip_edges())
+		for words in shown:
+			if number.sub(words, "").strip_edges() == "":
+				return "%s is a bare number: %s" % [key, words]
+		if node.has("felt"):
+			felt += 1
+			var by: String = main.fmt.value(main.entries[node["felt"]], main.game.latest(str(node["felt"])), true, false)
+			if card._felt == null or not card._felt.is_visible_in_tree() or not card._felt.text.ends_with(by):
+				return "%s does not say that voters go by %s" % [key, by]
+			await _shot("cards-2017-" + str(node["row"]))
+		main.close_popup()
+		await _settle()
+	if felt < 1:
+		return "no statistic says what voters go by"
+	# The way out of the EU over, its months and its majority leave the board, and come back.
+	var over: Array = Array(main.board.keys_of("indicator")).filter(func(k): return main.board.nodes[k].has("while"))
+	for done in [true, false]:
+		main.board.refresh(func(row: String) -> Variant: return false if done and row == "events_member" else main.latest_value(row),
+			main.previous_value, func(l: String) -> Variant: return main.game.latest(l), main._start_of, main.game.pending())
+		if over.size() != 2 or over.any(func(k): return main.board.nodes.has(k) == done):
+			return "with the country %s the EU the board has %s of %s" % ["out of" if done else "in", over.filter(func(k): return main.board.nodes.has(k)), over]
+	await _settle()
+	return ""
+
+
+## A policy whose lowest setting is none of it can be out of force, and its card is right when it is.
+func _off_faults(key: String, policy: Dictionary, card: Control) -> String:
+	var levels: Array = policy.get("levels", [])
+	if levels.is_empty() or policy["levers"].size() > 1:
+		return ""
+	if NONE.has(str(levels[0]).get_slice(" ", 0).trim_suffix(",")) and not main.board.policy_node(key).has("off_stored"):
+		return "%s has the setting \"%s\" and is never out of force" % [key, levels[0]]
+	if not main.board.available.has(key):
+		return ""
+	if not main.popup.card.find_children("*", "Label", true, false).any(func(l): return l.text.to_lower().ends_with("not in force")):
+		return "%s does not say that it is not in force" % key
+	var steps: Array = card._rows[str(policy["levers"][0])]["steps"]
+	for step in steps:
+		if step.has_theme_stylebox_override("pressed"):
+			return "%s, not in force, shows \"%s\" as a change waiting" % [key, step.text]
+	if key == "policy:minimum_unit_price":
+		await _shot("cards-2017-not-in-force")
+	steps[1].pressed.emit()
+	if not steps[1].has_theme_stylebox_override("pressed"):
+		return "%s: \"%s\", picked, is not shown as a change waiting" % [key, steps[1].text]
+	return ""
 
 
 func _close_all() -> void:
