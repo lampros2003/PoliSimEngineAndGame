@@ -3,7 +3,7 @@ extends "res://tests/check.gd"
 ## them. Every sum in pounds says what it is a sum of ("£ a year"), beside the setting's name. No word
 ## on a card is cut short, and a card lies inside the window. A setting moved from its start has the
 ## start's own year under its tick. A policy introduced at a level is named by the level, and a change
-## in a count of whole things is whole. With --shots=DIR a card with a change waiting is photographed.
+## in a count of whole things is whole. Election night's sheet uses the window. With --shots=DIR a card with a change waiting is photographed.
 
 const CUT := "\u2026"
 
@@ -57,12 +57,25 @@ func _initialize() -> void:
 	var relief: Dictionary = main.entries["first_time_buyer_relief"]
 	if str(main.fmt.value(relief, 1)) == "" or main.fmt.change(main.entries["student_nurses"], 584.13).contains("."):
 		return _fail("584.13 students read %s" % main.fmt.change(main.entries["student_nurses"], 584.13))
+	if main._bills_moved(47_131_402.469, 47_131_402.0) or not main._bills_moved(47_131_402.0, 47_231_402.0):
+		return _fail("the report gives the bills a part of a figure they did not move, or none where they did")
 	main.open_node("policy:nhs")
 	await _settle()
 	main.type_lever("spending_health", float(main.game.latest("spending_health")) * 1.03)
 	await _settle()
 	await _shot("cards-2017-nhs")
-	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money say their unit; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
+	main.close_popup()
+	await _settle()
+	# Election night takes the room there is where its results do not fit.
+	main.advance(1)
+	await _settle()
+	await _until(func() -> bool: return _is_up(main._dialog))
+	await _frames(30)
+	var night: Control = main._dialog
+	if not _is_up(night) or night.card.size.y < 0.7 * main.size.y and night.body.size.y > night._scroll.size.y:
+		return _fail("election night stands %s high in %s" % [night.card.size.y if _is_up(night) else -1.0, main.size.y])
+	await _shot("cards-2017-election")
+	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money say their unit; election night takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
 	quit(0)
 
 

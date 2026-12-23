@@ -123,7 +123,8 @@ class MoreBelow extends Control:
 ## The height for a scroll area whose content is taller than `room`: the room, cut
 ## back to fall in the gap after the last whole row that fits, so no row is cut in half at the
 ## bottom edge. A row is a child of a column (a VBox, and the columns inside it) or a row of a
-## grid. The room itself where no gap lies in its lower half.
+## grid. The room itself where no gap lies in its last two fifths
+## (election night's sheet stood at half the window's height, cut above the drawing of the House).
 ## The columns side by side in an HBox are looked into too (Parliament's sheet is its
 ## sections beside the map, and no gap was found, so its last row was cut through), and a gap is
 ## taken only where it cuts no single thing on any column (a label, a drawing).
@@ -168,7 +169,7 @@ static func cut_at_row(scroll: ScrollContainer, room: float) -> float:
 			continue
 		if not things.any(func(t): return float(t[0]) < cut - 0.5 and float(t[1]) > cut + 0.5):
 			best = cut
-	return best if best >= room / 2.0 else room
+	return best if best >= room * 0.6 else room
 
 
 ## Tab stays inside the popup while it is open.

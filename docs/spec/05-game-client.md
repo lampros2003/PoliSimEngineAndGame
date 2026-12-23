@@ -533,7 +533,8 @@ the field and leaves it.
 report is filled; several months played at once give one report, headed with the first
 and last month. It has up to five sections: *Bills*, each change put to the Commons since
 the advance began, in words such as "Fuel duty to 62.95p a litre", "Electric car grant
-introduced at £2,500 a car" or "Electric car grant repealed", marked passed, voted down
+introduced at £2,500 a car", "School breakfasts, introduced: Every primary school" (a level is
+named) or "Electric car grant repealed", marked passed, voted down
 (with the count) or refused (with the capital it needed), with a note when one was voted
 down or refused; *Situations* that began or ended; *Election*, a general election in those
 months, whose line opens Parliament; *Your decisions*, the answers given; and *Most affected*, up

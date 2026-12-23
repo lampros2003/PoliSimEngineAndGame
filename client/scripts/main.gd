@@ -5499,14 +5499,19 @@ func _show_bills_doing(event: Dictionary) -> void:
 		if without == null or now == null or typeof(now) == TYPE_BOOL:
 			continue
 		var said: String = fmt.change(entries.get(str(item["entry"]), {}), float(now) - float(without))
-		# The months are run twice, so a figure no bill touches may differ by its last digits.
-		if said != "no change" and absf(float(now) - float(without)) > 1e-6 * absf(float(now)):
+		if said != "no change" and _bills_moved(float(now), float(without)):
 			item["aside"] = "from your bills " + said  # "your bills" alone read as bills to pay
 			bills_doing[str(item["name"])] = item["aside"]
 	report.set_report(str(_doing["heading"]), _doing["sections"], bool(_doing.get("span", false)), str(_doing.get("cut", "")))
 	if report.visible:
 		report.reset_size()
 	_doing = {}
+
+
+## Whether the bills moved a figure: the months are run twice, so one that no bill touches may
+## differ by its last digits ("Emissions, from your bills +0.469", in tonnes).
+static func _bills_moved(now: float, without: float) -> bool:
+	return absf(now - without) > 1e-6 * absf(now)
 
 
 ## What a bill put to the Commons spent of the political capital: its cost if it
