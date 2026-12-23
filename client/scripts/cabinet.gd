@@ -335,7 +335,7 @@ class Sheet extends VBoxContainer:
 		if data.is_empty():
 			return
 		# The loyalty column holds its figures under headings of their own.
-		_widths = {"name": Palette.em(216), "ability": 60.0, "loyalty": Palette.em(96) + 32.0 + float(Words.slots().reduce(func(a, b): return a + b, 0.0)), "side": Palette.em(112),
+		_widths = {"name": Palette.em(216), "ability": 60.0, "loyalty": Palette.em(96) + 32.0 + float(Words.slots().reduce(func(a, b): return a + b, 0.0)), "side": _side_width(),
 			"cost": Palette.em(72)}
 		if choosing == "":
 			_posts()
@@ -504,6 +504,17 @@ class Sheet extends VBoxContainer:
 		box.mouse_filter = Control.MOUSE_FILTER_PASS
 		return box
 
+	## The room of the column of sides: its widest words, so the column after it stands straight.
+	func _side_width() -> float:
+		var wide := Palette.em(112)
+		for m in data["ministers"]:
+			for words in [str(m["side_label"]), _wing_words(m)]:
+				wide = maxf(wide, 24.0 + ceilf(Palette.text(400).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("caption")).x))
+		return wide
+
+	static func _wing_words(m: Dictionary) -> String:
+		return "%s wing" % str(m["wing"]) if str(m.get("wing", "")) != "" else ""
+
 	func _side(m: Dictionary) -> Control:
 		var box := Palette.hbox(4, "side")
 		box.custom_minimum_size = Vector2(_widths["side"], 0)
@@ -526,7 +537,7 @@ class Sheet extends VBoxContainer:
 		var both := Palette.vbox(0)
 		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		both.add_child(words)
-		var wing := Palette.label("%s wing" % str(m["wing"]))
+		var wing := Palette.label(_wing_words(m))
 		wing.name = "wing"
 		Palette.set_type(wing, "caption")
 		wing.theme_type_variation = "Muted"

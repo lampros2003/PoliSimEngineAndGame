@@ -34,7 +34,10 @@ currency_name = "pounds"
 start = "2017-05"
 # Stage S47: a duty set as a multiple is measured from 2017's rates.
 rates_year = "2017"
-term = 60
+# May 2017 to May 2022, the month of the next election: the 61st.
+term = 61
+# Months from one election to the next (politics.toml, parliament_months): June 2017 to May 2022.
+parliament = 59
 government = "government"
 # Amounts paid each month are shown at an annual rate, as the public finances are published.
 amounts = "year"
@@ -221,8 +224,8 @@ issues = "issue_measure"
 issues_at_election = "issue_at_election"
 # Stage S49.3: each issue is one statistic (tools/uk/issues.py): what its change since the
 # election measures, and the issues where less is better (their rise is shown for the worse).
-issue_measures = { "NHS" = "NHS waiting list", "Schools" = "School attainment", "Crime" = "Crime", "Immigration" = "Net migration", "Housing" = "Rents after prices", "Poverty" = "People in poverty", "Emissions" = "Emissions against the path to net zero", "Pensions" = "Pensioners in poverty", "Care" = "Social care per older person", "Fuel duty" = "Fuel duty a litre", "Green belt" = "Green belt land" }
-issue_titles = { "Emissions" = "Emissions against the net zero path" }
+issue_measures = { "NHS" = "NHS waiting list and money", "Schools" = "School attainment", "Crime" = "Crime", "Immigration" = "Net migration", "Housing" = "Rents after prices", "Poverty" = "People in poverty", "Emissions" = "Emissions against the path to net zero", "Pensions" = "Pensioners in poverty", "Care" = "Social care per older person", "Fuel duty" = "Fuel duty a litre", "Green belt" = "Green belt land" }
+issue_titles = { "NHS" = "NHS waiting list and money", "Emissions" = "Emissions against the net zero path" }
 issue_lower = ["NHS", "Crime", "Immigration", "Housing", "Poverty", "Emissions", "Pensions", "Fuel duty"]
 # Stage S49.7: the National Taboos (models/uk2017/politics.toml, [taboo]; tools/uk/taboo.py). The
 # issues they mark wear the taboo's mark on Parliament's sheet, with the taboo's figure.
@@ -405,7 +408,9 @@ group_drift_movers = { smokers = "tobacco_duty", public_sector = "", trade_union
 # [situation] tables take no other key, so the mapping is here.
 situations = { events_exit_clock = "events_months_left", events_energy_high = "energy_bills", events_new_terms = "events_barrier", events_partner_strain = "events_partner_trust", events_left_deal = "events_barrier", events_left_no_deal = "events_barrier", events_stayed = "events_months_left", recession = "output_growth", strong_growth = "output_growth", high_unemployment = "unemployment_rate", high_inflation = "consumer_inflation_annual", debt_above_output = "debt_to_gdp", budget_surplus = "budget_balance", no_majority = "government_support", health_strain = "waiting_list", schools_strain = "school_attainment", policing_strain = "crime_incidents", services_improving = "service_level_overall", emissions_above_path = "emissions", emissions_on_track = "emissions", waiting_list_record = "waiting_list", waiting_list_falling = "waiting_list", crime_wave = "crime_incidents", healthy_life_falling = "healthy_life_expectancy", housing_shortage = "homes_built", building_boom = "homes_built", migration_high = "net_migration_annual", migration_falling = "net_migration_annual", lenders_confidence = "gilt_yield_now", homelessness_rising = "homelessness", strike_wave = "strike_days", rents_soaring = "rents", scandal_centre_right = "government_support", scandal_liberal = "government_support", scandal_populist_right = "government_support", scandal_green = "government_support", scandal_scottish_nationalist = "government_support", scandal_welsh_nationalist = "government_support" }
 # Stage S43.3: the exit clock's card shows exit day, the months to it and the whips' count.
-situation_figures = { events_virus_warning = [["Expected", "events_pandemic_month", "month"], ["Output at worst", "events_virus_worst", "percent"], ["Deaths at worst", "events_virus_deaths", "count"]], events_gas_warning = [["Expected", "events_gas_month", "month"], ["Bills may rise by", "events_gas_most", "percent"]], events_war_warning = [["Expected", "events_invasion_month", "month"], ["Bills may rise by", "events_war_most", "percent"]], events_exit_clock = [["Exit day", "events_exit_month", "month"], ["Months to go", "events_months_left", "count"], ["Majority for the deal", "events_majority_now", "seats", "events_whip_counted"], ["Partners' support", "events_partner_trust", "score"]], events_partner_strain = [["Partners' support", "events_partner_trust", "score"], ["Strained below", "events_partner_strained", "score"]] }
+# A situation that waits for a date: the rows of its month and of the months to it, which head its card.
+situation_dates = { events_exit_clock = ["events_exit_month", "events_months_left"] }
+situation_figures = { events_virus_warning = [["Expected", "events_pandemic_month", "month"], ["Output at worst", "events_virus_worst", "percent"], ["Deaths at worst", "events_virus_deaths", "count"]], events_gas_warning = [["Expected", "events_gas_month", "month"], ["Bills may rise by", "events_gas_most", "percent"]], events_war_warning = [["Expected", "events_invasion_month", "month"], ["Bills may rise by", "events_war_most", "percent"]], events_exit_clock = [["Majority for the deal", "events_majority_now", "seats", "events_whip_counted"], ["Partners' support", "events_partner_trust", "score"]], events_partner_strain = [["Partners' support", "events_partner_trust", "score"], ["Strained below", "events_partner_strained", "score"]] }
 approval_good = 0.38
 approval_bad = 0.28
 # Stage S15.3: Parliament's four stances, each a scale with the belief groups at its ends

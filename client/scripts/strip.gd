@@ -33,6 +33,7 @@ var flags: Array = []
 ## For the checks: the whole of the notice on the line, or "" when none is shown.
 var line_text := ""
 var _line: Label
+var _news := false  # the line is a month's news, a list of figures
 var _row: HBoxContainer
 var _timer: Timer
 var _full := ""
@@ -90,8 +91,9 @@ func _ready() -> void:
 
 ## Shows `text` (bbcode allowed; its first line is what shows) on the line. `stay` seconds,
 ## or until clicked when 0. A problem is in red.
-func show_line(text: String, problem := false, stay := 4.0) -> void:
+func show_line(text: String, problem := false, stay := 4.0, news := false) -> void:
 	var plain := _plain(text)
+	_news = news
 	_full = plain
 	line_text = plain
 	_line.text = plain.get_slice("\n", 0) + ("  ›" if plain.contains("\n") else ("   ✕" if problem and stay <= 0.0 else ""))
@@ -197,6 +199,7 @@ func _arrange() -> void:
 	_row.size = Vector2(wide, size.y - 8.0)
 	_line.position = Vector2(18.0, 0.0)
 	_line.size = Vector2(maxf(size.x - wide - 60.0, 100.0), size.y)
+	_whole_items()
 
 
 ## Shows the pennants in order while they fit, and the rest behind "+N". The room
@@ -251,15 +254,27 @@ static func more_words(n: int) -> String:
 	return "%d more" % n
 
 
+## The month's news ("April 2018: Emissions −1.2m tonnes, Rents +0.3%") as many of its figures as
+## the line has room for, each whole.
+func _whole_items() -> void:
+	if not _news:
+		return
+	var items := _full.split(", ")
+	while items.size() > 1 and _wide(", ".join(items)) > _line.size.x:
+		items.remove_at(items.size() - 1)
+	_line.text = ", ".join(items)
+
+
+func _wide(words: String) -> float:
+	return ceilf(_line.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, _line.get_theme_font_size("font_size")).x)
+
+
 ## The room the line needs for its words as far as their first figure (to the first
 ## comma, or the whole line), with the room `_arrange` keeps round it; nothing with no line.
 func _line_need() -> float:
 	if not _line.visible or _line.text == "":
 		return 0.0
-	var first := _line.text.get_slice(", ", 0)
-	var face := _line.get_theme_font("font")
-	var px := _line.get_theme_font_size("font_size")
-	return ceilf(face.get_string_size(first + " …", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 44.0
+	return _wide(_line.text.get_slice(", ", 0) + " …") + 44.0
 
 
 static func _plain(bbcode: String) -> String:

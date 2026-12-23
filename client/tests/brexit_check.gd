@@ -170,9 +170,13 @@ func _clock_faults() -> String:
 	main.deal_view_shown = null
 	main.open_situation("events_exit_clock")
 	await _settle()
+	# The month of exit day heads the card, with the months to it: no "Now" before the day.
+	var card: Control = main.indicator_card()
+	var left := int(main.game.latest("events_months_left"))
+	var head := [main.fmt.month_name(int(main.game.latest("events_exit_month"))), "in %d months" % left if left > 1 else ("next month" if left == 1 else "this month")]
+	if [card._figure.text, card._change.text] != head:
+		return "the exit clock's card is headed %s %s, the model has %s" % [card._figure.text, card._change.text, head]
 	var want := PackedStringArray([
-		"Exit day " + main.fmt.month_name(int(main.game.latest("events_exit_month"))),
-		"Months to go " + Format.grouped(float(main.game.latest("events_months_left"))),
 		"Majority for the deal " + Format.signed(roundf(float(main.game.latest("events_majority_now"))), 0),
 		# The partners' support, out of 100.
 		"Partners' support %d of 100" % roundi(float(main.game.latest("events_partner_trust")))])

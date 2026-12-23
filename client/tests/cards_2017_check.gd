@@ -8,7 +8,10 @@ extends "res://tests/check.gd"
 ## every setting beside its field. A policy whose lowest setting is none of it can be out of force;
 ## its card then says so, with nothing in the yellow of a change waiting until another setting is
 ## picked. The statistics of the way out of the EU leave the board once it is over. The poverty
-## cards give the figure voters go by.
+## cards give the figure voters go by. Nothing else on the board moves when they leave. Parliament's
+## scales are measured from the start's year, its issue NHS and its taboos say what their figures are
+## of, the Cabinet's costs stand in one column, a billion is never said in millions, the causes shown add up as shown, and the month's news on
+## the strip ends in a whole figure.
 
 const PopupCard := preload("res://scripts/popup.gd")
 const CUT := "\u2026"
@@ -93,6 +96,9 @@ func _initialize() -> void:
 		var room := await _cut(heights[0], heights[1])
 		if absf(room - heights[2]) > 4.0:
 			return _fail("rows of %d and %d in a room of 500 are cut at %s" % [heights[0], heights[1], room])
+	fault = await _words_faults(start)
+	if fault != "":
+		return _fail(fault)
 	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money and every other figure say their unit; a policy at none of it is out of force; a long sheet takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
 	quit(0)
 
@@ -129,12 +135,83 @@ func _statistics_faults() -> String:
 		return "no statistic says what voters go by"
 	# The way out of the EU over, its months and its majority leave the board, and come back.
 	var over: Array = Array(main.board.keys_of("indicator")).filter(func(k): return main.board.nodes[k].has("while"))
+	var places := _places(over)
+	var laid: String = main.board._laid_sig
 	for done in [true, false]:
 		main.board.refresh(func(row: String) -> Variant: return false if done and row == "events_member" else main.latest_value(row),
 			main.previous_value, func(l: String) -> Variant: return main.game.latest(l), main._start_of, main.game.pending())
 		if over.size() != 2 or over.any(func(k): return main.board.nodes.has(k) == done):
 			return "with the country %s the EU the board has %s of %s" % ["out of" if done else "in", over.filter(func(k): return main.board.nodes.has(k)), over]
+		await _settle()
+		await _frames(30)  # a move glides
+		if main.board._laid_sig != laid:
+			return "the board is laid out afresh when the months to exit day %s it" % ("leave" if done else "come back to")
+		var after := _places(over)
+		for key in places:
+			if after.get(key) != places[key]:
+				return "%s moved from %s to %s when the months to exit day %s the board" % [key, places[key], after.get(key), "left" if done else "came back to"]
 	await _settle()
+	return ""
+
+
+## Where each node of the board but `but` stands.
+func _places(but: Array) -> Dictionary:
+	var out := {}
+	for key in main.board.nodes:
+		if not but.has(key):
+			out[key] = (main.board.nodes[key]["pos"] as Vector2).round()
+	return out
+
+
+## What Parliament, the strip and the shared figures say. "" when all is well.
+func _words_faults(start: String) -> String:
+	main.open_overlay("parliament")
+	await _open()
+	if main.politics.middle != start:
+		return "the scales of where the government stands are measured from %s" % main.politics.middle
+	if not _words(main.politics._issues).has("NHS waiting list and money"):
+		return "the issue NHS does not say what its figure is of: %s" % [_words(main.politics._issues)]
+	if main.politics.taboos_shown.is_empty():
+		return "Parliament shows no taboos"
+	for label in main.politics.taboos_shown:
+		if str(main.politics.taboos_shown[label]).replace(",", "").trim_suffix("%").is_valid_float():
+			return "the taboo %s shows a bare %s" % [label, main.politics.taboos_shown[label]]
+	main.close_overlay()
+	await _settle()
+	# What bills cost stands in one column down the Cabinet, whatever the words beside it.
+	main.open_overlay("cabinet")
+	await _open()
+	var edges := {}
+	for row in main._cabinet_sheet.card.find_children("post_*", "", true, false):
+		edges[roundi((row.find_child("cost", true, false) as Control).get_global_rect().end.x)] = true
+	if edges.size() != 1:
+		return "what bills cost ends at %s down the Cabinet" % [edges.keys()]
+	main.close_overlay()
+	await _settle()
+	# A billion under a column in millions.
+	var balance: Dictionary = main.rows["budget_balance"]
+	var year: float = float(main.fmt.minor) / main.fmt.factor(balance, true)
+	var said: String = main.fmt.change_in(balance, -4.2358e9 * year, main.fmt.column(balance, 8.0e8 * year))
+	if not said.ends_with("£4.24bn"):
+		return "£4.24bn in a column of millions reads %s" % said
+	# The rows as shown, to a tenth of a point, come to the whole as shown.
+	var sum := 0.0
+	var causes: Array = main.politics.summed([["Poverty", -0.06, ""], ["Care", -0.06, ""], ["Time", -0.06, ""], ["Pay", -0.06, ""]], 2, [-0.24, 0.0])
+	for cause in causes.slice(0, -1):
+		sum += snappedf(float(cause[1]), 0.1)
+	if absf(sum - snappedf(float(causes[-1][1]), 0.1)) > 0.01:
+		return "the causes shown %s do not add up" % [causes]
+	# The strip's news, longer than its room.
+	var items := PackedStringArray()
+	for i in 12:
+		items.append("Days lost to strikes +%d,000" % (i + 1))
+	main.strip.show_line("May 2018: " + ", ".join(items), false, 0.0, true)
+	await _settle()
+	var line: Label = main.strip._line
+	var wide: float = line.get_theme_font("font").get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, line.get_theme_font_size("font_size")).x
+	if wide > line.size.x or not line.text.ends_with(",000") or line.text.length() < 40:
+		return "the strip's news is cut: \"%s\"" % line.text
+	main.strip.hide_line()
 	return ""
 
 
