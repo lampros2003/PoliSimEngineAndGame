@@ -1,7 +1,7 @@
 """The 2017 game's election, won with care and lost without it, on both sides (docs/S43-PLAN.md, "S43.11, as built").
 
 A term of the Conservatives' Mainstream and of Labour's Moderates is played to the election of May
-2022 on a few seeds, in three ways. Every game makes three pledges (the client will not go on with
+2022 on several seeds, in three ways. Every game makes three pledges (the client will not go on with
 fewer), so every way makes three:
 
 - careful: pledges the wing can keep, and their plans passed one bill a month while the capital
@@ -11,10 +11,10 @@ fewer), so every way makes three:
 - random: the first three pledges offered, a random answer the capital pays for, no policy;
 - nothing: the first three pledges offered, the first answer to every question, no policy.
 
-Over 16 seeds a careful term keeps office in 10 of 16 for the Conservatives and 16 of 16 for Labour; over
-8 seeds a random one and one of doing nothing keep it in 1 of 8 for the Conservatives and none for Labour. Here, on 4 seeds a side: a
-careful term keeps office in at least 3 of 4, and the random and do-nothing terms together in at most
-3 of 8.
+Over 40 seeds a careful term keeps office in 26 for the Conservatives and 35 for Labour; over 16 seeds a
+random one and one of doing nothing keep it in 1 each for the Conservatives and none for Labour. Here a
+careful term keeps office in 8 to 15 of 16 seeds a side, and on 4 seeds the random and do-nothing terms
+together in at most 3 of 8.
 
 It also holds two rules: political capital in 2017 is earned on 2017's scale of
 ratings, so a careful term does not sit near the most it can hold; and promising MPs a say at the
@@ -34,11 +34,12 @@ import statistics
 import unittest
 
 from tests.support import MODS_2017, UK2017
-from engine import Model, Simulation, load_scenario
+from engine import Model, Simulation, load_scenario, run_side_by_side
 from tests.test_uk2017_terms import PLANS, offered
 
 SCENARIOS = UK2017 / "scenarios"
 SEEDS = (0, 1, 2, 3)
+CAREFUL_SEEDS = range(16)
 ELECTION = 60  # the row of the election of May 2022
 # The wings played: the Brexit aim that passes a deal (docs/S43-PLAN.md, S43.10) and the pledges a
 # careful leader of the wing makes.
@@ -150,18 +151,20 @@ class Balance(unittest.TestCase):
             path = SCENARIOS / f"{wing}.toml"
             side = "labour" if "labour" in wing else "conservative"
             scenario = load_scenario(path)
-            model = Model(path, mods=MODS_2017[side])
-            for way in ("careful", "random", "nothing"):
-                cls.rows[wing, way] = [term(model, scenario, wing, seed, way) for seed in SEEDS]
+            for way, seeds in (("careful", CAREFUL_SEEDS), ("random", SEEDS), ("nothing", SEEDS)):
+                cls.rows[wing, way] = run_side_by_side(
+                    path, seeds, lambda model, seed: term(model, scenario, wing, seed, way), mods=MODS_2017[side])
 
     def office(self, wing: str, way: str) -> int:
         return sum(bool(rows[ELECTION]["player_governs"]) for rows in self.rows[wing, way])
 
-    def test_care_keeps_office_on_both_sides(self):
+    def test_care_keeps_office_most_times_but_not_always_on_both_sides(self):
+        # 10 of 16 for the Conservatives and 13 for Labour; the band leaves room for chance.
         for wing in WINGS:
             with self.subTest(wing=wing):
                 self.assertTrue(all(rows[ELECTION]["election_now"] for rows in self.rows[wing, "careful"]))
-                self.assertGreaterEqual(self.office(wing, "careful"), 3)
+                self.assertGreaterEqual(self.office(wing, "careful"), 8)
+                self.assertLessEqual(self.office(wing, "careful"), 15)
 
     def test_without_care_a_term_mostly_loses_on_both_sides(self):
         # Random answers or the first answer to everything, and no policy: in office after the
@@ -196,7 +199,7 @@ class Balance(unittest.TestCase):
         # (a mean of 71 over the term before, on 16 seeds a wing; about 55 now).
         for wing in WINGS:
             with self.subTest(wing=wing):
-                mean = statistics.mean(num(r, "political_capital") for rows in self.rows[wing, "careful"] for r in rows[1:])
+                mean = statistics.mean(num(r, "political_capital") for rows in self.rows[wing, "careful"][:len(SEEDS)] for r in rows[1:])
                 self.assertLess(mean, 65.0)
 
     def test_the_promise_at_the_vote_costs_nothing_more_once_made(self):

@@ -119,17 +119,41 @@ def base_from(year: int, start: int = 5) -> dict[str, float]:
             "removal": removal, "change": change, "record": record["waiting"], "record_month": record["month"]}
 
 
+# What money does to the list in the 2017 game. Brindley, Lomas and Siciliani, "The effect of hospital
+# spending on waiting times" (Health Economics, 2023; read), England 2014 to 2019: 1% more hospital
+# spending cuts the median wait by 0.87% (standard error about 0.45). Treatments rise by less than
+# spending does, and a shorter list brings more referrals: 0.1% to 0.2% more for a wait 1% shorter in
+# the older studies they cite, 0.47% in their own. 0.6 and 0.4 lie inside both ranges and bring the
+# list down 0.87% for 1% more. With one for one and no answer from referrals it fell by over 4%.
+#
 # Referrals rose 2.4% and treatments 2.1% from the year to May 2018 to the year to May 2019
 # (nhs_rtt.csv). The growth of the population's need and of real health spending gives the rest.
 WORDS_2017 = [
     ("the end of 2017", "April 2017, the month before the game starts"),
-    ('expr = "referrals_2024 * ', 'expr = "referrals_2024 * (1.0 + referral_growth * (months_elapsed - 6) / 12.0) * '),
+    ('expr = "referrals_2024 * ', 'expr = "referrals_2024 * (1.0 + referral_growth * (months_elapsed - 6) / 12.0) * '
+     'max(0.0, 1.0 - referral_wait_response * (waiting_list / waiting_list_usual - 1.0)) * '),
+    ('this month; more as the population ages"', 'this month; more as the population ages, fewer as the list grows"'),
+    ('10% more patients (a judgement)"', '10% more patients. In England from 2014 to 2019, 1% more brought 0.4% more patients admitted and 0.9% '
+     'more seen as outpatients, 0.2% more planned admissions by another count, none of them certain (Brindley and others, 2023)"'),
+    ("low = 0.5\ncentral = 1.0\nhigh = 1.5", "low = 0.2\ncentral = 0.6\nhigh = 0.9"),
     ("treatments_2024 * curve(", "treatments_2024 * (1.0 + treatment_growth * (months_elapsed - 6) / 12.0) * curve("),
     ("[param.waiting_removal_rate]", """[param.referral_growth]
-doc = "How much faster referrals grow a year than the population's need for health care: with it they rise 2.4% a year, as from the year to May 2018 to the year to May 2019 (NHS England, referral to treatment)"
+doc = "How much faster referrals grow a year than the population's need for health care, the list unchanged: with it they rise 2.4% a year, as from the year to May 2018 to the year to May 2019 (NHS England, referral to treatment)"
 type = "real"
 unit = "1"
-value = 0.014
+value = 0.038
+
+[param.referral_wait_response]
+doc = "How much referrals fall as the list grows: 0.4 means a list 1% longer brings 0.4% fewer. Studies of England find 0.1 to 0.2, and 0.47 from 2014 to 2019 (Brindley and others, 2023)"
+type = "real"
+unit = "1"
+value = 0.4
+
+[param.waiting_list_usual]
+doc = "The list referrals were used to: its average from May 2017 to April 2018 (NHS England, referral to treatment)"
+type = "real"
+unit = "person"
+value = 4044407.0
 
 [param.treatment_growth]
 doc = "How much treatments grow a year with real health spending unchanged: with it they rise 2.1% a year, as from the year to May 2018 to the year to May 2019 (NHS England, referral to treatment)"

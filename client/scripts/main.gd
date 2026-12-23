@@ -5779,7 +5779,7 @@ func pledge_trust() -> float:
 	return float(settings.get("trust", 0.0)) if settings is Dictionary else 0.0
 
 
-## The issue a pledge makes count more, and by how much ("NHS waits ×1.5"), from
+## The issue a pledge makes count more, and by how much ("NHS ×1.5"), from
 ## [play.pledges] `issues` (statistic = issue's name) and `salience`; "" where none is given.
 func _pledge_issue(row: String) -> String:
 	var settings: Variant = play.get("pledges", {})

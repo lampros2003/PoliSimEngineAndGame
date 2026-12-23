@@ -59,23 +59,27 @@ PLEDGES = [
 # reaches by May 2022 and within what one or two plain bills reach, so that a promise made in good faith can be
 # kept: three broken pledges cost a term about three points of the vote. The same eight statistics, so the board and the cards need nothing new.
 PLEDGES_2017 = [
-    ("waiting_list", "int", "person", 3973736, 3800000,
-     "Cut the NHS waiting list below 3.8 million"),
+    ("waiting_list", "int", "person", 3973736, 4900000,
+     # A pledge to hold it back (HELD). With nothing done the list is about 5.0 million by May 2022, 5% more for
+     # health brings about 4.8 million and 8% more 4.7 million. It was to be cut to 3.8 million, which 8% did
+     # while money cut the list five times as fast as it did in England (tools/uk/nhs.py).
+     "Keep the NHS waiting list below 4.9 million"),
     # With nothing done poverty rises to about 16.7% and child poverty to about 23%, as the benefit freeze and
     # the two-child limit bite. Ending both holds them near where they stood; a larger child element beside
-    # them brings each below its target. They were 14% and 16.5%, which took a third more on the child element.
-    ("poverty_rate", "real", "1", 0.1506, 0.147,
-     "Bring poverty below 14.7%"),
-    ("child_poverty_rate", "real", "1", 0.1872, 0.18,
-     "Bring child poverty below 18%"),
+    # them brings each below its target: 14.8% and 18.4% with 15% more on it. They were 14.7% and 18%, which
+    # took 30% more, a fourth bill.
+    ("poverty_rate", "real", "1", 0.1506, 0.149,
+     "Bring poverty below 14.9%"),
+    ("child_poverty_rate", "real", "1", 0.1872, 0.185,
+     "Bring child poverty below 18.5%"),
     # With nothing done building levels off at about 244,000; easing planning rules by one step brings
     # about 261,000. The Conservatives' own promise for 2022 was about 250,000 a year. It was 275,000.
     ("homes_built", "real", "home/year", 217350.0, 250000.0,
      "Build 250,000 homes a year"),
     # With nothing done crime is about 11.1 million. 10,000 more police bring 10.86 million, a tenth more
-    # for police and courts 10.79 million. It was 10.7 million.
-    ("crime_incidents", "real", "incident/year", 11030000.0, 10850000.0,
-     "Cut crime to 10.85 million incidents a year"),
+    # for police and courts 10.79 million. It was 10.85 million, which those police missed by a hair.
+    ("crime_incidents", "real", "incident/year", 11030000.0, 10900000.0,
+     "Cut crime to 10.9 million incidents a year"),
     # With nothing done 475 to 497 million tonnes. It was 470 million.
     ("emissions", "real", "tonne/month", 47199500.0, 39500000.0,
      "Cut emissions to 474 million tonnes a year"),
@@ -89,6 +93,9 @@ PLEDGES_2017 = [
     ("budget_balance", "money", "GBP/month", -4681025239.05, -2500000000.00,
      "Cut the deficit below £30bn a year"),
 ]
+
+# The pledges of 2017 to hold a statistic back, not to bring it down (`held`).
+HELD = ("waiting_list",)
 
 # In the 2017 game the pledges are made in May 2017, for the general election of June,
 # and count from that election to the next. `pledge_since` is the month of June's (months_elapsed
@@ -298,12 +305,25 @@ expr = "pledge_{row}_progress >= pledge_line"
 '''
 
 
+def held(text: str, row: str) -> str:
+    """A pledge whose target lies past where the statistic stood, the way it drifts by itself: on course while
+    it has drifted no further than the straight line from the start to the target. Less drift is more progress."""
+    old = f"({row} - pledge_{row}_start) / (pledge_{row}_goal - pledge_{row}_start)"
+    if text.count(old) != 1:
+        raise SystemExit(f"pledges: the progress of {row} is not there once")
+    text = text.replace(old, f"2.0 * pledge_line - {old}")
+    old = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
+    return text.replace(old, "How well the statistic is held back: the share of the term gone when it stands on the "
+                             "straight line to the target, more when it is better, one at the target at the election")
+
+
 def write(year: str = "2024") -> str:
     """The text of pledges.toml: 2025's, or the 2017 game's."""
     pledges = PLEDGES if year == "2024" else PLEDGES_2017
     out = HEAD if year == "2024" else head_2017()
     for p in pledges:
-        out += pledge(*p) if year == "2024" else pledge(*p, made="May 2017")
+        text = pledge(*p) if year == "2024" else pledge(*p, made="May 2017")
+        out += held(text, p[0]) if p[0] in HELD and year != "2024" else text
     made = " + ".join(f"select(pledge_{row}, 1, 0)" for row, *_ in pledges)
     total = " + ".join(f"select(pledge_{row}, select(pledge_{row}_on_course, 1.0, -1.0), 0.0)" for row, *_ in pledges)
     out += f'''

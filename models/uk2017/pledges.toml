@@ -88,10 +88,10 @@ unit = "1"
 phase = "politics"
 expr = "select(pledge_opening, months_to_election + parliament_months, months_to_election)"
 
-# ---------------------------------------------------------------- Cut the NHS waiting list below 3.8 million
+# ---------------------------------------------------------------- Keep the NHS waiting list below 4.9 million
 
 [param.pledge_waiting_list]
-doc = "Whether the government has pledged: Cut the NHS waiting list below 3.8 million"
+doc = "Whether the government has pledged: Keep the NHS waiting list below 4.9 million"
 type = "bool"
 unit = "1"
 value = false
@@ -106,13 +106,13 @@ value = 3973736
 doc = "The pledge's target"
 type = "int"
 unit = "person"
-value = 3800000
+value = 4900000
 
 [param.pledge_waiting_list_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "int"
 unit = "person"
-value = -173736
+value = 926264
 
 [var.pledge_waiting_list_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -122,7 +122,7 @@ phase = "politics"
 expr = "pledge_waiting_list_stride"
 
 [var.pledge_waiting_list_taken]
-label = "Cut the NHS waiting list below 3.8 million"
+label = "Keep the NHS waiting list below 4.9 million"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -130,33 +130,33 @@ phase = "politics"
 expr = "pledge_waiting_list"
 
 [var.pledge_waiting_list_target]
-label = "Target: Cut the NHS waiting list below 3.8 million"
+label = "Target: Keep the NHS waiting list below 4.9 million"
 type = "int"
 unit = "person"
 phase = "politics"
 expr = "pledge_waiting_list_goal"
 
 [var.pledge_waiting_list_progress]
-label = "Progress: Cut the NHS waiting list below 3.8 million"
-doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
+label = "Progress: Keep the NHS waiting list below 4.9 million"
+doc = "How well the statistic is held back: the share of the term gone when it stands on the straight line to the target, more when it is better, one at the target at the election"
 type = "real"
 unit = "1"
 plain = true  # below nought when the statistic has moved away from the target, past one beyond it
 phase = "politics"
-expr = "(waiting_list - pledge_waiting_list_start) / (pledge_waiting_list_goal - pledge_waiting_list_start)"
+expr = "2.0 * pledge_line - (waiting_list - pledge_waiting_list_start) / (pledge_waiting_list_goal - pledge_waiting_list_start)"
 
 [var.pledge_waiting_list_on_course]
-label = "On course: Cut the NHS waiting list below 3.8 million"
+label = "On course: Keep the NHS waiting list below 4.9 million"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_waiting_list_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Bring poverty below 14.7%
+# ---------------------------------------------------------------- Bring poverty below 14.9%
 
 [param.pledge_poverty_rate]
-doc = "Whether the government has pledged: Bring poverty below 14.7%"
+doc = "Whether the government has pledged: Bring poverty below 14.9%"
 type = "bool"
 unit = "1"
 value = false
@@ -171,13 +171,13 @@ value = 0.1506
 doc = "The pledge's target"
 type = "real"
 unit = "1"
-value = 0.147
+value = 0.149
 
 [param.pledge_poverty_rate_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "1"
-value = -0.00360000000000002
+value = -0.001600000000000018
 
 [var.pledge_poverty_rate_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -187,7 +187,7 @@ phase = "politics"
 expr = "pledge_poverty_rate_stride"
 
 [var.pledge_poverty_rate_taken]
-label = "Bring poverty below 14.7%"
+label = "Bring poverty below 14.9%"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -195,14 +195,14 @@ phase = "politics"
 expr = "pledge_poverty_rate"
 
 [var.pledge_poverty_rate_target]
-label = "Target: Bring poverty below 14.7%"
+label = "Target: Bring poverty below 14.9%"
 type = "real"
 unit = "1"
 phase = "politics"
 expr = "pledge_poverty_rate_goal"
 
 [var.pledge_poverty_rate_progress]
-label = "Progress: Bring poverty below 14.7%"
+label = "Progress: Bring poverty below 14.9%"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -211,17 +211,17 @@ phase = "politics"
 expr = "(poverty_rate - pledge_poverty_rate_start) / (pledge_poverty_rate_goal - pledge_poverty_rate_start)"
 
 [var.pledge_poverty_rate_on_course]
-label = "On course: Bring poverty below 14.7%"
+label = "On course: Bring poverty below 14.9%"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_poverty_rate_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Bring child poverty below 18%
+# ---------------------------------------------------------------- Bring child poverty below 18.5%
 
 [param.pledge_child_poverty_rate]
-doc = "Whether the government has pledged: Bring child poverty below 18%"
+doc = "Whether the government has pledged: Bring child poverty below 18.5%"
 type = "bool"
 unit = "1"
 value = false
@@ -236,13 +236,13 @@ value = 0.1872
 doc = "The pledge's target"
 type = "real"
 unit = "1"
-value = 0.18
+value = 0.185
 
 [param.pledge_child_poverty_rate_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "1"
-value = -0.007200000000000012
+value = -0.0022000000000000075
 
 [var.pledge_child_poverty_rate_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -252,7 +252,7 @@ phase = "politics"
 expr = "pledge_child_poverty_rate_stride"
 
 [var.pledge_child_poverty_rate_taken]
-label = "Bring child poverty below 18%"
+label = "Bring child poverty below 18.5%"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -260,14 +260,14 @@ phase = "politics"
 expr = "pledge_child_poverty_rate"
 
 [var.pledge_child_poverty_rate_target]
-label = "Target: Bring child poverty below 18%"
+label = "Target: Bring child poverty below 18.5%"
 type = "real"
 unit = "1"
 phase = "politics"
 expr = "pledge_child_poverty_rate_goal"
 
 [var.pledge_child_poverty_rate_progress]
-label = "Progress: Bring child poverty below 18%"
+label = "Progress: Bring child poverty below 18.5%"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -276,7 +276,7 @@ phase = "politics"
 expr = "(child_poverty_rate - pledge_child_poverty_rate_start) / (pledge_child_poverty_rate_goal - pledge_child_poverty_rate_start)"
 
 [var.pledge_child_poverty_rate_on_course]
-label = "On course: Bring child poverty below 18%"
+label = "On course: Bring child poverty below 18.5%"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
@@ -348,10 +348,10 @@ unit = "1"
 phase = "politics"
 expr = "pledge_homes_built_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Cut crime to 10.85 million incidents a year
+# ---------------------------------------------------------------- Cut crime to 10.9 million incidents a year
 
 [param.pledge_crime_incidents]
-doc = "Whether the government has pledged: Cut crime to 10.85 million incidents a year"
+doc = "Whether the government has pledged: Cut crime to 10.9 million incidents a year"
 type = "bool"
 unit = "1"
 value = false
@@ -366,13 +366,13 @@ value = 11030000.0
 doc = "The pledge's target"
 type = "real"
 unit = "incident/year"
-value = 10850000.0
+value = 10900000.0
 
 [param.pledge_crime_incidents_stride]
 doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
 type = "real"
 unit = "incident/year"
-value = -180000.0
+value = -130000.0
 
 [var.pledge_crime_incidents_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -382,7 +382,7 @@ phase = "politics"
 expr = "pledge_crime_incidents_stride"
 
 [var.pledge_crime_incidents_taken]
-label = "Cut crime to 10.85 million incidents a year"
+label = "Cut crime to 10.9 million incidents a year"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -390,14 +390,14 @@ phase = "politics"
 expr = "pledge_crime_incidents"
 
 [var.pledge_crime_incidents_target]
-label = "Target: Cut crime to 10.85 million incidents a year"
+label = "Target: Cut crime to 10.9 million incidents a year"
 type = "real"
 unit = "incident/year"
 phase = "politics"
 expr = "pledge_crime_incidents_goal"
 
 [var.pledge_crime_incidents_progress]
-label = "Progress: Cut crime to 10.85 million incidents a year"
+label = "Progress: Cut crime to 10.9 million incidents a year"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -406,7 +406,7 @@ phase = "politics"
 expr = "(crime_incidents - pledge_crime_incidents_start) / (pledge_crime_incidents_goal - pledge_crime_incidents_start)"
 
 [var.pledge_crime_incidents_on_course]
-label = "On course: Cut crime to 10.85 million incidents a year"
+label = "On course: Cut crime to 10.9 million incidents a year"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"

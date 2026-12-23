@@ -84,8 +84,8 @@ JUL_2017, AUG_2017, OCT_2017, DEC_2017 = 2, 3, 5, 7
 JAN_2018, FEB_2018, MAR_2018, MAY_2018, JUN_2018, JUL_2018, OCT_2018, NOV_2018 = 8, 9, 10, 12, 13, 14, 17, 18
 JAN_2019, MAR_2019, MAY_2019 = 20, 22, 24
 # The settlement of June 2018 began in April 2019 and grew year by year (NHS England,
-# NHS Long Term Plan). £4.2bn a year on health spending of £157bn is 2.7%, and treats 2.7% more
-# patients. It began at once and treated 4% more, so the list fell by 0.3 million in a year when it
+# NHS Long Term Plan). £4.2bn a year on health spending of £157bn is 2.7%, and treats 1.6% more
+# patients (treatment_response, tools/uk/nhs.py). It began at once and treated 4% more, so the list fell by 0.3 million in a year when it
 # rose by 0.2 million.
 SETTLED = "clamp(({age} - 10) / 24.0, 0.0, 1.0)"
 SEP_2020 = 40
@@ -515,13 +515,13 @@ QUESTIONS = [
      "doc": "The NHS turns 70 in July. Its leaders ask for a funding settlement for the next five years. Health economists say it needs about 3.3% a year more to stand still, and 4% to improve. Growth alone will not pay for it",
      "plate": {"icon": "hospital", "tone": "blue", "beside": ["money-stack", "money-stack"]},
      "options": [
-         O("full", "3.4% a year for five years", "From next April public purchases rise over two years to 2% more for good, about £4.2bn a year. Hospitals come to treat 2.7% more patients. Voters of 65 and over think better of the government for a year",
-           {"procurement": f"round({{base}} * (1.0 + 0.02 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.027 * {SETTLED})",
+         O("full", "3.4% a year for five years", "From next April public purchases rise over two years to 2% more for good, about £4.2bn a year. Hospitals come to treat 1.6% more patients. Voters of 65 and over think better of the government for a year",
+           {"procurement": f"round({{base}} * (1.0 + 0.02 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.016 * {SETTLED})",
             # The money starts next April, so the sheet showed the Conservatives a cost and no gain.
             # Half of what no settlement costs (a judgement).
             "government_standing": standing(12, other="select(type_age == 4, 0.01, 0.0)")}, party=side(-3.0, 5.0), stated={"budget": "-4.2"}),
-         O("smaller", "2% a year", "From next April public purchases rise over two years to 1% more for good, about £2.1bn a year. Hospitals come to treat 1.3% more patients",
-           {"procurement": f"round({{base}} * (1.0 + 0.01 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.013 * {SETTLED})"}, stated={"budget": "-2.1"}),
+         O("smaller", "2% a year", "From next April public purchases rise over two years to 1% more for good, about £2.1bn a year. Hospitals come to treat 0.8% more patients",
+           {"procurement": f"round({{base}} * (1.0 + 0.01 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.008 * {SETTLED})"}, stated={"budget": "-2.1"}),
          O("none", "No new settlement", "Nothing is spent. Voters of 65 and over think less of the government for a year",
            {"government_standing": standing(12, other="select(type_age == 4, -0.02, 0.0)")}, party=side(2.0, -8.0))]},
     # The building safety review reports a year after the fire; what was said about

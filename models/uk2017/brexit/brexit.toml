@@ -6539,14 +6539,14 @@ again_after = 1
 [[dilemma.events_nhs_birthday.option]]
 name = "full"
 label = "3.4% a year for five years"
-doc = "From next April public purchases rise over two years to 2% more for good, about £4.2bn a year. Hospitals come to treat 2.7% more patients. Voters of 65 and over think better of the government for a year"
-effect = { procurement = "round({base} * (1.0 + 0.02 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0)))", treatments = "{base} * (1.0 + 0.027 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0))", government_standing = "{base} + select(events_nhs_birthday_age < 12, select(type_age == 4, 0.01, 0.0), 0.0)" }
+doc = "From next April public purchases rise over two years to 2% more for good, about £4.2bn a year. Hospitals come to treat 1.6% more patients. Voters of 65 and over think better of the government for a year"
+effect = { procurement = "round({base} * (1.0 + 0.02 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0)))", treatments = "{base} * (1.0 + 0.016 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0))", government_standing = "{base} + select(events_nhs_birthday_age < 12, select(type_age == 4, 0.01, 0.0), 0.0)" }
 
 [[dilemma.events_nhs_birthday.option]]
 name = "smaller"
 label = "2% a year"
-doc = "From next April public purchases rise over two years to 1% more for good, about £2.1bn a year. Hospitals come to treat 1.3% more patients"
-effect = { procurement = "round({base} * (1.0 + 0.01 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0)))", treatments = "{base} * (1.0 + 0.013 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0))" }
+doc = "From next April public purchases rise over two years to 1% more for good, about £2.1bn a year. Hospitals come to treat 0.8% more patients"
+effect = { procurement = "round({base} * (1.0 + 0.01 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0)))", treatments = "{base} * (1.0 + 0.008 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0))" }
 
 [[dilemma.events_nhs_birthday.option]]
 name = "none"
