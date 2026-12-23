@@ -63,7 +63,8 @@ loyalty and loses 8 for each step the aim sits beyond one from their wing's plac
 `party_spread` is 0 in 2017, so standing starts at 70 and the trust shown is exact.
 
 `player_bloc` names the player's party (0 Labour, 1 Conservative). `partner_first` and
-`partner_second` name the parties that support it when it is the largest. The cabinet and the
+`partner_second` name the parties that support it. It governs when its seats and theirs reach
+322 (`player_side_seats`); in June 2017 it is enough to be the largest party. The cabinet and the
 party's base work for either side. The deck of extra questions of 2025 is not in the 2017 game.
 
 ## Brexit
@@ -192,12 +193,12 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 | Pledge | May 2017 | Target by May 2022 |
 |---|---|---|
 | NHS waiting list | 4.0 million | 3.8 million |
-| Poverty | 15.1% | 14% |
-| Child poverty | 18.7% | 16.5% |
-| Homes built a year | 217,350 | 275,000 |
-| Crime a year | 11.0 million | 10.7 million |
-| Emissions a year | 566 Mt | 470 Mt |
-| Net migration a year | 202,000 | 100,000 |
+| Poverty | 15.1% | 14.7% |
+| Child poverty | 18.7% | 18% |
+| Homes built a year | 217,350 | 250,000 |
+| Crime a year | 11.0 million | 10.85 million |
+| Emissions a year | 566 Mt | 474 Mt |
+| Net migration a year | 202,000 | 125,000 |
 | Budget deficit a year | £56bn | £15bn |
 
 ## Words

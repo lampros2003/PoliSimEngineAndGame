@@ -201,6 +201,11 @@ support = "government_support"
 # "Approval" show it, so a coalition does not make approval jump; political capital is
 # earned on it.
 own = "own_support"
+# The seats the vote is counted by: your party's and its named partners' (politics.toml). With `outlook` the
+# game runs on to the next election after each month, and shows where the seats, the pledges and the causes of
+# approval are heading as things stand.
+side_seats = "player_side_seats"
+outlook = true
 turnout = "turnout"
 election = "election_now"
 months_to_election = "months_to_election"
@@ -250,6 +255,8 @@ approval_causes = [
   { row = "approval_part_conditions" },
   { row = "approval_part_scandals" },
   { row = "approval_part_pledges" },
+  # The voters themselves, older and in other regions by the end of a term.
+  { row = "approval_part_voters" },
 ]
 
 # Stage S13.2: the board, the game's one screen. Read by the client only; the engine

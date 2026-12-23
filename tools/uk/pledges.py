@@ -56,38 +56,37 @@ PLEDGES = [
 # The 2017 game's pledges, the kind of promises the parties made at the general
 # election of June 2017 (in general terms). The starts are the 2017 scenarios' first month, May
 # 2017 (tests/test_pledges.py checks them); each target is beyond what a term of doing nothing
-# reaches by May 2022 and within what one determined plan reaches (docs/S43-PLAN.md, "S43.8, as
-# built"). The same eight statistics, so the board and the cards need nothing new.
+# reaches by May 2022 and within what one or two plain bills reach, so that a promise made in good faith can be
+# kept: three broken pledges cost a term about three points of the vote. The same eight statistics, so the board and the cards need nothing new.
 PLEDGES_2017 = [
     ("waiting_list", "int", "person", 3973736, 3800000,
      "Cut the NHS waiting list below 3.8 million"),
-    # From the rebuilt records' starts (19.0% and 23.0%; they were 20.0% and 22.1%),
-    # the same cuts in points. The records rebuilt again start at 16.1% and 18.3%,
-    # near the published 16% and 19%; the same cuts in points from there.
-    # 15.1% and 18.7% once disability benefits go to the homes that have them; about the same cuts.
-    ("poverty_rate", "real", "1", 0.1506, 0.14,
-     "Bring poverty below 14%"),
-    ("child_poverty_rate", "real", "1", 0.1872, 0.165,
-     "Bring child poverty below 16.5%"),
-    # 275,000, not 250,000, which building now nears with nothing done.
-    ("homes_built", "real", "home/year", 217350.0, 275000.0,
-     "Build 275,000 homes a year"),
-    # From the year to March 2017's 11.0 million, the same cut.
-    ("crime_incidents", "real", "incident/year", 11030000.0, 10700000.0,
-     "Cut crime to 10.7 million incidents a year"),
-    ("emissions", "real", "tonne/month", 47199500.0, 39166666.666666664,
-     "Cut emissions to 470 million tonnes a year"),
-    ("net_migration_annual", "real", "person/year", 202444.0, 100000.0,
-     "Bring net migration below 100,000"),
-    # £15bn, not £40bn. With a deal the deficit falls to about £22bn by 2022 of itself
-    # (£15bn to £28bn), so £40bn was kept for nothing; a penny on income tax and on VAT keeps £15bn.
-    # With no deal it rises to about £66bn and no plan keeps it: leaving without one costs it.
-    # £8bn, not £15bn. With the benefit freeze in the law as it stood in 2017, the
-    # deficit falls to about £14bn by 2022 of itself (the OBR's forecast of March 2017 had £17bn
-    # for 2021-22; remembered), so £15bn was kept for nothing. The penny on income tax and on VAT
-    # takes it to about £5bn.
-    ("budget_balance", "money", "GBP/month", -4681025239.05, -666666666.67,
-     "Cut the deficit below £8bn a year"),
+    # With nothing done poverty rises to about 16.7% and child poverty to about 23%, as the benefit freeze and
+    # the two-child limit bite. Ending both holds them near where they stood; a larger child element beside
+    # them brings each below its target. They were 14% and 16.5%, which took a third more on the child element.
+    ("poverty_rate", "real", "1", 0.1506, 0.147,
+     "Bring poverty below 14.7%"),
+    ("child_poverty_rate", "real", "1", 0.1872, 0.18,
+     "Bring child poverty below 18%"),
+    # With nothing done building levels off at about 244,000; easing planning rules by one step brings
+    # about 261,000. The Conservatives' own promise for 2022 was about 250,000 a year. It was 275,000.
+    ("homes_built", "real", "home/year", 217350.0, 250000.0,
+     "Build 250,000 homes a year"),
+    # With nothing done crime is about 11.1 million. 10,000 more police bring 10.86 million, a tenth more
+    # for police and courts 10.79 million. It was 10.7 million.
+    ("crime_incidents", "real", "incident/year", 11030000.0, 10850000.0,
+     "Cut crime to 10.85 million incidents a year"),
+    # With nothing done 475 to 497 million tonnes. It was 470 million.
+    ("emissions", "real", "tonne/month", 47199500.0, 39500000.0,
+     "Cut emissions to 474 million tonnes a year"),
+    # With nothing done 146,000 to 213,000; a visa salary threshold of £35,000 brings 113,000 to 140,000.
+    # It was 100,000, the "tens of thousands" of 2017, which that threshold never reached.
+    ("net_migration_annual", "real", "person/year", 202444.0, 125000.0,
+     "Bring net migration below 125,000"),
+    # With nothing done and a deal the deficit is £16bn to £39bn in 2022. A penny more on VAT brings £7bn to
+    # £15bn. It was £8bn.
+    ("budget_balance", "money", "GBP/month", -4681025239.05, -1250000000.00,
+     "Cut the deficit below £15bn a year"),
 ]
 
 # In the 2017 game the pledges are made in May 2017, for the general election of June,

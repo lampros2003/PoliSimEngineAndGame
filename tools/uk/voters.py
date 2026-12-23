@@ -1759,17 +1759,22 @@ next = "regional_intention"
      'next = "select(election_now and sum(select(governing and would_govern, 1, 0), bloc) == 0, 0, tenure_before)"', 1),
     ("vote_tenure_effect * months_in_office / 12.0", "vote_tenure_effect * (months_in_office - tenure_before) / 12.0", None),
     ("max(months_in_office - 0, 0)", "max(months_in_office - tenure_before, 0)", None),
+    ('[var.largest_bloc]\ntype = "bool"\nunit = "1"\nphase = "politics"\ndims = ["bloc"]\n'
+     'expr = "sum(select(projected_seats[bloc: coord(rival)] > projected_seats or projected_seats[bloc: coord(rival)] == '
+     'projected_seats and coord(rival) < coord(bloc), 1, 0), rival) == 0"\n\n', "", 1),
+    ('expr = "sum(select(largest_bloc, bloc_position, 0.0), bloc)"', 'expr = "sum(select(leading_bloc, bloc_position, 0.0), bloc)"', 1),
     ('doc = "In the government an election now would form: the largest bloc, then the nearest, until a majority"\n'
      'type = "bool"\nunit = "1"\nphase = "politics"\ndims = ["bloc"]\n'
      'expr = "projected_seats > 0 and sum(select(distance_from_leader[bloc: coord(rival)] < distance_from_leader or '
      'distance_from_leader[bloc: coord(rival)] == distance_from_leader and coord(rival) < coord(bloc), '
      'projected_seats[bloc: coord(rival)], 0), rival) < majority"\n',
-     # The two main parties never govern together. Short of a majority with every
-     # party nearer than the other main one, the largest governs as a minority (as in 2017).
-     'doc = "In the government an election now would form: the largest bloc, then its partners if it is yours, then '
-     'the nearest, until a majority; the other of the two main parties never joins"\n'
+     # The two main parties never govern together. Your party governs while its seats and its named
+     # partners' reach a majority, the "322 to win" the board shows; short of that the largest other
+     # party leads, with the nearest parties until a majority, or as a minority.
+     'doc = "In the government an election now would form: yours with its partners when their seats reach a majority, '
+     'else the largest other party with the nearest, until a majority; the other of the two main parties never joins"\n'
      'type = "bool"\nunit = "1"\nphase = "politics"\ndims = ["bloc"]\n'
-     'expr = "projected_seats > 0 and (largest_bloc or coord(bloc) > 1) and sum(select(formation_rank[bloc: coord(rival)] < formation_rank or '
+     'expr = "projected_seats > 0 and (leading_bloc or coord(bloc) > 1) and sum(select(formation_rank[bloc: coord(rival)] < formation_rank or '
      'formation_rank[bloc: coord(rival)] == formation_rank and coord(rival) < coord(bloc), '
      'projected_seats[bloc: coord(rival)], 0), rival) < majority"\n' + '''
 [param.player_bloc]
@@ -1780,13 +1785,13 @@ unit = "1"
 value = 1
 
 [param.partner_first]
-doc = "A party that supports yours in government when yours is the largest (its place in the list of parties; -1 for none)"
+doc = "A party that supports yours in government when your seats and your partners' reach a majority (its place in the list of parties; -1 for none)"
 type = "int"
 unit = "1"
 value = 7
 
 [param.partner_second]
-doc = "Another party that supports yours in government when yours is the largest (-1 for none)"
+doc = "Another party that supports yours in government when your seats and your partners' reach a majority (-1 for none)"
 type = "int"
 unit = "1"
 value = -1
@@ -1805,20 +1810,57 @@ unit = "1"
 phase = "politics"
 expr = "player_bloc"
 
+[var.player_side_seats]
+label = "Your seats and your partners'"
+doc = "The seats your party and its named partners would win if an election were held now"
+type = "int"
+unit = "seat"
+phase = "politics"
+expr = "sum(select(coord(bloc) == player_bloc or coord(bloc) == partner_first or coord(bloc) == partner_second, projected_seats, 0), bloc)"
+
 [var.player_leads]
-doc = "An election now would leave your party the largest"
+# In the election of June 2017, a month into the game, the largest party governs, as it did: a first bill
+# that moves a few votes does not put a player out before the term has begun.
+doc = "An election now would leave your party in office: its seats and its partners' reach a majority, or in June 2017 it is the largest"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "sum(select(largest_bloc and coord(bloc) == player_bloc, 1, 0), bloc) > 0"
+expr = "player_side_seats >= majority or not opening_held and sum(select(coord(bloc) == player_bloc, sum(select(projected_seats[bloc: coord(rival)] > projected_seats, 1, 0), rival), 0), bloc) == 0"
+
+[var.leading_bloc]
+doc = "The party that would lead the government an election now would form: yours when it reaches a majority with its partners, else the largest of the others"
+type = "bool"
+unit = "1"
+phase = "politics"
+dims = ["bloc"]
+expr = "select(player_leads, coord(bloc) == player_bloc, coord(bloc) != player_bloc and sum(select(coord(rival) != player_bloc and (projected_seats[bloc: coord(rival)] > projected_seats or projected_seats[bloc: coord(rival)] == projected_seats and coord(rival) < coord(bloc)), 1, 0), rival) == 0)"
 
 [var.formation_rank]
-doc = "The order parties join a government: the largest first, then its partners if it is yours, then the nearest"
+doc = "The order parties join a government: the leader first, then its partners if it is yours, then the nearest"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["bloc"]
-expr = "select(largest_bloc, 0.0, select(player_leads and (coord(bloc) == partner_first or coord(bloc) == partner_second), 1.0, 2.0 + distance_from_leader))"
+expr = "select(leading_bloc, 0.0, select(player_leads and (coord(bloc) == partner_first or coord(bloc) == partner_second), 1.0, 2.0 + distance_from_leader))"
+
+# The people who can vote change over a term: their ages, incomes and regions. What that does to your party's
+# approval is a cause beside the vote's own terms, so the causes add up to the whole change.
+[state.voters_at_start]
+doc = "Adults aged 18 and over in the first month, by kind of voter (-1 until it is known)"
+type = "int"
+unit = "person"
+phase = "politics"
+dims = ["voter_type"]
+initial = -1
+next = "select(voters_at_start < 0, voters, voters_at_start)"
+
+[var.approval_part_voters]
+label = "Who the voters are"
+doc = "What the change in who the voters are, by age, income and region, does to your party's approval now, against the first month: a share of likely voters"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "select(sum(voters_at_start, voter_type) <= 0, 0.0, own_support - safe_div(1.0 * sum(voters_at_start * choice[option: player_bloc], voter_type), sum(voters_at_start * (1.0 - choice[option: abstain]), voter_type), 0.0))"
 ''', 1),
 ]
 
