@@ -192,9 +192,13 @@ var pledged := {}:
 var taboo := {}:
 	set(value):
 		if value != taboo:
+			var others: bool = value.keys() != taboo.keys()
 			taboo = value
 			if _node_layer != null:
 				_node_layer.queue_redraw()
+			if others and not _gone.is_empty():
+				_laid_sig = ""  # its policies come first in the order of names (keeps_before)
+				layout()
 			_renamed()  # a National Taboo's policy is named at rest
 ## Situations on nodes: key -> [tone ("good", "bad", "plain")], a small flag each.
 ## The names stand clear of the flags (a flag over Debt to GDP's figure overprinted
@@ -267,6 +271,10 @@ var _laid_hidden := {}  # ... and the statistics whose names gave way
 ## The statistics whose names give way at rest on a crowded board (key -> true), set
 ## once from the layout (_give_way), so the same board shows the same names every month.
 var _hidden := {}
+## The policies whose names give way at rest on a full rim (key -> true): those that come last in
+## their own area's order (keeps_before).
+var _gone := {}
+var _laid_gone := {}  # ... as the layout left them
 var _plain := false  # names placed for the first month's figures, without the flags
 var _plain_names := {}  # each name as the layout set it, before figures and flags
 var _plain_faults := 0
@@ -913,18 +921,22 @@ func layout() -> void:
 		_restore(_laid_places)
 		_quiet = _laid_quiet.duplicate()
 		_hidden = _laid_hidden.duplicate()
+		_gone = _laid_gone.duplicate()
 		_label_faults = _laid_faults
 	else:
 		_hidden = {}
+		_gone = {}
 		_widths.clear()
 		_shaped.clear()
 		_wraps.clear()
 		_lay_out()
 		_give_way()
+		_hold_order()
 		_laid_sig = sig
 		_laid_places = _places_now()
 		_laid_quiet = _quiet.duplicate()
 		_laid_hidden = _hidden.duplicate()
+		_laid_gone = _gone.duplicate()
 		_laid_faults = _label_faults
 	if not spare.is_empty():
 		# Their names go with them; every other name stays where the layout set it.
@@ -962,8 +974,9 @@ func layout() -> void:
 ## layout set them, so that they too depend only on the board and what it shows.
 func _relabel() -> void:
 	var reopen := _shut_for_layout()
-	_named_for = _named_now()
+	_named_for = _pressing_now()
 	_hidden = _laid_hidden.duplicate()
+	_gone = _laid_gone.duplicate()
 	_plain_back()
 	_place_labels(true)
 	# Where the names that matter now (a bill's, say) or a flag leave the statistics'
@@ -991,6 +1004,7 @@ func _relabel() -> void:
 			_quiet = got_quiet
 	if _label_faults > _plain_faults:
 		_give_way()
+	_hold_order()
 	_finish_names()
 	_reopen(reopen)
 
@@ -1055,6 +1069,7 @@ func _give_way() -> void:
 
 ## What is placed round the names once they stand: the groups' names and the badges.
 func _finish_names() -> void:
+	_count_areas()
 	var rects: Array = []
 	for key in order:
 		if nodes[key]["kind"] in ["policy", "indicator"] and nodes[key].get("rest", false):
@@ -1121,7 +1136,7 @@ func gave_way(key: String) -> bool:
 func _layout_sig() -> String:
 	var parts := PackedStringArray([str(size), str(demo)])
 	for a in areas:
-		parts.append("%s|%s|%s" % [a["name"], a["policies"], a["indicators"]])
+		parts.append("%s|%s|%s|%s" % [a["name"], a["policies"], a["indicators"], a["policies"].map(func(k): return nodes[k].get("money", 0.0))])
 	for key in order:
 		var n: Dictionary = nodes[key]
 		parts.append("%s|%s|%s|%s|%s|%s" % [key, n.get("label", ""), n.get("tier", ""), n.get("start_figure", ""),
@@ -1192,7 +1207,7 @@ func _lay_out() -> void:
 	_lay_mended(best)
 	# Where one row leaves policies without a name, two are taken if they name more.
 	var unnamed := _unnamed()
-	if not tight.is_empty() and unnamed > 0 and not (_lay_full() and _label_faults < unnamed):
+	if not tight.is_empty() and unnamed > 0 and not (_lay_full() and _label_faults + _unnamed() < unnamed):
 		_two_rows = false
 		_lay_mended(best)
 
@@ -1276,6 +1291,7 @@ const MEND_STARTS := 2
 const MEND_LOOK := 8  # at a beginning looked at (_lay_out)
 const MEND_FAULTS := 8  # with this many names at fault at most
 const MEND_MOST := 40  # at the best of them, where none is clear
+const MEND_FULL := 12  # on a full rim, where names may give way instead
 const MEND_AFRESH := 1
 ## The ways a statistic whose name has no clear place is moved to make one (_mend),
 ## in units: outwards and along the ring (_mend_steps).
@@ -1883,29 +1899,81 @@ func _lay_full() -> bool:
 	_node_scale = 0.66
 	_area_gap = 14.0 * _unit
 	_mark_figured()
+	_gone = {}
 	_full_rings()
+	# First with every name; then, where no beginning has a place for each, with fewer and fewer.
+	var wants: Array = CUTS.filter(func(share: float) -> bool: return share > _name_share())
+	if _name_share() >= NAME_SHARE_LEAST:
+		wants.push_front(0.0)
 	for closer in 4:
-		var starts: Array = []
-		for i in FULL_STARTS:
-			var at := float(i) / FULL_STARTS
-			starts.append([-_full_room(at), i, at])
-		starts.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
-		var best: Array = []
-		var least := INF
-		for start in starts.slice(0, FULL_TRIES):
-			_place_full(start[2], -start[0])
-			var score := float(_label_faults) + (1000.0 if _crowded else 0.0)
-			if score < least:
-				least = score
-				best = start
-			if score == 0.0:
-				return true
-		if least < 1000.0:
-			_place_full(best[2], -best[0])
-			_mend(MEND_MOST)
+		var finds: Array = []  # the best of each: [score, beginning, room, the names that gave way, what each needs]
+		for want in wants:
+			var best: Array = []
+			_wants_more = {}
+			_hidden = {}
+			_cut_names(want)
+			_fit_all()
+			var starts: Array = []
+			for i in FULL_STARTS:
+				var at := float(i) / FULL_STARTS
+				starts.append([-_full_room(at), i, at])
+			starts.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+			var here: Array = []
+			for start in starts.slice(0, CUT_TRIES if want > 0.0 or wants.size() == CUTS.size() + 1 else FULL_TRIES):
+				_place_full(start[2], -start[0])
+				var score := float(_label_faults) + (1000.0 if _crowded else 0.0)
+				if score == 0.0:
+					_name_more()
+					return true
+				if here.is_empty() or score < float(here[0]):
+					here = [score, start[2], _unplaced()]
+				if best.is_empty() or score + _gone.size() * 0.5 < float(best[0]):
+					best = [score + _gone.size() * 0.5, start[2], -start[0], _gone.duplicate(), {}]
+			# The best of them once more, with more of the rim for each name that found no place.
+			if float(here[0]) >= 1000.0:
+				continue
+			for once in ROOM_TRIES:
+				if (here[2] as Array).is_empty():
+					break
+				for key in here[2]:
+					_wants_more[key] = float(_wants_more.get(key, 1.0)) * 1.35
+					_fits[key] = _fit_of(key)
+				var room := _full_room(here[1])
+				_place_full(here[1], room)
+				here[2] = _unplaced()
+				if _crowded:
+					break
+				if _label_faults == 0:
+					_name_more()
+					return true
+				if _label_faults + _gone.size() * 0.5 < float(best[0]):
+					best = [_label_faults + _gone.size() * 0.5, here[1], room, _gone.duplicate(), _wants_more.duplicate()]
+			finds.append(best)
+		if not finds.is_empty():
+			finds.sort_custom(func(a, b): return a[0] < b[0])
+			_finish_full(finds[0])
 			return true
+		_gone = {}
 		_disc_step *= 1.05  # the rim bends: its inner row wants a little more
+		_fit_all()
 	return false
+
+
+## A full rim laid out as `find` has it, its statistics moved to free their names and the names
+## settled.
+func _finish_full(find: Array) -> void:
+	_gone = find[3]
+	_wants_more = find[4]
+	_fit_all()
+	_place_full(find[1], find[2])
+	_mend(MEND_FULL)
+	_give_way()
+	_settle_names(true)
+	_name_more()
+
+
+const ROOM_TRIES := 6
+var _wants_more := {}  # policies whose names found no place -> how much more of the rim they get
 
 
 ## The rings of a full rim, from the outside in: the areas' names, the policies' two rows (with
@@ -1955,6 +2023,8 @@ func _full_rings() -> void:
 		var letters := _text_w(Palette.display_turned(600, 2), str(a["name"]).to_upper(), maxi(12, int(roundf(14.0 * u))))
 		_name_room[a["name"]] = letters * 1.15 / _rim_ring.length()
 	_fits = {}
+	_fit_steps = {}
+	_fit_wide = wide_of
 	for kind in ["policy", "indicator"]:
 		var ring := _outer_ring if kind == "policy" else _middle_ring
 		var steps := PackedVector2Array()  # how far each step goes across and down
@@ -1963,23 +2033,94 @@ func _full_rings() -> void:
 			var p := ring.at(ring.fraction(_outer_ring.angle(float(i) / FULL_STEPS))) if i < FULL_STEPS else ring.at(0.0)
 			steps.append((p - last).abs())
 			last = p
-		for key in keys_of_unordered(kind):
-			var across := (float(wide_of[key]) + 9.0) * (0.55 if kind == "policy" else 0.85)
-			var stack := tall / 2.0 + (3.5 if kind == "policy" else stat_r * 0.8)
-			if kind == "policy" and not _start_set.is_empty() and not _start_set.has(key):
-				across *= 0.5  # not in force: a place kept for its disc, its name to find its own
-				stack = _disc_step
-			var sum := PackedFloat64Array([0.0])
-			var total := 0.0
-			for step in steps:
-				total += maxf(step.y / stack, step.x / across)
-				sum.append(total)
-			_fits[key] = sum
+		_fit_steps[kind] = steps
+	_fit_all()
+
+
+func _fit_all() -> void:
+	for key in keys_of_unordered("policy") + keys_of_unordered("indicator"):
+		_fits[key] = _fit_of(key)
+
+
+var _fit_steps := {}  # policy or indicator -> how far each step round its ring goes across and down
+var _fit_wide := {}  # node key -> how wide its name is
+
+
+## How many of a node's name fit along its ring up to each place round it (_fits). A policy whose
+## name gives way (_gone) needs the room of its disc.
+func _fit_of(key: String) -> PackedFloat64Array:
+	var policy: bool = nodes[key]["kind"] == "policy"
+	var tall := 2.0 * (node_label_size(nodes[key]) + 2.0)
+	var across := (float(_fit_wide[key]) + 9.0) * (0.55 if policy else 0.85)
+	var stack := tall / 2.0 + (3.5 if policy else RADIUS[2] * _unit * _node_scale * 0.8)
+	across *= float(_wants_more.get(key, 1.0))
+	stack *= float(_wants_more.get(key, 1.0))
+	if policy and _gone.has(key):
+		across = _disc_step * GONE_ROOM
+		stack = across
+	elif policy and not _start_set.is_empty() and not _start_set.has(key):
+		across *= 0.5  # not in force: a place kept for its disc, its name to find its own
+		stack = _disc_step
+	var sum := PackedFloat64Array([0.0])
+	var total := 0.0
+	for step in _fit_steps[nodes[key]["kind"]]:
+		total += maxf(step.y / stack, step.x / across)
+		sum.append(total)
+	return sum
+
+
+## How much of the rim a policy without a name takes, in discs side by side.
+const GONE_ROOM := 1.15
+
+
+## How much of its name's need each named policy can have on this rim (1: all of it), taken over
+## the whole rim.
+func _name_share() -> float:
+	var need := 0.0
+	var discs := 0.0
+	for key in keys_of_unordered("policy"):
+		var one := 1.0 / float((_fits[key] as PackedFloat64Array)[FULL_STEPS])
+		if _gone.has(key):
+			discs += one
+		else:
+			need += one
+	return (1.0 - discs - areas.size() * _area_gap / _outer_ring.length()) / maxf(need, 1e-9)
+
+
+## Where the rim has not the room for every name, some give way before anything is placed: one
+## by one from the area that names the most, its last in order first (keeps_before), until the
+## rest have the room they need. So no area gives up more than its fuller neighbours.
+func _cut_names(want: float) -> void:
+	var left := {}  # area name -> its policies named, the first to go last
+	for a in areas:
+		var keys: Array = (a["policies"] as Array).filter(func(k: String) -> bool: return _start_set.is_empty() or _start_set.has(k))
+		keys = keys.filter(func(k: String) -> bool: return not _gone.has(k))
+		keys.sort_custom(keeps_before)
+		left[a["name"]] = keys
+	while _name_share() < want:
+		var most: Array = []
+		for name in left:
+			if left[name].size() > most.size():
+				most = left[name]
+		if most.size() <= 1:
+			return
+		var key: String = most.pop_back()
+		_gone[key] = true
+		_fits[key] = _fit_of(key)
+
+
+## The share of their need (_name_share) from which every name is tried on a full rim, and the
+## shares given one after another to the names left where some give way.
+const NAME_SHARE_LEAST := 0.95
+const CUTS := [0.95, 1.05, 1.15]
+const CUT_TRIES := 4
 
 
 ## The end along the ring of a node's place from `f` on, with `room` of its name's need, and never
 ## less than two discs side by side.
 func _fit_on(key: String, f: float, room: float) -> float:
+	if _gone.has(key):
+		room = minf(room, 1.0)  # a disc has its own room and leaves the rest to the names
 	var sum: PackedFloat64Array = _fits[key]
 	var all := sum[FULL_STEPS]
 	var whole := floorf(f)
@@ -2067,6 +2208,19 @@ func _spread_statistics(keys: Array, at: Array) -> void:
 			break
 
 
+## An area's policies in their order along a full rim: as the scenario has them, but with those
+## without a name spread evenly among the others, so that the names stand evenly spaced.
+func _mixed(keys: Array) -> Array:
+	var bare: Array = keys.filter(func(k: String) -> bool: return _gone.has(k))
+	if bare.is_empty():
+		return keys
+	var out: Array = keys.filter(func(k: String) -> bool: return not _gone.has(k))
+	var named := out.size()
+	for i in range(bare.size() - 1, -1, -1):
+		out.insert(int(roundf((i + 0.5) * named / bare.size())), bare[i])
+	return out
+
+
 ## The nodes of a full rim that begins at `start`, with `room` for each, and their names.
 func _place_full(start: float, room: float) -> void:
 	var u := _unit
@@ -2082,10 +2236,11 @@ func _place_full(start: float, room: float) -> void:
 		var to: float = ends[i][1]
 		a["from"] = _outer_ring.angle(from - gap)
 		a["to"] = _outer_ring.angle(to + gap)
-		var places := _row_places(a["policies"], from, to, room)
-		var one: bool = _row_end(a["policies"], from, 2.0 * maxf(room, 0.9)) <= to  # room for their names in one row
+		var along_rim := _mixed(a["policies"])
+		var places := _row_places(along_rim, from, to, room)
+		var one: bool = _row_end(along_rim, from, 2.0 * maxf(room, 0.9)) <= to  # room for their names in one row
 		for k in places.size():
-			var n: Dictionary = nodes[a["policies"][k]]
+			var n: Dictionary = nodes[along_rim[k]]
 			n["ring_f"] = fposmod(places[k], 1.0)
 			n["rim_row"] = 0 if one else row
 			row = 1 - row
@@ -2140,20 +2295,198 @@ func _step_aside() -> void:
 			n["pos"] = best
 
 
-## The names of a full rim: every policy's and every statistic's. Where a policy's finds no clear
-## place it alone gives way; where that policy matters now, the others of its area do instead.
+## The names of a full rim: every statistic's, and every policy's but those that gave way.
 func _name_full(keep := false) -> void:
 	_quiet = {}
 	_place_labels_once(keep)
-	var missing := _unnamed()
-	for key in keys_of_unordered("policy"):
-		if nodes[key].get("rest", false):
+	if keep:
+		_settle_names()
+	_label_faults += _name_faults().size() + _unplaced().size()
+
+
+## Whether policy `a`'s name keeps its place at rest before `b`'s: the one with more money a
+## year; where neither has any, the one with more effect (its size on the board, then how many
+## statistics it moves).
+func keeps_before(a: String, b: String) -> bool:
+	var na: Dictionary = nodes[a]
+	var nb: Dictionary = nodes[b]
+	if taboo.has(a) != taboo.has(b):
+		return taboo.has(a)
+	for field in ["money", "tier"]:
+		var va := float(na.get(field, 0.0))
+		var vb := float(nb.get(field, 0.0))
+		if va != vb:
+			return va > vb
+	var ma := (na.get("moves", PackedStringArray()) as PackedStringArray).size()
+	var mb := (nb.get("moves", PackedStringArray()) as PackedStringArray).size()
+	return ma > mb if ma != mb else a < b
+
+
+## The policies whose names should stand at rest and found no clear place, the first in order first.
+func _unplaced() -> Array:
+	var out: Array = keys_of_unordered("policy").filter(func(k: String) -> bool: return named_at_rest(k) and not nodes[k].get("rest", false))
+	out.sort_custom(func(a: String, b: String) -> bool:
+		var pa := _pressing(a)
+		return pa if pa != _pressing(b) else keeps_before(a, b))
+	return out
+
+
+## Whether a policy's name stands whatever the order: it matters now, and the layout is done.
+func _pressing(key: String) -> bool:
+	return not _plain and matters_now(key)
+
+
+## The policies of an area named at rest that may give way, the first to go last.
+func _yielding(name: String) -> Array:
+	var out: Array = (area_named(name).get("policies", []) as Array).filter(func(k: String) -> bool:
+		return nodes.has(k) and nodes[k].get("rest", false) and not _pressing(k))
+	out.sort_custom(keeps_before)
+	return out
+
+
+## Where a policy's name found no clear place, the last in its area's order gives way for it, as
+## long as one comes after it; else it gives way itself. One that matters now is never the one to
+## go: a statistic's name beside it goes, or its area's last, or the next area's.
+func _settle_names(laying := false) -> void:
+	var tried := {}  # those that found no other place on the rim
+	for once in SETTLE_MOST:
+		var missing := _unplaced()
+		if missing.is_empty():
+			return
+		var asked := {}
+		for key in missing:
+			var name := area_of(key)
+			if asked.has(name):
+				continue
+			asked[name] = true
+			if laying and not tried.has(key):
+				tried[key] = true
+				if _change_places(key):
+					continue
+			if _pressing(key) and not tried.has(key):
+				tried[key] = true
+				if _free_by_statistic(key):
+					continue
+			var after := _yielding(name)
+			if not after.is_empty() and (_pressing(key) or keeps_before(key, after[-1])):
+				_gone[after[-1]] = true
+			elif not _pressing(key):
+				_gone[key] = true
+			else:
+				var at: Vector2 = nodes[key]["pos"]
+				var near: Array = _named.keys().filter(func(k: String) -> bool: return nodes[k].get("rest", false) and not _pressing(k))
+				near.sort_custom(func(a: String, b: String) -> bool: return at.distance_to(nodes[a]["pos"]) < at.distance_to(nodes[b]["pos"]))
+				if near.is_empty() or at.distance_to(nodes[near[0]]["pos"]) > 160.0 * _unit:
+					continue
+				_gone[_yielding(area_of(near[0]))[-1]] = true
+		_place_held()
+
+
+## How many times names give way for others at most.
+const SETTLE_MOST := 40
+
+
+## Whether a policy whose name finds no place has one where another of its area stands, one
+## without a name: the two then change places on the rim.
+func _change_places(key: String) -> bool:
+	var at: Vector2 = nodes[key]["pos"]
+	var others: Array = (area_named(area_of(key))["policies"] as Array).filter(func(k: String) -> bool: return k != key)
+	others.sort_custom(func(a: String, b: String) -> bool:
+		if _gone.has(a) != _gone.has(b):
+			return _gone.has(a)
+		return at.distance_to(nodes[a]["pos"]) < at.distance_to(nodes[b]["pos"]))
+	var missing := _unplaced().size()
+	var faults := _name_faults().size()
+	for other in others.slice(0, PLACES_TRIED):
+		var before := _places_now()
+		_trade(key, other)
+		_place_held()
+		if nodes[key].get("rest", false) and _unplaced().size() < missing and _label_faults <= faults:
+			return true
+		_trade(key, other)
+		_restore(before)
+	return false
+
+
+const PLACES_TRIED := 4
+
+
+func _trade(a: String, b: String) -> void:
+	for field in ["pos", "ring_f", "rim_row"]:
+		var was: Variant = nodes[a][field]
+		nodes[a][field] = nodes[b][field]
+		nodes[b][field] = was
+
+
+## Whether the name of a policy that matters now finds a place once the statistics' names near it
+## that matter less give way, one more at a time (which they then do).
+func _free_by_statistic(key: String) -> bool:
+	var before := _places_now()
+	var faults := _label_faults
+	var gave: Array = []
+	for other in _lesser_near(key):
+		_hidden[other] = true
+		gave.append(other)
+		_place_held()
+		if nodes[key].get("rest", false) and _label_faults <= faults:
+			return true
+	for other in gave:
+		_hidden.erase(other)
+	_restore(before)
+	_label_faults = faults
+	return false
+
+
+## Names that gave way are given back where there is room for them after all, in each area's
+## order, up to the first that finds none.
+func _name_more() -> void:
+	if _gone.is_empty():
+		return
+	_place_held()
+	_label_faults += _unplaced().size()
+	for a in areas:
+		var back: Array = (a["policies"] as Array).filter(func(k: String) -> bool: return _gone.has(k))
+		back.sort_custom(keeps_before)
+		var moved := 0
+		for key in back:
+			var before := _places_now()
+			var faults := _label_faults
+			var hard := _hard
+			_gone.erase(key)
+			_place_held()
+			_label_faults += _unplaced().size()
+			if _label_faults <= faults and nodes[key].get("rest", false):
+				continue
+			if moved < MOVED_MOST and _change_places(key):
+				moved += 1
+				_label_faults += _unplaced().size()
+				if _label_faults <= faults:
+					continue
+			_gone[key] = true
+			_restore(before)
+			_label_faults = faults
+			_hard = hard
+			break
+
+
+const MOVED_MOST := 2  # policies of an area moved along the rim to be named
+
+
+## The order held once every name is placed: where a policy's name is left out, so is every
+## name of its area that comes after it and does not matter now.
+func _hold_order() -> void:
+	for a in areas:
+		var first := ""
+		for key in a["policies"]:
+			if nodes.has(key) and (_start_set.is_empty() or _start_set.has(key)) and not nodes[key].get("rest", false) \
+					and (first == "" or keeps_before(key, first)):
+				first = key
+		if first == "":
 			continue
-		if not _plain and matters_now(key):
-			_quiet[area_of(key)] = true
-	if not _quiet.is_empty():
-		_place_labels_once(true)
-	_label_faults += _name_faults().size() + missing
+		for key in _yielding(str(a["name"])):
+			if keeps_before(first, key):
+				_drop_name(nodes[key])
+				_named.erase(key)
 
 
 ## The groups as one circle round the centre medallion, as large as the
@@ -2358,8 +2691,14 @@ func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 		middle = ring.angle(f_mid)
 	# The arc breaks behind the name, so no letter is struck through.
 	var fm := f_mid if f_mid >= fa else f_mid + 1.0
+	# Its count (_count_areas) stands after it, which is clockwise over the top half.
 	var half := (width / 2.0 + 10.0 * _unit) * per if not lines.is_empty() else 0.0
-	for piece in [[fa, fm - half, 0], [fm + half, fb, 1]]:
+	var count := int(a.get("count", 0)) if not lines.is_empty() else 0
+	var after := (_text_w(font, str(count), size_px) + COUNT_GAP * _unit) * per if count > 0 else 0.0
+	var clockwise := cos(ring.angle(f_mid)) > -0.05
+	var early := 0.0 if clockwise else after
+	var late := after if clockwise else 0.0
+	for piece in [[fa, fm - half - early, 0], [fm + half + late, fb, 1]]:
 		if piece[1] - piece[0] <= per:
 			continue
 		var arc := PackedVector2Array()
@@ -2374,8 +2713,8 @@ func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 	if not lines.is_empty():
 		var out_d := (float(size_px) * 1.1 if lines.size() == 2 else 0.0) + size_px * 0.5 + 5.0 * _unit
 		var in_d := -(size_px * 0.5 + 5.0 * _unit)
-		var f0 := f_mid - (width / 2.0 + 8.0 * _unit) * per
-		var f1 := f_mid + (width / 2.0 + 8.0 * _unit) * per
+		var f0 := f_mid - (width / 2.0 + 8.0 * _unit) * per - early
+		var f1 := f_mid + (width / 2.0 + 8.0 * _unit) * per + late
 		var outside := ring.path(f0, f1, out_d, 4.0)
 		var inside := ring.path(f0, f1, in_d, 4.0)
 		inside.reverse()
@@ -2393,6 +2732,46 @@ func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 	elif lines.size() == 1:
 		_curved_text(lines[0], ring, f_mid, INF, size_px, _rim)
 	a["rim_to"] = _rim.size()
+	a["count_glyphs"] = _count_glyphs(a, count) if count > 0 else []
+
+
+## The policies in force of an area.
+func _in_force(a: Dictionary) -> int:
+	return (a["policies"] as Array).filter(func(k: String) -> bool: return nodes.has(k) and (not available.has(k) or nodes[k].get("ghost", false))).size()
+
+
+## The letters of the count set after an area's name, as _rim's: how many policies it holds.
+func _count_glyphs(a: Dictionary, count: int) -> Array:
+	var last := int(a.get("rim_to", 0)) - 1
+	if last < int(a.get("rim_from", 0)) or last >= _rim.size():
+		return []
+	var g: Array = _rim[last]
+	var font := Palette.display_turned(600, 2)
+	var out: Array = []
+	var along := Vector2.from_angle(g[2])
+	var x := float(g[3]) / 2.0 + COUNT_GAP * _unit
+	for ch in str(count):
+		var w := _text_w(font, ch, g[4])
+		out.append([ch, (g[1] as Vector2) + along * (x + w / 2.0), g[2], w, g[4]])
+		x += w
+	return out
+
+
+const COUNT_GAP := 7.0
+
+
+## Which areas hold more policies than they name at rest: those show how many they hold after
+## their name on the rim.
+func _count_areas() -> void:
+	var changed := false
+	for a in areas:
+		var short: bool = (a["policies"] as Array).any(func(k: String) -> bool: return nodes.has(k) and not nodes[k].get("rest", false))
+		var count := _in_force(a) if short and a.has("band") else 0
+		if count != int(a.get("count", 0)):
+			a["count"] = count
+			changed = true
+	if changed:
+		_set_rim()
 
 
 ## Where a name `width` wide, reaching `out` outside the ring and `inside` within it, stands
@@ -2615,6 +2994,17 @@ func _place_labels_once(keep := false) -> void:
 		names.rim = Vector2(_rim_ring.rx, _rim_ring.ry)
 	for g in _rim:
 		names.letters.append(_glyph_box(g).grow(3.0))
+	# And room for the count after an area's name, where one of its policies has none, and for the
+	# chevron after it.
+	for a in areas:
+		if (a["policies"] as Array).any(func(k: String) -> bool: return _gone.has(k)):
+			var after := _count_glyphs(a, _in_force(a))
+			for g in after:
+				names.letters.append(_glyph_box(g).grow(3.0))
+			if not after.is_empty():
+				var g: Array = after[-1].duplicate()
+				g[1] += Vector2.from_angle(g[2]) * (float(g[3]) + 3.0 * _unit)
+				names.letters.append(_glyph_box(g))
 	for box in keep_clear:
 		names.letters.append(box)
 	for key in node_flags:
@@ -2676,11 +3066,7 @@ func _place_labels_once(keep := false) -> void:
 		# A name with no clear place is not shown at rest (its disc shows it when pointed
 		# at); only a statistic's name is always placed.
 		if names.silent[i] == 1 or (node["kind"] == "policy" and names.cost(i) >= Names.HARD):
-			for field in ["label_rect", "lines", "leader", "name_place", "name_at", "name_pos", "name_half", "align"]:
-				node.erase(field)
-			node["label_rect"] = Rect2()
-			node["leader"] = PackedVector2Array()
-			node["rest"] = false
+			_drop_name(node)
 			continue
 		if node["kind"] == "policy":
 			_named[keys[i]] = true
@@ -2738,6 +3124,15 @@ func _place_labels_once(keep := false) -> void:
 		_names_dropped = false
 
 
+## A node left without its name at rest.
+func _drop_name(node: Dictionary) -> void:
+	for field in ["lines", "name_place", "name_at", "name_pos", "name_half", "align"]:
+		node.erase(field)
+	node["label_rect"] = Rect2()
+	node["leader"] = PackedVector2Array()
+	node["rest"] = false
+
+
 ## Whether a policy's name stands at rest. In an area in one row, every policy's,
 ## where the area has room for them (not `_quiet`); and wherever it matters now (`matters_now`). The
 ## rest show their names when pointed at, when the keys are on them, and in their area opened.
@@ -2747,10 +3142,10 @@ func named_at_rest(key: String) -> bool:
 		return false
 	var area := area_of(key)
 	if _two_rows:
-		return not _plain or _start_set.is_empty() or _start_set.has(key)
+		return _pressing(key) or (not _gone.has(key) and (_start_set.is_empty() or _start_set.has(key)))
 	if not _quiet.has(area) and _in_one_row(area):
 		return true
-	return not _plain and matters_now(key)
+	return _pressing(key)
 
 
 ## Whether an area's policies stand in one row (on a rim in two rows, an area with
@@ -2787,7 +3182,16 @@ func _named_now() -> Dictionary:
 	return out
 
 
-## The names placed again when the policies to name at rest are no longer those that
+## The policies that matter now (key -> true).
+func _pressing_now() -> Dictionary:
+	var out := {}
+	for key in nodes:
+		if matters_now(key):
+			out[key] = true
+	return out
+
+
+## The names placed again when the policies that matter now are no longer those that
 ## were (a few times a term: a law moved, a bill put, a situation begun).
 var _named_for := {}
 
@@ -2795,10 +3199,8 @@ var _named_for := {}
 func _renamed() -> void:
 	if nodes.is_empty() or size.x < 10.0 or size.y < 10.0 or demo or _plain_names.is_empty():
 		return
-	var now := _named_now()
-	if now == _named_for:
+	if _pressing_now() == _named_for:
 		return
-	_named_for = now
 	_relabel()
 	queue_layers()
 
@@ -4009,7 +4411,9 @@ func spoken(key: String) -> String:
 		# An area's name, as the rim says it, with how many policies it holds.
 		var a := area_named(key.trim_prefix("area:"))
 		var count := (a.get("policies", []) as Array).size()
-		return "%s, area: %s%s" % [str(a.get("name", "")), _count(count, "policy", "policies"), ", open" if open_area == str(a.get("name", "")) else ""]
+		var named := (a.get("policies", []) as Array).filter(func(k: String) -> bool: return nodes[k].get("rest", false)).size()
+		return "%s, area: %s%s%s" % [str(a.get("name", "")), _count(count, "policy", "policies"),
+			", %d named" % named if int(a.get("count", 0)) > 0 else "", ", open" if open_area == str(a.get("name", "")) else ""]
 	var n: Dictionary = nodes.get(key, {})
 	if n.is_empty():
 		return ""
@@ -4611,6 +5015,7 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 	var relayout := _sync(lever_of, pending)
 	var regroup := false
 	var refigured := false
+	var reworth := false  # a policy's money first known, which orders the names (keeps_before)
 	# What each statistic and group showed before the month, for the motion to it.
 	var motion := pulse and _moving()
 	var before := {}
@@ -4650,6 +5055,11 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 					ahead[l] = lever_way(l_now, pending[l])
 			n["away"] = away
 			n["ahead"] = ahead
+			if relayout or pulse or not n.has("money"):
+				var money := _money(n, start_of)
+				if money != float(n.get("money", -1.0)):
+					n["money"] = money
+					reworth = _two_rows
 			n["value"] = fmt.value(entry, now, false, false) if fmt != null and now != null else ""
 			if n.get("ghost", false):
 				n["fraction"] = -1.0
@@ -4765,7 +5175,7 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 					for key in a.get("all", []):
 						rebase = rebase or base.has(key) != _laid.has(key)
 			_start_set = base
-	if regroup or refigured or (rebase and unlaid):
+	if regroup or refigured or reworth or (rebase and unlaid):
 		layout()
 	elif relayout or rebase:
 		_relayout_smoothly()  # the nodes that move glide to their places
@@ -4775,10 +5185,38 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 	_renamed()  # a law moved, a bill put or passed: which policies are named at rest
 	# The figures are on the node layer. The other layers change only when the board
 	# is laid out again.
-	if regroup or refigured or relayout or rebase or outgrown:
+	if regroup or refigured or reworth or relayout or rebase or outgrown:
 		queue_layers()
 	else:
 		_node_layer.queue_redraw()
+
+
+## A policy's money a year when the game began, in minor units: what its own settings spend or
+## raise; for a tax or a benefit set by a rate, the row of its name that adds it up (income_tax,
+## universal_credit_total); nought where the game keeps no such figure.
+func _money(n: Dictionary, start_of: Callable) -> float:
+	var sum := 0.0
+	for lever in n["levers"]:
+		sum += _a_year(str(lever), start_of)
+	if sum > 0.0:
+		return sum
+	var own := str(n["key"]).trim_prefix("policy:")
+	for name in [own, own + "_total"]:
+		if str(_entries.get(name, {}).get("kind", "lever")) != "lever":
+			sum = maxf(sum, _a_year(name, start_of))
+	return sum
+
+
+func _a_year(name: String, start_of: Callable) -> float:
+	var entry: Dictionary = _entries.get(name, {})
+	var unit := str(entry.get("unit", ""))
+	if not entry.get("money", false) or unit.count("/") != 1:
+		return 0.0
+	var times: float = {"month": 12.0, "year": 1.0}.get(unit.get_slice("/", 1), 0.0)
+	if times == 0.0:
+		return 0.0
+	var at: Variant = start_of.call(str(entry["row"]) if str(entry.get("row", "")) != "" else name)
+	return absf(float(at)) * times if at is float or at is int else 0.0
 
 
 ## An indicator's colour is what kind of thing it measures: "better" (green)
@@ -5090,6 +5528,18 @@ static func _in_any(boxes: Array[Rect2], p: Vector2) -> bool:
 ## No faint dotted guides along the two rings, nor dotted spokes between the areas: a dotted line is what the
 ## board draws for a link for the worse. The rim's arcs, with
 ## their ticks and names, already part the areas.
+## A piece of an area's arc left between two names is drawn only when it is long enough to read as
+## a line, in pixels.
+const RUN_LEAST := 16.0
+
+
+static func _run_length(run: PackedVector2Array) -> float:
+	var out := 0.0
+	for i in range(1, run.size()):
+		out += run[i].distance_to(run[i - 1])
+	return out
+
+
 func _draw_base() -> void:
 	# Each area's arc along the rim, with ticks at its ends; its name set along it.
 	# The arc breaks behind a label that crosses it, as it does behind the name.
@@ -5110,12 +5560,12 @@ func _draw_base() -> void:
 					var p: Vector2 = pts[j]
 					var halfway: Vector2 = (p + pts[j - 1]) / 2.0 if j > 0 else p
 					if _in_any(labels, p) or _in_any(labels, halfway):
-						if run.size() > 1:
+						if _run_length(run) >= RUN_LEAST:
 							_base_items.append(run)
 						run = PackedVector2Array()
 					else:
 						run.append(p)
-				if run.size() > 1:
+				if _run_length(run) >= RUN_LEAST:
 					_base_items.append(run)
 				var end := 0 if _arc_ends[k] == 0 else pts.size() - 1
 				var n := (pts[end] - _c).normalized()
@@ -5152,7 +5602,12 @@ func _draw_base() -> void:
 		for i in range(int(a.get("rim_from", 0)), last + 1):
 			colours[i] = colour
 		if last >= int(a.get("rim_from", 0)):
-			chevrons.append([_rim[last], Color(colour, colour.a * 0.7)])
+			var counted: Array = a.get("count_glyphs", [])
+			for g in counted:
+				_base.draw_set_transform(g[1], g[2], Vector2.ONE)
+				_base.draw_string(font, Vector2(-g[3] / 2.0, g[4] * 0.36), g[0], HORIZONTAL_ALIGNMENT_LEFT, -1, g[4], Color(Palette.MUTED, colour.a))
+			_base.draw_set_transform(Vector2.ZERO)
+			chevrons.append([counted[-1] if not counted.is_empty() else _rim[last], Color(colour, colour.a * 0.7)])
 	for i in _rim.size():
 		var g: Array = _rim[i]
 		_base.draw_set_transform(g[1], g[2], Vector2.ONE)
