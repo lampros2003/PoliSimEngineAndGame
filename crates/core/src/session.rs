@@ -323,7 +323,8 @@ impl Fork {
 
     /// Stage S14.3: [`Session::forecast`] from this fork (`changes` as stored values): both
     /// branches at once, each on a copy of the game of its own (this fork is one of them),
-    /// or only the changed one when the "as is" branch for these months is given. `None`
+    /// or only the changed one when the "as is" branch for these months is given, or one for both
+    /// when `changes` is empty. `None`
     /// once `stop` says so.
     pub fn forecast(
         self,
@@ -333,7 +334,13 @@ impl Fork {
         stop: &(dyn Fn() -> bool + Sync),
     ) -> Result<Option<Forecast>> {
         let (as_is, changed) = match as_is {
+            Some(as_is) if changes.is_empty() => (Ok(Some(as_is.clone())), Ok(Some(as_is))),
             Some(as_is) => (Ok(Some(as_is)), self.run_into(changes, months, stop)),
+            // With nothing changed the two branches are one.
+            None if changes.is_empty() => {
+                let ran = self.run_into(&[], months, stop);
+                (ran.clone(), ran)
+            }
             None => {
                 let other = self.clone();
                 rayon::join(|| other.run_into(&[], months, stop), || self.run_into(changes, months, stop))

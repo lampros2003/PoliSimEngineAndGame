@@ -172,4 +172,15 @@ func _election_ahead() -> String:
 	await _shot("parliament")
 	main.close_overlay()
 	await _settle()
+	# A bill put is in the run, and one withdrawn is out of it.
+	main.open_node("policy:income_tax")
+	await _open()
+	main.type_lever("basic_rate", 26.0)
+	if not await _until(func() -> bool: return main._outlook["rows"]["own_support"] != ahead["own_support"], 60.0):
+		return "a penny on income tax put the run to the election nowhere else"
+	main.policy_card().lever_cancelled.emit("basic_rate")
+	if not await _until(func() -> bool: return main._outlook["rows"]["own_support"] == ahead["own_support"], 60.0):
+		return "the bill withdrawn is still in the run to the election"
+	main.close_popup()
+	await _settle()
 	return ""

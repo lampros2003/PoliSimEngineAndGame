@@ -73,13 +73,16 @@ func _initialize() -> void:
 		if count > 0 and have != count:
 			return _fail("the board holds %d policies, not %d" % [have, count])
 		for view in SIZES:
+			var took := 0.0  # ms to lay it out for the first time at this size
 			if shots != "":
 				if view != SIZES[0]:
 					continue
 				root.size = Vector2i(view)
 				await _frames(8)
 			else:
+				var began := Time.get_ticks_usec()
 				board.size = view - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+				took = (Time.get_ticks_usec() - began) / 1000.0
 				board.layout()
 			var tag := "%d policies at %dx%d" % [have, view.x, view.y]
 			if count < 0:
@@ -98,6 +101,8 @@ func _initialize() -> void:
 					wrong = "%d of %d policies have no name at rest" % [unnamed.size(), have]
 			if wrong != "":
 				_faults.append("%s: %s" % [tag, wrong])
+			else:
+				_said[-1] += ", laid out in %.0f ms" % took
 			if shots != "":
 				await _photograph(board, _fullest(board), ("%d" if count >= 0 else "extra-%d") % have)
 		if count == 0 and shots == "":

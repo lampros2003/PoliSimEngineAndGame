@@ -13,6 +13,7 @@
 
 mod names;
 mod play;
+mod rim;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

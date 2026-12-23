@@ -4053,32 +4053,27 @@ func _lever_typed(name: String, raw: String) -> void:
 ## against the same year without them. Quiet until the bridge has request_forecast.
 func _request_forecast() -> void:
 	var card := policy_card()
-	if card == null:
-		return
-	if not game.has_method("request_forecast"):
-		card.hide_year()
-		return
-	var pending: Dictionary = game.pending()
 	var changes := {}
-	if card.introducing:
-		# The setting picked, against the year as it stands.
-		for lever in card.draft:
-			changes[lever] = _typed_value(lever, card.draft[lever][1])
-		if changes.is_empty():
-			card.hide_year()
-		elif game.call("request_forecast", changes, 12, card.key):
-			card.show_year({}, [], true)
-		return
-	for lever in card.levers:
-		if pending.has(lever):
-			# Without this policy's waiting change: its setting now, as a person types it.
-			var now: Variant = game.latest(lever)
-			changes[lever] = float(now) / fmt.minor if entries.get(lever, {}).get("money", false) else now
-	if changes.is_empty():
-		card.hide_year()
-		return
-	if game.call("request_forecast", changes, 12, card.key):
+	if card != null and game.has_method("request_forecast"):
+		var pending: Dictionary = game.pending()
+		if card.introducing:
+			# The setting picked, against the year as it stands.
+			for lever in card.draft:
+				changes[lever] = _typed_value(lever, card.draft[lever][1])
+		else:
+			for lever in card.levers:
+				if pending.has(lever):
+					# Without this policy's waiting change: its setting now, as a person types it.
+					var now: Variant = game.latest(lever)
+					changes[lever] = float(now) / fmt.minor if entries.get(lever, {}).get("money", false) else now
+	if not changes.is_empty() and game.call("request_forecast", changes, 12, card.key):
+		if not _outlook_in:
+			_outlook_asked = []  # one forecast runs at a time: this one takes the place of the election's
 		card.show_year({}, [], true)
+		return
+	if card != null and changes.is_empty():
+		card.hide_year()
+	_want_outlook()
 
 
 ## "In a year"'s heading in the policy's own words: "at £2,500 a car",
@@ -4136,11 +4131,14 @@ func _want_effects() -> void:
 ## Where the election stands as things are: every national figure in the month of the next general
 ## election, run on by the engine with nothing more decided ([play.politics] `outlook` asks for it).
 ## {at: the months run when it was asked, election: the step of the election, rows: {row: value}};
-## empty until the first is in. Asked for after each month, and again after a change waiting is measured.
+## empty until the first is in. Asked for after each month, and again when the changes waiting are others.
+## It runs on a thread of its own, and a month pressed for stops it.
 var _outlook := {}
 ## Each month's forecast of the pledges: months run -> {row: whether it is met at the election}.
 var _pledges_ahead := {}
-var _outlook_asked := -1
+## What the last run to the election was asked for (_next_month_inputs), and whether it is in.
+var _outlook_asked: Array = []
+var _outlook_in := false
 
 
 func _want_outlook() -> void:
@@ -4151,19 +4149,27 @@ func _want_outlook() -> void:
 		else game.latest(str(play.get("politics", {}).get("months_to_election", "")))
 	if months == null or int(months) < 1 or not _pledges_next.is_empty() or (pledge_sheet != null and is_instance_valid(pledge_sheet)):
 		return
-	_outlook_asked = game.steps_done()
+	var now := _next_month_inputs()
+	if now == _outlook_asked:
+		return
+	_outlook_asked = now
+	_outlook_in = false
 	game.request_forecast({}, int(months), "outlook")
 
 
 func _forget_outlook() -> void:
 	_outlook = {}
 	_pledges_ahead = {}
-	_outlook_asked = -1
+	_outlook_asked = []
 
 
 func _take_outlook(event: Dictionary) -> void:
-	if str(event.get("error", "")) != "" or _outlook_asked != game.steps_done():
+	if _outlook_asked != _next_month_inputs():
+		_want_outlook()  # the changes waiting are others by now
 		return
+	if str(event.get("error", "")) != "":
+		return
+	_outlook_in = true
 	var ahead := {}
 	var got: Dictionary = event.get("rows", {})
 	for row in got:
@@ -5881,6 +5887,7 @@ func offer_pledges(renew := false) -> void:
 	_update_input()
 	# Where each is heading by the election as things stand: the engine runs the game on to it.
 	if months != null and int(months) > 0:
+		_outlook_asked = []  # as for a card's forecast (_request_forecast)
 		game.request_forecast({}, int(months), "pledges")
 
 
@@ -6412,7 +6419,7 @@ func _process(_delta: float) -> void:
 							rows_ahead = swapped
 						card.show_year(rows_ahead, _year_rows(), false, _year_heading(card))
 					popup.relayout()
-					_want_outlook()  # one forecast runs at a time: this one took the place of the election's
+					_want_outlook()
 			"next_month":
 				_take_next_month(event)
 			"answers":
