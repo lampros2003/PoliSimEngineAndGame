@@ -97,8 +97,14 @@ class LinksMakeSense(unittest.TestCase):
         for item in self.policies():
             self.assertNotIn("events_months_left", item.get("moves", []), item["key"])
 
-    def test_every_row_a_policy_moves_is_on_the_board(self):
+    def test_every_row_a_policy_moves_is_on_the_board_or_its_shelf(self):
         rows = {item["row"] for item in board("indicators")}
+        # Stage S57: or on the shelf, whose rows the policy's card lists; each points to one on the board.
+        shelf = {item["row"]: item["see"] for item in tomllib.loads(SCENARIO.read_text())["play"]["web"]["shelf"]}
+        moved = {row for item in self.policies() for row in item.get("moves", [])}
+        for row in moved & set(shelf):
+            self.assertIn(shelf[row], rows)
+        rows |= set(shelf)
         for item in self.policies():
             for row in item.get("moves", []):
                 self.assertIn(row, rows, f"{item['key']} moves {row}, which the board does not show")

@@ -1986,14 +1986,14 @@ doc = "Where betting_stake would bring stance_order to your party's place, as a 
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (betting_stake - stance_base_betting_stake) / stance_step_betting_stake + (party_mine[party_stance: order] - stance_order) / 0.2 - 0.0) / 2.0"
+expr = "(1.0 * (betting_stake - stance_base_betting_stake) / stance_step_betting_stake + (party_mine[party_stance: order] - stance_order) / 0.1 - 0.0) / 2.0"
 
 [var.party_rate_betting_stake_order]
 doc = "Rebels for moving betting_stake its whole range away from your party's place on stance_order"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 0.4"
+expr = "party_rebels_per_move * 0.2"
 
 [var.party_at_spending_environment_housing_green]
 doc = "Where spending_environment_housing would bring stance_green to your party's place, as a share of its range from its least"

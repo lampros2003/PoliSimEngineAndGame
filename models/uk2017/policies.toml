@@ -3671,7 +3671,8 @@ phase = "labour"
 expr = "round(nurse_bursary_full * nurse_bursary_paid * trend_index)"
 
 # ---- Youth services
-# YMCA (search result): councils in England spent £416m on youth services in 2017/18. YMCA, 2021 (read): £372m in 2019/20. Villa, 2024 (read), on the youth clubs that closed
+# Councils in England spent £416m on youth services in 2017/18 (YMCA, search result; YMCA, "Out of service", 2021, read:
+# £424m at 2019/20 prices). Villa, 2024 (read), on the youth clubs that closed
 # in London from 2010 to 2019: £99.6m of running costs saved, and 426 violent and 1,204 other detected crimes more, some
 # 2,240 and 14,430 with those the police do not detect: 167 crimes for each £1m. It puts the losses at £2.85 for each £1 saved.
 

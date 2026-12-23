@@ -168,7 +168,7 @@ STANCES_2017 = {
     "care_cost_cap": (1, {"state": 0.4}),
     "nurse_bursary": (1, {"state": 0.3}),
     "youth_services": (35_000_000, {"state": 0.2}),
-    "betting_stake": (1, {"order": 0.2}),
+    "betting_stake": (1, {"order": 0.1}),
     "refugees_resettled": (5000, {"nation": -0.4}),
     "health_surcharge": (200, {"nation": 0.3}),
     "bus_services": (20_000_000, {"green": 0.2}),

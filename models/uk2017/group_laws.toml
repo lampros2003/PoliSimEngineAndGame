@@ -432,7 +432,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.005 * group_with_parents + 0.004 * group_with_low_income - 0.002 * group_with_young) * betting_stake + belief_effect * ((0.2 * (betting_stake - stance_base_betting_stake) / stance_step_betting_stake * group_stance_weight_order) * 1.0 / (1.0 + abs(stance_order)))"
+expr = "(0.005 * group_with_parents + 0.004 * group_with_low_income - 0.002 * group_with_young) * betting_stake + belief_effect * ((0.1 * (betting_stake - stance_base_betting_stake) / stance_step_betting_stake * group_stance_weight_order) * 1.0 / (1.0 + abs(stance_order)))"
 
 [var.group_law_bus_fare_cap]
 doc = "What the law bus_fare_cap does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
