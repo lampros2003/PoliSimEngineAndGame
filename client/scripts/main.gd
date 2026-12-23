@@ -1489,6 +1489,12 @@ func _model_changed() -> void:
 			rows[entry["row"]] = entry
 		if entry["kind"] == "lever" and entry.get("player", true):
 			lever_entries.append(entry)
+	# A figure as it would stand without a question's answer has a name the loader made from the
+	# question's ("Business investment before events transition"): it takes the figure's own.
+	for name in entries:
+		var figure: Dictionary = entries.get(str(name).get_slice("_before_", 0), {})
+		if str(name).contains("_before_") and figure.has("label"):
+			entries[name]["label"] = str(figure["label"]) + ", your decisions apart"
 	close_popup()
 	budget.build(catalogue, entries, str(play.get("government", "government")))
 	politics.build(play)

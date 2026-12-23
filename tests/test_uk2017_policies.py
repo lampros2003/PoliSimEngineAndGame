@@ -912,6 +912,15 @@ class Board(unittest.TestCase):
             self.assertRegex(items[key]["label"], "^(More|Wider|Automatic) ", key)
 
 
+class Words(unittest.TestCase):
+    def test_a_yearly_figure_is_described_by_the_year(self):
+        # The screens show a year's money and tonnes; these two said "a month" under them.
+        for name in ("rents", "emissions"):
+            doc = load(UK2017).symbols[name].spec["doc"]
+            self.assertIn("a year", doc)
+            self.assertNotIn("a month", doc)
+
+
 class BudgetLines(unittest.TestCase):
     """Each tax's yield stands on the line of the Budget that a reader would look for it on."""
 

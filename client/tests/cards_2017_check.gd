@@ -3,8 +3,9 @@ extends "res://tests/check.gd"
 ## them. Every sum in pounds says what it is a sum of ("£ a year"), beside the setting's name. No word
 ## on a card is cut short, and a card lies inside the window. A setting moved from its start has the
 ## start's own year under its tick. A policy introduced at a level is named by the level, and a change
-## in a count of whole things is whole. Election night's sheet uses the window. With --shots=DIR a card with a change waiting is photographed.
+## in a count of whole things is whole. A long sheet uses the window's height. With --shots=DIR a card with a change waiting is photographed.
 
+const PopupCard := preload("res://scripts/popup.gd")
 const CUT := "\u2026"
 
 
@@ -57,6 +58,10 @@ func _initialize() -> void:
 	var relief: Dictionary = main.entries["first_time_buyer_relief"]
 	if str(main.fmt.value(relief, 1)) == "" or main.fmt.change(main.entries["student_nurses"], 584.13).contains("."):
 		return _fail("584.13 students read %s" % main.fmt.change(main.entries["student_nurses"], 584.13))
+	# What stands behind a figure is named in words, never by the name of a part of the model.
+	for name in main.entries:
+		if str(main.entries[name].get("label", "")).contains(" before events "):
+			return _fail("%s is named \"%s\"" % [name, main.entries[name]["label"]])
 	if main._bills_moved(47_131_402.469, 47_131_402.0) or not main._bills_moved(47_131_402.0, 47_231_402.0):
 		return _fail("the report gives the bills a part of a figure they did not move, or none where they did")
 	main.open_node("policy:nhs")
@@ -66,16 +71,13 @@ func _initialize() -> void:
 	await _shot("cards-2017-nhs")
 	main.close_popup()
 	await _settle()
-	# Election night takes the room there is where its results do not fit.
-	main.advance(1)
-	await _settle()
-	await _until(func() -> bool: return _is_up(main._dialog))
-	await _frames(30)
-	var night: Control = main._dialog
-	if not _is_up(night) or night.card.size.y < 0.7 * main.size.y and night.body.size.y > night._scroll.size.y:
-		return _fail("election night stands %s high in %s" % [night.card.size.y if _is_up(night) else -1.0, main.size.y])
-	await _shot("cards-2017-election")
-	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money say their unit; election night takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
+	# A sheet ends in a gap between its rows, but not where that leaves half its room empty: an
+	# election lost, whose drawing of the House runs past the room, stood at half the window.
+	for heights in [[262, 400, 500], [352, 400, 354]]:
+		var room := await _cut(heights[0], heights[1])
+		if absf(room - heights[2]) > 4.0:
+			return _fail("rows of %d and %d in a room of 500 are cut at %s" % [heights[0], heights[1], room])
+	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money say their unit; a long sheet takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
 	quit(0)
 
 
@@ -87,3 +89,20 @@ func _close_all() -> void:
 	if main.report.visible:
 		main.report.dismiss()
 		await _settle()
+
+
+## Where a sheet with two rows of these heights is cut for a room of 500.
+func _cut(first: float, second: float) -> float:
+	var scroll := ScrollContainer.new()
+	scroll.size = Vector2(400, 500)
+	var column := VBoxContainer.new()
+	scroll.add_child(column)
+	for tall in [first, second]:
+		var row := Control.new()
+		row.custom_minimum_size = Vector2(300, tall)
+		column.add_child(row)
+	root.add_child(scroll)
+	await _frames(3)
+	var out: float = PopupCard.cut_at_row(scroll, 500.0)
+	scroll.queue_free()
+	return out
