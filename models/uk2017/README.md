@@ -63,7 +63,8 @@ loyalty and loses 8 for each step the aim sits beyond one from their wing's plac
 `party_spread` is 0 in 2017, so standing starts at 70 and the trust shown is exact.
 
 `player_bloc` names the player's party (0 Labour, 1 Conservative). `partner_first` and
-`partner_second` name the parties that support it when it is the largest. The cabinet and the
+`partner_second` name the parties that support it. It governs when its seats and theirs reach
+322 (`player_side_seats`); in June 2017 it is enough to be the largest party. The cabinet and the
 party's base work for either side. The deck of extra questions of 2025 is not in the 2017 game.
 
 ## Brexit

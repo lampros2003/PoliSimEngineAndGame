@@ -1806,10 +1806,11 @@ func _refresh_sheets(fresh := true) -> void:
 	_show_causes()
 
 
-## Parliament's causes of approval since the last election (or since the first month, before one),
-## while one government has held since; and what each is heading for at the next (`_outlook`).
+## Parliament's causes of approval since the first month, while one government has held since; in a
+## game with an outlook, since the last election, and what each is heading for at the next (`_outlook`).
 func _show_causes() -> void:
-	var since := _election_before(game.steps_done() + 1)
+	var outlook: bool = play.get("politics", {}).get("outlook") == true
+	var since := _election_before(game.steps_done() + 1) if outlook else 0
 	if government_changed_since(since + 1 if since > 0 else 0):
 		politics.show_causes([], "")
 		return
