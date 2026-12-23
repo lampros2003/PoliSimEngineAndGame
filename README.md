@@ -160,66 +160,10 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S42 are done, and S43 (a start at the June 2017 election, `docs/S43-PLAN.md`) is under way (S43.1, the 2017 economy and people in `models/uk2017/`, and S43.2, the 2017 Parliament with both sides playable, S43.3, Brexit as dated questions, S43.4, the Brexit aim and the whips' count, S43.5, wings and invented cabinets, S43.6, Brexit's economics, S43.7, 2017's own data, and S43.8, pledges, the terms of supply and the rest of 2017 to 2019, are done; S43.9, the later world shocks, is a skeleton that is switched off; S43.10, polish of the base game, is done), except what waits for the owner (`docs/DECISIONS.md` lists every
-open decision: the business decisions of S7, the licence pages, and questions from his play
-tests): `docs/PLAN.md` says where each stage stands and what is needed from him, and
-`docs/S3-PLAN.md` to `docs/S52-PLAN.md` hold their milestones. Stage S52 (2026-12-22, `docs/S52-PLAN.md`) set the 2017 game against the record of 2017 to 2019 and fixed 25 wrong figures and dead controls. Stage S51 (2026-12-22, `docs/S51-PLAN.md`) made the 2017 game's Brexit deal four parts (trade, money, borders, laws), with gauges for how far the EU accepts it and what it does to GDP, the votes each part costs, and a soft deal carried with the opposition's votes. Stage S50 (2026-12-20, `docs/S50-PLAN.md`) made the board hold 140 policies: a crowded area draws smaller discs, then names only the policies that matter now, then takes two rows, and an area opens by its name. Stage S49.11 (2026-12-22, `docs/S49-PLAN.md`) set how far spending and taxes move output in the 2017 game to the OBR's figures, made rents follow all the homes there are, and added eight policies, among them the National Living Wage, business rates and Help to Buy. Stage S49.10 (2026-12-21, `docs/S49-PLAN.md`) brought income tax and poverty in the 2017 household records to the published figures and added working-age benefit uprating and a minimum unit price for alcohol. Stage S49.9 (2026-12-20, `docs/S49-PLAN.md`) added capital gains tax, the dividend allowance and police officers to the 2017 game, gave the policies batch one folded together entries of their own, and brought pensioner poverty and National Insurance in the household records to the published figures. Stage S49.8 (2026-12-20, `docs/S49-PLAN.md`) added the first batch of new policies to the 2017 game (inheritance tax, air passenger duty, vehicle excise duty, VAT on home energy, State Pension uprating, aid as a share of national income), each sized from a named source, and fixed five faults in levers already there; a deal the Commons votes down now costs the government votes. Stage S49.2, S49.6 and S49.7 (2026-12-20, `docs/S49-PLAN.md`) cut two policies from the 2017 game and added five National Taboos: issues that count more with voters, with a line that costs twice the capital and a fading blow to approval to cross. Stage S49.3 to S49.5 (2026-12-19, `docs/S49-PLAN.md`) made the 2017 game's voters judge the state of the country: seven issues from Ipsos's 2017 Issues Index move the vote, and a pledge makes its issue count more. Stage S47 (2026-12-19) made the board take clicks as soon as the pledges are made, gave every figure of the 2017 game a unit, and removed links that only shared a formula term (`docs/S47-PLAN.md`). Stage S46 (2026-12-19) made saves in the browser safe (a save is done only once the browser holds it, one tab at a time, a save at each month's end) and built Windows and Linux releases from Godot's export templates (`tools/build_desktop.py`). Stage S42 (2026-12-18) replaced the click sounds with recorded desk sounds, redrew the trend marks and
-the joining lines, and moved the wording to political terms. Stage S41 (2026-12-18) added an early warning when borrowing rises and made Next month run on
-through months with nothing to tell. Stage S40 (2026-12-18) played a term with every feature on and fixed what it showed, took the
-opposition of stage S39 out at the owner's word, made questions come about one month in three or four,
-let reckless borrowing cost up to about 16 points of approval, and sized the answers so that careful play gains.
-Stage S39 (2026-12-18) gave the opposition a named leader who campaigned on a figure; S40 removed it and
-kept its rule that a look-ahead never shows how a roll will fall. Stage S38 (2026-12-18) added 29 questions about the cabinet, the party, the pledges and the country,
-and the question sheet now shows what each answer itself does. Stage S37 (2026-12-17) played a whole term, fixed what it showed and
-named approval's causes on screen. Stage S36 (2026-12-17) gave each party a base: the governing
-party's standing with its leader, rebels in the Commons, and a leadership challenge. Stage S35 (2026-12-17) added a cabinet: seven ministers whose ability
-changes what a bill costs, whose loyalty moves with the laws, and who can resign. Stage S34 (2026-12-17) removed the core vote and gave the game Commons green,
-both at the owner's word. Stage S33 (2026-12-17) gave a term an aim: the player picks three pledges,
-the board tracks them, and they count at the election. Stages S30 and S32 (2026-12-17)
-were built together. S30 answered a Democracy 3 player: scandals can strike the government
-and the opposition, each party keeps a core vote, six groups change size slowly with the
-laws, and the cards show that a group reacts to the laws the player has moved. S32 built the
-owner's answers on the decision page: plain rings, a centre with approval, the election and
-the seats against the number to win, a new seed each game, motion when a month turns, a paper
-grain, music, and a start screen with the country's map. The game is English only for now.
-Before them, S31 (2026-12-16) was a pass over speed, bugs, look and text
-(`docs/S31-PLAN.md`). It made a month and a year faster, fixed bugs
-in the client, the bridge and the runner, gave the game the Union navy look (light grey ground, white cards, navy main
-button), put plain words on screen with no tooltip that shows a model note, removed the first-run guide, and made the
-tools run the checks and tests in parallel. Before it, S29 (2026-11-30) gave the player a size for text that works on a
-small screen, and threw some 1,500 broken files at the game: saves now carry a checksum, and a
-model or a mod reads nothing outside its own folder. Before it, S28 read the game cold a second time and gave each
-answer to a question its figures: what it would do, by the engine's own look ahead. Before it,
-S27 put the game before three readers who had been
-told nothing and changed what they misread. Before it, S26 read every screen side by side again and made
-one design of three stages' changes: one figure called Approval, one green and one red with a
-mark on every verdict, the model's own words edited for the player. Before it, S25 had S24 read again by someone who did not make it
-and fixed the seventeen faults that reading found: a change for the better or the worse now
-carries a mark that is not colour. Before it, S24 asked who was shut out: the whole game now plays
-by keyboard, good and bad are told apart by readers who do not see red from green, nothing a
-decision needs is said only under the pointer, and every control has a name for a screen
-reader. Before it, S23 cleared what the two stages before it had left:
-the model now says which of its numbers are plain, a save keeps the last election, a report of
-several months says what the bills did, the blocs' colours can be told apart by readers who do
-not see red from green, and every UK scenario takes the one board. Before it, S22 read every
-screen side by side and made one design of what many hands had changed (`docs/DESIGN.md` has
-its rules). Before it, S21 mended three faults under the hood (households
-after a load, a situation's trigger, what a month's bills did) and read the rest of the game:
-a whole term, a hung parliament, a mod and the second country. Before it, S20 finished what
-S19 left and then read the game in
-the order a player meets it: a tour plays the first ten minutes and photographs each step, and
-what its reader found is fixed (a way on after a lost election, figures on the board, a board
-that keeps still when a policy joins). Before it, S19 took the explaining out of the interface: no
-notes on things, and figures, headings, marks and states where sentences were, after an
-independent reading of every screen; and S18 raised the look to the standard of the genre
-with open material only: pictograms made sharp at every size, a poster-style plate at the
-head of every question and of election night, the country as a map from the Office for
-National Statistics' open boundaries, the game's own icon and opening picture, and the whole
-screen on F11; and S17 (2026-11-22) was a second polish pass of the client, each
-item with a check that keeps it fixed: contrast measured to WCAG 2.1, one spacing scale, the
-keyboard kept inside an open popup or sheet, the top bar's order of giving way, and every
-fold of every popup fitted and measured at two window sizes. The tables below are the first
-stages' exit criteria.
+Stages S0 to S64 are done, except what waits for the owner (`docs/DECISIONS.md`). `docs/CHANGELOG.md`
+has one line for each stage since S53; `docs/PLAN.md` has the stages before it, whose milestones are in
+their own `docs/S*-PLAN.md`. The later world shocks of the 2017 game (S43.9) are a skeleton that is
+switched off. The tables below are the first stages' exit criteria.
 
 **Stage S0 (specification, oracle, data gate)**
 
@@ -265,7 +209,3 @@ households, 600 voter types, 650 seats) now takes 17 to 20 ms a month on four th
 | An edited formula reloads without restarting the game | Met: tested with a typo and with a real change |
 | The owner plays a full term on Windows unaided | **Not done**: the owner cannot test at present |
 | The owner can explain one chain of cause and effect with the trace view | **Not done**: same reason |
-
-Stage S12 (`docs/S12-PLAN.md`) added political capital that bills cost, an engine rule then checked against the Python reference. Stage S13 (`docs/S13-PLAN.md`) replaced the S12 pages with the board and added looking ahead in the engine and bridge, 23 interest groups with approvals and sample households, and 19 real-life policies with six new indicators. Stage S14 (`docs/S14-PLAN.md`), after the first playtest, fixed the board to the window with the groups as one ring and colours by what a thing is, retired the Python reference, made the bridge and the client responsive within a speed budget, and added interest rates, mortgages, slumps that last, the lenders' crisis by chance, homelessness and productivity to the UK. Stage S15 (`docs/S15-PLAN.md`), after the second playtest, replaced the "New policy" bubbles with an Add policy sheet, added search and tied each situation to the statistic that sets it off, rebuilt the ring as 26 groups in seven families with six groups of belief and four stances shown in Parliament (the regions moved to Parliament), and added twelve policies and twelve statistics while nine statistics left the board.
-
-Stage S3, the United Kingdom's national books, is under way: milestones S3.0 to S3.6 are done (data pipeline, UK model v0, playable UK, 2005-2024 hindcast, model format 1 with dimensions, the population by region, sex and age, and 15 industries). The status is in `docs/S3-PLAN.md`.

@@ -113,7 +113,7 @@ func _statistics_faults() -> String:
 		await _settle()
 		var card: Control = main.indicator_card()
 		if card._figure.text != "–":
-			shown.append(card._figure.text)
+			shown.append((card._figure.text + " " + card._unit.text).strip_edges())
 		for words in shown:
 			if number.sub(words, "").strip_edges() == "":
 				return "%s is a bare number: %s" % [key, words]

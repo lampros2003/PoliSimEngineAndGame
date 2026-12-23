@@ -465,6 +465,7 @@ name = "Economy"
 icon = "economy"
 policies = [
   # Stage S47: `moves` lists the statistics a policy links to on the board, by row.
+  # `per` says what its first setting's figure is of or for, `pers` that of its others, by name.
   { key = "public_investment", label = "Public investment", icon = "public-investment", size = 2, levers = ["public_investment_bill"], moves = ["gdp", "output_growth", "output_per_hour", "unemployment_rate", "budget_balance"] },
   { key = "subsidies", label = "Subsidies to business", icon = "subsidies", size = 1, levers = ["subsidies_bill"], moves = ["budget_balance"] },
   { key = "government", label = "Running the government", icon = "government", size = 1, levers = ["spending_general"], moves = ["budget_balance", "service_level_overall"] },
@@ -556,6 +557,7 @@ policies = [
   { key = "pension_credit_claims", label = "Automatic Pension Credit", icon = "pensioner", size = 1, levers = ["pension_credit_claims"], levels = ["Must be claimed", "Paid without a claim"], off = 0, line = "How poorer pensioners get their top-up.", moves = ["pensioner_poverty_rate", "poverty_rate", "budget_balance"] },
 ]
 indicators = [
+  # `felt` names the row voters judge the statistic by, which its card gives beside it.
   { row = "poverty_rate", icon = "poverty", size = 3, better = "low", per = "of people", felt = "poverty_felt" },
   { row = "child_poverty_rate", icon = "child", size = 2, better = "low", per = "of children" },
   { row = "median_income", icon = "income", size = 2, better = "high" },

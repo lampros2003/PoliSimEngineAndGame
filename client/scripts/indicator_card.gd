@@ -6,6 +6,7 @@ extends VBoxContainer
 ## that move it most.
 
 const Palette := preload("res://scripts/palette.gd")
+const Format := preload("res://scripts/format.gd")
 const Chart := preload("res://scripts/chart.gd")
 const TracePanel := preload("res://scripts/trace_panel.gd")
 const BreakdownPanel := preload("res://scripts/breakdown_panel.gd")
@@ -30,6 +31,7 @@ var chart: Chart
 var trace: TracePanel
 var breakdown: BreakdownPanel
 var _figure: Label
+var _unit: Label  # what the figure is in or of, beside it
 var _change: Label
 var _compare: OptionButton
 var _compare_rows: Array = []  # [row key, label]
@@ -85,15 +87,18 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	_figure.theme_type_variation = "Figure"
 	Palette.set_type(_figure, "headline")  # sizes by kind
 	figures.add_child(_figure)
+	_unit = Label.new()
+	_unit.add_theme_font_override("font", Palette.text(500))
 	_change = Label.new()
 	_change.add_theme_font_override("font", Palette.text(600))
 	# On the figure's baseline (at the row's foot it hung under it by the figure's
 	# own descent).
-	var lift := MarginContainer.new()
-	lift.size_flags_vertical = Control.SIZE_SHRINK_END
-	lift.add_theme_constant_override("margin_bottom", 8)
-	lift.add_child(_change)
-	figures.add_child(lift)
+	for beside: Label in [_unit, _change]:
+		var lift := MarginContainer.new()
+		lift.size_flags_vertical = Control.SIZE_SHRINK_END
+		lift.add_theme_constant_override("margin_bottom", 8)
+		lift.add_child(beside)
+		figures.add_child(lift)
 	if str(entry.get("doc", "")) != "":
 		# The first part stands under the name; the rest of the doc is not shown.
 		# A reader hears the lead alone, as it is shown. The rest of the doc holds
@@ -469,7 +474,13 @@ var since := ""
 ## A figure that means nothing now (the board's `known` row is false) is a dash.
 func unknown() -> void:
 	_figure.text = "–"
+	_show_unit("")
 	_change.text = ""
+
+
+func _show_unit(words: String) -> void:
+	_unit.text = words
+	(_unit.get_parent() as Control).visible = words != ""
 
 
 func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
@@ -500,7 +511,9 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 		if _set_off_caps != null:
 			_set_off_caps.text = _set_off_words().to_upper()
 		return
-	_figure.text = fmt.value(entry, now)
+	var said: PackedStringArray = Format.apart(fmt.value(entry, now))
+	_figure.text = said[0]
+	_show_unit(said[1])
 	# Before the first month has run there is no figure yet, and it says so.
 	# In the first month, with no month to change from, nothing is said ("no change
 	# yet"); a change is in the headline figure's own unit and places ("352.7m ▼ −0.6m", where
@@ -513,9 +526,9 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 		# that did not move is a muted nought in the figure's own form ("0.00 pts on last month",
 		# where "no change on last month" stood in words).
 		var d := float(now) - float(was)
-		var said: String = fmt.figure_change(entry, now, d)
-		if said != "no change":
-			_change.text = said + " on last month"
+		var moved: String = fmt.figure_change(entry, now, d)
+		if moved != "no change":
+			_change.text = moved + " on last month"
 			Palette.verdict(_change, Bar.verdict(better, d))  # with its mark
 		else:
 			_change.text = fmt.nought(entry, now) + " on last month"

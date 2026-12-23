@@ -6,12 +6,11 @@ standard library only:
 
 ```bash
 cargo build --release
-python -m unittest discover -s tests
+python3 tools/run_tests.py -j 2            # each test file in a process of its own, two at a time
+python3 -m unittest tests.test_economy     # one file
 ```
 
-The suite takes one to two minutes (247 tests, one skipped: about 95 s on Linux in stage
-S26; 179 tests took 42 s to 112 s on one Windows PC). Each model is loaded
-once per test module and every simulation is a run inside its process.
+Each model is loaded once per test module and every simulation is a run inside its process.
 
 Stage S14.5 added `test_economy.py` (22 tests): the tax rise and the State Pension spread,
 interest rates, slumps that last, the borrowing chance, homelessness and productivity. The
