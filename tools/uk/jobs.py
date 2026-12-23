@@ -1,4 +1,4 @@
-"""The UK's jobs by industry (stage S6.4).
+"""The UK's jobs by industry.
 
     python tools/uk/jobs.py            extract models/uk/data/industry_jobs.csv
 
@@ -26,7 +26,7 @@ OUT = ROOT / "models" / "uk" / "data" / "industry_jobs.csv"
 
 
 def out_file(year: str = "2024") -> Path:
-    """Stage S43.7: each base year's jobs by industry, in its own model's data folder."""
+    """Each base year's jobs by industry, in its own model's data folder."""
     return OUT if year == "2024" else ROOT / "models" / f"uk{year}" / "data" / "industry_jobs.csv"
 # The model's industries (tools/uk/industries.py) by SIC 2007 section.
 SECTIONS = {
@@ -86,7 +86,7 @@ def write(out_dir: Path, people_in_work: float, year: str = "2024") -> dict[str,
     added = 0.0
     for s in shares:
         added += s
-    assert abs(added - 1.0) < 1e-12, added  # Stage S31: was `== 1.0`, which depends on the order of float sums
+    assert abs(added - 1.0) < 1e-12, added  # Was `== 1.0`, which depends on the order of float sums
     folder = out_dir / "industries"
     folder.mkdir(parents=True, exist_ok=True)
     lines = ["industry,jobs,employees"] + [

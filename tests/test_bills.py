@@ -1,4 +1,4 @@
-"""Bills (docs/spec/06-model-format-1.md, stage S5.4) on the UK model. The shared cases in
+"""Bills (docs/spec/06-model-format-1.md) on the UK model. The shared cases in
 conformance/bill_cases.toml are run by crates/core/tests/bills.rs."""
 
 from __future__ import annotations

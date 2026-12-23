@@ -1,4 +1,4 @@
-"""Stage S49.8: the first batch of new policies of the 2017 game (docs/S49-DESIGN.md, part 4;
+"""The first batch of new policies of the 2017 game (docs/S49-DESIGN.md, part 4;
 docs/S49-PLAN.md, "S49.8, as built"). Called by tools/uk/calibrate.py for 2017 only, after the
 year's edits and before the stances and the groups' laws read the policies. models/uk is not
 touched.
@@ -82,7 +82,7 @@ The policies:
 - Regulated rail fares; rail journeys.
 - Strategic roads; congestion.
 
-Stage S54. Read in that stage:
+Disability benefits. Read for them:
 - DWP, "Spring Statement 2025 health and disability benefit reforms: impacts" (2025), tables A2 and B2.
 - DWP's equality analysis of the Personal Independence Payment rules of February 2017, table 8, as printed in
   Mind, "Response to PIP mobility statistics" (2020).
@@ -134,14 +134,11 @@ STANCES_2017 = {
     "air_passenger_duty": (0.25, {"green": 0.5}),
     "state_pension_uprating": (1, {"state": 0.3}),
     "aid_share_gni": (0.001, {"nation": -0.7}),
-    # Stage S49.9.
     "cgt_higher_rate": (0.05, {"state": 0.5}),
     "dividend_allowance": (1000, {"state": -0.3}),
     "police_officers": (5000, {"order": 0.5}),
-    # Stage S49.10.
     "working_age_uprating": (1, {"state": 0.3}),
     "minimum_unit_price": (1, {"order": 0.2}),
-    # Stage S49.11.
     "first_time_buyer_relief": (1, {"state": -0.2}),
     "business_rates_multiplier": (0.05, {"state": 0.4}),
     "apprenticeship_levy": (0.005, {"state": 0.3}),
@@ -150,7 +147,7 @@ STANCES_2017 = {
     "national_living_wage": (1, {"state": 0.5}),
     "flood_defences": (400_000_000, {"green": 0.3}),
     "help_to_buy": (1, {"state": 0.2}),
-    # Stage S53. More children counted, a looser cap and higher rates all move the state outwards.
+    # More children counted, a looser cap and higher rates all move the state outwards.
     "uc_child_limit": (1, {"state": 0.2}),
     "benefit_cap": (1, {"state": -0.2}),
     "local_housing_allowance": (1, {"state": 0.2}),
@@ -159,9 +156,7 @@ STANCES_2017 = {
     "maintenance_grant": (3500, {"state": 0.3}),
     "rail_fare_rise": (0.05, {"state": -0.2}),
     "strategic_roads": (83_333_333, {"green": -0.3}),
-    # Stage S54.
     "disability_rules": (1, {"state": 0.3}),
-    # Stage S57.
     "council_borrowing": (1, {"state": 0.4}),
     "right_to_buy": (1, {"state": -0.4}),
     "public_health_grant": (100_000_000, {"state": 0.3}),

@@ -1,5 +1,5 @@
 """The 2017 game's issues by the state of the country, and its pledges as salience and trust
-(stages S49.3 and S49.4, docs/S49-PLAN.md, "S49.3 to S49.5, as built").
+(docs/S49-PLAN.md, "S49.3 to S49.5, as built").
 
 Each issue (models/uk2017/politics.toml, written by tools/uk/issues.py) is one statistic the model
 has. When it gets worse the government loses votes for it, and the kinds of voter who care more
@@ -27,7 +27,7 @@ WORSE = [
     ("nhs", "waiting_list", {"spending_health": ("x", 0.9)}),
     ("crime", "crime_incidents", {"spending_public_order": ("x", 0.8)}),
     ("immigration", "net_migration_annual", {"visa_threshold": ("=", 20000)}),
-    # Stage S49.11: rents read all the homes there are, so the strictest planning rules alone move
+    # Rents read all the homes there are, so the strictest planning rules alone move
     # them 0.1% by early 2019 (0.4% while rents read a year's building). More people come too.
     ("housing", "real_rents", {"planning_rules": ("=", 0), "visa_threshold": ("=", 20000)}),
     ("poverty", "poverty_rate", {"uc_child": ("x", 0.7)}),
@@ -91,7 +91,7 @@ class Issues(unittest.TestCase):
                 ("nhs", "waiting_list", {"spending_health": ("x", 0.9)}, "pensioners", "young")):
             with self.subTest(issue=key):
                 worse, sim = run(self.model, self.scenario, levers)
-                # Stage S49.11: against the same month of the plain game, where rents fall against prices.
+                # Against the same month of the plain game, where rents fall against prices.
                 driver = [sim.evaluate(d) - self.base_sim.evaluate(d) for d in
                           (f"group_driver_{key}[group: {at[more]}]", f"group_driver_{key}[group: {at[less]}]")]
                 self.assertLess(driver[0], driver[1], (key, more, less, driver))

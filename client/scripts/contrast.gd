@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S17.1: contrast, measured. The WCAG 2.1 contrast ratio between two colours, the
+## Contrast, measured. The WCAG 2.1 contrast ratio between two colours, the
 ## colour one makes laid over another, the paper's tone at a place on the screen (the shader
 ## darkens it towards the corners), and, for a control on the screen, the colour its words are
 ## set in and the ground they stand on. The checks (tests/contrast_check.gd for the palette's
@@ -8,7 +8,7 @@ extends RefCounted
 
 const Palette := preload("res://scripts/palette.gd")
 const PoliticsPanel := preload("res://scripts/politics_panel.gd")
-const Chart := preload("res://scripts/chart.gd")  # stage S27: its comparison line's ink
+const Chart := preload("res://scripts/chart.gd")  # its comparison line's ink
 
 const TEXT := 4.5
 const LARGE := 3.0
@@ -41,7 +41,7 @@ static func needed(size_px: int) -> float:
 	return LARGE if size_px >= LARGE_FROM else TEXT
 
 
-## The ground's tone at `uv` (0 to 1 across the screen). Stage S31: the ground is flat (no grain,
+## The ground's tone at `uv` (0 to 1 across the screen). The ground is flat (no grain,
 ## no vignette), so it is PAPER everywhere.
 static func paper_at(_uv: Vector2) -> Color:
 	return Palette.PAPER
@@ -191,7 +191,7 @@ static func pairs() -> Array:
 		["Next month", Palette.PRIMARY_INK, Palette.PRIMARY, TEXT],
 		["Next month under the pointer", Palette.PRIMARY_INK, Palette.PRIMARY_HOVER, TEXT],
 		["Next month pressed", Palette.PRIMARY_INK, Palette.PRIMARY_PRESSED, TEXT],
-		["Next month when it cannot be pressed", Palette.MUTED, Palette.PRESSED, TEXT],  # stage S31
+		["Next month when it cannot be pressed", Palette.MUTED, Palette.PRESSED, TEXT],
 		["a link under the pointer", Palette.LINK_HOVER, Palette.CARD, TEXT],
 		["a tooltip, and a level chosen", Palette.CARD, Palette.INK, TEXT],
 		["the row chosen in a menu or the search's matches", Palette.INK, over(Palette.CHOSEN, Palette.CARD), TEXT],
@@ -200,23 +200,23 @@ static func pairs() -> Array:
 		["a group's approval gauge: the ink that keys what is filled", Palette.INK, dark, LARGE],
 		["a policy's gauge", Palette.BLUE, dark, LARGE],
 		["a change waiting, marked on a policy's gauge", Palette.PENDING, dark, LARGE],
-		# Stage S26: a statistic's badge is the top bar's arrow on a disc of card stock: solid in
-		# BETTER, the outline in WORSE, solid in ink (it was card on a disc of GOOD, and BAD on card).
+		# A statistic's badge is the top bar's arrow on a disc of card stock: solid in
+		# BETTER, the outline in WORSE, solid in ink.
 		["a rise or a fall on a statistic's badge, good (the solid arrow on its disc)", Palette.mark_fill("good"), Palette.CARD, LARGE],
 		["a rise or a fall on a statistic's badge, bad (the arrow's outline on its disc)", Palette.mark_fill("bad"), Palette.CARD, LARGE],
 		["a rise or a fall on a statistic's badge, neither", Palette.mark_fill("neither"), Palette.CARD, LARGE],
 		["a bar for a good change", Palette.BETTER, Palette.CARD, LARGE],
 		["a bar for a bad change (its hollow edge)", Palette.WORSE, Palette.CARD, LARGE],
-		# Stage S26: what is drawn hollow for the worse, its red edge on what is round it and in it.
+		# What is drawn hollow for the worse, its red edge on what is round it and in it.
 		["a link's hollow arrowhead, bad: its red edge on its card", Palette.WORSE, Palette.CARD, LARGE],
 		["a situation's flag, bad (hollow): its red edge on the paper", Palette.WORSE, dark, LARGE],
 		["a situation's mark on its line, bad (hollow), on card stock", Palette.WORSE, Palette.CARD, LARGE],
 		["spending in the Budget, a chart's second line", Palette.BRICK, Palette.CARD, LARGE],
-		# Stage S24 (the audit's finding 14): a group's gauge. Green and red stand on the paper at
+		# A group's gauge. Green and red stand on the paper at
 		# 3 to 1; mustard and grey cannot (2 to 1) and stay light, apart from the dark green and
 		# red, so each is edged in ink (web.gd `_draw_group`) and held against that edge.
 		["a group's gauge, good, on the paper", Palette.BETTER, dark, LARGE],
-		# Stage S26: a bad gauge is hollow: its red edge on the paper and against the card inside.
+		# A bad gauge is hollow: its red edge on the paper and against the card inside.
 		["a group's gauge, bad (hollow): its red edge on the paper", Palette.WORSE, dark, LARGE],
 		["a group's gauge, bad (hollow): its red edge against the card inside", Palette.WORSE, Palette.CARD, LARGE],
 		["a group's gauge, mixed, against the ink edge round it", Palette.MIXED, Palette.INK, LARGE],
@@ -236,7 +236,7 @@ static func pairs() -> Array:
 		out.append(["a statistic's ring and a link, %s" % state[0], state[1], dark, LARGE])
 	for i in Palette.SERIES.size():
 		out.append(["a chart's line %d" % (i + 1), Palette.SERIES[i], Palette.CARD, LARGE])
-	# Stage S27: a chart's comparison line, every line after the first (chart.gd COMPARE).
+	# A chart's comparison line, every line after the first (chart.gd COMPARE).
 	out.append(["a chart's comparison line", Chart.COMPARE, Palette.CARD, LARGE])
 	for i in PoliticsPanel.BLOC_COLOURS.size():
 		out.append(["bloc %d's seats" % (i + 1), PoliticsPanel.BLOC_COLOURS[i], Palette.CARD, LARGE])
@@ -245,7 +245,7 @@ static func pairs() -> Array:
 	return out
 
 
-# Stage S23: the blocs' colours told apart, by everyone. Two blocs' seats stand side by side in
+# The blocs' colours told apart, by everyone. Two blocs' seats stand side by side in
 # the House, so every pair of the colours a scenario's blocs use must be apart for normal sight
 # and for the two common kinds of colour blindness (about one man in twelve sees red and green
 # poorly). Sight without red or green is simulated as Machado, Oliveira and Fernandes have it
@@ -255,7 +255,7 @@ static func pairs() -> Array:
 const PROTANOPIA := [Vector3(0.152286, 1.052583, -0.204868), Vector3(0.114503, 0.786281, 0.099216), Vector3(-0.003882, -0.048116, 1.051998)]
 ## The same, deuteranopia.
 const DEUTERANOPIA := [Vector3(0.367322, 0.860646, -0.227968), Vector3(0.280085, 0.672501, 0.047413), Vector3(-0.011820, 0.042940, 0.968881)]
-## Stage S24: the same, tritanopia (blue and yellow seen poorly; rare, about one in ten thousand).
+## The same, tritanopia (blue and yellow seen poorly; rare, about one in ten thousand).
 const TRITANOPIA := [Vector3(1.255528, -0.076749, -0.178779), Vector3(-0.078411, 0.930809, 0.147602), Vector3(0.004733, 0.691367, 0.303900)]
 ## The least ΔE76 between two blocs' colours for normal sight. About 2.3 is just noticeable
 ## between two large patches (Mahy, Van Eycken and Oosterlinck 1994); a seat is a dot of 6 to
@@ -267,7 +267,7 @@ const APART := 25.0
 ## difference. Nine colours all 3 to 1 on card stock leave little room in lightness, which is
 ## what a reader without red and green tells colours by: the nine above keep 12, and the old
 ## Liberal and Scottish nationalist pair was 4.2.
-## Stage S27: 20, from 10. A seat is a dot of 7 to 9 px, and at 10 (the third reading found three
+## 20, from 10. A seat is a dot of 7 to 9 px, and at 10 (the third reading found three
 ## pairs at 12 to 15) a protanope could not tell Liberal from Green, Centre-left from Populist
 ## right, or Welsh nationalist from Others. With the colours chosen again the nine keep 21.
 const APART_RED_GREEN := 20.0
@@ -327,26 +327,26 @@ static func bloc_faults(count: int, labels := PackedStringArray(), colours: Arra
 	return out
 
 
-# Stage S24: good told from bad by everyone (the audit's finding 5). The green and red a change's
+# Good told from bad by everyone (the audit's finding 5). The green and red a change's
 # figure and the badge are set in (GOOD, BAD), and the green and red that fill a statistic's ring,
 # a group's gauge, a pennant, a link and a bar (BETTER, WORSE), were one olive for a protanope:
 # 7.9 and 10.2 apart (CIELAB dE76), 20.3 and 17.9 for a deuteranope. They are held as far apart
-# as the colours the stage found by search reach, for normal sight and the three kinds of colour
+# as the colours found by search reach, for normal sight and the three kinds of colour
 # blindness: VERDICT_APART is the least the blocs' colours keep for normal sight, which a reviewer
 # found the least that small marks are told apart by (APART), now asked of every sight. The
 # colour of a change waiting is held clear of the red (the two met at 7.4 for a deuteranope), and
 # all four clear of ink, so that red never reads as the ink the words around it are set in.
-# Stage S25: the text pair is held no more at VERDICT_APART. A verdict now wears a sign that is
-# not colour (sign_faults), and S24's deep red, which held the text pair 25 apart, made bad read
+# The text pair is held no more at VERDICT_APART. A verdict now wears a sign that is
+# not colour (sign_faults), and the deep red that held the text pair 25 apart, made bad read
 # as the ink around it for a protanope (the second reading's B5). With the pair the owner
 # approved back (palette.gd), what the text colours must still do is held instead: bad lighter
 # than ink by BAD_LIGHTER (so bad never reads as ink again), good apart from muted by CLEAR (so a
 # good figure never reads as a caption), for ordinary sight and the two common kinds of colour
 # blindness (TEXT_SIGHTS); and every ink at 4.5 to 1 on its grounds (`pairs`). The fills stay
 # VERDICT_APART apart for every sight, and all four clear of ink. "A change waiting at least
-# CLEAR from bad" held only with S24's red (the approved pair meet at 7.4 for a deuteranope): a
+# CLEAR from bad" held only with a deeper red (the approved pair meet at 7.4 for a deuteranope): a
 # bad figure has its ring and a waiting one none, which sign_faults holds from the helper.
-# Stage S26: the fills are held 25 apart no more. With every verdict a fill carries also told by
+# The fills are held 25 apart no more. With every verdict a fill carries also told by
 # a sign that is not colour (sign_faults: a bar, an arrow, the badge that is now the same arrow, a
 # ring broken or whole, a link's dashes, a gauge, a flag), the fills go back to the pair the owner
 # approved (docs/S26-PLAN.md, "One green and one red"): S24's deeper pair, kept so that colour
@@ -356,17 +356,17 @@ static func bloc_faults(count: int, labels := PackedStringArray(), colours: Arra
 # colour clear of ink by CLEAR. How far apart the fills are is still measured (`fill_distances`),
 # for the summary, not held.
 ## The least dE76 between ink and the greens and reds, and between good and muted: over six times
-## the just noticeable difference, the floor the S24 search kept every colour of text from ink,
+## the just noticeable difference, the floor that keeps every colour of text from ink,
 ## muted and blue.
 const CLEAR := 15.0
-## Stage S25: the least L* by which bad text stands lighter than ink: lightness is what a reader
-## without red and green tells small text by. S24's red at L* 15 against ink at 16 read as ink in
+## The least L* by which bad text stands lighter than ink: lightness is what a reader
+## without red and green tells small text by. A red at L* 15 against ink at 16 read as ink in
 ## the second reading; the approved red keeps 16 or more for all three sights (32 against 16 for
 ## a protanope), and twelve leaves a palette change some room without letting bad sink to ink.
 const BAD_LIGHTER := 12.0
 const SIGHTS := ["normal", "protanopia", "deuteranopia", "tritanopia"]
 const READERS := ["normal sight", "a protanope", "a deuteranope", "a tritanope"]
-## Stage S25: the sights the text pair is held for (a tritanope, one in ten thousand, sees the
+## The sights the text pair is held for (a tritanope, one in ten thousand, sees the
 ## green and the muted grey alike, 6.3 apart; the dot tells them).
 const TEXT_SIGHTS := ["normal", "protanopia", "deuteranopia"]
 
@@ -379,7 +379,7 @@ static func verdict_pairs() -> Array:
 		["bad (BAD) and ink", Palette.BAD, Palette.INK, CLEAR, SIGHTS],
 		["a good fill (BETTER) and ink", Palette.BETTER, Palette.INK, CLEAR, SIGHTS],
 		["a bad fill (WORSE) and ink", Palette.WORSE, Palette.INK, CLEAR, SIGHTS],
-		# Stage S31: a group's middling approval is told from good, bad, a change waiting and no figure.
+		# A group's middling approval is told from good, bad, a change waiting and no figure.
 		["mixed approval (MIXED) and a good fill", Palette.MIXED, Palette.BETTER, CLEAR, SIGHTS],
 		["mixed approval (MIXED) and a bad fill", Palette.MIXED, Palette.WORSE, CLEAR, SIGHTS],
 		["mixed approval (MIXED) and a change waiting", Palette.MIXED, Palette.WAITING, CLEAR, SIGHTS],
@@ -387,7 +387,7 @@ static func verdict_pairs() -> Array:
 	]
 
 
-## Stage S26: how far apart the fills of good and bad are for each of SIGHTS, measured, not held.
+## How far apart the fills of good and bad are for each of SIGHTS, measured, not held.
 static func fill_distances() -> Array:
 	return SIGHTS.map(func(sight): return difference(Palette.BETTER, Palette.WORSE, sight))
 
@@ -405,12 +405,12 @@ static func verdict_distances() -> Array:
 	return out
 
 
-## Stage S25: CIELAB lightness L* of a colour as `sight` sees it.
+## CIELAB lightness L* of a colour as `sight` sees it.
 static func lightness(colour: Color, sight := "normal") -> float:
 	return lab(seen(colour, sight)).x
 
 
-## Stage S25: [sight, L* of BAD, L* of INK] for each of TEXT_SIGHTS.
+## [sight, L* of BAD, L* of INK] for each of TEXT_SIGHTS.
 static func bad_lightness() -> Array:
 	var out := []
 	for sight in TEXT_SIGHTS:
@@ -432,13 +432,13 @@ static func verdict_faults() -> PackedStringArray:
 	return out
 
 
-# Stage S25: good, bad and neither told apart without colour (the second reading's B5). For a
+# Good, bad and neither told apart without colour (the second reading's B5). For a
 # protanope BAD is the ink around it (L* 15 against 16) and GOOD the muted grey (38 against 38):
 # colour cannot carry three verdicts in small text. So a verdict wears a sign that is not
 # colour, set with its colour in one place (Palette.verdict, Palette.draw_verdict), and a bar
 # for the worse is hollow (bar.gd). What a script can hold of that is held here.
 const Bar := preload("res://scripts/bar.gd")
-const Web := preload("res://scripts/web.gd")  # stage S26: the board's signs, read from its drawing code
+const Web := preload("res://scripts/web.gd")  # the board's signs, read from its drawing code
 
 
 ## Every way the sign could be lost, as lines of words: a verdict whose mark is wrong or not
@@ -471,8 +471,8 @@ static func sign_faults() -> PackedStringArray:
 		for j in range(i + 1, tones.size()):
 			if Palette.mark_kind(tones[i]) == Palette.mark_kind(tones[j]):
 				out.append("\"%s\" and \"%s\" wear one mark" % [tones[i], tones[j]])
-	# Stage S25: a change waiting is told from bad by the ring the bad wears and the waiting has
-	# not (with the approved red the two inks meet at 7.4 for a deuteranope; S24's red kept 15).
+	# A change waiting is told from bad by the ring the bad wears and the waiting has
+	# not (with the approved red the two inks meet at 7.4 for a deuteranope).
 	if Palette.mark_kind("bad") == Palette.mark_kind("waiting"):
 		out.append("a change waiting and a bad one wear one mark")
 	var bad := Palette.verdict(Label.new(), "bad")
@@ -482,25 +482,25 @@ static func sign_faults() -> PackedStringArray:
 	bad.free()
 	waiting.free()
 	# The mark carries meaning: 3 to 1 on card stock and the paper.
-	# Stage S26: in the fill of its kind (a drawn mark is a fill, rule 13), not the text shade.
+	# In the fill of its kind (a drawn mark is a fill, rule 13), not the text shade.
 	for tone in ["good", "bad"]:
 		if Palette.mark_fill(tone) != {"good": Palette.BETTER, "bad": Palette.WORSE}[tone]:
 			out.append("the mark of \"%s\" is drawn in #%s, not its fill" % [tone, Palette.mark_fill(tone).to_html(false)])
 		for under in [Palette.CARD, paper_darkest()]:
 			if ratio(Palette.mark_fill(tone), under) + 0.005 < LARGE:
 				out.append("the mark of \"%s\" is %.2f to 1 on #%s" % [tone, ratio(Palette.mark_fill(tone), under), under.to_html(false)])
-	# Stage S25: an arrow alone (a headline chip) carries the verdict as the board's badge does:
+	# An arrow alone (a headline chip) carries the verdict as the board's badge does:
 	# solid for the better, hollow for the worse, solid in ink for neither; it points the way the
 	# figure moved, keeps one width in every state, and stands on the top bar at 3 to 1.
-	# Stage S26: in the fill of its kind (BETTER, WORSE; ink for neither), as the badge is.
-	# Stage S27: neither is a plain arrow (a stem and an open head) in ink, kind "line": the solid
+	# In the fill of its kind (BETTER, WORSE; ink for neither), as the badge is.
+	# Neither is a plain arrow (a stem and an open head) in ink, kind "line": the solid
 	# ink triangle it was told from the better one by colour alone.
 	var arrows := {"good": ["solid", Palette.BETTER], "bad": ["hollow", Palette.WORSE], "neither": ["line", Palette.INK]}
 	var widths := {}
 	for tone in arrows:
 		for way in [1, -1, 0]:
 			var arrow := Label.new()
-			Palette.set_type(arrow, "caption")  # stage S29
+			Palette.set_type(arrow, "caption")
 			Palette.verdict_arrow(arrow, tone, way)
 			if Palette.verdict_of(arrow) != tone or Palette.arrow_of(arrow) != way:
 				out.append("Palette.verdict_arrow recorded \"%s\" %d for \"%s\" %d" % [Palette.verdict_of(arrow), Palette.arrow_of(arrow), tone, way])
@@ -521,8 +521,8 @@ static func sign_faults() -> PackedStringArray:
 		out.append("an arrow's label takes %d widths across its states" % widths.size())
 	if Palette.arrow_kind("good") == Palette.arrow_kind("bad"):
 		out.append("arrows for the better and the worse are drawn alike")
-	# Stage S27: the three kinds all different, and the hollow arrow's hole open at the smallest
-	# badge (it was 1.3 px across there, and a colour-blind reader could not tell it from solid).
+	# The three kinds all different, and the hollow arrow's hole open at the smallest
+	# badge.
 	if Palette.arrow_kind("neither") in [Palette.arrow_kind("good"), Palette.arrow_kind("bad")]:
 		out.append("an arrow for neither is drawn as one for the better or the worse (%s)" % Palette.arrow_kind("neither"))
 	var smallest := Palette.arrow_hole(Web.badge_radius(0.0) * Web.BADGE_ARROW)
@@ -546,7 +546,7 @@ static func sign_faults() -> PackedStringArray:
 			out.append("the figure of a bar %s is \"%s\", not \"%s\"" % [said, tone, expected])
 		figure.free()
 		bar.free()
-	# Stage S26: every other verdict a fill carries on the board, with its sign, read from the
+	# Every other verdict a fill carries on the board, with its sign, read from the
 	# drawing code (web.gd), by rule 17's one idea: hollow or broken for the worse, solid for the
 	# better.
 	# The badge is the top bar's arrow: its verdict by `better` and the move, drawn by
@@ -574,11 +574,9 @@ static func sign_faults() -> PackedStringArray:
 		if Web.ring_broken(spec[0], spec[1]) != spec[2]:
 			out.append("a ring \"%s\"%s is drawn %s" % [spec[0], " (plain)" if spec[1] else "", "broken" if spec[2] == false else "whole"])
 	# A link: a hollow head for the worse alone.
-	# Stage S28: and three forms that differ without colour: an unbroken line for the better,
-	# round dots well apart for the worse, dashes for neither and a link not yet measured. In S26
-	# the better was long dashes and the worse short ones over a faint line, and this held that
-	# pattern; a reader who does not see red from green could not tell the two apart (S28.1,
-	# finding 3), so it holds the forms now.
+	# And three forms that differ without colour: an unbroken line for the better,
+	# round dots well apart for the worse, dashes for neither and a link not yet measured. A
+	# reader who does not see red from green cannot tell long dashes from short ones.
 	var forms := {}
 	for tone in ["better", "worse", "steady", "plain"]:
 		forms[Web.link_form(tone)] = true
@@ -596,7 +594,7 @@ static func sign_faults() -> PackedStringArray:
 	# At every link's width and every size of screen (the board's unit runs 0.72 to 2.2): each dot
 	# as wide as the link and at least 3.5 px, its gap at least two of its widths (else the dots
 	# run into a line), and never closer than the dashes' period (no more to draw); a hollow head's
-	# hole at least 2 px from its centre to its edge (a badge's hole under 2 px closed, S27).
+	# hole at least 2 px from its centre to its edge.
 	for unit in [0.72, 1.0, 1.4, 2.2]:
 		for strength in [0.0, 0.5, 1.0]:
 			var width: float = (1.5 + 4.0 * strength) * unit

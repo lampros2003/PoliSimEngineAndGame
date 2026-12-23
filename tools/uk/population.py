@@ -1,9 +1,9 @@
-"""The UK's population by region, sex and single year of age (stage S3.6).
+"""The UK's population by region, sex and single year of age.
 
     python tools/uk/population.py          extract from the cached downloads and check
     python tools/uk/population.py --year 2017      another mid-year, into models/uk2017/data
 
-Stage S43.1: another year comes from ONS's detailed time series of the mid-year estimates
+another year comes from ONS's detailed time series of the mid-year estimates
 (MYEB1 people by local authority, sex and single year of age; MYEB3 components of change by
 local authority; `pipeline.py fetch myeb2024`), summed to the ITL1 regions with the local
 authorities' regions read from the order of the mid-2024 tables (MYE2), and the life table
@@ -223,7 +223,7 @@ def la_regions(mye) -> dict[str, str]:
 
 
 def other_year(year: int, cache: Path, out: Path) -> int:
-    """Stage S43.1: population.csv, population_change.csv, life_table.csv and POPULATION.md
+    """population.csv, population_change.csv, life_table.csv and POPULATION.md
     for another mid-year, from the detailed time series."""
     mye = openpyxl.load_workbook(cache / "mye24.xlsx", read_only=True, data_only=True)
     region_of = la_regions(mye)

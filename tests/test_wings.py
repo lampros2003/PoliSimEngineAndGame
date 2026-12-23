@@ -1,4 +1,4 @@
-"""The wings of the 2017 game (stage S43.5, docs/S43-PLAN.md, "S43.5, as built").
+"""The wings of the 2017 game (docs/S43-PLAN.md, "S43.5, as built").
 
 Each side is played from one of its three wings, a scenario file each in models/uk2017/scenarios
 (the one with no wing in its name is the middle wing). The tests hold that:
@@ -8,7 +8,7 @@ Each side is played from one of its three wings, a scenario file each in models/
 - each wing can reach every ending its side can reach: a route of answers (the deal put while the
   whips' count is for it, or the hard or the second-referendum answer at each crossroads) reaches
   the deal, no deal and a second referendum that stops Brexit in at least the share of games that
-  ROUTES names (stage S54; it was one seed for each);
+  ROUTES names (it was one seed for each);
 - no wing is best on every count: over a few seeded terms with every question answered at random,
   and on the figures the sheets state, each wing of a side is best on at least one count and
   behind another wing on at least one;
@@ -36,14 +36,15 @@ FILES = {
     "labour": ["2017_labour_left", "2017_labour", "2017_labour_heartland"],
 }
 BLOC = {"conservative": 1, "labour": 0}
-# Stage S54: how many of the games on seeds 1 to GAMES[ending] must reach each ending by its route.
+# How many of the games on seeds 1 to GAMES must reach each ending by its route.
 # On those seeds they reach the deal in 6, 11, 8, 11, 7 and 11 of 12 games, no deal in 12 of 12 (8 for the
 # Socialist left, whose least-liked answer can still pass the deal) and a held referendum in 3, 3, 3, 5, 6 and 6.
-# Each bar leaves room for a few games to change; none is under what one pinned seed asked for. One Nation often needs the soft deal carried by the opposition (stage S51).
+# Each bar leaves room for a few games to change; none is under what one pinned seed asked for. One Nation often needs the soft deal carried by the opposition.
 # A second referendum is won at long odds (3% to 30%), so those games are played with the odds at one: they
 # count how often the route wins its confidence vote and holds the referendum, and that a win keeps
 # the country in. The wing's own odds are held above zero apart (test_each_wing_reaches_each_ending).
-GAMES = {"deal": 12, "no deal": 12, "stayed": 12}
+GOALS = ("deal", "no deal", "stayed")
+GAMES = 12  # toward each goal
 ROUTES = {
     "2017_conservative_one_nation": {"deal": 4, "no deal": 10, "stayed": 1},
     "2017_conservative": {"deal": 8, "no deal": 10, "stayed": 1},
@@ -54,7 +55,7 @@ ROUTES = {
 }
 ODDS = {"conservative": ("con_one_nation", "con_mainstream", "con_brexiteers"), "labour": ("lab_left", "lab_moderates", "lab_heartland")}
 ENDINGS = {1: "deal", 2: "no deal", 4: "stayed"}
-SEEDS = range(1000, 1012)  # stage S54: twelve terms, where it was four
+SEEDS = range(1000, 1012)  # twelve terms, where it was four
 MONTHS = 30  # past the vote on the deal and exit day
 
 
@@ -68,35 +69,57 @@ def load(name: str):
     return load_scenario(path), Model(path, mods=mods(name))
 
 
-def route(model: Model, scenario, seed: int, goal: str, months: int = 40) -> str | None:
-    """A term played toward `goal`: the deal put on the answer the whips count best for it (or held
-    back), or the worst; at each crossroads the answer that leads there. The ending reached, if any."""
+# The questions a goal decides; every other is answered at random, the same for each goal.
+DECIDED = ("events_deal_vote", "events_crossroads", "events_deadline")
+
+
+def answer(sim: Simulation, row: dict, rng: random.Random, goal: str | None):
+    """Answers a month's questions toward `goal`: the deal put on the answer the whips count best for it
+    (or held back), or the worst; at each crossroads the answer that leads there."""
+    for name, n in {d["name"]: len(d["options"]) for d in sim.model.dilemmas}.items():
+        if not row.get(name + "_open"):
+            continue
+        pick = rng.randint(1, n)
+        if name == "events_deal_vote":
+            # 5 is the soft deal carried with the opposition's votes. It costs most, so it is taken only
+            # where the others fail.
+            counts = {k: row.get(f"events_deal_vote_majority_{k}") or 0.0 for k in (1, 2, 3, 5)}
+            if goal == "deal":
+                best = max((1, 2, 3), key=lambda k: counts[k])
+                pick = best if counts[best] > 0 else 5 if counts[5] > 0 else 4
+            else:
+                pick = min(counts, key=lambda k: counts[k])
+        elif name == "events_crossroads":
+            pick = {"deal": 1, "no deal": 4, "stayed": 5}[goal]
+        elif name == "events_deadline":
+            pick = {"deal": 1, "no deal": 4, "stayed": 2}[goal]
+        sim.commands.setdefault(sim.steps_done, {})[name] = pick
+
+
+def routes(model: Model, scenario, seed: int, odds: str, months: int = 40) -> dict[str, str | None]:
+    """The ending reached, if any, by a term played toward each goal. The term is played once up to the
+    first question the goal decides, then on in a copy for each. A second referendum is won for sure
+    (`odds`, the parameter of the wing's odds, at one)."""
     rng = random.Random(seed)
-    options = {d["name"]: len(d["options"]) for d in model.dilemmas}
     sim = Simulation(model, seed, scenario.preset, scenario.params, scenario.levers, {})
-    for _ in range(months):
+    while True:
         row = sim.step()
-        if row.get("events_brexit_stage") in ENDINGS:
-            return ENDINGS[row["events_brexit_stage"]]
-        for name, n in options.items():
-            if not row.get(name + "_open"):
-                continue
-            pick = rng.randint(1, n)
-            if name == "events_deal_vote":
-                # Stage S51: 5 is the soft deal carried with the opposition's votes. It costs most, so it
-                # is taken only where the others fail.
-                counts = {k: row.get(f"events_deal_vote_majority_{k}") or 0.0 for k in (1, 2, 3, 5)}
-                if goal == "deal":
-                    best = max((1, 2, 3), key=lambda k: counts[k])
-                    pick = best if counts[best] > 0 else 5 if counts[5] > 0 else 4
-                else:
-                    pick = min(counts, key=lambda k: counts[k])
-            elif name == "events_crossroads":
-                pick = {"deal": 1, "no deal": 4, "stayed": 5}[goal]
-            elif name == "events_deadline":
-                pick = {"deal": 1, "no deal": 4, "stayed": 2}[goal]
-            sim.commands.setdefault(sim.steps_done, {})[name] = pick
-    return None
+        if any(row.get(name + "_open") for name in DECIDED):
+            break
+        if row.get("events_brexit_stage") in ENDINGS or sim.steps_done == months:
+            return dict.fromkeys(GOALS, ENDINGS.get(row.get("events_brexit_stage")))
+        answer(sim, row, rng, None)
+    reached = {}
+    for goal in GOALS:
+        copy, draws, now = sim.fork(), random.Random(), row
+        draws.setstate(rng.getstate())
+        if goal == "stayed":
+            copy.set_param(odds, 1.0)
+        while now.get("events_brexit_stage") not in ENDINGS and copy.steps_done < months:
+            answer(copy, now, draws, goal)
+            now = copy.step()
+        reached[goal] = ENDINGS.get(now.get("events_brexit_stage"))
+    return reached
 
 
 def term(model: Model, scenario, seed: int) -> dict:
@@ -181,14 +204,10 @@ class Wings(unittest.TestCase):
                 scenario, _ = self.loaded[name]
                 odds = "events_remain_odds_" + wing
                 self.assertGreater(self.first[name]["events_remain_odds"], 0.0, name)
-                certain = load_scenario(SCENARIOS / f"{name}.toml")
-                certain.params = {**certain.params, odds: 1.0}
-                items = [(goal, seed) for goal, games in GAMES.items() for seed in range(1, games + 1)]
-                reached = run_side_by_side(
-                    SCENARIOS / f"{name}.toml", items,
-                    lambda model, item: route(model, certain if item[0] == "stayed" else scenario, item[1], item[0]), mods=mods(name))
+                reached = run_side_by_side(SCENARIOS / f"{name}.toml", range(1, GAMES + 1),
+                                           lambda model, seed: routes(model, scenario, seed, odds), mods=mods(name))
                 for goal, least in ROUTES[name].items():
-                    got = [end for (g, _), end in zip(items, reached) if g == goal]
+                    got = [game[goal] for game in reached]
                     with self.subTest(wing=name, ending=goal, reached=got):
                         self.assertGreaterEqual(got.count(goal), least)
 

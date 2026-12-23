@@ -1,6 +1,6 @@
 extends Control
-## Stage S13.2: the one popup, opened from what was clicked (a node, a figure on the top bar, a
-## budget line). Stage S31: it fades in and rises 8 px, and closes faster than it opens; the
+## The one popup, opened from what was clicked (a node, a figure on the top bar, a
+## budget line). It fades in and rises 8 px, and closes faster than it opens; the
 ## board behind it dims. Esc or a click outside closes it. Following a cause inside it replaces
 ## the content and offers Back.
 
@@ -12,7 +12,7 @@ signal closed
 
 const WIDTH := 640.0
 const MARGIN := 16.0
-const OPEN_TIME := 0.08  # stage S31: seconds for the card to fade in and rise
+const OPEN_TIME := 0.08  # seconds for the card to fade in and rise
 
 var card: PanelContainer
 var content: Control
@@ -21,11 +21,11 @@ var stack: Array = []
 ## Space kept clear at the top of the window (the top bar).
 var top_margin := 0.0
 var _veil: ColorRect
-var _y := 0.0  # stage S31: the card's place, and how far below it the card still is while it opens
+var _y := 0.0  # the card's place, and how far below it the card still is while it opens
 var _rise := 0.0
 var _scroll: ScrollContainer
 var _holder: MarginContainer
-## Stage S21: the content's head (its pictogram, title and headline figure), fixed above the part
+## The content's head (its pictogram, title and headline figure), fixed above the part
 ## that scrolls: at 1366x768 a group's Households, opened, scrolled its name and its figure off the
 ## top of the card. A content names its head with the meta "head" (the Controls, in order, from
 ## its first children); the popup moves them here as it shows the content.
@@ -34,14 +34,14 @@ var _head_box: VBoxContainer
 var _back: Button
 var _tween: Tween
 var _origin := Rect2()
-## Stage S17.1: what had the keyboard before the popup opened; it gets it back.
+## What had the keyboard before the popup opened; it gets it back.
 var _focus_before: Control
 
 
-## Stage S19: the sign that a card scrolls, for popups and sheets alike. It lies over a card
+## The sign that a card scrolls, for popups and sheets alike. It lies over a card
 ## whose content is in a scroll container: while there is more below, the last of what shows
 ## fades into the card stock, and a chevron pointing down stands in a white circle centred on
-## the scroll area's bottom edge (stage S31); at the end both are gone (and
+## the scroll area's bottom edge; at the end both are gone (and
 ## what has gone off the top fades there the same way). It listens to the scroll bar and draws
 ## only when what it shows has changed, so a card that does not scroll draws nothing: no frame
 ## costs anything, and opening a card costs nothing more.
@@ -49,8 +49,8 @@ class MoreBelow extends Control:
 	const FADE := 40.0  # the height of the foot's fade: a row and a half
 	const MARK := 16.0  # of that, the band the mark stands on
 	const HEAD := 16.0  # the height of the fade at the top
-	const DISC := 32.0  # stage S31: the circle round the chevron, across
-	const CHEVRON := 24.0  # stage S31: the chevron, across
+	const DISC := 32.0  # the circle round the chevron, across
+	const CHEVRON := 24.0  # the chevron, across
 	var _scroll: ScrollContainer
 	var _below := 0.0  # 0 to 1: how much of the foot's sign shows
 	var _above := 0.0
@@ -102,7 +102,7 @@ class MoreBelow extends Control:
 			draw_polygon([Vector2(left, end - FADE), Vector2(right, end - FADE), Vector2(right, end - MARK), Vector2(left, end - MARK)],
 				[clear, clear, most, most])
 			draw_polygon([Vector2(left, end - MARK), Vector2(right, end - MARK), Vector2(right, end), Vector2(left, end)], [most, most, foot, foot])
-			# Stage S31: the mark, an ink chevron in a white circle with a hairline edge and the
+			# The mark, an ink chevron in a white circle with a hairline edge and the
 			# card's soft shadow, centred on the bottom edge.
 			var mid := Vector2(roundf((left + right) / 2.0), roundf(end))
 			var disc := StyleBoxFlat.new()
@@ -120,11 +120,11 @@ class MoreBelow extends Control:
 				Color(Palette.INK, _below), 2.5, true)
 
 
-## Stage S31: the height for a scroll area whose content is taller than `room`: the room, cut
+## The height for a scroll area whose content is taller than `room`: the room, cut
 ## back to fall in the gap after the last whole row that fits, so no row is cut in half at the
 ## bottom edge. A row is a child of a column (a VBox, and the columns inside it) or a row of a
 ## grid. The room itself where no gap lies in its lower half.
-## Stage S37: the columns side by side in an HBox are looked into too (Parliament's sheet is its
+## The columns side by side in an HBox are looked into too (Parliament's sheet is its
 ## sections beside the map, and no gap was found, so its last row was cut through), and a gap is
 ## taken only where it cuts no single thing on any column (a label, a drawing).
 static func cut_at_row(scroll: ScrollContainer, room: float) -> float:
@@ -171,12 +171,12 @@ static func cut_at_row(scroll: ScrollContainer, room: float) -> float:
 	return best if best >= room / 2.0 else room
 
 
-## Stage S17.1: Tab stays inside the popup while it is open.
+## Tab stays inside the popup while it is open.
 func _input(event: InputEvent) -> void:
 	if is_open():
 		if Focus.tooltip_away(get_viewport(), event) or Focus.kept_inside(card, event):
 			return
-		# Stage S24: Esc in a typed field closes the card at once, as Esc does everywhere on it
+		# Esc in a typed field closes the card at once, as Esc does everywhere on it
 		# (the first Esc only left the field, and the second closed it). What was typed and not
 		# entered goes with it: the field shows its setting again before the keyboard leaves it,
 		# so leaving does not put the typing to the Commons.
@@ -190,14 +190,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
-	add_to_group("popups")  # stage S14.1: a section opened inside asks it to fit again
+	add_to_group("popups")  # a section opened inside asks it to fit again
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	_veil = ColorRect.new()
 	_veil.color = Color(Palette.INK, 0.08)
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# Stage S31: the second press of a double click is not a click outside: a node opened by a
+	# The second press of a double click is not a click outside: a node opened by a
 	# double click shut again at once, under the same pointer.
 	_veil.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not event.double_click:
@@ -220,7 +220,7 @@ func _ready() -> void:
 	_back = Button.new()
 	_back.name = "back"
 	_back.text = "‹ Back"
-	_back.accessibility_name = "Back"  # stage S24: the words alone, for a screen reader
+	_back.accessibility_name = "Back"  # the words alone, for a screen reader
 	_back.theme_type_variation = "Link"
 	_back.pressed.connect(back)
 	bar.add_child(_back)
@@ -230,7 +230,7 @@ func _ready() -> void:
 	var close_button := Button.new()
 	close_button.name = "close"
 	close_button.text = "Close  ✕"
-	close_button.accessibility_name = "Close"  # stage S24: not "Close multiplication sign"
+	close_button.accessibility_name = "Close"  # not "Close multiplication sign"
 	close_button.theme_type_variation = "Link"
 	close_button.pressed.connect(close)
 	bar.add_child(close_button)
@@ -247,7 +247,7 @@ func _ready() -> void:
 	_head.add_child(_head_box)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true  # stage S17.1: what the keyboard reaches is scrolled into view
+	_scroll.follow_focus = true  # what the keyboard reaches is scrolled into view
 	column.add_child(_scroll)
 	_holder = MarginContainer.new()
 	_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -256,11 +256,11 @@ func _ready() -> void:
 	_holder.add_theme_constant_override("margin_top", 4)
 	_holder.add_theme_constant_override("margin_bottom", 24)
 	_scroll.add_child(_holder)
-	# Stage S19: the sign that there is more below, over the card.
+	# The sign that there is more below, over the card.
 	var more := MoreBelow.new()
 	card.add_child(more)
 	more.watch(_scroll)
-	# Stage S31: placed again when the window changes size: a card open as the window shrank kept
+	# Placed again when the window changes size: a card open as the window shrank kept
 	# its place and size, and could stand off the right edge or below the bottom.
 	get_viewport().size_changed.connect(relayout)
 
@@ -289,7 +289,7 @@ func push(build: Callable) -> void:
 	Focus.enter(card)
 
 
-## Stage S29: the content shown now built again (the size of text changed), its Back kept.
+## The content shown now built again (the size of text changed), its Back kept.
 func rebuild() -> void:
 	if not is_open() or stack.is_empty():
 		return
@@ -307,7 +307,7 @@ func back() -> void:
 
 
 func _show(build: Callable, origin: Rect2, grow: bool) -> void:
-	# Stage S17.1: everything the card held goes, not only what it holds now: a popup closed
+	# Everything the card held goes, not only what it holds now: a popup closed
 	# and another opened before the closing had finished (35 ms) left the first one's content
 	# in the card, drawn under the second's (opening stops the closing that would have freed it).
 	for child in _holder.get_children():
@@ -331,7 +331,7 @@ func _show(build: Callable, origin: Rect2, grow: bool) -> void:
 			get_tree().process_frame.connect(_place.bind(false), CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
 
 
-## Stage S21: the content's head (meta "head") moved above the part that scrolls, as wide as
+## The content's head (meta "head") moved above the part that scrolls, as wide as
 ## the content; nothing for a content without one.
 func _take_head(from: Control) -> void:
 	var parts: Array = from.get_meta("head", []) if from.has_meta("head") else []
@@ -353,25 +353,25 @@ func _clear_head() -> void:
 	_head.visible = false
 
 
-## Across the window from what was clicked where there is room (stage S20), else beside it on
+## Across the window from what was clicked where there is room, else beside it on
 ## the side with more room; inside the window and under the top bar.
 func _place(grow: bool) -> void:
 	if content == null:
 		return
 	var view := get_viewport_rect().size
-	# Stage S30: the width again, as the window or the board may have changed (centre_disc).
+	# The width again, as the window or the board may have changed (centre_disc).
 	content.custom_minimum_size.x = _width() - 48.0
 	if _head.visible:
 		_head_box.custom_minimum_size.x = _width() - 48.0
 	var room := view.y - top_margin - 2.0 * MARGIN - 50.0
-	# Stage S13.6: content that can fit itself to the room (a policy's controls) does so.
+	# Content that can fit itself to the room (a policy's controls) does so.
 	if content.has_method("fit_height"):
 		content.fit_height(room)
-	var tall := _holder.get_combined_minimum_size().y + 2.0  # stage S14.1: with its margins, so nothing scrolls that fits
-	# Stage S21: the head stands above the scrolling part, out of its room.
+	var tall := _holder.get_combined_minimum_size().y + 2.0  # with its margins, so nothing scrolls that fits
+	# The head stands above the scrolling part, out of its room.
 	if _head.visible:
 		room = maxf(room - _head.get_combined_minimum_size().y, 120.0)
-	# Stage S31: a body taller than the room ends in a gap between rows, the scroll bar shown.
+	# A body taller than the room ends in a gap between rows, the scroll bar shown.
 	var over := tall > room
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS if over else ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.custom_minimum_size = Vector2(_width(), cut_at_row(_scroll, room) if over else tall)
@@ -379,7 +379,7 @@ func _place(grow: bool) -> void:
 	var box := card.get_combined_minimum_size()
 	var x := 0.0
 	var y := clampf(_origin.get_center().y - box.y / 2.0, top_margin + MARGIN, maxf(top_margin + MARGIN, view.y - MARGIN - box.y))
-	# Stage S20: opened from the board (or a sheet), on the far side of the window from what was
+	# Opened from the board (or a sheet), on the far side of the window from what was
 	# pressed, so the node and the links the board draws from it stay in view (beside it, the
 	# card lay over them); beside it, as before, where the far side would still cover it, and
 	# for a figure on the top bar, which the card opens beside (and with no origin, a point).
@@ -406,8 +406,8 @@ func _place(grow: bool) -> void:
 	card.scale = Vector2.ONE
 	card.modulate.a = 0.0
 	_veil.modulate.a = 0.0
-	# Stage S14.1: open in a tenth of a second, close in less; input is never held up.
-	# Stage S31: the card fades in and rises 8 px over 80 ms (it grew from its node before), as
+	# Open in a tenth of a second, close in less; input is never held up.
+	# The card fades in and rises 8 px over 80 ms, as
 	# fast as it grew then. The veil fades in with it.
 	_tween = create_tween().set_parallel(true)
 	_tween.tween_method(func(v: float) -> void:
@@ -417,13 +417,13 @@ func _place(grow: bool) -> void:
 	_tween.tween_property(_veil, "modulate:a", 1.0, OPEN_TIME)
 
 
-## Stage S13.4: the card's width: the content's own (a policy's two columns), or WIDTH.
-## Stage S29: in ems: it grows with the size of text, to the window less its margins at most (a
+## The card's width: the content's own (a policy's two columns), or WIDTH.
+## In ems: it grows with the size of text, to the window less its margins at most (a
 ## card's words wrap and its columns are in ems too, so what fits at 100% fits at every size).
 func _width() -> float:
 	var base: float = content.popup_width() if content != null and content.has_method("popup_width") else WIDTH
 	var width := minf(Palette.em(base), get_viewport_rect().size.x - 2.0 * MARGIN)
-	# Stage S30: on the board, no wider than the room beside the centre's disc, so the card never
+	# On the board, no wider than the room beside the centre's disc, so the card never
 	# covers the approval figure; never narrower than NARROWEST, where the board's own width stands.
 	var disc := centre_disc()
 	if disc.size.x > 0.0:
@@ -433,12 +433,12 @@ func _width() -> float:
 	return width
 
 
-## Stage S30: the narrowest a card is made to keep clear of the centre: a row of "What is moving
+## The narrowest a card is made to keep clear of the centre: a row of "What is moving
 ## them" (a name 224 wide, a bar 160, its figure 88, two gaps of 12) and the card's margins (48).
 const NARROWEST := 544.0
 
 
-## Stage S30: the centre's disc on the screen, from the board among the popup's ancestors' fields
+## The centre's disc on the screen, from the board among the popup's ancestors' fields
 ## (main's `board`); Rect2() while a sheet is open over the board, or with no board.
 func centre_disc() -> Rect2:
 	var up := get_parent()
@@ -475,7 +475,7 @@ func close() -> void:
 	_tween.chain().tween_callback(func() -> void:
 		if content == null:
 			visible = false
-			_clear_head()  # stage S21: the head went with its content
+			_clear_head()  # the head went with its content
 		if gone != null:
 			gone.queue_free())
 	Focus.leave(card, _focus_before)
@@ -487,7 +487,7 @@ func close() -> void:
 func relayout() -> void:
 	if is_open():
 		_place.call_deferred(false)
-		# Stage S17.1: and once more a frame on, when wrapped text has settled its height: a fold
+		# And once more a frame on, when wrapped text has settled its height: a fold
 		# opened in a popup with room to spare was left with a scroll bar.
 		get_tree().process_frame.connect(func() -> void:
 			if is_open():

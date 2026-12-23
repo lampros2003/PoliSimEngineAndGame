@@ -1,5 +1,5 @@
 extends "res://tests/question_check.gd"
-## Stage S43.3: Brexit and the dated questions of 2017 to 2019 through the interface
+## Brexit and the dated questions of 2017 to 2019 through the interface
 ## (models/uk2017/brexit, which [play.events] of the 2017 scenarios adds). Each question is put by
 ## the model's own `events_force` from a game saved in September 2018, over a year into the Parliament, and
 ## each of its answers is given from the same save: the sheet fits 1366x768 with every word against
@@ -11,12 +11,12 @@ extends "res://tests/question_check.gd"
 ## and exit day where it moved. The exit clock's card shows exit day, the months to it and the
 ## whips' count, as the model has them. With --shots=DIR, each question's sheet and the clock's
 ## card are photographed at 1366x768 ("q-<question>.png", "clock.png").
-## Stage S43.4: the clock's card and the sheet of the vote on the deal show the whips' count, wing by
+## The clock's card and the sheet of the vote on the deal show the whips' count, wing by
 ## wing and party by party, as the model counts it; its majority is the clock's and the sheet's.
-## Stage S43.8: the clock's card shows the partners' support too; the supply terms, the building
+## The clock's card shows the partners' support too; the supply terms, the building
 ## safety bill and the questions that come from the model's state (the NHS winter, rail strikes) are
 ## put as the others are, and their sheets show the partners' support each answer moves.
-## Stage S43.9: the world's questions ([play.world] `questions`) are put only with the world's shocks
+## The world's questions ([play.world] `questions`) are put only with the world's shocks
 ## on, which are off in every 2017 scenario: --world opens the game again with them on.
 
 
@@ -24,13 +24,13 @@ extends "res://tests/question_check.gd"
 var look := false
 ## With --questions=a,b, only those questions (without "events_") are put; all of them without it.
 var chosen := PackedStringArray()
-## Stage S43.9: with --world the game is opened again with the world's shocks on (`world_events` 1).
+## With --world the game is opened again with the world's shocks on (`world_events` 1).
 var world := false
-## Stage S51: the sheets on which the deal's parts, gauges and count were read.
+## The sheets on which the deal's parts, gauges and count were read.
 var deals_seen := 0
 ## The month the save is made in: September 2018, over a year after the election (the Commons can bring the government down) and between rounds of the talks.
 const SAVE_AT := 16
-## Stage S52: the waiting list passes its line in the first winter now, as in January 2018, so the winter
+## The waiting list passes its line in the first winter now, as in January 2018, so the winter
 ## question comes by itself before SAVE_AT, and for Labour the rail strikes do. They are forced from a
 ## save made before that winter.
 const WINTER_SAVE_AT := 5
@@ -51,7 +51,7 @@ func _initialize() -> void:
 	main.open_first_month()
 	await _settle()
 	var questions: Array = main.dilemmas.filter(func(d): return str(d["name"]).begins_with("events_"))
-	# Stage S43.9: the world's questions never come while its shocks are off.
+	# The world's questions never come while its shocks are off.
 	var world_play: Dictionary = main.play.get("world", {})
 	if world_play.has("row") and main.game.latest(str(world_play["row"])) != world:
 		return _fail("the world's shocks are %s, asked for %s" % [main.game.latest(str(world_play["row"])), world])
@@ -60,7 +60,7 @@ func _initialize() -> void:
 	var numbers := {}  # events_force numbers the whole deck in its order
 	for k in questions.size():
 		numbers[str(questions[k]["name"])] = k + 1
-	if deck < 19:  # stage S43.4: the plan for the future is the Brexit aim now, not a question
+	if deck < 19:  # the plan for the future is the Brexit aim now, not a question
 		return _fail("the game has %d questions of the Brexit deck" % deck)
 	if not chosen.is_empty():
 		questions = questions.filter(func(d): return chosen.has(str(d["name"]).trim_prefix("events_")))
@@ -158,15 +158,15 @@ func _brexit_faults(name: String, answer: int, promised: Dictionary) -> String:
 	return ""
 
 
-## Stage S43.3: the exit clock: its situation is on, and its card's figures are the model's ("" when so).
+## The exit clock: its situation is on, and its card's figures are the model's ("" when so).
 func _clock_faults() -> String:
 	if main.game.latest("events_exit_clock") != true:
 		return "the exit clock is not on in month %d" % int(main.game.steps_done())
-	# Stage S43.3: a player closes election night before the months run; so does the check.
+	# A player closes election night before the months run; so does the check.
 	if _is_up(main._dialog):
 		main._dialog.close()
 		await _settle()
-	main.whip_count_shown = null  # stage S43.4: the card builds its own
+	main.whip_count_shown = null  # the card builds its own
 	main.deal_view_shown = null
 	main.open_situation("events_exit_clock")
 	await _settle()
@@ -174,17 +174,17 @@ func _clock_faults() -> String:
 		"Exit day " + main.fmt.month_name(int(main.game.latest("events_exit_month"))),
 		"Months to go " + Format.grouped(float(main.game.latest("events_months_left"))),
 		"Majority for the deal " + Format.signed(roundf(float(main.game.latest("events_majority_now"))), 0),
-		# Stage S43.8: the partners' support, out of 100.
+		# The partners' support, out of 100.
 		"Partners' support %d of 100" % roundi(float(main.game.latest("events_partner_trust")))])
 	if PackedStringArray(main.situation_figures_shown) != want:
 		return "the exit clock's card shows %s, the model has %s" % [main.situation_figures_shown, want]
-	# Stage S43.4: the whips' count under the figures, summing to the majority shown.
+	# The whips' count under the figures, summing to the majority shown.
 	var whip_fault := _whip_faults(main.whip_count_shown.get_parent() if main.whip_count_shown != null else null, "the exit clock")
 	if whip_fault != "":
 		return whip_fault
 	if main.whip_count_shown.ayes - main.whip_count_shown.noes != roundi(float(main.game.latest("events_majority_now"))):
 		return "the exit clock's whips' count gives %d, its majority is %s" % [main.whip_count_shown.ayes - main.whip_count_shown.noes, main.game.latest("events_majority_now")]
-	var deal_fault := _deal_faults(main.deal_view_shown.get_parent() if main.deal_view_shown != null else null, "the exit clock")  # stage S51
+	var deal_fault := _deal_faults(main.deal_view_shown.get_parent() if main.deal_view_shown != null else null, "the exit clock")
 	if deal_fault != "":
 		return deal_fault
 	await _shot("clock")
@@ -193,7 +193,7 @@ func _clock_faults() -> String:
 	return ""
 
 
-## Stage S43.4: the whips' count inside `holder`: on screen, a row for each wing or party with
+## The whips' count inside `holder`: on screen, a row for each wing or party with
 ## seats, each row's figures the model's, and the rows summing to the totals ("" when so).
 func _whip_faults(holder: Node, tag: String) -> String:
 	var count: Control = main.whip_count_shown
@@ -227,7 +227,7 @@ func _whip_faults(holder: Node, tag: String) -> String:
 	return ""
 
 
-## Stage S51: the deal inside `holder`: a row on screen for each of its four parts with the model's
+## The deal inside `holder`: a row on screen for each of its four parts with the model's
 ## place, the EU's and the votes lost, and the two gauges with the model's figures, all of it within
 ## the holder's width ("" when so; `_fits` holds a sheet to the window without a scroll).
 func _deal_faults(holder: Node, tag: String) -> String:

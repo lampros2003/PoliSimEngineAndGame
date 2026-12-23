@@ -1,4 +1,4 @@
-"""Stage S43.9: the world's shocks after 2019 in the 2017 game (models/uk2017/brexit, written by
+"""The world's shocks after 2019 in the 2017 game (models/uk2017/brexit, written by
 tools/uk/brexit.py from tools/uk/world.py).
 
 With the start screen's tick off (`world_shift` 0) the pandemic comes in March 2020, the gas price
@@ -31,7 +31,7 @@ import world
 
 SIDES = ("conservative", "labour")
 WARNINGS = {"pandemic": "events_virus_warning", "gas": "events_gas_warning", "invasion": "events_war_warning"}
-# Stage S49.10: and the deal passed with MPs promised a say on what follows, so the government is
+# And the deal passed with MPs promised a say on what follows, so the government is
 # in office when the virus comes, as it was. With the benefit freeze in the 2017 law and every Brexit
 # question given its first answer, the election of May 2019 was lost by half a point of support.
 HISTORY = {"events_lockdown": 2, "events_furlough": 1, "events_way_out": 2, "events_ukraine": 1, "events_energy_bills": 1,

@@ -2,7 +2,7 @@
 
     python tools/run_tests.py [-j N] [MODULE ...]
 
-Stage S56: each module is one `python -m unittest` process, run side by side with the slowest
+each module is one `python -m unittest` process, run side by side with the slowest
 started first, so none is left running alone at the end; every test file is always run. Exits
 non-zero if any test fails or a module cannot start, and shows the output of every one that
 failed. Needs the engine built (cargo build --release).
@@ -21,10 +21,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# The slowest first, by the seconds each took in stage S56 with two at a time on four cores:
-# 381, 271, 268, 218, 193, 94, 81, 65 and 44; every other module takes under 40.
-SLOWEST = ["test_uk2017_policies", "test_wings", "test_deck_balance", "test_brexit", "test_events",
-           "test_brexit_economy", "test_uk2017_balance", "test_world", "test_pledges"]
+# The slowest first, by the seconds each took with two at a time on four cores:
+# 349, 118, 104, 104, 101, 56, 54, 33 and 30; every other module takes under 30.
+SLOWEST = ["test_uk2017_policies", "test_events", "test_deck_balance", "test_brexit", "test_wings",
+           "test_uk2017_balance", "test_world", "test_pledges", "test_brexit_economy"]
 
 
 def run_module(module: str) -> tuple[str, int, str, float]:

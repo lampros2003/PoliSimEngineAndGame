@@ -1,7 +1,7 @@
 extends RefCounted
 ## Colours, type, sizes, boxes and the theme. One place, so every screen agrees.
 ##
-## Stage S34: the Commons green scheme, after the benches and the despatch boxes of the House of
+## The Commons green scheme, after the benches and the despatch boxes of the House of
 ## Commons. A pale green-grey ground, white cards with a hairline edge and a soft shadow, green-black
 ## ink, Commons green for the plates, the map, the line under the top bar and what is chosen, a
 ## despatch-box red main button, road-sign yellow for what is waiting.
@@ -29,14 +29,14 @@ const LINE := Color("#64716a")  # a thin ink line; disabled words
 const RULE := Color("#c4cec8")  # rules between rows, a card's hairline edge
 const SHADOW := Color("#0e1f18", 0.14)  # a card's soft shadow
 
-# Stage S34: the main colour, Commons green: the plates, the start screen's map, the line under
+# The main colour, Commons green: the plates, the start screen's map, the line under
 # the top bar, the term's arc at the centre, a pledge's ring, the chosen tint. Never text and never a
 # verdict. It is held apart from BETTER by hue (a blue-green, 166 degrees in CIELAB, against a
 # yellow-green, 137) and by lightness (L* 30 against 46), and it is used only in large or plain
 # shapes, never in the dot or the ring before a figure.
 const MAIN := Color("#00513b")
 
-# The main action. Stage S34: a deep despatch-box red. It is held apart from WORSE and BAD by
+# The main action. A deep despatch-box red. It is held apart from WORSE and BAD by
 # lightness (L* 28 against 43 and 38) and by use: it fills only the main button, a block with
 # white words; WORSE is a small mark and BAD is text.
 const PRIMARY := Color("#7f1726")  # Next month, New game: despatch-box red
@@ -56,7 +56,7 @@ const BAD := Color("#9a3926")  # bad, as text: lighter than ink for every sight 
 const BETTER := Color("#4d7743")  # good, as a fill
 const BRICK := Color("#b0412c")
 const WORSE := BRICK  # bad, as a fill
-const SAGE := Color("#5f7f55")  # stage S31: the fourth of a chart's lines
+const SAGE := Color("#5f7f55")  # the fourth of a chart's lines
 ## A verdict's text colour by its word, set only through `verdict` and `draw_verdict`.
 const VERDICT_INK := {"good": GOOD, "bad": BAD, "neither": INK, "nothing": MUTED, "waiting": PENDING}
 ## A verdict's drawn mark (a dot, a ring, an arrow, a badge) by its word; ink where there is none.
@@ -64,8 +64,8 @@ const VERDICT_FILL := {"good": BETTER, "bad": WORSE}
 
 # The board.
 const STEADY := BLUE  # a statistic or link that is neither good nor bad
-const MIXED := Color("#8597bb")  # Stage S31: a group's middling approval: slate blue (it was amber, too near the yellow); held apart from BETTER, WORSE, WAITING and NO_FIGURE by contrast_check
-const NO_FIGURE := Color("#d3d9d5")  # Stage S31: a group with no figure: pale grey (lighter, so it stays apart from MIXED)
+const MIXED := Color("#8597bb")  # A group's middling approval: slate blue; held apart from BETTER, WORSE, WAITING and NO_FIGURE by contrast_check
+const NO_FIGURE := Color("#d3d9d5")  # A group with no figure: pale grey (lighter, so it stays apart from MIXED)
 const SERIES := [BLUE, BRICK, Color("#6a4c93"), SAGE]  # a chart's lines, in order
 
 ## The spacing scale. Every margin, and every gap between one thing and the next, is nought or
@@ -81,7 +81,7 @@ const CAPS := 13  # tracked capitals for small labels
 const TITLE := 26
 const FIGURE := 34
 
-## Stage S29: every size of type in the game, by what the text is, at 100%. A script asks for a
+## Every size of type in the game, by what the text is, at 100%. A script asks for a
 ## size by its kind through `type_size` (a label's or a button's: `set_type`), never in pixels of
 ## its own: tests/text_check.gd reads the scripts for it. What is read at length (cards, sheets,
 ## the month's report, the strip's line, tooltips, the start screen) grows with the player's size
@@ -116,14 +116,14 @@ const TYPE := {
 	"pennant": 14,  # a pennant's words on the strip
 }
 const FIXED := ["bar_figure", "bar_caption", "pennant"]
-## Stage S29: the sizes of text on offer, as factors of TYPE. 150% is the most that every card and
+## The sizes of text on offer, as factors of TYPE. 150% is the most that every card and
 ## sheet holds at 1366x768 with the screen at 100% (tests/text_check.gd, folds_check --text).
 const TEXT_SIZES := [1.0, 1.15, 1.3, 1.5]
-## Stage S29: the size of text applied now (1 for 100%).
+## The size of text applied now (1 for 100%).
 static var text_scale := 1.0
 
 
-## Stage S29: the one place a size of type is given: the size of `kind` (a key of TYPE) in
+## The one place a size of type is given: the size of `kind` (a key of TYPE) in
 ## pixels, grown by the player's size of text unless the kind is FIXED or `grows` is false (the
 ## top bar's own theme). At 100% every kind is as it was set before, and none is under 12 px.
 static func type_size(kind: String, grows := true) -> int:
@@ -134,7 +134,7 @@ static func type_size(kind: String, grows := true) -> int:
 	return roundi(px * text_scale)
 
 
-## Stage S29: a label's, a button's, a field's or a rich text's size set by its kind (`type_size`),
+## A label's, a button's, a field's or a rich text's size set by its kind (`type_size`),
 ## and kept on it (meta "type") so that `retype` sets it again when the size of text changes.
 ## Returns the control.
 static func set_type(control: Control, kind: String) -> Control:
@@ -148,14 +148,14 @@ static func set_type(control: Control, kind: String) -> Control:
 	return control
 
 
-## Stage S29: a label set at the size another control's words have now (a price on its button).
+## A label set at the size another control's words have now (a price on its button).
 static func same_type(control: Control, as_words_of: Control) -> void:
 	var px := as_words_of.get_theme_font_size("font_size")
 	if not control.has_theme_font_size_override("font_size") or control.get_theme_font_size("font_size") != px:
 		control.add_theme_font_size_override("font_size", px)
 
 
-## Stage S29: every size set by `set_type` under `root` set again at the size of text now.
+## Every size set by `set_type` under `root` set again at the size of text now.
 static func retype(root: Node) -> void:
 	for node in root.find_children("*", "Control", true, false):
 		if node.has_meta("type"):
@@ -164,22 +164,22 @@ static func retype(root: Node) -> void:
 		set_type(root, str(root.get_meta("type")))
 
 
-## Stage S29: a length that grows with the text (a card's width, a column's, a drawn scale's room
+## A length that grows with the text (a card's width, a column's, a drawn scale's room
 ## for its words): `px` at 100%, in ems of the size of text. Whole pixels.
 static func em(px: float) -> float:
 	return roundf(px * text_scale)
 
 const TEXT_FILE := preload("res://fonts/IBMPlexSans.ttf")
 const DISPLAY_FILE := preload("res://fonts/Jost.ttf")
-## Stage S45: the four marks the faces lack (the close cross and the folds' triangles), from
+## The four marks the faces lack (the close cross and the folds' triangles), from
 ## DejaVu Sans. They came from the computer's own fonts, and a browser has none.
 const MARKS_FILE := preload("res://fonts/Marks.ttf")
 
-static var _fonts := {}  # stage S31: file -> weight -> spacing -> font
+static var _fonts := {}  # file -> weight -> spacing -> font
 
 
 ## A font at a weight, with tabular figures so columns of numbers line up.
-## Stage S31: kept by file, weight and spacing in nested tables, so a call from a drawing builds
+## Kept by file, weight and spacing in nested tables, so a call from a drawing builds
 ## no string to look it up.
 static func font(file: FontFile, weight: int, spacing := 0) -> FontVariation:
 	var by_spacing := _kept(file, weight)
@@ -191,14 +191,14 @@ static func font(file: FontFile, weight: int, spacing := 0) -> FontVariation:
 	f.base_font = file
 	f.variation_opentype = {ts.name_to_tag("wght"): weight}
 	f.opentype_features = {ts.name_to_tag("tnum"): 1}
-	f.fallbacks = [MARKS_FILE]  # stage S45
+	f.fallbacks = [MARKS_FILE]
 	if spacing != 0:
 		f.spacing_glyph = spacing
 	by_spacing[spacing] = f
 	return f
 
 
-## Stage S31: the table of fonts kept for one file and weight, by spacing.
+## The table of fonts kept for one file and weight, by spacing.
 static func _kept(file: Object, weight: int) -> Dictionary:
 	if not _fonts.has(file):
 		_fonts[file] = {}
@@ -216,7 +216,7 @@ static func display(weight := 500, spacing := 0) -> FontVariation:
 	return font(DISPLAY_FILE, weight, spacing)
 
 
-## Stage S18.1: the display face for words set along a curve. Each letter there is turned to
+## The display face for words set along a curve. Each letter there is turned to
 ## the curve, and a letter's ordinary picture, made for the pixel grid upright, goes soft when
 ## turned; this copy of the face is drawn from distance fields, which stay sharp at any angle
 ## and size. Upright text keeps the ordinary pictures, which are crisper at small sizes.
@@ -245,7 +245,7 @@ static func display_turned(weight := 600, spacing := 2) -> FontVariation:
 	return f
 
 
-## A card: white, a hairline edge and a soft shadow below. Stage S31: `shadow` is how far the
+## A card: white, a hairline edge and a soft shadow below. `shadow` is how far the
 ## card stands off the ground (the shadow's blur is twice it); `border` 0 drops the edge.
 static func card(margin := 24, shadow := 6, border := 1, colour := CARD) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -268,7 +268,7 @@ static func panel_style(color: Color = CARD, _radius: int = 0, margin: int = 16)
 	return box
 
 
-## A flat box: a fill, an edge `width` px wide, margins. Stage S31: no box casts a hard shadow
+## A flat box: a fill, an edge `width` px wide, margins. No box casts a hard shadow
 ## (`_shadow` is kept so callers need not change), and a visible edge is a hairline: a wider
 ## one is asked for only by a caller that sets it after (a chosen row's left edge, a tab's foot).
 static func _flat(bg: Color, border: Color, width := 1, margin_h := 12, margin_v := 4, _shadow := 0) -> StyleBoxFlat:
@@ -284,7 +284,7 @@ static func _flat(bg: Color, border: Color, width := 1, margin_h := 12, margin_v
 	return box
 
 
-## Stage S17.1: the ring round whatever has the keyboard, the same on every control.
+## The ring round whatever has the keyboard, the same on every control.
 static func focus_ring() -> StyleBoxFlat:
 	var ring := StyleBoxFlat.new()
 	ring.draw_center = false
@@ -295,7 +295,7 @@ static func focus_ring() -> StyleBoxFlat:
 	return ring
 
 
-## Stage S17.1: for a control whose kind draws no ring of its own in this engine (a slider
+## For a control whose kind draws no ring of its own in this engine (a slider
 ## only brightens its grabber): the ring, drawn over it while it has the keyboard.
 static func ring_when_focused(control: Control) -> void:
 	var ring := focus_ring()
@@ -307,7 +307,7 @@ static func ring_when_focused(control: Control) -> void:
 			control.draw_style_box(ring, Rect2(Vector2.ZERO, control.size)))
 
 
-## Stage S17.1: the row chosen in a list (a menu, the search's matches): the chosen tint, with
+## The row chosen in a list (a menu, the search's matches): the chosen tint, with
 ## an ink edge down its left so it is told from its neighbours by more than a tint.
 static func chosen_row(margin_h := 8, margin_v := 4) -> StyleBoxFlat:
 	var row := _flat(CHOSEN, INK, 0, margin_h, margin_v)
@@ -367,7 +367,7 @@ static func _triangle(size: int, up: bool, colour: Color) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-## Stage S29: every size of type the theme gives, by its kind (`type_size`): grown by the size of
+## Every size of type the theme gives, by its kind (`type_size`): grown by the size of
 ## text, or not (`grows` false: the top bar's own theme). Called again when the size of text
 ## changes: a theme changed in place lays out again everything under it.
 static func size_theme(theme: Theme, grows := true) -> void:
@@ -378,7 +378,7 @@ static func size_theme(theme: Theme, grows := true) -> void:
 	theme.set_font_size("font_size", "TooltipLabel", type_size("tooltip"))  # a tooltip grows wherever it stands
 
 
-## Stage S29: `grows` false for the top bar's own theme, whose words keep their size.
+## `grows` false for the top bar's own theme, whose words keep their size.
 static func make_theme(grows := true) -> Theme:
 	var theme := Theme.new()
 	var body := text(400)
@@ -407,10 +407,10 @@ static func make_theme(grows := true) -> Theme:
 	theme.set_type_variation("Primary", "Button")
 	_button_states(theme, "Primary", _flat(PRIMARY, PRIMARY, 2, 16, 8, 0), _flat(PRIMARY_HOVER, PRIMARY_HOVER, 2, 16, 8, 0),
 		_flat(PRIMARY_PRESSED, PRIMARY_PRESSED, 2, 16, 8, 0), _flat(PRESSED, PRESSED, 2, 16, 8, 0), PRIMARY_INK, PRIMARY_INK, MUTED)
-	# Stage S31: when it cannot be pressed, the main button is grey with muted words (it was a pale
-	# wash of the blue with white words, which were hard to read). contrast.gd holds the words at 4.5 to 1.
+	# When it cannot be pressed, the main button is grey with muted words. contrast.gd holds the words at
+	# 4.5 to 1.
 	theme.set_font("font", "Primary", display(600, 1))
-	# Stage S31: Segment: a run of months joined to the main button (3 mo, 1 yr): a pale field,
+	# Segment: a run of months joined to the main button (3 mo, 1 yr): a pale field,
 	# ink words, no edge, the same height as the main button.
 	theme.set_type_variation("Segment", "Button")
 	_button_states(theme, "Segment", _flat(HOVER, HOVER, 2, 12, 8), _flat(PRESSED, PRESSED, 2, 12, 8),
@@ -425,19 +425,19 @@ static func make_theme(grows := true) -> Theme:
 	theme.set_constant("icon_max_width", "Quiet", 20)
 	# Link: an action inside a card ("Undo", "Back"): blue text.
 	theme.set_type_variation("Link", "Button")
-	# Stage S13.6: underlined on hover, so every link answers the pointer.
-	# Stage S17.1: nothing at a link's sides, so its words start and end where the plain text
+	# Underlined on hover, so every link answers the pointer.
+	# Nothing at a link's sides, so its words start and end where the plain text
 	# above and below them does (4 px each side set every link 4 px off its neighbours).
 	var underline := _flat(Color(0, 0, 0, 0), LINK_HOVER, 0, 0, 4)
 	underline.border_width_bottom = 1
 	_button_states(theme, "Link", _empty(0, 4), underline, underline, _empty(0, 4), BLUE, LINK_HOVER, LINE)
 	theme.set_font("font", "Link", text(600))
-	# Stage S14.1: a link in a table's row, with no more room above and below than its text.
+	# A link in a table's row, with no more room above and below than its text.
 	theme.set_type_variation("LinkRow", "Link")
 	var row_line := _flat(Color(0, 0, 0, 0), LINK_HOVER, 0, 0, 0)
 	row_line.border_width_bottom = 1
 	_button_states(theme, "LinkRow", _empty(0, 0), row_line, row_line, _empty(0, 0), BLUE, LINK_HOVER, LINE)
-	# Stage S13.6: a line of the month's report, or a row in a sheet: a tint under the pointer.
+	# A line of the month's report, or a row in a sheet: a tint under the pointer.
 	theme.set_type_variation("ReportLine", "Button")
 	_button_states(theme, "ReportLine", _empty(8, 4), _flat(Color(INK, 0.07), Color(0, 0, 0, 0), 0, 8, 4),
 		_flat(Color(INK, 0.13), Color(0, 0, 0, 0), 0, 8, 4), _empty(8, 4), INK, INK, MUTED)
@@ -447,7 +447,7 @@ static func make_theme(grows := true) -> Theme:
 	_button_states(theme, "Chip", _empty(8, 4), _flat(Color(INK, 0.06), Color(INK, 0.0), 0, 8, 4),
 		_flat(Color(INK, 0.12), Color(INK, 0.0), 0, 8, 4), _empty(8, 4), INK, INK, INK)
 
-	# Stage S14.1: the heading of a section that opens and closes: tracked capitals in ink.
+	# The heading of a section that opens and closes: tracked capitals in ink.
 	theme.set_type_variation("Fold", "Button")
 	var fold_hover := _flat(Color(INK, 0.06), Color(0, 0, 0, 0), 0, 0, 4)
 	fold_hover.expand_margin_left = 4  # the tint under the pointer reaches past the words; the words stay on the text's edge
@@ -455,7 +455,7 @@ static func make_theme(grows := true) -> Theme:
 	_button_states(theme, "Fold", _empty(0, 4), fold_hover, fold_hover, _empty(0, 4), INK, INK, MUTED)
 	theme.set_font("font", "Fold", display(600, 1))
 
-	# Stage S20: a tab, one of a row of sections of which one shows (Parliament's): tracked
+	# A tab, one of a row of sections of which one shows (Parliament's): tracked
 	# capitals as a fold's heading; the one chosen wears the chosen row's tint, its ink
 	# edge along the foot where the row's is down its left, so it reads as chosen without colour.
 	theme.set_type_variation("Tab", "Button")
@@ -465,7 +465,7 @@ static func make_theme(grows := true) -> Theme:
 		tab_chosen, _empty(12, 8), INK, INK, MUTED)
 	theme.set_font("font", "Tab", display(600, 1))
 
-	# Stage S13.5: a step of a level policy's control: white, the step chosen in ink.
+	# A step of a level policy's control: white, the step chosen in ink.
 	theme.set_type_variation("Step", "Button")
 	# 4 px each side, so five steps across a popup each hold two words on one line.
 	_button_states(theme, "Step", _flat(CARD, INK, 2, 4, 8, 2), _flat(HOVER, INK, 2, 4, 8, 2),
@@ -494,12 +494,12 @@ static func make_theme(grows := true) -> Theme:
 	theme.set_stylebox("normal", "LineEdit", field)
 	theme.set_stylebox("focus", "LineEdit", focus)  # drawn over the field's own box
 	theme.set_stylebox("read_only", "LineEdit", _flat(PAPER, LINE, 2, 8, 4))
-	theme.set_color("clear_button_color", "LineEdit", MUTED)  # stage S17.1: the cross could hardly be seen
+	theme.set_color("clear_button_color", "LineEdit", MUTED)  # the cross could hardly be seen
 	theme.set_color("clear_button_color_pressed", "LineEdit", INK)
 	theme.set_font("font", "LineEdit", text(500))
 
-	# Stage S31: sliders: a light track 6 px thick, the filled part in ink, a round handle. Stage S34:
-	# ink, since a green fill beside a card's green bars read as a verdict.
+	# Sliders: a light track 6 px thick, the filled part in ink, a round handle.
+	# Ink, since a green fill beside a card's green bars read as a verdict.
 	var track := StyleBoxFlat.new()
 	track.bg_color = RULE
 	track.set_corner_radius_all(3)
@@ -519,17 +519,17 @@ static func make_theme(grows := true) -> Theme:
 
 	# Menus, tooltips, option buttons.
 	theme.set_stylebox("panel", "PopupMenu", card(8, 4))
-	# Stage S17.1: the row the pointer or the arrows are on: the chosen tint, edged so it can be
+	# The row the pointer or the arrows are on: the chosen tint, edged so it can be
 	# told from its neighbours without the colour.
 	theme.set_stylebox("hover", "PopupMenu", chosen_row())
-	theme.set_constant("v_separation", "PopupMenu", 12)  # stage S16.1: rows of 32 px
+	theme.set_constant("v_separation", "PopupMenu", 12)  # rows of 32 px
 	theme.set_color("font_hover_color", "PopupMenu", INK)
 	theme.set_color("font_disabled_color", "PopupMenu", MUTED)
 	theme.set_color("font_separator_color", "PopupMenu", MUTED)
 	theme.set_stylebox("panel", "TooltipPanel", _flat(INK, INK, 0, 12, 8))
 	theme.set_color("font_color", "TooltipLabel", CARD)
 	theme.set_icon("arrow", "OptionButton", _triangle(12, false, INK))
-	theme.set_constant("arrow_margin", "OptionButton", 12)  # stage S14.1: clear of the edge
+	theme.set_constant("arrow_margin", "OptionButton", 12)  # clear of the edge
 	for type in ["CheckBox", "PopupMenu"]:
 		theme.set_icon("checked", type, _box_icon(true))
 		theme.set_icon("unchecked", type, _box_icon(false))
@@ -549,7 +549,7 @@ static func make_theme(grows := true) -> Theme:
 		rule.vertical = type == "VSeparator"
 		theme.set_stylebox("separator", type, rule)
 	for type in ["VScrollBar", "HScrollBar"]:
-		# Stage S31: a scroll bar that is seen: an 8 px lane in the rule's grey, a rounded handle in
+		# A scroll bar that is seen: an 8 px lane in the rule's grey, a rounded handle in
 		# the thin line's grey (3 to 1 on the card), ink under the pointer. It was a faint 6 px handle.
 		var lane := StyleBoxFlat.new()
 		lane.bg_color = Color(RULE, 0.6)
@@ -571,7 +571,7 @@ static func make_theme(grows := true) -> Theme:
 	return theme
 
 
-## Stage S31: a slider's handle: a white disc with an ink edge, 20 px; under the pointer its
+## A slider's handle: a white disc with an ink edge, 20 px; under the pointer its
 ## middle is ink. Each pixel is shaded by how much of it the disc covers.
 static func _grabber(hot: bool) -> Texture2D:
 	var size := 20
@@ -601,9 +601,18 @@ static func _updown() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+## A small block of one flat colour that marks a line or a row as a party's.
+static func square(colour: Color, size := Vector2(10, 10)) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.color = colour
+	rect.custom_minimum_size = size
+	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return rect
+
+
 ## The ground the board and every screen sits on: a full-rect node of one flat colour.
-## Stage S31: no grain, no vignette, so no shader.
-## Stage S32: a faint paper grain over it (the owner's decision 5), from the engine's own noise,
+## No grain, no vignette, so no shader.
+## A faint paper grain over it (the owner's decision 5), from the engine's own noise,
 ## tiled. The tile is made once and kept; the grain is a still picture, so it costs no time by
 ## the frame. Cards and sheets stand on it in plain white.
 static func paper() -> ColorRect:
@@ -621,10 +630,10 @@ static func paper() -> ColorRect:
 	return rect
 
 
-## Stage S32: how dark the grain is at its darkest, as ink over the paper: faint enough that the
+## How dark the grain is at its darkest, as ink over the paper: faint enough that the
 ## ground stays one light grey to the eye and every word on it reads as before.
 const GRAIN := 0.04
-## Stage S32: the tile's side. At 256 px a soft mottle in it read as a blotch repeating across the
+## The tile's side. At 256 px a soft mottle in it read as a blotch repeating across the
 ## start screen; the tile is larger now and holds fine grain only, so no shape in it is large
 ## enough to be seen again.
 const GRAIN_TILE := 512
@@ -632,7 +641,7 @@ static var _grain: Texture2D = null
 static var _grain_image: Image = null
 
 
-## Stage S32: the paper's grain, a tile that repeats without a seam: fine fibre (noise a few pixels
+## The paper's grain, a tile that repeats without a seam: fine fibre (noise a few pixels
 ## across) with a little texture a little larger, in ink at no more than GRAIN.
 static func paper_grain() -> Texture2D:
 	if _grain != null:
@@ -666,16 +675,16 @@ static func paper_grain() -> Texture2D:
 	return _grain
 
 
-## Stage S32: the grain's tile as an image (for the checks: how dark it is).
+## The grain's tile as an image (for the checks: how dark it is).
 static func paper_grain_image() -> Image:
 	paper_grain()
 	return _grain_image
 
 
 ## An icon from client/icons by name (game-icons.net silhouettes, drawn white so a colour
-## can tint them). Stage S18.1: with `px`, made at that many pixels across (see `sized`);
+## can tint them). With `px`, made at that many pixels across (see `sized`);
 ## without, the picture as its file has it, for a caller that hands it on to be sized where it
-## is drawn. Stage S22: a name that has none gets the neutral mark (a plain ring), not another
+## is drawn. A name that has none gets the neutral mark (a plain ring), not another
 ## kind's pictogram: the cog is a policy's, the crossed arrows a situation's ("policy" and
 ## "indicator" ask for them by name).
 static func icon(name: String, px := 0) -> Texture2D:
@@ -684,7 +693,7 @@ static func icon(name: String, px := 0) -> Texture2D:
 	return sized(picture, px) if px > 0 else picture
 
 
-## Stage S22: the mark for a thing with no pictogram of its own: a ring, drawn white as the
+## The mark for a thing with no pictogram of its own: a ring, drawn white as the
 ## pictograms are, 512 units across as they are, so it is tinted and sized as they are.
 const NEUTRAL_MARK := "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><circle cx=\"256\" cy=\"256\" r=\"150\" fill=\"none\" stroke=\"#fff\" stroke-width=\"64\"/></svg>"
 static var _neutral: Texture2D = null
@@ -696,12 +705,10 @@ static func neutral_mark() -> Texture2D:
 	return _neutral
 
 
-## Stage S18.1: a pictogram at the size it is drawn. The files are vector drawings 512 units
-## across, imported as scalable textures; shown small they used to be one 512-pixel picture
-## squeezed to 16 or 20 on the way to the screen, which is why the smallest were ragged or
-## soft. One made here at `px` is drawn from the vectors at exactly `px` pixels, times the
+## A pictogram at the size it is drawn. The files are vector drawings 512 units
+## across, imported as scalable textures. One made here at `px` is drawn from the vectors at exactly `px` pixels, times the
 ## screen's own scale, and kept: the same picture at the same size is made once.
-## Stage S31: kept by drawing, then by size, so a call from a drawing builds no string.
+## Kept by drawing, then by size, so a call from a drawing builds no string.
 static var _sized := {}  # drawing -> px -> picture
 
 
@@ -749,7 +756,7 @@ static func unsharp(root: Control) -> PackedStringArray:
 
 
 ## Ink rules between the rows of a table laid out as a GridContainer.
-## Stage S19: the rows are counted as the grid lays them out, from the cells that show (a cell
+## The rows are counted as the grid lays them out, from the cells that show (a cell
 ## hidden takes no place in it: a table that leaves columns out kept its rules by the old count).
 static func rule_rows(grid: GridContainer) -> void:
 	grid.sort_children.connect(grid.queue_redraw)
@@ -769,10 +776,10 @@ static func rule_rows(grid: GridContainer) -> void:
 				grid.draw_line(Vector2(0, y), Vector2(grid.size.x, y), RULE, 1.0))
 
 
-## Stage S14.1: a section under a heading that opens and closes it (▸ shut, ▾ open). Of the
+## A section under a heading that opens and closes it (▸ shut, ▾ open). Of the
 ## sections side by side in one box only one is open at a time, so a popup keeps its height;
 ## an open or close asks the popup to fit itself again.
-## Stage S31: with `later`, a fold that starts shut keeps what its body holds out of the tree
+## With `later`, a fold that starts shut keeps what its body holds out of the tree
 ## until it is first opened: a card's shut folds were most of its parts, and they entered the
 ## tree on every opening. The body itself stays the fold's second child.
 static func fold(title: String, body: Control, open := false, later := false) -> VBoxContainer:
@@ -813,7 +820,7 @@ static func fold(title: String, body: Control, open := false, later := false) ->
 	return box
 
 
-## Stage S31: where a shut fold keeps its parts out of the tree. They are freed with it.
+## Where a shut fold keeps its parts out of the tree. They are freed with it.
 class Shelf extends RefCounted:
 	var node := Node.new()
 
@@ -822,7 +829,7 @@ class Shelf extends RefCounted:
 			node.free()
 
 
-## Stage S19: the head of one of the model's descriptions: what it says up to its first colon
+## The head of one of the model's descriptions: what it says up to its first colon
 ## or full stop ("Duty on petrol and diesel, in pence a litre", not the history after it).
 static func lead(words: String) -> String:
 	var cut := words.length()
@@ -833,14 +840,14 @@ static func lead(words: String) -> String:
 	return words.left(cut).trim_suffix(".")
 
 
-## Stage S19: marks a label as the model's own words (a description), not a note of the
+## Marks a label as the model's own words (a description), not a note of the
 ## client's.
 static func content(label: Control) -> Control:
 	label.set_meta("content", true)
 	return label
 
 
-## Stage S25: good, bad and neither told apart without colour. For a reader who does not see
+## Good, bad and neither told apart without colour. For a reader who does not see
 ## red from green the deep red of BAD is the ink the words around it are set in (L* 15 against
 ## 16 as a protanope sees them) and the green of GOOD is the muted grey of a caption (L* 38
 ## against 38): within the lightness text may have on the paper there is room for ink and one
@@ -873,12 +880,12 @@ static func verdict(label: Label, tone: String) -> Label:
 	return label
 
 
-## Stage S25: the verdict a label was given by `verdict` ("" when none): for the checks.
+## The verdict a label was given by `verdict` ("" when none): for the checks.
 static func verdict_of(label: Control) -> String:
 	return str(label.get_meta("verdict", "")) if label != null else ""
 
 
-## Stage S25: the room a verdict's mark takes before words of `size_px`: the mark and the gap
+## The room a verdict's mark takes before words of `size_px`: the mark and the gap
 ## after it (12 px for text of 12 to 18 px, on the scale).
 static func mark_room(size_px: int) -> float:
 	return maxf(12.0, ceilf(mark_radius(size_px) * 2.0 + mark_gap(size_px)))
@@ -892,9 +899,9 @@ static func mark_gap(size_px: int) -> float:
 	return maxf(4.0, roundf(size_px * 0.25))
 
 
-## Stage S25: the mark itself, centred at `centre`, for words of `size_px`: a solid dot for
+## The mark itself, centred at `centre`, for words of `size_px`: a solid dot for
 ## "good", a hollow ring for "bad", nothing for anything else.
-## Stage S26: in the verdict's fill (`mark_fill`), not its text shade: a drawn mark is a fill, in
+## In the verdict's fill (`mark_fill`), not its text shade: a drawn mark is a fill, in
 ## the hue family of its figure (rule 13). Both stand on cards and the ground at 3 to 1.
 static func draw_mark(canvas: CanvasItem, centre: Vector2, size_px: int, tone: String) -> void:
 	var r := mark_radius(size_px)
@@ -906,26 +913,26 @@ static func draw_mark(canvas: CanvasItem, centre: Vector2, size_px: int, tone: S
 		canvas.draw_arc(centre, r - edge / 2.0, 0.0, TAU, 24, mark_fill(tone), edge, true)
 
 
-## Stage S26: the colour a verdict's drawn mark takes (a dot, a ring, an arrow, a badge): the fill
+## The colour a verdict's drawn mark takes (a dot, a ring, an arrow, a badge): the fill
 ## of its kind, BETTER or WORSE, and ink for neither. For the drawing and the checks.
 static func mark_fill(tone: String) -> Color:
 	return VERDICT_FILL.get(tone, INK)
 
 
-## Stage S25: the mark a verdict wears: "dot" (the better), "ring" (the worse) or "" (neither,
+## The mark a verdict wears: "dot" (the better), "ring" (the worse) or "" (neither,
 ## nothing, a change waiting). For the drawing and the checks (tests/contrast_check.gd).
 static func mark_kind(tone: String) -> String:
 	return {"good": "dot", "bad": "ring"}.get(tone, "")
 
 
-## Stage S25: words drawn on a canvas in a verdict's colour with its mark before them, as
+## Words drawn on a canvas in a verdict's colour with its mark before them, as
 ## `verdict` sets a label: `at` is where `draw_string` would put the words (their baseline),
 ## and the mark stands before the words' first letter, wherever `align` puts it in `width`.
 ## A caller drawing words to the left leaves `mark_room` before them.
 static func draw_verdict(canvas: CanvasItem, font: Font, at: Vector2, words: String, align := HORIZONTAL_ALIGNMENT_LEFT,
 		width := -1.0, size_px := -1, tone := "neither") -> void:
 	tone = tone if VERDICT_INK.has(tone) else "neither"
-	size_px = size_px if size_px > 0 else type_size("body")  # stage S29: the body's size, by default
+	size_px = size_px if size_px > 0 else type_size("body")  # the body's size, by default
 	canvas.draw_string(font, at, words, align, width, size_px, VERDICT_INK[tone])
 	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	var x := at.x
@@ -955,13 +962,13 @@ static func _mark_label(label: Label) -> void:
 	draw_mark(label, Vector2(first.position.x - mark_gap(size_px) - mark_radius(size_px), _mark_y(font, baseline, size_px)), size_px, tone)
 
 
-## Stage S25: a change said by an arrow alone (a headline chip on the top bar, which has no room
-## for the figure), carrying its verdict as the board's badge does (web.gd `_badge`, stage S26: the
+## A change said by an arrow alone (a headline chip on the top bar, which has no room
+## for the figure), carrying its verdict as the board's badge does (web.gd `_badge`, the
 ## same arrow, drawn by `draw_arrow`): a solid
 ## triangle for the better, a hollow one (its outline) for the worse, a solid one in ink for
 ## neither, pointing the way the figure moved (`way` 1 up, −1 down, 0 none drawn). Drawn, not a
 ## glyph (the faces have no ▲ ▼: they came from a fallback font), so no dot or ring stands beside
-## it. Stage S27: neither is a plain arrow (a stem and an open head), not a solid one in ink.
+## it. Neither is a plain arrow (a stem and an open head), not a solid one in ink.
 ## The label keeps the arrow's room whatever it shows, so the chip keeps its width; its text
 ## is empty (what it says is in the chip's spoken name). Returns the label.
 static func verdict_arrow(label: Label, tone: String, way: int) -> Label:
@@ -976,7 +983,7 @@ static func verdict_arrow(label: Label, tone: String, way: int) -> Label:
 		var size_px := label.get_theme_font_size("font_size") if label.has_theme_font_size_override("font_size") else type_size("body")
 		label.custom_minimum_size.x = maxf(label.custom_minimum_size.x, arrow_room(size_px, label))
 		label.draw.connect(func() -> void: _arrow_label(label))
-		# Stage S44: placed by the figure beside it, so drawn again when either moves or resizes.
+		# Placed by the figure beside it, so drawn again when either moves or resizes.
 		label.item_rect_changed.connect(label.queue_redraw)
 		var figure := _figure_beside(label)
 		if figure != null:
@@ -986,21 +993,21 @@ static func verdict_arrow(label: Label, tone: String, way: int) -> Label:
 	return label
 
 
-## Stage S25: which way a label's drawn arrow points (1 up, −1 down, 0 none): for the checks.
+## Which way a label's drawn arrow points (1 up, −1 down, 0 none): for the checks.
 static func arrow_of(label: Control) -> int:
 	return int(label.get_meta("arrow", 0)) if label != null else 0
 
 
-## Stage S25: how a verdict's arrow is drawn: "hollow" for the worse, "solid" otherwise.
-## Stage S27: "line" for neither, a plain arrow (a stem and an open head) in ink: the colour-blind
-## reader could not tell the solid ink arrow of neither from the solid green of the better (S27.1,
-## finding 10), so neither has a shape of its own, the arrow anyone draws for "it went up".
+## How a verdict's arrow is drawn: "hollow" for the worse, "solid" otherwise.
+## "line" for neither, a plain arrow (a stem and an open head) in ink: the colour-blind
+## reader could not tell the solid ink arrow of neither from the solid green of the better, so
+## neither has a shape of its own, the arrow anyone draws for "it went up".
 static func arrow_kind(tone: String) -> String:
 	return {"good": "solid", "bad": "hollow"}.get(tone, "line")
 
 
-## Stage S25: the room an arrow takes beside words of `size_px` (as the glyph it replaces took).
-## Stage S44: beside a figure (`_figure_beside`), the arrow's own width and its gap from the
+## The room an arrow takes beside words of `size_px` (as the glyph it replaces took).
+## Beside a figure (`_figure_beside`), the arrow's own width and its gap from the
 ## figure, less the gap the row already keeps between them.
 static func arrow_room(size_px: int, label: Control = null) -> float:
 	var figure := _figure_beside(label)
@@ -1010,7 +1017,7 @@ static func arrow_room(size_px: int, label: Control = null) -> float:
 	return maxf(1.0, arrow_size(_mark_nominal(cap)).x + _mark_gap(cap) - _row_gap(label))
 
 
-## Stage S44: the trend mark, drawn as a chart's mark is: an isosceles triangle with sharp
+## The trend mark, drawn as a chart's mark is: an isosceles triangle with sharp
 ## corners, MARK_WIDE of its nominal size across (an odd number of pixels, so the tip stands on
 ## the middle of a pixel) and MARK_TALL of its width high (a whole number of pixels, so its base
 ## is one clean row). Beside a figure it is MARK_CAP of the figure's capitals high, its middle
@@ -1019,20 +1026,20 @@ const MARK_WIDE := 0.8
 const MARK_TALL := 0.9
 const MARK_CAP := 0.66
 const MARK_GAP := 0.25
-## Stage S44: the capitals' height as a share of the size of type (Jost and IBM Plex Sans: 0.70).
+## The capitals' height as a share of the size of type (Jost and IBM Plex Sans: 0.70).
 const CAP_HEIGHT := 0.7
 
 
-## Stage S44: the mark's width and height in whole pixels, for a nominal size `size_px` drawn at
+## The mark's width and height in whole pixels, for a nominal size `size_px` drawn at
 ## `scale` pixels to a unit.
 static func arrow_size(size_px: float, scale := 1.0) -> Vector2i:
 	var wide := maxi(5, 2 * floori(size_px * MARK_WIDE * scale / 2.0) + 1)
 	return Vector2i(wide, maxi(4, roundi(wide * MARK_TALL)))
 
 
-## Stage S26: the outline of a hollow arrow.
-## Stage S27: and the stroke of a plain one (for neither).
-## Stage S44: about an eighth of the width, in half pixels, never under 1.5 px; the plain one (an
+## The outline of a hollow arrow.
+## And the stroke of a plain one (for neither).
+## About an eighth of the width, in half pixels, never under 1.5 px; the plain one (an
 ## open chevron) takes the same stroke, so the three read as one family.
 static func arrow_edge(size_px: float, scale := 1.0) -> float:
 	return _mark_edge(arrow_size(size_px, scale).x)
@@ -1042,8 +1049,8 @@ static func _mark_edge(wide_px: int) -> float:
 	return maxf(1.5, roundf(wide_px * 0.125 * 2.0) / 2.0)
 
 
-## Stage S25: the arrow's three corners, the tip first, about `centre`.
-## Stage S44: the corners of the triangle as drawn at a scale of 1 (`arrow_box`).
+## The arrow's three corners, the tip first, about `centre`.
+## The corners of the triangle as drawn at a scale of 1 (`arrow_box`).
 static func arrow_points(centre: Vector2, size_px: float, way: int) -> PackedVector2Array:
 	var box := arrow_box(centre, size_px)
 	var tip_y := box.position.y if way >= 0 else box.end.y
@@ -1051,7 +1058,7 @@ static func arrow_points(centre: Vector2, size_px: float, way: int) -> PackedVec
 	return PackedVector2Array([Vector2(box.get_center().x, tip_y), Vector2(box.position.x, base_y), Vector2(box.end.x, base_y)])
 
 
-## Stage S27: the hole of a hollow arrow, as the share of the whole arrow it spans (for the checks:
+## The hole of a hollow arrow, as the share of the whole arrow it spans (for the checks:
 ## the triangle the outline leaves, about the triangle's own middle, its incentre).
 static func arrow_hole(size_px: float) -> float:
 	var points := arrow_points(Vector2.ZERO, size_px, 1)
@@ -1066,12 +1073,12 @@ static func _inradius(p: PackedVector2Array) -> float:
 	return 2.0 * area / (a + b + c)
 
 
-## Stage S25: the arrow drawn on `canvas` at `centre`, solid or hollow by `tone`.
-## Stage S26: the one arrow for a move on its own, on the top bar and on a statistic's badge on the
+## The arrow drawn on `canvas` at `centre`, solid or hollow by `tone`.
+## The one arrow for a move on its own, on the top bar and on a statistic's badge on the
 ## board alike (web.gd `_badge`), so that hollow means the worse in both (the audit's finding 3);
 ## in the fill of its kind (`mark_fill`), at `alpha` where the board dims it.
-## Stage S27: three shapes, each told from the others without colour.
-## Stage S44: a chart's mark, drawn from exact geometry at the screen's own pixels (`mark_texture`)
+## Three shapes, each told from the others without colour.
+## A chart's mark, drawn from exact geometry at the screen's own pixels (`mark_texture`)
 ## and set on whole screen pixels: solid for the better; for the worse the same triangle's
 ## outline, mitred, its outer edge on the solid one's; for neither an open chevron of the same
 ## size and stroke. Up and down are mirror images.
@@ -1087,21 +1094,21 @@ static func draw_arrow(canvas: CanvasItem, centre: Vector2, size_px: float, way:
 	canvas.draw_texture_rect(mark_texture(way, arrow_kind(tone), px, arrow_edge(size_px, scale)), rect, false, Color(mark_fill(tone), alpha))
 
 
-## Stage S44: from a canvas's own units to the screen's pixels (the window's scale with it).
+## From a canvas's own units to the screen's pixels (the window's scale with it).
 static func pixel_transform(canvas: CanvasItem) -> Transform2D:
 	if canvas == null or not canvas.is_inside_tree():
 		return Transform2D.IDENTITY
 	return canvas.get_viewport().get_final_transform() * canvas.get_global_transform_with_canvas()
 
 
-## Stage S42: the box a trend arrow is drawn in, on whole pixels. For the drawing and the checks.
-## Stage S44: the triangle's own box, at a scale of 1.
+## The box a trend arrow is drawn in, on whole pixels. For the drawing and the checks.
+## The triangle's own box, at a scale of 1.
 static func arrow_box(centre: Vector2, size_px: float) -> Rect2:
 	var px := arrow_size(size_px)
 	return Rect2((centre - Vector2(px) / 2.0).round(), Vector2(px))
 
 
-## Stage S44: a trend mark as a picture `px` pixels across and high: white, to be tinted; its
+## A trend mark as a picture `px` pixels across and high: white, to be tinted; its
 ## kind "solid", "hollow" or "line" (`arrow_kind`), its outline `edge` px. Drawn from exact
 ## corners (`mark_shape`), made once for each size.
 static var _marks := {}
@@ -1120,7 +1127,7 @@ static func mark_texture(way: int, kind: String, px: Vector2i, edge: float) -> T
 	return _marks[key]
 
 
-## Stage S44: the outlines of a trend mark in a box `size` (its corner at 0, 0), as rings of
+## The outlines of a trend mark in a box `size` (its corner at 0, 0), as rings of
 ## points: the solid triangle; the hollow one, its outer edge and, inside it, the edge of its hole
 ## `edge` in from each side; the chevron, the two sides `edge` thick, cut level with the base.
 static func mark_shape(way: int, kind: String, size: Vector2, edge: float) -> Array:
@@ -1144,7 +1151,7 @@ static func mark_shape(way: int, kind: String, size: Vector2, edge: float) -> Ar
 	return rings
 
 
-## Stage S44: a polygon's sides each moved `by` inward, its corners where they meet (mitred). The
+## A polygon's sides each moved `by` inward, its corners where they meet (mitred). The
 ## polygon may have one inward corner (a link head's notch).
 static func inset(points: PackedVector2Array, by: float) -> PackedVector2Array:
 	var n := points.size()
@@ -1167,7 +1174,7 @@ static func inset(points: PackedVector2Array, by: float) -> PackedVector2Array:
 	return out
 
 
-## Stage S44: a filled shape as a picture made at the screen's own pixels: `rings` are outlines
+## A filled shape as a picture made at the screen's own pixels: `rings` are outlines
 ## in screen pixels (a hole is a ring inside another). Returns [the picture, the box of whole
 ## pixels it covers]. Made once for each shape and place within a pixel; a few hundred are kept.
 static var _shapes := {}
@@ -1195,7 +1202,7 @@ static func shape_texture(rings: Array) -> Array:
 	return [_shapes[key], box]
 
 
-## Stage S44: the figure a change's arrow stands beside: the label before it in its row, or null.
+## The figure a change's arrow stands beside: the label before it in its row, or null.
 static func _figure_beside(label: Control) -> Label:
 	if label == null or not label.get_parent() is BoxContainer or label.get_index() == 0:
 		return null
@@ -1207,7 +1214,7 @@ static func _cap(figure: Label) -> float:
 	return figure.get_theme_font_size("font_size") * CAP_HEIGHT
 
 
-## Stage S44: the nominal size of a mark MARK_CAP of capitals `cap` high.
+## The nominal size of a mark MARK_CAP of capitals `cap` high.
 static func _mark_nominal(cap: float) -> float:
 	return cap * MARK_CAP / (MARK_WIDE * MARK_TALL)
 
@@ -1227,7 +1234,7 @@ static func _arrow_label(label: Label) -> void:
 	var tone := str(label.get_meta("verdict", "neither"))
 	var figure := _figure_beside(label)
 	if figure != null:
-		# Stage S44: sized by the figure's capitals, its middle on theirs, a set gap after it.
+		# Sized by the figure's capitals, its middle on theirs, a set gap after it.
 		var size_px := figure.get_theme_font_size("font_size")
 		var font := figure.get_theme_font("font")
 		var cap := _cap(figure)
@@ -1242,7 +1249,7 @@ static func _arrow_label(label: Label) -> void:
 	draw_arrow(label, Vector2(arrow_room(own) / 2.0, own_base - own * CAP_HEIGHT / 2.0), own, way, tone)
 
 
-## Stage S31: a column's or a tile's head: the words as given (sentence case), muted, at the
+## A column's or a tile's head: the words as given (sentence case), muted, at the
 ## caption's size from the theme. Capitals (`caps`) are for a section's head only.
 static func column_head(words: String) -> Label:
 	var label := Label.new()

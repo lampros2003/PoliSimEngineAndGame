@@ -1,4 +1,4 @@
-"""The cabinet (stage S35, models/uk/cabinet, a mod written by tools/uk/cabinet.py).
+"""The cabinet (models/uk/cabinet, a mod written by tools/uk/cabinet.py).
 
 The tests hold the rules as built: a minister's ability scales what a bill in their areas costs;
 loyalty moves with the government's policy by the minister's leaning and drifts back; a

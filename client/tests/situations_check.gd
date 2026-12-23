@@ -1,7 +1,7 @@
 extends "res://tests/check.gd"
-## Stage S7.3: a situation brought on through the interface. In the UK's 2025 scenario,
+## A situation brought on through the interface. In the UK's 2025 scenario,
 ## after a quiet month (no situation shown), cuts health spending by about a third and plays
-## a month: a recession begins, the player is told (stage S14.1: once, in the month's report,
+## a month: a recession begins, the player is told (once, in the month's report,
 ## which opens for it), and a flag on the strip shows it with the month it began.
 
 
@@ -26,7 +26,7 @@ func _initialize() -> void:
 	var text: String = main.flag_text("situation_recession")
 	if text != "Recession · since February 2025":
 		return _fail("the flag shows %s" % text)
-	# Stage S21: the recession's popup draws output growth as a mark on a line against the two
+	# The recession's popup draws output growth as a mark on a line against the two
 	# thresholds, the start (−0.5%) right of the mark, the end (+0.5%) right of that, the mark
 	# in the recession's red; strong growth, which does not hold, has its mark in ink, short
 	# of its start.
@@ -46,7 +46,7 @@ func _initialize() -> void:
 		var x_start: float = line.x_of(line.start)
 		var x_end: float = line.x_of(line.end)
 		if name == "recession":
-			if not on or line.above or not (x_value < x_start and x_start < x_end) or line.mark != main.Palette.WORSE:  # stage S26: a drawn mark takes its fill (BAD is the text shade)
+			if not on or line.above or not (x_value < x_start and x_start < x_end) or line.mark != main.Palette.WORSE:  # a drawn mark takes its fill (BAD is the text shade)
 				return _fail("the recession's line: mark %s, start %s, end %s, colour %s" % [x_value, x_start, x_end, line.mark])
 		else:
 			if on or not line.above or not (x_value < x_end and x_end < x_start) or line.mark != main.Palette.INK:
@@ -65,7 +65,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S41: the early warning on borrowing (models/uk/events). In the 2025 game, two fifths more on
+## The early warning on borrowing (models/uk/events). In the 2025 game, two fifths more on
 ## pensions and benefits, borrowed, from the second month: "Borrowing rising" begins within two years
 ## at a rise of 1.5% of GDP, while borrowing costs 3.5 to 6 points of approval and before "Debt rising
 ## fast"; the report names it, the strip flies it as a bad pennant, and its card shows the rise, the
@@ -145,7 +145,7 @@ func _month() -> void:
 	await _settle()
 
 
-## Stage S30: an opposition party's scandal is good news. In the scandals test (a Liberal scandal
+## An opposition party's scandal is good news. In the scandals test (a Liberal scandal
 ## sure to strike in the second month, news from the third), after three months: the report says
 ## "Liberal scandal began" in the good tone, the strip flies it as a good pennant, and Parliament's
 ## row for the Liberals wears the scandal's mark with the months it has left; no other row does.

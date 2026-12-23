@@ -1,4 +1,4 @@
-"""Employment and unemployment by region (stage S6.2).
+"""Employment and unemployment by region.
 
     python tools/uk/regions.py         extract from the cached download
     python tools/uk/regions.py --year 2017     January to December 2017 (aps_regions_2017), into models/uk2017/data
@@ -31,7 +31,7 @@ def main() -> int:
     parser.add_argument("--year", type=int, default=2024)
     parser.add_argument("--cache", type=Path, default=CACHE, help="folder of the downloads (default .cache/uk)")
     args = parser.parse_args()
-    # Stage S43.1: another year's survey, into that year's model.
+    # Another year's survey, into that year's model.
     name, out = (("aps_regions.csv", OUT) if args.year == 2024 else
                  (f"aps_regions_{args.year}.csv", ROOT / "models" / f"uk{args.year}" / "data" / "labour_regions.csv"))
     rows = list(csv.DictReader(io.StringIO((args.cache / name).read_text(encoding="utf-8-sig"))))

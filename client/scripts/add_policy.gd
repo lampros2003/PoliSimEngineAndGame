@@ -1,11 +1,11 @@
 extends HBoxContainer
-## Stage S15.1: the Add policy sheet's content. The policy areas down the side, each with how
+## The Add policy sheet's content. The policy areas down the side, each with how
 ## many policies it has to add (greyed when it has none); for the area chosen, each policy not
 ## in force with its pictogram, a line on what it does, what the smallest step in would cost
 ## in political capital, whether the Commons would pass it, and who would cheer and who would
 ## boo (the groups the effects table has it move most). Choosing one sends `chosen`; the
 ## screen (main.gd) closes the sheet and opens that policy's popup at its first step.
-## Stage S19: each row ends in the thing to press: a button of card stock with the capital's
+## Each row ends in the thing to press: a button of card stock with the capital's
 ## coin and the price on it (greyed when the capital there is cannot pay), and under it the
 ## Commons' vote as its count with a tick or a cross. They were three lines of words.
 
@@ -42,7 +42,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 	_areas = VBoxContainer.new()
 	_areas.name = "areas"
 	_areas.add_theme_constant_override("separation", 4)
-	_areas.custom_minimum_size.x = Palette.em(230)  # stage S29: columns in ems
+	_areas.custom_minimum_size.x = Palette.em(230)  # columns in ems
 	add_child(_areas)
 	var group := ButtonGroup.new()
 	for a in areas:
@@ -53,7 +53,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 		button.theme_type_variation = "ReportLine"
 		button.toggle_mode = true
 		button.button_group = group
-		# Stage S22: the area chosen is drawn as every chosen item is (a menu's row, the search's
+		# The area chosen is drawn as every chosen item is (a menu's row, the search's
 		# match, Parliament's tab): Palette.chosen_row, with its ink edge.
 		for state in ["pressed", "hover_pressed"]:
 			button.add_theme_stylebox_override(state, Palette.chosen_row(8, 4))
@@ -76,7 +76,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 	add_child(right)
 	_title = Label.new()
 	_title.theme_type_variation = "Title"
-	Palette.set_type(_title, "subtitle")  # stage S29: sizes by kind
+	Palette.set_type(_title, "subtitle")  # sizes by kind
 	right.add_child(_title)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -216,7 +216,7 @@ func _row(item: Dictionary) -> Button:
 		who.scroll_active = false
 		who.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		Palette.set_type(who, "caption")
-		# Stage S15.3: each on a line of its own, never broken after its heading. Stage S20: each
+		# Each on a line of its own, never broken after its heading. Each
 		# group's own pictogram, small, before its name, in ink as the board's ring and
 		# Parliament's table wear it: the board shows the groups only as pictograms, and here the
 		# two teach each other.
@@ -241,7 +241,7 @@ func _row(item: Dictionary) -> Button:
 			who.pop()
 		words.add_child(who)
 	elif bool(item.get("pending", false)):
-		# Stage S31: no word while the figures are worked out ("Measuring…" read as stuck); the
+		# No word while the figures are worked out ("Measuring…" read as stuck); the
 		# room of a line stays, so the row does not jump when they come.
 		var wait := Control.new()
 		wait.name = "waiting"
@@ -249,7 +249,7 @@ func _row(item: Dictionary) -> Button:
 		wait.ready.connect(func() -> void:
 			wait.custom_minimum_size.y = wait.get_theme_font("font", "Label").get_height(wait.get_theme_font_size("font_size", "Label")))
 		words.add_child(wait)
-	# Stage S19: the price on a button, the vote under it.
+	# The price on a button, the vote under it.
 	var side := VBoxContainer.new()
 	side.add_theme_constant_override("separation", 8)
 	side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -258,22 +258,22 @@ func _row(item: Dictionary) -> Button:
 	side.add_child(_price(item, button))
 	var said := PackedStringArray([str(item.get("cost", ""))] if str(item.get("cost", "")) != "" else [])
 	var votes: Array = item.get("votes", [])
-	# Stage S26: a bill the capital cannot pay is refused before the vote: a cross and what it lacks
+	# A bill the capital cannot pay is refused before the vote: a cross and what it lacks
 	# stand in the vote's place, as on its card ("✕ 35.0 short"; a tick and the count stood here).
 	if item.has("short"):
 		side.add_child(_vote(0, 0, false, Format.short(float(item["short"]))))
-		said.append("%.1f political capital short" % float(item["short"]))
+		said.append(Format.capital(float(item["short"])) + " short")
 	elif votes.size() == 2:
 		side.add_child(_vote(int(votes[0]), int(votes[1]), bool(item.get("passes", true))))
 		said.append(("The Commons would pass it, %s" if item.get("passes", true) else "The Commons would vote it down, %s") % Format.vote(int(votes[0]), int(votes[1])))
-		# Stage S27: a bill that falls costs nothing, as its struck price shows.
+		# A bill that falls costs nothing, as its struck price shows.
 		if not bool(item.get("passes", true)) and float(item.get("price", -1.0)) >= 0.0 and not said.is_empty():
 			said[0] = "The Commons would vote this down."
 	Focus.tip(button, "\n".join(said))
-	# Stage S24: the row is a button of pictures and labels: a screen reader is told its words.
+	# The row is a button of pictures and labels: a screen reader is told its words.
 	var spoken := PackedStringArray([str(item["label"]), str(item["line"])])
-	# Stage S27: what its button says, the verb and the price.
-	spoken.append("Add" + (", %.1f political capital" % float(item["price"]) if float(item.get("price", -1.0)) >= 0.0 else ""))
+	# What its button says, the verb and the price.
+	spoken.append("Add" + (", " + Format.capital(float(item["price"])) if float(item.get("price", -1.0)) >= 0.0 else ""))
 	for part in [["For", cheer], ["Against", boo]]:
 		if not (part[1] as Array).is_empty():
 			spoken.append("%s: %s" % [part[0], ", ".join(part[1])])
@@ -289,11 +289,11 @@ func _row(item: Dictionary) -> Button:
 	return button
 
 
-## Stage S19: the row's button, as a button looks everywhere (card stock, an ink edge, a hard
+## The row's button, as a button looks everywhere (card stock, an ink edge, a hard
 ## shadow; lighter under the pointer, sunk when pressed): the coin and the price of the
 ## smallest step in. Greyed, flat and without its shadow when the capital cannot pay for it.
 ## The row itself takes the press, so a click anywhere on it does the same.
-## Stage S27: the button says what it does, its verb before the coin and the price ("Add  🪙 23.0"):
+## The button says what it does, its verb before the coin and the price ("Add  🪙 23.0"):
 ## two readers guessed that the boxed price was the thing to press, and what it did. A bill the
 ## Commons would vote down costs nothing, so its price is struck through, muted, as on its card.
 func _price(item: Dictionary, row: Button) -> PanelContainer:
@@ -356,8 +356,8 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	return chip
 
 
-## Stage S19: the Commons' vote on the smallest step in: a tick or a cross, and the count
-## ("633–17", Format.vote), in the colour of each. Stage S26: or, given `words`, a cross and
+## The Commons' vote on the smallest step in: a tick or a cross, and the count
+## ("633–17", Format.vote), in the colour of each. Or, given `words`, a cross and
 ## those words (a shortfall, "35.0 short").
 func _vote(ayes: int, noes: int, passes: bool, words := "") -> HBoxContainer:
 	var tone := Palette.GOOD if passes else Palette.BAD  # said without colour: the tick or the cross before the count
@@ -366,7 +366,7 @@ func _vote(ayes: int, noes: int, passes: bool, words := "") -> HBoxContainer:
 	vote.add_theme_constant_override("separation", 4)
 	vote.alignment = BoxContainer.ALIGNMENT_END
 	vote.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Stage S31: "Commons" before the mark and the count, so the count reads as a vote.
+	# "Commons" before the mark and the count, so the count reads as a vote.
 	if words == "":
 		var house := Label.new()
 		house.text = "Commons"

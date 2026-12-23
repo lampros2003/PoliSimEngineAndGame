@@ -1,8 +1,8 @@
 extends "res://tests/check.gd"
-## Stage S7.4: a game in another language. Starts Valmora, which has a French text
+## A game in another language. Starts Valmora, which has a French text
 ## (models/valmora/text/fr.toml), in French; checks that the budget and the policy panel use
 ## the French words, and that a saved game loads in French too. --save=PATH is where the test
-## saves. Stage S32: the game is English and the start screen offers no language, so the check
+## saves. The game is English and the start screen offers no language, so the check
 ## passes French itself, through the start screen's signal, with Valmora's path (Valmora is
 ## not listed).
 

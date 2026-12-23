@@ -1,4 +1,4 @@
-"""Brexit's economics in the 2017 game (stage S43.6, models/uk2017/brexit, written by tools/uk/brexit.py).
+"""Brexit's economics in the 2017 game (models/uk2017/brexit, written by tools/uk/brexit.py).
 
 Each ending is forced on the Conservative game (`events_force_ending`, `events_force_place`) with no
 question answered, and run fifteen years against the same game in which Brexit is stopped at exit

@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S29: the size of the text. The Menu offers "Size of the text" beside the size of the
+## The size of the text. The Menu offers "Size of the text" beside the size of the
 ## screen, each size of Palette.TEXT_SIZES, the largest the window holds enabled; choosing one
 ## applies it at once (a card's words, a sheet's, the strip's line and a tooltip grow; the top
 ## bar's and the board's do not); it is kept in user://settings.cfg and found again when the scene

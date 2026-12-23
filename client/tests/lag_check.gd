@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S10.5: a lag through the interface. Valmora with the growth-over-the-year mod
+## A lag through the interface. Valmora with the growth-over-the-year mod
 ## (models/valmora/scenarios/year_on_year.toml): the catalogue marks the lag and its twelve
 ## states; the board's search links the lag to output as one lagged input, not the chain;
 ## after fourteen months the lag holds the second month's output; and its popup's "why it

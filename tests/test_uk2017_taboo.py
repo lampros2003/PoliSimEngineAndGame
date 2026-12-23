@@ -1,11 +1,11 @@
-"""The 2017 game's National Taboos (stage S49.6, docs/S49-PLAN.md, "S49.2, S49.6 and S49.7, as
+"""The 2017 game's National Taboos (docs/S49-PLAN.md, "S49.2, S49.6 and S49.7, as
 built"; tools/uk/taboo.py).
 
 A taboo is an issue the country weighs far beyond its size elsewhere. Its issue counts more with
 voters. A policy past its line counts as a blow to the issue while it stays there, and the blow
 fades over 24 months once it does not. A bill that crosses the line costs twice its political
 capital; a bill that stays inside the line, or goes back toward it, costs what it did. And the
-cuts of stage S49.2: congestion charging and the sugar levy are no longer the player's.
+cuts of congestion charging and the sugar levy are no longer the player's.
 """
 
 from __future__ import annotations
@@ -90,7 +90,7 @@ class TheLine(unittest.TestCase):
         self.assertAlmostEqual(self.cost("planning_rules", 4), 2.0 * self.cost("planning_rules", 0), places=6)
 
     def test_cutting_the_nhs_costs_twice_the_capital(self):
-        # Stage S52: a money lever's line is written in pounds and its settings are held in pence, so the
+        # A money lever's line is written in pounds and its settings are held in pence, so the
         # line stood a hundredth of the way up: no cut ever crossed it, and the card read "Below £1.57bn".
         start = self.model.symbols["spending_health"].spec["default"]
         self.assertAlmostEqual(12 * start / 1e9, 157.2, delta=0.5)
@@ -147,7 +147,7 @@ class TheLine(unittest.TestCase):
 
 
 class TheCuts(unittest.TestCase):
-    """Stage S49.2: the owner cut congestion charging and the sugar levy, and kept identity cards,
+    """The owner cut congestion charging and the sugar levy, and kept identity cards,
     the drinking age and help with energy bills."""
 
     def test_the_two_cut_are_not_the_players_and_the_three_kept_are(self):

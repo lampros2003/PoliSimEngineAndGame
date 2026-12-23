@@ -1,4 +1,4 @@
-"""Stage S49.3: the issues the 2017 game's voters weigh, by the state of the country
+"""The issues the 2017 game's voters weigh, by the state of the country
 (docs/S49-DESIGN.md, part 5; docs/S49-PLAN.md, "S49.3 to S49.5, as built").
 
 Read by tools/uk/voters.py for the 2017 model only (models/uk2017); the 2025 model keeps its
@@ -31,7 +31,7 @@ from __future__ import annotations
 JOBS_SHARE = 12.0
 # A change in unemployment voters see as large: 2 points (a judgement, docs/S49-DESIGN.md).
 JOBS_SPAN = 0.02
-# Stage S49.5: the share of the anchor the issues take. One fitted number sets the scale and
+# The share of the anchor the issues take. One fitted number sets the scale and
 # Ipsos the ratios (the design); at the full anchor a term's issues moved the vote by more than
 # any other cause together, and careful terms won every time. A judgement, measured in
 # docs/S49-PLAN.md.
@@ -44,7 +44,7 @@ ISSUES = [
     ("nhs", "NHS waits", "1.0 * waiting_list / issue_base_waiting_list",
      ("issue_base_waiting_list", "int", "person", 3973736,
       "The NHS waiting list in May 2017, the base of its issue: about 4.0 million (NHS England, referral to treatment)"),
-     # Stage S52: a span of 0.4, where it was 0.25. The list now grows as it did, 7% in the first year, and
+     # A span of 0.4, where it was 0.25. The list now grows as it did, 7% in the first year, and
      # it had grown by about a third from 2014 to 2017 while the government was re-elected.
      -1, 0.4, 48.0, "waiting_list"),
     ("schools", "Schools", "school_attainment / issue_base_school_attainment",
@@ -61,14 +61,14 @@ ISSUES = [
      -1, 0.50, 26.0, "net_migration_annual"),
     ("housing", "Housing", "real_rents", None, -1, 0.10, 17.0, "real_rents"),
     ("poverty", "Poverty", "poverty_rate / issue_base_poverty_rate",
-     ("issue_base_poverty_rate", "real", "1", 0.16557281856489148,  # Stage S49.11: the records as rebuilt
+     ("issue_base_poverty_rate", "real", "1", 0.16557281856489148,  # The records as rebuilt
       "The share of people in poverty in May 2017, the base of its issue"),
      -1, 0.10, 15.0, "poverty_rate"),
     ("environment", "Emissions", "emissions / net_zero_path", None, -1, 0.10, 8.0, "emissions"),
-    # Stage S49.6: the National Taboos' issues that were not among the seven (tools/uk/taboo.py).
+    # The National Taboos' issues that were not among the seven (tools/uk/taboo.py).
     # Each is the lightest figure the model has or can add cheaply. Shares and spans: see taboo.py.
     ("pensions", "Pensions", "pensioner_poverty_rate / issue_base_pensioner_poverty",
-     ("issue_base_pensioner_poverty", "real", "1", 0.1638667696603726,  # Stage S49.11: the records as rebuilt
+     ("issue_base_pensioner_poverty", "real", "1", 0.1638667696603726,  # The records as rebuilt
       "The share of pensioners in poverty in May 2017, the base of its issue: 17% before housing costs (DWP, Households Below Average Income 2016/17)"),
      -1, 0.10, 4.0, "pensioner_poverty_rate"),
     ("care", "Care", "care_per_older_person", None, 1, 0.10, 10.0, "care_per_older_person"),
@@ -122,7 +122,7 @@ IMMIGRATION = {"leave": 40.0, "remain": 10.0, "neither": 28.0, "all": 26.0}
 # renters (private and social) take that tilt; home owners the rest, so the mean is one. With
 # region, not age, which tenure already follows.
 RENTERS = 23.0 / 14.0
-# Stage S49.6: the four taboo issues' tilts (judgements; no Ipsos table splits them). Pensions and
+# The four taboo issues' tilts (judgements; no Ipsos table splits them). Pensions and
 # care by age band, as the State Pension and care fall on the old; fuel duty by car use; the green
 # belt by the countryside.
 AGE_TABOO = {
@@ -135,7 +135,7 @@ GROUP_TILT = {"fuel": ("motorists", 1.5, 0.5), "green_belt": ("countryside", 2.0
 # rise of the same size; a rise past one span counts a quarter (a judgement, after the curve of
 # stage S11.3).
 REACTION = [(-2.0, -2.5), (0.0, 0.0), (0.5, 0.5), (1.0, 0.75), (2.0, 1.0)]
-# Stage S49.4: the pledges (tools/uk/pledges.py, PLEDGES_2017) on each issue. The deficit pledge
+# The pledges (tools/uk/pledges.py, PLEDGES_2017) on each issue. The deficit pledge
 # raises the public finances' weight (edit_2017); none is about schools.
 PLEDGED = {"nhs": ["waiting_list"], "crime": ["crime_incidents"], "immigration": ["net_migration_annual"],
            "housing": ["homes_built"], "poverty": ["poverty_rate", "child_poverty_rate"], "environment": ["emissions"]}
@@ -196,7 +196,7 @@ def weights(types, voters, estimated, unemployment_effect: float) -> list[str]:
 
 
 def taboo_weights(types, estimated) -> list[str]:
-    """Stage S49.6: the lines of politics/taboo_weights.csv: 1 plus each National Taboo's extra
+    """The lines of politics/taboo_weights.csv: 1 plus each National Taboo's extra
     weight on its issue, by voter type (tools/uk/taboo.py); 1 for an issue with no taboo."""
     import taboo
     extra = taboo.extra_weights(types, estimated)

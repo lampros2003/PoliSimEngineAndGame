@@ -1,4 +1,4 @@
-"""The rest of 2017 to 2019 in the 2017 game (stage S43.8, docs/S43-PLAN.md).
+"""The rest of 2017 to 2019 in the 2017 game (docs/S43-PLAN.md).
 
 Pledges (models/uk2017/pledges.toml, written by tools/uk/pledges.py): each 2017 scenario offers a
 short set the model measures, shaded by wing. Pledges are made in May 2017, before the election of
@@ -28,29 +28,29 @@ ELECTION = 60  # May 2022, the next general election after June 2017's, with no 
 # ("x", k) scales the 2017 setting; ("=", v) sets it.
 PLANS = {
     "waiting_list": {"spending_health": ("x", 1.08), "spending_social_care": ("x", 1.05)},
-    # Stage S53: the two-child limit now reaches only children born since April 2017, so ending it lowers
+    # The two-child limit now reaches only children born since April 2017, so ending it lowers
     # poverty slowly, as DWP has it. The child element carries more of both plans (35% more, was 20%).
     "poverty_rate": {"uc_child": ("x", 1.35), "uc_child_limit": ("=", 4), "basic_rate": ("=", 0.21)},
     "child_poverty_rate": {"uc_child": ("x", 1.35), "uc_child_limit": ("=", 4), "child_benefit_eldest": ("x", 1.25)},
-    # Stage S49.8: planning rules eased to the green belt line, not past it (a careful player keeps
+    # Planning rules eased to the green belt line, not past it (a careful player keeps
     # out of a National Taboo), and more for social homes: £500m a year, not £300m.
     "homes_built": {"planning_rules": ("=", 3), "social_housing": ("=", 5e8)},
     "crime_incidents": {"spending_public_order": ("x", 1.15), "sentencing": ("=", 3)},
     "emissions": {"carbon_price": ("=", 80), "insulation_programme": ("=", 3e8), "onshore_wind": ("=", 1)},
     "net_migration_annual": {"visa_threshold": ("=", 38000)},
-    # Stage S43.10: a penny on income tax and on VAT, from February 2019 once the deal has passed
+    # A penny on income tax and on VAT, from February 2019 once the deal has passed
     # (DEAL, AFTER_THE_DEAL): a tax rise before the vote costs the deal the party's votes.
-    # Stage S49.11: a point and a half on VAT, not a point: a tax rise now slows spending as the OBR has
+    # A point and a half on VAT, not a point: a tax rise now slows spending as the OBR has
     # it, and with one point the deficit falls just short (0.97 of the way).
     "budget_balance": {"basic_rate": ("=", 0.21), "vat_rate": ("=", 0.215)},
 }
-# Stage S43.10: the answers of a careful player: on Brexit the answer with the largest majority the
+# The answers of a careful player: on Brexit the answer with the largest majority the
 # sheet states, elsewhere these (the rest their first). With them the deal passes in January 2019.
 # The deficit pledge is kept with a deal and a plan; with the deal alone it is not.
-# Stage S49.6: with the NHS a National Taboo (its waiting list counts half again), a careful player
-# takes the larger NHS settlement, 3.4% a year, as the government did in June 2018 (it was 2%):
+# With the NHS a National Taboo (its waiting list counts half again), a careful player
+# takes the larger NHS settlement, 3.4% a year, as the government did in June 2018:
 # with 2% the whips count the deal one vote short in December 2018.
-# Stage S49.10: and in October 2018 a Budget that cuts taxes for middle earners, as the real one
+# And in October 2018 a Budget that cuts taxes for middle earners, as the real one
 # did (it raised the personal allowance and the higher-rate threshold a year early). With the
 # records rebuilt and the first answer, spending on services, the whips count the deal a vote short.
 DEAL = {"events_talks_open": 2, "events_cladding": 2, "events_credit_wait": 3, "events_money_border": 2,
@@ -60,7 +60,7 @@ AFTER_THE_DEAL = 21
 
 
 def careful(row: dict, name: str, answers: int) -> int:
-    """Stage S43.10: the answer a careful player gives (DEAL)."""
+    """The answer a careful player gives (DEAL)."""
     stated = [row.get(f"{name}_majority_{k}") for k in range(1, 6)]
     stated = [m for m in stated if m is not None]
     if stated:
@@ -74,9 +74,9 @@ TOGETHER = [r for r in ROWS if r not in ("budget_balance", "poverty_rate")]
 
 
 def run(model: Model, scenario, levers=None, pledges=ROWS, months=ELECTION + 1, answer=None, since=0):
-    """The Conservative 2017 game with these pledges made and these settings from the start (stage
-    S43.10: or from the month `since`), every question given `answer` (left unanswered with None;
-    stage S43.10: or a function of the row and the question's name). Returns the rows."""
+    """The Conservative 2017 game with these pledges made and these settings from the start (or from the month
+    `since`), every question given `answer` (left unanswered with None;
+    or a function of the row and the question's name). Returns the rows."""
     params = {**scenario.params, **{f"pledge_{r}": True for r in pledges}}
     settings = dict(scenario.levers)
     for name, (how, value) in (levers or {}).items():
@@ -107,7 +107,7 @@ class Pledges(unittest.TestCase):
     def test_each_scenario_offers_pledges_the_model_measures(self):
         settings = tomllib.loads(CONSERVATIVE.read_text(encoding="utf-8"))["play"]["pledges"]
         self.assertEqual(settings["choose"], 3)
-        # Stage S49.4: a pledge's own stake is small (three kept add about 1 point at the election)
+        # A pledge's own stake is small (three kept add about 1 point at the election)
         # and a broken one costs trust beside it, both as measured (docs/S49-PLAN.md); it was 0.015.
         self.assertEqual(settings["stake"], 0.0033)
         self.assertEqual(settings["trust"], 0.0064)
@@ -151,7 +151,7 @@ class Pledges(unittest.TestCase):
                 self.assertTrue(last[f"pledge_{row}_on_course"], last[row])
         with self.subTest(pledge="poverty_rate"):
             self.assertTrue(run(self.model, self.scenario, PLANS["poverty_rate"])[ELECTION]["pledge_poverty_rate_on_course"])
-        # Stage S43.10: the deficit's plan once the deal has passed; the deal alone does not keep it.
+        # The deficit's plan once the deal has passed; the deal alone does not keep it.
         with self.subTest(pledge="budget_balance"):
             kept = run(self.model, self.scenario, PLANS["budget_balance"], answer=careful, since=AFTER_THE_DEAL)
             self.assertEqual(kept[AFTER_THE_DEAL - 1]["events_brexit_stage"], 0)
@@ -177,7 +177,7 @@ class Pledges(unittest.TestCase):
         self.assertLessEqual(abs(moved), 0.015 * len(ROWS) + 1e-9)
 
     def test_a_deal_voted_down_costs_the_government(self):
-        # Stage S49.8: each defeat of the deal, up to three, lowers the government's standing until
+        # Each defeat of the deal, up to three, lowers the government's standing until
         # the country leaves. With the first answers the deal falls; by the early election the
         # defeats cost the party 1 to 4 points of its vote.
         made = run(self.model, self.scenario, months=30, answer=1)

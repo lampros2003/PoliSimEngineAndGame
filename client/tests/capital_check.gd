@@ -1,13 +1,13 @@
 extends "res://tests/check.gd"
-## Stage S12.5: political capital through the interface (models/uk/scenarios/2025.toml).
+## Political capital through the interface (models/uk/scenarios/2025.toml).
 ## After a month the capital shows at the centre of the board; typing a basic rate of
-## 22% shows what the bill costs (5 + 60 x 2 x 0.02 = 7.4: stage S13.7 weighs the main tax
+## 22% shows what the bill costs (5 + 60 x 2 x 0.02 = 7.4: the model weighs the main tax
 ## rates 2); two big bills in one month (a 50% basic rate and a 35% VAT, 41 each, with about
-## 47 to 54 to spend) leave the second refused, and the player is told. Stage S16.1: the
+## 47 to 54 to spend) leave the second refused, and the player is told. The
 ## capital is on the top bar, readable (inside the window, over every popup's and sheet's veil)
 ## with a policy popup open and with each sheet open, at 1366x768 and 1920x1080; the popup says
 ## what a bill would leave; two bills that cost more than there is turn it red and say why.
-## Stage S27: after the month, the report shows where the capital came from and where it went:
+## After the month, the report shows where the capital came from and where it went:
 ## each bill's price under its line (nought for the one refused), and the capital's own line,
 ## "Earned +x, bills −y" beside "a → b", which adds up as shown (a + x − y = b), b the top bar's
 ## figure and y the bills' prices summed. The capital's chip, pressed, opens the capital's own
@@ -25,17 +25,17 @@ func _initialize() -> void:
 		return _fail("the capital reads: " + main.capital_text())
 	main.type_lever("basic_rate", 22.0)
 	await _settle()
-	# Stage S19: the cost is a figure ("7.4") beside the capital's coin; what it leaves is told
+	# The cost is a figure ("7.4") beside the capital's coin; what it leaves is told
 	# under the pointer (bill_said has the words) and by the top bar.
 	var pending: String = main.policy_card().bill_said("basic_rate")
 	var capital_now := float(main.game.latest("political_capital"))
-	# Stage S35: times what the Chancellor makes a bill in her areas cost (0.8 for an ability of 5).
+	# Times what the Chancellor makes a bill in her areas cost (0.8 for an ability of 5).
 	var price := 7.4 * float(main.minister_for("basic_rate").get("factor", 1.0))
 	if not pending.contains("Costs %.1f political capital, %.1f of %.1f left" % [price, capital_now - price, capital_now]) or main.policy_card()._rows["basic_rate"]["cost"].text != "%.1f" % price \
 			or not main.capital_text().ends_with("%.1f for bills waiting" % price):
 		return _fail("the cost reads: %s / %s" % [pending, main.capital_text()])
 	var change: Label = main._capital.get_meta("change")
-	# Stage S20: what the bills leave, beside the capital: "47.0 → 39.6" (it was "bills waiting 7.4").
+	# What the bills leave, beside the capital: "47.0 → 39.6".
 	if change.text != "→ %.1f" % (capital_now - price) or main._capital_short:
 		return _fail("the top bar's capital reads %s %s" % [main._capital.get_meta("value").text, change.text])
 	# Readable at two sizes with the popup open and with each sheet open.
@@ -64,17 +64,17 @@ func _initialize() -> void:
 	main.type_lever("basic_rate", 50.0)
 	main.type_lever("vat_rate", 35.0)
 	await _settle()
-	# Stage S21: the bill that comes last, beyond the capital, says so by its own marks: a cross
+	# The bill that comes last, beyond the capital, says so by its own marks: a cross
 	# and what it lacks in its vote's place (the sentence under the controls went).
 	var vat_marks = main.policy_card()._rows["vat_rate"]["marks"]
 	if not vat_marks.short or not str(vat_marks.vote.text).ends_with(" short") or not main.policy_card().bill_said("vat_rate").contains("political capital short"):
 		return _fail("no warning before the month: %s / %s" % [vat_marks.vote.text, main.policy_card().bill_said("vat_rate")])
 	var bar_change: Label = main._capital.get_meta("change")
-	# Stage S22: what the bills lack, as the popup says it ("9.5 short"; it was "→ −9.5").
+	# What the bills lack, as the popup says it ("9.5 short"; it was "→ −9.5").
 	if not main._capital_short or not bar_change.text.ends_with(" short") or bar_change.get_theme_color("font_color") != main.Palette.BAD \
 			or not main._capital.tooltip_text.contains("Short by"):
 		return _fail("two bills beyond the capital: the top bar reads %s" % bar_change.text)
-	# Stage S26: Add policy says a bill the capital cannot pay as its card does: a cross and what it
+	# Add policy says a bill the capital cannot pay as its card does: a cross and what it
 	# lacks in the vote's place ("✕ 23.0 short"), never the vote's tick; the card's cost is ink.
 	if vat_marks.cost.get_theme_color("font_color") != main.Palette.INK:
 		return _fail("the card's cost is not in ink")
@@ -91,16 +91,16 @@ func _initialize() -> void:
 	await _settle()
 	main.advance(1)
 	await _settle()
-	# Stage S14.1: in the month's report, once.
-	# Stage S22: "refused, 9.5 short", as the popup and the top bar said it before the month.
+	# In the month's report, once.
+	# "refused, 9.5 short", as the popup and the top bar said it before the month.
 	if not main.report.visible or Array(main.report.lines_shown).filter(func(l): return str(l).contains(": refused, ") and str(l).ends_with(" short")).size() != 1:
 		return _fail("the refusal was not announced: %s" % [main.report.lines_shown])
 	if main.game.latest("vat_rate") != 0.2 or main.game.latest("basic_rate") != 0.5:
 		return _fail("the rates are %s and %s" % [main.game.latest("basic_rate"), main.game.latest("vat_rate")])
-	# Stage S27: the capital's account in the report adds up to the top bar's figure.
+	# The capital's account in the report adds up to the top bar's figure.
 	var sections: Array = main.report._sections.filter(func(x): return not (x[1] as Array).is_empty())
-	# Stage S40: the report reads by importance: approval (when it moved) first, then the bills, and
-	# the capital's account after them (it stood second, under the bills).
+	# The report reads by importance: approval (when it moved) first, then the bills, and
+	# the capital's account after them.
 	var heads: Array = sections.map(func(x): return str(x[0]))
 	var order := ["Approval", "Bills", "Political capital"].filter(func(h): return heads.has(h))
 	if not heads.has("Bills") or not heads.has("Political capital") or order != heads.filter(func(h): return order.has(h)) \
@@ -120,7 +120,7 @@ func _initialize() -> void:
 	var line: Dictionary = sections[at][1][0]
 	var words := str(line["name"])
 	var ends := str(line["figure"]).split(" → ")
-	# Stage S36: the part of it the party's base gave stands after it in brackets.
+	# The part of it the party's base gave stands after it in brackets.
 	var earned_words := words.get_slice("Earned ", 1).get_slice(",", 0).get_slice(" (", 0)
 	var earned := float(earned_words.replace("+", ""))
 	var spent := float(words.get_slice("bills ", 1).replace(main.Format.MINUS, ""))
@@ -136,7 +136,7 @@ func _initialize() -> void:
 		return _fail("the capital's chip opened %s with the account %s" % [main.popup_kind(), main.capital_account_shown])
 	main.close_popup()
 	await _settle()
-	# Stage S27: Add policy's buttons say "Add" before the coin and the price.
+	# Add policy's buttons say "Add" before the coin and the price.
 	main.open_add_policy()
 	await _settle()
 	for row in main.add_list.rows.values():

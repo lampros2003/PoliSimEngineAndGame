@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S47: a new 2017 game played from the start screen by the mouse and the keys alone, as a
+## A new 2017 game played from the start screen by the mouse and the keys alone, as a
 ## player starts one: the scenario picked from the list, a wing's row clicked, New game clicked,
 ## three pledges clicked in the sheet that opens over the first month, "Make these pledges"
 ## clicked, then a policy, a statistic and a group on the board clicked. Each must open its card.

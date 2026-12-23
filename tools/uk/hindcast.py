@@ -102,7 +102,7 @@ def run(model_dir: Path, behaviour: bool, follow_prices: bool) -> list[dict]:
     # gives the trend and world indices each month reads (their start-of-month values).
     plain = Simulation(model, seed=SEED).run(STEPS)
     start = {name: [1.0] + [row[name] for row in plain[:-1]] for name in ("trend_index", "world_index")}
-    fresh = Simulation(model, seed=SEED)  # Stage S31: one run, read at its start, where there were seven
+    fresh = Simulation(model, seed=SEED)  # One run, read at its start, where there were seven
     exports_base = fresh.rt.S["exports_base"]  # pence a month
     gilt_assumption = fresh.rt.S["gilt_yield"]
     growth = fresh.rt.S["labour_force_growth"]
@@ -340,7 +340,7 @@ def report() -> tuple[str, str]:
     return text, buffer.getvalue()
 
 
-# ---------------------------------------------------------------- stage S43.1: from 2017
+# ---------------------------------------------------------------- from 2017
 
 # The 2017 model (models/uk2017, people, households and all) run from its base month, the middle
 # of 2017, through 2019 with history's policy, by the method above: spending, benefits, public

@@ -1,4 +1,4 @@
-"""Politics against history (stage S9.4): the voters' reactions fitted to past elections.
+"""Politics against history: the voters' reactions fitted to past elections.
 
     python tools/uk/history.py       extract models/uk/data/elections/history.csv and
                                      write the fit to models/uk/data/elections/HISTORY.md

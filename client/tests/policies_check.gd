@@ -1,7 +1,7 @@
 extends "res://tests/check.gd"
-## Stage S13.5: real policies and a growing board, through the real bridge
+## Real policies and a growing board, through the real bridge
 ## (models/uk/scenarios/2025.toml). After the first month: each area's list on the Add policy
-## sheet (stage S15.1; its own popup before) holds
+## sheet (its own popup before) holds
 ## exactly its policies not in force; every new indicator has a figure; the electric car
 ## grant introduced at £2,500 shows, under "In a year", the electric share of new cars up and
 ## the budget balance down, puts a ghost on the board and spends capital; after the month it
@@ -31,7 +31,7 @@ func _initialize() -> void:
 				want.append("policy:" + str(p["key"]))
 		if main.available_policies(str(area["name"])) != want:
 			return _fail("%s offers %s, not %s" % [area["name"], main.available_policies(str(area["name"])), want])
-		# Stage S15.1: the Add policy sheet lists them, area by area.
+		# The Add policy sheet lists them, area by area.
 		main.open_introduce(str(area["name"]))
 		await process_frame
 		if not main.add_sheet_open() or main.add_list.area != str(area["name"]) or main.add_list.keys != want:
@@ -62,10 +62,10 @@ func _initialize() -> void:
 	if not year.get("Electric cars", 0.0) > 0.0 or not year.get("Budget balance", 0.0) < 0.0:
 		return _fail("introducing the grant, in a year: %s" % [card.year_shown])
 	var electric: float = year["Electric cars"]
-	# Stage S21: one heading, "In a year"; the setting it is for is the one the field shows.
+	# One heading, "In a year"; the setting it is for is the one the field shows.
 	if card.year_heading != "IN A YEAR" or card.field_text("ev_grant") != "£2,500":
 		return _fail("the year's heading: %s, for %s" % [card.year_heading, card.field_text("ev_grant")])
-	# Stage S19: the vote is a tick and its count; in words under the pointer.
+	# The vote is a tick and its count; in words under the pointer.
 	var vote: String = card._rows["ev_grant"]["vote"].tooltip_text
 	if not vote.begins_with("The Commons would pass it"):
 		return _fail("the grant's vote: " + vote)
@@ -87,7 +87,7 @@ func _initialize() -> void:
 	# Repealing it: a bill with its cost and vote, then off the board.
 	main.open_node("policy:ev_grant")
 	await process_frame
-	var repeal_said: String = main.policy_card().repeal_marks.said()  # stage S19: figures on the card, these words under the pointer
+	var repeal_said: String = main.policy_card().repeal_marks.said()  # figures on the card, these words under the pointer
 	if not repeal_said.contains("Costs ") or not repeal_said.contains("The Commons would"):
 		return _fail("the repeal reads: " + repeal_said)
 	main.close_popup()
@@ -99,7 +99,7 @@ func _initialize() -> void:
 	await _month()
 	if board.nodes.has("policy:ev_grant") or not main.available_policies("Transport").has("policy:ev_grant"):
 		return _fail("the repealed grant is still on the board")
-	# Stage S36: with the rebels the change had, when it had any ("· 11 rebels").
+	# With the rebels the change had, when it had any ("· 11 rebels").
 	var repealed := "Electric car grant repealed"
 	for c in main.game.changes():
 		if str(c["lever"]) == "ev_grant" and int(c.get("rebels", 0)) > 0:
@@ -115,7 +115,7 @@ func _initialize() -> void:
 		return _fail("planning rules offer %s, at %s" % [names, card.field_text("planning_rules")])
 	card.find_child("level_planning_rules_3", true, false).pressed.emit()
 	await _settle()
-	# Stage S20: the step pressed says the setting waiting; the line under it has its cost, not
+	# The step pressed says the setting waiting; the line under it has its cost, not
 	# the setting again ("→ Liberal").
 	if int(main.game.pending().get("planning_rules", -1)) != 3 or main.policy_card().field_text("planning_rules") != "Liberal" \
 			or main.policy_card().pending_text("planning_rules") != "" or not main.policy_card().bill_said("planning_rules").contains("Costs "):
@@ -162,13 +162,13 @@ func _initialize() -> void:
 	if not groups.get("Motorists", 0.0) < 0.0 or not receipts > 0.0 or card.field_text("fuel_duty") != "62.95p":
 		return _fail("fuel duty at 62.95p, in a year: %s; groups %s" % [card.year_shown, card.year_all_groups])
 	main.game.cancel_lever("fuel_duty")
-	main._refresh()  # stage S30.3: the board as the screen shows it once nothing waits (the engine was asked directly)
+	main._refresh()  # the board as the screen shows it once nothing waits (the engine was asked directly)
 	main.close_popup()
 	await _settle()
 	var until := Time.get_ticks_msec() + 120000
 	while not (main.board.effects.has("fuel_duty") and not main.effects_running) and Time.get_ticks_msec() < until:
 		await process_frame
-	# Pointing at it shows what it measurably moves: prices and emissions. Stage S30.3: and no
+	# Pointing at it shows what it measurably moves: prices and emissions. And no
 	# group, since it stands where the game began with nothing waiting (a law moves a group only
 	# by its distance from there).
 	main.hover("policy:fuel_duty")
@@ -199,7 +199,7 @@ func _initialize() -> void:
 	for i in 30:
 		await process_frame
 	var group = main.group_card()
-	# Stage S31: the note "An estimate, from ..." is gone; the group still has no households.
+	# The note "An estimate, from ..." is gone; the group still has no households.
 	if group == null or group.estimate == "" or not group.records.is_empty() or group.find_child("estimate_note", true, false) != null:
 		return _fail("the motorists' popup is not an estimate without households and without a note")
 	main.close_popup()

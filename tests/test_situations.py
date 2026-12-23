@@ -1,4 +1,4 @@
-"""Situations (docs/spec/06-model-format-1.md, stage S7.3): the UK's own. The shared cases
+"""Situations (docs/spec/06-model-format-1.md): the UK's own. The shared cases
 in conformance/situation_cases.toml are run by crates/core/tests/situations.rs."""
 
 from __future__ import annotations
@@ -19,16 +19,16 @@ class UnitedKingdom(unittest.TestCase):
                                  "debt_above_output", "budget_surplus", "no_majority", "health_strain",
                                  "schools_strain", "policing_strain", "services_improving", "emissions_above_path",
                                  "emissions_on_track", "waiting_list_record", "waiting_list_falling",
-                                 # Stage S13.7: the indicators of stage S13.5.
+                                 # The indicators.
                                  "crime_wave", "healthy_life_falling", "housing_shortage", "building_boom",
                                  "migration_high", "migration_falling",
-                                 # Stage S13.8: the public finances.
+                                 # The public finances.
                                  "lenders_confidence",
-                                 # Stage S14.5: homelessness.
+                                 # Homelessness.
                                  "homelessness_rising",
-                                 # Stage S15.2: strikes and rents.
+                                 # Strikes and rents.
                                  "strike_wave", "rents_soaring",
-                                 # Stage S30: an opposition party's scandal (scandals.toml).
+                                 # An opposition party's scandal (scandals.toml).
                                  "scandal_centre_right", "scandal_liberal", "scandal_populist_right",
                                  "scandal_green", "scandal_scottish_nationalist", "scandal_welsh_nationalist"])
         scenario.commands = {1: {d.name: d.spec["default"] * 3 // 4 for d in scenario.model.symbols.values()

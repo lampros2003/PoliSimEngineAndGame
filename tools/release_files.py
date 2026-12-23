@@ -1,4 +1,4 @@
-"""Stage S46: what every build for players carries, in one place.
+"""What every build for players carries, in one place.
 
 The web build (tools/build_web.py) packs these files into the game; the desktop builds
 (tools/build_desktop.py) put them in a folder beside the executable. Both download Godot's

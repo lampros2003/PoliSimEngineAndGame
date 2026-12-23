@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S35: the cabinet. One minister for each post, each with an ability (one to five), a side
+## The cabinet. One minister for each post, each with an ability (one to five), a side
 ## they lean to and a loyalty (0 to 100). The model measures all of it (models/uk/cabinet, a mod
 ## the scenario's [play.cabinet] adds): what a bill in each post's areas costs with its minister
 ## (`cabinet_factor`), each minister's loyalty and whether they are restless, the months left
@@ -65,7 +65,7 @@ static func read(game: Object, catalogue: Dictionary, play: Dictionary, capital_
 	var out: PackedFloat64Array = cell.call("cabinet_out")
 	var able: PackedFloat64Array = cell.call("cabinet_able_factor")
 	var policy: PackedFloat64Array = cell.call("cabinet_policy")
-	# Stage S43.5: the party's wing each minister belongs to, where the scenario names its wings.
+	# The party's wing each minister belongs to, where the scenario names its wings.
 	var wing_of: PackedFloat64Array = cell.call("cabinet_wing_of")
 	var wings: Array = play.get("cabinet", {}).get("wings", [])
 	var keys: Array = members["cabinet_minister"].get("members", [])
@@ -110,7 +110,7 @@ class Words:
 			return "bad"
 		return "nothing"
 
-	## Stage S36: a gauge from 0 to 100 and its figures, in one row: the figure, last month's move
+	## A gauge from 0 to 100 and its figures, in one row: the figure, last month's move
 	## ("−8", "+3"; nothing when none) and, while changes wait, where it will be next month ("→ 42",
 	## as the top bar says what bills waiting leave of the capital) with a ghost tick on the gauge.
 	## `next` below 0 is none. The Cabinet sheet's loyalty and the Parliament sheet's party standing
@@ -128,7 +128,7 @@ class Words:
 		figure.text = "%d" % floori(value)  # 34.6 is below a line at 35: "34", not "35"
 		Palette.set_type(figure, "caption")
 		figure.add_theme_font_override("font", Palette.text(600))
-		figure.custom_minimum_size.x = slots()[0]  # stage S37: in a column, under its heading
+		figure.custom_minimum_size.x = slots()[0]  # in a column, under its heading
 		top.add_child(figure)
 		var moved := floori(value) - floori(was)
 		if moved != 0:
@@ -154,7 +154,7 @@ class Words:
 			top.add_child(coming)
 		return top
 
-	## Stage S37: the widths of the meter's figure, last month's move and next month's value, so a
+	## The widths of the meter's figure, last month's move and next month's value, so a
 	## column of meters lines up under `meter_head`.
 	static func slots() -> Array:
 		return [Palette.em(28), Palette.em(80), Palette.em(40)]
@@ -165,7 +165,7 @@ class Words:
 		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return room
 
-	## Stage S37: the headings over a column of meters: `first` over the gauge and its figure, then
+	## The headings over a column of meters: `first` over the gauge and its figure, then
 	## "Last month" and "Next" over those figures where any meter shows one.
 	static func meter_head(first: String, moves: bool, coming: bool) -> HBoxContainer:
 		var head := HBoxContainer.new()
@@ -222,7 +222,7 @@ class Pips extends Control:
 
 ## Loyalty as a gauge from 0 to 100, with an ink tick at the restless line. Above it the fill is
 ## plain ink; below it, restless, the fill is hollow with a red edge (for the worse, rule 17).
-## Stage S35: the stretch below the line is tinted for the worse on every gauge, so the tick reads
+## The stretch below the line is tinted for the worse on every gauge, so the tick reads
 ## as the edge of it; where loyalty will be next month, while changes wait, is a ghost tick.
 class Gauge extends Control:
 	var loyalty := 50.0
@@ -252,7 +252,7 @@ class Gauge extends Control:
 			draw_rect(fill.grow(-0.75), Palette.WORSE, false, 1.5)
 		else:
 			draw_rect(fill, Color(Palette.INK, 0.55))
-		# Stage S35: over the fill too, so it shows whatever the loyalty.
+		# Over the fill too, so it shows whatever the loyalty.
 		draw_rect(Rect2(0, top, size.x * clampf(line / 100.0, 0.0, 1.0), h), Color(Palette.WORSE, 0.3))
 		var x := clampf(size.x * line / 100.0, 1.0, size.x - 1.0)
 		draw_line(Vector2(x, top - 4.0), Vector2(x, top + h + 4.0), Palette.INK, 2.0)
@@ -283,7 +283,7 @@ class Sheet extends VBoxContainer:
 	var choosing := ""
 	## The post whose button takes the keyboard when the posts are shown again.
 	var focus_post := ""
-	## Stage S35: each minister's loyalty next month with the changes waiting (minister number ->
+	## Each minister's loyalty next month with the changes waiting (minister number ->
 	## loyalty); empty when nothing waits.
 	var next := {}
 	var _widths := {}
@@ -342,7 +342,7 @@ class Sheet extends VBoxContainer:
 			child.queue_free()
 		if data.is_empty():
 			return
-		# Stage S37: the loyalty column holds its figures under headings of their own.
+		# The loyalty column holds its figures under headings of their own.
 		_widths = {"name": Palette.em(216), "ability": 60.0, "loyalty": Palette.em(96) + 32.0 + float(Words.slots().reduce(func(a, b): return a + b, 0.0)), "side": Palette.em(112),
 			"cost": Palette.em(72)}
 		if choosing == "":
@@ -371,7 +371,7 @@ class Sheet extends VBoxContainer:
 		room.custom_minimum_size = Vector2(40, 0)
 		head.add_child(room)
 		var titles := [[first, "name"], ["Ability", "ability"], ["Loyalty", "loyalty"], ["Leans to", "side"]]
-		# Stage S37: over the loyalty figures, "Last month" and "Next" where a row shows one.
+		# Over the loyalty figures, "Last month" and "Next" where a row shows one.
 		var moves := false
 		var coming := false
 		for m in data["ministers"]:
@@ -387,7 +387,7 @@ class Sheet extends VBoxContainer:
 			var label := Palette.column_head(t[0])
 			label.custom_minimum_size = Vector2(_widths[t[1]], 0)
 			head.add_child(label)
-		# Stage S35: what bills cost, headed with the political capital's coin, as the top bar has it.
+		# What bills cost, headed with the political capital's coin, as the top bar has it.
 		var bills := HBoxContainer.new()
 		bills.name = "bills"
 		bills.alignment = BoxContainer.ALIGNMENT_END
@@ -459,7 +459,7 @@ class Sheet extends VBoxContainer:
 		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var name_label := Label.new()
 		name_label.name = "name"
-		name_label.text = str(m.get("name", "No " + what))  # stage S52: "No Health Secretary"
+		name_label.text = str(m.get("name", "No " + what))  # "No Health Secretary"
 		Palette.set_type(name_label, "body")
 		name_label.add_theme_font_override("font", Palette.text(600))
 		if m.is_empty():
@@ -550,7 +550,7 @@ class Sheet extends VBoxContainer:
 		if str(m.get("wing", "")) == "":
 			box.add_child(words)
 			return box
-		# Stage S43.5: under the side, the wing of the party the minister belongs to.
+		# Under the side, the wing of the party the minister belongs to.
 		var both := VBoxContainer.new()
 		both.add_theme_constant_override("separation", 0)
 		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -593,7 +593,7 @@ class Sheet extends VBoxContainer:
 		if not sitting.is_empty():
 			var now := PanelContainer.new()
 			now.name = "sitting"
-			now.add_theme_stylebox_override("panel", Palette._empty(8, 4))  # Stage S43.5: seven on the back benches fit at 1366x768
+			now.add_theme_stylebox_override("panel", Palette._empty(8, 4))  # Seven on the back benches fit at 1366x768
 			now.add_child(_figures(sitting, "Now in post", p.get("areas", []), float(p["factor"])))
 			add_child(now)
 			var going := Label.new()
@@ -615,7 +615,7 @@ class Sheet extends VBoxContainer:
 			any = true
 			var row := PanelContainer.new()
 			row.name = "bench_" + str(m["key"])
-			row.add_theme_stylebox_override("panel", Palette._empty(8, 4))  # Stage S35: all six fit at 1366x768
+			row.add_theme_stylebox_override("panel", Palette._empty(8, 4))  # All six fit at 1366x768
 			var line := _figures(m, "Back benches", [], float(m["factor"]))
 			var end := Control.new()
 			end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -647,8 +647,8 @@ class Sheet extends VBoxContainer:
 			button.disabled = capital_left >= 0.0 and price > capital_left + 1e-9
 			var number := int(m["number"])
 			button.pressed.connect(func() -> void: appoint.emit(key, number))
-			Focus.tip(button, "Appoint %s as %s: %.1f political capital" % [str(m["name"]), str(p["label"]), price])
-			button.accessibility_name = "Appoint %s, %.1f political capital" % [str(m["name"]), price]
+			Focus.tip(button, "Appoint %s as %s: %s" % [str(m["name"]), str(p["label"]), Format.capital(price)])
+			button.accessibility_name = "Appoint %s, %s" % [str(m["name"]), Format.capital(price)]
 			line.add_child(button)
 			row.add_child(line)
 			add_child(row)

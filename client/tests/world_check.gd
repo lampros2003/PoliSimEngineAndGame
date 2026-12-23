@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S43.9: the world's shocks after 2019 through the interface (models/uk2017/brexit, written by
+## The world's shocks after 2019 through the interface (models/uk2017/brexit, written by
 ## tools/uk/brexit.py and tools/uk/world.py).
 ##
 ## The shocks are a skeleton, switched off in every 2017 scenario (`world_events` 0). This check turns

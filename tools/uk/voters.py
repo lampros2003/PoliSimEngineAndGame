@@ -1,4 +1,4 @@
-"""The UK's voters (stage S5.2): who votes for which bloc, from the synthetic households.
+"""The UK's voters: who votes for which bloc, from the synthetic households.
 
     python tools/uk/voters.py          (normally run by tools/uk/calibrate.py)
 
@@ -28,7 +28,7 @@ import math
 import sys
 from pathlib import Path
 
-# Stage S49.3: the 2017 model's issues (tools/uk/issues.py), beside this file.
+# The 2017 model's issues (tools/uk/issues.py), beside this file.
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issues  # noqa: E402
@@ -46,7 +46,7 @@ AGES = [("age_18_24", "18 to 24", 18, 24), ("age_25_34", "25 to 34", 25, 34), ("
         ("age_50_64", "50 to 64", 50, 64), ("age_65_plus", "65 and over", 65, 90)]
 ADULTS = 4
 
-# Stage S13.4: the interest groups, in order: key, label, the name in a sentence, and who is
+# The interest groups, in order: key, label, the name in a sentence, and who is
 # in the group. A formula over the voter type's attributes is exact (1 or 0); the rest come
 # from the households: the share of the type's adults aged 18 and over who are in the group.
 GROUPS = [
@@ -68,13 +68,13 @@ GROUPS = [
     ("north", "The North", "the North", "type_region <= 2"),
     ("midlands", "The Midlands", "the Midlands", "type_region == 3 or type_region == 4"),
     ("south", "The South", "the South", "type_region == 5 or type_region == 7 or type_region == 8"),
-    # Stage S13.5: groups the policies of policies.toml need, estimated (below, ESTIMATED).
+    # Groups the policies of policies.toml need, estimated (below, ESTIMATED).
     ("motorists", "Motorists", "motorists", "estimated_member_motorists"),
     ("home_owners", "Home owners", "home owners", "estimated_member_home_owners"),
     ("renters", "Renters", "renters", "estimated_member_renters"),
     ("drinkers", "Drinkers", "drinkers", "estimated_member_drinkers"),
     ("smokers", "Smokers", "smokers", "estimated_member_smokers"),
-    # Stage S15.2: beliefs, work and places (docs/S15-PLAN.md, Groups), estimated (ESTIMATED).
+    # Beliefs, work and places (docs/S15-PLAN.md, Groups), estimated (ESTIMATED).
     ("socialists", "Socialists", "socialists", "estimated_member_socialists"),
     ("capitalists", "Capitalists", "capitalists", "estimated_member_capitalists"),
     ("liberals", "Liberals", "liberals", "estimated_member_liberals"),
@@ -87,14 +87,14 @@ GROUPS = [
     ("town", "Town and city", "people in towns and cities", "estimated_member_town"),
     ("countryside", "Countryside", "people in the countryside", "estimated_member_countryside"),
 ]
-# Stage S13.5: the estimated groups' membership, the share of a voter type's adults in the
+# The estimated groups' membership, the share of a voter type's adults in the
 # group, from published shares by household income quintile and age band (models/uk/POLICIES.md,
 # Groups). A share is the age band's figure times the quintile's factor, scaled so that the
 # share of all adults is the published total where one is given, and at most 0.98. The tables
 # count households or adults as their sources do; every figure not marked as published is an
 # estimate. Renters are the adults who are not home owners.
 #
-# Stage S13.6: a "region" list is the published share of households in the group in each
+# A "region" list is the published share of households in the group in each
 # region (REGIONS' order). Within a region the shares by age and income are scaled so that
 # their mean over the region's adults is in proportion to it; the national share of adults is
 # then held where it was (the published total, or without one the share by age and income
@@ -130,7 +130,7 @@ ESTIMATED = {
     # to 34, 7.1% at 65 and over (published); 35 to 64 and the income factors (routine and
     # manual workers smoke three times as often as managers and professionals) are estimates.
     "smokers": {"age": [0.081, 0.126, 0.115, 0.110, 0.071], "quintile": [1.6, 1.25, 1.0, 0.8, 0.6], "total": 0.106},
-    # Stage S15.2: "work" is the factor for adults out of work and in work. Stage S16.2: the
+    # "work" is the factor for adults out of work and in work. The
     # six belief groups come from published segments (tools/uk/segments.toml,
     # segment_members below), not from tables here.
     # ONS, Public sector employment, UK: December 2024 (opened): 6.14 million, about 11.5% of
@@ -195,18 +195,18 @@ DRIVERS = [
     ("prices_and_time", "prices and time in office", None),
     ("services", "public services and the climate", "voter_services"),
     ("standing", "the government's decisions", "(government_standing - belief_standing)"),
-    # Stage S13.8: borrowing against the last election.
+    # Borrowing against the last election.
     ("finances", "the public finances", "voter_finances"),
-    # Stage S15.2: where the government stands, for the belief groups, and what the new groups
+    # Where the government stands, for the belief groups, and what the new groups
     # of work and place react to (beliefs.toml).
     ("stances", "where the government stands", "belief_standing"),
     ("conditions", "rents, bills, pay and farm incomes", "voter_conditions"),
-    # Stage S30: scandals in the governing parties (scandals.toml).
+    # Scandals in the governing parties (scandals.toml).
     ("scandals", "scandals", "scandal_government_effect"),
-    # Stage S33: the player's pledges, over the last year before the election (pledges.toml).
+    # The player's pledges, over the last year before the election (pledges.toml).
     ("pledges", "your pledges", "pledge_effect"),
 ]
-# Stage S37: the causes of your party's approval, over the whole electorate: each a term of its
+# The causes of your party's approval, over the whole electorate: each a term of its
 # utility, by voter type, as (key, name, term, whose). "government" terms are added to every
 # governing party's utility, "own" terms to your party's alone. `{tenure}` is the base month's
 # time in office, which the intercepts were fitted with.
@@ -228,7 +228,7 @@ APPROVAL_PARTS = [
     ("pledges", "Pledges", "pledge_effect", "own"),
 ]
 
-# Stage S40: the most borrowing can take from a voter's utility once it is reckless (five points of
+# The most borrowing can take from a voter's utility once it is reckless (five points of
 # output above its level at the election): enough to sink a government (vote_finances_worst).
 FINANCES_WORST = 1.0
 
@@ -256,16 +256,16 @@ ASSUMPTIONS = {
     # half a point to the government's share among it; a point of unemployment since the
     # last election takes off about a point and a half; a point of inflation above the last
     # election's, under a point; each year in office about half a point.
-    # Stage S6.0: { low, central, high } for the presets and screening; low is the weaker
+    # { low, central, high } for the presets and screening; low is the weaker
     # effect. The literature's estimates of economic voting vary by about half either way.
-    # Stage S9.4: the income and unemployment effects are then combined with their fit to the
+    # The income and unemployment effects are then combined with their fit to the
     # elections of 2010 to 2024 (_with_history, below).
     "income_effect": {"low": 1.25, "central": 2.5, "high": 3.75},  # per unit of change in real household income
     "unemployment_effect": {"low": -3.0, "central": -6.0, "high": -9.0},  # per unit of unemployment rate
     "inflation_effect": {"low": -1.5, "central": -3.0, "high": -4.5},  # per unit of annual inflation
     "tenure_effect": {"low": -0.0125, "central": -0.025, "high": -0.05},  # per year in office
     "months_in_office": 6,  # the government took office in July 2024; the model starts in January 2025
-    # Stage S8.3: the issues voters weigh beyond the economy, for the blocs in government:
+    # The issues voters weigh beyond the economy, for the blocs in government:
     # each a change since the last election in a measure where 1 is how things stood (the
     # health, education and policing service levels, and the path to net zero over actual
     # emissions). Utility per unit of change, by age band (18-24, 25-34, 35-49, 50-64, 65+).
@@ -281,15 +281,15 @@ ASSUMPTIONS = {
     },
     "issue_scale": {"low": 0.5, "central": 1.0, "high": 1.5},
     "governing": ["centre_left"],
-    # Stage S5.3. Positions on a left (-1) to right (+1) axis, for forming governments and
-    # (S5.4) voting on bills: a judgement of where each bloc stands on tax and spending.
+    # Positions on a left (-1) to right (+1) axis, for forming governments and
+    # voting on bills: a judgement of where each bloc stands on tax and spending.
     "position": {"centre_left": -0.4, "centre_right": 0.4, "liberal": -0.1, "populist_right": 0.8, "green": -0.7,
                  "scottish_nationalist": -0.5, "welsh_nationalist": -0.5, "northern_ireland": 0.0, "other": 0.0},
     "parliament_months": 60,  # a Parliament's longest life; the 2024 one ends in July 2029
     "months_since_election": 6,
 }
 
-# Stage S30: the groups that drift with policy, each toward a target, a share of its first-month
+# The groups that drift with policy, each toward a target, a share of its first-month
 # size: (what sets the target, months to go about two thirds of the way, lowest, highest).
 # Every other group stays as it is. Sources and reasons in models/uk/politics/README.md, "A slow
 # drift".
@@ -311,7 +311,7 @@ DRIFT = {
 
 
 def _with_history() -> None:
-    """Stage S9.4: the income and unemployment effects above are the judgements; each is
+    """The income and unemployment effects above are the judgements; each is
     combined with its fit to the general elections of 2010 to 2024 (tools/uk/history.py,
     models/uk/data/elections/HISTORY.md), weighted by precision, and the result is used."""
     import sys
@@ -328,11 +328,11 @@ def _with_history() -> None:
 
 _with_history()
 
-# Stage S43.2: the year whose election the voters are fitted to: 2024 for models/uk, 2017 for
+# The year whose election the voters are fitted to: 2024 for models/uk, 2017 for
 # models/uk2017 (use_year). The 2017 model's politics differ from 2024's in POLITICS_2017 and in
 # the formulas for_2017 rewrites; the 2024 model's are as they were.
 YEAR = "2024"
-# Stage S43.2. The game opens in May 2017 on the Parliament elected in 2015, and the first month
+# The game opens in May 2017 on the Parliament elected in 2015, and the first month
 # run is the general election of 8 June 2017. Its result is the real one: the intercepts are
 # fitted to it in the base month, whose polls the opening election counts (EDITS_2017).
 POLITICS_2017 = {
@@ -376,7 +376,7 @@ POLITICS_2017 = {
 }
 
 
-# Stage S43.7: the estimated groups' national totals in 2017, as shares of the UK's 52.2
+# The estimated groups' national totals in 2017, as shares of the UK's 52.2
 # million adults in mid-2017 (models/uk2017/data/population.csv). Remembered, not opened: ONS,
 # Adult smoking habits in the UK 2017, 15.1% of adults; ONS, Public sector employment, June
 # 2017, 5.44 million; BEIS, Trade union membership 2017, 6.2 million members (23.2% of
@@ -390,7 +390,7 @@ ESTIMATED_TOTALS_2017 = {
 
 
 def use_year(year: str) -> None:
-    """Stage S43.2: write the voters for this year's election (2024 or 2017)."""
+    """Write the voters for this year's election (2024 or 2017)."""
     global YEAR, BLOC_LABELS
     YEAR = year
     if year == "2017":
@@ -398,13 +398,13 @@ def use_year(year: str) -> None:
         ASSUMPTIONS.update({k: v for k, v in POLITICS_2017.items() if k != "labels"})
         for key, total in ESTIMATED_TOTALS_2017.items():
             ESTIMATED[key]["total"] = total
-        # Stage S43.4: the referendum's two sides, last in the list so every other group keeps its place.
+        # The referendum's two sides, last in the list so every other group keeps its place.
         for group in REFERENDUM_GROUPS:
             if group not in GROUPS:
                 GROUPS.append(group)
 
 
-# Stage S43.4: Leave and Remain voters, for the 2017 model only: the share of each voter type's
+# Leave and Remain voters, for the 2017 model only: the share of each voter type's
 # adults who voted Leave, and who voted Remain, in the referendum of 23 June 2016. Those who did
 # not vote are in neither. The 2017 groups come after the 2024 ones (use_year).
 REFERENDUM_GROUPS = [
@@ -433,7 +433,7 @@ REFERENDUM_TURNOUT_AGE = [0.64, 0.65, 0.70, 0.78, 0.90]
 
 
 def referendum_members(voters: list[float]) -> dict[str, list[float]]:
-    """Stage S43.4: the share of each voter type's adults who voted Leave and Remain in 2016."""
+    """The share of each voter type's adults who voted Leave and Remain in 2016."""
     import math
     types = voter_types()
     logit = lambda p: math.log(p / (1.0 - p))  # noqa: E731
@@ -510,7 +510,7 @@ def fit(voters: list[float], targets: list[list[float]], preset: str = "central"
     largest error left."""
     a = ASSUMPTIONS
     gov = [1.0 if b in a["governing"] else 0.0 for b in OPTIONS]
-    # The fundamentals in the base month (stage S43.2: the months in office they count, FITTED).
+    # The fundamentals in the base month (the months in office they count, FITTED).
     base = a["tenure_effect"][preset] * a.get("months_fitted", a["months_in_office"]) / 12
     types = voter_types()
     alpha = [[(math.log(t) if t > 0 else -30.0) for t in targets[r]] for r in range(len(REGIONS))]
@@ -540,7 +540,7 @@ def fit(voters: list[float], targets: list[list[float]], preset: str = "central"
 
 
 def segment_members(voters: list[float], rounds: int = 200) -> dict[str, list[float]]:
-    """Stage S16.2: the six belief groups' membership by voter type, from More in Common's
+    """The six belief groups' membership by voter type, from More in Common's
     seven segments (tools/uk/segments.toml). Each segment's share of a voter type starts as its
     published size times its profile by age band, income fifth and region; the shares are then
     raked so that they add to one in every voter type and each segment's national share is its
@@ -582,14 +582,14 @@ def segment_shares() -> dict[str, float]:
 
 
 def estimated_members(voters: list[float]) -> dict[str, list[float]]:
-    """Stage S13.5: each estimated group's share of each voter type's adults (ESTIMATED)."""
+    """Each estimated group's share of each voter type's adults (ESTIMATED)."""
     types = voter_types()
     out = {}
     for key, table in ESTIMATED.items():
         raw = [table.get("age", [1.0] * 5)[a] * table.get("quintile", [1.0] * 5)[q] * table.get("work", [1.0, 1.0])[w]
                for _, a, q, w in types]
         total = table.get("total", sum(n * s for n, s in zip(voters, raw)) / sum(voters))
-        if "region" in table:  # Stage S13.6: each region's mean in proportion to its published share
+        if "region" in table:  # Each region's mean in proportion to its published share
             mean = [sum(n * s for (r, _, _, _), n, s in zip(types, voters, raw) if r == k)
                     / sum(n for (r, _, _, _), n in zip(types, voters) if r == k) for k in range(len(REGIONS))]
             raw = [s * table["region"][r] / mean[r] if mean[r] > 0 else 0.0 for (r, _, _, _), s in zip(types, raw)]
@@ -599,7 +599,7 @@ def estimated_members(voters: list[float]) -> dict[str, list[float]]:
     out.update(segment_members(voters))
     out["renters"] = [1.0 - s for s in out["home_owners"]]
     out["town"] = [1.0 - s for s in out["countryside"]]
-    if YEAR == "2017":  # Stage S43.4: the referendum's two sides
+    if YEAR == "2017":  # The referendum's two sides
         out.update(referendum_members(voters))
     return out
 
@@ -633,11 +633,11 @@ def write(out_dir: Path, households: Path, year: str = "2024") -> tuple[str, flo
     table("drift.csv", "group,months,low,high",
           [f"{MEMBER.get(g[0], g[0])}," + ",".join(repr(x) for x in DRIFT.get(g[0], ("", 1.0, 1.0, 1.0))[1:])
            for g in GROUPS])
-    if YEAR == "2017":  # Stage S49.3: the issues by the state of the country (tools/uk/issues.py)
+    if YEAR == "2017":  # The issues by the state of the country (tools/uk/issues.py)
         table("issue_weights.csv", "voter_type,issue,value",
               issues.weights(voter_types(), voters, estimated, ASSUMPTIONS["unemployment_effect"]["central"]))
         table("issue_terms.csv", "issue,direction,span", issues.terms())
-        # Stage S49.6: the National Taboos' extra weight on their issues (tools/uk/taboo.py).
+        # The National Taboos' extra weight on their issues (tools/uk/taboo.py).
         table("taboo_weights.csv", "voter_type,issue,value", issues.taboo_weights(voter_types(), estimated))
     else:
         table("issue_weights.csv", "voter_age,issue,value",
@@ -650,7 +650,7 @@ def write(out_dir: Path, households: Path, year: str = "2024") -> tuple[str, flo
           [f"{r},{labour[r][1] / sum(labour[r]) / national!r}" for r in REGIONS])
     seats = constituencies()
     if YEAR == "2017":
-        # Stage S43.2: the House the game opens on is 2015's; Sinn Féin's seats are not taken.
+        # The House the game opens on is 2015's; Sinn Féin's seats are not taken.
         opening = {c["code"]: c for c in constituencies(elections_file("2015"))}
         table("constituencies.csv", "constituency,region,winner,sinn_fein",
               [f"{c['code']},{REGIONS.index(c['region'])},{BLOCS.index(opening[c['code']]['winner'])},{c['sinn_fein']}"
@@ -675,7 +675,7 @@ def write(out_dir: Path, households: Path, year: str = "2024") -> tuple[str, flo
 def constituencies(path: Path | None = None) -> list[dict]:
     """The 650 seats in 2024: code, name, region, each bloc's share of the valid votes (the
     "other" bloc by its best-placed candidate, as first past the post counts) and winner.
-    Stage S43.2: in 2015 and 2017, also whether the best other candidate stood for Sinn Féin."""
+    In 2015 and 2017, also whether the best other candidate stood for Sinn Féin."""
     out = []
     with open(path or elections_file(), newline="", encoding="utf-8") as handle:
         for s in csv.DictReader(handle):
@@ -691,7 +691,7 @@ def constituencies(path: Path | None = None) -> list[dict]:
 
 
 def groups() -> str:
-    """Stage S13.4: the interest groups, their share of the electorate, their approval of the
+    """The interest groups, their share of the electorate, their approval of the
     government and its drivers, and the same groups and support for each household."""
     out = f'''
 # ---- stage S13.4: interest groups (models/uk/politics/README.md, Groups)
@@ -728,7 +728,7 @@ column = "{key}"
     index = {g[0]: k for k, g in enumerate(GROUPS)}
 
     def drifted(key: str) -> str:
-        # Stage S30: the first-month membership times the group's drift, at most 98%. In the first
+        # The first-month membership times the group's drift, at most 98%. In the first
         # month the drift is exactly 1, so the membership is the estimate to the last bit.
         return f"min(estimated_member_{key} * group_drift[group: {index[key]}], 0.98)"
     for k in reversed(range(len(GROUPS))):
@@ -737,7 +737,7 @@ column = "{key}"
                 if cond.startswith("estimated_member_") else f"select({cond}, 1.0, 0.0)")
         if key in DRIFT:
             here = drifted(key)
-        elif key == "renters":  # Stage S30: renters are the adults who do not own their home
+        elif key == "renters":  # Renters are the adults who do not own their home
             here = f"1.0 - {drifted('home_owners')}"
         member = here if k == len(GROUPS) - 1 else f"select(coord(group) == {k}, {here}, {member})"
     targets = "1.0"
@@ -852,9 +852,9 @@ phase = "politics"
 dims = ["group"]
 expr = "sum(voters * group_member * governing_choice, voter_type) / sum(voters * group_member * (1.0 - choice[option: abstain]), voter_type)"
 '''
-    fitted = ASSUMPTIONS.get("months_fitted", ASSUMPTIONS["months_in_office"])  # stage S43.2
+    fitted = ASSUMPTIONS.get("months_fitted", ASSUMPTIONS["months_in_office"])
     tenure = f"vote_tenure_effect * {fitted} / 12.0"
-    # Stage S37: each cause of your party's approval in points of its share, honestly: the term
+    # Each cause of your party's approval in points of its share, honestly: the term
     # times how fast your share moves with it, voter type by voter type, at the shares now (the
     # derivative of the logit: a term on every governing party moves your share by
     # p (g - G) and the share not voting by -a G, a term on yours alone by p (1 - p) and -a p,
@@ -953,7 +953,7 @@ expr = "safe_div({" + ".join(f"select({voter.format(i=i)}, governing_choice[vote
         if key not in HOUSEHOLD_FLAGS:  # an estimated group: only a share by voter type
             continue
         flag = HOUSEHOLD_FLAGS[key]
-        inner = "the " + label[4:] if label.startswith("The ") else label  # Stage S31: one "the", in lower case
+        inner = "the " + label[4:] if label.startswith("The ") else label  # One "the", in lower case
         expr = " or ".join(f"({flag.format(i=i)})" for i in range(1, ADULTS + 1)) if "{i}" in flag else flag
         out += f'''
 [var.household_in_{key}]
@@ -975,7 +975,7 @@ def rules(seats: list[dict]) -> str:
         return " + ".join(f"wsum_by(household, {term.format(i=i)}, voter_type, voter_type_of{i})"
                           for i in range(1, ADULTS + 1))
     adult = "adult_voter{i}"
-    # Stage S10.3: each adult's voter type and count, once per household, for the sums
+    # Each adult's voter type and count, once per household, for the sums
     # over voter types to read.
     slot_vars = "\n".join(f"""[var.voter_type_of{i}]
 doc = "The voter type of the household's adult {i}: region, age band, income quintile and work"
@@ -1691,20 +1691,20 @@ expr = "vote_intention[bloc: centre_left]"
 '''
 
 
-# Stage S43.2: what the 2017 model's politics.toml says where 2024's says another thing. Each
+# What the 2017 model's politics.toml says where 2024's says another thing. Each
 # old text must occur as often as given (None: at least once), or the generator stops.
 EDITS_2017 = [
     # The player's party is a parameter the scenario sets (Labour or the Conservatives).
     ("[bloc: centre_left]", "[bloc: player_bloc]", None),
     ("[option: centre_left]", "[option: player_bloc]", None),
-    # Stage S52: a rival party's scandal moves your approval too, by about three points, and no cause said
+    # A rival party's scandal moves your approval too, by about three points, and no cause said
     # so. With p your share of a type of voter, q the rival's and a the share not voting, a unit of the
     # rival's utility moves yours by -q (p + s a), where s is your share of all voters.
     ('expr = "sum((scandal_effect[bloc: player_bloc]) * own_slope_own, voter_type)"',
      'expr = "sum(scandal_effect[bloc: player_bloc] * own_slope_own - voters * (choice[option: player_bloc] + own_support * '
      'choice[option: abstain]) * (' + " + ".join(f"choice[option: {b}] * select(player_bloc == {k}, 0.0, scandal_effect[bloc: {b}])"
      for k, b in enumerate(("centre_left", "centre_right"))) + ') / own_likely_voters, voter_type)"', 1),
-    # Stage S43.2: the opening election, in the first month run, counts the polls of the month
+    # The opening election, in the first month run, counts the polls of the month
     # before it, the base month, which the intercepts reproduce: so its result is the same every
     # game (the real one, or the swing a scenario sets), whatever the first month does.
     ('expr = "seat_share_2024 * safe_div(regional_intention[region: seat_region], regional_share_2024[region: seat_region], 0.0)"',
@@ -1764,7 +1764,7 @@ next = "regional_intention"
      'expr = "projected_seats > 0 and sum(select(distance_from_leader[bloc: coord(rival)] < distance_from_leader or '
      'distance_from_leader[bloc: coord(rival)] == distance_from_leader and coord(rival) < coord(bloc), '
      'projected_seats[bloc: coord(rival)], 0), rival) < majority"\n',
-     # Stage S43.10: the two main parties never govern together. Short of a majority with every
+     # The two main parties never govern together. Short of a majority with every
      # party nearer than the other main one, the largest governs as a minority (as in 2017).
      'doc = "In the government an election now would form: the largest bloc, then its partners if it is yours, then '
      'the nearest, until a majority; the other of the two main parties never joins"\n'
@@ -1824,7 +1824,7 @@ expr = "select(largest_bloc, 0.0, select(player_leads and (coord(bloc) == partne
 
 
 def for_2017(text: str) -> str:
-    """Stage S43.2: the 2017 model's politics.toml from the text written for 2024 (EDITS_2017)."""
+    """The 2017 model's politics.toml from the text written for 2024 (EDITS_2017)."""
     for old, new, count in EDITS_2017:
         found = text.count(old)
         if found == 0 or (count is not None and found != count):

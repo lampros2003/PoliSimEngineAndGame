@@ -1,21 +1,21 @@
 extends VBoxContainer
-## Stage S14.1: the key, one page: what each shape, colour and arc on the board means. Every
+## The key, one page: what each shape, colour and arc on the board means. Every
 ## sample is drawn by the board's own code (a small board in demo mode, web.gd, and the
 ## strip's pennants, strip.gd), so the key cannot drift from the board.
-## Stage S19: each sample stands beside its own two or three words (three samples stood in a
+## Each sample stands beside its own two or three words (three samples stood in a
 ## row beside three or four lines, to be paired by their order); and the two things it left
 ## out: what a disc's size says, and what the colour of the badge on a statistic says.
-## Stage S20: it follows the board's rings: by kind of statistic (the default), or, with
+## It follows the board's rings: by kind of statistic (the default), or, with
 ## [play.web] `rings = "plain"`, one ink for every ring and the badge's colour alone saying
 ## better or worse; built again when shown if the board has changed since.
-## Stage S32: plain is the default; `rings = "kind"` asks for the rings by kind of statistic.
-## Stage S26: every mark as the board now draws it: the badge the top bar's arrow (solid, hollow,
+## Plain is the default; `rings = "kind"` asks for the rings by kind of statistic.
+## Every mark as the board now draws it: the badge the top bar's arrow (solid, hollow,
 ## ink), a ring whole and broken, a link for the better (dashes) and the worse (dots, its head
 ## hollow), a gauge solid or hollow by its state, a situation's flag solid or hollow.
-## Stage S27: in three columns that fit the sheet at 1366x768; the badge's three arrows as the
+## In three columns that fit the sheet at 1366x768; the badge's three arrows as the
 ## board now draws them (solid, hollow, plain); the sign tag on the links that are neither good nor
 ## bad, the only ones that wear it now; the coin; the pennants of a question waiting and answered.
-## Stage S28: the links as the board draws them now: an unbroken line with a solid head for the
+## The links as the board draws them now: an unbroken line with a solid head for the
 ## better, round dots with a hollow head for the worse, dashes for neither (web.gd `link_form`).
 
 const Palette := preload("res://scripts/palette.gd")
@@ -24,13 +24,13 @@ const Strip := preload("res://scripts/strip.gd")
 const Bar := preload("res://scripts/bar.gd")
 const Format := preload("res://scripts/format.gd")
 
-## Stage S27: the page in three columns of sections, each entry a sample over its own row beside
+## The page in three columns of sections, each entry a sample over its own row beside
 ## its few words, as a printed map's key: at 1366x768 a reader scrolled for half of it (the pennants,
-## the links), and two of three readers did not look for them (S27.1, finding 17). The gap between
+## the links), and two of three readers did not look for them. The gap between
 ## two columns, and the page's width (the sheet's body).
 const COLUMNS := 3
 const GAP := 24.0
-const PAGE := 984.0  # stage S27: was 816; three columns, the links long enough for their dashes
+const PAGE := 984.0  # was 816; three columns, the links long enough for their dashes
 ## The gap between a sample and its words.
 const BESIDE := 12.0
 
@@ -75,7 +75,7 @@ func build(board: Web) -> void:
 		[_policies([["policy", 12.0, {"ghost": true}]]), "To be introduced"],
 		[_policies([["income-tax", 13.0, {"fraction": 0.55}], ["vat", 8.0, {"fraction": 0.4}]]), "Size: importance"],
 	])
-	# Stage S26: a situation as the board flags it on its statistic (solid for a good one, hollow
+	# A situation as the board flags it on its statistic (solid for a good one, hollow
 	# for a bad one), and the strip's pennants of a question (Strip.Pennant, so the key follows it).
 	_section(0, "Situations", 156.0, [
 		[_situation("good", "Boom"), "Good"],
@@ -101,7 +101,7 @@ func build(board: Web) -> void:
 			[_indicator("prices", {"state": "worse", "better": "low", "trend": 1}), "Rose: worse"],
 			[_indicator("gdp", {"state": "steady", "trend": -1}), "Fell: neither"],
 		])
-	# Stage S25: a change's figure and its bar, as the popups, the report and the Budget show
+	# A change's figure and its bar, as the popups, the report and the Budget show
 	# them: a dot and a solid bar for the better, a ring and a hollow bar for the worse, ink and
 	# nothing for neither, so that a reader who does not see red from green reads all three.
 	_section(1, "Changes", 140.0, [
@@ -109,27 +109,27 @@ func build(board: Web) -> void:
 		[_change(-0.8, "high", Format.MINUS + "0.6 pts"), "Worse"],
 		[_change(0.5, "", "+0.2 pts"), "Neither"],
 	])
-	# Stage S27: the coin, as the top bar and a policy's price show it.
+	# The coin, as the top bar and a policy's price show it.
 	_section(1, "Political capital", 140.0, [
 		[_coin(), "Spent on bills"],
 	])
 	var good := roundi(board.approval_good * 100.0)
 	var bad := roundi(board.approval_bad * 100.0)
-	# Stage S27: a group's length is its share of the electorate against the others of its family
+	# A group's length is its share of the electorate against the others of its family
 	# (web.gd `_place_groups`: each family has room by how many groups it has, shared out within it
 	# by share), so the plainest true words are of voters, within a family. "Longer: more of its
 	# family" was understood by no reader.
 	_section(2, "Groups of voters", 96.0, [
-		[_groups([["group-young", "good", board.approval_good + 0.08, 44.0]]), "%s from %d%%" % [Web.group_word, good]],  # stage S26: the groups' word, "Coalition" in one
+		[_groups([["group-young", "good", board.approval_good + 0.08, 44.0]]), "%s from %d%%" % [Web.group_word, good]],  # the groups' word, "Coalition" in one
 		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 44.0]]), "%d%% to %d%%" % [bad, good]],
 		[_groups([["pensioner", "bad", board.approval_bad - 0.06, 44.0]]), "Under %d%%" % bad],
 		[_groups([["group-patriots", "none", -1.0, 44.0]]), "No figure"],
-		[_groups([["group-young", "good", Web.APPROVAL_FULL, 44.0]]), "Full at %d%%" % roundi(Web.APPROVAL_FULL * 100.0)],
+		[_groups([["group-young", "good", Web.APPROVAL_FULL, 44.0]]), "Full at " + Format.whole_percent(Web.APPROVAL_FULL)],
 		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 52.0],
 			["pensioner", "mixed", (board.approval_good + board.approval_bad) / 2.0, 30.0]]), "Length: share of voters"],
 	])
-	# Stage S26: each link long enough to show its dashes (for the better) or its dots (for the
-	# worse); stage S28: its line, its dots or its dashes (web.gd `link_form`). Stage S27: the sign tag only where the link is neither good nor bad (web.gd
+	# Each link long enough to show its dashes (for the better) or its dots (for the
+	# worse); its line, its dots or its dashes (web.gd `link_form`). The sign tag only where the link is neither good nor bad (web.gd
 	# `sign_tagged`), so it is shown on those links, as the board draws it, in the card's words.
 	_section(2, "Links", LINK_LONG + 14.0, [
 		[_links([[1.0, "high", 0.5]]), "Good for what it reaches"],
@@ -189,10 +189,10 @@ static func _node(key: String, kind: String, icon: String, pos: Vector2, r: floa
 func _board(items: Array, size: Vector2) -> Web:
 	var web := Web.new()
 	web.demo = true
-	web.rings_plain = _web.rings_plain if _web != null else true  # stage S32: plain by default, as the board
+	web.rings_plain = _web.rings_plain if _web != null else true  # plain by default, as the board
 	web.custom_minimum_size = size
 	web.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Stage S17.1: a picture, not a board: the keyboard passes it by (the board takes the
+	# A picture, not a board: the keyboard passes it by (the board takes the
 	# keyboard as it enters the tree, so this is said after that).
 	web.ready.connect(func() -> void: web.focus_mode = Control.FOCUS_NONE)
 	for n in items:
@@ -246,14 +246,14 @@ func _groups(specs: Array) -> Control:
 	return web
 
 
-## Stage S27: the groups' samples a little smaller than the board's, so a row of the key holds one.
+## The groups' samples a little smaller than the board's, so a row of the key holds one.
 const GROUP_UNIT := 0.7
 
 
-## Stage S26: where a sample link's statistic stands: far enough for six periods of its dashes.
-## Stage S27: for three and more, so a link stands in a column with its words.
+## Where a sample link's statistic stands: far enough for six periods of its dashes.
+## For three and more, so a link stands in a column with its words.
 const LINK_LONG := 120.0
-## Stage S27: the step from one sample link to the next under it.
+## The step from one sample link to the next under it.
 const LINK_ROW := 24.0
 
 
@@ -274,11 +274,11 @@ func _links(specs: Array) -> Control:
 			var a: Dictionary = web.nodes[link["from"]]
 			var b: Dictionary = web.nodes[link["to"]]
 			link["points"] = web._curve(a, b, (a["pos"] + b["pos"]) / 2.0 + Vector2(0, -7))
-		web.place_link_tags())  # stage S27: on the bowed link, as the board places them
+		web.place_link_tags())  # on the bowed link, as the board places them
 	return web
 
 
-## Stage S27: political capital's coin, as the top bar and a policy's price show it.
+## Political capital's coin, as the top bar and a policy's price show it.
 func _coin() -> Control:
 	var coin := TextureRect.new()
 	coin.texture = Palette.icon("capital", 22)
@@ -290,7 +290,7 @@ func _coin() -> Control:
 	return coin
 
 
-## Stage S25: a change as a table shows it: its bar (bar.gd, by `better`) and its figure, which
+## A change as a table shows it: its bar (bar.gd, by `better`) and its figure, which
 ## the bar sets in its verdict's colour with its mark (Palette.verdict).
 func _change(fraction: float, better: String, figure: String) -> Control:
 	var line := HBoxContainer.new()
@@ -310,7 +310,7 @@ func _change(fraction: float, better: String, figure: String) -> Control:
 	return line
 
 
-## Stage S26: a situation in a tone, as the board flags it on a statistic (drawn by the board's
+## A situation in a tone, as the board flags it on a statistic (drawn by the board's
 ## own code) and as the strip's pennant names it.
 func _situation(tone: String, word: String) -> Control:
 	var line := HBoxContainer.new()
@@ -333,7 +333,7 @@ func _flag(tone: String, word: String) -> Control:
 	pennant.ready.connect(func() -> void:
 		pennant.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pennant.mouse_default_cursor_shape = Control.CURSOR_ARROW
-		# Stage S24: nor the keyboard (a pennant on the strip takes it; this picture of one took
+		# Nor the keyboard (a pennant on the strip takes it; this picture of one took
 		# a Tab stop that did nothing), and a screen reader is told its word.
 		pennant.focus_mode = Control.FOCUS_NONE)
 	pennant.accessibility_name = word

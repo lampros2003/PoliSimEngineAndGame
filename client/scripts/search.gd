@@ -1,11 +1,11 @@
 extends LineEdit
-## Stage S15.1: search, on the top bar. Typing finds policies in force, statistics, groups,
+## Search, on the top bar. Typing finds policies in force, statistics, groups,
 ## situations and policies not in force by their label, the model's own name and doc, and any
 ## other words the scenario gives (`also`), from an index built once per model, so a key costs
 ## no engine call. A small list under the field shows the matches by kind; the arrows move,
 ## Enter opens the one chosen, Esc clears and leaves. The screen (main.gd) dims the board to
 ## the matches and lights the chosen one's node.
-## Stage S19: a match found by words other than its name shows them beside it, in grey ("tax"
+## A match found by words other than its name shows them beside it, in grey ("tax"
 ## listed Inflation with no reason to be seen); every match can be reached (the list ended
 ## "and 1 more on the board", unnamed): a few more than a list's length are all shown, and
 ## beyond that the last row opens the rest; each heading names its rows.
@@ -19,7 +19,7 @@ signal searched(found: Array)
 signal picked(result: Dictionary)
 signal pointed(result: Dictionary)
 
-## Stage S17.1: the field's width with room to type in (on a wide bar, on a narrow one) and
+## The field's width with room to type in (on a wide bar, on a narrow one) and
 ## as its button, the magnifier alone.
 const WIDE := 190.0
 const NARROW := 150.0
@@ -39,7 +39,7 @@ const WHY_MOST := 28
 var index: Array = []
 var found: Array = []
 var chosen := 0
-## Stage S19: what each match was found by, where not by its label: its key -> [which of its
+## What each match was found by, where not by its label: its key -> [which of its
 ## `words`, the term found there]. `found_by` makes the words to show of it.
 var why := {}
 ## How many of the matches the list shows, and true once the rest have been asked for.
@@ -50,7 +50,7 @@ var _scroll: ScrollContainer
 var results: PanelContainer
 var _rows: VBoxContainer
 var _buttons: Array = []
-## Stage S17.1: `narrow` the bar is short of room; `compact` it has asked the field to be its
+## `narrow` the bar is short of room; `compact` it has asked the field to be its
 ## button, which it is except while it holds the keyboard or any words.
 var narrow := false
 var compact := false
@@ -66,16 +66,16 @@ func _ready() -> void:
 	right_icon = _magnifier()
 	focus_entered.connect(_fit)
 	focus_exited.connect(_fit)
-	add_theme_color_override("font_placeholder_color", Color(Palette.INK, 0.7))  # stage S17.1: 4.5 to 1 on the field
+	add_theme_color_override("font_placeholder_color", Color(Palette.INK, 0.7))  # 4.5 to 1 on the field
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Focus.tip(self, "Search (/)")
-	accessibility_name = "Search"  # stage S24: a reader is told what the field is for
+	accessibility_name = "Search"  # a reader is told what the field is for
 	results = PanelContainer.new()
 	results.name = "search_results"
 	results.add_theme_stylebox_override("panel", Palette.card(8, 5, 2))
 	results.visible = false
 	results.mouse_filter = Control.MOUSE_FILTER_STOP
-	# Stage S19: the whole list, when asked for, can be longer than the window: it scrolls.
+	# The whole list, when asked for, can be longer than the window: it scrolls.
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	results.add_child(_scroll)
@@ -117,7 +117,7 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		KEY_ESCAPE:
 			clear_search()
-			# Stage S25: the keyboard goes where a card closed by a key leaves it (Next month, with its
+			# The keyboard goes where a card closed by a key leaves it (Next month, with its
 			# ring), not nowhere.
 			if Focus.home.is_valid():
 				Focus.home.call()
@@ -132,12 +132,12 @@ func clear_search() -> void:
 	_fit()
 
 
-## Stage S17.1: true while the field is its button only.
+## True while the field is its button only.
 func is_button() -> bool:
 	return compact and not has_focus() and text == ""
 
 
-## Stage S17.1: `on` asks the field to be its button (the top bar, short of room); `tight` for
+## `on` asks the field to be its button (the top bar, short of room); `tight` for
 ## the narrower of its two widths when open.
 func set_compact(on: bool, tight: bool) -> void:
 	compact = on
@@ -156,7 +156,7 @@ func _fit(tell := true) -> void:
 		remove_theme_stylebox_override("normal")
 	else:
 		remove_theme_constant_override("minimum_character_width")
-		# Stage S31: the typed words stand clear of the field's edge and the keyboard's ring.
+		# The typed words stand clear of the field's edge and the keyboard's ring.
 		var box := get_theme_stylebox("normal").duplicate() as StyleBox
 		box.content_margin_left = 12
 		add_theme_stylebox_override("normal", box)
@@ -229,7 +229,7 @@ func find(query: String) -> Array:
 	return scored.map(func(s): return s[2])
 
 
-## Stage S19: the words a match was found by, to show beside it ("" when by its label): of
+## The words a match was found by, to show beside it ("" when by its label): of
 ## its other words and its names (each a line), the one the term is in; of its description
 ## (the last of `words`), the word the term is in with the word before and the word after,
 ## cut where a clause ends ("…what taxes on…", "…corporation tax…").
@@ -306,7 +306,7 @@ func _fill() -> void:
 	var rest: Array = found.slice(listed)
 	found = order + rest
 	if not rest.is_empty():
-		# Stage S19: the rest are a press away (or the down arrow past the last row).
+		# The rest are a press away (or the down arrow past the last row).
 		var more := Button.new()
 		more.name = "more"
 		more.theme_type_variation = "ReportLine"
@@ -323,7 +323,7 @@ func _fill() -> void:
 	_size_list()
 
 
-## Stage S19: lists every match (the last row's press, or the down arrow past the last one
+## Lists every match (the last row's press, or the down arrow past the last one
 ## listed), keeping the choice on the match it was on.
 func show_all() -> void:
 	if _all or found.is_empty():
@@ -358,7 +358,7 @@ func _row(item: Dictionary, _at: int) -> Button:
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size.x = 280
 	button.focus_mode = Control.FOCUS_NONE
-	# Stage S19: what it was found by, where not by its name: in grey at the row's right.
+	# What it was found by, where not by its name: in grey at the row's right.
 	var by := found_by(item)
 	if by != "":
 		var said := Label.new()
@@ -388,7 +388,7 @@ func _row(item: Dictionary, _at: int) -> Button:
 func _choose(i: int) -> void:
 	if found.is_empty():
 		return
-	# Stage S19: the down arrow past the last row listed opens the rest, and goes on to the next.
+	# The down arrow past the last row listed opens the rest, and goes on to the next.
 	if i >= listed and listed < found.size():
 		var last: Dictionary = found[chosen]
 		show_all()

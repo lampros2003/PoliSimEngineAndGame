@@ -1,4 +1,4 @@
-"""How long a month of the UK model takes with more households (stage S4.4).
+"""How long a month of the UK model takes with more households.
 
     python tools/uk/bench_households.py [--records 100000] [--months 24] [--profile N]
 

@@ -1,4 +1,4 @@
-"""Stage S52: the 2017 game with nothing done, against the United Kingdom's record of 2017 to 2019.
+"""The 2017 game with nothing done, against the United Kingdom's record of 2017 to 2019.
 
 Two games: the bare model with no command, and the Conservative game with each question given its
 first answer. Month 0 is May 2017, month 12 May 2018, month 24 May 2019. The sources are listed in
@@ -77,7 +77,7 @@ class Record(unittest.TestCase):
             self.assertGreater(rows[24]["waiting_list"], rows[0]["waiting_list"] + 250000)
 
     def test_homes_built(self):
-        # Stage S54. Ministry of Housing, net additional dwellings, England 2018-19 (read): 217,350 in 2016-17,
+        # Ministry of Housing, net additional dwellings, England 2018-19 (read): 217,350 in 2016-17,
         # 222,190 in 2017-18 and 241,340 in 2018-19, each at the middle of its year. It stood at 217,350.
         self.each("homes_built", {0: 217.35, 5: 222.2, 17: 241.3}, 9.0, 1e-3, ("no command",))
 

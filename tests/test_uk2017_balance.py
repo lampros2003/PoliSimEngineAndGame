@@ -1,5 +1,4 @@
-"""The 2017 game's election, won with care and lost without it, on both sides (stage S43.11,
-docs/S43-PLAN.md, "S43.11, as built").
+"""The 2017 game's election, won with care and lost without it, on both sides (docs/S43-PLAN.md, "S43.11, as built").
 
 A term of the Conservatives' Mainstream and of Labour's Moderates is played to the election of May
 2022 on a few seeds, in three ways. Every game makes three pledges (the client will not go on with
@@ -17,12 +16,12 @@ every wing, a random one in 0 to 1 and one of doing nothing in 0 to 2. Here, on 
 careful term keeps office in at least 3 of 4, and the random and do-nothing terms together in at most
 3 of 8.
 
-It also holds two fixes of the stage: political capital in 2017 is earned on 2017's scale of
+It also holds two rules: political capital in 2017 is earned on 2017's scale of
 ratings, so a careful term does not sit near the most it can hold; and promising MPs a say at the
 vote costs no more than putting the vote once the promise was made at the final text. And the
 named causes of approval account for most of its fall in a term of doing nothing.
 
-Stage S49.5: the issues voters weigh (tools/uk/issues.py) and pledges as salience and trust
+The issues voters weigh (tools/uk/issues.py) and pledges as salience and trust
 (tools/uk/pledges.py). Three pledges kept add at most 1.5 points to the vote, and no one cause
 of approval makes more than 40% of its gross change in a careful term, each issue counted as
 the cause the game shows (docs/S49-PLAN.md, "S49.3 to S49.5, as built").
@@ -46,7 +45,7 @@ ELECTION = 60  # the row of the election of May 2022
 # The wings played: the Brexit aim that passes a deal (docs/S43-PLAN.md, S43.10) and the pledges a
 # careful leader of the wing makes.
 WINGS = {
-    # Stage S49.9: the homes bill before the crime bill, as Labour's plan has it: homes take two
+    # The homes bill before the crime bill, as Labour's plan has it: homes take two
     # years to build, crime follows the police within one.
     "2017_conservative": {"aim": 3, "pledges": ["net_migration_annual", "homes_built", "crime_incidents"], "wait": True},
     "2017_labour": {"aim": 1, "pledges": ["waiting_list", "homes_built", "crime_incidents"], "wait": False},
@@ -56,8 +55,8 @@ RESERVE = 35.0  # the capital a careful player keeps for the questions
 WAIT_UNTIL = 30  # the month a Conservative leader stops waiting for the deal
 PARTS = ("finances", "time", "inflation", "income", "jobs", "services", "standing", "stances", "conditions",
          "scandals", "pledges")
-# Stage S49.5: the issues, each a cause the game names; together they are `services`.
-# Stage S49.6: and the four the National Taboos add (tools/uk/issues.py).
+# The issues, each a cause the game names; together they are `services`.
+# And the four the National Taboos add (tools/uk/issues.py).
 ISSUES = ("nhs", "schools", "crime", "immigration", "housing", "poverty", "environment",
           "pensions", "care", "fuel", "green_belt")
 CAUSES = tuple(p for p in PARTS if p != "services") + ISSUES
@@ -76,7 +75,7 @@ def num(row: dict, key: str) -> float:
 
 
 def careful_answer(row: dict, name: str, n: int, capital: float, rng: random.Random) -> int:
-    """The answer of a careful player (S43.10's `count`): on Brexit the best whips' count, then
+    """The answer of a careful player (`count`): on Brexit the best whips' count, then
     the party; the partners kept up; elsewhere the party's favourite before the deal and any
     answer after it. Only answers the capital pays for."""
     get = lambda kind: [num(row, f"{name}_{kind}_{k}") for k in range(1, n + 1)]  # noqa: E731
@@ -95,8 +94,8 @@ def careful_answer(row: dict, name: str, n: int, capital: float, rng: random.Ran
             if paid[k] and majority[k] > (3 if k == 0 else 0):
                 return k + 1
         return 4
-    # Stage S49.10: with the NHS a National Taboo a careful player takes the settlement the
-    # government took in June 2018, 3.4% a year, as test_uk2017_terms does (S49.6). With the
+    # With the NHS a National Taboo a careful player takes the settlement the
+    # government took in June 2018, 3.4% a year, as test_uk2017_terms does. With the
     # records rebuilt the party's favourite left the whips a vote short of the deal in one seed.
     if name == "events_nhs_birthday" and paid[0]:
         return 1
@@ -181,7 +180,7 @@ class Balance(unittest.TestCase):
                 self.assertLessEqual(self.office(wing, "random") + self.office(wing, "nothing"), 3)
 
     def test_three_kept_pledges_are_worth_little(self):
-        # Stage S49.5: a pledge raises its issue's weight; its own stake is small. Labour's careful
+        # A pledge raises its issue's weight; its own stake is small. Labour's careful
         # pledges are all kept by May 2022, and add more than nothing and at most 1.5 points.
         for rows in self.rows["2017_labour", "careful"]:
             last = rows[ELECTION]
@@ -190,7 +189,7 @@ class Balance(unittest.TestCase):
             self.assertLessEqual(last["approval_part_pledges"], 0.015)
 
     def test_no_one_cause_decides_a_careful_term(self):
-        # Stage S49.5: at the election, no named cause is more than 40% of the gross change in
+        # At the election, no named cause is more than 40% of the gross change in
         # approval since the first month, on either side.
         for wing in WINGS:
             for rows in self.rows[wing, "careful"]:
@@ -202,7 +201,7 @@ class Balance(unittest.TestCase):
                     self.assertLessEqual(max(abs(v) for v in parts.values()), 0.40 * gross, parts)
 
     def test_a_careful_term_spends_its_capital(self):
-        # Stage S43.11: earned on 2017's scale, capital no longer sits near 100 in a careful term
+        # Earned on 2017's scale, capital no longer sits near 100 in a careful term
         # (a mean of 71 over the term before, on 16 seeds a wing; about 55 now).
         for wing in WINGS:
             with self.subTest(wing=wing):

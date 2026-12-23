@@ -1,4 +1,4 @@
-"""The UK's scandals (stage S30): a chance each month that a party with seats is hit by a
+"""The UK's scandals: a chance each month that a party with seats is hit by a
 scandal, and a fall in its support that fades.
 
     python tools/uk/scandals.py          (normally run by tools/uk/calibrate.py)
@@ -36,7 +36,7 @@ PARTIES = [
     ("welsh_nationalist", 6, "Welsh nationalist", "the Welsh nationalists", "Welsh nationalist scandal"),
 ]
 
-# Stage S43.2: the 2017 model's parties, by their own names. The player is Labour or the
+# The 2017 model's parties, by their own names. The player is Labour or the
 # Conservatives (player_bloc), so a scandal may strike either as the player's own or as another
 # party; the DUP is one party, and may be struck. UKIP has no seats and is never a partner.
 # (bloc, position, adjective, article, the party in a sentence, the situation's label)
@@ -438,7 +438,7 @@ effect = { scandal_effect = "{base} - select(coord(bloc) == 0 and scandal_grows_
 
 
 def partner(bloc: str, k: int, adjective: str, party: str, a: str = "", mine: str = "", me: str = "0") -> str:
-    """Stage S43.2: `a` is the article ("An SNP"), `mine` more to the start (not the player's own
+    """`a` is the article ("An SNP"), `mine` more to the start (not the player's own
     party) and `me` the player's party in a formula."""
     name = f"scandal_partner_{bloc}"
     a = a or ("An" if adjective[0].lower() in "aeiou" else "A")
@@ -505,12 +505,12 @@ def write(year: str = "2024") -> str:
 
 
 def write_2017() -> str:
-    """Stage S43.2: the 2017 model's scandals. The player's party is player_bloc (politics.toml),
+    """The 2017 model's scandals. The player's party is player_bloc (politics.toml),
     every party has its own name, and the DUP may be struck."""
     if HEAD.count("coord(bloc) <= 6 and") != 1:
         raise SystemExit("scandals: the parties a scandal may strike are not where write_2017 looks")
     head = HEAD.replace("coord(bloc) <= 6 and", "coord(bloc) <= 7 and")
-    # Stage S43.8: a government's odds rise a quarter of a point a year in office, not half: the
+    # A government's odds rise a quarter of a point a year in office, not half: the
     # Conservatives had held office seven years in 2017, and the Brexit years have questions enough.
     old = 'rises each year in office"\ntype = "real"\nunit = "1"\nvalue = 0.005\n'
     if head.count(old) != 1:
@@ -524,7 +524,7 @@ def write_2017() -> str:
         if old not in own:
             raise SystemExit(f"scandals: {old!r} is not in the text")
         own = own.replace(old, new)
-    # Stage S52: the answer that stands by a minister gives its risk as a figure: 12% a month for six
+    # The answer that stands by a minister gives its risk as a figure: 12% a month for six
     # months (scandal_grows_odds) is 54%.
     old, new = "more may come out in the next six months", "there is a 54% chance that more comes out in the next six months"
     if own.count(old) != len(KINDS) or "value = 0.12\n" not in head:
@@ -533,7 +533,7 @@ def write_2017() -> str:
     out = head + "\n# ---------------------------------------------------------------- your own party's scandals\n"
     out += "# Four kinds, one drawn at random. Each answer costs something: capital and a small fall,\n"
     out += "# a risk of a larger fall later, or a longer fall now.\n" + own
-    # Stage S43.8: no question when a scandal strikes a partner. In 2017 the partners keep the
+    # No question when a scandal strikes a partner. In 2017 the partners keep the
     # government in office from outside it, with MPs and no ministers, so the government has no one
     # to sack; and the Brexit years have questions enough (docs/S43-PLAN.md, S43.8).
     out += "\n# ---------------------------------------------------------------- an opposition party's scandal\n"

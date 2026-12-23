@@ -1,12 +1,12 @@
 extends "res://tests/question_check.gd"
-## Stage S38: the questions of models/uk/events through the interface (models/uk/scenarios/2025.toml,
+## The questions of models/uk/events through the interface (models/uk/scenarios/2025.toml,
 ## whose [play.events] adds the mod). Each question is put by the model's own `events_force` (the
 ## deck puts that question next month) from a game saved in its seventh month, and each of its
 ## answers is given from the same save: the sheet names its ministers, fits 1366x768 with every word
 ## against its ground, and shows the figures the model states (the party's standing, a minister's
 ## loyalty, what a bill costs, the chance it goes wrong: the odds the model gives); the answer is
 ## taken; and the month's report then shows under the answer the same figures the sheet promised,
-## the political capital as the look ahead gave it and how a chance fell. Stage S38 pass 2: the sheet
+## the political capital as the look ahead gave it and how a chance fell. The sheet
 ## has its muted "Regardless" row; no answer is at least as good as another down every
 ## column and better in one; and the report of the month the sheet's figures reach shows the
 ## answer's own part of each figure as the sheet said it. With --shots=DIR, each

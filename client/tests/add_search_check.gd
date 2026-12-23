@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S15.1: the Add policy sheet, search and situations on their nodes, through the
+## The Add policy sheet, search and situations on their nodes, through the
 ## interface (models/uk/scenarios/2025.toml). After a month: no "New policy" node on the
 ## board; A opens the Add policy sheet, every area lists exactly its policies not in force
 ## (an area with none greyed); choosing one closes the sheet and opens its popup at its first
@@ -79,7 +79,7 @@ func _initialize() -> void:
 	await process_frame
 	if main.search.text != "" or board.searching or main.search.has_focus():
 		return _fail("Esc did not clear the search")
-	# Stage S15.5: a statistic off the board: found, opened with its breakdown; and linked from
+	# A statistic off the board: found, opened with its breakdown; and linked from
 	# the one that stands for it.
 	var shelf := "nothing on the shelf"
 	if not main.play.get("web", {}).get("shelf", []).is_empty():

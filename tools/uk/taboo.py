@@ -1,4 +1,4 @@
-"""Stage S49.6: the National Taboos of the 2017 game (docs/S49-DESIGN.md, part 3; docs/S49-PLAN.md,
+"""The National Taboos of the 2017 game (docs/S49-DESIGN.md, part 3; docs/S49-PLAN.md,
 "S49.2, S49.6 and S49.7, as built").
 
 A National Taboo is an issue a nation weighs far beyond its size elsewhere. In the model it is one

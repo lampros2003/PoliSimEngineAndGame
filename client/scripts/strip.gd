@@ -1,19 +1,19 @@
 extends Control
-## Stage S14.1: the strip under the top bar, always there so it never moves the board. At
+## The strip under the top bar, always there so it never moves the board. At
 ## its left, under the date, one line: a notice or an ordinary month's news, gone after a few
 ## seconds (a problem stays until clicked; a click on a longer one opens the whole of it).
-## Stage S24: the month's news stays until the next month or a click (it went after three
-## seconds, before it could be read); the pennants and a line that opens or can be put away
+## The month's news stays until the next month or a click; the pennants and a line that opens or can be put
+## away
 ## take the keyboard, wear the house ring, and act on Enter or Space as on a click.
 ## At its right, the situations in force and the questions and answers as pennants: green if
 ## good, red if bad, blue if neither, yellow for a question waiting. Pointing at one says since
 ## when; a click opens it.
-## Stage S21: the row never runs off the window: it keeps the order it is given (main puts
-## the questions waiting first, stage S27) and, when the pennants are wider than the room, ends in one pennant
+## The row never runs off the window: it keeps the order it is given (main puts
+## the questions waiting first) and, when the pennants are wider than the room, ends in one pennant
 ## "+5" that lists the rest. A pennant is shown whole or not at all.
-## Stage S27: an answer the player gave is a pennant of its own kind (tone "answer"): card stock
-## with an ink staff and ink words, never a colour of news nor the yellow of a question waiting
-## (it was the print's blue, and read as the game deciding). The count of the rest is "2 more", on
+## An answer the player gave is a pennant of its own kind (tone "answer"): card stock
+## with an ink staff and ink words, never a colour of news nor the yellow of a question waiting. The count of
+## the rest is "2 more", on
 ## a tab without a notch that opens its list ("+2" read as a change, and was not understood).
 
 const Palette := preload("res://scripts/palette.gd")
@@ -24,7 +24,7 @@ signal flag_pressed(flag: Dictionary)
 signal line_pressed(full: String)
 
 const HEIGHT := 34.0
-## Stage S21: room kept on the left for the line under the date, whatever the row holds.
+## Room kept on the left for the line under the date, whatever the row holds.
 const LINE_ROOM := 240.0
 const GAP := 12.0
 
@@ -36,7 +36,7 @@ var _line: Label
 var _row: HBoxContainer
 var _timer: Timer
 var _full := ""
-## Stage S21: the pennant that stands for the flags with no room, and the list it opens.
+## The pennant that stands for the flags with no room, and the list it opens.
 var _more: Pennant
 var _list: PopupMenu
 ## The flags in the list, in its order (for the checks and for a press on a row).
@@ -49,13 +49,13 @@ func _ready() -> void:
 	_line = Label.new()
 	_line.name = "line"
 	_line.add_theme_font_override("font", Palette.text(500))
-	Palette.set_type(_line, "body")  # stage S29: the line grows with the text; the pennants keep theirs
+	Palette.set_type(_line, "body")  # the line grows with the text; the pennants keep theirs
 	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_line.clip_text = true
 	_line.mouse_filter = Control.MOUSE_FILTER_STOP
 	_line.visible = false
-	# Stage S24: what the line says (the month's news, a notice) is read out by a screen reader
+	# What the line says (the month's news, a notice) is read out by a screen reader
 	# when it comes, without taking the keyboard from where it is.
 	_line.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_line.gui_input.connect(func(event: InputEvent) -> void:
@@ -66,7 +66,7 @@ func _ready() -> void:
 			hide_line()
 			if full.contains("\n"):
 				line_pressed.emit(full))
-	# Stage S24: the strip draws the line's ring (the label clips what it draws to itself).
+	# The strip draws the line's ring (the label clips what it draws to itself).
 	_line.set_meta("focus_drawn", true)
 	_line.focus_entered.connect(queue_redraw)
 	_line.focus_exited.connect(queue_redraw)
@@ -97,8 +97,8 @@ func show_line(text: String, problem := false, stay := 4.0) -> void:
 	_full = plain
 	line_text = plain
 	_line.text = plain.get_slice("\n", 0) + ("  ›" if plain.contains("\n") else ("   ✕" if problem and stay <= 0.0 else ""))
-	_line.accessibility_name = Focus.plain(plain.get_slice("\n", 0))  # stage S25: no invisible characters said
-	# Stage S24: a line that opens the whole of itself, or that is put away by its cross, takes
+	_line.accessibility_name = Focus.plain(plain.get_slice("\n", 0))  # no invisible characters said
+	# A line that opens the whole of itself, or that is put away by its cross, takes
 	# the keyboard; plain news does not (it goes with the next month).
 	_line.focus_mode = Control.FOCUS_ALL if plain.contains("\n") or (problem and stay <= 0.0) else Control.FOCUS_NONE
 	Focus.tip(_line, plain if plain.contains("\n") else "")
@@ -123,7 +123,7 @@ func hide_line() -> void:
 	_line.visible = false
 	line_text = ""
 	_full = ""
-	_arrange()  # stage S25: the pennants the line's first figure kept behind "+N" come back
+	_arrange()  # the pennants the line's first figure kept behind "+N" come back
 
 
 func line_visible() -> bool:
@@ -135,7 +135,7 @@ func set_flags(list: Array) -> void:
 	if list == flags:
 		return
 	flags = list
-	# Stage S24: the keyboard stays on the pennant it was on, if it is still flown.
+	# The keyboard stays on the pennant it was on, if it is still flown.
 	var held := ""
 	var owner := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	if owner is Pennant and _row.is_ancestor_of(owner):
@@ -147,8 +147,8 @@ func set_flags(list: Array) -> void:
 		var pennant := Pennant.new()
 		pennant.flag = f
 		pennant.name = "flag_" + str(f["key"])
-		pennant.accessibility_name = Focus.plain(Pennant.spoken(f))  # stage S24: a pennant's words, for a screen reader
-		Focus.tip(pennant, str(f["text"]) + str(f.get("since", "")))  # Stage S31: no doc in the tip
+		pennant.accessibility_name = Focus.plain(Pennant.spoken(f))  # a pennant's words, for a screen reader
+		Focus.tip(pennant, str(f["text"]) + str(f.get("since", "")))  # No doc in the tip
 		var which: Dictionary = f
 		pennant.pressed.connect(func() -> void: flag_pressed.emit(which))
 		_row.add_child(pennant)
@@ -164,7 +164,7 @@ func set_flags(list: Array) -> void:
 			again.grab_focus()
 
 
-## Stage S21: opens the list of the flags the row has no room for, under the "2 more" tab.
+## Opens the list of the flags the row has no room for, under the "2 more" tab.
 func open_list() -> void:
 	if hidden_flags.is_empty() or _more == null:
 		return
@@ -184,7 +184,7 @@ func flag_text(key: String) -> String:
 	return ""
 
 
-## Stage S24: the ring round the line while it has the keyboard, round its words.
+## The ring round the line while it has the keyboard, round its words.
 func _draw() -> void:
 	if _line.visible and _line.has_focus(true):
 		var face := _line.get_theme_font("font")
@@ -203,12 +203,12 @@ func _arrange() -> void:
 	_line.size = Vector2(maxf(size.x - wide - 60.0, 100.0), size.y)
 
 
-## Stage S21: shows the pennants in order while they fit, and the rest behind "+N". The room
+## Shows the pennants in order while they fit, and the rest behind "+N". The room
 ## is the strip's width less the line's; a pennant that would not fit whole is not shown.
 func _fit() -> void:
 	if _more == null:
 		return
-	# Stage S25: the line keeps room for its first figure whole ("April 2029: Business confidence
+	# The line keeps room for its first figure whole ("April 2029: Business confidence
 	# −3.2"): one more pennant goes behind "+N" first (late in a game it was cut to a month and a name).
 	var room := size.x - 16.0 - maxf(LINE_ROOM, _line_need())
 	var pennants: Array = []
@@ -228,7 +228,7 @@ func _fit() -> void:
 		for i in pennants.size():
 			var more_wide := Pennant.width_of({"text": more_words(pennants.size() - i - 1), "tone": "more"})
 			var next: float = used + (GAP if used > 0.0 else 0.0) + float(widths[i])
-			# Stage S37: a pennant that asks or warns of a deadline is never folded (they come first).
+			# A pennant that asks or warns of a deadline is never folded (they come first).
 			if next + GAP + more_wide > room and not bool(pennants[i].flag.get("urgent", false)):
 				break
 			used = next
@@ -250,12 +250,12 @@ func _fit() -> void:
 		_more.queue_redraw()
 
 
-## Stage S27: the count of the pennants behind the tab, as a count ("2 more"), never as a change.
+## The count of the pennants behind the tab, as a count ("2 more"), never as a change.
 static func more_words(n: int) -> String:
 	return "%d more" % n
 
 
-## Stage S25: the room the line needs for its words as far as their first figure (to the first
+## The room the line needs for its words as far as their first figure (to the first
 ## comma, or the whole line), with the room `_arrange` keeps round it; nothing with no line.
 func _line_need() -> float:
 	if not _line.visible or _line.text == "":
@@ -282,7 +282,7 @@ class Pennant extends Control:
 		custom_minimum_size = Vector2(width_of(flag), 26.0)
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
-		# Stage S24: a pennant takes the keyboard and wears the house ring (it was pointer only).
+		# A pennant takes the keyboard and wears the house ring.
 		focus_mode = Control.FOCUS_ALL
 		set_meta("focus_drawn", true)
 		focus_entered.connect(queue_redraw)
@@ -294,11 +294,11 @@ class Pennant extends Control:
 			accept_event()
 			pressed.emit()
 
-	## Stage S24: a pennant as a screen reader says it: its words and since when.
+	## A pennant as a screen reader says it: its words and since when.
 	static func spoken(f: Dictionary) -> String:
 		return str(f["text"]) + str(f.get("since", ""))
 
-	## Stage S21: a pennant's width for its words, known before it is made. Stage S27: the tab of
+	## A pennant's width for its words, known before it is made. The tab of
 	## the rest keeps room for its chevron.
 	static func width_of(f: Dictionary) -> float:
 		var font := Palette.text(600 if str(f.get("tone", "")) in ["ask", "more"] else 500)
@@ -307,12 +307,12 @@ class Pennant extends Control:
 	static func colour_of(tone: String) -> Color:
 		return {"good": Palette.BETTER, "bad": Palette.WORSE, "ask": Palette.ASK, "more": Palette.CARD, "answer": Palette.CARD}.get(tone, Palette.STEADY)
 
-	## Stage S27: the words in ink on a light cloth (a question waiting, an answer given, the tab
+	## The words in ink on a light cloth (a question waiting, an answer given, the tab
 	## of the rest), in card on a dark one (a situation).
 	static func inked(tone: String) -> bool:
 		return tone in ["ask", "more", "answer"]
 
-	## Stage S21: a pennant's colour as a square, for the list behind "+N".
+	## A pennant's colour as a square, for the list behind "+N".
 	static func swatch(tone: String) -> Texture2D:
 		var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 		image.fill(Palette.INK)
@@ -325,7 +325,7 @@ class Pennant extends Control:
 		var notch := rect.size.y * 0.3
 		var cloth := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.end.x - notch, rect.get_center().y),
 			Vector2(rect.end.x, rect.end.y), Vector2(rect.position.x, rect.end.y)])
-		# Stage S27: the tab of the rest is no pennant: a plain tab, square at its end, with a chevron
+		# The tab of the rest is no pennant: a plain tab, square at its end, with a chevron
 		# that says it opens a list.
 		if tone == "more":
 			cloth = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
@@ -333,7 +333,7 @@ class Pennant extends Control:
 		cloth.append(cloth[0])
 		var hot := get_global_rect().has_point(get_global_mouse_position())
 		draw_polyline(cloth, Palette.INK, 3.0 if hot else 1.5, true)
-		# Stage S27: an answer given wears an ink staff down its hoist, the player's mark on a cloth of
+		# An answer given wears an ink staff down its hoist, the player's mark on a cloth of
 		# card stock: neither a colour of news nor the yellow of a question waiting.
 		if tone == "answer":
 			draw_rect(Rect2(rect.position, Vector2(4.0, rect.size.y)), Palette.INK)
@@ -343,6 +343,6 @@ class Pennant extends Control:
 		if tone == "more":
 			var c := Vector2(rect.end.x - 12.0, rect.get_center().y)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -2), c + Vector2(4, -2), c + Vector2(0, 3)]), Palette.INK)
-		# Stage S24: the house ring while it has the keyboard (not after a click, as a button).
+		# The house ring while it has the keyboard (not after a click, as a button).
 		if has_focus(true):
 			draw_style_box(Palette.focus_ring(), Rect2(Vector2.ZERO, size))

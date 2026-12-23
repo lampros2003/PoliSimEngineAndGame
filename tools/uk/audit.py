@@ -1,4 +1,4 @@
-"""The statistics audit (stage S15.2, docs/S15-PLAN.md, "Statistics").
+"""The statistics audit (docs/S15-PLAN.md, "Statistics").
 
     python tools/uk/audit.py            writes models/uk/STATISTICS.md
     python tools/uk/audit.py --out DIR  writes DIR/STATISTICS.md instead
@@ -91,7 +91,7 @@ def feeds(model, rows):
 def main() -> None:
     import argparse
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    # Stage S26: --out writes elsewhere, so tests/test_generated.py can compare with what is committed.
+    # --out writes elsewhere, so tests/test_generated.py can compare with what is committed.
     parser.add_argument("--out", type=Path, default=ROOT / "models" / "uk", help="folder for STATISTICS.md")
     args = parser.parse_args()
     scenario = load_scenario(SCENARIO)

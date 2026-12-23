@@ -1,4 +1,4 @@
-"""Brexit as a deck of dated questions, and the other questions of 2017 to 2019 (stages S43.3 and S43.4).
+"""Brexit as a deck of dated questions, and the other questions of 2017 to 2019.
 
     python tools/uk/brexit.py [--out models/uk2017]      (normally run by tools/uk/calibrate.py)
 
@@ -18,15 +18,16 @@ What it holds (docs/S43-PLAN.md, section 3 and "S43.3, as built"):
   A few small states keep the Commons' timetable: when the deal is next put to a vote, the
   defeats so far, a general election called, a referendum called and its odds.
 - The talks are dated questions: the order of talks (July 2017), money, citizens and the border
-  (December 2017), a transition (February 2018) and the final text (November 2018). Stage S43.4:
-  the plan for the future is the Brexit aim, which the player sets any month. Each answer moves the text, the party's standing, Leave and Remain
+  (December 2017), a transition (February 2018) and the final text (November 2018). 
+  The plan for the future is the Brexit aim, which the player sets any month. Each answer moves the text, the
+  party's standing, Leave and Remain
   voters (the patriots and the old; the liberals and the young), business confidence and
   political capital, and the sheet states the Commons majority the deal would then have.
-- Stage S43.4: the government sets its Brexit aim (`brexit_line`, a lever of the 2017 model from 0,
+- the government sets its Brexit aim (`brexit_line`, a lever of the 2017 model from 0,
   the single market and customs union, to 4, no deal). Changing it is a bill: it costs political
   capital and the Commons votes on it. While the talks run, the text moves toward the aim a little
   each month. A harder aim pleases Leave voters and displeases Remain voters, and the opposite.
-- The Commons vote on the deal (January 2019) is the whips' count (stage S43.4): the two main
+- The Commons vote on the deal (January 2019) is the whips' count: the two main
   parties in three wings each, and every other party, each with a place on the line. A wing or
   party backs the deal in full while the text sits within its room of its place, none of it well
   beyond, and a share between. Your own wings have more room as the party's standing rises, less
@@ -44,14 +45,14 @@ What it holds (docs/S43-PLAN.md, section 3 and "S43.3, as built"):
   place (phased in from the end of the transition, or from exit with no deal), ends the net
   payments to the EU and lowers net migration from the EU. After exit one more question each way:
   talks on the future (with a deal) or talks to repair trade (without).
-- Questions of 2017 to 2019 that are not Brexit, each in its month. Stage S43.8: the supply
+- Questions of 2017 to 2019 that are not Brexit, each in its month. The supply
   arrangement after the election, one for each side (`side`); a building safety bill, put only
   after the cladding question was answered with a review or a ban (`requires`).
-- Stage S43.8: questions that come from the model's state, not the calendar (`state`): an NHS
+- questions that come from the model's state, not the calendar (`state`): an NHS
   winter crisis when the waiting list is long in December to February, and rail strikes when
   strike days run high with the railways in private hands and no limits on strikes. The party
   conference each September is one too.
-- Stage S43.8: the partners' support, from 0 to 100 (`events_partner_trust`, 60 at the start).
+- the partners' support, from 0 to 100 (`events_partner_trust`, 60 at the start).
   The supply answers and the Brexit answers move it, and the sheet states by how much. It moves
   the partners' room on the deal, so the majority each answer states counts it. Below a level the
   situation "Partners' support strained" is on.
@@ -59,14 +60,14 @@ What it holds (docs/S43-PLAN.md, section 3 and "S43.3, as built"):
   months left, the majority the deal would have now and the partners' support. Three more
   situations mark the endings.
 
-- Stage S51: the deal has four parts, trade, money, borders and laws (PARTS), each a place from 0 to
+- the deal has four parts, trade, money, borders and laws (PARTS), each a place from 0 to
   4. The aim and the answers move them. The EU's acceptance (EU_MOST, EU_COST) and the economy's
   figure (ECONOMY) are read from them, each wing and party judges each part (LINES), and a text the
   EU refuses is signed only on its terms. "Talk to the opposition" at the vote is the soft deal
   carried by other parties' votes (docs/S51-PLAN.md).
 
 The model's own questions wait while two others are put in the month, as the 2025 deck has it.
-Stage S43.8: of those, the 2017 game keeps only the bank rescue, the floods and the gilt crisis.
+Of those, the 2017 game keeps only the bank rescue, the floods and the gilt crisis.
 The sizes are judgements; tests/test_brexit.py holds what the deck does over many games.
 """
 
@@ -82,7 +83,7 @@ from mod_text import chain, number, other_questions, run
 JUL_2017, AUG_2017, OCT_2017, DEC_2017 = 2, 3, 5, 7
 JAN_2018, FEB_2018, MAR_2018, MAY_2018, JUN_2018, JUL_2018, OCT_2018, NOV_2018 = 8, 9, 10, 12, 13, 14, 17, 18
 JAN_2019, MAR_2019, MAY_2019 = 20, 22, 24
-# Stage S52: the settlement of June 2018 began in April 2019 and grew year by year (NHS England,
+# The settlement of June 2018 began in April 2019 and grew year by year (NHS England,
 # NHS Long Term Plan). £4.2bn a year on health spending of £157bn is 2.7%, and treats 2.7% more
 # patients. It began at once and treated 4% more, so the list fell by 0.3 million in a year when it
 # rose by 0.2 million.
@@ -91,13 +92,13 @@ SEP_2020 = 40
 JUN_2020 = 37
 DEC_2020 = 43
 
-# Leave and Remain voters (stage S43.4): the share of a voter type's adults who voted each way in
+# Leave and Remain voters: the share of a voter type's adults who voted each way in
 # 2016 (tools/uk/voters.py, REFERENDUM_GROUPS).
 LEAVE = "group_member[group: leave]"
 REMAIN = "group_member[group: remain]"
 CON = "player_bloc == 1"  # the Conservative side; the Labour side else
 
-# Stage S43.4: the Brexit line, a policy the government sets (a level from 0 to 4). It is a lever of
+# The Brexit line, a policy the government sets (a level from 0 to 4). It is a lever of
 # the 2017 model itself (calibrate.py adds LINE to its policies), so that each side's scenario can
 # set where it starts: the Conservatives at a free trade deal, Labour at a customs union.
 LINE_LEVELS = ["Single market and customs union", "A customs union", "A close partnership", "A free trade deal",
@@ -143,7 +144,7 @@ unit = "1"
 value = 0
 """
 
-# Stage S43.5: the wings a player may lead (docs/S43-PLAN.md, 4.2), three a party, in the order of the
+# The wings a player may lead (docs/S43-PLAN.md, 4.2), three a party, in the order of the
 # party's rows in WHIPS (below), by player_bloc: key (its row), name, the Brexit aim the game starts
 # with (a level of LINE_LEVELS), the group the wing holds in the party's core constituency (added to
 # the party's own when it is not one of them), the chance a second referendum stops Brexit when the
@@ -160,7 +161,7 @@ WINGS = {
         ("lab_heartland", "Heartland", 2, "leave", 0.06, (0.0, 0.0, 15.0))],
 }
 
-# Stage S43.4: who votes on the deal. The two main parties in three wings each (docs/S43-PLAN.md,
+# Who votes on the deal. The two main parties in three wings each (docs/S43-PLAN.md,
 # 4.2: their shares of the party's MPs and their places on the line are judgements of the 2017
 # Parliament), then the other parties: key, label, bloc (politics.toml's order), share of the
 # bloc's seats, place on the line from 0 to 4, and whether it is the party's largest wing (its
@@ -182,7 +183,7 @@ WHIPS = [
 ]
 DUP = [w[0] for w in WHIPS].index("dup")
 
-# Stage S51: the four parts of the deal, each a place on a line from 0 (close to the EU) to 4 (apart),
+# The four parts of the deal, each a place on a line from 0 (close to the EU) to 4 (apart),
 # with the state that holds what the government asks for. Trade is the line the game had:
 #   trade    0 single market and customs union, 1 a customs union, 2 a close partnership, 3 a free
 #            trade deal, 4 world trade terms
@@ -205,7 +206,7 @@ AIM_PARTS = {"money": [0.0, 1.0, 2.0, 2.0, 4.0], "borders": [0.0, 2.5, 3.0, 4.0,
 MONEY_BILL = [39.0, 39.0, 35.0, 20.0, 0.0]
 TRANSITION_BILL = 15.75  # £bn paid in the 21 months of the transition (events_eu_payments)
 
-# Stage S51: the EU's staircase. For each place of trade (0 to 4), how far apart the other parts may
+# The EU's staircase. For each place of trade (0 to 4), how far apart the other parts may
 # stand for the EU to accept them in full: the slide Michel Barnier showed the European Council on 15
 # December 2017 maps the UK's red lines to the models on offer (single market: the court, free
 # movement, payments and the rules; an association: the court and the rules; a customs union: no
@@ -222,7 +223,7 @@ EU_COST = {"trade": 60.0, "money": 120.0, "borders": 35.0, "laws": 35.0}
 EU_COST_IRISH = 60.0  # laws, while there is no guarantee for Northern Ireland
 EU_SIGNS = 50.0
 
-# Stage S51: where each wing or party wants each part (trade is its place in WHIPS), and how much of
+# Where each wing or party wants each part (trade is its place in WHIPS), and how much of
 # its judgement each part takes (adding to 1). The Conservative right minds the court and free
 # movement most; One Nation and Labour's moderates how close trade is; the DUP the Irish border (a
 # rule of its own in share()). Judgements, as the places were.
@@ -242,29 +243,29 @@ LINES = {  # (money, borders, laws), (care for trade, money, borders, laws)
     "others": ((1.0, 2.0, 1.5), (0.60, 0.10, 0.15, 0.15)),
 }
 
-# Stage S43.6: the barriers to trade with the EU once a deal's place is reached, as a share of prices:
+# The barriers to trade with the EU once a deal's place is reached, as a share of prices:
 # 2.5% at the single market and customs union (the line's 0) to the most (10%) with no deal.
 BARRIER = "events_barrier_most * (0.25 + 0.75 * ({place}) / 4.0)"
 
-# Stage S43.6: Brexit's economics, fifteen years on, against staying in the EU (shares): GDP and
+# Brexit's economics, fifteen years on, against staying in the EU (shares): GDP and
 # consumer prices with a deal at each place on the line (0 to 4), and with no deal. These are what
 # the model does (tests/test_brexit_economy.py holds each within half a point); the sources they sit
 # among are in docs/S43-PLAN.md, "S43.6, as built". Fifteen years is the horizon of HM Government's
 # analysis of November 2018 (GDP 1.4% lower in an EEA arrangement, 4.9% to 6.7% with a free trade
 # deal, 7.7% to 9.3% with no deal) and of the OBR's 4% loss of productivity with a trade deal;
 # NIESR (2018) put a deal at 3.9% and no deal at 5.5% by 2030.
-# Stage S49.11: once spending and taxes stopped moving output for good, most of the fall in output
+# Once spending and taxes stopped moving output for good, most of the fall in output
 # after leaving came from output per job. `productivity_most` went from 0.10 to 0.07 and
 # `import_response` from 1.5 to 0.9 to keep the figures among the sources: a trade deal costs output
 # per job about 4% (the OBR's figure), and no deal 7.9% of GDP (HM Government: 7.7% to 9.3%).
-# Stage S52: with a dearer pound's worth of imports in the trade figures from the start, they are 0.06
+# With a dearer pound's worth of imports in the trade figures from the start, they are 0.06
 # and 0.78, for the same figures; prices end up 6.7% higher with no deal (5.5% before).
 ECONOMY = {
     "gdp": {"deal": [-0.010, -0.032, -0.040, -0.048, -0.056], "no_deal": -0.079},
     "prices": {"deal": [0.005, 0.016, 0.021, 0.025, 0.029], "no_deal": 0.067},
 }
 
-# Stage S43.6: uncertainty over Brexit in mid-2017 (the state's first value and the level business
+# Uncertainty over Brexit in mid-2017 (the state's first value and the level business
 # investment and the pound are measured from).
 UNCERTAINTY_START = 0.4
 
@@ -272,7 +273,7 @@ PARAMS = [
     ("force", "int", 0, "For the checks: a question's number (from 1) that is put next month, whatever its date; 0 for none"),
     ("exit_first", "int", MAR_2019, "Exit day as the talks begin: March 2019, counted in months from May 2017"),
     ("transition_end", "int", DEC_2020, "The end of a transition after exit with a deal: December 2020"),
-    # Stage S43.4: the vote on the deal, wing by wing and party by party. A wing or party backs the deal
+    # The vote on the deal, wing by wing and party by party. A wing or party backs the deal
     # in full while the text sits well within its tolerance of its place, none of it once the text is
     # well beyond, and a share between: 0.5 + (tolerance - distance) / ramp.
     ("ramp", "real", 2.0, "How far the text must move for a wing or party to go from all for the deal to all against it"),
@@ -282,12 +283,12 @@ PARAMS = [
     ("own_loyal", "real", 0.75, "The room more for your party's largest wing: its loyalists and ministers"),
     ("concession", "real", 0.6, "The room more for your party's wings once you promise MPs a vote on the next stage"),
     ("partner_room", "real", 1.0, "How far from their place the parties that support the government still back the deal, at a support of 60"),
-    # Stage S43.8: the partners' support for the government, set by the terms of supply and moved by Brexit.
+    # The partners' support for the government, set by the terms of supply and moved by Brexit.
     ("partner_start", "real", 60.0, "The support of the parties that keep the government in office before the terms of supply are settled, 0 to 100"),
     ("partner_per_point", "real", 0.02, "The room more for the parties that support the government for each point of their support over 60 (less under it)"),
     ("partner_strained", "real", 35.0, "The support under which the parties that keep the government in office are strained"),
-    # Stage S43.8: when the questions that come from the state of the country are put.
-    # Stage S43.10: the questions a term holds. The scandals, the model's own questions and those that
+    # When the questions that come from the state of the country are put.
+    # The questions a term holds. The scandals, the model's own questions and those that
     # come from the state of the country give way once it is nearly full; the deck's dated questions
     # and the Brexit votes do not.
     ("term_questions", "int", 26, "The most questions put in a game; the scandals, the model's own questions and those from the state of the country give way to keep within it"),
@@ -295,23 +296,23 @@ PARAMS = [
     ("rival_room", "real", 0.5, "How far from their place the main opposition's wings still back the deal"),
     ("rival_most", "real", 0.1, "The most of each of the main opposition's wings who vote with the government"),
     ("other_room", "real", 0.25, "How far from their place the other opposition parties still back the deal"),
-    # Stage S51: a deal written with the opposition. On 1 April 2019 the Commons voted on a customs
+    # A deal written with the opposition. On 1 April 2019 the Commons voted on a customs
     # union with no party line on the government's side: 273 for, 276 against.
-    # Stage S52: 0.98 (it was 0.95): the party stands a point lower with the waiting list growing as it did.
+    # 0.98: the party stands a point lower with the waiting list growing as it did.
     ("joint_room", "real", 0.98, "How far from their place the main opposition's wings back a deal written with them"),
     ("joint_most", "real", 0.85, "The most of each of the main opposition's wings who back a deal written with them"),
     ("joint_own", "real", 1.3, "How far from its place one of your party's wings backs a deal written with the opposition, at a standing of 60: the whip holds fewer"),
     ("joint_step", "real", 0.8, "The room less for each step between your Brexit aim and the trade in a deal written with the opposition"),
     ("joint_other", "real", 0.6, "How far from their place the other opposition parties back a deal written with the opposition"),
     ("pull", "real", 0.05, "How far the text moves toward your Brexit aim each month of the talks"),
-    # Stage S49.8: a government whose deal is voted down loses standing (events_brexit_standing).
+    # A government whose deal is voted down loses standing (events_brexit_standing).
     ("defeat_effect", "real", 0.03, "What each defeat of the deal, up to three, does to voters' view of the government until the country leaves; twice that with Leave voters"),
     ("line_effect", "real", 0.1, "What each step of the Brexit aim toward no deal does to Leave voters' view of the government (and the opposite to Remain voters')"),
-    # Stage S43.5: by the wing that leads (WINGS).
+    # By the wing that leads (WINGS).
     *[(f"remain_odds_{w[0]}", "real", w[4], f"The chance a second referendum stops Brexit, called by a government the {'Conservative' if bloc == 1 else 'Labour'} {w[1]} wing leads")
       for bloc in (1, 0) for w in WINGS[bloc]],
     ("barrier_most", "real", 0.10, "The trade barrier with the EU at the far end of the line (no deal)"),
-    # Stage S43.6: the economy (ECONOMY, below, gives the sources).
+    # The economy (ECONOMY, below, gives the sources).
     ("uncertainty_start", "real", UNCERTAINTY_START, "How unsure business was of what Brexit would bring in mid-2017, from 0 (settled) to 1 (no deal at hand)"),
     ("uncertainty_months", "real", 3.0, "Months over which uncertainty follows events, exponentially"),
     ("investment_effect", "real", 0.15, "How much lower business investment is with uncertainty at 1 than at 0"),
@@ -334,9 +335,9 @@ def O(name, label, doc, effect=None, months=None, party=0.0, capital=0.0, move=N
     """One answer. `effect` maps an element to a formula ({base}, {age} of its question); `party`
     and `capital` are figures or formulas; `move` how far it moves the deal's place (a number, or
     "toward" for a step to the party's own line); `chance` the odds the Commons then votes the
-    government down; `stated` more columns: {kind: formula}; `partner` (stage S43.8) how far it
-    moves the support of the parties that keep the government in office (0 to 100); `parts` (stage
-    S51) what it does to the deal's other parts, and to trade where `move` is not enough: a number
+    government down; `stated` more columns: {kind: formula}; `partner` how far it
+    moves the support of the parties that keep the government in office (0 to 100); `parts`
+ what it does to the deal's other parts, and to trade where `move` is not enough: a number
     to move by, or ("to", x) or ("most", x) to set it or bring it down to a place."""
     return {"name": name, "label": label, "doc": doc, "effect": effect or {}, "months": months, "party": party,
             "capital": capital, "move": move, "chance": chance, "stated": stated or {}, "partner": partner, "parts": parts or {}}
@@ -348,7 +349,7 @@ def side(con, lab) -> str:
 
 
 def wing(con, lab) -> str:
-    """Stage S43.5: a figure for each wing you may lead: `con` for One Nation, Mainstream and the
+    """A figure for each wing you may lead: `con` for One Nation, Mainstream and the
     Brexiteers, `lab` for the Socialist left, the Moderates and the Heartland."""
     def pick(values) -> str:
         return f"select(player_wing == 0, {number(values[0])}, select(player_wing == 1, {number(values[1])}, {number(values[2])}))"
@@ -369,7 +370,7 @@ def standing(months: int, leave=0.0, remain=0.0, other="") -> str:
 
 def exit_after(kind: str, a: str) -> str:
     """Exit day after an answer given in month `a`: a vote always comes at least a month before it."""
-    # Stage S43.10: a vote again moves exit day at most two months past the day last agreed with the
+    # A vote again moves exit day at most two months past the day last agreed with the
     # EU (by more time, an election or a referendum), so voting again and again does not hold off
     # exit day for good.
     return {"again": f"max(events_exit_month, min({a} + 2, events_exit_agreed + 2))",
@@ -389,7 +390,7 @@ def confidence(k: float) -> str:
     return f"select(months_since_election < 12 or election_now, 0.0, clamp({number(k)} + 0.2 * max(events_defeats - 1, 0), 0.0, 0.9))"
 
 
-# Stage S43.9: the deaths above the usual each pandemic answer leads to, over the wave it answers
+# The deaths above the usual each pandemic answer leads to, over the wave it answers
 # (tools/uk/world.py), rounded to a thousand: what its sheet states and what the model does.
 DEATHS = {"first": {k: round(world.summed(v) * world.MONTHLY_DEATHS, -3) for k, v in world.FIRST_DEATHS.items()},
           "way_out": {k: round(world.summed(v) * world.MONTHLY_DEATHS, -3) for k, v in world.WAY_OUT_DEATHS.items()}}
@@ -398,7 +399,7 @@ DEATHS = {"first": {k: round(world.summed(v) * world.MONTHLY_DEATHS, -3) for k, 
 # MPs were promised a say on the next stage at the final text: the concession holds for every vote after.
 SAID = "select(events_final_text_choice == 3, 1.0, 0.0)"
 
-# Stage S51: the deal was written with the opposition, and no election has come since.
+# The deal was written with the opposition, and no election has come since.
 JOINT = "events_joint"
 
 # Neither turning point has been answered with no deal (4) or a referendum (5): a later one may come.
@@ -407,7 +408,7 @@ NOT_DECIDED = "not (events_crossroads_choice >= 4 or events_deadline_choice == 4
 # `month`: the month it is put (from May 2017); `start`: a condition of its own in place of a
 # date; `brexit`: a round of the talks (it sets events_talks_stage to `stage`).
 QUESTIONS = [
-    # Stage S43.8: the terms of supply, put on election night to a government short of a majority (the
+    # The terms of supply, put on election night to a government short of a majority (the
     # Conservatives' with the DUP, Labour's with the Liberal Democrats and the SNP). The answer sets the
     # partners' support (events_partner_trust), which the Brexit questions then move.
     {"name": "supply_dup", "month": JUL_2017, "side": 1,
@@ -517,14 +518,14 @@ QUESTIONS = [
      "options": [
          O("full", "3.4% a year for five years", "From next April public purchases rise over two years to 2% more for good, about £4.2bn a year. Hospitals come to treat 2.7% more patients. Voters of 65 and over think better of the government for a year",
            {"procurement": f"round({{base}} * (1.0 + 0.02 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.027 * {SETTLED})",
-            # Stage S52: the money starts next April, so the sheet showed the Conservatives a cost and no gain.
+            # The money starts next April, so the sheet showed the Conservatives a cost and no gain.
             # Half of what no settlement costs (a judgement).
             "government_standing": standing(12, other="select(type_age == 4, 0.01, 0.0)")}, party=side(-3.0, 5.0), stated={"budget": "-4.2"}),
          O("smaller", "2% a year", "From next April public purchases rise over two years to 1% more for good, about £2.1bn a year. Hospitals come to treat 1.3% more patients",
            {"procurement": f"round({{base}} * (1.0 + 0.01 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.013 * {SETTLED})"}, stated={"budget": "-2.1"}),
          O("none", "No new settlement", "Nothing is spent. Voters of 65 and over think less of the government for a year",
            {"government_standing": standing(12, other="select(type_age == 4, -0.02, 0.0)")}, party=side(2.0, -8.0))]},
-    # Stage S43.8: the building safety review reports a year after the fire; what was said about
+    # The building safety review reports a year after the fire; what was said about
     # cladding last summer shapes what renters expect now.
     {"name": "building_safety", "month": JUN_2018, "requires": "events_cladding_choice > 0",
      "label": "Building safety: the review reports",
@@ -571,13 +572,13 @@ QUESTIONS = [
          O("partner", "Buy your partners' votes", "£1bn for their nations",
            {"subsidies": "round({base} * select({age} < 24, 1.026, 1.0))",
             "government_standing": standing(12, other=f"select({CON}, select(type_region == 11, 0.05, 0.0), select(type_region == 10, 0.03, 0.0))")}, capital=5.0, party=3.0, partner=20.0),
-         # Stage S43.11: once promised at the final text the promise is made: it costs no more than
+         # Once promised at the final text the promise is made: it costs no more than
          # putting the deal to the vote, and does no more.
          O("say", "Promise MPs a say", "Fewer of your own MPs rebel",
            capital=f"select({SAID} > 0.5, 3.0, 12.0)", party=f"select({SAID} > 0.5, 0.0, -3.0)"),
          O("delay", "Delay the vote", "For two months",
            {"business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=-5.0),
-         # Stage S51: the soft deal carried by the opposition's votes, as the government sought in the
+         # The soft deal carried by the opposition's votes, as the government sought in the
          # talks of April and May 2019 after a customs union lost by three votes on 1 April. Once it is
          # written so, the text and the votes stay until an election, and it costs no more than a vote.
          O("opposition", "Win the opposition's votes", "A customs union",
@@ -666,8 +667,8 @@ QUESTIONS = [
            {"government_standing": standing(12, leave=0.01),
             "business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"}, party=wing((-2.0, 4.0, 8.0), (-2.0, -4.0, 4.0)))]},
     {"name": "conference", "state": True, "again": 11,
-     # Stage S43.8: from September 2020 the conference comes whatever the talks, and it waits for room.
-     # Stage S43.9: none while the Bank and the state stand behind lenders in the pandemic (the 2020
+     # From September 2020 the conference comes whatever the talks, and it waits for room.
+     # None while the Bank and the state stand behind lenders in the pandemic (the 2020
      # conferences met online), so the virus's questions have room.
      "start": f"mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= {SEP_2020}) and months_to_election > 2 and not events_world_cover",
      "label": "The party conference",
@@ -678,10 +679,10 @@ QUESTIONS = [
            {"government_standing": standing(6, other="select(type_quintile >= 2 and type_quintile <= 3, -0.01, 0.0)")}, party=10.0),
          O("country", "A speech to the country", "The hall is cool. Voters think a little better of the government for six months",
            {"government_standing": standing(6, other="0.008")}, party=-6.0)]},
-    # Stage S43.8: questions that come from the state of the country, not from a date. Each waits for
+    # Questions that come from the state of the country, not from a date. Each waits for
     # room in the month (`state`), as the model's own do.
     {"name": "winter", "state": True, "again": 24,
-     # Stage S43.9: only before the pandemic and its warning; its second wave is the winter after.
+     # Only before the pandemic and its warning; its second wave is the winter after.
      "start": "events_month + 1 <= 45 and not events_virus_near and events_pandemic_age < 0 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > events_winter_list",
      "label": "A winter crisis in the NHS",
      "doc": "Flu and cold weather fill the hospitals. Ambulances queue outside A&E and patients wait on trolleys in corridors. NHS England asks what it should do with planned operations",
@@ -696,7 +697,7 @@ QUESTIONS = [
            {"procurement": "round({base} * select({age} < 12, 1.005, 1.0))", "treatments": "{base} * select({age} < 12, 1.02, 1.0)"},
            party=side(2.0, -6.0))]},
     {"name": "rail_strikes", "state": True,
-     # Stage S43.9: no strikes from the virus's warning through its first year.
+     # No strikes from the virus's warning through its first year.
      "start": "strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0 and not events_virus_near",
      "label": "Rail strikes",
      "doc": "Rail workers strike over plans to run trains without a guard, and over pay that has fallen behind prices. Commuters into London and the big cities face months of cancelled trains",
@@ -724,7 +725,7 @@ QUESTIONS = [
          O("keep", "Keep the present target", "The young and environmentalists think less of the government for a year",
            {"government_standing": standing(12, other="select(type_age <= 1, -0.01, 0.0) - 0.01 * group_member[group: environmentalists]")},
            party=side(2.0, -6.0))]},
-    # Stage S43.9: the world's shocks after 2019 (tools/uk/world.py). `world` names the shock and
+    # The world's shocks after 2019 (tools/uk/world.py). `world` names the shock and
     # `after` the months after it the question is put; with the shift ticked the shock's month moves.
     # The answers choose the paths world.py holds; tools/uk/brexit.py, "the world's shocks", reads them.
     {"name": "lockdown", "world": "pandemic", "after": 0,
@@ -790,7 +791,7 @@ QUESTIONS = [
 # The model's own questions that do not fit 2017 to 2019 (docs/S43-PLAN.md, 6.1): no fuel protests in
 # the period, and the jump in energy prices came in 2021 (stage S43.9 dates it).
 OFF = ["fuel_protest", "energy_shock"]
-# Stage S43.8: and the model's questions that are 2025's, or come in this deck in the period's own
+# And the model's questions that are 2025's, or come in this deck in the period's own
 # words (the NHS in winter, strikes), or would crowd the term past its pace (at most 26 questions).
 # The model keeps three that can come in any years: a bank in trouble, floods, lenders refusing debt.
 OFF += ["pay_claim", "nhs_winter", "steelworks", "investor", "water_company", "defence_summit", "prisons_full",
@@ -806,7 +807,7 @@ HEAD = '''# Brexit and the questions of 2017 to 2019 (stage S43.3). GENERATED by
 
 def share(text: str, st: str, paid: str = "false", conc: str = "0.0", trust: str = "events_partner_trust",
           guarantee: str = "events_guarantee", joint: str = JOINT) -> str:
-    """Stage S43.4: the share of each wing or party (over events_whip) that backs the deal. Stage S51:
+    """The share of each wing or party (over events_whip) that backs the deal. 
     `text` is a row over the four parts; each wing or party judges each part by its own line and
     cares for some more (LINES). `st` is the party's standing, `paid` whether the partners are paid,
     `conc` the concession made (0 or 1), `guarantee` whether the text holds the guarantee on the
@@ -836,7 +837,7 @@ def majority(text: str, st: str, **how) -> str:
 
 
 def eu_most(part: str, trade: str, guarantee: str) -> str:
-    """Stage S51: how far apart `part` may stand for the EU to accept it in full, with trade at `trade`
+    """How far apart `part` may stand for the EU to accept it in full, with trade at `trade`
     (EU_MOST), and with no guarantee for Northern Ireland at most IRISH_MOST for trade and laws."""
     if part == "trade":
         return f"select({guarantee}, 4.0, {IRISH_MOST})"
@@ -850,7 +851,7 @@ def by_part(values: list[str]) -> str:
 
 
 def aim_part(part: str, aim: str = "events_own_line") -> str:
-    """Stage S51: the place the Brexit aim asks for on a part of the deal (AIM_PARTS)."""
+    """The place the Brexit aim asks for on a part of the deal (AIM_PARTS)."""
     return aim if part == "trade" else interpolate(AIM_PARTS[part], aim)
 
 
@@ -859,7 +860,7 @@ def moved(q: dict, o: dict, part: str = "trade") -> str:
     now, aim = PART_STATE[part], aim_part(part)
     move = o["parts"].get(part, o["move"] if part == "trade" else None)
     if move is None and o["move"] is not None and (o["move"] == "toward" or q.get("turn")):
-        move = o["move"]  # Stage S51: a step to the party's line is a step on every part
+        move = o["move"]  # A step to the party's line is a step on every part
     if move is None:
         return now
     if move == "toward":
@@ -881,20 +882,20 @@ def interpolate(values: list[float], x: str) -> str:
 
 
 def redrawn(q: dict, o: dict) -> bool:
-    """Stage S51: whether the answer changes the text of a deal not yet ratified (or signs it)."""
+    """Whether the answer changes the text of a deal not yet ratified (or signs it)."""
     if not q.get("brexit") or q["name"] in ("future_talks", "repair_talks", "transition_ends"):
         return False
     return o["move"] is not None or bool(o["parts"]) or q["name"] == "money_border"
 
 
 def in_the_end(kind: str, q: dict, o: dict) -> str:
-    """Stage S43.6: what the answer `o` to `q` leads to in the end, against staying in the EU (a
+    """What the answer `o` to `q` leads to in the end, against staying in the EU (a
     share): the ending's figure in ECONOMY at the place the text then has; no deal's after an answer
     that leaves with none or after no deal; nothing with the chance a referendum stops Brexit."""
     table = ECONOMY[kind]
     if q["name"] == "transition_ends":
         return "0.0"
-    # Stage S51: the deal as the EU would sign it.
+    # The deal as the EU would sign it.
     signed = q["name"] not in ("future_talks", "repair_talks")
     text = f"events_{q['name']}_text_{1 + q['options'].index(o)}[events_part: trade]" if redrawn(q, o) else "events_deal_text[events_part: trade]"
     place = "4.0" if o["name"] == "no_deal" else text if signed else moved(q, o)
@@ -937,7 +938,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         if any(o["chance"] for o in q["options"]):
             lines.append(f"[stream.events_{q['name']}_luck]\n")
     lines.append("[stream.events_referendum_luck]\n")
-    for shock in world.SHOCKS:  # Stage S43.9: each world shock's shift has its own draw
+    for shock in world.SHOCKS:  # Each world shock's shift has its own draw
         lines.append(f"[stream.events_{shock}_luck]\n")
 
     lines.append("# ---------------------------------------------------------------- sizes\n")
@@ -954,7 +955,7 @@ def write(out_dir: Path) -> tuple[str, str]:
 
     # ------------------------------------------------------------------ the Commons
     lines.append("# ---------------------------------------------------------------- the Commons and the line\n")
-    # Stage S47: named, as "why it moved" names it under Exit day (it read "Events month").
+    # Named, as "why it moved" names it under Exit day.
     var("events_month", "int", "months_elapsed - 1", label="Months gone by", doc="The month being run, counted from May 2017 (0)")
     var("events_own_line", "real", "1.0 * brexit_line",
         doc="Where the government wants the deal: its Brexit aim, on the line from 0 (stay in the single market and customs union) to 4 (no deal)")
@@ -972,7 +973,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="Where each wing or party wants the deal, on the line from 0 to 4 (a judgement)")
     var("events_whip_main", "real", over([w[5] for w in WHIPS]), dims=["events_whip"],
         doc="1 for a party's largest wing, its loyalists and ministers; 0 else")
-    # Stage S51: the four parts of the deal, each wing's and party's line on each, and how much it cares.
+    # The four parts of the deal, each wing's and party's line on each, and how much it cares.
     lines.append("[dim.events_part]")
     lines.append("members = [" + ", ".join(f'"{k}"' for k in PARTS) + "]")
     lines.append("labels = [" + ", ".join(f'"{k}"' for k in PART_LABELS) + "]")
@@ -1000,7 +1001,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         "select(events_whip_bloc == player_bloc, 0, select(governing[bloc: events_whip_bloc], 1, select(events_whip_bloc == 1 - player_bloc, 2, 3)))",
         dims=["events_whip"], doc="0 your party, 1 a party that supports the government, 2 the main opposition, 3 another party")
     var("events_total_seats", "real", unit="seat", expr="1.0 * sum(seats, bloc)", doc="The seats taken in the Commons")
-    # Stage S43.5: the wing you lead, and how much more or less each wing of your party trusts you.
+    # The wing you lead, and how much more or less each wing of your party trusts you.
     var("events_wing_row", "int", f"select({CON}, 0, 3) + player_wing",
         doc="The row of the whips' count that is the wing you lead")
     trusts = []
@@ -1021,7 +1022,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="The chance a second referendum stops Brexit, called by your government")
     var("events_guarantee", "bool", "events_money_border_choice == 1 or events_force_place >= 0.0", doc="Whether the text holds the guarantee on the Irish border")
 
-    # Stage S51: a text as asked, and as the EU would sign it: what each part stands past the EU's most
+    # A text as asked, and as the EU would sign it: what each part stands past the EU's most
     # costs acceptance, and a text under EU_SIGNS moves toward the EU's terms until it is signed.
     def draw(asked: str, text: str, places: list[str], guarantee: str, accept: str, accept_label=None, gap: str = ""):
         gap = gap or f"{text}_gap"
@@ -1040,7 +1041,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_deal_gdp", "real", interpolate(ECONOMY["gdp"]["deal"], "events_deal_text[events_part: trade]"), label="GDP in the end",
         doc="GDP fifteen years on with the deal as the EU would sign it, against staying in the EU")
     var("events_deal_bill", "real", interpolate(MONEY_BILL, PART_STATE["money"]), doc="The settlement the text offers, in £bn")
-    # Stage S43.4: the whips' count, wing by wing and party by party, for the text as it stands. It
+    # The whips' count, wing by wing and party by party, for the text as it stands. It
     # is counted from the first round of talks until the deal is ratified or the country leaves.
     var("events_whip_counted", "bool", "events_stage_next == 0 and events_talks_stage >= 1 and events_talks_stage < 6 and not events_passed_now",
         doc="Whether the whips count the deal now: from the first round of talks until it is ratified or the country leaves")
@@ -1050,7 +1051,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_whip_noes", "real", "select(events_whip_counted, events_whip_seats - events_whip_ayes, 0.0)",
         label="Against the deal", unit="seat", dims=["events_whip"],
         doc="The MPs of each wing or party who would vote against the deal now")
-    # Stage S51: the part of the deal that costs each wing or party's votes: the one it minds most. A
+    # The part of the deal that costs each wing or party's votes: the one it minds most. A
     # party that votes against for being the opposition has none.
     var("events_whip_minds", "real", "events_whip_care * abs(events_deal_text - events_whip_line)", dims=["events_whip", "events_part"],
         doc="How much each wing or party minds each part of the deal")
@@ -1069,7 +1070,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="Ayes less noes if the deal were put to the Commons now, as the whips count it: the sum of each wing's and party's")
     var("events_months_left", "int", "select(events_stage_next == 0, max(events_exit_next - events_month, 0), 0)",
         label="Months to exit day", doc="Months until the country leaves the EU, this one counted")
-    # Stage S43.10: the board shows the months to exit day only while there is an exit day ahead.
+    # The board shows the months to exit day only while there is an exit day ahead.
     var("events_member", "bool", "events_stage_next == 0", doc="The country is still a member of the EU")
     var("events_extension", "real", "select(events_exit_month > events_exit_first, 3.0, 7.0)",
         doc="How far more time moves exit day: seven months the first time, three after")
@@ -1087,7 +1088,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_others", "int", " + ".join(terms), doc="How many of the game's other questions are put next month")
     firm = [f"events_opens_{name}" for name, _s, _a, room in other_questions(out_dir) if not room]
     var("events_firm_others", "int", " + ".join(firm) or "0", doc="How many scandals and challenges to your leadership are put next month (they wait for nothing)")
-    # Stage S43.10: the questions put so far, and whether there is room for one that can give way.
+    # The questions put so far, and whether there is room for one that can give way.
     shown = [f"select({name}_open, 1, 0)" for name, _s, _a, _r in other_questions(out_dir)]
     shown += [f"select(events_{q['name']}_open, 1, 0)" for q in QUESTIONS]
     var("events_open_now", "int", " + ".join(shown), doc="How many questions are put this month")
@@ -1114,12 +1115,12 @@ def write(out_dir: Path) -> tuple[str, str]:
         guard_force = f"not {n}_open and ({n}_choice == 0 or {n}_age + 1 >= {again or 1})"
         guard_open = guard_force if again is not None else f"not {n}_open and {n}_choice == 0"
         if q.get("state"):
-            # Stage S43.8: a question from the state of the country waits for room, as the model's own do:
+            # A question from the state of the country waits for room, as the model's own do:
             # none while two others are put next month, counting the questions of this kind before it.
             when = f"({q['start']}) and events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < 2"
-            when = f"{when} and events_room_left"  # Stage S43.10: they give way when the game is nearly full
+            when = f"{when} and events_room_left"  # They give way when the game is nearly full
         elif q.get("world"):
-            # Stage S43.9: a question of the world's shocks, in its shock's month (moved by the shift) or a
+            # A question of the world's shocks, in its shock's month (moved by the shift) or a
             # month or two after while two others are put, counting the other dated questions that can
             # fall in the same months.
             at = f"events_{q['world']}_month + {q['after']}"
@@ -1133,14 +1134,14 @@ def write(out_dir: Path) -> tuple[str, str]:
             # A question of the years waits a month or two while two others are put.
             when = (f"events_month + 1 >= {q['month']} and events_month + 1 <= {q['month'] + 2}"
                     f" and events_firm_others + events_brexit_opening < 2")
-        if "side" in q:  # Stage S43.8: a question for one side only
+        if "side" in q:  # A question for one side only
             when = f"player_bloc == {q['side']} and ({when})"
         if q.get("requires"):
             when = f"({q['requires']}) and ({when})"
         var(f"{n}_starts", "bool",
             f"select(events_force > 0, events_force == {i} and {guard_force}, player_governs and ({when}) and {guard_open})",
             doc="Whether the question is put next month")
-        # Stage S43.9: the dated questions a world question may meet in its months.
+        # The dated questions a world question may meet in its months.
         if q.get("world") or (not q.get("brexit") and not q.get("state") and q.get("month", 0) >= world.PANDEMIC - world.SHIFT_MOST - 3):
             near.append(f"select({n}_starts, 1, 0)")
         if q.get("brexit"):
@@ -1157,7 +1158,7 @@ def write(out_dir: Path) -> tuple[str, str]:
             var(f"{n}_{kind}_done", "real", f"select({now}, {chain([f'prev({n}_{kind}_{k})' for k in range(1, len(values) + 1)], f'{n}_choice')}, 0.0)",
                 label=label, plain=(plain and unit == "1") or None, unit=unit, doc="What the answer given this month did to it")
 
-        # Stage S51: the text each answer leaves, as asked and as the EU would sign it.
+        # The text each answer leaves, as asked and as the EU would sign it.
         def guaranteed(k: int) -> str:
             return ("true" if opts[k - 1]["name"] == "all" else "false") if q["name"] == "money_border" else "events_guarantee"
         for k, o in enumerate(opts, 1):
@@ -1181,7 +1182,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         if any(o["capital"] for o in opts):
             stated("capital", "Political capital", [number(-o["capital"]) if not isinstance(o["capital"], str) else f"0.0 - {o['capital']}" for o in opts])
             capital_terms.append(f"{n}_capital_done")
-        # Stage S43.8: how far each answer moves the support of the parties that keep you in office.
+        # How far each answer moves the support of the parties that keep you in office.
         if any(number(o["partner"]) != "0.0" for o in opts):
             stated("partner", "Partners", [f"round({number(o['partner'])})" for o in opts])
             partner_terms.append(f"{n}_partner_done")
@@ -1203,13 +1204,13 @@ def write(out_dir: Path) -> tuple[str, str]:
                 votes.append(majority(text_after(k + 1), f"party_standing_new + {parties[k]}", conc=conc, guarantee=guaranteed(k + 1),
                                       trust=f"clamp(events_partner_trust + {number(o['partner'])}, 0.0, 100.0)"))
             stated("majority", "Majority for the deal", votes, unit="seat")
-            # Stage S51: how far the EU accepts the text each answer leaves (before it is signed).
+            # How far the EU accepts the text each answer leaves (before it is signed).
             if q["name"] != "final_text":
                 stated("accept", "EU accepts", [f"round({n}_eu_{k})" if redrawn(q, o) else "round(events_deal_accept)" for k, o in enumerate(opts, 1)])
         # After exit: the barriers to trade with the EU each answer leads to, once phased in.
         if q["name"] in ("future_talks", "repair_talks"):
             stated("barrier", "Barriers to EU trade, in the end", [BARRIER.format(place=moved(q, o)) for o in opts])
-        # Stage S43.6: what each answer leads to in the end, against staying in the EU: GDP and
+        # What each answer leads to in the end, against staying in the EU: GDP and
         # consumer prices fifteen years on (ECONOMY), by the place the text then has, no deal, or
         # the chance a referendum stops Brexit.
         if q.get("brexit"):
@@ -1223,10 +1224,10 @@ def write(out_dir: Path) -> tuple[str, str]:
                 kinds.setdefault(kind, None)
         for kind in kinds:
             label = {"exit": "Exit day moves", "remain": "Brexit stopped", "deaths": "Deaths",
-                     "budget": "Budget in the end"}[kind]  # Stage S43.5: two lines at most
+                     "budget": "Budget in the end"}[kind]  # Two lines at most
             stated(kind, label, [o["stated"].get(kind, "0.0") for o in opts])
         if any(o["chance"] for o in opts):
-            label = "Government falls"  # Stage S43.5: a chance, two lines at most
+            label = "Government falls"  # A chance, two lines at most
             for k, o in enumerate(opts, 1):
                 var(f"{n}_chance_{k}", "real", o["chance"] or "0.0", label=label, initial=0.0, doc=f"The chance the Commons votes the government down with the answer {o['label']}")
             used = chain([f"prev({n}_chance_{k})" for k in range(1, len(opts) + 1)], f"{n}_choice")
@@ -1272,7 +1273,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     answered = "events_turn"
     var("events_fell", "bool", "events_crossroads_lost or events_deadline_lost", doc="Whether the Commons voted the government down this month")
     var("events_referendum_draw", "real", "rand(events_referendum_luck)", doc="This month's draw for a second referendum, from 0 to 1")
-    # Stage S43.4: the result in figures: Remain's share is over a half exactly when Remain wins.
+    # The result in figures: Remain's share is over a half exactly when Remain wins.
     var("events_remain_share", "real",
         "select(events_referendum_month > 0 and events_month == events_referendum_month, 0.5 + 0.1 * (events_referendum_odds - events_referendum_draw), 0.0)",
         label="Remain's share in the second referendum", doc="Remain's share of the vote in a second referendum held this month; nought in any other month")
@@ -1288,10 +1289,10 @@ def write(out_dir: Path) -> tuple[str, str]:
     talks = f"select(events_passed_now or events_referendum_now and not events_remain_won, 6, select({answered} == 1, max({talks}, 5), {talks}))"
     state("events_talks_stage", "int", 0, talks, label="Brexit talks",
           doc="The rounds of talks done: 1 the order of talks, 2 money and the border, 3 a transition, 5 the final text, 6 a deal ratified")
-    # Stage S43.4: each month of talks before the final text, the text moves a little toward the Brexit
-    # aim. Stage S51: every part does. An answer moves the parts; from the final text on, the parts
+    # Each month of talks before the final text, the text moves a little toward the Brexit
+    # aim. Every part does. An answer moves the parts; from the final text on, the parts
     # stand as the EU signs them. Leaving with no deal puts them at the far end: the barriers then fall
-    # only through talks. Stage S43.6: for the checks and the measures a place set from the start (not
+    # only through talks. For the checks and the measures a place set from the start (not
     # after no deal), the other parts at what that aim asks for.
     no_deal_now = "events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now or events_force_ending == 1)"
     for p in PARTS:
@@ -1347,7 +1348,7 @@ def write(out_dir: Path) -> tuple[str, str]:
                  f" events_exit_month)))))")
     var("events_exit_next", "int", exit_next,
         doc="Exit day, after this month's answers")
-    # Stage S43.10: exit day as last agreed with the EU: moved by more time, an election or a
+    # Exit day as last agreed with the EU: moved by more time, an election or a
     # referendum, not by a vote again.
     agreed = (f"select(events_brexit_stage != 0, events_exit_agreed,"
               f" select({answered} == 2 or {answered} == 3 or events_fell or {answered} == 5, events_exit_next, events_exit_agreed))")
@@ -1376,10 +1377,10 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="Months since trade with the EU changed: since exit with no deal (or with no transition), since the end of the transition with a deal")
     var("events_barrier", "real",
         f"{BARRIER.format(place='events_deal_place')} * clamp(events_out_months / select(events_brexit_stage == 2, 12.0, 36.0), 0.0, 1.0)",
-        # Stage S47: a share of prices, shown as a per cent ("0.0"; a plain number hid that it was one).
+        # A share of prices, shown as a per cent ("0.0"; a plain number hid that it was one).
         label="Barriers to EU trade", initial=0.0,
         doc="Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (1% in the single market and customs union, 10% with no deal), phased in over three years from the end of the transition, or over a year after no deal")
-    # Stage S43.6: free movement ends unless the country keeps it; stage S51: by the borders part of the
+    # Free movement ends unless the country keeps it; by the borders part of the
     # deal, a preference for EU workers keeping part of it.
     var("events_free_movement_ended", "real", "clamp(events_out_months / 24.0, 0.0, 1.0) * clamp(events_deal_borders / 3.0, 0.0, 1.0)", initial=0.0,
         doc="How far the end of free movement has worked through, over two years: none in the single market")
@@ -1393,7 +1394,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_settlement_now", "money",
         "select(events_brexit_stage == 1 and events_out_months >= 0.0 and events_out_months < events_settlement_months, round(events_settlement * trend_index * events_settlement_part), 0)",
         unit="GBP/month", initial=0, doc="The settlement with the EU paid this month: after a deal's transition, for some years")
-    # Stage S43.6: uncertainty. Business holds back investment and the pound falls while no deal
+    # Uncertainty. Business holds back investment and the pound falls while no deal
     # is ratified, more as exit day nears and the harder the aim; a ratified deal settles it, no
     # deal raises it for a time, and Brexit stopped ends it.
     target = ("select(events_month < 2, events_uncertainty_start,"
@@ -1421,7 +1422,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_productivity_loss", "real", "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra, 1.0)", plain=True, initial=0.0,
         doc="How much lower output per job is heading, for the barriers to trade with the EU")
 
-    # Stage S43.4: Leave and Remain voters judge the Brexit aim for as long as it stands, and what
+    # Leave and Remain voters judge the Brexit aim for as long as it stands, and what
     # happens for a year or two: leaving with a deal, with no deal, Brexit stopped, a second
     # referendum that Leave wins.
     state("events_stage_age", "int", 99, "select(events_stage_next != events_brexit_stage, 0, min(events_stage_age + 1, 99))",
@@ -1434,14 +1435,14 @@ def write(out_dir: Path) -> tuple[str, str]:
         f" select(events_brexit_stage == 4 and events_stage_age < 24, 0.02 * {REMAIN} - 0.04 * {LEAVE}, 0.0)))"
         " + select(events_referendum_month > 0 and events_month > events_referendum_month and events_month <= events_referendum_month + 12"
         f" and events_brexit_stage != 4, 0.01 * {LEAVE} - 0.01 * {REMAIN}, 0.0)"
-        # Stage S49.8: each time the Commons votes the deal down, up to three, voters think less of
+        # Each time the Commons votes the deal down, up to three, voters think less of
         # a government that cannot pass its own deal, until the country leaves. The Conservatives
         # fell from about 40% in January 2019 to about 30% in April, over three defeats and a delay
         # (the polls of the time, remembered); the delay's own cost is on its answer.
         f" - select(events_brexit_stage == 0, events_defeat_effect * min(events_defeats, 3) * (1.0 + {LEAVE}), 0.0)",
         dims=["voter_type"], doc="What the Brexit aim and what has happened to Brexit do to the government's standing with each kind of voter")
 
-    # Stage S43.10: by where Brexit stands after this month's answers and votes, so in the month the
+    # By where Brexit stands after this month's answers and votes, so in the month the
     # country leaves its ending is on and the clock is off (they lagged a month).
     add("situation", "events_exit_clock", label="Exit day",
         doc="The country leaves the EU on exit day, with the deal the Commons passes or with none",
@@ -1464,7 +1465,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_capital_now", "real", " + ".join(capital_terms) or "0.0",
         doc="What the answers given this month added to the political capital earned (a cost is below nought)", plain=True)
     var("events_force_unused", "int", "events_force", doc="The force switch, read so that it is in every run")
-    # Stage S43.8: the support of the parties that keep the government in office: the terms of supply
+    # The support of the parties that keep the government in office: the terms of supply
     # set it, and Brexit's answers move it. It widens or narrows their room in the vote on the deal.
     var("events_partner_now", "real", " + ".join(partner_terms) or "0.0",
         doc="What the answers given this month did to the support of the parties that keep the government in office", plain=True)
@@ -1486,14 +1487,14 @@ def write(out_dir: Path) -> tuple[str, str]:
         if name in OFF:
             lines.append(f'[patch.var.{name}_room]\nexpr = "false"\n')
             continue
-        # Stage S43.9: in the pandemic the Bank bought bonds and the state stood behind bank loans:
+        # In the pandemic the Bank bought bonds and the state stood behind bank loans:
         # lenders and banks do not fail from its borrowing and its slump, and the virus's questions come.
         quiet = " and not events_world_cover" if name in world.COVERED else ""
         lines.append(f'[patch.var.{name}_room]\nexpr = "{before} + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and events_room_left{quiet}"\n')
-    # Stage S43.9: the party does not challenge its leader while the pandemic's support lasts (the
+    # The party does not challenge its leader while the pandemic's support lasts (the
     # first vote on Johnson's leadership came in June 2022).
     lines.append('[patch.var.party_due]\nexpr = "{base} and not events_world_cover"\n')
-    # Stage S43.10: no scandal strikes the government's own party once the game is nearly full of questions.
+    # No scandal strikes the government's own party once the game is nearly full of questions.
     lines.append('[patch.var.scandal_strikes]\nexpr = "{base} and (coord(bloc) != player_bloc or events_room_left)"\n')
     lines.append('[patch.var.party_standing_new]\nexpr = "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)"\n')
     lines.append('[patch.var.capital_earned]\nexpr = "{base} + events_capital_now"\n')
@@ -1501,22 +1502,22 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append('[patch.state.consumer_price_index]\nnext = "{base} * (1.0 + events_world_wedge)"\n')
     lines.append('[patch.var.government_standing]\nexpr = "{base} + events_brexit_standing + events_world_standing"\n')
     lines.append('[patch.var.election_now]\nexpr = "{base} or events_election_month > 0 and events_month == events_election_month"\n')
-    # Stage S43.8: an election called early judges the pledges in full, on their course so far.
+    # An election called early judges the pledges in full, on their course so far.
     lines.append('[patch.var.pledge_weight]\nexpr = "select(events_election_month > 0 and events_month == events_election_month'
                  ' and pledge_term and not pledge_opening, 1.0, {base})"\n')
-    # Stage S43.6: the barriers of Brexit are frictions (checks, rules of origin, rules on services),
+    # The barriers of Brexit are frictions (checks, rules of origin, rules on services),
     # not tariffs: they cut trade with the EU each way and raise import prices, and raise no revenue.
     lines.append('[patch.var.exports_by_partner]\nexpr = "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)"\n')
     lines.append('[patch.var.imports_by_partner]\nexpr = "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * prev(events_barrier), 0.0), 1.0)"\n')
     lines.append('[patch.var.tax_wedge_target]\nexpr = "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand"\n')
     lines.append('[patch.flow.transfers_abroad]\nexpr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"\n')
     lines.append('[patch.var.policy_migration_factor]\nexpr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"\n')
-    # Stage S43.6: the economy through the model's own channels (tools/uk/brexit.py, ECONOMY).
+    # The economy through the model's own channels (tools/uk/brexit.py, ECONOMY).
     lines.append('[patch.var.policy_labour_force_growth]\nexpr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"\n')
     lines.append('[patch.var.business_investment]\nexpr = "round({base} * prev(events_investment_factor) * events_cut_investment)"\n')
     lines.append('[patch.state.sterling]\nnext = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months"\n')
     lines.append('[patch.var.productivity_target]\nexpr = "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring"\n')
-    # Stage S43.9: the world's shocks through the model's own channels (shocks(), below). With the
+    # The world's shocks through the model's own channels (shocks(), below). With the
     # switch off (`world_events` 0) each formula is the model's own, so the game is as it was.
     for kind, name, expr in WORLD_PATCHES:
         lines.append(f'[patch.{kind}.{name}]\n{"next" if kind == "state" else "expr"} = "select(world_events == 1, {expr}, {{base}})"\n')
@@ -1529,7 +1530,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     return mod, text
 
 
-# Stage S43.9: what the world's shocks do, through the model's own channels: (kind, name, formula).
+# What the world's shocks do, through the model's own channels: (kind, name, formula).
 WORLD_PATCHES = [
     ("flow", "consumption", "round({base} * events_cut_consumption)"),
     ("flow", "dwellings", "round({base} * events_cut_dwellings)"),
@@ -1550,7 +1551,7 @@ WORLD_PATCHES = [
 
 
 def shocks(var, state, add, lines) -> None:
-    """Stage S43.9: the world's shocks after 2019 (tools/uk/world.py): when each comes, its warning,
+    """The world's shocks after 2019 (tools/uk/world.py): when each comes, its warning,
     and what it does. The questions are in QUESTIONS (`world`); their answers pick the paths."""
     w = world
     lines.append("# ---------------------------------------------------------------- the world's shocks (stage S43.9)\n")

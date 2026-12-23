@@ -1,14 +1,14 @@
 extends RefCounted
-## Stage S17.1: the keyboard inside a popup or a sheet. While one is open, Tab and Shift+Tab
+## The keyboard inside a popup or a sheet. While one is open, Tab and Shift+Tab
 ## go through its controls in the order it is built (top to bottom, left to right) and round
 ## again, never out to the board behind; opening one takes the keyboard into it (to the card
 ## itself, so no control wears the ring until Tab is pressed), and closing it gives the
 ## keyboard back to whatever had it. tests/focus_check.gd walks every popup and sheet.
 
-## Stage S24: contrast.gd is loaded when a ring is measured, not with this script: it reads
+## contrast.gd is loaded when a ring is measured, not with this script: it reads
 ## politics_panel.gd, which uses this script (a circle of preloads).
 const CONTRAST_PATH := "res://scripts/contrast.gd"
-const Palette := preload("res://scripts/palette.gd")  # stage S29: a tooltip's width, in ems
+const Palette := preload("res://scripts/palette.gd")  # a tooltip's width, in ems
 
 
 ## True for a control the keyboard can be on now.
@@ -47,7 +47,7 @@ static func step(root: Control, by: int) -> Control:
 	return next
 
 
-## Stage S25: moves the keyboard to the next (`by` 1) or the one before (-1) in `list`, round
+## Moves the keyboard to the next (`by` 1) or the one before (-1) in `list`, round
 ## from the last to the first; from outside it, to the first or the last. Returns it.
 static func step_in(list: Array, viewport: Viewport, by: int) -> Control:
 	if list.is_empty():
@@ -60,7 +60,7 @@ static func step_in(list: Array, viewport: Viewport, by: int) -> Control:
 
 
 ## Handles Tab and Shift+Tab for `root` (a card that is open): true when the event was one.
-## Stage S25: and the arrows. An arrow whose neighbour (Godot's own, by the screen) lies outside
+## And the arrows. An arrow whose neighbour (Godot's own, by the screen) lies outside
 ## the card goes nowhere: it left a sheet, a popup or the report for the board behind, which
 ## then held the keyboard with nothing drawn. Inside the card the arrows still move between its
 ## controls as Godot moves them, and a control's own arrows (a slider's, a field's, the map's)
@@ -76,7 +76,7 @@ static func kept_inside(root: Control, event: InputEvent, tab := true) -> bool:
 		by = 1
 	if by == 0:
 		return _arrow_kept(root, event)
-	_moved_by_key = Engine.get_process_frames()  # stage S24: a tooltip comes with the keyboard
+	_moved_by_key = Engine.get_process_frames()  # a tooltip comes with the keyboard
 	step(root, by)
 	root.get_viewport().set_input_as_handled()
 	return true
@@ -112,7 +112,7 @@ static func _arrow_kept(root: Control, event: InputEvent) -> bool:
 	return false
 
 
-## Stage S24: Esc while a tooltip shows puts the tooltip away and does nothing else: true when
+## Esc while a tooltip shows puts the tooltip away and does nothing else: true when
 ## it did (Esc closed the card under the tooltip too). A tooltip is the one embedded PopupPanel
 ## (the game's own lists are PopupMenus). Asked first in every `_input` that takes Esc.
 static func tooltip_away(viewport: Viewport, event: InputEvent) -> bool:
@@ -126,7 +126,7 @@ static func tooltip_away(viewport: Viewport, event: InputEvent) -> bool:
 	return false
 
 
-## Stage S24: what a tooltip holds is said to the keyboard and to a screen reader too. A tooltip
+## What a tooltip holds is said to the keyboard and to a screen reader too. A tooltip
 ## shows only under a pointer that rests, so a player on the keyboard or a touch screen never
 ## saw a setting's description, a Budget line's or a headline figure's. The house's one way:
 ## `tip` sets a control's tooltip and, the same words, its description for a screen reader;
@@ -156,7 +156,7 @@ static func tip(control: Control, words: String) -> void:
 
 
 ## Notes a key that moves the keyboard; main.gd's `_input` passes every event here first.
-## Stage S25: and whether the player's last press was a key or the pointer's (`keys_last`).
+## And whether the player's last press was a key or the pointer's (`keys_last`).
 static func note_key(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		keys_last = false
@@ -170,39 +170,39 @@ static func note_key(event: InputEvent) -> void:
 			return
 
 
-## Stage S25: true while the player's last press was a key (not the pointer's).
+## True while the player's last press was a key (not the pointer's).
 static var keys_last := false
-## Stage S25: the frame in which `leave` gave the keyboard back to what opened a card, or -1.
+## The frame in which `leave` gave the keyboard back to what opened a card, or -1.
 static var _given_back := -1
 
 
-## Stage S25: true when the keyboard came where it is now by a key, this frame: Tab, Shift+Tab or
+## True when the keyboard came where it is now by a key, this frame: Tab, Shift+Tab or
 ## an arrow moved it, or a card closed by a key gave it back.
 static func by_key_now() -> bool:
 	var frame := Engine.get_process_frames()
 	return _moved_by_key == frame or (_given_back == frame and keys_last)
-## Stage S25: where the keyboard goes when a card closed by a key cannot give it back to what
+## Where the keyboard goes when a card closed by a key cannot give it back to what
 ## opened it (gone, hidden, or nothing had it): main.gd sets it (Next month, with its ring).
 static var home := Callable()
-## Stage S26: the screen's Tab order where no card is open (main.gd `screen_order`), for the
+## The screen's Tab order where no card is open (main.gd `screen_order`), for the
 ## next stop a tooltip keeps clear of.
 static var screen_order := Callable()
 
 
-## Stage S25: `words` as a screen reader is to be given them: without the invisible characters
+## `words` as a screen reader is to be given them: without the invisible characters
 ## that hold a figure together on the screen (the word joiner after a minus, Format.MINUS), a
 ## zero-width space or a soft hyphen, which a reader may spell out. Every name and description
 ## set through this script, and every control's as it takes the keyboard, goes through it.
 static func plain(words: String) -> String:
 	for invisible in ["\u2060", "\u200b", "\ufeff", "\u00ad"]:
 		words = words.replace(invisible, "")
-	# Stage S26: a vote's count (Format.vote, "324–326") as it is said: "324 to 326".
+	# A vote's count (Format.vote, "324–326") as it is said: "324 to 326".
 	if words.contains("\u2013"):
 		words = RegEx.create_from_string("(\\d)\u2013(\\d)").sub(words, "$1 to $2", true)
 	return words
 
 
-## Stage S25: a control's name and description made plain (see `plain`), as it takes the keyboard.
+## A control's name and description made plain (see `plain`), as it takes the keyboard.
 static func _plain_names(control: Control) -> void:
 	var name := str(control.accessibility_name)
 	if name != plain(name):
@@ -224,7 +224,7 @@ static func watch(tree: SceneTree) -> void:
 				_name_fold.call_deferred(node))
 
 
-## Stage S24: a fold's head (Palette.fold) is named for a screen reader by its words, any figure
+## A fold's head (Palette.fold) is named for a screen reader by its words, any figure
 ## standing on it, and whether it is open: "Share of the electorate, 23.4%, collapsed" (the
 ## triangle before its words is no word, and the engine does not say a fold's state).
 static func _name_fold(head: Button) -> void:
@@ -249,12 +249,12 @@ static func _name_fold(head: Button) -> void:
 
 
 static func _entered(control: Control) -> void:
-	_plain_names(control)  # stage S25
+	_plain_names(control)
 	if _tip_for != null and _tip_for != control:
 		hide_tip()
 	if _moved_by_key != Engine.get_process_frames() or not control.has_focus(true):
 		return
-	# Stage S25: a row the keys reach is scrolled clear of the fade that says more is below
+	# A row the keys reach is scrolled clear of the fade that says more is below
 	# (MoreBelow), so its ring shows; and the tip waits for the scroll, so it is placed by the row
 	# where it ends, not where it was.
 	_clear_of_fade.call_deferred(control)
@@ -262,7 +262,7 @@ static func _entered(control: Control) -> void:
 		_show_tip(control)
 
 
-## Stage S25: true when a control's tooltip only says its own words again ("High incomes" on
+## True when a control's tooltip only says its own words again ("High incomes" on
 ## High incomes): it is not shown beside it for the keyboard.
 static func repeats(control: Control) -> bool:
 	var tip_said := _bare(control.tooltip_text)
@@ -278,7 +278,7 @@ static func _bare(words: String) -> String:
 	return " ".join(plain(words).to_lower().replace("\n", " ").split(" ", false))
 
 
-## Stage S25: the height of MoreBelow's fade at the foot of a card that scrolls (popup.gd
+## The height of MoreBelow's fade at the foot of a card that scrolls (popup.gd
 ## MoreBelow.FADE: this script cannot load popup.gd, which loads it).
 const FADE := 40.0
 
@@ -310,7 +310,7 @@ static func tip_words() -> String:
 	return _tip_words.text if showing_for() != null else ""
 
 
-## Stage S25: for the checks: where the tooltip showing for the keyboard stands, the control it
+## For the checks: where the tooltip showing for the keyboard stands, the control it
 ## must keep clear of after its own (the next stop of the Tab order), or an empty Rect2.
 static func tip_rect() -> Rect2:
 	return Rect2(_tip.position, _tip.size) if showing_for() != null else Rect2()
@@ -393,7 +393,7 @@ static func _show_tip(control: Control) -> void:
 		tree.process_frame.connect(_follow_tip)
 
 
-## Stage S25: the signals that put the tooltip away and are sent with a value.
+## The signals that put the tooltip away and are sent with a value.
 const _ARGS := {"value_changed": 1, "toggled": 1, "item_selected": 1}
 
 
@@ -401,12 +401,12 @@ static func _changed(_value: Variant, control: Control) -> void:
 	_gone(control)
 
 
-## Stage S25: the next stop of the Tab order after `control` within what holds it (the card
+## The next stop of the Tab order after `control` within what holds it (the card
 ## open, or the screen), which its tooltip must not cover.
 static func _next_stop(control: Control) -> Control:
 	var scope := _scope(control)
 	var list := order(scope)
-	# Stage S26: on the screen (no card open), the order Tab follows there (main.gd screen_order:
+	# On the screen (no card open), the order Tab follows there (main.gd screen_order:
 	# the bar, the strip, the report, the board), not the tree's, in which the board came after
 	# the Menu where the strip's first pennant does.
 	if not scope.has_meta("focus_card") and screen_order.is_valid():
@@ -419,7 +419,7 @@ static func _next_stop(control: Control) -> Control:
 	return list[(at + 1) % list.size()]
 
 
-## Stage S25: the card a control is on (Focus.enter marks it), or the screen it stands on.
+## The card a control is on (Focus.enter marks it), or the screen it stands on.
 static func _scope(control: Control) -> Control:
 	var top: Control = control
 	var up: Node = control.get_parent()
@@ -437,12 +437,12 @@ static func _rect_of(control: Control) -> Rect2:
 	return Rect2(at.origin, control.size * at.get_scale())
 
 
-## Stage S25: where a tooltip goes, said once: to the right of its control, past the rest of its
+## Where a tooltip goes, said once: to the right of its control, past the rest of its
 ## row (a slider's field) and, on a card, past the card, where the window has room; else to the
 ## left of the row (the card) the same way; otherwise below it, or above it where the next stop
 ## of the Tab order lies below (a list of rows: the row before is covered, never the next); and
 ## never over its own control or the next stop. Where no place keeps clear of both, below, or
-## above where the window has no room below. Stage S26: on the top bar and the strip, under the
+## above where the window has no room below. On the top bar and the strip, under the
 ## strip, clear of both rows, aligned with its control (see "tip_band" below).
 static func _place_tip() -> void:
 	var control := _tip_for
@@ -480,7 +480,7 @@ static func _place_tip() -> void:
 	var above := Rect2(Vector2(x, own.position.y - 4.0 - box.y), box)
 	var next_below := next_rect.size != Vector2.ZERO and next_rect.get_center().y > own.end.y
 	var tries := [right, left, above, below] if next_below else [right, left, below, above]
-	# Stage S26: on the top bar and the strip (the nodes in the group "tip_band") there is no room
+	# On the top bar and the strip (the nodes in the group "tip_band") there is no room
 	# beside: a control's neighbours are the next stops, and below a control of the bar is the strip.
 	# The tip goes under the lowest of them, clear of both rows, its left edge under its control's;
 	# past the next stop where that lies below (the month's report). The Menu's tip covered the
@@ -529,13 +529,13 @@ static func _follow_tip() -> void:
 const TIP_WIDEST := 560.0
 
 
-## Stage S29: TIP_WIDEST in ems of the size of text, and never wider than the window (`view_x`
+## TIP_WIDEST in ems of the size of text, and never wider than the window (`view_x`
 ## across) less 16 px a side, for the keyboard's tooltip and the pointer's alike.
 static func tip_widest(view_x: float) -> float:
 	return minf(Palette.em(TIP_WIDEST), view_x - 32.0)
 
 
-## Stage S29: the engine's own tooltip (the pointer's) wraps as the keyboard's does: its words, a
+## The engine's own tooltip (the pointer's) wraps as the keyboard's does: its words, a
 ## TooltipLabel just added to its panel, are given the widest a tooltip may be when they need
 ## more. Called by main.gd for every node added to the tree.
 static func fit_tooltip(label: Label) -> void:
@@ -551,7 +551,7 @@ static func fit_tooltip(label: Label) -> void:
 
 
 ## What puts the tooltip away: the keyboard leaving, the control hidden or gone, pressed, its list
-## opened. Stage S25: and its value changed (a slider moved, a box ticked, a choice made): the
+## opened. And its value changed (a slider moved, a box ticked, a choice made): the
 ## words were about what it was, and the card lays itself out again round the new value.
 const _GOES_WITH := ["focus_exited", "hidden", "tree_exiting", "pressed", "about_to_popup", "value_changed", "toggled", "item_selected"]
 static var _tip_next: Control
@@ -575,19 +575,19 @@ static func enter(card: Control) -> Control:
 	var before := card.get_viewport().gui_get_focus_owner()
 	if before != null and (before == card or card.is_ancestor_of(before)):
 		before = null
-	# Stage S24: whether it had the keyboard from a click only (its ring hidden), so it gets it
+	# Whether it had the keyboard from a click only (its ring hidden), so it gets it
 	# back the same way: given back with its ring, a button clicked kept Space from the month.
 	if before != null:
 		before.set_meta("focus_hidden", not before.has_focus(true))
 	card.focus_mode = Control.FOCUS_ALL
-	card.set_meta("focus_card", true)  # stage S25: what a tooltip on it keeps to (_scope)
-	# Stage S24: the card is named by its title, so a screen reader says where the keyboard is.
+	card.set_meta("focus_card", true)  # what a tooltip on it keeps to (_scope)
+	# The card is named by its title, so a screen reader says where the keyboard is.
 	card.accessibility_name = plain(title_of(card))
 	card.grab_focus()
 	return before
 
 
-## Stage S24: a card's title: the words of its first Label set as a title, shown; else "".
+## A card's title: the words of its first Label set as a title, shown; else "".
 static func title_of(card: Node) -> String:
 	for child in card.get_children():
 		if child is Label and (child as Label).theme_type_variation == "Title" and (child as Label).visible and (child as Label).text != "":
@@ -601,12 +601,12 @@ static func title_of(card: Node) -> String:
 
 
 ## Gives the keyboard back to `before` as a card closes, if it is still there to take it.
-## Stage S25: the keyboard is never left nowhere by a key. The rule: it goes back to what opened
+## The keyboard is never left nowhere by a key. The rule: it goes back to what opened
 ## the card; where that is gone, hidden or was nothing, and the card was closed by a key (Esc,
 ## Enter on Close or on an answer), it goes `home` (Next month, with its ring: Space and Enter
 ## then run the month or bring back the question waiting, as the player can see). Closed by the
 ## pointer, it goes nowhere, as before (Space is then the month; Enter does nothing).
-## Stage S31: `before` is untyped: what had the keyboard may have been freed while the card was
+## `before` is untyped: what had the keyboard may have been freed while the card was
 ## open (election night's button, freed when the end of the term replaced it), and a freed object
 ## passed to a typed argument stopped the call with a script error.
 static func leave(card: Control, was: Variant) -> void:

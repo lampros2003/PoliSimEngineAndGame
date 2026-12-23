@@ -9,15 +9,15 @@ const Palette := preload("res://scripts/palette.gd")
 const Format := preload("res://scripts/format.gd")
 const Bar := preload("res://scripts/bar.gd")
 
-## Stage S19: what there is to show changed (see `worth_showing`).
+## What there is to show changed (see `worth_showing`).
 signal changed
 
 var fmt: RefCounted
-## Stage S19: which way is better for the statistic whose popup this is ("high", "low" or
+## Which way is better for the statistic whose popup this is ("high", "low" or
 ## ""): a change is green when it is good for it, red when bad, ink where neither can be said
 ## (a fall in poverty was red, because it was a fall).
 var better := ""
-## Stage S19: true once there are rows: before the first month its popup leaves the section out.
+## True once there are rows: before the first month its popup leaves the section out.
 var worth_showing := false
 var _choice: OptionButton
 var _grid: GridContainer
@@ -32,14 +32,14 @@ var _heads: Array = []  # the headings over the columns
 var _all_cells: Array = []
 var _all_bar: Bar
 var _source: Array = []  # [cells_of, latest, previous] from the last refresh
-## Stage S30: the rows' names (they wrap onto two lines) and the least of a bar, so the card fits
+## The rows' names (they wrap onto two lines) and the least of a bar, so the card fits
 ## beside the board's centre (popup.gd NARROWEST); they were 190 and 160.
 const NAME_WIDTH := 160.0
 const BAR_LEAST := 88.0
 const CHANGE_WIDTH := 88.0
 
 
-## Built at once (stage S13.2), so a popup can fill it before it is on screen.
+## Built at once, so a popup can fill it before it is on screen.
 func _init() -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var box := VBoxContainer.new()
@@ -47,18 +47,18 @@ func _init() -> void:
 	add_child(box)
 	_choice = OptionButton.new()
 	_choice.name = "breakdown_choice"
-	_choice.accessibility_name = "Broken down by"  # stage S24: a list is named by what it chooses
+	_choice.accessibility_name = "Broken down by"  # a list is named by what it chooses
 	_choice.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_choice.item_selected.connect(func(_i: int) -> void:
 		_clear()
 		if _source.size() == 3:
 			refresh(_source[0], _source[1], _source[2]))
 	box.add_child(_choice)
-	# Stage S19: no line of words over the table: it said again what stands under the headline
+	# No line of words over the table: it said again what stands under the headline
 	# figure. The columns' headings and the rows' names say what the table is of.
 	_grid = GridContainer.new()
 	_grid.columns = 5
-	_grid.add_theme_constant_override("h_separation", 12)  # stage S30: was 16; the card keeps clear of the board's centre
+	_grid.add_theme_constant_override("h_separation", 12)  # was 16; the card keeps clear of the board's centre
 	_grid.add_theme_constant_override("v_separation", 8)
 	Palette.rule_rows(_grid)
 	box.add_child(_grid)
@@ -69,7 +69,7 @@ func _cell(text: String, color := Palette.TEXT, right := true, kind := "body") -
 
 
 ## Shows the panel when the scenario names breakdowns the model has; hides it otherwise.
-## Stage S13.2: `only` limits the menu to the breakdowns of one indicator's popup; the menu
+## `only` limits the menu to the breakdowns of one indicator's popup; the menu
 ## keeps the words it has with every breakdown in it.
 func build(play: Dictionary, entries: Dictionary, only: Array = []) -> void:
 	_entries = entries
@@ -146,7 +146,7 @@ func _clear() -> void:
 func _build_rows(name: String, labels: PackedStringArray, total: bool) -> void:
 	_clear()
 	_total = _totals.get(name, {})
-	# Stage S19: a heading of a word over each column of figures ("This month" stood over
+	# A heading of a word over each column of figures ("This month" stood over
 	# figures at an annual rate, and nothing over the third column); _fit_columns names them.
 	for i in 5:
 		var head := _cell("", Palette.MUTED, false, "caption")
@@ -156,8 +156,7 @@ func _build_rows(name: String, labels: PackedStringArray, total: bool) -> void:
 	for member in labels:
 		_rows.append(_row(member, Palette.TEXT))
 	if total:
-		# Stage S19: the national line is told by its weight (it was in blue, the colour of a link,
-		# and is not one).
+		# The national line is told by its weight.
 		var line := _row(str(_total.get("label", "All")) if not _total.is_empty() else "All households", Palette.TEXT)
 		line["cells"][0].add_theme_font_override("font", Palette.text(600))
 		_all_cells = line["cells"]
@@ -167,18 +166,18 @@ func _build_rows(name: String, labels: PackedStringArray, total: bool) -> void:
 func _row(text: String, colour: Color) -> Dictionary:
 	var cells := [_cell(text, colour, false), _cell("–"), _cell("–"), _cell("", Palette.MUTED)]
 	cells[0].custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)
-	cells[0].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # stage S30: a long name takes two lines
+	cells[0].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long name takes two lines
 	for c in cells:
 		_grid.add_child(c)
 	var bar := Bar.new()
-	bar.least = Palette.em(BAR_LEAST)  # stage S30: not bar.gd's 160
+	bar.least = Palette.em(BAR_LEAST)  # not bar.gd's 160
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # stage S30: one line tall beside a name on two
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # one line tall beside a name on two
 	_grid.add_child(bar)
 	return {"cells": cells, "bar": bar}
 
 
-## Stage S19: a column with nothing to show is not drawn: in the first month there is no month
+## A column with nothing to show is not drawn: in the first month there is no month
 ## to change from (a column of dashes, and a lone tick where each bar would be), and the
 ## change of a rate as a share of itself (poverty "−1.00%") said nothing its points did not.
 ## The cells stay in the table, empty and without width, so its rows keep their five places.
@@ -186,12 +185,12 @@ func _fit_columns(change: bool, percent: bool) -> void:
 	var words := ["", "Now", "Change" if change else "", "%" if percent else "", ""]
 	for i in _heads.size():
 		_heads[i].text = words[i]
-		_heads[i].custom_minimum_size = Vector2.ZERO  # stage S30: as wide as its words or its figures
+		_heads[i].custom_minimum_size = Vector2.ZERO  # as wide as its words or its figures
 	var lines := _rows.duplicate()
 	if not _all_cells.is_empty():
 		lines.append({"cells": _all_cells, "bar": _all_bar})
 	for line in lines:
-		# Stage S30: a column is as wide as its widest figure, and an empty one has no width; the
+		# A column is as wide as its widest figure, and an empty one has no width; the
 		# change's at least CHANGE_WIDTH, the room of its verdict's mark before the figure.
 		line["cells"][2].custom_minimum_size = Vector2(Palette.em(CHANGE_WIDTH) if change else 0.0, 0)
 		line["bar"].marked = change
@@ -225,7 +224,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable) -> void:
 	var total_row := str(total.get("row", "")) if not total.is_empty() else _all
 	var a: Variant = latest.call(total_row) if total_row != "" else null
 	var b: Variant = previous.call(total_row) if total_row != "" else null
-	# Stage S19: no last line where the national value is itself one of the groups ("Everyone
+	# No last line where the national value is itself one of the groups ("Everyone
 	# 19.6%" over "People in poverty 19.6%"): the breakdown reads it, and a row shows it.
 	var with_total := total_row != ""
 	var total_name := str(total.get("name", "")) if not total.is_empty() else _all_name
@@ -262,9 +261,9 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable) -> void:
 			elif float(b) != 0.0:
 				all_length = float(a) / float(b) - 1.0
 	_fit_columns(not before.is_empty(), not before.is_empty() and not rate)
-	# Stage S17.1: one precision down a column of money: where any row is in whole pounds
+	# One precision down a column of money: where any row is in whole pounds
 	# (£10,000 or more), every row is ("£9,725.42" stood over "£14,596").
-	# Stage S19: and one unit: a column in billions is in billions all the way down.
+	# And one unit: a column in billions is in billions all the way down.
 	_whole = false
 	_now_unit = fmt.column(entry, top, false)
 	_change_unit = fmt.column(entry, biggest)
@@ -306,14 +305,14 @@ func _show(cells: Array, bar: Bar, entry: Dictionary, now: Variant, before: Vari
 	var none: bool = fmt.too_small(entry, move, _change_unit)
 	cells[2].text = fmt.change_in(entry, move, _change_unit)
 	if cells[2].text == "no change":
-		# Stage S22: nothing in a column is a muted nought in the column's own form ("0.00 pts").
+		# Nothing in a column is a muted nought in the column's own form ("0.00 pts").
 		cells[2].text = fmt.nought_in(entry, _change_unit) if not _change_unit.is_empty() else fmt.nought(entry, now)
 	if not fmt.is_rate(entry) and length != null:
-		# Stage S23: a share's change in per cent by format's rule, the sign from the side its bar is on.
+		# A share's change in per cent by format's rule, the sign from the side its bar is on.
 		cells[3].text = Format.percent_change(float(length), 2)
-	# Stage S19: green when the change is good for the popup's statistic, red when bad, ink
+	# Green when the change is good for the popup's statistic, red when bad, ink
 	# where neither can be said; the side of the centre line the bar is on says which way.
-	# Stage S25: with the sign that is not colour, by the bar's own rule (Palette.verdict, Bar.verdict).
+	# With the sign that is not colour, by the bar's own rule (Palette.verdict, Bar.verdict).
 	var tone := "nothing"
 	if not none:
 		tone = Bar.verdict(better, move)

@@ -1,4 +1,4 @@
-"""Public spending by function (stage S8.0).
+"""Public spending by function.
 
     python tools/uk/functions.py       extract models/uk/data/functions.csv
 
@@ -18,10 +18,10 @@ this way is mostly income from sales, which PESA nets off and does not split by 
 `write()` gives the model its functions (functions.toml, written by calibrate.py): a lever
 per function, in 2024 prices, whose pay and purchases follow its 2024 split; the public
 pay bill and purchases the economy reads, as their sums; each function's demand for the
-industries' products; and (stage S8.1) each function's service level: its real spending
+industries' products; and each function's service level: its real spending
 per person it serves, against the first month, followed over a few months.
 
-Stage S43.7: `--year 2017` reads PESA 2019's chapter 5 (an .ods workbook, `pesa2019_ch5`),
+`--year 2017` reads PESA 2019's chapter 5 (an .ods workbook, `pesa2019_ch5`),
 its 2017-18 outturn, into models/uk2017/data/functions.csv, by the same rules.
 """
 
@@ -33,17 +33,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache" / "uk"
 OUT = ROOT / "models" / "uk" / "data" / "functions.csv"
-# Stage S43.7: each base year's PESA edition and its financial year.
+# Each base year's PESA edition and its financial year.
 EDITIONS = {"2024": ("pesa2025_ch5.xlsx", "2024-25"), "2017": ("pesa2019_ch5.ods", "2017-18")}
 
 
 def out_file(year: str = "2024") -> Path:
-    """Stage S43.7: each base year's split, in its own model's data folder."""
+    """Each base year's split, in its own model's data folder."""
     return OUT if year == "2024" else ROOT / "models" / f"uk{year}" / "data" / "functions.csv"
 
 
 def read_ods(path: Path) -> dict[str, list[tuple]]:
-    """Stage S43.7: the sheets of an OpenDocument workbook as rows of values (numbers as floats,
+    """The sheets of an OpenDocument workbook as rows of values (numbers as floats,
     text as text, empty cells as None), with the standard library alone. Only the workbook's own
     sheets are read; long runs of repeated empty rows and columns are cut short."""
     import xml.etree.ElementTree as ET
@@ -109,7 +109,7 @@ SEED = {
 }
 
 
-# Stage S8.1: whom each function serves, for its service level: "health" (the population
+# Whom each function serves, for its service level: "health" (the population
 # weighted by age, as health care costs more with age), "school" (people aged 4 to 21),
 # "older" (people aged 65 and over) or "everyone".
 SERVES = {"health": "health", "education": "school", "social_care": "older"}
@@ -167,7 +167,7 @@ def extract(year: str = "2024", cache: Path = CACHE) -> dict[str, tuple[float, f
     # Spending in a function that is not pay or procurement (see the module's help).
     abroad = sub(categories, "Current grants abroad")
     if year != "2024":
-        # Stage S43.7: before Brexit the grants abroad held the payments to the EU, which PESA
+        # Before Brexit the grants abroad held the payments to the EU, which PESA
         # counts in a line of their own outside the functions ("EU transactions").
         abroad -= sub(current, "EU transactions")
     other = {
@@ -248,7 +248,7 @@ def write(out_dir: Path, pay_monthly: int, procurement_monthly: int, government_
     # Product shares per pound of each function's spending: every function buys the same
     # domestic share as government purchases as a whole, and together they buy the tables'
     # mix.
-    # Stage S43.7: a product under a millionth is none (the 2017 tables leave rounding dust of
+    # A product under a millionth is none (the 2017 tables leave rounding dust of
     # about 5e-9 in a few, which no function's seed buys).
     government_products = {p: (v if v > 1e-6 else 0.0) for p, v in government_products.items()}
     domestic = sum(government_products.values())
@@ -266,7 +266,7 @@ def write(out_dir: Path, pay_monthly: int, procurement_monthly: int, government_
     return rules(pay, spend, year)
 
 
-# Stage S13.7: what a bill on these lines weighs in political capital (capital.toml): the
+# What a bill on these lines weighs in political capital (capital.toml): the
 # functions of at least 5% of the spending the player sets (with the benefits bill and public
 # investment, calibrate.py), so a quarter off the NHS costs more than a penny on a duty.
 # Defence (about 4%) and the smaller lines weigh 1.

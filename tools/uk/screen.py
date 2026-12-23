@@ -1,4 +1,4 @@
-"""Which of the UK model's uncertain parameters matter (stage S6.0).
+"""Which of the UK model's uncertain parameters matter.
 
     python tools/uk/screen.py [--trajectories 10] [--months 60] [--out DIR]
 
@@ -86,7 +86,7 @@ def main() -> int:
     parser.add_argument("--trajectories", type=int, default=10)
     parser.add_argument("--months", type=int, default=60)
     parser.add_argument("--engine", type=Path, default=ROOT / "target" / "release" / EXE)
-    # Stage S26: --out writes SENSITIVITY.md elsewhere, to compare with what is committed.
+    # --out writes SENSITIVITY.md elsewhere, to compare with what is committed.
     parser.add_argument("--out", type=Path, default=ROOT / "models" / "uk", help="folder for SENSITIVITY.md")
     args = parser.parse_args()
     from engine import load_model

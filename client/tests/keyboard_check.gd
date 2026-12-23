@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S24: the game by the keyboard alone, on the real bridge (models/uk/scenarios/2025.toml),
+## The game by the keyboard alone, on the real bridge (models/uk/scenarios/2025.toml),
 ## with real key events only. The start screen: the keyboard is on New game, Tab stays on its
 ## card, and Enter on New game starts the game. Space with nothing holding the keyboard runs a
 ## month, and so does Space on the board at rest; Enter and Space on a control that holds it do
@@ -14,12 +14,12 @@ extends "res://tests/check.gd"
 ## window cannot hold (none at 1366x768; to 150% and no further at 1920x1080), a factor kept is
 ## brought down when the window narrows, Ctrl and nought is Automatic again. With the Menu's
 ## "Letter keys" turned off by the keyboard, B does nothing and Ctrl+F still searches.
-## Stage S24, round two: the board by the arrows (every node reached from every other at two
+## The board by the arrows (every node reached from every other at two
 ## sizes; a statistic, a voter group, the centre and a policy lit, ringed, named for a screen
 ## reader, opened by Enter with no month, back lit after Esc; Esc puts the light out and Space
 ## runs a month again); a statistic's chart takes the keyboard and Left, Home and End step its
 ## month read out; Parliament's map takes it and the arrows mark its places out with their rows.
-## Stage S25: Enter never runs a month (Space does); the Tab order follows the screen (the top bar
+## Enter never runs a month (Space does); the Tab order follows the screen (the top bar
 ## from the date, then the strip, then the board), and Tab onto the board lights a node with its
 ## ring at once; the arrows never leave an open sheet; Tab to the basic rate's field, "21" and
 ## Enter put 21%, not 100%; the Menu opens on Save, so Enter, Enter saves and never ends the game;
@@ -78,11 +78,11 @@ func _initialize() -> void:
 	var months: int = main.game.steps_done()
 	await _key(KEY_SPACE)
 	await _settle()
-	# Stage S41: Space is Next month, which runs on through quiet months: the months it ran, one or more.
+	# Space is Next month, which runs on through quiet months: the months it ran, one or more.
 	if main.game.steps_done() == months or main.game.steps_done() != months + main.months_run_on:
 		return _fail("Space with nothing holding the keyboard ran %d months" % (main.game.steps_done() - months))
 	await _answer()
-	# Stage S25: Enter never runs a month: with nothing holding the keyboard it does nothing.
+	# Enter never runs a month: with nothing holding the keyboard it does nothing.
 	main.report.dismiss()
 	_release()
 	months = main.game.steps_done()
@@ -178,7 +178,7 @@ func _initialize() -> void:
 	months = main.game.steps_done()
 	await _key(KEY_SPACE)
 	await _settle()
-	if main.game.steps_done() == months or main.game.steps_done() != months + main.months_run_on:  # stage S41
+	if main.game.steps_done() == months or main.game.steps_done() != months + main.months_run_on:
 		return _fail("Space with the board holding the keyboard ran %d months" % (main.game.steps_done() - months))
 	await _answer()
 	main.report.dismiss()
@@ -193,7 +193,7 @@ func _initialize() -> void:
 	months = main.game.steps_done()
 	await _key(KEY_SPACE)
 	await _settle()
-	if main.game.steps_done() == months or main.game.steps_done() != months + main.months_run_on or main.overlay_open() != "":  # stage S41
+	if main.game.steps_done() == months or main.game.steps_done() != months + main.months_run_on or main.overlay_open() != "":
 		return _fail("Space after the Budget was clicked open and shut: %d months, sheet '%s'" % [main.game.steps_done() - months, main.overlay_open()])
 	await _answer()
 	main.report.dismiss()
@@ -209,7 +209,7 @@ func _initialize() -> void:
 	await _frames(4)
 	if not menu.visible:
 		return _fail("Enter on the Menu did not open it")
-	# Stage S25: it opens on Save (it opened on New game, and Enter, Enter ended the game).
+	# It opens on Save.
 	if menu.get_focused_item() != menu.get_item_index(0):
 		return _fail("the Menu opened by Enter is on '%s', not Save" % menu.get_item_text(menu.get_focused_item()))
 	if menu.get_item_index(11) != menu.item_count - 1 or not menu.is_item_separator(menu.item_count - 2):
@@ -246,7 +246,7 @@ func _initialize() -> void:
 	if menu.visible or root.gui_get_focus_owner() != menu_button:
 		return _fail("Esc in the Menu: open %s, the keyboard on %s" % [menu.visible, _who()])
 	_said.append("the Menu is reached by Tab, opened by Enter and Space, Save by the arrows writes the save, its submenus open by the right arrow and Esc comes back to it")
-	# Stage S25: New game, with a month not saved, asks first; Esc is Stay.
+	# New game, with a month not saved, asks first; Esc is Stay.
 	_release()
 	await _key(KEY_SPACE)
 	await _settle()
@@ -292,7 +292,7 @@ func _initialize() -> void:
 	if main.dilemma_title() == "":
 		main.ask_dilemma()
 		await _frames(4)
-	# Stage S25: the question's words take no Tab stop: Close, then the first answer.
+	# The question's words take no Tab stop: Close, then the first answer.
 	var sheet: Control = main.dilemma_dialog
 	await _key(KEY_TAB)
 	await _key(KEY_TAB)
@@ -416,7 +416,7 @@ func _initialize() -> void:
 		return _fail("Letter keys on again: B did not open The Budget")
 	await _key(KEY_ESCAPE)
 	_said.append("with Letter keys off B and R do nothing and Ctrl+F searches")
-	# 8. The board by the keyboard (stage S24, round two).
+	# 8. The board by the keyboard.
 	var problem: String = await _board_by_keys()
 	if problem != "":
 		return _fail(problem)
@@ -438,7 +438,7 @@ func _initialize() -> void:
 const ARROWS := [[KEY_LEFT, Vector2.LEFT], [KEY_RIGHT, Vector2.RIGHT], [KEY_UP, Vector2.UP], [KEY_DOWN, Vector2.DOWN]]
 
 
-## Stage S24: the board by the arrows. At 1366x768 and 1920x1080 every node is reached from the
+## The board by the arrows. At 1366x768 and 1920x1080 every node is reached from the
 ## centre and the centre from every node (so each from every other). From the board at rest
 ## the arrows reach a policy, a statistic, a voter group and the centre, each lit as the
 ## pointer lights it, ringed, and named for a screen reader; Enter opens its popup (the centre:
@@ -460,7 +460,7 @@ func _board_by_keys() -> String:
 	_release()
 	board.grab_focus()
 	await _frames(2)
-	# Stage S25: Tab now lights the board as it passes (the Tabs to the Menu above went through it):
+	# Tab now lights the board as it passes (the Tabs to the Menu above went through it):
 	# Esc puts the light out, and the board is at rest as this part starts from.
 	if board.by_key:
 		await _key(KEY_ESCAPE)
@@ -510,7 +510,7 @@ func _board_by_keys() -> String:
 	var before: int = main.game.steps_done()
 	await _key(KEY_SPACE)
 	await _settle()
-	if main.game.steps_done() == before or main.game.steps_done() != before + main.months_run_on:  # stage S41
+	if main.game.steps_done() == before or main.game.steps_done() != before + main.months_run_on:
 		return "Space on the board with nothing lit ran %d months" % (main.game.steps_done() - before)
 	await _answer()
 	if not str(board.accessibility_name).begins_with("The board: "):
@@ -569,7 +569,7 @@ func _path(board: Control, from: String, to: String) -> Array:
 	return []
 
 
-## Stage S24: a chart in a statistic's popup takes the keyboard in the card's Tab order, wears
+## A chart in a statistic's popup takes the keyboard in the card's Tab order, wears
 ## the ring, reads out the last month; Left, Home and End change the month read out (and what a
 ## screen reader is told); no month runs. "" or what is wrong.
 func _chart_by_keys() -> String:
@@ -609,7 +609,7 @@ func _chart_by_keys() -> String:
 	return ""
 
 
-## Stage S24: the map in Parliament takes the keyboard in the sheet's order; the arrows mark its
+## The map in Parliament takes the keyboard in the sheet's order; the arrows mark its
 ## places out in the table's order, with their row in the table and their figure; Esc puts the
 ## mark out, and the next Esc closes the sheet. "" or what is wrong.
 func _map_by_keys() -> String:
@@ -653,7 +653,7 @@ func _map_by_keys() -> String:
 	return ""
 
 
-## Stage S25: the Tab order follows the screen: from nothing the first Tab is the date, then the
+## The Tab order follows the screen: from nothing the first Tab is the date, then the
 ## rest of the top bar, the strip, and the board last (each stop's place on the screen: bar,
 ## strip, board, never back); Tab onto the board lights a node with its ring at once, and the
 ## first arrow moves from it. The arrows never leave an open sheet (The Budget's Close, each of
@@ -783,7 +783,7 @@ func _answer() -> void:
 ## The wait after the window is given a size: 600 ms of the scene tree's own time, then two
 ## frames. The game holds its scale to the window a quarter second after the last change of
 ## size, on that same clock. A wait by the wall clock ended early when one slow frame took
-## all of it, before the game's timer had run once (CI, stage S32).
+## all of it, before the game's timer had run once (CI).
 func _resized() -> void:
 	await create_timer(0.6).timeout
 	await _frames(2)

@@ -1,4 +1,4 @@
-"""Mods (docs/spec/07-mods.md, stage S7.1): the order mods are kept in, and the example mod
+"""Mods (docs/spec/07-mods.md): the order mods are kept in, and the example mod
 on the UK. The shared cases in conformance/mod_cases.toml are run by
 crates/core/tests/mods.rs."""
 

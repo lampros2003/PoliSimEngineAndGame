@@ -1,4 +1,4 @@
-"""The game's sound files and their credits (stage S42).
+"""The game's sound files and their credits.
 
 client/scripts/sound.gd maps each event to one or more files in client/sounds. These tests read
 the script and the folder (no engine, no decoder): every mapped file is there with Godot's import

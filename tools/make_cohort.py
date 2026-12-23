@@ -264,7 +264,7 @@ preset = "central"
 
 
 def main() -> None:
-    # Stage S31: `--out DIR` writes the model there (tests/test_generated.py checks it against models/cohort).
+    # `--out DIR` writes the model there (tests/test_generated.py checks it against models/cohort).
     global OUT
     if "--out" in sys.argv:
         OUT = Path(sys.argv[sys.argv.index("--out") + 1])

@@ -1,46 +1,46 @@
 extends "res://tests/check.gd"
-## Stage S13.2: the board, through the interface (models/uk/scenarios/2025.toml). The UK
-## board is built from [play.web]: ten areas, 24 policies (stage S13.6: at least, as many as
+## The board, through the interface (models/uk/scenarios/2025.toml). The UK
+## board is built from [play.web]: ten areas, 24 policies (at least, as many as
 ## the table places) holding every lever the player
 ## has but Scotland's own income tax, 24 indicators; no two nodes, and no label shown at
 ## rest, nor four situation flags, overlap at 1366x768, 1920x1080 or 2560x1440; every node opens the right popup (the
 ## centre, Parliament); a basic rate typed in Income tax's popup waits with its cost in
 ## political capital; pointing at a policy shows its links; the Budget's lines open their
-## popups. Then models/mini, which has no [play.web], gets an automatic board. Stage S13.4:
-## the 18 interest groups round the centre in their five families, each family together;
+## popups. Then models/mini, which has no [play.web], gets an automatic board.
+## The 18 interest groups round the centre in their five families, each family together;
 ## a label at rest for most nodes, none touching another node, label or flag at the three
-## sizes; a group opens a group popup; models/mini's board has an empty middle. Stage S13.6:
-## every node labelled at rest at 1920x1080 and 2560x1440, at least 95% at 1366x768; no
-## hover link passes under the centre medallion. Stage S13.5: exact counts from [play.web]:
+## sizes; a group opens a group popup; models/mini's board has an empty middle.
+## Every node labelled at rest at 1920x1080 and 2560x1440, at least 95% at 1366x768; no
+## hover link passes under the centre medallion. Exact counts from [play.web]:
 ## the policies in force on the board, those not in force kept off it and counted on their
-## areas' introduce nodes (stage S15.1: none; the Add policy sheet), the indicators, and the
+## areas' introduce nodes (none; the Add policy sheet), the indicators, and the
 ## groups in their families as the scenario gives them (the estimated
 ## groups' "Ways of life" last); every lever is on the board or available to introduce; at
-## least 90% of nodes labelled at 1366x768. Stage S14.1: the board is the screen: the 23
+## least 90% of nodes labelled at 1366x768. The board is the screen: the 23
 ## groups are arcs of one ring, in family order, none running into the next or too short for
 ## its pictogram, at the three sizes; every policy and indicator labelled at rest at all three
 ## (the groups only where they fit); nothing in the ring; a drag and a wheel move no node; an
-## indicator's colour follows its `better`. Stage S14.4: the group ring a circle, its names
-## all at rest or none; no label on the rim's names. Stage S19: every name belongs visibly to
+## indicator's colour follows its `better`. The group ring a circle, its names
+## all at rest or none; no label on the rim's names. Every name belongs visibly to
 ## its own node at 1366x768, 1440x900 and 1920x1080 (see `label_faults`): beside it, and no other
 ## node as near; or, moved away, joined to it by a leader line; clear of every other node and
 ## name; never stacked with another node's name so that the two read as one name of two lines;
-## and a leader the exception, for no more than one name in five. Stage S20: the statistics of
+## and a leader the exception, for no more than one name in five. The statistics of
 ## the largest size show their figures under their names, as their popups' headlines say them,
 ## inside the names' boxes, at the three sizes; a month changes them and moves no node; a
 ## policy brought in (each in turn, at the three sizes) moves no more than MOVED_MOST other
 ## nodes by more than MOVED_PX, every name still with its own node; and the United Kingdom
 ## without a [play.web] gets an automatic board whose names keep the same rule at 1440x900
-## (stage S23: dog_licence.toml, no [play] at all; early_election.toml, which this used, now
+## (dog_licence.toml, no [play] at all; early_election.toml, which this used, now
 ## takes the 2025 board).
-## Stage S21: every area's whole name on the rim at every size (`_rim_wrong`: on one line or
+## Every area's whole name on the rim at every size (`_rim_wrong`: on one line or
 ## two, 12 px or more, on the board and clear of every node); with flags on the largest
 ## statistics no name stands under a flag; mini's automatic board names no area of its own on
 ## the rim and heads no statistic "Policy".
 
-## Stage S19: the sizes at which every name must belong visibly to its own node.
+## The sizes at which every name must belong visibly to its own node.
 const LABEL_SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080)]
-## Stage S20: a policy brought in moves no more than this many other nodes by more than this
+## A policy brought in moves no more than this many other nodes by more than this
 ## many pixels.
 const MOVED_MOST := 5
 const MOVED_PX := 3.0
@@ -53,8 +53,8 @@ func _initialize() -> void:
 	if main.failed:
 		return _fail("the game did not start")
 	var board = main.board
-	var want_areas: int = main.play["web"]["areas"].size()  # stage S15.1: as the scenario has it
-	# Stage S15.3: every pictogram the scenario names exists in client/icons.
+	var want_areas: int = main.play["web"]["areas"].size()  # as the scenario has it
+	# Every pictogram the scenario names exists in client/icons.
 	var missing_icons := []
 	var icons_named := []
 	for area in main.play["web"]["areas"]:
@@ -73,8 +73,8 @@ func _initialize() -> void:
 		return _fail("the board has %d areas (authored: %s)" % [board.areas.size(), board.authored])
 	var policies: int = board.keys_of("policy").size()
 	var indicators: int = board.keys_of("indicator").size()
-	# Stage S13.5: exactly what [play.web] places: a policy with `off` whose lever stands
-	# there is not in force, off the board (stage S15.1: offered by the Add policy sheet; the
+	# Exactly what [play.web] places: a policy with `off` whose lever stands
+	# there is not in force, off the board (offered by the Add policy sheet; the
 	# board has no introduce nodes).
 	var want_policies := 0
 	var want_available := 0
@@ -101,7 +101,7 @@ func _initialize() -> void:
 	if policies != want_policies or board.available.size() != want_available or indicators != want_indicators or want_available < 1 			or not kinds.keys().all(func(k): return k in ["centre", "group", "indicator", "policy"]):
 		return _fail("the board has %d policies in force, %d available and %d indicators (kinds %s); [play.web] %d, %d and %d" % [
 			policies, board.available.size(), indicators, kinds.keys(), want_policies, want_available, want_indicators])
-	# Stage S15.1: the groups and their families as the scenario gives them, in its order, each
+	# The groups and their families as the scenario gives them, in its order, each
 	# family together.
 	var families := []
 	for key in board.keys_of("group"):
@@ -127,7 +127,7 @@ func _initialize() -> void:
 		var scottish := str(entry.get("group", "")) == "Scottish income tax"
 		if on_board.has(name) == scottish:
 			return _fail("%s is %s the board" % [name, "on" if scottish else "neither on nor available to"])
-	# Stage S57: what a policy moves off the board (`shelf`) is among the rows its card may list.
+	# What a policy moves off the board (`shelf`) is among the rows its card may list.
 	for item in main.play["web"].get("shelf", []):
 		var row := str(item["row"])
 		for key in board.keys_of("policy"):
@@ -157,13 +157,13 @@ func _initialize() -> void:
 			if kind == "group":
 				groups_labelled += 1 if board.nodes[key]["rest"] else 0
 			elif kind == "policy":
-				# Stage S50: a policy is named at rest only where it matters now (web.gd named_at_rest).
+				# A policy is named at rest only where it matters now (web.gd named_at_rest).
 				if board.nodes[key]["rest"] and not board.named_at_rest(key):
 					return _fail("at %dx%d %s is named at rest, and nothing about it matters now" % [view.x, view.y, key])
 			elif kind != "centre":
 				labels += 1
 				labelled += 1 if board.nodes[key]["rest"] else 0
-		# Stage S14.4: the groups' ring is a circle; its names all at rest or none.
+		# The groups' ring is a circle; its names all at rest or none.
 		if not is_equal_approx(board._group_ring.rx, board._group_ring.ry):
 			return _fail("at %dx%d the group ring is not a circle" % [view.x, view.y])
 		if groups_labelled != 0 and groups_labelled != board.keys_of("group").size():
@@ -172,9 +172,9 @@ func _initialize() -> void:
 			var missing := Array(board.order).filter(func(k): return board.nodes[k]["kind"] == "indicator" and not board.nodes[k]["rest"])
 			return _fail("at %dx%d only %d of %d nodes are labelled at rest: not %s" % [view.x, view.y, labelled, labels, missing])
 		rested.append("%d of %d and %d groups at %dx%d" % [labelled, labels, groups_labelled, view.x, view.y])
-	# Stage S19: every name with its own node, at the sizes people play at; a leader is the
+	# Every name with its own node, at the sizes people play at; a leader is the
 	# exception (no more than one name in five is on one).
-	# Stage S27: the effects table, so that the links are measured and wear their tones and tags.
+	# The effects table, so that the links are measured and wear their tones and tags.
 	var waited := Time.get_ticks_msec()
 	while main.effects_running or board.effects.is_empty():
 		await process_frame
@@ -200,25 +200,25 @@ func _initialize() -> void:
 		if led * 5 > names:
 			return _fail("at %dx%d %d of %d names are on leaders" % [view.x, view.y, led, names])
 		named_at.append("%dx%d (%d on leaders)" % [view.x, view.y, led])
-		# Stage S24: no two discs' hit circles (each disc and the 4 px round it that node_at takes)
+		# No two discs' hit circles (each disc and the 4 px round it that node_at takes)
 		# over one another, so each target is whole (WCAG 2.5.8; 1440x900 set Fuel duty's and
 		# Transport's 4 px over each other).
 		var crowded := _hits_crowded(board)
 		if crowded != "":
 			return _fail("at %dx%d %s" % [view.x, view.y, crowded])
-		# Stage S20: the largest statistics show their figures, in their names' boxes.
+		# The largest statistics show their figures, in their names' boxes.
 		var figures_wrong := _figures_wrong(board)
 		if figures_wrong != "":
 			return _fail("at %dx%d %s" % [view.x, view.y, figures_wrong])
 		var rim_then := _rim_wrong(board)
 		if rim_then != "":
 			return _fail("at %dx%d %s" % [view.x, view.y, rim_then])
-		# Stage S27: what stands round a lit node is readable (S27.1, findings 10 and 12).
+		# What stands round a lit node is readable.
 		var lit_wrong := _lit_wrong(board)
 		if lit_wrong != "":
 			return _fail("at %dx%d %s" % [view.x, view.y, lit_wrong])
 		lit_said.append("%dx%d %s" % [view.x, view.y, _lit_said])
-	# Stage S20: the figures follow the month, and the board is not laid out again for it: no
+	# The figures follow the month, and the board is not laid out again for it: no
 	# node moves, and only a name whose figure outgrew its room may.
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
 	board.layout()
@@ -241,7 +241,7 @@ func _initialize() -> void:
 			figures_moved += 1
 	if figures_moved == 0:
 		return _fail("no figure on the board changed when a month ran")
-	# Stage S21: a situation's flag on a node is never under a name (one over Debt to GDP's figure
+	# A situation's flag on a node is never under a name (one over Debt to GDP's figure
 	# overprinted it): with every statistic of the largest size flagged, two flags on the first,
 	# each name at rest stands clear of every flag and still with its own node.
 	var flags_were: Dictionary = board.node_flags
@@ -263,7 +263,7 @@ func _initialize() -> void:
 	board.node_flags = flags_were
 	if not under_flag.is_empty() or not flag_faults.is_empty():
 		return _fail("with flags on the largest statistics at 1440x900: %s %s" % [", ".join(under_flag), "; ".join(fault_lines(flag_faults))])
-	# Stage S20: a policy brought in (its bill put to the Commons, so on the board as a ghost)
+	# A policy brought in (its bill put to the Commons, so on the board as a ghost)
 	# leaves every other node where it was, or moves no more than MOVED_MOST of them by more
 	# than MOVED_PX, with every name still with its own node; each policy that can be brought
 	# in, one at a time, at the three sizes.
@@ -306,7 +306,7 @@ func _initialize() -> void:
 	board.layout()
 	var kept_place := "a month ran with %d figures changed, no node moved and %d names placed again; %d policies brought in one at a time at three sizes, moving at most %d other nodes and %d names" % [
 		figures_moved, names_moved, brought, moved_most, renamed_most]
-	# Stage S15.1: a ring of thirty groups (the scenario's, its last family grown) still fits at
+	# A ring of thirty groups (the scenario's, its last family grown) still fits at
 	# 1366x768: every arc long enough for its pictogram, the families in order, the names all
 	# at rest or none, nothing overlapping.
 	var real: Array = Array(board.keys_of("group"))
@@ -354,7 +354,7 @@ func _initialize() -> void:
 		var want: String = {"high": "better", "low": "worse"}.get(str(board.nodes[key]["better"]), "steady")
 		if str(board.nodes[key].get("state", "")) != want:
 			return _fail("%s (better %s) is %s" % [key, board.nodes[key]["better"], board.nodes[key].get("state")])
-		# Stage S32: plain rings by default (the scenario names none): every ring whole, in one ink.
+		# Plain rings by default (the scenario names none): every ring whole, in one ink.
 		if not board.rings_plain or board.ring_broken(str(board.nodes[key].get("state", "")), board.rings_plain):
 			return _fail("%s's ring is not plain (plain %s)" % [key, board.rings_plain])
 	main.close_popup()
@@ -369,7 +369,7 @@ func _initialize() -> void:
 		main.close_overlay()
 	main.type_lever("basic_rate", 21.0)
 	await _settle()
-	# Stage S19: the cost is a figure beside the capital's coin; bill_said has it in words.
+	# The cost is a figure beside the capital's coin; bill_said has it in words.
 	if not main.policy_card().bill_said("basic_rate").contains("Costs ") or not main.game.pending().has("basic_rate"):
 		return _fail("the change does not wait with its cost: %s / %s" % [main.policy_card().pending_text("basic_rate"), main.policy_card().bill_said("basic_rate")])
 	main.close_popup()
@@ -384,7 +384,7 @@ func _initialize() -> void:
 			for p in link["points"]:
 				if (p as Vector2).distance_to(centre["pos"]) < centre["r"]:
 					return _fail("a link of %s passes under the centre" % key)
-	# Stage S42: the drawn marks and the links, at the smallest and the largest size people play at.
+	# The drawn marks and the links, at the smallest and the largest size people play at.
 	var marks_said := []
 	for view in [LABEL_SIZES[0], LABEL_SIZES[2]]:
 		board.size = view - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
@@ -414,7 +414,7 @@ func _initialize() -> void:
 	await _settle()
 	if board.authored or board.keys_of("policy").size() != 2 or board.keys_of("indicator").is_empty() or not board.overlaps().is_empty() 			or not board.keys_of("group").is_empty():
 		return _fail("mini's automatic board: %d policies, %d indicators, %s" % [board.keys_of("policy").size(), board.keys_of("indicator").size(), board.overlaps()])
-	# Stage S21: what an automatic board makes itself is named for what it is: its levers have
+	# What an automatic board makes itself is named for what it is: its levers have
 	# no group, so their area has no name on the rim (once "POLICY"); a statistic belongs to no
 	# area, so its popup is headed by its kind ("Statistic", "Account"), never "Policy".
 	var rim_named: Array = board.areas.filter(func(a): return not (a.get("rim_lines", PackedStringArray()) as PackedStringArray).is_empty())
@@ -429,8 +429,8 @@ func _initialize() -> void:
 	main.close_popup()
 	if not headed.is_empty():
 		return _fail("a statistic on mini's automatic board is headed POLICY")
-	# Stage S20: the United Kingdom without its [play.web] gets an automatic board whose names
-	# keep the designed board's rule at 1440x900. Stage S23: on dog_licence.toml (the example
+	# The United Kingdom without its [play.web] gets an automatic board whose names
+	# keep the designed board's rule at 1440x900. On dog_licence.toml (the example
 	# mod's test, with no [play]): early_election.toml takes the 2025 board now.
 	board.size = Vector2(1440, 900) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
 	main.start(main.find_file("models/uk/scenarios/dog_licence.toml"))
@@ -447,9 +447,9 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S42: the board's drawn marks and links as laid out now: "!" and the first fault, or what
+## The board's drawn marks and links as laid out now: "!" and the first fault, or what
 ## was measured. Every statistic's trend arrow is a whole number of pixels across, set on whole
-## pixels, and made at the size it is drawn. Stage S44: it is a sharp triangle an odd number of
+## pixels, and made at the size it is drawn. It is a sharp triangle an odd number of
 ## pixels across, 0.85 to 1 of that high, its base one full row, the way down the exact mirror of
 ## the way up, and the hollow one inside the solid one's edge. With each policy and statistic
 ## pointed at in turn:
@@ -504,7 +504,7 @@ func _marks_wrong(board) -> String:
 					off = absf(at.distance_to(n["pos"]) - board.link_reach(n) - gap)
 				if off > 0.5:
 					return "!a link of %s stands %.1f px off its gap at %s" % [key, off, n["key"]]
-			# Stage S44: no corner in the curve (at each point the two steps stand off the true curve
+			# No corner in the curve (at each point the two steps stand off the true curve
 			# by little: about a step's length times its turn, over 8), and the line stops inside its
 			# head: its end, both edges of it, lies within the head's outline, short of the notch.
 			for i in range(1, pts.size() - 1):
@@ -546,12 +546,12 @@ func _marks_wrong(board) -> String:
 	return "%d trend arrows on the pixel grid, sharp, mirrored; %d links of one %.1f px stroke, each end %.1f px clear, the line ending inside its head, no corner more than %.2f px off the curve, no head on a badge, %d crossing a name where no bend could avoid it" % [arrows, links, stroke, gap, sharpest, crossed]
 
 
-## Stage S44: the most a link's drawn steps may stand off its true curve at a point, in px (a
+## The most a link's drawn steps may stand off its true curve at a point, in px (a
 ## quarter of a pixel does not show).
 const LINK_CORNER := 0.25
 
 
-## Stage S44: what is wrong with the trend marks of `px` pixels and outline `edge`, or "": the
+## What is wrong with the trend marks of `px` pixels and outline `edge`, or "": the
 ## solid one's base is one full row; down is the exact mirror of up for each kind; the hollow one
 ## lies within the solid one, and so does the chevron.
 func _mark_shape_wrong(px: Vector2i, edge: float) -> String:
@@ -576,10 +576,10 @@ func _mark_shape_wrong(px: Vector2i, edge: float) -> String:
 	return ""
 
 
-## Stage S27: what is wrong round the board's nodes as they are now laid out, or "": every
+## What is wrong round the board's nodes as they are now laid out, or "": every
 ## statistic's badge stands with its arrow clear of every name at rest and its disc clear of every
 ## other node (`badge_clash`); and, with each policy, statistic and group pointed at in turn, no
-## two of the sign tags on its links overlap (S27.1, finding 12: "tiny and pile up on top of each
+## two of the sign tags on its links overlap ("tiny and pile up on top of each
 ## other"); and the tag of GDP and of Unemployment (the readers' pictures 02 and 12) covers none of
 ## the names of the nodes its links run to. How many tags were shown, and how many tags of every
 ## node pointed at lay on a lit neighbour's name (the rest had no room clear), go in `_lit_said`.
@@ -636,7 +636,7 @@ func _motion(at: Vector2) -> InputEventMouseMotion:
 	return e
 
 
-## Stage S30.3: a law draws a line to a group only while it stands away from where the game began
+## A law draws a line to a group only while it stands away from where the game began
 ## (solid for, dotted against, the way it has moved) or has a change waiting (its preview); an
 ## untouched law draws none; a table given by `set_standing` decides the weight. Returns what it
 ## found in words, or false after failing.
@@ -689,13 +689,13 @@ func _standing_lines(board) -> Variant:
 		and groups_of.call(p).size() == 1 and groups_of.call(p)[0]["sign"] == -1.0)
 	pn["ahead"] = {"fuel_duty": 1.0}
 	said.append(board.standing_weight(p, g) == up)  # a change waiting shows its preview, table or none
-	# Stage S30.3: the card's rule: a figure that prints as nought (under 0.05 pts) draws no line.
+	# The card's rule: a figure that prints as nought (under 0.05 pts) draws no line.
 	pn["ahead"] = {}
 	board.set_standing({p: {g: 0.049}})
 	said.append(board.standing_weight(p, g).is_empty() and groups_of.call(p).is_empty())
 	board.set_standing({p: {g: -0.05}})
 	said.append(board.standing_weight(p, g) == [-0.05, true, true])
-	# Stage S32: from the table, lines to the five groups it moves most, the card's five, no more.
+	# From the table, lines to the five groups it moves most, the card's five, no more.
 	var seven := {}
 	var groups_all: Array = board.keys_of("group")
 	for i in mini(7, groups_all.size()):
@@ -715,9 +715,9 @@ func _standing_lines(board) -> Variant:
 	return "%d untouched laws with no line to a group; fuel duty's line to %s only once moved or waiting, signed by the way it moved, its weight from a table when given, none under 0.05 pts, five at most" % [untouched, g]
 
 
-# ---------------------------------------------------------------------------- stage S21: the rim
+# ---------------------------------------------------------------------------- the rim
 
-## Stage S21: what is wrong with the areas' names on the rim, or "": each area's whole name is
+## What is wrong with the areas' names on the rim, or "": each area's whole name is
 ## set (on one line or two, the words in order: never a shorter word, as LAW for Law and order
 ## once was in a larger window), in letters of 12 pixels or more, every letter on the board and
 ## clear of every node.
@@ -740,9 +740,9 @@ func _rim_wrong(board) -> String:
 	return ""
 
 
-# ---------------------------------------------------------------------------- stage S20: figures
+# ---------------------------------------------------------------------------- figures
 
-## Stage S20: what is wrong with the figures at rest, or "": the statistics of the largest size
+## What is wrong with the figures at rest, or "": the statistics of the largest size
 ## the board gives (eight to twelve of them) each show the model's value under its name, as the
 ## headline of its popup says it, inside its name's box; no other node shows one.
 func _figures_wrong(board) -> String:
@@ -761,7 +761,7 @@ func _figures_wrong(board) -> String:
 			continue
 		var model: String = main.fmt.value(main.entries[n["name"]], main.latest_value(str(n["row"])), true, false)
 		if not board.is_known(n, main.latest_value):
-			model = "–"  # stage S43.10: a figure that means nothing yet is a dash (the 2017 game's whips' count)
+			model = "–"  # a figure that means nothing yet is a dash (the 2017 game's whips' count)
 		if shown != model:
 			return "%s shows %s at rest; the model has %s" % [key, shown, model]
 		var rect: Rect2 = n["label_rect"]
@@ -772,9 +772,9 @@ func _figures_wrong(board) -> String:
 	return ""
 
 
-# ---------------------------------------------------------------------------- stage S19: names
+# ---------------------------------------------------------------------------- names
 
-## Stage S19: what is wrong with the names of the board's policies and statistics as they are
+## What is wrong with the names of the board's policies and statistics as they are
 ## laid out now: key -> the faults of that node's name, as text. A name belongs visibly to its
 ## own node when all of this holds, in pixels (`u` is the board's unit, 1 at about 1440x900):
 ##  - it is shown at rest, clear of its own node (1 px) and no more than `near` from its edge
@@ -793,7 +793,7 @@ func _figures_wrong(board) -> String:
 ##    other's width, `stack` apart (the larger of 6 px and half the text's height): the gap
 ##    between two names is then plainly wider than the gap between the lines of one.
 ## A node's edge is what is drawn of it at rest (web.gd, node_reach: a policy's gauge counts).
-## Stage S50.1: with `gave_way`, a statistic whose name gave way on a crowded board (web.gd
+## With `gave_way`, a statistic whose name gave way on a crowded board (web.gd
 ## _give_way) is not at fault for having none at rest (board_many_check; this check's own boards
 ## keep every statistic's name).
 static func label_faults(board, gave_way := false) -> Dictionary:
@@ -810,7 +810,7 @@ static func label_faults(board, gave_way := false) -> Dictionary:
 	for key in keys:
 		var n: Dictionary = board.nodes[key]
 		if not shown.has(key):
-			# Stage S50: a policy's name stands at rest only where it matters now and has room; the
+			# A policy's name stands at rest only where it matters now and has room; the
 			# pointer and the keys show the others'. A statistic's always stands.
 			if n["kind"] != "policy" and not (gave_way and board.gave_way(key)):
 				_fault(out, key, "no name at rest")
@@ -918,7 +918,7 @@ static func _segment_in_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
 	return false
 
 
-## Stage S24: the first two policies or statistics whose hit circles overlap, or "".
+## The first two policies or statistics whose hit circles overlap, or "".
 func _hits_crowded(board: Control) -> String:
 	var keys: Array = Array(board.order).filter(func(k): return board.nodes[k]["kind"] in ["policy", "indicator"])
 	for i in keys.size():

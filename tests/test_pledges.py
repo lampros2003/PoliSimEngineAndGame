@@ -1,4 +1,4 @@
-"""Pledges in the UK model (stage S33, models/uk/pledges.toml, written by tools/uk/pledges.py).
+"""Pledges in the UK model (models/uk/pledges.toml, written by tools/uk/pledges.py).
 
 A pledge is a target for one statistic by the election. The tests hold what docs/S33-PLAN.md
 asks: no pledge is met at the start; a term of doing nothing does not meet any; one determined
@@ -85,7 +85,7 @@ class Targets(unittest.TestCase):
                     self.assertLess(rows[ELECTION][f"pledge_{row}_progress"], 1.0)
 
     def test_no_verdict_for_the_first_six_months(self):
-        # Stage S33 pass 2: a bill takes months to show; the pledges are judged from July 2025.
+        # A bill takes months to show; the pledges are judged from July 2025.
         for t, row in enumerate(self.nothing):
             with self.subTest(month=t):
                 self.assertEqual(row["pledge_judged"], 6 <= t <= ELECTION)

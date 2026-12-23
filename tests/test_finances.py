@@ -1,4 +1,4 @@
-"""Stage S13.8: the public finances matter (docs/S13-PLAN.md). Lenders ask more for new gilts
+"""The public finances matter (docs/S13-PLAN.md). Lenders ask more for new gilts
 when borrowing runs above its level at the start, voters weigh borrowing against the last
 election, and lenders refuse the gilts when borrowing stays far above the start
 (models/uk/finances.toml, politics.toml, dilemmas.toml; politics/README.md, "The public
@@ -90,14 +90,14 @@ class Crisis(unittest.TestCase):
         self.assertFalse(any(row["gilt_crisis_open"] for row in base))
 
 
-# Stage S37: large unfunded tax cuts: the basic rate and VAT both to 15%.
+# Large unfunded tax cuts: the basic rate and VAT both to 15%.
 TAX_CUTS = (("basic_rate", 0.15), ("vat_rate", 0.15))
 THREE_YEARS = 37
 
 
 class Cap(unittest.TestCase):
-    """Stage S37: the most borrowing can cost with any kind of voter is vote_finances_most. Stage
-    S40: while borrowing has risen by no more than vote_finances_from; past it, see below."""
+    """The most borrowing can cost with any kind of voter is vote_finances_most. 
+    While borrowing has risen by no more than vote_finances_from; past it, see below."""
 
     def test_large_unfunded_tax_cuts_bottom_out(self):
         sim, rows = run(TAX_CUTS, steps=THREE_YEARS)
@@ -116,7 +116,7 @@ class Cap(unittest.TestCase):
         self.assertLess(last["approval_part_finances"], -0.05)
 
     def test_reckless_borrowing_can_sink_a_government(self):
-        """Stage S40: past two points of output the limit deepens, to vote_finances_worst at five.
+        """Past two points of output the limit deepens, to vote_finances_worst at five.
         Cutting the basic rate and VAT to 10% raises borrowing by about four and a half points in
         four years: it then costs about 16 points of approval (8 under the old cap), and no kind
         of voter is marked down by more than the deepened limit."""
@@ -158,7 +158,7 @@ class Cap(unittest.TestCase):
 
 
 class EarlyWarning(unittest.TestCase):
-    """Stage S41: "Borrowing rising" (models/uk/events, written by tools/uk/events.py) warns at a
+    """"Borrowing rising" (models/uk/events, written by tools/uk/events.py) warns at a
     rise of 1.5 points of GDP since the election, while borrowing has cost about 4 to 5 points of
     approval, a year before "Debt rising fast"; it ends once borrowing falls back below 1 point."""
 

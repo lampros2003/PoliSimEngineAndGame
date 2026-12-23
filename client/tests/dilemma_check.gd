@@ -1,10 +1,10 @@
 extends "res://tests/check.gd"
-## Stage S9.1: a dilemma through the interface. Valmora with the dock strike mod
+## A dilemma through the interface. Valmora with the dock strike mod
 ## (models/valmora/scenarios/dock_strike.toml): asked to run a year, the game stops after
 ## three months, when the strike opens, and asks; no month runs until it is answered; the
 ## answer ("Pay the dockers") shows as a flag on the board and raises the government's purchases by a
 ## fifth from the next month. Then the same in French: the question in the mod's words.
-## Stage S27: the run cut short says so: the report's kicker "2 of 12 months" (the base month run
+## The run cut short says so: the report's kicker "2 of 12 months" (the base month run
 ## first, alone) and the question that stopped it first in the report, under "Awaiting your
 ## decision"; the answer's pennant says whose it is, "Your decision on Dock strike: ...", and is of
 ## its own kind (tone "answer"), not a situation's colour nor the question's yellow.
@@ -23,13 +23,13 @@ func _initialize() -> void:
 	await _settle()
 	if main.game.steps_done() != 3:
 		return _fail("a year's run did not stop at the strike: %d months run" % main.game.steps_done())
-	# Stage S27: the report of the run says it was cut short, and by what, first.
+	# The report of the run says it was cut short, and by what, first.
 	var first_heading: Label = main.report._box.get_child(0)
 	if main.report.cut_short() != "2 of 12 months" or not main.report._kicker.text.ends_with("2 OF 12 MONTHS") \
 			or first_heading.text != "AWAITING YOUR DECISION" or main.report.lines_shown.is_empty() or main.report.lines_shown[0] != "Decide: Dock strike":
 		return _fail("the report of the run cut short: kicker '%s', first '%s', lines %s" % [main.report._kicker.text, first_heading.text, main.report.lines_shown])
 	purchases = int(main.game.latest("gov_spending"))
-	# Stage S40: the question waits behind the report (it opened over it and hid it); Decide puts it.
+	# The question waits behind the report; Decide puts it.
 	if main.dilemma_title() != "" or not main.report.visible:
 		return _fail("the strike's sheet opened over the month's report: '%s'" % main.dilemma_title())
 	if main.can_advance():
@@ -46,7 +46,7 @@ func _initialize() -> void:
 	await _settle()
 	if main.dilemma_title() != "" or not main.can_advance():
 		return _fail("the dialog stayed, or the month buttons stayed off, after the answer")
-	# Stage S28: the report of the run the question stopped agrees with the strip at once: its line
+	# The report of the run the question stopped agrees with the strip at once: its line
 	# is the answer given, under the heading that still says why the run was short, and no
 	# "Decide:" for the question is left anywhere on the screen.
 	var answered: String = "Your decision on Dock strike: Pay the dockers · from " + main.fmt.month_name(main.game.steps_done())
@@ -67,7 +67,7 @@ func _initialize() -> void:
 	var flag: Array = main.strip.flags.filter(func(f): return str(f["key"]) == "dilemma_dock_strike_walkout")
 	if text != "Your decision on Dock strike: Pay the dockers · until September 2027" or flag.is_empty() or str(flag[0]["tone"]) != "answer":
 		return _fail("the flag shows %s (%s)" % [text, flag])
-	# Stage S40: the answer's pennant stays for its first three months only (it runs until September 2027).
+	# The answer's pennant stays for its first three months only (it runs until September 2027).
 	for i in 3:
 		if main.flag_text("dilemma_dock_strike_walkout") == "":
 			return _fail("the answer's pennant left after %d months" % i)
@@ -91,7 +91,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S28: the UK's first question, the public sector pay claim (June 2025): its sheet shows each
+## The UK's first question, the public sector pay claim (June 2025): its sheet shows each
 ## answer's figures, the engine's look ahead; the answers' buttons work before the figures come;
 ## and an answer given and its months run, the game's own figures are the ones shown for it, to
 ## the place shown (and the look ahead's every row is the game's, exactly).
@@ -102,7 +102,7 @@ func _uk_figures() -> String:
 	await _settle()
 	main.advance(12)
 	await _settle()
-	# Stage S40: the run's report shows first; Decide puts the question that stopped it.
+	# The run's report shows first; Decide puts the question that stopped it.
 	if main.dilemma_title() == "" and main.report.visible:
 		main.advance(1)
 		await _settle()
@@ -123,7 +123,7 @@ func _uk_figures() -> String:
 		return "the pay claim's figures: %d months, columns %s" % [months, labels]
 	if figures.heading_text != ("In a year" if months == 12 else "By " + main.fmt.month_name(main.game.steps_done() + months - 1)):
 		return "the figures' heading says '%s' for %d months" % [figures.heading_text, months]
-	# Stage S38 pass 2 (was S30: every column but Approval tells the answers apart): every column
+	# Every column
 	# but Approval has an answer that changes it from the path with no answer, the first row.
 	for label in labels.slice(1):
 		var said: PackedStringArray = figures.shown[label]
@@ -131,10 +131,10 @@ func _uk_figures() -> String:
 			return "the pay claim's column %s: no answer changes it: %s" % [label, said]
 	if figures.get_node_or_null("figures/whatever") == null or figures.whatever.get("Approval", "") == "":
 		return "the pay claim's figures have no row for what comes whatever the answer: %s" % [figures.whatever]
-	# Stage S30: no answer to the pay claim costs political capital: no column for it.
+	# No answer to the pay claim costs political capital: no column for it.
 	if labels.has("Political capital"):
 		return "the pay claim's figures have a capital column: %s" % [figures.shown]
-	# Stage S31: the note "An answer costs no political capital" is gone from the figures.
+	# The note "An answer costs no political capital" is gone from the figures.
 	if figures.get_node_or_null("cost") != null:
 		return "the figures still carry a note on what an answer costs"
 	# The answer to play: the second ("Offer half"). What is shown for it, and the figures now.
@@ -168,7 +168,7 @@ func _uk_figures() -> String:
 			return "after %d months the game's %s is %s, the look ahead said %s" % [months, row, main.game.latest(row), value]
 	var measure: Control = load("res://scripts/answer_figures.gd").new()  # its own way of saying a column
 	measure.fmt = main.fmt
-	# Stage S38 pass 2: each answer's figure is its part, the game less the path with no answer.
+	# Each answer's figure is its part, the game less the path with no answer.
 	var part_lines := {}
 	for section in main._report_args[1]:
 		if str(section[0]) == "Your decisions":
@@ -206,14 +206,14 @@ func _uk_figures() -> String:
 	return ""
 
 
-## Stage S30: a scandal in the player's government (the scandals test: one sure to strike in the
+## A scandal in the player's government (the scandals test: one sure to strike in the
 ## fourth month). The month's report names it as a question waiting; its sheet has a column
 ## "Political capital", each answer's figure the first month's change in the capital earned, whole
 ## (sacking the minister costs 8 and a little of what a lower approval earns); with bills waiting
 ## that leave less capital than that, the sacking's figure is marked and its button is off, the
 ## others on; the sacking given, Parliament's row for the player's party wears the scandal's mark.
 func _scandal_capital() -> String:
-	# Stage S30: a look kept from this game is dropped by a new one (its figures were this game's).
+	# A look kept from this game is dropped by a new one (its figures were this game's).
 	main._answers_kept = {"tag": main._answers_tag("pay_claim"), "rows": {}}
 	main._answers_first = {"tag": main.FIRST_MONTH + main._answers_tag("pay_claim"), "rows": {}}
 	main.start(main.find_file("models/uk/scenarios/scandals.toml"), PackedStringArray(), "")
@@ -223,7 +223,7 @@ func _scandal_capital() -> String:
 	for i in 4:
 		main.advance(1)
 		await _settle()
-	# Stage S40: the month's report shows first; Decide puts the scandal.
+	# The month's report shows first; Decide puts the scandal.
 	if main.dilemma_title() == "" and main.report.visible and not main.unanswered_dilemmas().is_empty():
 		main.advance(1)
 		await _settle()
@@ -238,7 +238,7 @@ func _scandal_capital() -> String:
 		return "the scandal's figures never came"
 	var texts: Variant = figures.shown.get("Political capital")
 	var first: Variant = main._answers_first.get("rows", {}).get("capital_earned")
-	# Stage S38 pass 2 (was: against the capital earned now): each answer's own part, against the
+	# Each answer's own part, against the
 	# first month with no answer; a part that rounds to nought shows nothing.
 	var now: Variant = main._answers_first.get("none", {}).get("capital_earned")
 	if texts == null or not first is Array or now == null:
@@ -249,7 +249,7 @@ func _scandal_capital() -> String:
 			return "answer %d's capital shows %s, the first month changes what is earned by %.2f" % [i + 1, texts[i], d]
 	if float(first[0]) - float(now) > -7.5 or texts[1] != "":
 		return "sacking should cost about 8 capital and standing by none: %s" % [texts]
-	# Stage S38 pass 2 (was S30: a column the same for every answer is left out): a column no
+	# A column no
 	# answer changes is left out (the scandal's Budget balance).
 	for label in figures.shown:
 		var said: PackedStringArray = figures.shown[label]
@@ -260,7 +260,7 @@ func _scandal_capital() -> String:
 	if figures.short.has(true) or main.answer_buttons.any(func(b): return b.disabled):
 		return "an answer is off with %.1f capital: %s" % [float(main.game.latest("political_capital")), figures.short]
 	var shown := "%s" % [figures.shown]
-	# Bills waiting that leave less capital than the sacking costs. Stage S35: with the cabinet, the
+	# Bills waiting that leave less capital than the sacking costs. With the cabinet, the
 	# Chancellor's bills cost a tenth less, so a fifth bill.
 	main.dilemma_dialog.close()
 	for change in [["vat_rate", 0.23], ["corporation_tax_rate", 0.31], ["council_tax_bill", 6000000000], ["benefits_bill", 24000000000], ["basic_rate", 0.22]]:
@@ -312,7 +312,7 @@ func _figures_came() -> Control:
 	return main.answer_figures
 
 
-## Stage S28: the words of the first visible control on the screen that says `words`, or "".
+## The words of the first visible control on the screen that says `words`, or "".
 func _shown_saying(node: Node, words: String) -> String:
 	for child in node.find_children("*", "Control", true, false):
 		var c := child as Control

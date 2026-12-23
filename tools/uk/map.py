@@ -1,4 +1,4 @@
-"""The United Kingdom's regions as a small map for the game (stage S18.4).
+"""The United Kingdom's regions as a small map for the game.
 
     python tools/uk/map.py            make models/uk/map/regions.geojson from the cached download
     python tools/uk/map.py --fetch    download the boundaries first
@@ -121,7 +121,7 @@ def _count(coordinates: list) -> int:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--fetch", action="store_true", help="download the boundaries first")
-    # Stage S26: --out writes the map elsewhere, to compare with what is committed.
+    # --out writes the map elsewhere, to compare with what is committed.
     parser.add_argument("--out", type=Path, default=OUT, help="file to write (default models/uk/map/regions.geojson)")
     arguments = parser.parse_args()
     if arguments.fetch:

@@ -1,5 +1,5 @@
 extends "res://tests/tour_base.gd"
-## Stage S20: a tour of the first ten minutes, for a person to look at, not a check. It plays a
+## A tour of the first ten minutes, for a person to look at, not a check. It plays a
 ## new game as a first-time player meets it and saves one numbered picture of the whole screen
 ## at each step, named for the step: the start screen; the United Kingdom started from it; the
 ## board at rest; the pointer on a policy, a statistic and
@@ -11,7 +11,7 @@ extends "res://tests/tour_base.gd"
 ## models/uk/scenarios/early_election.toml run to election night instead. A step that cannot be
 ## reached is photographed all the same, "MISSED" in its name, and the tour goes on; it ends
 ## with exit 0. Not in tools/check_client.py.
-## Stage S20, beyond the first ten minutes: --part=term plays the UK's whole term briskly (each
+## Beyond the first ten minutes: --part=term plays the UK's whole term briskly (each
 ## question its first answer, two or three changes a year, two policies brought in from Add
 ## policy and one repealed, a bill refused for want of capital), photographing a month's
 ## report, a situation's start, the board in years two, three and five, a statistic's long
@@ -21,7 +21,7 @@ extends "res://tests/tour_base.gd"
 ## --part=other: a mod ticked on the start screen and its policy; Valmora, started by its path.
 ## --part=sizes: the board, a popup with a change waiting, Parliament and Add policy at the
 ## smallest window (1200x700) and at 2560x1440 (the screen must be at least that large).
-## Stage S21: the first part photographs each of Parliament's sections by its tab; the sizes part
+## The first part photographs each of Parliament's sections by its tab; the sizes part
 ## gives each window the interface scale the game gives it (main.gd's _apply_scale, Automatic).
 ##
 ## Run with a display (on a server, under xvfb), and with no --scenario, so the start screen shows:
@@ -32,7 +32,7 @@ extends "res://tests/tour_base.gd"
 var part := "first"
 var view := Vector2i(1440, 900)
 var _digits := 2  # a picture's number, in this many figures (the term takes more than 99)
-## Stage S43.10: --part=2017, a first term of the 2017 game from the start screen. --side=conservative
+## --part=2017, a first term of the 2017 game from the start screen. --side=conservative
 ## or labour; --wing=N (the row, from 0); --answers=first, careful or a seed for random answers;
 ## --ending=deal, no_deal or election (what the player aims at the crossroads); --months=N to stop early.
 var side := "conservative"
@@ -87,7 +87,7 @@ func _first_minutes() -> void:
 	else:
 		main.start_from_screen(main.find_file("models/uk/scenarios/2025.toml"), PackedStringArray(), false)
 	await _settle()
-	# Stage S31: no guide: the board is at once in view.
+	# No guide: the board is at once in view.
 	# 3. The board at rest.
 	await _shot("board-at-rest", main.started)
 	# 4. The pointer on a policy, a statistic and a group of voters.
@@ -230,7 +230,7 @@ func _first_minutes() -> void:
 	main._parliament_button.pressed.emit()
 	await _open()
 	await _shot("parliament-open", main.overlay_open() == "parliament")
-	# Stage S21: each section by its tab, as the later parts do (its folds gave way to tabs, and
+	# Each section by its tab, as the later parts do (its folds gave way to tabs, and
 	# a section not chosen is hidden, so the folds in view were only the one open).
 	await _parliament_tabs("parliament-")
 	var mapped := false
@@ -349,7 +349,7 @@ func _election() -> void:
 		await _shot("month-after-election")
 
 
-## Stage S43.10: --part=2017. A first term of the 2017 game as a player meets it: the start screen,
+## --part=2017. A first term of the 2017 game as a player meets it: the start screen,
 ## the side and its wings, the pledges, election night, then every month to the end of the term (or
 ## --months): each question's sheet before and after the answer, the month's report after an
 ## answer, the exit clock's card now and then, each Brexit ending's card, every election night and
@@ -538,7 +538,7 @@ func _scroll_report(name: String) -> void:
 	await _shot(name)
 
 
-## Stage S20: the decisions of --part=term, by the months run when they are made: ["type",
+## The decisions of --part=term, by the months run when they are made: ["type",
 ## lever, value in the lever's own terms], ["scale", lever, factor] (a money lever times
 ## factor), ["bring_in"] (the next policy, through Add policy), ["repeal"] (the first brought
 ## in), ["short"] (a bill asked for beyond the capital, after a cheap one).
@@ -828,7 +828,7 @@ func _late_sheets() -> void:
 	await _settle()
 
 
-## Stage S20: each of Parliament's sections, by its tab (a section not chosen is hidden, so
+## Each of Parliament's sections, by its tab (a section not chosen is hidden, so
 ## the folds in view are only the one open).
 func _parliament_tabs(prefix: String) -> void:
 	var tabs: Array = main._parliament_sheet.find_children("tab_*", "Button", true, false)
@@ -868,7 +868,7 @@ func _begin(scenario: String, mods := PackedStringArray(), language := "") -> vo
 	await _skip_guide()
 
 
-func _skip_guide() -> void:  # Stage S31: the guide is gone; only a short wait is left
+func _skip_guide() -> void:  # The guide is gone; only a short wait is left
 	await _frames(6)
 
 
@@ -917,7 +917,7 @@ func _hung() -> void:
 	await _settle()
 
 
-## 19. A mod from the start screen; the other country (Valmora, by its path; stage S32).
+## 19. A mod from the start screen; the other country (Valmora, by its path).
 func _other() -> void:
 	var screen = main.start_screen
 	await _shot("other-start-screen", screen != null and screen.visible)
@@ -960,7 +960,7 @@ func _other() -> void:
 	await _shot("other-mod-policy-popup", main.policy_card() != null)
 	main.close_popup()
 	await _settle()
-	# Valmora, in the model's own words. Stage S32: Valmora is not on the start screen; it is
+	# Valmora, in the model's own words. Valmora is not on the start screen; it is
 	# started by its path, as the checks start it.
 	main.new_game()
 	await _frames(10)
@@ -1039,7 +1039,7 @@ func _sizes() -> void:
 			DisplayServer.window_set_size(view)
 		root.size = view
 		await _frames(10)
-		# Stage S21: the interface's scale as the game sets it for a window of this height when
+		# The interface's scale as the game sets it for a window of this height when
 		# the player has chosen none (main.gd's own rule: 1.5 for 1440 pixels), so the pictures
 		# show what that player sees; setting the window from here does not run it.
 		main._apply_scale(0.0)

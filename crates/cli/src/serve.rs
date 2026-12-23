@@ -112,6 +112,7 @@ impl Server {
         let reply = match verb {
             "quit" => return None,
             "open" => self.open_run(rest),
+            "fork" => self.fork_run(),
             "close" => self.close_run(),
             "new" => self.new_run(rest),
             "set" => self.set(rest),
@@ -179,6 +180,17 @@ impl Server {
     /// Starts another run; its number comes back. One that cannot start is not kept.
     fn open_run(&mut self, rest: &str) -> Result<Json, Json> {
         let sim = Simulation::new(Arc::clone(&self.model), Self::config(rest)?).map_err(|e| engine_error(&e))?;
+        Ok(self.keep(sim))
+    }
+
+    /// Starts a copy of the addressed run where it stands; the copy's number comes back.
+    fn fork_run(&mut self) -> Result<Json, Json> {
+        let copy = self.sim()?.fork();
+        Ok(self.keep(copy))
+    }
+
+    /// Puts a run in the first free place and says its number.
+    fn keep(&mut self, sim: Simulation) -> Json {
         let id = match self.runs.iter().position(Option::is_none) {
             Some(free) => free,
             None => {
@@ -187,7 +199,7 @@ impl Server {
             }
         };
         self.runs[id] = Some(Ok(sim));
-        Ok(ok(vec![("run", Json::Int(id as i128))]))
+        ok(vec![("run", Json::Int(id as i128))])
     }
 
     fn close_run(&mut self) -> Result<Json, Json> {

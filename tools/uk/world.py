@@ -1,4 +1,4 @@
-"""The world's shocks after 2019 in the 2017 game (stage S43.9): the pandemic, the jump in gas
+"""The world's shocks after 2019 in the 2017 game: the pandemic, the jump in gas
 prices and the invasion of Ukraine. Plain data and small helpers; tools/uk/brexit.py writes them
 into the Brexit mod (models/uk2017/brexit), with their questions.
 

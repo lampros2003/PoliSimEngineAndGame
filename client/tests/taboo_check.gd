@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S49.7: the National Taboos through the interface, for the 2017 scenario given. The model
+## The National Taboos through the interface, for the 2017 scenario given. The model
 ## declares five; each wears its mark on the board, on the policy whose line it has (or, for care,
 ## the statistic it is measured by), and none of the five marks is hollow at the start. Each card
 ## says the taboo's line, what a bill across it costs in capital (×2) and in points of approval,

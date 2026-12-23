@@ -1,4 +1,4 @@
-"""Stage S49.8: the first batch of new policies of the 2017 game, and the faults fixed with them
+"""The first batch of new policies of the 2017 game, and the faults fixed with them
 (docs/S49-PLAN.md, "S49.8, as built"; tools/uk/new_policies.py; tools/uk/years/2017.toml).
 
 Each policy's main figure moves the right way, at about the size its source gives, and its yield
@@ -7,13 +7,12 @@ are scaled to 2017 as tools/uk/new_policies.py says:
 
 - Employee NI, 1 point on the main rate: HMRC's ready reckoner, £5,350m in 2026-27 at a rate of 8%
   (read), scaled by employee NI receipts, £51,578m in 2017-18 against £49,404m in 2025-26 (read),
-  and to a rate of 12%: £3,724m. Stage S49.9 fixed the records, whose employee NI was £63.7bn a
-  year against receipts of £51.6bn, so the yield is checked against the receipts again.
+  and to a rate of 12%: £3,724m. The yield is checked against the receipts.
 - Employer NI, 1 point: £11,150m in 2026-27 at 15% (read), scaled by employer NI receipts, £72,542m
   against £143,903m (read), and to a rate of 13.8%: £6,110m.
 - Class 4, 1 point on the main rate: £440m in 2026-27 at 6% (read), scaled by self-assessment NI,
-  £3,594m against £2,617m (read), and to 9%: £403m. Stage S49.11: that scaled receipts that still
-  held Class 2. The reckoner has the main rate at 440 x 6 and the upper at 295 x 2, so the main rate is
+  £3,594m against £2,617m (read), and to 9%: £403m. Those receipts still
+  hold Class 2. The reckoner has the main rate at 440 x 6 and the upper at 295 x 2, so the main rate is
   82% of Class 4; Class 4 was £3,234m in 2017-18, the £3,594m less Class 2's £360m (HMRC, abolition
   of Class 2 contributions; read). A point on 9% is £294m.
 - Inheritance tax, 1 point: £240m in 2027-28 (read), scaled by receipts, £5,205m against £8,467m
@@ -29,10 +28,10 @@ are scaled to 2017 as tools/uk/new_policies.py says:
 - Overseas aid: £14.1bn was 0.7% of national income in 2017 (DFID, Statistics on International
   Development; remembered): £2,014m for 0.1 point.
 - Universal Credit taper, 63% to 55%: £2,980m in 2026-27 with £500 more of work allowance (HM Treasury,
-  Autumn Budget 2021 policy costings; read in Stage S49.11), at full roll-out: about £1.9bn a year at
+  Autumn Budget 2021 policy costings; read), at full roll-out: about £1.9bn a year at
   2017-18's money income without the allowance.
 
-Stage S49.9, the second batch, four years on, once owners, payers and forces have adjusted (the
+The second batch, four years on, once owners, payers and forces have adjusted (the
 figures grow with the economy's trend, so each is checked against the trend):
 - Capital gains tax, the higher rate 10 points up: HMRC's ready reckoner, -£3,565m in 2028-29 on
   receipts of £24,310m in 2025-26 (read), the same share of 2017-18's £7,793m (read): -£1,143m.
@@ -42,7 +41,7 @@ figures grow with the economy's trend, so each is checked against the trend):
   0.28% for each 1% more officers (the Home Office's estimate for the uplift, in NAO, 2022; read):
   2.27%.
 
-Stage S49.10, the records against receipts and the third batch:
+The records against receipts and the third batch:
 - Income tax: £180,049m in 2017-18 (HMRC receipts; read), within 5%. A penny on each rate, from
   HMRC's ready reckoner of June 2025 for 2027-28 (basic £8,250m, higher £2,150m, additional
   £265m; read) scaled by income tax receipts, £180.05bn against the OBR's £378.48bn for 2027-28
@@ -55,7 +54,7 @@ Stage S49.10, the records against receipts and the third batch:
   duty, £11.44bn in 2017-18 (read), falls about £343m a year; deaths wholly caused by alcohol fall
   13.4% (Wyper and others, The Lancet, 2023; search result).
 
-Stage S49.11, National Insurance within 3% of receipts, and the fourth batch, each within 10% (all
+National Insurance within 3% of receipts, and the fourth batch, each within 10% (all
 read unless marked; the pages are named in tools/uk/new_policies.py):
 - The higher-rate penny: HMRC's ready reckoner of 2017 has £1,200m in 2019-20 (search result; HMRC
   has withdrawn the file), scaled by income tax receipts, £180.05bn against £193.2bn (HMRC,
@@ -70,7 +69,7 @@ read unless marked; the pages are named in tools/uk/new_policies.py):
 - Flood defences: £433m a year and 50,000 homes a year (NAO).
 - Help to Buy: £3.3bn lent a year; closed, 10.7% fewer homes built (NAO).
 
-Stage S53, the fifth batch (read, and named in tools/uk/new_policies.py, unless marked):
+The fifth batch (read, and named in tools/uk/new_policies.py, unless marked):
 - The two-child limit: £315m, £700m, £1,055m and £1,365m in its first four years (HM Treasury, Summer
   Budget 2015). Ended, child poverty 1.7 points lower in its tenth year (DWP, 2025).
 - The benefit cap: 68,079 families in May 2017 (DWP); the lower cap saves £155m (DWP, 2016).
@@ -94,25 +93,32 @@ from engine import Simulation
 
 SEED = 2017
 MONTHS = 13
+LONG = 49  # four years and a month
+LONGEST = 60
 PENCE_PER_MILLION = 1e8  # pence in £1m
 
 
 @functools.lru_cache(maxsize=None)
+def game(seed: int, levers: tuple, months: int) -> list[dict]:
+    return Simulation(load(UK2017), seed=seed, levers=dict(levers)).run(months)
+
+
+def seeded(seed: int, levers: tuple = (), months: int = LONG) -> list[dict]:
+    """The rows of a game with the levers. The game without any is played once a seed, to LONGEST."""
+    return game(seed, levers, months if levers else LONGEST)
+
+
 def run(levers: tuple = ()) -> list[dict]:
-    return Simulation(load(UK2017), seed=SEED, levers=dict(levers)).run(MONTHS)
+    return seeded(SEED, levers, MONTHS)
+
+
+def run_long(levers: tuple = ()) -> list[dict]:
+    return seeded(SEED, levers)
 
 
 def change(levers: dict, key: str, month: int = 1) -> float:
     """What the levers do to a figure in a month, against 2017's settings."""
     return run(tuple(sorted(levers.items())))[month][key] - run()[month][key]
-
-
-LONG = 49  # Stage S49.9: four years and a month
-
-
-@functools.lru_cache(maxsize=None)
-def run_long(levers: tuple = ()) -> list[dict]:
-    return Simulation(load(UK2017), seed=SEED, levers=dict(levers)).run(LONG)
 
 
 def long_run(levers: dict, key: str) -> tuple[float, float]:
@@ -133,9 +139,9 @@ class Yields(unittest.TestCase):
         self.assertLessEqual(abs(got / source - 1.0), share, (got, source))
 
     def test_ni_receipts(self):
-        # Stage S49.9: the records' NI against HMRC's receipts for 2017-18 (read): employee Class 1,
-        # £51,578m, with self-assessment NI, £3,594m; employer, £72,542m; Class 4, £3,234m. Stage
-        # S49.11: the last two within 3% (they were 7% and 18% too high).
+        # The records' NI against HMRC's receipts for 2017-18 (read): employee Class 1,
+        # £51,578m, with self-assessment NI, £3,594m; employer, £72,542m; Class 4, £3,234m.
+        # The last two within 3%.
         b = run()[1]
         self.near(b["employee_ni_total"] * 12 / PENCE_PER_MILLION, 51578.0 + 3594.0)
         self.near(b["employer_ni_total"] * 12 / PENCE_PER_MILLION, 72542.0, 0.03)
@@ -178,7 +184,7 @@ class Yields(unittest.TestCase):
         self.assertGreater(change({"vat_home_energy": 0.2}, "poverty_rate"), 0.0)
 
     def test_state_pension_uprating(self):
-        # April 2018 is the twelfth month (row 11). Stage S52: prices set it, at 3.0% (September 2017's
+        # April 2018 is the twelfth month (row 11). Prices set it, at 3.0% (September 2017's
         # rise; ONS), under the triple lock too, so the two rules part in April 2019 (row 23), when the
         # lock gave 2.6% on earnings and prices would have given 2.4% (DWP, benefit and pension rates 2019 to 2020; read).
         prices, triple = run_long((("state_pension_uprating", 0),)), run_long()
@@ -193,7 +199,7 @@ class Yields(unittest.TestCase):
         self.assertGreater(prices[24]["pensioner_poverty_rate"], triple[24]["pensioner_poverty_rate"])
 
     def test_state_pension_age(self):
-        # Stage S52: the Institute for Fiscal Studies puts the rise from 65 to 66 at £5.1bn a year less in
+        # The Institute for Fiscal Studies puts the rise from 65 to 66 at £5.1bn a year less in
         # State Pensions, £0.5bn more in other benefits and £4.9bn a year in all (R211, 2022; read).
         self.near(a_year({"state_pension_age": 66}, "state_pension_age_cost"), -5100.0)
         self.near(a_year({"state_pension_age": 66}, "benefits"), -4600.0)
@@ -204,7 +210,7 @@ class Yields(unittest.TestCase):
         self.near(a_year({"state_pension_age": 64}, "state_pension_age_cost"), 4900.0)
 
     def test_council_tax(self):
-        # Stage S52: a tenth more raises £3.2bn a year, and households pay it: it raised the money and
+        # A tenth more raises £3.2bn a year, and households pay it: it raised the money and
         # took nothing from anyone, so it cost no approval.
         base = load(UK2017).symbols["council_tax_bill"].spec["default"]
         more = {"council_tax_bill": round(base * 1.1)}
@@ -219,7 +225,7 @@ class Yields(unittest.TestCase):
         self.assertAlmostEqual(later[6]["own_support"] - start[6]["own_support"], -0.007, delta=0.003)
 
     def test_a_tariff_raises_prices(self):
-        # Stage S52: a tariff on the EU raised unemployment by two points, raised output and lowered
+        # A tariff on the EU raised unemployment by two points, raised output and lowered
         # prices after a year.
         tariff, start = run_long((("trade_barrier_eu", 0.1),)), run_long()
         for month in (6, 12, 24):
@@ -227,14 +233,14 @@ class Yields(unittest.TestCase):
             self.assertLess(tariff[month]["real_gdp"], start[month]["real_gdp"])
 
     def test_rent_controls_lower_rents_and_wind_lowers_emissions(self):
-        # Stage S52: neither did anything.
+        # Neither did anything.
         self.near(change({"rent_controls": 1}, "rents", 12) / run_long()[12]["rents"], -0.0098, 0.2)
         start = run_long()
         wind = run_long((("onshore_wind", 83333333),))
         self.assertLess(wind[24]["emissions"], start[24]["emissions"] * 0.992)
 
     def test_the_carbon_price_may_fall_below_its_start(self):
-        # Stage S52: any price below £18 ended the run, as a payment cannot be negative.
+        # Any price below £18 ended the run, as a payment cannot be negative.
         self.assertLess(a_year({"carbon_price": 0}, "budget_balance", 6), 0.0)
         self.assertGreater(a_year({"carbon_price": 0}, "emissions", 6), 0.0)
 
@@ -248,7 +254,6 @@ class Yields(unittest.TestCase):
 
 
 class SecondBatch(unittest.TestCase):
-    """Stage S49.9."""
     near = Yields.near
 
     def test_capital_gains_tax(self):
@@ -276,7 +281,7 @@ class SecondBatch(unittest.TestCase):
 
 
 class Records(unittest.TestCase):
-    """Stage S49.10: the households' income tax and poverty against the published figures."""
+    """The households' income tax and poverty against the published figures."""
     near = Yields.near
 
     def test_income_tax_receipts(self):
@@ -289,7 +294,7 @@ class Records(unittest.TestCase):
                 self.near(a_year({lever: value}, "income_tax_total"), source, 0.15)
 
     def test_the_higher_rate_penny(self):
-        # Stage S49.11: HMRC's ready reckoner of 2017, a full year's yield (the docstring).
+        # HMRC's ready reckoner of 2017, a full year's yield (the docstring).
         self.near(a_year({"higher_rate": 0.41}, "income_tax_total"), 1200.0 * 180.05 / 193.2, 0.1)
 
     def test_poverty(self):
@@ -300,7 +305,6 @@ class Records(unittest.TestCase):
 
 
 class ThirdBatch(unittest.TestCase):
-    """Stage S49.10."""
     near = Yields.near
 
     def test_working_age_uprating(self):
@@ -320,7 +324,7 @@ class ThirdBatch(unittest.TestCase):
 
 
 class FourthBatch(unittest.TestCase):
-    """Stage S49.11: each cost or yield within 10% of the published figure, a year on (from month 12:
+    """Each cost or yield within 10% of the published figure, a year on (from month 12:
     2018-19), and its main effect."""
 
     def near(self, got: float, source: float, share: float = 0.1):
@@ -371,7 +375,7 @@ class FourthBatch(unittest.TestCase):
         self.assertAlmostEqual(change(higher, "unemployment_rate", 12), 0.002, delta=0.0005)
         self.assertAlmostEqual(change(higher, "consumer_price_index", 12), 0.001, delta=0.0005)
         self.near(change(higher, "living_wage_pay_rises", 12), 6e6, 0.15)
-        # The low-paid gain it, not everyone: poverty falls among people of working age. (Stage S52: among
+        # The low-paid gain it, not everyone: poverty falls among people of working age. (among
         # everyone it moves by less than 0.05 points either way, as the line it is measured by rises.)
         self.assertLess(change(higher, "working_age_poverty_rate", 12), -0.0005)
 
@@ -392,12 +396,7 @@ class FourthBatch(unittest.TestCase):
         self.assertGreater(moved[48]["house_prices"], base[48]["house_prices"])
 
 
-@functools.lru_cache(maxsize=None)
-def seeded(seed: int, levers: tuple = (), months: int = LONG) -> list[dict]:
-    return Simulation(load(UK2017), seed=seed, levers=dict(levers)).run(months)
-
-
-# Stage S57: the sixth batch, whose levers, entries and rows of a group's card have the same names.
+# The sixth batch, whose levers, entries and rows of a group's card have the same names.
 SIXTH = ("council_borrowing", "right_to_buy", "public_health_grant", "care_cost_cap", "nurse_bursary", "youth_services",
          "betting_stake", "refugees_resettled", "health_surcharge", "bus_services", "rd_tax_credit")
 
@@ -421,7 +420,7 @@ class Batch(unittest.TestCase):
 
 
 class FifthBatch(Batch):
-    """Stage S53: each cost or yield, and each main effect, in a range about its source over several seeds."""
+    """Each cost or yield, and each main effect, in a range about its source over several seeds."""
 
     def test_two_child_limit(self):
         cost = ("universal_credit_total", "two_child_bill_change")
@@ -486,7 +485,7 @@ class FifthBatch(Batch):
 
 
 class DisabilityBenefits(unittest.TestCase):
-    """Stage S54: who has disability benefits, and the rules on who qualifies (tools/uk/new_policies.py)."""
+    """Who has disability benefits, and the rules on who qualifies (tools/uk/new_policies.py)."""
     SEEDS = Batch.SEEDS
 
     def test_who_has_them(self):
@@ -535,7 +534,7 @@ class DisabilityBenefits(unittest.TestCase):
 
 
 class SixthBatch(Batch):
-    """Stage S57: each cost or yield, and each main effect, in a range about its source over several seeds."""
+    """Each cost or yield, and each main effect, in a range about its source over several seeds."""
 
     def test_council_borrowing(self):
         # HM Treasury, Budget 2018: £385m, £850m, £855m, £1,235m and £1,235m. OBR, October 2018: 9,000 homes in five and a half years.
@@ -637,7 +636,7 @@ class SixthBatch(Batch):
 
 
 class Homes(unittest.TestCase):
-    """Stage S49.11: rents and house prices read all the homes there are: 1% more lowers rents 1.5% to 2%
+    """Rents and house prices read all the homes there are: 1% more lowers rents 1.5% to 2%
     (Mulheirn, UK Collaborative Centre for Housing Evidence, 2019; read) and prices about 2% (Ministry of
     Housing, April 2018; read)."""
 
@@ -694,19 +693,16 @@ class Faults(unittest.TestCase):
 
 
 class Board(unittest.TestCase):
-    # The new entries. Stage S49.9: the board holds 140 policies (docs/S50-PLAN.md), so each new
-    # lever of S49.8 that was a setting of another entry is now an entry of its own.
+    # The new entries. The board holds 140 policies (docs/S50-PLAN.md), so each
+    # new lever is an entry of its own.
     NEW = ("inheritance_tax", "air_passenger_duty", "aid",
            "employer_ni", "self_employed_ni", "vat_home_energy", "capital_gains_tax", "dividend_allowance",
            "uc_taper", "state_pension_uprating", "police_officers", "vehicle_excise_duty",
            "working_age_uprating", "minimum_unit_price",
-           # Stage S49.11.
            "national_living_wage", "apprenticeship_levy", "business_rates", "tax_inspectors", "energy_price_cap",
            "flood_defences", "help_to_buy", "first_time_buyer_relief",
-           # Stage S53.
            "two_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge", "bank_levy",
            "maintenance_grant", "rail_fares", "strategic_roads",
-           # Stage S54.
            "disability_rules", *SIXTH)
     LEVERS = ("inheritance_tax_rate", "air_passenger_duty", "vehicle_excise_duty", "vat_home_energy",
               "state_pension_uprating", "aid_share_gni", "uc_taper", "ni_employer_rate", "class4_main_rate",
@@ -732,7 +728,7 @@ class Board(unittest.TestCase):
             with self.subTest(lever=lever):
                 self.assertIn(lever, placed)
                 self.assertIn("leaning", load(UK2017).symbols[lever].spec)
-        # State Pension uprating's levels are read from the entry it leads, now its own (S49.9).
+        # State Pension uprating's levels are read from the entry it leads, now its own.
         self.assertEqual(items["state_pension_uprating"]["levers"][0], "state_pension_uprating")
         self.assertEqual(len(items["state_pension_uprating"]["levels"]), 4)
         # Each lever is on one entry only.

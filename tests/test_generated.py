@@ -1,4 +1,4 @@
-"""The generators make the model that is committed (stage S26, docs/MODDING.md).
+"""The generators make the model that is committed (docs/MODDING.md).
 
 Most of models/uk is written by the scripts in tools/uk from the templates in
 tools/uk/template and the committed inputs (models/uk/data, the households). A generated
@@ -54,19 +54,19 @@ CALIBRATE = [
 ]
 MAKE_RULES = ["households/model.toml", "households/rules.toml"]  # the standalone households model
 
-# Stage S43.1: the 2017 model, models/uk2017, written by the same generators with --base-year 2017.
-# Stage S43.7: its households are built from 2017's own tables (households.py --build 2017, which
-# reads downloads, so it is listed in the skipped test below). Stage S43.2: with the 2017 Parliament (its politics, from the committed
+# The 2017 model, models/uk2017, written by the same generators with --base-year 2017.
+# Its households are built from 2017's own tables (households.py --build 2017, which
+# reads downloads, so it is listed in the skipped test below). With the 2017 Parliament (its politics, from the committed
 # results in models/uk2017/data/elections), a cabinet and a party for either side; no deck of
 # questions yet.
 UK2017 = ROOT / "models" / "uk2017"
 CALIBRATE_2017 = [name for name in CALIBRATE if not name.startswith("events/")]
-CALIBRATE_2017 += ["brexit/mod.toml", "brexit/brexit.toml"]  # Stage S43.3: tools/uk/brexit.py
-# Stage S43.5: a cast for each side, in place of the one cabinet.
+CALIBRATE_2017 += ["brexit/mod.toml", "brexit/brexit.toml"]  # Tools/uk/brexit.py
+# A cast for each side, in place of the one cabinet.
 CALIBRATE_2017 = [name for name in CALIBRATE_2017 if not name.startswith("cabinet/")]
 CALIBRATE_2017 += [f"cabinet_{side}/{name}" for side in ("conservative", "labour") for name in ("cabinet.toml", "mod.toml")]
-CALIBRATE_2017 += ["politics/issue_terms.csv"]  # Stage S49: tools/uk/issues.py
-CALIBRATE_2017 += ["politics/taboo_weights.csv"]  # Stage S49.6: tools/uk/taboo.py
+CALIBRATE_2017 += ["politics/issue_terms.csv"]  # Tools/uk/issues.py
+CALIBRATE_2017 += ["politics/taboo_weights.csv"]  # Tools/uk/taboo.py
 PIPELINE_CHECK = ["data/CHECKS.md"]
 AUDIT = ["STATISTICS.md"]
 
@@ -128,7 +128,7 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
             "pipeline": ["tools/uk/pipeline.py", "check", "--out", str(cls.out["pipeline"] / "data")],
             "audit": ["tools/uk/audit.py", "--out", str(cls.out["audit"])],
             "hindcast": ["tools/uk/hindcast.py", "--check"],
-            # Stage S43.1: the 2017 tree.
+            # The 2017 tree.
             "calibrate_2017": ["tools/uk/calibrate.py", "--base-year", "2017", "--out", str(cls.out["calibrate_2017"])],
             "make_rules_2017": ["tools/uk/make_rules.py", "--year", "2017", "--out",
                                 str(cls.out["make_rules_2017"] / "households")],
@@ -141,7 +141,7 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
                 output, _ = process.communicate(timeout=300)
                 cls.done[name] = (process.returncode, output)
         except BaseException:
-            # Stage S31: a generator that does not end must not stay running, and the folder
+            # A generator that does not end must not stay running, and the folder
             # must go (tearDownClass does not run when setUpClass fails).
             for process in started.values():
                 process.kill()
@@ -212,7 +212,7 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         Stage S43.1, the 2017 model's data: population.py --year 2017 writes
         models/uk2017/data/population*.csv, life_table.csv and POPULATION.md (myeb2024, mye24,
         lifetables); regions.py --year 2017 data/labour_regions.csv (aps_regions_2017);
-        households.py --targets 2017 data/household_targets.csv (households2025). Stage S43.2:
+        households.py --targets 2017 data/household_targets.csv (households2025). 
         elections.py --year 2017 writes models/uk2017/data/elections/ge2015.csv, ge2017.csv and
         ELECTIONS.md (ge2015, ge2015parties, ge2017, ge2017parties). Stage S43.7, the 2017 data
         proper: households.py --build 2017 writes models/uk2017/households/households.csv and
@@ -222,7 +222,7 @@ class TheGeneratorsMakeTheCommittedModel(unittest.TestCase):
         functions.py --year 2017 (pesa2019_ch5) write models/uk2017/data."""
 
 
-# Stage S31: the small models that tools/make_*.py write (Valmora from the toy model, the cohort and the
+# The small models that tools/make_*.py write (Valmora from the toy model, the cohort and the
 # raking test models). Each script writes into a folder with `--out`; every file it writes must be the
 # committed one, byte for byte. Files of the committed model that no script writes (golden hashes, the
 # mods' scenarios, the French text) are not looked at.

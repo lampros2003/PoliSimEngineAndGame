@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S46: a short game played through the bridge, with no screen, to check a build made for
+## A short game played through the bridge, with no screen, to check a build made for
 ## players (tools/build_desktop.py --check). An exported game runs no script but its own, so the
 ## game itself takes the option: `PoliSim --headless -- --release-run=PATH [--scenario=...]
 ## [--months=N]` plays the scenario (from the game's own files, WebFiles.root()) for N months,
@@ -44,7 +44,7 @@ static func play(args: PackedStringArray) -> int:
 	var save := ProjectSettings.globalize_path("user://release_run.psave")
 	game.save_game(save)
 	error = _wait(game)
-	# Stage S46.1: one more month after the save, so a load that did nothing would be seen.
+	# One more month after the save, so a load that did nothing would be seen.
 	if error == "":
 		_answer(game)
 		game.advance(1)

@@ -1,4 +1,4 @@
-"""The UK's cabinet (stage S35): ministers who help or hinder, and can resign.
+"""The UK's cabinet: ministers who help or hinder, and can resign.
 
     python tools/uk/cabinet.py [--out models/uk]      (normally run by tools/uk/calibrate.py)
 
@@ -61,7 +61,7 @@ SIDES = [
 # Invented people: (key, name, ability, leaning, own level of loyalty). The first seven hold the
 # posts at the start; the rest wait on the back benches. The able ones lean against a
 # centre-left government's likely plans as often as with them. No one in post starts at 5: the
-# ablest wait on the back benches, so a reshuffle can gain (Stage S35).
+# ablest wait on the back benches, so a reshuffle can gain.
 MINISTERS = [
     ("helen_marsh", "Helen Marsh", 4, "side_market", 60),
     ("david_okafor", "David Okafor", 4, "side_nation", 65),
@@ -78,7 +78,7 @@ MINISTERS = [
     ("nadia_karim", "Nadia Karim", 4, "side_nation", 55),
 ]
 
-# Stage S43.5: the 2017 game's two casts, invented people with the 2025 game's own names kept for 2025
+# The 2017 game's two casts, invented people with the 2025 game's own names kept for 2025
 # (docs/S43-PLAN.md, section 5). The posts are 2025's and a Brexit Secretary for the board's Brexit
 # area. Each minister: (key, name, ability, leaning, own level of loyalty, wing): the wing is the
 # party's wing they belong to, in the order of brexit.WINGS (0 One Nation, 1 Mainstream, 2 Brexiteers;
@@ -181,7 +181,7 @@ PARAMS = [
     ("dropped_loyalty", "real", 20.0, "Loyalty a minister loses when dropped from the cabinet"),
     ("appointed_loyalty", "real", 10.0, "Loyalty a minister gains when appointed"),
 ]
-# Stage S43.5: the 2017 cabinet's wings: a minister from another wing than yours is less loyal, and the
+# The 2017 cabinet's wings: a minister from another wing than yours is less loyal, and the
 # Brexit aim moves a minister's loyalty by how far it stands from their wing's place on the line.
 PARAMS_2017 = [
     ("wing_cost", "real", 15.0, "How much lower the own level of loyalty of a minister from another wing of the party is"),
@@ -224,7 +224,7 @@ def bills(out_dir: Path, posts=POSTS, scenario: Path = SCENARIO) -> dict[str, li
 
 def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
     """The text of the mod's mod.toml and cabinet.toml. For 2017 the player's party is player_bloc,
-    and `side` ("conservative" or "labour") names the cast (stage S43.5)."""
+    and `side` ("conservative" or "labour") names the cast."""
     own = "player_bloc" if year == "2017" else "centre_left"
     own_coord = "player_bloc" if year == "2017" else "0"
     wings = year == "2017"
@@ -298,7 +298,7 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
          "Each minister's ability, one to five")
     dims("side_of", "int", by_member(per("side"), "cabinet_minister"), "minister", doc="The side each minister leans to")
     if wings:
-        # Stage S43.5: a minister of another wing than yours is less loyal; one far from your Brexit aim
+        # A minister of another wing than yours is less loyal; one far from your Brexit aim
         # less again; the aim moving toward their wing's place pleases them at once.
         from brexit import WHIPS
         bloc = 1 if cast == "conservative" else 0
@@ -321,7 +321,7 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
          "1.0 - cabinet_able_cut * max(cabinet_ability - 3, 0) + cabinet_weak_rise * max(3 - cabinet_ability, 0)",
          "minister", "What a bill costs with them", "What a bill in a minister's areas costs with them in post, times its usual cost",
          plain=True)
-    if wings:  # Stage S43.5: the start's cabinet by the wing you lead, until a reshuffle sets the post
+    if wings:  # The start's cabinet by the wing you lead, until a reshuffle sets the post
         start = []
         for p in POSTS:
             by_wing = [str(keys.index(HOLDERS[cast][w][p[0]]) + 1) for w in range(3)]

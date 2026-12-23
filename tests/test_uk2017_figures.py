@@ -1,4 +1,4 @@
-"""Stage S47: every figure and link the 2017 board shows makes sense (docs/S47-PLAN.md).
+"""Every figure and link the 2017 board shows makes sense (docs/S47-PLAN.md).
 
 A figure on the board has a unit a player can read: a count says what it counts, a plain
 number says what it measures, and no entry is a bare index. Each policy names the statistics
@@ -99,7 +99,7 @@ class LinksMakeSense(unittest.TestCase):
 
     def test_every_row_a_policy_moves_is_on_the_board_or_its_shelf(self):
         rows = {item["row"] for item in board("indicators")}
-        # Stage S57: or on the shelf, whose rows the policy's card lists; each points to one on the board.
+        # Or on the shelf, whose rows the policy's card lists; each points to one on the board.
         shelf = {item["row"]: item["see"] for item in tomllib.loads(SCENARIO.read_text())["play"]["web"]["shelf"]}
         moved = {row for item in self.policies() for row in item.get("moves", [])}
         for row in moved & set(shelf):

@@ -1,4 +1,4 @@
-"""The UK's trade by partner (stage S6.3): the EU, the United States, China and the rest.
+"""The UK's trade by partner: the EU, the United States, China and the rest.
 
     python tools/uk/trade.py           extract models/uk/data/trade_partners.csv
 
@@ -9,7 +9,7 @@ model's trade block (trade.toml, written by tools/uk/calibrate.py): exports and 
 by partner at their 2024 shares, each partner's demand growing at its own rate, a
 trade-barrier lever per partner, and customs duties.
 
-Stage S43.7: `--year 2017` extracts 2017's trade from the same file into
+`--year 2017` extracts 2017's trade from the same file into
 models/uk2017/data/trade_partners.csv, and the 2017 model's shares are 2017's.
 """
 
@@ -24,7 +24,7 @@ OUT = ROOT / "models" / "uk" / "data" / "trade_partners.csv"
 
 
 def out_file(year: str = "2024") -> Path:
-    """Stage S43.7: each base year's trade by partner, in its own model's data folder."""
+    """Each base year's trade by partner, in its own model's data folder."""
     return OUT if year == "2024" else ROOT / "models" / f"uk{year}" / "data" / "trade_partners.csv"
 # Model partner: (label, ONS country code; "rest" is the world total less the others)
 PARTNERS = [("eu", "The EU", "B5"), ("united_states", "The United States", "US"), ("china", "China", "CN"),
@@ -72,7 +72,7 @@ def shares(column: str, year: str = "2024") -> list[float]:
     total = 0.0
     for v in out:
         total += v
-    assert abs(total - 1.0) < 1e-12, total  # Stage S43.7: as jobs.py, the order of float sums
+    assert abs(total - 1.0) < 1e-12, total  # As jobs.py, the order of float sums
     return out
 
 

@@ -1,7 +1,7 @@
 extends SceneTree
-## Stage S17.1: every fold of every kind of popup, and every sheet, opened at 1366x768 and
+## Every fold of every kind of popup, and every sheet, opened at 1366x768 and
 ## 1920x1080 through the real bridge (models/uk/scenarios/2025.toml), and held to what can be
-## measured of stage S16's checklist: the card inside the window and under the top bar; nothing
+## measured: the card inside the window and under the top bar; nothing
 ## in it wider than it or poking out of its sides; no label narrower than its words; no text
 ## under 12 px; a scroll bar only where the content is taller than the room. With --shots=DIR
 ## (and a display: on a server, under xvfb-run) each state is also photographed, the card
@@ -14,22 +14,22 @@ extends SceneTree
 ## Parliament with each fold, Add policy, the key, help, a question put to the player and
 ## the month's report. Also: a popup opened in the moment another closes holds only its own
 ## content (the first one's stayed under it).
-## Stage S19: and no explainer notes: no piece of muted text on any card is longer than
+## And no explainer notes: no piece of muted text on any card is longer than
 ## LONGEST_NOTE characters, unless it is the model's own words (meta "content").
-## Stage S29: --text=1.3 walks the same states at that size of text (the Menu's "Size of the
+## --text=1.3 walks the same states at that size of text (the Menu's "Size of the
 ## text", not kept); without it, as before, at 100%. No text under 12 px holds at every size.
 
 const Contrast := preload("res://scripts/contrast.gd")
 
 const SIZES := [Vector2i(1366, 768), Vector2i(1920, 1080)]
 const SMALLEST_TEXT := 12
-## Stage S19: the longest a piece of muted text on a card may be, in characters.
+## The longest a piece of muted text on a card may be, in characters.
 const LONGEST_NOTE := 72
 
 var main: Control
 var shots := ""
 var only := 0
-var text := 0.0  # stage S29: the size of text for the walk (0: as the game starts, 100%)
+var text := 0.0  # the size of text for the walk (0: as the game starts, 100%)
 var _faults := PackedStringArray()
 var _notes := {}  # a note already reported -> the state it was first seen in
 var _states := 0
@@ -78,7 +78,7 @@ func _initialize() -> void:
 			return _fail("the size of text is %.2f at %dx%d, not %.2f" % [main.text_size(), view.x, view.y, text])
 		if Vector2i(root.get_visible_rect().size) != view:
 			return _fail("the window is %s, not %s" % [root.get_visible_rect().size, view])
-		# Stage S27: the larger window in month three, where a history has the three points a chart
+		# The larger window in month three, where a history has the three points a chart
 		# needs (chart.gd FEWEST), so the voter groups' "History" folds are measured there too.
 		if view != SIZES[0]:
 			while main.game.steps_done() < 3:
@@ -112,7 +112,7 @@ func _initialize() -> void:
 
 func _popups() -> void:
 	await _screen("board")
-	# Stage S18.1: the board's own pictograms, and the top bar's, at the size they are shown.
+	# The board's own pictograms, and the top bar's, at the size they are shown.
 	main.board.icons_drawn.clear()
 	main.board.queue_layers()
 	await _frames(4)
@@ -328,7 +328,7 @@ func _state(name: String, card: Control) -> void:
 			var label := control as Label
 			if label.text.strip_edges() == "":
 				continue
-			# Stage S19: no explainer notes. A piece of muted text is a caption, a unit or a
+			# No explainer notes. A piece of muted text is a caption, a unit or a
 			# state, a few words long; a sentence of instruction or explanation is not put on a
 			# card (the owner's rule, docs/PLAN.md). Words that are the model's own (a policy's or
 			# a mod's description) are content, and say so with the meta "content".
@@ -351,10 +351,10 @@ func _state(name: String, card: Control) -> void:
 				_faults.append("%s: the button \"%s\" is set at %d px" % [tag, button.text.left(40), button.get_theme_font_size("font_size")])
 			if button.text.strip_edges() != "" and not button.clip_text and button.size.x + 0.5 < button.get_minimum_size().x:
 				_faults.append("%s: the button \"%s\" has %.0f px, its words need %.0f" % [tag, button.text.left(40), button.size.x, button.get_minimum_size().x])
-	# Stage S17.1: every piece of text in it against the ground it stands on.
+	# Every piece of text in it against the ground it stands on.
 	for line in Contrast.faults(card):
 		_faults.append("%s: %s" % [tag, line])
-	# Stage S18.1: every pictogram in it made at the size it is shown at.
+	# Every pictogram in it made at the size it is shown at.
 	for line in Contrast.Palette.unsharp(card):
 		_faults.append("%s: %s" % [tag, line])
 	if shots == "" or DisplayServer.get_name() == "headless":

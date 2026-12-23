@@ -1,17 +1,17 @@
 extends "res://tests/check.gd"
-## Stage S5.5: the politics panel and election night, through the interface.
+## The politics panel and election night, through the interface.
 ##   --expect=office  (models/uk/scenarios/2025.toml) after a month the panel shows the 2024
 ##                    House and the next election in July 2029;
 ##   --expect=lost    (models/uk/scenarios/early_election.toml) the election in the second
 ##                    month is announced, the player has lost office, and time stops;
-##   --expect=run     (stage S17, the same scenario) a year asked for in one go runs across
+##   --expect=run     (the same scenario) a year asked for in one go runs across
 ##                    that election: it is announced all the same, the player has lost
 ##                    office, no question is put, and time stops.
-## Stage S37: with --expect=office, then a large unfunded tax cut (the basic rate and VAT to 15%)
+## With --expect=office, then a large unfunded tax cut (the basic rate and VAT to 15%)
 ## and a year waited: Parliament names the causes of approval, largest first, borrowing among them
 ## at the model's own figure (approval_part_finances in points) and a link to the Budget balance;
 ## the year's report names the move and its three largest causes.
-## Stage S43.2: --expect=elected (models/uk2017/scenarios/2017_*.toml) the second month is the
+## --expect=elected (models/uk2017/scenarios/2017_*.toml) the second month is the
 ## general election of June 2017: election night is announced with the player in office, the
 ## player's own party and its seats (--own=NAME, --seats=N) beside the verdict, the government's
 ## parties (--government=A+B) under it; the panel then shows the new House (--house=N,N,...),
@@ -45,7 +45,7 @@ func _initialize() -> void:
 		if figures.get("government") != "Centre-left" or figures.get("seats") != "411 of 650" \
 				or not str(figures.get("polls", "")).ends_with("%") or not str(figures.get("turnout", "")).ends_with("%"):
 			return _fail("the figures read: %s" % [figures])
-		# Stage S26: "Approval" at the head is the top bar's own figure, and one party governing has
+		# "Approval" at the head is the top bar's own figure, and one party governing has
 		# no "Coalition"; the parties' column is headed "Approval" too.
 		var chip_value: String = main.fmt.percent(float(main.latest_value(main._approval_key())))  # the top bar's, as it ends
 		if str(figures.get("polls", "")) != chip_value or figures.has("coalition") or panel.coalition \
@@ -53,7 +53,7 @@ func _initialize() -> void:
 			return _fail("the head's approval is not the top bar's (%s, %s), or a single party's government has a total: %s" % [figures.get("polls", ""), chip_value, figures])
 		if main.lost or not main.can_advance():
 			return _fail("the game stopped")
-		# Stage S8.3: the issues, nothing changed yet since the stand-in election (stage S17.1: a
+		# The issues, nothing changed yet since the stand-in election (a
 		# nought without a sign; "+0.0%" was read here before).
 		if not panel._issues.visible or panel.issues_shown.get("Health") != "0.0%" or panel.issues_shown.size() != 4:
 			return _fail("the issues read: %s" % [panel.issues_shown])
@@ -61,11 +61,11 @@ func _initialize() -> void:
 		await _settle()
 		if main.overlay_open() != "parliament" or not panel.is_visible_in_tree():
 			return _fail("Parliament did not open")
-		# Stage S15.3: the stances the scenario names, each a scale, and the country by place.
+		# The stances the scenario names, each a scale, and the country by place.
 		var want_stances: int = main.play.get("web", {}).get("stances", []).size()
 		if panel.stance_rows.size() != want_stances or panel._place_rows.size() != main.play.get("web", {}).get("places", []).size():
 			return _fail("Parliament shows %d stances and %d places" % [panel.stance_rows.size(), panel._place_rows.size()])
-		# Stage S34: the core vote is gone, and with it the parties' "Core" column.
+		# The core vote is gone, and with it the parties' "Core" column.
 		for cell in panel._grid.get_children():
 			if cell is Label and (cell as Label).text == "Core":
 				return _fail("the parties' table still has a Core column")
@@ -75,7 +75,7 @@ func _initialize() -> void:
 		print("politics: the 2024 House, the government's poll rating, the July 2029 election and the issues shown; %d stances as scales; %d places; after a year of unfunded tax cuts the causes of approval named (%s)" % [
 			want_stances, panel._place_rows.size(), ", ".join(panel.causes_shown.map(func(c): return "%s %s" % c))])
 	else:
-		# Stage S22: the sheet is "Election night" either way; its verdict says the office is lost.
+		# The sheet is "Election night" either way; its verdict says the office is lost.
 		var said: Array = main._dialog.find_children("verdict", "Label", true, false) if main._dialog != null else []
 		if main._dialog == null or not main._dialog.visible or main._dialog.title != "Election night" or said.is_empty() or said[0].text != "Out of office":
 			return _fail("election night was not announced")
@@ -88,7 +88,7 @@ func _initialize() -> void:
 		await _settle()
 		if main.game.steps_done() != steps:
 			return _fail("time moved on after the game ended")
-		# Stage S31: with election night closed, the main button reads "New game" and is enabled;
+		# With election night closed, the main button reads "New game" and is enabled;
 		# "3 mo" and "1 yr" stay disabled. Space, on the board or on the button, and a kept press
 		# start nothing: only a press of the button goes to the start screen.
 		main._dialog.close()
@@ -120,13 +120,13 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S43.2: the opening election of a 2017 game (its second month), won. "" when all is well, else what is wrong.
+## The opening election of a 2017 game (its second month), won. "" when all is well, else what is wrong.
 func _elected(given: Dictionary) -> String:
 	var dialog = main._dialog
 	if dialog == null or not dialog.visible or dialog.title != "Election night":
 		return "election night was not announced in the second month (%d months, election %s, dialog %s, notice %s)" % [main.game.steps_done(), main.game.latest("election_now"), dialog.title if dialog != null else "none", main.notice_text()]
 	var said: Array = dialog.find_children("verdict", "Label", true, false)
-	# Stage S43.3: the first round of Brexit talks waits in July 2017; a question waiting holds the
+	# The first round of Brexit talks waits in July 2017; a question waiting holds the
 	# months, as in office. The months stop for nothing else.
 	var held: bool = main.game_over() or (not main.can_advance() and main.unanswered_dilemmas().is_empty())
 	if said.is_empty() or said[0].text == "Out of office" or main.lost or held:
@@ -162,7 +162,7 @@ func _elected(given: Dictionary) -> String:
 	return ""
 
 
-## Stage S37: a large unfunded tax cut, a year waited (every question answered, a leadership vote
+## A large unfunded tax cut, a year waited (every question answered, a leadership vote
 ## never faced), and the causes of approval checked on Parliament's sheet and in the report.
 ## "" when all is well, else what is wrong.
 func _approval_causes() -> String:

@@ -85,7 +85,7 @@ STRATEGIES: dict[str, tuple[str, int, list]] = {
         ("Dec 2027", "spending_health", ("x", 1.03)), ("Jan 2029", "free_school_meals", 2),
         ("Mar 2029", "spending_health", ("x", 1.03 ** 2)), ("May 2029", "spending_health", ("x", 1.03 ** 3)),
         ("Jul 2029", "spending_health", ("x", 1.03 ** 4))]),
-    # Stage S15.2: two that exercise the new policies and the belief groups.
+    # Two that exercise the new policies and the belief groups.
     "i": ("A socialist programme", 1, [
         ("Feb 2025", "net_wealth_tax", 0.01), ("Feb 2025", "rail_ownership", 1), ("Feb 2025", "trade_union_law", 0),
         ("Feb 2025", "public_pay_settlement", 0.01), ("Jun 2025", "corporation_tax_rate", 0.28),

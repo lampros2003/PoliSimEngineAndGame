@@ -1,4 +1,4 @@
-"""Scandals in the UK model (stage S30, models/uk/scandals.toml, written by tools/uk/scandals.py).
+"""Scandals in the UK model (models/uk/scandals.toml, written by tools/uk/scandals.py).
 
 A scandal strikes a party with seats, at most one at a time for each party. A governing
 party's is a question; an opposition party's is a situation. Its fall in the party's support

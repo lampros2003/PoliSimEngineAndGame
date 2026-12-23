@@ -1,5 +1,5 @@
 extends RefCounted
-## Stage S33: pledges. At the start of a new game the player makes three promises, each about
+## Pledges. At the start of a new game the player makes three promises, each about
 ## one statistic on the board, with a target to reach by the election. The model measures them
 ## (models/uk/pledges.toml): `pledge_<row>_taken`, `_target`, `_progress` (0 where the
 ## statistic stood, 1 at the target), `_on_course`, and `pledge_line`, the share of the term
@@ -64,7 +64,7 @@ class Gauge extends Control:
 		set(value):
 			on_course = value
 			queue_redraw()
-	## Stage S33 pass 2: false in the first months of a term, before any verdict: the fill is
+	## False in the first months of a term, before any verdict: the fill is
 	## plain ink, neither colour.
 	var judged := true:
 		set(value):
@@ -88,7 +88,7 @@ class Gauge extends Control:
 			elif on_course:
 				draw_rect(fill, Palette.BETTER)
 			else:
-				# Stage S37: the hollow fill inside the track, its edge drawn within the fill's own box.
+				# The hollow fill inside the track, its edge drawn within the fill's own box.
 				draw_rect(fill, Palette.CARD)
 				draw_rect(Rect2(fill.position + Vector2(0.75, 0.75), fill.size - Vector2(1.5, 1.5)), Palette.WORSE, false, 1.5)
 		# Where it should be by now: an ink tick through the track.
@@ -138,7 +138,7 @@ class Tracker extends PanelContainer:
 			buttons.clear()
 			for p in pledges:
 				buttons.append(_row(p))
-			# Stage S37: the names in one column as wide as the widest, so the gauges stand in line.
+			# The names in one column as wide as the widest, so the gauges stand in line.
 			var widest := Palette.em(88)
 			for p in pledges:
 				widest = maxf(widest, ceilf(Palette.text(500).get_string_size(str(p["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("caption")).x) + 4.0)
@@ -210,7 +210,7 @@ class Choice extends VBoxContainer:
 
 	var most := 3
 	## Each offered: {row, label, icon, now, target, kept, broken, issue}; `heading` is filled later.
-	## Stage S49.4: `issue`, where a scenario gives it, is the issue the pledge makes count more
+	## `issue`, where a scenario gives it, is the issue the pledge makes count more
 	## and by how much ("NHS waits ×1.5"), in a column of its own.
 	var offered: Array = []
 	var rows: Array[Button] = []
@@ -269,8 +269,8 @@ class Choice extends VBoxContainer:
 		_line_up()
 		_update()
 
-	## Stage S52: each column of figures as wide as its widest, so a long one ("11,030,000 crimes a year")
-	## no longer pushes the rest of its row out from under the heads.
+	## Each column of figures as wide as its widest, so a long one ("11,030,000 crimes a year")
+	## does not push the rest of its row out from under the heads.
 	func _line_up() -> void:
 		var more := 0.0
 		for i in _cells:

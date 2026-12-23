@@ -1,13 +1,13 @@
 extends PanelContainer
-## Stage S7.1: the start screen. The player picks a scenario (every scenario file with a
+## The start screen. The player picks a scenario (every scenario file with a
 ## `[play] title` under the game's models folder) and any mods for its model (folders with
 ## a mod.toml, in the game's mods folder and the player's own), then starts a new game or
-## continues the saved one. Shown when the client starts without `--scenario`. Stage S13.2: a
+## continues the saved one. Shown when the client starts without `--scenario`. A
 ## card of the board's stock on the paper, with a row of the areas' pictograms over the title.
-## Stage S32: the game is English, so the card has no language choice; a scenario with
+## The game is English, so the card has no language choice; a scenario with
 ## `listed = false` (Valmora) is not offered. With one country the card names it and its
 ## summary in plain words; a list stands there only when there is more than one to choose.
-## Stage S43.5: scenarios of one title that each play a wing of a party (`[play] wing`) are one
+## Scenarios of one title that each play a wing of a party (`[play] wing`) are one
 ## choice in the list; under its summary their wings stand as rows of a table, one of them chosen:
 ## each wing's MPs, the Brexit aim it starts with, the group it holds in the party's core vote,
 ## and how much each wing trusts the leader of the wing chosen. New game starts the chosen wing's
@@ -18,22 +18,22 @@ const Plate := preload("res://scripts/plate.gd")
 const Focus := preload("res://scripts/focus.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
 const Format := preload("res://scripts/format.gd")
-const WebSaves := preload("res://scripts/web_saves.gd")  # stage S46.1
-## Stage S32: the least width the map's half needs to be shown at all.
+const WebSaves := preload("res://scripts/web_saves.gd")
+## The least width the map's half needs to be shown at all.
 const MAP_LEAST := 160.0
-## Stage S18.3: the pictograms either side of the plate's roundel: the areas of government.
+## The pictograms either side of the plate's roundel: the areas of government.
 const ICONS := ["economy", "tax", "welfare", "health", "education", "law", "transport", "environment", "housing", "trade"]
 
 ## A new game (`resume` false) or the saved one (`resume` true), with the game's words in
-## `language` ("" for the model's own; stage S7.4). Stage S32: the screen always sends ""; a
+## `language` ("" for the model's own). The screen always sends ""; a
 ## check may send a language.
 signal chosen(scenario_path: String, mods: PackedStringArray, resume: bool, language: String)
 
 var scenarios: Array = []  # dictionaries from the bridge's scenarios()
-## Stage S43.5: the list's choices: [{title, members}], `members` the indices into `scenarios` of a
+## The list's choices: [{title, members}], `members` the indices into `scenarios` of a
 ## scenario alone, or of each wing of one title, in the order of their rows.
 var _choices: Array = []
-## Stage S43.5: the row chosen among the choice's wings.
+## The row chosen among the choice's wings.
 var wing := 0
 var _wing_box: VBoxContainer
 var _wing_rows: Array = []  # a Button for each wing
@@ -45,21 +45,21 @@ var mods: Array = []  # dictionaries from the bridge's mods()
 var saves_folder := ""
 var user_mods := ""
 var _choice: OptionButton
-## Stage S32: the country's name, where there is one to offer.
+## The country's name, where there is one to offer.
 var _name: Label
 var _summary: Label
 var _mod_title: Label
 var _mod_box: VBoxContainer
 var _ticks := {}  # mod path -> CheckBox
-## Stage S43.9: the tick a scenario offers with `[play.shift]`, hidden when it offers none.
+## The tick a scenario offers with `[play.shift]`, hidden when it offers none.
 var shift_tick: CheckBox
 var _new: Button
 var _continue: Button
-## Stage S24: the card, which the keyboard does not leave while the screen is up.
+## The card, which the keyboard does not leave while the screen is up.
 var _card: PanelContainer
-## Stage S29: the plate at the head, and its height where the window has room for it.
+## The plate at the head, and its height where the window has room for it.
 var _plate: Control
-## Stage S32: the country as a picture beside the card (its scenario's map, drawn plain), and the
+## The country as a picture beside the card (its scenario's map, drawn plain), and the
 ## half of the screen it stands in. Hidden for a scenario with no map.
 var map: CountryMap
 var _map_half: Control
@@ -67,13 +67,13 @@ var _map_file := ""
 const PLATE := 148.0
 
 
-## Stage S24: Tab and Shift+Tab stay on the card (they went to the game behind it).
+## Tab and Shift+Tab stay on the card.
 func _input(event: InputEvent) -> void:
 	if visible and _card != null:
 		Focus.kept_inside(_card, event)
 
 
-## Stage S24: the keyboard starts on New game, the choice a player opening the game makes
+## The keyboard starts on New game, the choice a player opening the game makes
 ## (on the scenario's list when there is none to start).
 func take_keyboard() -> void:
 	if _new != null and not _new.disabled:
@@ -86,7 +86,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	add_child(Palette.paper())
-	# Stage S32: the screen in two halves: the country's map on the left, the card on the right. With
+	# The screen in two halves: the country's map on the left, the card on the right. With
 	# no map the card's half takes the whole screen, and the card stands in the middle as before.
 	var frame := MarginContainer.new()
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -114,17 +114,17 @@ func _ready() -> void:
 	halves.add_child(center)
 	var card := PanelContainer.new()
 	_card = card
-	card.accessibility_name = "PoliSim: a new game"  # stage S24: where a screen reader is
-	card.add_theme_stylebox_override("panel", Palette.card(32, 8, 0))  # stage S31: no edge, a soft shadow
-	card.custom_minimum_size = Vector2(Palette.em(600), 0)  # stage S29: in ems; stage S32: narrower, with less on it
+	card.accessibility_name = "PoliSim: a new game"  # where a screen reader is
+	card.add_theme_stylebox_override("panel", Palette.card(32, 8, 0))  # no edge, a soft shadow
+	card.custom_minimum_size = Vector2(Palette.em(600), 0)  # in ems; narrower, with less on it
 	center.add_child(card)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	card.add_child(box)
-	# Stage S18.3: a plate at the head: the seat of government in the roundel, the areas of
+	# A plate at the head: the seat of government in the roundel, the areas of
 	# government either side of it, as on a public-information poster.
 	var plate := Plate.from({"icon": "parliament", "tone": "blue", "beside": ICONS}, "parliament", "blue")
-	plate.tone = Palette.MAIN  # stage S34: the main colour
+	plate.tone = Palette.MAIN  # the main colour
 	plate.custom_minimum_size = Vector2(0, PLATE)
 	box.add_child(plate)
 	_plate = plate
@@ -133,18 +133,18 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "PoliSim"
 	title.add_theme_font_override("font", Palette.display(500))
-	Palette.set_type(title, "display")  # stage S29: by its kind
+	Palette.set_type(title, "display")  # by its kind
 	box.add_child(title)
 	var rules := Control.new()
 	rules.custom_minimum_size = Vector2(0, 8)
 	rules.draw.connect(func() -> void:
-		rules.draw_line(Vector2(0, 4), Vector2(rules.size.x, 4), Palette.RULE, 1.0))  # stage S31: one hairline
+		rules.draw_line(Vector2(0, 4), Vector2(rules.size.x, 4), Palette.RULE, 1.0))  # one hairline
 	box.add_child(rules)
-	# Stage S32: the country by name in the display face, then its summary in plain ink. The list
+	# The country by name in the display face, then its summary in plain ink. The list
 	# shows only when there is more than one scenario to choose from.
 	_choice = OptionButton.new()
 	_choice.name = "scenario_choice"
-	_choice.accessibility_name = "Country"  # stage S24: a list is named by what it chooses
+	_choice.accessibility_name = "Country"  # a list is named by what it chooses
 	_choice.item_selected.connect(func(_i: int) -> void: _show_choice())
 	box.add_child(_choice)
 	_name = Label.new()
@@ -164,7 +164,7 @@ func _ready() -> void:
 	_gap = Control.new()
 	_gap.custom_minimum_size = Vector2(0, 8)
 	box.add_child(_gap)
-	# Stage S43.9: the scenario's tick, off at first (`[play.shift]`): the world's shocks move by chance.
+	# The scenario's tick, off at first (`[play.shift]`): the world's shocks move by chance.
 	shift_tick = CheckBox.new()
 	shift_tick.name = "shift_tick"
 	shift_tick.visible = false
@@ -188,16 +188,16 @@ func _ready() -> void:
 	buttons.add_child(_new)
 	_continue = Button.new()
 	_continue.name = "continue_game"
-	# Stage S26: "Load", the one name for loading the save, as the Menu, the end of the term and a
-	# lost election's sheet say it (it was "Continue saved game" here and "Load your save" there).
+	# "Load", the one name for loading the save, as the Menu, the end of the term and a
+	# lost election's sheet say it.
 	_continue.text = "Load"
 	_continue.pressed.connect(func() -> void: chosen.emit(selected_path(), PackedStringArray(), true, ""))
 	buttons.add_child(_continue)
 
 
-## Stage S29: the card stays inside the window at every size of text: where its words leave too
-## little height, the plate at its head gives way first (to half its height at the least). Stage S32:
-## the screen keeps a margin of 32 above and below the card. Stage S43.5: with a table of wings, to
+## The card stays inside the window at every size of text: where its words leave too
+## little height, the plate at its head gives way first (to half its height at the least).
+## The screen keeps a margin of 32 above and below the card. With a table of wings, to
 ## three eighths of its height.
 func _fit_plate() -> void:
 	if _plate == null or not is_inside_tree():
@@ -226,7 +226,7 @@ func _muted(text: String, small := false, heading := false) -> Label:
 func fill(found_scenarios: Array, found_mods: Array) -> void:
 	scenarios = found_scenarios
 	mods = found_mods
-	# Stage S43.5: the wings of one title are one choice, their rows in their order.
+	# The wings of one title are one choice, their rows in their order.
 	_choices = []
 	var of_title := {}
 	for i in scenarios.size():
@@ -254,7 +254,7 @@ func _order(i: int) -> float:
 	return float((scenarios[i].get("wing", {}) as Dictionary).get("order", 0))
 
 
-## Stage S43.5: the scenarios of the choice in the list: one, or each wing's.
+## The scenarios of the choice in the list: one, or each wing's.
 func members() -> Array:
 	var i := _choice.selected
 	return _choices[i]["members"] if i >= 0 and i < _choices.size() else []
@@ -271,7 +271,7 @@ func selected_path() -> String:
 	return str(scenarios[i]["path"]) if i >= 0 and i < scenarios.size() else ""
 
 
-## Stage S43.5: chooses the wing of this row (from 0), as a player's click does.
+## Chooses the wing of this row (from 0), as a player's click does.
 func choose_wing(row: int) -> void:
 	wing = clampi(row, 0, maxi(members().size() - 1, 0))
 	_show_wing()
@@ -285,7 +285,7 @@ func selected_mods() -> PackedStringArray:
 	return out
 
 
-## Stage S43.9: the model's parameters the screen sets: the shift tick's, when it is shown and ticked,
+## The model's parameters the screen sets: the shift tick's, when it is shown and ticked,
 ## with the switch it `needs` (which the scenario sets already: the bridge offers the tick only then).
 func selected_params() -> Dictionary:
 	var i := selected()
@@ -307,7 +307,7 @@ func tick(id: String, on := true) -> bool:
 	return false
 
 
-## Stage S32: the scenario's map beside the card, or none (the card alone, in the middle).
+## The scenario's map beside the card, or none (the card alone, in the middle).
 func _show_map(scenario_path: String) -> void:
 	var file := map_of(scenario_path)
 	if file != _map_file:
@@ -317,7 +317,7 @@ func _show_map(scenario_path: String) -> void:
 	_map_half.visible = _map_file != ""
 
 
-## Stage S32: the map file a scenario names (`[play.web] map`, from the scenario's folder), or ""
+## The map file a scenario names (`[play.web] map`, from the scenario's folder), or ""
 ## for none. Read from the file's words: a scenario with `[play] from` and no map of its own takes
 ## the other scenario's.
 static func map_of(scenario_path: String, depth := 0) -> String:
@@ -346,7 +346,7 @@ func save_of(path: String) -> String:
 	return saves_folder.path_join(path.get_file().get_basename() + ".psave")
 
 
-## Stage S46.1: whether the game at `path` has a save: the player's own, or the one at a month's
+## Whether the game at `path` has a save: the player's own, or the one at a month's
 ## end (web build).
 func has_save(path: String) -> bool:
 	return FileAccess.file_exists(save_of(path)) or FileAccess.file_exists(WebSaves.month_save(save_of(path)))
@@ -357,7 +357,7 @@ func _show_choice() -> void:
 		_mod_box.remove_child(child)
 		child.queue_free()
 	_ticks.clear()
-	# Stage S43.5: a choice of wings opens on its largest wing.
+	# A choice of wings opens on its largest wing.
 	var those := members()
 	wing = 0
 	for k in those.size():
@@ -393,7 +393,7 @@ func _show_choice() -> void:
 			continue
 		var tick_box := CheckBox.new()
 		var version := str(mod.get("version", ""))
-		tick_box.text = str(mod["name"])  # stage S31: the version is not shown; a screen reader still says it
+		tick_box.text = str(mod["name"])  # the version is not shown; a screen reader still says it
 		if version != "":
 			tick_box.accessibility_description = "Version " + version
 		Focus.tip(tick_box, str(mod.get("description", "")))
@@ -401,11 +401,11 @@ func _show_choice() -> void:
 		_ticks[str(mod["path"])] = tick_box
 		if str(mod.get("description", "")) != "":
 			_mod_box.add_child(_muted(str(mod["description"]), true))
-	# Stage S32: no heading over an empty list.
+	# No heading over an empty list.
 	_mod_title.visible = _mod_box.get_child_count() > 0
 
 
-## Stage S43.5: the table of the choice's wings, or nothing for a scenario alone: a heading row, then
+## The table of the choice's wings, or nothing for a scenario alone: a heading row, then
 ## a row for each wing, which is a button. The row chosen is marked; the last column is how much each
 ## wing trusts the leader of the wing chosen.
 func _fill_wings() -> void:
@@ -533,7 +533,7 @@ func _row_box(chosen: bool, hover := false, focus := false) -> StyleBox:
 	return box
 
 
-## Stage S43.5: the wing chosen: its row marked, each wing's trust in its leader, the save it has.
+## The wing chosen: its row marked, each wing's trust in its leader, the save it has.
 func _show_wing() -> void:
 	var those := members()
 	if _wing_rows.size() != those.size():

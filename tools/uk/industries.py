@@ -1,4 +1,4 @@
-"""The UK's industries from the input-output analytical tables (stage S3.6).
+"""The UK's industries from the input-output analytical tables.
 
     python tools/uk/industries.py          extract from the cached download and check
 
@@ -22,7 +22,7 @@ and INDUSTRIES.md with the source, checksum and checks: each industry's output e
 inputs plus value added, and the sale of its products (intermediate plus final) equals
 its output; the industries' value added adds up to the table's total.
 
-Stage S43.7: `--year 2017 --cache DIR` reads the 2017 tables (`iot2017`, the 2017 edition of
+`--year 2017 --cache DIR` reads the 2017 tables (`iot2017`, the 2017 edition of
 the same dataset) into models/uk2017/data/ by the same rules.
 """
 
@@ -40,7 +40,7 @@ import openpyxl
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache" / "uk"
 OUT = ROOT / "models" / "uk" / "data"
-# Stage S43.7: each base year's tables, the file they are cached as, and where they are written.
+# Each base year's tables, the file they are cached as, and where they are written.
 EDITIONS = {"2024": ("iot2023.xlsx", "2023", OUT), "2017": ("iot2017.xlsx", "2017", ROOT / "models" / "uk2017" / "data")}
 
 # Model industry: (label, SIC 2007 sections)
@@ -76,7 +76,7 @@ ROWS = {
     "gva": "GVA",
     "output": "P1",
 }
-# Stage S43.7: the 2017 edition names two rows otherwise.
+# The 2017 edition names two rows otherwise.
 ALIASES = {"GOS & MI": "GOS", "Total intermediate use at purchaser's prices": "Total intermediate/final use at purchaser's prices"}
 
 

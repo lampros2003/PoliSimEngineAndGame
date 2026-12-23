@@ -1,7 +1,7 @@
 extends "res://tests/check.gd"
-## Stage S13.3: looking ahead through the real bridge (models/uk/scenarios/2025.toml).
+## Looking ahead through the real bridge (models/uk/scenarios/2025.toml).
 ## After a month: a basic rate of 21% typed in Income tax's popup shows, under "In a year",
-## income tax receipts up and the budget balance up (stage S14.5; household income down
+## income tax receipts up and the budget balance up (household income down
 ## before); the Commons vote line says the bill
 ## would pass; once the effects table has arrived, Income tax's links on the board are
 ## measured and point the way the table has the basic rate move them; and a VAT rise typed after an expensive
@@ -26,13 +26,13 @@ func _initialize() -> void:
 	var year := {}
 	for row in card.year_shown:
 		year[row[0]] = row[1]
-	# Stage S14.5: the budget balance up, where household income down was checked before: with
+	# The budget balance up, where household income down was checked before: with
 	# Bank Rate and debt interest on the model, household income's move no longer ranks among
 	# the rows shown.
-	# Stage S20: the line of the Budget is named as the money it is ("Income tax receipts").
+	# The line of the Budget is named as the money it is ("Income tax receipts").
 	if not year.get("Income tax receipts", 0.0) > 0.0 or not year.get("Budget balance", 0.0) > 0.0:
 		return _fail("in a year: %s" % [card.year_shown])
-	# Stage S19: the vote is a tick and its count ("428–222"); in words under the pointer.
+	# The vote is a tick and its count ("428–222"); in words under the pointer.
 	var vote: String = card._rows["basic_rate"]["vote"].tooltip_text
 	if not vote.begins_with("The Commons would pass it, ") or not card._rows["basic_rate"]["vote"].text.contains("–"):
 		return _fail("the vote reads: %s (%s)" % [card._rows["basic_rate"]["vote"].text, vote])
@@ -54,8 +54,7 @@ func _initialize() -> void:
 			return _fail("the link to %s points %s, the table %s" % [row, link["sign"], best])
 	main.hover("")
 	# A value typed while the engine is on an earlier request: the update that request sends
-	# back was made before the change, and must not take it out of what the interface holds
-	# (it did, for a moment; on a slow machine long enough that no forecast was asked for).
+	# back was made before the change, and must not take it out of what the interface holds.
 	main.game.cancel_lever("basic_rate")
 	await _settle()
 	while main.effects_running:
@@ -80,7 +79,7 @@ func _initialize() -> void:
 	main.type_lever("basic_rate", 80.0)
 	main.type_lever("vat_rate", 50.0)
 	await _settle()
-	# Stage S19: the cost in red; in words under the pointer. Stage S21: what it lacks in its
+	# The cost in red; in words under the pointer. What it lacks in its
 	# vote's place ("9.5 short"), where "41.0 · 6.0 left" stood beside a tick.
 	var refused: String = main.policy_card()._rows["vat_rate"]["cost"].tooltip_text
 	var refused_shown: String = main.policy_card()._rows["vat_rate"]["vote"].text

@@ -1,5 +1,5 @@
 extends Control
-## The game screen (stage S13.2): a slim top bar over the board, the cause-and-effect graph
+## The game screen: a slim top bar over the board, the cause-and-effect graph
 ## that is the main way to play. Every node, every figure on the top bar and every budget
 ## line opens one popup that grows from it; the Budget and Parliament are sheets laid over
 ## the board. Everything is generated from the model's catalogue and the scenario's [play]
@@ -10,9 +10,9 @@ extends Control
 ## close_popup(), type_lever(lever, value), hover(key), menu_action(name), advance(months),
 ## answer_dilemma(name, answer); and reads it: popup_kind(), policy_card(),
 ## indicator_card(), current_trace(), notice_text(), capital_text(), title_text(),
-## flag_text(key), dilemma_title(), can_advance(), board_levers(). Stage S13.5: a growing
+## flag_text(key), dilemma_title(), can_advance(), board_levers(). A growing
 ## board: available_policies(area), open_introduce(area), introduce_policy(key, value),
-## repeal_policy(key). Stage S15.1: open_add_policy(key), add_sheet(), search_for(words),
+## repeal_policy(key). open_add_policy(key), add_sheet(), search_for(words),
 ## open_situation(name), situation_node(name).
 
 const Palette := preload("res://scripts/palette.gd")
@@ -25,8 +25,8 @@ const IndicatorCard := preload("res://scripts/indicator_card.gd")
 const GroupCard := preload("res://scripts/group_card.gd")
 const BudgetPanel := preload("res://scripts/budget_panel.gd")
 const PoliticsPanel := preload("res://scripts/politics_panel.gd")
-const WebSaves := preload("res://scripts/web_saves.gd")  # stage S46
-const ReleaseRun := preload("res://scripts/release_run.gd")  # stage S46
+const WebSaves := preload("res://scripts/web_saves.gd")
+const ReleaseRun := preload("res://scripts/release_run.gd")
 const StartScreen := preload("res://scripts/start_screen.gd")
 const MonthReport := preload("res://scripts/month_report.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -36,31 +36,30 @@ const Strip := preload("res://scripts/strip.gd")
 const KeyPage := preload("res://scripts/key_page.gd")
 const Plate := preload("res://scripts/plate.gd")
 const Focus := preload("res://scripts/focus.gd")
-const Bar := preload("res://scripts/bar.gd")  # stage S25: a change's verdict, by the bar's rule
-const AnswerFigures := preload("res://scripts/answer_figures.gd")  # stage S28
-const WhipCount := preload("res://scripts/whip_count.gd")  # stage S43.4
-const DealView := preload("res://scripts/deal_view.gd")  # stage S51
-const Settings := preload("res://scripts/settings.gd")  # stage S29: every setting read one way
-const Pledges := preload("res://scripts/pledges.gd")  # stage S33
-const Cabinet := preload("res://scripts/cabinet.gd")  # stage S35
-const Party := preload("res://scripts/party.gd")  # stage S36
-const Taboo := preload("res://scripts/taboo.gd")  # stage S49.7: the National Taboos
-const WebFiles := preload("res://scripts/web_files.gd")  # stage S45
-const Licences := preload("res://scripts/licences.gd")  # stage S45
+const Bar := preload("res://scripts/bar.gd")  # a change's verdict, by the bar's rule
+const AnswerFigures := preload("res://scripts/answer_figures.gd")
+const WhipCount := preload("res://scripts/whip_count.gd")
+const DealView := preload("res://scripts/deal_view.gd")
+const Settings := preload("res://scripts/settings.gd")  # every setting read one way
+const Pledges := preload("res://scripts/pledges.gd")
+const Cabinet := preload("res://scripts/cabinet.gd")
+const Party := preload("res://scripts/party.gd")
+const Taboo := preload("res://scripts/taboo.gd")  # the National Taboos
+const WebFiles := preload("res://scripts/web_files.gd")
+const Licences := preload("res://scripts/licences.gd")
 
 const SETTINGS := "user://settings.cfg"
 const BAR_HEIGHT := 64.0
-## Stage S14.1: the strip under the top bar (situations, the one-line notices).
+## The strip under the top bar (situations, the one-line notices).
 const STRIP_HEIGHT := Strip.HEIGHT
-## Stage S19: the keys, and the credits the open material asks for. (It was nine paragraphs
-## on how to play: the board is to be understood by using it, and "?" is its key.)
-## Stage S24: R for the month's report, the size of the screen by Ctrl and plus, minus and
+## The keys, and the credits the open material asks for.
+## R for the month's report, the size of the screen by Ctrl and plus, minus and
 ## nought, and Enter or Space on a control that has the keyboard (it does that, not a month).
-## Stage S25: Space runs a month; Enter never does (it presses what has the keyboard).
-## Stage S26: the keys as they are now: the arrows and Home (on the board, a chart, the map and in
+## Space runs a month; Enter never does (it presses what has the keyboard).
+## The keys as they are now: the arrows and Home (on the board, a chart, the map and in
 ## menus) were missing, and the credits stood under the keys (they are a sheet of their own,
-## CREDITS, from the Menu). Stage S31: the spaces that part the columns are on the widest key;
-## F5 is listed, as it is no longer in the Menu.
+## CREDITS, from the Menu). The spaces that part the columns are on the widest key;
+## F5 is listed, as it is not in the Menu.
 const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 [cell][b]Enter[/b][/cell][cell]Press[/cell]
 [cell][b]Arrows[/b][/cell][cell]Move[/cell]
@@ -79,8 +78,8 @@ const HELP := """[table=2][cell][b]Space[/b]      [/cell][cell]Next month[/cell]
 [cell][b]F5[/b][/cell][cell]Reload files[/cell]
 [cell][b]F11[/b][/cell][cell]Full screen[/cell][/table]"""
 
-## Stage S26: what the game is made with, on a sheet of its own (it stood under the keys).
-## Stage S45: every pictogram author, the licence's address and that the pictograms were changed;
+## What the game is made with, on a sheet of its own.
+## Every pictogram author, the licence's address and that the pictograms were changed;
 ## the data statements and the map's at all times; the engine; and who in the game is real. The
 ## full texts are on the Licences sheet (licences.gd), from this one.
 const CREDITS := """[table=2][cell][b]Pictograms[/b]      [/cell][cell]game-icons.net, by Lorc, Delapouite, sbed, Andy Meneely, Caro Asercion and Guard13007, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/. Changed: background removed, recoloured.[/cell]
@@ -90,13 +89,13 @@ const CREDITS := """[table=2][cell][b]Pictograms[/b]      [/cell][cell]game-icon
 [cell][b]Data[/b][/cell][cell]Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for National Statistics. Contains Bank of England data. Contains Parliamentary information licensed under the Open Parliament Licence v3.0. Source: NISRA : Website: www.nisra.gov.uk. No public body made or endorses this game.[/cell]%s
 [cell][b]Engine[/b][/cell][cell]Godot Engine, MIT licence. godot-rust, MPL-2.0.[/cell]
 [cell][b]People[/b][/cell][cell]The parties are real. The ministers are invented. Any likeness to a real person is a coincidence.[/cell][/table]"""
-## Stage S45: the map's row when no map is on show (the map's own words, as its file gives them).
+## The map's row when no map is on show (the map's own words, as its file gives them).
 const MAP_CREDIT := "\n[cell][b]The map[/b][/cell][cell]Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Contains OS data © Crown copyright and database right 2025.[/cell]"
 
 var game: PoliSim
 var fmt := Format.new()
 var catalogue := {}
-var taboos := {}  # stage S49.7: the model's National Taboos, by name (Taboo.read)
+var taboos := {}  # the model's National Taboos, by name (Taboo.read)
 var entries := {}  # name -> catalogue entry
 var rows := {}  # row name -> catalogue entry
 var play := {}
@@ -104,32 +103,32 @@ var term := 60
 var scenario_path := ""
 var save_path := ""
 var term_announced := false
-## Stage S21: the month whose election night has been shown (-1 for none).
+## The month whose election night has been shown (-1 for none).
 var _election_held_at := -1
 var _changes_seen := 0  # policy changes already looked at for defeated bills
 var failed := false
-## Stage S5.5: the player's bloc lost office at an election; the game is over (a save can
+## The player's bloc lost office at an election; the game is over (a save can
 ## still be loaded).
 var lost := false
-## Stage S7.3: the model's situations (catalogue entries), and which were on when last seen.
+## The model's situations (catalogue entries), and which were on when last seen.
 var situations: Array = []
 var _situations_on := {}
-## Stage S9.1: the model's dilemmas, and the sheet that asks for an answer to one of them.
+## The model's dilemmas, and the sheet that asks for an answer to one of them.
 var dilemmas: Array = []
 var dilemma_dialog: Control
 var _dilemma_asked := ""
-## Stage S12.5: each waiting change's cost in political capital.
+## Each waiting change's cost in political capital.
 var _costs := {}
 var _capital_text := ""
-## Stage S16.1: true while the bills waiting cost more political capital than there is.
+## True while the bills waiting cost more political capital than there is.
 var _capital_short := false
-## Stage S7.1: shown until a game starts, when the client starts without `--scenario`.
+## Shown until a game starts, when the client starts without `--scenario`.
 var start_screen: StartScreen
 ## True once a game has started.
 var started := false
-## Stage S13.6: true while a new game's opening month runs.
+## True while a new game's opening month runs.
 var _opening := false
-## Stage S13.6: the month's report and what the screen stood at before the months it covers.
+## The month's report and what the screen stood at before the months it covers.
 var report: MonthReport
 var _report_from := {}
 
@@ -139,20 +138,20 @@ var budget: BudgetPanel
 var politics: PoliticsPanel
 var _budget_sheet: Sheet
 var _parliament_sheet: Sheet
-## Stage S35: the Cabinet sheet, its body, the cabinet as the model last had it ({} for a game
+## The Cabinet sheet, its body, the cabinet as the model last had it ({} for a game
 ## with none) and the changes waiting this month (post key -> the minister's number).
 var _cabinet_sheet: Sheet
 var cabinet_panel: Cabinet.Sheet
 var _cabinet := {}
 var _cabinet_picks := {}
 var _cabinet_button: Button
-## Stage S35: next month as the game stands, with the changes waiting (the bridge's
+## Next month as the game stands, with the changes waiting (the bridge's
 ## request_next_month): each short value's cells, by name ({} until it is in). `_next_asked` is
 ## what it was asked for (the month, the model, the bills waiting and the cabinet's changes) and
 ## `_next_tag` the newest request.
 var _next_cells := {}
-var _next_rows := {}  # stage S36: next month's result rows, with the cells
-## Stage S36: the party's base as the model has it after the last month ({} for a game with none),
+var _next_rows := {}  # next month's result rows, with the cells
+## The party's base as the model has it after the last month ({} for a game with none),
 ## and what the Parliament sheet last showed of it.
 var _party := {}
 var _party_shown: Array = []
@@ -162,13 +161,13 @@ var _params_set := 0
 var _dialog: Sheet
 var _sheets: Control
 var _bar: PanelContainer
-## Stage S24: the date is a button (it takes the keyboard and opens the month's report).
+## The date is a button (it takes the keyboard and opens the month's report).
 var _date: Button
 var _country: Label
 var _chips: HBoxContainer
 var _chip := {}  # key -> {button, value, change, entry, shown}
 var _capital: Button
-var _vital: HBoxContainer  # stage S16.1: approval and capital, kept on the bar always
+var _vital: HBoxContainer  # approval and capital, kept on the bar always
 var _advance: Array[Button] = []
 var _menu: MenuButton
 var _parliament_button: Button
@@ -177,39 +176,39 @@ var _wide: Array[Button] = []
 var _status: Label
 var strip: Strip
 var _key_sheet: Sheet
-## Stage S15.1: the Add policy sheet (built each time it opens) and its content; search.
+## The Add policy sheet (built each time it opens) and its content; search.
 var _add_sheet: Sheet
 var add_list: AddPolicy
 var search: Search
-## Stage S15.1: each situation's node on the board: situation name -> board key.
+## Each situation's node on the board: situation name -> board key.
 var _situation_nodes := {}
-## Stage S43.9: whether the search index was built with the world's shocks on.
+## Whether the search index was built with the world's shocks on.
 var _index_world := false
 var _forecast_timer: Timer
 var _hover_timer: Timer
 var _effects_timer: Timer
 var _scale_choice := 0.0  # 0 for automatic
-## Stage S24: the keys of one letter (B, P, A, K, R, /) are on (the Menu's "Letter keys").
+## The keys of one letter (B, P, A, K, R, /) are on (the Menu's "Letter keys").
 var letter_keys := true
-## Stage S14.1: a month's events arrived and the screen is not yet refreshed for them (while
+## A month's events arrived and the screen is not yet refreshed for them (while
 ## a run of months goes on only the date follows them).
 var _stepped_waiting := false
 var _queued := 0  # months asked for while the engine was busy
 var _month_out := false  # a month was asked for and its result is not yet shown
-## Stage S33: the pledges. The tracker under the top bar; the sheet that offers them when a new
+## The pledges. The tracker under the top bar; the sheet that offers them when a new
 ## game starts, and its rows; whether the next opening month offers them; the game's opening
 ## arguments (to open it again with the pledges made); each pledge's course as last seen.
 var pledge_tracker: Pledges.Tracker
 var pledge_sheet: Sheet
 var pledge_choice: Pledges.Choice
 var _offer_pledges := false
-## Stage S33: a scripted run (the checks, the tour) is offered pledges only when it sets this.
+## A scripted run (the checks, the tour) is offered pledges only when it sets this.
 var pledges_in_scripts := false
 var _opened_with := []
-## Stage S43.9: the model's parameters the start screen set (the tick that shifts the dates of world
+## The model's parameters the start screen set (the tick that shifts the dates of world
 ## events); the game opens again with them when the pledges are made.
 var _start_params := {}
-## Stage S33: whether this game makes pledges (a new term after each election won asks again),
+## Whether this game makes pledges (a new term after each election won asks again),
 ## and the pledges of a new term made while the engine has not yet run a month with them.
 var _pledges_wanted := false
 var _pledges_next: Array = []
@@ -217,31 +216,30 @@ var _pledges_next: Array = []
 
 ## True while months asked for wait for the engine.
 func advance_queued() -> bool:
-	return _queued > 0 or (_running_on and not failed and not lost)  # stage S41: a run of quiet months
+	return _queued > 0 or (_running_on and not failed and not lost)  # a run of quiet months
 
 
 func _ready() -> void:
-	# Stage S46: a short game with no screen, to check a build made for players (release_run.gd).
+	# A short game with no screen, to check a build made for players (release_run.gd).
 	if _argument("release-run", "") != "":
 		var code := ReleaseRun.play(OS.get_cmdline_user_args())
 		get_tree().quit(code)
 		return
-	_load_text_size()  # stage S29: before the theme, whose sizes it sets
+	_load_text_size()  # before the theme, whose sizes it sets
 	theme = Palette.make_theme()
 	Sound.load_settings()
-	Sound.update_music()  # stage S32: the music, where it would be heard
+	Sound.update_music()  # the music, where it would be heard
 	_apply_scale(_saved_scale())
-	_apply_text_size()  # stage S29: the size kept, as far as the window holds it
+	_apply_text_size()  # the size kept, as far as the window holds it
 	if Settings.read("ui", "fullscreen", false) and DisplayServer.get_name() != "headless":
 		fullscreen = true
 		get_window().mode = Window.MODE_FULLSCREEN
-		# Stage S21: the automatic scale is worked out again for the whole screen (it was worked out
-		# above for the window's size before it went full screen: 1.0 on a 2560x1440 screen).
+		# The automatic scale is worked out again for the whole screen.
 		if _scale_choice <= 0.0:
 			get_tree().create_timer(0.25).timeout.connect(func() -> void: _apply_scale(0.0))
-	# Stage S21: and again when the player resizes or maximises the window. A scripted run (a
+	# And again when the player resizes or maximises the window. A scripted run (a
 	# check or the tour, whose SceneTree has a script) sets the window and its scale itself.
-	# Stage S24: a factor chosen is held to what the window can hold, in every run.
+	# A factor chosen is held to what the window can hold, in every run.
 	var settle := Timer.new()
 	settle.one_shot = true
 	settle.wait_time = 0.25
@@ -249,10 +247,10 @@ func _ready() -> void:
 	add_child(settle)
 	get_window().size_changed.connect(settle.start)
 	letter_keys = Settings.read("ui", "letter_keys", true)
-	# Stage S24: a control a key gives the keyboard shows its tooltip (focus.gd), from the first made.
+	# A control a key gives the keyboard shows its tooltip (focus.gd), from the first made.
 	Focus.watch(get_tree())
-	Focus.home = _keyboard_home  # stage S25: never nowhere after a card closed by a key
-	# Stage S26: the next stop a tooltip keeps clear of, in the screen's Tab order; the board, a
+	Focus.home = _keyboard_home  # never nowhere after a card closed by a key
+	# The next stop a tooltip keeps clear of, in the screen's Tab order; the board, a
 	# surface the size of the window whose ring is on the node the arrows light, is not one.
 	Focus.screen_order = _tip_stops
 	_build_layout()
@@ -267,7 +265,7 @@ func _ready() -> void:
 	start(find_file(given), mods, _argument("language", ""), int(_argument("seed", str(NO_SEED))))
 
 
-## Stage S7.1: lists the scenarios and mods, and waits for the player's choice.
+## Lists the scenarios and mods, and waits for the player's choice.
 func _show_start_screen() -> void:
 	start_screen = StartScreen.new()
 	start_screen.saves_folder = ProjectSettings.globalize_path("user://saves")
@@ -277,7 +275,7 @@ func _show_start_screen() -> void:
 	var base := find_folder("models").get_base_dir()
 	start_screen.fill(game.scenarios(base), game.mods(PackedStringArray([find_folder("mods"), start_screen.user_mods])))
 	start_screen.chosen.connect(func(path: String, mods: PackedStringArray, resume: bool, language: String) -> void:
-		var params := start_screen.selected_params()  # stage S43.9: the shift tick
+		var params := start_screen.selected_params()  # the shift tick
 		start_screen.queue_free()
 		start_screen = null
 		_behind_start_screen(false)
@@ -287,7 +285,7 @@ func _show_start_screen() -> void:
 	start_screen.take_keyboard()
 
 
-## Stage S24: while the start screen is up, the game behind it takes no keyboard (Tab first
+## While the start screen is up, the game behind it takes no keyboard (Tab first
 ## visited nine hidden controls of the bar and the board, with no ring to be seen).
 func _behind_start_screen(on: bool) -> void:
 	var how := Control.FOCUS_BEHAVIOR_DISABLED if on else Control.FOCUS_BEHAVIOR_INHERITED
@@ -299,11 +297,11 @@ func _behind_start_screen(on: bool) -> void:
 			owner.release_focus()
 
 
-## Stage S32: no seed of the game's own: the scenario's.
+## No seed of the game's own: the scenario's.
 const NO_SEED := -1
 
 
-## Stage S32: the seed of a new game from the start screen or the Menu: a fresh one, so that
+## The seed of a new game from the start screen or the Menu: a fresh one, so that
 ## each game meets its chance events in other months. A run without a display, or a scripted
 ## run (the checks and the tour), keeps the scenario's, unless `--seed=N` gives one.
 func new_seed() -> int:
@@ -316,33 +314,33 @@ func new_seed() -> int:
 
 
 ## Opens a scenario with the mods chosen beyond its own, in a language from the model's
-## text ("" for its own words), and shows its board. Stage S32: with `seed` (not NO_SEED) the
+## text ("" for its own words), and shows its board. With `seed` (not NO_SEED) the
 ## game's chances are its own; the save keeps the seed.
 func start(path: String, mods := PackedStringArray(), language := "", seed := NO_SEED, params := {}) -> void:
 	scenario_path = path
 	_opened_with = [path, mods, language, seed]
 	_pledges_next = []
-	_drop_pledge_sheet()  # stage S47
+	_drop_pledge_sheet()
 	close_popup()
 	_report_from = {}
-	# Stage S20: a game started after another (Menu, New game) starts with none of its state.
+	# A game started after another (Menu, New game) starts with none of its state.
 	lost = false
 	failed = false
 	term_announced = false
 	_election_held_at = -1
-	_saved_at = 0  # stage S25
-	_save_kept = {}  # stage S46
-	_game_serial += 1  # stage S46.1: answers to the last game's saves are dropped
+	_saved_at = 0
+	_save_kept = {}
+	_game_serial += 1  # answers to the last game's saves are dropped
 	_month_ran = false
 	politics.last_verdict = []
 	_changes_seen = 0
 	_dilemma_asked = ""
-	_forget_answer_looks()  # stage S30
+	_forget_answer_looks()
 	report.title = ""
 	report.visible = false
 	var error := ""
 	if not params.is_empty():
-		# Stage S33: the pledges made, as the model's parameters; the save keeps them.
+		# The pledges made, as the model's parameters; the save keeps them.
 		error = game.open_with_params(scenario_path, mods, language, null if seed == NO_SEED else seed, params)
 	elif seed == NO_SEED:
 		error = game.open_game(scenario_path, mods, language)
@@ -353,7 +351,7 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 		_show_message("[b]Could not start the game[/b]\n%s\n\nScenario: %s" % [error, scenario_path], true)
 		_set_controls(false)
 		return
-	# Stage S38: parameters given on the command line ("--params=name=0.5,other=1"), for the
+	# Parameters given on the command line ("--params=name=0.5,other=1"), for the
 	# checks. A model without one of them is left as it is.
 	var given := _argument("params", "").split(",", false)
 	var known := {}
@@ -374,12 +372,12 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	var country := str(play.get("country", game.scenario_name()))
 	if DisplayServer.get_name() != "headless":
 		get_window().title = "PoliSim — " + country
-	# Stage S29: the bridge's notes are of two kinds: a mod's (two mods patching one thing) and the
+	# The bridge's notes are of two kinds: a mod's (two mods patching one thing) and the
 	# scenario's own [play] table (a key left out: "2025.toml: [play] ...; it is left out"). Each is
 	# said under its own heading; each note names the mod or the file it is about.
 	var mod_notes := PackedStringArray()
 	var scenario_notes := PackedStringArray()
-	# Stage S36: the mods the scenario adds (the cabinet and the party's base) are part of the game:
+	# The mods the scenario adds (the cabinet and the party's base) are part of the game:
 	# one patching what another patched is how they were made to go together, and no news.
 	var play_ids := {}
 	for m in game.active_mods():
@@ -402,7 +400,7 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	_want_effects()
 
 
-## Stage S36: whether a mod note ("var capital_earned is patched by both cabinet and party; party
+## Whether a mod note ("var capital_earned is patched by both cabinet and party; party
 ## comes later") is about two of the mods in `ids`.
 static func _between(note: String, ids: Dictionary) -> bool:
 	var at := note.find(" is patched by both ")
@@ -412,7 +410,7 @@ static func _between(note: String, ids: Dictionary) -> bool:
 	return pair.size() == 2 and ids.has(pair[0]) and ids.has(pair[1])
 
 
-## Stage S20: back to the start screen for a new game: Menu, New game, or election night's
+## Back to the start screen for a new game: Menu, New game, or election night's
 ## New game once the government has lost office. Whatever is open is shut first.
 func new_game() -> void:
 	close_popup()
@@ -431,16 +429,16 @@ func new_game() -> void:
 
 
 ## The start screen's choice: a saved game continued, or a new game with its opening month.
-## Stage S32: a new game has a fresh seed (new_seed), or the one given.
+## A new game has a fresh seed (new_seed), or the one given.
 func start_from_screen(path: String, mods: PackedStringArray, resume: bool, language := "", seed := NO_SEED, params := {}) -> void:
 	_start_params = {} if resume else params
 	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()), _start_params)
-	# Stage S33: a game makes pledges once its first month is in, and again after each election won
+	# A game makes pledges once its first month is in, and again after each election won
 	# (a run without a display or a scripted one only when it asks: it plays with none).
 	var scripted := DisplayServer.get_name() == "headless" or get_tree().get_script() != null
 	_pledges_wanted = started and not offered_pledges().is_empty() and (pledges_in_scripts or not scripted)
 	if resume and started:
-		# Stage S46.1: Continue takes the newest save (Load gives the choice).
+		# Continue takes the newest save (Load gives the choice).
 		var held := saves_held()
 		load_save(held[0] if not held.is_empty() else save_path)
 	elif started:
@@ -448,7 +446,7 @@ func start_from_screen(path: String, mods: PackedStringArray, resume: bool, lang
 		open_first_month()
 
 
-## Stage S13.6: a new game from the start screen opens with the scenario's base month
+## A new game from the start screen opens with the scenario's base month
 ## played (the player takes office with January's figures in; their first changes take
 ## effect the month after), so no figure on the board is ever blank. A game started with
 ## --scenario stays at step 0, where the scripted checks count from, and shows the awaiting
@@ -475,7 +473,7 @@ static func _argument(key: String, fallback: String) -> String:
 static func find_folder(relative: String) -> String:
 	if relative.is_absolute_path():
 		return relative
-	var base := WebFiles.root()  # stage S45: in a web browser, where the game's files were written
+	var base := WebFiles.root()  # in a web browser, where the game's files were written
 	for candidate in [base.path_join(relative), base.path_join("..").path_join(relative)]:
 		if DirAccess.dir_exists_absolute(candidate):
 			return candidate.simplify_path()
@@ -486,7 +484,7 @@ static func find_folder(relative: String) -> String:
 static func find_file(relative: String) -> String:
 	if relative.is_absolute_path():
 		return relative
-	var base := WebFiles.root()  # stage S45: as find_folder
+	var base := WebFiles.root()  # as find_folder
 	for candidate in [base.path_join(relative), base.path_join("..").path_join(relative)]:
 		if FileAccess.file_exists(candidate):
 			return candidate.simplify_path()
@@ -497,7 +495,7 @@ static func find_file(relative: String) -> String:
 
 ## The UI scale: the player's choice from the menu, or automatic from the window's height
 ## (a 1440-pixel-high screen gets 1.5), kept in user://settings.cfg.
-## Stage S24: a run without a display (the checks) starts at 1.0 whatever was kept, as it
+## A run without a display (the checks) starts at 1.0 whatever was kept, as it
 ## always has; only the keys and the menu change it there.
 func _saved_scale() -> float:
 	if DisplayServer.get_name() != "headless":
@@ -505,23 +503,23 @@ func _saved_scale() -> float:
 	return _scale_choice
 
 
-## Stage S24: the factors the size of the screen offers, and the least window the screen is
+## The factors the size of the screen offers, and the least window the screen is
 ## made for (the project's own least window: the top bar fits from 1,200 wide, and the sheets
 ## and the board are laid out for 700 high). At 150% on 1366x768 the Menu fell off the right
 ## of the window, where it could not be reached to undo it.
 const SCALES := [1.0, 1.25, 1.5, 1.75, 2.0]
 const LEAST_WINDOW := Vector2(1200.0, 700.0)
-## Stage S24: the factor applied now (the choice, or less where the window cannot hold it).
+## The factor applied now (the choice, or less where the window cannot hold it).
 var _scale_applied := 1.0
 
 
-## Stage S24: the largest factor the window can hold (at least 1).
+## The largest factor the window can hold (at least 1).
 func scale_room() -> float:
 	var pixels := Vector2(get_window().size) if is_inside_tree() else LEAST_WINDOW
 	return maxf(minf(pixels.x / LEAST_WINDOW.x, pixels.y / LEAST_WINDOW.y), 1.0)
 
 
-## Stage S24: the factor applied for `choice` (0 for automatic): the largest offered that is
+## The factor applied for `choice` (0 for automatic): the largest offered that is
 ## no more than the choice and that the window can hold.
 func _fitting_scale(choice: float) -> float:
 	var want := choice
@@ -546,7 +544,7 @@ func _apply_scale(choice: float, live := false) -> void:
 	_update_menu()
 
 
-## Stage S25: the Menu, its submenus and the strip's "+N" list grow with the screen. A PopupMenu
+## The Menu, its submenus and the strip's "+N" list grow with the screen. A PopupMenu
 ## is a window of its own, which does not take the game window's content scale: its words stayed
 ## 15 px at every size. Each is given the same factor.
 func _scale_menus() -> void:
@@ -564,10 +562,10 @@ func set_ui_scale(choice: float) -> void:
 	config.load(SETTINGS)
 	config.set_value("ui", "scale", choice)
 	config.save(SETTINGS)
-	_apply_text_size()  # stage S29: a larger screen leaves less room for the text; this updates the menu
+	_apply_text_size()  # a larger screen leaves less room for the text; this updates the menu
 
 
-## Stage S24: Ctrl and plus (`by` 1) or minus (-1): the next factor on offer the window can
+## Ctrl and plus (`by` 1) or minus (-1): the next factor on offer the window can
 ## hold, from the one applied; nothing past the last.
 func step_scale(by: int) -> void:
 	var room := scale_room()
@@ -581,7 +579,7 @@ func step_scale(by: int) -> void:
 		set_ui_scale(next)
 
 
-## Stage S29: the size of the text the player chose (Palette.TEXT_SIZES), kept in user://settings.cfg
+## The size of the text the player chose (Palette.TEXT_SIZES), kept in user://settings.cfg
 ## with the size of the screen. A run without a display (the checks) starts at 100% whatever was
 ## kept, as the size of the screen does, unless it asks for the kept one (`keep_text`, set before
 ## the scene enters the tree: tests/text_check.gd, which starts the scene again to see it kept).
@@ -598,7 +596,7 @@ func _load_text_size() -> void:
 	_text_choice = _text_choice if Palette.TEXT_SIZES.any(func(f: float) -> bool: return is_equal_approx(f, _text_choice)) else 1.0
 
 
-## Stage S29: the largest size of text the window holds. Every card and sheet is laid out in ems
+## The largest size of text the window holds. Every card and sheet is laid out in ems
 ## (Palette.em) to the window's width less its margins, but Parliament's row of tabs and its map
 ## beside them do not wrap: the least window, as the size of the screen leaves it, each size is
 ## offered from, measured (tests/text_check.gd holds 130% at 1260 across and 150% at 1366x768):
@@ -620,7 +618,7 @@ func text_size() -> float:
 	return Palette.text_scale
 
 
-## Stage S29: the Menu's "Size of the text": kept (unless `keep` is false: a check that sets it for
+## The Menu's "Size of the text": kept (unless `keep` is false: a check that sets it for
 ## its own walk), and applied at once.
 func set_text_size(choice: float, keep := true) -> void:
 	_text_choice = choice
@@ -629,7 +627,7 @@ func set_text_size(choice: float, keep := true) -> void:
 	_apply_text_size()
 
 
-## Stage S29: the size chosen, or the largest the window holds below it, applied at once: the
+## The size chosen, or the largest the window holds below it, applied at once: the
 ## theme's sizes changed in place (everything under it lays itself out again), every size set by
 ## kind set again, and what was built at the old size built again (_text_changed).
 func _apply_text_size() -> void:
@@ -648,7 +646,7 @@ func _apply_text_size() -> void:
 	_update_menu()
 
 
-## Stage S29: what is laid out once in pixels worked out from the size of text (a sheet's columns, a
+## What is laid out once in pixels worked out from the size of text (a sheet's columns, a
 ## card's content, the key, the report's lines) is built again at the new size; what is open stays
 ## open, at the same place.
 func _text_changed() -> void:
@@ -656,7 +654,7 @@ func _text_changed() -> void:
 		budget.build(catalogue, entries, str(play.get("government", "government")))
 		politics.build(play)
 		politics.build_groups(board, play.get("web", {}), scenario_path.get_base_dir())
-		_model_version += 1  # stage S31: so the refresh fills them
+		_model_version += 1  # so the refresh fills them
 		_refresh()
 	if _key_sheet != null and is_instance_valid(_key_sheet):
 		var was_open := _key_sheet.visible
@@ -675,12 +673,12 @@ func _text_changed() -> void:
 	get_tree().call_group("popups", "relayout")
 
 
-## Stage S24: the window resized, or out of full screen: the factor kept is brought down if the
+## The window resized, or out of full screen: the factor kept is brought down if the
 ## window cannot hold it, and back up to the choice if it can again. A scripted run on Automatic
-## keeps the scale it set itself (stage S21).
+## keeps the scale it set itself.
 func _window_resized() -> void:
 	if _scale_choice <= 0.0 and (DisplayServer.get_name() == "headless" or get_tree().get_script() != null):
-		_apply_text_size()  # stage S29: the size of text, held to the window too
+		_apply_text_size()  # the size of text, held to the window too
 		return
 	_apply_scale(_scale_choice, true)
 	_apply_text_size()
@@ -697,7 +695,7 @@ func _build_layout() -> void:
 	board.offset_top = BAR_HEIGHT + STRIP_HEIGHT
 	board.node_pressed.connect(func(key: String) -> void: open_node(key))
 	add_child(board)
-	# Stage S14.1: the strip under the top bar: the situations and the one-line notices.
+	# The strip under the top bar: the situations and the one-line notices.
 	strip = Strip.new()
 	strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	strip.offset_top = BAR_HEIGHT
@@ -705,16 +703,16 @@ func _build_layout() -> void:
 	strip.flag_pressed.connect(_open_flag)
 	strip.line_pressed.connect(func(full: String) -> void: _show_dialog("Notice", full))
 	add_child(strip)
-	# Stage S33: the pledges' tracker, at the board's upper left under the strip, where the ring of
+	# The pledges' tracker, at the board's upper left under the strip, where the ring of
 	# areas leaves the corner clear.
 	pledge_tracker = Pledges.Tracker.new()
 	pledge_tracker.position = Vector2(8, BAR_HEIGHT + STRIP_HEIGHT + 8)
 	pledge_tracker.row_pressed.connect(func(key: String) -> void: open_node(key))
-	# Stage S53: its rows know their size only once they are laid out, and it grows with its verdicts.
+	# Its rows know their size only once they are laid out, and it grows with its verdicts.
 	pledge_tracker.resized.connect(_clear_tracker)
 	add_child(pledge_tracker)
 	_build_bar()
-	# Stage S26: a keyboard tooltip on the bar or the strip goes under the strip (Focus._place_tip).
+	# A keyboard tooltip on the bar or the strip goes under the strip (Focus._place_tip).
 	strip.add_to_group("tip_band")
 	_bar.add_to_group("tip_band")
 	add_child(search.results)
@@ -733,10 +731,10 @@ func _build_layout() -> void:
 	politics = PoliticsPanel.new()
 	politics.fmt = fmt
 	politics.group_pressed.connect(open_node)
-	politics.cause_pressed.connect(open_node)  # stage S37: a cause of approval, to its statistic
+	politics.cause_pressed.connect(open_node)  # a cause of approval, to its statistic
 	_parliament_sheet = _new_sheet("Parliament", 1000.0)
 	_parliament_sheet.body.add_child(politics)
-	# Stage S35: the Cabinet sheet.
+	# The Cabinet sheet.
 	cabinet_panel = Cabinet.Sheet.new()
 	cabinet_panel.appoint.connect(_cabinet_appoint)
 	cabinet_panel.undo.connect(_cabinet_undo)
@@ -744,8 +742,7 @@ func _build_layout() -> void:
 	_cabinet_sheet.body.add_child(cabinet_panel)
 	popup = PopupCard.new()
 	popup.name = "popup"
-	# Stage S31: a card starts below the strip, as the report and the sheets do (one opened from a
-	# Budget line cut the strip's words in half).
+	# A card starts below the strip, as the report and the sheets do.
 	popup.top_margin = BAR_HEIGHT + STRIP_HEIGHT
 	add_child(popup)
 	popup.closed.connect(func() -> void:
@@ -755,17 +752,17 @@ func _build_layout() -> void:
 		_update_input())
 	_forecast_timer = Timer.new()
 	_forecast_timer.one_shot = true
-	# Stage S14.4: a newer forecast cancels an older one in the bridge, so a short pause will do.
+	# A newer forecast cancels an older one in the bridge, so a short pause will do.
 	_forecast_timer.wait_time = 0.05
 	_forecast_timer.timeout.connect(_request_forecast)
 	add_child(_forecast_timer)
-	# Stage S14.1: the effects table is asked for a moment after a month is shown (was 1.5 s).
+	# The effects table is asked for a moment after a month is shown.
 	_effects_timer = Timer.new()
 	_effects_timer.one_shot = true
 	_effects_timer.wait_time = 0.3
 	_effects_timer.timeout.connect(_request_effects)
 	add_child(_effects_timer)
-	# Stage S13.6: the month's report, sounds.
+	# The month's report, sounds.
 	report = MonthReport.new()
 	report.top_margin = BAR_HEIGHT + STRIP_HEIGHT
 	report.line_pressed.connect(func(key: String) -> void:
@@ -778,38 +775,37 @@ func _build_layout() -> void:
 		elif key == "election":
 			open_overlay("parliament")
 		elif key == "question":
-			ask_dilemma()  # stage S20: the question that stopped a run of months
+			ask_dilemma()  # the question that stopped a run of months
 		elif key.begins_with("answer:"):
-			# Stage S27: an answer given opens its question's sheet in its answered state.
+			# An answer given opens its question's sheet in its answered state.
 			var parts := key.split(":")
 			_show_answer(parts[1], int(parts[2]), "")
 		elif key == "capital":
-			open_capital()  # stage S27: the capital's own account
+			open_capital()  # the capital's own account
 		elif key == "cabinet":
-			open_overlay("cabinet")  # stage S35
+			open_overlay("cabinet")
 		elif key == "party":
-			open_overlay("parliament")  # stage S36
+			open_overlay("parliament")
 		else:
 			open_node(key))
 	add_child(report)
-	report.visibility_changed.connect(_report_shut)  # stage S25
-	# Under the popups and the sheets. Stage S18: it stood above the sheets (they are added
+	report.visibility_changed.connect(_report_shut)
+	# Under the popups and the sheets. It stood above the sheets (they are added
 	# before the popup), so the report of a month with an election or a question lay over the
 	# left of election night's sheet or the question's (tests/plates_check.gd).
 	move_child(report, _sheets.get_index())
-	# Stage S24: the date is a button, so it takes the keyboard (Tab, then Enter or Space); a
+	# The date is a button, so it takes the keyboard (Tab, then Enter or Space); a
 	# click is taken as it is pressed, as before, and R does the same from anywhere.
 	_date.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	Focus.tip(_date, "Report (R)")
 	_date.pressed.connect(toggle_report)
-	# Stage S31: the second press of a double click is taken and does nothing (it shut the report
-	# the first had opened).
+	# The second press of a double click is taken and does nothing.
 	_date.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_date.accept_event()
 			if not event.double_click:
 				toggle_report())
-	# Stage S31: the top bar and the search matches stand over popups and sheets (their veils
+	# The top bar and the search matches stand over popups and sheets (their veils
 	# start under it), so the capital and approval on it stay readable whatever is open.
 	move_child(_bar, get_child_count() - 1)
 	move_child(search.results, get_child_count() - 1)
@@ -818,21 +814,21 @@ func _build_layout() -> void:
 	_hover_timer.wait_time = 0.25
 	_hover_timer.timeout.connect(_hover_first)
 	add_child(_hover_timer)
-	# Stage S42: pointing makes no sound; only what the player does is heard.
+	# Pointing makes no sound; only what the player does is heard.
 	board.hover_changed.connect(func(key: String) -> void:
 		if key.begins_with("policy:"):
 			_hover_timer.start())
 	# Every button and slider shows the pointing hand, wherever it is made.
 	get_tree().node_added.connect(func(node: Node) -> void:
 		if node is Label:
-			Focus.fit_tooltip(node)  # stage S29: the pointer's tooltip wraps, never wider than the window
+			Focus.fit_tooltip(node)  # the pointer's tooltip wraps, never wider than the window
 		if (node is BaseButton and not (node as BaseButton).disabled) or node is Slider:
 			(node as Control).mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		# Stage S25: a row of Add policy under the pointer shows what it would leave of the capital.
+		# A row of Add policy under the pointer shows what it would leave of the capital.
 		if node is Button and add_list != null and is_instance_valid(add_list) and add_list.is_ancestor_of(node):
 			(node as Control).mouse_entered.connect(_preview_add.bind(node))
 			(node as Control).mouse_exited.connect(_preview_add.bind(null)))
-	# Stage S25: and one under the keyboard.
+	# And one under the keyboard.
 	get_viewport().gui_focus_changed.connect(func(control: Control) -> void:
 		if add_sheet_open() or _add_preview > 0.0:
 			_preview_add(control))
@@ -840,7 +836,7 @@ func _build_layout() -> void:
 
 func _new_sheet(title: String, width: float) -> Sheet:
 	var sheet := Sheet.new(title, width)
-	sheet.top_margin = BAR_HEIGHT + STRIP_HEIGHT  # stage S20: clear of the strip, whose words it cut in half
+	sheet.top_margin = BAR_HEIGHT + STRIP_HEIGHT  # clear of the strip, whose words it cut in half
 	sheet.visible = false
 	_sheets.add_child(sheet)
 	sheet.closed.connect(_update_input)
@@ -863,7 +859,7 @@ func _build_bar() -> void:
 	band.content_margin_top = 4
 	band.content_margin_bottom = 8
 	_bar.add_theme_stylebox_override("panel", band)
-	# Stage S29: the top bar's words keep their size whatever the size of text (it keeps room for
+	# The top bar's words keep their size whatever the size of text (it keeps room for
 	# every figure at its widest, rule 26): a theme of its own, the game's at 100%.
 	_bar.theme = Palette.make_theme(false)
 	add_child(_bar)
@@ -878,19 +874,19 @@ func _build_bar() -> void:
 	_country.theme_type_variation = "Heading"
 	_country.add_theme_color_override("font_color", Palette.INK)
 	_country.mouse_filter = Control.MOUSE_FILTER_PASS
-	# Stage S17.1: no wider than the month under it: a long name (a country with its mods) is
+	# No wider than the month under it: a long name (a country with its mods) is
 	# cut short with an ellipsis, and whole in its tooltip.
 	_country.clip_text = true
 	_country.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	where.add_child(_country)
-	# Stage S24: a button drawn as the words alone (no box: the bar is fitted to the words), with
+	# A button drawn as the words alone (no box: the bar is fitted to the words), with
 	# the ring when it has the keyboard and the links' blue under the pointer, as the label had.
 	_date = Button.new()
 	_date.name = "date"
 	_date.focus_mode = Control.FOCUS_ALL
 	_date.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_date.add_theme_font_override("font", Palette.display(500))
-	Palette.set_type(_date, "bar_figure")  # stage S29: the top bar keeps its size
+	Palette.set_type(_date, "bar_figure")  # the top bar keeps its size
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		_date.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	# The house ring, its top edge drawn inside the line's own leading: the country's name stands
@@ -905,7 +901,7 @@ func _build_bar() -> void:
 		_date.add_theme_color_override(state, Palette.BLUE)  # a link: the date opens the month's report again
 	where.add_child(_date)
 	row.add_child(_rule())
-	# Stage S16.1: approval and political capital first on the bar and the last to give way:
+	# Approval and political capital first on the bar and the last to give way:
 	# the centre of the board is covered whenever a popup is open, and capital is what every
 	# decision is paid in.
 	_vital = HBoxContainer.new()
@@ -915,8 +911,8 @@ func _build_bar() -> void:
 	_capital = _chip_button("Political capital")
 	_capital.name = "capital"
 	_capital.visible = false
-	# Stage S27: pressed, the capital opens its own card, as every other figure on the bar does
-	# (it opened Parliament): its history and why it moved, built as a statistic's card is.
+	# Pressed, the capital opens its own card, as every other figure on the bar does: its history and
+	# why it moved, built as a statistic's card is.
 	_capital.pressed.connect(func() -> void: open_capital(_capital.get_global_rect()))
 	var line: HBoxContainer = _capital.get_meta("value").get_parent()
 	var coin := TextureRect.new()
@@ -938,7 +934,7 @@ func _build_bar() -> void:
 	_chips.clip_contents = true
 	row.add_child(_chips)
 	row.add_child(_rule())
-	# Stage S15.1: search and Add policy, kept with words on a narrow window too.
+	# Search and Add policy, kept with words on a narrow window too.
 	search = Search.new()
 	search.fitted.connect(func() -> void: _fit_bar.call_deferred())
 	search.searched.connect(_searched)
@@ -949,22 +945,22 @@ func _build_bar() -> void:
 	_add_button = add
 	add.name = "open_add_policy"
 	add.text = "Add policy"
-	add.icon = Palette.sized(_plus(), 20)  # stage S19: a plus (it wore the cog, the usual sign for settings)
+	add.icon = Palette.sized(_plus(), 20)  # a plus
 	add.theme_type_variation = "Quiet"
 	add.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Focus.tip(add, "Add policy (A)")
-	add.accessibility_name = "Add policy"  # stage S24: its words go on a narrow window, its name stays
+	add.accessibility_name = "Add policy"  # its words go on a narrow window, its name stays
 	add.pressed.connect(func() -> void: open_add_policy())
 	row.add_child(add)
 	row.add_child(_rule())
 	_status = Label.new()
 	_status.theme_type_variation = "Muted"
-	# Stage S27: no room of its own: what is spare (a figure gave way for it while the engine worked).
+	# No room of its own: what is spare (a figure gave way for it while the engine worked).
 	_status.clip_text = true
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_status)
-	# Stage S31: Next month, 3 mo and 1 yr side by side as one control.
+	# Next month, 3 mo and 1 yr side by side as one control.
 	var runs := HBoxContainer.new()
 	runs.name = "runs"
 	runs.add_theme_constant_override("separation", 0)
@@ -977,24 +973,24 @@ func _build_bar() -> void:
 		button.theme_type_variation = "Primary" if spec[1] == 1 else "Segment"
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		Focus.tip(button, ["Next month (Space)", "3 months", "1 year"][[1, 3, 12].find(spec[1])])
-		button.accessibility_name = ["Next month", "3 months", "Year"][[1, 3, 12].find(spec[1])]  # stage S24: "3 mo" is not said
+		button.accessibility_name = ["Next month", "3 months", "Year"][[1, 3, 12].find(spec[1])]  # "3 mo" is not said
 		var count: int = spec[1]
-		# Stage S31: once the game is over the main button reads "New game", and only a press of it
+		# Once the game is over the main button reads "New game", and only a press of it
 		# starts one (advance() never does; Space on it does nothing then).
 		button.pressed.connect(func() -> void:
 			if count == 1 and game_over():
 				new_game()
 			elif count == 1:
-				run_on()  # stage S41
+				run_on()
 			else:
 				advance(count))
-		# Stage S31: a press while the engine is busy runs once it is free. The button is drawn
+		# A press while the engine is busy runs once it is free. The button is drawn
 		# disabled then, and a disabled button gives no "pressed".
 		button.gui_input.connect(func(event: InputEvent) -> void: _press_while_busy(button, count, event))
 		runs.add_child(button)
 		_advance.append(button)
 	row.add_child(_rule())
-	# Stage S35: and the Cabinet, where the game has one.
+	# And the Cabinet, where the game has one.
 	for spec in [["Budget", "balance", "budget", "B"], ["Parliament", "parliament", "parliament", "P"], ["Cabinet", "people", "cabinet", "C"]]:
 		var button := Button.new()
 		button.text = spec[0]
@@ -1006,10 +1002,10 @@ func _build_bar() -> void:
 		button.pressed.connect(func() -> void: open_overlay(which))
 		Focus.tip(button, "%s (%s)" % [spec[0], spec[3]])
 		button.set_meta("words", spec[0])
-		button.accessibility_name = "The " + spec[0] if spec[2] != "parliament" else spec[0]  # stage S24: its pictogram alone on a narrow window
+		button.accessibility_name = "The " + spec[0] if spec[2] != "parliament" else spec[0]  # its pictogram alone on a narrow window
 		row.add_child(button)
 		_wide.append(button)
-	# Stage S14.1: the key to the board.
+	# The key to the board.
 	var key := Button.new()
 	key.name = "open_key"
 	key.text = "?"
@@ -1017,7 +1013,7 @@ func _build_bar() -> void:
 	key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	key.custom_minimum_size.x = 34
 	Focus.tip(key, "Key (K)")
-	key.accessibility_name = "The key"  # stage S24: "?" is not its name
+	key.accessibility_name = "The key"  # "?" is not its name
 	key.pressed.connect(show_key)
 	row.add_child(key)
 	_menu = MenuButton.new()
@@ -1026,7 +1022,7 @@ func _build_bar() -> void:
 	Focus.tip(_menu, "Menu")
 	_menu.flat = false
 	_menu.theme_type_variation = "Quiet"
-	# Stage S24: the Menu takes the keyboard, last in the bar's Tab order: Enter or Space opens
+	# The Menu takes the keyboard, last in the bar's Tab order: Enter or Space opens
 	# it, the arrows move in it and its submenus, Esc shuts it and leaves the keyboard on it.
 	_menu.focus_mode = Control.FOCUS_ALL
 	_menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1037,9 +1033,9 @@ func _build_bar() -> void:
 	resized.connect(_fit_bar)
 	get_viewport().size_changed.connect(_fit_bar)
 	var menu := _menu.get_popup()
-	# Stage S25: the Menu opens on Save, its first item (the keyboard goes to the first: it opened
+	# The Menu opens on Save, its first item (the keyboard goes to the first: it opened
 	# on New game, and Enter, Enter left the game).
-	# Stage S31: "Reload model" is not in the Menu; its key stays for people who write mods.
+	# "Reload model" is not in the Menu; its key stays for people who write mods.
 	for item in [["Save", 0], ["Load", 1]]:
 		menu.add_item(item[0], item[1])
 	menu.add_separator()
@@ -1048,20 +1044,20 @@ func _build_bar() -> void:
 	scales.name = "scale"
 	scales.add_radio_check_item("Automatic", 100)
 	for s in SCALES:
-		scales.add_radio_check_item("%d%%" % roundi(s * 100.0), roundi(s * 100.0) + 1000)
+		scales.add_radio_check_item(Format.whole_percent(s), roundi(s * 100.0) + 1000)
 	scales.id_pressed.connect(func(id: int) -> void: set_ui_scale(0.0 if id == 100 else (id - 1000) / 100.0))
 
 	menu.add_submenu_node_item("Size of the screen", scales, 5)
-	# Stage S29: the size of the words on cards, sheets, the report, the strip's line and tooltips,
+	# The size of the words on cards, sheets, the report, the strip's line and tooltips,
 	# apart from the board's (which the window holds no more of), kept with the screen's size.
 	var texts := PopupMenu.new()
 	texts.name = "text_size"
 	for f in Palette.TEXT_SIZES:
-		texts.add_radio_check_item("%d%%" % roundi(f * 100.0), roundi(f * 100.0))
+		texts.add_radio_check_item(Format.whole_percent(f), roundi(f * 100.0))
 	texts.id_pressed.connect(func(id: int) -> void: set_text_size(id / 100.0))
 	menu.add_submenu_node_item("Size of the text", texts, 14)
-	menu.add_check_item("Full screen", 10)  # stage S18.2
-	# Stage S13.6: sound on or off and its volume, kept with the screen size.
+	menu.add_check_item("Full screen", 10)
+	# Sound on or off and its volume, kept with the screen size.
 	menu.add_check_item("Sound", 7)
 	var volumes := PopupMenu.new()
 	volumes.name = "volume"
@@ -1069,21 +1065,21 @@ func _build_bar() -> void:
 		volumes.add_radio_check_item("%d%%" % v, v)
 	volumes.id_pressed.connect(func(id: int) -> void: set_volume(id / 100.0))
 	menu.add_submenu_node_item("Volume", volumes, 8)
-	menu.add_check_item("Music", 15)  # stage S32: the music on or off; it follows the volume
+	menu.add_check_item("Music", 15)  # the music on or off; it follows the volume
 	menu.add_separator()
 	menu.add_item("The key", 4)
-	menu.add_item("Keyboard", 6)  # stage S20: "Keys" beside "The key" read as the same thing
-	menu.add_item("Credits", 13)  # stage S26: what the game is made with, a sheet of its own
-	# Stage S24: the keys of one letter (B, P, A, K, R, /) can be turned off, for a player who
+	menu.add_item("Keyboard", 6)  # "Keys" beside "The key" read as the same thing
+	menu.add_item("Credits", 13)  # what the game is made with, a sheet of its own
+	# The keys of one letter (B, P, A, K, R, /) can be turned off, for a player who
 	# speaks to the computer or presses keys by chance; Ctrl, Tab, Esc, Space and Enter stay.
 	menu.add_check_item("Letter keys", 12)
-	# Stage S20: a new game, back to the start screen (the way on after a lost election). Stage
-	# S25: last, after a rule, and it asks first while the game has months not saved.
+	# A new game, back to the start screen (the way on after a lost election).
+	# Last, after a rule, and it asks first while the game has months not saved.
 	menu.add_separator()
 	menu.add_item("New game", 11)
 	menu.id_pressed.connect(func(id: int) -> void:
 		menu_action(["save", "load", "reload", "per_year", "key", "", "help", "sound", "", "", "fullscreen", "new", "letter_keys", "credits", "", "music"][id]))
-	# Stage S26: every item that has a key shows it the same way, at its right in the muted ink
+	# Every item that has a key shows it the same way, at its right in the muted ink
 	# (the menu's accelerator column): The key, K; Full screen, F11; Automatic, Ctrl+0. Only "Full
 	# screen    F11" showed its key, in its words. The Menu acts on none of them itself while it is
 	# shut: the keys are the screen's (_unhandled_input), and Letter keys can turn K off.
@@ -1095,7 +1091,7 @@ func _build_bar() -> void:
 	_update_menu()
 
 
-## Stage S17.1: the top bar never overflows the window, and what gives way as the window
+## The top bar never overflows the window, and what gives way as the window
 ## narrows does so in a stated order, each step only when the one before was not enough:
 ## first the words on the Budget and Parliament buttons (their pictograms stay) and on "3
 ## months" and "Year" ("3 mo", "1 yr"); then the search field, to the narrower of its widths and
@@ -1124,7 +1120,7 @@ func _fit_bar() -> void:
 		(chip as Control).visible = true
 	_kicker(true)
 	_bar_state = {"mods": true, "words": true, "search": true, "hidden": PackedStringArray(), "add_words": true}
-	# Stage S26: first, the kicker's count of mods (a headline figure matters more).
+	# First, the kicker's count of mods (a headline figure matters more).
 	if not fits.call() and _kicker_words[1] != "":
 		_kicker(false)
 		_bar_state["mods"] = false
@@ -1149,16 +1145,15 @@ func _fit_bar() -> void:
 		_bar_state["add_words"] = false
 	# No rule before the figures when every one of them has given way.
 	_chips_rule.visible = _chips.get_children().any(func(c): return (c as Control).visible)
-	# Stage S18: the row is laid out afresh after every fit. The search field grows at once
+	# The row is laid out afresh after every fit. The search field grows at once
 	# when it is tried at its wider sizes, and a fit that ends where it began changes no
-	# least size, so nothing else would bring the field back to its button (it lay over Add
-	# policy after a sheet opened: tests/bar_check.gd).
+	# least size, so nothing else would bring the field back to its button.
 	(row as Container).queue_sort()
 	_fitting = false
 	_place_results.call_deferred()
 
 
-## Stage S27: the bar is fitted as it will be at its fullest, so the headline figures it shows
+## The bar is fitted as it will be at its fullest, so the headline figures it shows
 ## are chosen once for a width and nothing comes or goes as the game runs (Unemployment stood on
 ## the bar in January and left it in February, when the approval's change first took room): each
 ## figure keeps the room of its widest form (its digits all 8s, never less than it has kept
@@ -1184,7 +1179,7 @@ func _reserve_room() -> void:
 		_keep_room(_capital.get_meta("value"), "100.0")
 
 
-## Stage S27: a figure's widest form: its digits all 8s (the widest in the bar's face).
+## A figure's widest form: its digits all 8s (the widest in the bar's face).
 static func _widest_form(text: String) -> String:
 	return RegEx.create_from_string("[0-9]").sub(text, "8", true)
 
@@ -1197,7 +1192,7 @@ func _keep_room(label: Label, text: String) -> void:
 	label.custom_minimum_size.x = maxf(label.custom_minimum_size.x, _text_width(label, text))
 
 
-## Stage S19: a plus, for Add policy: a heavy cross of the pictograms' weight, drawn here as
+## A plus, for Add policy: a heavy cross of the pictograms' weight, drawn here as
 ## they are (white, from vectors 512 units across, so `Palette.sized` makes it sharp at any
 ## size and the button's own ink tints it); client/icons has none.
 static var _plus_drawing: Texture2D
@@ -1210,21 +1205,21 @@ static func _plus() -> Texture2D:
 
 
 var _fitting := false
-## Stage S26: the kicker: [the country's name, the mods' part (" · 1 MOD") or ""].
+## The kicker: [the country's name, the mods' part (" · 1 MOD") or ""].
 var _kicker_words := ["", ""]
 var _add_button: Button
 var _chips_rule: Control
 var _bar_state := {"mods": true, "words": true, "search": true, "hidden": PackedStringArray(), "add_words": true}
 
 
-## Stage S26: the kicker with its count of mods or without, as wide as its words (never cut).
+## The kicker with its count of mods or without, as wide as its words (never cut).
 func _kicker(with_mods: bool) -> void:
 	_country.text = str(_kicker_words[0]) + (str(_kicker_words[1]) if with_mods else "")
 	var face := _country.get_theme_font("font")
 	_country.custom_minimum_size.x = ceilf(face.get_string_size(_country.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _country.get_theme_font_size("font_size")).x) + 4.0
 
 
-## Stage S17.1: how the top bar stands: `mods` (stage S26: the kicker has its count of mods),
+## How the top bar stands: `mods` (the kicker has its count of mods),
 ## `words` (its buttons have theirs), `search` (the field
 ## is open, not its button), `hidden` (the headline figures that gave way, in order),
 ## `add_words` (Add policy has its words).
@@ -1235,7 +1230,7 @@ func bar_state() -> Dictionary:
 func _words(on: bool) -> void:
 	for button in _wide:
 		button.text = str(button.get_meta("words")) if on else ""
-	# Stage S20: short, still a length of time ("+3" and "+12" read as scores).
+	# Short, still a length of time ("+3" and "+12" read as scores).
 	_advance[1].text = "3 months" if on else "3 mo"
 	_advance[2].text = "Year" if on else "1 yr"
 
@@ -1251,7 +1246,7 @@ func _give_way() -> Array:
 	return order + rest
 
 
-## Stage S31: a gap between the top bar's groups (it was a thin upright rule).
+## A gap between the top bar's groups.
 func _rule() -> Control:
 	var rule := Control.new()
 	rule.custom_minimum_size = Vector2(12, 0)
@@ -1273,7 +1268,7 @@ func _chip_button(caption: String) -> Button:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	button.add_child(box)
 	var label := Label.new()
-	label.text = caption  # stage S31: a tile's head, in sentence case
+	label.text = caption  # a tile's head, in sentence case
 	label.theme_type_variation = "Muted"
 	label.add_theme_font_override("font", Palette.text(500))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1313,10 +1308,10 @@ func _update_menu() -> void:
 	menu.set_item_disabled(menu.get_item_index(1), busy or game == null or saves_held().is_empty())
 	menu.set_item_disabled(menu.get_item_index(2), busy or not started)
 	menu.set_item_checked(menu.get_item_index(3), fmt.per_year)
-	# Stage S24: the size chosen is the one applied (a factor the window cannot hold is brought
+	# The size chosen is the one applied (a factor the window cannot hold is brought
 	# down), and a factor the window cannot hold is shown and cannot be chosen.
 	var scales: PopupMenu = menu.get_node("scale")
-	# Stage S25: one kind of mark for every item: a size the window cannot hold is greyed with the
+	# One kind of mark for every item: a size the window cannot hold is greyed with the
 	# same box as the rest (the theme gave a greyed radio item a round dot of its own). Taken from
 	# the game's theme once the list stands under it.
 	if scales.is_inside_tree() and not scales.has_theme_icon_override("radio_unchecked_disabled"):
@@ -1328,10 +1323,10 @@ func _update_menu() -> void:
 		var factor := (id - 1000) / 100.0
 		scales.set_item_checked(i, (id == 100 and _scale_choice <= 0.0) or (id >= 1000 and _scale_choice > 0.0 and is_equal_approx(factor, _scale_applied)))
 		scales.set_item_disabled(i, id >= 1000 and factor > room + 0.001)
-		# Stage S25: Automatic says what it picked ("Automatic, 125%"), so the one mark is on the
+		# Automatic says what it picked ("Automatic, 125%"), so the one mark is on the
 		# size in force and no second item disagrees with it (125% stood unchecked beside it).
 		if id == 100:
-			scales.set_item_text(i, "Automatic" + (", %d%%" % roundi(_scale_applied * 100.0) if _scale_choice <= 0.0 else ""))
+			scales.set_item_text(i, "Automatic" + (", " + Format.whole_percent(_scale_applied) if _scale_choice <= 0.0 else ""))
 	var texts: PopupMenu = menu.get_node("text_size")
 	if texts.is_inside_tree() and not texts.has_theme_icon_override("radio_unchecked_disabled"):
 		for state in ["radio_checked", "radio_unchecked"]:
@@ -1342,7 +1337,7 @@ func _update_menu() -> void:
 		texts.set_item_checked(i, is_equal_approx(f, Palette.text_scale))
 		texts.set_item_disabled(i, f > text_room + 0.001)
 	menu.set_item_checked(menu.get_item_index(12), letter_keys)
-	menu.set_item_accelerator(menu.get_item_index(4), KEY_K if letter_keys else KEY_NONE)  # stage S26: its key while it works
+	menu.set_item_accelerator(menu.get_item_index(4), KEY_K if letter_keys else KEY_NONE)  # its key while it works
 	menu.set_item_checked(menu.get_item_index(7), Sound.enabled)
 	menu.set_item_checked(menu.get_item_index(15), Sound.music)
 	menu.set_item_checked(menu.get_item_index(10), fullscreen)
@@ -1353,36 +1348,36 @@ func _update_menu() -> void:
 	menu.set_item_disabled(menu.get_item_index(11), not started or busy)
 
 
-## Stage S25: the months run since the game was last saved or loaded (or began: its opening
+## The months run since the game was last saved or loaded (or began: its opening
 ## month is not the player's).
 var _saved_at := 0
-## Stage S46.1: the saves asked of the engine and not yet written, oldest first (the engine
+## The saves asked of the engine and not yet written, oldest first (the engine
 ## answers in order): {"path", "steps": the months it holds, counted when it was asked for,
 ## "auto": made at a month's end, "leave": Save and leave, "game": _game_serial then}.
 var _saves_asked: Array[Dictionary] = []
-## Stage S46.1: counts the games started and loaded. A save made for an earlier one is not
+## Counts the games started and loaded. A save made for an earlier one is not
 ## counted for the game now on screen.
 var _game_serial := 0
-## Stage S46: in a web browser, a save written and not yet found in the browser's storage (one
+## In a web browser, a save written and not yet found in the browser's storage (one
 ## of _saves_asked). Empty when none waits.
 var _save_kept := {}
-## Stage S46: a month has run since the screen was last brought up to date (a load or a reload
+## A month has run since the screen was last brought up to date (a load or a reload
 ## also brings it up to date, and is no month's end).
 var _month_ran := false
-## Stage S46: a problem with saving in this browser has been shown once; a month's own save
+## A problem with saving in this browser has been shown once; a month's own save
 ## does not show it again.
 var _save_problem_shown := false
-## Stage S25: the small sheet that asks before a game with months not saved is left.
+## The small sheet that asks before a game with months not saved is left.
 var leave_sheet: Sheet
 
 
-## Stage S25: true while the game has months not saved: run since it was last saved or loaded
+## True while the game has months not saved: run since it was last saved or loaded
 ## (a game over, lost or stopped, has nothing left to save for).
 func unsaved() -> bool:
 	return started and not lost and not failed and game.steps_done() > _saved_at
 
 
-## Stage S25: the Menu's New game. Leaving a game is never one stray key: with months not saved
+## The Menu's New game. Leaving a game is never one stray key: with months not saved
 ## it asks first, on a small sheet with three plain buttons (Save and leave, Leave, Stay; Esc and
 ## Close are Stay); with none, it goes to the start screen at once.
 func leave_game() -> void:
@@ -1430,9 +1425,9 @@ func menu_action(action: String) -> void:
 		"help":
 			_show_dialog("Keyboard", HELP)
 		"credits":
-			# Stage S45: the map's row whether or not the map is on show, and the Licences sheet.
+			# The map's row whether or not the map is on show, and the Licences sheet.
 			var map_row := map_credit()
-			_show_dialog("Credits", CREDITS % (map_row if map_row != "" else MAP_CREDIT))  # stage S26: a sheet of its own
+			_show_dialog("Credits", CREDITS % (map_row if map_row != "" else MAP_CREDIT))  # a sheet of its own
 			_dialog.add_action("Licences", show_licences)
 		"sound":
 			Sound.enabled = not Sound.enabled
@@ -1450,7 +1445,7 @@ func menu_action(action: String) -> void:
 			_update_menu()
 
 
-## Stage S18.2: the whole screen, or a window (F11, or the menu), kept with the
+## The whole screen, or a window (F11, or the menu), kept with the
 ## other settings. With the size of the screen on Automatic, the size follows the new height.
 var fullscreen := false
 
@@ -1459,7 +1454,7 @@ func set_fullscreen(on: bool) -> void:
 	fullscreen = on
 	if DisplayServer.get_name() != "headless":
 		get_window().mode = Window.MODE_FULLSCREEN if on else Window.MODE_WINDOWED
-		# Stage S24: a chosen factor too, held to the window it leaves full screen for.
+		# A chosen factor too, held to the window it leaves full screen for.
 		get_tree().create_timer(0.25).timeout.connect(func() -> void: _apply_scale(_scale_choice))
 	_save_setting("ui", "fullscreen", on)
 	_update_menu()
@@ -1482,7 +1477,7 @@ func _save_setting(section: String, key: String, value: Variant) -> void:
 
 ## Rebuilds everything that depends on the model: after opening, loading or reloading.
 func _model_changed() -> void:
-	_model_version += 1  # stage S31: the panels are built again: the next refresh fills them
+	_model_version += 1  # the panels are built again: the next refresh fills them
 	catalogue = game.catalogue()
 	fmt.configure(catalogue, play)
 	entries.clear()
@@ -1500,7 +1495,7 @@ func _model_changed() -> void:
 	board.build(entries, play, lever_entries, _key_label, func(l: String) -> Variant: return game.latest(l), game.pending())
 	politics.build_groups(board, play.get("web", {}), scenario_path.get_base_dir())
 	_build_headline()
-	# Stage S7.3: the situations, as they stand now (nothing is announced for a game just
+	# The situations, as they stand now (nothing is announced for a game just
 	# opened, loaded or reloaded).
 	situations.clear()
 	_situations_on.clear()
@@ -1509,20 +1504,20 @@ func _model_changed() -> void:
 			situations.append(entry)
 			_situations_on[entry["name"]] = game.latest(str(entry["row"])) == true
 	dilemmas = catalogue.get("dilemmas", [])
-	taboos = Taboo.read(game)  # stage S49.7
+	taboos = Taboo.read(game)
 	_map_situations()
 	_build_index()
-	_kicker_words = [str(play.get("country", game.scenario_name())).to_upper(), ""]  # stage S26
+	_kicker_words = [str(play.get("country", game.scenario_name())).to_upper(), ""]
 	_kicker(true)
 	_parliament_button.visible = not politics.settings.is_empty()
-	# Stage S35: the cabinet, where a mod the scenario adds gives the game one.
+	# The cabinet, where a mod the scenario adds gives the game one.
 	_cabinet = _read_cabinet()
 	_cabinet_picks.clear()
 	_next_cells.clear()
 	_next_asked = []
 	_cabinet_button.visible = not _cabinet.is_empty()
 	cabinet_panel.choosing = ""
-	_party = _read_party()  # stage S36
+	_party = _read_party()
 	_next_rows.clear()
 	_party_shown = []
 
@@ -1531,13 +1526,13 @@ func _headline_keys() -> Array:
 	var keys: Array = play.get("headline", [])
 	if keys.is_empty():
 		keys = play.get("watch", [])
-	# Stage S13.7: the top bar's approval is the player's own bloc's rating when there is one.
+	# The top bar's approval is the player's own bloc's rating when there is one.
 	var support := str(play.get("politics", {}).get("support", ""))
 	var approval := _approval_key()
 	return keys.slice(0, 6).map(func(k: Variant) -> Variant: return approval if support != "" and str(k) == support else k)
 
 
-## Stage S13.7: the approval the centre and the top bar show: the player's own bloc's rating
+## The approval the centre and the top bar show: the player's own bloc's rating
 ## when the scenario names one ([play.politics] `own`), else the governing blocs' (`support`).
 func _approval_key() -> String:
 	var settings: Dictionary = play.get("politics", {})
@@ -1545,7 +1540,7 @@ func _approval_key() -> String:
 	return own if own != "" and not _key_entry(own).is_empty() else str(settings.get("support", ""))
 
 
-## Stage S31: whether the figures at `from_step` and now were taken under different governments: an
+## Whether the figures at `from_step` and now were taken under different governments: an
 ## election in those months changed who governs. A figure of backing for the government is taken
 ## a month after who governs is set, so the election's own month still counts as the old one.
 func government_changed_since(from_step: int) -> bool:
@@ -1561,7 +1556,7 @@ func government_changed_since(from_step: int) -> bool:
 	return not who.is_empty() and Array(who["values"]) != Array(who["previous"])
 
 
-## Stage S31: a group's share as the month's report names it (PoliticsPanel.approval_words). In the
+## A group's share as the month's report names it (PoliticsPanel.approval_words). In the
 ## month of an election that changed who governs, the figures are still the old government's, so
 ## the words are too.
 func _backing_words() -> String:
@@ -1574,7 +1569,7 @@ func _backing_words() -> String:
 	return politics.approval_words()
 
 
-## Stage S31: a row that measures backing for the government: the approval, the governing
+## A row that measures backing for the government: the approval, the governing
 ## parties' total, and each group's share.
 func backs_government(row: String) -> bool:
 	var settings: Dictionary = play.get("politics", {})
@@ -1597,13 +1592,13 @@ func _key_label(key: String) -> String:
 		return str(labels[key])
 	var support := str(play.get("politics", {}).get("support", ""))
 	if key == _approval_key() and labels.has(support):
-		return str(labels[support])  # stage S13.7: the own bloc's rating keeps the name "Approval"
-	# Stage S20: the government's own figure is "Approval" wherever it is named (the top bar and
+		return str(labels[support])  # the own bloc's rating keeps the name "Approval"
+	# The government's own figure is "Approval" wherever it is named (the top bar and
 	# the centre call it that), not the model's "Government's poll rating" on the board and in
 	# the month's report of a scenario that gives it no label of its own.
 	if key != "" and key == _approval_key():
 		return "Approval"
-	# Stage S26: the governing parties' rating, where it is not the approval: by the word
+	# The governing parties' rating, where it is not the approval: by the word
 	# Parliament's head gives it in a coalition ("Coalition"); "Approval" when one party governs,
 	# whose figure it then is.
 	if key != "" and key == support:
@@ -1625,10 +1620,10 @@ func _build_headline() -> void:
 		var chip := _chip_button("Approval" if key == _approval_key() else _key_label(key))
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		chip.name = "chip_" + key
-		# Stage S31: a figure on the bar has its name; no description stands over it.
+		# A figure on the bar has its name; no description stands over it.
 		var row_key: String = key
 		chip.pressed.connect(func() -> void: open_indicator(str(entry["name"]), row_key, chip.get_global_rect()))
-		# Stage S16.1: the approval stands with the capital, first on the bar.
+		# The approval stands with the capital, first on the bar.
 		if key == _approval_key():
 			_vital.add_child(chip)
 			_vital.move_child(chip, 0)
@@ -1661,21 +1656,19 @@ func _start_of(lever: String) -> Variant:
 	return values[0] if not values.is_empty() else game.latest(lever)
 
 
-## Stage S14.1: what an engine event changed, redrawn: the sheets only while open (they are
+## What an engine event changed, redrawn: the sheets only while open (they are
 ## refreshed when they open), the board's state without laying it out again.
 func _refresh(stepped := false) -> void:
 	_show_date()
 	var modded := PackedStringArray()
 	for mod in game.active_mods():
-		if not mod.get("play", false):  # stage S35: a part of the game the scenario adds is not a mod the player chose
+		if not mod.get("play", false):  # a part of the game the scenario adds is not a mod the player chose
 			modded.append(str(mod["name"]))
-	# Stage S21: the country's name is never cut: the mods' names are under the pointer, and the
+	# The country's name is never cut: the mods' names are under the pointer, and the
 	# name carries only how many there are ("UNITED KINGDOM +1"); the label is as wide as its
-	# whole text measured in its own face, capitals and spacing. (Stage S20 kept the name's
-	# width but went on adding " · WITH ..." after it, so the ellipsis took the name's last
-	# letter: "UNITED KINGDO…".)
+	# whole text measured in its own face, capitals and spacing.
 	Focus.tip(_country, "" if modded.is_empty() else "With " + ", ".join(modded))
-	# Stage S26: the count in words ("UNITED KINGDOM · 1 MOD"): "+1" read as a change. The mods'
+	# The count in words ("UNITED KINGDOM · 1 MOD"): "+1" read as a change. The mods'
 	# part is the first thing on the bar to give way (_fit_bar): the name alone, whole, where the
 	# bar is short of room; the mods stay in its tooltip and its spoken name.
 	var kicker := [str(play.get("country", game.scenario_name())).to_upper(),
@@ -1685,7 +1678,7 @@ func _refresh(stepped := false) -> void:
 		_country.accessibility_name = "".join(kicker)
 		_kicker(true)
 		_fit_bar.call_deferred()
-	# Stage S31: the chips and the sheets show the game's figures, which change only with a month,
+	# The chips and the sheets show the game's figures, which change only with a month,
 	# a load or a new model. A refresh for anything else (a lever moved, a card opened) leaves them.
 	var figures := Vector2i(game.steps_done(), _model_version)
 	var fresh := figures != _shown_figures
@@ -1696,32 +1689,32 @@ func _refresh(stepped := false) -> void:
 		for key in _chip:
 			_show_chip(key, stepped)
 	_refresh_sheets(fresh)
-	Web.group_word = politics.approval_word()  # stage S26: the board's groups and the key say it too
+	Web.group_word = politics.approval_word()  # the board's groups and the key say it too
 	var pending: Dictionary = game.pending()
 	for name in _costs.keys():
 		if not pending.has(name):
 			_costs.erase(name)
-	_note_falls()  # stage S27
+	_note_falls()
 	var capital := _show_capital()
 	_show_centre(capital)
 	board.refresh(latest_value, previous_value, func(l: String) -> Variant: return game.latest(l), _start_of, pending, stepped)
-	# Stage S30: the lines from laws moved to the groups, in points; handed over only when the table
+	# The lines from laws moved to the groups, in points; handed over only when the table
 	# changes (handed on every refresh, it redrew the links while the effects table arrived).
 	var standing := [_law_table(), _model_version]
 	if standing != _standing_sent:
 		_standing_sent = standing
 		board.set_standing(standing[0])
 	if fresh:
-		_cabinet = _read_cabinet()  # stage S35: before the strip, whose flags name the restless
+		_cabinet = _read_cabinet()  # before the strip, whose flags name the restless
 		_cabinet_picks.clear()  # a month run has made the changes waiting
 		_next_cells.clear()
 		_cabinet_button.visible = not _cabinet.is_empty()  # none before the first month is in
-		_party = _read_party()  # stage S36: before the strip, whose flags warn of a challenge
+		_party = _read_party()  # before the strip, whose flags warn of a challenge
 		_next_rows.clear()
-		politics.show_taboos(taboo_rows())  # stage S49.7: each month, after the board's figures
+		politics.show_taboos(taboo_rows())  # each month, after the board's figures
 	_ask_next_month()
 	strip.set_flags(_flags())
-	# Stage S15.1: each situation in force flags its node.
+	# Each situation in force flags its node.
 	var flags := {}
 	for entry in situations:
 		var name := str(entry["name"])
@@ -1729,22 +1722,22 @@ func _refresh(stepped := false) -> void:
 			var k: String = _situation_nodes[name]
 			flags[k] = Array(flags.get(k, [])) + ["good" if str(entry["situation"]) == "good" else "bad"]
 	board.node_flags = flags
-	_show_taboos()  # stage S49.7
-	_show_pledges()  # stage S33
-	_show_cabinet(capital)  # stage S35
-	_show_party()  # stage S36
+	_show_taboos()
+	_show_pledges()
+	_show_cabinet(capital)
+	_show_party()
 	_refresh_popup(pending, capital)
 	_set_controls(not failed and not lost)
-	_fit_bar()  # stage S17.1: the figures' widths move with their values
+	_fit_bar()  # the figures' widths move with their values
 
 
-## The date on the top bar: the month shown. Stage S20: no "1/60" after it: the 60 is the
+## The date on the top bar: the month shown. No "1/60" after it: the 60 is the
 ## length of play, not of the parliament, and read against the centre's "Election in 54
 ## months" it said the wrong thing; the months to the election are the centre's.
 func _show_date() -> void:
 	var done := game.steps_done()
 	_date.text = fmt.month_name(maxi(done - 1, 0)) + ("  ·  start" if done == 0 else "")
-	# Stage S21: the date keeps the room of the year's longest month, so the bar is fitted the
+	# The date keeps the room of the year's longest month, so the bar is fitted the
 	# same in May as in September and no headline figure comes and goes with the month's name.
 	# Measured once a game, over every month of the term and the year after it.
 	var stamp := "%d-%d-%d" % [fmt.start_year, fmt.start_month, term]
@@ -1758,7 +1751,7 @@ func _show_date() -> void:
 		_date.set_meta("room_for", stamp)
 
 
-## Stage S15.3: what moved each stance last: the newest bill passed among the levers its
+## What moved each stance last: the newest bill passed among the levers its
 ## formula reads (from the catalogue, so no engine call).
 func _stance_moves() -> void:
 	var words := {}
@@ -1777,7 +1770,7 @@ func _stance_moves() -> void:
 	politics.last_moved = words
 
 
-## The sheets' figures. Stage S31: only when the game's figures have changed (`fresh`). The
+## The sheets' figures. Only when the game's figures have changed (`fresh`). The
 ## Budget is kept up to date while shut (its lines are read elsewhere). Parliament is filled
 ## when it opens; while shut, only when the governing parties change, as the word "Coalition"
 ## is read from it.
@@ -1796,17 +1789,17 @@ func _refresh_sheets(fresh := true) -> void:
 		return
 	_politics_due = false
 	_governing_seen = governing
-	# Stage S31: the month after an election that changed who governs, backing for the government
+	# The month after an election that changed who governs, backing for the government
 	# shows no change on the sheet, as on the top bar.
 	politics.new_government = government_changed_since(game.steps_done() - 1)
 	politics.refresh(func(name: String) -> Dictionary: return game.cells(name),
 		func(row: String) -> Variant: return game.latest(row), func(row: String) -> Variant: return game.previous(row),
 		game.steps_done())
-	# Stage S37: the causes of approval since the first month, while one government has held since.
+	# The causes of approval since the first month, while one government has held since.
 	politics.show_causes(approval_causes() if not government_changed_since(0) else [], fmt.month_name(0))
 
 
-## Stage S37: what holds your party's approval where it stands, by the vote's own terms
+## What holds your party's approval where it stands, by the vote's own terms
 ## ([play.politics] `approval_causes`, each a row in shares of likely voters against the first
 ## month, and the statistic it follows): [[name, points, board key or ""]], largest first. Each
 ## at its level now, or (`since` 1 or more) its move over the months run from the month `since`;
@@ -1832,7 +1825,7 @@ func approval_causes(since := 0) -> Array:
 	return out
 
 
-## Stage S31: the game's figures as the chips and sheets last showed them: [months run, model
+## The game's figures as the chips and sheets last showed them: [months run, model
 ## version]. The version goes up when the panels are built again.
 var _shown_figures := Vector2i(-1, -1)
 var _model_version := 0
@@ -1840,7 +1833,7 @@ var _politics_due := true
 var _governing_seen: Variant = null
 
 
-## Stage S31: which parties govern now, as Parliament reads it (null for a model without them).
+## Which parties govern now, as Parliament reads it (null for a model without them).
 func _governing_now() -> Variant:
 	var name := str(politics.settings.get("governing", ""))
 	if name == "":
@@ -1867,44 +1860,44 @@ func _show_chip(key: String, count: bool) -> void:
 		value.text = fmt.value(entry, now, true, false)
 	change.text = ""
 	if key != _approval_key():
-		Palette.verdict_arrow(change, "neither", 0)  # stage S25: the arrow's room kept, nothing drawn
+		Palette.verdict_arrow(change, "neither", 0)  # the arrow's room kept, nothing drawn
 	Focus.tip(chip["button"], "" if now != null else "Awaiting the first month's figures")
-	# Stage S31: the month after a new government takes office, its approval is not set against the
+	# The month after a new government takes office, its approval is not set against the
 	# last one's: no change is shown.
 	if backs_government(key.trim_prefix("-")) and government_changed_since(game.steps_done() - 1):
 		before = null
 	if now != null and before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
 		var d := float(now) - float(before)
 		var better := _better(key)
-		# Stage S20: the approval says by how much, as a signed figure in the good or bad colour as
+		# The approval says by how much, as a signed figure in the good or bad colour as
 		# the month's report and the popups say a change (an arrow beside it said the sign again);
 		# the others leave the figure out, so an arrow is all there is to say which way.
-		if key == _approval_key():  # stage S16.1: the approval says by how much
+		if key == _approval_key():  # the approval says by how much
 			change.text = fmt.change(entry, d)
-			# Stage S25: with the verdict's mark before it (Palette.verdict), as every good or bad figure.
+			# With the verdict's mark before it (Palette.verdict), as every good or bad figure.
 			Palette.verdict(change, Bar.verdict(better, d))
 		else:
-			# Stage S25: the arrow itself carries the verdict, as the board's badge does: solid for
+			# The arrow itself carries the verdict, as the board's badge does: solid for
 			# the better, hollow for the worse, ink for neither (Palette.verdict_arrow; it was a ▲ ▼
 			# glyph from a fallback font with a dot or ring beside it).
 			Palette.verdict_arrow(change, Bar.verdict(better, d), 1 if d > 0.0 else -1)
 		Focus.tip(chip["button"], "%s on last month" % fmt.change(entry, d))
-	# Stage S24: a screen reader is told the chip as the eye reads it, with the change the arrow
+	# A screen reader is told the chip as the eye reads it, with the change the arrow
 	# stands for: "Approval 33.6%, down 0.07 points on last month" (the figure as it ends, not as
 	# it counts up to it).
 	var spoken := "%s %s" % ["Approval" if key == _approval_key() else _key_label(key), fmt.value(entry, now, true, false)]
 	if now == null:
 		spoken += ", awaiting the first month's figures"
 	elif before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
-		spoken += ", %s on last month" % spoken_change(fmt.change(entry, float(now) - float(before)))
+		spoken += ", %s on last month" % Format.spoken_change(fmt.change(entry, float(now) - float(before)))
 	chip["button"].accessibility_name = spoken
 
 
-## Stage S32: how long a figure on the top bar takes to count to its new value when a month turns.
+## How long a figure on the top bar takes to count to its new value when a month turns.
 const COUNT_TIME := 0.35
 
 
-## Stage S32: `label` counts from `from` to `to` in COUNT_TIME, easing out, its words at each
+## `label` counts from `from` to `to` in COUNT_TIME, easing out, its words at each
 ## point given by `words`; it ends on exactly the words of `to`. Without a display the words of
 ## `to` are set at once, so a check reads the bar's final figure straight after a month.
 func count_to(label: Label, from: float, to: float, words: Callable) -> void:
@@ -1919,7 +1912,7 @@ func count_to(label: Label, from: float, to: float, words: Callable) -> void:
 	tween.tween_callback(func() -> void: label.text = words.call(to))
 
 
-## Stage S32: true while `label` counts to a new figure.
+## True while `label` counts to a new figure.
 static func counting(label: Label) -> bool:
 	if not label.has_meta("count"):
 		return false
@@ -1936,27 +1929,15 @@ static func _stop_count(label: Label) -> void:
 	label.remove_meta("count")
 
 
-## Stage S24: a change as a screen reader says it: "+0.07 pts" is "up 0.07 points", "−£1.2bn"
-## "down £1.2bn" (the sign read aloud is "minus", and "pts" letter by letter).
-static func spoken_change(said: String) -> String:
-	if said == "" or said == "no change":
-		return "no change"
-	var up := not said.begins_with(Format.MINUS) and not said.begins_with("-")
-	var size := said.trim_prefix("+").trim_prefix(Format.MINUS).trim_prefix("-")
-	if size.ends_with(" pts"):
-		size = size.trim_suffix(" pts") + " points"
-	return ("up " if up else "down ") + size
-
-
 ## "high" or "low" when the board says which way a row is better, "" otherwise.
 func _better(key: String) -> String:
 	if key == _approval_key():
-		return "high"  # stage S17.1: the approval's change in the colour the centre gives it
+		return "high"  # the approval's change in the colour the centre gives it
 	var node: Dictionary = board.nodes.get("indicator:" + key, {})
 	return str(node.get("better", ""))
 
 
-## Stage S12.5: the political capital on the top bar (with what the bills waiting will
+## The political capital on the top bar (with what the bills waiting will
 ## cost); returns it, or -1 for a model without it.
 func _show_capital() -> float:
 	var name := str(catalogue.get("capital", ""))
@@ -1970,23 +1951,23 @@ func _show_capital() -> float:
 	var text := "Political capital %.1f" % float(now)
 	if before != null and absf(float(now) - float(before)) >= 0.05:
 		var moved := float(now) - float(before)
-		text += " (%s%.1f)" % ["+" if moved > 0.0 else Format.MINUS, absf(moved)]  # stage S20: a true minus
-	# Stage S27: what the bills waiting will spend: a bill the Commons would vote down costs nothing
+		text += " (%s%.1f)" % ["+" if moved > 0.0 else Format.MINUS, absf(moved)]  # a true minus
+	# What the bills waiting will spend: a bill the Commons would vote down costs nothing
 	# (the engine spends capital only on a bill that passes), so it leaves the capital as it is.
 	var waiting := _spending()
-	var reshuffle := _reshuffle_waiting()  # stage S35
+	var reshuffle := _reshuffle_waiting()
 	if reshuffle > 0.0:
 		text += " · %.1f for changes waiting" % (waiting + reshuffle)
 	elif waiting > 0.0:
 		text += " · %.1f for bills waiting" % waiting
-	waiting += reshuffle  # stage S35: the arrow and the spoken words count a reshuffle too
+	waiting += reshuffle  # the arrow and the spoken words count a reshuffle too
 	if waiting <= 0.0 and _capital_full():
 		text += " · full"
 	_capital_text = text
 	var value: Label = _capital.get_meta("value")
 	var change: Label = _capital.get_meta("change")
 	_capital.visible = true
-	# Stage S32: when a month turns the capital counts to its new figure, as the others do; a call
+	# When a month turns the capital counts to its new figure, as the others do; a call
 	# for anything else while it counts leaves it counting.
 	var step := game.steps_done()
 	if step == _capital_step + 1 and _capital_step >= 0 and not is_nan(_capital_shown) and _capital_shown != float(now):
@@ -1995,32 +1976,32 @@ func _show_capital() -> float:
 		value.text = "%.1f" % float(now)
 	_capital_step = step
 	_capital_shown = float(now)
-	# Stage S16.1: what the bills waiting will cost beside it; red when they cannot all be paid for.
+	# What the bills waiting will cost beside it; red when they cannot all be paid for.
 	var short := waiting > float(now) + 1e-9
-	# Stage S25: with a row of Add policy under the keyboard or the pointer, what its price would
+	# With a row of Add policy under the keyboard or the pointer, what its price would
 	# leave too, in the same form ("50.7 → 39.7"): it was said only in the row's tooltip.
 	var shown_short := waiting + _add_preview > float(now) + 1e-9
-	# Stage S20: what the bills waiting leave, as part of the capital's own figure ("47.0 → 38.4";
+	# What the bills waiting leave, as part of the capital's own figure ("47.0 → 38.4";
 	# below nought, red, when they cannot all be paid for). "bills waiting 8.6" beside it read as a
 	# count of bills, and its width pushed a headline figure off the bar; the arrow's room is kept
 	# at rest (`_capital_room`), so nothing temporary takes a figure away.
-	# Stage S22: a shortfall is said as the policy's popup says it, "9.5 short" (it was "→ −9.5").
+	# A shortfall is said as the policy's popup says it, "9.5 short".
 	change.text = _leaves(float(now) - waiting - _add_preview) if waiting + _add_preview > 0.0 else ("full" if _capital_full() else "")
-	# Stage S25: the shortfall wears the verdict's ring (Palette.verdict); the capital's own figure
+	# The shortfall wears the verdict's ring (Palette.verdict); the capital's own figure
 	# stays ink, so one chip has one ring, on the words that say what is wrong ("9.5 short").
-	# Stage S26: "full" is a state, in ink as at the centre; the waiting colour is only for what bills
+	# "full" is a state, in ink as at the centre; the waiting colour is only for what bills
 	# waiting leave.
 	Palette.verdict(change, "bad" if shown_short else ("waiting" if waiting + _add_preview > 0.0 else "neither"))
 	value.add_theme_color_override("font_color", Palette.INK)
 	var why := "\nShort by %.1f" % (waiting - float(now)) if short else ""
 	_capital_room(change)
 	Focus.tip(_capital, "%s%s" % [text, why])
-	# Stage S24: its name for a screen reader, the figure and what the bills waiting leave.
+	# Its name for a screen reader, the figure and what the bills waiting leave.
 	var spoken := "Political capital %.1f" % float(now)
 	if before != null and absf(float(now) - float(before)) >= 0.05:
-		spoken += ", %s on last month" % spoken_change(Format.signed(float(now) - float(before), 1))
+		spoken += ", %s on last month" % Format.spoken_change(Format.signed(float(now) - float(before), 1))
 	if waiting > 0.0:
-		spoken += (", %.1f for changes waiting, " if reshuffle > 0.0 else ", %.1f for bills waiting, ") % waiting + (_short(waiting - float(now)) if short else "%.1f left" % (float(now) - waiting))
+		spoken += (", %.1f for changes waiting, " if reshuffle > 0.0 else ", %.1f for bills waiting, ") % waiting + (Format.short(waiting - float(now)) if short else "%.1f left" % (float(now) - waiting))
 	elif _capital_full():
 		spoken += ", full"
 	_capital.accessibility_name = spoken
@@ -2028,15 +2009,15 @@ func _show_capital() -> float:
 	return float(now)
 
 
-## Stage S32: the capital as the bar last showed it, and the month it was shown for.
+## The capital as the bar last showed it, and the month it was shown for.
 var _capital_shown := NAN
 var _capital_step := -1
 
 
-## Stage S21: true when the capital is at its most and what the month earned went to waste:
+## True when the capital is at its most and what the month earned went to waste:
 ## it stood still at the highest it has been, with nothing spent on bills (the model clamps it,
 ## and does not name the ceiling to the client). Shown as "full" beside the figure, in the
-## room the bills' arrow keeps (it sat at 100.0 for years with nothing to say so).
+## room the bills' arrow keeps.
 func _capital_full() -> bool:
 	var name := str(catalogue.get("capital", ""))
 	if name == "" or game.steps_done() < 2:
@@ -2056,36 +2037,31 @@ func _capital_full() -> bool:
 	return float(now) >= most - 1e-6
 
 
-## Stage S20: what the bills waiting leave of the capital, after an arrow: "→ 38.4". Stage S22:
-## what they lack, where they cannot all be paid for, as the popup says it: "9.5 short".
+## What the bills waiting leave of the capital, after an arrow: "→ 38.4".
+## What they lack, where they cannot all be paid for, as the popup says it: "9.5 short".
 static func _leaves(left: float) -> String:
 	if left < -0.05:
-		return _short(-left)
+		return Format.short(-left)
 	return "→ %.1f" % maxf(left, 0.0)
 
 
-## Stage S22: a shortfall of political capital, one way wherever it is said: "9.5 short".
-static func _short(lack: float) -> String:
-	return Format.short(lack)  # stage S26: format.gd's, as the card and Add policy say it
-
-
-## Stage S20: the capital's arrow and what is left keep their room on the bar at rest, so the
+## The capital's arrow and what is left keep their room on the bar at rest, so the
 ## bar is laid out the same with bills waiting as without: none of the headline figures gives
 ## way for them (only a shortfall with a minus, the widest, may need more).
 func _capital_room(change: Label) -> void:
 	var font := change.get_theme_font("font")
 	var px := change.get_theme_font_size("font_size")
-	# Stage S25: with the room of the verdict's mark before it (Palette.verdict keeps it at its left).
-	# Stage S27: the widest it is ever said: a shortfall ("88.8 short") is wider than what is left.
+	# With the room of the verdict's mark before it (Palette.verdict keeps it at its left).
+	# The widest it is ever said: a shortfall ("88.8 short") is wider than what is left.
 	var widest := 0.0
-	for said in [_leaves(88.8), _short(88.8), "full"]:
+	for said in [_leaves(88.8), Format.short(88.8), "full"]:
 		widest = maxf(widest, font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 	change.custom_minimum_size.x = ceilf(widest) + Palette.mark_room(px)
 
 
 ## The centre of the board: the government's approval (the own bloc's or the poll rating named in
 ## [play.politics]; for a model without politics, the first headline figure), the months to
-## the election. Stage S32: no political capital (the top bar has it); the caller still hands it.
+## the election. No political capital (the top bar has it); the caller still hands it.
 func _show_centre(_capital: float) -> void:
 	var settings: Dictionary = play.get("politics", {})
 	var key := _approval_key()
@@ -2098,15 +2074,15 @@ func _show_centre(_capital: float) -> void:
 	var centre := {"title": title, "figure": fmt.value(entry, latest_value(key), true, false) if not entry.is_empty() else "–"}
 	var now: Variant = latest_value(key)
 	var before: Variant = previous_value(key)
-	# Stage S31: as on the top bar, no change the month after a new government takes office.
+	# As on the top bar, no change the month after a new government takes office.
 	if backs_government(key) and government_changed_since(game.steps_done() - 1):
 		before = null
 	if now != null and before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
 		var d := float(now) - float(before)
 		var moved: String = fmt.change(entry, d)
-		# Stage S20: a signed figure in the good or bad colour, as on the top bar (no arrow).
+		# A signed figure in the good or bad colour, as on the top bar (no arrow).
 		centre["change"] = moved if moved != "no change" else "no change on last month"
-		# Stage S25: as a verdict's word, which the board draws with its mark (Palette.draw_verdict).
+		# As a verdict's word, which the board draws with its mark (Palette.draw_verdict).
 		centre["change_tone"] = Bar.verdict(_better(key), d) if moved != "no change" else "nothing"
 	elif now == null:
 		centre["change"] = "Awaiting the first month's figures"
@@ -2114,14 +2090,14 @@ func _show_centre(_capital: float) -> void:
 	var months: Variant = game.latest(str(settings.get("months_to_election", "")))
 	if months != null:
 		var to_next := int(months)
-		# Stage S21: once this month's election has been held and shown, the count is to the next
+		# Once this month's election has been held and shown, the count is to the next
 		# one, a parliament (the scenario's term) away; it read "Election this month" after it.
 		if to_next <= 0 and (_election_held_at == game.steps_done() or game.latest(str(settings.get("election", ""))) == true):
 			to_next = term
 		centre["election"] = "Election in %d months" % to_next if to_next > 1 else ("Election next month" if to_next == 1 else "Election this month")
-		centre["months"] = maxi(to_next, 0)  # stage S32: for the centre's rim, the term gone
-		centre["election_soon"] = to_next <= 1  # stage S32: the next month holds it; the board marks it
-		# Stage S32: the goal: the seats the governing parties would win if the election were held
+		centre["months"] = maxi(to_next, 0)  # for the centre's rim, the term gone
+		centre["election_soon"] = to_next <= 1  # the next month holds it; the board marks it
+		# The goal: the seats the governing parties would win if the election were held
 		# now, against the seats it takes to win, as Parliament reads them ("If held now").
 		var projected: PackedFloat64Array = game.cells(str(settings.get("projected", ""))).get("values", PackedFloat64Array()) if str(settings.get("projected", "")) != "" else PackedFloat64Array()
 		var governing: PackedFloat64Array = game.cells(str(settings.get("governing", ""))).get("values", PackedFloat64Array()) if str(settings.get("governing", "")) != "" else PackedFloat64Array()
@@ -2135,27 +2111,25 @@ func _show_centre(_capital: float) -> void:
 			var majority := int(settings.get("majority", int(total / 2.0) + 1))
 			centre["seats"] = "%d seats now · %d to win" % [roundi(ours), majority]
 			centre["seats_tone"] = "good" if roundi(ours) >= majority else "bad"
-	# Stage S20: once the election is lost, the centre says so (it went on reading "Election this
-	# month" under the sheet's verdict).
+	# Once the election is lost, the centre says so.
 	if lost:
 		centre["election"] = "Out of office"
 		centre.erase("months")
 		centre.erase("seats")
 		centre.erase("election_soon")
-	# Stage S32: the centre shows approval and the election only; the top bar keeps the capital.
+	# The centre shows approval and the election only; the top bar keeps the capital.
 	board.centre = centre
 
 
-## Stage S31: the month buttons' state as `_set_controls` last set it, the engine aside.
+## The month buttons' state as `_set_controls` last set it, the engine aside.
 var _controls_on := false
 
 
 func _set_controls(enabled: bool) -> void:
 	var busy := game != null and game.is_busy()
 	_controls_on = enabled
-	# Stage S9.1: no month runs while a dilemma waits for an answer. Stage S24: and the month
-	# buttons bring the question back (they lay dead, disabled, once it was closed with Esc, and
-	# no key could bring it back): Next month says "Decide" in the room of its own words, so
+	# No month runs while a dilemma waits for an answer. And the month
+	# buttons bring the question back: Next month says "Decide" in the room of its own words, so
 	# nothing on the bar moves, and stays the main button.
 	var waiting := not unanswered_dilemmas().is_empty()
 	if not _advance[0].has_meta("room"):
@@ -2163,21 +2137,21 @@ func _set_controls(enabled: bool) -> void:
 		_advance[0].custom_minimum_size.x = _advance[0].get_combined_minimum_size().x
 	var over := game_over()
 	_advance[0].text = "New game" if over else ("Decide" if waiting else "Next month")
-	_advance[0].accessibility_name = "New game" if over else ("Decide the question" if waiting else "Next month")  # stage S24
+	_advance[0].accessibility_name = "New game" if over else ("Decide the question" if waiting else "Next month")
 	for button in _advance:
-		# Stage S25: while a question waits only Next month ("Decide") can be pressed; "3 months" and
+		# While a question waits only Next month ("Decide") can be pressed; "3 months" and
 		# "Year" are drawn disabled and take no keyboard (they acted as Decide under their own words).
 		var asking := waiting and button != _advance[0]
 		button.disabled = (not enabled or busy or asking) and not (over and button == _advance[0])
 		button.focus_mode = Control.FOCUS_NONE if asking else Control.FOCUS_ALL
-		# Stage S14.1: its own tooltip comes back once the question is answered.
+		# Its own tooltip comes back once the question is answered.
 		if not button.has_meta("tip"):
 			button.set_meta("tip", button.tooltip_text)
 		Focus.tip(button, "New game" if over and button == _advance[0] else ("Decide (Space)" if waiting and button == _advance[0] else str(button.get_meta("tip"))))
 	var said := "working…" if busy else ""
 	if _status.text != said:
 		_status.text = said
-		# Stage S20: fitted again when "working…" comes and goes: a figure it pushed off the bar
+		# Fitted again when "working…" comes and goes: a figure it pushed off the bar
 		# while the engine worked (on a forecast, say) stayed off once it had gone.
 		_fit_bar.call_deferred()
 	_update_menu()
@@ -2224,7 +2198,7 @@ func open_indicator(name: String, row_key := "", origin := Rect2()) -> void:
 	_after_open()
 
 
-## Stage S27: the political capital's card: a statistic's card for the capital (its figure and
+## The political capital's card: a statistic's card for the capital (its figure and
 ## change, its history, and "why it moved": what the month earned and what its bills spent, the
 ## model's own account), opened under the top bar's chip.
 func open_capital(origin := Rect2()) -> void:
@@ -2250,7 +2224,7 @@ func _node_rect(key: String) -> Rect2:
 	if str(node["kind"]) == "group":
 		r = board._group_band * 0.5 + 8.0  # the arc and its approval
 	var rect := Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0)
-	# Stage S14.1: with its label (and the tag it shows when selected), so a popup opens
+	# With its label (and the tag it shows when selected), so a popup opens
 	# beside both, not over them.
 	var label: Rect2 = node.get("label_rect", Rect2())
 	if label.size != Vector2.ZERO:
@@ -2258,15 +2232,15 @@ func _node_rect(key: String) -> Rect2:
 	return rect
 
 
-## Stage S14.1: a pennant on the strip: a question waiting is asked; a situation opens its
+## A pennant on the strip: a question waiting is asked; a situation opens its
 ## popup, under its pennant.
 func _open_flag(flag: Dictionary) -> void:
 	if flag.get("cabinet", false):
-		open_overlay("cabinet")  # stage S35: a restless minister
+		open_overlay("cabinet")  # a restless minister
 		if str(flag.get("post", "")) != "" and cabinet_panel != null:
-			cabinet_panel.choose(str(flag["post"]))  # stage S37: an empty post, at its back benches
+			cabinet_panel.choose(str(flag["post"]))  # an empty post, at its back benches
 	elif flag.get("party", false):
-		open_overlay("parliament")  # stage S36: a challenge coming
+		open_overlay("parliament")  # a challenge coming
 	elif str(flag.get("tone", "")) == "ask":
 		ask_dilemma()
 	elif str(flag.get("name", "")) != "":
@@ -2275,9 +2249,9 @@ func _open_flag(flag: Dictionary) -> void:
 		_show_answer(str(flag["dilemma"]), int(flag.get("answer", 0)), str(flag.get("when", "")))
 
 
-## Stage S25: an answer's pennant (on the strip, or in the "+N" list) opens the question and the
+## An answer's pennant (on the strip, or in the "+N" list) opens the question and the
 ## answer given, in the model's words: it opened nothing, by the pointer or the keys.
-## Stage S26: built as the question was asked (ask_dilemma): its kind, its title, the question's
+## Built as the question was asked (ask_dilemma): its kind, its title, the question's
 ## words; then, where the answers stood, the answer given as its state ("Your decision", the answer,
 ## and "from December 2025" or "until March 2026"), and its words.
 func _show_answer(name: String, answer: int, when: String) -> void:
@@ -2286,7 +2260,7 @@ func _show_answer(name: String, answer: int, when: String) -> void:
 			continue
 		var options: Array = d.get("options", [])
 		_show_dialog(str(d.get("label", name)), "", _question_plate(name, "blue"), question_width(name))
-		# Stage S31: no caption over the question; its title says what it is.
+		# No caption over the question; its title says what it is.
 		if str(d.get("doc", "")) != "":
 			_dialog.add_text(str(d["doc"]) + ".")
 		if answer >= 1 and answer <= options.size():
@@ -2317,7 +2291,7 @@ func _show_answer(name: String, answer: int, when: String) -> void:
 		return
 
 
-## Stage S15.1: a situation: its node lit, and its explanation beside the node, with what set
+## A situation: its node lit, and its explanation beside the node, with what set
 ## it off (a link to the node's own popup). Without a node, under the strip as before.
 func open_situation(name: String) -> void:
 	var entry: Dictionary = entries.get(name, {})
@@ -2342,7 +2316,7 @@ func open_situation(name: String) -> void:
 		_show_trigger(card)
 
 
-## Stage S21: a situation that is a threshold on one value shows how near the value is to
+## A situation that is a threshold on one value shows how near the value is to
 ## setting it off or ending it; any other shows nothing more.
 func _show_trigger(card: IndicatorCard) -> void:
 	_situation_figures(card)
@@ -2354,9 +2328,9 @@ func _show_trigger(card: IndicatorCard) -> void:
 		card.set_trigger(levels, side == "above")
 
 
-## Stage S41: the figures a situation's card shows under its explanation, from [play.web]
+## The figures a situation's card shows under its explanation, from [play.web]
 ## `situation_figures` ({situation: [[words, row, how]]}, `how` "share", "approval" or "chance";
-## stage S43.3: "month", "count" or "seats"),
+## "month", "count" or "seats"),
 ## as the capital's account sets its rows: "Rise since the election  +1.6% of GDP", "Approval it
 ## costs  −4.8 pts", "Lenders refuse at  +2.0% of GDP", "Chance of refusal, a month  5%". Built
 ## again after each month.
@@ -2378,7 +2352,7 @@ func _situation_figures(card: IndicatorCard) -> void:
 		var v: Variant = game.latest(str(spec[1]))
 		if v == null or typeof(v) == TYPE_BOOL:
 			continue
-		# Stage S43.4: a figure with a fourth entry shows only while that row is true.
+		# A figure with a fourth entry shows only while that row is true.
 		if (spec as Array).size() > 3 and game.latest(str(spec[3])) != true:
 			continue
 		var x := float(v)
@@ -2390,14 +2364,14 @@ func _situation_figures(card: IndicatorCard) -> void:
 			"approval":
 				shown = Format.signed(x * 100.0, 1) + " pts"
 				tone = "nothing" if Format.is_nought(Format.signed(x * 100.0, 1)) else ("bad" if x < 0.0 else "good")
-			"month":  # Stage S43.3: a month of the game ("March 2019")
+			"month":  # A month of the game ("March 2019")
 				shown = fmt.month_name(int(x))
-			"count":  # Stage S43.3: a number of months, or of seats
+			"count":  # A number of months, or of seats
 				shown = Format.grouped(x)
-			"seats":  # Stage S43.3: a majority, signed ("−12" short of one)
+			"seats":  # A majority, signed ("−12" short of one)
 				shown = Format.signed(roundf(x), 0)
 				tone = "nothing" if roundi(x) == 0 else ("bad" if x < 0.0 else "good")
-			"score":  # Stage S43.8: a score out of 100 (the partners' support)
+			"score":  # A score out of 100 (the partners' support)
 				shown = "%d of 100" % roundi(x)
 			_:
 				shown = Format.percent(x, 0)
@@ -2418,7 +2392,7 @@ func _situation_figures(card: IndicatorCard) -> void:
 	if after == null:
 		after = card.find_child("set_off_by", false, false)
 	card.move_child(grid, after.get_index() + 1 if after != null else mini(2, card.get_child_count() - 1))
-	# Stage S43.4: the exit clock's card has the whips' count under its figures.
+	# The exit clock's card has the whips' count under its figures.
 	var old_whips := card.find_child("whip_count", false, false)
 	if old_whips != null:
 		card.remove_child(old_whips)
@@ -2428,7 +2402,7 @@ func _situation_figures(card: IndicatorCard) -> void:
 		if whips != null:
 			card.add_child(whips)
 			card.move_child(whips, grid.get_index() + 1)
-	# Stage S51: and the deal's four parts and two gauges between them.
+	# And the deal's four parts and two gauges between them.
 	var old_deal := card.find_child("deal_view", false, false)
 	if old_deal != null:
 		card.remove_child(old_deal)
@@ -2444,7 +2418,7 @@ func _situation_figures(card: IndicatorCard) -> void:
 var situation_figures_shown: Array = []
 
 
-## Stage S43.4: a second referendum held in the last `months` months, as a line of the month's
+## A second referendum held in the last `months` months, as a line of the month's
 ## report: "Second referendum: Leave 54.1%", the winner's share ([play.events] `referendum`).
 func _referendum_lines(months: int) -> Array:
 	var spec: Dictionary = play.get("events", {}).get("referendum", {})
@@ -2462,13 +2436,13 @@ func _referendum_lines(months: int) -> Array:
 	return out
 
 
-## Stage S43.4: the scenario's whips' count of a vote on the Brexit deal ([play.events] `whips`), or {}.
+## The scenario's whips' count of a vote on the Brexit deal ([play.events] `whips`), or {}.
 func _whips() -> Dictionary:
 	return play.get("events", {}).get("whips", {})
 
 
-## Stage S43.4: the whips' count as the model has it now, wing by wing and party by party, in
-## `columns` columns of rows (3: beside the deal, stage S51); null while there is no count (before the talks, after the deal).
+## The whips' count as the model has it now, wing by wing and party by party, in
+## `columns` columns of rows (3: beside the deal); null while there is no count (before the talks, after the deal).
 func _whip_count(columns: int) -> Control:
 	var spec := _whips()
 	if spec.is_empty() or game == null or game.latest(str(spec.get("counted", ""))) != true:
@@ -2477,7 +2451,7 @@ func _whip_count(columns: int) -> Control:
 	var ayes: Dictionary = game.cells(str(spec["ayes"]))
 	var noes: Dictionary = game.cells(str(spec["noes"]))
 	var blocs: Dictionary = game.cells(str(spec["bloc"]))
-	# Stage S51: the part of the deal each wing that votes against holds against it, on a card.
+	# The part of the deal each wing that votes against holds against it, on a card.
 	var part: Dictionary = game.cells(str(_deal()["part"])) if columns == 1 and _deal().has("part") else {}
 	var part_names: PackedStringArray = game.cells(str(_deal()["asked"])).get("labels", PackedStringArray()) if not part.is_empty() else PackedStringArray()
 	if seats.is_empty() or ayes.is_empty() or noes.is_empty() or blocs.is_empty():
@@ -2495,12 +2469,12 @@ func _whip_count(columns: int) -> Control:
 	return count
 
 
-## Stage S51: the scenario's Brexit deal in its four parts ([play.events] `deal`), or {}.
+## The scenario's Brexit deal in its four parts ([play.events] `deal`), or {}.
 func _deal() -> Dictionary:
 	return play.get("events", {}).get("deal", {})
 
 
-## Stage S51: the deal as the model has it now: its four parts, how far the EU accepts it and GDP in
+## The deal as the model has it now: its four parts, how far the EU accepts it and GDP in
 ## the end; null while the whips count no deal. On a question's sheet, with the whips' `count` in it.
 func _deal_view(count: Control) -> Control:
 	var spec := _deal()
@@ -2544,7 +2518,7 @@ func situation_node(name: String) -> String:
 	return _situation_nodes.get(name, "")
 
 
-## Stage S15.1: which node each situation belongs to: the catalogue's own field when it has
+## Which node each situation belongs to: the catalogue's own field when it has
 ## one, else [play.web] `situations`, else the first value its condition reads that is on the
 ## board.
 func _map_situations() -> void:
@@ -2577,8 +2551,8 @@ func _board_key_of(value: String, by_name: Dictionary) -> String:
 	return by_name.get(value, "")
 
 
-## Stage S15.1: the search index: everything on the board, the policies not in force and the
-## situations; each with the words it is found by. Stage S19: its other words and its names
+## The search index: everything on the board, the policies not in force and the
+## situations; each with the words it is found by. Its other words and its names
 ## each on a line of their own, so the search can show the one a match was found by.
 func _build_index() -> void:
 	var items := []
@@ -2591,7 +2565,7 @@ func _build_index() -> void:
 		items.append(_index_item(key, kind, n, also, key))
 	for key in board.available:
 		items.append(_index_item(key, "add", board.available[key], also, ""))
-	# Stage S15.5: the statistics kept off the board ([play.web] `shelf`), opened as any value's.
+	# The statistics kept off the board ([play.web] `shelf`), opened as any value's.
 	for item in play.get("web", {}).get("shelf", []):
 		var row := str(item.get("row", ""))
 		var entry: Dictionary = rows.get(row, {})
@@ -2602,7 +2576,7 @@ func _build_index() -> void:
 		items.append({"key": "entry:" + str(entry["name"]), "kind": "shelf", "label": label, "row": row,
 			"icon": board.nodes[see]["icon"] if board.nodes.has(see) else Palette.icon(""), "node": see if board.nodes.has(see) else "",
 			"words": [label, "\n".join(also.get(row, [])), str(entry.get("label", "")) + "\n" + str(entry["name"]).replace("_", " "), str(entry.get("doc", ""))]})
-	# Stage S43.9: the world's situations are left out while the world's shocks are off ([play.world]).
+	# The world's situations are left out while the world's shocks are off ([play.world]).
 	var world: Dictionary = play.get("world", {})
 	_index_world = _world_on()
 	var world_off: bool = world.has("row") and not _index_world
@@ -2618,7 +2592,7 @@ func _build_index() -> void:
 
 
 func _index_item(key: String, kind: String, n: Dictionary, also: Dictionary, node: String) -> Dictionary:
-	# Stage S19: the labels a player reads before the model's own names, so the search shows a
+	# The labels a player reads before the model's own names, so the search shows a
 	# match was found by "Basic rate of income tax" sooner than by "basic rate".
 	var words := PackedStringArray([str(n.get("long_label", ""))])
 	for lever in n.get("levers", PackedStringArray()):
@@ -2635,7 +2609,7 @@ func _index_item(key: String, kind: String, n: Dictionary, also: Dictionary, nod
 		"words": [str(n["label"]), "\n".join(other), "\n".join(words), str(n.get("doc", ""))]}
 
 
-## Stage S15.1: `also = [...]` wherever a [play.web] entry gives it (an area's policies and
+## `also = [...]` wherever a [play.web] entry gives it (an area's policies and
 ## indicators, the groups), by its key, row and levers; and [play.web] `also` = { name =
 ## [...] } for anything else (a situation, say).
 func _also_words() -> Dictionary:
@@ -2672,7 +2646,7 @@ func _searched(found: Array) -> void:
 		board.light("")
 
 
-## Stage S17.1: the search's list hangs under the top bar (not under the field, where the bar
+## The search's list hangs under the top bar (not under the field, where the bar
 ## cut off its top), its left edge on the field's, and inside the window. The field moves
 ## when it opens from its button, so the list is placed again whenever the bar fits itself.
 func _place_results() -> void:
@@ -2687,9 +2661,8 @@ func _place_results() -> void:
 func _open_result(result: Dictionary) -> void:
 	var key := str(result["key"])
 	search.results.visible = false
-	# Stage S25: the field keeps the keyboard until the card takes it, so the card gives it back
-	# there as it closes (it was let go first, and after the card the keyboard was nowhere, where
-	# Enter ran a month).
+	# The field keeps the keyboard until the card takes it, so the card gives it back
+	# there as it closes.
 	match str(result["kind"]):
 		"situation":
 			open_situation(key.trim_prefix("situation:"))
@@ -2709,11 +2682,11 @@ func search_for(words: String) -> Array:
 	return search.found
 
 
-## Stage S14.1: the key, on a sheet of its own.
+## The key, on a sheet of its own.
 func show_key() -> void:
 	close_popup()
 	if _key_sheet == null:
-		_key_sheet = _new_sheet("The key", KeyPage.PAGE + 64.0)  # stage S19: its entries three across
+		_key_sheet = _new_sheet("The key", KeyPage.PAGE + 64.0)  # its entries three across
 		_key_sheet.name = "key_sheet"
 		var page := KeyPage.new()
 		page.name = "key_page"
@@ -2731,16 +2704,16 @@ func _node_content(key: String) -> Control:
 		var card := LeverPanel.new()
 		card.fmt = fmt
 		card.name = "policy_card"
-		# Stage S13.5: a policy not in force opens to be introduced; one that can be ended
+		# A policy not in force opens to be introduced; one that can be ended
 		# offers its repeal.
 		card.introducing = board.available.has(key)
 		card.off_stored = node.get("off_stored") if not node.get("ghost", false) else null
-		# Stage S20: the groups' pictograms from the board, told rather than searched for.
+		# The groups' pictograms from the board, told rather than searched for.
 		card.icon_of = func(k: String) -> Texture2D: return board.nodes[k].get("icon") as Texture2D if board.nodes.has(k) else null
 		var lever_entries := []
 		for lever in node["levers"]:
 			lever_entries.append(entries[lever])
-		card.minister = minister_for(str(node["levers"][0]) if node["levers"].size() > 0 else "")  # stage S35
+		card.minister = minister_for(str(node["levers"][0]) if node["levers"].size() > 0 else "")
 		card.build(node, lever_entries, bool(catalogue.get("legislature", false)), _start_of)
 		card.lever_changed.connect(func(name: String, raw: String) -> void:
 			_lever_typed(name, raw)
@@ -2754,10 +2727,10 @@ func _node_content(key: String) -> Control:
 			game.cancel_lever(name)
 			Sound.play("withdraw")
 			_refresh()
-			_forecast_timer.start())  # stage S31: "In a year" kept the figures of the change withdrawn
+			_forecast_timer.start())  # "In a year" kept the figures of the change withdrawn
 		card.follow.connect(func(name: String) -> void: _follow(name))
 		card.more_toggled.connect(popup.relayout)
-		_taboo_on_card(card, key)  # stage S49.7
+		_taboo_on_card(card, key)
 		return card
 	if node["kind"] == "group":
 		return _group_content(key)
@@ -2781,15 +2754,15 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 	var found: Array = board.movers(key) if key != "" else board.movers_for(row_key, name)
 	for m in found:
 		movers.append([m[0], board.nodes[m[0]]["label"], m[1], m[2]])
-	# Stage S22: one pictogram, one kind of thing: a situation off the board wears the crossed
-	# arrows, a line of the Budget the Budget's own pictogram (it wore a situation's), anything
+	# One pictogram, one kind of thing: a situation off the board wears the crossed
+	# arrows, a line of the Budget the Budget's own pictogram, anything
 	# else with no node the neutral mark.
 	var icon: Texture2D = node.get("icon", Palette.icon("indicator" if str(entry.get("situation", "")) != "" else ("balance" if fmt.money_side(entry) != "" else "")))
-	# Stage S15.5: a statistic off the board takes the pictogram of the one that stands for it.
+	# A statistic off the board takes the pictogram of the one that stands for it.
 	for item in play.get("web", {}).get("shelf", []):
 		if node.is_empty() and str(item.get("row", "")) == row_key.trim_prefix("-") and board.nodes.has("indicator:" + str(item.get("see", ""))):
 			icon = board.nodes["indicator:" + str(item["see"])]["icon"]
-	# Stage S27: the political capital wears the coin, its mark wherever it is named (rule 17).
+	# The political capital wears the coin, its mark wherever it is named (rule 17).
 	var capital := name == str(catalogue.get("capital", "")) and name != ""
 	if capital:
 		icon = Palette.icon("capital")
@@ -2797,17 +2770,17 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 	if capital:
 		_capital_card(card)
 		return card
-	_pledge_on_card(card, key)  # stage S33
-	_taboo_on_card(card, key)  # stage S49.7
+	_pledge_on_card(card, key)
+	_taboo_on_card(card, key)
 	card.follow.connect(func(target: String) -> void: _follow(target))
-	# Stage S15.5: the statistics off the board that this one stands for.
+	# The statistics off the board that this one stands for.
 	var see_also := []
 	for item in play.get("web", {}).get("shelf", []):
 		if str(item.get("see", "")) == row_key.trim_prefix("-") and rows.has(str(item.get("row", ""))):
 			see_also.append([_key_label(str(item["row"])), str(rows[str(item["row"])]["name"])])
 	card.set_see_also(see_also)
 	if card.trace == null:
-		return card  # stage S15.1: a situation's popup has no trace
+		return card  # a situation's popup has no trace
 	card.trace.trail = PackedStringArray([name])
 	card.trace.show_waiting(name)
 	if str(entry.get("kind", "")) in ["var", "flow", "state", "account"]:
@@ -2815,7 +2788,7 @@ func _entry_content(name: String, row_key: String, key := "") -> Control:
 	return card
 
 
-## Stage S27: the capital's card has its own account under its history, in place of "why it
+## The capital's card has its own account under its history, in place of "why it
 ## moved" (whose month-on-month parts, "Carried over", did not say what was earned and spent):
 ## the last month's, line by line as a statement ("January 2025 47.0", "Earned +6.7", "Bills
 ## −31.6", "February 2025 22.1"), and the game's so far ("Since January 2025": earned, bills).
@@ -2863,7 +2836,7 @@ var capital_account_shown: Array = []
 
 static func _ledger_row(what: String, v: float) -> Array:
 	if what == "Earned" and v <= -0.05:
-		return ["Lost", "%.1f" % -v, "neither"]  # stage S35: as the report says it, "Lost 5.6"
+		return ["Lost", "%.1f" % -v, "neither"]  # as the report says it, "Lost 5.6"
 	var said := Format.signed(v if absf(v) >= 0.05 else 0.0, 1)
 	return [what, said, "nothing" if Format.is_nought(said) else "neither"]
 
@@ -2880,7 +2853,7 @@ func _breakdowns_of(name: String) -> Array:
 	return out
 
 
-## Stage S15.1: the Add policy sheet: every area with what it has to add, each policy with
+## The Add policy sheet: every area with what it has to add, each policy with
 ## its line, the smallest step's cost and vote, and who would cheer and boo; opened at `key`'s
 ## area (a policy not in force) or the first area with something to add.
 func open_add_policy(key := "") -> void:
@@ -2893,7 +2866,7 @@ func open_add_policy(key := "") -> void:
 		_add_sheet.queue_free()
 	_add_sheet = _new_sheet("Add policy", 900.0)
 	_add_sheet.name = "add_policy_sheet"
-	_add_sheet.closed.connect(_preview_add.bind(null))  # stage S25
+	_add_sheet.closed.connect(_preview_add.bind(null))
 	add_list = AddPolicy.new()
 	add_list.name = "add_policy"
 	_add_sheet.body.add_child(add_list)
@@ -2934,14 +2907,14 @@ func _add_item(key: String) -> Dictionary:
 	var line := str(node.get("line", ""))
 	if line == "":
 		line = str(entries.get(lever, {}).get("doc", "")).get_slice(".", 0) + "."
-	# Stage S19: the price and the vote as figures (the sheet sets them on a button and beside
+	# The price and the vote as figures (the sheet sets them on a button and beside
 	# a tick or a cross); the words, with what the capital would be left at, under the pointer.
 	var capital := _show_capital()
-	var waiting := _spending()  # stage S27: a bill that would fall costs nothing
+	var waiting := _spending()  # a bill that would fall costs nothing
 	var item := {"key": key, "label": node["label"], "icon": node["icon"], "line": line,
 		"price": cost, "affordable": cost < 0.0 or capital < 0.0 or capital - waiting - cost >= -1e-9,
 		"cost": _cost_words(cost).replace("\n", ", ")}
-	# Stage S26: what the capital lacks to pay for it, as the policy's card says it in the vote's
+	# What the capital lacks to pay for it, as the policy's card says it in the vote's
 	# place ("✕ 35.0 short"; Add policy showed the vote's tick under a greyed price).
 	if cost >= 0.0 and capital >= 0.0 and not bool(item["affordable"]):
 		item["short"] = cost - clampf(capital - waiting, 0.0, cost - 0.05)
@@ -2952,7 +2925,7 @@ func _add_item(key: String) -> Dictionary:
 		item["votes"] = [votes, int(preview.get("seats", 0)) - votes]
 		item["affordable"] = bool(item["affordable"]) and bool(preview.get("affordable", true))
 		if cost >= 0.0 and capital >= 0.0 and not bool(item["affordable"]) and not item.has("short"):
-			item["short"] = cost - clampf(capital - waiting, 0.0, cost - 0.05)  # stage S26: as above
+			item["short"] = cost - clampf(capital - waiting, 0.0, cost - 0.05)  # as above
 	# Who would cheer and who would boo: the groups the effects table has it move most, read
 	# for the first step in (the table nudges up; a policy whose first step is down reads the
 	# other way).
@@ -2975,7 +2948,7 @@ func _add_item(key: String) -> Dictionary:
 		down.reverse()
 		down = down.slice(0, 3)
 		item["boo"] = down.map(func(m): return m[1])
-		# Stage S20: each group's own pictogram, as the board's ring wears it, to stand before its name.
+		# Each group's own pictogram, as the board's ring wears it, to stand before its name.
 		var icons := {}
 		for m in up + down:
 			if m[2] is Texture2D:
@@ -2984,7 +2957,7 @@ func _add_item(key: String) -> Dictionary:
 	return item
 
 
-## Stage S25: the price of the Add policy row under the keyboard or the pointer (0 for none), shown
+## The price of the Add policy row under the keyboard or the pointer (0 for none), shown
 ## on the top bar's capital as what it would leave; and each row's price, by its policy.
 var _add_preview := 0.0
 var _add_prices := {}
@@ -3002,16 +2975,16 @@ func _preview_add(row: Control) -> void:
 			_show_capital()
 
 
-## Stage S16.1: a bill's cost on the Add policy sheet, with the capital it would leave:
-## "Costs 11.0 capital" over "56.7 of 67.7 left" (after the bills already waiting). Stage S19:
-## said under the pointer; the row itself shows the price on its button.
+## A bill's cost on the Add policy sheet, with the capital it would leave:
+## "Costs 11.0 capital" over "56.7 of 67.7 left" (after the bills already waiting).
+## Said under the pointer; the row itself shows the price on its button.
 func _cost_words(cost: float) -> String:
 	if cost < 0.0:
 		return ""
 	var capital := _show_capital()
 	if capital < 0.0:
-		return "Costs %.1f political capital" % cost
-	var waiting := _spending()  # stage S27: a bill that would fall costs nothing
+		return "Costs " + Format.capital(cost)
+	var waiting := _spending()  # a bill that would fall costs nothing
 	var left := capital - waiting - cost
 	return "Costs %.1f capital\n%.1f of %.1f left" % [cost, left, capital] if left >= 0.0 else "Costs %.1f capital\n%.1f more than there is" % [cost, -left]
 
@@ -3027,7 +3000,7 @@ func _open_to_introduce(key: String, preset := false) -> void:
 	if not board.available.has(key):
 		return
 	var origin := Rect2(get_viewport_rect().size / 2.0, Vector2.ONE)
-	board.open_area_of(key)  # stage S50: the board shows the area it joins
+	board.open_area_of(key)  # the board shows the area it joins
 	if popup.is_open():
 		popup.push(func() -> Control: return _node_content(key))
 	else:
@@ -3074,12 +3047,12 @@ func _typed_value(lever: String, stored: Variant) -> Variant:
 	return int(roundf(float(stored))) if str(entry.get("type", "")) == "int" else stored
 
 
-## Stage S13.5, for the checks and keyboard play: the policies of an area not in force.
+## For the checks and keyboard play: the policies of an area not in force.
 func available_policies(area: String) -> PackedStringArray:
 	return board.available_in(area)
 
 
-## Opens the Add policy sheet at an area (stage S15.1; the area's list was a popup before).
+## Opens the Add policy sheet at an area (the area's list was a popup before).
 func open_introduce(area: String) -> void:
 	open_add_policy()
 	add_list.show_area(area)
@@ -3113,20 +3086,20 @@ func repeal_policy(key: String) -> void:
 	card.repeal_button.pressed.emit()
 
 
-## Stage S13.4: an interest group's popup, and a request for eight of its households.
+## An interest group's popup, and a request for eight of its households.
 func _group_content(key: String) -> Control:
 	var node: Dictionary = board.nodes[key]
 	var card := GroupCard.new()
 	card.fmt = fmt
 	card.name = "group_card"
 	card.index = _group_index(node)
-	card.word = politics.approval_word()  # stage S26: "Coalition" when more than one party governs
-	card.share_entry = rows.get(str(node.get("share", "")), {})  # stage S30: for the chart of its share
-	# Stage S30: no list of the policies that matter most: the laws moved are rows of what moves them.
+	card.word = politics.approval_word()  # "Coalition" when more than one party governs
+	card.share_entry = rows.get(str(node.get("share", "")), {})  # for the chart of its share
+	# No list of the policies that matter most: the laws moved are rows of what moves them.
 	card.build(node, entries.get(node["name"], {}), _group_drivers())
-	card.steps_of = func() -> Array: return _group_steps(key)  # stage S30: asked again as the effects arrive
+	card.steps_of = func() -> Array: return _group_steps(key)  # asked again as the effects arrive
 	card.set_stance(_stance_words(key))
-	card.set_bases(_group_bases(key))  # stage S36
+	card.set_bases(_group_bases(key))
 	card.follow.connect(func(target: String) -> void: _follow(target))
 	card.household_opened.connect(func(record: Dictionary) -> void:
 		popup.push(func() -> Control: return _household_content(record)))
@@ -3156,7 +3129,7 @@ func _group_index(node: Dictionary) -> int:
 	return best
 
 
-## Stage S15.3: for a belief group (an end of one of [play.web] `stances`), the stance its
+## For a belief group (an end of one of [play.web] `stances`), the stance its
 ## "Where the government stands" reads and where the government stands on it ("State or market:
 ## 0.2 to the market, not their way"); else "".
 func _stance_words(key: String) -> String:
@@ -3168,8 +3141,8 @@ func _stance_words(key: String) -> String:
 		var v: Variant = game.latest(str(item.get("row", "")))
 		var value := float(v) if v != null else 0.0
 		var toward := str(item.get("high" if value > 0.0 else "low", "")).to_lower()
-		# Stage S19: the scale, where the government stands on it, and whether that is the
-		# group's way: under 72 characters and no aside (it was a sentence of over a hundred).
+		# The scale, where the government stands on it, and whether that is the
+		# group's way: under 72 characters and no aside.
 		if absf(value) < 0.05:
 			return "%s: as in 2024; they want %s" % [str(item.get("label", "")), str(item.get(end, "")).to_lower()]
 		return "%s: %.1f to %s, %s" % [str(item.get("label", "")), absf(value), toward, "their way" if (value > 0.0) == (end == "high") else "not their way"]
@@ -3177,7 +3150,7 @@ func _stance_words(key: String) -> String:
 
 
 ## The drivers of a group's vote: [[plain name, value name]], from [play.web].
-## Stage S30: where the model splits the government's standing into its laws (`group_laws`) and
+## Where the model splits the government's standing into its laws (`group_laws`) and
 ## the rest (`group_answers`), the two drivers it splits ("The government's decisions", "Where
 ## the government stands") are left out: the card shows each law moved, and the answers, instead.
 func _group_drivers() -> Array:
@@ -3193,7 +3166,7 @@ func _group_drivers() -> Array:
 	return out
 
 
-## Stage S30: what a group's card shows of the government's own doing: the rows of its slope and
+## What a group's card shows of the government's own doing: the rows of its slope and
 ## of the answers, and each law moved from 2024 that moves the group now, strongest first:
 ## [policy key, label, points as a fraction, whether it has a card on the board].
 func _group_moves(group_key: String) -> Dictionary:
@@ -3209,7 +3182,7 @@ func _group_moves(group_key: String) -> Dictionary:
 		"drift": _group_drift(group_key)}
 
 
-## Stage S30: the laws in force whose next step up would move this group most, from the board's
+## The laws in force whose next step up would move this group most, from the board's
 ## effects table (each policy's first lever one step up, a year on, measured from where it stands):
 ## [[policy key, label, the step ("+3p"), points as a fraction, true, the setting it goes to]], the
 ## strongest first, at most
@@ -3244,7 +3217,7 @@ func _group_steps(group_key: String) -> Array:
 	return out.slice(0, STEPS_SHOWN)
 
 
-## Stage S30: one step up in a lever from `now`, in stored units, as the engine's effects table takes
+## One step up in a lever from `now`, in stored units, as the engine's effects table takes
 ## it (session.rs nudge): 5% of the range (of the value, without one; 1 at nought); 1 for a whole
 ## number; for money in whole units, 5% of the range rounded. null for yes or no, or past the top.
 func _step_up(entry: Dictionary, now: Variant) -> Variant:
@@ -3266,7 +3239,7 @@ func _step_up(entry: Dictionary, now: Variant) -> Variant:
 	return int(step) if str(entry.get("type", "")) == "int" else step
 
 
-## Stage S30: how a group that changes size with policy stands: {drift, target, least, most} for
+## How a group that changes size with policy stands: {drift, target, least, most} for
 ## its place in the groups (its size against the first month, where it is heading, its limits),
 ## and `mover`, [name, board key or ""], the law (a link to its card) or the stance that moves it.
 ## {} for a group whose limits are 1 and 1, or a model without [play.web] group_drift.
@@ -3302,7 +3275,7 @@ func _group_drift(group_key: String) -> Dictionary:
 	return out
 
 
-## Stage S30: what each law moved from its 2024 setting does to each group on the board now, as
+## What each law moved from its 2024 setting does to each group on the board now, as
 ## the board, a group's card and a policy's card show it: {policy key: {group key: signed points
 ## of approval}}, in the board's own keys. From [play.web] `group_laws` (a row over the groups for
 ## each law, in units of utility) times `group_slope` (approval for one unit), times 100. A law at
@@ -3371,7 +3344,7 @@ func _household_content(record: Dictionary) -> Control:
 
 ## Following a cause inside the popup: an entry's name or a board key.
 func _follow(target: String) -> void:
-	# Stage S30: "parliament:<section>" opens Parliament at that section (a group's card links its
+	# "parliament:<section>" opens Parliament at that section (a group's card links its
 	# stance to the scales of where the government stands).
 	if target.begins_with("parliament:"):
 		open_overlay("parliament")
@@ -3405,7 +3378,7 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 		return
 	var card := policy_card()
 	if card != null and not card.levers.is_empty():
-		# Stage S13.5: the setting picked for a policy being introduced, or its repeal: what
+		# The setting picked for a policy being introduced, or its repeal: what
 		# the bill would cost and the vote it would get.
 		var lever: String = card.levers[0]
 		var waiting_else := capital - _waiting_except(lever)
@@ -3419,8 +3392,8 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 			card.show_repeal(game.bill_cost(lever, _typed_off(card.key)), game.call("vote_preview", lever, _typed_value(lever, card.off_stored)), waiting_else)
 	if card != null:
 		card.refresh(func(name: String) -> Variant: return game.latest(name), pending, _costs, capital)
-		card.show_loyalty(_loyalty_moves() if Array(card.levers).any(func(l): return pending.has(l)) else [])  # stage S35
-		# Stage S30: while the law stands away from 2024, the groups it moves now, from the board's table.
+		card.show_loyalty(_loyalty_moves() if Array(card.levers).any(func(l): return pending.has(l)) else [])
+		# While the law stands away from 2024, the groups it moves now, from the board's table.
 		var now_rows := []
 		var moves: Dictionary = {} if card.introducing else _law_table().get(card.key, {})
 		for g in moves:
@@ -3441,7 +3414,7 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 					card.show_vote(lever, game.call("vote_preview", lever, typed), capital - _waiting_except(lever))
 	var group := group_card()
 	if group != null:
-		group.word = politics.approval_word()  # stage S26: "Coalition" when more than one party governs
+		group.word = politics.approval_word()  # "Coalition" when more than one party governs
 		group.refresh(func(r: String) -> Variant: return game.latest(r), func(r: String) -> Variant: return game.previous(r),
 			func(name: String) -> Dictionary: return game.cells(name), _group_drivers(), _group_moves(group.key))
 		group.set_stance(_stance_words(group.key))
@@ -3452,7 +3425,7 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 	if ind != null:
 		var node: Dictionary = board.nodes.get("indicator:" + ind.row, {})
 		ind.refresh(latest_value, previous_value, str(node.get("better", "")))
-		if not board.is_known(node, latest_value):  # stage S43.10: as the board shows it
+		if not board.is_known(node, latest_value):  # as the board shows it
 			ind.unknown()
 		if ind.situation:
 			_show_trigger(ind)
@@ -3473,7 +3446,7 @@ func _waiting_except(lever: String) -> float:
 	return _spending(lever)
 
 
-## Stage S27: the bills waiting that the Commons would vote down, by lever. They cost nothing:
+## The bills waiting that the Commons would vote down, by lever. They cost nothing:
 ## the engine spends capital only on a bill that passes (crates/core/src/sim.rs, `passes`: "if
 ## !passed { self.defeated += 1 } else if let Some(price) = ballot.cost { self.spent += price }"),
 ## so the top bar did not owe "50.7 → 44.5" for a bill beside "✕ 324–326".
@@ -3493,7 +3466,7 @@ func _note_falls() -> void:
 				_falls[name] = true
 
 
-## Stage S27: what the bills waiting would spend of the capital (leaving out `except`'s): the
+## What the bills waiting would spend of the capital (leaving out `except`'s): the
 ## cost of each the Commons would pass; one it would vote down costs nothing.
 func _spending(except := "") -> float:
 	var total := 0.0
@@ -3533,9 +3506,8 @@ func indicator_card() -> IndicatorCard:
 	return popup.content as IndicatorCard if popup != null and popup.is_open() else null
 
 
-## Stage S20: after a month has run with a statistic's popup open, why it moved is asked for
-## again, for the new month (it was asked only as the popup opened, so the earlier month's
-## stayed, or none in the first months). What shows stays until the answer replaces it.
+## After a month has run with a statistic's popup open, why it moved is asked for
+## again, for the new month. What shows stays until the answer replaces it.
 func _explain_again() -> void:
 	var card := indicator_card()
 	if card == null or card.trace == null or card.name_shown == "":
@@ -3589,7 +3561,7 @@ func open_overlay(which: String) -> void:
 		if _cabinet.is_empty():
 			return
 		if not sheet.visible:
-			cabinet_panel.choosing = ""  # stage S35: it opens on the posts
+			cabinet_panel.choosing = ""  # it opens on the posts
 	for other in [_budget_sheet, _parliament_sheet, _cabinet_sheet, _key_sheet, _add_sheet if _add_sheet != null and is_instance_valid(_add_sheet) else null]:
 		if other != null and other != sheet:
 			other.close()
@@ -3601,8 +3573,8 @@ func open_overlay(which: String) -> void:
 	_update_input()
 
 
-## Stage S24: the month's report opened again, or shut (the date, or R). A sheet it would lie
-## under is closed first (it opened unseen under the Budget).
+## The month's report opened again, or shut (the date, or R). A sheet it would lie
+## under is closed first.
 func toggle_report() -> void:
 	if report.visible:
 		report.dismiss()
@@ -3629,23 +3601,23 @@ func overlay_open() -> String:
 	if _parliament_sheet.visible:
 		return "parliament"
 	if _cabinet_sheet.visible:
-		return "cabinet"  # stage S35
+		return "cabinet"
 	if add_sheet_open():
-		return "add_policy"  # stage S15.1
+		return "add_policy"
 	return ""
 
 
 func _update_input() -> void:
 	var covered: bool = popup.is_open()
 	for sheet in _sheets.get_children():
-		# Stage S47: a sheet on its way out covers nothing.
+		# A sheet on its way out covers nothing.
 		covered = covered or ((sheet as Control).visible and not sheet.is_queued_for_deletion())
 	board.input_enabled = not covered
 	if covered:
 		board.set_hover("")
 
 
-## Stage S24: Space (stage S25: Space alone) runs a month only when no control has the keyboard, the board
+## Space (Space alone) runs a month only when no control has the keyboard, the board
 ## has it at rest, or a popup is open with nothing in it chosen; on a control that has it they
 ## do that control's job and nothing more (a button acts as the key is let go, so the press
 ## came here too and every action cost a month). Next month, holding the keyboard, runs it
@@ -3660,7 +3632,7 @@ func _month_key_runs() -> bool:
 	return owner == null or owner == board or owner == popup.card or not owner.has_focus(true)
 
 
-## Stage S25: Space runs a month; Enter never does. Enter presses what holds the keyboard (Next
+## Space runs a month; Enter never does. Enter presses what holds the keyboard (Next
 ## month too, when it holds it) and does nothing when nothing does: one key that both pressed
 ## things and spent a month kept costing months by accident (docs/S25-PLAN.md).
 func _is_month_key(event: InputEvent) -> bool:
@@ -3675,18 +3647,18 @@ func _typing() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	Focus.note_key(event)  # stage S24: a key that moves the keyboard brings the tooltip with it
-	# Stage S24: Esc while a tooltip shows puts the tooltip away and nothing else (it closed
+	Focus.note_key(event)  # a key that moves the keyboard brings the tooltip with it
+	# Esc while a tooltip shows puts the tooltip away and nothing else (it closed
 	# the card under it too).
 	if Focus.tooltip_away(get_viewport(), event):
 		return
 	if _screen_tab(event):
 		return
-	# Stage S24: Space or Enter on a control that took the keyboard from a click: the month, and
+	# Space or Enter on a control that took the keyboard from a click: the month, and
 	# the control (whose ring is hidden) does not act as well. Taken here, before the control.
 	if _is_month_key(event) and not _typing():
 		var owner := get_viewport().gui_get_focus_owner()
-		# Stage S31: Space never starts a new game, even on the main button when it reads so.
+		# Space never starts a new game, even on the main button when it reads so.
 		if owner == _advance[0] and game_over():
 			get_viewport().set_input_as_handled()
 			return
@@ -3696,7 +3668,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-## Stage S25: where the keyboard goes when a card closed by a key cannot give it back to what
+## Where the keyboard goes when a card closed by a key cannot give it back to what
 ## opened it: Next month, with its ring (while a question
 ## waits it reads "Decide" and puts the question again). Space and Enter on it do what it says,
 ## as the player sees. Where it cannot take it (the engine at work), the board, lit by the keys.
@@ -3710,7 +3682,7 @@ func _keyboard_home() -> void:
 		board.take_keyboard()
 
 
-## Stage S25: the Tab order follows the screen, as it is read: the top bar in its order (the
+## The Tab order follows the screen, as it is read: the top bar in its order (the
 ## date where it stands, at its left), then the strip (its line, its pennants), then the month's
 ## report where it is open, then the board. Godot's own order is the tree's, in which the board
 ## comes first and the bar last (the bar is added after the popups so that it is drawn over
@@ -3719,7 +3691,7 @@ func _keyboard_home() -> void:
 func screen_order() -> Array:
 	var list := Focus.order(_bar) + Focus.order(strip)
 	if pledge_tracker.visible:
-		list += Focus.order(pledge_tracker)  # stage S33: under the strip, as it stands
+		list += Focus.order(pledge_tracker)  # under the strip, as it stands
 	if report.visible:
 		list += Focus.order(report)
 	if Focus.reachable(board):
@@ -3727,7 +3699,7 @@ func screen_order() -> Array:
 	return list
 
 
-## Stage S26: the screen's Tab order without the board, for Focus's next stop (a bound method,
+## The screen's Tab order without the board, for Focus's next stop (a bound method,
 ## not a lambda: a static Callable to a lambda outlived its script at exit).
 func _tip_stops() -> Array:
 	return screen_order().filter(func(c: Control) -> bool: return c != board)
@@ -3755,12 +3727,12 @@ func _screen_tab(event: InputEvent) -> bool:
 	return true
 
 
-## Stage S31: the government is out of office: no month runs, and the main button reads "New game".
+## The government is out of office: no month runs, and the main button reads "New game".
 func game_over() -> bool:
 	return started and lost and not failed
 
 
-## Stage S31: true when a sheet is open, or the end of the term is about to be shown: months
+## True when a sheet is open, or the end of the term is about to be shown: months
 ## pressed for while the engine was busy do not run past it.
 func _month_opened_sheet() -> bool:
 	if game.steps_done() >= term and not term_announced:
@@ -3771,20 +3743,19 @@ func _month_opened_sheet() -> bool:
 	return false
 
 
-## Next month from the keys: or the question waiting, put again (stage S24: it could not be
-## brought back by any key once closed with Esc).
+## Next month from the keys: or the question waiting, put again.
 func _month_key() -> void:
 	if _running_on or not _advance[0].disabled or _busy_only(_advance[0]):
-		run_on()  # stage S41
+		run_on()
 
 
-## Stage S31: true when a month button is disabled only because the engine is at work. A press
+## True when a month button is disabled only because the engine is at work. A press
 ## of it then waits for the engine. It was lost before.
 func _busy_only(button: Button) -> bool:
 	return button.disabled and _controls_on and (button == _advance[0] or unanswered_dilemmas().is_empty())
 
 
-## Stage S31: a click, or Enter or Space on it, on a month button disabled while the engine works.
+## A click, or Enter or Space on it, on a month button disabled while the engine works.
 func _press_while_busy(button: Button, count: int, event: InputEvent) -> void:
 	if not _busy_only(button):
 		return
@@ -3792,7 +3763,7 @@ func _press_while_busy(button: Button, count: int, event: InputEvent) -> void:
 	if click or (event.is_action_pressed("ui_accept") and not event.is_echo()):
 		button.accept_event()
 		if button == _advance[0]:
-			run_on()  # stage S41: or the run ends, if one is going
+			run_on()  # or the run ends, if one is going
 		else:
 			advance(count)
 
@@ -3805,7 +3776,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if started:
 					search.grab_focus()
 					search.select_all()
-			# Stage S24: the size of the screen, as in every program: Ctrl and plus, minus, nought.
+			# The size of the screen, as in every program: Ctrl and plus, minus, nought.
 			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
 				step_scale(1)
 			KEY_MINUS, KEY_KP_SUBTRACT:
@@ -3817,8 +3788,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if handled:
 			get_viewport().set_input_as_handled()
 			return
-	# Stage S13.6: Space for next month (a focused field keeps its keys; stage S25: Enter no longer); B the Budget,
-	# P Parliament, K the key. Stage S24: R the month's report; the letters only while the
+	# Space for next month (a focused field keeps its keys; Enter no longer); B the Budget,
+	# P Parliament, K the key. R the month's report; the letters only while the
 	# Menu's "Letter keys" is on.
 	if event is InputEventKey and event.pressed and not event.echo and started \
 			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) \
@@ -3835,7 +3806,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					else:
 						handled = false  # the control with the keyboard has it
 				KEY_ENTER, KEY_KP_ENTER:
-					handled = false  # stage S25: never the month (nothing took it: nothing happens)
+					handled = false  # never the month (nothing took it: nothing happens)
 				KEY_B:
 					if overlay_open() == "budget":
 						close_overlay()
@@ -3847,7 +3818,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					else:
 						open_overlay("parliament")
 				KEY_C:
-					# Stage S35: the Cabinet (where the game has none, nothing).
+					# The Cabinet (where the game has none, nothing).
 					if overlay_open() == "cabinet":
 						close_overlay()
 					elif not _cabinet.is_empty():
@@ -3872,26 +3843,26 @@ func _unhandled_input(event: InputEvent) -> void:
 				KEY_F11:
 					set_fullscreen(not fullscreen)
 				KEY_F5:
-					# Stage S31: the Menu no longer lists this. F5 is for people who write mods.
+					# F5 is for people who write mods.
 					reload_model()
 				_:
 					handled = false
 		if handled:
 			get_viewport().set_input_as_handled()
 			return
-	# Stage S24: Esc shuts what is on top: a popup, then a sheet, then the report under them (it
+	# Esc shuts what is on top: a popup, then a sheet, then the report under them (it
 	# shut the report first, unseen under a question put after a run of months).
 	if event.is_action_pressed("ui_cancel"):
 		if popup.is_open():
 			close_popup()
 		elif cabinet_panel.choosing != "" and _top_sheet() == _cabinet_sheet:
-			cabinet_panel.choose("")  # stage S35: from the back benches to the posts
+			cabinet_panel.choose("")  # from the back benches to the posts
 		else:
 			var shut := false
 			for i in range(_sheets.get_child_count() - 1, -1, -1):
 				var sheet: Sheet = _sheets.get_child(i)
 				if sheet.visible and not sheet.is_queued_for_deletion():
-					# Stage S47: the sheet on top shuts, or shakes when it must be answered (Esc
+					# The sheet on top shuts, or shakes when it must be answered (Esc
 					# passed over the pledges' sheet and shut what was under it).
 					if sheet.closable:
 						sheet.close()
@@ -3902,22 +3873,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not shut and report.visible:
 				report.dismiss()
 			elif not shut and board.open_area != "":
-				board.close_area()  # stage S50: an area opened on the board
+				board.close_area()  # an area opened on the board
 		get_viewport().set_input_as_handled()
 
 
-## Stage S18.3: the plate at the head of a sheet: the scenario's own for `name` (`[play.plates]`:
+## The plate at the head of a sheet: the scenario's own for `name` (`[play.plates]`:
 ## a pictogram's name, or {icon, tone, beside}), else one of `icon` in `tone`.
-## Stage S18.4: the acknowledgement the scenario's map of the country asks for (the file's
+## The acknowledgement the scenario's map of the country asks for (the file's
 ## own `attribution`), for the Credits sheet; "" where there is no map.
-## Stage S26: a row of the Credits sheet ("The map", and its words).
+## A row of the Credits sheet ("The map", and its words).
 func map_credit() -> String:
 	if politics == null or politics.place_map == null or not politics.place_map.visible or politics.place_map.source == "":
 		return ""
 	return "\n[cell][b]The map[/b][/cell][cell]%s[/cell]" % politics.place_map.source
 
 
-## Stage S45: the Licences sheet: the third-party notices and Godot's own, one part a label.
+## The Licences sheet: the third-party notices and Godot's own, one part a label.
 func show_licences() -> void:
 	_show_dialog("Licences", "")
 	for part in Licences.parts(find_file(Licences.NOTICES)):
@@ -3964,18 +3935,18 @@ func advance(months: int) -> void:
 	if not unanswered_dilemmas().is_empty():
 		ask_dilemma()
 		return
-	# Stage S14.1: the engine is asked at once; the popup and the report close while it works.
+	# The engine is asked at once; the popup and the report close while it works.
 	_snapshot_for_report(months)
 	game.advance(months)
 	_month_out = true
-	_month_news = ""  # stage S25: the next month's news is its own
+	_month_news = ""  # the next month's news is its own
 	close_popup()
 	report.dismiss()
 	strip.hide_line()
 	_set_controls(true)
 
 
-## Stage S41: Next month, and Space. A month runs; while it brings nothing to decide or to read
+## Next month, and Space. A month runs; while it brings nothing to decide or to read
 ## (no bill, question, situation begun or ended, pledge, election, answer taking effect, news of
 ## the cabinet or the party, new warning), the next one runs at once, and the report covers them
 ## all, up to the scenario's [play] `run_on` months (1, one month a press, when it gives none). A
@@ -3991,7 +3962,7 @@ func run_on() -> void:
 	advance(1)
 
 
-## Stage S41: a run of quiet months goes on into another month: not past `run_on` months, nor into the
+## A run of quiet months goes on into another month: not past `run_on` months, nor into the
 ## election's month, nor once the player has opened something or put something forward, nor
 ## while a question or a new warning waits.
 func _may_run_on(from: Dictionary, months: int) -> bool:
@@ -4017,7 +3988,7 @@ var _run_going := false
 var months_run_on := 0
 
 
-## True when a month would run from the month buttons (stage S24: they can be pressed while a
+## True when a month would run from the month buttons (they can be pressed while a
 ## question waits, and then put it again).
 func can_advance() -> bool:
 	return not _advance[0].disabled and unanswered_dilemmas().is_empty() and not game_over()
@@ -4037,7 +4008,7 @@ func _lever_typed(name: String, raw: String) -> void:
 	_forecast_timer.start()
 
 
-## Stage S13.3 contract: what the changes waiting in the open policy would do in a year,
+## What the changes waiting in the open policy would do in a year,
 ## against the same year without them. Quiet until the bridge has request_forecast.
 func _request_forecast() -> void:
 	var card := policy_card()
@@ -4049,7 +4020,7 @@ func _request_forecast() -> void:
 	var pending: Dictionary = game.pending()
 	var changes := {}
 	if card.introducing:
-		# Stage S13.5: the setting picked, against the year as it stands.
+		# The setting picked, against the year as it stands.
 		for lever in card.draft:
 			changes[lever] = _typed_value(lever, card.draft[lever][1])
 		if changes.is_empty():
@@ -4069,7 +4040,7 @@ func _request_forecast() -> void:
 		card.show_year({}, [], true)
 
 
-## Stage S13.5: "In a year"'s heading in the policy's own words: "at £2,500 a car",
+## "In a year"'s heading in the policy's own words: "at £2,500 a car",
 ## "repealed"; "" for a policy of several levers (the general heading).
 func _year_heading(card: LeverPanel) -> String:
 	if card.levers.size() != 1:
@@ -4098,7 +4069,7 @@ func _year_rows() -> Array:
 		if not seen.has(node["row"]):
 			seen[node["row"]] = true
 			out.append([node["row"], node["label"], entries.get(node["name"], {}), node["kind"], node["tier"], node["better"], key])
-	# Stage S57: a statistic kept off the board (`shelf`), where the open policy is said to move it.
+	# A statistic kept off the board (`shelf`), where the open policy is said to move it.
 	var card := policy_card()
 	var moved: PackedStringArray = board.policy_node(card.key).get("moves", PackedStringArray()) if card != null else PackedStringArray()
 	for item in play.get("web", {}).get("shelf", []):
@@ -4112,8 +4083,8 @@ func _year_rows() -> Array:
 			out.append([line["row"], str(line["entry"].get("label", line["name"])), line["entry"], "budget", 2])
 	return out
 
-## Stage S13.3 contract: the effects table (each lever nudged a step, a year on), asked
-## for after a game opens and after each month. Stage S14.4: the board keeps showing the last
+## The effects table (each lever nudged a step, a year on), asked
+## for after a game opens and after each month. The board keeps showing the last
 ## table's links while the new one comes in, lever by lever.
 func _want_effects() -> void:
 	if not game.has_method("request_effects"):
@@ -4123,7 +4094,7 @@ func _want_effects() -> void:
 
 ## True from asking for the effects table until its last lever is in (or it went stale).
 var effects_running := false
-## Stage S14.4: the levers measured since this month began (or the game was loaded), and how
+## The levers measured since this month began (or the game was loaded), and how
 ## many times the table was asked for (for the checks: a loaded table is never asked again).
 var _measured := {}
 var effects_requests := 0
@@ -4136,11 +4107,11 @@ func _request_effects() -> void:
 	_ask_effects(_focus_levers())
 
 
-## Asks for the levers not yet measured this month, those of `first` first (stage S14.3's
-## request_effects_first).
+## Asks for the levers not yet measured this month, those of `first` first
+## (request_effects_first).
 func _ask_effects(first: PackedStringArray) -> void:
 	var levers := PackedStringArray()
-	# Stage S15.1: the policies not in force too, for who would cheer and boo at them.
+	# The policies not in force too, for who would cheer and boo at them.
 	var all := board_levers()
 	for key in board.available:
 		all.append(board.available[key]["levers"][0])
@@ -4165,7 +4136,7 @@ func _focus_levers() -> PackedStringArray:
 	return PackedStringArray()
 
 
-## Stage S14.4: the pointer rests on a policy not yet measured while the table runs: it is
+## The pointer rests on a policy not yet measured while the table runs: it is
 ## measured next (the rest of the table follows).
 func _hover_first() -> void:
 	var first := _focus_levers()
@@ -4179,7 +4150,7 @@ func _take_effects(event: Dictionary) -> void:
 	var lever := str(event.get("lever", ""))
 	if lever != "":
 		_measured[lever] = true
-		effects_running = true  # stage S14.4: a table the bridge restarted itself (a lever set)
+		effects_running = true  # a table the bridge restarted itself (a lever set)
 		board.measuring = true
 	if str(event.get("error", "")) != "" or lever == "":
 		return
@@ -4202,23 +4173,23 @@ func _take_effects(event: Dictionary) -> void:
 	board.effects_changed()
 
 
-## Stage S46.1: `leave` is Save and leave: the game goes to the start screen once this save is
+## `leave` is Save and leave: the game goes to the start screen once this save is
 ## kept, and not on any other save's answer.
 func save_game(leave := false) -> void:
 	_ask_save(save_path, false, leave)
 	_set_controls(true)
 
 
-## Stage S46: in a web browser, the game is saved at each month's end, so a closed tab or an
+## In a web browser, the game is saved at each month's end, so a closed tab or an
 ## error that stops the page loses at most the months in hand. It says nothing unless it fails.
-## Stage S46.1: to a file of its own (WebSaves.month_save), so the player's own save is kept.
+## To a file of its own (WebSaves.month_save), so the player's own save is kept.
 func _autosave() -> void:
 	if not WebSaves.wanted() or lost or failed or game.steps_done() <= _saved_at:
 		return
 	_ask_save(WebSaves.month_save(save_path), true, false)
 
 
-## Stage S46.1: a save asked of the engine, with the months it holds counted now: nothing runs a
+## A save asked of the engine, with the months it holds counted now: nothing runs a
 ## month before the engine writes it (the engine takes requests in order).
 func _ask_save(path: String, auto: bool, leave: bool) -> void:
 	var asked := {"path": path, "steps": game.steps_done(), "auto": auto, "leave": leave, "game": _game_serial}
@@ -4226,7 +4197,7 @@ func _ask_save(path: String, auto: bool, leave: bool) -> void:
 		_saves_asked.append(asked)
 
 
-## Stage S46: a save the engine has written. In a web browser it is done once the browser's
+## A save the engine has written. In a web browser it is done once the browser's
 ## storage holds it (WebSaves); where the browser keeps no files, it lasts until the page closes.
 func _saved(asked: Dictionary) -> void:
 	var steps: int = asked["steps"]
@@ -4234,14 +4205,14 @@ func _saved(asked: Dictionary) -> void:
 		_save_done(asked)
 		return
 	var label := fmt.month_name(maxi(steps - 1, 0))
-	WebSaves.set_label(str(asked["path"]), label)  # stage S46.1: for Load's choice
+	WebSaves.set_label(str(asked["path"]), label)  # for Load's choice
 	if not WebSaves.persistent():
 		_saved_at = maxi(_saved_at, steps)
 		_save_problem("Saved until this page closes", asked["auto"])
 		if asked["leave"]:
-			new_game()  # stage S25: Save and leave, once the save is written
+			new_game()  # Save and leave, once the save is written
 		return
-	# Stage S46.1: the browser copies the whole folder, so once this save is kept, a save still
+	# The browser copies the whole folder, so once this save is kept, a save still
 	# waiting is kept too: this one takes over its message and its Save and leave.
 	var waiting := _save_kept
 	_save_kept = asked.duplicate()
@@ -4252,7 +4223,7 @@ func _saved(asked: Dictionary) -> void:
 	WebSaves.watch(str(asked["path"]), label)
 
 
-## Stage S46: the answer for a save that waits on the browser's storage.
+## The answer for a save that waits on the browser's storage.
 func _check_kept() -> void:
 	var state := WebSaves.state()
 	if state == "waiting":
@@ -4266,14 +4237,14 @@ func _check_kept() -> void:
 
 
 func _save_done(asked: Dictionary) -> void:
-	_saved_at = maxi(_saved_at, int(asked["steps"]))  # stage S25
+	_saved_at = maxi(_saved_at, int(asked["steps"]))
 	if not asked["auto"]:
-		_show_message("Game saved", false, 10.0)  # stage S22: a strip's message is a label: no full stop
+		_show_message("Game saved", false, 10.0)  # a strip's message is a label: no full stop
 	if asked["leave"]:
-		new_game()  # stage S25: Save and leave, once the save is written
+		new_game()  # Save and leave, once the save is written
 
 
-## Stage S46: a month's own save shows a problem once; a save the player asked for always does.
+## A month's own save shows a problem once; a save the player asked for always does.
 func _save_problem(words: String, auto: bool) -> void:
 	if auto and _save_problem_shown:
 		return
@@ -4281,7 +4252,7 @@ func _save_problem(words: String, auto: bool) -> void:
 	_show_message(words, true)
 
 
-## Stage S46.1: the saves of this game on disk, the newest first: the player's own and, in a web
+## The saves of this game on disk, the newest first: the player's own and, in a web
 ## browser, the one at the last month's end.
 func saves_held() -> PackedStringArray:
 	var held := PackedStringArray()
@@ -4293,7 +4264,7 @@ func saves_held() -> PackedStringArray:
 	return held
 
 
-## Loads this game's save. Stage S46.1: with two (in a web browser), the player picks one.
+## Loads this game's save. With two (in a web browser), the player picks one.
 func load_game() -> void:
 	var held := saves_held()
 	if held.size() < 2:
@@ -4320,12 +4291,12 @@ func load_save(path: String) -> void:
 
 
 func reload_model() -> void:
-	_forget_answer_looks()  # stage S30: the figures were the old model's
+	_forget_answer_looks()  # the figures were the old model's
 	game.reload_model()
 	_set_controls(true)
 
 
-## Stage S31: a save loaded: what was shown of the game before it goes. A question put in that
+## A save loaded: what was shown of the game before it goes. A question put in that
 ## game stayed open over the loaded one (its answer went to a question not asked), election
 ## night or the end of the term stayed up, and R opened that game's last report. The loaded
 ## game's own question is put again (ask_dilemma, after the load).
@@ -4333,7 +4304,7 @@ func _drop_shown_game() -> void:
 	if dilemma_dialog != null and is_instance_valid(dilemma_dialog) and dilemma_dialog.visible:
 		dilemma_dialog.close()
 	_dilemma_asked = ""
-	_forget_answer_looks()  # stage S30
+	_forget_answer_looks()
 	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
 		_dialog.close()
 	if leave_sheet != null and is_instance_valid(leave_sheet) and leave_sheet.visible:
@@ -4346,7 +4317,7 @@ func _drop_shown_game() -> void:
 	_update_input()
 
 
-## Stage S7.0: what loading a save made with other model files did, in the player's words.
+## What loading a save made with other model files did, in the player's words.
 func _migration_note(event: Dictionary) -> String:
 	var label := func(name: String) -> String:
 		var entry: Dictionary = entries.get(name, {})
@@ -4374,11 +4345,11 @@ func _migration_note(event: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## Stage S14.1: a notice, on the line under the date: gone after a few seconds, or, for a
+## A notice, on the line under the date: gone after a few seconds, or, for a
 ## problem, when clicked (a longer one opens whole).
-## Stage S24: a notice stays until it is clicked or the next month runs, unless `stay` (in
+## A notice stays until it is clicked or the next month runs, unless `stay` (in
 ## seconds) says it may go: only a short word that a thing the player did was done ("Game
-## saved"), given time to be read (it went after 6 s, a problem's words or a load's note too).
+## saved"), given time to be read.
 func _show_message(bbcode: String, problem := false, stay := 0.0) -> void:
 	strip.show_line(bbcode, problem, 0.0 if problem else stay)
 
@@ -4396,20 +4367,20 @@ func capital_text() -> String:
 
 
 func title_text() -> String:
-	return "".join(_kicker_words) + " · " + _date.text  # stage S26: with the mods, shown or given way
+	return "".join(_kicker_words) + " · " + _date.text  # with the mods, shown or given way
 
 
 func flag_text(key: String) -> String:
 	return strip.flag_text(key)
 
 
-## Stage S21: the end of the term closes the game as election night does: the election's
+## The end of the term closes the game as election night does: the election's
 ## verdict, the headline figures first and last with their change in the good or bad colour,
 ## the bills passed, and the ways on (carry on, a new game, the save where there is one). It
 ## was a table of text and a sentence, with Close alone.
 func _announce_term() -> void:
 	term_announced = true
-	# Stage S31: a run of months that held the election and reached the end of the term put the end
+	# A run of months that held the election and reached the end of the term put the end
 	# of the term in election night's place, which was freed unseen. It waits for election night to
 	# close, and comes only if the game is still the one at its end (not left, loaded or over).
 	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
@@ -4425,7 +4396,7 @@ func _announce_term() -> void:
 	tiles.name = "term_figures"
 	tiles.add_theme_constant_override("separation", 32)
 	if politics.last_verdict.size() == 3 and _election_held_at >= 0:
-		# Stage S22: the government's verdict, as election night gave it ("Majority 4"), not the
+		# The government's verdict, as election night gave it ("Majority 4"), not the
 		# player's own party's seats in red while the player carries on governing.
 		tiles.add_child(_term_tile("The election, " + fmt.month_name(_election_held_at - 1), str(politics.last_verdict[1]),
 			politics.last_verdict[2], str(politics.last_verdict[0])))
@@ -4438,8 +4409,7 @@ func _announce_term() -> void:
 			bills += 1
 		elif not c.get("refused", false):
 			down += 1
-	# Stage S23: a save keeps every change, so a loaded game counts the whole term too (S21 left
-	# the count out after a load).
+	# A save keeps every change, so a loaded game counts the whole term too.
 	tiles.add_child(_term_tile("Bills passed", "%d" % bills, Palette.INK))
 	if down > 0:
 		tiles.add_child(_term_tile("Voted down", "%d" % down, Palette.INK))
@@ -4464,12 +4434,12 @@ func _announce_term() -> void:
 			first = int(first)
 			now = int(now)
 		var d := float(now) - float(first)
-		# Stage S23: with the figure it stands beside, so a plain number's change has its places.
+		# With the figure it stands beside, so a plain number's change has its places.
 		var moved: String = fmt.change(entry, d, now)
 		var better := _better(key)
-		# Stage S25: as a verdict's word, set with its mark (Palette.verdict in `_term_cell`).
+		# As a verdict's word, set with its mark (Palette.verdict in `_term_cell`).
 		var tone := "nothing" if moved == "no change" else Bar.verdict(better, d)
-		# Stage S22: nothing, in a column of figures, is a muted nought in the figure's own form.
+		# Nothing, in a column of figures, is a muted nought in the figure's own form.
 		if moved == "no change":
 			var unit: Dictionary = fmt.figure_unit(entry, now)
 			moved = fmt.nought_in(entry, unit) if not unit.is_empty() else "0"
@@ -4479,16 +4449,16 @@ func _announce_term() -> void:
 		grid.add_child(_term_cell(moved, Palette.INK, true, "body", tone))
 	_dialog.body.add_child(grid)
 	_dialog.add_action("Carry on", _dialog.close, true).name = "carry_on"
-	# Stage S31: through leave_game, as the Menu's New game: the game goes on after its term, so
+	# Through leave_game, as the Menu's New game: the game goes on after its term, so
 	# months not saved are asked about first (this button left them unasked).
 	_dialog.add_action("New game", leave_game).name = "new_game"
 	if not saves_held().is_empty():
-		_dialog.add_action("Load", func() -> void:  # stage S26: the Menu's one name for it
+		_dialog.add_action("Load", func() -> void:  # the Menu's one name for it
 			_dialog.close()
 			load_game()).name = "load_save"
 
 
-## Stage S22: what a bill refused for want of political capital lacked: its cost less what the
+## What a bill refused for want of political capital lacked: its cost less what the
 ## month's bills that passed left of the capital at the end of the month before (the shortfall
 ## the top bar and the popup gave before the month, "9.5 short"); 0 where that cannot be told.
 ## The bridge does not give the order the bills were paid in, so every bill of its month that
@@ -4505,17 +4475,17 @@ func _shortfall(refused: Dictionary) -> float:
 	return float(refused["cost"]) - left
 
 
-## Stage S21: a figure under its name in small capitals, for the end of the term.
-## Stage S25: `tone` is a colour, or a verdict's word (the election's), set with its mark.
+## A figure under its name in small capitals, for the end of the term.
+## `tone` is a colour, or a verdict's word (the election's), set with its mark.
 func _term_tile(heading: String, figure: String, tone: Variant, tip := "") -> VBoxContainer:
 	var tile := VBoxContainer.new()
 	tile.add_theme_constant_override("separation", 0)
 	Focus.tip(tile, tip)
-	tile.add_child(Palette.column_head(heading))  # stage S31: a tile's head, in sentence case
+	tile.add_child(Palette.column_head(heading))  # a tile's head, in sentence case
 	var label := Label.new()
 	label.text = figure
 	label.add_theme_font_override("font", Palette.display(500))
-	# Stage S22: at the size a verdict is set everywhere (the kind "verdict"), so the
+	# At the size a verdict is set everywhere (the kind "verdict"), so the
 	# election's "Majority 4" reads here as on election night and at the head of Parliament.
 	Palette.set_type(label, "verdict")
 	if tone is String:
@@ -4526,7 +4496,7 @@ func _term_tile(heading: String, figure: String, tone: Variant, tip := "") -> VB
 	return tile
 
 
-## Stage S25: `verdict`, when given, is a verdict's word: the cell is set by Palette.verdict, its
+## `verdict`, when given, is a verdict's word: the cell is set by Palette.verdict, its
 ## colour with its mark, after its alignment (the mark hangs in the column's gap).
 func _term_cell(text: String, tone: Color, right := true, kind := "body", verdict := "") -> Label:
 	var label := Palette.cell(text, tone, right, kind, 120)
@@ -4537,14 +4507,14 @@ func _term_cell(text: String, tone: Color, right := true, kind := "body", verdic
 
 # ---------------------------------------------------------------------------- events
 
-## Stage S5.5: true once the player's bloc is out of government.
+## True once the player's bloc is out of government.
 func _player_lost() -> bool:
 	var name := str(play.get("politics", {}).get("player", ""))
-	# Stage S36: a vote on your leadership lost ends the game as an election lost does.
+	# A vote on your leadership lost ends the game as an election lost does.
 	return (name != "" and game.latest(name) == false) or game.latest("party_out") == true
 
 
-## Stage S43.2: the player's party by its place in the list of blocs, from the scenario's
+## The player's party by its place in the list of blocs, from the scenario's
 ## [play.politics] `own_bloc` row; -1 where it names none (election night then takes the largest
 ## party that governed before).
 func _own_bloc() -> int:
@@ -4553,8 +4523,8 @@ func _own_bloc() -> int:
 	return int(value) if value is float or value is int else -1
 
 
-## Stage S5.5: election night. The results, and the end of the game if the player lost.
-## Stage S17: a run of months ("3 months", "Year") arrives as one event, so an election in any
+## Election night. The results, and the end of the game if the player lost.
+## A run of months ("3 months", "Year") arrives as one event, so an election in any
 ## of its months counts, not only one in its last: a year run across an election the player
 ## lost used to pass it by, and left the player governing.
 func _announce_election() -> void:
@@ -4573,41 +4543,41 @@ func _announce_election() -> void:
 	lost = _player_lost()
 	_election_held_at = game.steps_done()
 	if lost:
-		# Stage S20: no word of a save that may not exist ("Load a save from the menu" on a game
+		# No word of a save that may not exist ("Load a save from the menu" on a game
 		# never saved, with Load disabled); the sheet carries the ways on.
-		# Stage S22: "Out of office", as the centre and election night's verdict say it.
+		# "Out of office", as the centre and election night's verdict say it.
 		strip.show_line("Out of office", true, 0.0)
 	Sound.play("election")
-	# Stage S21: the result drawn as Parliament draws the House, under one figure that is the
-	# verdict (it was a table of text and "You remain in office").
-	# Stage S22: "Election night" either way; the verdict on the sheet carries the outcome.
-	# Stage S23: the plate is handed to election night, which sets it beside the verdicts (it
+	# The result drawn as Parliament draws the House, under one figure that is the
+	# verdict.
+	# "Election night" either way; the verdict on the sheet carries the outcome.
+	# The plate is handed to election night, which sets it beside the verdicts (it
 	# stood at the head of the sheet, and the panel reached for it there).
 	_show_dialog("Election night", "")
 	var plate := plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue")
 	var since := _election_before(_election_held_at)
 	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost, plate, _own_bloc(),
 		_night_causes(since), fmt.month_name(since)))
-	var pledged := _pledge_verdicts()  # stage S33: which were kept and which broken
+	var pledged := _pledge_verdicts()  # which were kept and which broken
 	if pledged != null:
 		_dialog.body.add_child(pledged)
-	# Stage S43.8: the election the pledges were made for (the 2017 game's, in its first months) is
+	# The election the pledges were made for (the 2017 game's, in its first months) is
 	# not where they are judged, and asks for none anew.
 	if not lost and _pledges_wanted and not _election_opens_pledges():
-		# Stage S33: a new term, new pledges, once election night is put away.
+		# A new term, new pledges, once election night is put away.
 		_dialog.closed.connect(func() -> void: offer_pledges.call_deferred(true))
-	# Stage S20: a lost election is not a dead end: a new game, and the save only where there is one.
+	# A lost election is not a dead end: a new game, and the save only where there is one.
 	if lost:
 		_dialog.add_action("New game", new_game, true).name = "new_game"
 		if not saves_held().is_empty():
-			_dialog.add_action("Load", func() -> void:  # stage S26: the Menu's one name for it
+			_dialog.add_action("Load", func() -> void:  # the Menu's one name for it
 				_dialog.close()
 				load_game()).name = "load_save"
 
 
-## Stage S23: after a load, the last election as election night gave it, from the save (the
+## After a load, the last election as election night gave it, from the save (the
 ## bridge's `last_election`: the House after it and before it), for the end of the term: its
-## month, and the verdict computed as that night computed it. A game saved before S23 has none
+## month, and the verdict computed as that night computed it. An old save has none
 ## until its next election.
 func _restore_election() -> void:
 	_election_held_at = -1
@@ -4621,7 +4591,7 @@ func _restore_election() -> void:
 	_election_held_at = int(held["steps_done"])
 
 
-## Stage S7.3 and S9.1: the flags under the centre: each situation in force with the month
+## The flags under the centre: each situation in force with the month
 ## it began, each question waiting (press to answer), each answer given and in force.
 func _flags() -> Array:
 	var out := []
@@ -4635,9 +4605,9 @@ func _flags() -> Array:
 			"doc": str(entry.get("doc", "")), "name": str(entry["name"]), "row": row})
 	var pending: Dictionary = game.pending()
 	var waiting := unanswered_dilemmas()
-	# Stage S21: the strip's order is situations, then questions waiting, then answers; an
+	# The strip's order is situations, then questions waiting, then answers; an
 	# answer with no end is shown in its first month only (the month's report keeps it).
-	# Stage S27: the questions waiting first, the answers given last: a crowded strip kept the
+	# The questions waiting first, the answers given last: a crowded strip kept the
 	# situations and put the question that stops the months behind "+N"; the answers are the
 	# player's own, not news, and stand apart at the end, the first to go behind "N more".
 	var answers := []
@@ -4656,7 +4626,7 @@ func _flags() -> Array:
 			var k := int(pending[name])
 			if k >= 1 and k <= options.size():
 				chosen = k
-				# Stage S27: the month it takes effect, by its name ("from next month" read as a warning).
+				# The month it takes effect, by its name ("from next month" read as a warning).
 				when = "from " + fmt.month_name(game.steps_done())
 				text = answer_words(label, str(options[k - 1].get("label", "")), when)
 		else:
@@ -4672,14 +4642,14 @@ func _flags() -> Array:
 					if int(age) == 0:
 						text = answer_words(label, str(option.get("label", "")))
 				elif last >= game.steps_done() and int(age) < ANSWER_SHOWN:
-					# Stage S40: in its first months only (an answer of two years kept its pennant for two
+					# In its first months only (an answer of two years kept its pennant for two
 					# years, and six such pennants pushed good news under "8 more"). The report of its
 					# month and its question's sheet keep it.
 					when = "until " + fmt.month_name(last)
 					text = answer_words(label, str(option.get("label", "")), when)
 		if text != "":
 			answers.append({"key": "dilemma_" + name, "text": text, "tone": "answer", "doc": str(d.get("doc", "")), "dilemma": name, "answer": chosen, "when": when})
-	# Stage S37: what asks the player to act or warns of a deadline comes first and is never folded
+	# What asks the player to act or warns of a deadline comes first and is never folded
 	# (the strip keeps every pennant marked "urgent"): questions, the cabinet, the party. Then the
 	# situations, bad before good, so good news folds first; the answers given last.
 	var warnings := asks + _cabinet_flags() + _party_flags()
@@ -4690,11 +4660,11 @@ func _flags() -> Array:
 	return warnings + bad + good + answers
 
 
-## Stage S40: the months an answer given keeps its pennant on the strip, from the month it takes effect.
+## The months an answer given keeps its pennant on the strip, from the month it takes effect.
 const ANSWER_SHOWN := 3
 
 
-## Stage S27: an answer the player gave, in one form wherever it is named (the strip's pennant
+## An answer the player gave, in one form wherever it is named (the strip's pennant
 ## and its list, the month's report, the answered question's sheet): whose it is first, then the
 ## question, the answer and when it takes effect or ends: "Your decision on Steelworks to close:
 ## Subsidise it · from December 2025". ("Steelworks to close: Subsidise it · from next month"
@@ -4703,7 +4673,7 @@ static func answer_words(question: String, answer: String, when := "") -> String
 	return "Your decision on %s: %s%s" % [question, answer, (" · " + when) if when != "" else ""]
 
 
-## Stage S9.1: the dilemmas open now with no answer given for next month, in model order.
+## The dilemmas open now with no answer given for next month, in model order.
 func unanswered_dilemmas() -> Array:
 	var out := []
 	if game == null or not started:
@@ -4716,11 +4686,11 @@ func unanswered_dilemmas() -> Array:
 	return out
 
 
-## Stage S40: after a month, the question waiting is put at once only when the month's report did
+## After a month, the question waiting is put at once only when the month's report did
 ## not open. When it did, the question waits behind Decide, its yellow pennant and the report's
 ## last line, so the player reads what the month did before deciding. (The sheet opened over the
 ## report in most months of a term, and hid it.)
-## Stage S43.10: nor over election night or another sheet the month opened. The 2017 game's supply
+## Nor over election night or another sheet the month opened. The 2017 game's supply
 ## question came in the month of the election and hid its result.
 func _ask_after_month() -> void:
 	if report.visible or (_dialog != null and is_instance_valid(_dialog) and _dialog.visible):
@@ -4728,7 +4698,7 @@ func _ask_after_month() -> void:
 	ask_dilemma()
 
 
-## Stage S9.1: puts the first dilemma waiting for an answer to the player, on a sheet with
+## Puts the first dilemma waiting for an answer to the player, on a sheet with
 ## a button for each answer. Closing it leaves the question flagged on the board.
 func ask_dilemma() -> void:
 	var waiting := unanswered_dilemmas()
@@ -4744,13 +4714,13 @@ func ask_dilemma() -> void:
 	_dilemma_asked = name
 	var sheet := _new_sheet(str(d.get("label", name)), question_width(name))
 	sheet.name = "dilemma_dialog"
-	sheet.announce()  # stage S24: a question put is read out
+	sheet.announce()  # a question put is read out
 	dilemma_dialog = sheet
-	sheet.body.add_child(_question_plate(name, "ochre"))  # stage S18.3
-	# Stage S35: a scandal in the government names the minister it concerns, as the model drew them.
+	sheet.body.add_child(_question_plate(name, "ochre"))
+	# A scandal in the government names the minister it concerns, as the model drew them.
 	var minister := scandal_minister(name)
 	if minister == "":
-		minister = event_ministers(name)  # stage S38
+		minister = event_ministers(name)
 	if minister != "":
 		sheet.add_text(minister).name = "minister"
 	var options: Array = d.get("options", [])
@@ -4759,18 +4729,18 @@ func ask_dilemma() -> void:
 	for option in options:
 		labels.append(str(option.get("label", option["name"])))
 		docs.append(str(option.get("doc", "")))
-	# Stage S28: what each answer would do, in figures, worked out by the engine from the game as
+	# What each answer would do, in figures, worked out by the engine from the game as
 	# it stands, beside the answer's own words; the buttons work before the figures come.
 	answer_figures = null
 	if game.has_method("request_answers"):
-		# Stage S51: the deal in its four parts, its two gauges and the whips' count stand first on the
+		# The deal in its four parts, its two gauges and the whips' count stand first on the
 		# sheet of the final text and of the vote, in place of the question's words: they show it all.
 		var deal: Control = _deal_view(_whip_count(3)) if _deal().get("questions", []).has(name) else null
 		if deal != null:
 			sheet.body.add_child(deal)
 		elif str(d.get("doc", "")) != "":
 			sheet.add_text(str(d["doc"]) + ".")
-		# Stage S43.4: a vote on the Brexit deal: the whips' count, wing by wing, before the answers.
+		# A vote on the Brexit deal: the whips' count, wing by wing, before the answers.
 		if deal == null and _whips().get("questions", []).has(name):
 			var whips := _whip_count(2)
 			if whips != null:
@@ -4778,8 +4748,8 @@ func ask_dilemma() -> void:
 		answer_figures = AnswerFigures.new()
 		answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
 		sheet.body.add_child(answer_figures)
-		answer_figures.set_stated(_party_answers(name) + _event_answers(name, options.size()))  # stages S36, S38
-		answer_figures.awaiting(_answer_rows()[0].slice(0, 1))  # stage S30: approval alone stands whatever
+		answer_figures.set_stated(_party_answers(name) + _event_answers(name, options.size()))
+		answer_figures.awaiting(_answer_rows()[0].slice(0, 1))  # approval alone stands whatever
 	else:
 		var lines := PackedStringArray()
 		if str(d.get("doc", "")) != "":
@@ -4791,7 +4761,7 @@ func ask_dilemma() -> void:
 	for i in options.size():
 		var answer := i + 1
 		answer_buttons.append(sheet.add_action(labels[i], func() -> void: answer_dilemma(name, answer), false))
-	# Stage S31: the answers as one even row of buttons across the sheet, each as wide as the others
+	# The answers as one even row of buttons across the sheet, each as wide as the others
 	# (small at the left, they were missed under the figures).
 	var widest := 0.0
 	for button in answer_buttons:
@@ -4810,12 +4780,12 @@ func ask_dilemma() -> void:
 	_update_input()
 
 
-## Stage S51: asks the engine for the looks at a question's answers that are not here yet.
+## Asks the engine for the looks at a question's answers that are not here yet.
 func _ask_answers(name: String, tag: String) -> void:
 	if str(catalogue.get("capital", "")) != "" and _answers_first.get("tag", "") != FIRST_MONTH + tag:
-		# Stage S30: the first month alone first, for what each answer costs in capital at once;
+		# The first month alone first, for what each answer costs in capital at once;
 		# the year's look follows it (the bridge keeps only the newest look at answers).
-		_year_asked = ""  # stage S43.10: the newest request is the one that counts
+		_year_asked = ""  # the newest request is the one that counts
 		_look_asked = FIRST_MONTH + tag
 		game.request_answers(name, 1, _look_asked)
 	elif _year_asked != tag:
@@ -4824,7 +4794,7 @@ func _ask_answers(name: String, tag: String) -> void:
 		game.request_answers(name, _answer_months(), tag)
 
 
-## Stage S37: how far a question's look ahead runs: a year, or to the election if it comes first.
+## How far a question's look ahead runs: a year, or to the election if it comes first.
 ## Past the election the approval is the new parliament's (it starts again from the vote), so a
 ## look across it showed every answer of a bad month as a large gain.
 func _answer_months() -> int:
@@ -4835,10 +4805,10 @@ func _answer_months() -> int:
 	return 12
 
 
-## Stage S28: a question's sheet is wider than the other dialogs (its answers' words stand beside
+## A question's sheet is wider than the other dialogs (its answers' words stand beside
 ## their figures), as wide on the screen as it may be up to 1040 px; asked and answered, it is one
 ## sheet in two states, the same width (docs/DESIGN.md, rule 18).
-## Stage S43.6: a question with more than five columns of figures (the approval, the budget, the
+## A question with more than five columns of figures (the approval, the budget, the
 ## capital and the model's stated ones) is a column wider for each more, up to 24 px from the
 ## window's edges, so its answers' words keep their room.
 func question_width(name := "") -> float:
@@ -4850,29 +4820,29 @@ func question_width(name := "") -> float:
 	return maxf(width, minf(width + more * _column_width(), screen - 2.0 * 24.0))
 
 
-## Stage S43.6: the columns a question's sheet shows whatever it is (the approval, the budget and the
+## The columns a question's sheet shows whatever it is (the approval, the budget and the
 ## capital), and the least room its answers' words keep.
 const FIXED_COLUMNS := 3
 const WORDS_LEAST := 200.0
 
 
-## Stage S43.6: one column of figures on a question's sheet, with its gap.
+## One column of figures on a question's sheet, with its gap.
 func _column_width() -> float:
 	return Palette.em(AnswerFigures.FIGURE_WIDTH) + AnswerFigures.GAP
 
 
-## Stage S43.6: the kinds of figure the model states for a question of models/uk/events. Where the
+## The kinds of figure the model states for a question of models/uk/events. Where the
 ## widest sheet has no room for them all, the economy's (ECONOMY_KINDS) give way, prices first.
 func _event_kinds(name: String) -> Array:
 	if not name.begins_with(EVENTS) or game == null:
 		return []
 	var kinds := EVENT_KINDS.filter(func(kind): return game.latest("%s_%s_1" % [name, kind]) != null)
-	# Stage S43.10: a column that is nil for every answer says nothing (the partners' column on a side
+	# A column that is nil for every answer says nothing (the partners' column on a side
 	# whose partners an answer does not move); the majority's nil is a tie, and the odds stay as asked.
 	kinds = kinds.filter(func(kind): return kind in ["majority", "chance"] or _event_kind_moves(name, kind))
 	var room := get_viewport_rect().size.x - 2.0 * 24.0 - 64.0 - WORDS_LEAST
 	var most := floori(room / _column_width()) - FIXED_COLUMNS
-	# Stage S51: the deal's sheet has GDP in the end on its gauge, so prices leave the answers' words room.
+	# The deal's sheet has GDP in the end on its gauge, so prices leave the answers' words room.
 	if _deal().get("questions", []).has(name):
 		kinds.erase("prices")
 	while kinds.size() > most and kinds.size() > 0 and ECONOMY_KINDS.has(kinds[-1]):
@@ -4880,7 +4850,7 @@ func _event_kinds(name: String) -> Array:
 	return kinds
 
 
-## Stage S43.10: whether any answer to the question has a figure of this kind other than nil.
+## Whether any answer to the question has a figure of this kind other than nil.
 func _event_kind_moves(name: String, kind: String) -> bool:
 	for k in range(1, 10):
 		var v: Variant = game.latest("%s_%s_%d" % [name, kind, k])
@@ -4891,11 +4861,11 @@ func _event_kind_moves(name: String, kind: String) -> bool:
 	return false
 
 
-## Stage S43.6: the kinds that say what an answer does to the economy in the end.
+## The kinds that say what an answer does to the economy in the end.
 const ECONOMY_KINDS := ["gdp", "prices"]
 
 
-## Stage S28: the question's plate, as high as Plate.height_for gives for the window (thinner in a
+## The question's plate, as high as Plate.height_for gives for the window (thinner in a
 ## short one, where its full height put the answers' figures under the fold); asked and answered alike.
 func _question_plate(name: String, tone: String) -> Control:
 	var plate := plate_for(name, "podium", tone)
@@ -4903,24 +4873,24 @@ func _question_plate(name: String, tone: String) -> Control:
 	return plate
 
 
-## Stage S28: the figures on the question's sheet (null without one), its answers' buttons, and
+## The figures on the question's sheet (null without one), its answers' buttons, and
 ## the last figures that came, kept for the sheet put again in the same month with the same
 ## changes waiting.
 var answer_figures: Control
 var answer_buttons: Array = []
 var _answers_kept := {}
-## Stage S30: the look at the answers' first month (what each costs in political capital), kept as
+## The look at the answers' first month (what each costs in political capital), kept as
 ## `_answers_kept` is; its tag is the question's own after FIRST_MONTH.
 var _answers_first := {}
 const FIRST_MONTH := "first:"
-## Stage S43.10: the tag of the year's look when it is the last look asked for ("" when a first
+## The tag of the year's look when it is the last look asked for ("" when a first
 ## month's look was asked since): it is asked once a tag, and a second reply is let go.
 var _year_asked := ""
-## Stage S51: the tag of the newest look asked for, of either kind.
+## The tag of the newest look asked for, of either kind.
 var _look_asked := ""
 
 
-## Stage S30: the looks at a question's answers kept for the sheet put again are dropped when a
+## The looks at a question's answers kept for the sheet put again are dropped when a
 ## game starts, loads or its model reloads: their tag (question, month, changes waiting) could
 ## match the new game's, and each game has its own seed, so the figures would be another game's.
 func _forget_answer_looks() -> void:
@@ -4928,13 +4898,13 @@ func _forget_answer_looks() -> void:
 	_answers_first = {}
 	_year_asked = ""
 	_look_asked = ""
-	_answer_part = {}  # stage S38 pass 2
+	_answer_part = {}
 	_answer_part_before = {}
 
 
-## Stage S28: what a look at a question's answers is asked and known by: the question, the month
+## What a look at a question's answers is asked and known by: the question, the month
 ## and the changes waiting (a bill put while the question waits is in the figures).
-## Stage S43.10: and the parameters set since the game began (`_params_set`, as the next month's
+## And the parameters set since the game began (`_params_set`, as the next month's
 ## look counts them): a look begun before a parameter changed measured another game. (The Brexit
 ## check forces a question by a parameter and sets it back; on a slow machine the sheet the month
 ## put was measured with the force still on, and the report then disagreed with its sheet.)
@@ -4942,10 +4912,10 @@ func _answers_tag(name: String) -> String:
 	return "%s@%d:%s:%d" % [name, game.steps_done(), str(game.pending()), _params_set]
 
 
-## Stage S28: the rows the figures may show ([row, label, entry, kind, tier, better]) and how many
+## The rows the figures may show ([row, label, entry, kind, tier, better]) and how many
 ## of the first are shown whatever (approval and the Budget balance); the rest are "In a year"'s,
 ## the board's statistics, groups and Budget lines (named as the money they are), of which the
-## figures show the two the answers differ on most. Stage S30: the political capital is not among
+## figures show the two the answers differ on most. The political capital is not among
 ## them; an answer that costs capital has a column of its own (`_answer_capital`).
 func _answer_rows() -> Array:
 	var first := []
@@ -4962,7 +4932,7 @@ func _answer_rows() -> Array:
 	for r in year:
 		if seen.has(str(r[0])) or seen.has(str(r[0]).trim_prefix("-")):
 			continue
-		# Stage S43.3: the deck's own figures on the board (the months to exit day, the whips' count)
+		# The deck's own figures on the board (the months to exit day, the whips' count)
 		# are stated by its questions as they stand after the answer; a year's change beside them
 		# would say the same thing twice, in other figures.
 		if str(r[0]).begins_with(EVENTS):
@@ -4974,20 +4944,20 @@ func _answer_rows() -> Array:
 	return [first, first.size(), rest]
 
 
-## Stage S28: the figures of an "answers" event on the question's sheet, when they are its own.
+## The figures of an "answers" event on the question's sheet, when they are its own.
 func _show_answer_figures(event: Dictionary) -> void:
 	if answer_figures == null or not is_instance_valid(answer_figures):
 		return
 	var tag := _answers_tag(_dilemma_asked)
-	# Stage S51: the newest look came, but a parameter or a change waiting moved on while it ran and
+	# The newest look came, but a parameter or a change waiting moved on while it ran and
 	# the sheet still waits: it measured another game, so it is asked for again. (The sheet waited for good.)
 	var came := str(event.get("tag", ""))
 	if came != tag and came != FIRST_MONTH + tag:
 		if came == _look_asked and answer_figures.measuring and unanswered_dilemmas().any(func(d: Dictionary) -> bool: return str(d["name"]) == _dilemma_asked):
 			_ask_answers(_dilemma_asked, tag)
 		return
-	# Stage S30: the first month's look came: kept, and the year's asked for.
-	# Stage S43.10: once only. A sheet put again before its first reply asked twice, and the second
+	# The first month's look came: kept, and the year's asked for.
+	# Once only. A sheet put again before its first reply asked twice, and the second
 	# reply asked for the year again after the sheet was filled: it was measured twice, and its
 	# columns could change after it settled (the effects table had come in between).
 	if str(event.get("tag", "")) == FIRST_MONTH + tag:
@@ -5011,7 +4981,7 @@ func _show_answer_figures(event: Dictionary) -> void:
 			var button: Button = answer_buttons[i]
 			if is_instance_valid(button):
 				button.accessibility_description = Focus.plain(answer_figures.said_of(i))
-				# Stage S30: an answer that costs more political capital than there is cannot be given.
+				# An answer that costs more political capital than there is cannot be given.
 				# (The engine would take it and stop the capital at nought, the rest unpaid.)
 				var short: Array = answer_figures.short
 				button.disabled = i < short.size() and bool(short[i])
@@ -5019,7 +4989,7 @@ func _show_answer_figures(event: Dictionary) -> void:
 		dilemma_dialog.relayout()
 
 
-## Stage S30: each answer's change in the political capital the first month earns (the model's
+## Each answer's change in the political capital the first month earns (the model's
 ## `capital_earned`, or the row [play.politics] `capital_earned` names), from the first month's
 ## look, handed to the figures with the capital there is to spend (the bills waiting paid). The
 ## capital itself is not used: it stops at its most, which would hide a cost.
@@ -5028,7 +4998,7 @@ func _answer_capital() -> void:
 	var capital := str(catalogue.get("capital", ""))
 	var now: Variant = game.latest(row)
 	var have: Variant = game.latest(str(entries.get(capital, {}).get("row", capital))) if capital != "" else null
-	# Stage S36 pass 2: a leadership challenge's answers cost what the model states, the price of
+	# A leadership challenge's answers cost what the model states, the price of
 	# buying off the rebels alone: the month's own move in what is earned, the same whatever the
 	# answer, read as part of the answer's cost ("−17" against the 15 the report then named).
 	if _dilemma_asked == Party.QUESTION and not _party.is_empty() and have != null:
@@ -5039,7 +5009,7 @@ func _answer_capital() -> void:
 			or int(_answers_first.get("months", 0)) < 1:
 		answer_figures.set_capital([], 0.0)
 		return
-	# Stage S38 pass 2: each answer's own part, against the first month with no answer.
+	# Each answer's own part, against the first month with no answer.
 	var path: Variant = _answers_first.get("none", {}).get(row)
 	var d := []
 	for v in values:
@@ -5054,10 +5024,10 @@ func dilemma_title() -> String:
 	return ""
 
 
-## Stage S9.1: answers dilemma `name` with its answer number `answer` (from 1), for next
+## Answers dilemma `name` with its answer number `answer` (from 1), for next
 ## month, then asks the next dilemma waiting, if any.
 func answer_dilemma(name: String, answer: int) -> void:
-	_keep_answer_part(name, answer)  # stage S38 pass 2: before the answer joins the changes waiting
+	_keep_answer_part(name, answer)  # before the answer joins the changes waiting
 	var refused := game.set_lever(name, answer)
 	if refused != "":
 		_answer_part = _answer_part_before
@@ -5082,30 +5052,30 @@ func situation_onset(row: String) -> int:
 	return int(steps[i])
 
 
-## Stage S7.3: which situations are on now. Stage S14.1: what began or ended is told once,
+## Which situations are on now. What began or ended is told once,
 ## in the month's report.
 func _note_situations() -> void:
 	for entry in situations:
 		_situations_on[str(entry["name"])] = game.latest(str(entry["row"])) == true
-	# Stage S43.9: a new game's switch is known once its first month is in: the search follows it.
+	# A new game's switch is known once its first month is in: the search follows it.
 	if _world_on() != _index_world:
 		_build_index()
 
 
-## Stage S43.9: whether the world's shocks are on in this game ([play.world] `row`; false before
+## Whether the world's shocks are on in this game ([play.world] `row`; false before
 ## the first month is in).
 func _world_on() -> bool:
 	var world: Dictionary = play.get("world", {})
 	return world.has("row") and game.latest(str(world["row"])) == true
 
 
-## Stage S13.6: where the board stood before the months a report will cover. Stage S27: and
+## Where the board stood before the months a report will cover. And
 ## how many months were asked for (`asked`), so a run cut short says so.
 func _snapshot_for_report(asked := 1) -> void:
 	var values := {}
 	for key in Array(board.keys_of("indicator")) + Array(board.keys_of("group")):
 		values[key] = latest_value(str(board.nodes[key]["row"]))
-	# Stage S13.5: where each lever stood, so a bill that passed can be told as an
+	# Where each lever stood, so a bill that passed can be told as an
 	# introduction or a repeal.
 	var levers := {}
 	for lever in board_levers():
@@ -5118,7 +5088,7 @@ func _snapshot_for_report(asked := 1) -> void:
 		"party": _party.duplicate(true), "support": game.latest(str(play.get("politics", {}).get("support", ""))) if str(play.get("politics", {}).get("support", "")) != "" else null, "urgent": _flags().filter(func(f): return bool(f.get("urgent", false))).map(func(f): return str(f["key"]))}
 
 
-## Stage S13.6: the month's report: the bills put to the Commons, the figures that moved
+## The month's report: the bills put to the Commons, the figures that moved
 ## most against their own usual movement, the situations that began or ended.
 func _build_report() -> void:
 	var from: Dictionary = _report_from
@@ -5135,15 +5105,15 @@ func _build_report() -> void:
 		var key := board.holds(lever)
 		var passed: bool = c.get("passed", true)
 		if key == "" and passed:
-			# Stage S14.1: an answer to a question, told among the decisions.
+			# An answer to a question, told among the decisions.
 			for d in dilemmas:
 				var options: Array = d.get("options", [])
 				if str(d["name"]) == lever and int(c["value"]) >= 1 and int(c["value"]) <= options.size():
-					# Stage S27: under "Your decisions", the question and the answer in two columns, as the
+					# Under "Your decisions", the question and the answer in two columns, as the
 					# pennant and the answered question's sheet name them; the line opens that sheet.
 					decisions.append(_report_line(str(d.get("label", lever)), str(options[int(c["value"]) - 1].get("label", "")), "plain",
 						"answer:%s:%d" % [lever, int(c["value"])], ": "))
-					# Stage S38: under it, what the answer did to the figures its sheet stated, as the model has them.
+					# Under it, what the answer did to the figures its sheet stated, as the model has them.
 					decisions.append_array(_event_outcomes(lever, int(c["value"]), int(c["step"])))
 			continue
 		var was: Variant = from.get("levers", {}).get(lever, game.latest(lever)) if passed else game.latest(lever)
@@ -5151,28 +5121,28 @@ func _build_report() -> void:
 		# A line opens the policy's popup while it is on the board, else its area's list.
 		if not board.nodes.has(key):
 			key = "add:" + key if key != "" and board.available.has(key) else ""
-		# Stage S19: each line also as the report sets it, in two columns: its name, and what
+		# Each line also as the report sets it, in two columns: its name, and what
 		# became of it (`text` is the same words in one piece, as the checks read them).
 		if c.get("refused", false):
-			# Stage S22: what it lacked, as the popup and the top bar said it before the month.
+			# What it lacked, as the popup and the top bar said it before the month.
 			var lack := _shortfall(c)
-			bills.append(_report_line(what, ("refused, " + _short(lack)) if lack > 0.0 else "refused, it needed %.1f political capital" % float(c["cost"]), "notice", key, ": "))
+			bills.append(_report_line(what, ("refused, " + Format.short(lack)) if lack > 0.0 else "refused, it needed " + Format.capital(float(c["cost"])), "notice", key, ": "))
 		elif not passed:
 			bills.append(_report_line(what, "voted down, " + Format.vote(int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])), "notice", key, ": "))
 		elif what.contains(" introduced at "):
 			bills.append(_report_line(what.get_slice(" introduced at ", 0), "introduced at " + what.get_slice(" introduced at ", 1), "good", key))
-		# Stage S22: one outcome, one colour: a bill that passed is good news however it is worded
+		# One outcome, one colour: a bill that passed is good news however it is worded
 		# ("introduced at £600 a car" was green, "passed" beside it in ink).
 		elif what.ends_with(" repealed"):
 			bills.append(_report_line(what.trim_suffix(" repealed"), "repealed", "good", key))
 		else:
 			bills.append(_report_line(what, "passed", "good", key, ": "))
-		# Stage S27: what the bill cost, under what became of it: its price if it passed, nought if it
+		# What the bill cost, under what became of it: its price if it passed, nought if it
 		# was voted down or refused (the engine spends capital only on a bill that passes:
 		# crates/core/src/sim.rs, `passes`).
 		if c.get("cost") != null and float(c["cost"]) >= 0.0:
 			bills[-1]["price"] = _spent_on(c)
-		# Stage S36: your own MPs who voted against it, a figure after what became of it.
+		# Your own MPs who voted against it, a figure after what became of it.
 		if int(c.get("rebels", 0)) > 0 and not c.get("refused", false):
 			var rebels := int(c["rebels"])
 			bills[-1]["figure"] = str(bills[-1]["figure"]) + " · %d rebel%s" % [rebels, "" if rebels == 1 else "s"]
@@ -5181,7 +5151,7 @@ func _build_report() -> void:
 		return  # the base month: nothing before it to compare with, and nothing put forward
 	var moves := []
 	var values: Dictionary = from["values"]
-	# Stage S31: backing for the government before and after a change of government are not one
+	# Backing for the government before and after a change of government are not one
 	# figure moving: those rows are left out of "Most affected".
 	var new_government := government_changed_since(int(from["step"]))
 	var support_row := str(play.get("politics", {}).get("support", ""))
@@ -5193,12 +5163,12 @@ func _build_report() -> void:
 			continue
 		if new_government and backs_government(str(node["row"])):
 			continue
-		# Stage S43.3: the deck's own figures (the months to exit day, the whips' count) are told by
+		# The deck's own figures (the months to exit day, the whips' count) are told by
 		# its questions' lines and the exit clock; a month's count down is not news.
 		if str(node["row"]).begins_with(EVENTS):
 			continue
 		var entry: Dictionary = entries.get(node["name"], {})
-		# Stage S52: a count that runs on "since May 2017" grows every month; its growing is not news.
+		# A count that runs on "since May 2017" grows every month; its growing is not news.
 		if str(entry.get("per", "")).begins_with("since"):
 			continue
 		var d := float(now) - float(before)
@@ -5209,7 +5179,7 @@ func _build_report() -> void:
 		# (over as many months as there are), and never less than a small floor.
 		var usual := _usual_move(str(node["row"]), months)
 		var least := 0.0005 if fmt.is_rate(entry) else absf(float(before)) * 0.001
-		# Stage S41: a group's approval is weighed by how far it moved apart from the whole country's,
+		# A group's approval is weighed by how far it moved apart from the whole country's,
 		# against how far it usually does: four groups at −0.65 pts beside approval's −0.66 filled
 		# "Most affected" and the quiet month's line, and said nothing the centre did not.
 		var apart := d
@@ -5219,12 +5189,12 @@ func _build_report() -> void:
 		var score := absf(apart) / maxf(usual * sqrt(float(months)), maxf(least, 1e-12))
 		var better := str(node.get("better", ""))
 		var tone := "plain" if better == "" else ("good" if (d > 0.0) == (better == "high") else "bad")
-		# Stage S31: a group's backing of the government: "approval", or in a coalition "coalition
+		# A group's backing of the government: "approval", or in a coalition "coalition
 		# approval" (PoliticsPanel.approval_words).
 		var label := str(node["label"]) + (": " + _backing_words() if node["kind"] == "group" else "")
-		# Stage S19: the figure's own sign says which way (an arrow before it said it twice).
+		# The figure's own sign says which way (an arrow before it said it twice).
 		var line := _report_line(label, shown, tone, key, "  ")
-		line["row"] = str(node["row"])  # stage S21: for what the month's bills did to it
+		line["row"] = str(node["row"])  # for what the month's bills did to it
 		line["entry"] = str(node["name"])
 		moves.append([score, line])
 	moves.sort_custom(func(a, b): return a[0] > b[0])
@@ -5235,13 +5205,13 @@ func _build_report() -> void:
 		var now: bool = _situations_on.get(name, false)
 		if now == bool(was_on.get(name, false)):
 			continue
-		# Stage S20: a bad situation ending is good news, in the good colour, and a good one ending
+		# A bad situation ending is good news, in the good colour, and a good one ending
 		# the bad ("Recession is over" was in ink while "Recession began" was red).
 		var good := str(entry["situation"]) == "good"
 		sits.append(_report_line(str(entry.get("label", name)), "began" if now else "is over",
 			"good" if good == now else "bad", "situation:" + name))
-	sits.append_array(_referendum_lines(months))  # stage S43.4
-	# Stage S14.1: an election in these months, which opens Parliament.
+	sits.append_array(_referendum_lines(months))
+	# An election in these months, which opens Parliament.
 	var elections := []
 	var settings: Dictionary = play.get("politics", {})
 	var held: PackedFloat64Array = game.series(str(settings.get("election", ""))) if str(settings.get("election", "")) != "" else PackedFloat64Array()
@@ -5250,34 +5220,34 @@ func _build_report() -> void:
 			elections.append({"text": "The general election: the results", "tone": "plain", "key": "election"})
 			break
 	var last := game.steps_done() - 1
-	# Stage S22: a title names its months in full ("July 2025 to November 2025").
+	# A title names its months in full ("July 2025 to November 2025").
 	var heading := fmt.month_name(last) if months == 1 else "%s to %s" % [fmt.month_name(int(from["step"])), fmt.month_name(last)]
 	var top: Array = moves.slice(0, 4).map(func(m): return m[1])
-	# Stage S20: a run of months stopped short by a question ends with it, in the waiting colour, and the
+	# A run of months stopped short by a question ends with it, in the waiting colour, and the
 	# line opens it: the report of five months asked for as a year said nothing of why.
 	var stopped := []
 	var waiting := unanswered_dilemmas()
-	# Stage S30: a scandal that struck the player's government in a single month is named too, as a
+	# A scandal that struck the player's government in a single month is named too, as a
 	# question waiting (the model's scandals are the questions named "scandal_..."); an opposition
 	# party's is a situation, and "began" under Situations.
 	if months == 1 and not lost:
 		waiting = waiting.filter(func(d): return str(d["name"]).begins_with("scandal_"))
-	# Stage S41: each of them (a leadership challenge put beside another question was left out).
+	# Each of them (a leadership challenge put beside another question was left out).
 	for d in waiting if not lost else []:
 		stopped.append({"text": "Decide: " + str(d.get("label", d["name"])), "tone": "ask", "key": "question", "dilemma": str(d["name"])})
-	# Stage S27: a run cut short says so in its kicker ("5 of 12 months") and puts what stopped it
+	# A run cut short says so in its kicker ("5 of 12 months") and puts what stopped it
 	# first ("Awaiting your decision"); only a question stops a run (the bridge runs every month
 	# asked for unless a question waits or the simulation fails, which says so on the strip).
 	var asked := int(from.get("asked", months))
 	var cut := "%d of %d months" % [months, asked] if months < asked else ""
-	var pledged := _pledge_turns(from.get("pledges", {}))  # stage S33
-	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))  # stage S35
-	var party_news := _party_turns(from.get("party", {}), int(from["changes"]), int(from["step"]))  # stage S36
+	var pledged := _pledge_turns(from.get("pledges", {}))
+	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))
+	var party_news := _party_turns(from.get("party", {}), int(from["changes"]), int(from["step"]))
 	var others := not (bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and stopped.is_empty()
 			and not cabinet_news.any(func(line): return line.get("news", false))
 			and not party_news.any(func(line): return line.get("news", false)))
 	var told := others or not decisions.is_empty()
-	# Stage S41: Next month runs on through quiet months (run_on); the report waits for the last. An
+	# Next month runs on through quiet months (run_on); the report waits for the last. An
 	# answer taking effect does not stop it, as its sheet stated what it does, unless chance decided
 	# how it went ("Seat lost: 40% chance"); the report of the run names it.
 	if _run_going and not (others or decisions.any(func(line): return line.get("chance", false))) and _may_run_on(from, months):
@@ -5290,7 +5260,7 @@ func _build_report() -> void:
 		return
 	_run_going = false
 	months_run_on = months
-	# Stage S40: by importance, top down: the election and approval (the goal), then what the player
+	# By importance, top down: the election and approval (the goal), then what the player
 	# did and what came of it, then the rest. Political capital stood second and pushed approval
 	# under the fold at 1366x768.
 	var sections := [["Election", elections], ["Approval", _approval_turns(int(from["step"]))], ["Bills", bills],
@@ -5299,34 +5269,34 @@ func _build_report() -> void:
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
 		sections.push_front(["Awaiting your decision", stopped])
-	# Stage S36 pass 2: a month whose vote on your leadership was lost leads with it.
+	# A month whose vote on your leadership was lost leads with it.
 	if bool(_party.get("out", false)) and not party_news.is_empty():
 		sections.erase(sections.filter(func(x): return str(x[0]) == "Party")[0])
 		sections.push_front(["Leadership lost", party_news])
 	report.set_report(heading, sections, months > 1, cut)
-	_report_args = [heading, sections, months > 1, cut]  # stage S28: for an answer given while it shows
-	# Stage S21: a month in which a bill took effect: what the bills did to each figure that
+	_report_args = [heading, sections, months > 1, cut]  # for an answer given while it shows
+	# A month in which a bill took effect: what the bills did to each figure that
 	# moved most comes from the bridge (the month run again without them, on a thread), and is
 	# set beside its figure when it arrives, perhaps already.
 	_doing = {}
 	bills_doing = {}
-	# Stage S23: a run of several months too: the bridge runs the months again without the bills
+	# A run of several months too: the bridge runs the months again without the bills
 	# that took effect in them, from the game as it stood before the run.
 	if _took_effect(int(from["changes"])):
 		_doing = {"steps_done": game.steps_done(), "heading": heading, "sections": sections, "moved": top, "span": months > 1, "cut": cut}
 		_show_bills_doing(_without_bills)
-	# Stage S14.1: the report opens only when the months have something to tell; an ordinary
+	# The report opens only when the months have something to tell; an ordinary
 	# month is one line under the date.
 	var said := top.slice(0, 2).map(func(m): return str(m["text"]).replace("  ", " "))
 	var news := "%s: %s" % [heading, ", ".join(said) if not said.is_empty() else "a quiet month"]
-	# Stage S41: a run of quiet months stopped short of news (a year, the election's month, the player's
+	# A run of quiet months stopped short of news (a year, the election's month, the player's
 	# own move) is told in one report too.
 	if told or from.get("ran_on", false):
-		# Stage S25: the month's news goes on the line once the report is closed (the line was
+		# The month's news goes on the line once the report is closed (the line was
 		# empty after a month whose report opened): `_month_news` waits for it.
 		_month_news = news
-		# Stage S37: a month that ends on election night: its report opens once the night's sheet is
-		# put away (it stood half under the sheet, its figures hidden).
+		# A month that ends on election night: its report opens once the night's sheet is
+		# put away.
 		if _dialog != null and is_instance_valid(_dialog) and _dialog.visible and _election_held_at == game.steps_done():
 			_dialog.closed.connect(func() -> void: report.reopen(), CONNECT_ONE_SHOT)
 		else:
@@ -5337,15 +5307,15 @@ func _build_report() -> void:
 	else:
 		_month_news = ""
 		Sound.play("month")
-		# Stage S24: until the next month or a click (it went after 3 s, before it could be read).
+		# Until the next month or a click.
 		strip.show_line(news, false, 0.0)
 
 
-## Stage S28: the last report's heading, sections, span and cut, as set_report was given them.
+## The last report's heading, sections, span and cut, as set_report was given them.
 var _report_args := []
 
 
-## Stage S28: a question answered while the report of the run it stopped still names it: the
+## A question answered while the report of the run it stopped still names it: the
 ## report agrees with the strip at once. The line "Decide: Steelworks to close" under "Awaiting your
 ## decision" becomes the answer given, in place and in answer_words' form ("Your decision on
 ## Steelworks to close: Subsidise it · from December 2025"), and opens the answered sheet; the
@@ -5373,14 +5343,14 @@ func _report_answered(name: String, answer: int) -> void:
 			_show_bills_doing(_without_bills)
 
 
-## Stage S38 pass 2: the answer given and what its sheet said of its own part, to be shown by the
+## The answer given and what its sheet said of its own part, to be shown by the
 ## report of the month the sheet's figures reached: {name, answer, at (steps done then), rows}.
 var _answer_part := {}
 var _answer_part_before := {}
 
 
 func _keep_answer_part(name: String, answer: int) -> void:
-	# Stage S43.6: an answer with no figures to keep leaves an earlier answer's part waiting for
+	# An answer with no figures to keep leaves an earlier answer's part waiting for
 	# its month. It used to clear it, and that answer's lines never reached the report.
 	_answer_part_before = _answer_part
 	if not _answer_part.is_empty() and game.steps_done() >= int(_answer_part["at"]):
@@ -5392,14 +5362,14 @@ func _keep_answer_part(name: String, answer: int) -> void:
 		"rows": answer_figures.paths.duplicate(true), "step": game.steps_done()}
 
 
-## Stage S38 pass 2: the answers' lines with, under the answer whose sheet's month this is, its own
+## The answers' lines with, under the answer whose sheet's month this is, its own
 ## part (the answer's line is added when it was given in an earlier report).
 func _with_answer_part(decisions: Array) -> Array:
 	var part := answer_part_lines()
 	if part.is_empty():
 		return decisions
 	var key := str(part[0]["key"])
-	# Stage S39 pass 2: a chance gone wrong is told once, over what it did, when the answer's own
+	# A chance gone wrong is told once, over what it did, when the answer's own
 	# month is the sheet's.
 	var told := part.filter(func(l): return str(l["text"]).contains(": ")).map(func(l): return str(l["text"]))
 	decisions = decisions.filter(func(l): return not (str(l.get("key", "")) == key and told.has(str(l.get("text", "")))))
@@ -5421,10 +5391,10 @@ func _with_answer_part(decisions: Array) -> Array:
 	return out
 
 
-## Stage S38 pass 2: the report's lines for an answer's own part, once the month its sheet's figures
+## The report's lines for an answer's own part, once the month its sheet's figures
 ## reached has run: each figure the game has then less where it would be with no answer, in the
 ## sheet's unit ("Budget balance  −£2.24bn"); none for a part too small to show.
-## Stage S39 pass 2: a look ahead never lets a chance go wrong, so the sheet showed the answer
+## A look ahead never lets a chance go wrong, so the sheet showed the answer
 ## when it works. When it went wrong in play, the answer's lines are the sheet's own, and under
 ## a line of their own ("It backfired  33% chance") what going wrong did: the rest of the move.
 func answer_part_lines() -> Array:
@@ -5462,7 +5432,7 @@ func answer_part_lines() -> Array:
 	return out
 
 
-## Stage S39 pass 2: whether the chance an answer given for step `step` ran went wrong, as the
+## Whether the chance an answer given for step `step` ran went wrong, as the
 ## model has it (`<question>_lost`): {words ("It backfired"), chance ("33% chance")}, else {}.
 func _went_wrong(name: String, step: int) -> Dictionary:
 	var words: Array = play.get("events", {}).get("outcomes", {}).get(name, [])
@@ -5472,14 +5442,14 @@ func _went_wrong(name: String, step: int) -> Dictionary:
 	var chance: PackedFloat64Array = game.series(name + "_chance_done")
 	if step >= lost.size() or step >= chance.size() or is_nan(lost[step]) or lost[step] < 0.5:
 		return {}
-	return {"words": str(words[1]), "chance": "%d%% chance" % roundi(chance[step] * 100.0)}
+	return {"words": str(words[1]), "chance": Format.whole_percent(chance[step]) + " chance"}
 
 
-## Stage S25: the month's news for the line, kept while the month's report is open ("" for none).
+## The month's news for the line, kept while the month's report is open ("" for none).
 var _month_news := ""
 
 
-## Stage S25: the report closed: the month's news on the line, unless the line has something else.
+## The report closed: the month's news on the line, unless the line has something else.
 func _report_shut() -> void:
 	if report.visible or _month_news == "":
 		return
@@ -5489,10 +5459,10 @@ func _report_shut() -> void:
 		strip.show_line(news, false, 0.0)
 
 
-## Stage S19: a line of the month's report in two columns: `name` on the left, what became of
+## A line of the month's report in two columns: `name` on the left, what became of
 ## it (`figure`) on the right in `tone`'s colour; `text` is both in one piece, for the checks.
-## Stage S21: the report waiting for what its month's bills did (steps done, heading, sections,
-## the moved lines; stage S23: and whether it is of several months), and the bridge's last
+## The report waiting for what its month's bills did (steps done, heading, sections,
+## the moved lines; and whether it is of several months), and the bridge's last
 ## "without_bills" event, whichever comes first.
 var _doing := {}
 var _without_bills := {}
@@ -5500,7 +5470,7 @@ var _without_bills := {}
 var bills_doing := {}
 
 
-## Stage S21: whether a bill put since the `from`-th change took effect (a question's answer
+## Whether a bill put since the `from`-th change took effect (a question's answer
 ## is not a bill).
 func _took_effect(from: int) -> bool:
 	var changes := game.changes()
@@ -5511,8 +5481,8 @@ func _took_effect(from: int) -> bool:
 	return false
 
 
-## Stage S21: beside each figure that moved most, the part of its move that is the bills'
-## doing (stage S23: of the month, or of the months of a longer run): the figure now less the
+## Beside each figure that moved most, the part of its move that is the bills'
+## doing (of the month, or of the months of a longer run): the figure now less the
 ## figure the months give without them ("from your bills +2.10
 ## pts"); nothing for a line whose part rounds to nothing.
 func _show_bills_doing(event: Dictionary) -> void:
@@ -5530,7 +5500,7 @@ func _show_bills_doing(event: Dictionary) -> void:
 			continue
 		var said: String = fmt.change(entries.get(str(item["entry"]), {}), float(now) - float(without))
 		if said != "no change":
-			item["aside"] = "from your bills " + said  # stage S31: "your bills" alone read as bills to pay
+			item["aside"] = "from your bills " + said  # "your bills" alone read as bills to pay
 			bills_doing[str(item["name"])] = item["aside"]
 	report.set_report(str(_doing["heading"]), _doing["sections"], bool(_doing.get("span", false)), str(_doing.get("cut", "")))
 	if report.visible:
@@ -5538,7 +5508,7 @@ func _show_bills_doing(event: Dictionary) -> void:
 	_doing = {}
 
 
-## Stage S27: what a bill put to the Commons spent of the political capital: its cost if it
+## What a bill put to the Commons spent of the political capital: its cost if it
 ## passed, nothing if it was voted down or refused, to the tenth shown.
 static func _spent_on(c: Dictionary) -> float:
 	if not c.get("passed", true) or c.get("refused", false) or c.get("cost") == null:
@@ -5546,7 +5516,7 @@ static func _spent_on(c: Dictionary) -> float:
 	return snappedf(maxf(float(c["cost"]), 0.0), 0.1)
 
 
-## Stage S27: the political capital's account for the months from step `first` to the last run:
+## The political capital's account for the months from step `first` to the last run:
 ## [what it stood at before them, as the top bar showed it (null before the first month), what was
 ## earned, what the bills spent, what it stands at now], each to the tenth the top bar shows, so
 ## they add up as shown. What was earned is the figure now less the figure before plus what the
@@ -5569,21 +5539,21 @@ func _capital_ledger(first: int) -> Array:
 	return [was, snappedf(now - was + spent, 0.1), snappedf(spent, 0.1), now]
 
 
-## Stage S27: the ledger's middle in words, as the report and the capital's card say it: "Earned
+## The ledger's middle in words, as the report and the capital's card say it: "Earned
 ## +6.7, bills −31.6" (either part alone when the other is nought).
 static func _earned_words(earned: float, spent: float, base := 0.0, answer := 0.0, slowed := 0.0) -> String:
 	var parts := PackedStringArray()
-	# Stage S35: a month that took more than it gave "lost 5.6" ("earned −5.6" read as a slip).
+	# A month that took more than it gave "lost 5.6" ("earned −5.6" read as a slip).
 	if not Format.is_nought(Format.signed(earned, 1)):
 		parts.append("lost %.1f" % -earned if earned < 0.0 else "earned " + Format.signed(earned, 1))
-	# Stage S36: the part of it your base added or took, beside it: "earned +4.9 (your core constituency −0.5)";
+	# The part of it your base added or took, beside it: "earned +4.9 (your core constituency −0.5)";
 	# pass 2: and what an answer to a question cost, as its sheet said it ("your decision −15.0").
 	var of_it := PackedStringArray()
 	if not Format.is_nought(Format.signed(answer, 1)):
 		of_it.append("your decision " + Format.signed(answer, 1))
 	if not Format.is_nought(Format.signed(base, 1)):
 		of_it.append("your core constituency " + Format.signed(base, 1))
-	# Stage S40: and what holding near the top cost ("near the top −2.4").
+	# And what holding near the top cost ("near the top −2.4").
 	if not Format.is_nought(Format.signed(-slowed, 1)):
 		of_it.append("near the top " + Format.signed(-slowed, 1))
 	if not of_it.is_empty():
@@ -5597,7 +5567,7 @@ static func _earned_words(earned: float, spent: float, base := 0.0, answer := 0.
 	return words.left(1).to_upper() + words.substr(1)
 
 
-## Stage S27: the capital's own line in the month's report, wherever it moved or a bill spent it:
+## The capital's own line in the month's report, wherever it moved or a bill spent it:
 ## where it came from and where it went, beside the move itself, "Earned +6.7, bills −31.6" and
 ## "47.0 → 22.1" (the top bar's arrow). The readers saw 47.0 less bills of 31.6 become 22.1 and
 ## could not tell where 6.7 came from: how it is earned was only under the pointer. The line
@@ -5606,15 +5576,15 @@ func _capital_account(from: Dictionary) -> Array:
 	var ledger := _capital_ledger(int(from["step"]))
 	if ledger.is_empty() or (float(ledger[2]) <= 0.0 and absf(float(ledger[3]) - float(ledger[0])) < 0.05):
 		return []
-	# Stage S36: and the part of what was earned that your base added or took ("your core constituency −0.4").
+	# And the part of what was earned that your base added or took ("your core constituency −0.4").
 	var base := _party_funds(int(from["step"]))
-	# Stage S40: an answer to any question that cost capital is named (the pact's 10 read "Lost 10.2").
+	# An answer to any question that cost capital is named (the pact's 10 read "Lost 10.2").
 	var answer := _party_bought(int(from["changes"])) + _summed("events_capital_now", int(from["step"]))
 	var slowed := _summed("party_capital_slowed", int(from["step"]))
 	return [_report_line(_earned_words(float(ledger[1]), float(ledger[2]), base, answer, slowed), "%.1f → %.1f" % [float(ledger[0]), float(ledger[3])], "plain", "capital", "  ")]
 
 
-## Stage S40: a row of the model added up from month `first` to the last one run; 0 for a game
+## A row of the model added up from month `first` to the last one run; 0 for a game
 ## without it.
 func _summed(row: String, first: int) -> float:
 	var values: PackedFloat64Array = game.series(row)
@@ -5625,7 +5595,7 @@ func _summed(row: String, first: int) -> float:
 	return snappedf(total, 0.1)
 
 
-## Stage S36 pass 2: what buying off the rebels took from the political capital earned in the
+## What buying off the rebels took from the political capital earned in the
 ## changes from `first_change` on (below 0; 0 without), the price the question's sheet stated.
 func _party_bought(first_change: int) -> float:
 	if _party.is_empty():
@@ -5638,7 +5608,7 @@ func _party_bought(first_change: int) -> float:
 	return out
 
 
-## Stage S36: what the party's base added to the political capital earned from month `first` to the
+## What the party's base added to the political capital earned from month `first` to the
 ## last one run (below 0: took away); 0 for a game without the party's base.
 func _party_funds(first: int) -> float:
 	if _party.is_empty():
@@ -5655,7 +5625,7 @@ static func _report_line(name: String, figure: String, tone: String, key: String
 	return {"text": name + joined + figure, "name": name, "figure": figure, "tone": tone, "key": key}
 
 
-## Stage S13.5: a bill in words: "Fuel duty to 62.95p a litre"; for a policy with an `off`
+## A bill in words: "Fuel duty to 62.95p a litre"; for a policy with an `off`
 ## setting, "Electric car grant introduced at £2,500 a car" or "Electric car grant repealed"
 ## once passed (`done`), "Electric car grant, to be introduced at £2,500 a car" before. `was`
 ## is the lever's setting before the bill.
@@ -5675,7 +5645,7 @@ func _bill_words(lever: String, value: Variant, was: Variant, done: bool) -> Str
 
 ## A row's mean monthly move over up to two years before the last `months` months, or 0
 ## when there is too little history.
-## Stage S41: or of its distance from `against` (a group's approval from the whole country's).
+## Or of its distance from `against` (a group's approval from the whole country's).
 func _usual_move(row: String, months: int, against := "") -> float:
 	var values: PackedFloat64Array = game.series(row.trim_prefix("-"))
 	var base: PackedFloat64Array = game.series(against) if against != "" else PackedFloat64Array()
@@ -5695,7 +5665,7 @@ func _usual_move(row: String, months: int, against := "") -> float:
 
 # ---------------------------------------------------------------------------- pledges
 
-## Stage S33: the pledges the scenario offers ([play.pledges] `offered`) that the model measures
+## The pledges the scenario offers ([play.pledges] `offered`) that the model measures
 ## and the board shows: each {row, key (its node), label, icon, entry}. Empty when it offers none.
 func offered_pledges() -> Array:
 	var out := []
@@ -5712,35 +5682,35 @@ func offered_pledges() -> Array:
 	return out
 
 
-## Stage S33: the pledges this game has made (the model's `pledge_<row>_taken`), as offered.
+## The pledges this game has made (the model's `pledge_<row>_taken`), as offered.
 func pledges_made() -> Array:
 	return offered_pledges().filter(func(p: Dictionary) -> bool: return game.latest("pledge_%s_taken" % p["row"]) == true)
 
 
-## Stage S33: whether the term the pledges were made for is still running (they are judged at its
+## Whether the term the pledges were made for is still running (they are judged at its
 ## election, and count for nothing after it).
 func pledges_running() -> bool:
 	return game.latest("pledge_line") != null and game.latest("pledge_term") != false
 
 
-## Stage S33: a statistic's figure on the pledges' rows, as the board's cards give it.
+## A statistic's figure on the pledges' rows, as the board's cards give it.
 func _pledge_figure(entry: Dictionary, v: Variant) -> String:
 	return fmt.value(entry, v, true, true)
 
 
-## Stage S33: what a pledge kept adds at the election and a broken one takes away, in points.
+## What a pledge kept adds at the election and a broken one takes away, in points.
 func pledge_stake() -> float:
 	var settings: Variant = play.get("pledges", {})
 	return float(settings.get("stake", 0.0)) if settings is Dictionary else 0.0
 
 
-## Stage S49.4: what a broken pledge costs beside its stake, in trust ([play.pledges] `trust`).
+## What a broken pledge costs beside its stake, in trust ([play.pledges] `trust`).
 func pledge_trust() -> float:
 	var settings: Variant = play.get("pledges", {})
 	return float(settings.get("trust", 0.0)) if settings is Dictionary else 0.0
 
 
-## Stage S49.4: the issue a pledge makes count more, and by how much ("NHS waits ×1.5"), from
+## The issue a pledge makes count more, and by how much ("NHS waits ×1.5"), from
 ## [play.pledges] `issues` (statistic = issue's name) and `salience`; "" where none is given.
 func _pledge_issue(row: String) -> String:
 	var settings: Variant = play.get("pledges", {})
@@ -5749,7 +5719,7 @@ func _pledge_issue(row: String) -> String:
 	return "%s ×%s" % [str(settings["issues"][row]), String.num(float(settings.get("salience", 1.0)), 2)]
 
 
-## Stage S33: the sheet that offers the pledges, over the board of the first month, or after an
+## The sheet that offers the pledges, over the board of the first month, or after an
 ## election won for the new term (`renew`): each from where its statistic stands then, with the
 ## change the first term asked for. It cannot be closed: three are made, then the game goes on.
 func offer_pledges(renew := false) -> void:
@@ -5808,7 +5778,7 @@ func offer_pledges(renew := false) -> void:
 		game.request_forecast({}, int(months), "pledges")
 
 
-## Stage S33: the forecast to the election, set in the sheet's "Heading for" column.
+## The forecast to the election, set in the sheet's "Heading for" column.
 func _pledge_heading(event: Dictionary) -> void:
 	if pledge_choice == null or not is_instance_valid(pledge_choice) or str(event.get("error", "")) != "":
 		return
@@ -5821,13 +5791,13 @@ func _pledge_heading(event: Dictionary) -> void:
 	pledge_choice.show_heading(figures)
 
 
-## Stage S33: makes the pledges `chosen` (their statistics' rows): the game opens again with them
+## Makes the pledges `chosen` (their statistics' rows): the game opens again with them
 ## set (the model's parameters, which the save keeps) and its first month run again, which they
 ## do not change.
 func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 	if _opened_with.is_empty() and not renew:
 		return
-	_drop_pledge_sheet()  # stage S47
+	_drop_pledge_sheet()
 	pledge_choice = null
 	if renew:
 		# A new term: the model's parameters set from the next month on, during the run. They
@@ -5858,7 +5828,7 @@ func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 	Sound.play("month")
 
 
-## Stage S47: the pledges' sheet shut, then freed, and the board told it is uncovered. It was only
+## The pledges' sheet shut, then freed, and the board told it is uncovered. It was only
 ## freed: it stayed shown until the frame ended, nothing told the board, and the board took no
 ## click until some card was opened and shut (the owner's report from the browser build).
 func _drop_pledge_sheet() -> void:
@@ -5869,9 +5839,9 @@ func _drop_pledge_sheet() -> void:
 	_update_input()
 
 
-## Stage S33: the months to the election the pledges are judged at; in the month of an election,
+## The months to the election the pledges are judged at; in the month of an election,
 ## to the next one, a term away ([play] `term`). Null when the model has no elections.
-## Stage S43.8: a model that says it (`pledge_months_ahead`, the 2017 game's pledges made before the
+## A model that says it (`pledge_months_ahead`, the 2017 game's pledges made before the
 ## election of its first month) gives the months itself.
 func _pledge_months() -> Variant:
 	var ahead: Variant = game.latest("pledge_months_ahead")
@@ -5883,13 +5853,13 @@ func _pledge_months() -> Variant:
 	return months
 
 
-## Stage S33: a new term's target for `row`: where it stands now, moved by the change the first
+## A new term's target for `row`: where it stands now, moved by the change the first
 ## term asked for (as the model stores it).
 func _renewed_goal(row: String) -> float:
 	return float(game.latest(row)) + float(game.latest("pledge_%s_change" % row))
 
 
-## Stage S33: a value as the model stores it, as a parameter is written: money in whole units,
+## A value as the model stores it, as a parameter is written: money in whole units,
 ## a count as a whole number.
 func _as_param(entry: Dictionary, stored: Variant) -> Variant:
 	var v := float(stored)
@@ -5900,7 +5870,7 @@ func _as_param(entry: Dictionary, stored: Variant) -> Variant:
 	return v
 
 
-## Stage S33: `months_elapsed` in the month of the last election (a new term's pledges count
+## `months_elapsed` in the month of the last election (a new term's pledges count
 ## from it), or now when there was none in the months the game holds.
 func _election_month_elapsed() -> int:
 	var held: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
@@ -5911,7 +5881,7 @@ func _election_month_elapsed() -> int:
 	return int(game.latest("months_elapsed"))
 
 
-## Stage S33: a pledge's course in month `at` as the game tells it: -1 before it is judged (the
+## A pledge's course in month `at` as the game tells it: -1 before it is judged (the
 ## first months of a term), else 1 on course, 0 off. A turn is told only when two months running
 ## say it, so a statistic on the line does not flip the verdict back and forth.
 func _pledge_course(row: String, at: int) -> int:
@@ -5930,7 +5900,7 @@ func _pledge_course(row: String, at: int) -> int:
 	return 1 if state else 0
 
 
-## Stage S33: the pledges as the tracker shows them, and their marks on the board.
+## The pledges as the tracker shows them, and their marks on the board.
 func _pledge_rows() -> Array:
 	var out := []
 	if not _pledges_next.is_empty():
@@ -5945,7 +5915,7 @@ func _pledge_rows() -> Array:
 	if not pledges_running():
 		return out
 	var line := float(game.latest("pledge_line"))
-	# Stage S43.8: not the election the pledges were made for (the 2017 game's, in June 2017).
+	# Not the election the pledges were made for (the 2017 game's, in June 2017).
 	var held: bool = game.latest(str(play.get("politics", {}).get("election", ""))) == true and game.latest("pledge_opening") != true
 	var at := game.steps_done() - 1
 	for p in pledges_made():
@@ -5968,7 +5938,7 @@ func _pledge_rows() -> Array:
 	return out
 
 
-## Stage S33: a pledged statistic's card says its target and by when, with the pledge's verdict
+## A pledged statistic's card says its target and by when, with the pledge's verdict
 ## beside it as the tracker gives it ("Pledge 6,500,000 by July 2029 · On course").
 func _pledge_on_card(card: Control, key: String) -> void:
 	for p in _pledge_rows():
@@ -5981,7 +5951,7 @@ func _pledge_on_card(card: Control, key: String) -> void:
 		caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(caps)
 		# The pledges judged this month were for this month's election; a new term's, for the next.
-		# Stage S43.8: a model that says the months itself (pledges made before the election of its first month).
+		# A model that says the months itself (pledges made before the election of its first month).
 		var months: Variant = _pledge_months() if not _pledges_next.is_empty() or game.latest("pledge_months_ahead") != null \
 			else game.latest(str(play.get("politics", {}).get("months_to_election", "")))
 		var what := Label.new()
@@ -6002,7 +5972,7 @@ func _pledge_on_card(card: Control, key: String) -> void:
 		return
 
 
-## Stage S49.7: the National Taboos. The board node each one marks: the policy its line is on, or
+## The National Taboos. The board node each one marks: the policy its line is on, or
 ## for a taboo with no line its figure's statistic.
 func taboo_node(t: Dictionary) -> String:
 	if t.has("lever"):
@@ -6011,7 +5981,7 @@ func taboo_node(t: Dictionary) -> String:
 	return key if board.nodes.has(key) else ""
 
 
-## Stage S49.7: whether a taboo's line is crossed now, or its blow still fades.
+## Whether a taboo's line is crossed now, or its blow still fades.
 func taboo_broken(t: Dictionary) -> bool:
 	var fading: Variant = game.latest(str(t.get("fading", ""))) if str(t.get("fading", "")) != "" else null
 	var crossed := Taboo.past(t, game.latest(str(t["lever"]))) if t.has("lever") else false
@@ -6032,7 +6002,7 @@ func _show_taboos() -> void:
 	board.taboo = marks
 
 
-## Stage S49.7: the words for a taboo's line, as the policy's own setting reads: the first level past
+## The words for a taboo's line, as the policy's own setting reads: the first level past
 ## it for a policy of levels ("Pension Credit only"), else "Above 57.95p" or "Below £157bn a year".
 func taboo_line_words(t: Dictionary) -> String:
 	if not t.has("lever"):
@@ -6046,7 +6016,7 @@ func taboo_line_words(t: Dictionary) -> String:
 	return ("Above " if bool(t["above"]) else "Below ") + fmt.value(entry, t["at"], false, false)
 
 
-## Stage S49.7: a taboo's row on a card: its mark and "National taboo", then the line, what a bill
+## A taboo's row on a card: its mark and "National taboo", then the line, what a bill
 ## across it costs in capital, and what the blow costs in points of approval. Figures, no sentence.
 func _taboo_on_card(card: Control, key: String) -> void:
 	for name in taboos:
@@ -6110,7 +6080,7 @@ func _taboo_on_card(card: Control, key: String) -> void:
 		return
 
 
-## Stage S49.7: the five taboos for Parliament's sheet: [label, figure now, broken, points words].
+## The five taboos for Parliament's sheet: [label, figure now, broken, points words].
 func taboo_rows() -> Array:
 	var out := []
 	for name in taboos:
@@ -6150,7 +6120,7 @@ func _clear_tracker() -> void:
 	var top := BAR_HEIGHT + STRIP_HEIGHT
 	if pledge_tracker.visible:
 		top = pledge_tracker.position.y + pledge_tracker.get_combined_minimum_size().y - 2.0
-	# Stage S37: the board's names keep clear of the tracker (it covered "Planning rules").
+	# The board's names keep clear of the tracker.
 	var clear := [Rect2(pledge_tracker.position - board.position, pledge_tracker.get_combined_minimum_size()).grow(4.0)] if pledge_tracker.visible else []
 	board.keep_clear = clear
 	if not is_equal_approx(report.top_margin, top):
@@ -6158,7 +6128,7 @@ func _clear_tracker() -> void:
 		report.call("_place_soon")
 
 
-## Stage S33: the report's lines for the pledges whose course, as the game tells it, changed since
+## The report's lines for the pledges whose course, as the game tells it, changed since
 ## `seen` (row -> -1 not judged yet, 0 off course, 1 on): the first verdict of a term ("on
 ## course", "off course"), and each turn after it ("off course", "back on course").
 func _pledge_turns(seen: Dictionary) -> Array:
@@ -6187,9 +6157,9 @@ func _pledges_now() -> Dictionary:
 	return seen
 
 
-## Stage S33: election night's word on the pledges: each kept or broken, and what that did.
+## Election night's word on the pledges: each kept or broken, and what that did.
 ## A run of months that went past the election is judged as it stood that month (`series`).
-## Stage S43.8: whether the last election held is the one the pledges were made for (the model's
+## Whether the last election held is the one the pledges were made for (the model's
 ## `pledge_opening` in that month: the 2017 game's election of June 2017). False for a model without it.
 func _election_opens_pledges() -> bool:
 	var held: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
@@ -6207,7 +6177,7 @@ func _pledge_verdicts() -> Control:
 		if held[i] >= 0.5:
 			at = i
 	if _election_opens_pledges():
-		return null  # Stage S43.8: the pledges were made for this election; they are judged at the next
+		return null  # The pledges were made for this election; they are judged at the next
 	var term_at: PackedFloat64Array = game.series("pledge_term")
 	if at < 0 or at >= term_at.size() or term_at[at] < 0.5:
 		return null  # an election after the one the pledges were made for
@@ -6241,7 +6211,7 @@ func _pledge_verdicts() -> Control:
 	return box
 
 
-## Stage S14.1: an engine event redraws only what it changed: a month refreshes the screen
+## An engine event redraws only what it changed: a month refreshes the screen
 ## (while a run of months goes on, only the date follows it, and the rest once it ends); the
 ## effects table, a forecast, an explanation or households touch only their own panel.
 func _process(_delta: float) -> void:
@@ -6250,18 +6220,18 @@ func _process(_delta: float) -> void:
 	var events := game.poll()
 	var whole := false
 	if not _save_kept.is_empty():
-		_check_kept()  # stage S46
+		_check_kept()
 	for event in events:
 		match str(event.get("kind", event.get("type", ""))):
 			"stepped":
 				_stepped_waiting = true
-				_month_ran = true  # stage S46
-				_pledges_next = []  # stage S33: a new term's pledges are the model's own from this month
+				_month_ran = true
+				_pledges_next = []  # a new term's pledges are the model's own from this month
 				_measured.clear()  # the new month's table is to come; the last one's links stay shown
 				effects_running = false
 				_announce_election()
-				_announce_leadership()  # stage S36
-				_ask_after_month.call_deferred()  # stage S40
+				_announce_leadership()
+				_ask_after_month.call_deferred()
 				if game.steps_done() >= term and not term_announced:
 					_announce_term.call_deferred()
 			"failed":
@@ -6280,7 +6250,7 @@ func _process(_delta: float) -> void:
 			"forecast":
 				var card := policy_card()
 				if str(event.get("tag", "")) == "pledges":
-					_pledge_heading(event)  # stage S33
+					_pledge_heading(event)
 				elif card != null and str(event.get("tag", "")) == card.key:
 					if str(event.get("error", "")) != "":
 						card.hide_year()
@@ -6296,9 +6266,9 @@ func _process(_delta: float) -> void:
 						card.show_year(rows_ahead, _year_rows(), false, _year_heading(card))
 					popup.relayout()
 			"next_month":
-				_take_next_month(event)  # stage S35
+				_take_next_month(event)
 			"answers":
-				_show_answer_figures(event)  # stage S28
+				_show_answer_figures(event)
 			"effects":
 				_take_effects(event)
 			"without_bills":
@@ -6307,7 +6277,7 @@ func _process(_delta: float) -> void:
 			"records":
 				var group := group_card()
 				if group != null and str(event.get("tag", "")) == group.key:
-					# Stage S21: a loaded game has its households at once (the save runs its last month
+					# A loaded game has its households at once (the save runs its last month
 					# again), so there is no apology for their absence.
 					group.show_households(event.get("records", []), play.get("web", {}).get("household", {}), _household_words())
 					popup.relayout()
@@ -6316,7 +6286,7 @@ func _process(_delta: float) -> void:
 				board.measuring = false
 				board.queue_layers()
 			"saved":
-				# Stage S46.1: the answer to the oldest save asked; one made for a game since
+				# The answer to the oldest save asked; one made for a game since
 				# left or loaded over is not this game's.
 				var asked: Dictionary = _saves_asked.pop_front() if not _saves_asked.is_empty() else {}
 				if asked.is_empty() or int(asked["game"]) != _game_serial:
@@ -6324,17 +6294,17 @@ func _process(_delta: float) -> void:
 				elif event["error"] != "":
 					_save_problem("[b]Could not save[/b]: " + event["error"], asked["auto"])
 				else:
-					_saved(asked)  # stage S46
+					_saved(asked)
 			"loaded":
 				whole = true
-				_measured.clear()  # stage S14.4: a saved table's effects follow at once
+				_measured.clear()  # a saved table's effects follow at once
 				if event["error"] != "":
 					_show_message("[b]Could not load[/b]: " + event["error"], true)
 				else:
 					failed = false
-					_drop_shown_game()  # stage S31
-					_saved_at = game.steps_done()  # stage S25: nothing to save yet
-					# Stage S46.1: a save of the game left, still waiting on the browser, says
+					_drop_shown_game()
+					_saved_at = game.steps_done()  # nothing to save yet
+					# A save of the game left, still waiting on the browser, says
 					# nothing about this one.
 					_game_serial += 1
 					_save_kept = {}
@@ -6351,7 +6321,7 @@ func _process(_delta: float) -> void:
 						note = "[b]Missing mods, left out: %s.[/b]\n" % ", ".join(missing)
 					if event.get("migrated", false):
 						note += _migration_note(event)
-					# Stage S20: loading answers, with the month it took the game to ("Game saved."
+					# Loading answers, with the month it took the game to ("Game saved."
 					# stayed on the strip after a load).
 					var said := "Game loaded: %s" % fmt.month_name(maxi(game.steps_done() - 1, 0))
 					_show_message(said + ("\n" + note if note != "" else ""), false, 10.0 if note == "" else 0.0)
@@ -6380,21 +6350,21 @@ func _process(_delta: float) -> void:
 		_note_situations()
 		_refresh(stepped)
 		if stepped:
-			# Stage S41: a run of quiet months goes on only from _build_report.
+			# A run of quiet months goes on only from _build_report.
 			_run_going = _running_on
 			_running_on = false
 			_want_effects()
 			_explain_again()
-			# Stage S46: the month's own save, web build only. Stage S46.1: asked for before a
+			# The month's own save, web build only. Asked for before a
 			# run of quiet months goes on (_build_report runs the next month), so it holds the
 			# month it names.
 			if _month_ran and not _opening:
 				_autosave()
 			_month_ran = false
-			# Stage S13.6: once the months asked for have all run, the report.
+			# Once the months asked for have all run, the report.
 			if _opening:
 				_opening = false
-				_saved_at = game.steps_done()  # stage S25: the opening month is not the player's to save
+				_saved_at = game.steps_done()  # the opening month is not the player's to save
 				_report_from = {}
 				if _offer_pledges:
 					_offer_pledges = false
@@ -6403,12 +6373,12 @@ func _process(_delta: float) -> void:
 				_build_report()
 	elif _status.text == "working…" and not game.is_busy():
 		_set_controls(not failed and not lost)
-	# Stage S31: months pressed for while the engine was busy, once the month before them is
-	# shown (they ran before it was, and its report was lost).
+	# Months pressed for while the engine was busy, once the month before them is
+	# shown.
 	if _queued > 0 and not game.is_busy():
 		var months := _queued
 		_queued = 0
-		# Stage S31: not past what the month just opened (election night, the end of the term), as
+		# Not past what the month just opened (election night, the end of the term), as
 		# Space does not run a month while a sheet is open. A question stops them in advance().
 		if not _month_opened_sheet():
 			advance(months)
@@ -6416,7 +6386,7 @@ func _process(_delta: float) -> void:
 
 # ---------------------------------------------------------------------------- the cabinet
 
-## Stage S35: the sheet on top: the last one open in the sheets' layer, or null.
+## The sheet on top: the last one open in the sheets' layer, or null.
 func _top_sheet() -> Sheet:
 	for i in range(_sheets.get_child_count() - 1, -1, -1):
 		var sheet: Sheet = _sheets.get_child(i)
@@ -6425,14 +6395,14 @@ func _top_sheet() -> Sheet:
 	return null
 
 
-## Stage S35: the cabinet as the model has it after the last month ({} for a game with none).
+## The cabinet as the model has it after the last month ({} for a game with none).
 func _read_cabinet() -> Dictionary:
 	if game == null:
 		return {}
 	return Cabinet.read(game, catalogue, play, func(lever: String) -> String: return str(game.capital_factor(lever)))
 
 
-## Stage S35: what the changes waiting this month will cost in political capital.
+## What the changes waiting this month will cost in political capital.
 func _reshuffle_waiting() -> float:
 	var total := 0.0
 	for post in _cabinet.get("posts", []):
@@ -6441,7 +6411,7 @@ func _reshuffle_waiting() -> float:
 	return total
 
 
-## Stage S35: the Cabinet sheet, while open, with what the political capital leaves for a change.
+## The Cabinet sheet, while open, with what the political capital leaves for a change.
 func _show_cabinet(capital: float) -> void:
 	if not _cabinet_sheet.visible or _cabinet.is_empty():
 		return
@@ -6449,7 +6419,7 @@ func _show_cabinet(capital: float) -> void:
 	cabinet_panel.show_cabinet(_cabinet, _cabinet_picks, fmt.month_name(game.steps_done()).get_slice(" ", 0), left, _loyalty_next())
 
 
-## Stage S35: asks for next month as the game stands when the month, the model, the bills waiting
+## Asks for next month as the game stands when the month, the model, the bills waiting
 ## or the cabinet's changes are not what it was last asked for.
 func _ask_next_month() -> void:
 	if (_cabinet.is_empty() and _party.is_empty()) or not game.has_method("request_next_month"):
@@ -6462,13 +6432,13 @@ func _ask_next_month() -> void:
 	game.call("request_next_month", str(_next_tag))
 
 
-## Stage S35: what next month is asked for: the month, the model, the bills waiting and the
+## What next month is asked for: the month, the model, the bills waiting and the
 ## cabinet's changes.
 func _next_month_inputs() -> Array:
 	return [game.steps_done(), _model_version, str(game.pending()), _params_set]
 
 
-## Stage S35: next month in: what each minister's loyalty will be, and the cabinet's changes waiting
+## Next month in: what each minister's loyalty will be, and the cabinet's changes waiting
 ## as the model will make them (a saved game's come back with it). A result for anything but the
 ## game as it stands now is dropped: one asked before a bill was cancelled, say, which came in after
 ## (it is asked for again). Only what shows next month is drawn again (the Cabinet sheet and the
@@ -6481,7 +6451,7 @@ func _take_next_month(event: Dictionary) -> void:
 		_ask_next_month()
 		return
 	_next_cells = event.get("cells", {})
-	_next_rows = event.get("rows", {})  # stage S36
+	_next_rows = event.get("rows", {})
 	var fresh: PackedFloat64Array = _next_cells.get("cabinet_fresh", PackedFloat64Array())
 	var pick: PackedFloat64Array = _next_cells.get("cabinet_pick", PackedFloat64Array())
 	var posts: Array = _cabinet.get("posts", [])
@@ -6496,11 +6466,11 @@ func _take_next_month(event: Dictionary) -> void:
 		return
 	var capital := _show_capital()
 	_show_cabinet(capital)
-	_show_party()  # stage S36
+	_show_party()
 	_refresh_popup(game.pending(), capital)
 
 
-## Stage S35: each minister's loyalty next month (number -> loyalty) while changes wait ({} when
+## Each minister's loyalty next month (number -> loyalty) while changes wait ({} when
 ## none does, or next month is not in yet).
 func _loyalty_next() -> Dictionary:
 	if _cabinet_picks.is_empty() and game.pending().is_empty():
@@ -6512,7 +6482,7 @@ func _loyalty_next() -> Dictionary:
 	return out
 
 
-## Stage S35: how the changes waiting move the loyalty of the ministers in post or coming in, next
+## How the changes waiting move the loyalty of the ministers in post or coming in, next
 ## month, after the monthly cap: [{name (the surname), full, move, worse}], the largest first.
 func _loyalty_moves() -> Array:
 	var policy: PackedFloat64Array = _next_cells.get("cabinet_policy", PackedFloat64Array())
@@ -6539,7 +6509,7 @@ func _loyalty_moves() -> Array:
 	return out + _party_moves()
 
 
-## Stage S35: a minister from the back benches for `post` (0 leaves it empty), from next month.
+## A minister from the back benches for `post` (0 leaves it empty), from next month.
 func _cabinet_appoint(post: String, number: int) -> void:
 	var error := str(game.set_params({"cabinet_pick_" + post: number}))
 	if error != "":
@@ -6553,7 +6523,7 @@ func _cabinet_appoint(post: String, number: int) -> void:
 	_refresh()
 
 
-## Stage S35: a change waiting taken back: the post stays with its minister.
+## A change waiting taken back: the post stays with its minister.
 func _cabinet_undo(post: String) -> void:
 	for p in _cabinet.get("posts", []):
 		if str(p["key"]) == post:
@@ -6565,12 +6535,12 @@ func _cabinet_undo(post: String) -> void:
 	_refresh()
 
 
-## Stage S35: a pennant for each restless minister in post: "Chancellor may resign in 3 months".
+## A pennant for each restless minister in post: "Chancellor may resign in 3 months".
 func _cabinet_flags() -> Array:
 	var out := []
 	if lost:
-		return out  # stage S37: out of office, no post waits for the player
-	# Stage S37: an empty post waits for the player until it is filled (a pick waiting fills it).
+		return out  # out of office, no post waits for the player
+	# An empty post waits for the player until it is filled (a pick waiting fills it).
 	for p in _cabinet.get("posts", []):
 		if int(p["holder"]) == 0 and not _cabinet_picks.has(str(p["key"])):
 			out.append({"key": "cabinet_empty_" + str(p["key"]), "text": "%s empty" % str(p["label"]), "tone": "ask",
@@ -6589,7 +6559,7 @@ static func _months_words(months: int) -> String:
 	return "next month" if months <= 1 else "in %d months" % months
 
 
-## Stage S35: the cabinet's news in the month's report, against where it stood before (`was`):
+## The cabinet's news in the month's report, against where it stood before (`was`):
 ## who resigned, who was appointed, who went over a scandal, and who turned restless. A
 ## restless minister still in post is named again, with the months left; only news opens the
 ## report (`news`).
@@ -6618,13 +6588,13 @@ func _cabinet_turns(was: Dictionary, first_change := 0) -> Array:
 		if had > 0:
 			var gone: Dictionary = _cabinet["ministers"][had - 1]
 			if bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)) and let_go and scandal_post != null and int(scandal_post) == i + 1:
-				var line := _report_line(label, str(gone["name"]) + " let go", "bad", "cabinet", ": ")  # stage S37: post left, verdict right, one line
+				var line := _report_line(label, str(gone["name"]) + " let go", "bad", "cabinet", ": ")  # post left, verdict right, one line
 				line["news"] = true
 				out.append(line)
 			elif bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)):
 				var line := _report_line(label, str(gone["name"]) + " resigned", "bad", "cabinet", ": ")
 				line["price"] = float(_cabinet["resign_cost"])  # what the resignation took from the capital
-				line["loss"] = true  # stage S35: a signed loss, "−10.0"
+				line["loss"] = true  # a signed loss, "−10.0"
 				line["news"] = true
 				out.append(line)
 			elif not bool(gone["out"]) and int(gone["post"]) < 0:
@@ -6634,7 +6604,7 @@ func _cabinet_turns(was: Dictionary, first_change := 0) -> Array:
 		if holder > 0:
 			var line := _report_line(label, str(_cabinet["ministers"][holder - 1]["name"]) + " appointed", "good", "cabinet", ": ")
 			line["price"] = float(then.get("price", 0.0))  # the change's price, as the sheet showed it
-			line["loss"] = true  # stage S35: a signed loss, "−10.0"
+			line["loss"] = true  # a signed loss, "−10.0"
 			line["news"] = true
 			out.append(line)
 		else:
@@ -6651,7 +6621,7 @@ func _cabinet_turns(was: Dictionary, first_change := 0) -> Array:
 	return out
 
 
-## Stage S35: the minister whose post holds `lever`'s bills: {name, post, factor} ({} for none).
+## The minister whose post holds `lever`'s bills: {name, post, factor} ({} for none).
 ## An empty post is "No Chancellor", at the empty post's factor.
 func minister_for(lever: String) -> Dictionary:
 	if _cabinet.is_empty() or lever == "":
@@ -6667,7 +6637,7 @@ func minister_for(lever: String) -> Dictionary:
 	return {}
 
 
-## Stage S35: the minister a scandal question concerns ("[b]Helen Marsh[/b], Chancellor"), or "" for
+## The minister a scandal question concerns ("[b]Helen Marsh[/b], Chancellor"), or "" for
 ## a game with no cabinet, a question that is no scandal or a post that stands empty.
 func scandal_minister(question: String) -> String:
 	if _cabinet.is_empty() or not question.begins_with("scandal_"):
@@ -6683,14 +6653,14 @@ func scandal_minister(question: String) -> String:
 
 # ---------------------------------------------------------------------------- the party's base
 
-## Stage S36: the party's base as the model has it after the last month ({} for a game with none).
+## The party's base as the model has it after the last month ({} for a game with none).
 func _read_party() -> Dictionary:
 	if game == null:
 		return {}
 	return Party.read(game, catalogue)
 
 
-## Stage S36: where the party's standing will be next month with the changes waiting (below 0
+## Where the party's standing will be next month with the changes waiting (below 0
 ## while none waits, or next month is not in yet).
 func _party_next() -> float:
 	if _party.is_empty() or (_cabinet_picks.is_empty() and game.pending().is_empty()):
@@ -6699,7 +6669,7 @@ func _party_next() -> float:
 	return float(v) if v != null else -1.0
 
 
-## Stage S36: the Parliament sheet's party block, each party's base groups and its places, drawn
+## The Parliament sheet's party block, each party's base groups and its places, drawn
 ## again only when they or next month's figure change (drawn on every refresh, the block's group
 ## links lost the keys' focus).
 func _show_party() -> void:
@@ -6712,7 +6682,7 @@ func _show_party() -> void:
 	politics.show_party(_party, float(now[1]))
 
 
-## Stage S36: what the changes waiting do to the party's standing next month, on the loyalty line
+## What the changes waiting do to the party's standing next month, on the loyalty line
 ## under a policy's change: [{name "Party", full, move, worse, party}] ([] when it rounds to nought).
 func _party_moves() -> Array:
 	if _party.is_empty() or (game.pending().is_empty() and _cabinet_picks.is_empty()):
@@ -6728,19 +6698,19 @@ func _party_moves() -> Array:
 		"colour": colours[int(_party["player"]) % colours.size()]}]
 
 
-## Stage S36: a pennant while the party's standing is below the line: "Leadership challenge in 3
+## A pennant while the party's standing is below the line: "Leadership challenge in 3
 ## months". It opens the Parliament sheet.
 func _party_flags() -> Array:
 	var words := Party.warning(_party)
-	if words == "" or lost:  # stage S37
+	if words == "" or lost:
 		return []
 	return [{"key": "party_challenge_coming", "text": words, "since": " · Party %d" % floori(float(_party["standing"])), "tone": "bad", "party": true}]
 
 
-## Stage S36: the party's news in the month's report, against where it stood before (`was`): its
+## The party's news in the month's report, against where it stood before (`was`): its
 ## standing where it moved clearly ("Party 62 → 55"), a challenge coming, and a vote on your
 ## leadership won or lost. Only news opens the report (`news`); a warning still running is named again.
-## Stage S36 pass 2: under a clear move, what moved it, each cause with its figure as the model
+## Under a clear move, what moved it, each cause with its figure as the model
 ## added it up over the months from `first_step` ("Your laws: State or market  −4", "Leadership
 ## challenge  +30"), the answer to a challenge first and then the largest (`_party_causes`), so a
 ## fall is never unexplained and an answer's figure is the one its question's sheet gave.
@@ -6756,7 +6726,7 @@ func _party_turns(was: Dictionary, first_change := 0, first_step := -1) -> Array
 	for i in range(first_change, changes.size()):
 		var c: Dictionary = changes[i]
 		if str(c["lever"]) == Party.QUESTION and int(c["value"]) == 2:
-			# Stage S36 pass 2: the vote's outcome beside the odds it was offered at ("27% chance").
+			# The vote's outcome beside the odds it was offered at ("27% chance").
 			var gone := bool(_party.get("out", false))
 			var vote := _report_line("Vote on your leadership", "%s chance · %s" % [Party.odds({"odds": _party["faced"]}), "lost" if gone else "won"],
 				"bad" if gone else "good", "party", ": ")
@@ -6765,7 +6735,7 @@ func _party_turns(was: Dictionary, first_change := 0, first_step := -1) -> Array
 	if bool(_party.get("out", false)):
 		return out  # the party has a new leader: its standing with you is no longer news
 	if absi(now - then) >= PARTY_CLEAR or crossed:
-		# Stage S37: "Standing" under the heading "Party" (a row "Party" under "Party" said it twice).
+		# "Standing" under the heading "Party" (a row "Party" under "Party" said it twice).
 		var moved := _report_line("Standing", "%d → %d" % [then, now], "good" if now > then else "bad", "party", "  ")
 		moved["news"] = true
 		out.append(moved)
@@ -6773,14 +6743,14 @@ func _party_turns(was: Dictionary, first_change := 0, first_step := -1) -> Array
 			for cause in _party_causes(first_step):
 				out.append(_report_line(str(cause[0]), Format.signed(float(cause[1])), "good" if float(cause[1]) > 0.0 else "bad", "party", "  "))
 	var words := Party.warning(_party)
-	if words != "" and not lost:  # stage S37: out of office, a challenge to come is no longer news
+	if words != "" and not lost:  # out of office, a challenge to come is no longer news
 		var warn := _report_line(words, "Party %d" % now, "bad", "party", " · ")
 		warn["news"] = Party.warning(was) == ""
 		out.append(warn)
 	return out
 
 
-## Stage S37: a clear move in your approval over the months run from the month `first`: the
+## A clear move in your approval over the months run from the month `first`: the
 ## move ("Your party  25.9% → 25.1%", under the heading Approval), then the APPROVAL_CAUSES vote terms that moved most in those
 ## months, each with its move in points, a link to its statistic where the board has one (else
 ## to Parliament, where every cause stands). Not news: the report opens for other things.
@@ -6805,7 +6775,7 @@ func _approval_turns(first: int) -> Array:
 	return out
 
 
-## Stage S49.3: the months run at the election before the one held after `step` months (0 for
+## The months run at the election before the one held after `step` months (0 for
 ## none): the causes on election night count from it.
 func _election_before(step: int) -> int:
 	var series: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
@@ -6815,18 +6785,18 @@ func _election_before(step: int) -> int:
 	return 0
 
 
-## Stage S49.3: the causes of approval since the month `since`, for election night, as the vote
+## The causes of approval since the month `since`, for election night, as the vote
 ## was cast: no links, since the night's sheet stands over the board.
 func _night_causes(since: int) -> Array:
 	return approval_causes(since).map(func(c: Array) -> Array: return [c[0], c[1], ""])
 
 
-## Stage S37: the move in approval, in points, the month's report explains, and the most causes it names.
+## The move in approval, in points, the month's report explains, and the most causes it names.
 const APPROVAL_CLEAR := 0.5
 const APPROVAL_CAUSES := 3
 
 
-## Stage S36 pass 2: what moved the party's standing over the months from `first` to the last one
+## What moved the party's standing over the months from `first` to the last one
 ## run, cause by cause, each the sum of the model's monthly figure for it, rounded to whole points:
 ## [[name, total]], the answer to a challenge first, then the PARTY_CAUSES largest of the rest;
 ## none that rounds to nought.
@@ -6843,7 +6813,7 @@ func _party_causes(first: int) -> Array:
 		total = roundf(total)
 		if total == 0.0:
 			continue
-		if str(cause[0]) == "party_part_relief" or str(cause[0]) == "events_party_now":  # stage S38: an answer too
+		if str(cause[0]) == "party_part_relief" or str(cause[0]) == "events_party_now":  # an answer too
 			answer.append([cause[1], total])
 		else:
 			rest.append([cause[1], total])
@@ -6851,16 +6821,16 @@ func _party_causes(first: int) -> Array:
 	return answer + rest.slice(0, PARTY_CAUSES)
 
 
-## Stage S36 pass 2: the most causes of a move the report names besides an answer.
+## The most causes of a move the report names besides an answer.
 const PARTY_CAUSES := 3
 
 
-## Stage S36: the move in the party's standing the month's report names (a smaller one is the
+## The move in the party's standing the month's report names (a smaller one is the
 ## gauge's alone).
 const PARTY_CLEAR := 3
 
 
-## Stage S36: a vote on your leadership lost: the game ends as an election lost ends it, on a sheet
+## A vote on your leadership lost: the game ends as an election lost ends it, on a sheet
 ## with the verdict, the chance the vote was offered at and its outcome, and the ways on.
 func _announce_leadership() -> void:
 	if lost or game.latest("party_out") != true:
@@ -6881,7 +6851,7 @@ func _announce_leadership() -> void:
 	var figures := HBoxContainer.new()
 	figures.add_theme_constant_override("separation", 32)
 	figures.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# Stage S36 pass 2: the vote as it was offered and as it fell, "27% chance · lost" (the party's
+	# The vote as it was offered and as it fell, "27% chance · lost" (the party's
 	# standing and the chance read "100%" beside the 27% the question had given).
 	var said := [["Your government", PoliticsPanel.verdict_figure("Out of office", "bad")],
 		["Vote on your leadership", PoliticsPanel.verdict_figure("%s chance · lost" % Party.odds({"odds": _party["faced"]}), "bad")]]
@@ -6899,7 +6869,7 @@ func _announce_leadership() -> void:
 			load_game()).name = "load_save"
 
 
-## Stage S36: a leadership challenge's figures that the model states, for its question's sheet:
+## A leadership challenge's figures that the model states, for its question's sheet:
 ## what each answer gives the party's standing ("+30"; facing the vote "+20 if won")
 ## and the chance of losing your leadership ("35%" facing the vote; the sheet leaves the others empty). [] for any
 ## other question. (A look ahead would give the vote's own draw away.)
@@ -6912,7 +6882,7 @@ func _party_answers(name: String) -> Array:
 	for v in relief:
 		party.append(Format.signed(roundf(float(v))))
 		gains.append(float(v))
-	# Stage S36 pass 2: facing the vote gives it only if you win: "+20 if won".
+	# Facing the vote gives it only if you win: "+20 if won".
 	party[1] += " if won"
 	var chance := float(_party["odds"])
 	return [{"label": "Party", "texts": party, "d": gains, "better": "high"},
@@ -6921,7 +6891,7 @@ func _party_answers(name: String) -> Array:
 
 # ---------------------------------------------------------------------------- more questions
 
-## Stage S38: the figures the model states for a question of models/uk/events, one an answer, for its
+## The figures the model states for a question of models/uk/events, one an answer, for its
 ## sheet: [{label, texts, d, better}]: the party's standing, a minister's loyalty (and a second
 ## minister's), what a bill in the minister's areas costs, and the chance it goes wrong. The model
 ## writes each as `<question>_<kind>_<answer>`; [] for a question with none.
@@ -6929,13 +6899,13 @@ func _event_answers(name: String, count: int) -> Array:
 	var out := []
 	if not name.begins_with(EVENTS) or game == null:
 		return out
-	for kind in _event_kinds(name):  # stage S43.6: as many as the sheet has room for
+	for kind in _event_kinds(name):  # as many as the sheet has room for
 		var texts := PackedStringArray()
 		var d := []
 		for k in range(1, count + 1):
 			var v: Variant = game.latest("%s_%s_%d" % [name, kind, k])
 			var x := float(v) if v != null else 0.0
-			# Stage S51: how far the EU accepts a text is good or bad by the line it signs at.
+			# How far the EU accepts a text is good or bad by the line it signs at.
 			d.append(x - float(_deal().get("signs", 0.0)) if kind == "accept" else x)
 			texts.append(fmt.change({"money": true}, x * 1e9 * fmt.minor) if kind == "budget" and x != 0.0 else _event_figure(kind, x))
 		out.append({"label": _event_label(name, kind), "texts": texts, "d": d, "better": EVENT_BETTER.get(kind, "high"),
@@ -6943,46 +6913,46 @@ func _event_answers(name: String, count: int) -> Array:
 	return out
 
 
-## Stage S38: the questions of models/uk/events, and the kinds of figure the model states for them.
+## The questions of models/uk/events, and the kinds of figure the model states for them.
 const EVENTS := "events_"
-## Stage S43.6: "gdp" and "prices", what a Brexit answer leads to in the end against staying in.
-## Stage S43.8: "partner", how far an answer moves the partners' support for the government.
-## Stage S43.9: "deaths", the deaths above the usual a wave brings as an answer meets it.
-## Stage S51: "accept", how far the EU accepts the deal's text an answer leaves, out of 100.
-## Stage S52: "budget", what an answer costs a year once in full, in billions, where the money starts later.
+## "gdp" and "prices", what a Brexit answer leads to in the end against staying in.
+## "partner", how far an answer moves the partners' support for the government.
+## "deaths", the deaths above the usual a wave brings as an answer meets it.
+## "accept", how far the EU accepts the deal's text an answer leaves, out of 100.
+## "budget", what an answer costs a year once in full, in billions, where the money starts later.
 const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "accept", "exit", "remain", "barrier",
 	"partner", "deaths", "budget", "gdp", "prices"]
-## Which way is better for each kind of figure; "" for neither (Stage S43.3: exit day moving later
+## Which way is better for each kind of figure; "" for neither (exit day moving later
 ## and the chance Brexit is stopped are good to some and bad to others).
 const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low"}
 
 
-## Stage S38: one figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
+## One figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
 ## costs, or the rebels on a bill), "30%" (a chance), "−1.5 pts" (the vote a pledge missed at the election costs).
 static func _event_figure(kind: String, v: float) -> String:
 	match kind:
 		"election":
 			var said := Format.signed(v, 1)
-			return said if Format.is_nought(said) else said + " pts"  # stage S40: "pts", as every point of approval reads
+			return said if Format.is_nought(said) else said + " pts"  # "pts", as every point of approval reads
 		"bills", "rebels":
 			return Format.signed(roundf(v * 100.0), 0) + "%"
 		"chance", "remain":
-			return "%d%%" % roundi(v * 100.0)
-		"barrier":  # Stage S43.3: a level of barriers to trade, "7.5%"
+			return Format.whole_percent(v)
+		"barrier":  # A level of barriers to trade, "7.5%"
 			return Format.percent(v, 1)
-		"gdp", "prices":  # Stage S43.6: a change against staying in, "−3.3%"
+		"gdp", "prices":  # A change against staying in, "−3.3%"
 			return Format.percent_change(v, 1)
-		"deaths":  # Stage S43.9: a count, "52,000"
+		"deaths":  # A count, "52,000"
 			return Format.grouped(roundf(v))
-		"accept":  # Stage S51: a score out of 100
+		"accept":  # A score out of 100
 			return Format.grouped(roundf(v))
-		"exit":  # Stage S43.3: how far an answer moves exit day
+		"exit":  # How far an answer moves exit day
 			var months := roundi(v)
 			return Format.signed(months, 0) + (" month" if absi(months) == 1 else " months") if months != 0 else "0"
 	return Format.signed(roundf(v), 0)
 
 
-## Stage S38: a column's heading: "Party", "Loyalty" ("Marsh loyalty" where two ministers are named),
+## A column's heading: "Party", "Loyalty" ("Marsh loyalty" where two ministers are named),
 ## "Bills cost", or the model's own label for a chance ("Chance of losing the seat").
 func _event_label(name: String, kind: String) -> String:
 	match kind:
@@ -6998,7 +6968,7 @@ func _event_label(name: String, kind: String) -> String:
 	return (who.get_slice(" ", who.get_slice_count(" ") - 1) + " loyalty") if who != "" else "Loyalty"
 
 
-## Stage S38: the name of the minister a question names (`second`: its second minister), or "".
+## The name of the minister a question names (`second`: its second minister), or "".
 func _event_minister(name: String, second := false) -> String:
 	var at: Variant = game.latest(name + ("_minister_2" if second else "_minister"))
 	if _cabinet.is_empty() or at == null or int(at) < 1 or int(at) > _cabinet["ministers"].size():
@@ -7006,7 +6976,7 @@ func _event_minister(name: String, second := false) -> String:
 	return str(_cabinet["ministers"][int(at) - 1]["name"])
 
 
-## Stage S38: the ministers a question names, as a scandal's are named: "[b]Sam Whitlock[/b], Health
+## The ministers a question names, as a scandal's are named: "[b]Sam Whitlock[/b], Health
 ## Secretary", and a second after " · "; one not in post is "on the back benches". "" for none.
 func event_ministers(name: String) -> String:
 	if not name.begins_with(EVENTS) or _cabinet.is_empty():
@@ -7024,7 +6994,7 @@ func event_ministers(name: String) -> String:
 	return " · ".join(said)
 
 
-## Stage S38: what an answer to a question of models/uk/events did in the month it was given (`step`),
+## What an answer to a question of models/uk/events did in the month it was given (`step`),
 ## as the model has it, for the report under the answer: the party's standing ("Party  +12"), each
 ## minister's loyalty ("Sam Whitlock loyalty  +12"), the political capital ("−15"), and how a chance
 ## fell ("Seat held  30% chance"). The same figures the question's sheet stated.
@@ -7047,7 +7017,7 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 	var capital: Variant = at.call(name + "_capital_done")
 	if capital != null and roundf(float(capital)) != 0.0:
 		out.append(_report_line("Political capital", Format.signed(roundf(float(capital)), 0), "good" if float(capital) > 0.0 else "bad", key, "  "))
-	# Stage S43.3: a vote on the deal this answer put ("Deal passed  +4"), and exit day where it moved.
+	# A vote on the deal this answer put ("Deal passed  +4"), and exit day where it moved.
 	var vote_words: Array = play.get("events", {}).get("vote", [])
 	var passed: Variant = at.call("events_passed_now")
 	var lost_vote: Variant = at.call("events_lost_now")
@@ -7061,7 +7031,7 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 	var exit_now: Variant = at.call("events_exit_month")
 	if game.latest(name + "_exit_1") != null and exit_was != null and exit_now != null and int(exit_now) != int(exit_was):
 		out.append(_report_line("Exit day", fmt.month_name(int(exit_now)), "plain", key, "  "))
-	# Stage S43.3: a second referendum called, and its month.
+	# A second referendum called, and its month.
 	var vote_at: Variant = at.call("events_referendum_month")
 	var called: Variant = at.call(name + "_remain_done")
 	if called != null and float(called) > 0.0 and vote_at != null and int(vote_at) > 0:
@@ -7071,12 +7041,12 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 	if chance != null and float(chance) > 0.0 and words.size() == 2:
 		var lost: Variant = at.call(name + "_lost")
 		var bad := lost != null and float(lost) >= 0.5
-		out.append(_report_line(str(words[1] if bad else words[0]), "%d%% chance" % roundi(float(chance) * 100.0), "bad" if bad else "good", key, ": "))
-		out[-1]["chance"] = true  # stage S41: news, where the rest of an answer was stated before it was given
+		out.append(_report_line(str(words[1] if bad else words[0]), Format.whole_percent(float(chance)) + " chance", "bad" if bad else "good", key, ": "))
+		out[-1]["chance"] = true  # news, where the rest of an answer was stated before it was given
 	return out
 
 
-## Stage S36: the parties whose base a group is, for its card's tags: [{label, colour}], the
+## The parties whose base a group is, for its card's tags: [{label, colour}], the
 ## player's party first ([] for a game without the party's base).
 func _group_bases(key: String) -> Array:
 	if _party.is_empty():

@@ -1,11 +1,11 @@
 extends "res://tests/check.gd"
-## Stage S13.4: the people, through the real bridge (models/uk/scenarios/2025.toml). After
+## The people, through the real bridge (models/uk/scenarios/2025.toml). After
 ## three months: a group's popup shows the approval the model has for it, and the drivers
-## shown are the model's; Northern Ireland shows "none" in Parliament's places (stage S25: it was a dash), not a percentage; eight households
+## shown are the model's; Northern Ireland shows "none" in Parliament's places, not a percentage; eight households
 ## are shown for a group, each in it (its flag asked for as a column); a household's account
 ## adds up to its net income; a basic rate of 21% shows, in "In a year", high incomes'
 ## approval falling by more than low incomes'; pointing at Income tax shows the budget
-## balance and unemployment going up (stage S14.1: green and red, as every link is by whether
+## balance and unemployment going up (green and red, as every link is by whether
 ## it is good for what it reaches). Then models/valmora, which has no groups, gets a board
 ## with an empty middle.
 
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	if card.approval_text != main.fmt.value(main.rows["approval_young"], approval, true, false) or not card.approval_text.ends_with("%"):
 		return _fail("the young's popup shows %s, the model %s" % [card.approval_text, approval])
 	var drivers: Array = main._group_drivers()
-	# Stage S15.1: as many drivers as the scenario names (six since stage S13.8).
+	# As many drivers as the scenario names.
 	if card.drivers_shown.size() != drivers.size() or drivers.is_empty():
 		return _fail("drivers shown: %s" % [card.drivers_shown])
 	var moving := false
@@ -51,7 +51,7 @@ func _initialize() -> void:
 	for record in card.records:
 		if record.get("household_in_young") != true:
 			return _fail("household %s is not among the young: %s" % [record.get("id"), record])
-	var shown_before: Array = card.records.duplicate(true)  # stage S21: for after a load, below
+	var shown_before: Array = card.records.duplicate(true)  # for after a load, below
 	# A household's account adds up as shown.
 	var young_text: String = card.approval_text
 	card.household_opened.emit(card.records[0])
@@ -66,7 +66,7 @@ func _initialize() -> void:
 		return _fail("the account %s adds to %s, its net income %s" % [account.lines, total, account.net])
 	var net_text: String = main.fmt.money(account.net)
 	main.close_popup()
-	# Stage S21: saved and loaded straight away, the young's popup shows the same eight
+	# Saved and loaded straight away, the young's popup shows the same eight
 	# households with the same figures, before any month has run (the save runs its last
 	# month again), and no note about their absence.
 	var saved_to: String = main.save_path
@@ -95,7 +95,7 @@ func _initialize() -> void:
 			"" if loaded_card == null else loaded_card._homes_note.text, shown_before.size()])
 	main.close_popup()
 	print("people: saved in month 3 (%d bytes) and loaded in %d ms, the same eight households at once" % [save_size, load_ms])
-	# Northern Ireland: no governing candidate, so a dash (stage S15.1: while the scenario has it
+	# Northern Ireland: no governing candidate, so a dash (while the scenario has it
 	# on the ring; the regions are leaving it).
 	if board.nodes.has("group:northern_ireland"):
 		main.open_node("group:northern_ireland")
@@ -104,7 +104,7 @@ func _initialize() -> void:
 		if ni.approval_text != "–" or str(board.nodes["group:northern_ireland"]["value"]) != "–":
 			return _fail("Northern Ireland shows %s (board %s)" % [ni.approval_text, board.nodes["group:northern_ireland"]["value"]])
 		main.close_popup()
-	# Stage S25: in Parliament's Approval by place, Northern Ireland (no governing candidate) says
+	# In Parliament's Approval by place, Northern Ireland (no governing candidate) says
 	# "none" in its cell, as the map does: a dash means not yet known (rule 8); no sentence under
 	# the table explains it.
 	var ni_said := "not in Parliament's places"
@@ -116,7 +116,7 @@ func _initialize() -> void:
 	main.close_overlay()
 	if ni_said != "none" or main.politics.find_child("notes", true, false) != null:
 		return _fail("Northern Ireland's approval in Parliament reads '%s' (a note under the table: %s)" % [ni_said, main.politics.find_child("notes", true, false) != null])
-	# Stage S15.3: a belief group's popup says which stance moves it. Stage S30: under its rows, where
+	# A belief group's popup says which stance moves it. Under its rows, where
 	# "Where the government stands" is no longer a row of its own (each law moved has one).
 	var stance_said := "no belief groups"
 	if board.nodes.has("group:socialists"):
@@ -129,7 +129,7 @@ func _initialize() -> void:
 		stance_said = soc.stance_text
 		main.close_popup()
 		await _settle()
-	# Stage S15.3: tougher sentencing: the Conservatives warm to it, the Liberals cool, in a year.
+	# Tougher sentencing: the Conservatives warm to it, the Liberals cool, in a year.
 	var order := ""
 	if board.nodes.has("policy:sentencing") and board.nodes.has("group:conservatives"):
 		main.type_lever("sentencing", 3.0)
@@ -165,12 +165,12 @@ func _initialize() -> void:
 	main.close_popup()
 	await _settle()
 	# Income tax's links, with the basic rate still waiting: the budget balance up, unemployment
-	# up, and the groups the change waiting moves. Stage S35: the check cancelled the change
+	# up, and the groups the change waiting moves. The check cancelled the change
 	# behind the board's back first (game.cancel_lever) and pointed at a board that still showed
-	# it waiting; a refresh coming in between (the next month's look ahead, S35) took the groups'
+	# it waiting; a refresh coming in between (the next month's look ahead) took the groups'
 	# lines away. The waits end on what they wait for, capped by the clock, not a count of frames.
 	await _until(func() -> bool: return main.board.effects.has("basic_rate") and not main.effects_running, 300.0)
-	# Stage S15.3: the order stance moves with tougher sentencing in the effects table too.
+	# The order stance moves with tougher sentencing in the effects table too.
 	if order != "":
 		await _until(func() -> bool: return main.board.effects.has("sentencing") and not main.effects_running, 300.0)
 		if not float(main.board.effects.get("sentencing", {}).get("stance_order", 0.0)) > 0.0:
@@ -184,7 +184,7 @@ func _initialize() -> void:
 	var group_links: Array = signs.keys().filter(func(k): return str(k).begins_with("group:"))
 	if group_links.is_empty():
 		return _fail("pointing at Income tax shows no group")
-	# Stage S14.1: a link's colour says whether it is good for what it reaches: the balance
+	# A link's colour says whether it is good for what it reaches: the balance
 	# up is good, unemployment up bad, a group's approval down bad.
 	for link in board._links:
 		var better := str(board.nodes[link["to"]]["better"])
@@ -225,7 +225,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S30: a law counts by how far it stands from 2024, and the cards show it. With nothing
+## A law counts by how far it stands from 2024, and the cards show it. With nothing
 ## moved, the motorists' card has no law's row and no "Policies that matter most to them"; fuel
 ## duty 10p up and a month run, it has a row named Fuel duty whose figure is the model's slope
 ## times the law's row times 100, the board's table has it, and its policy card shows the 2024
@@ -308,7 +308,7 @@ func _laws_shown() -> Variant:
 	return "fuel duty 10p up: the motorists' card reads %s, the model's figure, and its card the 2024 tick and %d groups now; put back, no row" % [figure, groups_now]
 
 
-## Stage S30: "One step up in" on a group's card: once the effects table is measured, the laws in
+## "One step up in" on a group's card: once the effects table is measured, the laws in
 ## force whose next step up moves the group most, each its board effect (as for a rise, a tenth of
 ## the strength in points), the strongest first, at most five, each a "+" step and a link to its
 ## card; with no effects measured, no section and no word of measuring. Returns words, or false.
@@ -364,7 +364,7 @@ func _steps_shown() -> Variant:
 	return "one step up: the motorists' strongest is %s %s, %s, the table's" % [listed[0][0], listed[0][1], listed[0][3]]
 
 
-## Stage S30: a chart's value axis: marks of at most two places in their unit, at most six of them,
+## A chart's value axis: marks of at most two places in their unit, at most six of them,
 ## never all ending in a nought they share ("23.500%" over "23.475%" was read as too fine). A share
 ## creeping from 23.40% to 23.50%, a share of a few hundredths of a point, GDP and fuel duty in pence.
 func _chart_marks() -> Variant:
@@ -401,7 +401,7 @@ func _chart_marks() -> Variant:
 	return "chart marks %s" % [" | ".join(read)]
 
 
-## Stage S30: a group that changes size with policy. Tobacco duty 50% up and two years run, the
+## A group that changes size with policy. Tobacco duty 50% up and two years run, the
 ## smokers' card shows a share below its first month's (or "…, heading for" a lower one) and links
 ## tobacco duty; the pensioners, who do not drift, show their share alone, with nothing that moves
 ## it. The socialists' stance is a link that opens Parliament at its scales; the public sector

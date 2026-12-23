@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S17.1: the top bar as the window narrows (models/uk/scenarios/2025.toml, three months
+## The top bar as the window narrows (models/uk/scenarios/2025.toml, three months
 ## in, so every figure carries its change). At 2560 wide everything shows: every headline
 ## figure, the search field open, every button's words. Narrowed ten pixels at a time to the
 ## smallest window (1200), the bar never needs more room than the window has, and what gives
@@ -7,14 +7,14 @@ extends "res://tests/check.gd"
 ## search field to its button, then the figures one at a time in the order of `[play]
 ## give_way`, and last Add policy's words; approval and political capital never. At 1920
 ## wide every headline figure still shows. Widened again, everything comes back.
-## Stage S26: with a mod on, the kicker's count of mods ("UNITED KINGDOM · 1 MOD") is the first
+## With a mod on, the kicker's count of mods ("UNITED KINGDOM · 1 MOD") is the first
 ## to give way, before the buttons' words: at 1366x768 with the dog licence on, the name stands
 ## alone and whole and every figure the bar holds without the mod is still there; at 1920x1080
 ## every figure shows; at 2560 the count shows too.
 ## With the field shut to its button, "/" opens it to type in (a figure gives way to it if
 ## it must) and Esc shuts it again. With bills waiting that cost more than there is (the
 ## widest the capital gets) the bar still fits at every width.
-## Stage S27: the bar is fitted at its fullest, so at 1366, 1440, 1600 and 1920 wide the set of
+## The bar is fitted at its fullest, so at 1366, 1440, 1600 and 1920 wide the set of
 ## headline figures is the same in month one, in month two (the approval's change showing), with
 ## a bill waiting, with the bills short, and with a question waiting ("Decide"): Unemployment
 ## stood on the bar in January and left it in February.
@@ -118,7 +118,7 @@ func _initialize() -> void:
 	await _frames(6)
 	if main.search.has_focus() or not main.search.is_button() or main.bar_state()["hidden"].size() != shown_before:
 		return _fail("Esc did not shut the search field to its button: %s" % [main.bar_state()])
-	# Stage S18: a sheet opened and shut fits the bar afresh with nothing on it changed, and
+	# A sheet opened and shut fits the bar afresh with nothing on it changed, and
 	# every piece of the bar keeps its own place (the search's button was left as wide as its
 	# field, lying over Add policy).
 	for sheet in ["parliament", "budget"]:
@@ -139,7 +139,7 @@ func _initialize() -> void:
 		return _fail("widened to %d the bar has not come back: %s" % [WIDEST, state])
 	while main.effects_running:
 		await process_frame
-	# Stage S26: the count of mods gives way first. The same game with the dog licence on.
+	# The count of mods gives way first. The same game with the dog licence on.
 	await _width(1366)
 	var without_mod: PackedStringArray = main.bar_state()["hidden"]
 	main.start(main.scenario_path, PackedStringArray([main.find_folder("mods/dog_licence")]))
@@ -179,7 +179,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Stage S27: the headline figures on the bar at each of four widths, in five states of the game,
+## The headline figures on the bar at each of four widths, in five states of the game,
 ## the same in all; "" when they are, else what differed.
 func _same_figures() -> String:
 	var seen := {}

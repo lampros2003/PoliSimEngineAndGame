@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Stage S43.4: the whips' count of a vote on the Brexit deal, wing by wing and party by party, as
+## The whips' count of a vote on the Brexit deal, wing by wing and party by party, as
 ## the model counts it ([play.events] `whips`). A heading with the totals ("For 301 · Against 342"
 ## and the majority), then a row for each wing or party with seats: its party's colour, its name,
 ## a bar as long as its seats (the part for the deal filled, the part against in the other fill)
@@ -25,8 +25,8 @@ func _init() -> void:
 
 
 ## `rows`: [{label, seats, ayes, noes, colour}], in the model's order; rows with no seats are left
-## out. `columns`: how many columns of rows across (1 on a card, 2 on a question's sheet). Stage
-## S43.5: on a sheet (2) the count is a line for each party in wings, its wings side by side, and
+## out. `columns`: how many columns of rows across (1 on a card, 2 on a question's sheet).
+## On a sheet (2) the count is a line for each party in wings, its wings side by side, and
 ## the other parties together on the lines after (the sheet of the vote fits 1366x768 unscrolled).
 func show_count(rows: Array, columns := 2) -> void:
 	for child in get_children():
@@ -63,7 +63,7 @@ func show_count(rows: Array, columns := 2) -> void:
 		return
 	var grid := GridContainer.new()
 	grid.name = "whip_rows"
-	grid.columns = 5 * columns  # stage S51: with the part of the deal that costs its votes
+	grid.columns = 5 * columns  # with the part of the deal that costs its votes
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 4)
 	add_child(grid)
@@ -74,11 +74,7 @@ func show_count(rows: Array, columns := 2) -> void:
 		var a := roundi(float(row["ayes"]))
 		var n := roundi(float(row["noes"]))
 		shown.append([str(row["label"]), a, n])
-		var chip := ColorRect.new()
-		chip.color = row["colour"]
-		chip.custom_minimum_size = Vector2(4, 16)
-		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		grid.add_child(chip)
+		grid.add_child(_chip(row["colour"]))
 		var label := Label.new()
 		label.text = str(row["label"])
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -101,10 +97,10 @@ func show_count(rows: Array, columns := 2) -> void:
 		grid.add_child(figure)
 
 
-## Stage S43.5: the count in party lines: a party in wings ("Conservative: One Nation") on a line of
+## The count in party lines: a party in wings ("Conservative: One Nation") on a line of
 ## its own, its name then each wing's name, bar and figures; every other party on the lines after,
 ## its name and figures, as many to a line as there is room for.
-## Stage S51: no `bars` where the count stands beside the deal's parts.
+## No `bars` where the count stands beside the deal's parts.
 func _by_party(rows: Array, largest: float, bars := true) -> void:
 	var parties := []
 	var at := {}
@@ -142,7 +138,7 @@ func _by_party(rows: Array, largest: float, bars := true) -> void:
 				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				var wing := Label.new()
 				wing.text = str(row["label"]).get_slice(": ", 1)
-				wing.custom_minimum_size.x = Palette.em(96.0 if bars else 88.0)  # Stage S43.5: name, bar and figure kept together, the room after them
+				wing.custom_minimum_size.x = Palette.em(96.0 if bars else 88.0)  # Name, bar and figure kept together, the room after them
 				cell.add_child(wing)
 				if bars:
 					var bar := SeatBar.new()
@@ -174,11 +170,7 @@ func _by_party(rows: Array, largest: float, bars := true) -> void:
 
 
 func _chip(colour: Color) -> ColorRect:
-	var chip := ColorRect.new()
-	chip.color = colour
-	chip.custom_minimum_size = Vector2(4, 16)
-	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return chip
+	return Palette.square(colour, Vector2(4, 16))
 
 
 func _figure(a: int, n: int) -> Label:

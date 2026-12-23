@@ -29,6 +29,7 @@ Values are written as TOML values: `0.25`, `15000`, `true`, `"low"`, `{seed = 3}
 | Request | Reply | What it does |
 |---|---|---|
 | `open SETTINGS` | `{"ok":true,"run":N}` | Starts a new run. SETTINGS is an optional table: `seed`, `preset`, `params` (a table), `levers` (a table), each optional (seed 0, `central`, the model's own values). A run that cannot start is not kept |
+| `fork` | `{"ok":true,"run":N}` | Starts a copy of the addressed run where it stands: the same state, seed, parameters and commands, so it steps as the run would. The copy starts with no votes in its list |
 | `new SETTINGS` | `{"ok":true}` | Starts the addressed run again with these settings |
 | `close` | `{"ok":true}` | Ends the addressed run; its number is used again |
 | `set NAME VALUE` | `{"ok":true}` | Changes a lever, or answers a dilemma, at the start of the next step: a command for that step (engine contract, section 6). It is checked, and voted on as a bill, when the step runs. For one lever in one step the last `set` wins |

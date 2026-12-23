@@ -1,5 +1,5 @@
 extends "res://tests/check.gd"
-## Stage S24: what a screen reader is given, and what the keyboard is shown of a tooltip, on the
+## What a screen reader is given, and what the keyboard is shown of a tooltip, on the
 ## real bridge (models/uk/scenarios/2025.toml), with real key events. It walks the start screen,
 ## the top bar and the strip, the month's report, each kind of popup (a policy with its fold
 ## open, a statistic, a group of voters, a situation) and each sheet (The Budget, Parliament and
@@ -8,13 +8,13 @@ extends "res://tests/check.gd"
 ## keyboard with no speakable name (words of its own or an accessibility_name: a list, a field,
 ## a slider and a control of no words of its own need the name); a fold not named open or shut; a control with a tooltip whose
 ## words are not also its description; a control with a tooltip that a Tab gives the keyboard
-## and that does not show the tooltip beside it (not over it; stage S25: nor over the next stop
+## and that does not show the tooltip beside it (not over it; nor over the next stop
 ## of the Tab order, and not at all where it only says the control's own words); a name with an
 ## invisible character in it (the word joiner of a minus); a card or sheet opened with no
 ## name; a strip line, a report heading, a question's title or election night's verdict that is
 ## not read out (accessibility_live); a headline chip whose name does not carry the figure it
 ## shows, and its change on last month, after a month has run; the House without its summary.
-## Stage S25 (lot W): and a Budget line whose name does not start with its words, carry its
+## And a Budget line whose name does not start with its words, carry its
 ## figure for this month and, once there is a month before, "up" or "down" with its change (or
 ## "no change") "on" that month in full, or carries an invisible character.
 ## The board, the charts, the map and bars are another check's (their scripts are left out).
@@ -73,7 +73,7 @@ func _initialize() -> void:
 	for key in main._chip:
 		var chip: Button = main._chip[key]["button"]
 		var shown: String = (chip.get_meta("value") as Label).text
-		# Stage S25: a chip's change is a word or a drawn arrow (Palette.verdict_arrow), not a glyph.
+		# A chip's change is a word or a drawn arrow (Palette.verdict_arrow), not a glyph.
 		var said: Label = chip.get_meta("change")
 		var moved: String = said.text if said.text != "" else ("an arrow" if int(said.get_meta("arrow", 0)) != 0 else "")
 		if not chip.accessibility_name.contains(shown):
@@ -174,7 +174,7 @@ func _initialize() -> void:
 		problem = await _walk_open("a question", sheet.card, true)
 		if problem != "":
 			return _fail(problem)
-		# Stage S26: the bar and the strip again while the question waits (Decide, the "Decide:"
+		# The bar and the strip again while the question waits (Decide, the "Decide:"
 		# pennant): no tip over its control or the next stop there either (the Menu's covered the
 		# pennant, the pennant's the Budget balance, Decide's the pennant).
 		sheet.close()
@@ -220,7 +220,7 @@ func _walk_bar() -> String:
 
 
 ## Parliament's tabs: each named with its state; each tab's section walked.
-## Stage S25: every Budget line named as the eye reads its row: "Income tax, £310.94bn, up £0.87bn
+## Every Budget line named as the eye reads its row: "Income tax, £310.94bn, up £0.87bn
 ## on January 2025". The change is read from the row's own cell, here, not by the panel's rule.
 func _budget_names() -> String:
 	var months := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -326,7 +326,7 @@ func _stop(what: String, control: Control) -> String:
 	var words := control.tooltip_text.strip_edges()
 	if words == "":
 		return ""
-	# Stage S25: a tooltip that only says the control's own words again is not shown.
+	# A tooltip that only says the control's own words again is not shown.
 	if Focus.repeats(control):
 		if Focus.showing_for() == control:
 			return "%s: %s shows a tooltip that says its own words again ('%s')" % [what, _who(control), words.left(40)]
@@ -336,11 +336,11 @@ func _stop(what: String, control: Control) -> String:
 	var tip: PopupPanel = Focus._tip
 	var at := control.get_global_transform_with_canvas()
 	var rect := Rect2(at.origin, control.size * at.get_scale())
-	await _frames(2)  # stage S25: it follows its control (a row scrolled clear of the fade)
+	await _frames(2)  # it follows its control (a row scrolled clear of the fade)
 	rect = Rect2(control.get_global_transform_with_canvas().origin, control.size * control.get_global_transform_with_canvas().get_scale())
 	if Rect2(Vector2(tip.position), Vector2(tip.size)).grow(-1.0).intersects(rect):
 		return "%s: %s's tooltip lies over it (%s over %s)" % [what, _who(control), Rect2(Vector2(tip.position), Vector2(tip.size)), rect]
-	# Stage S25: nor over the next stop of the Tab order, where the keyboard goes next.
+	# Nor over the next stop of the Tab order, where the keyboard goes next.
 	var next: Control = Focus.tip_next()
 	if next != null and next.is_visible_in_tree():
 		var there := Rect2(next.get_global_transform_with_canvas().origin, next.size * next.get_global_transform_with_canvas().get_scale())
@@ -356,7 +356,7 @@ func _names(root_node: Node, what: String) -> String:
 		var c := node as Control
 		if _other_hands(c) or c.tooltip_text == "":
 			continue
-		if c.accessibility_description != Focus.plain(c.tooltip_text):  # stage S25: without invisible characters
+		if c.accessibility_description != Focus.plain(c.tooltip_text):  # without invisible characters
 			return "%s: %s has the tooltip '%s' and the description '%s'" % [what, _who(c), c.tooltip_text.left(50), c.accessibility_description.left(50)]
 		_named += 1
 	return ""
