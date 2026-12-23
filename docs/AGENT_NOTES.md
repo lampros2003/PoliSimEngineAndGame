@@ -50,6 +50,8 @@ Do not set one thing against another for effect.
   `python3 tools/uk/calibrate.py --base-year 2017`.
 - New client checks build on `client/tests/check.gd`; new Python tests use `tests/support.py`.
   Copy no helper.
+- New engine tests use `crates/core/tests/common/mod.rs`; client scripts make boxes, grids, labels,
+  buttons and gaps with the makers in `client/scripts/palette.gd`.
 - CI runs on a pull request and on main, not on a bare branch push.
 - CI is the full gate. Run the fast checks (format, lints, Rust tests, Python tests, goldens) and
   only the client checks your change touches (`check_client.py --only NAME`).
