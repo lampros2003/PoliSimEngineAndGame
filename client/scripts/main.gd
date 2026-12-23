@@ -6362,8 +6362,8 @@ func _process(_delta: float) -> void:
 				_stepped_waiting = true
 				_month_ran = true
 				_pledges_next = []  # a new term's pledges are the model's own from this month
-				if int(_outlook.get("election", game.steps_done())) < game.steps_done():
-					_forget_outlook()  # the election it told of has been held
+				if game.latest(str(play.get("politics", {}).get("election", ""))) == true:
+					_forget_outlook()  # it told of an election to come
 				_measured.clear()  # the new month's table is to come; the last one's links stay shown
 				effects_running = false
 				_announce_election()

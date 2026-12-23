@@ -162,9 +162,8 @@ func _election_ahead() -> String:
 	main.open_overlay("parliament")
 	await _settle()
 	var causes: Array = main.politics.causes_shown
-	var last: int = causes.size() - 1
-	var then: Label = main.politics.find_child("cause_figure_%d_then" % last, true, false)
-	if last < 3 or causes[last][0] != "All causes" or then == null or then.text != moved:
+	var then: Label = main.politics.find_child("cause_all_then", true, false)
+	if causes.size() < 3 or then == null or then.text != moved:
 		return "Parliament's causes %s come to %s at the election, not %s" % [causes, then.text if then != null else "nothing", moved]
 	await _shot("parliament")
 	main.close_overlay()

@@ -1156,7 +1156,8 @@ func show_causes(causes: Array, since: String, ahead := [], at := "", totals := 
 	_causes.add_child(causes_grid(rows, at if not ahead.is_empty() else ""))
 	# Read in the order shown, down the first column and then the second.
 	for cause in rows:
-		causes_shown.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
+		if cause[0] != ALL_CAUSES and cause[0] != OTHER_CAUSES:
+			causes_shown.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
 
 
 ## The causes now, each with its points at the next election beside it, those that will count
@@ -1222,12 +1223,12 @@ func causes_grid(rows: Array, at := "", across := 2) -> GridContainer:
 				name = _cell(str(cause[0]), Palette.TEXT, false)
 				if str(cause[0]) == ALL_CAUSES:
 					name.add_theme_font_override("font", Palette.text(700))
-			name.name = "cause_%d" % j
+			name.name = "cause_all" if str(cause[0]) == ALL_CAUSES else "cause_%d" % j
 			name.custom_minimum_size.x = Palette.em(196 if at != "" or across > 2 else 220)
 			grid.add_child(name)
 			for k in each - 1:
 				var number := points_cell(float(cause[1 if k == 0 else 3]))
-				number.name = "cause_figure_%d%s" % [j, "_then" if k == 1 else ""]
+				number.name = "%s_%s" % [name.name, "then" if k == 1 else "now"]
 				grid.add_child(number)
 	return grid
 
@@ -1235,12 +1236,13 @@ func causes_grid(rows: Array, at := "", across := 2) -> GridContainer:
 ## The first `most` causes, then the rest as one row and all of them together, so that the rows
 ## shown add up. `totals`: the change in approval now and at the next election, what they add up to.
 const ALL_CAUSES := "All causes"
+const OTHER_CAUSES := "Other causes"
 
 static func summed(causes: Array, most: int, totals := []) -> Array:
 	if causes.is_empty():
 		return []
 	var out := causes.slice(0, most)
-	var rest := ["Other causes", 0.0, "", 0.0]
+	var rest := [OTHER_CAUSES, 0.0, "", 0.0]
 	var whole := [ALL_CAUSES, 0.0, "", 0.0]
 	for k in [1, 3]:
 		var named := 0.0
