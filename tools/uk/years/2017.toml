@@ -2819,3 +2819,70 @@ old = '''start = "homes_built > 1.07 * homes_built_2024"
 end = "homes_built < 1.04 * homes_built_2024"'''
 new = '''start = "homes_built > 1.07 * homes_built_2024 * homes_trend"
 end = "homes_built < 1.04 * homes_built_2024 * homes_trend"'''
+
+# ---- Stage S57: the hooks of the sixth batch of new policies (tools/uk/new_policies.py).
+
+[[edit]]
+file = "policies.toml"
+old = '''police_officers_cost + tax_inspectors_cost"'''
+new = '''police_officers_cost + tax_inspectors_cost + public_health_cost + care_cap_cost + nurse_bursary_cost + youth_services_cost + refugees_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''bank_surcharge_change + bank_levy_change"'''
+new = '''bank_surcharge_change + bank_levy_change + betting_duty_change + health_surcharge_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''onshore_wind_cost + rail_fares_cost"'''
+new = '''onshore_wind_cost + rail_fares_cost + bus_services_cost + rd_tax_credit_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''flood_defences_cost + strategic_roads_cost"'''
+new = '''flood_defences_cost + strategic_roads_cost + council_building_cost + right_to_buy_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''standing_s53 + standing_s54"'''
+new = '''standing_s53 + standing_s54 + standing_s57"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''* homes_policy_level + social_homes_rate"'''
+new = '''* homes_policy_level + social_homes_rate + council_homes_rate"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''* crime_policy_level * police_crime_factor"'''
+new = '''* crime_policy_level * police_crime_factor - youth_crimes_fewer"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''(alcohol_harm - 1.0) + hle_other - 0.05'''
+new = '''(alcohol_harm - 1.0) + hle_other + public_health_life - 0.05'''
+
+[[edit]]
+file = "policies.toml"
+old = '''curve(visa_threshold / visa_threshold_2024, visa_migration) - migration_change) / 12.0"'''
+new = '''curve(visa_threshold / visa_threshold_2024, visa_migration) + refugees_resettled - refugees_resettled_2017 - health_surcharge_visas * (health_surcharge / health_surcharge_2017 - 1.0) - migration_change) / 12.0"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''following the visa threshold over about a year'''
+new = '''following the visa threshold, refugee resettlement and the health surcharge over about a year'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''times_step(social_homes_rate / year)"'''
+new = '''times_step(social_homes_rate / year) + times_step(council_building_cost / social_home_cost)"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''+ 1.4 * rd_grants_cost / gdp"'''
+new = '''+ (1.4 * rd_grants_cost + rd_tax_credit_added * rd_tax_credit_cost) / gdp"'''
+
+[[edit]]
+file = "statistics.toml"
+old = '''(firms add their own; a judgement). Productivity follows it'''
+new = '''(firms add their own; a judgement), and the tax credit 2.5 times itself (HMRC, 2020). Productivity follows it'''

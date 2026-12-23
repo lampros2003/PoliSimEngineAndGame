@@ -61,7 +61,7 @@ type = "real"
 unit = "home"
 phase = "accounts"
 initial = 0.0
-next = "social_homes_total + times_step(social_homes_rate / year)"
+next = "social_homes_total + times_step(social_homes_rate / year) + times_step(council_building_cost / social_home_cost)"
 
 [state.poverty_at_start]
 doc = "Working-age poverty in the base month, which homelessness takes as normal; -1 until known"
@@ -676,11 +676,11 @@ value = 0.025
 
 [var.research_development]
 label = "Research and development"
-doc = "Spending on research and development as a share of output: 2.5% in 2017. Business's part (about two thirds) follows business investment against its trend; grants add 1.4 times themselves (firms add their own; a judgement). Productivity follows it"
+doc = "Spending on research and development as a share of output: 2.5% in 2017. Business's part (about two thirds) follows business investment against its trend; grants add 1.4 times themselves (firms add their own; a judgement), and the tax credit 2.5 times itself (HMRC, 2020). Productivity follows it"
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "research_development_2024 * (1.0 / 3.0 + 2.0 / 3.0 * business_investment / (business_investment_2024 * trend_index)) + 1.4 * rd_grants_cost / gdp"
+expr = "research_development_2024 * (1.0 / 3.0 + 2.0 / 3.0 * business_investment / (business_investment_2024 * trend_index)) + (1.4 * rd_grants_cost + rd_tax_credit_added * rd_tax_credit_cost) / gdp"
 
 # ---- the trade balance
 

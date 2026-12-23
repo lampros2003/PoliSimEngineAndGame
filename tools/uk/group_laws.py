@@ -33,6 +33,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
 MEMBER = re.compile(r"group_member\[group: ([a-z_]+)\]")
 NAME = re.compile(r"[a-z_][a-z0-9_]*")
+# The standing terms that hold a stage's whole batch of policies, one term for each.
+BATCH = re.compile(r"standing_s\d")
 
 # Groups that are bands of the voter types' age or income fifth: their overlap is one grouped
 # sum over the bands (sum_by), not one sum each.
@@ -97,7 +99,7 @@ def write(out_dir: Path, year: str = "2024") -> str:
     standing = top_terms(var["policy_standing"]["expr"])
     for name in standing:
         expr = var[name]["expr"]
-        for term in top_terms(expr) if name in ("standing_s15_policies", "standing_s49_8", "standing_s49_9", "standing_s49_10", "standing_s49_11", "standing_s53", "standing_s54") else [expr]:
+        for term in top_terms(expr) if BATCH.match(name) else [expr]:
             parts.setdefault(key_of[lever_of(term)], []).append(term)
     places = top_terms(var["belief_standing"]["expr"])
     if not places[0].startswith("belief_effect * ("):
