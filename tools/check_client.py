@@ -283,8 +283,9 @@ def all_checks() -> list[tuple[str, object]]:
     checks.append(("pledges_check", plain("pledges_check", UK)))
     # The board with 60, 100 and 140 policies in force, and each area opened by its name.
     checks.append(("board_many_check", plain("board_many_check", UK)))
-    # The board's rules on the 2017 game's board too, at every size.
-    checks.append(("board_check 2017_conservative", plain("board_check", ["--scenario=models/uk2017/scenarios/2017_conservative.toml"])))
+    # The board's rules on the 2017 game's board too, on each side, at every size.
+    for side in ("conservative", "labour"):
+        checks.append((f"board_check 2017_{side}", plain("board_check", [f"--scenario=models/uk2017/scenarios/2017_{side}.toml"])))
     # And its board from the policies in force to 140, past the second policy batch, at
     # 1366x768, 1440x900 and 1920x1080 (a statistic's name may give way on a crowded board).
     checks.append(("board_many_check 2017_conservative", plain("board_many_check", [
