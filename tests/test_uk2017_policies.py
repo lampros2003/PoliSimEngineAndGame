@@ -627,7 +627,9 @@ class SixthBatch(Batch):
             self.between(self.year(moved, base, ("rd_tax_credit_cost",), 0), 50.0, 90.0)
             cost = self.year(moved, base, ("rd_tax_credit_cost",), 3)
             self.between(cost, 160.0, 195.0)
-            self.assertLess(self.year(moved, base, ("budget_balance",), 1), -80.0)
+            # Without the interest on the Bank's reserves: Bank Rate moves in steps, and a step a month sooner or
+            # later is about £90m, as much as this policy.
+            self.assertLess(self.year(moved, base, ("budget_balance", "reserves_interest"), 1), -80.0)
             more = sum((moved[m]["research_development"] - base[m]["research_development"]) * base[m]["gdp"] for m in range(36, 48)) / PENCE_PER_MILLION
             self.between(more / cost, 2.2, 3.0)
 

@@ -162,7 +162,7 @@ value = 1.0
 doc = "Months over which Bank Rate closes the gap to its rule, exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement; it raised Bank Rate in November 2017 and August 2018)"
 type = "real"
 unit = "1"
-value = 3.5
+value = 2.5
 
 [param.bank_rate_cut_2016]
 doc = "The cut of August 2016, from 0.5% to 0.25%, which the Bank took back in November 2017 (Bank of England, Bank Rate history)"
@@ -216,14 +216,43 @@ unit = "1"
 phase = "accounts"
 expr = "select(bank_rate_neutral < -0.5, bank_rate, clamp(bank_rate_neutral + bank_rate_cut_2016 * min(months_elapsed / bank_rate_cut_months, 1.0) - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal) + bank_rate_slack_weight * (natural_unemployment_now - unemployment_rate), bank_rate_floor, bank_rate_ceiling))"
 
-[state.bank_rate]
-label = "Bank Rate"
-doc = "The Bank of England's main interest rate. It started at 0.25% in 2017 and moves a quarter of the way to its target each month"
+[state.bank_rate_wanted]
+label = "Bank Rate the Bank wants"
+doc = "The rate the Bank wants: it follows the rule smoothly, and Bank Rate follows it in quarter points"
 type = "real"
 unit = "1"
 phase = "accounts"
 initial = 0.0025
-next = "clamp(bank_rate + (bank_rate_rule - bank_rate) / bank_rate_smooth_months, bank_rate_floor, bank_rate_ceiling)"
+next = "clamp(bank_rate_wanted + (bank_rate_rule - bank_rate_wanted) / bank_rate_smooth_months, bank_rate_floor, bank_rate_ceiling)"
+
+[param.bank_rate_step]
+doc = "Bank Rate stands at whole quarters of a point, as it did from 1998 to March 2020 (Bank of England, Bank Rate history)"
+type = "real"
+unit = "1"
+value = 0.0025
+
+[param.bank_rate_gap_to_move]
+doc = "How much of a step the rate the Bank wants must be away before it moves (a judgement: a little over half, so that a rate half way between two steps does not go back and forth)"
+type = "real"
+unit = "1"
+value = 0.55
+
+[var.bank_rate_meeting]
+label = "The Bank's committee meets"
+doc = "Whether the Bank's committee meets this month: in every month but January, April, July and October"
+type = "bool"
+unit = "1"
+phase = "accounts"
+expr = "mod(calendar_month, 3) != 0"
+
+[state.bank_rate]
+label = "Bank Rate"
+doc = "The Bank of England's main interest rate. It started at 0.25% in 2017. The Bank meets eight times a year and moves it in quarter points"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0025
+next = "select(bank_rate_meeting and abs(bank_rate_wanted - bank_rate) > bank_rate_gap_to_move * bank_rate_step, max(bank_rate_step * round(bank_rate_wanted / bank_rate_step), bank_rate_floor), bank_rate)"
 
 [param.gilt_bank_rate_effect]
 doc = "Points of yield on new gilts for each point Bank Rate is above 2017's: long yields price the Bank Rate expected over a gilt's life, and a rule's move is expected to unwind; from 2021 to 2023 Bank Rate rose 5.15 points and ten-year yields about 3.5 (a judgement: a half)"

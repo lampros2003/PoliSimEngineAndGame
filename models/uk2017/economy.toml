@@ -413,7 +413,21 @@ from = "firms"
 to = "government"
 phase = "spending"
 doc = "Business rates, fuel duty, alcohol and tobacco duties, stamp duty and the like"
-expr = "round(production_tax_rate * private_demand) + policy_duties - policy_vat + policy_stamp_duties"
+expr = "round(production_tax_rate * private_demand - duties_on_volume * (private_demand / private_demand_first - 1.0)) + policy_duties - policy_vat + policy_stamp_duties"
+
+[param.private_demand_first]
+doc = "Firms' sales in the first month"
+type = "money"
+unit = "GBP/month"
+value = 216713138857.74
+
+[var.duties_on_volume]
+label = "Fuel, alcohol and tobacco duty at 2017's rates"
+doc = "Fuel, alcohol and tobacco duty at 2017's rates: charged on litres and packets, they stay the same in cash as prices rise (£48bn a year from 2017-18 to 2019-20; HMRC)"
+type = "money"
+unit = "GBP/month"
+phase = "income"
+expr = "round(fuel_litres * fuel_duty_2024) + alcohol_duty_2024 + tobacco_duty_2024"
 
 [var.operating_profit]
 label = "Firms' operating profit"
@@ -435,7 +449,7 @@ from = "firms"
 to = "government"
 phase = "spending"
 doc = "Interest and dividends received, rents, other taxes and fees"
-expr = "round(other_receipts_share * private_demand) + policy_charges"
+expr = "round(other_receipts_share * private_demand_first * price_index) + policy_charges"
 
 # ================================================================= phase: finance
 

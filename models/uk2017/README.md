@@ -199,7 +199,7 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 | Crime a year | 11.0 million | 10.85 million |
 | Emissions a year | 566 Mt | 474 Mt |
 | Net migration a year | 202,000 | 125,000 |
-| Budget deficit a year | £56bn | £15bn |
+| Budget deficit a year | £56bn | £30bn |
 
 ## Words
 
@@ -383,10 +383,15 @@ Read:
 - DWP: benefit cap statistics to February 2019 (66,000 families), May 2019 (75,000) and February 2020 (79,000).
 - HM Land Registry: UK House Price Index, May 2022 file (£219,954 in May 2017, £231,792 in December 2019, £283,496 in
   May 2022).
+- HM Revenue and Customs: tax and NIC receipts, annual table (fuel, tobacco and alcohol duty, 2017-18 to 2019-20).
+- Ministry of Housing: Analysis of the determinants of house price changes, April 2018 (1% more real income, prices
+  2% higher).
+- HM Land Registry: UK House Price Index summary, December 2019 (2.2% in the year).
 - HM Treasury: the effect of fiscal loosening on Bank Rate (December 2023): 0.5 to 1.25 points for 1% of GDP.
 
 Search results only:
 
+- Bank of England: Monetary Policy Committee dates for 2017 (eight meetings; none in January, April, July and October).
 - SMMT: battery-electric cars, 0.7% of new cars in 2018, 1.6% in 2019, 11.6% in 2021, 16.6% in 2022. The 6.6% of 2020
   is from memory.
 - Ministry of Justice: 85,863 prisoners on 30 June 2017 and 82,710 on 30 June 2019.
@@ -448,10 +453,14 @@ rises though nobody is poorer.
 - Stage S54: homes built follow one rising path with nothing done. Bank Rate and house prices do not move it.
 - Stage S53: benefits held back by the benefit cap are a total. They are not taken from particular homes.
 - The pound moves consumer prices, exports and imports only. There is no exchange rate in the trade block.
-- Stage S43.6: Bank Rate follows its rule from 0.25%. With the pound's fall of 2016 still in
+- Bank Rate follows its rule from 0.25%, in quarter points, at the Bank's eight meetings a year. With the pound's fall of 2016 still in
   prices (`sterling_wedge`, CPI reached 3.1% in November 2017) and in exports
-  (`sterling_export_lift`), it reaches 0.43% in November 2017 and 0.61% in August 2018 (in fact
-  0.5% and 0.75%), and 0.78% in May 2019 (0.75%). The rule is smooth; the Bank moved in steps.
+  (`sterling_export_lift`), it goes to 0.5% in November 2017, as it did, and to 0.75% between May and
+  December 2018 (in fact in August).
+- With nothing done the deficit is about £54bn in 2017-18, £51bn in 2018-19 and £46bn in 2019-20 (ONS: £56bn,
+  £51bn and £50bn in 2017, 2018 and 2019). It stays near £50bn after that. Fuel, alcohol and tobacco duty stay the
+  same in cash, and the other receipts follow prices, as they did.
+- House prices follow prices, real household income (2% for each 1%), the homes built and mortgage rates.
 - Unemployment is 4.3% in May 2018 and 4.1% in May 2019 with nothing done. In fact it
   fell to 4.1% and 3.8%. The natural rate is the OBR's estimate of November 2017, 4.5%. It was
   cut later; using that would be hindsight.

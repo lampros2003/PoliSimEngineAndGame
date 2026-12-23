@@ -11,8 +11,8 @@ fewer), so every way makes three:
 - random: the first three pledges offered, a random answer the capital pays for, no policy;
 - nothing: the first three pledges offered, the first answer to every question, no policy.
 
-Over 16 seeds a wing (scratchpad s43/s11, term.py) a careful term keeps office in 16 of 16 on
-every wing, a random one in 0 to 1 and one of doing nothing in 0 to 2. Here, on 4 seeds a side: a
+Over 16 seeds a careful term keeps office in 10 of 16 for the Conservatives and 16 of 16 for Labour; over
+8 seeds a random one and one of doing nothing keep it in 1 of 8 for the Conservatives and none for Labour. Here, on 4 seeds a side: a
 careful term keeps office in at least 3 of 4, and the random and do-nothing terms together in at most
 3 of 8.
 

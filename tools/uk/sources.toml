@@ -390,3 +390,14 @@ attribution = "Contains public sector information licensed under the Open Govern
 format = "ons_xlsx"
 file = "hmrc_receipts.ods"
 note = "Read by hand for tools/uk/years/2017.toml: duty and levy receipts; no generator reads it"
+
+[dataset.house_price_determinants]
+title = "Analysis of the determinants of house price changes, April 2018"
+publisher = "Ministry of Housing, Communities and Local Government"
+url = "https://assets.publishing.service.gov.uk/media/5ad0a75ee5274a76be66c25c/OFF_SEN_Ad_Hoc_SFR_House_prices_v_PDF.pdf"
+page = "https://www.gov.uk/government/publications/analysis-of-the-determinants-of-house-price-changes"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Ministry of Housing, Communities and Local Government"
+format = "pdf"
+file = "house_price_determinants.pdf"
+note = "Read by hand for tools/uk/years/2017.toml: 1% more real income raises prices 2%; no generator reads it"
