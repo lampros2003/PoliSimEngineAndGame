@@ -223,3 +223,42 @@ jobs:
             dist/web/
             dist/PoliSim-web.zip
           retention-days: 30
+      # The play link: on main, the same build goes to GitHub Pages (tools/web/make_site.py).
+      - name: Make the Pages site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python tools/web/make_site.py dist/web site
+      - name: Upload the Pages site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  pages:
+    # Publishes the web build of main at the repository's Pages address. It does nothing until
+    # Pages is switched on (Settings, Pages, Source: GitHub Actions).
+    name: Play link
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Is Pages switched on?
+        id: on
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" >/dev/null 2>&1; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pages is not switched on; nothing published." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish
+        id: deploy
+        if: steps.on.outputs.yes == 'true'
+        uses: actions/deploy-pages@v4
