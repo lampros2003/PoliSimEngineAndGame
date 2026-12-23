@@ -138,7 +138,9 @@ func _walk() -> String:
 	if _listed("situation:events_pandemic"):
 		return "with the world's shocks off the search lists the pandemic"
 	# Opened again with the switch on.
-	main.start(main.scenario_path, PackedStringArray(), "", main.NO_SEED, {"world_events": 1})
+	# The defeats of the deal cost no support here: the walk must last past the early election to the
+	# world's months, and with them that election is won or lost by a seat or two.
+	main.start(main.scenario_path, PackedStringArray(), "", main.NO_SEED, {"world_events": 1, "events_defeat_effect": 0.0})
 	await _settle()
 	main.open_first_month()
 	await _settle()
