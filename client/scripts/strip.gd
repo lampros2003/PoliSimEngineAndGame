@@ -71,9 +71,7 @@ func _ready() -> void:
 	_line.focus_entered.connect(queue_redraw)
 	_line.focus_exited.connect(queue_redraw)
 	add_child(_line)
-	_row = HBoxContainer.new()
-	_row.name = "flags"
-	_row.add_theme_constant_override("separation", int(GAP))
+	_row = Palette.hbox(int(GAP), "flags")
 	_row.alignment = BoxContainer.ALIGNMENT_END
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_row)
@@ -140,9 +138,7 @@ func set_flags(list: Array) -> void:
 	var owner := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	if owner is Pennant and _row.is_ancestor_of(owner):
 		held = str(owner.name)
-	for child in _row.get_children():
-		_row.remove_child(child)
-		child.queue_free()
+	Palette.clear(_row)
 	for f in list:
 		var pennant := Pennant.new()
 		pennant.flag = f

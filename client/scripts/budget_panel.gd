@@ -36,8 +36,7 @@ var _month_heads: Array[Label] = []
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	var box := Palette.vbox(8)
 	add_child(box)
 	# Said only when the model has no such sector.
 	_title = Label.new()

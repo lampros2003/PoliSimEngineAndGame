@@ -219,16 +219,7 @@ fn eval_agg_by(agg: &AggBy, cx: &EvalCtx) -> Check<Col> {
     }
     match agg.kind {
         AggKind::SumReal => Ok(Col::F(real)),
-        _ => {
-            let mut out = Vec::with_capacity(agg.size);
-            for total in whole {
-                match i64::try_from(total) {
-                    Ok(t) => out.push(t),
-                    Err(_) => return overflow(),
-                }
-            }
-            Ok(Col::I(out))
-        }
+        _ => totals(whole.into_iter()),
     }
 }
 
@@ -403,14 +394,7 @@ fn finish_sum_by(values: Col, keys: Col, group: usize, by: &crate::program::SumB
                     acc[base as usize + by.stride * position(keys[at])?] += v[at] as i128;
                 }
             }
-            let mut out = Vec::with_capacity(by.cells);
-            for total in acc {
-                match i64::try_from(total) {
-                    Ok(t) => out.push(t),
-                    Err(_) => return overflow(),
-                }
-            }
-            Ok(Col::I(out))
+            totals(acc.into_iter())
         }
         Col::F(v) => {
             let mut acc = vec![0.0f64; by.cells];
@@ -427,23 +411,30 @@ fn finish_sum_by(values: Col, keys: Col, group: usize, by: &crate::program::SumB
     }
 }
 
+/// Whole-number totals as a column; an overflow when one does not fit.
+fn totals(sums: impl Iterator<Item = i128>) -> Check<Col> {
+    match sums.map(i64::try_from).collect() {
+        Ok(out) => Ok(Col::I(out)),
+        Err(_) => overflow(),
+    }
+}
+
+/// The largest (or smallest) of each run of `group` cells; the first of equals.
+fn extremes<T: Copy + PartialOrd>(cells: &[T], group: usize, largest: bool) -> Vec<T> {
+    let better = |y: T, best: T| if largest { y > best } else { y < best };
+    cells
+        .chunks(group)
+        .map(|run| run[1..].iter().fold(run[0], |best, &y| if better(y, best) { y } else { best }))
+        .collect()
+}
+
 /// `sum`: runs of `group` cells added one at a time from 0 (whole numbers exactly, only the
 /// total checked) or 0.0. `cohort_shift`: everything one member up along a dimension, the
 /// first member zero and the last keeping its own plus the one below.
 fn finish_sub(kind: SubKind, column: Col) -> Check<Col> {
     match kind {
         SubKind::Sum { group } => match column {
-            Col::I(v) => {
-                let mut out = Vec::with_capacity(v.len() / group.max(1));
-                for run in v.chunks(group) {
-                    let total: i128 = run.iter().map(|x| *x as i128).sum();
-                    match i64::try_from(total) {
-                        Ok(t) => out.push(t),
-                        Err(_) => return overflow(),
-                    }
-                }
-                Ok(Col::I(out))
-            }
+            Col::I(v) => totals(v.chunks(group).map(|run| run.iter().map(|x| *x as i128).sum())),
             Col::F(v) => Ok(Col::F(
                 v.chunks(group)
                     .map(|run| {
@@ -461,24 +452,8 @@ fn finish_sub(kind: SubKind, column: Col) -> Check<Col> {
         SubKind::Largest { group } | SubKind::Smallest { group } => {
             let largest = matches!(kind, SubKind::Largest { .. });
             match column {
-                Col::I(v) => Ok(Col::I(
-                    v.chunks(group)
-                        .map(|run| {
-                            run[1..].iter().fold(run[0], |best, &y| {
-                                if (largest && y > best) || (!largest && y < best) { y } else { best }
-                            })
-                        })
-                        .collect(),
-                )),
-                Col::F(v) => Ok(Col::F(
-                    v.chunks(group)
-                        .map(|run| {
-                            run[1..].iter().fold(run[0], |best, &y| {
-                                if (largest && y > best) || (!largest && y < best) { y } else { best }
-                            })
-                        })
-                        .collect(),
-                )),
+                Col::I(v) => Ok(Col::I(extremes(&v, group, largest))),
+                Col::F(v) => Ok(Col::F(extremes(&v, group, largest))),
                 Col::B(_) => internal("largest or smallest of true/false values"),
             }
         }

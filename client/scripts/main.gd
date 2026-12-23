@@ -865,8 +865,7 @@ func _build_bar() -> void:
 	# every figure at its widest, rule 26): a theme of its own, the game's at 100%.
 	_bar.theme = Palette.make_theme(false)
 	add_child(_bar)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	var row := Palette.hbox(4)
 	_bar.add_child(row)
 	var where := VBoxContainer.new()
 	where.add_theme_constant_override("separation", -4)  # off the scale: closes up the leading between the country and the date
@@ -906,9 +905,7 @@ func _build_bar() -> void:
 	# Approval and political capital first on the bar and the last to give way:
 	# the centre of the board is covered whenever a popup is open, and capital is what every
 	# decision is paid in.
-	_vital = HBoxContainer.new()
-	_vital.name = "vital"
-	_vital.add_theme_constant_override("separation", 0)
+	_vital = Palette.hbox(0, "vital")
 	row.add_child(_vital)
 	_capital = _chip_button("Political capital")
 	_capital.name = "capital"
@@ -917,11 +914,7 @@ func _build_bar() -> void:
 	# why it moved, built as a statistic's card is.
 	_capital.pressed.connect(func() -> void: open_capital(_capital.get_global_rect()))
 	var line: HBoxContainer = _capital.get_meta("value").get_parent()
-	var coin := TextureRect.new()
-	coin.texture = Palette.icon("capital", 22)
-	coin.custom_minimum_size = Vector2(22, 22)
-	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var coin := Palette.picture(Palette.icon("capital", 22), 22)
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coin.self_modulate = Palette.INK
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -930,8 +923,7 @@ func _build_bar() -> void:
 	_vital.add_child(_capital)
 	_chips_rule = _rule()
 	row.add_child(_chips_rule)
-	_chips = HBoxContainer.new()
-	_chips.add_theme_constant_override("separation", 0)
+	_chips = Palette.hbox(0)
 	_chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chips.clip_contents = true
 	row.add_child(_chips)
@@ -963,16 +955,12 @@ func _build_bar() -> void:
 	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_status)
 	# Next month, 3 mo and 1 yr side by side as one control.
-	var runs := HBoxContainer.new()
-	runs.name = "runs"
-	runs.add_theme_constant_override("separation", 0)
+	var runs := Palette.hbox(0, "runs")
 	runs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(runs)
 	for spec in [["Next month", 1], ["3 months", 3], ["Year", 12]]:
-		var button := Button.new()
-		button.text = spec[0]
+		var button := Palette.button(spec[0], "Primary" if spec[1] == 1 else "Segment")
 		button.name = "advance_%d" % spec[1]
-		button.theme_type_variation = "Primary" if spec[1] == 1 else "Segment"
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		Focus.tip(button, ["Next month (Space)", "3 months", "1 year"][[1, 3, 12].find(spec[1])])
 		button.accessibility_name = ["Next month", "3 months", "Year"][[1, 3, 12].find(spec[1])]  # "3 mo" is not said
@@ -994,11 +982,9 @@ func _build_bar() -> void:
 	row.add_child(_rule())
 	# And the Cabinet, where the game has one.
 	for spec in [["Budget", "balance", "budget", "B"], ["Parliament", "parliament", "parliament", "P"], ["Cabinet", "people", "cabinet", "C"]]:
-		var button := Button.new()
-		button.text = spec[0]
+		var button := Palette.button(spec[0], "Quiet")
 		button.name = "open_" + spec[2]
 		button.icon = Palette.icon(spec[1], 20)
-		button.theme_type_variation = "Quiet"
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var which: String = spec[2]
 		button.pressed.connect(func() -> void: open_overlay(which))
@@ -1008,10 +994,8 @@ func _build_bar() -> void:
 		row.add_child(button)
 		_wide.append(button)
 	# The key to the board.
-	var key := Button.new()
+	var key := Palette.button("?", "Quiet")
 	key.name = "open_key"
-	key.text = "?"
-	key.theme_type_variation = "Quiet"
 	key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	key.custom_minimum_size.x = 34
 	Focus.tip(key, "Key (K)")
@@ -1275,8 +1259,7 @@ func _chip_button(caption: String) -> Button:
 	label.add_theme_font_override("font", Palette.text(500))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(label)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
+	var line := Palette.hbox(8)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(line)
 	var value := Label.new()
@@ -1393,9 +1376,7 @@ func leave_game() -> void:
 	sheet.name = "leave_sheet"
 	leave_sheet = sheet
 	var months := game.steps_done() - _saved_at
-	var state := Label.new()
-	state.text = "%d %s not saved" % [months, "month" if months == 1 else "months"]
-	state.theme_type_variation = "Muted"
+	var state := Palette.label("%d %s not saved" % [months, "month" if months == 1 else "months"], "Muted")
 	sheet.body.add_child(state)
 	sheet.add_action("Save and leave", func() -> void:
 		sheet.close()
@@ -2306,24 +2287,18 @@ func _show_answer(name: String, answer: int, when: String) -> void:
 			_dialog.add_text(str(d["doc"]) + ".")
 		if answer >= 1 and answer <= options.size():
 			var option: Dictionary = options[answer - 1]
-			var state := VBoxContainer.new()
-			state.name = "answer"
-			state.add_theme_constant_override("separation", 0)
+			var state := Palette.vbox(0, "answer")
 			state.add_child(Palette.caps("Your decision"))
-			var line := HBoxContainer.new()
-			line.add_theme_constant_override("separation", 12)
+			var line := Palette.hbox(12)
 			state.add_child(line)
-			var given := Label.new()
-			given.text = str(option.get("label", option.get("name", "")))
+			var given := Palette.label(str(option.get("label", option.get("name", ""))))
 			given.add_theme_font_override("font", Palette.display(500))
 			Palette.set_type(given, "verdict")
 			given.add_theme_color_override("font_color", Palette.INK)
 			line.add_child(given)
 			# The pennant's words after the answer: "from December 2025", "until March 2026".
 			if when != "":
-				var held := Label.new()
-				held.text = when
-				held.theme_type_variation = "Muted"
+				var held := Palette.label(when, "Muted")
 				held.size_flags_vertical = Control.SIZE_SHRINK_END
 				line.add_child(held)
 			_dialog.body.add_child(state)
@@ -2384,11 +2359,7 @@ func _situation_figures(card: IndicatorCard) -> void:
 	situation_figures_shown = []
 	if wanted.is_empty():
 		return
-	var grid := GridContainer.new()
-	grid.name = "situation_figures"
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 4)
+	var grid := Palette.grid(2, 16, 4, "situation_figures")
 	for spec in wanted:
 		var v: Variant = game.latest(str(spec[1]))
 		if v == null or typeof(v) == TYPE_BOOL:
@@ -2416,12 +2387,10 @@ func _situation_figures(card: IndicatorCard) -> void:
 				shown = "%d of 100" % roundi(x)
 			_:
 				shown = Format.percent(x, 0)
-		var what := Label.new()
-		what.text = str(spec[0])
+		var what := Palette.label(str(spec[0]))
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(what)
-		var figure := Label.new()
-		figure.text = shown
+		var figure := Palette.label(shown)
 		figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		figure.add_theme_font_override("font", Palette.text(600))
 		Palette.verdict(figure, tone)
@@ -2845,22 +2814,15 @@ func _capital_card(card: IndicatorCard) -> void:
 	if not game_so_far.is_empty() and last > 1:
 		blocks.append(["Since " + fmt.month_name(0), [_ledger_row("Earned", float(game_so_far[1])), _ledger_row("Bills", -float(game_so_far[2]))]])
 	for block in blocks:
-		var box := VBoxContainer.new()
-		box.name = "capital_account"
-		box.add_theme_constant_override("separation", 4)
+		var box := Palette.vbox(4, "capital_account")
 		box.add_child(Palette.caps(str(block[0])))
-		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 16)
-		grid.add_theme_constant_override("v_separation", 4)
+		var grid := Palette.grid(2, 16, 4)
 		box.add_child(grid)
 		for row in block[1]:
-			var what := Label.new()
-			what.text = str(row[0])
+			var what := Palette.label(str(row[0]))
 			what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			grid.add_child(what)
-			var figure := Label.new()
-			figure.text = str(row[1])
+			var figure := Palette.label(str(row[1]))
 			figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			figure.add_theme_font_override("font", Palette.text(600))
 			Palette.verdict(figure, str(row[2]))
@@ -4500,9 +4462,7 @@ func _announce_term() -> void:
 		return
 	var last: int = game.steps_done() - 1
 	_show_dialog("End of term", "", plate_for("term", "laurels", "sage"))
-	var tiles := HBoxContainer.new()
-	tiles.name = "term_figures"
-	tiles.add_theme_constant_override("separation", 32)
+	var tiles := Palette.hbox(32, "term_figures")
 	if politics.last_verdict.size() == 3 and _election_held_at >= 0:
 		# The government's verdict, as election night gave it ("Majority 4"), not the
 		# player's own party's seats in red while the player carries on governing.
@@ -4522,11 +4482,7 @@ func _announce_term() -> void:
 	if down > 0:
 		tiles.add_child(_term_tile("Voted down", "%d" % down, Palette.INK))
 	_dialog.body.add_child(tiles)
-	var grid := GridContainer.new()
-	grid.name = "term_table"
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 4)
+	var grid := Palette.grid(4, 24, 4, "term_table")
 	Palette.rule_rows(grid)
 	for heading in ["", fmt.month_name(0), fmt.month_name(last), "Change"]:
 		grid.add_child(_term_cell(heading, Palette.MUTED, heading != "", "caption"))
@@ -4586,12 +4542,10 @@ func _shortfall(refused: Dictionary) -> float:
 ## A figure under its name in small capitals, for the end of the term.
 ## `tone` is a colour, or a verdict's word (the election's), set with its mark.
 func _term_tile(heading: String, figure: String, tone: Variant, tip := "") -> VBoxContainer:
-	var tile := VBoxContainer.new()
-	tile.add_theme_constant_override("separation", 0)
+	var tile := Palette.vbox(0)
 	Focus.tip(tile, tip)
 	tile.add_child(Palette.column_head(heading))  # a tile's head, in sentence case
-	var label := Label.new()
-	label.text = figure
+	var label := Palette.label(figure)
 	label.add_theme_font_override("font", Palette.display(500))
 	# At the size a verdict is set everywhere (the kind "verdict"), so the
 	# election's "Majority 4" reads here as on election night and at the head of Parliament.
@@ -6070,9 +6024,7 @@ func _pledge_on_card(card: Control, key: String) -> void:
 	for p in _pledge_rows():
 		if str(p["key"]) != key:
 			continue
-		var line := HBoxContainer.new()
-		line.name = "pledge_row"
-		line.add_theme_constant_override("separation", 8)
+		var line := Palette.hbox(8, "pledge_row")
 		var caps := Palette.caps("Pledge")
 		caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(caps)
@@ -6080,16 +6032,14 @@ func _pledge_on_card(card: Control, key: String) -> void:
 		# A model that says the months itself (pledges made before the election of its first month).
 		var months: Variant = _pledge_months() if not _pledges_next.is_empty() or game.latest("pledge_months_ahead") != null \
 			else game.latest(str(play.get("politics", {}).get("months_to_election", "")))
-		var what := Label.new()
+		var what := Palette.label(str(p["target"]) + (" by " + fmt.month_name(game.steps_done() - 1 + int(months)) if months != null else ""))
 		what.name = "target"
-		what.text = str(p["target"]) + (" by " + fmt.month_name(game.steps_done() - 1 + int(months)) if months != null else "")
 		Palette.set_type(what, "body")
 		what.add_theme_font_override("font", Palette.text(600))
 		line.add_child(what)
 		if str(p["verdict"]) != "":
-			var verdict := Label.new()
+			var verdict := Palette.label(str(p["verdict"]))
 			verdict.name = "verdict"
-			verdict.text = str(p["verdict"])
 			Palette.set_type(verdict, "body")
 			Palette.verdict(verdict, "good" if bool(p["on_course"]) else "bad")
 			line.add_child(verdict)
@@ -6153,11 +6103,8 @@ func _taboo_on_card(card: Control, key: String) -> void:
 		if old != null:
 			card.remove_child(old)
 			old.queue_free()
-		var box := VBoxContainer.new()
-		box.name = "taboo_row"
-		box.add_theme_constant_override("separation", 4)
-		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 8)
+		var box := Palette.vbox(4, "taboo_row")
+		var head := Palette.hbox(8)
 		var broken := taboo_broken(t)
 		head.add_child(Taboo.Mark.new(16.0, broken))
 		var caps := Palette.caps("National taboo · " + str(t["label"]))
@@ -6188,8 +6135,7 @@ func _taboo_on_card(card: Control, key: String) -> void:
 		for c in cells:
 			grid.add_child(Palette.column_head(str(c[0])))
 		for c in cells:
-			var figure := Label.new()
-			figure.text = str(c[1])
+			var figure := Palette.label(str(c[1]))
 			figure.add_theme_font_override("font", Palette.text(600))
 			Palette.set_type(figure, "body")
 			if str(c[2]) != "":
@@ -6342,14 +6288,9 @@ func _pledge_verdicts() -> Control:
 			shown.append({"label": p["label"], "verdict": "Kept" if on else "Broken", "on_course": on})
 	if shown.is_empty():
 		return null
-	var box := VBoxContainer.new()
-	box.name = "pledge_verdicts"
-	box.add_theme_constant_override("separation", 4)
+	var box := Palette.vbox(4, "pledge_verdicts")
 	box.add_child(Palette.caps("Your pledges"))
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 4)
+	var grid := Palette.grid(3, 24, 4)
 	var approval := _key_entry(_approval_key())
 	for heading in ["", "", "Your vote"]:
 		var said := Palette.column_head(heading)
@@ -7002,16 +6943,13 @@ func _announce_leadership() -> void:
 	strip.show_line("Out of office", true, 0.0)
 	Sound.play("election")
 	_show_dialog("Leadership lost", "")
-	var top := HBoxContainer.new()
-	top.name = "leadership"
-	top.add_theme_constant_override("separation", 24)
+	var top := Palette.hbox(24, "leadership")
 	var plate := plate_for("election_lost", "vote", "brick")
 	if plate != null:
 		plate.custom_minimum_size = Vector2(PoliticsPanel.PLATE_SIDE, PoliticsPanel.PLATE_SIDE)
 		plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		top.add_child(plate)
-	var figures := HBoxContainer.new()
-	figures.add_theme_constant_override("separation", 32)
+	var figures := Palette.hbox(32)
 	figures.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# The vote as it was offered and as it fell, "27% chance · lost" (the party's
 	# standing and the chance read "100%" beside the 27% the question had given).

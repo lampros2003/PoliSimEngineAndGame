@@ -1,14 +1,12 @@
 //! Explanations and reload: both observe or restructure a run and must never change it.
 
-use std::path::{Path, PathBuf};
+mod common;
+use common::{Folder, edit, root};
+
 use std::sync::Arc;
 
 use polisim_core::model::Kind;
 use polisim_core::{Num, Simulation, load_model, load_scenario};
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 fn baseline() -> (Arc<polisim_core::Model>, polisim_core::RunConfig) {
     let mut scenario = load_scenario(&root().join("models/toy/scenarios/baseline.toml")).unwrap();
@@ -112,14 +110,6 @@ fn spending_change_is_traced_to_the_lever() {
     assert_eq!(e.remainder, Num::Int(0));
 }
 
-fn copy_model(to: &Path) {
-    let from = root().join("models/toy");
-    std::fs::create_dir_all(to.join("data")).unwrap();
-    for file in ["model.toml", "economy.toml", "data/households.csv"] {
-        std::fs::copy(from.join(file), to.join(file)).unwrap();
-    }
-}
-
 #[test]
 fn reloading_an_unchanged_model_changes_nothing() {
     let (model, config) = baseline();
@@ -140,9 +130,7 @@ fn reloading_an_unchanged_model_changes_nothing() {
 
 #[test]
 fn reloading_a_changed_model_keeps_the_state_and_applies_the_change() {
-    let folder = std::env::temp_dir().join(format!("polisim-reload-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    copy_model(&folder);
+    let folder = Folder::copy_of(&root().join("models/toy"));
     let (model, config) = baseline();
     let mut before = Simulation::new(model, config.clone()).unwrap();
     for _ in 0..20 {
@@ -153,12 +141,12 @@ fn reloading_a_changed_model_keeps_the_state_and_applies_the_change() {
 
     // Households now spend 85% of income instead of 80%, and the default VAT rate changes
     // (which must not matter: the lever's current setting is carried across).
-    let economy = std::fs::read_to_string(folder.join("economy.toml")).unwrap();
-    let economy = economy.replace("central = 0.80", "central = 0.85").replace(
-        "default = 0.20\nrange = [0, 1]\ndoc = \"Value added tax",
-        "default = 0.30\nrange = [0, 1]\ndoc = \"Value added tax",
-    );
-    std::fs::write(folder.join("economy.toml"), economy).unwrap();
+    edit(&folder.join("economy.toml"), |text| {
+        text.replace("central = 0.80", "central = 0.85").replace(
+            "default = 0.20\nrange = [0, 1]\ndoc = \"Value added tax",
+            "default = 0.30\nrange = [0, 1]\ndoc = \"Value added tax",
+        )
+    });
     let changed = Arc::new(load_model(&folder).unwrap());
     let (mut after, reset) = before.reload(changed, &config.preset, config.params.clone()).unwrap();
     assert!(reset.is_empty(), "{reset:?}");
@@ -184,5 +172,4 @@ fn reloading_a_changed_model_keeps_the_state_and_applies_the_change() {
         spend(&a, after.row_names()) > spend(&b, unchanged.row_names()),
         "a higher propensity must raise spending at once"
     );
-    let _ = std::fs::remove_dir_all(&folder);
 }

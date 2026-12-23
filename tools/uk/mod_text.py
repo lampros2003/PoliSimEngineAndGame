@@ -1,5 +1,5 @@
 """What the generators of the game's mods share (brexit.py, cabinet.py, events.py, party_base.py):
-pieces of formula, the questions already in the game, and the writing of a mod's two files."""
+pieces of formula, tables of TOML, the questions already in the game, and the writing of a mod's two files."""
 
 from __future__ import annotations
 
@@ -15,6 +15,25 @@ def number(x) -> str:
     if isinstance(x, str):
         return x
     return repr(float(x) + 0.0) if x != 0 else "0.0"
+
+
+def add_table(lines: list[str], head: str, spec: dict) -> None:
+    """The table `[head]` with the keys of `spec` as TOML, and a blank line, put after `lines`. A key
+    whose value is None is left out."""
+    lines.append(f"[{head}]")
+    for k, v in spec.items():
+        if v is None:
+            continue
+        if isinstance(v, bool):
+            v = "true" if v else "false"
+        elif isinstance(v, str):
+            v = '"' + v.replace('"', '\\"') + '"'
+        elif isinstance(v, float):
+            v = repr(v)
+        elif isinstance(v, list):
+            v = "[" + ", ".join(f'"{x}"' for x in v) + "]"
+        lines.append(f"{k} = {v}")
+    lines.append("")
 
 
 def chain(cases: list[str], var: str, default: str = "0.0") -> str:

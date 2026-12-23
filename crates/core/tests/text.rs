@@ -1,12 +1,9 @@
 //! Stage S7.4: text kept apart from the model (models/valmora/text/fr.toml).
 
-use std::path::PathBuf;
+mod common;
+use common::{Folder, root};
 
 use polisim_core::{Catalogue, Session, languages, load_model, load_model_with_mods, load_text};
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 #[test]
 fn valmora_reads_in_french_with_nothing_left_out() {
@@ -48,17 +45,14 @@ fn a_session_changes_language_without_changing_the_run() {
 
 #[test]
 fn a_mods_text_comes_after_the_models() {
-    let dir = std::env::temp_dir().join(format!("polisim-text-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    let dir = Folder::with(&[("mod.toml", "[mod]\nid = \"words\"\n")]);
     std::fs::create_dir_all(dir.join("text")).unwrap();
-    std::fs::write(dir.join("mod.toml"), "[mod]\nid = \"words\"\n").unwrap();
     std::fs::write(dir.join("text/fr.toml"), "[element.vat]\nlabel = \"Taxe sur la valeur ajoutée\"\n").unwrap();
-    let model = load_model_with_mods(&root().join("models/valmora"), std::slice::from_ref(&dir)).unwrap();
+    let model = load_model_with_mods(&root().join("models/valmora"), &[dir.to_path_buf()]).unwrap();
     // Text is not part of the run: the mod changes the hash only by its mod.toml.
     let text = load_text(&model, "fr").unwrap().unwrap();
     let mut catalogue = Catalogue::of(&model);
     text.apply(&mut catalogue);
     assert_eq!(catalogue.entry("vat").unwrap().label, "Taxe sur la valeur ajoutée");
     assert_eq!(catalogue.entry("gdp").unwrap().label, "Production (PIB)");
-    let _ = std::fs::remove_dir_all(dir);
 }

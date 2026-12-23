@@ -119,18 +119,14 @@ class Tracker extends PanelContainer:
 		name = "pledge_tracker"
 		# Small, to sit in the corner the board leaves free under the bar at 1366 by 768.
 		add_theme_stylebox_override("panel", Palette.card(8, 4, 1))
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 4)
+		var column := Palette.vbox(4)
 		add_child(column)
 		var head := Palette.caps("Your pledges")
 		head.name = "head"
 		column.add_child(head)
-		_rows = VBoxContainer.new()
-		_rows.add_theme_constant_override("separation", 0)
+		_rows = Palette.vbox(0)
 		column.add_child(_rows)
-		_vote = VBoxContainer.new()
-		_vote.name = "vote"
-		_vote.add_theme_constant_override("separation", 0)
+		_vote = Palette.vbox(0, "vote")
 		_vote.visible = false  # only a game that asks for it (`show_vote`)
 		column.add_child(_vote)
 		visible = false
@@ -165,17 +161,15 @@ class Tracker extends PanelContainer:
 		button.theme_type_variation = "ReportLine"
 		button.focus_mode = Control.FOCUS_ALL
 		button.pressed.connect(func() -> void: row_pressed.emit(str(button.get_meta("key", "centre"))))
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 12)
+		var line := Palette.hbox(12)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		line.offset_left = 4
 		line.offset_right = -4
 		button.add_child(line)
 		for part in ["name", "figure"]:
-			var label := Label.new()
+			var label := Palette.label("–")
 			label.name = part
-			label.text = "–"
 			Palette.set_type(label, "caption")
 			label.add_theme_font_override("font", Palette.text(700 if whole else 500))
 			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -218,8 +212,7 @@ class Tracker extends PanelContainer:
 		button.focus_mode = Control.FOCUS_ALL
 		var key := str(p["key"])
 		button.pressed.connect(func() -> void: row_pressed.emit(key))
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 4)
+		var line := Palette.hbox(4)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		line.offset_left = 4
@@ -228,9 +221,8 @@ class Tracker extends PanelContainer:
 		# The row is as big as what it holds, once the fonts are known.
 		line.minimum_size_changed.connect(func() -> void: button.custom_minimum_size = line.get_combined_minimum_size() + Vector2(8, 4))
 		line.add_child(Badge.new(p["icon"], 20.0))
-		var name_label := Label.new()
+		var name_label := Palette.label(str(p["label"]))
 		name_label.name = "name"
-		name_label.text = str(p["label"])
 		Palette.set_type(name_label, "caption")
 		name_label.add_theme_font_override("font", Palette.text(500))
 		name_label.custom_minimum_size = Vector2(Palette.em(88), 0)
@@ -298,9 +290,7 @@ class Choice extends VBoxContainer:
 		# What the points are, over the two columns of them.
 		var over := HBoxContainer.new()
 		over.name = "stakes_head"
-		var room := Control.new()
-		room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		over.add_child(room)
+		over.add_child(Palette.stretch())
 		var stakes := Palette.column_head("Your vote at the election")
 		stakes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		over.add_child(stakes)
@@ -308,12 +298,8 @@ class Choice extends VBoxContainer:
 		over_margin.add_theme_constant_override("margin_right", 8)
 		over_margin.add_child(over)
 		add_child(over_margin)
-		var head := HBoxContainer.new()
-		head.name = "head"
-		head.add_theme_constant_override("separation", 8)
-		var lead := Control.new()
-		lead.custom_minimum_size = Vector2(24.0 + 8.0 + 32.0, 0)
-		head.add_child(lead)
+		var head := Palette.hbox(8, "head")
+		head.add_child(Palette.gap(24.0 + 8.0 + 32.0))
 		var titles := ["Statistic", "Now", "Heading for", "Target", "Counts more", "Kept", "Broken"]
 		for i in titles.size():
 			if widths[i] == 0.0 and i == 4:
@@ -358,8 +344,7 @@ class Choice extends VBoxContainer:
 		button.theme_type_variation = "ReportLine"
 		button.add_theme_stylebox_override("pressed", Palette.chosen_row(8, 4))
 		button.add_theme_stylebox_override("hover_pressed", Palette.chosen_row(8, 4))
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 8)
+		var line := Palette.hbox(8)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		line.offset_left = 8
@@ -381,8 +366,7 @@ class Choice extends VBoxContainer:
 		for i in texts.size():
 			if widths[i] == 0.0 and i == 4:
 				continue
-			var label := Label.new()
-			label.text = texts[i]
+			var label := Palette.label(texts[i])
 			label.custom_minimum_size = Vector2(widths[i], 0)
 			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			label.mouse_filter = Control.MOUSE_FILTER_IGNORE

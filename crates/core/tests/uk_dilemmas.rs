@@ -4,16 +4,14 @@
 //! dilemma's effects is the var the loader made for it (`<element>_before_<dilemma>`); the
 //! value with them is the next such var, or the element itself.
 
-use std::path::PathBuf;
+mod common;
+use common::root;
+
 use std::sync::Arc;
 
 use polisim_core::model::Kind;
 use polisim_core::{Col, Model, RunConfig, Simulation, Val, load_scenario};
 use toml::Value;
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 /// An answer: its dilemma, its name, and the elements it changes, '+' up, '-' down, '~'
 /// some cells each way.

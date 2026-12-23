@@ -553,14 +553,13 @@ def income_deciles(records, weights) -> dict[int, int]:
     return out
 
 
-def calibrate(records, targets, households, start=None):
+def calibrate(records, targets, households):
     """Exponential (raking) calibration: w = d exp(x.lambda), solved by Newton's method so that
     the weighted totals of every target column equal the target; d spreads the households
-    evenly to start, or is each record's own starting weight (`start`). Returns
-    weights and the number of iterations."""
+    evenly to start. Returns weights and the number of iterations."""
     n, k = len(records), len(targets)
     x = [r["x_solve"] for r in records]  # sparse: {target index: count}
-    d = [households / n] * n if start is None else start
+    d = [households / n] * n
     def evaluate(lam):
         w = [di * math.exp(min(50.0, sum(lam[j] * v for j, v in xi.items()))) for di, xi in zip(d, x)]
         totals = [0.0] * k
@@ -619,47 +618,6 @@ def solve(a, b):
     return out
 
 
-def spread_existing(path: Path) -> int:
-    """Stage S14.5 on records built before it: each pensioner held the average State Pension
-    plus any private pension; the average is replaced by the spread one, as build() draws it,
-    the total kept, and the deciles, which count pensions, worked out again."""
-    rows = list(csv.DictReader(path.read_text(encoding="utf-8").splitlines()))
-    if "state_pension1" in rows[0]:
-        raise SystemExit(f"{path}: the State Pensions are already spread")
-    records, weights = [], []
-    for row in rows:
-        people = []
-        for i in range(int(row["adults"])):
-            pension = float(row[f"pension{i + 1}"])
-            state = AVERAGE_STATE_PENSION * pension_spread(int(row["id"]), i) if int(row[f"age{i + 1}"]) >= ASSUMPTIONS["state_pension_age"] else 0.0
-            private = pension - AVERAGE_STATE_PENSION if state else pension
-            people.append({"earnings": float(row[f"earnings{i + 1}"]), "pension": private + state, "state_pension": state})
-        records.append({"id": int(row["id"]), "adults": int(row["adults"]), "children": int(row["children"]), "people": people})
-        weights.append(int(row["weight"]))
-    keep_state_pension_total(records, weights)
-    deciles = income_deciles(records, weights)
-    buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, list(rows[0]) + [f"state_pension{i}" for i in range(1, 5)], lineterminator="\n")
-    writer.writeheader()
-    for row, r in zip(rows, records):
-        for i in range(4):
-            p = r["people"][i] if i < len(r["people"]) else None
-            row[f"pension{i + 1}"] = "{:.2f}".format(p["pension"]) if p else "0.00"
-            row[f"state_pension{i + 1}"] = "{:.2f}".format(p["state_pension"]) if p else "0.00"
-        row["income_decile"] = deciles[r["id"]]
-        writer.writerow(row)
-    path.write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
-    report = path.parent / "HOUSEHOLDS.md"
-    text = report.read_text(encoding="utf-8")
-    head, rest = text.split("## Assumptions", 1)
-    tail = rest[rest.index("## Targets"):]
-    report.write_text(head + "## Assumptions\n\n" + "\n".join(f"- `{k}`: {v}" for k, v in ASSUMPTIONS.items())
-                      + "\n\n" + tail, encoding="utf-8", newline="\n")
-    print(f"{path}: State Pensions spread for {sum(1 for r in records for p in r['people'] if p['state_pension'])} pensioners")
-    return 0
-
-
-# What differs when a year's records are built from its own tables.
 YEAR_ASSUMPTIONS = {
     2017: {
         # State Pension age: 65 for men in 2017, women's rising to it (as the 2017 rules hold it).
@@ -793,137 +751,14 @@ YEAR_ASSUMPTIONS = {
 }
 
 
-# Another year's households, carried back from the 2024 records. The records keep
-# their people, ages, jobs and household types; money is moved to the year's level and the
-# weights are raked from the 2024 weights to the year's published totals, as build() rakes
-# them for 2024. A stand-in until the year's own tables rebuild them.
-CARRY_BACK = {
-    2017: {
-        # Average weekly earnings, whole economy (ONS KAB9, models/uk/data/annual.csv): £505 in
-        # 2017, £694 in 2024.
-        "earnings_ratio": (505, 694),
-        # The full new State Pension: £159.55 a week in 2017-18, £221.20 in 2024-25 (GOV.UK,
-        # benefit and pension rates). Private pensions move with it too.
-        "pension_ratio": (159.55, 221.20),
-    },
-}
-
-
 def write_targets(year: int, cache: Path, out: Path) -> None:
     """Households by type and people in households for a year, from the families and households
-    tables (tables 7 and 8), into that year's model data: the carry-back's targets."""
+    tables (tables 7 and 8), into that year's model data."""
     _, counts, people = load_targets(year, cache)
     lines = ["target,value"] + [f"{key},{counts[key]!r}" for key, *_ in TYPES] + [f"people_in_households,{people!r}"]
     out.mkdir(parents=True, exist_ok=True)
     (out / "household_targets.csv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {out / 'household_targets.csv'}: {sum(counts.values()):,.0f} households in {year}")
-
-
-def carry_back(year: int, source: Path, data: Path, out: Path) -> int:
-    """Writes out/households.csv and HOUSEHOLDS.md for `year` from the 2024 records in `source`
-    and the year's targets in `data` (population.csv, household_targets.csv, labour_regions.csv)."""
-    ratios = CARRY_BACK[year]
-    pay = ratios["earnings_ratio"][0] / ratios["earnings_ratio"][1]
-    pension = ratios["pension_ratio"][0] / ratios["pension_ratio"][1]
-    rows = list(csv.DictReader(source.read_text(encoding="utf-8").splitlines()))
-    columns = list(rows[0])
-    pop = {(r["region"], r["sex"], int(r["age"])): int(r["people"])
-           for r in csv.DictReader((data / "population.csv").read_text(encoding="utf-8").splitlines())}
-    published = {r["target"]: float(r["value"])
-                 for r in csv.DictReader((data / "household_targets.csv").read_text(encoding="utf-8").splitlines())}
-    counts = {key: published[key] for key, *_ in TYPES}
-    targets, index = [], {}
-    for key, *_ in TYPES:
-        index[("type", key)] = len(targets)
-        targets.append((counts[key], f"households: {key}"))
-    for region in REGIONS:
-        for sex in ("female", "male"):
-            for lo, hi in AGE_BANDS:
-                index[("people", region, sex, lo)] = len(targets)
-                total = sum(pop[(region, sex, a)] for a in range(lo, hi + 1))
-                if lo >= 75:
-                    total *= 1 - ASSUMPTIONS["communal_share_75_plus"]
-                if lo == 16:
-                    total *= 1 - ASSUMPTIONS["communal_share_16_24"]
-                targets.append((float(total), f"people in households: {region} {sex} {lo}-{hi}"))
-    people_rows = [j for j, (_, label) in enumerate(targets) if label.startswith("people in households")]
-    scale = published["people_in_households"] / sum(targets[j][0] for j in people_rows)
-    for j in people_rows:
-        targets[j] = (targets[j][0] * scale, targets[j][1])
-    employment = float(next(r for r in csv.DictReader((DATA / "annual.csv").read_text(encoding="utf-8").splitlines())
-                            if r["period"] == str(year))["employment"]) * 1000
-    regional = {r["region"]: int(r["employed"])
-                for r in csv.DictReader((data / "labour_regions.csv").read_text(encoding="utf-8").splitlines())}
-    for region in REGIONS:
-        index[("work", region)] = len(targets)
-        targets.append((employment * regional[region] / sum(regional.values()), f"people in work: {region}"))
-    types = [t[0] for t in TYPES]
-    records = []
-    for row in rows:
-        x = {index[("type", types[int(row["type"])])]: 1.0}
-        region = REGIONS[int(row["region_code"])]
-        people = []
-        for i in range(1, int(row["adults"]) + 1):
-            age, sex = int(row[f"age{i}"]), "male" if row[f"sex{i}"] == "1" else "female"
-            people.append((age, sex, float(row[f"earnings{i}"]) > 0))
-        for column, sex, age in (("girls", "female", 0), ("boys", "male", 0), ("older_girls", "female", 16),
-                                 ("older_boys", "male", 16)):
-            people += [(age, sex, False)] * int(row[column])
-        for age, sex, works in people:
-            band = next(lo for lo, hi in AGE_BANDS if lo <= age <= hi)
-            j = index[("people", region, sex, band)]
-            x[j] = x.get(j, 0.0) + 1.0
-            if works:
-                j = index[("work", region)]
-                x[j] = x.get(j, 0.0) + 1.0
-        records.append({"x": x, "x_solve": x})
-    start = [float(r["weight"]) * sum(counts.values()) / sum(int(r["weight"]) for r in rows) for r in rows]
-    weights, iterations = calibrate(records, targets, sum(counts.values()), start)
-    whole = [max(1, round(w)) for w in weights]
-    # Money at the year's level; the deciles worked out again from it and the new weights.
-    money = []
-    for row, w in zip(rows, whole):
-        row["weight"] = str(w)
-        for i in range(1, 5):
-            row[f"earnings{i}"] = "{:.2f}".format(float(row[f"earnings{i}"]) * pay)
-            row[f"pension{i}"] = "{:.2f}".format(float(row[f"pension{i}"]) * pension)
-            row[f"state_pension{i}"] = "{:.2f}".format(float(row[f"state_pension{i}"]) * pension)
-        money.append({"id": int(row["id"]), "adults": int(row["adults"]), "children": int(row["children"]),
-                      "people": [{"earnings": float(row[f"earnings{i}"]), "pension": float(row[f"pension{i}"])}
-                                 for i in range(1, int(row["adults"]) + 1)]})
-    deciles = income_deciles(money, whole)
-    for row in rows:
-        row["income_decile"] = str(deciles[int(row["id"])])
-    out.mkdir(parents=True, exist_ok=True)
-    buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, columns, lineterminator="\n")
-    writer.writeheader()
-    writer.writerows(rows)
-    (out / "households.csv").write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
-    achieved = [0.0] * len(targets)
-    for r, w in zip(records, whole):
-        for j, v in r["x"].items():
-            achieved[j] += w * v
-    lines = [f"# Synthetic UK households, {year} (carried back from 2024)", "",
-             f"Generated by `python tools/uk/households.py --carry-back {year}`; do not edit. The 2024 records",
-             "(models/uk/households/households.csv, built from ONS tables) with their pay moved by average weekly",
-             f"earnings ({ratios['earnings_ratio'][0]} against {ratios['earnings_ratio'][1]}, a factor of {pay:.4f}) and their pensions by the full",
-             f"new State Pension ({ratios['pension_ratio'][0]} against {ratios['pension_ratio'][1]}, a factor of {pension:.4f}), and their",
-             f"weights raked from 2024's to {year}'s households by type, people in households by region, sex and age",
-             f"band, and people in work by region (ONS: families and households, mid-{year} population estimates,",
-             f"Annual Population Survey {year}). Open Government Licence v3.0. Raking converged in {iterations} Newton",
-             "steps; weights rounded to whole households, which is the only source of the errors below.", "",
-             "## Targets", "", "| Target | Published | Records | Error % |", "|---|---:|---:|---:|"]
-    worst = 0.0
-    for (t, label), a in zip(targets, achieved):
-        err = (a / t - 1) * 100 if t else 0.0
-        worst = max(worst, abs(err))
-        lines.append(f"| {label} | {t:,.0f} | {a:,.0f} | {err:+.3f} |")
-    lines.insert(lines.index("## Targets"), f"Largest error: {worst:.3f}%.\n")
-    (out / "HOUSEHOLDS.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    print(f"{out / 'households.csv'}: {len(rows):,} records, {sum(whole):,} households; raking {iterations} steps; "
-          f"largest target error {worst:.3f}%")
-    return 0 if worst < 1.0 else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -932,13 +767,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--records", type=int, default=RECORDS)
     parser.add_argument("--out", type=Path, default=OUT)
-    parser.add_argument("--pensions-only", action="store_true",
-                        help="spread the State Pensions of the existing households.csv (built before stage S14.5, "
-                             "every pensioner on the average) without the ONS tables; the same result as a full build")
     parser.add_argument("--targets", type=int, metavar="YEAR",
                         help="stage S43.1: write a year's households by type into models/uk<YEAR>/data from the cached tables")
-    parser.add_argument("--carry-back", type=int, metavar="YEAR",
-                        help="stage S43.1: carry the 2024 records back to a year, into models/uk<YEAR>/households (offline)")
     parser.add_argument("--build", type=int, metavar="YEAR", default=2024,
                         help="stage S43.7: build a year's records from its own tables (2017: ASHE 2017, its households "
                              "by type and population), into models/uk<YEAR>/households")
@@ -947,19 +777,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.targets:
         write_targets(args.targets, args.cache, ROOT / "models" / f"uk{args.targets}" / "data")
         return 0
-    if args.carry_back:
-        year_dir = ROOT / "models" / f"uk{args.carry_back}"
-        out = args.out if args.out != OUT else year_dir / "households"
-        return carry_back(args.carry_back, OUT / "households.csv", year_dir / "data", out)
     year = args.build
     data = DATA if year == 2024 else ROOT / "models" / f"uk{year}" / "data"
     RECORDS, OUT = args.records, (args.out if year == 2024 or args.out != OUT else ROOT / "models" / f"uk{year}" / "households")
-    if args.pensions_only:
-        return spread_existing(OUT / "households.csv")
     if year == 2024:
         pop, counts, people_in_households = load_targets(cache=args.cache)
     else:
-        # The year's own figures, as the carry-back reads them, and its assumptions.
+        # The year's own figures and its assumptions.
         global AVERAGE_STATE_PENSION
         ASSUMPTIONS.update(YEAR_ASSUMPTIONS[year])
         AVERAGE_STATE_PENSION = ASSUMPTIONS["state_pension_full"] * ASSUMPTIONS["state_pension_average_share"]

@@ -154,16 +154,11 @@ def get(doc, path):
 
 def edited(doc: dict, path: tuple, how) -> dict:
     """A deep copy of `doc` with the entry at `path` changed by `how(parent, key)`."""
-    copy = json.loads(json.dumps(doc, default=str))
-    copy = _restore(doc, copy)
-    parent = get(copy, path[:-1])
-    how(parent, path[-1])
-    return copy
-
-
-def _restore(original, copy):
     # json turns inf and nan into Infinity and NaN, which it reads back; dates become text,
     # which no model file the cases edit holds.
+    copy = json.loads(json.dumps(doc, default=str))
+    parent = get(copy, path[:-1])
+    how(parent, path[-1])
     return copy
 
 
@@ -634,7 +629,7 @@ def data_cases(rng: random.Random) -> list:
     case("NaN for a wage", "\n".join(lines[:1] + [re.sub(r"^(\d+),(\d+),([^,]+)", r"\1,\2,nan", lines[1])] + lines[2:]) + "\n")
     case("an enormous wage", "\n".join(lines[:1] + [re.sub(r"^(\d+),(\d+),([^,]+)", r"\1,\2,1e300", lines[1])] + lines[2:]) + "\n")
     case("an id column misspelt", lines[0].replace("id,", "idd,", 1) + "\n" + "\n".join(lines[1:]) + "\n")
-    case("not UTF-8", text[:30] + "\udcff" if False else (text[:30].encode() + b"\xff" + text[30:].encode()))
+    case("not UTF-8", text[:30].encode() + b"\xff" + text[30:].encode())
     model = "models/toy/model.toml"
     m = read(model).decode()
     for what, value in [("out of the tree", "../../../../../../etc/passwd"), ("an absolute path", "/etc/passwd"),

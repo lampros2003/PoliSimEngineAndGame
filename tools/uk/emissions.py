@@ -248,11 +248,8 @@ expr = "round(carbon_price * prev(household_emissions))"
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--year", default=YEAR)
-    parser.add_argument("--cache", type=Path, default=CACHE)
-    args = parser.parse_args()
+    from pipeline import year_and_cache
+    args = year_and_cache(__doc__)
     values = extract(args.year, args.cache)
     for name, kt in values.items():
         print(f"{name:22} {kt / 1000:7.1f} Mt CO2e")

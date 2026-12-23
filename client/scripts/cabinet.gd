@@ -116,9 +116,7 @@ class Words:
 	## `next` below 0 is none. The Cabinet sheet's loyalty and the Parliament sheet's party standing
 	## (`what` names it in the tips: "Loyalty", "Party").
 	static func meter(value: float, was: float, line: float, next: float, what: String) -> HBoxContainer:
-		var top := HBoxContainer.new()
-		top.name = "meter"
-		top.add_theme_constant_override("separation", 8)
+		var top := Palette.hbox(8, "meter")
 		var gauge := Gauge.new(Palette.em(96))
 		gauge.name = "gauge"
 		gauge.set_loyalty(value, line)
@@ -132,9 +130,8 @@ class Words:
 		top.add_child(figure)
 		var moved := floori(value) - floori(was)
 		if moved != 0:
-			var move := Label.new()
+			var move := Palette.label(Format.signed(moved))
 			move.name = "moved"
-			move.text = Format.signed(moved)
 			Palette.set_type(move, "caption")
 			Palette.verdict(move, "good" if moved > 0 else "bad")
 			Focus.tip(move, "%s %s on last month" % [what, move.text])
@@ -144,9 +141,8 @@ class Words:
 			top.add_child(_room(slots()[1]))
 		if next >= 0.0 and floori(next) != floori(value):
 			gauge.next = next
-			var coming := Label.new()
+			var coming := Palette.label("→ %d" % floori(next))
 			coming.name = "next"
-			coming.text = "→ %d" % floori(next)
 			Palette.set_type(coming, "caption")
 			Palette.verdict(coming, "bad" if next < line and value >= line else "waiting")
 			Focus.tip(coming, "%s next month with the changes waiting" % what)
@@ -168,9 +164,7 @@ class Words:
 	## The headings over a column of meters: `first` over the gauge and its figure, then
 	## "Last month" and "Next" over those figures where any meter shows one.
 	static func meter_head(first: String, moves: bool, coming: bool) -> HBoxContainer:
-		var head := HBoxContainer.new()
-		head.name = "meter_head"
-		head.add_theme_constant_override("separation", 8)
+		var head := Palette.hbox(8, "meter_head")
 		var titles := [[first, Palette.em(96) + 8.0 + float(slots()[0])], ["Last month" if moves else "", slots()[1]], ["Next" if coming else "", slots()[2]]]
 		for t in titles:
 			var label := Palette.column_head(str(t[0]))
@@ -337,9 +331,7 @@ class Sheet extends VBoxContainer:
 		_shown = [data, waiting.duplicate(), from_month, snappedf(capital_left, 0.01), choosing, next.duplicate()]
 		var owner_now := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 		var had_focus := owner_now != null and is_ancestor_of(owner_now)
-		for child in get_children():
-			remove_child(child)
-			child.queue_free()
+		Palette.clear(self)
 		if data.is_empty():
 			return
 		# The loyalty column holds its figures under headings of their own.
@@ -364,12 +356,8 @@ class Sheet extends VBoxContainer:
 		return data["ministers"][number - 1]
 
 	func _head(first: String) -> void:
-		var head := HBoxContainer.new()
-		head.name = "head"
-		head.add_theme_constant_override("separation", 12)
-		var room := Control.new()
-		room.custom_minimum_size = Vector2(40, 0)
-		head.add_child(room)
+		var head := Palette.hbox(12, "head")
+		head.add_child(Palette.gap(40))
 		var titles := [[first, "name"], ["Ability", "ability"], ["Loyalty", "loyalty"], ["Leans to", "side"]]
 		# Over the loyalty figures, "Last month" and "Next" where a row shows one.
 		var moves := false
@@ -388,10 +376,8 @@ class Sheet extends VBoxContainer:
 			label.custom_minimum_size = Vector2(_widths[t[1]], 0)
 			head.add_child(label)
 		# What bills cost, headed with the political capital's coin, as the top bar has it.
-		var bills := HBoxContainer.new()
-		bills.name = "bills"
+		var bills := Palette.hbox(4, "bills")
 		bills.alignment = BoxContainer.ALIGNMENT_END
-		bills.add_theme_constant_override("separation", 4)
 		bills.custom_minimum_size = Vector2(_widths["cost"], 0)
 		bills.add_child(Palette.column_head("Bills"))
 		var coin := TextureRect.new()
@@ -441,20 +427,16 @@ class Sheet extends VBoxContainer:
 		action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		action.custom_minimum_size = Vector2(Palette.em(96), 0)
 		Focus.tip(action, "%s: %s" % [str(p["label"]), action.text])
-		var end := Control.new()
-		end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(end)
+		line.add_child(Palette.stretch())
 		line.add_child(action)
 		return row
 
 	## A minister's figures in a row: roundel, name over what they are, ability, loyalty, side
 	## and what bills cost with them. `what` is their post (or "Back benches").
 	func _figures(m: Dictionary, what: String, areas: Array, factor: float, pending := false) -> HBoxContainer:
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 12)
+		var line := Palette.hbox(12)
 		line.add_child(Roundel.new(str(m.get("name", ""))))
-		var who := VBoxContainer.new()
-		who.add_theme_constant_override("separation", 0)
+		var who := Palette.vbox(0)
 		who.custom_minimum_size = Vector2(_widths["name"], 0)
 		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var name_label := Label.new()
@@ -465,12 +447,9 @@ class Sheet extends VBoxContainer:
 		if m.is_empty():
 			name_label.add_theme_color_override("font_color", Palette.MUTED)
 		who.add_child(name_label)
-		var sub := HBoxContainer.new()
-		sub.add_theme_constant_override("separation", 4)
-		var post_label := Label.new()
+		var sub := Palette.hbox(4)
+		var post_label := Palette.label(what + (" · from " + from_month if pending and from_month != "" else ""), "Muted")
 		post_label.name = "post"
-		post_label.text = what + (" · from " + from_month if pending and from_month != "" else "")
-		post_label.theme_type_variation = "Muted"
 		if pending:
 			post_label.add_theme_color_override("font_color", Palette.PENDING)
 		sub.add_child(post_label)
@@ -486,9 +465,7 @@ class Sheet extends VBoxContainer:
 		who.add_child(sub)
 		line.add_child(who)
 		if m.is_empty():
-			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(_widths["ability"] + _widths["loyalty"] + _widths["side"] + 24.0, 0)
-			line.add_child(gap)
+			line.add_child(Palette.gap(_widths["ability"] + _widths["loyalty"] + _widths["side"] + 24.0))
 		else:
 			var pips := Pips.new(int(m["ability"]))
 			pips.custom_minimum_size.x = _widths["ability"]
@@ -509,9 +486,7 @@ class Sheet extends VBoxContainer:
 		return line
 
 	func _loyalty(m: Dictionary) -> Control:
-		var box := VBoxContainer.new()
-		box.name = "loyalty"
-		box.add_theme_constant_override("separation", 0)
+		var box := Palette.vbox(0, "loyalty")
 		box.custom_minimum_size = Vector2(_widths["loyalty"], 0)
 		box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var number := int(m["number"])
@@ -530,9 +505,7 @@ class Sheet extends VBoxContainer:
 		return box
 
 	func _side(m: Dictionary) -> Control:
-		var box := HBoxContainer.new()
-		box.name = "side"
-		box.add_theme_constant_override("separation", 4)
+		var box := Palette.hbox(4, "side")
 		box.custom_minimum_size = Vector2(_widths["side"], 0)
 		box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var icon := TextureRect.new()
@@ -543,21 +516,18 @@ class Sheet extends VBoxContainer:
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		icon.modulate = Palette.INK
 		box.add_child(icon)
-		var words := Label.new()
-		words.text = str(m["side_label"])
+		var words := Palette.label(str(m["side_label"]))
 		Palette.set_type(words, "caption")
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if str(m.get("wing", "")) == "":
 			box.add_child(words)
 			return box
 		# Under the side, the wing of the party the minister belongs to.
-		var both := VBoxContainer.new()
-		both.add_theme_constant_override("separation", 0)
+		var both := Palette.vbox(0)
 		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		both.add_child(words)
-		var wing := Label.new()
+		var wing := Palette.label("%s wing" % str(m["wing"]))
 		wing.name = "wing"
-		wing.text = "%s wing" % str(m["wing"])
 		Palette.set_type(wing, "caption")
 		wing.theme_type_variation = "Muted"
 		both.add_child(wing)
@@ -572,18 +542,14 @@ class Sheet extends VBoxContainer:
 			choosing = ""
 			_posts()
 			return
-		var top := HBoxContainer.new()
-		top.add_theme_constant_override("separation", 12)
-		var back := Button.new()
+		var top := Palette.hbox(12)
+		var back := Palette.button("All posts", "Quiet")
 		back.name = "back"
-		back.text = "All posts"
-		back.theme_type_variation = "Quiet"
 		back.pressed.connect(func() -> void: choose(""))
 		Focus.tip(back, "All posts (Esc)")
 		top.add_child(back)
-		var title := Label.new()
+		var title := Palette.label(str(p["label"]))
 		title.name = "choosing"
-		title.text = str(p["label"])
 		Palette.set_type(title, "subtitle")
 		title.add_theme_font_override("font", Palette.display(500))
 		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -617,13 +583,9 @@ class Sheet extends VBoxContainer:
 			row.name = "bench_" + str(m["key"])
 			row.add_theme_stylebox_override("panel", Palette._empty(8, 4))  # All six fit at 1366x768
 			var line := _figures(m, "Back benches", [], float(m["factor"]))
-			var end := Control.new()
-			end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			line.add_child(end)
+			line.add_child(Palette.stretch())
 			# The price before the button, with the coin, as a bill's is.
-			var cost := HBoxContainer.new()
-			cost.name = "price"
-			cost.add_theme_constant_override("separation", 4)
+			var cost := Palette.hbox(4, "price")
 			cost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var coin := TextureRect.new()
 			coin.texture = Palette.icon("capital", 16)
@@ -632,9 +594,8 @@ class Sheet extends VBoxContainer:
 			coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			coin.modulate = Palette.INK
 			cost.add_child(coin)
-			var figure := Label.new()
+			var figure := Palette.label("%.1f" % price)
 			figure.name = "figure"
-			figure.text = "%.1f" % price
 			Palette.set_type(figure, "body")
 			figure.add_theme_font_override("font", Palette.text(600))
 			cost.add_child(figure)
@@ -653,7 +614,5 @@ class Sheet extends VBoxContainer:
 			row.add_child(line)
 			add_child(row)
 		if not any:
-			var none := Label.new()
-			none.text = "No one on the back benches"
-			none.theme_type_variation = "Muted"
+			var none := Palette.label("No one on the back benches", "Muted")
 			add_child(none)

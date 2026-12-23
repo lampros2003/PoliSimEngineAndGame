@@ -42,8 +42,7 @@ const CHANGE_WIDTH := 88.0
 ## Built at once, so a popup can fill it before it is on screen.
 func _init() -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	var box := Palette.vbox(8)
 	add_child(box)
 	_choice = OptionButton.new()
 	_choice.name = "breakdown_choice"
@@ -132,9 +131,7 @@ func selected() -> String:
 
 
 func _clear() -> void:
-	for child in _grid.get_children():
-		_grid.remove_child(child)
-		child.queue_free()
+	Palette.clear(_grid)
 	_rows.clear()
 	_heads.clear()
 	_all_cells.clear()

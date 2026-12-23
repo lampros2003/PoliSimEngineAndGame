@@ -2,9 +2,12 @@
 //! computed once (docs/S10-PLAN.md). The values must be what plain evaluation gives, and a
 //! national part that fails must stop the run at the same step, naming the same variable.
 
+mod common;
+use common::model_of;
+
 use std::sync::Arc;
 
-use polisim_core::{Col, RunConfig, Simulation, Val, load_model};
+use polisim_core::{Col, RunConfig, Simulation, Val};
 
 const MODEL: &str = r#"
 [model]
@@ -56,14 +59,9 @@ expr = "wsum(rec, scaled + round(rate * 4.0))"
 "#;
 
 fn simulation(extra: &str) -> Result<Simulation, String> {
-    let dir = std::env::temp_dir().join(format!("polisim-hoisting-{}-{}", std::process::id(), extra.len()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("model.toml"), format!("{MODEL}\n{extra}")).unwrap();
-    std::fs::write(dir.join("rec.csv"), "id,weight,ci\n0,1,5\n1,2,3\n2,1,7\n").unwrap();
-    let model = load_model(&dir).map_err(|e| e.to_string());
-    let _ = std::fs::remove_dir_all(&dir);
-    Simulation::new(Arc::new(model?), RunConfig::default()).map_err(|e| e.to_string())
+    let model = format!("{MODEL}\n{extra}");
+    let model = model_of(&[("model.toml", &model), ("rec.csv", "id,weight,ci\n0,1,5\n1,2,3\n2,1,7\n")]);
+    model.and_then(|m| Simulation::new(Arc::new(m), RunConfig::default())).map_err(|e| e.to_string())
 }
 
 #[test]

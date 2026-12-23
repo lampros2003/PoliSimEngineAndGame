@@ -2,14 +2,13 @@
 //! question open now would do must be exactly what the game does when that answer is given and
 //! the months are run, and it must stop where the game would stop: at the next question.
 
+mod common;
+use common::root;
+
 use std::path::PathBuf;
 
 use polisim_core::{Outlook, Session};
 use toml::Value;
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 /// The UK from 2025, run until `question` is put (at most two years); the months run.
 fn until_asked(question: &str) -> (Session, u64) {

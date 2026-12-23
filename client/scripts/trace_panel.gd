@@ -55,19 +55,14 @@ var _bars: Array = []
 func _init() -> void:
 	# Inside an indicator's popup, which carries the title and Back.
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	var box := Palette.vbox(8)
 	add_child(box)
 	var head := HBoxContainer.new()
 	box.add_child(head)
-	_title = Label.new()
-	_title.text = "Why did it change?"
-	_title.theme_type_variation = "Title"
+	_title = Palette.label("Why did it change?", "Title")
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
-	_back = Button.new()
-	_back.text = "Back"
-	_back.theme_type_variation = "Link"
+	_back = Palette.button("Back", "Link")
 	_back.disabled = true
 	_back.pressed.connect(func() -> void: back.emit())
 	head.add_child(_back)
@@ -78,14 +73,12 @@ func _init() -> void:
 	_crumbs.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_crumbs.visible = false
 	box.add_child(_crumbs)
-	_summary = Label.new()
+	_summary = Palette.label("")
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.text = ""
 	_summary.visible = false
 	box.add_child(_summary)
 	# The head of the column of figures, ending where they end.
-	_columns = HBoxContainer.new()
-	_columns.add_theme_constant_override("separation", 12)
+	_columns = Palette.hbox(12)
 	_columns.visible = false
 	box.add_child(_columns)
 	_effect_on = Palette.caps("")
@@ -95,9 +88,8 @@ func _init() -> void:
 	_compare_gap = Control.new()
 	_compare_gap.custom_minimum_size = Vector2(Palette.em(COMPARE_WIDTH), 0)
 	_columns.add_child(_compare_gap)
-	_rows = VBoxContainer.new()
+	_rows = Palette.vbox(4)
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rows.add_theme_constant_override("separation", 4)
 	box.add_child(_rows)
 	_note = Label.new()
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -230,8 +222,7 @@ func show_explanation(e: Dictionary) -> void:
 			widest = maxf(widest, ceilf(font.get_string_size(fmt.change_in(entry, line["effect"], unit), HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "Label")).x)
 				+ Palette.mark_room(get_theme_font_size("font_size", "Label")))
 	for line in lines:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
+		var row := Palette.hbox(12)
 		var name_button := Button.new()
 		name_button.text = line["text"]
 		name_button.theme_type_variation = "ReportLine"  # tinted under the pointer
@@ -265,11 +256,10 @@ func show_explanation(e: Dictionary) -> void:
 		bar.fraction = 0.0 if fmt.too_small(entry, line["effect"], unit) else float(line["effect"]) / biggest
 		_bars.append(bar)
 		row.add_child(bar)
-		var amount := Label.new()
+		var amount := Palette.label(fmt.change_in(entry, line["effect"], unit))
 		amount.custom_minimum_size = Vector2(widest, 0)
 		amount.clip_text = true
 		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		amount.text = fmt.change_in(entry, line["effect"], unit)
 		# The figure in its bar's colour, and again when `better` comes (bar.gd).
 		bar.figure = amount
 		row.add_child(amount)
@@ -284,9 +274,7 @@ func show_explanation(e: Dictionary) -> void:
 			plot.pressed.connect(func() -> void: chart.emit(input_row))
 			row.add_child(plot)
 		elif comparing:
-			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(Palette.em(COMPARE_WIDTH), 0)
-			row.add_child(gap)
+			row.add_child(Palette.gap(Palette.em(COMPARE_WIDTH)))
 		_rows.add_child(row)
 	_effect_on.text = ("Effect on " + (subject if subject != "" else label_of(name))).to_upper()
 	_compare_gap.visible = comparing

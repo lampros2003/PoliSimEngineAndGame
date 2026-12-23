@@ -186,9 +186,6 @@ def main(year: str = "2024", cache: Path = CACHE) -> int:
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--year", default="2024")
-    parser.add_argument("--cache", type=Path, default=CACHE)
-    args = parser.parse_args()
+    from pipeline import year_and_cache
+    args = year_and_cache(__doc__)
     sys.exit(main(args.year, args.cache))

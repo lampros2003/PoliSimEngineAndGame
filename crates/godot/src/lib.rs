@@ -933,103 +933,87 @@ impl Work {
         months: u64,
         tag: String,
     ) -> Option<EventData> {
-        let looks = &self.looks;
-        let mine = looks.forecast.fetch_add(1, Ordering::SeqCst) + 1;
-        let (fork, changes) = match session.fork().and_then(|fork| session.checked(changes).map(|c| (fork, c))) {
-            Ok(ready) => ready,
-            Err(e) => return Some(EventData::Forecast { tag, months, result: Err(e.to_string()) }),
-        };
-        let (month, state) = (looks.month.load(Ordering::SeqCst), looks.state.load(Ordering::SeqCst));
-        let running = Running::start(looks);
-        let alive = Alive::start(looks);
-        let (replies, looks) = (self.replies.clone(), Arc::clone(looks));
-        let spawned = std::thread::Builder::new().name("polisim-forecast".to_string()).spawn(move || {
-            let _running = running;
-            let _alive = alive;
-            let stale = || looks.forecast.load(Ordering::SeqCst) != mine || looks.month.load(Ordering::SeqCst) != month;
-            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let forecast = fork.forecast(looks.as_is(state, months), &changes, months, &stale);
+        let (state, looks) = (self.looks.state.load(Ordering::SeqCst), Arc::clone(&self.looks));
+        let ready = || session.fork().and_then(|fork| session.checked(changes).map(|c| (fork, c)));
+        self.look_ahead(
+            "forecast",
+            |looks| &looks.forecast,
+            ready,
+            move |(fork, changes), stale| {
+                let forecast = fork.forecast(looks.as_is(state, months), &changes, months, stale);
                 if let Ok(Some(f)) = &forecast {
                     looks.keep_as_is(state, months, &f.as_is);
                 }
                 forecast
-            }));
-            let result = match ran {
-                Ok(Ok(Some(forecast))) => Ok(Box::new(forecast)),
+            },
+            move |result| EventData::Forecast { tag, months, result },
+        )
+    }
+
+    /// Runs a look ahead on a thread of its own: `ready` makes what it starts from here, `run`
+    /// works it out there (`None` once it is told to stop), and `event` makes the answer to send.
+    /// The newest of its kind wins, counted by `newest`: an older one, or one for a game since
+    /// stepped, loaded or reloaded, stops at the next month and says nothing.
+    fn look_ahead<R: Send + 'static, T: Send + 'static>(
+        &self,
+        name: &str,
+        newest: fn(&Looks) -> &AtomicU64,
+        ready: impl FnOnce() -> polisim_core::Result<R>,
+        run: impl FnOnce(R, &(dyn Fn() -> bool + Sync)) -> polisim_core::Result<Option<T>> + Send + 'static,
+        event: impl FnOnce(Result<Box<T>, String>) -> EventData + Send + 'static,
+    ) -> Option<EventData> {
+        let looks = Arc::clone(&self.looks);
+        let mine = newest(&looks).fetch_add(1, Ordering::SeqCst) + 1;
+        let from = match ready() {
+            Ok(from) => from,
+            Err(e) => return Some(event(Err(e.to_string()))),
+        };
+        let month = looks.month.load(Ordering::SeqCst);
+        let running = Running::start(&looks);
+        let alive = Alive::start(&looks);
+        let replies = self.replies.clone();
+        let spawned = std::thread::Builder::new().name(format!("polisim-{name}")).spawn(move || {
+            let _running = running;
+            let _alive = alive;
+            let stale = || newest(&looks).load(Ordering::SeqCst) != mine || looks.month.load(Ordering::SeqCst) != month;
+            let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(from, &stale))) {
+                Ok(Ok(Some(found))) => Ok(Box::new(found)),
                 Ok(Ok(None)) => return,
                 Ok(Err(e)) => Err(e.to_string()),
                 Err(_) => Err("internal error in the engine while looking ahead".to_string()),
             };
             if !stale() {
-                let _ = replies.send(Reply::Event(EventData::Forecast { tag, months, result }));
+                let _ = replies.send(Reply::Event(event(result)));
             }
         });
-        spawned.err().map(|e| EventData::Failed(format!("cannot start the forecast thread: {e}")))
+        spawned.err().map(|e| EventData::Failed(format!("cannot start the {name} thread: {e}")))
     }
 
     /// Stage S35: next month as the game stands, with the changes waiting (bills, answers and
     /// parameters set), on a thread of its own: the newest request wins, and a month, a load or a
     /// reload stops it. It does not stop a forecast, nor a forecast it.
     fn next_month(&mut self, session: &Session, tag: String) -> Option<EventData> {
-        let looks = &self.looks;
-        let mine = looks.next_month.fetch_add(1, Ordering::SeqCst) + 1;
-        let fork = match session.fork() {
-            Ok(fork) => fork,
-            Err(e) => return Some(EventData::NextMonth { tag, result: Err(e.to_string()) }),
-        };
-        let month = looks.month.load(Ordering::SeqCst);
-        let running = Running::start(looks);
-        let alive = Alive::start(looks);
-        let (replies, looks) = (self.replies.clone(), Arc::clone(looks));
-        let spawned = std::thread::Builder::new().name("polisim-next-month".to_string()).spawn(move || {
-            let _running = running;
-            let _alive = alive;
-            let stale =
-                || looks.next_month.load(Ordering::SeqCst) != mine || looks.month.load(Ordering::SeqCst) != month;
-            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fork.run_into(&[], 1, &stale)));
-            let result = match ran {
-                Ok(Ok(Some(outlook))) => Ok(Box::new(outlook)),
-                Ok(Ok(None)) => return,
-                Ok(Err(e)) => Err(e.to_string()),
-                Err(_) => Err("internal error in the engine while looking ahead".to_string()),
-            };
-            if !stale() {
-                let _ = replies.send(Reply::Event(EventData::NextMonth { tag, result }));
-            }
-        });
-        spawned.err().map(|e| EventData::Failed(format!("cannot start the next month's thread: {e}")))
+        self.look_ahead(
+            "next-month",
+            |looks| &looks.next_month,
+            || session.fork(),
+            |fork, stale| fork.run_into(&[], 1, stale),
+            move |result| EventData::NextMonth { tag, result },
+        )
     }
 
     /// Stage S28: what each answer to the question `dilemma` would do, on a thread of its own
     /// (see `Fork::answers`): the newest request wins, and a month, a load or a reload stops it.
     /// It counts as a forecast, so the effects table waits for it between months.
     fn answers(&mut self, session: &Session, dilemma: String, months: u64, tag: String) -> Option<EventData> {
-        let looks = &self.looks;
-        let mine = looks.answers.fetch_add(1, Ordering::SeqCst) + 1;
-        let fork = match session.fork() {
-            Ok(fork) => fork,
-            Err(e) => return Some(EventData::Answers { tag, dilemma, asked: months, result: Err(e.to_string()) }),
-        };
-        let month = looks.month.load(Ordering::SeqCst);
-        let running = Running::start(looks);
-        let alive = Alive::start(looks);
-        let (replies, looks) = (self.replies.clone(), Arc::clone(looks));
-        let spawned = std::thread::Builder::new().name("polisim-answers".to_string()).spawn(move || {
-            let _running = running;
-            let _alive = alive;
-            let stale = || looks.answers.load(Ordering::SeqCst) != mine || looks.month.load(Ordering::SeqCst) != month;
-            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fork.answers(&dilemma, months, &stale)));
-            let result = match ran {
-                Ok(Ok(Some(answers))) => Ok(Box::new(answers)),
-                Ok(Ok(None)) => return,
-                Ok(Err(e)) => Err(e.to_string()),
-                Err(_) => Err("internal error in the engine while looking ahead".to_string()),
-            };
-            if !stale() {
-                let _ = replies.send(Reply::Event(EventData::Answers { tag, dilemma, asked: months, result }));
-            }
-        });
-        spawned.err().map(|e| EventData::Failed(format!("cannot start the answers thread: {e}")))
+        let asked = dilemma.clone();
+        self.look_ahead(
+            "answers",
+            |looks| &looks.answers,
+            || session.fork(),
+            move |fork, stale| fork.answers(&asked, months, stale),
+            move |result| EventData::Answers { tag, dilemma, asked: months, result },
+        )
     }
 
     /// Stage S21: the last month run again, from where it stood before it, without the
@@ -1144,6 +1128,15 @@ fn toml_to_variant(value: &RawValue) -> Variant {
         }
         RawValue::Datetime(d) => d.to_string().to_variant(),
     }
+}
+
+/// A dictionary from name to value as parameters, or why one of them cannot be set.
+fn raw_params(params: &VarDictionary) -> Result<Vec<(String, RawValue)>, String> {
+    let raw = |(name, value): (Variant, Variant)| match raw_from_variant(&value) {
+        Some(raw) => Ok((name.to_string(), raw)),
+        None => Err(format!("parameter {name}: not a number or true/false")),
+    };
+    params.iter_shared().map(raw).collect()
 }
 
 fn raw_from_variant(value: &Variant) -> Option<RawValue> {
@@ -1638,13 +1631,10 @@ impl PoliSim {
         params: VarDictionary,
     ) -> GString {
         let seed = (!seed.is_nil()).then(|| seed.to::<i64>() as u64);
-        let mut given = Vec::new();
-        for (name, value) in params.iter_shared() {
-            let Some(raw) = raw_from_variant(&value) else {
-                return format!("parameter {name}: not a number or true/false").as_str().into();
-            };
-            given.push((name.to_string(), raw));
-        }
+        let given = match raw_params(&params) {
+            Ok(given) => given,
+            Err(why) => return why.as_str().into(),
+        };
         self.start_game(scenario_path, mods, language, seed, &given)
     }
 
@@ -2003,13 +1993,10 @@ impl PoliSim {
     /// as the pledges of a new term do. Returns "" when sent, else why not.
     #[func]
     fn set_params(&mut self, params: VarDictionary) -> GString {
-        let mut given = Vec::new();
-        for (name, value) in params.iter_shared() {
-            let Some(raw) = raw_from_variant(&value) else {
-                return format!("parameter {name}: not a number or true/false").as_str().into();
-            };
-            given.push((name.to_string(), raw));
-        }
+        let given = match raw_params(&params) {
+            Ok(given) => given,
+            Err(why) => return why.as_str().into(),
+        };
         if self.send(Request::SetParams(given)) { GString::new() } else { "no game is open".into() }
     }
 

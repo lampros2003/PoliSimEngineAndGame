@@ -46,7 +46,7 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from mod_text import ROOT, chain, number, other_questions, run
+from mod_text import ROOT, add_table, chain, number, other_questions, run
 
 # The cabinet's posts, in the order of cabinet_post (tools/uk/cabinet.py).
 POSTS = ["chancellor", "foreign_secretary", "home_secretary", "health_secretary", "education_secretary",
@@ -416,20 +416,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines = [HEAD]
 
     def add(kind: str, name: str, **spec) -> None:
-        lines.append(f"[{kind}.{name}]")
-        for k, v in spec.items():
-            if v is None:
-                continue
-            if isinstance(v, bool):
-                v = "true" if v else "false"
-            elif isinstance(v, str):
-                v = '"' + v.replace('"', '\\"') + '"'
-            elif isinstance(v, float):
-                v = repr(v)
-            elif isinstance(v, list):
-                v = "[" + ", ".join('"' + x + '"' for x in v) + "]"
-            lines.append(f"{k} = {v}")
-        lines.append("")
+        add_table(lines, f"{kind}.{name}", spec)
 
     def var(name, ty, expr, doc=None, label=None, dims=None, plain=None, unit="1"):
         add("var", name, label=label, doc=doc, type=ty, unit=unit, plain=plain, phase="politics", dims=dims, expr=expr)
@@ -723,11 +710,6 @@ def write(out_dir: Path) -> tuple[str, str]:
            '[mod]\nid = "events"\nname = "More questions"\nversion = "1.0"\nmodel = "uk"\n'
            'description = "Questions about the cabinet, the party, pledges and the country, at a steady pace."\nfiles = ["events.toml"]\n')
     return mod, events
-
-
-def plates() -> dict:
-    """Each question's plate, for the scenario's [play.plates]."""
-    return {f"events_{q['name']}": q["plate"] for q in QUESTIONS}
 
 
 if __name__ == "__main__":

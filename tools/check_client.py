@@ -474,7 +474,8 @@ def check_spacing() -> list[str]:
         r"set_content_margin_all\(\s*" + number,
     )]
     # The palette's box makers: which of their arguments are margins.
-    makers = {"_flat": (3, 4), "_empty": (0, 1), "card": (0,), "panel_style": (2,), "chosen_row": (0, 1)}
+    makers = {"_flat": (3, 4), "_empty": (0, 1), "card": (0,), "panel_style": (2,), "chosen_row": (0, 1),
+              "hbox": (0,), "vbox": (0,), "grid": (1, 2)}
     call = re.compile(r"(?:(?<![\w.])|(?<=Palette\.))(" + "|".join(makers) + r")\(")
     problems = []
     for path in sorted(scripts.glob("*.gd")):

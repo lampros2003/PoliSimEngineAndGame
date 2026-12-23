@@ -1,13 +1,11 @@
 //! Save, load and continue must equal a run that was never interrupted.
 
-use std::path::PathBuf;
+mod common;
+use common::{root, scenario};
+
 use std::sync::Arc;
 
 use polisim_core::{Error, Simulation, load_model, load_scenario};
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 #[test]
 fn resumed_run_equals_uninterrupted_run() {
@@ -41,9 +39,8 @@ fn resumed_run_equals_uninterrupted_run() {
 
 #[test]
 fn damaged_or_foreign_saves_are_refused() {
-    let scenario = load_scenario(&root().join("models/toy/scenarios/baseline.toml")).unwrap();
-    let model = Arc::new(scenario.model.clone());
-    let mut sim = Simulation::new(Arc::clone(&model), scenario.config()).unwrap();
+    let (model, config) = scenario("models/toy/scenarios/baseline.toml");
+    let mut sim = Simulation::new(Arc::clone(&model), config).unwrap();
     sim.step().unwrap();
     let bytes = sim.save();
 

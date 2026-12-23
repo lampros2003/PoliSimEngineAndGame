@@ -53,8 +53,7 @@ func _ready() -> void:
 	visible = false
 	add_theme_stylebox_override("panel", Palette.card(0, 6, 2))
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
+	var column := Palette.vbox(0)
 	add_child(column)
 	var bar_margin := MarginContainer.new()
 	for side in ["left", "right"]:
@@ -63,8 +62,7 @@ func _ready() -> void:
 	column.add_child(bar_margin)
 	var bar := HBoxContainer.new()
 	bar_margin.add_child(bar)
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
+	var titles := Palette.vbox(0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(titles)
 	_kicker = Palette.caps("The month's report")
@@ -95,8 +93,7 @@ func _ready() -> void:
 	margin.add_theme_constant_override("margin_top", 8)
 	margin.add_theme_constant_override("margin_bottom", 16)
 	_scroll.add_child(margin)
-	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 4)
+	_box = Palette.vbox(4)
 	_box.custom_minimum_size.x = Palette.em(WIDTH) - 48.0  # in ems
 	margin.add_child(_box)
 	# A line that wraps once laid out makes the lines taller than they were measured.
@@ -224,9 +221,7 @@ func more_below() -> bool:
 func _build() -> void:
 	# Out of the box at once, not only queued to be freed: the card was sized with the
 	# last report's lines still in it, and stood taller than its own lines after a second report.
-	for child in _box.get_children():
-		_box.remove_child(child)
-		child.queue_free()
+	Palette.clear(_box)
 	lines_shown.clear()
 	_box.custom_minimum_size.x = Palette.em(WIDTH) - 48.0  # at the size of text now
 	_head.text = title
@@ -246,16 +241,12 @@ func _build() -> void:
 			_box.add_child(_line(item))
 			lines_shown.append(str(item["text"]))
 		if section.size() > 2 and str(section[2]) != "":
-			var note := Label.new()
-			note.text = str(section[2])
-			note.theme_type_variation = "Muted"
+			var note := Palette.label(str(section[2]), "Muted")
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			note.custom_minimum_size.x = Palette.em(WIDTH) - 48.0
 			_box.add_child(note)
 	if not any:
-		var quiet := Label.new()
-		quiet.text = "A quiet month."
-		quiet.theme_type_variation = "Muted"
+		var quiet := Palette.label("A quiet month.", "Muted")
 		_box.add_child(quiet)
 	_scroll.scroll_vertical = 0
 	_place()
@@ -267,9 +258,7 @@ func _line(item: Dictionary) -> Button:
 	var tone := str(item.get("tone", "plain"))
 	var ask := tone == "ask"
 	var wide := Palette.em(WIDTH) - 48.0
-	var button := Button.new()
-	button.theme_type_variation = "ReportLine"
-	button.text = str(item.get("name", item["text"]))
+	var button := Palette.button(str(item.get("name", item["text"])), "ReportLine")
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size.x = wide
@@ -303,9 +292,8 @@ func _line(item: Dictionary) -> Button:
 	# 324–326") stays on the name's line, so the column of outcomes and prices keeps its edge.
 	var own_line := natural > FIGURE_MOST
 	var room := minf(natural, (wide - 16.0 - mark - 16.0) if own_line else FIGURE_MOST)
-	var label := Label.new()
+	var label := Palette.label(figure)
 	label.name = "figure"
-	label.text = figure
 	label.add_theme_font_override("font", font)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var keep := StyleBoxEmpty.new()  # the mark's room inside the label, so wrapped words keep it too
@@ -349,10 +337,8 @@ func _line(item: Dictionary) -> Button:
 		button.add_child(holder)
 		if priced:
 			holder.add_child(_coin())
-		var small := Label.new()
+		var small := Palette.label(aside, "Muted")
 		small.name = "aside"
-		small.text = aside
-		small.theme_type_variation = "Muted"
 		Palette.set_type(small, "aside")
 		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -402,9 +388,8 @@ func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, 
 	button.accessibility_name = "%s, %s, %s %s" % [button.text, figure, "lost" if loss else "cost", Format.capital(float(item["price"]))]
 	var cost_w := Palette.em(COST_COLUMN)
 	var status_w := wide - 16.0 - cost_w - 16.0
-	var label := Label.new()
+	var label := Palette.label(figure)
 	label.name = "figure"
-	label.text = figure
 	label.add_theme_font_override("font", font)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -424,10 +409,8 @@ func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, 
 	holder.offset_bottom = holder.offset_top + ceilf(font.get_height(body_px))
 	button.add_child(holder)
 	holder.add_child(_coin())
-	var small := Label.new()
+	var small := Palette.label(price, "Muted")
 	small.name = "aside"
-	small.text = price
-	small.theme_type_variation = "Muted"
 	Palette.set_type(small, "body")
 	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if loss:
@@ -447,10 +430,8 @@ func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, 
 
 ## The line at a row's right edge for its price or its aside, placed by the caller.
 func _aside_line() -> HBoxContainer:
-	var holder := HBoxContainer.new()
-	holder.name = "aside_line"
+	var holder := Palette.hbox(4, "aside_line")
 	holder.alignment = BoxContainer.ALIGNMENT_END
-	holder.add_theme_constant_override("separation", 4)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.anchor_left = 1.0
 	holder.anchor_right = 1.0
@@ -460,12 +441,8 @@ func _aside_line() -> HBoxContainer:
 
 ## The capital's small coin, before a price.
 func _coin() -> TextureRect:
-	var coin := TextureRect.new()
+	var coin := Palette.picture(Palette.icon("capital", 14), 14)
 	coin.name = "coin"
-	coin.texture = Palette.icon("capital", 14)
-	coin.custom_minimum_size = Vector2(14, 14)
-	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coin.self_modulate = Palette.MUTED
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE

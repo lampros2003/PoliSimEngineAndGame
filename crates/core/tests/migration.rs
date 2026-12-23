@@ -1,42 +1,12 @@
 //! Stage S7.0: saves that follow the model when its files change.
 
+mod common;
+use common::{Folder, edit, root};
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polisim_core::{Error, Migration, Session, Simulation, Val, load_model, load_scenario};
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-/// A copy of a model folder (with its data and scenarios) that a test may change.
-fn copy_model(from: &Path, name: &str) -> PathBuf {
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("polisim-migration-{}-{n}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    copy_dir(from, &dir);
-    dir
-}
-
-fn copy_dir(from: &Path, to: &Path) {
-    std::fs::create_dir_all(to).unwrap();
-    for entry in std::fs::read_dir(from).unwrap() {
-        let entry = entry.unwrap();
-        let target = to.join(entry.file_name());
-        if entry.file_type().unwrap().is_dir() {
-            copy_dir(&entry.path(), &target);
-        } else {
-            std::fs::copy(entry.path(), target).unwrap();
-        }
-    }
-}
-
-fn edit(file: &Path, change: impl Fn(String) -> String) {
-    let text = std::fs::read_to_string(file).unwrap();
-    std::fs::write(file, change(text)).unwrap();
-}
 
 const OLD_COUNTER: &str = "
 [state.old_counter]
@@ -91,7 +61,7 @@ fn next_version(dir: &Path) {
 
 #[test]
 fn a_save_follows_a_rename_an_addition_a_removal_and_a_new_range() {
-    let dir = copy_model(&root().join("models/toy"), "toy");
+    let dir = Folder::copy_of(&root().join("models/toy"));
     edit(&dir.join("economy.toml"), |text| text + OLD_COUNTER);
     let mut scenario = load_scenario(&dir.join("scenarios/baseline.toml")).unwrap();
     scenario.commands.push((3, "basic_rate".to_string(), toml::Value::Float(0.23)));
@@ -132,7 +102,6 @@ fn a_save_follows_a_rename_an_addition_a_removal_and_a_new_range() {
     let again = moved.save();
     let resumed = Simulation::resume(Arc::clone(&changed), &again).unwrap();
     assert_eq!(resumed.state_hash(), moved.state_hash());
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -152,7 +121,7 @@ fn an_unchanged_model_loads_exactly_and_reports_nothing() {
 #[test]
 fn a_dimension_with_new_members_starts_again() {
     // Format 1: a value is carried only when its dimensions keep their members.
-    let dir = copy_model(&root().join("models/cohort"), "cohort");
+    let dir = Folder::copy_of(&root().join("models/cohort"));
     let scenario = load_scenario(&dir.join("scenarios/base.toml")).unwrap();
     let model = Arc::new(scenario.model.clone());
     let mut sim = Simulation::new(Arc::clone(&model), scenario.config()).unwrap();
@@ -179,7 +148,6 @@ fn a_dimension_with_new_members_starts_again() {
         .collect();
     assert!(!migration.reset.is_empty());
     assert!(migration.reset.iter().all(|name| by_dim.contains(&name.as_str())), "{:?}", migration.reset);
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 fn walk(dir: &Path) -> Vec<PathBuf> {
@@ -216,7 +184,7 @@ fn replace_word(text: &str, word: &str, by: &str) -> String {
 
 #[test]
 fn a_saved_game_continues_on_a_changed_model() {
-    let dir = copy_model(&root().join("models/toy"), "session");
+    let dir = Folder::copy_of(&root().join("models/toy"));
     edit(&dir.join("economy.toml"), |text| text + OLD_COUNTER);
     let path = dir.join("scenarios/baseline.toml");
     let mut session = Session::open(&path).unwrap();
@@ -238,7 +206,6 @@ fn a_saved_game_continues_on_a_changed_model() {
     assert_eq!(loaded.changes().len(), 1, "the game's record of policy changes is kept");
     loaded.step().unwrap();
     assert_eq!(loaded.latest("months_run"), Some(Val::I(1)));
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// Run by hand with POLISIM_OLD_UK set to an older version of models/uk (for example

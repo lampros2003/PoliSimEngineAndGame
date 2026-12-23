@@ -1,14 +1,12 @@
 //! Stage S31: a look ahead nobody wants any more stops within the month it is on, and one
 //! that is not stopped gives what playing gives.
 
-use std::path::PathBuf;
+mod common;
+use common::root;
+
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polisim_core::Session;
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 #[test]
 fn a_look_ahead_stops_within_a_month() {

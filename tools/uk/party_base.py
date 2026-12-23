@@ -52,7 +52,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from mod_text import by_member, run
+from mod_text import add_table, by_member, run
 
 # The player's party (the model's first bloc, whose voting intention is own_support).
 PLAYER = "centre_left"
@@ -211,32 +211,12 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
     lines = [HEAD]
 
     def add(kind: str, name: str, **spec) -> None:
-        lines.append(f"[{kind}.party_{name}]")
-        for k, v in spec.items():
-            if isinstance(v, bool):
-                v = "true" if v else "false"
-            elif isinstance(v, str):
-                v = '"' + v.replace('"', '\\"') + '"'
-            elif isinstance(v, list):
-                v = "[" + ", ".join('"' + x + '"' for x in v) + "]"
-            lines.append(f"{k} = {v}")
-        lines.append("")
+        add_table(lines, f"{kind}.party_{name}", spec)
 
     def var(name: str, ty: str, expr: str, doc: str = "", label: str = "", dims: list | None = None,
             plain: bool = False) -> None:
-        spec = {}
-        if label:
-            spec["label"] = label
-        if doc:
-            spec["doc"] = doc
-        spec.update(type=ty, unit="1")
-        if plain:
-            spec["plain"] = True
-        spec["phase"] = "politics"
-        if dims:
-            spec["dims"] = dims
-        spec["expr"] = expr
-        add("var", name, **spec)
+        add("var", name, label=label or None, doc=doc or None, type=ty, unit="1", plain=plain or None,
+            phase="politics", dims=dims or None, expr=expr)
 
     add("dim", "stance", members=[s[0] for s in STANCES], labels=[s[2] for s in STANCES])
     lines.append("[stream.party_start]\n")

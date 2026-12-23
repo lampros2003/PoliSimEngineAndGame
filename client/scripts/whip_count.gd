@@ -29,9 +29,7 @@ func _init() -> void:
 ## On a sheet (2) the count is a line for each party in wings, its wings side by side, and
 ## the other parties together on the lines after (the sheet of the vote fits 1366x768 unscrolled).
 func show_count(rows: Array, columns := 2) -> void:
-	for child in get_children():
-		remove_child(child)
-		child.queue_free()
+	Palette.clear(self)
 	shown = []
 	ayes = 0
 	noes = 0
@@ -41,19 +39,15 @@ func show_count(rows: Array, columns := 2) -> void:
 			ayes += roundi(float(row["ayes"]))
 			noes += roundi(float(row["noes"]))
 			largest = maxf(largest, float(row["seats"]))
-	var head := HBoxContainer.new()
-	head.name = "whip_head"
-	head.add_theme_constant_override("separation", 12)
+	var head := Palette.hbox(12, "whip_head")
 	var title := Palette.caps("Whips' count")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var totals := Label.new()
+	var totals := Palette.label("For %d · Against %d" % [ayes, noes])
 	totals.name = "whip_totals"
-	totals.text = "For %d · Against %d" % [ayes, noes]
 	head.add_child(totals)
-	var majority := Label.new()
+	var majority := Palette.label(Format.signed(ayes - noes, 0))
 	majority.name = "whip_majority"
-	majority.text = Format.signed(ayes - noes, 0)
 	majority.add_theme_font_override("font", Palette.text(700))
 	Palette.verdict(majority, "nothing" if ayes == noes else ("good" if ayes > noes else "bad"))
 	head.add_child(majority)
@@ -75,13 +69,10 @@ func show_count(rows: Array, columns := 2) -> void:
 		var n := roundi(float(row["noes"]))
 		shown.append([str(row["label"]), a, n])
 		grid.add_child(_chip(row["colour"]))
-		var label := Label.new()
-		label.text = str(row["label"])
+		var label := Palette.label(str(row["label"]))
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(label)
-		var part := Label.new()
-		part.text = str(row.get("part", ""))
-		part.theme_type_variation = "Muted"
+		var part := Palette.label(str(row.get("part", "")), "Muted")
 		grid.add_child(part)
 		var bar := SeatBar.new()
 		bar.part = float(row["seats"]) / largest
@@ -89,8 +80,7 @@ func show_count(rows: Array, columns := 2) -> void:
 		bar.custom_minimum_size = Vector2(bar_width, BAR_HEIGHT)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(bar)
-		var figure := Label.new()
-		figure.text = Format.vote(a, n)
+		var figure := Palette.label(Format.vote(a, n))
 		figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		figure.custom_minimum_size = Vector2(Palette.em(56.0), 0)
 		figure.add_theme_font_override("font", Palette.text(600))
@@ -120,12 +110,9 @@ func _by_party(rows: Array, largest: float, bars := true) -> void:
 	for party in parties:
 		var wings: Array = party["rows"]
 		if wings.size() > 1:
-			var line := HBoxContainer.new()
-			line.name = "whip_party"
-			line.add_theme_constant_override("separation", 8 if bars else 12)
+			var line := Palette.hbox(8 if bars else 12, "whip_party")
 			line.add_child(_chip(party["colour"]))
-			var name_label := Label.new()
-			name_label.text = str(party["name"])
+			var name_label := Palette.label(str(party["name"]))
 			name_label.add_theme_font_override("font", Palette.text(600))
 			name_label.custom_minimum_size.x = Palette.em(104.0 if bars else 96.0)
 			line.add_child(name_label)
@@ -133,11 +120,9 @@ func _by_party(rows: Array, largest: float, bars := true) -> void:
 				var a := roundi(float(row["ayes"]))
 				var n := roundi(float(row["noes"]))
 				shown.append([str(row["label"]), a, n])
-				var cell := HBoxContainer.new()
-				cell.add_theme_constant_override("separation", 8)
+				var cell := Palette.hbox(8)
 				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				var wing := Label.new()
-				wing.text = str(row["label"]).get_slice(": ", 1)
+				var wing := Palette.label(str(row["label"]).get_slice(": ", 1))
 				wing.custom_minimum_size.x = Palette.em(96.0 if bars else 88.0)  # Name, bar and figure kept together, the room after them
 				cell.add_child(wing)
 				if bars:
@@ -155,11 +140,9 @@ func _by_party(rows: Array, largest: float, bars := true) -> void:
 			var a := roundi(float(row["ayes"]))
 			var n := roundi(float(row["noes"]))
 			shown.append([str(row["label"]), a, n])
-			var cell := HBoxContainer.new()
-			cell.add_theme_constant_override("separation", 8)
+			var cell := Palette.hbox(8)
 			cell.add_child(_chip(party["colour"]))
-			var name_label := Label.new()
-			name_label.text = str(row["label"])
+			var name_label := Palette.label(str(row["label"]))
 			cell.add_child(name_label)
 			var figure := _figure(a, n)
 			figure.custom_minimum_size.x = 0.0
@@ -174,8 +157,7 @@ func _chip(colour: Color) -> ColorRect:
 
 
 func _figure(a: int, n: int) -> Label:
-	var figure := Label.new()
-	figure.text = Format.vote(a, n)
+	var figure := Palette.label(Format.vote(a, n))
 	figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	figure.custom_minimum_size = Vector2(Palette.em(56.0), 0)
 	figure.add_theme_font_override("font", Palette.text(600))

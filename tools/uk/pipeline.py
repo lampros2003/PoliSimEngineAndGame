@@ -15,6 +15,7 @@ gilt yield) into quarters and years, done in exact decimals.
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import io
@@ -37,6 +38,14 @@ USER_AGENT = "Mozilla/5.0 (compatible; PoliSim data pipeline)"
 
 def load_toml(name: str) -> dict:
     return tomllib.loads((HERE / name).read_text(encoding="utf-8"))
+
+
+def year_and_cache(about: str) -> argparse.Namespace:
+    """The --year and --cache of a script that shows what it reads from the downloads."""
+    parser = argparse.ArgumentParser(description=about, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--year", default=str(BASE_YEAR))
+    parser.add_argument("--cache", type=Path, default=CACHE)
+    return parser.parse_args()
 
 
 # ---------------------------------------------------------------------------- fetch

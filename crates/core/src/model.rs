@@ -130,6 +130,28 @@ pub struct Decl {
     pub rake: Option<Rake>,
 }
 
+impl Decl {
+    /// A national value of this type, with nothing beyond its name and `spec`.
+    fn new(name: &str, kind: Kind, (ty, money): (Ty, bool), unit: Unit, spec: &Toml) -> Decl {
+        Decl {
+            name: name.to_string(),
+            kind,
+            ty,
+            unit,
+            money,
+            entity: None,
+            phase: None,
+            expr: None,
+            initial: None,
+            range: None,
+            spec: spec.clone(),
+            dims: Vec::new(),
+            data: Vec::new(),
+            rake: None,
+        }
+    }
+}
+
 /// Format 1 (S4.4): iterative proportional updating of a weight state.
 #[derive(Clone, Debug)]
 pub struct Rake {
@@ -1795,22 +1817,7 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
                 return model_err(format!("{what}: not found in the data of entity {ent_name}"));
             }
             let unit = loader.unit_or_one(spec, &what, ty)?;
-            loader.declare(Decl {
-                name: name.clone(),
-                kind: Kind::Column,
-                ty,
-                unit,
-                money,
-                entity: Some(entity),
-                phase: None,
-                expr: None,
-                initial: None,
-                range: None,
-                spec: spec.clone(),
-                dims: Vec::new(),
-                data: Vec::new(),
-                rake: None,
-            })?;
+            loader.declare(Decl { entity: Some(entity), ..Decl::new(name, Kind::Column, (ty, money), unit, spec) })?;
         }
     }
 
@@ -1822,20 +1829,10 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         let dims = loader.dims_of(spec, Kind::Param, &what)?;
         let data = loader.data_for(Kind::Param, &dims, spec, None, &what)?;
         loader.declare(Decl {
-            name: name.clone(),
-            kind: Kind::Param,
-            ty,
-            unit,
-            money,
-            entity: None,
-            phase: None,
-            expr: None,
-            initial: None,
             range: range_of(spec, money, loader.minor, &what)?,
-            spec: spec.clone(),
             dims,
             data,
-            rake: None,
+            ..Decl::new(name, Kind::Param, (ty, money), unit, spec)
         })?;
     }
 
@@ -1847,20 +1844,9 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         loader.dims_of(spec, Kind::Lever, &what)?;
         let unit = loader.unit_or_one(spec, &what, ty)?;
         loader.declare(Decl {
-            name: name.clone(),
-            kind: Kind::Lever,
-            ty,
-            unit,
-            money,
-            entity: None,
-            phase: None,
-            expr: None,
             initial: Some(default.clone()),
             range: range_of(spec, money, loader.minor, &what)?,
-            spec: spec.clone(),
-            dims: Vec::new(),
-            data: Vec::new(),
-            rake: None,
+            ..Decl::new(name, Kind::Lever, (ty, money), unit, spec)
         })?;
     }
 
@@ -1873,20 +1859,14 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         let dims = loader.dims_of(spec, Kind::Var, &what)?;
         let data = loader.data_for(Kind::Var, &dims, spec, spec.get("initial"), &what)?;
         loader.declare(Decl {
-            name: name.clone(),
-            kind: Kind::Var,
-            ty,
-            unit,
-            money,
             entity: loader.entity_of(spec, &what)?,
             phase: loader.phase_of(spec, &what)?,
             expr: Some(formula_text(expr)),
             initial: spec.get("initial").cloned(),
             range: range_of(spec, money, loader.minor, &what)?,
-            spec: spec.clone(),
             dims,
             data,
-            rake: None,
+            ..Decl::new(name, Kind::Var, (ty, money), unit, spec)
         })?;
     }
 
@@ -1906,20 +1886,15 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         let dims = loader.dims_of(spec, Kind::State, &what)?;
         let data = loader.data_for(Kind::State, &dims, spec, Some(initial), &what)?;
         loader.declare(Decl {
-            name: name.clone(),
-            kind: Kind::State,
-            ty,
-            unit,
-            money,
             entity: loader.entity_of(spec, &what)?,
             phase: loader.phase_of(spec, &what)?,
             expr: spec.get("next").map(formula_text),
             initial: Some(initial.clone()),
             range: range_of(spec, money, loader.minor, &what)?,
-            spec: spec.clone(),
             dims,
             data,
             rake,
+            ..Decl::new(name, Kind::State, (ty, money), unit, spec)
         })?;
     }
 
@@ -1950,20 +1925,10 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
             unit = units::div(&Some(unit), &Some(Unit::base(&entities[entity].name)));
         }
         let sym = loader.declare(Decl {
-            name: name.clone(),
-            kind: Kind::Account,
-            ty: Ty::Int,
-            unit,
-            money: true,
             entity,
-            phase: None,
-            expr: None,
             initial: spec.get("initial").cloned(),
             range: range_of(spec, true, loader.minor, &what)?,
-            spec: spec.clone(),
-            dims: Vec::new(),
-            data: Vec::new(),
-            rake: None,
+            ..Decl::new(name, Kind::Account, (Ty::Int, true), unit, spec)
         })?;
         accounts.push(Account { sym, sector, instrument });
     }
@@ -2009,20 +1974,12 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         }
         let Some(expr) = spec.get("expr") else { return model_err(format!("{what}: missing 'expr'")) };
         let sym = loader.declare(Decl {
-            name: name.clone(),
-            kind: Kind::Flow,
-            ty: Ty::Int,
-            unit,
-            money: true,
             entity,
             phase: loader.phase_of(spec, &what)?,
             expr: Some(formula_text(expr)),
             initial: spec.get("initial").cloned(),
             range: range_of(spec, true, loader.minor, &what)?,
-            spec: spec.clone(),
-            dims: Vec::new(),
-            data: Vec::new(),
-            rake: None,
+            ..Decl::new(name, Kind::Flow, (Ty::Int, true), unit, spec)
         })?;
         flows.push(Flow { sym, src_account, dst_account });
     }
@@ -2203,18 +2160,24 @@ fn check_taboos(spec: &Toml, loader: &Loader, capital: bool) -> Result<Vec<Taboo
     Ok(out)
 }
 
+/// The model's first and last phase; two empty names when its `phases` are not a list of names
+/// (which the loader refuses).
+fn first_and_last_phase(section: &Toml) -> (String, String) {
+    match section.get("phases") {
+        Some(Value::Array(phases)) if !phases.is_empty() && phases.iter().all(Value::is_str) => {
+            (phases[0].as_str().unwrap().to_string(), phases[phases.len() - 1].as_str().unwrap().to_string())
+        }
+        _ => (String::new(), String::new()),
+    }
+}
+
 const LAG_KEYS: [&str; 6] = ["of", "steps", "initial", "label", "doc", "phase"];
 
 /// Stage S10.5: each lag becomes a chain of `steps` states and a var, computed in the first
 /// phase, holding the value `of` had `steps` steps before (docs/spec/06, lags).
 fn expand_lags(merged: &mut [Toml]) -> Result<()> {
     let section = |name: &str| SECTIONS.iter().position(|s| *s == name).unwrap();
-    let (first_phase, last_phase) = match merged[0].get("phases") {
-        Some(Value::Array(phases)) if !phases.is_empty() && phases.iter().all(Value::is_str) => {
-            (phases[0].as_str().unwrap().to_string(), phases[phases.len() - 1].as_str().unwrap().to_string())
-        }
-        _ => (String::new(), String::new()),
-    };
+    let (first_phase, last_phase) = first_and_last_phase(&merged[0]);
     let lags = std::mem::take(&mut merged[section("lag")]);
     for (name, spec) in lags {
         let what = format!("lag {name}");
@@ -2363,12 +2326,7 @@ fn carrier(merged: &[Toml], kind: &str, element: &Toml, formula: &str, dilemma: 
 /// dilemmas).
 fn expand_dilemmas(merged: &mut [Toml]) -> Result<Vec<DilemmaInfo>> {
     let section = |name: &str| SECTIONS.iter().position(|s| *s == name).unwrap();
-    let (first_phase, last_phase) = match merged[0].get("phases") {
-        Some(Value::Array(phases)) if !phases.is_empty() && phases.iter().all(Value::is_str) => {
-            (phases[0].as_str().unwrap().to_string(), phases[phases.len() - 1].as_str().unwrap().to_string())
-        }
-        _ => (String::new(), String::new()),
-    };
+    let (first_phase, last_phase) = first_and_last_phase(&merged[0]);
     let dilemmas = std::mem::take(&mut merged[section("dilemma")]);
     let mut made: HashSet<String> = HashSet::new();
     // A dilemma that passed the checks.
@@ -2773,18 +2731,7 @@ fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<(Optio
         let Some(name) = d.spec["capital_factor"].as_str() else {
             return model_err(format!("{what} must be a name"));
         };
-        let found = loader.sym_index.get(name).copied().filter(|&i| {
-            let f = &loader.symbols[i];
-            matches!(f.kind, Kind::Param | Kind::Var | Kind::State)
-                && f.ty == Ty::Real
-                && !f.money
-                && f.dims.is_empty()
-                && f.entity.is_none()
-                && f.unit == Unit::one()
-        });
-        let Some(factor) = found else {
-            return model_err(format!("{what}: {name:?} must be a national real param, var or state of unit 1"));
-        };
+        let factor = national_share(loader, &what, name)?;
         factors.push((lever, factor));
     }
     Ok((Some(Legislature { seats: ids[0], governing: ids[1], position: ids[2], capital }), factors))
@@ -2800,9 +2747,9 @@ fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<(Optio
 /// Stage S36: a lever with `rebels`, its pairs of (place, rate) symbols and its `rebels_most`.
 pub type LeverRebels = (usize, Vec<(usize, usize)>, Option<usize>);
 
-/// Stage S36: the symbol `name`, which a lever's `rebels` or `rebels_most` names: a national
+/// The symbol `name`, which a lever's `capital_factor`, `rebels` or `rebels_most` names: a national
 /// real param, var or state of unit 1, not money.
-fn rebels_value(loader: &Loader, what: &str, name: &str) -> Result<usize> {
+fn national_share(loader: &Loader, what: &str, name: &str) -> Result<usize> {
     let found = loader.sym_index.get(name).copied().filter(|&i| {
         let f = &loader.symbols[i];
         matches!(f.kind, Kind::Param | Kind::Var | Kind::State)
@@ -2845,7 +2792,7 @@ fn check_rebels(loader: &Loader, legislature: bool) -> Result<Vec<LeverRebels>> 
             };
             let mut ids = [0usize; 2];
             for (slot, name) in [place, rate].into_iter().enumerate() {
-                ids[slot] = rebels_value(loader, &what, name)?;
+                ids[slot] = national_share(loader, &what, name)?;
             }
             pairs.push((ids[0], ids[1]));
         }
@@ -2856,7 +2803,7 @@ fn check_rebels(loader: &Loader, legislature: bool) -> Result<Vec<LeverRebels>> 
                 let Some(name) = v.as_str() else {
                     return model_err(format!("{what} must be a name"));
                 };
-                Some(rebels_value(loader, &what, name)?)
+                Some(national_share(loader, &what, name)?)
             }
         };
         out.push((loader.sym_index[&d.name], pairs, most));

@@ -62,8 +62,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	label = fmt.money_name(entry, label)
 	_label = label
 	add_theme_constant_override("separation", 12)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 16)
+	var head := Palette.hbox(16)
 	add_child(head)
 	# A line of the Budget (money into or out of the government) is headed by the
 	# Budget's pictogram, chosen here by name: it had the crossed arrows a situation is headed by.
@@ -71,13 +70,10 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 		icon = Palette.icon(BUDGET_ICON)
 	var titles := Palette.card_titles(head, icon)
 	titles.add_child(Palette.caps(area if area != "" else _kind_word()))
-	var title := Label.new()
-	title.text = label
-	title.theme_type_variation = "Title"
+	var title := Palette.label(label, "Title")
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titles.add_child(title)
-	var figures := HBoxContainer.new()
-	figures.add_theme_constant_override("separation", 16)
+	var figures := Palette.hbox(16)
 	add_child(figures)
 	# The pictogram, the title and the figure stay above the part of the popup that
 	# scrolls (the popup moves them out of this card: _after_head counts what is left here).
@@ -117,9 +113,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 		var chart_head := HBoxContainer.new()
 		chart_head.name = "chart_head"
 		chart_head.add_child(Palette.caps("History"))
-		var spacer := Control.new()
-		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		chart_head.add_child(spacer)
+		chart_head.add_child(Palette.stretch())
 		_compare = OptionButton.new()
 		_compare.name = "compare"
 		_compare.accessibility_name = "Compare with"  # a list is named by what it chooses
@@ -169,8 +163,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 		(_who.get_meta("fold") as Callable).call(false)  # build shows the panel: shut again
 		breakdown.changed.connect(func() -> void: _who.visible = breakdown.worth_showing)
 	if not movers.is_empty():
-		_movers = VBoxContainer.new()
-		_movers.add_theme_constant_override("separation", 4)
+		_movers = Palette.vbox(4)
 		_list_movers(movers.slice(0, 6))
 		# Its rows enter the tree when it is first opened.
 		add_child(Palette.fold("Driven by", _movers, false, true))
@@ -191,12 +184,8 @@ func _list_movers(movers: Array) -> void:
 		if m[3]:
 			strongest = maxf(strongest, absf(float(m[2])))
 	if strongest > 0.0:
-		var ends := HBoxContainer.new()
-		ends.name = "ends"
-		ends.add_theme_constant_override("separation", 12)
-		var gap := Control.new()
-		gap.custom_minimum_size = Vector2(Palette.em(230), 0)  # a column in ems
-		ends.add_child(gap)
+		var ends := Palette.hbox(12, "ends")
+		ends.add_child(Palette.gap(Palette.em(230)))  # a column in ems
 		for words in ["Lowers it", "Raises it"]:
 			var end := Palette.caps(words)
 			end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -204,8 +193,7 @@ func _list_movers(movers: Array) -> void:
 			ends.add_child(end)
 		_movers.add_child(ends)
 	for m in movers:
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 12)
+		var line := Palette.hbox(12)
 		var button := Button.new()
 		# A link, as the same list on a group's popup is (in ink it read as a label).
 		button.theme_type_variation = "LinkRow"
@@ -286,16 +274,12 @@ func _muted(words: String) -> Label:
 ## A situation's explanation: the statistic that sets it off, as it stands, a
 ## link to its node's popup.
 func set_off_by(words: String, key: String) -> void:
-	var line := HBoxContainer.new()
-	line.name = "set_off_by"
-	line.add_theme_constant_override("separation", 8)
+	var line := Palette.hbox(8, "set_off_by")
 	var caps := Palette.caps(_set_off_words())
 	_set_off_caps = caps
 	caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(caps)
-	var link := Button.new()
-	link.text = words
-	link.theme_type_variation = "Link"
+	var link := Palette.button(words, "Link")
 	Palette.set_type(link, "body")
 	link.pressed.connect(func() -> void: follow.emit(key))
 	line.add_child(link)
@@ -408,17 +392,13 @@ func set_see_also(items: Array) -> void:
 	see_also = items.map(func(i): return str(i[0]))
 	if items.is_empty():
 		return
-	var line := HBoxContainer.new()
-	line.name = "see_also"
-	line.add_theme_constant_override("separation", 8)
+	var line := Palette.hbox(8, "see_also")
 	var caps := Palette.caps("See also")
 	caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(caps)
 	for item in items:
-		var link := Button.new()
+		var link := Palette.button(str(item[0]), "Link")
 		link.name = "see_" + str(item[1])
-		link.text = str(item[0])
-		link.theme_type_variation = "Link"
 		Palette.set_type(link, "body")
 		var target := str(item[1])
 		link.pressed.connect(func() -> void: follow.emit(target))
@@ -434,9 +414,7 @@ func set_see_also(items: Array) -> void:
 ## its figure now (`said`).
 func set_felt(label: String, name: String, said: String) -> void:
 	if _felt == null:
-		var line := HBoxContainer.new()
-		line.name = "felt"
-		line.add_theme_constant_override("separation", 8)
+		var line := Palette.hbox(8, "felt")
 		var caps := Palette.caps("Voters go by")
 		caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(caps)

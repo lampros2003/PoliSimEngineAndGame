@@ -254,9 +254,7 @@ static func say(format: RefCounted, entry: Dictionary, d: Array, base: Variant, 
 
 
 func _lay_out(columns: Array, waiting: bool) -> void:
-	for child in _grid.get_children():
-		_grid.remove_child(child)
-		child.queue_free()
+	Palette.clear(_grid)
 	_grid.columns = 1 + columns.size()
 	# The answers' words keep one width whatever the figures, so nothing moves when they come.
 	var column := Palette.em(FIGURE_WIDTH)  # a column in ems
@@ -268,8 +266,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 	head.custom_minimum_size = Vector2(wide, 0)
 	_grid.add_child(head)
 	for item in columns:
-		var title := Label.new()
-		title.text = str(item["given"][1])
+		var title := Palette.label(str(item["given"][1]))
 		title.add_theme_font_override("font", Palette.text(600))
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -285,8 +282,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 		Palette.verdict(plain, "nothing")
 		_grid.add_child(plain)
 		for item in columns:
-			var figure := Label.new()
-			figure.text = str(item.get("whatever", ""))
+			var figure := Palette.label(str(item.get("whatever", "")))
 			figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			figure.custom_minimum_size = Vector2(column, 0)
 			Palette.verdict(figure, "nothing")
@@ -305,8 +301,7 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 		_grid.add_child(said)
 		for item in columns:
 			var texts: PackedStringArray = item["texts"]
-			var figure := Label.new()
-			figure.text = texts[i]
+			var figure := Palette.label(texts[i])
 			figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			figure.custom_minimum_size = Vector2(column, 0)
 			figure.size_flags_vertical = Control.SIZE_SHRINK_BEGIN

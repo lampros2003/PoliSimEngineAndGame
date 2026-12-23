@@ -208,8 +208,7 @@ func _ready() -> void:
 	card.name = "popup_card"
 	card.add_theme_stylebox_override("panel", Palette.card(0, 8, 2))
 	add_child(card)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
+	var column := Palette.vbox(0)
 	card.add_child(column)
 	var bar := HBoxContainer.new()
 	var bar_margin := MarginContainer.new()
@@ -225,9 +224,7 @@ func _ready() -> void:
 	_back.theme_type_variation = "Link"
 	_back.pressed.connect(back)
 	bar.add_child(_back)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(spacer)
+	bar.add_child(Palette.stretch())
 	var close_button := Button.new()
 	close_button.name = "close"
 	close_button.text = "Close  ✕"
@@ -243,8 +240,7 @@ func _ready() -> void:
 	_head.add_theme_constant_override("margin_bottom", 12)  # the 12 between a content's parts
 	_head.visible = false
 	column.add_child(_head)
-	_head_box = VBoxContainer.new()
-	_head_box.add_theme_constant_override("separation", 12)
+	_head_box = Palette.vbox(12)
 	_head.add_child(_head_box)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -311,9 +307,7 @@ func _show(build: Callable, origin: Rect2, grow: bool) -> void:
 	# Everything the card held goes, not only what it holds now: a popup closed
 	# and another opened before the closing had finished (35 ms) left the first one's content
 	# in the card, drawn under the second's (opening stops the closing that would have freed it).
-	for child in _holder.get_children():
-		_holder.remove_child(child)
-		child.queue_free()
+	Palette.clear(_holder)
 	_clear_head()
 	content = null
 	content = build.call()
@@ -348,9 +342,7 @@ func _take_head(from: Control) -> void:
 
 
 func _clear_head() -> void:
-	for child in _head_box.get_children():
-		_head_box.remove_child(child)
-		child.queue_free()
+	Palette.clear(_head_box)
 	_head.visible = false
 
 
