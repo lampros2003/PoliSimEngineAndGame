@@ -43,7 +43,7 @@ unit = "1"
 value = 0.4
 
 [param.waiting_list_usual]
-doc = "The list referrals were used to: its average from May 2017 to April 2018 (NHS England, referral to treatment)"
+doc = "The list at which referrals are those of the first year: its average from May 2017 to April 2018 (NHS England, referral to treatment)"
 type = "real"
 unit = "person"
 value = 4044407.0

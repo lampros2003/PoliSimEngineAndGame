@@ -371,7 +371,7 @@ value = {PLEDGE_SALIENCE!r}
 {bases}
 [var.issue_measure]
 label = "The issues, by measure"
-doc = "Each issue's statistic against its level in May 2017: the NHS waiting list less what money for it counts for, school attainment, crime, net migration, real rents, poverty, emissions against net zero, pensioner poverty, care per older person, fuel duty and the green belt"
+doc = "Each issue's statistic against its level in May 2017: the NHS waiting list and money, school attainment, crime, net migration, real rents, poverty, emissions against net zero, pensioner poverty, care per older person, fuel duty and the green belt"
 type = "real"
 unit = "1"
 phase = "politics"
