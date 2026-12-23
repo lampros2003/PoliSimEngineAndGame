@@ -614,13 +614,14 @@ policies = [
   # Stage S15.2
   { key = "rail_ownership", label = "Public ownership of rail", icon = "train", size = 2, levers = ["rail_ownership"], levels = ["Private operators", "Every operator now", "Trains, track and freight"], off = 0, line = "Take the railways into public ownership, with fares cut.", moves = ["congestion", "budget_balance"] },
   # Stage S53
-  { key = "rail_fares", label = "Rail fare rises", icon = "bus-fare", size = 1, levers = ["rail_fare_rise"], per = "a year above retail prices", line = "The yearly rise in season tickets and other regulated fares.", moves = ["budget_balance"] },
+  { key = "rail_fares", label = "Rail fare rises", icon = "bus-fare", size = 1, levers = ["rail_fare_rise"], per = "a year above retail prices", line = "The yearly rise in season tickets and other regulated fares.", moves = ["rail_journeys", "budget_balance"] },
   { key = "strategic_roads", label = "Motorways and main roads", icon = "congestion", size = 2, levers = ["strategic_roads"], per = "a year", line = "Public money to widen and build England's main roads.", moves = ["congestion", "budget_balance"] },
 ]
 indicators = [
   { row = "ev_share", icon = "ev-share", size = 2, better = "high", per = "of new cars" },
   # Stage S15.2
   { row = "congestion", icon = "congestion", size = 2, better = "low", per = "hours lost a driver a year" },
+  { row = "rail_journeys", icon = "train", size = 1, better = "high", unit = "count", per = "journeys a year" },
 ]
 
 [[play.web.areas]]
