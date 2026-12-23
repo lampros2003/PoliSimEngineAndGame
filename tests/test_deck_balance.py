@@ -90,10 +90,8 @@ class Game:
         missed = row.get("events_off_course", 0.0) if name == "events_pledge_attack" else 1.0
         score = {}
         for k in affordable:
-            commands = {s: dict(c) for s, c in sim.commands.items()}
-            commands.setdefault(t + 1, {})[name] = k
-            branch = self.sim(commands)
-            branch.run(t + 1)
+            branch = sim.fork()
+            branch.commands.setdefault(t + 1, {})[name] = k
             branch.set_param("look_ahead", True)
             seen = branch.run(ahead)[-1]["own_support"] * 100.0
             score[k] = seen + (row.get(f"{name}_election_{k}") or 0.0) * missed

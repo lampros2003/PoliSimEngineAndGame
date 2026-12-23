@@ -62,3 +62,18 @@ fn a_request_that_is_not_text_is_answered_with_an_error() {
     assert_eq!(lines[2], r#"{"error":"a request must be UTF-8 text","kind":"request"}"#);
     assert!(lines[3].contains(r#""step":1,"#));
 }
+
+/// A copy of a run steps as the run does, and what is done to the copy leaves the run alone.
+#[test]
+fn a_fork_steps_as_its_run_would() {
+    let input = "step 5\nfork\n@1 step 3\nfork\n@2 set tax_rate 0.5\n@2 step 3\nstep 3\n@7 fork\nquit\n";
+    let (code, lines) = serve(root().join("models/toy"), input);
+    assert_eq!(code, Some(0));
+    assert_eq!(lines[2], r#"{"ok":true,"run":1}"#);
+    assert_eq!(lines[4], r#"{"ok":true,"run":2}"#);
+    assert_eq!(lines[5], r#"{"ok":true}"#);
+    assert!(lines[7].contains(r#""step":7,"#));
+    assert_eq!(lines[3], lines[7], "the copy and its run");
+    assert_ne!(lines[6], lines[7], "a copy with a change of its own");
+    assert!(lines[8].contains(r#""kind":"request""#), "no run to copy");
+}

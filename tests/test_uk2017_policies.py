@@ -94,25 +94,32 @@ from engine import Simulation
 
 SEED = 2017
 MONTHS = 13
+LONG = 49  # four years and a month
+LONGEST = 60
 PENCE_PER_MILLION = 1e8  # pence in £1m
 
 
 @functools.lru_cache(maxsize=None)
+def game(seed: int, levers: tuple, months: int) -> list[dict]:
+    return Simulation(load(UK2017), seed=seed, levers=dict(levers)).run(months)
+
+
+def seeded(seed: int, levers: tuple = (), months: int = LONG) -> list[dict]:
+    """The rows of a game with the levers. The game without any is played once a seed, to LONGEST."""
+    return game(seed, levers, months if levers else LONGEST)
+
+
 def run(levers: tuple = ()) -> list[dict]:
-    return Simulation(load(UK2017), seed=SEED, levers=dict(levers)).run(MONTHS)
+    return seeded(SEED, levers, MONTHS)
+
+
+def run_long(levers: tuple = ()) -> list[dict]:
+    return seeded(SEED, levers)
 
 
 def change(levers: dict, key: str, month: int = 1) -> float:
     """What the levers do to a figure in a month, against 2017's settings."""
     return run(tuple(sorted(levers.items())))[month][key] - run()[month][key]
-
-
-LONG = 49  # Stage S49.9: four years and a month
-
-
-@functools.lru_cache(maxsize=None)
-def run_long(levers: tuple = ()) -> list[dict]:
-    return Simulation(load(UK2017), seed=SEED, levers=dict(levers)).run(LONG)
 
 
 def long_run(levers: dict, key: str) -> tuple[float, float]:
@@ -390,11 +397,6 @@ class FourthBatch(unittest.TestCase):
         self.assertLess(built, -0.08)  # 10.7% in the end, over about two years
         self.assertGreater(built, -0.107)
         self.assertGreater(moved[48]["house_prices"], base[48]["house_prices"])
-
-
-@functools.lru_cache(maxsize=None)
-def seeded(seed: int, levers: tuple = (), months: int = LONG) -> list[dict]:
-    return Simulation(load(UK2017), seed=seed, levers=dict(levers)).run(months)
 
 
 # Stage S57: the sixth batch, whose levers, entries and rows of a group's card have the same names.

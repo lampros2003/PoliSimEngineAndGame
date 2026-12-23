@@ -19,6 +19,7 @@ at a by-election and a pledge dropped. Without the mod the game is the game as i
 
 from __future__ import annotations
 
+import functools
 import itertools
 import random
 import statistics
@@ -208,17 +209,23 @@ class Events(unittest.TestCase):
 
     # ------------------------------------------------------------------ the answers
 
-    def forced(self, name: str, answer: int, seed: int = 3, months: int = 8, params=None):
-        """A game to `months`, the deck at rest, then the question put and answered: the rows of the
-        month it was put and of the month of the answer."""
+    @functools.lru_cache(maxsize=1)
+    def at_rest(self, seed: int, months: int, params: tuple) -> Simulation:
+        """A game to `months` with the deck at rest, played once for all the questions put in it."""
         s = self.scenario
-        sim = Simulation(self.model, seed, s.preset, {**s.params, **(params or {})}, s.levers, {})
+        sim = Simulation(self.model, seed, s.preset, {**s.params, **dict(params)}, s.levers, {})
         sim.set_param("events_pace_first", 0.0)
         sim.set_param("events_pace_step", 0.0)
-        names = [d["name"] for d in self.model.dilemmas]
-        number = [q["name"] for q in QUESTIONS].index(name.removeprefix("events_")) + 1
         for _ in played(sim, months):
             pass
+        return sim
+
+    def forced(self, name: str, answer: int, seed: int = 3, months: int = 8, params=None):
+        """A game to `months`, the deck at rest, then the question put and answered in a copy of it:
+        the rows of the month it was put and of the month of the answer."""
+        names = [d["name"] for d in self.model.dilemmas]
+        number = [q["name"] for q in QUESTIONS].index(name.removeprefix("events_")) + 1
+        sim = self.at_rest(seed, months, tuple((params or {}).items())).fork()
         sim.set_param("events_force", number)
         asked = sim.step()
         self.assertTrue(asked[f"{name}_open"], name)

@@ -285,6 +285,14 @@ class Simulation:
                     "params": dict(params or {}), "levers": dict(levers or {})}
         self._run = model.server.ask("open " + toml(settings))["run"]
 
+    def fork(self) -> Simulation:
+        """A copy of the run where it stands, with its own commands from here on."""
+        copy = object.__new__(Simulation)
+        copy.model, copy.steps_done = self.model, self.steps_done
+        copy.commands = {step: dict(changes) for step, changes in self.commands.items()}
+        copy._run = self._ask("fork")["run"]
+        return copy
+
     @property
     def rt(self) -> _Runtime:
         return _Runtime(self)  # made on each use, so a simulation holds no cycle

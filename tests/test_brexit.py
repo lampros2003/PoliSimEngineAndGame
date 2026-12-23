@@ -232,38 +232,57 @@ class Brexit(unittest.TestCase):
 
     # ------------------------------------------------------------------ the answers
 
-    def forced(self, model: Model, side: str, name: str, answer: int, months: int, seed: int):
-        """A game to `months` (first answers), then the question put and answered: the rows of the
-        month it was put, of the answer, and of the month after. A state's column holds its value
-        after the month's step. Stage S54: a question that comes by itself before then is answered then."""
+    def forced(self, model: Model, side: str, seed: int, wanted: list[tuple[str, int, int]]) -> list[tuple]:
+        """For each (question, answer, months) of `wanted`: a game to `months` (first answers), then the
+        question put and answered: the rows of the month it was put, of the answer, and of the month
+        after. A state's column holds its value after the month's step. A question that comes by itself
+        before then is answered then. The game is played once, and each answer is given in a copy of it."""
         s = self.scenarios[side]
         sim = Simulation(model, seed, s.preset, s.params, s.levers, {})
         names = [d["name"] for d in model.dilemmas]
-        number = [q["name"] for q in QUESTIONS].index(name.removeprefix("events_")) + 1
-        asked = next((row for row, put in played(sim, months) if name in put), None)
-        if asked is None:
-            sim.set_param("events_force", number)
-            asked = sim.step()
-            self.assertTrue(asked[f"{name}_open"], (side, name, seed))
-            sim.set_param("events_force", 0)
-        for other in names:
-            if asked.get(other + "_open"):
-                sim.commands.setdefault(sim.steps_done, {})[other] = answer if other == name else 1
-        done = sim.step()
-        return asked, done, sim.step()
+        numbers = {f"events_{q['name']}": n for n, q in enumerate(QUESTIONS, 1)}
+        got: dict[int, tuple] = {}
+
+        def answered(copy: Simulation, asked: dict, item: int):
+            name, answer, _ = wanted[item]
+            for other in names:
+                if asked.get(other + "_open"):
+                    copy.commands.setdefault(copy.steps_done, {})[other] = answer if other == name else 1
+            got[item] = asked, copy.step(), copy.step()
+
+        def waiting(months: int) -> list[int]:
+            return [i for i, item in enumerate(wanted) if i not in got and item[2] >= months]
+
+        for row, put in played(sim, max(months for _, _, months in wanted)):
+            for item in waiting(sim.steps_done):
+                if wanted[item][0] in put:
+                    answered(sim.fork(), row, item)
+            for item in waiting(sim.steps_done):
+                if wanted[item][2] == sim.steps_done:
+                    copy = sim.fork()
+                    copy.commands[copy.steps_done] = dict.fromkeys(put, 1)
+                    copy.set_param("events_force", numbers[wanted[item][0]])
+                    asked = copy.step()
+                    self.assertTrue(asked[f"{wanted[item][0]}_open"], (side, wanted[item][0], seed))
+                    copy.set_param("events_force", 0)
+                    answered(copy, asked, item)
+        return [got[item] for item in range(len(wanted))]
 
     def test_every_answer_does_what_its_sheet_states(self):
         """Stage S54: each answer on a seed of its own among FORCED, so that no one game decides it."""
         for side in SIDES:
-            items = [(n, q, k) for n, q in enumerate(QUESTIONS) for k in range(1, len(q["options"]) + 1)]
+            by_seed: dict[int, list] = {seed: [] for seed in FORCED}
+            for n, q in enumerate(QUESTIONS):
+                for k in range(1, len(q["options"]) + 1):
+                    by_seed[FORCED[(n + k) % len(FORCED)]].append((q, k))
 
-            def put(model, item):
-                n, q, k = item
-                months = q["month"] - 1 if "month" in q else 15
-                return self.forced(model, side, f"events_{q['name']}", k, months, FORCED[(n + k) % len(FORCED)])
+            def put(model, seed):
+                return self.forced(model, side, seed, [(f"events_{q['name']}", k, q["month"] - 1 if "month" in q else 15)
+                                                       for q, k in by_seed[seed]])
 
-            games = run_side_by_side(UK2017 / "scenarios" / f"2017_{side}.toml", items, put, mods=MODS[side])
-            for (n, q, k), (asked, done, after) in zip(items, games):
+            games = run_side_by_side(UK2017 / "scenarios" / f"2017_{side}.toml", FORCED, put, mods=MODS[side])
+            for (q, k), (asked, done, after) in zip((item for seed in FORCED for item in by_seed[seed]),
+                                                    (game for played_once in games for game in played_once)):
                 name, option = f"events_{q['name']}", q["options"][k - 1]
                 with self.subTest(side=side, question=name, answer=option["name"]):
                     self.assertEqual(done[f"{name}_choice"], k)
@@ -451,7 +470,7 @@ class Brexit(unittest.TestCase):
         for side in SIDES:
             for seed in FORCED[:3]:
                 with self.subTest(side=side, seed=seed):
-                    asked, done, _ = self.forced(self.models[side], side, "events_deal_vote", 5, 15, seed)
+                    [(asked, done, _)] = self.forced(self.models[side], side, seed, [("events_deal_vote", 5, 15)])
                     self.assertAlmostEqual(done["events_deal_place"], 1.0)
                     self.assertLess(asked["events_deal_vote_party_5"], asked["events_deal_vote_party_1"])
                     # Closer than the Conservatives' text, so better for GDP; further than Labour's.
