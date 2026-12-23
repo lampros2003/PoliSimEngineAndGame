@@ -58,18 +58,7 @@ func _ready() -> void:
 
 
 func _cell(text: String, color := Palette.TEXT, right := true, kind := "body") -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_color_override("font_color", color)
-	Palette.set_type(label, kind)  # stage S29: by its kind
-	if kind == "caption":
-		label.theme_type_variation = "Heading"
-	if right:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(Palette.em(130), 0)  # stage S29: a column in ems
-	else:
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # the names take the room left, the figures to the right
-	return label
+	return Palette.cell(text, color, right, kind, 130)
 
 
 ## Stage S17.1: a heading, a line and a total all start on the names' column's own left edge,

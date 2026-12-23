@@ -2257,14 +2257,6 @@ func _node_rect(key: String) -> Rect2:
 	return rect
 
 
-## Stage S16.1: the whole ring of groups on screen.
-func _ring_rect() -> Rect2:
-	if board._group_ring == null:
-		return _node_rect("centre")
-	var r: float = board._group_ring.rx + board.ring_reach()
-	return Rect2(board.position + board._c - Vector2(r, r), Vector2(r, r) * 2.0)
-
-
 ## Stage S14.1: a pennant on the strip: a question waiting is asked; a situation opens its
 ## popup, under its pennant.
 func _open_flag(flag: Dictionary) -> void:
@@ -4527,17 +4519,7 @@ func _term_tile(heading: String, figure: String, tone: Variant, tip := "") -> VB
 ## Stage S25: `verdict`, when given, is a verdict's word: the cell is set by Palette.verdict, its
 ## colour with its mark, after its alignment (the mark hangs in the column's gap).
 func _term_cell(text: String, tone: Color, right := true, kind := "body", verdict := "") -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_color_override("font_color", tone)
-	Palette.set_type(label, kind)  # stage S29: by its kind
-	if kind == "caption":
-		label.theme_type_variation = "Heading"
-	if right:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(Palette.em(120), 0)
-	else:
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var label := Palette.cell(text, tone, right, kind, 120)
 	if verdict != "":
 		Palette.verdict(label, verdict)
 	return label

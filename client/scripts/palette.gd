@@ -174,9 +174,6 @@ const DISPLAY_FILE := preload("res://fonts/Jost.ttf")
 ## Stage S45: the four marks the faces lack (the close cross and the folds' triangles), from
 ## DejaVu Sans. They came from the computer's own fonts, and a browser has none.
 const MARKS_FILE := preload("res://fonts/Marks.ttf")
-## Kept for the panels that name the old constants.
-const SANS_FILE := TEXT_FILE
-const SERIF_FILE := DISPLAY_FILE
 
 static var _fonts := {}  # stage S31: file -> weight -> spacing -> font
 
@@ -725,12 +722,6 @@ static func sized(picture: Texture2D, px: int) -> Texture2D:
 	return made
 
 
-## For the checks: how many pixels across a picture `sized` made is drawn from, or 0 for one
-## that was not made by it.
-static func made_at(picture: Texture2D) -> int:
-	return picture.get_width() if picture is DPITexture and picture.has_meta("drawing") else 0
-
-
 ## For the checks: every pictogram under `root` that is on screen at a size other than the
 ## one it was made at (a 512-pixel drawing in a 20-pixel button, say), as lines of words.
 static func unsharp(root: Control) -> PackedStringArray:
@@ -1047,10 +1038,6 @@ static func arrow_edge(size_px: float, scale := 1.0) -> float:
 	return _mark_edge(arrow_size(size_px, scale).x)
 
 
-static func arrow_stroke(size_px: float, scale := 1.0) -> float:
-	return arrow_edge(size_px, scale)
-
-
 static func _mark_edge(wide_px: int) -> float:
 	return maxf(1.5, roundf(wide_px * 0.125 * 2.0) / 2.0)
 
@@ -1270,4 +1257,52 @@ static func caps(words: String) -> Label:
 	var label := Label.new()
 	label.text = words.to_upper()
 	label.theme_type_variation = "Heading"
+	return label
+
+
+## The badge and the column of titles at the head of a policy's, a statistic's and a group's card.
+static func card_titles(head: HBoxContainer, icon_drawn: Texture2D) -> VBoxContainer:
+	var badge := TextureRect.new()
+	badge.texture = sized(icon_drawn, 56)
+	badge.custom_minimum_size = Vector2(56, 56)
+	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	badge.self_modulate = INK
+	head.add_child(badge)
+	var titles := VBoxContainer.new()
+	titles.add_theme_constant_override("separation", 0)
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(titles)
+	return titles
+
+
+## A muted line of words that wraps, at least `wide` ems across.
+static func muted(words: String, wide: float) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.theme_type_variation = "Muted"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(em(wide), 0)
+	return label
+
+
+## A cell of a table of figures, set by its kind. `color` is a colour, or a verdict's word ("good",
+## "bad", "neither", "nothing"), which `verdict` sets with its mark after the alignment. `wide` is the
+## width in ems of a column of figures, and the names take the room left; 0 leaves both to their words.
+static func cell(text: String, color: Variant, right: bool, kind: String, wide := 0.0) -> Label:
+	var label := Label.new()
+	label.text = text
+	if color is Color:
+		label.add_theme_color_override("font_color", color)
+	set_type(label, kind)
+	if kind == "caption":
+		label.theme_type_variation = "Heading"
+	if right:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if wide > 0.0 and right:
+		label.custom_minimum_size = Vector2(em(wide), 0)
+	elif wide > 0.0:
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if color is String:
+		verdict(label, color)
 	return label

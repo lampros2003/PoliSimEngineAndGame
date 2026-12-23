@@ -65,17 +65,7 @@ func _init() -> void:
 
 
 func _cell(text: String, color := Palette.TEXT, right := true, kind := "body") -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_color_override("font_color", color)
-	Palette.set_type(label, kind)  # stage S29: by its kind
-	if kind == "caption":
-		label.theme_type_variation = "Heading"
-	if right:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		# Stage S30: a figure's column as wide as its widest figure (it was 100 ems), so the card
-		# fits beside the board's centre.
-	return label
+	return Palette.cell(text, color, right, kind)
 
 
 ## Shows the panel when the scenario names breakdowns the model has; hides it otherwise.

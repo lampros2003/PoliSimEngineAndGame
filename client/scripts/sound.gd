@@ -99,11 +99,6 @@ static func update_music() -> void:
 		_music.tree_entered.connect(fade, CONNECT_ONE_SHOT)
 
 
-## For the checks: true while the music plays.
-static func music_playing() -> bool:
-	return _music != null and is_instance_valid(_music) and _music.playing
-
-
 ## True when a sound would be heard: a display, the sound on and some volume.
 static func audible() -> bool:
 	return enabled and volume > 0.0 and DisplayServer.get_name() != "headless"

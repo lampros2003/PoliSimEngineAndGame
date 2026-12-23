@@ -2,6 +2,7 @@
 
 One line per stage, newest first. Stages before S53 have their own `docs/S*-PLAN.md`.
 
+- **S56** (2026-12-23): a clean-up with no change in the game: the client's checks, the behaviour tests, the mods' generators and the popups' heads, cells and muted lines each have one shared copy, dead code is gone, and the behaviour tests start their slowest module first.
 - **Play link** (2026-12-23): CI publishes the web build of main to GitHub Pages once Pages is switched on (`tools/web/make_site.py`).
 - **S55** (2026-12-23): room on the board: a full rim takes two rows with every policy named from 1366x768 up, a board of some 130 entries fits, and it is laid out faster; rail journeys are on the 2017 board.
 - **S54** (2026-12-22): disability benefits go to the homes that have them in DWP's figures; a new policy, disability benefit rules; homes built rise with nothing done, as they did; the wings and Brexit tests hold over many seeds; tests read the engine through a buffer, and run faster.

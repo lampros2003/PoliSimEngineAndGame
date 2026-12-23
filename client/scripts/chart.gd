@@ -87,13 +87,6 @@ func _show_when_worth() -> void:
 	over.visible = visible
 
 
-func has_row(row: String) -> bool:
-	for s in series:
-		if s["row"] == row:
-			return true
-	return false
-
-
 func _plot_rect() -> Rect2:
 	# Stage S14.1: one line needs no legend (the popup's title names it), so no room for one.
 	# Stage S29: the room over the plot (the legend) and under it (the months) grows with the text.
