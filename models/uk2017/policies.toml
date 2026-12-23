@@ -334,7 +334,7 @@ label = "Alcohol duty: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(alcohol_duty_2024 * trend_index * (alcohol_duty * alcohol_use - 1.0))"
+expr = "round(alcohol_duty_2024 * (alcohol_duty * alcohol_use - 1.0))"
 
 # ---- tobacco
 
@@ -406,7 +406,7 @@ label = "Tobacco duty: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(tobacco_duty_2024 * trend_index * (tobacco_duty * tobacco_sales - 1.0))"
+expr = "round(tobacco_duty_2024 * (tobacco_duty * tobacco_sales - 1.0))"
 
 # ---- soft drinks and prescriptions
 

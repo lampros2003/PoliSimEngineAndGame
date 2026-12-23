@@ -83,10 +83,11 @@ PLEDGES_2017 = [
     # It was 100,000, the "tens of thousands" of 2017, which that threshold never reached.
     ("net_migration_annual", "real", "person/year", 202444.0, 125000.0,
      "Bring net migration below 125,000"),
-    # With nothing done and a deal the deficit is £16bn to £39bn in 2022. A penny more on VAT brings £7bn to
-    # £15bn. It was £8bn.
-    ("budget_balance", "money", "GBP/month", -4681025239.05, -1250000000.00,
-     "Cut the deficit below £15bn a year"),
+    # With nothing done and a deal the deficit is about £38bn in 2022, and more with no deal. A penny more on VAT
+    # brings about £8bn and a penny on the basic rate about £5bn. £25bn was kept by one of eight
+    # newcomers with all three of their tax rises. It was £15bn, when the deficit fell by itself.
+    ("budget_balance", "money", "GBP/month", -4681025239.05, -2500000000.00,
+     "Cut the deficit below £30bn a year"),
 ]
 
 # In the 2017 game the pledges are made in May 2017, for the general election of June,

@@ -138,7 +138,7 @@ class Newcomer(unittest.TestCase):
         return sum(held) / len(held)
 
     def test_a_newcomer_holds_office_in_some_terms_and_loses_others(self):
-        # Over 8 seeds a side 73% of terms, and 58% where every question but the deal is answered by
+        # Over 8 seeds a side 70% of terms, and 58% where every question but the deal is answered by
         # taste. A wide band, so a change elsewhere in the model does not fail it by chance.
         self.assertGreaterEqual(self.share(), 0.35)
         self.assertLessEqual(self.share(), 0.85)

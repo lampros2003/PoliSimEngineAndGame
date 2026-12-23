@@ -479,11 +479,38 @@ type = "money"
 unit = "GBP/home"
 value = 226000
 
+[param.house_price_income_effect]
+doc = "How far house prices rise for each 1% more real household income: 2% (Ministry of Housing, Analysis of the determinants of house price changes, April 2018; read)"
+type = "real"
+unit = "1"
+value = 2.0
+
+[param.homes_growth]
+doc = "New homes a year with 2017's policies, as a share of all homes: 0.95%, about 228,000 of 23.9 million (Ministry of Housing, net additional dwellings, 2016-17 to 2018-19)"
+type = "real"
+unit = "1"
+value = 0.0095
+
+[param.house_prices_behind]
+doc = "How far house prices stood below where incomes and homes put them in May 2017: 3%, as they rose about 3% a year and follow by about a year (ONS, UK House Price Index)"
+type = "real"
+unit = "1"
+value = 0.03
+
+[var.house_income_index]
+label = "Real household income against May 2017"
+doc = "Households' real disposable income against the first month's"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "disposable_income / disposable_income_first / consumer_price_index"
+
 [var.house_price_target]
 type = "real"
 unit = "GBP/home"
 phase = "accounts"
-expr = "house_price_2024 * consumer_price_index * max(1.0 - 8.0 * (mortgage_rate - mortgage_rate_2024), 0.5) * (1.0 - homes_price_effect * homes_extra) * (1.0 + first_time_buyer_relief_prices * first_time_buyer_relief)"
+expr = "house_price_2024 * consumer_price_index * max(1.0 - 8.0 * (mortgage_rate - mortgage_rate_2024), 0.5) * (1.0 - homes_price_effect * homes_extra) * (1.0 - homes_price_effect * homes_growth * months_elapsed / 12.0) * pow(house_income_index, house_price_income_effect) * (1.0 + house_prices_behind) * (1.0 + first_time_buyer_relief_prices * first_time_buyer_relief)"
 
 [state.house_prices]
 label = "House prices"

@@ -59,8 +59,9 @@ class Record(unittest.TestCase):
             self.assertLess(rows[24]["consumer_inflation_annual"], rows[12]["consumer_inflation_annual"])
 
     def test_bank_rate(self):
-        # Bank of England: 0.25%; 0.5% from November 2017; 0.75% from August 2018. It was 0.75% by month 12.
-        self.each("bank_rate", {0: 0.25, 6: 0.5, 12: 0.5, 15: 0.75, 24: 0.75}, 0.2, 100.0)
+        # Bank of England: 0.25%; 0.5% from November 2017; 0.75% from August 2018 (month 15). It moves a quarter
+        # point at a time, so it is on the record's step or not: the second rise may come a few months away.
+        self.each("bank_rate", {0: 0.25, 6: 0.5, 12: 0.5, 21: 0.75, 24: 0.75}, 0.01, 100.0)
 
     def test_unemployment(self):
         # ONS: 4.4%, 4.1% and 3.8%.

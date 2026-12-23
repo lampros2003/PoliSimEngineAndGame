@@ -1,5 +1,6 @@
 """The 2017 game with nothing changed: figures a reader of the news would know move as they were published
 from 2017 to 2019 (tools/uk/years/2017.toml and tools/uk/new_policies.py name the sources). The pandemic is off.
+The deficit does not melt away, and Bank Rate stands at quarter points, on both sides.
 
 Ranges, on several seeds: close and sensible, not the last decimal. Also: a tax cut for most earners is liked,
 new money for services does not make growth jump, and Bank Rate answers it by no more than published rules say.
@@ -11,8 +12,8 @@ import functools
 import statistics
 import unittest
 
-from tests.support import CONSERVATIVE, load, played
-from engine import Simulation, load_scenario
+from tests.support import CONSERVATIVE, MODS_2017, UK2017, load, played
+from engine import Model, Simulation, load_scenario
 
 SEEDS = (1, 2, 3, 4)
 # Months of the game: June 2018, June 2019, December 2019 and May 2022.
@@ -35,6 +36,9 @@ PUBLISHED = [
     ("households_capped", 33, 75_000, 82_000),  # 79,000 in February 2020
     ("house_prices", END_2019, 22_800_000, 24_300_000),  # £231,800 in December 2019 (Land Registry), in pence
 ]
+# The deficit in the years from June to May, £ billion, lowest and highest: £56bn in 2017, £51bn in 2018 and £50bn
+# in 2019 (ONS, public sector net borrowing; models/uk/data/annual.csv). Then on the same course.
+DEFICIT = [(1, 48, 60), (13, 43, 57), (25, 40, 60), (37, 33, 65), (49, 30, 70)]
 
 
 @functools.lru_cache(maxsize=None)
@@ -49,6 +53,15 @@ def term(seed: int, months: int = END + 1, change: tuple = (), answer: int = 1) 
     levers = {k: v for k, v in scenario.levers.items() if k in model.symbols}
     sim = Simulation(model, seed, scenario.preset, params, levers, commands)
     return [row for row, _ in played(sim, months, answer)]
+
+
+@functools.lru_cache(maxsize=None)
+def side(name: str, seed: int) -> list[dict]:
+    """A full game of a side's middle wing with nothing changed and each question given its first answer."""
+    path = UK2017 / "scenarios" / f"2017_{name}.toml"
+    scenario = load_scenario(path)
+    sim = Simulation(Model(path, mods=MODS_2017[name]), seed, scenario.preset, scenario.params, scenario.levers, {})
+    return [row for row, _ in played(sim, END + 1)]
 
 
 def nhs(billion: float) -> tuple:
@@ -76,6 +89,43 @@ class Published(unittest.TestCase):
         self.assertLess(moved[END]["smoking_prevalence"], base[END]["smoking_prevalence"] - 0.002)
         self.assertGreater(moved[END]["prison_population"], base[END]["prison_population"] * 1.04)
         self.assertGreater(moved[END]["prison_cost_change"], 0)
+
+
+class BothSides(unittest.TestCase):
+    def each(self):
+        for name in MODS_2017:
+            for seed in SEEDS:
+                with self.subTest(side=name, seed=seed):
+                    yield side(name, seed)
+
+    def test_the_deficit_does_not_melt_away(self):
+        for rows in self.each():
+            for first, low, high in DEFICIT:
+                deficit = -sum(row["budget_balance"] for row in rows[first:first + 12]) / 1e11
+                self.assertGreater(deficit, low, first)
+                self.assertLess(deficit, high, first)
+
+    def test_bank_rate_moves_in_quarter_points_at_meetings(self):
+        # The Bank's committee does not meet in January, April, July and October. The floor is 0.1%.
+        for rows in self.each():
+            moves = 0
+            for before, row in zip(rows, rows[1:]):
+                rate = row["bank_rate"] * 100
+                self.assertTrue(abs(rate * 4 - round(rate * 4)) < 1e-6 or abs(rate - 0.1) < 1e-6, rate)
+                if row["bank_rate"] != before["bank_rate"]:
+                    moves += 1
+                    self.assertNotIn(row["calendar_month"], (0, 3, 6, 9))
+                    self.assertLessEqual(abs(rate - before["bank_rate"] * 100), 0.5 + 1e-6)
+            self.assertIn(moves, range(2, 16))  # about one to three a year
+
+    def test_house_prices_rise_every_year_to_2019(self):
+        # 2% to 4% a year in 2017 to 2019 (Land Registry, UK House Price Index: 2.2% in the year to December
+        # 2019; read), and still rising by the next election.
+        for rows in self.each():
+            for first, low in ((0, 1.02), (12, 1.01)):
+                self.assertGreater(rows[first + 12]["house_prices"] / rows[first]["house_prices"], low)
+                self.assertLess(rows[first + 12]["house_prices"] / rows[first]["house_prices"], 1.045)
+            self.assertGreater(rows[END]["house_prices"], rows[END_2019]["house_prices"])
 
 
 class Growth(unittest.TestCase):
@@ -106,12 +156,14 @@ class Budget(unittest.TestCase):
 
     def test_bank_rate_answers_spending_as_published_rules_say(self):
         # £6bn is about 0.3% of GDP. HM Treasury (December 2023) puts a loosening of 1% of GDP at 0.5 to
-        # 1.25 points of Bank Rate, so 0.15 to 0.35 here. A little room is left for a seed's events.
+        # 1.25 points of Bank Rate, so 0.15 to 0.35 here. A little room is left for a seed's events. Bank Rate
+        # itself moves in quarter points, so the size is read from the rate the Bank wants.
         for seed in SEEDS:
-            most = max(self.moves(nhs(6), "bank_rate", seed)[:16])
+            most = max(self.moves(nhs(6), "bank_rate_wanted", seed)[:16])
             with self.subTest(seed=seed):
                 self.assertGreater(most, 0.0005)
                 self.assertLess(most, 0.0042)
+                self.assertLessEqual(max(self.moves(nhs(6), "bank_rate", seed)[:16]), 0.005 + 1e-9)
 
 
 if __name__ == "__main__":
