@@ -224,6 +224,8 @@ var keep_clear: Array = []:
 		if not nodes.is_empty() and size.x >= 10.0 and size.y >= 10.0 and not demo:
 			if _rim_ring != null:
 				_set_rim()  # stage S53: the areas' names keep clear of it too
+			if open_area == "":
+				_step_aside()
 			_relabel()
 			queue_layers()
 
@@ -1659,6 +1661,7 @@ func _finish_places(least_ry: float) -> void:
 		centre_r = clampf(_group_ring.rx - _group_band / 2.0 - 30.0 * u, maxf(58.0 * u, 64.0), 120.0 * u)
 	nodes["centre"]["pos"] = _c
 	nodes["centre"]["r"] = centre_r
+	_step_aside()
 	_order_nodes()
 	if _two_rows:
 		_name_full()
@@ -2116,6 +2119,30 @@ func _place_full(start: float, room: float) -> void:
 	_set_rim()
 	_crowded = rows_short() < 0.0
 	_finish_places(_inner_ring.ry)
+
+
+## Stage S55: a policy under a box over the board (keep_clear) steps to the nearest place beside it
+## that is clear of the other discs. No other disc moves.
+func _step_aside() -> void:
+	var discs := keys_of_unordered("policy") + keys_of_unordered("indicator")
+	for key in keys_of_unordered("policy"):
+		var n: Dictionary = nodes[key]
+		var reach := node_reach(n) + 3.0
+		for box: Rect2 in keep_clear:
+			var out := box.grow(reach)
+			if not out.has_point(n["pos"]):
+				continue
+			var best: Vector2 = n["pos"]
+			var least := INF
+			for i in 200:
+				# Along its foot, then up its right side.
+				var spot := Vector2(lerpf(out.position.x, out.end.x, i / 100.0), out.end.y) if i < 100 else Vector2(out.end.x, lerpf(out.end.y, out.position.y, (i - 100) / 100.0))
+				var far := spot.distance_to(n["pos"])
+				if far < least and Rect2(Vector2.ZERO, size).grow(-reach).has_point(spot) \
+						and discs.all(func(k: String) -> bool: return k == key or spot.distance_to(nodes[k]["pos"]) > reach + node_reach(nodes[k])):
+					least = far
+					best = spot
+			n["pos"] = best
 
 
 ## The names of a full rim: every policy's and every statistic's. Where a policy's finds no clear
@@ -6104,8 +6131,9 @@ func _draw_centre(n: Dictionary) -> void:
 			fitted.append(line + [FIGURE_GAP])  # stage S32: a little air between the figure and its change
 			continue
 		# Stage S53: the seats stay on one line while they fit the disc at 12 pixels, with their mark and
-		# where they stand (stage S55: under the middle, where the disc is narrower).
-		var splits: bool = _centre_w(line[0], words, 12, str(line[3])) > 2.0 * (r - 14.0 * _unit) * 0.92 if words == shown_seats() \
+		# where they stand (stage S55: under the middle, where the disc is narrower); so does an election
+		# on its yellow.
+		var splits: bool = _centre_w(line[0], words, 12, str(line[3])) > 2.0 * (r - 14.0 * _unit) * 0.92 if words == shown_seats() or soon_line and k == 3 \
 			else _text_w(line[0], words, maxi(12, int(line[2] * 0.85))) > r * 1.35
 		if splits and words.contains(" "):
 			# Stage S17.1: a line in two parts goes on two lines at its point, which goes ("Capital

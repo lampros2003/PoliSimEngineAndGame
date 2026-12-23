@@ -172,9 +172,10 @@ Guidelines (`docs/S24-PLAN.md`).
     disc always stays, and the names that matter most go last. A policy's name always stands:
     a rim with too many policies to name in one row takes two rows side by side, the outer row's
     names outside it and the inner row's inside, and each area gets the room its names need. Only
-    past what the window holds (some 80 policies beside 50 statistics at 1366x768) do policies'
+    past what the window holds (some 80 policies beside 50 statistics at 1366x768, 60 at 1200x700) do policies'
     names go, those that matter now last (a National Taboo, a pledge, changed this term, a bill
-    waiting, flagged). Such a policy's name shows at once under the pointer and the keys. An area's name on the rim stays in ink with a drawn chevron, takes
-    the hover tint and the hand under the pointer, and opens the area on a card beside it that
+    waiting, flagged); such a name shows at once under the pointer and the keys. A policy that
+    would lie under the pledges' box steps out beside it. An area's name on the rim
+    stays in ink with a drawn chevron, takes the hover tint and the hand under the pointer, and opens the area on a card beside it that
     covers neither the centre nor a lit statistic (held: `board_check.gd`,
     `board_many_check.gd`).
