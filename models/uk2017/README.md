@@ -359,13 +359,17 @@ Judgements, marked in the model: how fast each effect comes; each £30m for roug
 share on the streets; the yield of the second-home surcharge away from 3% and 5%; one prisoner out of crowding
 for each new place; clean air zones in 21 of the 43 reporting zones; the plastic tax's effects in proportion to
 its rate; three quarters of those who do not claim Pension Credit reached by automatic payment; the investment
-allowance's share of the OBR's effect on investment; the curve of the family visa income; and what each
+allowance's share of the OBR's effect on investment, and its cost in proportion between the published figures; the curve of the family visa income; and what each
 group thinks.
 
 ## Known weaknesses
 
 - Stage S60: rough sleepers, second homes bought, pupils at private schools, absence, hospital stays after
   violence and carrier bags move only with their own policies. They are off the board, beside a figure on it.
+- Stage S60: seven of the thirteen policies are set on the card of an older one, as the board's rim is full: school
+  fees with VAT, the second-home surcharge with capital gains tax, the investment allowance with corporation
+  tax, prison places with police and courts, violence reduction units with youth services, rough sleeping
+  with local services, and the family visa income with the visa threshold.
 - Stage S60: violence reduction units do not lower crime. The Home Office found no sure effect on it.
 - Stage S60: school breakfasts lower absence as much as in a trial in poorer areas, and do not move GCSE results.
 - Stage S60: new prison places cost only their building. Prisoners cost the same in a new place as in an old one.

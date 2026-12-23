@@ -267,7 +267,7 @@ var _start_set := {}  # the policies in force when the game began (key -> true)
 var _laid := {}  # the nodes on the board when it was last laid out
 ## The most policies a rim keeps slots for, those on the board and those that can be
 ## brought in (layout): beyond it the discs would be too small or too close.
-const RESERVE_MOST := 120
+const RESERVE_MOST := 101
 var _laid_sig := ""  # what the rim was last laid out for (_layout_sig) ...
 var _laid_places := {}  # ... the places it found (_places_now) ...
 var _laid_quiet := {}  # ... the areas whose names fell quiet ...
@@ -1959,25 +1959,10 @@ func _lay_full() -> bool:
 			finds.append(best)
 		if not finds.is_empty():
 			finds.sort_custom(func(a, b): return a[0] < b[0])
-			# The best is finished; where it leaves many policies without a name, the next is tried too,
-			# and where a statistic has lost its name, the rest in turn. The one kept hides the fewest
-			# statistics' names, then names the most policies.
-			var kept := -1
-			var last := 0
-			var fewest := 0
-			var most := 0
-			for i in finds.size():
-				var named := _finish_full(finds[i])
-				last = i
-				var well := named >= FINISH_WELL * (named + _unnamed())
-				if kept < 0 or _hidden.size() < fewest or (_hidden.size() == fewest and named > most):
-					kept = i
-					fewest = _hidden.size()
-					most = named
-				if fewest == 0 and (well or i > 0):
-					break
-			if kept != last:
-				_finish_full(finds[kept])
+			# The best is finished; where it leaves many without a name, the next is tried too.
+			var first := _finish_full(finds[0])
+			if finds.size() > 1 and first < FINISH_WELL * (first + _unnamed()) and _finish_full(finds[1]) < first:
+				_finish_full(finds[0])
 			return true
 		_gone = {}
 		_disc_step *= 1.05  # the rim bends: its inner row wants a little more
@@ -1996,72 +1981,9 @@ func _finish_full(find: Array) -> int:
 	_place_full(find[1], find[2])
 	_mend(MEND_FULL)
 	_give_way()
-	_free_by_policies()
 	_settle_names(true)
 	_name_more()
-	_fewer_leaders()
 	return _named.size()
-
-
-## Where more names than one in LED_MOST stand off on leaders, the policies on leaders that come
-## last in their areas give way, each with those after it, the shortest such tail first.
-func _fewer_leaders() -> void:
-	var led := func(k: String) -> bool: return nodes[k].get("rest", false) and (nodes[k].get("leader", PackedVector2Array()) as PackedVector2Array).size() == 2
-	var shown: Array = keys_of_unordered("policy") + keys_of_unordered("indicator")
-	for once in SETTLE_MOST:
-		if shown.filter(led).size() * LED_MOST <= shown.size():
-			return
-		var shortest: Array = []
-		for a in areas:
-			var names := _yielding(str(a["name"]))
-			for i in range(names.size() - 1, 0, -1):
-				if led.call(names[i]):
-					if shortest.is_empty() or names.size() - i < shortest.size():
-						shortest = names.slice(i)
-					break
-		if shortest.is_empty():
-			return
-		for key in shortest:
-			_gone[key] = true
-		_place_held()
-
-
-const LED_MOST := 6
-
-
-## The statistics that lost their names have them back where names of policies near them give way.
-func _free_by_policies() -> void:
-	for key in _hidden.keys():
-		_hidden.erase(key)
-		if not _free_by_names(key):
-			_hidden[key] = true
-
-
-## Whether a name finds a place once names of policies near it give way (which they then do): the
-## last of the nearest area's each time (_yielding), FREED_BY of them at most.
-func _free_by_names(key: String) -> bool:
-	var before := _places_now()
-	var faults := _label_faults
-	var hard := _hard
-	var gone := _gone.duplicate()
-	var at: Vector2 = nodes[key]["pos"]
-	for once in FREED_BY:
-		var near: Array = _named.keys().filter(func(k: String) -> bool: return k != key and nodes[k].get("rest", false) and not _pressing(k))
-		if near.is_empty():
-			break
-		near.sort_custom(func(a: String, b: String) -> bool: return at.distance_to(nodes[a]["pos"]) < at.distance_to(nodes[b]["pos"]))
-		_gone[_yielding(area_of(near[0]))[-1]] = true
-		_place_held()
-		if nodes[key].get("rest", false) and _names_at_fault().is_empty():
-			return true
-	_gone = gone
-	_restore(before)
-	_label_faults = faults
-	_hard = hard
-	return false
-
-
-const FREED_BY := 12
 
 
 ## The areas' names that a box over the board (keep_clear) covers part of.
@@ -2454,7 +2376,7 @@ func _yielding(name: String) -> Array:
 
 ## Where a policy's name found no clear place, the last in its area's order gives way for it, as
 ## long as one comes after it; else it gives way itself. One that matters now is never the one to
-## go: names of policies near it go, or a statistic's beside it, or its area's last, or the next area's.
+## go: a statistic's name beside it goes, or its area's last, or the next area's.
 func _settle_names(laying := false) -> void:
 	var tried := {}  # those that found no other place on the rim
 	for once in SETTLE_MOST:
@@ -2473,7 +2395,7 @@ func _settle_names(laying := false) -> void:
 					continue
 			if _pressing(key) and not tried.has(key):
 				tried[key] = true
-				if _free_by_names(key) or _free_by_statistic(key):
+				if _free_by_statistic(key):
 					continue
 			var after := _yielding(name)
 			if not after.is_empty() and (_pressing(key) or keeps_before(key, after[-1])):

@@ -4530,11 +4530,11 @@ label = "Carrier bag charge"
 group = "Environment"
 type = "int"
 unit = "1"
-default = 1
-range = [0, 2]
+default = 0
+range = [0, 1]
 leaning = "left"
 capital_weight = 0.2
-# Levels: 0 no charge, 1 5p at large shops (2017), 2 10p at every shop.
+# Levels: 0 5p at large shops (2017), 1 10p at every shop.
 doc = "The least a shop in England must charge for a single-use plastic bag: 5p at large shops since October 2015. At 10p in every shop, about 70% fewer bags are used in the end."
 
 [param.carrier_bags_2017]
@@ -4542,12 +4542,6 @@ doc = "Single-use bags from shops in England: 4,145 million in 2018 (Defra, 2021
 type = "real"
 unit = "1"
 value = 4145000000.0
-
-[param.carrier_bags_free]
-doc = "The same with no charge: large shops' 20 a person a year go back to 140 (the same; read), for 55.6 million people"
-type = "real"
-unit = "1"
-value = 10800000000.0
 
 [param.carrier_bags_every_shop]
 doc = "The same with 10p at every shop, in the end: 1,098 million (the same; read)"
@@ -4567,12 +4561,6 @@ type = "money"
 unit = "GBP/month"
 value = 1200000
 
-[param.carrier_bag_vat_less]
-doc = "VAT lost a month with no charge: a sixth of 5p on 982 million bags"
-type = "money"
-unit = "GBP/month"
-value = 680000
-
 [state.carrier_bags]
 label = "Single-use carrier bags"
 doc = "Single-use bags from shops in England a year: 4,145 million in 2018. The charge moves it, over about a year and a half (fitted to Defra's path)"
@@ -4581,7 +4569,7 @@ unit = "1"
 plain = "bags"
 phase = "accounts"
 initial = 4145000000.0
-next = "carrier_bags + (select(bag_charge == 0, carrier_bags_free, select(bag_charge == 1, carrier_bags_2017, carrier_bags_every_shop)) - carrier_bags) / 18.0"
+next = "carrier_bags + (select(bag_charge == 1, carrier_bags_every_shop, carrier_bags_2017) - carrier_bags) / 18.0"
 
 [var.carrier_bag_emissions]
 label = "Emissions from carrier bags, against the start"
@@ -4595,7 +4583,7 @@ label = "VAT on carrier bags: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(select(bag_charge == 0, 0 - carrier_bag_vat_less, select(bag_charge == 2, carrier_bag_vat_more, 0)) * trend_index)"
+expr = "round(carrier_bag_vat_more * bag_charge * trend_index)"
 
 # ---- Free TV licences
 # Frontier Economics for the BBC, 2018 (read): free licences for everyone over 75 cost £745m in 2021/22, about £640m at 2017's money income. Kept only for
@@ -4738,14 +4726,31 @@ expr = "select(benefit_cap <= 1, benefit_cap_poverty_lower, 0.0) + select(benefi
 [lever.investment_allowance]
 label = "Annual Investment Allowance"
 group = "Economy"
-type = "int"
-unit = "1"
-default = 1
-range = [0, 2]
+type = "money"
+unit = "GBP/firm"
+default = 200000
+range = [25000, 1000000]
 leaning = "right"
 capital_weight = 0.4
-# Levels: 0 £25,000, 1 £200,000 (2017), 2 £1 million.
 doc = "How much a firm may spend on machines each year and take off its profits at once: £200,000 since 2016. £1m costs about £800m a year in time and adds about 0.15% to business investment. £25,000 saves about £740m."
+
+[param.investment_allowance_2017]
+doc = "The allowance since January 2016: £200,000 (HM Treasury, Summer Budget 2015; read)"
+type = "money"
+unit = "GBP/firm"
+value = 200000
+
+[param.investment_allowance_high]
+doc = "The higher allowance the figures are for: £1m (HM Treasury, Budget 2018; read). Between the figures the cost is in proportion (a judgement)"
+type = "money"
+unit = "GBP/firm"
+value = 1000000
+
+[param.investment_allowance_low]
+doc = "The lower allowance the figures are for: £25,000 (HM Treasury, Summer Budget 2015; read)"
+type = "money"
+unit = "GBP/firm"
+value = 25000
 
 [param.investment_allowance_more]
 doc = "What £1m costs a month in time: £800m a year (HM Treasury, Autumn Statement 2022, scaled; read)"
@@ -4760,19 +4765,19 @@ unit = "GBP/month"
 value = 61666666.67
 
 [param.investment_allowance_effect]
-doc = "Business investment for each step of the allowance: 0.15% (from the OBR, July 2015; a judgement)"
+doc = "Business investment with £1m, not £200,000, and with £200,000, not £25,000: 0.15% each (from the OBR, July 2015; a judgement)"
 type = "real"
 unit = "1"
 value = 0.0015
 
 [state.investment_allowance_claimed]
-doc = "The step from £200,000 as firms claim it. It comes through over about 14 months, as in the costings: £215m, then £600m (Budget 2018)"
+doc = "The allowance as firms claim it: 1 is £1m, 0 is £200,000 and -1 is £25,000. It comes through over about 14 months, as in the costings: £215m, then £600m (Budget 2018)"
 type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
 initial = 0.0
-next = "investment_allowance_claimed + (investment_allowance - 1 - investment_allowance_claimed) / 14.0"
+next = "investment_allowance_claimed + (select(investment_allowance > investment_allowance_2017, (investment_allowance - investment_allowance_2017) / (investment_allowance_high - investment_allowance_2017), (investment_allowance - investment_allowance_2017) / (investment_allowance_2017 - investment_allowance_low)) - investment_allowance_claimed) / 14.0"
 
 [var.investment_allowance_change]
 label = "Annual Investment Allowance: change from the start"
@@ -4836,12 +4841,12 @@ expr = "round(family_visa_saving * family_visa_migrants * trend_index)"
 # ---- What the groups think of the seventh batch (judgements, sized as the terms above).
 
 [var.standing_s60]
-doc = "£30m a year for rough sleepers: Remain voters +0.004, low incomes +0.003. Two points more on second homes: renters +0.004, the young +0.003, high incomes -0.006. VAT on school fees: high incomes -0.02, low incomes +0.006, trade unionists +0.006. School breakfasts: parents +0.012, low incomes +0.005. £71m a year for violence reduction units: the young +0.004, parents +0.004. £500m a year for prison places: Leave voters +0.006, pensioners +0.004. Clean air zones: motorists -0.016, the self-employed -0.008, the young +0.006. £200 a tonne on plastic packaging: Remain voters +0.004, the young +0.004, the self-employed -0.002. Each step of the bag charge: the young +0.003, Remain voters +0.003, low incomes -0.002. Each step of fewer free TV licences: pensioners -0.014. Pension Credit paid without a claim: pensioners +0.012, low incomes +0.006. Each step of the investment allowance: the self-employed +0.006, high incomes +0.002. The family visa income doubled: Leave voters +0.008, Remain voters -0.008 (judgements, at the scale of the terms above)"
+doc = "£30m a year for rough sleepers: Remain voters +0.004, low incomes +0.003. Two points more on second homes: renters +0.004, the young +0.003, high incomes -0.006. VAT on school fees: high incomes -0.02, low incomes +0.006, trade unionists +0.006. School breakfasts: parents +0.012, low incomes +0.005. £71m a year for violence reduction units: the young +0.004, parents +0.004. £500m a year for prison places: Leave voters +0.006, pensioners +0.004. Clean air zones: motorists -0.016, the self-employed -0.008, the young +0.006. £200 a tonne on plastic packaging: Remain voters +0.004, the young +0.004, the self-employed -0.002. The bag charge at every shop: the young +0.003, Remain voters +0.003, low incomes -0.002. Each step of fewer free TV licences: pensioners -0.014. Pension Credit paid without a claim: pensioners +0.012, low incomes +0.006. Each £200,000 more of the investment allowance: the self-employed +0.0015, high incomes +0.0005. The family visa income doubled: Leave voters +0.008, Remain voters -0.008 (judgements, at the scale of the terms above)"
 type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "(0.004 * group_member[group: remain] + 0.003 * group_member[group: low_income]) * rough_sleeping_help / rough_sleeping_step + (0.004 * group_member[group: renters] + 0.003 * group_member[group: young] - 0.006 * group_member[group: high_income]) * (second_home_surcharge - second_home_surcharge_2017) / 0.02 + (0.0 - 0.02 * group_member[group: high_income] + 0.006 * group_member[group: low_income] + 0.006 * group_member[group: trade_unionists]) * school_fees_vat / school_fees_vat_full + (0.012 * group_member[group: parents] + 0.005 * group_member[group: low_income]) * school_breakfasts + (0.004 * group_member[group: young] + 0.004 * group_member[group: parents]) * violence_reduction / violence_reduction_step + (0.006 * group_member[group: leave] + 0.004 * group_member[group: pensioner]) * prison_places / prison_places_step + (0.0 - 0.016 * group_member[group: motorists] - 0.008 * group_member[group: self_employed] + 0.006 * group_member[group: young]) * clean_air_zones + (0.004 * group_member[group: remain] + 0.004 * group_member[group: young] - 0.002 * group_member[group: self_employed]) * plastic_packaging_tax / plastic_tax_rate + (0.003 * group_member[group: young] + 0.003 * group_member[group: remain] - 0.002 * group_member[group: low_income]) * (bag_charge - 1) + 0.014 * group_member[group: pensioner] * (tv_licences - 2) + (0.012 * group_member[group: pensioner] + 0.006 * group_member[group: low_income]) * pension_credit_claims + (0.006 * group_member[group: self_employed] + 0.002 * group_member[group: high_income]) * (investment_allowance - 1) + (0.008 * group_member[group: leave] - 0.008 * group_member[group: remain]) * (family_visa_income / family_visa_income_2017 - 1.0)"
+expr = "(0.004 * group_member[group: remain] + 0.003 * group_member[group: low_income]) * rough_sleeping_help / rough_sleeping_step + (0.004 * group_member[group: renters] + 0.003 * group_member[group: young] - 0.006 * group_member[group: high_income]) * (second_home_surcharge - second_home_surcharge_2017) / 0.02 + (0.0 - 0.02 * group_member[group: high_income] + 0.006 * group_member[group: low_income] + 0.006 * group_member[group: trade_unionists]) * school_fees_vat / school_fees_vat_full + (0.012 * group_member[group: parents] + 0.005 * group_member[group: low_income]) * school_breakfasts + (0.004 * group_member[group: young] + 0.004 * group_member[group: parents]) * violence_reduction / violence_reduction_step + (0.006 * group_member[group: leave] + 0.004 * group_member[group: pensioner]) * prison_places / prison_places_step + (0.0 - 0.016 * group_member[group: motorists] - 0.008 * group_member[group: self_employed] + 0.006 * group_member[group: young]) * clean_air_zones + (0.004 * group_member[group: remain] + 0.004 * group_member[group: young] - 0.002 * group_member[group: self_employed]) * plastic_packaging_tax / plastic_tax_rate + (0.003 * group_member[group: young] + 0.003 * group_member[group: remain] - 0.002 * group_member[group: low_income]) * bag_charge + 0.014 * group_member[group: pensioner] * (tv_licences - 2) + (0.012 * group_member[group: pensioner] + 0.006 * group_member[group: low_income]) * pension_credit_claims + (0.0015 * group_member[group: self_employed] + 0.0005 * group_member[group: high_income]) * (investment_allowance / investment_allowance_2017 - 1.0) + (0.008 * group_member[group: leave] - 0.008 * group_member[group: remain]) * (family_visa_income / family_visa_income_2017 - 1.0)"
 
 # Stage S43.4: the government's aim in the Brexit talks. GENERATED by tools/uk/brexit.py, added by
 # tools/uk/calibrate.py for 2017; do not edit. The Brexit mod (models/uk2017/brexit) reads it.

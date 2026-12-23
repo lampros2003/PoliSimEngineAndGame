@@ -402,6 +402,10 @@ SIXTH = ("council_borrowing", "right_to_buy", "public_health_grant", "care_cost_
 SEVENTH = ("rough_sleeping_help", "second_home_surcharge", "school_fees_vat", "school_breakfasts", "violence_reduction",
            "prison_places", "clean_air_zones", "plastic_packaging_tax", "bag_charge", "tv_licences",
            "pension_credit_claims", "investment_allowance", "family_visa_income")
+# Those of the seventh that stand on the card of an older policy, and that policy.
+JOINED = {"prison_places": "policing", "violence_reduction": "youth_services", "rough_sleeping_help": "housing",
+          "second_home_surcharge": "capital_gains_tax", "school_fees_vat": "vat", "investment_allowance": "corporation_tax",
+          "family_visa_income": "visa_threshold"}
 
 
 class Batch(unittest.TestCase):
@@ -712,12 +716,10 @@ class SeventhBatch(Batch):
 
     def test_carrier_bag_charge(self):
         # Defra, 2021: 4,002 million bags in 2019 and 1,349 million in the fourth year of 10p at every shop.
-        for moved, base in self.pairs({"bag_charge": 2}):
+        for moved, base in self.pairs({"bag_charge": 1}):
             self.between(moved[48]["carrier_bags"] / base[48]["carrier_bags"], 0.27, 0.37)
             self.assertLess(self.year(moved, base, ("carrier_bag_emissions",), 3), 0.0)
             self.between(self.year(moved, base, ("carrier_bag_vat",), 0), 13.0, 17.0)
-        for moved, base in self.pairs({"bag_charge": 0}):
-            self.assertGreater(moved[48]["carrier_bags"], 2.0 * base[48]["carrier_bags"])
 
     def test_tv_licences(self):
         # £461m and £580m a year saved (Frontier Economics, 2018, at 2017's money income).
@@ -738,12 +740,12 @@ class SeventhBatch(Batch):
 
     def test_investment_allowance(self):
         # £1m: £215m, then £600m (Budget 2018), about £800m in the end. £25,000: £740m a year in the end.
-        for moved, base in self.pairs({"investment_allowance": 2}):
+        for moved, base in self.pairs({"investment_allowance": 1_000_000}):
             for year, source in enumerate((-215.0, -600.0)):
                 self.between(self.year(moved, base, ("investment_allowance_change",), year) / source, 0.85, 1.3)
             self.assertLess(self.year(moved, base, ("budget_balance",), 1), -400.0)
             self.between(moved[48]["business_investment"] / base[48]["business_investment"] - 1.0, 0.0005, 0.003)
-        for moved, base in self.pairs({"investment_allowance": 0}):
+        for moved, base in self.pairs({"investment_allowance": 25_000}):
             self.between(self.year(moved, base, ("investment_allowance_change",), 3), 650.0, 850.0)
             self.assertLess(moved[48]["business_investment"], base[48]["business_investment"])
 
@@ -759,11 +761,11 @@ class SeventhBatch(Batch):
         sim = Simulation(load(UK2017), seed=2017, levers={
             "rough_sleeping_help": 8_000_000, "second_home_surcharge": 0.08, "school_fees_vat": 0.2, "school_breakfasts": 1,
             "violence_reduction": 12_000_000, "prison_places": 83_333_333, "clean_air_zones": 1, "plastic_packaging_tax": 400,
-            "bag_charge": 2, "tv_licences": 0, "pension_credit_claims": 1, "investment_allowance": 2, "family_visa_income": 40_000})
+            "bag_charge": 1, "tv_licences": 0, "pension_credit_claims": 1, "investment_allowance": 1_000_000, "family_visa_income": 40_000})
         sim.run(12)
         for key in SEVENTH:
             with self.subTest(key=key):
-                self.assertGreater(max(abs(float(x)) for x in sim.column(f"group_law_{key}")), 0.002)
+                self.assertGreater(max(abs(float(x)) for x in sim.column(f"group_law_{JOINED.get(key, key)}")), 0.002)
 
 
 class ChildPoverty(Batch):
@@ -857,7 +859,7 @@ class Board(unittest.TestCase):
            "flood_defences", "help_to_buy", "first_time_buyer_relief",
            "two_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge", "bank_levy",
            "maintenance_grant", "rail_fares", "strategic_roads",
-           "disability_rules", *SIXTH, *SEVENTH)
+           "disability_rules", *SIXTH, *(k for k in SEVENTH if k not in JOINED))
     LEVERS = ("inheritance_tax_rate", "air_passenger_duty", "vehicle_excise_duty", "vat_home_energy",
               "state_pension_uprating", "aid_share_gni", "uc_taper", "ni_employer_rate", "class4_main_rate",
               "carbon_price", "cgt_higher_rate", "dividend_allowance", "police_officers",
@@ -877,6 +879,9 @@ class Board(unittest.TestCase):
                 self.assertTrue(item.get("moves"))
                 self.assertIn(item["icon"], icons)
                 self.assertIn(key, web["group_laws"])
+        for lever, key in JOINED.items():
+            with self.subTest(lever=lever):
+                self.assertIn(lever, items[key]["levers"])
         placed = {lever for item in items.values() for lever in item["levers"]}
         for lever in self.LEVERS:
             with self.subTest(lever=lever):

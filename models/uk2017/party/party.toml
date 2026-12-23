@@ -1930,14 +1930,14 @@ doc = "Where investment_allowance would bring stance_state to your party's place
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (investment_allowance - stance_base_investment_allowance) / stance_step_investment_allowance + (party_mine[party_stance: state] - stance_state) / (0.0 - 0.2) - (0.0 - 1.0)) / 2.0"
+expr = "(1.0 * (investment_allowance - stance_base_investment_allowance) / stance_step_investment_allowance + (party_mine[party_stance: state] - stance_state) / (0.0 - 0.1) - (0.0 - 0.4375)) / 2.4375"
 
 [var.party_rate_investment_allowance_state]
 doc = "Rebels for moving investment_allowance its whole range away from your party's place on stance_state"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 0.4"
+expr = "party_rebels_per_move * 0.24375000000000002"
 
 [var.party_at_trade_union_law_order]
 doc = "Where trade_union_law would bring stance_order to your party's place, as a share of its range from its least"
@@ -2350,14 +2350,14 @@ doc = "Where bag_charge would bring stance_green to your party's place, as a sha
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "(1.0 * (bag_charge - stance_base_bag_charge) / stance_step_bag_charge + (party_mine[party_stance: green] - stance_green) / 0.2 - (0.0 - 1.0)) / 2.0"
+expr = "(1.0 * (bag_charge - stance_base_bag_charge) / stance_step_bag_charge + (party_mine[party_stance: green] - stance_green) / 0.2 - 0.0) / 1.0"
 
 [var.party_rate_bag_charge_green]
 doc = "Rebels for moving bag_charge its whole range away from your party's place on stance_green"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "party_rebels_per_move * 0.4"
+expr = "party_rebels_per_move * 0.2"
 
 [var.party_at_farm_support_nation]
 doc = "Where farm_support would bring stance_nation to your party's place, as a share of its range from its least"
