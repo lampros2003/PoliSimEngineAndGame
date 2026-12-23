@@ -19,6 +19,9 @@ Sources (opened and read in stage S49.3, unless said otherwise):
   social grade (no such table was found for 2017).
 - Ipsos MORI, "Brexit and NHS remain the key issues, but the emphasis varies by EU Referendum
   vote" (November 2017, 999 adults): immigration 40% of Leave voters, 10% of Remain voters.
+- King's Fund and Nuffield Trust, "Public satisfaction with the NHS and social care in 2019"
+  (April 2020; British Social Attitudes, 3,224 people): satisfaction with the NHS by year, and why.
+- IFS, "UK health spending" (Stoye and Zaranko, report R165, 2019): real growth by government.
 - Shelter's blog on Ipsos MORI's index, September 2013 (a search result; the page was not
   opened): housing 23% among private renters against 14% of all.
 """
@@ -41,12 +44,14 @@ ANCHOR_SHARE = 0.5
 # type, unit, value, doc) or None, direction (+1 more is better, -1 less is better), span (a
 # relative change voters see as large; judgements), the 2017 share, the board's statistic.
 ISSUES = [
-    ("nhs", "NHS waits", "1.0 * waiting_list / issue_base_waiting_list",
+    ("nhs", "NHS", "max(0.0, waiting_list / issue_base_waiting_list - nhs_money_felt * (health_spending_ratio - 1.0))",
      ("issue_base_waiting_list", "int", "person", 3973736,
       "The NHS waiting list in May 2017, the base of its issue: about 4.0 million (NHS England, referral to treatment)"),
-     # A span of 0.4, where it was 0.25. The list now grows as it did, 7% in the first year, and
-     # it had grown by about a third from 2014 to 2017 while the government was re-elected.
-     -1, 0.4, 48.0, "waiting_list"),
+     # Voters judge the NHS by the list and by the money (NHS_MONEY_FELT). A large change is 7 points of
+     # satisfaction, the rise of 2019 that the survey's authors call significant. From 2010 to 2019 the list
+     # grew 72% and satisfaction fell from 70% to 60%: 7 points for about 50%. From 2011 to 2018 it grew 67%
+     # and satisfaction fell from 58% to 53%: 7 points for about 90%. A line through the ten years has 58%.
+     -1, 0.6, 48.0, "waiting_list"),
     ("schools", "Schools", "school_attainment / issue_base_school_attainment",
      ("issue_base_school_attainment", "real", "1", 0.426,
       "The school attainment measure in May 2017, the base of its issue"),
@@ -139,6 +144,13 @@ REACTION = [(-2.0, -2.5), (0.0, 0.0), (0.5, 0.5), (1.0, 0.75), (2.0, 1.0)]
 # raises the public finances' weight (edit_2017); none is about schools.
 PLEDGED = {"nhs": ["waiting_list"], "crime": ["crime_incidents"], "immigration": ["net_migration_annual"],
            "housing": ["homes_built"], "poverty": ["poverty_rate", "child_poverty_rate"], "environment": ["emissions"]}
+# What voters feel of money for the NHS beside the list, as a share of the list for each share of real spending.
+# Real health spending grew 6.0% a year under Labour (IFS), about 80% in ten years, and satisfaction rose
+# from 42% in 2000 to 70% in 2010: 0.35 points for 1%. Waits fell too, so about half is put down to
+# money itself, 0.2 points (a judgement). A list 0.6 longer is 7 points, so 1% more money counts as a list
+# 1.7% shorter. In 2019 satisfaction rose 7 points after the settlement while the list still grew; 49% of
+# those dissatisfied named money and 62% staff, 57% waits.
+NHS_MONEY_FELT = 1.7
 LEVEL_SHARE = 0.3  # the part of an issue's weight on where it stands against May 2017
 PLEDGE_SALIENCE = 0.5  # a pledge makes its issue count half again as much, for every voter
 
@@ -331,6 +343,12 @@ type = "real"
 unit = "1"
 value = 1.25
 
+[param.nhs_money_felt]
+doc = "How much voters feel money for the NHS beside its waiting list: 1.7 means 1% more real spending counts as a list 1.7% shorter (a judgement, from British Social Attitudes and the IFS)"
+type = "real"
+unit = "1"
+value = {NHS_MONEY_FELT!r}
+
 [param.issue_weight_scale]
 doc = "How much the issues count at all, against the central judgement"
 type = "real"
@@ -353,7 +371,7 @@ value = {PLEDGE_SALIENCE!r}
 {bases}
 [var.issue_measure]
 label = "The issues, by measure"
-doc = "Each issue's statistic against its level in May 2017: the NHS waiting list, school attainment, crime, net migration, real rents, poverty, emissions against net zero, pensioner poverty, care per older person, fuel duty and the green belt"
+doc = "Each issue's statistic against its level in May 2017: the NHS waiting list and money, school attainment, crime, net migration, real rents, poverty, emissions against net zero, pensioner poverty, care per older person, fuel duty and the green belt"
 type = "real"
 unit = "1"
 phase = "politics"

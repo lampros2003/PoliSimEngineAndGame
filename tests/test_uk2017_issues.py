@@ -77,6 +77,15 @@ class Issues(unittest.TestCase):
                 self.assertLess(worse[-1][f"approval_part_{key}"], last[f"approval_part_{key}"] - 0.0001,
                                 (key, worse[-1][f"approval_part_{key}"], last[f"approval_part_{key}"]))
 
+    def test_money_shortens_the_waiting_list_as_it_did_in_england(self):
+        # Brindley and others (2023), England 2014 to 2019: 1% more hospital spending cuts the median wait by
+        # 0.87%, between none and about 1.8%. Here the list, with 8% more for 21 months.
+        more, _ = run(self.model, self.scenario, {"spending_health": ("x", 1.08)})
+        cut = (1.0 - more[-1]["waiting_list"] / self.base[-1]["waiting_list"]) / 0.08
+        self.assertGreater(cut, 0.4)
+        self.assertLess(cut, 1.5)
+        self.assertGreater(more[-1]["approval_part_nhs"], self.base[-1]["approval_part_nhs"])
+
     def test_the_issues_add_up_to_their_term(self):
         last = self.base[-1]
         self.assertAlmostEqual(sum(last[f"approval_part_{k}"] for k in KEYS), last["approval_part_services"], places=9)

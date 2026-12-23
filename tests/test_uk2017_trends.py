@@ -140,8 +140,8 @@ class Growth(unittest.TestCase):
 
 
 class Budget(unittest.TestCase):
-    def moves(self, change: tuple, name: str, seed: int) -> list[float]:
-        return [b[name] - a[name] for a, b in zip(term(seed, 24), term(seed, 24, change))]
+    def moves(self, change: tuple, name: str, seed: int, answer: int | None = 1) -> list[float]:
+        return [b[name] - a[name] for a, b in zip(term(seed, 24, (), answer), term(seed, 24, change, answer))]
 
     def test_a_tax_cut_for_most_earners_is_liked(self):
         # £1,000 more personal allowance. The official poverty rate rises, as its line follows the middle income.
@@ -156,13 +156,17 @@ class Budget(unittest.TestCase):
 
     def test_bank_rate_answers_spending_as_published_rules_say(self):
         # £6bn is about 0.3% of GDP. HM Treasury (December 2023) puts a loosening of 1% of GDP at 0.5 to
-        # 1.25 points of Bank Rate, so 0.15 to 0.35 here. A little room is left for a seed's events. Bank Rate
-        # itself moves in quarter points, so the size is read from the rate the Bank wants.
+        # 1.25 points of Bank Rate, so 0.15 to 0.35 here. Bank Rate itself moves in quarter points, so the size is
+        # read from the rate the Bank wants. No question is answered: the answer to a winter crisis is spending too,
+        # and it comes in another month when the NHS has more money. The first answers
+        # stay in the range as well.
         for seed in SEEDS:
-            most = max(self.moves(nhs(6), "bank_rate_wanted", seed)[:16])
+            clean = max(self.moves(nhs(6), "bank_rate_wanted", seed, None))
+            answered = max(self.moves(nhs(6), "bank_rate_wanted", seed)[:16])
             with self.subTest(seed=seed):
-                self.assertGreater(most, 0.0005)
-                self.assertLess(most, 0.0042)
+                for most in (clean, answered):
+                    self.assertGreater(most, 0.0015)
+                    self.assertLess(most, 0.0035)
                 self.assertLessEqual(max(self.moves(nhs(6), "bank_rate", seed)[:16]), 0.005 + 1e-9)
 
 

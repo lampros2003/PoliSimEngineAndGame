@@ -192,11 +192,11 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 
 | Pledge | May 2017 | Target by May 2022 |
 |---|---|---|
-| NHS waiting list | 4.0 million | 3.8 million |
-| Poverty | 15.1% | 14.7% |
-| Child poverty | 18.7% | 18% |
+| NHS waiting list, held below | 4.0 million | 4.9 million |
+| Poverty | 15.1% | 14.9% |
+| Child poverty | 18.7% | 18.5% |
 | Homes built a year | 217,350 | 250,000 |
-| Crime a year | 11.0 million | 10.85 million |
+| Crime a year | 11.0 million | 10.9 million |
 | Emissions a year | 566 Mt | 474 Mt |
 | Net migration a year | 202,000 | 125,000 |
 | Budget deficit a year | £56bn | £30bn |
@@ -384,6 +384,11 @@ Read:
 - HM Land Registry: UK House Price Index, May 2022 file (£219,954 in May 2017, £231,792 in December 2019, £283,496 in
   May 2022).
 - HM Revenue and Customs: tax and NIC receipts, annual table (fuel, tobacco and alcohol duty, 2017-18 to 2019-20).
+- Brindley, Lomas and Siciliani, "The effect of hospital spending on waiting times", Health Economics, 2023: in England
+  from 2014 to 2019, 1% more spending cuts the median wait by 0.87%; referrals answer the wait (read).
+- King's Fund and Nuffield Trust, "Public satisfaction with the NHS and social care in 2019", from British Social
+  Attitudes: 42% satisfied in 2000, 70% in 2010, 58% in 2011, 53% in 2018 and 60% in 2019 (read).
+- IFS, "UK health spending", report R165, 2019: real growth of 6.0% a year under Labour and 1.0% under the coalition (read).
 - Ministry of Housing: Analysis of the determinants of house price changes, April 2018 (1% more real income, prices
   2% higher).
 - HM Land Registry: UK House Price Index summary, December 2019 (2.2% in the year).
@@ -410,7 +415,8 @@ rises though nobody is poorer.
 - Stage S62: with nothing changed, house prices rise 4% to December 2019 (5% in the Land Registry's index) and about 8%
   to May 2022. The OBR expected 15% in November 2017. The index has 29%, most of it from the pandemic's boom, which
   is off.
-- Stage S62: £6bn a year for the NHS raises Bank Rate by up to about 0.3 points, near the top of what published rules say.
+- Stage S67: £6bn a year for the NHS raises Bank Rate by up to about 0.32 points. HM Treasury's range makes it 0.15 to 0.35
+  (Further detail on HMT analysis of borrowing and interest rates, December 2023; read).
 - Stage S62: families capped, prisoners and rail journeys move with their paths and move no money by them. A path stands
   for what the accounts already hold.
 - Stage S62: the poverty issue is read against 16.6%, the rate before the benefits were placed as published. Poverty

@@ -267,7 +267,7 @@ class Choice extends VBoxContainer:
 	var most := 3
 	## Each offered: {row, label, icon, now, target, kept, broken, issue}; `heading` is filled later.
 	## `issue`, where a scenario gives it, is the issue the pledge makes count more
-	## and by how much ("NHS waits ×1.5"), in a column of its own.
+	## and by how much ("NHS ×1.5"), in a column of its own.
 	var offered: Array = []
 	var rows: Array[Button] = []
 	var _heading: Array[Label] = []
