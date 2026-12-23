@@ -124,17 +124,12 @@ class Block extends HFlowContainer:
 		party = data
 		next = coming
 		visible = not data.is_empty()
-		for child in get_children():
-			remove_child(child)
-			child.queue_free()
+		Palette.clear(self)
 		if not visible:
 			return
-		var standing := VBoxContainer.new()
-		standing.name = "standing"
-		standing.add_theme_constant_override("separation", 4)
+		var standing := Palette.vbox(4, "standing")
 		add_child(standing)
-		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 8)
+		var head := Palette.hbox(8)
 		head.add_child(Palette.square(colour))
 		head.add_child(Palette.caps("Your party"))
 		standing.add_child(head)
@@ -149,17 +144,12 @@ class Block extends HFlowContainer:
 		meter.mouse_filter = Control.MOUSE_FILTER_PASS
 		var words := warning(data)
 		if words != "":
-			var warn := Label.new()
+			var warn := Palette.label(words)
 			warn.name = "warning"
-			warn.text = words
 			Palette.set_type(warn, "caption")
 			Palette.verdict(warn, "bad")
 			standing.add_child(warn)
-		var grid := GridContainer.new()
-		grid.name = "base"
-		grid.columns = 3
-		grid.add_theme_constant_override("h_separation", 12)
-		grid.add_theme_constant_override("v_separation", 0)
+		var grid := Palette.grid(3, 12, 0, "base")
 		for heading in ["Core constituency", "Approval", "Since start"]:
 			var said := Palette.column_head(heading)
 			Palette.set_type(said, "caption")
@@ -167,16 +157,13 @@ class Block extends HFlowContainer:
 				said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			grid.add_child(said)
 		for g in data["base"]:
-			var button := Button.new()
+			var button := Palette.button(str(g["label"]), "LinkRow")
 			button.name = "base_" + str(g["key"])
-			button.text = str(g["label"])
-			button.theme_type_variation = "LinkRow"
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			var key := "group:" + str(g["key"])
 			button.pressed.connect(func() -> void: group_pressed.emit(key, button.get_global_rect()))
 			grid.add_child(button)
-			var share := Label.new()
-			share.text = Format.percent(float(g["approval"]))
+			var share := Palette.label(Format.percent(float(g["approval"])))
 			share.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			Palette.set_type(share, "caption")

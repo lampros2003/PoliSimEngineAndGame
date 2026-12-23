@@ -39,9 +39,7 @@ func _ready() -> void:
 func build(areas: Array, by_area: Dictionary) -> void:
 	_order = areas
 	items = by_area
-	_areas = VBoxContainer.new()
-	_areas.name = "areas"
-	_areas.add_theme_constant_override("separation", 4)
+	_areas = Palette.vbox(4, "areas")
 	_areas.custom_minimum_size.x = Palette.em(230)  # columns in ems
 	add_child(_areas)
 	var group := ButtonGroup.new()
@@ -70,8 +68,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 		_areas.add_child(button)
 		_area_buttons[name] = button
 	add_child(_rule())
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 8)
+	var right := Palette.vbox(8)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(right)
 	_title = Label.new()
@@ -82,8 +79,7 @@ func build(areas: Array, by_area: Dictionary) -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_scroll)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 8)
+	_list = Palette.vbox(8)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list)
 	# Rows settle their height once their words have wrapped: the list fits itself again then.
@@ -123,15 +119,11 @@ func show_area(name: String) -> void:
 	rows.clear()
 	if _area_buttons.has(name):
 		(_area_buttons[name] as Button).button_pressed = true  # the group lets the others go
-	for child in _list.get_children():
-		_list.remove_child(child)
-		child.queue_free()
+	Palette.clear(_list)
 	_title.text = name
 	var list: Array = items.get(name, [])
 	if list.is_empty():
-		var none := Label.new()
-		none.text = "All in force."
-		none.theme_type_variation = "Muted"
+		var none := Palette.label("All in force.", "Muted")
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.custom_minimum_size.x = Palette.em(520)
 		_list.add_child(none)
@@ -172,8 +164,7 @@ func _row(item: Dictionary) -> Button:
 	button.focus_mode = Control.FOCUS_ALL
 	var key := str(item["key"])
 	button.pressed.connect(func() -> void: chosen.emit(key))
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
+	var box := Palette.hbox(16)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 8
@@ -181,28 +172,20 @@ func _row(item: Dictionary) -> Button:
 	box.offset_top = 8
 	box.offset_bottom = -8
 	button.add_child(box)
-	var icon := TextureRect.new()
-	icon.texture = Palette.sized(item["icon"], 44)
-	icon.custom_minimum_size = Vector2(44, 44)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var icon := Palette.picture(Palette.sized(item["icon"], 44), 44)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	icon.self_modulate = Palette.INK
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(icon)
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 4)
+	var words := Palette.vbox(4)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(words)
-	var name := Label.new()
-	name.text = str(item["label"])
+	var name := Palette.label(str(item["label"]))
 	name.add_theme_font_override("font", Palette.display(500))
 	Palette.set_type(name, "row_name")
 	words.add_child(name)
-	var line := Label.new()
-	line.text = str(item["line"])
-	line.theme_type_variation = "Muted"
+	var line := Palette.label(str(item["line"]), "Muted")
 	line.set_meta("content", true)  # the model's own line on the policy
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.custom_minimum_size.x = Palette.em(240)
@@ -250,8 +233,7 @@ func _row(item: Dictionary) -> Button:
 			wait.custom_minimum_size.y = wait.get_theme_font("font", "Label").get_height(wait.get_theme_font_size("font_size", "Label")))
 		words.add_child(wait)
 	# The price on a button, the vote under it.
-	var side := VBoxContainer.new()
-	side.add_theme_constant_override("separation", 8)
+	var side := Palette.vbox(8)
 	side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(side)
@@ -317,25 +299,19 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	row.mouse_exited.connect(func() -> void: show.call("rest"))
 	row.button_down.connect(func() -> void: show.call("pressed"))
 	row.button_up.connect(func() -> void: show.call("hover" if row.is_hovered() else "rest"))
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
+	var line := Palette.hbox(8)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(line)
 	var ink := Palette.INK if affordable else Palette.MUTED
-	var verb := Label.new()
+	var verb := Palette.label("Add")
 	verb.name = "verb"
-	verb.text = "Add"
 	verb.add_theme_font_override("font", Palette.display(600))
 	Palette.set_type(verb, "price")
 	verb.add_theme_color_override("font_color", ink)
 	line.add_child(verb)
 	if price >= 0.0:
-		var coin := TextureRect.new()
-		coin.texture = Palette.icon("capital", 20)
-		coin.custom_minimum_size = Vector2(20, 20)
-		coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var coin := Palette.picture(Palette.icon("capital", 20), 20)
 		coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		coin.self_modulate = ink
 		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -361,16 +337,12 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 ## those words (a shortfall, "35.0 short").
 func _vote(ayes: int, noes: int, passes: bool, words := "") -> HBoxContainer:
 	var tone := Palette.GOOD if passes else Palette.BAD  # said without colour: the tick or the cross before the count
-	var vote := HBoxContainer.new()
-	vote.name = "vote"
-	vote.add_theme_constant_override("separation", 4)
+	var vote := Palette.hbox(4, "vote")
 	vote.alignment = BoxContainer.ALIGNMENT_END
 	vote.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# "Commons" before the mark and the count, so the count reads as a vote.
 	if words == "":
-		var house := Label.new()
-		house.text = "Commons"
-		house.theme_type_variation = "Muted"
+		var house := Palette.label("Commons", "Muted")
 		Palette.set_type(house, "body")
 		vote.add_child(house)
 	var mark := Control.new()
@@ -384,8 +356,7 @@ func _vote(ayes: int, noes: int, passes: bool, words := "") -> HBoxContainer:
 			mark.draw_line(Vector2(2.5, 2.5), Vector2(11.5, 11.5), tone, 2.2, true)
 			mark.draw_line(Vector2(11.5, 2.5), Vector2(2.5, 11.5), tone, 2.2, true))
 	vote.add_child(mark)
-	var count := Label.new()
-	count.text = words if words != "" else Format.vote(ayes, noes)
+	var count := Palette.label(words if words != "" else Format.vote(ayes, noes))
 	count.add_theme_font_override("font", Palette.text(600))
 	Palette.set_type(count, "caption")
 	count.add_theme_color_override("font_color", tone)

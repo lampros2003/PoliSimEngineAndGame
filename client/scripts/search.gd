@@ -79,8 +79,7 @@ func _ready() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	results.add_child(_scroll)
-	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 0)
+	_rows = Palette.vbox(0)
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_rows)
 	text_changed.connect(_query)
@@ -275,17 +274,13 @@ func _query(words: String) -> void:
 
 
 func _fill() -> void:
-	for child in _rows.get_children():
-		_rows.remove_child(child)
-		child.queue_free()
+	Palette.clear(_rows)
 	_buttons.clear()
 	results.visible = text.strip_edges() != ""
 	if not results.visible:
 		return
 	if found.is_empty():
-		var none := Label.new()
-		none.text = "No match."
-		none.theme_type_variation = "Muted"
+		var none := Palette.label("No match.", "Muted")
 		_rows.add_child(none)
 	# The matches shown, grouped by kind in the order they rank: all of them when the rest
 	# were asked for, or when they are only a few more than the list's length.
@@ -307,10 +302,8 @@ func _fill() -> void:
 	found = order + rest
 	if not rest.is_empty():
 		# The rest are a press away (or the down arrow past the last row).
-		var more := Button.new()
+		var more := Palette.button("%d more" % rest.size(), "ReportLine")
 		more.name = "more"
-		more.theme_type_variation = "ReportLine"
-		more.text = "%d more" % rest.size()
 		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		more.focus_mode = Control.FOCUS_NONE
 		for state in ["font_color", "font_focus_color"]:
@@ -348,9 +341,7 @@ func _size_list() -> void:
 
 
 func _row(item: Dictionary, _at: int) -> Button:
-	var button := Button.new()
-	button.theme_type_variation = "ReportLine"
-	button.text = str(item["label"])
+	var button := Palette.button(str(item["label"]), "ReportLine")
 	button.icon = Palette.sized(item["icon"], 20)
 	button.expand_icon = false
 	button.add_theme_constant_override("icon_max_width", 20)
@@ -361,10 +352,8 @@ func _row(item: Dictionary, _at: int) -> Button:
 	# What it was found by, where not by its name: in grey at the row's right.
 	var by := found_by(item)
 	if by != "":
-		var said := Label.new()
+		var said := Palette.label(by, "Muted")
 		said.name = "why"
-		said.text = by
-		said.theme_type_variation = "Muted"
 		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		said.mouse_filter = Control.MOUSE_FILTER_IGNORE

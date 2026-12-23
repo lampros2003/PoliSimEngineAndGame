@@ -160,12 +160,9 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	# Two columns: the House and the sections on the left; on the right, where the
 	# scenario names a map, the country by place, in view whichever section is open.
-	var columns := HBoxContainer.new()
-	columns.name = "columns"
-	columns.add_theme_constant_override("separation", 24)
+	var columns := Palette.hbox(24, "columns")
 	add_child(columns)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	var box := Palette.vbox(8)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(box)
 	place_map = CountryMap.new()
@@ -183,23 +180,15 @@ func _ready() -> void:
 	Palette.set_type(_election, "lead")  # sizes by kind
 	top.add_child(_election)
 	# The government's standing as figures, each under its name.
-	_figures = HBoxContainer.new()
-	_figures.name = "figures"
-	_figures.add_theme_constant_override("separation", 32)
+	_figures = Palette.hbox(32, "figures")
 	box.add_child(_figures)
-	_causes = VBoxContainer.new()
-	_causes.name = "approval_causes"
-	_causes.add_theme_constant_override("separation", 4)
+	_causes = Palette.vbox(4, "approval_causes")
 	_causes.visible = false
 	box.add_child(_causes)
-	_issues = VBoxContainer.new()
-	_issues.name = "issues"
-	_issues.add_theme_constant_override("separation", 4)
+	_issues = Palette.vbox(4, "issues")
 	_issues.visible = false
 	box.add_child(_issues)
-	_taboos = VBoxContainer.new()
-	_taboos.name = "taboos"
-	_taboos.add_theme_constant_override("separation", 4)
+	_taboos = Palette.vbox(4, "taboos")
 	_taboos.visible = false
 	box.add_child(_taboos)
 	# Your party's block, under the government's figures.
@@ -210,58 +199,36 @@ func _ready() -> void:
 	_bar.custom_minimum_size = Vector2(600, Palette.em(164))  # 14 more for the rule's words over the House
 	_bar.draw.connect(_draw_bar)
 	box.add_child(_bar)
-	_grid = GridContainer.new()
-	_grid.columns = 5
-	_grid.add_theme_constant_override("h_separation", 16)
-	_grid.add_theme_constant_override("v_separation", 4)
+	_grid = Palette.grid(5, 16, 4)
 	Palette.rule_rows(_grid)
 	# The parties and the groups open one at a time, so the sheet fits the screen.
 	# As tabs in one row under the House, so every section's name is in view (as
 	# headings stacked one under another, three were below the window's edge at 1366x768).
-	_tabs = HBoxContainer.new()
-	_tabs.name = "tabs"
-	_tabs.add_theme_constant_override("separation", 4)
+	_tabs = Palette.hbox(4, "tabs")
 	_tabs.draw.connect(func() -> void:
 		_tabs.draw_line(Vector2(0, _tabs.size.y - 0.5), Vector2(_tabs.size.x, _tabs.size.y - 0.5), Palette.LINE, 1.0))
 	box.add_child(_tabs)
-	var folds := VBoxContainer.new()
-	folds.add_theme_constant_override("separation", 0)
+	var folds := Palette.vbox(0)
 	box.add_child(folds)
 	# Under the parties, each one's base groups.
-	var parties := VBoxContainer.new()
-	parties.name = "parties"
-	parties.add_theme_constant_override("separation", 16)
+	var parties := Palette.vbox(16, "parties")
 	parties.add_child(_grid)
-	_bases = GridContainer.new()
-	_bases.name = "bases"
-	_bases.columns = 2
-	_bases.add_theme_constant_override("h_separation", 16)
-	_bases.add_theme_constant_override("v_separation", 4)
+	_bases = Palette.grid(2, 16, 4, "bases")
 	_bases.visible = false
 	parties.add_child(_bases)
 	_parties_fold = _section("The parties", parties)
 	folds.add_child(_parties_fold)
-	_stances = VBoxContainer.new()
-	_stances.name = "stances"
-	_stances.add_theme_constant_override("separation", 12)
+	_stances = Palette.vbox(12, "stances")
 	_stances_fold = _section(STANCES_TITLE, _stances)
 	_stances_fold.visible = false
 	folds.add_child(_stances_fold)
-	_groups = GridContainer.new()
-	_groups.name = "groups"
-	_groups.columns = 5
-	_groups.add_theme_constant_override("h_separation", 16)
-	_groups.add_theme_constant_override("v_separation", 4)
+	_groups = Palette.grid(5, 16, 4, "groups")
 	Palette.rule_rows(_groups)
 	# "The country" is the nation's own line on a chart, and nothing else; these
 	# tables are each group's and each place's approval.
 	_groups_fold = _section("Approval by group", _groups)
 	folds.add_child(_groups_fold)
-	_places = GridContainer.new()
-	_places.name = "places"
-	_places.columns = 5
-	_places.add_theme_constant_override("h_separation", 16)
-	_places.add_theme_constant_override("v_separation", 4)
+	_places = Palette.grid(5, 16, 4, "places")
 	Palette.rule_rows(_places)
 	_places.draw.connect(_draw_place_chosen)
 	_places.gui_input.connect(func(event: InputEvent) -> void:
@@ -279,18 +246,14 @@ func _ready() -> void:
 ## what opens a fold opens it, and its tab shows while it does. Its first child is the button
 ## that chooses it, kept out of sight: its tab in the row above is the one the player presses.
 func _section(title: String, body: Control) -> VBoxContainer:
-	var box := VBoxContainer.new()
-	box.name = "fold_" + title.to_lower().replace(" ", "_").replace(",", "")
-	box.add_theme_constant_override("separation", 16)
+	var box := Palette.vbox(16, "fold_" + title.to_lower().replace(" ", "_").replace(",", ""))
 	var chooser := Button.new()
 	chooser.visible = false
 	chooser.pressed.connect(func() -> void: _open_fold(box))
 	box.add_child(chooser)
 	box.add_child(body)
-	var tab := Button.new()
+	var tab := Palette.button(title.to_upper(), "Tab")
 	tab.name = "tab_" + box.name.trim_prefix("fold_")
-	tab.text = title.to_upper()
-	tab.theme_type_variation = "Tab"
 	tab.toggle_mode = true
 	tab.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	tab.pressed.connect(func() -> void: _open_fold(box))
@@ -323,9 +286,7 @@ func build(play: Dictionary) -> void:
 	_bar.custom_minimum_size.y = Palette.em(164)  # the House's words at the size of text now
 	settings = play.get("politics", {})
 	visible = not settings.is_empty()
-	for child in _grid.get_children():
-		_grid.remove_child(child)
-		child.queue_free()
+	Palette.clear(_grid)
 	_rows.clear()
 
 
@@ -346,9 +307,7 @@ func build_groups(board: Control, web := {}, folder := "") -> void:
 
 
 func _build_ring_groups(board: Control) -> void:
-	for child in _groups.get_children():
-		_groups.remove_child(child)
-		child.queue_free()
+	Palette.clear(_groups)
 	_group_rows.clear()
 	var keys: PackedStringArray = board.keys_of("group")
 	_groups_fold.visible = not keys.is_empty()
@@ -360,10 +319,8 @@ func _build_ring_groups(board: Control) -> void:
 		group_info[key.trim_prefix("group:")] = {"label": str(board.nodes[key]["label"]), "row": str(board.nodes[key]["row"]), "approval": ""}
 	for key in keys:
 		var node: Dictionary = board.nodes[key]
-		var name := Button.new()
+		var name := Palette.button(str(node["label"]), "LinkRow")
 		name.name = "group_" + key.trim_prefix("group:")
-		name.text = str(node["label"])
-		name.theme_type_variation = "LinkRow"
 		name.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		name.custom_minimum_size = Vector2(Palette.em(190), 0)
 		# The group's own pictogram, as its arc of the board's ring wears it and in
@@ -444,9 +401,7 @@ func _draw_scale(c: Control) -> void:
 
 ## The stances: each a labelled scale, its ends named with their belief groups.
 func _build_stances(list: Array) -> void:
-	for child in _stances.get_children():
-		_stances.remove_child(child)
-		child.queue_free()
+	Palette.clear(_stances)
 	stance_rows.clear()
 	_stances_fold.visible = not list.is_empty()
 	for item in list:
@@ -539,9 +494,7 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 
 ## The regions, off the ring: a row each, as in the groups' table.
 func _build_places(list: Array) -> void:
-	for child in _places.get_children():
-		_places.remove_child(child)
-		child.queue_free()
+	Palette.clear(_places)
 	_place_rows.clear()
 	_places_fold.visible = not list.is_empty()
 	if list.is_empty():
@@ -750,8 +703,7 @@ func _compare(grid: GridContainer, column: int, on: bool) -> void:
 
 ## A party's name in a table, after a square of its colour.
 func _party_name(bloc: int, label: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Palette.hbox(8)
 	row.add_child(Palette.square(BLOC_COLOURS[bloc % BLOC_COLOURS.size()]))
 	row.add_child(_cell(label, Palette.TEXT, false))
 	return row
@@ -784,9 +736,7 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 ## neither good nor bad for the row (it is good news for the player only when the party is not
 ## theirs, and the strip says so). Hidden while none runs.
 func _scandal_mark() -> HBoxContainer:
-	var mark := HBoxContainer.new()
-	mark.name = "scandal"
-	mark.add_theme_constant_override("separation", 4)
+	var mark := Palette.hbox(4, "scandal")
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.visible = false
 	var icon := TextureRect.new()
@@ -954,9 +904,7 @@ func show_party(data: Dictionary, next := -1.0) -> void:
 
 ## Each party's base groups, under the parties' table: a row for each party in view.
 func _show_bases() -> void:
-	for child in _bases.get_children():
-		_bases.remove_child(child)
-		child.queue_free()
+	Palette.clear(_bases)
 	var bases: Dictionary = party.get("bases", {})
 	_bases.visible = not bases.is_empty() and not _rows.is_empty()
 	if _bases.visible:
@@ -1062,9 +1010,7 @@ func _show_issues(cells_of: Callable) -> void:
 	if not _issues.visible:
 		return
 	# Figures under their names, after the words they are measured from.
-	for child in _issues.get_children():
-		_issues.remove_child(child)
-		child.queue_free()
+	Palette.clear(_issues)
 	issues_shown.clear()
 	# One head, "Since the election", over one row of the issues and their changes. The
 	# measures' names ("Spending per person served") stood over them as second heads and were not
@@ -1109,9 +1055,7 @@ func _show_issues(cells_of: Callable) -> void:
 ## The National Taboos in one row: each its mark (hollow once crossed) over its
 ## name and its figure now. `rows` is [label, figure words, broken, issue] from main.gd.
 func show_taboos(rows: Array) -> void:
-	for child in _taboos.get_children():
-		_taboos.remove_child(child)
-		child.queue_free()
+	Palette.clear(_taboos)
 	taboos_shown.clear()
 	_taboos.visible = not rows.is_empty()
 	if rows.is_empty():
@@ -1122,9 +1066,7 @@ func show_taboos(rows: Array) -> void:
 	run.add_theme_constant_override("v_separation", 8)
 	_taboos.add_child(run)
 	for r in rows:
-		var tile := HBoxContainer.new()
-		tile.name = "taboo_" + str(r[0]).to_snake_case()
-		tile.add_theme_constant_override("separation", 8)
+		var tile := Palette.hbox(8, "taboo_" + str(r[0]).to_snake_case())
 		var mark := Taboo.Mark.new(16.0, bool(r[2]))
 		mark.size_flags_vertical = Control.SIZE_SHRINK_END
 		tile.add_child(mark)
@@ -1144,9 +1086,7 @@ var night_causes: Array = []
 
 ## `ahead`, where the game knows it: the same causes at the next election as things stand, held in `at`.
 func show_causes(causes: Array, since: String, ahead := [], at := "", totals := []) -> void:
-	for child in _causes.get_children():
-		_causes.remove_child(child)
-		child.queue_free()
+	Palette.clear(_causes)
 	causes_shown.clear()
 	var rows := summed(with_ahead(causes, ahead), CAUSES_SHOWN, totals)
 	_causes.visible = not rows.is_empty()
@@ -1212,9 +1152,7 @@ func causes_grid(rows: Array, at := "", across := 2) -> GridContainer:
 			var cause: Array = rows[j]
 			var name: Control
 			if str(cause[2]) != "":
-				var link := Button.new()
-				link.text = str(cause[0])
-				link.theme_type_variation = "LinkRow"
+				var link := Palette.button(str(cause[0]), "LinkRow")
 				link.alignment = HORIZONTAL_ALIGNMENT_LEFT
 				var key := str(cause[2])
 				link.pressed.connect(func() -> void: cause_pressed.emit(key, link.get_global_rect()))
@@ -1269,9 +1207,7 @@ func points_cell(points: float) -> Label:
 ## The figures at the head of the sheet: each [key, name, figure, change, the
 ## change's colour, tooltip], the name in small capitals over the figure.
 func _show_figures(list: Array, labels := PackedStringArray(), government_at: Array = []) -> void:
-	for child in _figures.get_children():
-		_figures.remove_child(child)
-		child.queue_free()
+	Palette.clear(_figures)
 	figures_shown.clear()
 	for item in list:
 		var tile := _tile(str(item[0]), str(item[1]), str(item[2]), str(item[3]), item[4], str(item[5]))
@@ -1330,16 +1266,12 @@ static func _in_government(name: Label, governs: bool) -> void:
 ## `moved_tone` and `tone` are verdicts' words, set by Palette.verdict with their marks;
 ## no `tone` is a figure that says none, in ink.
 func _tile(key: String, heading: String, words: String, moved: String, moved_tone: String, tip: String, kind := "verdict", tone := "") -> VBoxContainer:
-	var tile := VBoxContainer.new()
-	tile.name = key
-	tile.add_theme_constant_override("separation", 0)
+	var tile := Palette.vbox(0, key)
 	Focus.tip(tile, tip)
 	tile.add_child(Palette.column_head(heading))  # a tile's head, in sentence case
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
+	var line := Palette.hbox(8)
 	tile.add_child(line)
-	var figure := Label.new()
-	figure.text = words
+	var figure := Palette.label(words)
 	figure.add_theme_font_override("font", Palette.display(500))
 	Palette.set_type(figure, kind)
 	# A figure that says no verdict (the government, the seats, the approval) stays flush
@@ -1354,8 +1286,7 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 	line.add_child(figure)
 	tile.set_meta("figure", figure)
 	if moved != "":
-		var change := Label.new()
-		change.text = moved
+		var change := Palette.label(moved)
 		change.add_theme_font_override("font", Palette.text(600))
 		Palette.set_type(change, "caption")
 		Palette.verdict(change, moved_tone)
@@ -1548,25 +1479,21 @@ static func house_rows(area: Vector2, seats: PackedFloat64Array, governing: Pack
 ## A government as its blocs: each a square in its colour and its seats, the
 ## bloc's name under the pointer (a coalition's names, listed, were cut with an ellipsis).
 static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, which: Array, kind := "verdict", summed := false) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.name = "blocs"
-	row.add_theme_constant_override("separation", 16)
+	var row := Palette.hbox(16, "blocs")
 	# `summed` writes a coalition as its sum, "303 + 19 + 4 = 326 seats".
 	var total := 0
 	for i in which:
 		if summed and i != which[0]:
 			row.add_child(_sum_word("+", kind))
 		total += int(seats[i]) if i < seats.size() else 0
-		var bloc := HBoxContainer.new()
-		bloc.add_theme_constant_override("separation", 8)
+		var bloc := Palette.hbox(8)
 		bloc.mouse_filter = Control.MOUSE_FILTER_STOP
 		Focus.tip(bloc, labels[i] if i < labels.size() else "")
 		var side := roundf(Palette.type_size(kind) * 0.64)
 		var square := Palette.square(BLOC_COLOURS[i % BLOC_COLOURS.size()], Vector2(side, side))
 		square.mouse_filter = Control.MOUSE_FILTER_PASS
 		bloc.add_child(square)
-		var figure := Label.new()
-		figure.text = "%d" % int(seats[i]) if i < seats.size() else "–"
+		var figure := Palette.label("%d" % int(seats[i]) if i < seats.size() else "–")
 		figure.add_theme_font_override("font", Palette.display(500))
 		Palette.set_type(figure, kind)
 		figure.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1581,8 +1508,7 @@ static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, whic
 
 
 static func _sum_word(words: String, kind: String) -> Label:
-	var label := Label.new()
-	label.text = words
+	var label := Palette.label(words)
 	label.add_theme_font_override("font", Palette.display(500))
 	Palette.set_type(label, kind)
 	label.add_theme_color_override("font_color", Palette.MUTED)
@@ -1602,9 +1528,8 @@ static func verdict(seats: int, total: int, majority: int) -> Array:
 ## `tone` is a verdict's word: the figure wears its mark (Palette.verdict) wherever it
 ## stands, Parliament's head, election night and the end of the term alike.
 static func verdict_figure(words: String, tone: String) -> Label:
-	var figure := Label.new()
+	var figure := Palette.label(words)
 	figure.name = "verdict"
-	figure.text = words
 	figure.add_theme_font_override("font", Palette.display(500))
 	Palette.set_type(figure, "verdict")
 	if tone == "neither":
@@ -1662,9 +1587,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 			names.append(labels[i])
 			government_seats += int(now[i]) if i < now.size() else 0
 	night_causes.clear()
-	var box := VBoxContainer.new()
-	box.name = "election_night"
-	box.add_theme_constant_override("separation", 16)
+	var box := Palette.vbox(16, "election_night")
 	var head := HFlowContainer.new()
 	head.name = "verdicts"
 	head.add_theme_constant_override("h_separation", 32)
@@ -1685,17 +1608,14 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		var party := VBoxContainer.new()
 		party.name = "own_party"
 		party.add_child(Palette.caps(labels[own]))
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 8)
-		var figure := Label.new()
-		figure.text = "%d seats" % mine
+		var line := Palette.hbox(8)
+		var figure := Palette.label("%d seats" % mine)
 		figure.add_theme_font_override("font", Palette.display(500))
 		Palette.set_type(figure, "verdict")
 		figure.add_theme_color_override("font_color", Palette.INK)
 		line.add_child(figure)
 		if change != 0:
-			var moved := Label.new()
-			moved.text = Format.signed(change)
+			var moved := Palette.label(Format.signed(change))
 			Focus.tip(moved, "Seats won or lost")
 			moved.add_theme_font_override("font", Palette.text(600))
 			Palette.set_type(moved, "caption")
@@ -1707,9 +1627,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	# The sheet in two bands, so it fits a window of 1366x768 without a scroll (at
 	# 1440x900 the table scrolled under the plate): the plate beside the verdicts, as a square,
 	# and the House beside the table.
-	var top := HBoxContainer.new()
-	top.name = "top"
-	top.add_theme_constant_override("separation", 24)
+	var top := Palette.hbox(24, "top")
 	box.add_child(top)
 	var plate_slot := MarginContainer.new()
 	plate_slot.name = "plate_slot"
@@ -1720,8 +1638,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		plate.size_flags_vertical = Control.SIZE_FILL
 		plate_slot.add_child(plate)
 	top.add_child(plate_slot)
-	var verdicts := VBoxContainer.new()
-	verdicts.add_theme_constant_override("separation", 12)
+	var verdicts := Palette.vbox(12)
 	verdicts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	verdicts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(verdicts)
@@ -1771,9 +1688,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		verdicts.add_child(why)
 		for cause in moved:
 			night_causes.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
-	var bottom := HBoxContainer.new()
-	bottom.name = "bottom"
-	bottom.add_theme_constant_override("separation", 24)
+	var bottom := Palette.hbox(24, "bottom")
 	box.add_child(bottom)
 	var house := Control.new()
 	house.name = "house"
@@ -1783,12 +1698,8 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	house.resized.connect(house.queue_redraw)
 	house.accessibility_name = house_said(labels, now, gov, majority)  # the drawing in words
 	bottom.add_child(house)
-	var grid := GridContainer.new()
-	grid.name = "results"
-	grid.columns = 4
+	var grid := Palette.grid(4, 16, 4, "results")
 	grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 4)
 	Palette.rule_rows(grid)
 	for heading in ["", "Votes", "Seats", "Change"]:
 		var said_over := _cell(heading, Palette.MUTED, heading != "", "caption")

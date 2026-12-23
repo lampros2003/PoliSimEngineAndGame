@@ -138,16 +138,11 @@ func set_bases(tags: Array) -> void:
 		old.queue_free()
 	if tags.is_empty():
 		return
-	var row := HBoxContainer.new()
-	row.name = "bases"
-	row.add_theme_constant_override("separation", 16)
+	var row := Palette.hbox(16, "bases")
 	for t in tags:
-		var tag := HBoxContainer.new()
-		tag.name = "base_tag"
-		tag.add_theme_constant_override("separation", 8)
+		var tag := Palette.hbox(8, "base_tag")
 		tag.add_child(Palette.square(t["colour"]))
-		var words := Label.new()
-		words.text = "%s core constituency" % str(t["label"])
+		var words := Palette.label("%s core constituency" % str(t["label"]))
 		Palette.set_type(words, "caption")
 		words.add_theme_font_override("font", Palette.text(600))
 		words.add_theme_color_override("font_color", Palette.INK)
@@ -163,19 +158,16 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	entry = the_entry
 	_note = str(node.get("note", ""))
 	add_theme_constant_override("separation", 12)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 16)
+	var head := Palette.hbox(16)
 	add_child(head)
 	var titles := Palette.card_titles(head, node.get("icon"))
 	titles.add_child(Palette.caps("Group of voters"))
-	var title := Label.new()
-	title.text = str(node["label"])
+	var title := Palette.label(str(node["label"]))
 	_title_text = title.text
 	title.theme_type_variation = "Title"
 	titles.add_child(title)
 	_titles = titles
-	var figures := HBoxContainer.new()
-	figures.add_theme_constant_override("separation", 16)
+	var figures := Palette.hbox(16)
 	add_child(figures)
 	# The name and the figure stay above the part of the popup that scrolls (opening
 	# Households at 1366x768 scrolled them off the top).
@@ -185,9 +177,8 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	_figure.theme_type_variation = "Figure"
 	Palette.set_type(_figure, "headline")  # sizes by kind
 	figures.add_child(_figure)
-	var side := VBoxContainer.new()
+	var side := Palette.vbox(0)
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
-	side.add_theme_constant_override("separation", 0)
 	figures.add_child(side)
 	# Approval counts only those who would vote, as a poll does.
 	# Named by its one name, as Parliament's header and the top bar name it.
@@ -209,18 +200,15 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	chart.entry = entry
 	chart.custom_minimum_size = Vector2(0, Palette.em(180))  # taller with its words
 	add_child(Palette.fold("History", chart, true))
-	var moving := VBoxContainer.new()
-	moving.add_theme_constant_override("separation", 8)
+	var moving := Palette.vbox(8)
 	# The two ends of the bars are named over them; a row to a driver, of which only
 	# those pulling are shown, the strongest first (refresh); none pulling, two words say so.
 	_ends = _ends_row()
 	moving.add_child(_ends)
-	_drivers = VBoxContainer.new()
-	_drivers.add_theme_constant_override("separation", 8)
+	_drivers = Palette.vbox(8)
 	moving.add_child(_drivers)
 	for i in drivers.size():
-		var name := Label.new()
-		name.text = str(drivers[i][0])
+		var name := Palette.label(str(drivers[i][0]))
 		_add_line("driver:%d" % i, name)
 	# The laws past the strongest few fold, as a policy's other settings do ("More").
 	_more_laws = Button.new()
@@ -246,12 +234,9 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	moving.add_child(_stance_note)
 	_moving_fold = Palette.fold("Driven by", moving, false, true)  # built into the tree when opened
 	add_child(_moving_fold)
-	var stepping := VBoxContainer.new()
-	stepping.add_theme_constant_override("separation", 8)
+	var stepping := Palette.vbox(8)
 	stepping.add_child(_ends_row(STEPS_WHEN))
-	_steps = VBoxContainer.new()
-	_steps.name = "steps"
-	_steps.add_theme_constant_override("separation", 8)
+	_steps = Palette.vbox(8, "steps")
 	stepping.add_child(_steps)
 	_steps_fold = Palette.fold(STEPS_TITLE, stepping, false)
 	_steps_fold.visible = false
@@ -261,17 +246,14 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	ask.autostart = true
 	ask.timeout.connect(_update_steps)
 	add_child(ask)
-	var share := VBoxContainer.new()
-	share.add_theme_constant_override("separation", 8)
+	var share := Palette.vbox(8)
 	_people = Control.new()
 	_people.custom_minimum_size = Vector2(0, 4 * 26)
 	_people.draw.connect(_draw_people)
 	share.add_child(_people)
 	# For a group that changes size with policy, what moves it (a link to the law's card,
 	# or the stance's name) and its share over time.
-	_mover_row = HBoxContainer.new()
-	_mover_row.name = "drift_mover"
-	_mover_row.add_theme_constant_override("separation", 12)
+	_mover_row = Palette.hbox(12, "drift_mover")
 	_mover_row.visible = false
 	var moved_by := Palette.caps("Driven by")
 	moved_by.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -304,15 +286,10 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	# for laws never moved, and read as what the laws in force were doing.
 	if estimate != "":
 		return
-	var homes := VBoxContainer.new()
-	homes.add_theme_constant_override("separation", 8)
+	var homes := Palette.vbox(8)
 	_homes_note = _muted("Loading…")
 	homes.add_child(_homes_note)
-	_homes = GridContainer.new()
-	_homes.name = "households"
-	_homes.columns = 4
-	_homes.add_theme_constant_override("h_separation", 12)
-	_homes.add_theme_constant_override("v_separation", 12)
+	_homes = Palette.grid(4, 12, 12, "households")
 	homes.add_child(_homes)
 	add_child(Palette.fold("Households", homes, false, true))
 
@@ -328,8 +305,7 @@ func _add_line(id: String, name: Control) -> HBoxContainer:
 
 ## A row of a name, a bar and its figure, added to `into`: {line, bar, figure}.
 func _bar_line(name: Control, into: VBoxContainer) -> Dictionary:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	var row := Palette.hbox(12)
 	row.visible = false
 	name.custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)  # a column in ems
 	if name is Label:
@@ -363,29 +339,23 @@ func _law_line(id: String, label: String, target: String) -> void:
 		return
 	var name: Control
 	if target != "":
-		var button := Button.new()
-		button.theme_type_variation = "LinkRow"
+		var button := Palette.button(label, "LinkRow")
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = label
 		button.clip_text = true
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		Focus.tip(button, label)
 		button.pressed.connect(func() -> void: follow.emit(target))
 		name = button
 	else:
-		var words := Label.new()
-		words.text = label
+		var words := Palette.label(label)
 		name = words
 	_add_line(id, name)
 
 
 ## The names of the bars' two ends, over them: "◀ AGAINST" and "FOR ▶".
 func _ends_row(over_figures := "") -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(Palette.em(NAME_WIDTH), 0)
-	row.add_child(gap)
+	var row := Palette.hbox(12)
+	row.add_child(Palette.gap(Palette.em(NAME_WIDTH)))
 	var ends := Control.new()
 	ends.name = "ends"
 	ends.custom_minimum_size = Vector2(Palette.em(150), Palette.em(16))
@@ -500,8 +470,7 @@ var _step_rows: Array = []
 
 
 func _step_row() -> Dictionary:
-	var name := HBoxContainer.new()
-	name.add_theme_constant_override("separation", 8)
+	var name := Palette.hbox(8)
 	name.clip_contents = true  # a long name is cut at the column's edge, the bars kept in line
 	var link := Button.new()
 	link.theme_type_variation = "LinkRow"
@@ -625,8 +594,7 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 		rows.append({"id": id, "label": str(law[1]), "d": float(law[2]), "law": str(law[0])})
 	if str(moves.get("answers", "")) != "":
 		if not _lines.has("answers"):
-			var name := Label.new()
-			name.text = ANSWERS
+			var name := Palette.label(ANSWERS)
 			_add_line("answers", name)
 		rows.append({"id": "answers", "label": ANSWERS, "d": _term(cells_of, str(moves["answers"])) * slope})
 	var top := 0.0
@@ -1007,9 +975,7 @@ class HouseholdAccount extends VBoxContainer:
 		add_theme_constant_override("separation", 12)
 		var kind := Palette.caps("A household's year")
 		add_child(kind)
-		var title := Label.new()
-		title.theme_type_variation = "Title"
-		title.text = GroupCardWords.word(record, str(house.get("type", "")), words)
+		var title := Palette.label(GroupCardWords.word(record, str(house.get("type", "")), words), "Title")
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		add_child(title)
 		set_meta("head", [kind, title])  # above the part of the popup that scrolls
@@ -1020,10 +986,7 @@ class HouseholdAccount extends VBoxContainer:
 		place.text = "%s · %d %s%s" % [GroupCardWords.word(record, str(house.get("region", "")), words), adults,
 			"adult" if adults == 1 else "adults", "" if children == 0 else ", %d %s" % [children, "child" if children == 1 else "children"]]
 		add_child(place)
-		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 24)
-		grid.add_theme_constant_override("v_separation", 8)
+		var grid := Palette.grid(2, 24, 8)
 		Palette.rule_rows(grid)
 		add_child(grid)
 		var total := 0.0
@@ -1041,8 +1004,7 @@ class HouseholdAccount extends VBoxContainer:
 		# Under the net income, its change on a year before as the tile says it ("+3.6%",
 		# in the colour of a rise or a fall), and the month's in whole pounds, as every other
 		# figure here ("£2,431 a month", where it was "£2,431.54").
-		var foot := HBoxContainer.new()
-		foot.add_theme_constant_override("separation", 12)
+		var foot := Palette.hbox(12)
 		add_child(foot)
 		var moved: Variant = record.get(str(house.get("change", "")))
 		change_said = ""
@@ -1050,9 +1012,8 @@ class HouseholdAccount extends VBoxContainer:
 			var by: String = fmt.percent(absf(float(moved)))
 			# With its period, as the tile says it ("−0.5% in a year"); a nought is muted.
 			change_said = fmt.percent_change(float(moved)) + IN_A_YEAR  # the sign, no arrow; format's rule
-			var change := Label.new()
+			var change := Palette.label(change_said)
 			change.name = "income_change"
-			change.text = change_said
 			change.add_theme_font_override("font", Palette.text(600))
 			if fmt.is_nought(by):
 				Palette.verdict(change, "nothing")
@@ -1061,20 +1022,16 @@ class HouseholdAccount extends VBoxContainer:
 				change.mouse_filter = Control.MOUSE_FILTER_PASS
 				Palette.verdict(change, "good" if float(moved) > 0.0 else "bad")  # with its mark
 			foot.add_child(change)
-		var note := Label.new()
-		note.theme_type_variation = "Muted"
+		var note := Palette.label("%s a month before rent or mortgage" % GroupCardWords.whole(fmt, monthly), "Muted")
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size = Vector2(Palette.em(300), 0)
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		note.text = "%s a month before rent or mortgage" % GroupCardWords.whole(fmt, monthly)
 		foot.add_child(note)
 
 	func _line(grid: GridContainer, label: String, amount: float, fmt: RefCounted, strong: bool) -> void:
-		var name := Label.new()
-		name.text = label
+		var name := Palette.label(label)
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var value := Label.new()
-		value.text = GroupCardWords.whole(fmt, amount)
+		var value := Palette.label(GroupCardWords.whole(fmt, amount))
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		value.custom_minimum_size = Vector2(Palette.em(160), 0)
 		if strong:

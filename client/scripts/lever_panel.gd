@@ -239,15 +239,10 @@ class BillMarks extends HBoxContainer:
 
 	func _init() -> void:
 		add_theme_constant_override("separation", 16)
-		var price := HBoxContainer.new()
-		price.add_theme_constant_override("separation", 4)
+		var price := Palette.hbox(4)
 		price.visible = false
 		add_child(price)
-		_coin = TextureRect.new()
-		_coin.texture = Palette.icon("capital", 16)
-		_coin.custom_minimum_size = Vector2(16, 16)
-		_coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_coin = Palette.picture(Palette.icon("capital", 16), 16)
 		_coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		price.add_child(_coin)
@@ -268,9 +263,7 @@ class BillMarks extends HBoxContainer:
 				var y := roundf(cost.size.y * 0.55) + 0.5
 				cost.draw_line(Vector2(-1.0, y), Vector2(cost.size.x + 1.0, y), Palette.MUTED, 1.5))
 		# The minister's part of the cost, after the price.
-		_minister_part = HBoxContainer.new()
-		_minister_part.name = "minister_part"
-		_minister_part.add_theme_constant_override("separation", 4)
+		_minister_part = Palette.hbox(4, "minister_part")
 		_minister_part.visible = false
 		add_child(_minister_part)
 		_minister = _figure()
@@ -279,15 +272,12 @@ class BillMarks extends HBoxContainer:
 		_minister.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_minister_part.add_child(_minister)
 		# What is left of the capital is not in the row: the top bar says it while a bill waits.
-		var count := HBoxContainer.new()
-		count.add_theme_constant_override("separation", 4)
+		var count := Palette.hbox(4)
 		add_child(count)
 		# The word Commons before the mark and the count, so a new player can tell the
 		# count is the vote there.
-		_house = Label.new()
+		_house = Palette.label("Commons", "Muted")
 		_house.name = "commons"
-		_house.text = "Commons"
-		_house.theme_type_variation = "Muted"
 		Palette.set_type(_house, "body")
 		_house.visible = false
 		_house.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -539,16 +529,13 @@ func _is_main(index: int, entry: Dictionary) -> bool:
 func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callable) -> void:
 	key = str(node.get("key", ""))
 	add_theme_constant_override("separation", 12)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 16)
+	var head := Palette.hbox(16)
 	add_child(head)
 	var titles := Palette.card_titles(head, node.get("icon"))
 	# The pictogram and the title stay above the part of the popup that scrolls.
 	set_meta("head", [head])
 	titles.add_child(Palette.caps(str(node.get("area", "Policy")) + (" · not in force" if introducing else "")))
-	var title := Label.new()
-	title.text = str(node.get("long_label", node.get("label", "")))
-	title.theme_type_variation = "Title"
+	var title := Palette.label(str(node.get("long_label", node.get("label", ""))), "Title")
 	titles.add_child(title)
 	_title_words = title.text
 	_alone = entries.size() == 1
@@ -562,8 +549,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 			# sources and notes for people who write models.
 			var lead := Palette.content(_muted(Palette.lead(doc)))
 			add_child(lead)
-	_controls = VBoxContainer.new()
-	_controls.add_theme_constant_override("separation", 8)
+	_controls = Palette.vbox(8)
 	add_child(_controls)
 	var rest := []
 	for i in entries.size():
@@ -582,9 +568,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		more.text = "▶  " + (words if words.length() <= 70 else "%d more settings" % rest.size())
 		more.accessibility_name = more.text.trim_prefix("▶  ") + ", collapsed"  # its state in words
 		_controls.add_child(more)
-		_more = VBoxContainer.new()
-		_more.name = "more_controls"
-		_more.add_theme_constant_override("separation", 12)
+		_more = Palette.vbox(12, "more_controls")
 		_more.visible = false
 		_controls.add_child(_more)
 		var shown_words := more.text.trim_prefix("▶  ")
@@ -600,10 +584,8 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		_start_of = start_of
 	# The bill that brings the policy in, or the one that repeals it.
 	if introducing and not levers.is_empty():
-		put_button = Button.new()
+		put_button = Palette.button("Put to the Commons" if legislature else "Bring it in", "Primary")
 		put_button.name = "put_to_commons"
-		put_button.text = "Put to the Commons" if legislature else "Bring it in"
-		put_button.theme_type_variation = "Primary"
 		put_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		put_button.disabled = true
 		var first := levers[0]
@@ -613,8 +595,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		_controls.add_child(put_button)
 		_build_put_price()
 	elif off_stored != null and not levers.is_empty():
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 16)
+		var row := Palette.hbox(16)
 		repeal_button = Button.new()
 		repeal_button.name = "repeal"
 		repeal_button.text = "Repeal"
@@ -628,9 +609,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		_controls.add_child(row)
 		_controls.add_child(repeal_marks.against)  # on a line of its own, under the row
 	# What the law does to the groups now, while it stands away from 2024 (show_groups_now).
-	_now = VBoxContainer.new()
-	_now.name = "groups_now"
-	_now.add_theme_constant_override("separation", 8)
+	_now = Palette.vbox(8, "groups_now")
 	_now.visible = false
 	add_child(_now)
 	var now_title := Palette.caps(GROUPS_NOW)
@@ -667,8 +646,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	# do not fit a chart's axis (its setting and its changes are told above).
 	if introducing or (_chart_lever != "" and _row_of(_chart_lever)["entry"].has("levels")):
 		return
-	_history = VBoxContainer.new()
-	_history.add_theme_constant_override("separation", 8)
+	_history = Palette.vbox(8)
 	add_child(_history)
 	_history.add_child(Palette.caps("History" if levers.size() == 1 else "History: " + str(_row_of(_chart_lever)["entry"].get("label", _chart_lever))))
 	chart = Chart.new()
@@ -687,16 +665,10 @@ var _put_box: HBoxContainer
 
 
 func _build_put_price() -> void:
-	_put_box = HBoxContainer.new()
-	_put_box.name = "put_price"
-	_put_box.add_theme_constant_override("separation", 4)
+	_put_box = Palette.hbox(4, "put_price")
 	_put_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_put_box.visible = false
-	_put_coin = TextureRect.new()
-	_put_coin.texture = Palette.icon("capital", 18)
-	_put_coin.custom_minimum_size = Vector2(18, 18)
-	_put_coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_put_coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_put_coin = Palette.picture(Palette.icon("capital", 18), 18)
 	_put_coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_put_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_put_box.add_child(_put_coin)
@@ -782,10 +754,7 @@ func _show_year_part(on: bool) -> void:
 
 
 func _table() -> GridContainer:
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 4)
+	var grid := Palette.grid(3, 12, 4)
 	return grid
 
 
@@ -797,13 +766,11 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	var name: String = entry["name"]
 	if entry.get("money", false):
 		_units[name] = _money_unit(entry)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	var box := Palette.vbox(4)
 	var rule := HSeparator.new()
 	rule.add_theme_stylebox_override("separator", _thin_rule())
 	box.add_child(rule)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
+	var top := Palette.hbox(12)
 	box.add_child(top)
 	var label := Label.new()
 	# A policy of one setting does not say its name twice ("Fuel duty" under "Fuel duty").
@@ -813,10 +780,8 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	top.add_child(label)
 	# What the field is in ("£ a year", "% of national income"), beside the setting's name.
 	label.size_flags_horizontal = Control.SIZE_FILL
-	var in_what := Label.new()
+	var in_what := Palette.label(fmt.setting_unit(entry), "Muted")
 	in_what.name = "unit"
-	in_what.theme_type_variation = "Muted"
-	in_what.text = fmt.setting_unit(entry)
 	in_what.visible = in_what.text != ""
 	in_what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var now := Label.new()
@@ -826,8 +791,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	top.add_child(now)
 	top.add_child(in_what)
 	top.move_child(in_what, 1)
-	var controls := HBoxContainer.new()
-	controls.add_theme_constant_override("separation", 16)
+	var controls := Palette.hbox(16)
 	box.add_child(controls)
 	var levels: Array = entry.get("levels", [])
 	if not levels.is_empty():
@@ -988,8 +952,7 @@ static func _name_slider(slider: HSlider, entry: Dictionary, spin: Field) -> voi
 func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Field, slider: HSlider, steps: Array) -> void:
 	var top: HBoxContainer = box.get_child(1)
 	var now: Label = top.get_child(2)
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 16)
+	var bottom := Palette.hbox(16)
 	box.add_child(bottom)
 	var pending := Label.new()
 	pending.add_theme_color_override("font_color", Palette.PENDING)
@@ -1004,9 +967,7 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.size_flags_stretch_ratio = 0.0
 	bottom.add_child(gap)
-	var cancel := Button.new()
-	cancel.text = "Undo"
-	cancel.theme_type_variation = "Link"
+	var cancel := Palette.button("Undo", "Link")
 	cancel.visible = false
 	cancel.pressed.connect(func() -> void: lever_cancelled.emit(name))
 	bottom.add_child(cancel)
@@ -1266,9 +1227,7 @@ func show_loyalty(moves: Array) -> void:
 			_loyalty.get_parent().remove_child(_loyalty)
 		if box != null:
 			box.add_child(_loyalty)
-	for child in _loyalty.get_children():
-		_loyalty.remove_child(child)
-		child.queue_free()
+	Palette.clear(_loyalty)
 	_loyalty.visible = box != null and not moves.is_empty()
 	if not _loyalty.visible:
 		return
@@ -1278,9 +1237,7 @@ func show_loyalty(moves: Array) -> void:
 	for m in moves:
 		if not m.get("party", false):
 			continue
-		var group := HBoxContainer.new()
-		group.name = "party_group"
-		group.add_theme_constant_override("separation", 4)
+		var group := Palette.hbox(4, "party_group")
 		var square := Palette.square(m.get("colour", Palette.INK))
 		square.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		group.add_child(square)
@@ -1311,8 +1268,7 @@ func show_loyalty(moves: Array) -> void:
 
 ## One move on the loyalty line, in the caption's size and the verdict's colour.
 func _loyalty_item(m: Dictionary, text: String) -> Label:
-	var item := Label.new()
-	item.text = text
+	var item := Palette.label(text)
 	item.add_theme_font_override("font", Palette.text(600))
 	Palette.set_type(item, "caption")
 	Palette.verdict(item, "bad" if m.get("worse", false) else "neither")
@@ -1495,15 +1451,11 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 	for block in blocks:
 		if begun and not block.is_empty():
 			for i in grid.columns:
-				var gap := Control.new()
-				gap.custom_minimum_size = Vector2(0, 4)
-				grid.add_child(gap)
+				grid.add_child(Palette.gap(0, 4))
 		for it in block:
 			begun = true
 			var item: Array = it["item"]
-			var name := Button.new()
-			name.text = str(item[1])
-			name.theme_type_variation = "LinkRow"
+			var name := Palette.button(str(item[1]), "LinkRow")
 			name.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			# One width for the names in both tables (what it would do, who would
 			# cheer), so their bars start from one line; a longer name ("Spending on debt interest to UK
@@ -1529,8 +1481,7 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			# say which way is better (a tax's receipts, Bank Rate).
 			bar.set_better(str(item[5]) if item.size() > 5 else "")
 			grid.add_child(bar)
-			var amount := Label.new()
-			amount.text = str(it.get("nought", it["said"]))
+			var amount := Palette.label(str(it.get("nought", it["said"])))
 			amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			amount.custom_minimum_size = Vector2(Palette.em(FIGURE_COLUMN), 0)  # as a group card's figures
 			# The figure in its bar's colour (GOOD, BAD or ink; muted with no bar): the
@@ -1602,9 +1553,7 @@ static func with_pictogram(button: Button, picture: Texture2D) -> void:
 ## `entry` a group's approval (the unit of the figures). No rows, no section.
 func show_groups_now(rows: Array, entry: Dictionary) -> void:
 	groups_now = []
-	for child in _now_rows.get_children():
-		_now_rows.remove_child(child)
-		child.queue_free()
+	Palette.clear(_now_rows)
 	var shown: Array = rows.slice(0, GROUPS_NOW_MOST)
 	var top := 0.0
 	for r in shown:

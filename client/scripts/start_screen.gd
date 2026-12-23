@@ -94,8 +94,7 @@ func _ready() -> void:
 		frame.add_theme_constant_override("margin_" + side, 32)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)
-	var halves := HBoxContainer.new()
-	halves.add_theme_constant_override("separation", 32)
+	var halves := Palette.hbox(32)
 	halves.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(halves)
 	_map_half = Control.new()
@@ -118,8 +117,7 @@ func _ready() -> void:
 	card.add_theme_stylebox_override("panel", Palette.card(32, 8, 0))  # no edge, a soft shadow
 	card.custom_minimum_size = Vector2(Palette.em(600), 0)  # in ems; narrower, with less on it
 	center.add_child(card)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
+	var box := Palette.vbox(12)
 	card.add_child(box)
 	# A plate at the head: the seat of government in the roundel, the areas of
 	# government either side of it, as on a public-information poster.
@@ -130,8 +128,7 @@ func _ready() -> void:
 	_plate = plate
 	get_viewport().size_changed.connect(_fit_plate)
 	card.minimum_size_changed.connect(func() -> void: _fit_plate.call_deferred())
-	var title := Label.new()
-	title.text = "PoliSim"
+	var title := Palette.label("PoliSim")
 	title.add_theme_font_override("font", Palette.display(500))
 	Palette.set_type(title, "display")  # by its kind
 	box.add_child(title)
@@ -156,9 +153,7 @@ func _ready() -> void:
 	_summary = Label.new()
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_summary)
-	_wing_box = VBoxContainer.new()
-	_wing_box.name = "wings"
-	_wing_box.add_theme_constant_override("separation", 4)
+	_wing_box = Palette.vbox(4, "wings")
 	_wing_box.visible = false
 	box.add_child(_wing_box)
 	_gap = Control.new()
@@ -171,19 +166,13 @@ func _ready() -> void:
 	box.add_child(shift_tick)
 	_mod_title = _muted("Mods", true, true)
 	box.add_child(_mod_title)
-	_mod_box = VBoxContainer.new()
-	_mod_box.add_theme_constant_override("separation", 4)
+	_mod_box = Palette.vbox(4)
 	box.add_child(_mod_box)
-	var space := Control.new()
-	space.custom_minimum_size = Vector2(0, 12)
-	box.add_child(space)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 12)
+	box.add_child(Palette.gap(0, 12))
+	var buttons := Palette.hbox(12)
 	box.add_child(buttons)
-	_new = Button.new()
+	_new = Palette.button("New game", "Primary")
 	_new.name = "new_game"
-	_new.text = "New game"
-	_new.theme_type_variation = "Primary"
 	_new.pressed.connect(func() -> void: chosen.emit(selected_path(), selected_mods(), false, ""))
 	buttons.add_child(_new)
 	_continue = Button.new()
@@ -210,8 +199,7 @@ func _fit_plate() -> void:
 
 
 func _muted(text: String, small := false, heading := false) -> Label:
-	var label := Label.new()
-	label.text = text
+	var label := Palette.label(text)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_color_override("font_color", Palette.MUTED)
 	if small:
@@ -353,9 +341,7 @@ func has_save(path: String) -> bool:
 
 
 func _show_choice() -> void:
-	for child in _mod_box.get_children():
-		_mod_box.remove_child(child)
-		child.queue_free()
+	Palette.clear(_mod_box)
 	_ticks.clear()
 	# A choice of wings opens on its largest wing.
 	var those := members()
@@ -409,9 +395,7 @@ func _show_choice() -> void:
 ## a row for each wing, which is a button. The row chosen is marked; the last column is how much each
 ## wing trusts the leader of the wing chosen.
 func _fill_wings() -> void:
-	for child in _wing_box.get_children():
-		_wing_box.remove_child(child)
-		child.queue_free()
+	Palette.clear(_wing_box)
 	_wing_rows = []
 	var those := members()
 	_wing_box.visible = those.size() > 1
@@ -452,23 +436,19 @@ func _fill_wings() -> void:
 		var dot := Dot.new()
 		_column(dot, 0)
 		line.add_child(dot)
-		var name_label := Label.new()
-		name_label.text = str(w.get("name", ""))
+		var name_label := Palette.label(str(w.get("name", "")))
 		name_label.add_theme_font_override("font", Palette.text(600))
 		_column(name_label, 1)
 		line.add_child(name_label)
-		var mps := Label.new()
-		mps.text = Format.percent(float(w.get("mps", 0.0)), 0)
+		var mps := Palette.label(Format.percent(float(w.get("mps", 0.0)), 0))
 		mps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_column(mps, 2)
 		line.add_child(mps)
-		var aim := Label.new()
-		aim.text = str(w.get("aim", ""))
+		var aim := Palette.label(str(w.get("aim", "")))
 		aim.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_column(aim, 3)
 		line.add_child(aim)
-		var core := HBoxContainer.new()
-		core.add_theme_constant_override("separation", 4)
+		var core := Palette.hbox(4)
 		core.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var icon := TextureRect.new()
 		icon.texture = Palette.icon(str(w.get("core_icon", "")), 16)
@@ -479,8 +459,7 @@ func _fill_wings() -> void:
 		icon.modulate = Palette.INK
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		core.add_child(icon)
-		var group_label := Label.new()
-		group_label.text = str(w.get("core", ""))
+		var group_label := Palette.label(str(w.get("core", "")))
 		group_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		core.add_child(group_label)
 		_column(core, 4)
@@ -502,8 +481,7 @@ func _fill_wings() -> void:
 
 
 func _wing_line() -> HBoxContainer:
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
+	var line := Palette.hbox(8)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return line
 

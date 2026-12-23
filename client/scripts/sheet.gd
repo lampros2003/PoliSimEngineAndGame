@@ -67,8 +67,7 @@ func _ready() -> void:
 	card = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Palette.card(0, 8, 2))
 	add_child(card)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
+	var column := Palette.vbox(0)
 	card.add_child(column)
 	var head_margin := MarginContainer.new()
 	for side in ["left", "right"]:
@@ -78,9 +77,7 @@ func _ready() -> void:
 	column.add_child(head_margin)
 	var head := HBoxContainer.new()
 	head_margin.add_child(head)
-	_title = Label.new()
-	_title.text = title
-	_title.theme_type_variation = "Title"
+	_title = Palette.label(title, "Title")
 	Palette.set_type(_title, "sheet_title")  # by its kind
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -110,12 +107,10 @@ func _ready() -> void:
 	margin.add_theme_constant_override("margin_top", 16)
 	margin.add_theme_constant_override("margin_bottom", 24)
 	_scroll.add_child(margin)
-	body = VBoxContainer.new()
-	body.add_theme_constant_override("separation", 16)
+	body = Palette.vbox(16)
 	body.custom_minimum_size = Vector2(card_width() - 64.0, 0)
 	margin.add_child(body)
-	_buttons = HBoxContainer.new()
-	_buttons.add_theme_constant_override("separation", 12)
+	_buttons = Palette.hbox(12)
 	var button_margin := MarginContainer.new()
 	for side in ["left", "right"]:
 		button_margin.add_theme_constant_override("margin_" + side, 32)
@@ -166,9 +161,7 @@ func announce() -> void:
 
 ## Adds a button under the body (the answers to a question).
 func add_action(text: String, action: Callable, primary := false) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.theme_type_variation = "Primary" if primary else ""
+	var button := Palette.button(text, "Primary" if primary else "")
 	button.pressed.connect(action)
 	_buttons.add_child(button)
 	_buttons.get_parent().visible = true

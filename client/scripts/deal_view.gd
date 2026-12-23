@@ -32,19 +32,12 @@ func _init() -> void:
 ## `parts`: [{label, words, note, asked, text, most, against}], in the model's order. `deal`: {accept,
 ## signs, gdp, no_deal, ticks: [[name, gdp]]}. `count`: the whips' count, on a sheet.
 func show_deal(parts: Array, deal: Dictionary, count: Control = null) -> void:
-	for child in get_children():
-		remove_child(child)
-		child.queue_free()
+	Palette.clear(self)
 	shown = []
-	var holder := HBoxContainer.new()
-	holder.add_theme_constant_override("separation", 32)
+	var holder := Palette.hbox(32)
 	add_child(holder)
-	var grid := GridContainer.new()
-	grid.name = "deal_parts"
-	grid.columns = 4
+	var grid := Palette.grid(4, 16, 4, "deal_parts")
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 4)
 	holder.add_child(grid)
 	grid.add_child(Palette.caps("The deal"))
 	grid.add_child(Control.new())
@@ -63,9 +56,7 @@ func show_deal(parts: Array, deal: Dictionary, count: Control = null) -> void:
 	if count != null:
 		count.add_theme_constant_override("separation", 4)
 		holder.add_child(count)
-	var gauges := HBoxContainer.new()
-	gauges.name = "deal_gauges"
-	gauges.add_theme_constant_override("separation", 32)
+	var gauges := Palette.hbox(32, "deal_gauges")
 	add_child(gauges)
 	var accept := roundf(float(deal["accept"]))
 	var signs := float(deal["signs"])
@@ -90,20 +81,15 @@ func show_deal(parts: Array, deal: Dictionary, count: Control = null) -> void:
 
 
 func _part_row(grid: GridContainer, part: Dictionary) -> void:
-	var title := Label.new()
-	title.text = str(part["label"])
+	var title := Palette.label(str(part["label"]))
 	title.add_theme_font_override("font", Palette.text(600))
 	grid.add_child(title)
-	var said := HBoxContainer.new()
+	var said := Palette.hbox(8)
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	said.add_theme_constant_override("separation", 8)
-	var words := Label.new()
-	words.text = str(part["words"])
+	var words := Palette.label(str(part["words"]))
 	said.add_child(words)
 	if str(part.get("note", "")) != "":
-		var note := Label.new()
-		note.text = "· " + str(part["note"])
-		note.theme_type_variation = "Muted"
+		var note := Palette.label("· " + str(part["note"]), "Muted")
 		said.add_child(note)
 	grid.add_child(said)
 	var track := Track.new()
@@ -113,8 +99,7 @@ func _part_row(grid: GridContainer, part: Dictionary) -> void:
 	track.custom_minimum_size = Vector2(Palette.em(TRACK_WIDTH), TRACK_HEIGHT)
 	track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	grid.add_child(track)
-	var against := Label.new()
-	against.text = Format.grouped(roundf(float(part["against"])))
+	var against := Palette.label(Format.grouped(roundf(float(part["against"]))))
 	against.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	against.add_theme_font_override("font", Palette.text(600))
 	if Format.is_nought(against.text):
@@ -125,18 +110,13 @@ func _part_row(grid: GridContainer, part: Dictionary) -> void:
 
 ## A gauge: its name and figure on one line, its bar, and a word at each of its marks.
 func _gauge(into: Control, what: String, figure: String, tone: String, bar: Gauge, words: Array, node: String) -> void:
-	var box := VBoxContainer.new()
-	box.name = node
+	var box := Palette.vbox(4, node)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 4)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 16)
-	var title := Label.new()
-	title.text = what
+	var head := Palette.hbox(16)
+	var title := Palette.label(what)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var value := Label.new()
-	value.text = figure
+	var value := Palette.label(figure)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.add_theme_font_override("font", Palette.text(700))
 	Palette.verdict(value, tone)

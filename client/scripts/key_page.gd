@@ -43,9 +43,7 @@ var _columns: Array = []
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and is_visible_in_tree() and _web != null and is_instance_valid(_web) \
 			and _built != _state(_web):
-		for child in get_children():
-			remove_child(child)
-			child.queue_free()
+		Palette.clear(self)
 		build(_web)
 
 
@@ -58,14 +56,11 @@ func build(board: Web) -> void:
 	_web = board
 	_built = _state(board)
 	add_theme_constant_override("separation", 0)
-	var row := HBoxContainer.new()
-	row.name = "key_columns"
-	row.add_theme_constant_override("separation", int(GAP))
+	var row := Palette.hbox(int(GAP), "key_columns")
 	add_child(row)
 	_columns.clear()
 	for i in COLUMNS:
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 4)
+		var column := Palette.vbox(4)
 		column.custom_minimum_size.x = _column_width()
 		row.add_child(column)
 		_columns.append(column)
@@ -161,15 +156,13 @@ func _section(at: int, heading: String, wide: float, entries: Array) -> void:
 	grid.add_theme_constant_override("v_separation", 4)
 	column.add_child(grid)
 	for entry in entries:
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", int(BESIDE))
+		var line := Palette.hbox(int(BESIDE))
 		line.custom_minimum_size.x = _column_width()
 		var box := CenterContainer.new()
 		box.custom_minimum_size.x = wide
 		box.add_child(entry[0])
 		line.add_child(box)
-		var words := Label.new()
-		words.text = str(entry[1])
+		var words := Palette.label(str(entry[1]))
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.custom_minimum_size.x = _column_width() - wide - BESIDE
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -280,11 +273,7 @@ func _links(specs: Array) -> Control:
 
 ## Political capital's coin, as the top bar and a policy's price show it.
 func _coin() -> Control:
-	var coin := TextureRect.new()
-	coin.texture = Palette.icon("capital", 22)
-	coin.custom_minimum_size = Vector2(22, 22)
-	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var coin := Palette.picture(Palette.icon("capital", 22), 22)
 	coin.self_modulate = Palette.INK
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return coin
@@ -293,8 +282,7 @@ func _coin() -> Control:
 ## A change as a table shows it: its bar (bar.gd, by `better`) and its figure, which
 ## the bar sets in its verdict's colour with its mark (Palette.verdict).
 func _change(fraction: float, better: String, figure: String) -> Control:
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 4)
+	var line := Palette.hbox(4)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bar := Bar.new()
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -302,8 +290,7 @@ func _change(fraction: float, better: String, figure: String) -> Control:
 	bar.set_better(better)
 	bar.fraction = fraction
 	line.add_child(bar)
-	var words := Label.new()
-	words.text = figure
+	var words := Palette.label(figure)
 	words.add_theme_font_override("font", Palette.text(600))
 	bar.figure = words
 	line.add_child(words)
@@ -313,8 +300,7 @@ func _change(fraction: float, better: String, figure: String) -> Control:
 ## A situation in a tone, as the board flags it on a statistic (drawn by the board's
 ## own code) and as the strip's pennant names it.
 func _situation(tone: String, word: String) -> Control:
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
+	var line := Palette.hbox(8)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var web := _board([_node("a", "indicator", "gdp", Vector2(26, 26), 14.0, {"state": "steady"})], Vector2(44, 44))
 	web.node_flags = {"a": [tone]}

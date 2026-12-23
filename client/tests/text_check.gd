@@ -334,6 +334,8 @@ var _scripts_read := 0
 
 ## No script sets a size of type of its own: none but palette.gd sets a theme's or a control's font
 ## size, names the old size constants, or draws or measures words at a size written as a number.
+## And no gap handed to the palette's rows, columns and tables is off its scale (`SPACE`): the
+## rule tools/check_client.py holds every other gap and margin to.
 func _lint() -> PackedStringArray:
 	var out := PackedStringArray()
 	var setting := RegEx.create_from_string("add_theme_font_size_override|set_font_size\\(|default_font_size|VERDICT_SIZE")
@@ -342,6 +344,8 @@ func _lint() -> PackedStringArray:
 	var calls := {"draw_string(": 5, "draw_string_outline(": 5, "draw_multiline_string(": 6, "get_string_size(": 3,
 		"get_multiline_string_size(": 3, "draw_verdict(": 6, "get_height(": 0, "get_ascent(": 0}
 	var number := RegEx.create_from_string("^-?[0-9]+(\\.[0-9]*)?$")
+	# The palette's makers of rows, columns and tables, and the places of their gaps.
+	var makers := {"hbox(": [0], "vbox(": [0], "grid(": [1, 2]}
 	# A kind asked for by name is one the palette knows.
 	var kind := RegEx.create_from_string("(?:set_type\\([^,]+,|type_size\\()\\s*\"([a-z_]+)\"")
 	var dir := DirAccess.open("res://scripts")
@@ -358,6 +362,15 @@ func _lint() -> PackedStringArray:
 			for found in kind.search_all(code):
 				if not Palette.TYPE.has(found.get_string(1)):
 					out.append("%s:%d asks for a kind of type the palette does not have: %s" % [file, i + 1, found.get_string(1)])
+			for call in makers:
+				var from := code.find(call)
+				while from >= 0:
+					var args := _arguments(code, from + call.length())
+					for index in makers[call]:
+						var gap := args[index].strip_edges() if index < args.size() else ""
+						if number.search(gap) != null and float(gap) != 0.0 and not int(gap) in Palette.SPACE:
+							out.append("%s:%d sets a gap off the scale %s: %s" % [file, i + 1, Palette.SPACE, line.strip_edges().left(100)])
+					from = code.find(call, from + 1)
 			if file == "palette.gd":
 				continue
 			if setting.search(code) != null:

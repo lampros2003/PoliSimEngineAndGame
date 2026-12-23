@@ -450,8 +450,7 @@ static func sign_faults() -> PackedStringArray:
 	for tone in want:
 		if Palette.mark_kind(tone) != want[tone]:
 			out.append("a verdict \"%s\" wears the mark \"%s\", not \"%s\"" % [tone, Palette.mark_kind(tone), want[tone]])
-		var label := Label.new()
-		label.text = "+0.40 pts"
+		var label := Palette.label("+0.40 pts")
 		Palette.verdict(label, tone)
 		if Palette.verdict_of(label) != tone:
 			out.append("Palette.verdict did not record \"%s\" on its label" % tone)
@@ -533,9 +532,8 @@ static func sign_faults() -> PackedStringArray:
 		var bar := Bar.new()
 		bar.set_better(spec[0])
 		bar.fraction = spec[1]
-		var figure := Label.new()
+		var figure := Palette.label("0.5")
 		figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		figure.text = "0.5"
 		bar.figure = figure
 		var said := "for the better" if not spec[2] and spec[0] != "" else ("for the worse" if spec[2] else "neither")
 		if bar.hollow() != spec[2]:

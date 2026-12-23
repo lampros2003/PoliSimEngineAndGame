@@ -594,6 +594,81 @@ static func _updown() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+## A row of controls, `between` px between them.
+static func hbox(between: int, name := "") -> HBoxContainer:
+	return _spaced(HBoxContainer.new(), between, name)
+
+
+## A column of controls, `between` px between them.
+static func vbox(between: int, name := "") -> VBoxContainer:
+	return _spaced(VBoxContainer.new(), between, name)
+
+
+static func _spaced(box: BoxContainer, between: int, name: String) -> BoxContainer:
+	if name != "":
+		box.name = name
+	box.add_theme_constant_override("separation", between)
+	return box
+
+
+## A table of `columns`, `across` px between its columns and `down` px between its rows.
+static func grid(columns: int, across: int, down: int, name := "") -> GridContainer:
+	var table := GridContainer.new()
+	if name != "":
+		table.name = name
+	table.columns = columns
+	table.add_theme_constant_override("h_separation", across)
+	table.add_theme_constant_override("v_separation", down)
+	return table
+
+
+## A label of `words`, in the theme's `variation` of a label when one is given.
+static func label(words: String, variation := "") -> Label:
+	var made := Label.new()
+	made.text = words
+	made.theme_type_variation = variation
+	return made
+
+
+## A button of `words` in one of the theme's variations.
+static func button(words: String, variation: String) -> Button:
+	var made := Button.new()
+	made.text = words
+	made.theme_type_variation = variation
+	return made
+
+
+## An empty place `wide` by `tall` px.
+static func gap(wide: float, tall := 0.0) -> Control:
+	var made := Control.new()
+	made.custom_minimum_size = Vector2(wide, tall)
+	return made
+
+
+## An empty place that takes the room left in its row.
+static func stretch() -> Control:
+	var made := Control.new()
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return made
+
+
+## A pictogram shown whole in a square of `px`.
+static func picture(texture: Texture2D, px: int) -> TextureRect:
+	var made := TextureRect.new()
+	made.texture = texture
+	made.custom_minimum_size = Vector2(px, px)
+	made.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	made.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return made
+
+
+## Takes every child out of `node` and frees it.
+static func clear(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
+
+
 ## A small block of one flat colour that marks a line or a row as a party's.
 static func square(colour: Color, size := Vector2(10, 10)) -> ColorRect:
 	var rect := ColorRect.new()
@@ -776,9 +851,7 @@ static func rule_rows(grid: GridContainer) -> void:
 ## until it is first opened: a card's shut folds were most of its parts, and they entered the
 ## tree on every opening. The body itself stays the fold's second child.
 static func fold(title: String, body: Control, open := false, later := false) -> VBoxContainer:
-	var box := VBoxContainer.new()
-	box.name = "fold_" + title.to_lower().replace(" ", "_").replace(",", "")
-	box.add_theme_constant_override("separation", 8)
+	var box := vbox(8, "fold_" + title.to_lower().replace(" ", "_").replace(",", ""))
 	var head := Button.new()
 	head.theme_type_variation = "Fold"
 	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1245,32 +1318,22 @@ static func _arrow_label(label: Label) -> void:
 ## A column's or a tile's head: the words as given (sentence case), muted, at the
 ## caption's size from the theme. Capitals (`caps`) are for a section's head only.
 static func column_head(words: String) -> Label:
-	var label := Label.new()
-	label.text = words
-	label.theme_type_variation = "Muted"
-	label.add_theme_font_override("font", text(500))
-	return label
+	var made := label(words, "Muted")
+	made.add_theme_font_override("font", text(500))
+	return made
 
 
 ## A tracked-capitals label for a small heading.
 static func caps(words: String) -> Label:
-	var label := Label.new()
-	label.text = words.to_upper()
-	label.theme_type_variation = "Heading"
-	return label
+	return label(words.to_upper(), "Heading")
 
 
 ## The badge and the column of titles at the head of a policy's, a statistic's and a group's card.
 static func card_titles(head: HBoxContainer, icon_drawn: Texture2D) -> VBoxContainer:
-	var badge := TextureRect.new()
-	badge.texture = sized(icon_drawn, 56)
-	badge.custom_minimum_size = Vector2(56, 56)
-	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var badge := picture(sized(icon_drawn, 56), 56)
 	badge.self_modulate = INK
 	head.add_child(badge)
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
+	var titles := vbox(0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(titles)
 	return titles
@@ -1278,31 +1341,28 @@ static func card_titles(head: HBoxContainer, icon_drawn: Texture2D) -> VBoxConta
 
 ## A muted line of words that wraps, at least `wide` ems across.
 static func muted(words: String, wide: float) -> Label:
-	var label := Label.new()
-	label.text = words
-	label.theme_type_variation = "Muted"
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(em(wide), 0)
-	return label
+	var made := label(words, "Muted")
+	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	made.custom_minimum_size = Vector2(em(wide), 0)
+	return made
 
 
 ## A cell of a table of figures, set by its kind. `color` is a colour, or a verdict's word ("good",
 ## "bad", "neither", "nothing"), which `verdict` sets with its mark after the alignment. `wide` is the
 ## width in ems of a column of figures, and the names take the room left; 0 leaves both to their words.
 static func cell(text: String, color: Variant, right: bool, kind: String, wide := 0.0) -> Label:
-	var label := Label.new()
-	label.text = text
+	var made := label(text)
 	if color is Color:
-		label.add_theme_color_override("font_color", color)
-	set_type(label, kind)
+		made.add_theme_color_override("font_color", color)
+	set_type(made, kind)
 	if kind == "caption":
-		label.theme_type_variation = "Heading"
+		made.theme_type_variation = "Heading"
 	if right:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		made.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if wide > 0.0 and right:
-		label.custom_minimum_size = Vector2(em(wide), 0)
+		made.custom_minimum_size = Vector2(em(wide), 0)
 	elif wide > 0.0:
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if color is String:
-		verdict(label, color)
-	return label
+		verdict(made, color)
+	return made
