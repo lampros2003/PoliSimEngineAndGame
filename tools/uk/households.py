@@ -666,9 +666,6 @@ YEAR_ASSUMPTIONS = {
         "state_pension_age": 65,
         # The full new State Pension, 2017-18: £159.55 a week (GOV.UK, benefit and pension rates).
         "state_pension_full": 159.55 * 52,
-        # Private pensions: 2024's median moved back by average weekly earnings (£505 in 2017,
-        # £694 in 2024; ONS KAB9), about £4,400 a year.
-        "private_pension_median": 4_400,
         # Stage S49.9: the records left 26% of pensioners below the poverty line before housing
         # costs, against 17% in 2016/17 (DWP, Households Below Average Income 1994/95 to 2016/17,
         # pensioners' table 6.1tr; read). Two things were missing.
