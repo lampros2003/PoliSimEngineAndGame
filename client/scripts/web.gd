@@ -3024,10 +3024,10 @@ func _place_labels_once(keep := false) -> void:
 		names.rim = Vector2(_rim_ring.rx, _rim_ring.ry)
 	for g in _rim:
 		names.letters.append(_glyph_box(g).grow(3.0))
-	# Where some policies have no name: room for the count after their area's name, and for the
-	# chevron after every area's.
+	# On a full rim: room for the chevron after each area's name, and for its count where some of its
+	# policies have no name.
 	for a in areas:
-		if _gone.is_empty() or int(a["rim_to"]) <= int(a["rim_from"]):
+		if not _two_rows or int(a["rim_to"]) <= int(a["rim_from"]):
 			continue
 		var last: Array = _rim[int(a["rim_to"]) - 1]
 		if (a["policies"] as Array).any(func(k: String) -> bool: return _gone.has(k)):
