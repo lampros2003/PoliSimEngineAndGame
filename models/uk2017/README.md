@@ -192,12 +192,12 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 | Pledge | May 2017 | Target by May 2022 |
 |---|---|---|
 | NHS waiting list | 4.0 million | 3.8 million |
-| Poverty | 15.1% | 14% |
-| Child poverty | 18.7% | 16.5% |
-| Homes built a year | 217,350 | 275,000 |
-| Crime a year | 11.0 million | 10.7 million |
-| Emissions a year | 566 Mt | 470 Mt |
-| Net migration a year | 202,000 | 100,000 |
+| Poverty | 15.1% | 14.7% |
+| Child poverty | 18.7% | 18% |
+| Homes built a year | 217,350 | 250,000 |
+| Crime a year | 11.0 million | 10.85 million |
+| Emissions a year | 566 Mt | 474 Mt |
+| Net migration a year | 202,000 | 125,000 |
 | Budget deficit a year | £56bn | £15bn |
 
 ## Words

@@ -1138,48 +1138,77 @@ func show_taboos(rows: Array) -> void:
 ## A cause with a statistic on the board is a link to it.
 const CAUSES_SHOWN := 8
 ## The causes election night shows, and those it showed last (for the checks).
-const CAUSES_NIGHT := 6
+const CAUSES_NIGHT := 10
 var night_causes: Array = []
 
 
-func show_causes(causes: Array, since: String) -> void:
+## `ahead`, where the game knows it: the same causes at the next election as things stand, held in `at`.
+func show_causes(causes: Array, since: String, ahead := [], at := "") -> void:
 	for child in _causes.get_children():
 		_causes.remove_child(child)
 		child.queue_free()
 	causes_shown.clear()
-	var rows := causes.slice(0, CAUSES_SHOWN)
+	var rows := summed(with_ahead(causes, ahead), CAUSES_SHOWN)
 	_causes.visible = not rows.is_empty()
 	if rows.is_empty():
 		return
 	_causes.add_child(Palette.caps("Approval since " + since))
-	_causes.add_child(causes_grid(rows))
+	_causes.add_child(causes_grid(rows, at if not ahead.is_empty() else ""))
 	# Read in the order shown, down the first column and then the second.
 	for cause in rows:
 		causes_shown.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
 
 
-## The causes as a grid of two columns read down, each a name (a link where it has a
-## statistic on the board) and its points. Parliament's sheet and election night show it.
-func causes_grid(rows: Array) -> GridContainer:
+## The causes now, each with its points at the next election beside it, those that will count
+## most by then first; as they are where nothing is known of it.
+static func with_ahead(causes: Array, ahead: Array) -> Array:
+	if ahead.is_empty():
+		return causes
+	var now := {}
+	for cause in causes:
+		now[str(cause[0])] = cause
+	var out := []
+	for cause in ahead:
+		var name := str(cause[0])
+		out.append([name, float(now[name][1]) if now.has(name) else 0.0, cause[2], float(cause[1])])
+		now.erase(name)
+	for name in now:
+		out.append([name, now[name][1], now[name][2], 0.0])
+	return out
+
+
+## The causes as a grid of `across` columns of them, read down (`show_causes`, `election_night`). A
+## cause with a board key is a link to it. With `at`, the month of the next election, each has a second
+## figure: its points then as things stand.
+func causes_grid(rows: Array, at := "", across := 2) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.name = "causes"
-	grid.columns = 5
+	var each := 3 if at != "" else 2  # the cells of one cause
+	grid.columns = each * across + across - 1
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 4)
-	var down := ceili(rows.size() / 2.0)
+	var gap := func() -> void:
+		var space := Control.new()
+		space.custom_minimum_size.x = 12.0
+		grid.add_child(space)
+	if at != "":
+		for side in across:
+			if side > 0:
+				gap.call()
+			grid.add_child(Control.new())
+			for words in ["Now", at]:
+				grid.add_child(_cell(words, Palette.MUTED, true, "caption"))
+	var down := ceili(rows.size() / float(across))
 	for i in down:
-		for j in [i, i + down]:
-			if j == i + down:
-				var gap := Control.new()
-				gap.custom_minimum_size.x = 12.0
-				grid.add_child(gap)
+		for side in across:
+			var j := i + down * side
+			if side > 0:
+				gap.call()
 			if j >= rows.size():
-				grid.add_child(Control.new())
-				grid.add_child(Control.new())
+				for k in each:
+					grid.add_child(Control.new())
 				continue
 			var cause: Array = rows[j]
-			var points := float(cause[1])
-			var figure := Format.signed(points, 1) + " pts"
 			var name: Control
 			if str(cause[2]) != "":
 				var link := Button.new()
@@ -1191,13 +1220,42 @@ func causes_grid(rows: Array) -> GridContainer:
 				name = link
 			else:
 				name = _cell(str(cause[0]), Palette.TEXT, false)
+				if str(cause[0]) == ALL_CAUSES:
+					name.add_theme_font_override("font", Palette.text(700))
 			name.name = "cause_%d" % j
-			name.custom_minimum_size.x = Palette.em(220)
+			name.custom_minimum_size.x = Palette.em(196 if at != "" or across > 2 else 220)
 			grid.add_child(name)
-			var number := _cell(figure, "good" if points > 0.0 else "bad")
-			number.name = "cause_figure_%d" % j
-			grid.add_child(number)
+			for k in each - 1:
+				var number := points_cell(float(cause[1 if k == 0 else 3]))
+				number.name = "cause_figure_%d%s" % [j, "_then" if k == 1 else ""]
+				grid.add_child(number)
 	return grid
+
+
+## The first `most` causes, then the rest as one row and all of them together, so that the rows
+## shown add up. Each keeps its second figure where it has one.
+const ALL_CAUSES := "All causes"
+
+static func summed(causes: Array, most: int) -> Array:
+	if causes.is_empty():
+		return []
+	var out := causes.slice(0, most) if causes.size() > most + 1 else causes.duplicate()
+	var add := func(name: String, list: Array) -> void:
+		var row := [name, 0.0, "", 0.0]
+		for cause in list:
+			row[1] += float(cause[1])
+			row[3] += float(cause[3]) if cause.size() > 3 else 0.0
+		out.append(row)
+	if out.size() < causes.size():
+		add.call("Other causes", causes.slice(out.size()))
+	add.call(ALL_CAUSES, causes)
+	return out
+
+
+## Points of approval in their column: good or bad with the mark, or a muted nought.
+func points_cell(points: float) -> Label:
+	var none := absf(points) < 0.05
+	return _cell(Format.signed(0.0 if none else points, 1) + " pts", "nothing" if none else ("good" if points > 0.0 else "bad"))
 
 
 ## The figures at the head of the sheet: each [key, name, figure, change, the
@@ -1567,7 +1625,7 @@ static func _largest(flags: PackedFloat64Array, seats: PackedFloat64Array) -> in
 ## `plate`, the sheet's plate, stands beside the verdicts; with none (a verdict
 ## rebuilt after a load) the place stays out of sight.
 func election_night(cells_of: Callable, player_governs: bool, plate: Control = null, own_party := -1, causes := [],
-		since := "") -> VBoxContainer:
+		since := "", wide := false, pledged: Control = null) -> VBoxContainer:
 	var seats: Dictionary = cells_of.call(str(settings.get("seats", "")))
 	var governing: Dictionary = cells_of.call(str(settings.get("governing", "")))
 	var intention: Dictionary = cells_of.call(str(settings.get("intention", "")))
@@ -1686,12 +1744,12 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	verdicts.add_child(standing)
 	# What moved your party's vote since the last election, as Parliament's sheet
 	# shows it: the issues by name, beside incomes, time in office and pledges.
-	var moved := causes.slice(0, CAUSES_NIGHT)
+	var moved := summed(causes, CAUSES_NIGHT)
 	if not moved.is_empty():
 		var why := VBoxContainer.new()
 		why.name = "night_causes"
 		why.add_child(Palette.caps("Approval since " + since))
-		why.add_child(causes_grid(moved))
+		why.add_child(causes_grid(moved, "", 3 if wide else 2))
 		verdicts.add_child(why)
 		for cause in moved:
 			night_causes.append([str(cause[0]), Format.signed(float(cause[1]), 1) + " pts"])
@@ -1740,4 +1798,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		if cell is Label and (cell as Label).horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
 			(cell as Label).custom_minimum_size = Vector2(Palette.em(RESULT_COLUMN), 0)
 	bottom.add_child(grid)
+	# Which pledges were kept: beside the results where the sheet is wide, else under them.
+	if pledged != null:
+		(bottom if wide else box).add_child(pledged)
 	return box

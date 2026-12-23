@@ -13,6 +13,7 @@ extends RefCounted
 
 const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
+const Format := preload("res://scripts/format.gd")
 
 ## The ring's colour: the main colour of the plates.
 const MARK := Palette.MAIN
@@ -109,6 +110,10 @@ class Tracker extends PanelContainer:
 	var shown: Array = []
 	var buttons: Array[Button] = []
 	var _rows: VBoxContainer
+	## The rows of the vote as shown, [words, figure], for the checks.
+	var vote_shown: Array = []
+	var _vote: VBoxContainer
+	var _vote_rows: Array[Button] = []
 
 	func _ready() -> void:
 		name = "pledge_tracker"
@@ -123,7 +128,66 @@ class Tracker extends PanelContainer:
 		_rows = VBoxContainer.new()
 		_rows.add_theme_constant_override("separation", 0)
 		column.add_child(_rows)
+		_vote = VBoxContainer.new()
+		_vote.name = "vote"
+		_vote.add_theme_constant_override("separation", 0)
+		_vote.visible = false  # only a game that asks for it (`show_vote`)
+		column.add_child(_vote)
 		visible = false
+
+	## What your vote is heading for at the next election as things stand, against the last: `head` its
+	## month, `total` in points, and the `causes` that count most, each [name, points, board key].
+	## A row opens its cause's statistic, or Parliament ("centre"). The box has room for `rows` causes from the
+	## start, a dash where one is not yet known, so that the board round it never moves.
+	func show_vote(head: String, total: float, causes: Array, rows: int) -> void:
+		while _vote_rows.size() < rows + 1:
+			_vote_rows.append(_vote_row(_vote_rows.is_empty()))
+		_vote.visible = true
+		vote_shown.clear()
+		for i in _vote_rows.size():
+			var button := _vote_rows[i]
+			var known := not causes.is_empty() if i == 0 else i <= causes.size()
+			var cause: Array = [head, total, "centre"] if i == 0 else (causes[i - 1] if known else ["–", 0.0, ""])
+			var points := float(cause[1])
+			var name_label: Label = button.get_child(0).get_node("name")
+			var figure: Label = button.get_child(0).get_node("figure")
+			name_label.text = str(cause[0])
+			figure.text = Format.signed(points, 1) + " pts" if known else "–"
+			Palette.verdict(figure, "nothing" if not known or absf(points) < 0.05 else ("good" if points > 0.0 else "bad"))
+			button.set_meta("key", str(cause[2]) if str(cause[2]) != "" else "centre")
+			button.accessibility_name = "%s: %s" % [name_label.text, figure.text]
+			if known:
+				vote_shown.append([name_label.text, figure.text])
+
+	func _vote_row(whole: bool) -> Button:
+		var button := Button.new()
+		button.name = "vote_all" if whole else "vote_%d" % _vote.get_child_count()
+		button.theme_type_variation = "ReportLine"
+		button.focus_mode = Control.FOCUS_ALL
+		button.pressed.connect(func() -> void: row_pressed.emit(str(button.get_meta("key", "centre"))))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 12)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		line.offset_left = 4
+		line.offset_right = -4
+		button.add_child(line)
+		for part in ["name", "figure"]:
+			var label := Label.new()
+			label.name = part
+			label.text = "–"
+			Palette.set_type(label, "caption")
+			label.add_theme_font_override("font", Palette.text(700 if whole else 500))
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.add_child(label)
+		line.get_node("name").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(line.get_node("figure") as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		(line.get_node("name") as Label).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# As high as its words, and never wider than the pledges above it.
+		button.custom_minimum_size.y = ceilf(Palette.text(500).get_height(Palette.type_size("caption"))) + 2.0
+		_vote.add_child(button)
+		return button
 
 	## Shows `pledges` (as `shown`), or hides the tracker when there are none.
 	func show_pledges(pledges: Array) -> void:
