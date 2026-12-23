@@ -19,6 +19,7 @@ run in it.
 from __future__ import annotations
 
 import atexit
+import io
 import json
 import math
 import subprocess
@@ -81,6 +82,8 @@ class Server:
         for m in mods:
             args += ["--mod", str(m)]
         self.process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+        # Stage S54: replies are read through a buffer. Unbuffered, a line was read a byte at a time.
+        self.replies = io.BufferedReader(self.process.stdout, 1 << 16)
         self.closing: list[int] = []  # runs to close before the next request
         _RUNNING.add(self)
         try:
@@ -90,7 +93,7 @@ class Server:
             raise
 
     def _read(self) -> dict:
-        line = self.process.stdout.readline()
+        line = self.replies.readline()
         if not line:
             raise EngineError(f"polisim serve stopped (exit code {self.process.wait()})")
         reply = json.loads(line)
@@ -119,7 +122,7 @@ class Server:
         except OSError:
             pass
         self.process.wait()
-        self.process.stdout.close()
+        self.replies.close()
 
 
 # Every process not yet closed; what is left is closed at exit.

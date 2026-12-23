@@ -208,3 +208,8 @@ unit = "GBP/year/household"
 [entity.household.columns.council_tax_net]
 type = "money"
 unit = "GBP/year/household"
+
+[entity.household.columns.disability_order]
+doc = "The place of a home with disability benefits among them all, 0 to 1, spread evenly over their incomes: a rule takes in the lowest or the highest places"
+type = "real"
+unit = "1"

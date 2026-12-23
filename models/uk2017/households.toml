@@ -194,6 +194,11 @@ unit = "GBP/year/household"
 type = "money"
 unit = "GBP/year/household"
 
+[entity.household.columns.disability_order]
+doc = "The place of a home with disability benefits among them all, 0 to 1, spread evenly over their incomes: a rule takes in the lowest or the highest places"
+type = "real"
+unit = "1"
+
 [param.pay_base]
 doc = "Private pay per worker in the base month: household pay moves with it"
 type = "real"
@@ -1385,7 +1390,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round(disability_benefits * price_index)"
+expr = "round(select(disability_benefits <= 0 or disability_order < disability_awards_lost, 0, disability_benefits + select(disability_order >= 1.0 - disability_awards_raised, disability_award_rise, 0)) * price_index)"
 doc = "Working-age disability benefits and Carer's Allowance, a year"
 
 [param.council_tax_base]

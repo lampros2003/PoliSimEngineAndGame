@@ -45,7 +45,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
+from engine import Model, Simulation, load_scenario, run_side_by_side  # noqa: E402
 from brexit import DUP, ECONOMY, EU_SIGNS, LINES, MAR_2019, MONEY_BILL, PARAMS, PARTS, PART_STATE, QUESTIONS, WHIPS  # noqa: E402
 import voters  # noqa: E402
 
@@ -57,20 +57,24 @@ SIDES = ("conservative", "labour")
 BLOC = {"conservative": 1, "labour": 0}  # Stage S43.8: player_bloc, for the questions of one side
 SEEDS = range(1000, 1016)
 MONTHS = 60
+# Stage S52: more games for the early elections after a lost vote. Stage S54: to three years, by when the
+# deal has been voted on and any early election held.
+WIDER, WIDER_MONTHS = range(1016, 1040), 36
+FORCED = range(1, 9)  # Stage S54: the games each answer is put in, and those of the aim's bill and the soft deal
 KEPT = ["step", "player_governs", "election_now", "events_brexit_stage", "events_exit_month", "events_month",
         "events_months_left", "events_lost_now", "events_passed_now", "events_referendum_now", "events_remain_won",
         "events_vote_majority", "events_majority_now", "events_whip_counted", "events_remain_share",
         "events_deal_vote_majority_1", "events_talks_stage"]
 
 
-def play(model: Model, scenario, seed: int) -> dict:
+def play(model: Model, scenario, seed: int, months: int = MONTHS) -> dict:
     """A term with every question answered at random as it comes: {asked: {month: [names]}, rows}."""
     rng = random.Random(seed)
     options = {d["name"]: len(d["options"]) for d in model.dilemmas}
     sim = Simulation(model, seed, scenario.preset, scenario.params, scenario.levers, {})
     asked: dict[int, list[str]] = {}
     rows, whips = [], []
-    for _ in range(MONTHS):
+    for _ in range(months):
         row = sim.step()
         rows.append({k: row.get(k) for k in KEPT})
         if row.get("events_deal_vote_open"):  # Stage S43.4: the whips' count the sheet is put with
@@ -96,12 +100,15 @@ def ending(rows: list[dict]) -> str:
 class Brexit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.scenarios, cls.models, cls.games = {}, {}, {}
+        cls.scenarios, cls.models, cls.games, cls.wider = {}, {}, {}, []
         for side in SIDES:
             path = UK2017 / "scenarios" / f"2017_{side}.toml"
             cls.scenarios[side] = load_scenario(path)
             cls.models[side] = Model(path, mods=MODS[side])
-            cls.games[side] = [play(cls.models[side], cls.scenarios[side], seed) for seed in SEEDS]
+            items = [(seed, MONTHS) for seed in SEEDS] + [(seed, WIDER_MONTHS) for seed in WIDER]
+            games = run_side_by_side(path, items, lambda model, item, s=cls.scenarios[side]: play(model, s, *item), mods=MODS[side])
+            cls.games[side] = games[:len(SEEDS)]
+            cls.wider += [(side, game) for game in games[len(SEEDS):]]
 
     def all_games(self):
         for side in SIDES:
@@ -207,8 +214,7 @@ class Brexit(unittest.TestCase):
         elections = set()
         # Stage S52: 80 games, where it was 32. The share is about 0.6 before the stage and 0.54 after it, and
         # half of 17 lost votes is too few to tell either from a half.
-        wider = [(side, play(self.models[side], self.scenarios[side], seed)) for side in SIDES for seed in range(1016, 1040)]
-        for side, game in [*self.all_games(), *wider]:
+        for side, game in [*self.all_games(), *self.wider]:
             rows = game["rows"]
             first = next((r["step"] for r in rows if r["events_lost_now"]), None)
             held = [r["step"] for r in rows if r["election_now"] and r["step"] > 1]
@@ -238,23 +244,28 @@ class Brexit(unittest.TestCase):
 
     # ------------------------------------------------------------------ the answers
 
-    def forced(self, side: str, name: str, answer: int, months: int, seed: int = 3):
+    def forced(self, model: Model, side: str, name: str, answer: int, months: int, seed: int):
         """A game to `months` (first answers), then the question put and answered: the rows of the
         month it was put, of the answer, and of the month after. A state's column holds its value
-        after the month's step."""
-        model, s = self.models[side], self.scenarios[side]
+        after the month's step. Stage S54: a question that comes by itself before then is answered then."""
+        s = self.scenarios[side]
         sim = Simulation(model, seed, s.preset, s.params, s.levers, {})
         names = {d["name"]: len(d["options"]) for d in model.dilemmas}
         number = [q["name"] for q in QUESTIONS].index(name.removeprefix("events_")) + 1
+        asked = None
         for _ in range(months):
             row = sim.step()
+            if row.get(f"{name}_open"):
+                asked = row
+                break
             for other in names:
                 if row.get(other + "_open"):
                     sim.commands.setdefault(sim.steps_done, {})[other] = 1
-        sim.set_param("events_force", number)
-        asked = sim.step()
-        self.assertTrue(asked[f"{name}_open"], (side, name))
-        sim.set_param("events_force", 0)
+        if asked is None:
+            sim.set_param("events_force", number)
+            asked = sim.step()
+            self.assertTrue(asked[f"{name}_open"], (side, name, seed))
+            sim.set_param("events_force", 0)
         for other in names:
             if asked.get(other + "_open"):
                 sim.commands.setdefault(sim.steps_done, {})[other] = answer if other == name else 1
@@ -262,29 +273,33 @@ class Brexit(unittest.TestCase):
         return asked, done, sim.step()
 
     def test_every_answer_does_what_its_sheet_states(self):
+        """Stage S54: each answer on a seed of its own among FORCED, so that no one game decides it."""
         for side in SIDES:
-            for q in QUESTIONS:
-                name = f"events_{q['name']}"
-                # Stage S52: the waiting list now passes its line in the first winter, as in January 2018, so the
-                # winter question is put before it comes by itself.
-                months = q["month"] - 1 if "month" in q else 5 if q["name"] == "winter" else 15
-                for k, option in enumerate(q["options"], 1):
-                    with self.subTest(side=side, question=name, answer=option["name"]):
-                        asked, done, after = self.forced(side, name, k, months)
-                        self.assertEqual(done[f"{name}_choice"], k)
-                        for kind in ("party", "capital", "majority", "chance", "partner"):  # Stage S43.8: the partners' support
-                            if f"{name}_{kind}_{k}" in asked:
-                                self.assertAlmostEqual(done[f"{name}_{kind}_done"], asked[f"{name}_{kind}_{k}"], msg=kind)
-                        if f"{name}_partner_{k}" in asked:  # Stage S43.8: the support moves by what the sheet states
-                            moved = min(max(asked["events_partner_trust"] + asked[f"{name}_partner_{k}"], 0.0), 100.0)
-                            self.assertAlmostEqual(done["events_partner_trust"], moved, msg="partner trust")
-                        if q["name"] == "deal_vote" and option["name"] != "delay":  # the Commons votes as the sheet counted
-                            self.assertEqual(done["events_vote_majority"], asked[f"{name}_majority_{k}"])
-                            self.assertEqual(done["events_passed_now"], asked[f"{name}_majority_{k}"] > 0)
-                        if f"{name}_exit_{k}" in asked and not done["events_fell"]:
-                            self.assertEqual(done["events_exit_month"] - asked["events_exit_month"], asked[f"{name}_exit_{k}"])
-                        if f"{name}_remain_{k}" in asked and asked[f"{name}_remain_{k}"] > 0 and not done["events_fell"]:
-                            self.assertAlmostEqual(done["events_referendum_odds"], asked[f"{name}_remain_{k}"])
+            items = [(n, q, k) for n, q in enumerate(QUESTIONS) for k in range(1, len(q["options"]) + 1)]
+
+            def put(model, item):
+                n, q, k = item
+                months = q["month"] - 1 if "month" in q else 15
+                return self.forced(model, side, f"events_{q['name']}", k, months, FORCED[(n + k) % len(FORCED)])
+
+            games = run_side_by_side(UK2017 / "scenarios" / f"2017_{side}.toml", items, put, mods=MODS[side])
+            for (n, q, k), (asked, done, after) in zip(items, games):
+                name, option = f"events_{q['name']}", q["options"][k - 1]
+                with self.subTest(side=side, question=name, answer=option["name"]):
+                    self.assertEqual(done[f"{name}_choice"], k)
+                    for kind in ("party", "capital", "majority", "chance", "partner"):  # Stage S43.8: the partners' support
+                        if f"{name}_{kind}_{k}" in asked:
+                            self.assertAlmostEqual(done[f"{name}_{kind}_done"], asked[f"{name}_{kind}_{k}"], msg=kind)
+                    if f"{name}_partner_{k}" in asked:  # Stage S43.8: the support moves by what the sheet states
+                        moved = min(max(asked["events_partner_trust"] + asked[f"{name}_partner_{k}"], 0.0), 100.0)
+                        self.assertAlmostEqual(done["events_partner_trust"], moved, msg="partner trust")
+                    if q["name"] == "deal_vote" and option["name"] != "delay":  # the Commons votes as the sheet counted
+                        self.assertEqual(done["events_vote_majority"], asked[f"{name}_majority_{k}"])
+                        self.assertEqual(done["events_passed_now"], asked[f"{name}_majority_{k}"] > 0)
+                    if f"{name}_exit_{k}" in asked and not done["events_fell"]:
+                        self.assertEqual(done["events_exit_month"] - asked["events_exit_month"], asked[f"{name}_exit_{k}"])
+                    if f"{name}_remain_{k}" in asked and asked[f"{name}_remain_{k}"] > 0 and not done["events_fell"]:
+                        self.assertAlmostEqual(done["events_referendum_odds"], asked[f"{name}_remain_{k}"])
 
     def test_brexit_is_stopped_only_at_long_odds(self):
         odds = {p[0]: p[2] for p in PARAMS}
@@ -326,16 +341,18 @@ class Brexit(unittest.TestCase):
                     self.assertLessEqual(abs(row["events_majority_now"]), 650, (side, row))
 
     def test_the_aim_costs_what_its_bill_states_and_moves_the_text(self):
-        model, s = self.models["conservative"], self.scenarios["conservative"]
+        s = self.scenarios["conservative"]
         with open(UK2017 / "capital.toml", "rb") as handle:
             params = tomllib.load(handle)["param"]
         with open(UK2017 / "policies.toml", "rb") as handle:
             lever = tomllib.load(handle)["lever"]["brexit_line"]
         capital = {"bill": params["capital_bill"]["value"], "swing": params["capital_swing"]["value"]}
         span = lever["range"][1] - lever["range"][0]
-        ends = {}
-        for aim in (0, 1, 3, 4):
-            sim = Simulation(model, 3, s.preset, s.params, s.levers, {})
+        aims = (0, 1, 3, 4)
+
+        def game(model, item):
+            seed, aim = item
+            sim = Simulation(model, seed, s.preset, s.params, s.levers, {})
             names = {d["name"] for d in model.dilemmas}
             if aim != 3:
                 sim.commands[4] = {"brexit_line": aim}
@@ -346,21 +363,28 @@ class Brexit(unittest.TestCase):
                 for name in names:
                     if row.get(name + "_open"):
                         sim.commands.setdefault(sim.steps_done, {})[name] = 1
+            return rows, sim.votes[0] if aim != 3 else None
+
+        # Stage S54: over four games, where it was one.
+        items = [(seed, aim) for seed in FORCED[:4] for aim in aims]
+        games = run_side_by_side(UK2017 / "scenarios" / "2017_conservative.toml", items, game, mods=MODS["conservative"])
+        place, gap = {}, {}
+        for (seed, aim), (rows, vote) in zip(items, games):
             if aim != 3:
-                vote = sim.votes[0]
                 self.assertEqual(vote["lever"], "brexit_line")
                 # Stage S43.5: times the Brexit Secretary's factor (an able one makes the bill cheaper).
                 factor = rows[3]["cabinet_factor_brexit_secretary"]
                 self.assertNotEqual(factor, 1.0)
                 self.assertAlmostEqual(vote["cost"], factor * (capital["bill"] + capital["swing"] * lever["capital_weight"] * abs(aim - 3) / span))
                 self.assertAlmostEqual(rows[4]["capital_spent"], vote["cost"])
-            ends[aim] = rows[-1]
-        place = [ends[a]["events_deal_place"] for a in (0, 1, 3, 4)]
-        self.assertEqual(place, sorted(place))  # the text drifts toward the aim
-        self.assertGreater(place[-1] - place[0], 0.5)
-        gap = [ends[a]["approval_leave"] - ends[a]["approval_remain"] for a in (0, 1, 3, 4)]
-        self.assertEqual(gap, sorted(gap))  # Leave voters like a harder aim, Remain voters a softer one
-        self.assertGreater(gap[-1] - gap[0], 0.005)  # about a point of approval between the two ends
+            place.setdefault(seed, []).append(rows[-1]["events_deal_place"])
+            gap.setdefault(seed, []).append(rows[-1]["approval_leave"] - rows[-1]["approval_remain"])
+        for seed in place:
+            with self.subTest(seed=seed):
+                self.assertEqual(place[seed], sorted(place[seed]))  # the text drifts toward the aim
+                self.assertGreater(place[seed][-1] - place[seed][0], 0.5)
+                self.assertEqual(gap[seed], sorted(gap[seed]))  # Leave voters like a harder aim, Remain voters a softer one
+                self.assertGreater(gap[seed][-1] - gap[seed][0], 0.005)  # about a point of approval between the two ends
 
     # ------------------------------------------------------------------ stage S51: the four parts
 
@@ -453,12 +477,14 @@ class Brexit(unittest.TestCase):
 
     def test_a_deal_with_the_opposition_is_a_customs_union(self):
         for side in SIDES:
-            asked, done, _ = self.forced(side, "events_deal_vote", 5, 15)
-            self.assertAlmostEqual(done["events_deal_place"], 1.0)
-            self.assertLess(asked["events_deal_vote_party_5"], asked["events_deal_vote_party_1"])
-            # Closer than the Conservatives' text, so better for GDP; further than Labour's.
-            better = asked["events_deal_vote_gdp_5"] > asked["events_deal_vote_gdp_1"]
-            self.assertEqual(better, side == "conservative")
+            for seed in FORCED[:3]:
+                with self.subTest(side=side, seed=seed):
+                    asked, done, _ = self.forced(self.models[side], side, "events_deal_vote", 5, 15, seed)
+                    self.assertAlmostEqual(done["events_deal_place"], 1.0)
+                    self.assertLess(asked["events_deal_vote_party_5"], asked["events_deal_vote_party_1"])
+                    # Closer than the Conservatives' text, so better for GDP; further than Labour's.
+                    better = asked["events_deal_vote_gdp_5"] > asked["events_deal_vote_gdp_1"]
+                    self.assertEqual(better, side == "conservative")
 
     def test_leave_and_remain_voters_match_the_2016_result(self):
         voters.use_year("2017")

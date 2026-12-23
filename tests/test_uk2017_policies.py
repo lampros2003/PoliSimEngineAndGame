@@ -487,6 +487,55 @@ class FifthBatch(unittest.TestCase):
             self.between(moved[48]["congestion"] / base[48]["congestion"] - 1.0, -0.019, -0.006)
 
 
+class DisabilityBenefits(unittest.TestCase):
+    """Stage S54: who has disability benefits, and the rules on who qualifies (tools/uk/new_policies.py)."""
+    SEEDS = FifthBatch.SEEDS
+
+    def test_who_has_them(self):
+        """DWP, Households Below Average Income 2016/17, tables 5.3db and 5.9db (read): of working-age adults in
+        families with disability benefits 20%, 32%, 27%, 14% and 7% are in each fifth of incomes before housing costs,
+        and 16% are below the poverty line. IFS WP22/24, table 1 (read): two in ten have children."""
+        sim = Simulation(model(), seed=2017)
+        first = sim.step()
+        income, weight, people, adults, pensioners, amount = (sim.column(k) for k in (
+            "equivalised_income", "household_weight", "people", "adults", "pensioners", "disability_benefits"))
+        everyone = sum(w * p for w, p in zip(weight, people))
+        fifths, below, poor = [0.0] * 5, 0.0, 0.0
+        for i in sorted(range(len(income)), key=income.__getitem__):
+            if amount[i] > 0:
+                here = weight[i] * (adults[i] - pensioners[i])
+                fifths[min(int(below * 5 / everyone), 4)] += here
+                poor += here * (income[i] < first["poverty_line"])
+            below += weight[i] * people[i]
+        for got, source in zip(fifths, (0.20, 0.32, 0.27, 0.14, 0.07)):
+            self.assertAlmostEqual(got / sum(fifths), source, delta=0.05)
+        self.assertAlmostEqual(poor / sum(fifths), 0.16, delta=0.05)
+
+    def test_a_stricter_test(self):
+        # DWP (2025; read): 200,000 more people in poverty before housing costs, to the nearest 50,000. £3.5bn in
+        # 2029-30 is £2.2bn at 2017's pay, nine tenths of it by the fourth year.
+        for seed in self.SEEDS:
+            moved, base = seeded(seed, (("disability_rules", 0),), 60), seeded(seed, (), 60)
+            saved = -sum(moved[m]["disability_benefits_total"] - base[m]["disability_benefits_total"] for m in range(48, 60)) / PENCE_PER_MILLION
+            self.assertGreater(saved, 1800.0)
+            self.assertLess(saved, 2500.0)
+            more = [(moved[m]["poverty_rate"] - base[m]["poverty_rate"]) * base[m]["population_total"] for m in range(48, 60)]
+            self.assertGreater(sum(more) / 12, 125e3)
+            self.assertLess(sum(more) / 12, 275e3)
+            self.assertGreater(moved[59]["budget_balance"], base[59]["budget_balance"])
+            # It builds up as cases are reviewed.
+            self.assertLess(-(moved[6]["disability_benefits_total"] - base[6]["disability_benefits_total"]) * 12 / PENCE_PER_MILLION, 900.0)
+
+    def test_the_wider_rule(self):
+        # DWP's equality analysis of 2017 (in Mind, 2020; read): 164,000 people, £39 a week: £334m a year.
+        for seed in self.SEEDS:
+            moved, base = seeded(seed, (("disability_rules", 2),), 60), seeded(seed, (), 60)
+            cost = sum(moved[m]["disability_benefits_total"] - base[m]["disability_benefits_total"] for m in range(48, 60)) / PENCE_PER_MILLION
+            self.assertGreater(cost, 260.0)
+            self.assertLess(cost, 400.0)
+            self.assertLess(moved[59]["budget_balance"], base[59]["budget_balance"])
+
+
 class Homes(unittest.TestCase):
     """Stage S49.11: rents and house prices read all the homes there are: 1% more lowers rents 1.5% to 2%
     (Mulheirn, UK Collaborative Centre for Housing Evidence, 2019; read) and prices about 2% (Ministry of
@@ -556,14 +605,16 @@ class Board(unittest.TestCase):
            "flood_defences", "help_to_buy", "first_time_buyer_relief",
            # Stage S53.
            "two_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge", "bank_levy",
-           "maintenance_grant", "rail_fares", "strategic_roads")
+           "maintenance_grant", "rail_fares", "strategic_roads",
+           # Stage S54.
+           "disability_rules")
     LEVERS = ("inheritance_tax_rate", "air_passenger_duty", "vehicle_excise_duty", "vat_home_energy",
               "state_pension_uprating", "aid_share_gni", "uc_taper", "ni_employer_rate", "class4_main_rate",
               "carbon_price", "cgt_higher_rate", "dividend_allowance", "police_officers",
               "working_age_uprating", "minimum_unit_price", "national_living_wage", "apprenticeship_levy",
               "business_rates_multiplier", "tax_inspectors", "energy_price_cap", "flood_defences", "help_to_buy",
               "first_time_buyer_relief", "uc_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge",
-              "bank_levy", "maintenance_grant", "rail_fare_rise", "strategic_roads")
+              "bank_levy", "maintenance_grant", "rail_fare_rise", "strategic_roads", "disability_rules")
 
     def test_each_new_policy_is_on_the_board_in_full(self):
         web = tomllib.loads(SCENARIO.read_text())["play"]["web"]

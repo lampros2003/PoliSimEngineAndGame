@@ -139,10 +139,10 @@ phase = "spending"
 expr = "min(round(((spend_out_of_income + spending_shift) * (disposable_income - (1.0 - new_income_spent) * income_new + (new_benefits_spent - new_income_spent) * benefits_new) + spend_out_of_savings * household_money) * (1.0 - spending_room_given) * (1.0 + (1.0 - vat_volume_response) * vat_on_prices + (1.0 - pound_volume_response) * sterling_wedge)), disposable_income + per_step(household_money))"
 
 [param.new_income_spent]
-doc = "The share of a change in income that households spend as they do their usual income, in its first months: a fifth. The rest is saved until it has become their usual income (fitted: the OBR's first-year effect of 0.3 for income tax and National Insurance)"
+doc = "The share of a change in income that households spend as they do their usual income, in its first months: nearly a quarter. The rest is saved until it has become their usual income (fitted: the OBR's first-year effect of 0.3 for income tax and National Insurance)"
 type = "real"
 unit = "1"
-value = 0.2
+value = 0.23
 
 [param.new_benefits_spent]
 doc = "The same share for a change in benefits, which go to people with little saved: about seven tenths (fitted: the OBR's first-year effect of 0.6 for welfare)"
@@ -160,13 +160,13 @@ value = 30.0
 doc = "Household disposable income in the first month"
 type = "money"
 unit = "GBP/month"
-value = 112230556160.5
+value = 112230556159.64
 
 [param.benefits_first]
 doc = "Social benefits in the first month"
 type = "money"
 unit = "GBP/month"
-value = 18321139493.76
+value = 18321139492.88
 
 [state.income_usual]
 doc = "Household disposable income as households are used to it, against the first month's grown at the trend"
@@ -672,7 +672,7 @@ expr = "public_debt / (gdp_first * trend_index * gdp_trend_ratio_smoothed * inte
 doc = "Output in May 2017, a month: the model's first month with no policy changed. It is fixed so that a policy's first month does not move the base"
 type = "money"
 unit = "GBP/month"
-value = 175200689962.69
+value = 175200689962.05
 
 [param.gdp_smoothing_months]
 doc = "Months over which output against its trend is smoothed for the debt's share: twelve, as the ONS uses a year's output"

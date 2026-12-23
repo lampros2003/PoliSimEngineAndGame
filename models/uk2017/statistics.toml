@@ -420,7 +420,7 @@ expr = "rent_growth_free - select(rent_controls == 2, 0.03, select(rent_controls
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "consumer_inflation_annual - 0.01 - homes_price_effect * times_step((homes_built - homes_built_2024) / year) * 12.0 / dwellings_2017 + rent_population_effect * (policy_migration_factor - 1.0) * net_migration_start / population_total"
+expr = "consumer_inflation_annual - 0.01 - homes_price_effect * times_step((homes_built - homes_built_2024 * homes_trend) / year) * 12.0 / dwellings_2017 + rent_population_effect * (policy_migration_factor - 1.0) * net_migration_start / population_total"
 
 # Stage S49.8: rents and net migration (tools/uk/years/2017.toml).
 [param.rent_population_effect]
@@ -443,12 +443,12 @@ value = 23900000.0
 
 [state.homes_extra]
 label = "Homes the policies have added"
-doc = "Homes built since May 2017 over what 2017's rate of building would have given, as a share of all homes in England"
+doc = "Homes built since May 2017 over what 2017's policies would have given, as a share of all homes in England"
 type = "real"
 unit = "1"
 phase = "accounts"
 initial = 0.0
-next = "homes_extra + times_step((homes_built - homes_built_2024) / year) / dwellings_2017"
+next = "homes_extra + times_step((homes_built - homes_built_2024 * homes_trend) / year) / dwellings_2017"
 
 [param.net_migration_start]
 doc = "Net migration in the year to mid-2017: about 204,000 (ONS, mid-year population estimates)"

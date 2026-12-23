@@ -7,7 +7,8 @@ Each side is played from one of its three wings, a scenario file each in models/
   far each wing trusts you) is what the model starts with, and the wings of a side differ;
 - each wing can reach every ending its side can reach: a route of answers (the deal put while the
   whips' count is for it, or the hard or the second-referendum answer at each crossroads) reaches
-  the deal, no deal and a second referendum that stops Brexit, on the seeds named in ROUTES;
+  the deal, no deal and a second referendum that stops Brexit in at least the share of games that
+  ROUTES names (stage S54; it was one seed for each);
 - no wing is best on every count: over a few seeded terms with every question answered at random,
   and on the figures the sheets state, each wing of a side is best on at least one count and
   behind another wing on at least one;
@@ -27,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
+from engine import Model, Simulation, load_scenario, run_side_by_side  # noqa: E402
 from brexit import WHIPS, WINGS  # noqa: E402
 import cabinet  # noqa: E402
 
@@ -40,35 +41,25 @@ FILES = {
     "labour": ["2017_labour_left", "2017_labour", "2017_labour_heartland"],
 }
 BLOC = {"conservative": 1, "labour": 0}
-# A seed on which the route to each ending reaches it, for each wing (found by trying seeds from 1).
-# Stage S43.6: Brexit's economics changed the terms; One Nation's first seed to a deal was 32.
-# Stage S43.7: 2017's own data changed the terms again; on seed 32 the deal now fails its vote
-# and the term ends in no deal. One Nation's first seed to a deal is now 14.
-# Stage S43.8: the partners' support, the supply terms and the questions of the state changed the
-# terms again: One Nation's first seed to a deal is now 33, the Brexiteers' 6 (was 39), and the
-# Brexiteers' first to Brexit stopped 1011 (was 781).
-# Stage S43.10: a vote again no longer holds exit day off for good, and the scandals give way when a
-# term is full: One Nation's first seed to a deal is now 6 (on 33 the deal is voted down and the
-# country leaves with none).
-# Stage S49.5: the issues now move the vote. In a term with no policy the NHS waiting list grows,
-# One Nation's standing with its party is about 1.2 points lower at the vote on the deal, and the
-# whips count it 1 to 4 MPs short on every seed tried (0 to 1999, and 0 to 59 with more spent on
-# health or with the answers the party likes best). One Nation reached a deal in 1 of 64 balance
-# terms before (docs/S43-PLAN.md, S43.11) and in none now (docs/S49-PLAN.md). It had no seed here.
-# Stage S51: a soft deal can be carried with the opposition's votes, so One Nation has a route again:
-# 10 of the seeds 1 to 24 reach a deal by it, and one with its partners' votes. It costs the party's standing and the DUP's support.
-# The Socialist left's first seed to no deal is now 2 (on 3 the least-liked answer still passes the deal).
-# Stage S52: the Brexiteers' first seed to a deal is now 1 (on 6 the deal is voted down).
+# Stage S54: how many of the games on seeds 1 to GAMES[ending] must reach each ending by its route.
+# On those seeds they reach the deal in 6, 11, 8, 11, 7 and 11 of 12 games, no deal in 12 of 12 (8 for the
+# Socialist left, whose least-liked answer can still pass the deal) and a held referendum in 3, 3, 3, 5, 6 and 6.
+# Each bar leaves room for a few games to change; none is under what one pinned seed asked for. One Nation often needs the soft deal carried by the opposition (stage S51).
+# A second referendum is won at long odds (3% to 30%), so those games are played with the odds at one: they
+# count how often the route wins its confidence vote and holds the referendum, and that a win keeps
+# the country in. The wing's own odds are held above zero apart (test_each_wing_reaches_each_ending).
+GAMES = {"deal": 12, "no deal": 12, "stayed": 12}
 ROUTES = {
-    "2017_conservative_one_nation": {"deal": 1, "no deal": 1, "stayed": 69},
-    "2017_conservative": {"deal": 1, "no deal": 2, "stayed": 86},
-    "2017_conservative_brexiteers": {"deal": 1, "no deal": 1, "stayed": 1011},
-    "2017_labour_left": {"deal": 1, "no deal": 2, "stayed": 5},
-    "2017_labour": {"deal": 1, "no deal": 1, "stayed": 5},
-    "2017_labour_heartland": {"deal": 1, "no deal": 3, "stayed": 69},
+    "2017_conservative_one_nation": {"deal": 4, "no deal": 10, "stayed": 1},
+    "2017_conservative": {"deal": 8, "no deal": 10, "stayed": 1},
+    "2017_conservative_brexiteers": {"deal": 5, "no deal": 10, "stayed": 1},
+    "2017_labour_left": {"deal": 8, "no deal": 5, "stayed": 3},
+    "2017_labour": {"deal": 4, "no deal": 10, "stayed": 4},
+    "2017_labour_heartland": {"deal": 8, "no deal": 10, "stayed": 4},
 }
+ODDS = {"conservative": ("con_one_nation", "con_mainstream", "con_brexiteers"), "labour": ("lab_left", "lab_moderates", "lab_heartland")}
 ENDINGS = {1: "deal", 2: "no deal", 4: "stayed"}
-SEEDS = range(1000, 1004)
+SEEDS = range(1000, 1012)  # stage S54: twelve terms, where it was four
 MONTHS = 30  # past the vote on the deal and exit day
 
 
@@ -195,13 +186,21 @@ class Wings(unittest.TestCase):
     # ------------------------------------------------------------------ every ending
 
     def test_each_wing_reaches_each_ending(self):
-        for name, seeds in ROUTES.items():
-            scenario, model = self.loaded[name]
-            for goal, seed in seeds.items():
-                if seed is None:
-                    continue
-                with self.subTest(wing=name, ending=goal):
-                    self.assertEqual(route(model, scenario, seed, goal), goal)
+        for side, names in FILES.items():
+            for name, wing in zip(names, ODDS[side]):
+                scenario, _ = self.loaded[name]
+                odds = "events_remain_odds_" + wing
+                self.assertGreater(self.first[name]["events_remain_odds"], 0.0, name)
+                certain = load_scenario(SCENARIOS / f"{name}.toml")
+                certain.params = {**certain.params, odds: 1.0}
+                items = [(goal, seed) for goal, games in GAMES.items() for seed in range(1, games + 1)]
+                reached = run_side_by_side(
+                    SCENARIOS / f"{name}.toml", items,
+                    lambda model, item: route(model, certain if item[0] == "stayed" else scenario, item[1], item[0]), mods=mods(name))
+                for goal, least in ROUTES[name].items():
+                    got = [end for (g, _), end in zip(items, reached) if g == goal]
+                    with self.subTest(wing=name, ending=goal, reached=got):
+                        self.assertGreaterEqual(got.count(goal), least)
 
     # ------------------------------------------------------------------ a trade
 
@@ -210,8 +209,8 @@ class Wings(unittest.TestCase):
             rows = [k for k, w in enumerate(WHIPS) if w[2] == BLOC[side]]
             counts = {}
             for name in names:
-                scenario, model = self.loaded[name]
-                terms = [term(model, scenario, seed) for seed in SEEDS]
+                scenario, _ = self.loaded[name]
+                terms = run_side_by_side(SCENARIOS / f"{name}.toml", SEEDS, lambda model, seed: term(model, scenario, seed), mods=mods(name))
                 row = self.first[name]
                 crossroads = [row[f"events_crossroads_party_{k}"] for k in range(1, 6)]
                 counts[name] = {
