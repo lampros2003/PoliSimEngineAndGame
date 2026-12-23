@@ -2875,7 +2875,7 @@ new = '''following the visa threshold, refugee resettlement and the health surch
 [[edit]]
 file = "statistics.toml"
 old = '''times_step(social_homes_rate / year)"'''
-new = '''times_step(social_homes_rate / year) + times_step(council_building_cost / social_home_cost)"'''
+new = '''times_step(social_homes_rate / year) + times_step(council_homes_rate / year)"'''
 
 [[edit]]
 file = "statistics.toml"
@@ -2885,4 +2885,4 @@ new = '''+ (1.4 * rd_grants_cost + rd_tax_credit_added * rd_tax_credit_cost) / g
 [[edit]]
 file = "statistics.toml"
 old = '''(firms add their own; a judgement). Productivity follows it'''
-new = '''(firms add their own; a judgement), and the tax credit 2.5 times itself (HMRC, 2020). Productivity follows it'''
+new = '''and the tax credit 2.5 times itself. Productivity follows it'''

@@ -3398,7 +3398,7 @@ range = [0, 1]
 leaning = "left"
 capital_weight = 0.6
 # Levels: 0 capped, as from 2012 to October 2018, 1 no cap.
-doc = "The limit on what councils in England may borrow to build homes, set in 2012. Without it councils build more: public borrowing rises by about £1.2bn a year within five years, and 9,000 more homes stand by then, as some of the council homes take the place of others."
+doc = "The limit on what councils in England may borrow to build homes, set in 2012. Without it, public borrowing rises by about £1.2bn a year within five years, and 9,000 more homes stand by then."
 
 [param.council_building_cost_full]
 doc = "What councils' extra building adds to borrowing a month once it is in full swing: £1.2bn a year in 2022-23, about £1.08bn at 2017's money income (HM Treasury, Budget 2018 policy costings; read)"
@@ -3736,7 +3736,7 @@ range = [0, 2]
 leaning = "left"
 capital_weight = 0.4
 # Levels: 0 £100, 1 £30, 2 £2.
-doc = "The most a player may stake at a time on a fixed-odds betting terminal: £100 every 20 seconds in 2017. A £2 stake cuts what players lose by £540m a year, and gambling duty by about £220m. Betting shops pay for the rest."
+doc = "The most a player may stake at a time on a fixed-odds betting terminal: £100 every 20 seconds in 2017. A £2 stake cuts what players lose by £540m a year, and gambling duty by about £220m."
 
 [param.betting_duty_lost_30]
 doc = "Duty lost a month with a £30 stake: £91m a year (a quarter of what the machines lose, as for £2; a judgement)"

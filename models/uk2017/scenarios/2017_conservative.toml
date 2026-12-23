@@ -425,6 +425,12 @@ shelf = [
   { row = "fee_paying_students_now", see = "university_funding" },
   { row = "productivity", see = "output_per_hour" },
   { row = "household_emissions", see = "emissions" },
+  # Stage S57: what the sixth batch of new policies moves; the board's rim is full.
+  { row = "care_home_residents_paid", see = "care_per_older_person" },
+  { row = "student_nurses", see = "waiting_list" },
+  { row = "betting_losses", see = "median_income" },
+  { row = "bus_journeys", see = "rail_journeys" },
+  { row = "council_homes_sold", see = "homes_built" },
 ]
 # Stage S18.4: the map beside that table (a path from this file's folder), and the regions of
 # it each place is made of, by the codes the map gives them (models/uk/map/README.md).
@@ -554,8 +560,8 @@ policies = [
   { key = "tobacco_duty", label = "Tobacco duty", icon = "tobacco-duty", size = 1, levers = ["tobacco_duty"], unit = "multiple", moves = ["smoking_prevalence", "budget_balance"] },
   { key = "prescription_charge", label = "Prescription charge", icon = "prescription", size = 1, levers = ["prescription_charge"], per = "an item", off = 0, line = "A charge for each prescription item in England.", moves = ["budget_balance"] },
   # Stage S57
-  { key = "public_health_grant", label = "Public health grant", icon = "healthy-life", size = 1, levers = ["public_health_grant"], per = "a year", line = "Councils' help to stop smoking, treat addiction and keep children well.", moves = ["healthy_life_expectancy", "budget_balance"] },
-  { key = "care_cost_cap", label = "Cap on care costs", icon = "pensioner", size = 2, levers = ["care_cost_cap"], levels = ["None, as in 2017", "£75,000 a lifetime"], off = 0, line = "The most a person pays for care in old age.", moves = ["care_home_residents_paid", "budget_balance"] },
+  { key = "public_health_grant", label = "Public health", icon = "healthy-life", size = 1, levers = ["public_health_grant"], per = "a year", line = "Councils' help to stop smoking, treat addiction and keep children well.", moves = ["healthy_life_expectancy", "budget_balance"] },
+  { key = "care_cost_cap", label = "Care cost cap", icon = "pensioner", size = 2, levers = ["care_cost_cap"], levels = ["None, as in 2017", "£75,000 a lifetime"], off = 0, line = "The most a person pays for care in old age.", moves = ["care_home_residents_paid", "budget_balance"] },
   { key = "nurse_bursary", label = "Nursing bursary", icon = "hospital", size = 1, levers = ["nurse_bursary"], levels = ["Ends in August 2017", "Kept"], off = 0, line = "Free tuition and a grant for student nurses.", moves = ["student_nurses", "budget_balance"] },
 ]
 indicators = [
@@ -565,9 +571,6 @@ indicators = [
   { row = "alcohol_deaths", icon = "alcohol-deaths", size = 1, better = "low", unit = "count", per = "deaths a year" },
   # Stage S49.6: the care taboo's figure.
   { row = "care_per_older_person", icon = "social-care", size = 1, better = "high", per = "of May 2017's level" },
-  # Stage S57
-  { row = "care_home_residents_paid", icon = "pensioner", size = 1, better = "high", unit = "count", per = "older people" },
-  { row = "student_nurses", icon = "hospital", size = 1, better = "high", unit = "count", per = "a year" },
 ]
 
 [[play.web.areas]]
@@ -605,13 +608,11 @@ policies = [
   { key = "identity_cards", label = "Identity cards", icon = "id-card", size = 2, levers = ["identity_cards"], levels = ["None", "For every adult"], off = 0, line = "A national identity card for every adult.", moves = ["crime_incidents", "budget_balance"] },
   # Stage S57
   { key = "youth_services", label = "Youth services", icon = "group-young", size = 1, levers = ["youth_services"], per = "a year", line = "Councils' youth clubs and youth workers.", moves = ["crime_incidents", "budget_balance"] },
-  { key = "betting_stake", label = "Betting machine stake", icon = "money-stack", size = 1, levers = ["betting_stake"], levels = ["£100", "£30", "£2"], line = "The most a player may stake at a time in a betting shop.", moves = ["betting_losses", "budget_balance"] },
+  { key = "betting_stake", label = "Betting stakes", icon = "money-stack", size = 1, levers = ["betting_stake"], levels = ["£100", "£30", "£2"], line = "The most a player may stake at a time in a betting shop.", moves = ["betting_losses", "budget_balance"] },
 ]
 indicators = [
   { row = "crime_incidents", icon = "crime", size = 3, better = "low", unit = "count", per = "crimes a year" },
   { row = "prison_population", icon = "prison", size = 1 },
-  # Stage S57
-  { row = "betting_losses", icon = "money-stack", size = 1, better = "low", per = "a year" },
 ]
 
 [[play.web.areas]]
@@ -638,8 +639,6 @@ indicators = [
   # Stage S15.2
   { row = "congestion", icon = "congestion", size = 2, better = "low", per = "hours lost a driver a year" },
   { row = "rail_journeys", icon = "train", size = 1, better = "high", unit = "count", per = "journeys a year" },
-  # Stage S57
-  { row = "bus_journeys", icon = "transport", size = 1, better = "high", unit = "count", per = "journeys a year" },
 ]
 
 [[play.web.areas]]
@@ -676,7 +675,7 @@ policies = [
   { key = "help_to_buy", label = "Help to Buy", icon = "homes-built", size = 2, levers = ["help_to_buy"], levels = ["Closed", "As in 2017"], line = "Government loans toward the price of a new home.", moves = ["homes_built", "house_prices", "debt_to_gdp"] },
   { key = "first_time_buyer_relief", label = "First-time buyers' stamp duty", icon = "house-prices", size = 1, levers = ["first_time_buyer_relief"], levels = ["As others pay", "None up to £300,000"], off = 0, line = "Stamp duty on a first home.", moves = ["house_prices", "budget_balance"] },
   # Stage S57
-  { key = "council_borrowing", label = "Council borrowing cap", icon = "council-tax", size = 1, levers = ["council_borrowing"], levels = ["Capped, as in 2017", "No cap"], line = "How much councils may borrow to build homes.", moves = ["homes_built", "homelessness", "budget_balance"] },
+  { key = "council_borrowing", label = "Council building", icon = "council-tax", size = 1, levers = ["council_borrowing"], levels = ["Capped, as in 2017", "No cap"], line = "How much councils may borrow to build homes.", moves = ["homes_built", "homelessness", "budget_balance"] },
   { key = "right_to_buy", label = "Right to Buy", icon = "homes", size = 1, levers = ["right_to_buy"], levels = ["Ended", "Discounts of 2011", "As in 2017"], line = "Council tenants' right to buy their home at a discount.", moves = ["council_homes_sold", "budget_balance"] },
 ]
 indicators = [
@@ -688,8 +687,6 @@ indicators = [
   # Stage S15.2: rents (a bad thing when they rise) and house prices (neither good nor bad).
   { row = "rents", icon = "rents", size = 2, better = "low" },
   { row = "house_prices", icon = "house-prices", size = 1 },
-  # Stage S57
-  { row = "council_homes_sold", icon = "homes", size = 1, unit = "count", per = "homes a year" },
   # Stage S49.6: the green belt taboo's figure.
   { row = "green_belt_area", icon = "farm-support", size = 1, better = "high", unit = "count", per = "hectares" },
 ]
@@ -704,8 +701,8 @@ policies = [
   { key = "aid", label = "Overseas aid", icon = "aid", size = 1, levers = ["aid_share_gni", "transfers_abroad_bill"], per = "of national income", line = "Aid to poorer countries, and other payments abroad.", moves = ["budget_balance"] },
   { key = "visa_threshold", label = "Visa salary threshold", icon = "visa", size = 2, levers = ["visa_threshold"], per = "a year", moves = ["net_migration_annual"] },
   # Stage S57
-  { key = "refugees_resettled", label = "Refugee resettlement", icon = "group", size = 1, levers = ["refugees_resettled"], unit = "count", per = "people a year", line = "Refugees brought to the UK from camps abroad.", moves = ["net_migration_annual", "budget_balance"] },
-  { key = "health_surcharge", label = "Migrants' NHS charge", icon = "health", size = 1, levers = ["health_surcharge"], per = "a year", line = "What people with a visa pay a year for the NHS.", moves = ["budget_balance", "net_migration_annual"] },
+  { key = "refugees_resettled", label = "Refugees", icon = "group", size = 1, levers = ["refugees_resettled"], unit = "count", per = "people a year", line = "Refugees brought to the UK from camps abroad.", moves = ["net_migration_annual", "budget_balance"] },
+  { key = "health_surcharge", label = "NHS surcharge", icon = "health", size = 1, levers = ["health_surcharge"], per = "a year", line = "What people with a visa pay a year for the NHS.", moves = ["budget_balance", "net_migration_annual"] },
 ]
 indicators = [
   { row = "net_migration_annual", icon = "migration", size = 2, unit = "count", per = "people a year" },

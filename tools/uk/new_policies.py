@@ -105,8 +105,9 @@ Stage S57, the sixth batch. Read in that stage:
 - Home Office, "Immigration health charge: impact assessment" (2018).
 - DfT, "Annual bus statistics: England 2017/18"; Dargay and Hanly, "The demand for local bus services in England" (2002).
 - HMRC, "Evaluation of the research and development expenditure credit" (2020).
+- YMCA, "Out of service" (2021), on councils' spending on youth services.
 Search results only:
-- YMCA on councils' spending on youth services in 2017/18.
+- Councils' spending on youth services in 2017/18 in that year's prices.
 The policies:
 - The council housing borrowing cap; Right to Buy; homes built and council homes sold.
 - The public health grant; healthy life. A cap on care costs; care home places the public pays for. The nursing
@@ -1845,7 +1846,7 @@ range = [0, 1]
 leaning = "left"
 capital_weight = 0.6
 # Levels: 0 capped, as from 2012 to October 2018, 1 no cap.
-doc = "The limit on what councils in England may borrow to build homes, set in 2012. Without it councils build more: public borrowing rises by about £1.2bn a year within five years, and 9,000 more homes stand by then, as some of the council homes take the place of others."
+doc = "The limit on what councils in England may borrow to build homes, set in 2012. Without it, public borrowing rises by about £1.2bn a year within five years, and 9,000 more homes stand by then."
 
 [param.council_building_cost_full]
 doc = "What councils' extra building adds to borrowing a month once it is in full swing: £1.2bn a year in 2022-23, about £1.08bn at 2017's money income (HM Treasury, Budget 2018 policy costings; read)"
@@ -2118,7 +2119,8 @@ phase = "labour"
 expr = "round(nurse_bursary_full * nurse_bursary_paid * trend_index)"
 
 # ---- Youth services
-# YMCA (search result): councils in England spent £416m on youth services in 2017/18. YMCA, 2021 (read): £372m in 2019/20. Villa, 2024 (read), on the youth clubs that closed
+# Councils in England spent £416m on youth services in 2017/18 (YMCA, search result; YMCA, "Out of service", 2021, read:
+# £424m at 2019/20 prices). Villa, 2024 (read), on the youth clubs that closed
 # in London from 2010 to 2019: £99.6m of running costs saved, and 426 violent and 1,204 other detected crimes more, some
 # 2,240 and 14,430 with those the police do not detect: 167 crimes for each £1m. It puts the losses at £2.85 for each £1 saved.
 
@@ -2183,7 +2185,7 @@ range = [0, 2]
 leaning = "left"
 capital_weight = 0.4
 # Levels: 0 £100, 1 £30, 2 £2.
-doc = "The most a player may stake at a time on a fixed-odds betting terminal: £100 every 20 seconds in 2017. A £2 stake cuts what players lose by £540m a year, and gambling duty by about £220m. Betting shops pay for the rest."
+doc = "The most a player may stake at a time on a fixed-odds betting terminal: £100 every 20 seconds in 2017. A £2 stake cuts what players lose by £540m a year, and gambling duty by about £220m."
 
 [param.betting_duty_lost_30]
 doc = "Duty lost a month with a £30 stake: £91m a year (a quarter of what the machines lose, as for £2; a judgement)"
