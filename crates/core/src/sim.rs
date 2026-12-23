@@ -95,6 +95,8 @@ pub struct Chamber {
     pub position: Vec<f64>,
     /// (capital, bill cost, swing cost).
     pub capital: Option<(f64, f64, f64)>,
+    /// The most any bill costs, if the model sets one.
+    pub most: Option<f64>,
     /// Stage S35: what each lever with a `capital_factor` multiplies its bills' cost by now.
     pub factor: BTreeMap<String, f64>,
     /// Stage S36: each lever with `rebels`: its (place, rate) pairs as they stand now, and the
@@ -164,7 +166,7 @@ impl Chamber {
 
     /// Stage S49.6: what a bill moving `d` from `old` to `new` costs, from its price before any
     /// factor (`cost`): times the lever's `capital_factor`, and times its taboo's `capital` when
-    /// the bill crosses the taboo's line.
+    /// the bill crosses the taboo's line; at most `most`, where the model sets it.
     pub fn price_bill(&self, cost: f64, d: &Decl, new: Val, old: Val) -> f64 {
         let cost = self.price(cost, &d.name);
         let real = |v: Val| match v {
@@ -172,8 +174,12 @@ impl Chamber {
             Val::F(f) => f,
             Val::B(b) => f64::from(u8::from(b)),
         };
-        match self.taboo.get(&d.name) {
+        let cost = match self.taboo.get(&d.name) {
             Some(line) if line.crossed_by(real(new), real(old)) => cost * line.capital,
+            _ => cost,
+        };
+        match self.most {
+            Some(most) if cost > most => most,
             _ => cost,
         }
     }
@@ -1112,6 +1118,7 @@ impl Simulation {
             governing: governing.clone(),
             position: position.clone(),
             capital,
+            most: legislature.capital.and_then(|c| c.bill_most).map(|id| as_real(&self.scal[id])),
             factor,
             rebels,
             taboo: self

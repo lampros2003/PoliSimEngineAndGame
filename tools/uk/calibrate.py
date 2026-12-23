@@ -732,6 +732,9 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         import brexit
         with open(out_dir / "policies.toml", "a", encoding="utf-8", newline="\n") as handle:
             handle.write(brexit.LINE)
+        # What each policy weighs in political capital: its money and what the groups think of it.
+        import weights
+        weights.apply(out_dir)
     if mods:
         from mod_text import write_mod
     if mods:  # The cabinet, a mod the game adds (tools/uk/cabinet.py). 2017 has a cast for each side.

@@ -293,6 +293,35 @@ levers = { tax = 0.5, spent = 7.0, capital = 3.0 }
 votes = [["tax", 630, true, 7.0, false]]
 
 [[case]]
+name = "bill_most caps what a bill costs"
+capital = true
+replace = [['swing_cost = "swing_cost"\n\n[param.position]', 'swing_cost = "swing_cost"\nbill_most = "most"\n\n[param.most]\ntype = "real"\nunit = "1"\nvalue = 4.0\n\n[param.position]']]
+set = { tax = 0.5 }
+expect = "ran"
+levers = { tax = 0.5, spent = 4.0, capital = 6.0 }
+votes = [["tax", 630, true, 4.0, false]]
+
+[[case]]
+name = "a bill under bill_most costs what it did"
+capital = true
+replace = [['swing_cost = "swing_cost"\n\n[param.position]', 'swing_cost = "swing_cost"\nbill_most = "most"\n\n[param.most]\ntype = "real"\nunit = "1"\nvalue = 8.0\n\n[param.position]']]
+set = { tax = 0.5 }
+expect = "ran"
+levers = { tax = 0.5, spent = 7.0, capital = 3.0 }
+votes = [["tax", 630, true, 7.0, false]]
+
+[[case]]
+name = "a bill_most that names nothing"
+capital = true
+replace = [['swing_cost = "swing_cost"\n\n[param.position]', 'swing_cost = "swing_cost"\nbill_most = "nothing"\n\n[param.position]']]
+expect = "refused"
+
+[[case]]
+name = "a bill_most without political capital"
+replace = [['position = "position"\n\n[param.position]', 'position = "position"\nbill_most = "seats"\n\n[param.position]']]
+expect = "refused"
+
+[[case]]
 name = "a bill that costs more than is left is refused, not voted on"
 capital = true
 set = { tax = 1.0 }

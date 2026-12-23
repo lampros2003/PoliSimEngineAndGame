@@ -236,7 +236,6 @@ unit = "1"
 default = 0.4
 range = [0.0, 0.6]
 leaning = "left"
-capital_weight = 1.0
 doc = "The rate of inheritance tax on estates above £325,000, with £100,000 more for a home left to children from April 2017: 40%. It raised £5.2bn in 2017-18. Each point raises about £130m a year."
 
 [param.inheritance_tax_2017]
@@ -271,7 +270,6 @@ unit = "GBP/year/car"
 default = 160
 range = [0, 400]
 leaning = "left"
-capital_weight = 0.6
 doc = "The yearly tax on a vehicle, on average about £160 in 2017 (£6.0bn from about 37.5 million vehicles). Each £5 a vehicle raises about £190m a year. Motorists and the countryside pay it."
 
 [param.vehicle_excise_duty_2017]
@@ -304,7 +302,6 @@ unit = "1"
 default = 1.0
 range = [0.0, 2.0]
 leaning = "left"
-capital_weight = 0.4
 doc = "The tax on each passenger flying from a UK airport, as a multiple of the 2017 rates (£13 for a short flight, £75 for a long one, in economy). It raised £3.4bn in 2017-18. A higher duty means fewer flights and lower emissions."
 
 [param.air_passenger_duty_2017]
@@ -365,7 +362,6 @@ unit = "1"
 default = 0.05
 range = [0.0, 0.2]
 leaning = "left"
-capital_weight = 0.8
 doc = "The reduced rate of VAT on gas and electricity for homes: 5% since 1997. Each point adds about 1% to energy bills and raises about £290m a year."
 
 [param.vat_home_energy_2017]
@@ -394,7 +390,6 @@ unit = "1"
 default = 3
 range = [0, 3]
 leaning = "left"
-capital_weight = 2.0
 # Levels: 0 prices, 1 earnings, 2 double lock (the higher of the two), 3 triple lock (the highest of the two and 2.5%).
 doc = "How the State Pension rises each April: with prices, with earnings, by the higher of the two (the double lock), or by the highest of the two and 2.5% (the triple lock, since 2011). Each point is about £0.9bn a year, and it lasts."
 
@@ -481,7 +476,6 @@ unit = "1"
 default = 0.007
 range = [0.0, 0.015]
 leaning = "left"
-capital_weight = 1.0
 doc = "Overseas aid as a share of national income: 0.7% by law since 2015, about £14bn in 2017. Each tenth of a point is about £2bn a year."
 
 [param.aid_share_gni_2017]
@@ -545,7 +539,6 @@ unit = "1"
 default = 0.2
 range = [0.1, 0.45]
 leaning = "left"
-capital_weight = 1.0
 doc = "The rate of capital gains tax for higher-rate taxpayers, who pay most of it: 20% since April 2016. It raised £7.8bn in 2017-18. Owners sell less when the rate rises, so 10 points more loses about £1.1bn a year once they adjust."
 
 [param.cgt_2017]
@@ -608,7 +601,6 @@ unit = "GBP/year/person"
 default = 5000
 range = [0, 10000]
 leaning = "right"
-capital_weight = 0.5
 doc = "Dividends a person may receive each year before dividend tax: £5,000 since April 2016. The government cut it to £2,000 from April 2018, which raised about £800m a year from 2.3 million people, mostly company owners who pay themselves in dividends."
 
 [param.dividend_allowance_2017]
@@ -681,7 +673,6 @@ unit = "person"
 default = 123142
 range = [90000, 160000]
 leaning = "left"
-capital_weight = 1.5
 doc = "Police officers in England and Wales: 123,142 on 31 March 2017, 20,000 fewer than in 2010. Each officer more costs about £89,000 a year with the staff and kit behind them, and 10,000 more cut crime about 2%."
 
 [param.police_officers_2017]
@@ -759,7 +750,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 1.5
 # Levels: 0 frozen until April 2019 (the law in 2017), 1 with prices from April 2018.
 doc = "How working-age benefits, tax credits and Child Benefit rise each April: frozen in cash until April 2019, as the law of 2015 set, or with prices. Each point of prices is about £0.9bn a year, and it lasts."
 
@@ -818,7 +808,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 0.5
 # Levels: 0 none (England and Wales in 2017; Scotland's was then before the courts), 1 50p a unit.
 doc = "A floor price for each unit of alcohol, 50p as in Scotland from May 2018. It cut sales about 3% and deaths wholly caused by alcohol 13.4% there, most among the heaviest drinkers and the poorest."
 
@@ -883,7 +872,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "right"
-capital_weight = 0.5
 # Levels: 0 as others pay (2017), 1 none up to £300,000 (from November 2017).
 doc = "Stamp duty on a first home: the same as other buyers pay, or none up to £300,000. The relief costs about £560m a year and raises house prices about 0.3%."
 
@@ -921,7 +909,6 @@ unit = "1"
 default = 0.479
 range = [0.35, 0.6]
 leaning = "left"
-capital_weight = 1.0
 doc = "The tax on shops, offices and factories, as a share of the rent a property would fetch in a year: 47.9p in the pound in 2017-18. It raised £29.3bn. Each penny is about £530m a year after other taxes. Firms pay it with or without a profit."
 
 [param.business_rates_2017]
@@ -964,7 +951,6 @@ unit = "1"
 default = 0.005
 range = [0.0, 0.015]
 leaning = "left"
-capital_weight = 0.6
 doc = "A tax on employers with a pay bill over £3m, spent on training apprentices: 0.5% of the pay bill since April 2017, £2.7bn in 2017-18. In time most of it comes out of pay, which is 0.3% lower for it."
 
 [param.apprenticeship_levy_receipts_2017]
@@ -1023,7 +1009,6 @@ unit = "person"
 default = 0
 range = [-5000, 5000]
 leaning = "left"
-capital_weight = 0.5
 doc = "HMRC staff who check returns and chase unpaid tax, more or fewer than in 2017. Each 1,000 cost about £40m a year. They bring in about £100m in their second year and £700m in their fifth, once trained."
 
 [param.tax_inspector_cost]
@@ -1096,7 +1081,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 0.8
 # Levels: 0 none (2017; prepayment meters apart), 1 on default tariffs (from January 2019).
 doc = "A cap set by Ofgem on what suppliers may charge the 11 million customers on their standard tariffs. It saves them about £76 a year each, £1bn in all, which the suppliers lose."
 
@@ -1128,7 +1112,6 @@ unit = "GBP/h"
 default = 7.5
 range = [6.5, 10.0]
 leaning = "left"
-capital_weight = 1.5
 doc = "The least an employer may pay someone of 25 or over for an hour's work: £7.50 from April 2017. It rises with pay after that. £1 more raises pay for about 6 million people and costs about 60,000 jobs."
 
 [param.national_living_wage_2017]
@@ -1235,7 +1218,6 @@ unit = "GBP/month"
 default = 36000000
 range = [0, 120000000]
 leaning = "left"
-capital_weight = 0.4
 doc = "Public money for flood and coastal defences in England: about £430m a year from 2015 to 2021, which better protects 50,000 homes a year. Schemes take about two years to build."
 
 [param.flood_defences_2017]
@@ -1291,7 +1273,6 @@ unit = "1"
 default = 1
 range = [0, 1]
 leaning = "right"
-capital_weight = 0.8
 # Levels: 0 closed, 1 as in 2017.
 doc = "Government loans of up to 20% of the price of a new home, 40% in London. It lent £3.3bn in 2017-18, which adds to the debt until it is paid back, and builders put up about 14% more homes for it."
 
@@ -1388,7 +1369,6 @@ unit = "1"
 default = 2
 range = [0, 2]
 leaning = "right"
-capital_weight = 0.4
 # Levels: 0 none, 1 £26,000 (2013 to 2016), 2 £20,000 and £23,000 in London (since November 2016).
 doc = "The most a family out of work may get in benefits a year: £20,000, or £23,000 in London, since November 2016. It was £26,000 before. In May 2017 it held back 68,000 families, seven in ten of them lone parents, by about £62 a week."
 
@@ -1425,11 +1405,20 @@ value = 20124.0
 
 [var.households_capped]
 label = "Families held back by the benefit cap"
-doc = "Families whose benefits the cap cuts: 68,079 in May 2017, 20,124 under the cap of £26,000 in May 2016 (DWP; read)"
+doc = "Families whose benefits the cap cuts: 68,079 in May 2017, 75,000 in May 2019 and 79,000 in February 2020; 20,124 under the cap of £26,000 in May 2016 (DWP; read)"
 type = "real"
 unit = "household"
 phase = "labour"
-expr = "select(benefit_cap == 2, capped_lower, select(benefit_cap == 1, capped_first, 0.0))"
+expr = "select(benefit_cap == 2, capped_lower, select(benefit_cap == 1, capped_first, 0.0)) * curve(months_elapsed / 12.0, capped_trend)"
+
+[table.capped_trend]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Families capped against May 2017, by years since: 66,000 in February 2019, 75,000 in May 2019 and 79,000 in
+# February 2020 (DWP, benefit cap statistics to February 2019, May 2019 and February 2020; read). The cap itself
+# did not move. Level after that (a judgement: the pandemic is off). The costs do not follow it.
+points = [{ x = 0.0, y = 1.0 }, { x = 1.75, y = 0.97 }, { x = 2.0, y = 1.1 }, { x = 2.75, y = 1.16 }]
 
 # ---- Local Housing Allowance
 # Alma Economics for Crisis, "Local Housing Allowance: options for reform" (2019; read), table B1, scenario 3a:
@@ -1447,7 +1436,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 0.8
 # Levels: 0 frozen in cash (April 2016 to March 2020), 1 set each year at the 30th percentile of local rents.
 doc = "The most rent that benefits will pay a private tenant: frozen in cash since April 2016, or set each year so that three in ten local homes are within it. Rents move away from frozen rates, so catching up costs more each year: about £480m in 2019-20."
 
@@ -1531,7 +1519,6 @@ unit = "1"
 default = 0.08
 range = [0.0, 0.2]
 leaning = "left"
-capital_weight = 0.6
 doc = "An extra tax on banks' profits above £25m, on top of corporation tax: 8% since January 2016. It raised £1.8bn in 2017-18, so each point is about £225m a year."
 
 [param.bank_surcharge_2017]
@@ -1561,7 +1548,6 @@ unit = "1"
 default = 1.0
 range = [0.0, 2.0]
 leaning = "left"
-capital_weight = 0.6
 doc = "A yearly tax on what large banks owe, as a multiple of the 2017 rates: 0.17% of short-term debts and half that on long-term ones. It raised £2.8bn in 2017-18."
 
 [param.bank_levy_receipts_2017]
@@ -1607,7 +1593,6 @@ unit = "GBP/student"
 default = 0
 range = [0, 5000]
 leaning = "left"
-capital_weight = 0.8
 doc = "A yearly grant for living costs to students from poorer homes in England, in place of part of their loan. It ended for new students in 2016. A grant of £3,500 adds £2bn a year to the deficit and takes about £6,300 off a graduate's debt."
 
 [param.maintenance_grant_2015]
@@ -1668,7 +1653,6 @@ unit = "1"
 default = 0.0
 range = [-0.1, 0.05]
 leaning = "right"
-capital_weight = 0.6
 doc = "How far above retail prices season tickets and other regulated rail fares may rise each January: not at all since 2014. Each point less saves passengers £97m a year and costs the public about £25m, as more people travel."
 
 [param.rail_revenue_2017]
@@ -1710,11 +1694,20 @@ next = "rail_demand + (pow(rail_fares_level, rail_fare_elasticity) - rail_demand
 
 [var.rail_journeys]
 label = "Rail journeys"
-doc = "Journeys by rail a year in Great Britain: about 1.71bn in 2017-18. They move with fares; nothing else moves them here"
+doc = "Journeys by rail a year in Great Britain: about 1.71bn in 2017-18. They grow as they did to 2019, and move with fares"
 type = "real"
 unit = "journey"
 phase = "labour"
-expr = "rail_journeys_2017 * rail_demand"
+expr = "rail_journeys_2017 * rail_demand * curve(months_elapsed / 12.0, rail_trend)"
+
+[table.rail_trend]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Journeys against 2017-18, by years since May 2017: 1.759bn in 2018-19, 3% more, and 2.8% more again from April to
+# December 2019 than a year before (ORR, rail statistics compendium 2019-20; read). Then 2% a year (a judgement).
+# What fares bring in without a change of policy is in the accounts already, so costs do not follow it.
+points = [{ x = 0.0, y = 0.99 }, { x = 0.4, y = 1.0 }, { x = 1.4, y = 1.03 }, { x = 2.4, y = 1.059 }, { x = 10.0, y = 1.23 }]
 
 [var.rail_fares_cost]
 label = "Rail fares: cost against the start"
@@ -1737,7 +1730,6 @@ unit = "GBP/month"
 default = 190000000
 range = [0, 400000000]
 leaning = "right"
-capital_weight = 0.6
 doc = "Capital for England's motorways and main A roads: £11.4bn from 2015 to 2020, about £2.3bn a year. Schemes take years to build. Each £1bn more cuts the time all drivers lose to congestion by about 0.2%."
 
 [param.strategic_roads_2017]
@@ -1818,7 +1810,6 @@ unit = "1"
 default = 1
 range = [0, 2]
 leaning = "left"
-capital_weight = 1.0
 # Levels: 0 a stricter test, 1 the rules of February 2017, 2 distress on journeys counts too.
 doc = "Who qualifies for disability benefits. A stricter test takes them from one home in nine: £2bn a year less in the end, and near 200,000 more people in poverty. The wider rule, set by a tribunal and undone in 2017, pays 164,000 people £39 a week more."
 
@@ -1887,7 +1878,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 0.6
 # Levels: 0 capped, as from 2012 to October 2018, 1 no cap.
 doc = "The limit on what councils in England may borrow to build homes, set in 2012. Without it, public borrowing rises by about £1.2bn a year within five years, and 9,000 more homes stand by then."
 
@@ -1941,7 +1931,6 @@ unit = "1"
 default = 2
 range = [0, 2]
 leaning = "right"
-capital_weight = 0.8
 # Levels: 0 ended, as in Scotland in 2016, 1 the discounts of 2011, 2 up to £78,600, and £104,900 in London.
 doc = "Council tenants' right to buy their homes at a discount: up to £78,600 in England in 2017, and £104,900 in London. Councils sold 13,416 homes in 2016-17, against 2,638 before the discounts rose in 2012. The sales brought in £1.1bn."
 
@@ -2007,7 +1996,6 @@ unit = "GBP/month"
 default = 275000000
 range = [0, 550000000]
 leaning = "left"
-capital_weight = 0.5
 doc = "Money for councils in England to help people stop smoking, treat addiction, and run sexual health and children's health services: £3.3bn in 2017-18, and falling since 2015. Each £1bn a year more adds about a quarter of a year to healthy life in time."
 
 [param.public_health_grant_2017]
@@ -2052,7 +2040,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 1.0
 # Levels: 0 the means test of 2017, 1 a lifetime cap of £75,000 and a floor of £100,000.
 doc = "What older people pay for care. In 2017 anyone with more than £23,250, their home counted if they go into a care home, pays it all. With a cap nobody pays more than £75,000 in a lifetime, or runs below £100,000. It costs about £3.4bn a year."
 
@@ -2113,7 +2100,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 0.6
 # Levels: 0 ends for new students in August 2017, 1 kept.
 doc = "Free tuition and a grant for student nurses in England. It ends for new students in August 2017, who take loans. Keeping it costs £826m a year once every year of students has it. Without it about 900 fewer start each year, 4%."
 
@@ -2175,7 +2161,6 @@ unit = "GBP/month"
 default = 34700000
 range = [0, 100000000]
 leaning = "left"
-capital_weight = 0.4
 doc = "What councils in England spend on youth clubs and youth workers: £416m in 2017/18, down by about two thirds since 2010. Each £100m a year more means about 17,000 fewer crimes a year, from a study of the clubs that closed in London."
 
 [param.youth_services_2017]
@@ -2226,7 +2211,6 @@ unit = "1"
 default = 0
 range = [0, 2]
 leaning = "left"
-capital_weight = 0.4
 # Levels: 0 £100, 1 £30, 2 £2.
 doc = "The most a player may stake at a time on a fixed-odds betting terminal: £100 every 20 seconds in 2017. A £2 stake cuts what players lose by £540m a year, and gambling duty by about £220m."
 
@@ -2287,7 +2271,6 @@ unit = "person/year"
 default = 5600
 range = [0, 20000]
 leaning = "left"
-capital_weight = 0.7
 doc = "Refugees brought to the UK from camps abroad a year, most of them from Syria: about 5,600 in the year to June 2017, on the way to 20,000 by 2020. Each costs about £17,300 a year for five years, in councils' help, benefits, schools and health care."
 
 [param.refugees_resettled_2017]
@@ -2331,7 +2314,6 @@ unit = "GBP/person"
 default = 200
 range = [0, 1000]
 leaning = "right"
-capital_weight = 0.5
 doc = "What people from outside Europe pay a year for the NHS with a visa of more than six months: £200 since 2015, with £150 for students. Each £200 more raises about £220m a year, less £26m lost in fees and taxes, and keeps about 1,000 people a year away."
 
 [param.health_surcharge_2017]
@@ -2372,7 +2354,6 @@ unit = "GBP/month"
 default = 22000000
 range = [0, 70000000]
 leaning = "left"
-capital_weight = 0.4
 doc = "What councils in England outside London pay for bus services that do not pay their way: about £264m a year, down by 38% since 2010. Each £100m a year more runs about 42 million more miles, and brings about 80 million more journeys in time."
 
 [param.bus_services_2017]
@@ -2452,7 +2433,6 @@ unit = "1"
 default = 0.11
 range = [0.0, 0.25]
 leaning = "right"
-capital_weight = 0.4
 doc = "What large firms get back on their research and development spending: 11% in 2017. Each point costs about £160m a year, and firms add £2.50 of research for each £1."
 
 [param.rd_tax_credit_2017]
@@ -2510,7 +2490,6 @@ unit = "GBP/month"
 default = 0
 range = [0, 8000000]
 leaning = "left"
-capital_weight = 0.3
 doc = "Money for councils to help people off the streets: outreach teams, beds and support. None beyond the usual in 2017. £30m a year cut the number sleeping rough by about 1,300 in the areas that had it."
 
 [param.rough_sleepers_2017]
@@ -2574,7 +2553,6 @@ unit = "1"
 default = 0.03
 range = [0, 0.08]
 leaning = "left"
-capital_weight = 0.5
 doc = "Extra stamp duty on a second home or a home to let: 3% of the price since April 2016. It brings in about £1.75bn a year. At 5% it brings in about £200m more, and about 26,000 more homes a year go to people who will live in them."
 
 [param.second_home_surcharge_2017]
@@ -2642,7 +2620,6 @@ unit = "1"
 default = 0.0
 range = [0.0, 0.2]
 leaning = "left"
-capital_weight = 0.7
 doc = "VAT on the fees of private schools: none in 2017. At 20% it brings in about £1.3bn a year. About one pupil in twenty moves to a state school in time, at about £165m a year."
 
 [param.school_fees_vat_full]
@@ -2719,7 +2696,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 0.4
 # Levels: 0 none beyond schools' own, 1 every primary school.
 doc = "A free breakfast for every pupil in England's primary schools who wants one: none in 2017. About £174m a year if one in five eats it. In a trial, pupils missed about half a day less of school a year."
 
@@ -2779,7 +2755,6 @@ unit = "GBP/month"
 default = 0
 range = [0, 12000000]
 leaning = "left"
-capital_weight = 0.3
 doc = "Teams of police, schools, councils and the NHS that work against serious violence, and patrols where it happens most. None in 2017. £71m a year kept about 860 people a year out of hospital. No sure effect was found on crime as a whole."
 
 [param.violence_reduction_step]
@@ -2836,7 +2811,6 @@ unit = "GBP/month"
 default = 0
 range = [0, 83333333]
 leaning = "right"
-capital_weight = 0.5
 doc = "Money to build prison places in England and Wales beyond the plans of 2017. £500m a year pays for about 2,100 places a year, open some two and a half years later. A quarter of prisoners were held in crowded conditions in 2017."
 
 [param.prison_places_step]
@@ -2904,7 +2878,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 0.6
 # Levels: 0 London and five cities, 1 21 more places.
 doc = "Zones where the most polluting vehicles pay to drive. In 21 more places they cost the government about £25m a year and drivers about £120m, and cut nitrogen dioxide there by 8.6 micrograms a cubic metre, from their third year."
 
@@ -2969,7 +2942,6 @@ unit = "GBP/tonne"
 default = 0
 range = [0, 400]
 leaning = "left"
-capital_weight = 0.4
 doc = "A tax on packaging with less than 30% recycled plastic: none in 2017. At £200 a tonne it brings in about £190m a year and saves nearly 200,000 tonnes of carbon a year."
 
 [param.plastic_tax_rate]
@@ -3018,7 +2990,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 0.2
 # Levels: 0 5p at large shops (2017), 1 10p at every shop.
 doc = "The least a shop in England must charge for a single-use plastic bag: 5p at large shops since October 2015. At 10p in every shop, about 70% fewer bags are used in the end."
 
@@ -3082,7 +3053,6 @@ unit = "1"
 default = 2
 range = [0, 2]
 leaning = "left"
-capital_weight = 0.6
 # Levels: 0 nobody, 1 over 75 and on Pension Credit, 2 everyone over 75 (2017).
 doc = "Who has a free TV licence, worth about £150 a year: everyone over 75 since 2000. Keeping it only for those on Pension Credit saves about £460m a year. Ending it saves about £580m."
 
@@ -3129,7 +3099,6 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 0.5
 # Levels: 0 people must claim, 1 paid without a claim.
 doc = "Pension Credit tops up the income of poorer pensioners. Four in ten of those entitled did not claim it in 2017. Paid without a claim, it costs up to about £1.9bn a year more and takes some 340,000 people out of poverty."
 
@@ -3216,7 +3185,6 @@ unit = "GBP/firm"
 default = 200000
 range = [25000, 1000000]
 leaning = "right"
-capital_weight = 0.4
 doc = "How much a firm may spend on machines each year and take off its profits at once: £200,000 since 2016. £1m costs about £800m a year in time and adds about 0.15% to business investment. £25,000 saves about £740m."
 
 [param.investment_allowance_2017]
@@ -3284,7 +3252,6 @@ unit = "GBP/year"
 default = 18600
 range = [0, 40000]
 leaning = "right"
-capital_weight = 0.6
 doc = "What a person must earn a year to bring a husband, wife or partner from outside Europe: £18,600 since 2012. With no rule, about 8,400 more people come a year. At £30,000, about 16,000 fewer."
 
 [param.family_visa_income_2017]

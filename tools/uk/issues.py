@@ -60,14 +60,14 @@ ISSUES = [
       "Net migration a year in mid-2017, the base of its issue: about 204,000 (ONS, mid-year population estimates)"),
      -1, 0.50, 26.0, "net_migration_annual"),
     ("housing", "Housing", "real_rents", None, -1, 0.10, 17.0, "real_rents"),
-    ("poverty", "Poverty", "poverty_rate / issue_base_poverty_rate",
+    ("poverty", "Poverty", "poverty_felt / issue_base_poverty_rate",
      ("issue_base_poverty_rate", "real", "1", 0.16557281856489148,  # The records as rebuilt
       "The share of people in poverty in May 2017, the base of its issue"),
      -1, 0.10, 15.0, "poverty_rate"),
     ("environment", "Emissions", "emissions / net_zero_path", None, -1, 0.10, 8.0, "emissions"),
     # The National Taboos' issues that were not among the seven (tools/uk/taboo.py).
     # Each is the lightest figure the model has or can add cheaply. Shares and spans: see taboo.py.
-    ("pensions", "Pensions", "pensioner_poverty_rate / issue_base_pensioner_poverty",
+    ("pensions", "Pensions", "pensioner_poverty_felt / issue_base_pensioner_poverty",
      ("issue_base_pensioner_poverty", "real", "1", 0.1638667696603726,  # The records as rebuilt
       "The share of pensioners in poverty in May 2017, the base of its issue: 17% before housing costs (DWP, Households Below Average Income 2016/17)"),
      -1, 0.10, 4.0, "pensioner_poverty_rate"),
@@ -209,6 +209,45 @@ def terms() -> list[str]:
     return [f"{key},{direction},{span!r}" for key, _, _, _, direction, span, _, _ in ISSUES]
 
 
+def felt(who: str, less: str) -> str:
+    """The share of `who` below the first month's poverty line, uprated with prices, less a policy's own part."""
+    line = "select(poverty_line_first < 0.0, poverty_line, poverty_line_first * consumer_price_index)"
+    return f"max(wsum(household, select(equivalised_income < {line}, {who}, 0)) / wsum(household, {who}) - {less}, 0.0)"
+
+
+# Voters judge poverty by a line that stays where it was in the first month, but for prices, as the official
+# count of people in absolute low income does (DWP, Households Below Average Income). The figure on the board is
+# the relative one, 60% of the middle income now. That line rises with a tax cut for most earners, so the
+# relative figure rises though nobody is poorer, and voters disliked the tax cut for it.
+FELT = f'''# ---- poverty as voters judge it (tools/uk/issues.py)
+
+[state.poverty_line_first]
+doc = "The poverty line of the first month, before the rise in prices since (-1 until it is known)"
+type = "real"
+unit = "GBP/month/household"
+phase = "politics"
+initial = -1.0
+next = "select(poverty_line_first < 0.0, poverty_line / consumer_price_index, poverty_line_first)"
+
+[var.poverty_felt]
+label = "People below the 2017 poverty line"
+doc = "Share of people in households below the first month's poverty line, raised only with prices. Voters judge poverty by it"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "{felt("people", "children_share * benefit_cap_child_poverty - pension_credit_poverty_all * pension_credit_paid")}"
+
+[var.pensioner_poverty_felt]
+label = "Pensioners below the 2017 poverty line"
+doc = "Share of people over State Pension age in households below the first month's poverty line, raised only with prices"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "{felt("pensioners", "pension_credit_poverty * pension_credit_paid")}"
+
+'''
+
+
 def section() -> str:
     """The 2017 model's issues, in place of the 2025 model's four (politics.toml)."""
     members = ", ".join(f'"{k}"' for k, *_ in ISSUES)
@@ -237,7 +276,7 @@ type = "{ty}"
 unit = "{unit}"
 value = {value!r}
 '''
-    return f'''# ---- stage S49.3: the issues voters weigh, by the state of the country (tools/uk/issues.py).
+    return FELT + f'''# ---- stage S49.3: the issues voters weigh, by the state of the country (tools/uk/issues.py).
 # Each a statistic the model has. A voter weighs how far it has moved since the last election,
 # and a little where it stands against May 2017, in spans (a change voters see as large). The
 # weight is the issue's share of mentions in Ipsos's Issues Index for 2017, scaled to the fitted

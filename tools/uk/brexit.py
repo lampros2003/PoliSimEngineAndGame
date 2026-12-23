@@ -114,7 +114,6 @@ unit = "1"
 default = 3
 range = [0, 4]
 leaning = "right"
-capital_weight = 0.5
 # Levels: 0 single market and customs union, 1 a customs union, 2 a close partnership, 3 a free
 # trade deal, 4 ready to leave with no deal.
 doc = "What the government seeks in the Brexit talks, from staying in the single market and customs union to leaving with no deal."

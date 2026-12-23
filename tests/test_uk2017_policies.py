@@ -441,8 +441,8 @@ class FifthBatch(Batch):
         for moved, base in self.pairs({"benefit_cap": 1}):
             self.between(self.year(moved, base, ("benefit_cap_cost",), 0), 140.0, 170.0)
             self.assertLess(self.year(moved, base, ("budget_balance",), 0), -80.0)
-            self.assertEqual(round(base[12]["households_capped"]), 68079)
-            self.assertEqual(round(moved[12]["households_capped"]), 20124)
+            self.assertEqual(round(base[0]["households_capped"]), 68079)
+            self.assertEqual(round(moved[0]["households_capped"]), 20124)
         for moved, base in self.pairs({"benefit_cap": 0}):
             self.between(self.year(moved, base, ("benefit_cap_cost",), 0), 200.0, 245.0)
             self.assertEqual(moved[12]["households_capped"], 0.0)

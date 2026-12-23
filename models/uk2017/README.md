@@ -16,6 +16,7 @@ python3 -I tools/uk/functions.py --year 2017 --cache DOWNLOADS
 python3 tools/uk/make_rules.py --year 2017
 python3 -I tools/uk/elections.py --year 2017 --cache DOWNLOADS
 python3 tools/uk/calibrate.py --base-year 2017
+python3 tools/uk/weights.py            # two minutes; then calibrate.py again
 ```
 
 Stage S43.7: `households.py --build 2017` reads `ashe3_2017` and `ashe6_2017`; `industries.py`
@@ -362,8 +363,56 @@ its rate; three quarters of those who do not claim Pension Credit reached by aut
 allowance's share of the OBR's effect on investment, and its cost in proportion between the published figures; the curve of the family visa income; and what each
 group thinks.
 
+## What a bill costs, and paths with nothing changed (stage S62)
+
+A bill costs 3 points of political capital, plus 2 for each £1bn a year it moves, plus 1.5 for each point
+it moves the groups' approval (up or down, weighted by size), and never more than 90. The minister's skill and a
+National Taboo then change the price as before, and 90 still holds. `python3 tools/uk/weights.py` reads both
+figures from the model and writes `data/policy_weights.csv`; `calibrate.py` puts them in the policies. Run it
+again, and then `calibrate.py`, after a change to a policy's money or to what the groups think of it. The three
+rates, the floor and the ceiling are judgements, set so that a term pays for about a dozen mixed changes. Two weights
+are set by hand: the Brexit aim, which moves no money itself, and the State Pension's yearly rise, whose cost comes
+after the three years measured.
+
+Read:
+
+- ONS: Adult smoking habits in the UK, 2017 and 2019 (15.1%, 14.7% in 2018, 14.1%). Alcohol-specific deaths in the UK,
+  registered in 2019 (7,697, 7,551 and 7,565).
+- ORR: rail statistics compendium 2019-20 (1.745bn journeys, 0.8% down on the year with March 2020 in it).
+- Ministry of Justice: Offender management statistics, 30 September 2018 (83,005 prisoners).
+- DWP: benefit cap statistics to February 2019 (66,000 families), May 2019 (75,000) and February 2020 (79,000).
+- HM Land Registry: UK House Price Index, May 2022 file (£219,954 in May 2017, £231,792 in December 2019, £283,496 in
+  May 2022).
+- HM Treasury: the effect of fiscal loosening on Bank Rate (December 2023): 0.5 to 1.25 points for 1% of GDP.
+
+Search results only:
+
+- SMMT: battery-electric cars, 0.7% of new cars in 2018, 1.6% in 2019, 11.6% in 2021, 16.6% in 2022. The 6.6% of 2020
+  is from memory.
+- Ministry of Justice: 85,863 prisoners on 30 June 2017 and 82,710 on 30 June 2019.
+- OBR, November 2017: house prices up about 15% from the second quarter of 2017 to the first of 2022.
+
+Judgements: each path after 2019 (smoking goes on falling by half a point a year, rail journeys grow 2% a year,
+the others stay level), and the electric share between 2022 and the year of the ban. The electric path keeps the
+published shares of 2020 to 2022, taken as a trend and not as an effect of the pandemic.
+
+Voters judge poverty by the first month's poverty line, raised only with prices. The figure on the board is the
+official one, 60% of the middle income of the day. A tax cut for most earners raises that line, so the official rate
+rises though nobody is poorer.
+
 ## Known weaknesses
 
+- Stage S62: with nothing changed, house prices rise 4% to December 2019 (5% in the Land Registry's index) and about 8%
+  to May 2022. The OBR expected 15% in November 2017. The index has 29%, most of it from the pandemic's boom, which
+  is off.
+- Stage S62: £6bn a year for the NHS raises Bank Rate by up to about 0.3 points, near the top of what published rules say.
+- Stage S62: families capped, prisoners and rail journeys move with their paths and move no money by them. A path stands
+  for what the accounts already hold.
+- Stage S62: the poverty issue is read against 16.6%, the rate before the benefits were placed as published. Poverty
+  starts at 15.1%, so voters are a little kinder on it than on the others.
+- Stage S62: an unfunded tax cut costs a little approval through the public finances. That is meant.
+- Stage S62: a policy's weight is measured on one side, in one direction. A cut that voters fear more than the matching rise
+  costs the same.
 - Stage S60: rough sleepers, second homes bought, pupils at private schools, absence, hospital stays after
   violence and carrier bags move only with their own policies. They are off the board, beside a figure on it.
 - Stage S60: seven of the thirteen policies are set on the card of an older one, as the board's rim is full: school

@@ -6,11 +6,11 @@
 
 [var.real_gdp_smoothed]
 label = "Output at 2017 prices, smoothed"
-doc = "Output at 2017 prices, averaged exponentially over about a quarter"
+doc = "Output at 2017 prices, averaged exponentially over about half a year"
 type = "real"
 unit = "GBP/month"
 phase = "accounts"
-expr = "select(prev(real_gdp_smoothed) > 0.0, prev(real_gdp_smoothed) + (real_gdp - prev(real_gdp_smoothed)) / 3.0, real_gdp * (1.0 - 2.0 * output_growth_start / 12.0))"
+expr = "select(prev(real_gdp_smoothed) > 0.0, prev(real_gdp_smoothed) + (real_gdp - prev(real_gdp_smoothed)) / 6.0, real_gdp * (1.0 - 5.0 * output_growth_start / 12.0))"
 # Read through prev(): nothing before the first month.
 initial = 0.0
 

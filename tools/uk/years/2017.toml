@@ -293,15 +293,6 @@ value = 0.005'''
 
 [[edit]]
 file = "policies.toml"
-old = '''points = [{ x = 0.0, y = 0.191 }, { x = 0.2, y = 0.28 }, { x = 0.4, y = 0.38 }, { x = 0.6, y = 0.52 },
-          { x = 0.8, y = 0.66 }, { x = 1.0, y = 0.8 }]'''
-new = '''points = [{ x = 0.0, y = 0.005 }, { x = 0.2, y = 0.03 }, { x = 0.4, y = 0.12 }, { x = 0.6, y = 0.3 },
-          { x = 0.8, y = 0.55 }, { x = 1.0, y = 0.8 }]'''
-
-# No bus fare cap in 2017: the cap sits at the uncapped fare, so it costs and changes nothing
-# until it is lowered.
-[[edit]]
-file = "policies.toml"
 old = '''default = 2.00
 range = [1, 5]'''
 new = '''default = 2.80
@@ -1137,6 +1128,68 @@ file = "capital.toml"
 old = '''# better its party's poll rating (none at 20% or below, all of it at 40% or above), and 2'''
 new = '''# better its party's poll rating (stage S43.11, in 2017: none at 28% or below, all of it at 56% or above), and 2'''
 
+
+# What a bill costs follows the policy's political weight and not how far its slider moves
+# (tools/uk/weights.py): 3 for any bill, 2 for each £1bn a year it moves, 1.5 for each point it moves the
+# groups' approval, and 90 at the most. A policy's `capital_weight` is the price of its whole range.
+[[edit]]
+file = "politics.toml"
+old = '''swing_cost = "capital_swing"'''
+new = '''swing_cost = "capital_swing"
+bill_most = "capital_bill_most"'''
+
+[[edit]]
+file = "capital.toml"
+old = '''# Every bill costs capital (docs/spec/06-model-format-1.md, "Political capital"): 5 for any
+# bill, and 60 more for moving a lever across its whole range, in proportion to how far it
+# moves, times the lever's `capital_weight` where it has one. A bill that costs more than is'''
+new = '''# Every bill costs capital (docs/spec/06-model-format-1.md, "Political capital"): 3 for any
+# bill, 2 for each £1bn a year it moves and 1.5 for each point it moves the groups' approval, up to
+# 90 in all. Each lever's `capital_weight` is the price of its whole range, measured by
+# tools/uk/weights.py (data/policy_weights.csv). A bill that costs more than is'''
+
+[[edit]]
+file = "capital.toml"
+old = '''# What bills weigh (`capital_weight`, written by the generators): 3 on the spending lines
+# of at least 5% of the spending the player sets (health, the benefits bill, public
+# investment, education, social care, and police, courts and prisons); 2 on the tax rates
+# of which a point raises £3bn a year or more (the basic rate, VAT, the main and employer
+# National Insurance rates, corporation tax); 1 elsewhere, and the real policies' own in
+# policies.toml.
+
+'''
+new = ""
+
+[[edit]]
+file = "capital.toml"
+old = '''each costs 5, and up to 60 more the further it moves a policy. It is earned'''
+new = '''each costs more the more money it moves and the more strongly voters feel about it, from 3 to 90. It is earned'''
+
+[[edit]]
+file = "capital.toml"
+old = '''value = 5.0
+
+[param.capital_swing]
+label = "Political capital a bill costs for moving a policy across its whole range"
+type = "real"
+unit = "1"
+plain = true
+value = 60.0'''
+new = '''value = 3.0
+
+[param.capital_swing]
+label = "Political capital for each point of a policy's weight"
+type = "real"
+unit = "1"
+plain = true
+value = 1.0
+
+[param.capital_bill_most]
+label = "The most political capital a bill costs"
+type = "real"
+unit = "1"
+plain = true
+value = 90.0'''
 
 # Stage S43.8: words that named 2024 or 2025 in the 2017 game, put in 2017's terms. Each is
 # replaced in the docs, labels and texts of every file calibrate.py writes (apply_rewording),
@@ -2680,10 +2733,12 @@ new = '''rate = "class4_main_rate" }, { from = "round(max(class4_upper, class4_l
 # Growth read 0% in May 2017 and climbed for months, as the average it is taken from began at that
 # month's output with nothing before it. It now begins where growth of 2% a year would have put it (the
 # game's own first year; the ONS puts the year to the second quarter of 2017 at 3.1% as now revised, series IHYR; read).
+# It is read over half a year, not a quarter. New money for services is spent from the first month, so £6bn a
+# year for the NHS added over a point to one month's yearly rate, and "Strong growth" came and went.
 [[edit]]
 file = "situations.toml"
 old = '''(real_gdp - prev(real_gdp_smoothed)) / 3.0, real_gdp)"'''
-new = '''(real_gdp - prev(real_gdp_smoothed)) / 3.0, real_gdp * (1.0 - 2.0 * output_growth_start / 12.0))"'''
+new = '''(real_gdp - prev(real_gdp_smoothed)) / 6.0, real_gdp * (1.0 - 5.0 * output_growth_start / 12.0))"'''
 
 [[edit]]
 file = "situations.toml"
@@ -2988,3 +3043,124 @@ new = '''expr = "round(production_tax_rate * private_demand) + policy_duties - p
 file = "emissions.toml"
 old = '''doc = "All greenhouse gases, in tonnes of carbon dioxide equivalent a month"'''
 new = '''doc = "All greenhouse gases, in tonnes of carbon dioxide equivalent a year"'''
+
+# ---- Paths with nothing changed by the player, 2017 to 2019 as published and then level or on the same course
+# (judgements). The pandemic is off. Policies move each figure against its path, so costs, crime and health
+# with nothing changed stay as they were.
+
+# Electric cars: 0.5% of new cars in 2017, 0.7% in 2018 and 1.6% in 2019 (SMMT; search result), 6.6% in 2020
+# (SMMT; remembered), 11.6% in 2021 and 16.6% in 2022 (SMMT; search result). x is the way from May 2017 to the
+# year of the ban, 2040 at the start.
+[[edit]]
+file = "policies.toml"
+old = '''# The electric share of new cars against the way from the first month (0) to the year of the
+# ban (1), a judgement shaped like the zero-emission vehicle mandate's targets (28% in 2025,
+# 33% in 2026, 38% in 2027, then 52%, 66% and 80% in 2030) with the ban in 2030: from 2024's
+# 19.1%, a year behind the targets at first, as sales fell short in 2025, and on them from 2027.
+points = [{ x = 0.0, y = 0.191 }, { x = 0.2, y = 0.28 }, { x = 0.4, y = 0.38 }, { x = 0.6, y = 0.52 },
+          { x = 0.8, y = 0.66 }, { x = 1.0, y = 0.8 }]'''
+new = '''# The electric share of new cars against the way from the first month (0) to the year of the
+# ban (1). With the ban in 2040, a year is about 0.044: the points to 0.226 are the shares of 2018
+# to 2022, 0.7%, 1.6%, 6.6%, 11.6% and 16.6% (SMMT). From there to 80% in the year of the ban is a judgement.
+points = [{ x = 0.0, y = 0.005 }, { x = 0.05, y = 0.007 }, { x = 0.094, y = 0.016 }, { x = 0.138, y = 0.066 },
+          { x = 0.182, y = 0.116 }, { x = 0.226, y = 0.166 }, { x = 0.4, y = 0.3 }, { x = 0.6, y = 0.45 },
+          { x = 0.8, y = 0.62 }, { x = 1.0, y = 0.8 }]'''
+
+# Smoking: 15.1% in 2017, 14.7% in 2018 and 14.1% in 2019 (ONS, Adult smoking habits in the UK, 2017 and
+# 2019; read). Then half a point a year, as over those two years (a judgement).
+[[edit]]
+file = "policies.toml"
+old = '''[param.smoking_2024]'''
+new = '''[table.smoking_path]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Adults who smoke against 2017, by years since: 14.7% in 2018 and 14.1% in 2019 (ONS), then half a point a year.
+points = [{ x = 0.0, y = 1.0 }, { x = 1.0, y = 0.974 }, { x = 2.0, y = 0.934 }, { x = 5.0, y = 0.834 }, { x = 10.0, y = 0.67 }]
+
+[var.smoking_trend]
+doc = "Adults who smoke with nothing changed, against 2017, in the month before"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "curve((months_elapsed - 1.0) / 12.0, smoking_path)"
+
+[param.smoking_2024]'''
+
+[[edit]]
+file = "policies.toml"
+old = '''next = "smoking_prevalence + (smoking_2024 * max(1.0 + smoking_price_elasticity * tobacco_duty_price_share * (tobacco_duty - 1.0), 0.2) - smoking_prevalence) / 24.0"'''
+new = '''next = "(smoking_prevalence / smoking_trend + (smoking_2024 * max(1.0 + smoking_price_elasticity * tobacco_duty_price_share * (tobacco_duty - 1.0), 0.2) - smoking_prevalence / smoking_trend) / 24.0) * curve(months_elapsed / 12.0, smoking_path)"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''hle_smoking_effect * (smoking_prevalence - smoking_2024)'''
+new = '''hle_smoking_effect * (smoking_prevalence - smoking_2024 * smoking_trend)'''
+
+[[edit]]
+file = "policies.toml"
+old = '''0.04 * (smoking_prevalence / smoking_2024 - 1.0)'''
+new = '''0.04 * (smoking_prevalence / (smoking_2024 * smoking_trend) - 1.0)'''
+
+# Alcohol deaths: 7,697 in 2017, 7,551 in 2018 and 7,565 in 2019 (ONS, Alcohol-specific deaths in the UK,
+# registered in 2019; read). Level after that (a judgement; the rise from 2020 came with the pandemic).
+[[edit]]
+file = "policies.toml"
+old = '''[param.alcohol_deaths_2024]'''
+new = '''[table.alcohol_deaths_path]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Deaths against 2017, by years since: 7,551 in 2018 and 7,565 in 2019 (ONS), then level.
+points = [{ x = 0.0, y = 1.0 }, { x = 1.0, y = 0.981 }, { x = 2.0, y = 0.983 }]
+
+[param.alcohol_deaths_2024]'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "alcohol_deaths_2024 * alcohol_harm * mup_deaths_factor"'''
+new = '''expr = "alcohol_deaths_2024 * alcohol_harm * mup_deaths_factor * curve(months_elapsed / 12.0, alcohol_deaths_path)"'''
+
+# Prisoners in England and Wales: 85,863 in June 2017, 83,005 in September 2018 and 82,710 in June 2019 (Ministry of
+# Justice, Offender management statistics quarterly; the second read, the others search results). Level after that
+# (a judgement).
+[[edit]]
+file = "policies.toml"
+old = '''[param.prison_population_2024]'''
+new = '''[table.prison_path]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Prisoners against mid-2017, by years since: 83,005 in September 2018 and 82,710 in June 2019, then level.
+points = [{ x = 0.0, y = 1.0 }, { x = 1.33, y = 0.966 }, { x = 2.08, y = 0.962 }]
+
+[var.prison_trend]
+doc = "Prisoners with nothing changed, against 2017, in the month before"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "curve((months_elapsed - 1.0) / 12.0, prison_path)"
+
+[param.prison_population_2024]'''
+
+[[edit]]
+file = "policies.toml"
+old = '''next = "prison_population + (prison_population_2024 * (1.0 + sentencing_step * (sentencing - 2)) - prison_population) / prison_adjust_months"'''
+new = '''next = "(prison_population / prison_trend + (prison_population_2024 * (1.0 + sentencing_step * (sentencing - 2)) - prison_population / prison_trend) / prison_adjust_months) * curve(months_elapsed / 12.0, prison_path)"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''expr = "round((prison_population - prison_population_2024) * prison_cost_per_prisoner * trend_index)"'''
+new = '''expr = "round((prison_population - prison_population_2024 * curve((months_elapsed - 1.0) / 12.0, prison_path)) * prison_cost_per_prisoner * trend_index)"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''prison_crime_elasticity * (prison_population / prison_population_2024 - 1.0)'''
+new = '''prison_crime_elasticity * (prison_population / (prison_population_2024 * prison_trend) - 1.0)'''
+
+[[edit]]
+file = "situations.toml"
+old = '''averaged exponentially over about a quarter'''
+new = '''averaged exponentially over about half a year'''
