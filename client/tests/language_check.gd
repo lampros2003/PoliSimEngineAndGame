@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S7.4: a game in another language. Starts Valmora, which has a French text
 ## (models/valmora/text/fr.toml), in French; checks that the budget and the policy panel use
 ## the French words, and that a saved game loads in French too. --save=PATH is where the test
@@ -6,17 +6,10 @@ extends SceneTree
 ## passes French itself, through the start screen's signal, with Valmora's path (Valmora is
 ## not listed).
 
-var main: Control
-
 
 func _initialize() -> void:
-	var save := ""
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--save="):
-			save = arg.substr(7)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	var save := str(_args().get("save", ""))
+	await _open_game()
 	var screen = main.start_screen
 	if screen == null:
 		return _fail("the start screen is not shown")
@@ -48,17 +41,3 @@ func _budget_says(label: String) -> bool:
 		if str(line["entry"].get("label", "")) == label:
 			return true
 	return false
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

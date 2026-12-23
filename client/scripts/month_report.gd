@@ -143,12 +143,6 @@ func cut_short() -> String:
 	return _cut
 
 
-## Fills the report and opens it.
-func show_report(heading: String, sections: Array) -> void:
-	set_report(heading, sections)
-	reopen()
-
-
 func has_report() -> bool:
 	return title != ""
 
@@ -345,32 +339,16 @@ func _line(item: Dictionary) -> Button:
 	button.accessibility_name = "%s, %s%s" % [button.text, figure, (", " + (("cost %s political capital" % aside) if priced else aside)) if aside != "" else ""]
 	var below := 0.0
 	if aside != "":
-		var holder := HBoxContainer.new()
-		holder.name = "aside_line"
-		holder.alignment = BoxContainer.ALIGNMENT_END
-		holder.add_theme_constant_override("separation", 4)
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.anchor_left = 1.0
-		holder.anchor_right = 1.0
+		var holder := _aside_line()
 		holder.anchor_top = 1.0
 		holder.anchor_bottom = 1.0
 		holder.offset_left = -(8.0 + FIGURE_MOST)
 		holder.offset_right = -8.0
 		holder.offset_top = -24.0
 		holder.offset_bottom = -4.0
-		holder.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		button.add_child(holder)
 		if priced:
-			var coin := TextureRect.new()
-			coin.name = "coin"
-			coin.texture = Palette.icon("capital", 14)
-			coin.custom_minimum_size = Vector2(14, 14)
-			coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			coin.self_modulate = Palette.MUTED
-			coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			holder.add_child(coin)
+			holder.add_child(_coin())
 		var small := Label.new()
 		small.name = "aside"
 		small.text = aside
@@ -439,29 +417,13 @@ func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, 
 	label.size = Vector2(status_w, figured)
 	label.custom_minimum_size = Vector2(status_w, 0)
 	button.add_child(label)
-	var holder := HBoxContainer.new()
-	holder.name = "aside_line"
-	holder.alignment = BoxContainer.ALIGNMENT_END
-	holder.add_theme_constant_override("separation", 4)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.anchor_left = 1.0
-	holder.anchor_right = 1.0
+	var holder := _aside_line()
 	holder.offset_left = -(8.0 + cost_w)
 	holder.offset_right = -8.0
 	holder.offset_top = 4.0 + named + 2.0
 	holder.offset_bottom = holder.offset_top + ceilf(font.get_height(body_px))
-	holder.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	button.add_child(holder)
-	var coin := TextureRect.new()
-	coin.name = "coin"
-	coin.texture = Palette.icon("capital", 14)
-	coin.custom_minimum_size = Vector2(14, 14)
-	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	coin.self_modulate = Palette.MUTED
-	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(coin)
+	holder.add_child(_coin())
 	var small := Label.new()
 	small.name = "aside"
 	small.text = price
@@ -481,3 +443,30 @@ func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, 
 			box.content_margin_bottom += under  # the name keeps to its own line, at the top
 			button.add_theme_stylebox_override(state, box))
 	return button
+
+
+## The line at a row's right edge for its price or its aside, placed by the caller.
+func _aside_line() -> HBoxContainer:
+	var holder := HBoxContainer.new()
+	holder.name = "aside_line"
+	holder.alignment = BoxContainer.ALIGNMENT_END
+	holder.add_theme_constant_override("separation", 4)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.anchor_left = 1.0
+	holder.anchor_right = 1.0
+	holder.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	return holder
+
+
+## The capital's small coin, before a price.
+func _coin() -> TextureRect:
+	var coin := TextureRect.new()
+	coin.name = "coin"
+	coin.texture = Palette.icon("capital", 14)
+	coin.custom_minimum_size = Vector2(14, 14)
+	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin.self_modulate = Palette.MUTED
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return coin

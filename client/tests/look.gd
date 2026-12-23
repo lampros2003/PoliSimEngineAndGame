@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Opens the scenario given by --scenario (without one, the start screen), plays --months
 ## months (answering any question put to the player with its first answer, so a run is
 ## never held up), then shows one state of the screen and saves a screenshot to
@@ -16,17 +16,10 @@ extends SceneTree
 ## Stage S43.2: --choose=N, on the start screen, picks the Nth scenario of its list (from 0).
 ## Stage S43.3: --answers=NAME:K,NAME:K answers those questions with answer K (others with the first).
 
-var main: Control
-
 
 func _initialize() -> void:
-	var args := {}
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--") and arg.contains("="):
-			args[arg.substr(2, arg.find("=") - 2)] = arg.substr(arg.find("=") + 1)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	var args := _args()
+	await _open_game()
 	if args.has("choose") and main.start_screen != null:
 		main.start_screen._choice.select(int(args["choose"]))
 		main.start_screen._choice.item_selected.emit(int(args["choose"]))
@@ -46,7 +39,7 @@ func _initialize() -> void:
 			break
 	if args.has("dilemma"):
 		main.ask_dilemma()
-	elif main.started and main._dialog != null and is_instance_valid(main._dialog):
+	elif main.started and is_instance_valid(main._dialog):
 		main._dialog.close()
 	if args.has("effects"):
 		for i in 2400:
@@ -130,15 +123,6 @@ func _initialize() -> void:
 	while main.started and main.effects_running:  # let the table's thread finish before quitting
 		await process_frame
 	quit(0)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
 
 
 ## Stage S43.3: the answer --answers gives a question, else the first.

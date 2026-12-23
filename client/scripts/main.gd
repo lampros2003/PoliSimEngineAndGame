@@ -195,6 +195,7 @@ var letter_keys := true
 ## a run of months goes on only the date follows them).
 var _stepped_waiting := false
 var _queued := 0  # months asked for while the engine was busy
+var _month_out := false  # a month was asked for and its result is not yet shown
 ## Stage S33: the pledges. The tracker under the top bar; the sheet that offers them when a new
 ## game starts, and its rows; whether the next opening month offers them; the game's opening
 ## arguments (to open it again with the pledges made); each pledge's course as last seen.
@@ -2257,14 +2258,6 @@ func _node_rect(key: String) -> Rect2:
 	return rect
 
 
-## Stage S16.1: the whole ring of groups on screen.
-func _ring_rect() -> Rect2:
-	if board._group_ring == null:
-		return _node_rect("centre")
-	var r: float = board._group_ring.rx + board.ring_reach()
-	return Rect2(board.position + board._c - Vector2(r, r), Vector2(r, r) * 2.0)
-
-
 ## Stage S14.1: a pennant on the strip: a question waiting is asked; a situation opens its
 ## popup, under its pennant.
 func _open_flag(flag: Dictionary) -> void:
@@ -3962,10 +3955,10 @@ func show_per_year(on: bool) -> void:
 func advance(months: int) -> void:
 	if failed or lost:
 		return
-	if game.is_busy():
-		# Stage S14.1: the engine is finishing something (copying the game for the effects
-		# table, say): the months run as soon as it is free, never dropped.
-		# Stage S31: each press counts. A second press used to replace the first.
+	if game.is_busy() or _month_out:
+		# The engine is finishing something, or it has finished a month that is not yet shown:
+		# the months run once that month is shown, never dropped and never past what it opens.
+		# Each press counts.
 		_queued += months
 		return
 	if not unanswered_dilemmas().is_empty():
@@ -3974,6 +3967,7 @@ func advance(months: int) -> void:
 	# Stage S14.1: the engine is asked at once; the popup and the report close while it works.
 	_snapshot_for_report(months)
 	game.advance(months)
+	_month_out = true
 	_month_news = ""  # stage S25: the next month's news is its own
 	close_popup()
 	report.dismiss()
@@ -4527,17 +4521,7 @@ func _term_tile(heading: String, figure: String, tone: Variant, tip := "") -> VB
 ## Stage S25: `verdict`, when given, is a verdict's word: the cell is set by Palette.verdict, its
 ## colour with its mark, after its alignment (the mark hangs in the column's gap).
 func _term_cell(text: String, tone: Color, right := true, kind := "body", verdict := "") -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_color_override("font_color", tone)
-	Palette.set_type(label, kind)  # stage S29: by its kind
-	if kind == "caption":
-		label.theme_type_variation = "Heading"
-	if right:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(Palette.em(120), 0)
-	else:
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var label := Palette.cell(text, tone, right, kind, 120)
 	if verdict != "":
 		Palette.verdict(label, verdict)
 	return label
@@ -6384,6 +6368,7 @@ func _process(_delta: float) -> void:
 	if _stepped_waiting or whole:
 		var stepped := _stepped_waiting
 		_stepped_waiting = false
+		_month_out = false
 		_note_situations()
 		_refresh(stepped)
 		if stepped:

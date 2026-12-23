@@ -316,21 +316,7 @@ func _section(title: String, body: Control) -> VBoxContainer:
 ## Stage S25: `color` is a colour, or a verdict's word ("good", "bad", "neither", "nothing"), which
 ## Palette.verdict sets with its mark after the alignment.
 func _cell(text: String, color: Variant = Palette.TEXT, right := true, kind := "body") -> Label:
-	var label := Label.new()
-	label.text = text
-	if color is Color:
-		label.add_theme_color_override("font_color", color)
-	Palette.set_type(label, kind)  # stage S29: by its kind
-	if kind == "caption":
-		label.theme_type_variation = "Heading"
-	if right:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size = Vector2(Palette.em(90), 0)  # stage S29: columns in ems
-	else:
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if color is String:
-		Palette.verdict(label, color)
-	return label
+	return Palette.cell(text, color, right, kind, 90)
 
 
 ## Shows the panel when the scenario has a [play.politics] table.

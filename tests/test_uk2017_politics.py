@@ -10,18 +10,14 @@ Liberal Democrats and the SNP.
 
 from __future__ import annotations
 
-import csv
 import functools
 import json
 import subprocess
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
+from tests.support import BLOCS, ROOT, UK2017, table
+
 POLISIM = ROOT / "target" / "release" / "polisim"
-BLOCS = ["centre_left", "centre_right", "liberal", "populist_right", "green", "scottish_nationalist",
-         "welsh_nationalist", "northern_ireland", "other"]
 # The House of 2015 as the run starts (Sinn Féin's four left out) and of June 2017 (its seven).
 SEATS_2015 = [232, 330, 8, 1, 1, 56, 3, 8, 7]
 SEATS_2017 = [262, 317, 12, 0, 1, 35, 4, 10, 2]
@@ -57,8 +53,7 @@ def play(side: str) -> list[dict]:
 @functools.lru_cache(maxsize=None)
 def shares_2017() -> list[float]:
     """Each bloc's share of the valid vote in the United Kingdom in 2017, from the committed results."""
-    with open(UK2017 / "data" / "elections" / "ge2017.csv", newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
+    rows = table(UK2017 / "data" / "elections" / "ge2017.csv")
     valid = sum(int(r["valid_votes"]) for r in rows)
     return [sum(int(r[b]) for r in rows) / valid for b in BLOCS]
 

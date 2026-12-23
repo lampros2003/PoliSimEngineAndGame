@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S43.9: the world's shocks after 2019 through the interface (models/uk2017/brexit, written by
 ## tools/uk/brexit.py and tools/uk/world.py).
 ##
@@ -21,11 +21,7 @@ extends SceneTree
 ## 1366x768 with nothing to scroll and every word against its ground, and each answer is taken.
 ## With --shots=DIR the start screen, each card and each sheet are photographed.
 
-const Format := preload("res://scripts/format.gd")
-const Contrast := preload("res://scripts/contrast.gd")
 
-var main: Control
-var shots := ""
 ## The answers given to the world's questions: as in history (a lockdown a little later, the way out
 ## in steps; the job scheme in full, arms for Ukraine, the price cap).
 const ANSWERS := {"events_lockdown": 2, "events_furlough": 1, "events_way_out": 2, "events_ukraine": 1, "events_energy_bills": 1}
@@ -34,27 +30,9 @@ const LAST := 58
 
 
 func _initialize() -> void:
-	var scenario := ""
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shots="):
-			shots = arg.substr(8)
-		if arg.begins_with("--scenario="):
-			scenario = arg.substr(11)
-	if shots != "":
-		DirAccess.make_dir_recursive_absolute(shots)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	root.content_scale_factor = 1.0
-	main.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	main.size = Vector2(1366, 768)
-	await _settle()
-	root.size = Vector2i(1366, 768)
-	await _settle()
-	var problem := ""
-	if scenario != "":
-		problem = await _walk()
-	else:
-		problem = await _start_screen()
+	var given := _args()
+	await _open_game_at(Vector2(1366, 768))
+	var problem: String = await _walk() if given.has("scenario") else await _start_screen()
 	if problem != "":
 		return _fail(problem)
 	quit(0)
@@ -106,7 +84,7 @@ func _start_screen() -> String:
 	if not screen.selected_params().is_empty():
 		return "with the tick off the start screen sets %s" % [screen.selected_params()]
 	await _shot("start")
-	var faults := await _fits(screen.get("_card"), "the start screen", 0.0)
+	var faults := await _fits(screen.get("_card"), "the start screen", false, true)
 	if not faults.is_empty():
 		return "\n".join(faults)
 	tick.button_pressed = true
@@ -126,7 +104,7 @@ func _start_screen() -> String:
 	if month != 34 + drawn:
 		return "ticked, the pandemic comes in month %d, its draw was %d" % [month, drawn]
 	# The pledges open the game again: the dates stay shifted.
-	if not await _until(func() -> bool: return main.pledge_sheet != null and is_instance_valid(main.pledge_sheet) and main.pledge_sheet.visible, 30.0):
+	if not await _until(func() -> bool: return _is_up(main.pledge_sheet), 30.0):
 		return "no pledges were offered"
 	main.pledge_choice.pick(str(main.offered_pledges()[0]["row"]))
 	(main.pledge_sheet.find_child("make_pledges", true, false) as Button).pressed.emit()
@@ -190,11 +168,11 @@ func _walk() -> String:
 					return fault
 				put[name] = month
 		_answer_all()
-		await _until(func() -> bool: return not main.game.is_busy(), 30.0)
+		await _until(func() -> bool: return not main.game.is_busy())
 		main.advance(1)
 		await _settle()
 		main.report.dismiss()
-		if main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible:
+		if _is_up(main._dialog):
 			main._dialog.close()
 			await _settle()
 		var gdp := float(main.game.latest("gdp"))
@@ -208,7 +186,7 @@ func _walk() -> String:
 	for k in deck.size():
 		numbers[str(deck[k]["name"])] = k + 1
 	_params({"events_force": numbers["events_energy_bills"]})
-	await _until(func() -> bool: return not main.game.is_busy(), 30.0)
+	await _until(func() -> bool: return not main.game.is_busy())
 	_answer_all()
 	main.advance(1)
 	await _settle()
@@ -258,7 +236,7 @@ func _card(name: String) -> String:
 			return "the card %s reads %s, the model has %s" % [name, shown[0], want]
 	await _shot("card-" + name.trim_prefix("events_"))
 	var card: Control = main.indicator_card()
-	var faults: Array = await _fits(card, name, main.BAR_HEIGHT) if card != null else ["%s: no card" % name]
+	var faults: Array = await _fits(card, name) if card != null else ["%s: no card" % name]
 	main.close_popup()
 	await _settle()
 	return "\n".join(faults)
@@ -277,7 +255,7 @@ func _sheet(name: String, d: Dictionary) -> String:
 		return "%s: the answers' figures did not come" % name
 	await _settle()
 	await _shot("q-" + name.trim_prefix("events_"))
-	var faults := await _fits(main.dilemma_dialog.card, name, main.BAR_HEIGHT)
+	var faults := await _fits(main.dilemma_dialog.card, name)
 	if not faults.is_empty():
 		return "\n".join(faults)
 	var answer := int(ANSWERS[name])
@@ -289,10 +267,9 @@ func _sheet(name: String, d: Dictionary) -> String:
 
 
 ## Answers every question waiting with its first answer.
-func _answer_all() -> void:
-	for d in main.unanswered_dilemmas():
-		main.answer_dilemma(str(d["name"]), 1)
-	if main.dilemma_dialog != null and is_instance_valid(main.dilemma_dialog) and main.dilemma_dialog.visible:
+func _answer_all(keep := "") -> void:
+	super(keep)
+	if _is_up(main.dilemma_dialog):
 		main.dilemma_dialog.close()
 
 
@@ -301,83 +278,3 @@ func _listed(key: String) -> bool:
 		if str(item["key"]) == key:
 			return true
 	return false
-
-
-func _params(values: Dictionary) -> void:
-	var error := str(main.game.set_params(values))
-	if error != "":
-		push_error("world_check: " + error)
-	main._params_set += 1
-
-
-## As brexit_check has it: the card inside the window (below `top`); nothing to scroll; nothing pokes
-## out of its sides; no label or button narrower than its words, no text under 12 px; every word
-## against its ground.
-func _fits(card: Control, tag: String, top: float) -> Array:
-	await _until(func() -> bool: return Contrast.shown(card).a >= 0.999, 3.0)
-	for i in 4:
-		await process_frame
-	var out := []
-	var rect := card.get_global_rect()
-	if rect.position.x < 0.0 or rect.end.x > 1366.5 or rect.end.y > 768.5 or rect.position.y < top - 0.5:
-		out.append("%s: the card %s is outside the window" % [tag, rect])
-	for s in card.find_children("*", "ScrollContainer", true, false):
-		var scroll := s as ScrollContainer
-		var bar := scroll.get_v_scroll_bar()
-		if scroll.is_visible_in_tree() and bar.max_value > scroll.size.y + 0.5:
-			out.append("%s: the card scrolls: its body is %.0f px, %.0f px in view" % [tag, bar.max_value, scroll.size.y])
-	for c in card.find_children("*", "Control", true, false):
-		var control := c as Control
-		if not control.is_visible_in_tree() or control.size.x <= 0.0:
-			continue
-		var r := control.get_global_rect()
-		if r.position.x < rect.position.x - 1.0 or r.end.x > rect.end.x + 1.0:
-			out.append("%s: %s pokes out of the card" % [tag, control.name])
-		if control is Label:
-			var label := control as Label
-			if label.text.strip_edges() == "":
-				continue
-			if label.get_theme_font_size("font_size") < 12:
-				out.append("%s: \"%s\" is under 12 px" % [tag, label.text])
-			if label.autowrap_mode == TextServer.AUTOWRAP_OFF and label.size.x + 0.5 < label.get_minimum_size().x:
-				out.append("%s: \"%s\" has %.0f px, its words need %.0f" % [tag, label.text, label.size.x, label.get_minimum_size().x])
-		elif control is Button:
-			var button := control as Button
-			if button.text != "" and button.size.x + 0.5 < button.get_minimum_size().x:
-				out.append("%s: the button \"%s\" is narrower than its words" % [tag, button.text])
-	for line in Contrast.faults(card):
-		out.append("%s: %s" % [tag, line])
-	return out
-
-
-func _shot(name: String) -> void:
-	if shots == "" or DisplayServer.get_name() == "headless":
-		return
-	for i in 12:
-		await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_viewport().get_texture().get_image().save_png(shots.path_join("%s.png" % name))
-
-
-func _until(ready: Callable, seconds := 10.0) -> bool:
-	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < until:
-		if ready.call():
-			return true
-		await create_timer(0.01).timeout
-	return ready.call()
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game != null and (main.game.is_busy() or main.advance_queued()):
-		await process_frame
-	for i in 4:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error("world_check: " + message)
-	print("world_check FAILED: " + message)
-	quit(1)

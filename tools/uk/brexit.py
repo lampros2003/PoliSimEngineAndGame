@@ -72,13 +72,11 @@ The sizes are judgements; tests/test_brexit.py holds what the deck does over man
 
 from __future__ import annotations
 
-import argparse
-import tomllib
 from pathlib import Path
 
 import world
 
-ROOT = Path(__file__).resolve().parents[2]
+from mod_text import chain, number, other_questions, run
 
 # Months counted from May 2017 (0): the game's first month is May 2017 and the election is June.
 JUL_2017, AUG_2017, OCT_2017, DEC_2017 = 2, 3, 5, 7
@@ -346,30 +344,24 @@ def O(name, label, doc, effect=None, months=None, party=0.0, capital=0.0, move=N
 
 def side(con, lab) -> str:
     """A figure for each side."""
-    return f"select({CON}, {num(con)}, {num(lab)})"
+    return f"select({CON}, {number(con)}, {number(lab)})"
 
 
 def wing(con, lab) -> str:
     """Stage S43.5: a figure for each wing you may lead: `con` for One Nation, Mainstream and the
     Brexiteers, `lab` for the Socialist left, the Moderates and the Heartland."""
     def pick(values) -> str:
-        return f"select(player_wing == 0, {num(values[0])}, select(player_wing == 1, {num(values[1])}, {num(values[2])}))"
+        return f"select(player_wing == 0, {number(values[0])}, select(player_wing == 1, {number(values[1])}, {number(values[2])}))"
     return f"select({CON}, {pick(con)}, {pick(lab)})"
-
-
-def num(x) -> str:
-    if isinstance(x, str):
-        return x
-    return repr(float(x) + 0.0) if x != 0 else "0.0"
 
 
 def standing(months: int, leave=0.0, remain=0.0, other="") -> str:
     """What an answer does to Leave and Remain voters for some months: a government_standing effect."""
     parts = []
     if leave:
-        parts.append(f"{num(leave)} * {LEAVE}")
+        parts.append(f"{number(leave)} * {LEAVE}")
     if remain:
-        parts.append(f"{num(remain)} * {REMAIN}")
+        parts.append(f"{number(remain)} * {REMAIN}")
     if other:
         parts.append(other)
     return "{base} + select({age} < %d, %s, 0.0)" % (months, " + ".join(parts))
@@ -394,7 +386,7 @@ def moves_exit(kind: str) -> str:
 def confidence(k: float) -> str:
     """The chance the Commons votes the government down after an answer that carries on: more for
     each defeat of the deal past the first, and none in the first year of a Parliament."""
-    return f"select(months_since_election < 12 or election_now, 0.0, clamp({num(k)} + 0.2 * max(events_defeats - 1, 0), 0.0, 0.9))"
+    return f"select(months_since_election < 12 or election_now, 0.0, clamp({number(k)} + 0.2 * max(events_defeats - 1, 0), 0.0, 0.9))"
 
 
 # Stage S43.9: the deaths above the usual each pandemic answer leads to, over the wave it answers
@@ -741,11 +733,11 @@ QUESTIONS = [
      "plate": {"icon": "hospital", "tone": "brick", "beside": ["thermometer", "thermometer"]},
      "options": [
          O("early", "Lock down at once", "Schools, shops and offices close this month. Output falls by a quarter in the spring and recovers sooner. Fewer die. Some of your MPs object",
-           capital=6.0, party=side(-6.0, 2.0), stated={"deaths": num(DEATHS["first"]["early"])}),
+           capital=6.0, party=side(-6.0, 2.0), stated={"deaths": number(DEATHS["first"]["early"])}),
          O("later", "Lock down in two weeks", "Two weeks to prepare while the virus spreads. Output falls by a quarter in the spring",
-           capital=2.0, stated={"deaths": num(DEATHS["first"]["history"])}),
+           capital=2.0, stated={"deaths": number(DEATHS["first"]["history"])}),
          O("light", "Ask people to keep apart", "Schools and shops stay open. Output falls by an eighth. Hospitals fill and more die. Voters of 65 and over are angry for a year",
-           {"government_standing": standing(12, other="select(type_age == 4, -0.03, 0.0)")}, party=side(4.0, -8.0), stated={"deaths": num(DEATHS["first"]["light"])})]},
+           {"government_standing": standing(12, other="select(type_age == 4, -0.03, 0.0)")}, party=side(4.0, -8.0), stated={"deaths": number(DEATHS["first"]["light"])})]},
     {"name": "furlough", "world": "pandemic", "after": 1,
      "label": "Jobs in the lockdown",
      "doc": "Firms that cannot open are laying off staff. Without help, unemployment could pass 9%. Firms ask the state to pay the wages of staff they keep on",
@@ -763,11 +755,11 @@ QUESTIONS = [
      "plate": {"icon": "hospital", "tone": "blue", "beside": ["people", "people"]},
      "options": [
          O("fast", "Open everything in April", "Shops, pubs and offices open in April. Output recovers sooner. Cases rise again and more die in the summer",
-           party=side(6.0, -4.0), stated={"deaths": num(DEATHS["way_out"]["fast"])}),
+           party=side(6.0, -4.0), stated={"deaths": number(DEATHS["way_out"]["fast"])}),
          O("steps", "Open in steps by June", "Four steps, five weeks apart. Output recovers through the summer",
-           capital=2.0, stated={"deaths": num(DEATHS["way_out"]["history"])}),
+           capital=2.0, stated={"deaths": number(DEATHS["way_out"]["history"])}),
          O("slow", "Keep limits until the autumn", "Most limits stay until every adult has been offered a vaccine. Fewest die. Output recovers later. Your MPs object",
-           capital=6.0, party=side(-8.0, 2.0), stated={"deaths": num(DEATHS["way_out"]["slow"])})]},
+           capital=6.0, party=side(-8.0, 2.0), stated={"deaths": number(DEATHS["way_out"]["slow"])})]},
     {"name": "ukraine", "world": "invasion", "after": 0,
      "label": "Russia invades Ukraine",
      "doc": "Russian forces have crossed into Ukraine. Allies are agreeing sanctions. Gas prices jump again: energy bills will rise sharply next winter",
@@ -810,10 +802,6 @@ HEAD = '''# Brexit and the questions of 2017 to 2019 (stage S43.3). GENERATED by
 # cabinet and the party's base. Its id is "events", so its elements are events_...
 # tools/uk/brexit.py says what each part does.
 '''
-
-
-def number(x: float) -> str:
-    return repr(float(x) + 0.0) if x != 0 else "0.0"
 
 
 def share(text: str, st: str, paid: str = "false", conc: str = "0.0", trust: str = "events_partner_trust",
@@ -861,14 +849,6 @@ def by_part(values: list[str]) -> str:
     return chain(values, "coord(events_part) + 1")
 
 
-def chain(cases: list[str], var: str, default: str = "0.0") -> str:
-    """A formula that is the k-th case where `var` is k (from 1), else `default`."""
-    out = default
-    for k in range(len(cases), 0, -1):
-        out = f"select({var} == {k}, {cases[k - 1]}, {out})"
-    return out
-
-
 def aim_part(part: str, aim: str = "events_own_line") -> str:
     """Stage S51: the place the Brexit aim asks for on a part of the deal (AIM_PARTS)."""
     return aim if part == "trade" else interpolate(AIM_PARTS[part], aim)
@@ -885,7 +865,7 @@ def moved(q: dict, o: dict, part: str = "trade") -> str:
     if move == "toward":
         return f"clamp({now} + clamp({aim} - {now}, -0.5, 0.5), 0.0, 4.0)"
     if isinstance(move, tuple):
-        return num(move[1]) if move[0] == "to" else f"min({now}, {num(move[1])})"
+        return number(move[1]) if move[0] == "to" else f"min({now}, {number(move[1])})"
     if q.get("turn"):  # changes won toward the party's own line
         return f"clamp({now} + clamp({aim} - {now}, {-move}, {move}), 0.0, 4.0)"
     return f"clamp({now} + {number(move)}, 0.0, 4.0)"
@@ -893,10 +873,10 @@ def moved(q: dict, o: dict, part: str = "trade") -> str:
 
 def interpolate(values: list[float], x: str) -> str:
     """A formula: `values` (at the places 0, 1, ... 4) read at the place `x`, straight between."""
-    out = num(values[-1])
+    out = number(values[-1])
     for k in range(len(values) - 2, -1, -1):
         a, b = values[k], values[k + 1]
-        out = f"select(({x}) < {k + 1}.0, {num(a)} + {num(round(b - a, 6))} * (({x}) - {k}.0), {out})"
+        out = f"select(({x}) < {k + 1}.0, {number(a)} + {number(round(b - a, 6))} * (({x}) - {k}.0), {out})"
     return out
 
 
@@ -921,23 +901,10 @@ def in_the_end(kind: str, q: dict, o: dict) -> str:
     no_deal = o["name"] == "no_deal" or q["name"] == "repair_talks"
     figure = interpolate(table["deal"], place)
     if no_deal:
-        figure = f"{figure} + {num(round(table["no_deal"] - table["deal"][-1], 6))}"
+        figure = f"{figure} + {number(round(table["no_deal"] - table["deal"][-1], 6))}"
     if o["name"] == "referendum":
         figure = f"(1.0 - events_remain_odds) * ({figure})"
     return figure
-
-
-def others(out_dir: Path) -> list[tuple[str, str, int | None, bool]]:
-    """Every other question the game has: (name, start, again_after, whether it waits for room), the
-    scandals and the party's challenge first, then the model's own (each opens only while `_room`)."""
-    found = []
-    for path, room in [(out_dir / "scandals.toml", False), (out_dir / "party" / "party.toml", False),
-                       (out_dir / "dilemmas.toml", True)]:
-        for name, d in tomllib.loads(path.read_text(encoding="utf-8")).get("dilemma", {}).items():
-            if room and f"{name}_room" not in d["start"]:
-                raise SystemExit(f"brexit: the question {name} does not wait for room ({name}_room)")
-            found.append((name, d["start"], d.get("again_after"), room))
-    return found
 
 
 def write(out_dir: Path) -> tuple[str, str]:
@@ -998,7 +965,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append("")
 
     def over(values) -> str:
-        return chain([num(v) for v in values], "coord(events_whip) + 1")
+        return chain([number(v) for v in values], "coord(events_whip) + 1")
     var("events_whip_bloc", "int", chain([str(w[2]) for w in WHIPS], "coord(events_whip) + 1", "0"),
         doc="The party each wing or party is in, by its place in the list of blocs", dims=["events_whip"])
     var("events_whip_place", "real", over([w[4] for w in WHIPS]), dims=["events_whip"],
@@ -1023,10 +990,10 @@ def write(out_dir: Path) -> tuple[str, str]:
         if w[3] == 1.0:
             seats.append(n)
         elif k + 1 < len(WHIPS) and WHIPS[k + 1][2] == w[2]:
-            seats.append(f"round({n} * {num(w[3])})")
+            seats.append(f"round({n} * {number(w[3])})")
         else:
             first = [x for x in WHIPS if x[2] == w[2]][:2]
-            seats.append(f"{n} - round({n} * {num(first[0][3])}) - round({n} * {num(first[1][3])})")
+            seats.append(f"{n} - round({n} * {number(first[0][3])}) - round({n} * {number(first[1][3])})")
     var("events_whip_seats", "real", chain(seats, "coord(events_whip) + 1"), unit="seat", dims=["events_whip"],
         label="Seats", doc="The seats each wing or party holds")
     var("events_whip_role", "int",
@@ -1041,7 +1008,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         rows = [x for x in WHIPS if x[2] == w[2]]
         if w[2] in WINGS:
             j = rows.index(w)
-            values = [num(row[5][j]) for row in WINGS[w[2]]]
+            values = [number(row[5][j]) for row in WINGS[w[2]]]
             trusts.append(f"select(player_bloc == {w[2]}, select(player_wing == 0, {values[0]}, select(player_wing == 1, {values[1]}, {values[2]})), 0.0)")
         else:
             trusts.append("0.0")
@@ -1063,7 +1030,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         var(f"{text}_most", "real", by_part([eu_most(p, trade, guarantee) for p in PARTS]), dims=["events_part"],
             doc="How far apart each part may stand for the EU to accept it in full")
         var(gap, "real", f"max({asked} - {text}_most, 0.0)", dims=["events_part"], doc="How far each part stands past what the EU accepts in full")
-        cost = by_part([f"select({guarantee}, {EU_COST[p]}, {EU_COST_IRISH})" if p == "laws" else num(EU_COST[p]) for p in PARTS])
+        cost = by_part([f"select({guarantee}, {EU_COST[p]}, {EU_COST_IRISH})" if p == "laws" else number(EU_COST[p]) for p in PARTS])
         var(f"{text}_cost", "real", f"sum({cost} * {gap}, events_part)", doc="What the text costs with the EU, for every part past what it accepts in full")
         var(accept, "real", f"clamp(100.0 - {text}_cost, 0.0, 100.0)", label=accept_label,
             doc=f"How far the EU accepts the text, 0 to 100; it signs at {EU_SIGNS:.0f} or more")
@@ -1110,7 +1077,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     # ------------------------------------------------------------------ what the other questions do
     lines.append("# ---------------------------------------------------------------- the other questions\n")
     terms, rooms = [], []
-    for name, start, again, room in others(out_dir):
+    for name, start, again, room in other_questions(out_dir):
         guard = f"{name}_choice == 0" if again is None else f"({name}_choice == 0 or {name}_age + 1 >= {again})"
         var(f"events_opens_{name}", "int", f"select(select({name}_open, {name} == 0, ({start}) and {guard}), 1, 0)",
             doc="Whether this question is put next month (1) or not (0)")
@@ -1118,10 +1085,10 @@ def write(out_dir: Path) -> tuple[str, str]:
             rooms.append((name, " + ".join(terms) or "0"))
         terms.append(f"events_opens_{name}")
     var("events_others", "int", " + ".join(terms), doc="How many of the game's other questions are put next month")
-    firm = [f"events_opens_{name}" for name, _s, _a, room in others(out_dir) if not room]
+    firm = [f"events_opens_{name}" for name, _s, _a, room in other_questions(out_dir) if not room]
     var("events_firm_others", "int", " + ".join(firm) or "0", doc="How many scandals and challenges to your leadership are put next month (they wait for nothing)")
     # Stage S43.10: the questions put so far, and whether there is room for one that can give way.
-    shown = [f"select({name}_open, 1, 0)" for name, _s, _a, _r in others(out_dir)]
+    shown = [f"select({name}_open, 1, 0)" for name, _s, _a, _r in other_questions(out_dir)]
     shown += [f"select(events_{q['name']}_open, 1, 0)" for q in QUESTIONS]
     var("events_open_now", "int", " + ".join(shown), doc="How many questions are put this month")
     state("events_asked", "int", 0, "events_asked + events_open_now", doc="How many questions were put before this month")
@@ -1204,7 +1171,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         # step toward or away from the party's line (16 for a whole step).
         parties = []
         for o in opts:
-            p = num(o["party"])
+            p = number(o["party"])
             if q.get("brexit") and o["move"] is not None:
                 p = f"({p} + 16.0 * (abs(events_deal_place - events_own_line) - abs({moved(q, o)} - events_own_line)))"
             parties.append(p)
@@ -1212,11 +1179,11 @@ def write(out_dir: Path) -> tuple[str, str]:
             stated("party", "Party", [f"round({p})" for p in parties])
             party_terms.append(f"{n}_party_done")
         if any(o["capital"] for o in opts):
-            stated("capital", "Political capital", [num(-o["capital"]) if not isinstance(o["capital"], str) else f"0.0 - {o['capital']}" for o in opts])
+            stated("capital", "Political capital", [number(-o["capital"]) if not isinstance(o["capital"], str) else f"0.0 - {o['capital']}" for o in opts])
             capital_terms.append(f"{n}_capital_done")
         # Stage S43.8: how far each answer moves the support of the parties that keep you in office.
-        if any(num(o["partner"]) != "0.0" for o in opts):
-            stated("partner", "Partners", [f"round({num(o['partner'])})" for o in opts])
+        if any(number(o["partner"]) != "0.0" for o in opts):
+            stated("partner", "Partners", [f"round({number(o['partner'])})" for o in opts])
             partner_terms.append(f"{n}_partner_done")
         # The majority the deal would have in the Commons after the answer (for the vote itself: the
         # majority it gets, or nothing for a delay).
@@ -1234,7 +1201,7 @@ def write(out_dir: Path) -> tuple[str, str]:
                     continue
                 conc = "1.0" if (q["name"] == "final_text" and o["name"] == "say") else "0.0"
                 votes.append(majority(text_after(k + 1), f"party_standing_new + {parties[k]}", conc=conc, guarantee=guaranteed(k + 1),
-                                      trust=f"clamp(events_partner_trust + {num(o['partner'])}, 0.0, 100.0)"))
+                                      trust=f"clamp(events_partner_trust + {number(o['partner'])}, 0.0, 100.0)"))
             stated("majority", "Majority for the deal", votes, unit="seat")
             # Stage S51: how far the EU accepts the text each answer leaves (before it is signed).
             if q["name"] != "final_text":
@@ -1711,7 +1678,7 @@ def shocks(var, state, add, lines) -> None:
         dims=["voter_type"], doc="What the world's shocks do to the government's standing with each kind of voter")
     # What the warnings and the shocks' cards state.
     var("events_virus_worst", "real", repr(-0.25), label="Output at worst", doc="How far output may fall at worst, as the scientists warn")
-    var("events_virus_deaths", "real", num(DEATHS["first"]["light"]), unit="1", label="Deaths at worst",
+    var("events_virus_deaths", "real", number(DEATHS["first"]["light"]), unit="1", label="Deaths at worst",
         doc="How many may die above the usual in the first wave with few limits")
     var("events_gas_most", "real", repr(max(y for _, y in w.GAS_PATH)), label="Bills rise by", doc="How far bills may rise on the gas jump")
     var("events_war_most", "real", f"(1.0 + events_energy_rise + {max(y for _, y in w.WAR_PATH)!r}) / (1.0 + events_energy_rise) - 1.0",
@@ -1743,15 +1710,5 @@ def plates() -> dict:
     return {f"events_{q['name']}": q["plate"] for q in QUESTIONS}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--out", type=Path, default=ROOT / "models" / "uk2017")
-    args = parser.parse_args()
-    mod, text = write(args.out)
-    (args.out / "brexit").mkdir(parents=True, exist_ok=True)
-    (args.out / "brexit" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
-    (args.out / "brexit" / "brexit.toml").write_text(text, encoding="utf-8", newline="\n")
-
-
 if __name__ == "__main__":
-    main()
+    run(write, "brexit", "uk2017", __doc__)

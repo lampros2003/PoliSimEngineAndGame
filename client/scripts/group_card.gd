@@ -171,17 +171,7 @@ func build(node: Dictionary, the_entry: Dictionary, drivers: Array) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
 	add_child(head)
-	var badge := TextureRect.new()
-	badge.texture = Palette.sized(node.get("icon"), 56)
-	badge.custom_minimum_size = Vector2(56, 56)
-	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	badge.self_modulate = Palette.INK
-	head.add_child(badge)
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
+	var titles := Palette.card_titles(head, node.get("icon"))
 	titles.add_child(Palette.caps("Group of voters"))
 	var title := Label.new()
 	title.text = str(node["label"])
@@ -571,12 +561,7 @@ func popup_width() -> float:
 
 
 func _muted(words: String) -> Label:
-	var label := Label.new()
-	label.text = words
-	label.theme_type_variation = "Muted"
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(Palette.em(300), 0)
-	return label
+	return Palette.muted(words, 300)
 
 
 ## The approval, its change, the share and the drivers as they stand. `cells_of(name)` is

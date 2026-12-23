@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S18.2 and S18.3: the game's own pictures (models/uk/scenarios/2025.toml). The game
 ## has an icon and an opening picture, of a size to be seen. Every pictogram in client/icons
 ## has its line in the credits there, and the credits name no file that is gone. Every
@@ -11,16 +11,11 @@ extends SceneTree
 ## drawn under the sheets, so it never lies over a question or election night.
 
 const Plate := preload("res://scripts/plate.gd")
-const Palette := preload("res://scripts/palette.gd")
 const OTHERS := ["election", "election_lost", "term"]
-
-var main: Control
 
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	root.size = Vector2i(1366, 768)
 	await _frames(6)
 	# The game's icon and opening picture.
@@ -139,22 +134,3 @@ func _plate_fits(sheet: Control, plate: Control, window_height: float) -> String
 	if not card.encloses(plate.get_global_rect()):
 		return "the plate (%s) is not inside its sheet (%s)" % [plate.get_global_rect(), card]
 	return ""
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

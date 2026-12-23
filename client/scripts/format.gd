@@ -287,11 +287,6 @@ static func vote(ayes: int, noes: int) -> String:
 	return "%d–%d" % [ayes, noes]
 
 
-## Stage S26: the same count in words, for a name a screen reader speaks: "324 to 326".
-static func vote_spoken(ayes: int, noes: int) -> String:
-	return "%d to %d" % [ayes, noes]
-
-
 ## Stage S26: a shortfall of political capital, in its one form wherever it is said, on a card,
 ## in Add policy, on the top bar and the centre: "9.5 short" (it was main.gd's alone).
 static func short(lack: float) -> String:
@@ -316,11 +311,6 @@ func unit_words(unit: String) -> String:
 		else:
 			words.append("per " + bottom)
 	return "" if words.is_empty() else " " + " ".join(words)
-
-
-## True for a number of people (unit "person"): its changes are shown in whole people.
-static func is_count(entry: Dictionary) -> bool:
-	return str(entry.get("unit", "")) == "person"
 
 
 ## True for an amount of money: a `money` value, or a real whose unit is the currency (an
@@ -383,8 +373,6 @@ static func points_places(points: float) -> int:
 	return 1 if absf(points) >= 0.995 else 2
 
 
-## Stage S30: a multiple of 2024's rates at nought: the field and every screen name it so.
-const AT_2024 := "2024 rates"
 ## Stage S47: the year of those rates, from [play] `rates_year` (2024 unless the scenario says).
 var rates_year := "2024"
 

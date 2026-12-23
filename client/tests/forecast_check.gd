@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S13.3: looking ahead through the real bridge (models/uk/scenarios/2025.toml).
 ## After a month: a basic rate of 21% typed in Income tax's popup shows, under "In a year",
 ## income tax receipts up and the budget balance up (stage S14.5; household income down
@@ -9,13 +9,9 @@ extends SceneTree
 ## the engine is still on an earlier request (an effects table just asked for) stays among
 ## the changes waiting in every frame, and its year ahead still arrives.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	main.advance(1)
 	await _settle()
 	if not main.game.has_method("request_forecast") or not main.game.has_method("request_effects"):
@@ -95,17 +91,3 @@ func _initialize() -> void:
 	print("forecast: a basic rate rise shows income tax up (%s) and the budget balance up (%s) in a year; %s; %d measured links; a value typed during an effects request kept and forecast; \"%s\"" % [
 		year.get("Income tax receipts"), year["Budget balance"], vote, links.size(), refused])
 	quit(0)
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

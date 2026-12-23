@@ -42,10 +42,6 @@ signal repeal_pressed(name: String)
 ## Stage S14.1: "More" opened or closed (the popup fits itself again).
 signal more_toggled
 
-## Stage S13.6: the window width from which popups had two columns (stage S14.1: none do;
-## kept for callers).
-const WIDE_FROM := 1360.0
-
 var fmt: RefCounted
 var key := ""  # the board's policy key
 var levers: PackedStringArray = []
@@ -548,17 +544,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
 	add_child(head)
-	var badge := TextureRect.new()
-	badge.texture = Palette.sized(node.get("icon"), 56)
-	badge.custom_minimum_size = Vector2(56, 56)
-	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	badge.self_modulate = Palette.INK
-	head.add_child(badge)
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
+	var titles := Palette.card_titles(head, node.get("icon"))
 	# Stage S21: the pictogram and the title stay above the part of the popup that scrolls.
 	set_meta("head", [head])
 	titles.add_child(Palette.caps(str(node.get("area", "Policy")) + (" · not in force" if introducing else "")))
@@ -807,18 +793,8 @@ func _table() -> GridContainer:
 	return grid
 
 
-## A doc string as a sentence: a full stop added unless it ends in one.
-static func _sentence(words: String) -> String:
-	return words if words.ends_with(".") or words.ends_with("?") or words.ends_with("!") else words + "."
-
-
 func _muted(words: String) -> Label:
-	var label := Label.new()
-	label.text = words
-	label.theme_type_variation = "Muted"
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(Palette.em(420), 0)  # stage S29: in ems
-	return label
+	return Palette.muted(words, 420)
 
 
 func _lever_row(entry: Dictionary, start: Variant) -> void:

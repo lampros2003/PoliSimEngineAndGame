@@ -3,19 +3,15 @@ S5.0): models/uk/data/elections/, extracted by tools/uk/elections.py."""
 
 from __future__ import annotations
 
-import csv
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "models" / "uk" / "data" / "elections"
-BLOCS = ["centre_left", "centre_right", "liberal", "populist_right", "green", "scottish_nationalist",
-         "welsh_nationalist", "northern_ireland", "other"]
+from tests.support import BLOCS, UK, table
+
+DATA = UK / "data" / "elections"
 
 
 def rows(name: str) -> list[dict]:
-    with open(DATA / name, newline="", encoding="utf-8") as handle:
-        return list(csv.DictReader(handle))
+    return table(DATA / name)
 
 
 class Results(unittest.TestCase):

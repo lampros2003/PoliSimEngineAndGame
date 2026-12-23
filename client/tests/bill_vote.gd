@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S5.4: a bill voted down, through the interface. Opens the UK's hung-parliament test
 ## scenario (an election in the second month leaves the player's centre-left leading a
 ## coalition without a majority of its own), plays two months, raises the basic rate, plays
@@ -18,17 +18,10 @@ extends SceneTree
 ## passed it by the count the popup gave, with --ayes=N votes for it (the parties named in
 ## --with=A+B among them), and that the policy took its new setting.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
-	var given := {}
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--") and arg.contains("="):
-			given[arg.substr(2, arg.find("=") - 2)] = arg.substr(arg.find("=") + 1)
+	await _open_game()
+	var given := _args()
 	if given.has("bill"):
 		var problem: String = await _bill(given)
 		if problem != "":
@@ -214,8 +207,7 @@ func _bill(given: Dictionary) -> String:
 	main.close_popup()
 	await _settle()
 	# Stage S43.3: the first round of Brexit talks waits in July 2017; answered, as a player must.
-	for d in main.unanswered_dilemmas():
-		main.answer_dilemma(str(d["name"]), 1)
+	_answer_all()
 	await _settle()
 	main.advance(1)
 	await _settle()
@@ -228,17 +220,3 @@ func _bill(given: Dictionary) -> String:
 	print("bill vote: %s to %s passed %d–%d, as the popup said (%s); for it %s" % [
 		lever, parts[1], int(changes[0]["votes_for"]), int(changes[0]["seats"]) - int(changes[0]["votes_for"]), said, ", ".join(ayes)])
 	return ""
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

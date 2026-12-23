@@ -8,17 +8,12 @@ through the policy change. Several tests rely on that to assert exact equalities
 
 from __future__ import annotations
 
-import csv
 import functools
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import ROOT, table
+from engine import Simulation, load_model
 
-from engine import Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
 TOY = ROOT / "models" / "toy"
 SEED = 20261113
 SHOCK = 120  # step at which policy changes; the baseline has settled long before
@@ -202,8 +197,7 @@ class Reproducibility(unittest.TestCase):
     def test_baseline_matches_the_recorded_hashes(self):
         # This is the cross-machine test: the recorded file was produced once and every
         # platform and Python version must reproduce it on every step.
-        with open(TOY / "golden" / "baseline.hashes.csv", newline="", encoding="utf-8") as handle:
-            golden = [row["hash"] for row in csv.DictReader(handle)]
+        golden = [row["hash"] for row in table(TOY / "golden" / "baseline.hashes.csv")]
         self.assertEqual(len(golden), 240)
         self.assertEqual([row["hash"] for row in run()[:240]], golden)
 

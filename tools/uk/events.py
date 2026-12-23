@@ -43,11 +43,10 @@ the approval it costs and the borrowing at which lenders refuse new bonds one mo
 
 from __future__ import annotations
 
-import argparse
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from mod_text import ROOT, chain, number, other_questions, run
 
 # The cabinet's posts, in the order of cabinet_post (tools/uk/cabinet.py).
 POSTS = ["chancellor", "foreign_secretary", "home_secretary", "health_secretary", "education_secretary",
@@ -407,35 +406,9 @@ for _q in QUESTIONS:
         _q["again"] = max(_q["again"], AGAIN_IN_TERM)
 
 
-def chain(cases: list[str], var: str) -> str:
-    """A formula that is the k-th case where `var` is k (from 1), else nought."""
-    out = "0.0"
-    for k in range(len(cases), 0, -1):
-        out = f"select({var} == {k}, {cases[k - 1]}, {out})"
-    return out
-
-
-def others(out_dir: Path) -> list[tuple[str, str, int | None, bool]]:
-    """Every other question the game has: (name, start, again_after, whether it waits for room),
-    the scandals and the party's challenge first (they answer what has already happened, so they
-    never wait), then the model's own in their order (each opens only while `<name>_room`)."""
-    found = []
-    for path, room in [(out_dir / "scandals.toml", False), (out_dir / "party" / "party.toml", False),
-                       (out_dir / "dilemmas.toml", True)]:
-        for name, d in tomllib.loads(path.read_text(encoding="utf-8")).get("dilemma", {}).items():
-            if room and f"{name}_room" not in d["start"]:
-                raise SystemExit(f"events: the question {name} does not wait for room ({name}_room)")
-            found.append((name, d["start"], d.get("again_after"), room))
-    return found
-
-
 def dealt(q: dict) -> bool:
     """Whether a game may be dealt the question or not: all but those on the player's own pledges."""
     return q["kind"] != "pledges" or q["name"] == "windfall"
-
-
-def number(x: float) -> str:
-    return repr(float(x) + 0.0) if x != 0 else "0.0"
 
 
 def write(out_dir: Path) -> tuple[str, str]:
@@ -482,7 +455,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append("# Whether each of the game's other questions opens this month, as the loader writes it\n"
                  "# (docs/spec/06-model-format-1.md, Dilemmas): the deck puts none in such a month.")
     terms, rooms = [], []
-    for name, start, again, room in others(out_dir):
+    for name, start, again, room in other_questions(out_dir):
         guard = f"{name}_choice == 0" if again is None else f"({name}_choice == 0 or {name}_age + 1 >= {again})"
         var(f"events_opens_{name}", "int", f"select(select({name}_open, {name} == 0, ({start}) and {guard}), 1, 0)",
             doc="Whether this question is put next month (1) or not (0)")
@@ -757,17 +730,5 @@ def plates() -> dict:
     return {f"events_{q['name']}": q["plate"] for q in QUESTIONS}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--out", type=Path, default=ROOT / "models" / "uk")
-    args = parser.parse_args()
-    mod, events = write(args.out)
-    (args.out / "events").mkdir(parents=True, exist_ok=True)
-    (args.out / "events" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
-    (args.out / "events" / "events.toml").write_text(events, encoding="utf-8", newline="\n")
-
-
 if __name__ == "__main__":
-    import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    main()
+    run(write, "events", "uk", __doc__)

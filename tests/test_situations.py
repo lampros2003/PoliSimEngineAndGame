@@ -3,15 +3,10 @@ in conformance/situation_cases.toml are run by crates/core/tests/situations.rs."
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-
-from engine import from_scenario, load_scenario  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
+from tests.support import ROOT
+from engine import from_scenario, load_scenario
 
 
 class UnitedKingdom(unittest.TestCase):

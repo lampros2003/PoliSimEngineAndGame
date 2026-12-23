@@ -11,22 +11,14 @@ trust with every voter until the next election; a pledge kept is worth little of
 from __future__ import annotations
 
 import csv
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tests.support import CONSERVATIVE, MODS_2017, UK2017, played
+from engine import Model, Simulation, load_scenario
+import issues
+import voters
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
-import issues  # noqa: E402
-import voters  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
-CONSERVATIVE = UK2017 / "scenarios" / "2017_conservative.toml"
-MODS = [UK2017 / "cabinet_conservative", UK2017 / "party", UK2017 / "brexit"]
+MODS = MODS_2017["conservative"]
 MONTHS = 22  # to early 2019: before any early election, which would set the issues' base again
 KEYS = [i[0] for i in issues.ISSUES]
 # One change for the worse to each issue's statistic, from the start: (the issue, its statistic,
@@ -63,15 +55,7 @@ def run(model, scenario, levers=None, pledges=(), months=MONTHS):
     sim = Simulation(model, scenario.seed, scenario.preset, params, settings, {})
     if later:
         sim.commands.setdefault(3, {}).update(later)
-    names = [d["name"] for d in model.dilemmas]
-    rows = []
-    for _ in range(months):
-        row = sim.step()
-        rows.append(row)
-        for name in names:
-            if row.get(name + "_open"):
-                sim.commands.setdefault(sim.steps_done, {})[name] = 1
-    return rows, sim
+    return [row for row, _ in played(sim, months)], sim
 
 
 class Issues(unittest.TestCase):

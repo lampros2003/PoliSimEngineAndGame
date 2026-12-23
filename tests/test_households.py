@@ -4,17 +4,16 @@ published totals they were calibrated to."""
 
 from __future__ import annotations
 
-import csv
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-HOUSEHOLDS = ROOT / "models" / "uk" / "households" / "households.csv"
+from tests.support import UK, load, published, table
+from engine import Simulation
+
+HOUSEHOLDS = UK / "households" / "households.csv"
 
 
 def rows():
-    with open(HOUSEHOLDS, newline="", encoding="utf-8") as handle:
-        return list(csv.DictReader(handle))
+    return table(HOUSEHOLDS)
 
 
 class Households(unittest.TestCase):
@@ -30,8 +29,7 @@ class Households(unittest.TestCase):
         households = sum(weight)
         people = sum(w * (int(r["adults"]) + int(r["children"])) for w, r in zip(weight, records))
         workers = sum(w * sum(1 for i in range(1, 5) if float(r[f"earnings{i}"]) > 0) for w, r in zip(weight, records))
-        with open(ROOT / "models" / "uk" / "data" / "annual.csv", newline="", encoding="utf-8") as handle:
-            employment = float(next(r for r in csv.DictReader(handle) if r["period"] == "2024")["employment"]) * 1000
+        employment = published("2024")["employment"] * 1000
         self.assertLess(abs(households / 28_609_000 - 1), 0.001)  # Families and households 2024, table 7
         self.assertLess(abs(people / 67_361_000 - 1), 0.001)  # table 8: people in households
         self.assertLess(abs(workers / employment - 1), 0.001)
@@ -42,8 +40,7 @@ class Households(unittest.TestCase):
         for r in records:
             by_region[r["region_code"]] = by_region.get(r["region_code"], 0) + int(r["weight"]) * (
                 int(r["adults"]) + int(r["children"]))
-        with open(ROOT / "models" / "uk" / "data" / "population.csv", newline="", encoding="utf-8") as handle:
-            pop = list(csv.DictReader(handle))
+        pop = table(UK / "data" / "population.csv")
         regions = list(dict.fromkeys(r["region"] for r in pop))
         total_pop = sum(int(r["people"]) for r in pop)
         total_hh = sum(by_region.values())
@@ -60,8 +57,7 @@ class Employment(unittest.TestCase):
         for r in rows():
             n = sum(1 for i in range(1, 5) if float(r[f"earnings{i}"]) > 0)
             workers[int(r["region_code"])] = workers.get(int(r["region_code"]), 0) + int(r["weight"]) * n
-        with open(ROOT / "models" / "uk" / "data" / "labour_regions.csv", newline="", encoding="utf-8") as handle:
-            survey = [int(r["employed"]) for r in csv.DictReader(handle)]
+        survey = [int(r["employed"]) for r in table(UK / "data" / "labour_regions.csv")]
         for code, employed in enumerate(survey):
             self.assertLess(abs(workers[code] / sum(workers.values()) / (employed / sum(survey)) - 1), 0.001, code)
 
@@ -71,34 +67,29 @@ class Rules(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        import sys
-        sys.path.insert(0, str(ROOT / "tools"))
-        from engine import Simulation, load_model
-        cls.Simulation = Simulation
-        cls.model = load_model(ROOT / "models" / "uk" / "households")
+        cls.model = load(UK / "households")
         cls.first = Simulation(cls.model, seed=1).step()
 
     def test_national_insurance_is_within_five_percent_of_the_published_total(self):
-        with open(ROOT / "models" / "uk" / "data" / "annual.csv", newline="", encoding="utf-8") as handle:
-            published = float(next(r for r in csv.DictReader(handle) if r["period"] == "2024")["social_contributions"])
+        receipts = published("2024")["social_contributions"]
         modelled = (self.first["employee_ni_total"] + self.first["employer_ni_total"]) * 12 / 1e8
-        self.assertLess(abs(modelled / published - 1), 0.05)
+        self.assertLess(abs(modelled / receipts - 1), 0.05)
 
     def test_income_tax_by_region_adds_up(self):
-        sim = self.Simulation(self.model, seed=1)
+        sim = Simulation(self.model, seed=1)
         row = sim.step()
         by_region = sum(sim.rt.C["income_tax_by_region"])
         self.assertAlmostEqual(by_region / (row["income_tax_total"]), 1.0, places=6)
 
     def test_a_higher_personal_allowance_lowers_income_tax(self):
-        richer = self.Simulation(self.model, seed=1, levers={"personal_allowance": 15000}).step()
+        richer = Simulation(self.model, seed=1, levers={"personal_allowance": 15000}).step()
         self.assertLess(richer["income_tax_total"], self.first["income_tax_total"])
         # Roughly £2,430 more allowance at 20% for some 30 million taxpayers: £10bn to £20bn a year.
         saved = (self.first["income_tax_total"] - richer["income_tax_total"]) * 12 / 1e11
         self.assertTrue(10 < saved < 20, saved)
 
     def test_a_lower_universal_credit_taper_costs_money(self):
-        gentler = self.Simulation(self.model, seed=1, levers={"uc_taper": 0.45}).step()
+        gentler = Simulation(self.model, seed=1, levers={"uc_taper": 0.45}).step()
         self.assertGreater(gentler["universal_credit_total"], self.first["universal_credit_total"])
 
 
@@ -108,11 +99,7 @@ class Breakdowns(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        import sys
-        sys.path.insert(0, str(ROOT / "tools"))
-        from engine import Simulation, load_model
-        cls.Simulation = Simulation
-        cls.model = load_model(ROOT / "models" / "uk" / "households")
+        cls.model = load(UK / "households")
         cls.sim = Simulation(cls.model, seed=1)
         cls.row = cls.sim.step()
         cls.records = rows()
@@ -148,7 +135,7 @@ class Breakdowns(unittest.TestCase):
         self.assertTrue(90_000 < means[-1] * 12 / 100 < 120_000, means[-1])
 
     def test_a_basic_rate_rise_takes_most_from_the_upper_deciles(self):
-        sim = self.Simulation(self.model, seed=1, levers={"basic_rate": 0.21})
+        sim = Simulation(self.model, seed=1, levers={"basic_rate": 0.21})
         sim.step()
         change = [a - b for a, b in zip(sim.column("net_income_by_decile"), self.sim.column("net_income_by_decile"))]
         self.assertTrue(all(c <= 0 for c in change), change)

@@ -1,7 +1,9 @@
 name: CI
 
+# A branch runs once, on its pull request; main runs on each merge (and publishes the play link).
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:

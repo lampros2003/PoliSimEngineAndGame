@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/tour_base.gd"
 ## Stage S37: a whole term of the 2025 UK scenario, played from the start screen as a reasonable
 ## player would, with pledges, the cabinet and the party on (the default game). A tool for a
 ## person to look at, not a check: it is in no list of checks. It saves a numbered picture at each
@@ -12,13 +12,8 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 2800x1600x24" $G --rendering-driver opengl3 --resolution 1366x768 \
 ##     --path client --script res://tests/tour_term.gd -- --shots=DIR
 
-const Format := preload("res://scripts/format.gd")
 
-var main: Control
-var shots := ""
 var view := Vector2i(1366, 768)
-var _n := 0
-var _missed := PackedStringArray()
 var _log := PackedStringArray()
 var _q := 0  # questions answered, for varying the answers
 var _month_questions := 0
@@ -34,26 +29,13 @@ const WANTED := ["Cabinet", "Party", "Your pledges", "Situations"]
 
 func _initialize() -> void:
 	_t0 = Time.get_ticks_msec()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shots="):
-			shots = arg.substr(8)
-	if shots == "":
-		shots = ProjectSettings.globalize_path("user://tour_term")
-	DirAccess.make_dir_recursive_absolute(shots)
-	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_size(view)
-	root.size = view
-	root.content_scale_factor = 1.0
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _frames(10)
+	_args()
+	await _open_view(view)
 	await _play()
-	var until := Time.get_ticks_msec() + 60000
-	while main.effects_running and Time.get_ticks_msec() < until:
-		await process_frame
+	var missed: String = await _finish()
 	_write_log()
 	print("tour_term: %d pictures in %s, %.1f minutes%s" % [_n, shots, (Time.get_ticks_msec() - _t0) / 60000.0,
-		"" if _missed.is_empty() else "; missed: " + ", ".join(_missed)])
+		missed])
 	quit(0)
 
 
@@ -61,22 +43,18 @@ func _initialize() -> void:
 
 func _play() -> void:
 	var screen = main.start_screen
-	await _shot(0, "start-screen", screen != null and screen.visible)
+	await _shot_in(0, "start-screen", screen != null and screen.visible)
 	main.pledges_in_scripts = true  # the default game: pledges as a player's game makes them
 	if screen != null:
-		for i in screen.scenarios.size():
-			if str(screen.scenarios[i].get("title", "")).contains("United Kingdom"):
-				screen._choice.select(i)
-				screen._choice.item_selected.emit(i)
-		await _frames(4)
+		await _choose_uk(screen)
 		screen._new.pressed.emit()
 	else:
 		main.start_from_screen(main.find_file("models/uk/scenarios/2025.toml"), PackedStringArray(), false)
 	await _settle()
-	await _wait(func() -> bool: return _pledge_sheet_open(), 20000)
+	await _until(func() -> bool: return _is_up(main.pledge_sheet), 20.0)
 	await _pick_pledges("pledge-choice")
 	await _frames(20)
-	await _shot(1, "board-first", main.started)
+	await _shot_in(1, "board-first", main.started)
 	_log_month(1, false, 0, [])
 	# The first look round: the Cabinet sheet and Parliament.
 	await _open_cabinet("cabinet-sheet")
@@ -101,7 +79,7 @@ func _play() -> void:
 			break
 		await _after_month(now, reported, now - before)
 	if main.lost:
-		await _shot(main.game.steps_done(), "lost", true)
+		await _shot_in(main.game.steps_done(), "lost", true)
 
 
 const MOVES := [1, 2, 4, 8, 10, 13, 20, 25, 30, 37, 44]
@@ -169,14 +147,14 @@ func _bill(lever: String, value: float, factor: float, picture: bool) -> void:
 	await _settle()
 	if picture:
 		await _year()
-		await _shot(main.game.steps_done(), "card-" + _slug(lever), main.policy_card() != null)
+		await _shot_in(main.game.steps_done(), "card-" + _slug(lever), main.policy_card() != null)
 	main.close_popup()
 	await _settle()
 
 
 func _board_waiting(_m: int) -> void:
 	await _frames(12)
-	await _shot(main.game.steps_done(), "board-bills-waiting")
+	await _shot_in(main.game.steps_done(), "board-bills-waiting")
 
 
 ## Add policy, its area, the policy, its popup, "Put to the Commons".
@@ -189,11 +167,11 @@ func _bring_in(want: String) -> String:
 			area = str(a["name"])
 	if area == "":
 		main.close_overlay()
-		await _shot(main.game.steps_done(), "add-policy", false)
+		await _shot_in(main.game.steps_done(), "add-policy", false)
 		return ""
 	main.add_list.show_area(area)
 	await _frames(8)
-	await _shot(main.game.steps_done(), "add-policy-" + _slug(area))
+	await _shot_in(main.game.steps_done(), "add-policy-" + _slug(area))
 	main.add_list.chosen.emit(want)
 	await _open()
 	await _year()
@@ -202,7 +180,7 @@ func _bring_in(want: String) -> String:
 	if put:
 		card.put_button.pressed.emit()
 		await _open()
-	await _shot(main.game.steps_done(), "card-" + _slug(want.trim_prefix("policy:")) + "-put", put)
+	await _shot_in(main.game.steps_done(), "card-" + _slug(want.trim_prefix("policy:")) + "-put", put)
 	main.close_popup()
 	await _settle()
 	return want if put else ""
@@ -223,13 +201,13 @@ func _reshuffle(post_key := "") -> void:
 	var row: Control = panel.find_child("post_" + post_key, true, false)
 	var change: Button = row.find_child("change", true, false) if row != null else null
 	if change == null:
-		await _shot(m, "reshuffle", false)
+		await _shot_in(m, "reshuffle", false)
 		main.close_overlay()
 		return
 	change.pressed.emit()
 	await _settle()
 	await _frames(10)
-	await _shot(m, "cabinet-back-benches", panel.choosing != "")
+	await _shot_in(m, "cabinet-back-benches", panel.choosing != "")
 	var appoint: Button = null
 	for a in panel.find_children("appoint", "Button", true, false):
 		if not (a as Button).disabled and appoint == null:
@@ -239,7 +217,7 @@ func _reshuffle(post_key := "") -> void:
 		appoint.pressed.emit()
 		await _settle()
 		await _frames(10)
-	await _shot(m, "cabinet-reshuffle-waiting", did)
+	await _shot_in(m, "cabinet-reshuffle-waiting", did)
 	main.close_overlay()
 	await _settle()
 
@@ -248,7 +226,7 @@ func _open_cabinet(what: String) -> void:
 	main._cabinet_button.pressed.emit()
 	await _open()
 	await _frames(10)
-	await _shot(main.game.steps_done(), what, main.overlay_open() == "cabinet")
+	await _shot_in(main.game.steps_done(), what, main.overlay_open() == "cabinet")
 	main.close_overlay()
 	await _settle()
 
@@ -257,7 +235,7 @@ func _open_parliament(what: String) -> void:
 	main._parliament_button.pressed.emit()
 	await _open()
 	await _frames(10)
-	await _shot(main.game.steps_done(), what, main.overlay_open() == "parliament")
+	await _shot_in(main.game.steps_done(), what, main.overlay_open() == "parliament")
 	main.close_overlay()
 	await _settle()
 
@@ -277,7 +255,7 @@ func _run_month() -> bool:
 	if _election_open():
 		return false
 	var before: int = main.game.steps_done()
-	await _wait(func() -> bool: return not main.game.is_busy(), 30000)
+	await _until(func() -> bool: return not main.game.is_busy(), 30.0)
 	main._advance[0].pressed.emit()
 	await _settle()
 	await _frames(8)
@@ -301,12 +279,12 @@ func _questions() -> void:
 		if main.dilemma_title() == "":
 			main.ask_dilemma()
 			await _open()
-		await _wait(func() -> bool: return main.answer_figures == null or not main.answer_figures.measuring, 20000)
+		await _until(func() -> bool: return main.answer_figures == null or not main.answer_figures.measuring, 20.0)
 		await _frames(10)
 		var title: String = main.dilemma_title()
 		var m: int = main.game.steps_done()
 		var report_open: bool = main.report.visible
-		await _shot(m, "question-" + _slug(title), title != "")
+		await _shot_in(m, "question-" + _slug(title), title != "")
 		_month_questions += 1
 		var buttons: Array = main.answer_buttons.filter(func(b): return is_instance_valid(b) and not (b as Button).disabled)
 		# A leadership vote faced could end the game: the player buys off or pays.
@@ -348,9 +326,9 @@ func _after_month(now: int, reported: bool, months := 1) -> void:
 				tag += "-" + _slug(t)
 		if rows > _most_rows and now > 7:
 			tag += "-longest"
-		await _shot(now, tag)
+		await _shot_in(now, tag)
 	else:
-		await _shot(now, "quiet")
+		await _shot_in(now, "quiet")
 	if reported:
 		_most_rows = maxi(_most_rows, rows)
 	_log_month(now, reported, rows, titles, months)
@@ -358,28 +336,28 @@ func _after_month(now: int, reported: bool, months := 1) -> void:
 	await _frames(8)
 	var flags: Array = main.strip.flags
 	if flags.size() >= 3 and flags.size() > _most_flags:
-		await _shot(now, "strip-%d-pennants" % flags.size())
+		await _shot_in(now, "strip-%d-pennants" % flags.size())
 		if not main.strip.hidden_flags.is_empty() and flags.size() > _most_flags:
 			main.strip.open_list()
 			await _frames(10)
-			await _shot(now, "strip-more-list")
+			await _shot_in(now, "strip-more-list")
 			main.strip._list.hide()
 		_most_flags = flags.size()
 	if now in [12, 24, 36, 48]:
-		await _shot(now, "board")
-	if _pledge_sheet_open():
+		await _shot_in(now, "board")
+	if _is_up(main.pledge_sheet):
 		await _pick_pledges("pledge-choice-again")
 
 
 func _election_night(now: int) -> void:
 	_log_month(now, main.report.visible, main.report.lines_shown.size(), [])
 	await _open()
-	await _shot(now, "election-night", true)
+	await _shot_in(now, "election-night", true)
 	var scroll: Array = main._dialog.find_children("*", "ScrollContainer", true, false)
 	if not scroll.is_empty():
 		(scroll[0] as ScrollContainer).scroll_vertical = 100000
 		await _frames(10)
-		await _shot(now, "election-night-scrolled")
+		await _shot_in(now, "election-night-scrolled")
 	_won = "lost" if main.lost else "won"
 	if main.lost:
 		return
@@ -388,33 +366,33 @@ func _election_night(now: int) -> void:
 	await _frames(20)
 	# Each sheet after it: a report, the new pledges, questions, then the board.
 	if main.report.visible:
-		await _shot(now, "report-after-election")
+		await _shot_in(now, "report-after-election")
 		main.report.dismiss()
 	for i in 4:
-		if _pledge_sheet_open():
+		if _is_up(main.pledge_sheet):
 			await _pick_pledges("pledge-choice-new-term")
-		elif main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible:
-			await _shot(now, "sheet-" + _slug(str(main._dialog.title)))
+		elif _is_up(main._dialog):
+			await _shot_in(now, "sheet-" + _slug(str(main._dialog.title)))
 			main._dialog.close()
 			await _settle()
 		elif main.dilemma_title() != "" or not main.unanswered_dilemmas().is_empty():
 			await _questions()
 		await _frames(10)
-	await _shot(main.game.steps_done(), "board-after-election")
+	await _shot_in(main.game.steps_done(), "board-after-election")
 	await _run_month()
 	await _after_month(main.game.steps_done(), main.report.visible)
-	await _shot(main.game.steps_done(), "board-month-after-election")
+	await _shot_in(main.game.steps_done(), "board-month-after-election")
 
 
 ## The pledges' sheet: a picture, three rows ticked, a picture, made.
 func _pick_pledges(what: String) -> void:
-	if not _pledge_sheet_open():
-		await _shot(main.game.steps_done(), what, false)
+	if not _is_up(main.pledge_sheet):
+		await _shot_in(main.game.steps_done(), what, false)
 		return
 	var choice = main.pledge_choice
-	await _wait(func() -> bool: return not _words_start(choice), 4000)
+	await _until(func() -> bool: return not _words_start(choice), 4.0)
 	await _frames(10)
-	await _shot(main.game.steps_done(), what)
+	await _shot_in(main.game.steps_done(), what)
 	var ticked := 0
 	var order: Array = choice.offered.map(func(p): return str(p["row"]))
 	for want in PICK:
@@ -427,12 +405,12 @@ func _pick_pledges(what: String) -> void:
 			(choice.rows[i] as Button).button_pressed = true
 			ticked += 1
 	await _frames(10)
-	await _shot(main.game.steps_done(), what + "-three-ticked")
+	await _shot_in(main.game.steps_done(), what + "-three-ticked")
 	var make: Button = main.pledge_sheet.find_child("make_pledges", true, false)
 	if make != null and not make.disabled:
 		make.pressed.emit()
 	await _settle()
-	await _wait(func() -> bool: return not _pledge_sheet_open() and not main.game.is_busy(), 20000)
+	await _until(func() -> bool: return not _is_up(main.pledge_sheet) and not main.game.is_busy(), 20.0)
 	await _settle()
 
 
@@ -560,15 +538,6 @@ func _write_log() -> void:
 
 # ---------------------------------------------------------------------------- helpers
 
-func _pledge_sheet_open() -> bool:
-	return main.pledge_sheet != null and is_instance_valid(main.pledge_sheet) and main.pledge_sheet.visible
-
-
-func _election_open() -> bool:
-	return main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible \
-		and str(main._dialog.title).begins_with("Election night")
-
-
 func _click_node(key: String) -> void:
 	var rect: Rect2 = main._node_rect(key)
 	if rect.size.x > 0.0:
@@ -587,67 +556,7 @@ func _click_node(key: String) -> void:
 		main.open_node(key)
 
 
-static func _slug(text: String) -> String:
-	var out := ""
-	for c in text.to_lower():
-		out += c if (c >= "a" and c <= "z") or (c >= "0" and c <= "9") else "-"
-	while out.contains("--"):
-		out = out.replace("--", "-")
-	return out.trim_prefix("-").trim_suffix("-").left(40)
-
-
-## The whole screen, numbered, named for the month (months run) and the step.
-func _shot(month: int, name: String, reached := true) -> void:
+## A picture, numbered and named for the month (months run) and the step.
+func _shot_in(month: int, name: String, reached := true) -> void:
 	_n += 1
-	var file := "%03d-m%02d-%s%s.png" % [_n, month, "" if reached else "MISSED-", name]
-	if not reached:
-		_missed.append(name)
-	if DisplayServer.get_name() == "headless":
-		return
-	await _frames(8)
-	await RenderingServer.frame_post_draw
-	var image := root.get_viewport().get_texture().get_image()
-	if image != null:
-		image.save_png(shots.path_join(file))
-	print("tour_term: ", file)
-
-
-func _wait(done: Callable, most_ms: int) -> void:
-	var until := Time.get_ticks_msec() + most_ms
-	while Time.get_ticks_msec() < until and not done.call():
-		await process_frame
-
-
-func _open() -> void:
-	await _settle()
-	var until := Time.get_ticks_msec() + 3000
-	while Time.get_ticks_msec() < until:
-		var card: Control = main.popup.card
-		if not main.popup.is_open() or (card.scale.is_equal_approx(Vector2.ONE) and card.modulate.a >= 0.999):
-			break
-		await process_frame
-	await _frames(10)
-
-
-func _year() -> void:
-	var card = main.policy_card()
-	if card == null:
-		return
-	card.year_shown = []
-	var until := Time.get_ticks_msec() + 30000
-	while main.policy_card() == card and card.year_shown.is_empty() and Time.get_ticks_msec() < until:
-		await process_frame
-	await _frames(10)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _settle() -> void:
-	await _frames(4)
-	var until := Time.get_ticks_msec() + 180000
-	while main.game != null and (main.game.is_busy() or main.advance_queued()) and Time.get_ticks_msec() < until:
-		await process_frame
-	await _frames(4)
+	await _picture("%03d-m%02d" % [_n, month], name, reached)

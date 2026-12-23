@@ -6,16 +6,11 @@ from __future__ import annotations
 
 import functools
 import math
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import UK, load, played
+from engine import Simulation
 
-from engine import Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK = ROOT / "models" / "uk"
 SEED = 2025
 OPTIONS = 10  # nine blocs and not voting
 BLOCS = 9
@@ -33,13 +28,8 @@ WORST = {"basic_rate": 1.0, "ni_main_rate": 1.0, "vat_rate": 0.5, "trade_barrier
 DRIFTING = {"smokers", "public_sector", "trade_unionists", "home_owners", "socialists", "capitalists"}
 
 
-@functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK)
-
-
 def default(name):
-    return model().symbols[name].spec["default"]
+    return load(UK).symbols[name].spec["default"]
 
 
 def leans():
@@ -54,7 +44,7 @@ def leans():
 @functools.lru_cache(maxsize=None)
 def term(settings: tuple, months: int):
     """Each month's vote intention and group drift, with `settings` from the second month."""
-    sim = Simulation(model(), seed=SEED, params=FREE, commands={1: dict(settings)} if settings else None)
+    sim = Simulation(load(UK), seed=SEED, params=FREE, commands={1: dict(settings)} if settings else None)
     out = []
     for _ in range(months):
         row = sim.step()
@@ -64,17 +54,17 @@ def term(settings: tuple, months: int):
 
 
 def groups():
-    return model().dims["group"].members
+    return load(UK).dims["group"].members
 
 
 def limits():
-    sim = Simulation(model(), seed=SEED)
+    sim = Simulation(load(UK), seed=SEED)
     return sim.column("drift_low"), sim.column("drift_high")
 
 
 class TheFirstMonth(unittest.TestCase):
     def test_the_first_month_is_the_fitted_logit_with_no_drift(self):
-        sim = Simulation(model(), seed=SEED)
+        sim = Simulation(load(UK), seed=SEED)
         sim.step()
         utility, choice = sim.column("utility"), sim.column("choice")
         for t in range(len(choice) // OPTIONS):
@@ -94,7 +84,7 @@ class TheFirstMonth(unittest.TestCase):
 
     def test_the_first_months_vote_is_as_before_stage_s30_to_the_last_digit(self):
         # Recorded from the model as it stood before the drift (commit 320bd2a).
-        sim = Simulation(model(), seed=SEED)
+        sim = Simulation(load(UK), seed=SEED)
         row = sim.step()
         self.assertEqual(row["government_support"], 0.33850377288353417)
         self.assertEqual(row["turnout"], 0.5973787605587949)
@@ -108,12 +98,8 @@ class TheFittedVote(unittest.TestCase):
         """Stage S34: no share of a choice is held. After two years of the worst government and a
         scandal, each voter type's choice is still the logit of its utilities."""
         params = {**FREE, "scandal_sure_government_month": 4}
-        sim = Simulation(model(), seed=SEED, params=params, commands={1: dict(WORST)})
-        for t in range(25):
-            row = sim.step()
-            for d in (d["name"] for d in model().dilemmas):
-                if row.get(d + "_open"):
-                    sim.commands[t + 1] = {**sim.commands.get(t + 1, {}), d: 1}
+        sim = Simulation(load(UK), seed=SEED, params=params, commands={1: dict(WORST)})
+        *_, (row, _) = played(sim, 25)
         utility, choice = sim.column("utility"), sim.column("choice")
         for t in range(len(choice) // OPTIONS):
             weights = [math.exp(u) for u in utility[t * OPTIONS:(t + 1) * OPTIONS]]
@@ -122,7 +108,7 @@ class TheFittedVote(unittest.TestCase):
                 self.assertAlmostEqual(choice[t * OPTIONS + o], weights[o] / total, delta=1e-14)
         self.assertLess(row["government_support"], 0.15)  # the worst government is punished hard
         for name in ("core_vote", "own_core", "core_choice", "core_weight", "core_share"):
-            self.assertNotIn(name, model().symbols)
+            self.assertNotIn(name, load(UK).symbols)
 
 
 class TheDrift(unittest.TestCase):
@@ -152,7 +138,7 @@ class TheDrift(unittest.TestCase):
                 self.assertLess(abs(year[g] - 1.0), abs(end[g] - 1.0) / 2, (side, key))
 
     def test_a_group_drifts_back_when_the_policy_is_undone(self):
-        sim = Simulation(model(), seed=SEED, params=FREE, commands={1: {"trade_union_law": 2}, 61: {"trade_union_law": 1}})
+        sim = Simulation(load(UK), seed=SEED, params=FREE, commands={1: {"trade_union_law": 2}, 61: {"trade_union_law": 1}})
         rows = sim.run(61)
         g = groups().index("trade_unionists")
         after_a_term = sim.column("group_drift")[g]
@@ -195,7 +181,7 @@ class TheSlope(unittest.TestCase):
         years of the worst government, a tiny rise in every voter type's governing term moves each
         group's approval by the slope times the rise, to a thousandth."""
         def go(wear):
-            sim = Simulation(model(), seed=SEED, params={**FREE, "vote_wear_effect": wear}, commands={1: dict(WORST)})
+            sim = Simulation(load(UK), seed=SEED, params={**FREE, "vote_wear_effect": wear}, commands={1: dict(WORST)})
             sim.run(25)
             return sim
         a, b = go(0.0), go(1e-6)
@@ -210,7 +196,7 @@ class TheScreens(unittest.TestCase):
     def test_the_2025_scenario_names_the_drift_for_the_client(self):
         import tomllib
         web = tomllib.loads((UK / "scenarios" / "2025.toml").read_text(encoding="utf-8"))["play"]["web"]
-        symbols = model().symbols
+        symbols = load(UK).symbols
         for part in ("drift", "target", "least", "most"):
             self.assertEqual(symbols[web["group_drift"][part]].dims, ["group"], part)
         self.assertNotIn("core_vote", web)

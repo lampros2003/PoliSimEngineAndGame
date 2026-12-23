@@ -12,22 +12,16 @@ The words: no doc, label or text a player reads in the 2017 game names 2024 or 2
 from __future__ import annotations
 
 import re
-import sys
 import tomllib
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import CONSERVATIVE, MODS_2017, UK2017, played
+from engine import Model, Simulation, load_scenario
+from pledges import PLEDGES_2017
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
-from pledges import PLEDGES_2017  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
 SCENARIOS = UK2017 / "scenarios"
-CONSERVATIVE = SCENARIOS / "2017_conservative.toml"
-MODS = [UK2017 / "cabinet_conservative", UK2017 / "party", UK2017 / "brexit"]
+MODS = MODS_2017["conservative"]
 ROWS = [p[0] for p in PLEDGES_2017]
 ELECTION = 60  # May 2022, the next general election after June 2017's, with no early one
 # One determined plan for each pledge, set from the start: each costs money, votes or both.
@@ -65,7 +59,7 @@ DEAL = {"events_talks_open": 2, "events_cladding": 2, "events_credit_wait": 3, "
 AFTER_THE_DEAL = 21
 
 
-def careful(row: dict, name: str) -> int:
+def careful(row: dict, name: str, answers: int) -> int:
     """Stage S43.10: the answer a careful player gives (DEAL)."""
     stated = [row.get(f"{name}_majority_{k}") for k in range(1, 6)]
     stated = [m for m in stated if m is not None]
@@ -91,16 +85,7 @@ def run(model: Model, scenario, levers=None, pledges=ROWS, months=ELECTION + 1, 
     sim = Simulation(model, scenario.seed, scenario.preset, params, dict(scenario.levers) if since else settings, {})
     if since:
         sim.commands.setdefault(since, {}).update(later)
-    names = [d["name"] for d in model.dilemmas]
-    rows = []
-    for _ in range(months):
-        row = sim.step()
-        rows.append(row)
-        if answer is not None:
-            for name in names:
-                if row.get(name + "_open"):
-                    sim.commands.setdefault(sim.steps_done, {})[name] = answer(row, name) if callable(answer) else answer
-    return rows
+    return [row for row, _ in played(sim, months, answer)]
 
 
 def offered(path: Path) -> list[str]:

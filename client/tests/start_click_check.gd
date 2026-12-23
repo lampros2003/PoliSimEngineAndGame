@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S47: a new 2017 game played from the start screen by the mouse and the keys alone, as a
 ## player starts one: the scenario picked from the list, a wing's row clicked, New game clicked,
 ## three pledges clicked in the sheet that opens over the first month, "Make these pledges"
@@ -10,18 +10,13 @@ extends SceneTree
 ## make it nudge, and the board under it takes no click.
 ## --scenario-title=TITLE (default the 2017 Conservatives) and --wing=N (default 1).
 
-var main: Control
 const TITLE := "The United Kingdom, 2017: Conservatives"
 
 
 func _initialize() -> void:
-	var title := TITLE
-	var wing := 1
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--scenario-title="):
-			title = arg.substr(17).replace("+", " ")
-		elif arg.begins_with("--wing="):
-			wing = int(arg.substr(7))
+	var given := _args()
+	var title := str(given.get("scenario-title", TITLE)).replace("+", " ")
+	var wing := int(given.get("wing", 1))
 	main = load("res://main.tscn").instantiate()
 	main.pledges_in_scripts = true  # a scripted run is offered pledges only when it asks
 	root.add_child(main)
@@ -70,7 +65,7 @@ func _initialize() -> void:
 	var outside := Vector2(card.get_global_rect().position.x / 2.0, card.get_global_rect().get_center().y)
 	var moves_before := int(sheet.get("nudges"))
 	await _click(outside)
-	_key(KEY_ESCAPE)
+	_press(KEY_ESCAPE)
 	await _settle()
 	if not sheet.visible or main.pledge_sheet != sheet:
 		return _fail("a click outside the pledges' sheet or Esc shut it, and no pledges were made")
@@ -114,7 +109,7 @@ func _initialize() -> void:
 			return _fail("a click on the %s %s on the board opened no card" % [kind, key])
 		opened.append("%s %s (%s card)" % [kind, key, main.popup_kind()])
 		# Esc shuts the card and the board takes the next click.
-		_key(KEY_ESCAPE)
+		_press(KEY_ESCAPE)
 		await _settle()
 		if main.popup.is_open():
 			return _fail("Esc did not shut the card of %s" % key)
@@ -147,26 +142,3 @@ func _click(at: Vector2) -> void:
 		root.push_input(event, true)
 		await process_frame
 	await process_frame
-
-
-func _key(code: Key, to: Viewport = null) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = pressed
-		(to if to != null else root).push_input(event)
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

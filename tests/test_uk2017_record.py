@@ -8,17 +8,12 @@ government of the day changed (austerity on day-to-day spending, for the balance
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, UK2017, played
+from engine import Model, Simulation, load_model, load_scenario
 
-from engine import Model, Simulation, load_model, load_scenario  # noqa: E402
-
-UK2017 = Path(__file__).resolve().parents[1] / "models" / "uk2017"
-SCENARIO = UK2017 / "scenarios" / "2017_conservative.toml"
-MODS = [UK2017 / "cabinet_conservative", UK2017 / "party", UK2017 / "brexit"]
+MODS = MODS_2017["conservative"]
 MONTHS = 25
 SEED = 2017
 BN_A_YEAR = 12 / 1e11  # pence a month to £bn a year
@@ -34,14 +29,7 @@ def bare(levers: dict | None = None, at: int = 3) -> list[dict]:
 def first_answers() -> list[dict]:
     scenario, model = load_scenario(SCENARIO), Model(SCENARIO, mods=MODS)
     sim = Simulation(model, scenario.seed, scenario.preset, scenario.params, scenario.levers, {})
-    names = [d["name"] for d in model.dilemmas]
-    rows = []
-    for _ in range(MONTHS):
-        rows.append(sim.step())
-        for name in names:
-            if rows[-1].get(name + "_open"):
-                sim.commands.setdefault(sim.steps_done, {})[name] = 1
-    return rows
+    return [row for row, _ in played(sim, MONTHS)]
 
 
 class Record(unittest.TestCase):

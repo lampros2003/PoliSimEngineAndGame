@@ -5,34 +5,24 @@ Every new term is nil in the base month (tests/test_uk.py checks the 2024 accoun
 from __future__ import annotations
 
 import functools
-import sys
 import tomllib
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import UK, load
+from engine import Simulation, run_side_by_side
 
-from engine import Simulation, load_model, run_side_by_side  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK = ROOT / "models" / "uk"
 SEED = 2025
 PARAMS = tomllib.loads((UK / "scenarios" / "2025.toml").read_text(encoding="utf-8"))["params"]
 
 
-@functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK)
-
-
 def default(name):
-    return model().symbols[name].spec["default"]
+    return load(UK).symbols[name].spec["default"]
 
 
 def setting(name, value):
     """A money lever's factor on its default as pounds (pounds as given where the default is
     nothing); anything else as given."""
-    return round(default(name) * value) if model().symbols[name].money and default(name) else value
+    return round(default(name) * value) if load(UK).symbols[name].money and default(name) else value
 
 
 @functools.lru_cache(maxsize=None)
@@ -42,7 +32,7 @@ def run(commands: tuple = (), steps: int = 25, params: tuple = ()):
     by_step: dict[int, dict] = {}
     for step, name, value in commands:
         by_step.setdefault(step, {})[name] = setting(name, value)
-    sim = Simulation(model(), seed=SEED, params={**PARAMS, **dict(params)}, commands=by_step)
+    sim = Simulation(load(UK), seed=SEED, params={**PARAMS, **dict(params)}, commands=by_step)
     return sim.run(steps)
 
 
@@ -96,7 +86,7 @@ class InterestRates(unittest.TestCase):
                      "reserves_interest"):
             self.assertEqual(first[flow], 0, flow)
         self.assertEqual(first["investment_rate_factor"], 1.0)
-        self.assertEqual(first["gilt_yield_now"], model().symbols["gilt_yield"].spec["central"])
+        self.assertEqual(first["gilt_yield_now"], load(UK).symbols["gilt_yield"].spec["central"])
 
     def test_the_bank_raises_rates_against_inflation_and_within_its_bounds(self):
         base, shocked = run(), run(PRICE_SHOCK)
@@ -124,7 +114,7 @@ class InterestRates(unittest.TestCase):
 
     def test_higher_rates_cost_mortgagors_more_than_pensioners_and_reach_voters(self):
         rows = run(PRICE_SHOCK, steps=19)
-        sim = Simulation(model(), seed=SEED, params=PARAMS,
+        sim = Simulation(load(UK), seed=SEED, params=PARAMS,
                          commands={m: {"inflation_shock": 0.002} for m in range(1, 7)})
         sim.run(19)
         cost, age = sim.column("mortgage_cost_change"), sim.column("age1")
@@ -155,7 +145,7 @@ class SlumpsThatLast(unittest.TestCase):
     def test_nothing_moves_in_the_base_month(self):
         first = run(steps=1)[0]
         self.assertEqual(first["long_unemployment"], 0.0)
-        self.assertEqual(first["natural_unemployment_now"], model().symbols["natural_unemployment"].spec["central"])
+        self.assertEqual(first["natural_unemployment_now"], load(UK).symbols["natural_unemployment"].spec["central"])
 
     def test_after_a_year_long_slump_unemployment_peaks_late_and_stays_up(self):
         base, slump = run(steps=37), run(self.SHOCK, steps=37)
@@ -173,7 +163,7 @@ class BorrowingCliff(unittest.TestCase):
     steepens smoothly, with no kink (politics.toml, finances_reaction)."""
 
     def curve(self, table, x):
-        sim = Simulation(model(), seed=SEED)
+        sim = Simulation(load(UK), seed=SEED)
         return sim.evaluate(f"curve({x!r}, {table})")
 
     def test_the_chance_is_nil_at_the_start_small_at_a_point_and_near_certain_in_a_year_at_three(self):

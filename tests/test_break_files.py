@@ -14,13 +14,10 @@ makes its files again.
 from __future__ import annotations
 
 import os
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-
-import break_files  # noqa: E402
+import tests.support  # noqa: F401
+import break_files
 
 
 class BrokenFiles(unittest.TestCase):

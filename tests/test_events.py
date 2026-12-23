@@ -22,20 +22,12 @@ from __future__ import annotations
 import itertools
 import random
 import statistics
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO, played
+from engine import Model, Simulation, load_scenario
+from events import AGAIN_IN_TERM, PLEDGES, QUESTIONS, subject_of
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
-from events import AGAIN_IN_TERM, PLEDGES, QUESTIONS, subject_of  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
-UK = ROOT / "models" / "uk"
-MODS = [UK / "cabinet", UK / "party", UK / "events"]
 SEEDS = range(1000, 1024)
 # Stage S40: the pace of stage S38, two months in three: the games at it bring every question.
 BUSY = {"events_pace_first": 0.45, "events_pace_step": 0.3}
@@ -51,17 +43,13 @@ def play(model: Model, scenario, seed: int, rows_kept=(), extra=None) -> dict:
     pledges = rng.sample(PLEDGE_KEYS, 3)
     for k in pledges:
         params[f"pledge_{k}"] = True
-    options = {d["name"]: len(d["options"]) for d in model.dilemmas}
     sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
     asked: dict[int, list[str]] = {}
     rows = []
-    for _ in range(MONTHS):
-        row = sim.step()
+    for row, put in played(sim, MONTHS, lambda row, name, answers: rng.randint(1, answers)):
         rows.append({k: row.get(k) for k in rows_kept})
-        for name, n in options.items():
-            if row.get(name + "_open"):
-                asked.setdefault(row["step"] + 1, []).append(name)
-                sim.commands.setdefault(sim.steps_done, {})[name] = rng.randint(1, n)
+        if put:
+            asked[row["step"] + 1] = put
     return {"asked": asked, "rows": rows, "pledges": pledges}
 
 
@@ -227,13 +215,10 @@ class Events(unittest.TestCase):
         sim = Simulation(self.model, seed, s.preset, {**s.params, **(params or {})}, s.levers, {})
         sim.set_param("events_pace_first", 0.0)
         sim.set_param("events_pace_step", 0.0)
-        names = {d["name"]: len(d["options"]) for d in self.model.dilemmas}
+        names = [d["name"] for d in self.model.dilemmas]
         number = [q["name"] for q in QUESTIONS].index(name.removeprefix("events_")) + 1
-        for _ in range(months):
-            row = sim.step()
-            for other in names:
-                if row.get(other + "_open"):
-                    sim.commands.setdefault(sim.steps_done, {})[other] = 1
+        for _ in played(sim, months):
+            pass
         sim.set_param("events_force", number)
         asked = sim.step()
         self.assertTrue(asked[f"{name}_open"], name)

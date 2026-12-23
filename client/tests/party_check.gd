@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S36: the party's base through the interface (models/uk/scenarios/2025.toml, whose
 ## [play.party] adds the mod models/uk/party). The Parliament sheet shows your party's block (its
 ## standing on the cabinet's gauge, its base groups with their approval and its change since the
@@ -16,30 +16,13 @@ extends SceneTree
 ## is lost, and the end sheet gives the odds offered ("20% chance · lost"). With --shots=DIR, each
 ## state is photographed at 1366x768 ("p2-" files).
 
-const Format := preload("res://scripts/format.gd")
-const Palette := preload("res://scripts/palette.gd")
-const Contrast := preload("res://scripts/contrast.gd")
 const Party := preload("res://scripts/party.gd")
 const PoliticsPanel := preload("res://scripts/politics_panel.gd")
 
-var main: Control
-var shots := ""
-
 
 func _initialize() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shots="):
-			shots = arg.substr(8)
-	if shots != "":
-		DirAccess.make_dir_recursive_absolute(shots)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	root.content_scale_factor = 1.0
-	if shots != "" and DisplayServer.get_name() != "headless":
-		root.size = Vector2i(1366, 768)
-	main.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	main.size = Vector2(1366, 768)
-	await _settle()
+	_args()
+	await _open_game_at(Vector2(1366, 768))
 	if main.failed or not main.started:
 		return _fail("the game did not start")
 	main.open_first_month()
@@ -81,7 +64,7 @@ func _initialize() -> void:
 	await _settle()
 	if (main.politics.party.get("places", {}) as Dictionary).size() != 4:
 		return _fail("the stances do not have the party's places")
-	var faults := await _fits(main._parliament_sheet.card, "the Parliament sheet")
+	var faults := await _fits(main._parliament_sheet.card, "the Parliament sheet", true)
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
 	await _shot("parliament")
@@ -181,7 +164,7 @@ func _initialize() -> void:
 	var warn: Label = main.politics.party_block.find_child("warning", true, false)
 	if warn == null or warn.text != flag or Palette.verdict_of(warn) != "bad":
 		return _fail("the Parliament sheet's warning reads %s" % (warn.text if warn != null else "nothing"))
-	faults = await _fits(main._parliament_sheet.card, "the Parliament sheet with a warning")
+	faults = await _fits(main._parliament_sheet.card, "the Parliament sheet with a warning", true)
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
 	await _shot("parliament-warning")
@@ -195,7 +178,7 @@ func _initialize() -> void:
 	main.advance(1)
 	await _settle()
 	main.report.dismiss()
-	_answer_all()
+	_answer_all(Party.QUESTION)
 	await _settle()
 	if not main.strip.flag_text("party_challenge_coming").begins_with("Leadership challenge in 2 months"):
 		return _fail("a month on, the strip reads %s" % main.strip.flag_text("party_challenge_coming"))
@@ -215,7 +198,7 @@ func _initialize() -> void:
 		main.advance(1)
 		await _settle()
 		main.report.dismiss()
-		_answer_all()
+		_answer_all(Party.QUESTION)
 		await _settle()
 	if failing.is_empty():
 		return _fail("no bill on the board fails on its rebels while the party warns (capital %s)" % main.game.latest("political_capital"))
@@ -239,7 +222,7 @@ func _initialize() -> void:
 	if downed.size() != 1:
 		return _fail("the report's bills read %s, the card %s" % [lines, said])
 	main.report.dismiss()
-	_answer_all()
+	_answer_all(Party.QUESTION)
 	await _settle()
 	# --------------------------------------------------------------- the question
 	fault = await _course(func() -> bool: return main.unanswered_dilemmas().any(func(d): return str(d["name"]) == Party.QUESTION), 6)
@@ -267,7 +250,7 @@ func _initialize() -> void:
 	# Stage S38 pass 2: an answer that costs nothing shows nothing in the column.
 	if capital_said.size() != 1 or shown[capital_said[0]] != PackedStringArray(["", "", price]):
 		return _fail("the capital column reads %s, not blank, blank, %s" % [shown, price])
-	faults = await _fits(main.dilemma_dialog.card, "the challenge")
+	faults = await _fits(main.dilemma_dialog.card, "the challenge", true)
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
 	await _shot("question")
@@ -305,7 +288,7 @@ func _initialize() -> void:
 			if capital.is_empty() or not str(capital[0]).contains("your decision " + Format.signed(-float(main._party["buy_capital"]), 1)):
 				return _fail("buying off the rebels is not in the capital's line: %s" % [capital])
 		# The next month's questions stand over the report: put aside for its picture.
-		if main.dilemma_dialog != null and is_instance_valid(main.dilemma_dialog) and main.dilemma_dialog.visible:
+		if _is_up(main.dilemma_dialog):
 			main.dilemma_dialog.close()
 			await _settle()
 		await _shot("answer-%d" % answer)
@@ -327,7 +310,7 @@ func _initialize() -> void:
 	var offered := Party.odds(main._party)
 	main.answer_dilemma(Party.QUESTION, 2)
 	await _settle()
-	await _until(func() -> bool: return not main.game.is_busy(), 30.0)
+	await _until(func() -> bool: return not main.game.is_busy())
 	main.advance(1)
 	await _settle()
 	if not main.lost or not main.game_over() or main._dialog == null or str(main._dialog.title) != "Leadership lost":
@@ -382,7 +365,7 @@ func _course(done: Callable, months: int) -> String:
 			if refused != "":
 				return "month %d: %s (%s) was refused: %s" % [month, lever, changes[lever], refused]
 		# The engine free first: months asked for while it works wait, and can be dropped.
-		await _until(func() -> bool: return not main.game.is_busy(), 30.0)
+		await _until(func() -> bool: return not main.game.is_busy())
 		main.advance(1)
 		await _settle()
 		if int(main.game.steps_done()) != month + 1:
@@ -398,17 +381,9 @@ func _course(done: Callable, months: int) -> String:
 		if done.call():
 			return ""
 		main.report.dismiss()
-		_answer_all()
+		_answer_all(Party.QUESTION)
 		await _settle()
 	return "" if done.call() else "not within %d months" % months
-
-
-## Sets parameters as the game does, so next month is asked for again.
-func _params(values: Dictionary) -> void:
-	var error := str(main.game.set_params(values))
-	if error != "":
-		push_error("party_check: " + error)
-	main._params_set += 1
 
 
 ## A bill on the board that its rebels vote down and the capital pays for: {lever, typed, preview},
@@ -453,76 +428,6 @@ func _vote_text(card: Object, lever: String) -> String:
 	return label.text if label.visible else ""
 
 
-## Loads the save and waits, by the clock, until the game stands at month `at`.
-func _load(at: int) -> bool:
-	main.load_game()
-	var ok := await _until(func() -> bool: return int(main.game.steps_done()) == at and not main.game.is_busy(), 60.0)
-	await _settle()
-	return ok
-
-
-func _answer_all() -> void:
-	for d in main.unanswered_dilemmas():
-		if str(d["name"]) != Party.QUESTION:
-			main.answer_dilemma(str(d["name"]), 1)
-
-
-func _report_lines(section: String) -> Array:
-	for s in main._report_args[1] if main._report_args.size() > 1 else []:
-		if str(s[0]) == section:
-			return s[1]
-	return []
-
-
-## The card inside the window and under the top bar; nothing pokes out of its sides; no label or
-## button narrower than its words, no text under 12 px, no muted note over 72 characters; every
-## word against its ground, every pictogram made at its size.
-func _fits(card: Control, tag: String) -> Array:
-	await _until(func() -> bool: return Contrast.shown(card).a >= 0.999, 3.0)
-	for i in 4:
-		await process_frame
-	var out := []
-	var rect := card.get_global_rect()
-	if rect.position.x < 0.0 or rect.end.x > main.size.x + 0.5 or rect.end.y > main.size.y + 0.5 or rect.position.y < main.BAR_HEIGHT - 0.5:
-		out.append("%s: the card %s is outside the window" % [tag, rect])
-	for c in card.find_children("*", "Control", true, false):
-		var control := c as Control
-		if not control.is_visible_in_tree() or control.size.x <= 0.0 or _scrolled_away(control):
-			continue
-		var r := control.get_global_rect()
-		if r.position.x < rect.position.x - 1.0 or r.end.x > rect.end.x + 1.0:
-			out.append("%s: %s pokes out of the card" % [tag, control.name])
-		if control is Label:
-			var label := control as Label
-			if label.text.strip_edges() == "":
-				continue
-			if label.get_theme_font_size("font_size") < 12:
-				out.append("%s: \"%s\" is under 12 px" % [tag, label.text])
-			if label.get_theme_color("font_color").is_equal_approx(Palette.MUTED) and label.text.length() > 72 and not label.has_meta("content"):
-				out.append("%s: a note of %d characters" % [tag, label.text.length()])
-			if label.autowrap_mode == TextServer.AUTOWRAP_OFF and label.size.x + 0.5 < label.get_minimum_size().x:
-				out.append("%s: \"%s\" has %.0f px, its words need %.0f" % [tag, label.text, label.size.x, label.get_minimum_size().x])
-		elif control is Button:
-			var button := control as Button
-			if button.text != "" and button.size.x + 0.5 < button.get_minimum_size().x:
-				out.append("%s: the button \"%s\" is narrower than its words" % [tag, button.text])
-	for line in Contrast.faults(card):
-		out.append("%s: %s" % [tag, line])
-	for line in Palette.unsharp(card):
-		out.append("%s: %s" % [tag, line])
-	return out
-
-
-func _scrolled_away(control: Control) -> bool:
-	var r := control.get_global_rect()
-	var up := control.get_parent()
-	while up != null and up is Control:
-		if up is ScrollContainer and not (up as Control).get_global_rect().grow(1.0).intersects(r):
-			return true
-		up = up.get_parent()
-	return false
-
-
 ## With --shots, the whole screen as it stands.
 func _shot(name: String) -> void:
 	if shots == "" or DisplayServer.get_name() == "headless":
@@ -531,38 +436,3 @@ func _shot(name: String) -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_viewport().get_texture().get_image().save_png(shots.path_join("p2-%s.png" % name))
-
-
-func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = pressed
-		root.push_input(event)
-		await process_frame
-
-
-## Waits until `ready` holds or `seconds` have passed by the clock.
-func _until(ready: Callable, seconds := 10.0) -> bool:
-	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < until:
-		if ready.call():
-			return true
-		await create_timer(0.01).timeout
-	return ready.call()
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error("party_check: " + message)
-	print("party_check FAILED: " + message)
-	quit(1)

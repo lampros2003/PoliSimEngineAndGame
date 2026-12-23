@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S9.1: a dilemma through the interface. Valmora with the dock strike mod
 ## (models/valmora/scenarios/dock_strike.toml): asked to run a year, the game stops after
 ## three months, when the strike opens, and asks; no month runs until it is answered; the
@@ -9,13 +9,9 @@ extends SceneTree
 ## decision"; the answer's pennant says whose it is, "Your decision on Dock strike: ...", and is of
 ## its own kind (tone "answer"), not a situation's colour nor the question's yellow.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	if main.failed or main.dilemmas.size() != 1:
 		return _fail("the dock strike is not in the catalogue: %d dilemmas" % main.dilemmas.size())
 	if main.board_levers().has("dock_strike_walkout"):
@@ -75,8 +71,7 @@ func _initialize() -> void:
 	for i in 3:
 		if main.flag_text("dilemma_dock_strike_walkout") == "":
 			return _fail("the answer's pennant left after %d months" % i)
-		for d in main.unanswered_dilemmas():
-			main.answer_dilemma(str(d["name"]), 1)
+		_answer_all()
 		main.advance(1)
 		await _settle()
 	if main.flag_text("dilemma_dock_strike_walkout") != "":
@@ -327,22 +322,3 @@ func _shown_saying(node: Node, words: String) -> String:
 		if text != null and str(text).contains(words):
 			return str(text)
 	return ""
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

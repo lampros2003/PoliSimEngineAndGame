@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S24: the game by the keyboard alone, on the real bridge (models/uk/scenarios/2025.toml),
 ## with real key events only. The start screen: the keyboard is on New game, Tab stays on its
 ## card, and Enter on New game starts the game. Space with nothing holding the keyboard runs a
@@ -29,10 +29,7 @@ extends SceneTree
 ## The player's settings file is put back as it was.
 
 const Focus := preload("res://scripts/focus.gd")
-const Contrast := preload("res://scripts/contrast.gd")
-const Palette := preload("res://scripts/palette.gd")
 
-var main: Control
 var _settings: PackedByteArray
 var _had_settings := false
 var _said := PackedStringArray()
@@ -42,9 +39,7 @@ func _initialize() -> void:
 	_had_settings = FileAccess.file_exists("user://settings.cfg")
 	if _had_settings:
 		_settings = FileAccess.get_file_as_bytes("user://settings.cfg")
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	root.size = Vector2i(1366, 768)  # after the first frames, as focus_check (a window made headless is 64 across until then)
 	await _frames(6)
 	# 1. The start screen (Menu, New game, as a player gets back to it).
@@ -803,19 +798,6 @@ func _who() -> String:
 	return "nothing" if f == null else "%s %s" % [f.get_class(), f.name]
 
 
-## A key pressed and let go, as from the keyboard.
-func _key(code: Key, shift := false, ctrl := false) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = pressed
-		event.shift_pressed = shift
-		event.ctrl_pressed = ctrl
-		root.push_input(event)
-		await process_frame
-
-
 ## A left click in the middle of `control`, as from the mouse.
 func _click(control: Control) -> void:
 	var at := control.get_global_rect().get_center()
@@ -838,19 +820,6 @@ func _ctrl(code: Key) -> void:
 	await _key(code, code == KEY_PLUS, true)
 
 
-## 400 ms of the scene tree's own time, the clock a card's fade runs on, then two frames. By
-## the wall clock one slow frame could end the wait before the fade had moved (stage S32).
-func _opened() -> void:
-	await _settle()
-	await create_timer(0.4).timeout
-	await _frames(2)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
 ## The save and the player's settings put back as they were.
 func _tidy() -> void:
 	if main != null and main.save_path != "" and main.save_path.ends_with("keyboard_check.psave") and FileAccess.file_exists(main.save_path):
@@ -867,12 +836,3 @@ func _fail(message: String) -> void:
 	_tidy()
 	push_error(message)
 	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

@@ -1,0 +1,241 @@
+extends "res://tests/check.gd"
+## What the checks of the decks' questions share (events_check, brexit_check): a question put by
+## the model's own `events_force` from a save, its sheet held to the figures the model states, an
+## answer given, and the month's report held to what the sheet promised.
+
+## The answers given, the answers' own parts read, and the answers whose chance went wrong in play.
+var answers_given := 0
+var parts_checked := 0
+var went_wrong := 0
+## The answers another beats, by question.
+var dominated := PackedStringArray()
+## Whether the capital can stand at its most whatever an answer costs: then a month may have no
+## account of it to give.
+var capital_can_stand := false
+## The report's lines under the last answer given: each one's name to its figure.
+var under := {}
+
+
+## Answers every question waiting with its first answer but `keep`, with no sheet left open.
+func _answer_all(keep := "") -> void:
+	super(keep)
+	_close_question()
+
+
+func _close_question() -> void:
+	if _is_up(main.dilemma_dialog):
+		main.dilemma_dialog.close()
+
+
+## Loads the save, with nothing open over the board.
+func _load(at: int) -> bool:
+	var ok: bool = await super(at)
+	main.report.dismiss()
+	_close_question()
+	return ok
+
+
+## Every question answered, and the next month run.
+func _next_month() -> void:
+	_answer_all()
+	await _run_month()
+
+
+func _run_month() -> void:
+	await _until(func() -> bool: return not main.game.is_busy())
+	main.advance(1)
+	await _settle()
+
+
+## The question `d`, number `number` in the deck, put from the save of month `at` and measured
+## ("" when so).
+func _put(d: Dictionary, number: int, at: int) -> String:
+	var name := str(d["name"])
+	if not await _load(at):
+		return "%s: the save did not load" % name
+	_params({"events_force": number})
+	await _run_month()
+	main.report.dismiss()
+	_params({"events_force": 0})
+	var waiting: Array = main.unanswered_dilemmas().map(func(q): return str(q["name"]))
+	if not waiting.has(name):
+		return "%s was not put when forced (month %d, waiting %s, force %s)" % [name, int(main.game.steps_done()), waiting, [name + "_weight", name + "_starts", "events_fire", "events_cabinet_row_open", "events_cabinet_row_choice"].map(func(row): return main.game.latest(row))]
+	_answer_all(name)
+	await _settle()
+	main.whip_count_shown = null  # the sheet builds its own
+	main.deal_view_shown = null
+	main.ask_dilemma()
+	await _settle()
+	if main.dilemma_title() != str(d.get("label", name)):
+		return "%s: the sheet put is %s" % [name, main.dilemma_title()]
+	# A sheet can measure a second time after it first settles (seen on a slow machine).
+	for i in 2:
+		if not await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60.0):
+			return "%s: the answers' figures did not come" % name
+		await _settle()
+	# One sheet, one measurement: a second fill could change the figures after they were read.
+	if main.answer_figures.fills != 1:
+		return "%s: the sheet was filled %d times" % [name, main.answer_figures.fills]
+	return ""
+
+
+## What is wrong with the figures on the sheet, against the columns the model has `stated`.
+func _sheet_faults(name: String, stated: Array) -> String:
+	var shown: Dictionary = main.answer_figures.shown
+	for column in stated:
+		var label := str(column["label"])
+		var texts := PackedStringArray(column["texts"])
+		# An answer that leaves the figure alone, or has no chance, shows nothing; a level
+		# ("EU accepts") of nought is shown.
+		for k in texts.size():
+			if column.get("level", false):
+				continue
+			if (float(column["d"][k]) == 0.0) if column.get("chance", false) else Format.is_nought(texts[k]):
+				texts[k] = ""
+		if not shown.has(label) or PackedStringArray(shown[label]) != texts:
+			return "%s: the column %s reads %s, the model states %s" % [name, label, shown.get(label), texts]
+		# The vote a pledge missed costs is in points of approval, "pts" as everywhere.
+		if label.ends_with("at the election") and Array(texts).any(func(t): return t != "" and not str(t).ends_with(" pts")):
+			return "%s: the column %s reads %s" % [name, label, texts]
+	if main.game.latest(name + "_chance_1") != null:
+		var label := _chance_label(name)
+		for k in shown[label].size():
+			var chance := float(main.game.latest("%s_chance_%d" % [name, k + 1]))
+			var odds := "%d%%" % roundi(chance * 100.0) if chance != 0.0 else ""
+			if str(shown[label][k]) != odds:
+				return "%s: answer %d shows %s, the model's odds are %s" % [name, k + 1, shown[label][k], odds]
+	var whatever: Dictionary = main.answer_figures.whatever
+	if main.dilemma_dialog.find_child("whatever", true, false) == null or str(whatever.get(main.politics.approval_word(), whatever.get("Approval", ""))) == "":
+		return "%s: the sheet has no \"Regardless\" row with Approval" % name
+	return ""
+
+
+func _chance_label(name: String) -> String:
+	return str(main.entries.get(name + "_chance_1", {}).get("label", ""))
+
+
+## The figures the sheet shows for `answer`, by column.
+func _promised(answer: int) -> Dictionary:
+	var out := {}
+	for label in main.answer_figures.shown:
+		out[label] = str(main.answer_figures.shown[label][answer - 1])
+	return out
+
+
+## Gives the answer, runs the month and reads the report: the lines under the answer (into
+## `under`), and the figures the sheet `promised` among them ("" when so).
+func _give(d: Dictionary, answer: int, stated: Array, promised: Dictionary) -> String:
+	var name := str(d["name"])
+	main.answer_dilemma(name, answer)
+	await _settle()
+	await _next_month()
+	answers_given += 1
+	var key := "answer:%s:%d" % [name, answer]
+	var lines := _report_lines("Your decisions")
+	var at := -1
+	for j in lines.size():
+		if str(lines[j]["key"]) == key and str(lines[j]["text"]).begins_with(str(d.get("label", name))):
+			at = j
+	if at < 0:
+		return "%s: the report does not name answer %d: %s" % [name, answer, lines.map(func(l): return str(l["text"]))]
+	under = {}
+	for j in range(at + 1, lines.size()):
+		if str(lines[j]["key"]) != key:
+			break
+		under[str(lines[j]["name"])] = str(lines[j]["figure"])
+	for column in stated:
+		var label := str(column["label"])
+		var want := str(promised[label])
+		if label == "Party" or label.ends_with("oyalty"):
+			var found := ""
+			for line_name in under:
+				if (label == "Party" and line_name == "Party") or (label != "Party" and str(line_name).ends_with(" loyalty") \
+						and (label == "Loyalty" or str(line_name).ends_with(label.get_slice(" ", 0) + " loyalty"))):
+					found = under[line_name]
+			if not _same_figure(want, found):
+				return "%s, answer %d: the sheet promised %s %s, the report shows %s (%s)" % [name, answer, label, want, found, under]
+		elif (label.begins_with("Chance") or label == _chance_label(name)) and want != "" and not under.values().has(want + " chance"):
+			return "%s, answer %d: the odds offered were %s, the report shows %s" % [name, answer, want, under]
+	if promised.has("Political capital"):
+		var want := str(promised["Political capital"]).get_slice("\n", 0)
+		var found := str(under.get("Political capital", ""))
+		if not _same_figure(want, found):
+			return "%s, answer %d: the sheet promised capital %s, the report shows %s" % [name, answer, want, found]
+		# The capital's own account names what answers cost.
+		var account := _report_lines("Political capital")
+		var held: PackedFloat64Array = main.game.series(str(main.catalogue.get("capital", "")))
+		var still := capital_can_stand and held.size() >= 2 and absf(held[-1] - held[-2]) < 0.05
+		if not Format.is_nought(want) and not (account.is_empty() and still) and (account.is_empty() or not str(account[0]["name"]).contains("your decision ")):
+			return "%s, answer %d: the capital's account does not name the answer's %s: %s" % [name, answer, want, account.map(func(l): return str(l["text"]))]
+	return ""
+
+
+## Whether the report shows the figure the sheet promised: nought is not shown.
+static func _same_figure(want: String, found: String) -> bool:
+	return found == "" if Format.is_nought(want) else found == want
+
+
+## Runs on to the month the sheet's figures reach: the report there shows the answer's own part of
+## each as the sheet said it, and a chance that went wrong on a line of its own ("" when so).
+func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
+	var part: Dictionary = main._answer_part.duplicate(true)
+	if part.is_empty():
+		return "%s, answer %d: the answer's part was not kept for the report" % [name, answer]
+	while int(main.game.steps_done()) < int(part["at"]):
+		main.report.dismiss()
+		await _next_month()
+	var key := "answer:%s:%d" % [name, answer]
+	var lines := _report_lines("Your decisions").filter(func(line): return str(line["key"]) == key)
+	var outcomes: Array = main.play.get("events", {}).get("outcomes", {}).get(name, ["", ""])
+	var names := lines.map(func(line): return str(line["name"]))
+	# The answer's own lines end at a chance that went wrong, whose lines follow it.
+	var wrong_at := names.find(str(outcomes[1]))
+	var own := {}
+	for line in lines.slice(0, wrong_at if wrong_at >= 0 else lines.size()):
+		own[str(line["name"])] = str(line["figure"])
+	var lost: PackedFloat64Array = main.game.series(name + "_lost")
+	var step := int(part.get("step", -1))
+	if step >= 0 and step < lost.size() and lost[step] >= 0.5:
+		if wrong_at < 0:
+			return "%s, answer %d: its chance went wrong and the report does not say so on a line of its own: %s" % [name, answer, names]
+		went_wrong += 1
+	for row in part["rows"]:
+		var label := str(part["rows"][row]["label"])
+		var want := str(promised.get(label, "")).get_slice("\n", 0)
+		if str(own.get(label, "")) != want:
+			return "%s, answer %d: the sheet promised %s %s by its month, the report shows %s (%s)" % [name, answer, label, want, own.get(label, ""), own]
+	parts_checked += 1
+	return ""
+
+
+## Notes the answers another beats: as good down every column (the same words, or a change no
+## worse) and better in one. A column with no better way (a figure neither good nor bad) tells
+## them apart.
+func _note_dominated(name: String, options: Array) -> void:
+	var judged: Dictionary = main.answer_figures.judged
+	var shown: Dictionary = main.answer_figures.shown
+	for a in options.size():
+		for b in options.size():
+			if a == b:
+				continue
+			var better_once := false
+			var worse_once := false
+			for label in judged:
+				var texts: PackedStringArray = shown[label]
+				if texts[a] == texts[b]:
+					continue
+				var way := str(judged[label]["better"])
+				var d: Array = judged[label]["d"]
+				if way != "high" and way != "low":
+					worse_once = true
+					break
+				var gain := (float(d[a]) - float(d[b])) * (1.0 if way == "high" else -1.0)
+				if gain > 0.0:
+					better_once = true
+				elif gain < 0.0:
+					worse_once = true
+			if better_once and not worse_once:
+				var columns := PackedStringArray()
+				for label in judged:
+					columns.append("%s %s/%s" % [label, shown[label][a], shown[label][b]])
+				dominated.append("%s: %s beats %s (%s)" % [name, str(options[a].get("label", a)), str(options[b].get("label", b)), ", ".join(columns)])

@@ -75,10 +75,6 @@ const GAUGE_WIDTH := 3.0
 ## Stage S20: an automatic board has a policy per lever up to this many levers, else a policy
 ## per lever group.
 const AUTO_EACH_MOST := 30
-## Stage S20: a policy brought in that would move more than SQUEEZE_FROM nodes at their full
-## spacing lets the gaps near it close to this share of their room instead.
-const SQUEEZE := 0.8
-const SQUEEZE_FROM := 2
 ## Stage S50: a rim with less of its length than this for each policy, in pixels at a unit scale
 ## of 1, takes them in two rows (stage S55, _lay_full). The 2025 game's 55 have some 57 to 63, the
 ## 2017 game's 84 some 37 to 40.
@@ -232,9 +228,8 @@ var keep_clear: Array = []:
 var _entries := {}
 var _consumers := {}
 var _unit := 1.0
-## Stage S13.6: smaller nodes on a crowded board: the rim's and the groups' own factors.
+## Stage S13.6: smaller nodes on a crowded board: the rim's own factor.
 var _node_scale := 1.0
-var _group_scale := 1.0
 var _c := Vector2.ZERO
 var _rim: Array = []  # [glyph, position, angle, rect] for the area names along the rim
 var _arcs: Array = []  # per area, the rim arc's points (in two pieces, either side of its name)
@@ -251,7 +246,6 @@ var _draw_in := 1.0
 var _flow := 0.0
 var _dim := 0.0
 var _lift := {}  # key -> 0..1
-var _lift_tweens := {}
 var _pulses := {}  # key -> seconds since the pulse began
 var _animating := false  # stage S14.1: a layer moved last frame and wants one still frame after
 var _widths := {}  # stage S14.1: measured strings, font -> size -> text -> width (stage S31)
@@ -279,7 +273,6 @@ var _plain_faults := 0
 var _glide_tween: Tween
 var _digits := RegEx.create_from_string("[0-9]")
 var _tween_links: Tween
-var _tween_dim: Tween
 ## Stage S13.6: how many times the set of links shown has been replaced (for the checks:
 ## a link set held steady under the pointer), the links' fade when measured ones replace
 ## those from the formulas, and the short grace before a hover ends.
@@ -313,7 +306,6 @@ var _open_head := Vector2.ZERO
 var _open_saved := {}
 var _open_k := 1.0
 var _open_tween: Tween
-var _closing: Array = []  # stage S50: the keys still moving back to the rim as an area closes
 ## Stage S50: the area whose name is under the pointer ("" for none).
 var area_hover := ""
 var _base: Control
@@ -3591,12 +3583,6 @@ func area_at(point: Vector2) -> String:
 	return ""
 
 
-## Where the keys stand on an area's name: its middle.
-func _area_point(name: String) -> Vector2:
-	var a := area_named(name)
-	return a.get("name_at", Vector2.INF)
-
-
 func _set_area_hover(name: String) -> void:
 	if name == area_hover:
 		return
@@ -4446,13 +4432,6 @@ func _row_scale(row: String) -> float:
 
 func _targets() -> Array:
 	return Array(order).filter(func(k): return nodes[k]["kind"] in ["indicator", "group"])
-
-
-func _target_of_row(row: String, targets: Array) -> String:
-	for t in targets:
-		if str(nodes[t]["row"]).trim_prefix("-") == row:
-			return t
-	return ""
 
 
 ## For tests and the popups: the keys a node links to (or from) now.

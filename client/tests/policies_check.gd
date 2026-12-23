@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S13.5: real policies and a growing board, through the real bridge
 ## (models/uk/scenarios/2025.toml). After the first month: each area's list on the Add policy
 ## sheet (stage S15.1; its own popup before) holds
@@ -12,14 +12,11 @@ extends SceneTree
 ## government cannot afford is refused, its ghost goes and the report says why; an estimated
 ## group's popup says it is an estimate and shows no households.
 
-var main: Control
 var board: Control
 
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	main.advance(1)
 	await _settle()
 	board = main.board
@@ -228,25 +225,9 @@ func _year(card) -> Dictionary:
 
 ## Runs a month, answering any question first.
 func _month() -> void:
-	for d in main.unanswered_dilemmas():
-		main.answer_dilemma(str(d["name"]), 1)
+	_answer_all()
 	await _settle()
 	main.advance(1)
 	await _settle()
-	for d in main.unanswered_dilemmas():
-		main.answer_dilemma(str(d["name"]), 1)
+	_answer_all()
 	await _settle()
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

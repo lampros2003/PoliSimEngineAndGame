@@ -8,25 +8,15 @@ the voters on; without them every term is nil."""
 from __future__ import annotations
 
 import functools
-import sys
 import tomllib
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import UK, load
+from engine import Simulation
 
-from engine import Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK = ROOT / "models" / "uk"
 SEED = 2025
 TWO_YEARS = 25  # the base month and two years after a change made in the second
 PARAMS = tomllib.loads((UK / "scenarios" / "2025.toml").read_text(encoding="utf-8"))["params"]
-
-
-@functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK)
 
 
 BORROW = (("benefits_bill", 1.4),)  # two fifths more on pensions and benefits, borrowed (a bill of 41)
@@ -39,9 +29,9 @@ def run(changes: tuple = (), with_params: bool = True, steps: int = TWO_YEARS):
     on its default, a rate's new value."""
     levers = {}
     for name, value in changes:
-        spec = model().symbols[name].spec
+        spec = load(UK).symbols[name].spec
         levers[name] = round(spec["default"] * value) if isinstance(spec["default"], int) else value
-    sim = Simulation(model(), seed=SEED, params=dict(PARAMS) if with_params else None,
+    sim = Simulation(load(UK), seed=SEED, params=dict(PARAMS) if with_params else None,
                      commands={1: levers} if levers else None)
     return sim, sim.run(steps)
 
@@ -58,7 +48,7 @@ class Lenders(unittest.TestCase):
         first = rows[0]
         self.assertEqual(first["gilt_premium"], 0.0)
         self.assertEqual(first["borrowing_gap"], 0.0)
-        self.assertEqual(first["gilt_yield_now"], model().symbols["gilt_yield"].spec["central"])
+        self.assertEqual(first["gilt_yield_now"], load(UK).symbols["gilt_yield"].spec["central"])
         self.assertFalse(first["lenders_confidence"])
         self.assertFalse(first["gilt_crisis_open"])
 
@@ -71,7 +61,7 @@ class Lenders(unittest.TestCase):
         self.assertLess(mean_finances(sim), mean_finances(run()[0]))
         self.assertLess(mean_finances(sim), -0.05)
         # Pensioners weigh it more than the young.
-        groups = model().dims["group"].members
+        groups = load(UK).dims["group"].members
         driver = sim.column("group_driver_finances")
         self.assertLess(driver[groups.index("pensioner")], driver[groups.index("young")])
 
@@ -111,7 +101,7 @@ class Cap(unittest.TestCase):
 
     def test_large_unfunded_tax_cuts_bottom_out(self):
         sim, rows = run(TAX_CUTS, steps=THREE_YEARS)
-        most = model().symbols["vote_finances_most"].spec["value"]
+        most = load(UK).symbols["vote_finances_most"].spec["value"]
         self.assertEqual(most, 0.4)
         last = rows[-1]
         # Borrowing has risen by nearly two points of output, where the curve alone takes about
@@ -130,7 +120,7 @@ class Cap(unittest.TestCase):
         Cutting the basic rate and VAT to 10% raises borrowing by about four and a half points in
         four years: it then costs about 16 points of approval (8 under the old cap), and no kind
         of voter is marked down by more than the deepened limit."""
-        symbols = model().symbols
+        symbols = load(UK).symbols
         most, worst = symbols["vote_finances_most"].spec["value"], symbols["vote_finances_worst"].spec["value"]
         low, high = symbols["vote_finances_from"].spec["value"], symbols["vote_finances_reckless"].spec["value"]
         self.assertEqual((most, worst, low, high), (0.4, 1.0, 0.02, 0.05))
@@ -141,19 +131,19 @@ class Cap(unittest.TestCase):
         self.assertGreater(rise, 0.04)
         limit = most + (worst - most) * min(max((rise - low) / (high - low), 0.0), 1.0)
         self.assertAlmostEqual(min(sim.column("voter_finances")), -limit, places=12)
-        sim_off = Simulation(model(), seed=SEED, params={**PARAMS, "vote_finances_effect": 0.0},
+        sim_off = Simulation(load(UK), seed=SEED, params={**PARAMS, "vote_finances_effect": 0.0},
                              commands=sim.commands)
         sim_off_rows = sim_off.run(49)
         cost = sim_off_rows[-1]["own_support"] - last["own_support"]
         self.assertGreater(cost, 0.13)
         self.assertLess(cost, 0.19)
-        old = Simulation(model(), seed=SEED, params={**PARAMS, "vote_finances_worst": most}, commands=sim.commands)
+        old = Simulation(load(UK), seed=SEED, params={**PARAMS, "vote_finances_worst": most}, commands=sim.commands)
         old_cost = sim_off_rows[-1]["own_support"] - old.run(49)[-1]["own_support"]
         self.assertLess(old_cost, 0.09)  # under the old cap about 8 points at most
 
     def test_a_balanced_course_is_unchanged_to_the_last_digit(self):
         _, capped = run()
-        sim = Simulation(model(), seed=SEED, params={**PARAMS, "vote_finances_most": 1e9})
+        sim = Simulation(load(UK), seed=SEED, params={**PARAMS, "vote_finances_most": 1e9})
         self.assertEqual(sim.run(TWO_YEARS), capped)
 
     def test_the_causes_of_approval_add_up_to_its_move(self):

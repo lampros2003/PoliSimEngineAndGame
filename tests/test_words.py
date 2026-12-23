@@ -24,16 +24,13 @@ from __future__ import annotations
 
 import re
 import subprocess
-import sys
 import tomllib
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import ROOT
+from engine import EXE
 
-from engine import EXE  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
 
 # A tooltip wraps at 560 px (client/scripts/focus.gd, TIP_WIDEST); in the game's 15 px text that
 # is about 80 characters a line, so 250 characters is about three lines: a sentence or two. A

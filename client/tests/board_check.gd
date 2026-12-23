@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S13.2: the board, through the interface (models/uk/scenarios/2025.toml). The UK
 ## board is built from [play.web]: ten areas, 24 policies (stage S13.6: at least, as many as
 ## the table places) holding every lever the player
@@ -45,15 +45,9 @@ const LABEL_SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080
 const MOVED_MOST := 5
 const MOVED_PX := 3.0
 
-const Palette := preload("res://scripts/palette.gd")
-
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	main.advance(1)
 	await _settle()
 	if main.failed:
@@ -708,20 +702,6 @@ func _standing_lines(board) -> Variant:
 		_fail("lines from fuel duty to %s: untouched, moved up, moved down, waiting, table, table and waiting, 0.049 pts, 0.05 pts, five of seven: %s" % [g, said])
 		return false
 	return "%d untouched laws with no line to a group; fuel duty's line to %s only once moved or waiting, signed by the way it moved, its weight from a table when given, none under 0.05 pts, five at most" % [untouched, g]
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
 
 
 # ---------------------------------------------------------------------------- stage S21: the rim

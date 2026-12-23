@@ -15,15 +15,11 @@ back, as the OBR counts it.
 from __future__ import annotations
 
 import functools
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import UK2017, load
+from engine import Simulation
 
-from engine import Simulation, load_model  # noqa: E402
-
-UK2017 = Path(__file__).resolve().parents[1] / "models" / "uk2017"
 YEARS = 6
 SERVICES = ("public_pay", "procurement")
 # A change: the levers (("x", k) scales the 2017 setting, ("+", d) adds), the rows its cost is read
@@ -41,17 +37,12 @@ CHANGES = {
 
 
 @functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK2017)
-
-
-@functools.lru_cache(maxsize=None)
 def rows(name: str = "") -> list[dict]:
     levers = {}
     for lever, (how, value) in (CHANGES[name][0] if name else {}).items():
-        start = model().symbols[lever].spec["default"]
+        start = load(UK2017).symbols[lever].spec["default"]
         levers[lever] = round(start * value) if how == "x" else start + value
-    return Simulation(model(), seed=2017, levers=levers).run(12 * YEARS + 1)
+    return Simulation(load(UK2017), seed=2017, levers=levers).run(12 * YEARS + 1)
 
 
 def multipliers(name: str) -> list[float]:
@@ -84,7 +75,7 @@ class Multipliers(unittest.TestCase):
         # Every term the stage added is nil in the first month, so the first month's own figures, which
         # tools/uk/calibrate.py writes into the model, are what the model gives.
         first = rows()[0]
-        params = {k: s.spec["value"] for k, s in model().symbols.items() if k.endswith("_first") and "value" in s.spec}
+        params = {k: s.spec["value"] for k, s in load(UK2017).symbols.items() if k.endswith("_first") and "value" in s.spec}
         for name in ("disposable_income", "benefits", "gdp"):
             with self.subTest(name=name):
                 self.assertAlmostEqual(params[name + "_first"] * 100 / first[name], 1.0, delta=1e-6)

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S18.4: the country as a map (models/uk/scenarios/2025.toml, one month in). The
 ## scenario names a map and it reads: twelve regions, every one of which can be filled, with
 ## the acknowledgement its publisher asks for. Every place of the scenario is made of regions
@@ -11,19 +11,14 @@ extends SceneTree
 ## table; a press opens the section; the pointer off the land marks nothing. The Keys sheet
 ## carries the acknowledgement. A map that cannot be read leaves the table alone, and says why.
 
-const Contrast := preload("res://scripts/contrast.gd")
 const CountryMap := preload("res://scripts/country_map.gd")
 
 ## Each band against the next, as a ratio of luminance: enough to tell two neighbours apart.
 const STEP := 1.3
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	root.size = Vector2i(1366, 768)
 	await _frames(6)
 	main.advance(1)
@@ -110,7 +105,7 @@ func _initialize() -> void:
 			return _fail("at %s the pointer on the North marks out %d on the map, %d in the table" % [size, map.chosen, main.politics.place_chosen])
 		if main.politics._places.is_visible_in_tree():
 			return _fail("the places' table is open before the map is pressed")
-		await _press(spot)
+		await _click(spot)
 		await _frames(8)
 		if not main.politics._places.is_visible_in_tree() or main.politics._groups.is_visible_in_tree():
 			return _fail("at %s a press on the map did not open the country by place alone" % [size])
@@ -195,7 +190,7 @@ func _move(to: Vector2) -> void:
 	await _frames(3)
 
 
-func _press(at: Vector2) -> void:
+func _click(at: Vector2) -> void:
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
@@ -203,23 +198,4 @@ func _press(at: Vector2) -> void:
 		event.position = at
 		event.global_position = at
 		root.push_input(event)
-		await process_frame
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
 		await process_frame

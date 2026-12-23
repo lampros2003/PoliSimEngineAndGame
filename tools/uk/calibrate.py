@@ -731,32 +731,21 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         import brexit
         with open(out_dir / "policies.toml", "a", encoding="utf-8", newline="\n") as handle:
             handle.write(brexit.LINE)
+    if mods:
+        from mod_text import write_mod
     if mods:  # Stage S35: the cabinet, a mod the game adds (tools/uk/cabinet.py). Stage S43.5: 2017 has a cast for each side.
         import cabinet
         for side in (("conservative", "labour") if year == "2017" else ("",)):
-            folder = out_dir / (f"cabinet_{side}" if side else "cabinet")
-            mod, cabinet_toml = cabinet.write(out_dir, year, side)
-            folder.mkdir(parents=True, exist_ok=True)
-            (folder / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
-            (folder / "cabinet.toml").write_text(cabinet_toml, encoding="utf-8", newline="\n")
+            write_mod(out_dir / (f"cabinet_{side}" if side else "cabinet"), "cabinet", cabinet.write(out_dir, year, side))
     if mods:  # Stage S36: the party's base, a mod the game adds after the cabinet (tools/uk/party_base.py)
         import party_base
-        mod, party_toml = party_base.write(out_dir, year)
-        (out_dir / "party").mkdir(parents=True, exist_ok=True)
-        (out_dir / "party" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
-        (out_dir / "party" / "party.toml").write_text(party_toml, encoding="utf-8", newline="\n")
+        write_mod(out_dir / "party", "party", party_base.write(out_dir, year))
     if mods and year == STOCKS_YEAR:  # Stage S38: more questions at a steady pace, a mod the game adds after the party (tools/uk/events.py)
         import events
-        mod, events_toml = events.write(out_dir)
-        (out_dir / "events").mkdir(parents=True, exist_ok=True)
-        (out_dir / "events" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
-        (out_dir / "events" / "events.toml").write_text(events_toml, encoding="utf-8", newline="\n")
+        write_mod(out_dir / "events", "events", events.write(out_dir))
     if mods and year == "2017":  # Stage S43.3: Brexit as a deck of dated questions (tools/uk/brexit.py)
         import brexit
-        mod, brexit_toml = brexit.write(out_dir)
-        (out_dir / "brexit").mkdir(parents=True, exist_ok=True)
-        (out_dir / "brexit" / "mod.toml").write_text(mod, encoding="utf-8", newline="\n")
-        (out_dir / "brexit" / "brexit.toml").write_text(brexit_toml, encoding="utf-8", newline="\n")
+        write_mod(out_dir / "brexit", "brexit", brexit.write(out_dir))
     if people and year != STOCKS_YEAR:
         # Stage S43.1: the calendar month, for questions and events dated in the year.
         with open(out_dir / "emissions.toml", "a", encoding="utf-8", newline="\n") as handle:

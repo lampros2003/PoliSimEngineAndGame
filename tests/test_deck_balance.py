@@ -22,20 +22,12 @@ from __future__ import annotations
 
 import random
 import statistics
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO
+from engine import Model, Simulation, load_scenario
+from tests.test_pledges import PLANS, SCALED
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
-from test_pledges import PLANS, SCALED  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
-UK = ROOT / "models" / "uk"
-MODS = [UK / "cabinet", UK / "party", UK / "events"]
 PLEDGES = ["waiting_list", "homes_built", "crime_incidents"]
 SEEDS = (1, 2, 3)
 ELECTION = 54  # the row of the election month

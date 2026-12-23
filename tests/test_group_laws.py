@@ -6,19 +6,12 @@ from __future__ import annotations
 
 import functools
 import re
-import sys
 import tomllib
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import UK, UK_SCENARIO as SCENARIO
+from engine import Simulation, load_scenario
 
-from engine import Simulation, load_scenario  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK = ROOT / "models" / "uk"
-SCENARIO = UK / "scenarios" / "2025.toml"
 SEED = 2025
 
 

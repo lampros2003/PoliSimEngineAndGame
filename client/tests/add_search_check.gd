@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S15.1: the Add policy sheet, search and situations on their nodes, through the
 ## interface (models/uk/scenarios/2025.toml). After a month: no "New policy" node on the
 ## board; A opens the Add policy sheet, every area lists exactly its policies not in force
@@ -9,15 +9,9 @@ extends SceneTree
 ## it; Esc clears; a situation's pennant lights its node and opens it with "Triggered by"; a
 ## situation in force flags its node.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	main.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	main.size = Vector2(1920, 1080)
-	await _settle()
+	await _open_game(Vector2(1920, 1080))
 	main.advance(1)
 	await _settle()
 	var board = main.board
@@ -25,7 +19,7 @@ func _initialize() -> void:
 		if not board.nodes[key]["kind"] in ["centre", "group", "indicator", "policy"]:
 			return _fail("%s is on the board" % key)
 	# The sheet, by the key A.
-	_key(KEY_A)
+	_press(KEY_A, 97)
 	await _settle()
 	if not main.add_sheet_open():
 		return _fail("A did not open the Add policy sheet")
@@ -63,7 +57,7 @@ func _initialize() -> void:
 		return _fail("after the month %s is %s; the report says %s" % [key, "in force" if in_force else "not in force", fate])
 	main.report.dismiss()
 	# Search: "/", then "strong growth".
-	_key(KEY_SLASH)
+	_press(KEY_SLASH, 47)
 	await process_frame
 	if not main.search.has_focus():
 		return _fail("/ did not focus the search")
@@ -74,14 +68,14 @@ func _initialize() -> void:
 	found = main.search_for("fuel")
 	if found.is_empty() or str(found[0]["key"]) != "policy:fuel_duty":
 		return _fail("fuel: %s" % [found.map(func(r): return r["key"])])
-	_key(KEY_ENTER)
+	_press(KEY_ENTER)
 	await _settle()
 	if main.popup_kind() != "policy" or main.policy_card().key != "policy:fuel_duty":
 		return _fail("Enter on Fuel duty opened %s (steps %d, focus %s)" % [main.popup_kind(), main.game.steps_done(), root.gui_get_focus_owner()])
 	main.close_popup()
 	main.search.grab_focus()
 	main.search_for("unemployment")
-	_key(KEY_ESCAPE)
+	_press(KEY_ESCAPE)
 	await process_frame
 	if main.search.text != "" or board.searching or main.search.has_focus():
 		return _fail("Esc did not clear the search")
@@ -135,27 +129,3 @@ func _initialize() -> void:
 	while main.effects_running:
 		await process_frame
 	quit(0)
-
-
-func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = pressed
-		event.unicode = {KEY_SLASH: 47, KEY_A: 97}.get(code, 0)
-		root.push_input(event)
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

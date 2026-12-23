@@ -67,17 +67,7 @@ func build(name: String, row_key: String, the_entry: Dictionary, label: String, 
 	# Budget's pictogram, chosen here by name: it had the crossed arrows a situation is headed by.
 	if fmt.money_side(entry) != "" and not situation:
 		icon = Palette.icon(BUDGET_ICON)
-	var badge := TextureRect.new()
-	badge.texture = Palette.sized(icon, 56)
-	badge.custom_minimum_size = Vector2(56, 56)
-	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	badge.self_modulate = Palette.INK
-	head.add_child(badge)
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
+	var titles := Palette.card_titles(head, icon)
 	titles.add_child(Palette.caps(area if area != "" else _kind_word()))
 	var title := Label.new()
 	title.text = label
@@ -285,12 +275,7 @@ func _kind_word() -> String:
 
 
 func _muted(words: String) -> Label:
-	var label := Label.new()
-	label.text = words
-	label.theme_type_variation = "Muted"
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(Palette.em(420), 0)
-	return label
+	return Palette.muted(words, 420)
 
 
 ## Stage S15.1: a situation's explanation: the statistic that sets it off, as it stands, a

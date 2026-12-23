@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S13.4: the people, through the real bridge (models/uk/scenarios/2025.toml). After
 ## three months: a group's popup shows the approval the model has for it, and the drivers
 ## shown are the model's; Northern Ireland shows "none" in Parliament's places (stage S25: it was a dash), not a percentage; eight households
@@ -9,13 +9,9 @@ extends SceneTree
 ## it is good for what it reaches). Then models/valmora, which has no groups, gets a board
 ## with an empty middle.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	main.advance(3)
 	await _settle()
 	if main.failed or main.game.steps_done() != 3:
@@ -475,32 +471,7 @@ func _drift_shown() -> Variant:
 
 ## Runs a month, answering any question first.
 func _month() -> void:
-	for d in main.unanswered_dilemmas():
-		main.answer_dilemma(str(d["name"]), 1)
+	_answer_all()
 	await _settle()
 	main.advance(1)
 	await _settle()
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-## Waits until `ready` holds or `seconds` have passed on the scene tree's clock.
-func _until(ready: Callable, seconds: float) -> bool:
-	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < end:
-		if ready.call():
-			return true
-		await process_frame
-	return ready.call()
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

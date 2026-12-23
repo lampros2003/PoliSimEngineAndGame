@@ -1,20 +1,12 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Plays a short scripted session through the real interface and saves screenshots to
 ## the folder given by --shots=DIR. Needs a display (on a server, run under xvfb-run).
 ## It uses Valmora's levers: run it with --scenario=models/valmora/scenarios/term.toml.
 
-var main: Control
-var shots := ""
-
 
 func _initialize() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shots="):
-			shots = arg.substr(8)
-	DirAccess.make_dir_recursive_absolute(shots)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	_args()
+	await _open_game()
 	await _shot("01-start")
 	main.advance(12)
 	await _settle()
@@ -40,15 +32,6 @@ func _initialize() -> void:
 	await _settle()
 	await _shot("05-end-of-term")
 	quit(0)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
 
 
 func _shot(name: String) -> void:

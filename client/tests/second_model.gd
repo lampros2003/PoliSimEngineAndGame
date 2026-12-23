@@ -1,15 +1,11 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Opens a model the client was not written for (models/mini: other sector, lever and
 ## flow names) and checks the screen is built from its catalogue: two budget lines, two
 ## policies on an automatic board, two headline figures, and a lever change that reaches the budget.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	var problems := PackedStringArray()
 	if main.failed or main.game.catalogue().is_empty():
 		problems.append("the model did not open")
@@ -39,12 +35,3 @@ func _initialize() -> void:
 	else:
 		printerr("second model: " + "; ".join(problems))
 		quit(1)
-
-
-func _settle() -> void:
-	for i in 3:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 3:
-		await process_frame

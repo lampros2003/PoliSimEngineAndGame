@@ -1,17 +1,13 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S6.1, through the board (stage S13.2). Opens the UK scenario and plays a month;
 ## finds the shortest chain of the model's own connections from the basic rate of income
 ## tax to the government's poll rating (stage S14.4: the bridge's `path`); then walks it back from
 ## the poll rating's popup, following each cause in turn as the "why it moved" list lets a
 ## player, and checks each step opens that value's popup and Back returns.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	main.advance(1)
 	await _settle()
 	var web = main.board
@@ -49,17 +45,3 @@ func _path(_web, from: String, to: String) -> PackedStringArray:
 	for step in main.game.path(from, to):
 		out.append(str(step["name"]))
 	return out
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
