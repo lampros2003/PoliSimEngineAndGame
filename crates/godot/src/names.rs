@@ -736,6 +736,108 @@ impl NamePlacer {
         }
         PackedFloat64Array::from(placed(board.as_slice(), letters.as_slice(), nodes.as_slice()))
     }
+
+    /// Stage S55: the names that do not read as their own node's (`_name_faults` in
+    /// `client/scripts/web.gd`, by the rule of `label_faults` in `client/tests/board_check.gd`).
+    /// `shown`, for each node or name: its middle and reach (a reach under nought: no node, only a
+    /// name), its name's left, top, width and height (no width: no name), its text's size, 1 with
+    /// a leader or 0, and the leader's ends. Given back in twos: whose name is at fault, and what
+    /// stands in its way (itself where nothing else does).
+    #[func]
+    fn faults(unit: f64, shown: PackedFloat64Array) -> PackedInt32Array {
+        if !shown.len().is_multiple_of(SHOWN_IN) {
+            return PackedInt32Array::new();
+        }
+        PackedInt32Array::from(faults(unit, shown.as_slice()))
+    }
+}
+
+const SHOWN_IN: usize = 13;
+
+/// A name shown, for `faults`.
+struct Shown {
+    x: f64,
+    y: f64,
+    reach: f64,
+    at: Bounds,
+    px: f64,
+    leader: Option<Segment>,
+}
+
+impl Shown {
+    fn named(&self) -> bool {
+        self.at.a > 0.0
+    }
+
+    /// The gap from the name to a circle, and from the middles of its sides.
+    fn gaps(&self, x: f64, y: f64, reach: f64) -> (f64, f64) {
+        let (dx, dy) = ((x - self.at.x).abs(), (y - self.at.y).abs());
+        let (ex, ey) = (dx - self.at.a, dy - self.at.b);
+        (ex.max(0.0).hypot(ey.max(0.0)) - reach, dx.hypot(ey).min(ex.hypot(dy)) - reach)
+    }
+}
+
+fn faults(unit: f64, given: &[f64]) -> Vec<i32> {
+    let near = f64::max(6.0, 8.0 * unit);
+    let lead = f64::max(4.0, 4.0 * unit);
+    let all: Vec<Shown> = given
+        .chunks(SHOWN_IN)
+        .filter(|n| n.len() == SHOWN_IN)
+        .map(|n| Shown {
+            x: n[0],
+            y: n[1],
+            reach: n[2],
+            at: Bounds { x: n[3] + n[5] / 2.0, y: n[4] + n[6] / 2.0, a: n[5] / 2.0, b: n[6] / 2.0 },
+            px: n[7],
+            leader: (n[8] > 0.0).then_some(Segment { x0: n[9], y0: n[10], x1: n[11], y1: n[12] }),
+        })
+        .collect();
+    let mut out = Vec::new();
+    let mut blame = |i: usize, j: usize| out.extend([i as i32, j as i32]);
+    for (i, n) in all.iter().enumerate().filter(|(_, n)| n.named()) {
+        if n.reach >= 0.0 {
+            let (own, own_side) = n.gaps(n.x, n.y, n.reach);
+            let long = |l: &Segment| (l.x1 - l.x0).hypot(l.y1 - l.y0) > 48.0 * unit;
+            if own < 1.0 || n.leader.as_ref().map_or(own > near, long) {
+                blame(i, i);
+            }
+            for (j, m) in all.iter().enumerate().filter(|(j, m)| *j != i && m.reach >= 0.0) {
+                let (gap, side) = n.gaps(m.x, m.y, m.reach);
+                let wrong = match &n.leader {
+                    Some(l) => gap < near || side < near + lead || point_to_segment(m.x, m.y, l) < m.reach + 2.0,
+                    None => gap < own + lead || side < own_side + 2.0 * lead,
+                };
+                if gap < 3.0 || wrong {
+                    blame(i, j);
+                }
+            }
+            if let Some(l) = &n.leader {
+                for (j, m) in all.iter().enumerate().filter(|(j, m)| *j != i && m.named()) {
+                    if meets(l, &m.at, 1.0) {
+                        blame(i, j);
+                    }
+                }
+            }
+        }
+        for (j, m) in all.iter().enumerate().skip(i + 1).filter(|(_, m)| m.named()) {
+            let px = n.px.max(m.px);
+            let across = (n.at.x - m.at.x).abs() - (n.at.a + m.at.a);
+            let down = (n.at.y - m.at.y).abs() - (n.at.b + m.at.b);
+            let stacked = -across > n.at.a.min(m.at.a) && down < f64::max(6.0, px * 0.5);
+            let wrong = if down < 0.0 {
+                across < f64::max(8.0, px * 2.0 / 3.0)
+            } else if across < 0.0 {
+                down < 2.0 || stacked
+            } else {
+                across.max(down) < 2.0
+            };
+            if wrong {
+                blame(i, j);
+                blame(j, i);
+            }
+        }
+    }
+    out
 }
 
 fn placed(board: &[f64], letters: &[f64], nodes: &[f64]) -> Vec<f64> {
@@ -790,6 +892,20 @@ mod tests {
         let out = placed(&BOARD, &[], &nodes);
         assert_eq!((out[1], out[2]), (200.0, 123.0));
         assert_eq!(out[1 + NODE_OUT + 2], 0.0);
+    }
+
+    #[test]
+    fn a_name_at_fault_is_found_with_what_stands_in_its_way() {
+        // Two nodes, each with its name under it; the names clear, then side by side too near.
+        let shown = |x: f64| [x, 100.0, 12.0, x - 30.0, 114.0, 60.0, 14.0, 12.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        assert!(faults(1.0, &[shown(100.0), shown(180.0)].concat()).is_empty());
+        assert_eq!(faults(1.0, &[shown(100.0), shown(165.0)].concat()), [0, 1, 1, 0]);
+        // A name on its own node; and one far off it with no leader.
+        let mut near = shown(100.0);
+        near[4] = 105.0;
+        assert_eq!(faults(1.0, &near), [0, 0]);
+        near[4] = 130.0;
+        assert_eq!(faults(1.0, &near), [0, 0]);
     }
 
     #[test]
