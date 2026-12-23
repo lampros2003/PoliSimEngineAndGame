@@ -1815,7 +1815,8 @@ func _show_causes() -> void:
 		return
 	var ahead := _causes_ahead(since)
 	politics.show_causes(approval_causes(since), fmt.month_name(maxi(since - 1, 0)), ahead,
-		fmt.month_name(int(_outlook["election"])) if not ahead.is_empty() else "")
+		fmt.month_name(int(_outlook["election"])) if not ahead.is_empty() else "",
+		[approval_moved(since), approval_moved(since, _outlook["rows"]) if not ahead.is_empty() else 0.0])
 
 
 ## What holds your party's approval where it stands, by the vote's own terms
@@ -1842,6 +1843,17 @@ func approval_causes(since := 0, ahead := {}) -> Array:
 		out.append([str(entries.get(row, {}).get("label", row)), points, see if board.nodes.has(see) else ""])
 	out.sort_custom(func(a, b): return absf(float(a[1])) > absf(float(b[1])))
 	return out
+
+
+## Your party's approval against the month `since` (as `approval_causes`), in points: what the causes
+## come to together. The causes read one at a time leave a little out where several move at once.
+func approval_moved(since := 0, ahead := {}) -> float:
+	var row := str(play.get("politics", {}).get("own", ""))
+	var values: PackedFloat64Array = game.series(row) if row != "" else PackedFloat64Array()
+	var now: Variant = ahead.get(row) if not ahead.is_empty() else game.latest(row) if row != "" else null
+	if now == null or values.size() < maxi(since, 1):
+		return NAN
+	return (float(now) - values[maxi(since - 1, 0)]) * 100.0
 
 
 ## The game's figures as the chips and sheets last showed them: [months run, model
@@ -4645,7 +4657,7 @@ func _announce_election() -> void:
 	var plate := plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue")
 	var since := _election_before(_election_held_at)
 	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost, plate, _own_bloc(),
-		_night_causes(since), fmt.month_name(maxi(since - 1, 0)), wide, _pledge_verdicts()))
+		_night_causes(since), fmt.month_name(maxi(since - 1, 0)), wide, _pledge_verdicts(), approval_moved(since)))
 	# The election the pledges were made for (the 2017 game's, in its first months) is
 	# not where they are judged, and asks for none anew.
 	if not lost and _pledges_wanted and not _election_opens_pledges():
@@ -5977,16 +5989,21 @@ func _election_month_elapsed() -> int:
 ## A pledge's course in month `at` as the game tells it: -1 before it is judged (the
 ## first months of a term), else 1 on course, 0 off. A turn is told only when two months running
 ## say it, so a statistic on the line does not flip the verdict back and forth.
-func _pledge_course(row: String, at: int) -> int:
+## `reported`: as the month's report tells it. The report opens before that month's run to the election
+## is in, so it goes by the run before, and tells a turn once.
+func _pledge_course(row: String, at: int, reported := false) -> int:
 	var judged: PackedFloat64Array = game.series("pledge_judged")
 	var course: PackedFloat64Array = game.series("pledge_%s_on_course" % row)
 	if at < 0 or at >= judged.size() or at >= course.size() or judged[at] < 0.5:
 		return -1
 	# Where the engine has run the game on to the election, whether the pledge is met there: a statistic
 	# that rose early and then levelled off stood on course for years and was broken at the end.
-	for month in [at + 1, at]:
-		if _pledges_ahead.get(month, {}).has(row):
-			return 1 if _pledges_ahead[month][row] else 0
+	var latest := -1
+	for month: int in _pledges_ahead:
+		if month > latest and month <= (at if reported else at + 1) and (_pledges_ahead[month] as Dictionary).has(row):
+			latest = month
+	if latest >= 0:
+		return 1 if _pledges_ahead[latest][row] else 0
 	var first := at
 	while first > 0 and judged[first - 1] >= 0.5:
 		first -= 1
@@ -6207,18 +6224,27 @@ func _show_pledges() -> void:
 	for p in shown:
 		marks[p["key"]] = true
 	board.pledged = marks
-	var causes := _causes_ahead(_election_before(game.steps_done() + 1))
-	var total := 0.0
-	for cause in causes:
-		total += float(cause[1])
 	if play.get("politics", {}).get("outlook") == true and not shown.is_empty():
-		pledge_tracker.show_vote("Vote, " + fmt.month_name(int(_outlook["election"])) if not _outlook.is_empty() else "Vote", total,
-			causes.slice(0, VOTE_CAUSES), VOTE_CAUSES)
+		_show_vote()
 	_clear_tracker()
 
 
 ## The causes named under the pledges.
 const VOTE_CAUSES := 3
+
+
+## Under the pledges, the vote's move since the last election and its largest causes: at the next
+## one as things stand, and in the month of an election as it was cast.
+func _show_vote() -> void:
+	var since := _election_before(game.steps_done() + 1)
+	var ahead: Dictionary = _outlook.get("rows", {})
+	var month := int(_outlook.get("election", -1))
+	if since == game.steps_done() and _outlook.is_empty():
+		since = _election_before(since)
+		month = game.steps_done() - 1
+	var known := month >= 0 and not (lost and not ahead.is_empty())
+	pledge_tracker.show_vote("Vote, " + fmt.month_name(month) if known else "Vote", approval_moved(since, ahead) if known else 0.0,
+		approval_causes(since, ahead).slice(0, VOTE_CAUSES) if known else [], VOTE_CAUSES)
 
 
 ## The report opens under the pledges' tracker and the board's names keep clear of it.
@@ -6262,7 +6288,7 @@ func _pledges_now() -> Dictionary:
 	if not _pledges_next.is_empty() or not pledges_running():
 		return seen
 	for p in pledges_made():
-		seen[str(p["row"])] = _pledge_course(str(p["row"]), game.steps_done() - 1)
+		seen[str(p["row"])] = _pledge_course(str(p["row"]), game.steps_done() - 1, true)
 	return seen
 
 

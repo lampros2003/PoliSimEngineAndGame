@@ -5,9 +5,10 @@ extends "res://tests/check.gd"
 ## election of May 2022, and fits 1366x768 with nothing to scroll. Three are made; the game opens
 ## again with them. Election night in June 2017 judges none and asks for none anew. The supply
 ## question is then put, and its sheet fits. A pledged statistic's card says its target is due by
-## May 2022. The game runs on to June 2018 with every question given its first answer. With
-## --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
-## ("pledges.png", "supply.png", "board-2018.png").
+## May 2022. The game runs on to June 2018 with every question given its first answer.
+## There the seats, the pledges and the causes at the next election read as the engine's run to May
+## 2022 gives them. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
+## ("pledges.png", "supply.png", "board-2018.png"), and Parliament ("parliament.png").
 
 
 const JUNE_2018 := 14  # months done: May 2017 is the first
@@ -128,9 +129,44 @@ func _initialize() -> void:
 	await _answer_each()
 	if _is_up(main.dilemma_dialog):
 		main.dilemma_dialog.close()
+	var wrong := await _election_ahead()
+	if wrong != "":
+		return _fail(wrong)
 	await _settle()
 	if main.pledges_made().size() != 3 or main.pledge_tracker.buttons.size() != 3:
 		return _fail("in June 2018 the tracker shows %d pledges" % main.pledge_tracker.buttons.size())
 	await _shot("board-2018")
 	print("pledges_2017_check: %d pledges offered, judged in May 2022, the sheet fitting 1366x768; three made; none judged or asked for in June 2017; %s put and fitting; the card's target due by May 2022; on to June 2018 with the tracker" % [offered.size(), supply])
 	quit(0)
+
+
+## The run on to May 2022 with nothing more decided: the centre's seats, the box under the pledges and
+## Parliament's table say what it gave, and a pledge is on course when it is kept there. "" when all is well.
+func _election_ahead() -> String:
+	if not await _until(func() -> bool: return main._outlook.get("at", -1) == main.game.steps_done(), 60.0):
+		return "the run to the next election never came"
+	var ahead: Dictionary = main._outlook["rows"]
+	if main.fmt.month_name(int(main._outlook["election"])) != "May 2022" or ahead.get("election_now") != true:
+		return "the run ends in %s, with no election" % main.fmt.month_name(int(main._outlook["election"]))
+	var seats := "%d seats → %d · 322 to win" % [int(main.game.latest("player_side_seats")), int(ahead["player_side_seats"])]
+	if main.board.centre.get("seats") != seats or (main.board.centre["seats_tone"] == "good") != (int(ahead["player_side_seats"]) >= 322):
+		return "the centre says %s, the run %s" % [main.board.centre.get("seats"), seats]
+	var since: int = main._election_before(main.game.steps_done() + 1)
+	var moved := Format.signed((float(ahead["own_support"]) - main.game.series("own_support")[since - 1]) * 100.0, 1) + " pts"
+	var vote: Array = main.pledge_tracker.vote_shown
+	if vote.size() != 4 or vote[0] != ["Vote, May 2022", moved]:
+		return "under the pledges stands %s, not %s" % [vote, moved]
+	for p in main.pledge_tracker.shown:
+		if p["verdict"] != ("On course" if float(ahead["pledge_%s_progress" % p["row"]]) >= 1.0 else "Off course"):
+			return "%s reads %s; the run brings it %s of the way" % [p["label"], p["verdict"], ahead["pledge_%s_progress" % p["row"]]]
+	main.open_overlay("parliament")
+	await _settle()
+	var causes: Array = main.politics.causes_shown
+	var last: int = causes.size() - 1
+	var then: Label = main.politics.find_child("cause_figure_%d_then" % last, true, false)
+	if last < 3 or causes[last][0] != "All causes" or then == null or then.text != moved:
+		return "Parliament's causes %s come to %s at the election, not %s" % [causes, then.text if then != null else "nothing", moved]
+	await _shot("parliament")
+	main.close_overlay()
+	await _settle()
+	return ""

@@ -1143,12 +1143,12 @@ var night_causes: Array = []
 
 
 ## `ahead`, where the game knows it: the same causes at the next election as things stand, held in `at`.
-func show_causes(causes: Array, since: String, ahead := [], at := "") -> void:
+func show_causes(causes: Array, since: String, ahead := [], at := "", totals := []) -> void:
 	for child in _causes.get_children():
 		_causes.remove_child(child)
 		child.queue_free()
 	causes_shown.clear()
-	var rows := summed(with_ahead(causes, ahead), CAUSES_SHOWN)
+	var rows := summed(with_ahead(causes, ahead), CAUSES_SHOWN, totals)
 	_causes.visible = not rows.is_empty()
 	if rows.is_empty():
 		return
@@ -1233,22 +1233,28 @@ func causes_grid(rows: Array, at := "", across := 2) -> GridContainer:
 
 
 ## The first `most` causes, then the rest as one row and all of them together, so that the rows
-## shown add up. Each keeps its second figure where it has one.
+## shown add up. `totals`: the change in approval now and at the next election, what they add up to.
 const ALL_CAUSES := "All causes"
 
-static func summed(causes: Array, most: int) -> Array:
+static func summed(causes: Array, most: int, totals := []) -> Array:
 	if causes.is_empty():
 		return []
-	var out := causes.slice(0, most) if causes.size() > most + 1 else causes.duplicate()
-	var add := func(name: String, list: Array) -> void:
-		var row := [name, 0.0, "", 0.0]
-		for cause in list:
-			row[1] += float(cause[1])
-			row[3] += float(cause[3]) if cause.size() > 3 else 0.0
-		out.append(row)
-	if out.size() < causes.size():
-		add.call("Other causes", causes.slice(out.size()))
-	add.call(ALL_CAUSES, causes)
+	var out := causes.slice(0, most)
+	var rest := ["Other causes", 0.0, "", 0.0]
+	var whole := [ALL_CAUSES, 0.0, "", 0.0]
+	for k in [1, 3]:
+		var named := 0.0
+		for cause in out:
+			named += float(cause[k]) if cause.size() > k else 0.0
+		for cause in causes:
+			whole[k] += float(cause[k]) if cause.size() > k else 0.0
+		var said: float = float(totals[0 if k == 1 else 1]) if totals.size() == 2 else NAN
+		if not is_nan(said) and (k == 1 or (causes[0] as Array).size() > k):
+			whole[k] = said
+		rest[k] = float(whole[k]) - named
+	if maxf(absf(rest[1]), absf(rest[3])) >= 0.05:
+		out.append(rest)
+	out.append(whole)
 	return out
 
 
@@ -1625,7 +1631,7 @@ static func _largest(flags: PackedFloat64Array, seats: PackedFloat64Array) -> in
 ## `plate`, the sheet's plate, stands beside the verdicts; with none (a verdict
 ## rebuilt after a load) the place stays out of sight.
 func election_night(cells_of: Callable, player_governs: bool, plate: Control = null, own_party := -1, causes := [],
-		since := "", wide := false, pledged: Control = null) -> VBoxContainer:
+		since := "", wide := false, pledged: Control = null, vote_moved := NAN) -> VBoxContainer:
 	var seats: Dictionary = cells_of.call(str(settings.get("seats", "")))
 	var governing: Dictionary = cells_of.call(str(settings.get("governing", "")))
 	var intention: Dictionary = cells_of.call(str(settings.get("intention", "")))
@@ -1744,7 +1750,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 	verdicts.add_child(standing)
 	# What moved your party's vote since the last election, as Parliament's sheet
 	# shows it: the issues by name, beside incomes, time in office and pledges.
-	var moved := summed(causes, CAUSES_NIGHT)
+	var moved := summed(causes, CAUSES_NIGHT, [vote_moved, 0.0])
 	if not moved.is_empty():
 		var why := VBoxContainer.new()
 		why.name = "night_causes"

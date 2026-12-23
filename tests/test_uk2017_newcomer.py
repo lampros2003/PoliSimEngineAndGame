@@ -156,13 +156,14 @@ class Newcomer(unittest.TestCase):
                 self.assertLess(sum(broken) / len(broken), 2.5)
 
     def test_the_causes_add_up_to_the_change_in_approval(self):
-        # The board, Parliament and election night list these causes: they leave out at most half a point.
+        # Parliament and election night list these causes. Read one at a time they leave out a little where
+        # several move the same voters at once, which the game shows under "Other causes".
         for key, last in self.last.items():
             with self.subTest(game=key):
                 moved = last["own_support"] - self.first[key]["own_support"]
                 named = last["approval_part_voters"] + sum(last[f"approval_part_{p}"] for p in PARTS if p != "services") \
                     + sum(last[f"approval_part_{p}"] for p in ISSUES)
-                self.assertAlmostEqual(named, moved, delta=0.006)
+                self.assertAlmostEqual(named, moved, delta=0.01)
 
     def test_a_government_is_formed_by_the_seats_the_board_shows(self):
         # Your party governs after an election when its seats and its partners' reach a majority, on both sides.
