@@ -18,7 +18,13 @@ extends "res://tests/check.gd"
 ## pointed at, and no more than a third of the statistics' names give way.
 ## And the scenario's own board with 20 made-up entries more (--extra=N for others), policies and
 ## statistics. The board as it is names every policy at rest. With the extra entries no more than
-## one policy in five is without its name, and none that matters now.
+## one policy in five is without its name, and none that matters now. With 40 made-up entries (twice
+## --extra) none that matters now is without its name.
+## On every board: no policy without a name comes before a named one of its area that does not
+## matter now (more money a year; web.gd keeps_before), and an area's name shows how many policies
+## it holds where one of them has no name at rest, and only there, clear of every name.
+## And with the pledges' box over the corner of a rim in two rows at 1200x700 no policy and no
+## area's name is under it.
 ## With --shots=DIR (and a display) it photographs, at 1366x768, the board at rest and with its
 ## fullest area open, as it is and with 140 policies.
 
@@ -57,10 +63,10 @@ func _initialize() -> void:
 	var own: int = board.keys_of("policy").size()
 	var cases: Array = counts.filter(func(c): return c == 0 or c > own)
 	if extra > 0:
-		cases.append(-extra)
+		cases.append_array([-extra, -2 * extra])
 	for count in cases:
 		if count < 0:
-			_extra(board, extra)
+			_extra(board, -count)
 		else:
 			_fill(board, count)
 		var have: int = board.keys_of("policy").size()
@@ -77,10 +83,10 @@ func _initialize() -> void:
 				board.layout()
 			var tag := "%d policies at %dx%d" % [have, view.x, view.y]
 			if count < 0:
-				tag = "%d made-up entries more, %s" % [extra, tag]
+				tag = "%d made-up entries more, %s" % [-count, tag]
 			var wrong: String = await _one(board, tag)
 			# The game's own board names every policy at rest. With the extra entries a name may
-			# give way: no more than one in five, and none that matters now.
+			# give way: with `extra` of them no more than one in five, and never one that matters now.
 			if wrong == "" and count <= 0:
 				var unnamed: Array = Array(board.keys_of("policy")).filter(func(k): return not board.nodes[k]["rest"])
 				var pressing: Array = unnamed.filter(func(k): return board.matters_now(k))
@@ -88,12 +94,16 @@ func _initialize() -> void:
 					wrong = "no name at rest for %s" % [unnamed]
 				elif not pressing.is_empty():
 					wrong = "no name at rest for %s, which matter now" % [pressing]
-				elif unnamed.size() * 5 > have:
+				elif count >= -extra and unnamed.size() * 5 > have:
 					wrong = "%d of %d policies have no name at rest" % [unnamed.size(), have]
 			if wrong != "":
 				_faults.append("%s: %s" % [tag, wrong])
 			if shots != "":
 				await _photograph(board, _fullest(board), ("%d" if count >= 0 else "extra-%d") % have)
+		if count == 0 and shots == "":
+			var under := _under_box(board)
+			if under != "":
+				_faults.append("%d policies at 1200x700 with the pledges' box: %s" % [have, under])
 	if not _faults.is_empty():
 		for line in _faults:
 			push_error(line)
@@ -101,6 +111,23 @@ func _initialize() -> void:
 		return
 	print("board_many: %s" % "; ".join(_said))
 	quit(0)
+
+
+## What stands under a box as large as the pledges' at the board's top left, or "".
+func _under_box(board) -> String:
+	var kept: Array = board.keep_clear
+	var box := Rect2(4, 4, 266, 119)
+	board.size = Vector2(1200, 700) - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
+	board.layout()
+	if not board._two_rows:
+		return ""  # one row holds few enough to leave as it is; no board of the 2017 game does
+	board.keep_clear = [box]
+	var under: Array = Array(board.keys_of("policy")).filter(func(k): return board._rect_circle(box, board.nodes[k]["pos"], float(board.nodes[k]["r"])) or box.intersects(board.nodes[k]["label_rect"]))
+	for a in board.areas:
+		if board._rim.slice(int(a["rim_from"]), int(a["rim_to"])).any(func(g): return box.has_point(g[1])):
+			under.append(a["name"])
+	board.keep_clear = kept
+	return "" if under.is_empty() else ", ".join(under)
 
 
 ## One board at one size: what is wrong, or "" (and a line said of it).
@@ -206,6 +233,7 @@ func _fill(board, total: int) -> void:
 		copy["key"] = key
 		copy["label"] = "%s %d" % [labels[n % labels.size()], n / labels.size() + 2]
 		copy["long_label"] = copy["label"]
+		copy["money"] = float(copy.get("money", 0.0)) / (2 + n % 5)
 		copy["ghost"] = false
 		copy["waiting"] = 0
 		copy["away"] = {}
@@ -284,6 +312,9 @@ func _rest_wrong(board) -> String:
 	if gave * 3 > statistics:
 		return "%d of %d statistics' names gave way at rest" % [gave, statistics]
 	_gave_way = gave
+	var order_wrong := _order_wrong(board)
+	if order_wrong != "":
+		return order_wrong
 	board.set_hover("")
 	for key in board.keys_of("policy"):
 		if board.node_at(board.nodes[key]["pos"]) != key:
@@ -291,6 +322,26 @@ func _rest_wrong(board) -> String:
 	var stranded := _stranded(board, "centre", Array(board.order))
 	if stranded != "":
 		return stranded
+	return ""
+
+
+## What is wrong with which policies are named and with the areas' counts, or "".
+func _order_wrong(board) -> String:
+	for a in board.areas:
+		var keys: Array = a["policies"]
+		var bare: Array = keys.filter(func(k): return not board.nodes[k]["rest"])
+		for key in bare:
+			for other in keys:
+				if board.nodes[other]["rest"] and not board.matters_now(other) and (
+						float(board.nodes[key].get("money", 0.0)) > float(board.nodes[other].get("money", 0.0)) or board.keeps_before(key, other)):
+					return "%s has no name at rest and %s, which comes after it, has one" % [key, other]
+		var said := "".join((a.get("count_glyphs", []) as Array).map(func(g): return g[0]))
+		if said != ("" if bare.is_empty() or not a.has("band") else str(keys.size())):
+			return "%s holds %d policies, %d without a name, and its name shows '%s'" % [a["name"], keys.size(), bare.size(), said]
+		for g in a.get("count_glyphs", []):
+			for key in board.order:
+				if board.nodes[key].get("rest", false) and board._glyph_box(g).intersects(board.nodes[key]["label_rect"]):
+					return "%s's name lies on the count of %s" % [key, a["name"]]
 	return ""
 
 

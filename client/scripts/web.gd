@@ -222,6 +222,11 @@ var keep_clear: Array = []:
 			return
 		keep_clear = value
 		if not nodes.is_empty() and size.x >= 10.0 and size.y >= 10.0 and not demo:
+			if _two_rows and _rim_ring != null:
+				_set_rim()
+				if _covered_names() > 0:
+					_laid_sig = ""  # laid out again, the rim beginning where the box covers no area's name
+					layout()
 			if _rim_ring != null:
 				_set_rim()  # the areas' names keep clear of it too
 			if open_area == "":
@@ -1419,7 +1424,7 @@ static func _mend_steps() -> Array:
 ## are set apart: one is moved, as _mend moves one, to the nearest place clear of every disc.
 ## False where two still stand too close.
 func _part_statistics() -> bool:
-	for once in 8:
+	for once in 24 if _two_rows else 8:
 		var pair := _stats_close()
 		if pair.is_empty():
 			return true
@@ -1905,6 +1910,7 @@ func _lay_full() -> bool:
 	var wants: Array = CUTS.filter(func(share: float) -> bool: return share > _name_share())
 	if _name_share() >= NAME_SHARE_LEAST:
 		wants.push_front(0.0)
+	var crowded: Array = []
 	for closer in 4:
 		var finds: Array = []  # the best of each: [score, beginning, room, the names that gave way, what each needs]
 		for want in wants:
@@ -1921,7 +1927,7 @@ func _lay_full() -> bool:
 			var here: Array = []
 			for start in starts.slice(0, CUT_TRIES if want > 0.0 or wants.size() == CUTS.size() + 1 else FULL_TRIES):
 				_place_full(start[2], -start[0])
-				var score := float(_label_faults) + (1000.0 if _crowded else 0.0)
+				var score := float(_label_faults) + (1000.0 if _crowded else 0.0) + COVERED * _covered_names()
 				if score == 0.0:
 					_name_more()
 					return true
@@ -1931,6 +1937,7 @@ func _lay_full() -> bool:
 					best = [score + _gone.size() * 0.5, start[2], -start[0], _gone.duplicate(), {}]
 			# The best of them once more, with more of the rim for each name that found no place.
 			if float(here[0]) >= 1000.0:
+				crowded = best
 				continue
 			for once in ROOM_TRIES:
 				if (here[2] as Array).is_empty():
@@ -1943,26 +1950,32 @@ func _lay_full() -> bool:
 				here[2] = _unplaced()
 				if _crowded:
 					break
-				if _label_faults == 0:
+				var covered := COVERED * _covered_names()
+				if _label_faults == 0 and covered == 0.0:
 					_name_more()
 					return true
-				if _label_faults + _gone.size() * 0.5 < float(best[0]):
-					best = [_label_faults + _gone.size() * 0.5, here[1], room, _gone.duplicate(), _wants_more.duplicate()]
+				if _label_faults + covered + _gone.size() * 0.5 < float(best[0]):
+					best = [_label_faults + covered + _gone.size() * 0.5, here[1], room, _gone.duplicate(), _wants_more.duplicate()]
 			finds.append(best)
 		if not finds.is_empty():
 			finds.sort_custom(func(a, b): return a[0] < b[0])
-			_finish_full(finds[0])
+			# The best is finished; where it leaves many without a name, the next is tried too.
+			var first := _finish_full(finds[0])
+			if finds.size() > 1 and first < FINISH_WELL * (first + _unnamed()) and _finish_full(finds[1]) < first:
+				_finish_full(finds[0])
 			return true
 		_gone = {}
 		_disc_step *= 1.05  # the rim bends: its inner row wants a little more
 		_fit_all()
+	_finish_full(crowded)
 	return false
 
 
 ## A full rim laid out as `find` has it, its statistics moved to free their names and the names
-## settled.
-func _finish_full(find: Array) -> void:
-	_gone = find[3]
+## settled; how many names of policies stand.
+func _finish_full(find: Array) -> int:
+	_gone = find[3].duplicate()
+	_hidden = {}
 	_wants_more = find[4]
 	_fit_all()
 	_place_full(find[1], find[2])
@@ -1970,8 +1983,24 @@ func _finish_full(find: Array) -> void:
 	_give_way()
 	_settle_names(true)
 	_name_more()
+	return _named.size()
 
 
+## The areas' names that a box over the board (keep_clear) covers part of.
+func _covered_names() -> int:
+	var out := 0
+	if keep_clear.is_empty():
+		return out
+	for a in areas:
+		for i in range(int(a["rim_from"]), int(a["rim_to"])):
+			if keep_clear.any(func(box: Rect2) -> bool: return box.intersects(_glyph_box(_rim[i]))):
+				out += 1
+				break
+	return out
+
+
+const COVERED := 20.0  # an area's name under a box counts as this many names without a place
+const FINISH_WELL := 0.75  # of the policies named
 const ROOM_TRIES := 6
 var _wants_more := {}  # policies whose names found no place -> how much more of the rim they get
 
@@ -2055,16 +2084,16 @@ func _fit_of(key: String) -> PackedFloat64Array:
 	var stack := tall / 2.0 + (3.5 if policy else RADIUS[2] * _unit * _node_scale * 0.8)
 	across *= float(_wants_more.get(key, 1.0))
 	stack *= float(_wants_more.get(key, 1.0))
-	if policy and _gone.has(key):
-		across = _disc_step * GONE_ROOM
-		stack = across
-	elif policy and not _start_set.is_empty() and not _start_set.has(key):
+	if policy and not _start_set.is_empty() and not _start_set.has(key):
 		across *= 0.5  # not in force: a place kept for its disc, its name to find its own
 		stack = _disc_step
 	var sum := PackedFloat64Array([0.0])
 	var total := 0.0
+	var bare: bool = policy and _gone.has(key)
 	for step in _fit_steps[nodes[key]["kind"]]:
-		total += maxf(step.y / stack, step.x / across)
+		var part := maxf(step.y / stack, step.x / across)
+		# Without a name it takes a disc's room, and never more than its name would.
+		total += maxf(part, step.length() / (_disc_step * GONE_ROOM)) if bare else part
 		sum.append(total)
 	return sum
 
@@ -2117,10 +2146,11 @@ const CUT_TRIES := 4
 
 
 ## The end along the ring of a node's place from `f` on, with `room` of its name's need, and never
-## less than two discs side by side.
-func _fit_on(key: String, f: float, room: float) -> float:
+## less than two discs side by side. Where all stand in one row (`rows` 2) each takes twice that.
+func _fit_on(key: String, f: float, room: float, rows := 1.0) -> float:
 	if _gone.has(key):
 		room = minf(room, 1.0)  # a disc has its own room and leaves the rest to the names
+	room *= rows
 	var sum: PackedFloat64Array = _fits[key]
 	var all := sum[FULL_STEPS]
 	var whole := floorf(f)
@@ -2132,13 +2162,13 @@ func _fit_on(key: String, f: float, room: float) -> float:
 		whole += 1.0
 	i = clampi(sum.bsearch(many), 1, FULL_STEPS)
 	var end := whole + (i - 1 + (many - sum[i - 1]) / maxf(sum[i] - sum[i - 1], 1e-12)) / FULL_STEPS
-	return maxf(end, f + _disc_step / _outer_ring.length()) if nodes[key]["kind"] == "policy" else end
+	return maxf(end, f + rows * _disc_step / _outer_ring.length()) if nodes[key]["kind"] == "policy" else end
 
 
 ## The end of a row of nodes from `f`, each with `room` of its need (1: its name fits).
-func _row_end(keys: Array, f: float, room: float) -> float:
+func _row_end(keys: Array, f: float, room: float, rows := 1.0) -> float:
 	for key in keys:
-		f = _fit_on(key, f, room)
+		f = _fit_on(key, f, room, rows)
 	return f
 
 
@@ -2238,7 +2268,7 @@ func _place_full(start: float, room: float) -> void:
 		a["to"] = _outer_ring.angle(to + gap)
 		var along_rim := _mixed(a["policies"])
 		var places := _row_places(along_rim, from, to, room)
-		var one: bool = _row_end(along_rim, from, 2.0 * maxf(room, 0.9)) <= to  # room for their names in one row
+		var one: bool = _row_end(along_rim, from, maxf(room, 0.9), 2.0) <= to  # room for their names in one row
 		for k in places.size():
 			var n: Dictionary = nodes[along_rim[k]]
 			n["ring_f"] = fposmod(places[k], 1.0)
@@ -2401,7 +2431,7 @@ func _change_places(key: String) -> bool:
 		var before := _places_now()
 		_trade(key, other)
 		_place_held()
-		if nodes[key].get("rest", false) and _unplaced().size() < missing and _label_faults <= faults:
+		if nodes[key].get("rest", false) and _unplaced().size() < missing and _label_faults <= faults and rows_short() >= 0.0:
 			return true
 		_trade(key, other)
 		_restore(before)
@@ -2994,17 +3024,19 @@ func _place_labels_once(keep := false) -> void:
 		names.rim = Vector2(_rim_ring.rx, _rim_ring.ry)
 	for g in _rim:
 		names.letters.append(_glyph_box(g).grow(3.0))
-	# And room for the count after an area's name, where one of its policies has none, and for the
-	# chevron after it.
+	# Where some policies have no name: room for the count after their area's name, and for the
+	# chevron after every area's.
 	for a in areas:
+		if _gone.is_empty() or int(a["rim_to"]) <= int(a["rim_from"]):
+			continue
+		var last: Array = _rim[int(a["rim_to"]) - 1]
 		if (a["policies"] as Array).any(func(k: String) -> bool: return _gone.has(k)):
-			var after := _count_glyphs(a, _in_force(a))
-			for g in after:
+			for g in _count_glyphs(a, _in_force(a)):
 				names.letters.append(_glyph_box(g).grow(3.0))
-			if not after.is_empty():
-				var g: Array = after[-1].duplicate()
-				g[1] += Vector2.from_angle(g[2]) * (float(g[3]) + 3.0 * _unit)
-				names.letters.append(_glyph_box(g))
+				last = g
+		last = last.duplicate()
+		last[1] += Vector2.from_angle(last[2]) * (float(last[3]) + 3.0 * _unit)
+		names.letters.append(_glyph_box(last))
 	for box in keep_clear:
 		names.letters.append(box)
 	for key in node_flags:
@@ -5525,9 +5557,6 @@ static func _in_any(boxes: Array[Rect2], p: Vector2) -> bool:
 	return false
 
 
-## No faint dotted guides along the two rings, nor dotted spokes between the areas: a dotted line is what the
-## board draws for a link for the worse. The rim's arcs, with
-## their ticks and names, already part the areas.
 ## A piece of an area's arc left between two names is drawn only when it is long enough to read as
 ## a line, in pixels.
 const RUN_LEAST := 16.0
@@ -5540,6 +5569,9 @@ static func _run_length(run: PackedVector2Array) -> float:
 	return out
 
 
+## No faint dotted guides along the two rings, nor dotted spokes between the areas: a dotted line is what the
+## board draws for a link for the worse. The rim's arcs, with
+## their ticks and names, already part the areas.
 func _draw_base() -> void:
 	# Each area's arc along the rim, with ticks at its ends; its name set along it.
 	# The arc breaks behind a label that crosses it, as it does behind the name.
@@ -5556,21 +5588,22 @@ func _draw_base() -> void:
 			var pts: PackedVector2Array = _arcs[k]
 			if pts.size() > 1:
 				var run := PackedVector2Array()
-				for j in pts.size():
-					var p: Vector2 = pts[j]
+				var whole := []  # the pieces long enough to draw
+				for j in pts.size() + 1:
+					var p: Vector2 = pts[mini(j, pts.size() - 1)]
 					var halfway: Vector2 = (p + pts[j - 1]) / 2.0 if j > 0 else p
-					if _in_any(labels, p) or _in_any(labels, halfway):
+					if j == pts.size() or _in_any(labels, p) or _in_any(labels, halfway):
 						if _run_length(run) >= RUN_LEAST:
-							_base_items.append(run)
+							whole.append(run)
 						run = PackedVector2Array()
 					else:
 						run.append(p)
-				if _run_length(run) >= RUN_LEAST:
-					_base_items.append(run)
-				var end := 0 if _arc_ends[k] == 0 else pts.size() - 1
-				var n := (pts[end] - _c).normalized()
-				if not _in_any(labels, pts[end]):  # no tick through a name
-					_base_items.append([pts[end] - n * 4.0, pts[end] + n * 4.0])
+				_base_items.append_array(whole)
+				# A tick at the area's end, where its arc reaches it.
+				var end := pts[0] if _arc_ends[k] == 0 else pts[-1]
+				var n := (end - _c).normalized()
+				if whole.any(func(r: PackedVector2Array) -> bool: return r[0] == end or r[-1] == end):
+					_base_items.append([end - n * 4.0, end + n * 4.0])
 	var ink := Color(Palette.INK, 0.55)
 	for item in _base_items:
 		if item is PackedVector2Array:

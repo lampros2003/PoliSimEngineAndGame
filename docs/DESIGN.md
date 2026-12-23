@@ -167,15 +167,27 @@ Guidelines (`docs/S24-PLAN.md`).
 30. **Flat and light.** The ground is one pale green-grey with a faint paper grain. A card is white with a hairline edge
     and a soft shadow below; nothing casts a hard offset shadow. Capitals are for a section's
     head; a column's or a tile's head is in sentence case (`Palette.column_head`).
-31. **The board names every policy.** On a crowded board a statistic's name may give way:
-    it then shows only when pointed at, under the keys, when lit or while its area is open. Its
-    disc always stays, and the names that matter most go last. A policy's name always stands:
-    a rim with too many policies to name in one row takes two rows side by side, the outer row's
-    names outside it and the inner row's inside, and each area gets the room its names need. Only
-    past what the window holds (some 80 policies beside 50 statistics at 1366x768, 60 at 1200x700) do policies'
-    names go, those that matter now last (a National Taboo, a pledge, changed this term, a bill
-    waiting, flagged); such a name shows at once under the pointer and the keys. A policy that
-    would lie under the pledges' box steps out beside it. An area's name on the rim
-    stays in ink with a drawn chevron, takes the hover tint and the hand under the pointer, and opens the area on a card beside it that
-    covers neither the centre nor a lit statistic (held: `board_check.gd`,
-    `board_many_check.gd`).
+31. **The board names the policies that count most.** Every policy in force is a disc in its
+    area. A rim with too many policies to name in one row takes two rows side by side: the outer
+    row's names stand outside it and the inner row's inside. Each area gets the room its names
+    need. While every name fits, every policy is named (76 policies and 51 statistics fit at
+    1366x768). When they do not all fit, policies' names give way in a fixed order, area by area:
+    - A policy that matters now always keeps its name: a National Taboo, a pledge, changed this
+      term, a bill waiting, flagged.
+    - Then the policies with more money a year come first. After them come those with no money of
+      their own, the ones with more effect first (their size on the board, then how many
+      statistics they move).
+    - The areas that name the most policies lose names first. No policy is left without a name
+      while one after it in its area has one.
+    - A policy without a name keeps its disc. The discs without a name are spread evenly among
+      the named ones. Its name shows at once under the pointer and the keys, and on its area's card.
+    - Its area's name on the rim then shows how many policies the area holds, as a figure in grey
+      after the name. An area with every policy named shows no figure.
+
+    A statistic's name may give way too. It then shows only when pointed at, under the keys, when
+    lit or while its area is open. Its disc always stays, and the names that matter most go last.
+    A policy that would lie under the pledges' box steps out beside it. Where the box would cover
+    an area's name on a rim in two rows, the rim begins at another place. An area's name on the rim
+    stays in ink with a drawn chevron, and takes the hover tint and the hand under the pointer. It
+    opens the area on a card beside it that covers neither the centre nor a lit statistic (held:
+    `board_check.gd`, `board_many_check.gd`).
