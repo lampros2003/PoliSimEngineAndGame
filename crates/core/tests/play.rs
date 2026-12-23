@@ -1,19 +1,16 @@
 //! Stage S23: a scenario takes another scenario's `[play]` with `[play] from` and lays its own
 //! entries over it.
 
-use std::path::{Path, PathBuf};
+mod common;
+use common::{Folder, root};
+
+use std::path::Path;
 
 use polisim_core::{RawValue, load_scenario, scenario_play};
 
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
 /// A folder of scenario files on the toy model, each `(file name, its [play] lines)`.
-fn folder(name: &str, files: &[(&str, &str)]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("polisim-play-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
+fn folder(files: &[(&str, &str)]) -> Folder {
+    let dir = Folder::new();
     let model = root().join("models/toy").canonicalize().unwrap();
     for (file, play) in files {
         let text = format!(
@@ -45,22 +42,19 @@ fn the_uk_test_scenarios_take_the_2025_board() {
 
 #[test]
 fn a_scenario_lays_its_own_entries_over_the_one_it_takes() {
-    let dir = folder(
-        "merge",
-        &[
-            (
-                "base.toml",
-                "[play]\ncountry = \"Toyland\"\nterm = 60\nwatch = [\"gdp\", \"unemployment_rate\"]\n\
+    let dir = folder(&[
+        (
+            "base.toml",
+            "[play]\ncountry = \"Toyland\"\nterm = 60\nwatch = [\"gdp\", \"unemployment_rate\"]\n\
                  [play.politics]\nmajority = 326\nseats = \"seats\"\n\
                  [play.web]\nmap = \"../map/regions.geojson\"\n[[play.web.areas]]\nname = \"Economy\"\n[[play.web.areas]]\nname = \"Tax\"\n",
-            ),
-            (
-                "test.toml",
-                "[play]\nfrom = \"base.toml\"\nterm = 7\nwatch = [\"gdp\"]\n[play.politics]\nmajority = 300\n\
+        ),
+        (
+            "test.toml",
+            "[play]\nfrom = \"base.toml\"\nterm = 7\nwatch = [\"gdp\"]\n[play.politics]\nmajority = 300\n\
                  [[play.web.areas]]\nname = \"Only\"\n",
-            ),
-        ],
-    );
+        ),
+    ]);
     let scenario = load_scenario(&dir.join("test.toml")).unwrap();
     let play = &scenario.play;
     assert!(!play.contains_key("from"));
@@ -78,27 +72,23 @@ fn a_scenario_lays_its_own_entries_over_the_one_it_takes() {
     let plain = load_scenario(&dir.join("base.toml")).unwrap();
     assert_eq!(plain.play["term"].as_integer(), Some(60));
     assert!(matches!(plain.play.get("watch"), Some(RawValue::Array(a)) if a.len() == 2));
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_chain_a_loop_or_a_missing_file_is_refused() {
-    let dir = folder(
-        "refused",
-        &[
-            ("base.toml", "[play]\ncountry = \"Toyland\"\n"),
-            ("middle.toml", "[play]\nfrom = \"base.toml\"\n"),
-            ("chain.toml", "[play]\nfrom = \"middle.toml\"\n"),
-            ("itself.toml", "[play]\nfrom = \"itself.toml\"\n"),
-            ("a.toml", "[play]\nfrom = \"b.toml\"\n"),
-            ("b.toml", "[play]\nfrom = \"a.toml\"\n"),
-            ("missing.toml", "[play]\nfrom = \"nowhere.toml\"\n"),
-            ("bare.toml", "[play]\nfrom = \"none.toml\"\n"),
-            ("none.toml", ""),
-            ("elsewhere.toml", "[play]\nfrom = \"../scenarios/base.toml\"\n"),
-            ("number.toml", "[play]\nfrom = 2025\n"),
-        ],
-    );
+    let dir = folder(&[
+        ("base.toml", "[play]\ncountry = \"Toyland\"\n"),
+        ("middle.toml", "[play]\nfrom = \"base.toml\"\n"),
+        ("chain.toml", "[play]\nfrom = \"middle.toml\"\n"),
+        ("itself.toml", "[play]\nfrom = \"itself.toml\"\n"),
+        ("a.toml", "[play]\nfrom = \"b.toml\"\n"),
+        ("b.toml", "[play]\nfrom = \"a.toml\"\n"),
+        ("missing.toml", "[play]\nfrom = \"nowhere.toml\"\n"),
+        ("bare.toml", "[play]\nfrom = \"none.toml\"\n"),
+        ("none.toml", ""),
+        ("elsewhere.toml", "[play]\nfrom = \"../scenarios/base.toml\"\n"),
+        ("number.toml", "[play]\nfrom = 2025\n"),
+    ]);
     let refused = [
         ("chain.toml", "middle.toml takes its own [play] from another file"),
         ("itself.toml", "names the scenario itself"),
@@ -114,5 +104,4 @@ fn a_chain_a_loop_or_a_missing_file_is_refused() {
         assert!(scenario_play(&dir.join(file)).is_err(), "{file}");
     }
     assert_eq!(load_scenario(&dir.join("middle.toml")).unwrap().play["country"].as_str(), Some("Toyland"));
-    let _ = std::fs::remove_dir_all(&dir);
 }

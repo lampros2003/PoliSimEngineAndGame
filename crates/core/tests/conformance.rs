@@ -2,14 +2,12 @@
 //! was recorded (by the Python reference implementation, until stage S14.2):
 //! the same value bit for bit, or the same kind of refusal.
 
-use std::path::PathBuf;
+mod common;
+use common::root;
+
 use std::sync::Arc;
 
 use polisim_core::{Col, Computed, Error, RunConfig, Simulation, Ty, Val, load_model};
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 fn real(v: f64) -> String {
     if v.is_nan() { "nan".to_string() } else { format!("{:016x}", v.to_bits()) }

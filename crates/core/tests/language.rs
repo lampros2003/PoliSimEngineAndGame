@@ -2,11 +2,14 @@
 //! `evaluate`: the marginal schedule on its own, and the exact random draw a formula makes
 //! (moved here from the Python reference implementation's tests in stage S14.2).
 
+mod common;
+use common::model_of;
+
 use std::sync::Arc;
 
 use polisim_core::rng::{fnv1a32, uniform};
 use polisim_core::vm::marginal_amount;
-use polisim_core::{Col, Computed, RunConfig, Simulation, Ty, load_model};
+use polisim_core::{Col, Computed, RunConfig, Simulation, Ty};
 
 #[test]
 fn marginal_schedule() {
@@ -39,12 +42,8 @@ weight = "weight"
 
 #[test]
 fn a_draw_is_philox_of_seed_stream_record_and_step() {
-    let dir = std::env::temp_dir().join(format!("polisim-language-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("model.toml"), MODEL).unwrap();
-    std::fs::write(dir.join("households.csv"), "id,weight\n10,2\n11,3\n12,5\n").unwrap();
-    let model = Arc::new(load_model(&dir).unwrap());
-    std::fs::remove_dir_all(&dir).ok();
+    let files = [("model.toml", MODEL), ("households.csv", "id,weight\n10,2\n11,3\n12,5\n")];
+    let model = Arc::new(model_of(&files).unwrap());
     let mut sim =
         Simulation::new(model, RunConfig { seed: 99, preset: "central".into(), ..Default::default() }).unwrap();
     let draw = |sim: &Simulation| match sim.evaluate("rand(draws)", Some("household"), Ty::Real, "1").unwrap() {

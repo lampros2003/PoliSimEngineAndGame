@@ -5,16 +5,13 @@
 //! dimensions, states, prev, lags, situations, a flow between accounts, random draws and
 //! lever commands, together.
 
-use std::path::PathBuf;
+mod common;
+use common::{cases, commands, model_of};
+
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
-use polisim_core::{RunConfig, Simulation, load_model, pyfmt};
+use polisim_core::{RunConfig, Simulation, pyfmt};
 use toml::Value;
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 /// The records of every random model, by the rule of the generator's `records_csv`.
 fn records_csv(n: i64) -> String {
@@ -32,16 +29,8 @@ fn records_csv(n: i64) -> String {
 type Outcome = (Vec<String>, Option<(usize, String)>);
 
 fn run(text: &str, records: i64, config: RunConfig, steps: usize, threads: usize) -> Outcome {
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("polisim-random-{}-{n}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("model.toml"), text).unwrap();
-    std::fs::write(dir.join("rec.csv"), records_csv(records)).unwrap();
-    let model =
-        Arc::new(load_model(&dir).unwrap_or_else(|e| panic!("the engine refused a model recorded as running: {e}")));
-    let _ = std::fs::remove_dir_all(&dir);
+    let model = model_of(&[("model.toml", text), ("rec.csv", &records_csv(records))]);
+    let model = Arc::new(model.unwrap_or_else(|e| panic!("the engine refused a model recorded as running: {e}")));
     let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
     pool.install(|| {
         let mut sim = Simulation::new(model, config).unwrap();
@@ -58,22 +47,13 @@ fn run(text: &str, records: i64, config: RunConfig, steps: usize, threads: usize
 
 #[test]
 fn random_models_match_the_recorded_hashes_on_one_two_and_eight_threads() {
-    let file: toml::Table =
-        std::fs::read_to_string(root().join("conformance/random_models.toml")).unwrap().parse().unwrap();
+    let file = cases("random_models.toml");
     let models = file["model"].as_array().unwrap();
     assert!(models.len() >= 80);
     for model in models {
         let model = model.as_table().unwrap();
         let name = model["name"].as_str().unwrap();
-        let commands = model["commands"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|c| {
-                let c = c.as_array().unwrap();
-                (c[0].as_integer().unwrap() as u64, c[1].as_str().unwrap().to_string(), c[2].clone())
-            })
-            .collect();
+        let commands = commands(&model["commands"]);
         let config = RunConfig { seed: model["seed"].as_integer().unwrap() as u64, commands, ..RunConfig::default() };
         let want: Vec<&str> = model["hashes"].as_array().unwrap().iter().map(|h| h.as_str().unwrap()).collect();
         let error = model.get("error_at").and_then(Value::as_integer).map(|s| s as usize);

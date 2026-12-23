@@ -4,32 +4,22 @@
 //! the history, built a month at a time, is the history; a saved effects table comes back
 //! as it was; and the graph queries follow the dependency edges.
 
+mod common;
+use common::{game, root};
+
 use std::collections::BTreeMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use polisim_core::session::History;
-use polisim_core::{Effect, Session, Simulation, Val, load_scenario, pyfmt};
+use polisim_core::{Effect, Session, Val, pyfmt};
 use toml::Value;
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 const TERM: &str = "models/valmora/scenarios/term.toml";
 
-fn open(scenario: &str, months: u64) -> Session {
-    let mut session = Session::open(&root().join(scenario)).unwrap();
-    for _ in 0..months {
-        session.step().unwrap();
-    }
-    session
-}
-
 #[test]
 fn a_stopped_forecast_leaves_the_game_untouched_and_a_later_one_equals_playing() {
-    let mut session = open(TERM, 1);
-    let mut plain = open(TERM, 1);
+    let mut session = game(TERM, 1);
+    let mut plain = game(TERM, 1);
     session.set_lever("vat_rate", Value::Float(0.22)).unwrap();
     plain.set_lever("vat_rate", Value::Float(0.22)).unwrap();
     let change = vec![("basic_rate".to_string(), Val::F(0.25))];
@@ -55,7 +45,7 @@ fn a_stopped_forecast_leaves_the_game_untouched_and_a_later_one_equals_playing()
     let same = fork.clone().forecast(None, &[], 4, &|| false).unwrap().unwrap();
     assert_eq!((&same.as_is, &same.changed), (&as_is, &as_is));
 
-    let mut changed = open(TERM, 1);
+    let mut changed = game(TERM, 1);
     changed.set_lever("vat_rate", Value::Float(0.22)).unwrap();
     changed.set_lever("basic_rate", Value::Float(0.25)).unwrap();
     for _ in 0..4 {
@@ -79,7 +69,7 @@ fn table(session: &Session, levers: &[&str], threads: usize) -> BTreeMap<String,
 
 #[test]
 fn the_effects_table_is_the_same_on_any_number_of_threads_and_in_any_order() {
-    let session = open(TERM, 1);
+    let session = game(TERM, 1);
     let one = table(&session, &["basic_rate", "vat_rate", "higher_rate"], 1);
     let many = table(&session, &["higher_rate", "vat_rate", "basic_rate"], 3);
     assert_eq!(one.len(), 3);
@@ -95,10 +85,8 @@ fn hashes_made_only_when_asked_for_are_the_recorded_ones() {
         ("models/uk/scenarios/2025.toml", "models/uk/golden/2025.hashes.csv"),
         ("models/cohort/scenarios/base.toml", "models/cohort/golden/base.hashes.csv"),
     ] {
-        let scenario = load_scenario(&root().join(scenario)).unwrap();
-        let recorded = std::fs::read_to_string(root().join(golden)).unwrap();
-        let golden: Vec<&str> = recorded.lines().skip(1).map(|line| line.split(',').nth(1).unwrap()).collect();
-        let mut sim = Simulation::new(Arc::new(scenario.model.clone()), scenario.config()).unwrap();
+        let golden = common::golden(golden);
+        let mut sim = common::simulation(scenario);
         for (step, want) in golden.iter().enumerate() {
             sim.advance().unwrap();
             // Every third month only, as a look ahead asks.
@@ -111,7 +99,7 @@ fn hashes_made_only_when_asked_for_are_the_recorded_ones() {
 
 #[test]
 fn a_history_copied_a_month_at_a_time_is_the_history() {
-    let mut session = open(TERM, 0);
+    let mut session = game(TERM, 0);
     let mut copy = History::default();
     let mut sent = 0;
     for _ in 0..5 {
@@ -127,7 +115,7 @@ fn a_history_copied_a_month_at_a_time_is_the_history() {
 #[test]
 fn a_saved_effects_table_comes_back_as_it_was() {
     let path = root().join(TERM);
-    let mut session = open(TERM, 1);
+    let mut session = game(TERM, 1);
     let found = table(&session, &["basic_rate", "vat_rate"], 2);
     let mut effects: Vec<Effect> = found.into_values().collect();
     effects.push(Effect {
@@ -152,7 +140,7 @@ fn a_saved_effects_table_comes_back_as_it_was() {
 
 #[test]
 fn the_basic_rate_reaches_government_support_along_the_dependency_edges() {
-    let session = open("models/uk/scenarios/2025.toml", 0);
+    let session = game("models/uk/scenarios/2025.toml", 0);
     let reached = session.reach("basic_rate");
     let support = reached.iter().find(|l| l.name == "government_support").expect("reaches government support");
     assert!(reached.iter().all(|l| l.name != "basic_rate"));

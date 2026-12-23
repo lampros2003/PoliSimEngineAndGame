@@ -2,16 +2,15 @@
 //! the first two years in detail, where the recorded hashes pin the run.
 //! Ranges are wide on purpose: they catch a model that breaks, not one slightly off.
 
-use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::Arc;
+mod common;
+use common::simulation;
 
-use polisim_core::{Simulation, Val, load_scenario};
+use std::collections::HashMap;
+
+use polisim_core::Val;
 
 fn run(months: usize) -> Vec<HashMap<String, f64>> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let scenario = load_scenario(&root.join("models/uk/scenarios/2025.toml")).unwrap();
-    let mut sim = Simulation::new(Arc::new(scenario.model.clone()), scenario.config()).unwrap();
+    let mut sim = simulation("models/uk/scenarios/2025.toml");
     let names: Vec<String> = sim.row_names().to_vec();
     (0..months)
         .map(|_| {
@@ -70,9 +69,7 @@ fn thirty_years_of_unchanged_policy_stay_in_range() {
 #[test]
 fn after_ten_years_the_households_match_the_population() {
     use polisim_core::Col;
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let scenario = load_scenario(&root.join("models/uk/scenarios/2025.toml")).unwrap();
-    let mut sim = Simulation::new(Arc::new(scenario.model.clone()), scenario.config()).unwrap();
+    let mut sim = simulation("models/uk/scenarios/2025.toml");
     for _ in 0..120 {
         sim.step().unwrap();
     }

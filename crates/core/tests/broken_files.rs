@@ -2,18 +2,19 @@
 //! asked for, or a game that starts wrong without a word. Each test here holds one of the
 //! fixes the broken-file harness (tools/break_files.py) led to.
 
-use std::path::{Path, PathBuf};
+mod common;
+use common::{Folder, edit, game, root, scenario};
+
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use polisim_core::{Error, Session, Simulation, load_model, load_scenario, load_text};
+use polisim_core::{Error, Session, Simulation, load_model, load_text};
 use sha2::{Digest, Sha256};
 
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
+const BASELINE: &str = "models/toy/scenarios/baseline.toml";
 
 fn baseline() -> PathBuf {
-    root().join("models/toy/scenarios/baseline.toml")
+    root().join(BASELINE)
 }
 
 /// The lengths a test cuts a file at: every one of the first 64 and the last 64, and one in
@@ -32,9 +33,8 @@ fn sealed(mut bytes: Vec<u8>) -> Vec<u8> {
 }
 
 fn engine_save() -> (Arc<polisim_core::Model>, Vec<u8>) {
-    let scenario = load_scenario(&baseline()).unwrap();
-    let model = Arc::new(scenario.model.clone());
-    let mut sim = Simulation::new(Arc::clone(&model), scenario.config()).unwrap();
+    let (model, config) = scenario(BASELINE);
+    let mut sim = Simulation::new(Arc::clone(&model), config).unwrap();
     for _ in 0..3 {
         sim.step().unwrap();
     }
@@ -42,11 +42,7 @@ fn engine_save() -> (Arc<polisim_core::Model>, Vec<u8>) {
 }
 
 fn saved_game() -> Vec<u8> {
-    let mut session = Session::open(&baseline()).unwrap();
-    for _ in 0..3 {
-        session.step().unwrap();
-    }
-    session.save()
+    game(BASELINE, 3).save()
 }
 
 #[test]
@@ -150,34 +146,16 @@ fn a_huge_count_in_a_save_does_not_allocate() {
 
 /// A copy of the toy model and its scenario in a folder of its own, with `change` made to
 /// one of its files.
-fn toy_with(name: &str, file: &str, change: impl Fn(String) -> String) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("polisim_broken_{name}_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    copy_tree(&root().join("models/toy"), &dir.join("toy"));
-    let path = dir.join("toy").join(file);
-    let text = std::fs::read_to_string(&path).unwrap();
-    std::fs::write(&path, change(text)).unwrap();
-    dir.join("toy/scenarios/baseline.toml")
+fn toy_with(file: &str, change: impl Fn(String) -> String) -> Folder {
+    let dir = Folder::copy_of(&root().join("models/toy"));
+    edit(&dir.join(file), change);
+    dir
 }
 
-fn copy_tree(from: &Path, to: &Path) {
-    std::fs::create_dir_all(to).unwrap();
-    for entry in std::fs::read_dir(from).unwrap().flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            copy_tree(&path, &to.join(entry.file_name()));
-        } else {
-            std::fs::copy(&path, to.join(entry.file_name())).unwrap();
-        }
-    }
-}
-
-fn refusal(scenario: &Path) -> String {
-    let outcome = Session::open(scenario).map(|_| ());
-    let _ = std::fs::remove_dir_all(scenario.parent().unwrap().parent().unwrap().parent().unwrap());
-    match outcome {
+fn refusal(toy: &Folder) -> String {
+    match Session::open(&toy.join("scenarios/baseline.toml")) {
         Err(e) => e.to_string(),
-        Ok(()) => panic!("{} was not refused", scenario.display()),
+        Ok(_) => panic!("{} was not refused", toy.display()),
     }
 }
 
@@ -190,27 +168,24 @@ fn a_model_cannot_name_a_file_outside_its_folder() {
         ("model.toml", "data = \"data/households.csv\"", "data = \"../../../../../../../etc/passwd\""),
         ("model.toml", "data = \"data/households.csv\"", "data = \"/etc/passwd\""),
     ] {
-        let message = refusal(&toy_with("outside", file, |t| t.replace(from, to)));
+        let message = refusal(&toy_with(file, |t| t.replace(from, to)));
         assert!(message.contains("is not inside the folder") && !message.contains("root:"), "{to}: {message}");
     }
-    let message = refusal(&toy_with("asfile", "scenarios/baseline.toml", |t| {
-        t.replace("model = \"..\"", "model = \"../model.toml\"")
-    }));
+    let message =
+        refusal(&toy_with("scenarios/baseline.toml", |t| t.replace("model = \"..\"", "model = \"../model.toml\"")));
     assert!(message.contains("must be the model's folder"), "{message}");
 }
 
 #[test]
 fn a_misspelt_key_is_refused_with_its_file() {
     // Before, `arnge` for `range` loaded the account without its range, without a word.
-    let message = refusal(&toy_with("misspelt", "model.toml", |t| t.replace("range = [0, inf]", "arnge = [0, inf]")));
+    let message = refusal(&toy_with("model.toml", |t| t.replace("range = [0, inf]", "arnge = [0, inf]")));
     assert!(message.starts_with("model.toml: account hh_money: unknown key \"arnge\""), "{message}");
-    let message = refusal(&toy_with("misspelt_param", "economy.toml", |t| {
-        t.replacen("label = \"Share of income spent\"", "laebl = \"x\"", 1)
-    }));
+    let message =
+        refusal(&toy_with("economy.toml", |t| t.replacen("label = \"Share of income spent\"", "laebl = \"x\"", 1)));
     assert!(message.contains("economy.toml: param propensity_income: unknown key \"laebl\""), "{message}");
-    let message = refusal(&toy_with("emptylabel", "economy.toml", |t| {
-        t.replacen("label = \"Share of income spent\"", "label = \"\"", 1)
-    }));
+    let message =
+        refusal(&toy_with("economy.toml", |t| t.replacen("label = \"Share of income spent\"", "label = \"\"", 1)));
     assert!(message.contains("'label' must be text"), "{message}");
 }
 
@@ -225,7 +200,7 @@ fn a_scenario_says_what_is_wrong_with_it() {
         ("[play]", "[[command]]\nstep = 2\nset = { basic_rate = nan }\n[play]", "[[command]] at step 2"),
         ("[play]", "[levers]\nnothing_of_that_name = 1.0\n[play]", "[levers] nothing_of_that_name"),
     ] {
-        let message = refusal(&toy_with("scenario", "scenarios/baseline.toml", |t| t.replace(from, to)));
+        let message = refusal(&toy_with("scenarios/baseline.toml", |t| t.replace(from, to)));
         assert!(message.contains("baseline.toml: ") && message.contains(said), "{to}: {message}");
     }
 }
@@ -241,17 +216,10 @@ fn a_language_is_a_code_never_a_path() {
 
 #[test]
 fn a_mod_with_a_misspelt_key_is_refused() {
-    let dir = std::env::temp_dir().join(format!("polisim_broken_mod_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    copy_tree(&root().join("mods/dog_licence"), &dir);
-    let manifest = dir.join("mod.toml");
-    let text = std::fs::read_to_string(&manifest).unwrap().replace("files =", "fiels =");
-    std::fs::write(&manifest, text).unwrap();
-    let outcome = polisim_core::load_scenario_with_mods(
-        &root().join("models/uk/scenarios/2025.toml"),
-        std::slice::from_ref(&dir),
-    );
-    let _ = std::fs::remove_dir_all(&dir);
+    let dir = Folder::copy_of(&root().join("mods/dog_licence"));
+    edit(&dir.join("mod.toml"), |text| text.replace("files =", "fiels ="));
+    let outcome =
+        polisim_core::load_scenario_with_mods(&root().join("models/uk/scenarios/2025.toml"), &[dir.to_path_buf()]);
     let Err(e) = outcome else { panic!("a mod with no files loaded") };
     assert!(e.message().contains("[mod] has the unknown key \"fiels\""), "{e}");
 }

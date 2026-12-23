@@ -1,6 +1,9 @@
 //! A game session must run exactly like a scripted run with the same lever changes, and
 //! a saved game must continue exactly, charts included.
 
+mod common;
+use common::{Folder, copy_tree, edit, root};
+
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -9,7 +12,7 @@ use polisim_core::{Catalogue, Session, Simulation, Val, load_scenario};
 use toml::Value;
 
 fn baseline() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/toy/scenarios/baseline.toml")
+    root().join("models/toy/scenarios/baseline.toml")
 }
 
 fn play(session: &mut Session, steps: u64) {
@@ -181,26 +184,18 @@ fn catalogue_describes_the_budget() {
 /// A copy of the mini model with two counters updated at the end of the phase; the second
 /// is limited to `limit`, so with 4 the fifth step fails after the first has already moved.
 fn counting_model(folder: &std::path::Path, limit: i64) {
-    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/mini");
-    std::fs::create_dir_all(folder.join("scenarios")).unwrap();
-    std::fs::create_dir_all(folder.join("data")).unwrap();
-    for entry in std::fs::read_dir(source.join("data")).unwrap() {
-        let entry = entry.unwrap();
-        std::fs::copy(entry.path(), folder.join("data").join(entry.file_name())).unwrap();
-    }
-    std::fs::copy(source.join("scenarios/island.toml"), folder.join("scenarios/island.toml")).unwrap();
-    let model = std::fs::read_to_string(source.join("model.toml")).unwrap();
     let extra = format!(
         "\n[state.ticks]\ntype = \"int\"\nunit = \"1\"\nphase = \"pay\"\ninitial = 0\nnext = \"ticks + 1\"\n\n\
          [state.counter]\ntype = \"int\"\nunit = \"1\"\nphase = \"pay\"\ninitial = 0\nrange = [0, {limit}]\n\
          next = \"counter + 1\"\n"
     );
-    std::fs::write(folder.join("model.toml"), model + &extra).unwrap();
+    copy_tree(&root().join("models/mini"), folder);
+    edit(&folder.join("model.toml"), |model| model + &extra);
 }
 
 #[test]
 fn a_failed_step_is_undone_and_a_corrected_model_carries_on() {
-    let base = std::env::temp_dir().join(format!("polisim-rollback-{}", std::process::id()));
+    let base = Folder::new();
     let (broken, fixed) = (base.join("broken"), base.join("fixed"));
     counting_model(&broken, 4);
     counting_model(&fixed, 1000);
@@ -228,14 +223,13 @@ fn a_failed_step_is_undone_and_a_corrected_model_carries_on() {
         game.step().unwrap();
     }
     assert_eq!(game.history().hashes, clean.history().hashes);
-    std::fs::remove_dir_all(&base).ok();
 }
 
 /// Format 1: the session keeps each dimensioned value's cells after a step and the step
 /// before, and the catalogue names the dimensions and their members' labels.
 #[test]
 fn dimensioned_cells_after_each_step() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/cohort/scenarios/base.toml");
+    let path = root().join("models/cohort/scenarios/base.toml");
     let mut session = Session::open(&path).unwrap();
     assert!(session.cells("population").is_none(), "no cells before the first step");
     session.step().unwrap();
@@ -350,7 +344,7 @@ fn several_months_without_their_bills() {
 }
 
 fn early_election() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/uk/scenarios/early_election.toml")
+    root().join("models/uk/scenarios/early_election.toml")
 }
 
 /// Stage S23: the UK's months run again with a bill that went to a vote and cost political
@@ -496,7 +490,7 @@ fn a_loaded_game_keeps_a_parameter_set_since_the_last_month() {
 /// the preview shows the vote the month then holds, and a save keeps them (version 9).
 #[test]
 fn rebels_are_foreseen_counted_and_saved() {
-    let uk = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/uk");
+    let uk = root().join("models/uk");
     let scenario = uk.join("scenarios/2025.toml");
     let mods = [uk.join("cabinet"), uk.join("party")];
     let mut session = Session::open_with_params(&scenario, &mods, None, &[]).unwrap();

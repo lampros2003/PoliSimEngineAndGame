@@ -2,23 +2,13 @@
 //! those months; forks, effects and records must never disturb the game; a vote preview
 //! must agree with what the legislature then does.
 
-use std::path::PathBuf;
+mod common;
+use common::game;
+
 use std::sync::Mutex;
 
 use polisim_core::{Effect, Outlook, Session, Val};
 use toml::Value;
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn open(scenario: &str, months: u64) -> Session {
-    let mut session = Session::open(&root().join(scenario)).unwrap();
-    for _ in 0..months {
-        session.step().unwrap();
-    }
-    session
-}
 
 fn row(outlook: &Outlook, name: &str) -> f64 {
     match outlook.rows.iter().find(|(n, _)| n == name).map(|(_, v)| *v) {
@@ -42,7 +32,7 @@ fn assert_played(outlook: &Outlook, session: &Session, except: &[&str]) {
 #[test]
 fn a_forecast_equals_playing_the_months_without_a_legislature() {
     let scenario = "models/valmora/scenarios/term.toml";
-    let mut session = open(scenario, 2);
+    let mut session = game(scenario, 2);
     session.set_lever("vat_rate", Value::Float(0.22)).unwrap();
     let forecast = session.forecast(&[("basic_rate".to_string(), Value::Float(0.25))], 6).unwrap();
     assert_eq!(forecast.months, 6);
@@ -55,7 +45,7 @@ fn a_forecast_equals_playing_the_months_without_a_legislature() {
     assert_eq!(forecast.as_is.hash, *session.history().hashes.last().unwrap());
     assert_played(&forecast.as_is, &session, &[]);
 
-    let mut changed = open(scenario, 2);
+    let mut changed = game(scenario, 2);
     changed.set_lever("vat_rate", Value::Float(0.22)).unwrap();
     changed.set_lever("basic_rate", Value::Float(0.25)).unwrap();
     for _ in 0..6 {
@@ -68,7 +58,7 @@ fn a_forecast_equals_playing_the_months_without_a_legislature() {
 #[test]
 fn on_the_uk_a_forecast_equals_playing_when_the_bill_passes_and_is_affordable() {
     let scenario = "models/uk/scenarios/2025.toml";
-    let mut session = open(scenario, 1);
+    let mut session = game(scenario, 1);
     let forecast = session.forecast(&[("basic_rate".to_string(), Value::Float(0.21))], 3).unwrap();
     session.set_lever("basic_rate", Value::Float(0.21)).unwrap();
     for _ in 0..3 {
@@ -86,8 +76,8 @@ fn on_the_uk_a_forecast_equals_playing_when_the_bill_passes_and_is_affordable() 
 #[test]
 fn forecasts_effects_and_records_leave_the_game_as_it_was() {
     let scenario = "models/uk/scenarios/2025.toml";
-    let mut looked = open(scenario, 1);
-    let mut plain = open(scenario, 1);
+    let mut looked = game(scenario, 1);
+    let mut plain = game(scenario, 1);
     for session in [&mut looked, &mut plain] {
         session.set_lever("vat_rate", Value::Float(0.21)).unwrap();
     }
@@ -103,7 +93,7 @@ fn forecasts_effects_and_records_leave_the_game_as_it_was() {
 
 #[test]
 fn the_uk_effects_table_moves_receipts_incomes_and_prices_the_right_way() {
-    let session = open("models/uk/scenarios/2025.toml", 1);
+    let session = game("models/uk/scenarios/2025.toml", 1);
     let levers: Vec<String> = ["basic_rate", "vat_rate", "capital_spent"].iter().map(|s| s.to_string()).collect();
     let found: Mutex<Vec<Effect>> = Mutex::new(Vec::new());
     session.fork().unwrap().effects(&levers, 12, 2, &|| false, &|e| found.lock().unwrap().push(e));
@@ -126,7 +116,7 @@ fn the_uk_effects_table_moves_receipts_incomes_and_prices_the_right_way() {
 
 #[test]
 fn an_effects_run_stops_when_told() {
-    let session = open("models/valmora/scenarios/term.toml", 1);
+    let session = game("models/valmora/scenarios/term.toml", 1);
     let levers: Vec<String> = ["basic_rate", "vat_rate", "higher_rate"].iter().map(|s| s.to_string()).collect();
     let count = Mutex::new(0);
     session.fork().unwrap().effects(&levers, 2, 1, &|| *count.lock().unwrap() >= 1, &|_| *count.lock().unwrap() += 1);
@@ -135,7 +125,7 @@ fn an_effects_run_stops_when_told() {
 
 #[test]
 fn a_vote_preview_agrees_with_a_passing_bill() {
-    let mut session = open("models/uk/scenarios/2025.toml", 1);
+    let mut session = game("models/uk/scenarios/2025.toml", 1);
     let preview = session.vote_preview("basic_rate", &Value::Float(0.21)).unwrap();
     assert!(preview.bill && preview.passes && preview.affordable, "{preview:?}");
     session.set_lever("basic_rate", Value::Float(0.21)).unwrap();
@@ -147,7 +137,7 @@ fn a_vote_preview_agrees_with_a_passing_bill() {
 
 #[test]
 fn a_vote_preview_agrees_with_a_defeated_bill() {
-    let mut session = open("models/uk/scenarios/early_election.toml", 2);
+    let mut session = game("models/uk/scenarios/early_election.toml", 2);
     let preview = session.vote_preview("basic_rate", &Value::Float(0.18)).unwrap();
     assert!(preview.bill && !preview.passes && preview.affordable, "{preview:?}");
     session.set_lever("basic_rate", Value::Float(0.18)).unwrap();
@@ -166,7 +156,7 @@ fn a_vote_preview_agrees_with_a_defeated_bill() {
 
 #[test]
 fn a_vote_preview_counts_the_bills_waiting_and_agrees_with_a_refusal() {
-    let mut session = open("models/uk/scenarios/2025.toml", 1);
+    let mut session = game("models/uk/scenarios/2025.toml", 1);
     // Stage S13.7: both rates weigh 2 in capital, so 41 each (bills.rs), against about 47.
     session.set_lever("basic_rate", Value::Float(0.5)).unwrap();
     let alone = session.vote_preview("basic_rate", &Value::Float(0.5)).unwrap();
@@ -184,14 +174,14 @@ fn a_vote_preview_counts_the_bills_waiting_and_agrees_with_a_refusal() {
 
 #[test]
 fn a_change_with_no_leaning_or_no_legislature_is_no_bill() {
-    let session = open("models/valmora/scenarios/term.toml", 1);
+    let session = game("models/valmora/scenarios/term.toml", 1);
     let preview = session.vote_preview("basic_rate", &Value::Float(0.3)).unwrap();
     assert!(!preview.bill && preview.passes && preview.affordable && preview.cost.is_none());
 }
 
 #[test]
 fn records_are_the_same_each_time_and_respect_the_condition() {
-    let session = open("models/uk/scenarios/2025.toml", 1);
+    let session = game("models/uk/scenarios/2025.toml", 1);
     let columns = vec!["net_income".to_string(), "self_employed1".to_string()];
     let first = session.records("household", "uc_couple_unit", 12, &columns).unwrap();
     assert_eq!(first, session.records("household", "uc_couple_unit", 12, &columns).unwrap());

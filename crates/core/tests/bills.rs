@@ -2,134 +2,44 @@
 //! conformance/bill_cases.toml, with their recorded outcomes, and the UK model's coalition
 //! losing a bill, against its recorded hashes.
 
-use std::path::PathBuf;
-use std::sync::Arc;
+mod common;
+use common::{check_first_step, follow, golden, root, same, simulation};
 
-use polisim_core::{RunConfig, Simulation, Val, load_model, load_scenario, pyfmt};
+use polisim_core::Val;
 use toml::Value;
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-enum Outcome {
-    Refused(String),
-    Runtime(String),
-    Ran(Box<Simulation>),
-}
-
-fn outcome(cases: &toml::Table, case: &toml::Table, index: usize) -> Outcome {
-    let mut text = cases["base"].as_str().unwrap().to_string();
-    // Stage S12.4: a case with `capital = true` gives the legislature political capital first.
-    let capital = case.get("capital").and_then(Value::as_bool).unwrap_or(false);
-    let pairs = cases["capital"].as_array().unwrap().iter().filter(|_| capital);
-    for pair in pairs.chain(case.get("replace").and_then(Value::as_array).into_iter().flatten()) {
-        let pair = pair.as_array().unwrap();
-        let old = pair[0].as_str().unwrap().replace("\\n", "\n");
-        let new = pair[1].as_str().unwrap().replace("\\n", "\n");
-        assert_eq!(text.matches(&old).count(), 1, "{old:?}");
-        text = text.replace(&old, &new);
-    }
-    let dir = std::env::temp_dir().join(format!("polisim-bills-{}-{index}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("model.toml"), text).unwrap();
-    let mut files = cases["files"].as_table().unwrap().clone();
-    if let Some(extra) = case.get("files").and_then(Value::as_table) {
-        files.extend(extra.clone());
-    }
-    for (name, content) in &files {
-        std::fs::write(dir.join(name), content.as_str().unwrap()).unwrap();
-    }
-    let commands: Vec<(u64, String, Value)> = case
-        .get("set")
-        .and_then(Value::as_table)
-        .map(|t| t.iter().map(|(k, v)| (0, k.clone(), v.clone())).collect())
-        .unwrap_or_default();
-    let result = (|| {
-        let model = match load_model(&dir) {
-            Ok(m) => m,
-            Err(e) => return Outcome::Refused(e.to_string()),
-        };
-        let config = RunConfig { commands, ..RunConfig::default() };
-        let mut sim = match Simulation::new(Arc::new(model), config) {
-            Ok(s) => s,
-            Err(e) => return Outcome::Refused(e.to_string()),
-        };
-        match sim.step() {
-            Ok(_) => Outcome::Ran(Box::new(sim)),
-            Err(e) => Outcome::Runtime(e.to_string()),
-        }
-    })();
-    std::fs::remove_dir_all(&dir).ok();
-    result
-}
-
-fn same(got: Option<Val>, want: &Value) -> bool {
-    match (got, want) {
-        (Some(Val::I(a)), Value::Integer(b)) => a == *b,
-        (Some(Val::F(a)), Value::Float(b)) => a == *b,
-        (Some(Val::B(a)), Value::Boolean(b)) => a == *b,
-        _ => false,
-    }
-}
 
 #[test]
 fn shared_cases_match_their_expectations() {
-    let text = std::fs::read_to_string(root().join("conformance/bill_cases.toml")).unwrap();
-    let cases: toml::Table = text.parse().unwrap();
-    let list = cases["case"].as_array().unwrap();
-    assert!(list.len() >= 20);
-    for (index, case) in list.iter().enumerate() {
-        let case = case.as_table().unwrap();
-        let name = case["name"].as_str().unwrap();
-        let expect = case["expect"].as_str().unwrap();
-        match (outcome(&cases, case, index), expect) {
-            (Outcome::Ran(sim), "ran") => {
-                for (lever, want) in case["levers"].as_table().unwrap() {
-                    assert!(same(sim.scalar(lever), want), "{name}: {lever} is {:?}, not {want:?}", sim.scalar(lever));
-                }
-                // Stage S12.4: an expected vote may also give its cost and whether it was refused.
-                let want = case["votes"].as_array().unwrap();
-                assert_eq!(sim.votes().len(), want.len(), "{name}: {:?}", sim.votes());
-                for (v, w) in sim.votes().iter().zip(want) {
-                    let w = w.as_array().unwrap();
-                    let got = (v.lever.as_str(), v.votes_for, v.passed);
-                    let expected = (w[0].as_str().unwrap(), w[1].as_integer().unwrap(), w[2].as_bool().unwrap());
-                    assert_eq!(got, expected, "{name}");
-                    if w.len() == 5 {
-                        assert_eq!(v.cost, w[3].as_float(), "{name}: the cost of {}", v.lever);
-                        assert_eq!(v.refused, w[4].as_bool().unwrap(), "{name}: {} refused", v.lever);
-                    }
-                }
-                // Stage S36: the rebels in each vote, where the case gives them.
-                if let Some(rebels) = case.get("rebels").and_then(|r| r.as_array()) {
-                    let got: Vec<i64> = sim.votes().iter().map(|v| v.rebels).collect();
-                    let want: Vec<i64> = rebels.iter().map(|r| r.as_integer().unwrap()).collect();
-                    assert_eq!(got, want, "{name}: rebels");
-                }
-            }
-            (Outcome::Refused(_), "refused") | (Outcome::Runtime(_), "runtime") => {}
-            (Outcome::Refused(e), _) => panic!("{name}: refused ({e}), expected {expect}"),
-            (Outcome::Runtime(e), _) => panic!("{name}: failed at run time ({e}), expected {expect}"),
-            (Outcome::Ran(_), _) => panic!("{name}: ran, expected {expect}"),
+    check_first_step("bill_cases.toml", 20, "ran", |name, case, sim| {
+        for (lever, want) in case["levers"].as_table().unwrap() {
+            assert!(same(sim.scalar(lever), want), "{name}: {lever} is {:?}, not {want:?}", sim.scalar(lever));
         }
-    }
+        // Stage S12.4: an expected vote may also give its cost and whether it was refused.
+        let want = case["votes"].as_array().unwrap();
+        assert_eq!(sim.votes().len(), want.len(), "{name}: {:?}", sim.votes());
+        for (v, w) in sim.votes().iter().zip(want) {
+            let w = w.as_array().unwrap();
+            let got = (v.lever.as_str(), v.votes_for, v.passed);
+            let expected = (w[0].as_str().unwrap(), w[1].as_integer().unwrap(), w[2].as_bool().unwrap());
+            assert_eq!(got, expected, "{name}");
+            if w.len() == 5 {
+                assert_eq!(v.cost, w[3].as_float(), "{name}: the cost of {}", v.lever);
+                assert_eq!(v.refused, w[4].as_bool().unwrap(), "{name}: {} refused", v.lever);
+            }
+        }
+        // Stage S36: the rebels in each vote, where the case gives them.
+        if let Some(rebels) = case.get("rebels").and_then(|r| r.as_array()) {
+            let got: Vec<i64> = sim.votes().iter().map(|v| v.rebels).collect();
+            let want: Vec<i64> = rebels.iter().map(|r| r.as_integer().unwrap()).collect();
+            assert_eq!(got, want, "{name}: rebels");
+        }
+    });
 }
 
 #[test]
 fn a_coalition_loses_a_bill_as_recorded() {
-    let scenario = load_scenario(&root().join("models/uk/scenarios/coalition_bill.toml")).unwrap();
-    let recorded = std::fs::read_to_string(root().join("models/uk/golden/coalition_bill.hashes.csv")).unwrap();
-    let golden: Vec<&str> = recorded.lines().skip(1).map(|line| line.split(',').nth(1).unwrap()).collect();
-    let mut sim = Simulation::new(Arc::new(scenario.model.clone()), scenario.config()).unwrap();
-    for (step, want) in golden.iter().enumerate() {
-        let row = sim.step().unwrap();
-        assert_eq!(
-            pyfmt::hex(&row.hash),
-            *want,
-            "coalition bill state hash differs from the recorded hash at step {step}"
-        );
-    }
+    let mut sim = simulation("models/uk/scenarios/coalition_bill.toml");
+    follow(&mut sim, &golden("models/uk/golden/coalition_bill.hashes.csv"), 0);
     let votes: Vec<(&str, i64, bool)> = sim.votes().iter().map(|v| (v.lever.as_str(), v.votes_for, v.passed)).collect();
     assert_eq!(votes, [("basic_rate", 283, false), ("personal_allowance", 283, false), ("vat_rate", 627, true)]);
 }

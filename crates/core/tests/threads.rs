@@ -3,20 +3,17 @@
 //! of threads: here one, two and eight, on the UK (households, voters, dilemmas) and the
 //! cohort model (dimensions).
 
-use std::path::PathBuf;
+mod common;
+use common::{model_of, simulation};
+
 use std::sync::Arc;
 
-use polisim_core::{Simulation, load_scenario};
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
+use polisim_core::Simulation;
 
 fn hashes(scenario: &str, steps: usize, threads: usize) -> Vec<[u8; 32]> {
-    let scenario = load_scenario(&root().join(scenario)).unwrap();
     let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
     pool.install(|| {
-        let mut sim = Simulation::new(Arc::new(scenario.model.clone()), scenario.config()).unwrap();
+        let mut sim = simulation(scenario);
         (0..steps).map(|_| sim.step().unwrap().hash).collect()
     })
 }
@@ -79,12 +76,7 @@ phase = "one"
 dims = ["d"]
 expr = "1.0 / select(count >= 1, 0.0, 1.0)"
 "#;
-    let dir = std::env::temp_dir().join(format!("polisim-failures-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("model.toml"), model).unwrap();
-    let loaded = Arc::new(polisim_core::load_model(&dir).unwrap());
-    let _ = std::fs::remove_dir_all(&dir);
+    let loaded = Arc::new(model_of(&[("model.toml", model)]).unwrap());
     for threads in [1, 4] {
         let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
         let error = pool.install(|| {

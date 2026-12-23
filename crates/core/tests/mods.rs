@@ -1,35 +1,20 @@
 //! Stage S7.1: mods. The shared cases in conformance/mod_cases.toml: the recorded outcome,
 //! values and model hash.
 
+mod common;
+use common::{Folder, cases, each_case, same, text};
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polisim_core::{Model, RunConfig, Session, Simulation, Val, load_model_with_mods, pyfmt};
 use toml::Value;
 
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn folder(name: &str) -> PathBuf {
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("polisim-mods-{}-{n}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
-fn text(value: &Value) -> String {
-    value.as_str().unwrap().replace("\\n", "\n")
-}
-
 /// Writes the case's model and mods; returns the model folder and the mod folders.
-fn write_case(base: &str, case: &toml::Table, dir: &Path) -> (PathBuf, Vec<PathBuf>) {
+fn write_case(cases: &toml::Table, case: &toml::Table, dir: &Path) -> (PathBuf, Vec<PathBuf>) {
     let model = dir.join("model");
     std::fs::create_dir_all(&model).unwrap();
-    std::fs::write(model.join("model.toml"), base).unwrap();
+    std::fs::write(model.join("model.toml"), cases["base"].as_str().unwrap()).unwrap();
     let mut mods = Vec::new();
     for (i, m) in case.get("mods").and_then(Value::as_array).into_iter().flatten().enumerate() {
         let m = m.as_table().unwrap();
@@ -52,27 +37,12 @@ fn run(model: &Path, mods: &[PathBuf]) -> polisim_core::Result<(Model, Simulatio
     Ok((model, sim))
 }
 
-fn same(got: Option<Val>, want: &Value) -> bool {
-    match (got, want) {
-        (Some(Val::I(a)), Value::Integer(b)) => a == *b,
-        (Some(Val::F(a)), Value::Float(b)) => a == *b,
-        (Some(Val::B(a)), Value::Boolean(b)) => a == *b,
-        _ => false,
-    }
-}
-
 #[test]
 fn shared_cases_match_their_recorded_outcomes() {
-    let file = std::fs::read_to_string(root().join("conformance/mod_cases.toml")).unwrap();
-    let cases: toml::Table = file.parse().unwrap();
-    let base = cases["base"].as_str().unwrap();
-    let list = cases["case"].as_array().unwrap();
-    assert!(list.len() >= 15);
-    for case in list {
-        let case = case.as_table().unwrap();
-        let name = case["name"].as_str().unwrap();
-        let dir = folder("case");
-        let (model, mods) = write_case(base, case, &dir);
+    let cases = cases("mod_cases.toml");
+    for (name, case) in each_case(&cases, 15) {
+        let dir = Folder::new();
+        let (model, mods) = write_case(&cases, case, &dir);
         let result = run(&model, &mods);
         match case["expect"].as_str().unwrap() {
             "ran" => {
@@ -90,23 +60,21 @@ fn shared_cases_match_their_recorded_outcomes() {
             "refused" => assert!(result.is_err(), "{name}: the engine loaded it"),
             other => panic!("{name}: unknown expectation {other}"),
         }
-        let _ = std::fs::remove_dir_all(dir);
     }
+}
+
+/// A folder with the model and the mod of one case, which adds a lever and a value.
+fn with_an_extra_levy() -> (Folder, Vec<PathBuf>) {
+    let cases = cases("mod_cases.toml");
+    let (_, case) = each_case(&cases, 1).find(|(name, _)| *name == "a mod that adds a lever and a value").unwrap();
+    let dir = Folder::new();
+    let (_, mods) = write_case(&cases, case, &dir);
+    (dir, mods)
 }
 
 #[test]
 fn a_scenario_lists_its_mods_and_a_session_reloads_them() {
-    let file = std::fs::read_to_string(root().join("conformance/mod_cases.toml")).unwrap();
-    let cases: toml::Table = file.parse().unwrap();
-    let case = cases["case"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c.as_table().unwrap())
-        .find(|c| c["name"].as_str() == Some("a mod that adds a lever and a value"))
-        .unwrap();
-    let dir = folder("scenario");
-    let (_, mods) = write_case(cases["base"].as_str().unwrap(), case, &dir);
+    let (dir, mods) = with_an_extra_levy();
     std::fs::rename(&mods[0], dir.join("extra")).unwrap();
     std::fs::write(dir.join("game.toml"), "[scenario]\nmodel = \"model\"\nseed = 1\nsteps = 3\nmods = [\"extra\"]\n")
         .unwrap();
@@ -123,22 +91,11 @@ fn a_scenario_lists_its_mods_and_a_session_reloads_them() {
     session.reload().unwrap();
     session.step().unwrap();
     assert_eq!(session.latest("extra_total"), Some(Val::F(30.0)));
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
 fn a_saved_game_keeps_the_mods_the_player_chose() {
-    let file = std::fs::read_to_string(root().join("conformance/mod_cases.toml")).unwrap();
-    let cases: toml::Table = file.parse().unwrap();
-    let case = cases["case"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c.as_table().unwrap())
-        .find(|c| c["name"].as_str() == Some("a mod that adds a lever and a value"))
-        .unwrap();
-    let dir = folder("chosen");
-    let (_, mods) = write_case(cases["base"].as_str().unwrap(), case, &dir);
+    let (dir, mods) = with_an_extra_levy();
     std::fs::write(dir.join("game.toml"), "[scenario]\nmodel = \"model\"\nseed = 1\nsteps = 3\n").unwrap();
     let path = dir.join("game.toml");
 
@@ -158,5 +115,4 @@ fn a_saved_game_keeps_the_mods_the_player_chose() {
     assert!(migration.dropped.contains(&"extra_levy".to_string()), "{migration:?}");
     assert_eq!(loaded.latest("extra_total"), None);
     loaded.step().unwrap();
-    let _ = std::fs::remove_dir_all(dir);
 }
