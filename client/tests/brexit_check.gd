@@ -174,7 +174,7 @@ func _clock_faults() -> String:
 	var card: Control = main.indicator_card()
 	var left := int(main.game.latest("events_months_left"))
 	var head := [main.fmt.month_name(int(main.game.latest("events_exit_month"))), "in %d months" % left if left > 1 else ("next month" if left == 1 else "this month")]
-	if [card._figure.text, card._change.text] != head:
+	if [card._figure.text, card._change.text] != head or Palette.verdict_of(card._figure) != "":
 		return "the exit clock's card is headed %s %s, the model has %s" % [card._figure.text, card._change.text, head]
 	var want := PackedStringArray([
 		"Majority for the deal " + Format.signed(roundf(float(main.game.latest("events_majority_now"))), 0),

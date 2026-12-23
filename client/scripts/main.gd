@@ -3449,6 +3449,8 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 	var ind := indicator_card()
 	if ind != null:
 		var node: Dictionary = board.nodes.get("indicator:" + ind.row, {})
+		if ind.situation:
+			_situation_date(ind)  # before the card is drawn: a date wears no verdict
 		ind.refresh(latest_value, previous_value, str(node.get("better", "")))
 		if not board.is_known(node, latest_value):  # as the board shows it
 			ind.unknown()
@@ -3456,7 +3458,6 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 		if rows.has(felt) and game.latest(felt) != null:
 			ind.set_felt(str(rows[felt].get("label", felt)), str(rows[felt]["name"]), fmt.value(rows[felt], game.latest(felt), true, false))
 		if ind.situation:
-			_situation_date(ind)
 			_show_trigger(ind)
 		var markers := []
 		for c in game.changes():
