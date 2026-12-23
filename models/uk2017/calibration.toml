@@ -28,7 +28,7 @@ unit = "GBP/month/person"
 default = 349.65
 leaning = "left"
 range = [0, 1554]
-doc = "Paid each month for each unemployed person, in 2017 prices."
+doc = "Paid for each unemployed person, in 2017 prices."
 
 [lever.public_investment_bill]
 label = "Public investment (2017 prices)"

@@ -1187,7 +1187,23 @@ doc = "Taxes households pay that the policies add, alongside income tax: the wea
 type = "money"
 unit = "GBP/month"
 phase = "income"
-expr = "net_wealth_tax_receipts + inheritance_tax_change + cgt_change + dividend_tax_change + first_time_buyer_relief_change + second_home_change"
+expr = "net_wealth_tax_receipts + inheritance_tax_change + cgt_change + dividend_tax_change"
+
+[var.policy_stamp_duties]
+label = "Stamp duty: change from the start"
+doc = "First-time buyers' relief and the surcharge on second homes, against 2017's; it does not reach shop prices"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "first_time_buyer_relief_change + second_home_change"
+
+[var.policy_vat]
+label = "VAT on energy, school fees and bags: change from the start"
+doc = "The part of the duties and levies that is VAT, under VAT in the Budget"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "vat_home_energy_change + school_fees_vat_receipts + carrier_bag_vat"
 
 [var.policy_duties]
 label = "Duties and levies: change from the start"

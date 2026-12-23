@@ -174,7 +174,7 @@ func _month() -> bool:
 		var line := said_line.get_slice(" · ", 0)  # less the rebels ("passed · 8 rebels")
 		if line.contains(": refused, "):  # "refused, 1.2 short"
 			said["refused"] += 1
-		elif line.ends_with(": passed") or line.contains(" introduced at ") or line.ends_with(" repealed"):
+		elif line.ends_with(": passed") or line.contains(" introduced") or line.ends_with(" repealed"):
 			said["passed"] += 1
 	var put := {"passed": 0, "refused": 0}
 	for i in range(seen, changes.size()):

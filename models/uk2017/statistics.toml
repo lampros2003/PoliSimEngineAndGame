@@ -458,7 +458,7 @@ value = 204000.0
 
 [state.rents]
 label = "Rents"
-doc = "Average private rent a month: about £1,100 in 2017"
+doc = "Average private rent a year: about £13,200 in 2017"
 type = "real"
 unit = "GBP/month/household"
 phase = "accounts"

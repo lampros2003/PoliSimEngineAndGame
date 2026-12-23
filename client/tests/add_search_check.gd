@@ -53,7 +53,7 @@ func _initialize() -> void:
 	await _settle()
 	var fate := Array(main.report.lines_shown).filter(func(l): return str(l).begins_with(str(board.policy_node(key)["label"])))
 	var in_force: bool = board.nodes.has(key) and not board.nodes[key].get("ghost", false)
-	if fate.is_empty() or in_force != str(fate[0]).contains(" introduced at "):
+	if fate.is_empty() or in_force != str(fate[0]).contains(" introduced"):
 		return _fail("after the month %s is %s; the report says %s" % [key, "in force" if in_force else "not in force", fate])
 	main.report.dismiss()
 	# Search: "/", then "strong growth".

@@ -894,6 +894,49 @@ class Board(unittest.TestCase):
         every = [lever for item in items.values() for lever in item["levers"]]
         self.assertEqual(len(every), len(set(every)))
 
+    def test_no_policy_wears_the_general_mark_or_its_areas(self):
+        # The refugees stood under the plain disc of a group without a picture, and the plastic tax
+        # under its area's wind turbine.
+        for area in tomllib.loads(SCENARIO.read_text())["play"]["web"]["areas"]:
+            for item in area.get("policies", []):
+                with self.subTest(key=item["key"]):
+                    self.assertNotIn(item["icon"], ("group", "policy", "indicator"))
+                    if item["key"] in ("plastic_packaging_tax", "bag_charge", "refugees_resettled"):
+                        self.assertNotIn(item["icon"], (area["icon"], "trade"))
+
+    def test_a_policy_partly_in_force_says_more_of_it(self):
+        # The card says "not in force" at a policy's first level, and in 2017 these three stood in part.
+        web = tomllib.loads(SCENARIO.read_text())["play"]["web"]
+        items = {p["key"]: p for area in web["areas"] for p in area.get("policies", [])}
+        for key in ("free_childcare", "clean_air_zones", "bag_charge", "pension_credit_claims"):
+            self.assertRegex(items[key]["label"], "^(More|Wider|Automatic) ", key)
+
+
+class Words(unittest.TestCase):
+    def test_a_yearly_figure_is_described_by_the_year(self):
+        # The screens show a year's money and tonnes; these two said "a month" under them.
+        for name in ("rents", "emissions"):
+            doc = load(UK2017).symbols[name].spec["doc"]
+            self.assertIn("a year", doc)
+            self.assertNotIn("a month", doc)
+
+
+class BudgetLines(unittest.TestCase):
+    """Each tax's yield stands on the line of the Budget that a reader would look for it on."""
+
+    def test_stamp_duty_is_not_income_tax(self):
+        for levers, change in (({"first_time_buyer_relief": 1}, -560.0), ({"second_home_surcharge": 0.05}, 205.0)):
+            with self.subTest(**levers):
+                self.assertAlmostEqual(a_year(levers, "production_taxes") / change, 1.0, delta=0.1)
+                self.assertLess(abs(a_year(levers, "income_tax") / change), 0.05)
+
+    def test_vat_stands_under_vat(self):
+        for levers, change in (({"school_fees_vat": 0.2}, 1310.0), ({"vat_home_energy": 0.06}, 344.0)):
+            with self.subTest(**levers):
+                # Households with less to spend also pay a little less of the VAT they paid.
+                self.assertAlmostEqual(a_year(levers, "vat") / change, 1.0, delta=0.2)
+                self.assertLess(abs(a_year(levers, "production_taxes") / change), 0.05)
+
 
 if __name__ == "__main__":
     unittest.main()

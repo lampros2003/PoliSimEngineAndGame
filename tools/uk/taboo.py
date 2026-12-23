@@ -196,11 +196,11 @@ next = "select(taboo_crossed_{name} > 0.5, 1.0, max(taboo_blow_{name} - 1.0 / ta
 
 [var.taboo_points_{name}]
 label = "{label}: what crossing the line costs"
-doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters"
+doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters. Whoever crosses the line governs, so it is a loss also in the months before you govern"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "0.0 - issue_blow_slope * {blow / span!r} * issue_weight_scale * issue_salience[issue: {issue}] * sum(issue_weight[issue: {issue}] * issue_taboo[issue: {issue}] * own_slope_government, voter_type)"
+expr = "0.0 - abs(issue_blow_slope * {blow / span!r} * issue_weight_scale * issue_salience[issue: {issue}] * sum(issue_weight[issue: {issue}] * issue_taboo[issue: {issue}] * own_slope_government, voter_type))"
 '''
         else:
             table += [f'figure = "{figure}"']

@@ -314,6 +314,10 @@ def all_checks() -> list[tuple[str, object]]:
     for side in ("conservative", "labour"):
         checks.append((f"pledges_2017_check 2017_{side}",
                        plain("pledges_2017_check", [f"--scenario=models/uk2017/scenarios/2017_{side}.toml"])))
+    # The 2017 game's cards: units and periods on settings, whole names, the year at a setting's start.
+    for side in ("conservative", "labour"):
+        checks.append((f"cards_2017_check 2017_{side}",
+                       plain("cards_2017_check", [f"--scenario=models/uk2017/scenarios/2017_{side}.toml"])))
     checks.append(("budget_dump", budget_check))
     # The speed budget, measured and asserted. Run last and alone.
     checks.append(("perf_check", plain("perf_check", UK)))

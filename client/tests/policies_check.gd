@@ -192,7 +192,7 @@ func _initialize() -> void:
 	await _month()
 	var refused: Array = main.game.changes().filter(func(c): return str(c["lever"]) == "cannabis_law" and c.get("refused", false))
 	if refused.is_empty() or board.nodes.has("policy:cannabis_law") or not main.available_policies("Law and order").has("policy:cannabis_law") \
-			or Array(main.report.lines_shown).filter(func(l): return str(l).begins_with("Cannabis law, to be introduced at Legal and taxed: refused")).is_empty():
+			or Array(main.report.lines_shown).filter(func(l): return str(l).begins_with("Cannabis law, to be introduced: Legal and taxed: refused")).is_empty():
 		return _fail("the unaffordable introduction: refused %d, report %s" % [refused.size(), main.report.lines_shown])
 	# An estimated group: the note, no households.
 	main.open_node("group:motorists")

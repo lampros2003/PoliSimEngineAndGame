@@ -145,6 +145,17 @@ class TheLine(unittest.TestCase):
                 self.assertGreater(rows[-1][f"taboo_points_{k}"], -0.02, k)
                 self.assertLess(rows[-1][f"taboo_points_{k}"], 0.0, k)
 
+    def test_the_stated_cost_is_a_loss_for_either_side_from_the_first_month(self):
+        # Labour's card said "Approval if crossed +0.5 pts" in the two months before it governed.
+        for side in ("conservative", "labour"):
+            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+            scenario = load_scenario(path)
+            rows, _ = run(Model(path, mods=MODS_2017[side]), scenario, months=4)
+            for month, row in enumerate(rows):
+                for k in FIVE:
+                    if f"taboo_points_{k}" in row:
+                        self.assertLess(row[f"taboo_points_{k}"], 0.0, f"{side} {k} month {month}")
+
 
 class TheCuts(unittest.TestCase):
     """The owner cut congestion charging and the sugar levy, and kept identity cards,

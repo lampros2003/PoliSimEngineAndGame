@@ -1000,7 +1000,15 @@ func approval_word() -> String:
 ## A group's share in running words, after its name ("The young: coalition approval",
 ## "High incomes: approval"). "Coalition" alone there was read as a party's name.
 func approval_words() -> String:
-	return together_word().to_lower() + " approval" if coalition else "approval"
+	return backing_words(coalition)
+
+
+## The same for a government of one party or of more: "approval", "coalition approval", or with a
+## partner outside it "approval of the government" ("government side approval" read as a slip).
+func backing_words(several: bool) -> String:
+	if not several:
+		return "approval"
+	return "approval of the government" if settings.get("supply", false) else COALITION.to_lower() + " approval"
 
 
 ## The noun for the governing parties together: "Coalition", or where the partners

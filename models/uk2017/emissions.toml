@@ -157,7 +157,7 @@ initial = 11900000.0
 
 [var.emissions]
 label = "Greenhouse gas emissions"
-doc = "All greenhouse gases, in tonnes of carbon dioxide equivalent a month"
+doc = "All greenhouse gases, in tonnes of carbon dioxide equivalent a year"
 type = "real"
 unit = "tonne/month"
 phase = "accounts"
