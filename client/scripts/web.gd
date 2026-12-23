@@ -1171,6 +1171,16 @@ func _lay_out() -> void:
 		if _label_faults == 0 and not _crowded:
 			var short := _flags_short()
 			if short == 0:
+				if _quiet.is_empty():
+					return
+				# Stage S55: its policies' names have no room in one row: in two they may.
+				if _lay_full() and _label_faults == 0:
+					return
+				_two_rows = false
+				_layout_from(turn)
+				if _label_faults > 0:
+					_mend(MEND_LOOK)
+					_name_policies()
 				return
 			tight.append([short, tight.size(), turn])
 			continue
@@ -6093,8 +6103,9 @@ func _draw_centre(n: Dictionary) -> void:
 				line = [line[0], words, maxi(12, int(line[2] * across / wide)), line[3]]
 			fitted.append(line + [FIGURE_GAP])  # stage S32: a little air between the figure and its change
 			continue
-		# Stage S53: the seats stay on one line while they fit the disc at 12 pixels.
-		var splits: bool = _text_w(line[0], words, 12) > 2.0 * (r - 14.0 * _unit) if words == shown_seats() \
+		# Stage S53: the seats stay on one line while they fit the disc at 12 pixels, with their mark and
+		# where they stand (stage S55: under the middle, where the disc is narrower).
+		var splits: bool = _centre_w(line[0], words, 12, str(line[3])) > 2.0 * (r - 14.0 * _unit) * 0.92 if words == shown_seats() \
 			else _text_w(line[0], words, maxi(12, int(line[2] * 0.85))) > r * 1.35
 		if splits and words.contains(" "):
 			# Stage S17.1: a line in two parts goes on two lines at its point, which goes ("Capital

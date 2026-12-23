@@ -16,6 +16,8 @@ extends SceneTree
 ## Stage S50.1: and at 1440x900. On a crowded board a statistic's name may give way at rest
 ## (web.gd _give_way): its disc is still found by the pointer and the arrows, its name shows when
 ## pointed at, and no more than a third of the statistics' names give way.
+## Stage S55: and the scenario's own board with 20 made-up entries more (--extra=N for others), policies and
+## statistics; there and on the board as it is, a rim in two rows names every policy at rest.
 ## With --shots=DIR (and a display) it photographs, at 1366x768, the board at rest and with its
 ## fullest area open, as it is and with 140 policies.
 
@@ -27,6 +29,7 @@ const ARROWS := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 var main: Control
 var shots := ""
 var counts: Array = COUNTS
+var extra := 20  # stage S55: made-up entries added to the scenario's own board, as a case of its own
 var _copies: Array = []
 var _said: Array = []
 var _faults: Array = []
@@ -39,6 +42,8 @@ func _initialize() -> void:
 			shots = arg.substr(8)
 		elif arg.begins_with("--counts="):  # to look at some counts only, by hand
 			counts = Array(arg.substr(9).split(",")).map(func(c): return int(c))
+		elif arg.begins_with("--extra="):
+			extra = int(arg.substr(8))
 	if shots != "":
 		DirAccess.make_dir_recursive_absolute(shots)
 	main = load("res://main.tscn").instantiate()
@@ -59,10 +64,14 @@ func _initialize() -> void:
 		if Time.get_ticks_msec() - waited > 150000:
 			return _fail("the effects table never arrived")
 	var own: int = board.keys_of("policy").size()
-	for count in counts:
-		if count > 0 and count <= own:
-			continue
-		_fill(board, count)
+	var cases: Array = counts.filter(func(c): return c == 0 or c > own)
+	if extra > 0:
+		cases.append(-extra)
+	for count in cases:
+		if count < 0:
+			_extra(board, extra)
+		else:
+			_fill(board, count)
 		var have: int = board.keys_of("policy").size()
 		if count > 0 and have != count:
 			return _fail("the board holds %d policies, not %d" % [have, count])
@@ -76,11 +85,19 @@ func _initialize() -> void:
 				board.size = view - Vector2(0, main.BAR_HEIGHT + main.STRIP_HEIGHT)
 				board.layout()
 			var tag := "%d policies at %dx%d" % [have, view.x, view.y]
+			if count < 0:
+				tag = "%d made-up entries more, %s" % [extra, tag]
 			var wrong: String = await _one(board, tag)
+			# Stage S55: a full board of the game's own size, and one with the extra entries, names
+			# every policy at rest.
+			if wrong == "" and count <= 0 and board._two_rows:
+				var unnamed: Array = Array(board.keys_of("policy")).filter(func(k): return not board.nodes[k]["rest"])
+				if not unnamed.is_empty():
+					wrong = "no name at rest for %s" % [unnamed]
 			if wrong != "":
 				_faults.append("%s: %s" % [tag, wrong])
 			if shots != "":
-				await _photograph(board, _fullest(board), "%d" % have)
+				await _photograph(board, _fullest(board), ("%d" if count >= 0 else "extra-%d") % have)
 	if not _faults.is_empty():
 		for line in _faults:
 			push_error(line)
@@ -207,6 +224,26 @@ func _fill(board, total: int) -> void:
 		n += 1
 	board._order_nodes()
 	board.layout()
+
+
+## Stage S55: `total` made-up entries more on the scenario's own board: seven policies (_fill) to every
+## three statistics, each statistic a copy of one of its area's under a name of its own.
+func _extra(board, total: int) -> void:
+	_fill(board, 0)
+	var stats := total * 3 / 10
+	var added := 0
+	while added < stats:
+		for a in board.areas:
+			if added >= stats or (a["indicators"] as Array).is_empty():
+				continue
+			var copy: Dictionary = board.nodes[a["indicators"][-1]].duplicate(true)
+			copy["key"] = "indicator:copy_%d" % added
+			copy["label"] = ["Child care places", "Court waiting times", "Small firms started", "Household savings", "Teacher vacancies", "River quality"][added % 6]
+			copy["tier"] = 1 + added % 2
+			board.nodes[copy["key"]] = copy
+			(a["indicators"] as Array).append(copy["key"])
+			added += 1
+	_fill(board, board.keys_of("policy").size() + total - stats)
 
 
 ## What is wrong with the board at rest, or "".
