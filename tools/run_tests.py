@@ -22,8 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # The slowest first, by the seconds each took with two at a time on four cores:
-# 349, 118, 104, 104, 101, 56, 54, 33 and 30; every other module takes under 30.
-SLOWEST = ["test_uk2017_policies", "test_events", "test_deck_balance", "test_brexit", "test_wings",
+# 349, 124, 118, 104, 104, 101, 56, 54, 33 and 30; every other module takes under 30.
+SLOWEST = ["test_uk2017_policies", "test_uk2017_newcomer", "test_events", "test_deck_balance", "test_brexit", "test_wings",
            "test_uk2017_balance", "test_world", "test_pledges", "test_brexit_economy"]
 
 

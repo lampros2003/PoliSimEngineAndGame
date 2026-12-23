@@ -1819,11 +1819,13 @@ phase = "politics"
 expr = "sum(select(coord(bloc) == player_bloc or coord(bloc) == partner_first or coord(bloc) == partner_second, projected_seats, 0), bloc)"
 
 [var.player_leads]
-doc = "An election now would leave your party in office: its seats and its partners' reach a majority"
+# In the election of June 2017, a month into the game, the largest party governs, as it did: a first bill
+# that moves a few votes does not put a player out before the term has begun.
+doc = "An election now would leave your party in office: its seats and its partners' reach a majority, or in June 2017 it is the largest"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "player_side_seats >= majority"
+expr = "player_side_seats >= majority or not opening_held and sum(select(coord(bloc) == player_bloc, sum(select(projected_seats[bloc: coord(rival)] > projected_seats, 1, 0), rival), 0), bloc) == 0"
 
 [var.leading_bloc]
 doc = "The party that would lead the government an election now would form: yours when it reaches a majority with its partners, else the largest of the others"
