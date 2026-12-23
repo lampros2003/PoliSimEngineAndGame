@@ -1044,7 +1044,7 @@ func _build_bar() -> void:
 	scales.name = "scale"
 	scales.add_radio_check_item("Automatic", 100)
 	for s in SCALES:
-		scales.add_radio_check_item("%d%%" % roundi(s * 100.0), roundi(s * 100.0) + 1000)
+		scales.add_radio_check_item(Format.whole_percent(s), roundi(s * 100.0) + 1000)
 	scales.id_pressed.connect(func(id: int) -> void: set_ui_scale(0.0 if id == 100 else (id - 1000) / 100.0))
 
 	menu.add_submenu_node_item("Size of the screen", scales, 5)
@@ -1053,7 +1053,7 @@ func _build_bar() -> void:
 	var texts := PopupMenu.new()
 	texts.name = "text_size"
 	for f in Palette.TEXT_SIZES:
-		texts.add_radio_check_item("%d%%" % roundi(f * 100.0), roundi(f * 100.0))
+		texts.add_radio_check_item(Format.whole_percent(f), roundi(f * 100.0))
 	texts.id_pressed.connect(func(id: int) -> void: set_text_size(id / 100.0))
 	menu.add_submenu_node_item("Size of the text", texts, 14)
 	menu.add_check_item("Full screen", 10)
@@ -1326,7 +1326,7 @@ func _update_menu() -> void:
 		# Automatic says what it picked ("Automatic, 125%"), so the one mark is on the
 		# size in force and no second item disagrees with it (125% stood unchecked beside it).
 		if id == 100:
-			scales.set_item_text(i, "Automatic" + (", %d%%" % roundi(_scale_applied * 100.0) if _scale_choice <= 0.0 else ""))
+			scales.set_item_text(i, "Automatic" + (", " + Format.whole_percent(_scale_applied) if _scale_choice <= 0.0 else ""))
 	var texts: PopupMenu = menu.get_node("text_size")
 	if texts.is_inside_tree() and not texts.has_theme_icon_override("radio_unchecked_disabled"):
 		for state in ["radio_checked", "radio_unchecked"]:
@@ -1889,7 +1889,7 @@ func _show_chip(key: String, count: bool) -> void:
 	if now == null:
 		spoken += ", awaiting the first month's figures"
 	elif before != null and typeof(now) != TYPE_BOOL and float(now) != float(before):
-		spoken += ", %s on last month" % spoken_change(fmt.change(entry, float(now) - float(before)))
+		spoken += ", %s on last month" % Format.spoken_change(fmt.change(entry, float(now) - float(before)))
 	chip["button"].accessibility_name = spoken
 
 
@@ -1927,18 +1927,6 @@ static func _stop_count(label: Label) -> void:
 	if tween is Tween and (tween as Tween).is_valid():
 		(tween as Tween).kill()
 	label.remove_meta("count")
-
-
-## A change as a screen reader says it: "+0.07 pts" is "up 0.07 points", "−£1.2bn"
-## "down £1.2bn" (the sign read aloud is "minus", and "pts" letter by letter).
-static func spoken_change(said: String) -> String:
-	if said == "" or said == "no change":
-		return "no change"
-	var up := not said.begins_with(Format.MINUS) and not said.begins_with("-")
-	var size := said.trim_prefix("+").trim_prefix(Format.MINUS).trim_prefix("-")
-	if size.ends_with(" pts"):
-		size = size.trim_suffix(" pts") + " points"
-	return ("up " if up else "down ") + size
 
 
 ## "high" or "low" when the board says which way a row is better, "" otherwise.
@@ -2011,9 +1999,9 @@ func _show_capital() -> float:
 	# Its name for a screen reader, the figure and what the bills waiting leave.
 	var spoken := "Political capital %.1f" % float(now)
 	if before != null and absf(float(now) - float(before)) >= 0.05:
-		spoken += ", %s on last month" % spoken_change(Format.signed(float(now) - float(before), 1))
+		spoken += ", %s on last month" % Format.spoken_change(Format.signed(float(now) - float(before), 1))
 	if waiting > 0.0:
-		spoken += (", %.1f for changes waiting, " if reshuffle > 0.0 else ", %.1f for bills waiting, ") % waiting + (_short(waiting - float(now)) if short else "%.1f left" % (float(now) - waiting))
+		spoken += (", %.1f for changes waiting, " if reshuffle > 0.0 else ", %.1f for bills waiting, ") % waiting + (Format.short(waiting - float(now)) if short else "%.1f left" % (float(now) - waiting))
 	elif _capital_full():
 		spoken += ", full"
 	_capital.accessibility_name = spoken
@@ -2053,13 +2041,8 @@ func _capital_full() -> bool:
 ## What they lack, where they cannot all be paid for, as the popup says it: "9.5 short".
 static func _leaves(left: float) -> String:
 	if left < -0.05:
-		return _short(-left)
+		return Format.short(-left)
 	return "→ %.1f" % maxf(left, 0.0)
-
-
-## A shortfall of political capital, one way wherever it is said: "9.5 short".
-static func _short(lack: float) -> String:
-	return Format.short(lack)  # format.gd's, as the card and Add policy say it
 
 
 ## The capital's arrow and what is left keep their room on the bar at rest, so the
@@ -2071,7 +2054,7 @@ func _capital_room(change: Label) -> void:
 	# With the room of the verdict's mark before it (Palette.verdict keeps it at its left).
 	# The widest it is ever said: a shortfall ("88.8 short") is wider than what is left.
 	var widest := 0.0
-	for said in [_leaves(88.8), _short(88.8), "full"]:
+	for said in [_leaves(88.8), Format.short(88.8), "full"]:
 		widest = maxf(widest, font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 	change.custom_minimum_size.x = ceilf(widest) + Palette.mark_room(px)
 
@@ -3000,7 +2983,7 @@ func _cost_words(cost: float) -> String:
 		return ""
 	var capital := _show_capital()
 	if capital < 0.0:
-		return "Costs %.1f political capital" % cost
+		return "Costs " + Format.capital(cost)
 	var waiting := _spending()  # a bill that would fall costs nothing
 	var left := capital - waiting - cost
 	return "Costs %.1f capital\n%.1f of %.1f left" % [cost, left, capital] if left >= 0.0 else "Costs %.1f capital\n%.1f more than there is" % [cost, -left]
@@ -5143,7 +5126,7 @@ func _build_report() -> void:
 		if c.get("refused", false):
 			# What it lacked, as the popup and the top bar said it before the month.
 			var lack := _shortfall(c)
-			bills.append(_report_line(what, ("refused, " + _short(lack)) if lack > 0.0 else "refused, it needed %.1f political capital" % float(c["cost"]), "notice", key, ": "))
+			bills.append(_report_line(what, ("refused, " + Format.short(lack)) if lack > 0.0 else "refused, it needed " + Format.capital(float(c["cost"])), "notice", key, ": "))
 		elif not passed:
 			bills.append(_report_line(what, "voted down, " + Format.vote(int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])), "notice", key, ": "))
 		elif what.contains(" introduced at "):
@@ -5459,7 +5442,7 @@ func _went_wrong(name: String, step: int) -> Dictionary:
 	var chance: PackedFloat64Array = game.series(name + "_chance_done")
 	if step >= lost.size() or step >= chance.size() or is_nan(lost[step]) or lost[step] < 0.5:
 		return {}
-	return {"words": str(words[1]), "chance": "%d%% chance" % roundi(chance[step] * 100.0)}
+	return {"words": str(words[1]), "chance": Format.whole_percent(chance[step]) + " chance"}
 
 
 ## The month's news for the line, kept while the month's report is open ("" for none).
@@ -6954,7 +6937,7 @@ static func _event_figure(kind: String, v: float) -> String:
 		"bills", "rebels":
 			return Format.signed(roundf(v * 100.0), 0) + "%"
 		"chance", "remain":
-			return "%d%%" % roundi(v * 100.0)
+			return Format.whole_percent(v)
 		"barrier":  # A level of barriers to trade, "7.5%"
 			return Format.percent(v, 1)
 		"gdp", "prices":  # A change against staying in, "−3.3%"
@@ -7058,7 +7041,7 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 	if chance != null and float(chance) > 0.0 and words.size() == 2:
 		var lost: Variant = at.call(name + "_lost")
 		var bad := lost != null and float(lost) >= 0.5
-		out.append(_report_line(str(words[1] if bad else words[0]), "%d%% chance" % roundi(float(chance) * 100.0), "bad" if bad else "good", key, ": "))
+		out.append(_report_line(str(words[1] if bad else words[0]), Format.whole_percent(float(chance)) + " chance", "bad" if bad else "good", key, ": "))
 		out[-1]["chance"] = true  # news, where the rest of an answer was stated before it was given
 	return out
 

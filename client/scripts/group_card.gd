@@ -145,11 +145,7 @@ func set_bases(tags: Array) -> void:
 		var tag := HBoxContainer.new()
 		tag.name = "base_tag"
 		tag.add_theme_constant_override("separation", 8)
-		var dot := ColorRect.new()
-		dot.color = t["colour"]
-		dot.custom_minimum_size = Vector2(10, 10)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tag.add_child(dot)
+		tag.add_child(Palette.square(t["colour"]))
 		var words := Label.new()
 		words.text = "%s core constituency" % str(t["label"])
 		Palette.set_type(words, "caption")

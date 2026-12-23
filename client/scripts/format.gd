@@ -218,8 +218,7 @@ static func spoken(words: String) -> String:
 
 
 ## A change as a screen reader says it: "+0.07 pts" is "up 0.07 points", "−£1.2bn"
-## "down £1.2bn", a nought ("£0.00bn", "0.00 pts") or "no change" is "no change". (main.gd
-## has the same rule for the top bar's chips, `spoken_change`, which can call this one.)
+## "down £1.2bn", a nought ("£0.00bn", "0.00 pts") or "no change" is "no change".
 static func spoken_change(said: String) -> String:
 	said = spoken(said.strip_edges())
 	if said == "" or said == "no change" or is_nought(said):
@@ -291,6 +290,16 @@ static func vote(ayes: int, noes: int) -> String:
 ## in Add policy, on the top bar and the centre: "9.5 short".
 static func short(lack: float) -> String:
 	return "%.1f short" % lack
+
+
+## An amount of political capital in words: "8.6 political capital".
+static func capital(amount: float) -> String:
+	return "%.1f political capital" % amount
+
+
+## A fraction as a whole per cent, unsigned: "35%".
+static func whole_percent(fraction: float) -> String:
+	return "%d%%" % roundi(fraction * 100.0)
 
 
 ## Describes the part of a unit that is not the currency: " a month", " per household".

@@ -22,7 +22,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      # Stage S31: the build products of the dependencies are kept between runs.
+      # The build products of the dependencies are kept between runs.
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v5
         with:
@@ -36,17 +36,17 @@ jobs:
       - name: Build the runner
         run: cargo build --release
       - name: Behaviour tests on the engine
-        # Stage S31: the test modules run in parallel processes (tools/run_tests.py); the
+        # The test modules run in parallel processes (tools/run_tests.py); the
         # plain `python -m unittest discover -s tests` runs the same tests one after another.
         run: python tools/run_tests.py
       - name: The recorded state hashes, through the runner
         run: python tools/record_goldens.py --check
-      # Stage S31: the UK hindcast's committed results are checked by tests/test_generated.py
+      # The UK hindcast's committed results are checked by tests/test_generated.py
       # (on Linux, where its exp and log agree), so it has no step of its own.
 
   client:
     # The game client: build the engine library, let Godot register it, play 60 scripted
-    # months through the bridge and compare every state hash with the runner. Stage S46: the
+    # months through the bridge and compare every state hash with the runner. The
     # library is kept for the release job, which builds the game for players from it.
     name: Client (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -75,7 +75,8 @@ jobs:
       - name: Register the library with Godot
         run: python tools/build_client.py --godot "${{ steps.godot.outputs.exe }}"
       - name: Scripted client run against the runner
-        run: python tools/check_client.py --godot "${{ steps.godot.outputs.exe }}"
+        # Two checks at a time; perf_check measures time, so the tool runs it last and alone.
+        run: python tools/check_client.py --godot "${{ steps.godot.outputs.exe }}" --jobs 2
       - name: Keep the engine library for the release job
         uses: actions/upload-artifact@v4
         with:
@@ -87,7 +88,7 @@ jobs:
           retention-days: 1
 
   release:
-    # Stage S46: the game as players get it (tools/build_desktop.py): Godot's release template,
+    # The game as players get it (tools/build_desktop.py): Godot's release template,
     # the engine library built by the client job, the two UK games' files and the notices. No
     # editor, notes, tests or goldens; --check fails on any. --check also starts the exported
     # game without a window and plays 12 months of each UK game in it: the state hashes must be
@@ -100,7 +101,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Stage S46.1: what is uploaded. An artifact keeps no file modes, so Linux's is the
+          # What is uploaded. An artifact keeps no file modes, so Linux's is the
           # build's own zip, which keeps the game's executable bit. Windows's is the folder: the
           # download opens to PoliSim.exe.
           - os: windows-latest
@@ -165,7 +166,7 @@ jobs:
         run: cargo run --release --manifest-path bench/s0/Cargo.toml
 
   web:
-    # Stage S45: the build that plays in a web browser (tools/build_web.py), uploaded as
+    # The build that plays in a web browser (tools/build_web.py), uploaded as
     # PoliSim-web: a folder and a zip ready for itch.io. A job of its own, so it never slows or
     # stops the others. The toolchain (nightly Rust, Emscripten, Godot and its web templates) is
     # kept between runs.

@@ -350,7 +350,7 @@ class BillMarks extends HBoxContainer:
 			return
 		# The cost alone; what it lacks stands in the vote's place (_paint).
 		cost.text = "%.1f" % amount
-		Focus.tip(cost, "Costs %.1f political capital" % amount + (", more than the %.1f left" % left if short \
+		Focus.tip(cost, "Costs " + Format.capital(amount) + (", more than the %.1f left" % left if short \
 			else ("" if left < 0.0 or capital < 0.0 else ", %.1f of %.1f left" % [left - amount, capital])))
 		# In the verdict's ink, the coin with it, but without a mark of its own: a cost too
 		# high is said beside it by the cross and "28.1 short" in the vote's place (_paint), and a
@@ -424,7 +424,7 @@ class BillMarks extends HBoxContainer:
 		against.visible = false
 		if short:
 			vote.text = Format.short(lack)  # the one form, as Add policy and the top bar say it
-			var told := "%.1f political capital short" % lack
+			var told := Format.capital(lack) + " short"
 			if _known:
 				told += ". The Commons would %s, %s" % ["pass it" if passes else "vote it down", Format.vote(_ayes, _noes)]
 			Focus.tip(vote, told)
@@ -751,8 +751,8 @@ func _show_put_price() -> void:
 	_put_box.offset_right = -box.get_margin(SIDE_RIGHT)
 	_put_box.offset_left = -box.get_margin(SIDE_RIGHT) - priced
 	_put_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	Focus.tip(put_button, ("The Commons would vote this down." if falls else "Costs %.1f political capital" % draft_cost) if shown else "")
-	put_button.accessibility_name = put_button.text + (", %.1f political capital" % draft_cost if shown else "")
+	Focus.tip(put_button, ("The Commons would vote this down." if falls else "Costs " + Format.capital(draft_cost)) if shown else "")
+	put_button.accessibility_name = put_button.text + (", " + Format.capital(draft_cost) if shown else "")
 	put_button.queue_redraw()
 
 
@@ -1267,10 +1267,7 @@ func show_loyalty(moves: Array) -> void:
 		var group := HBoxContainer.new()
 		group.name = "party_group"
 		group.add_theme_constant_override("separation", 4)
-		var square := ColorRect.new()
-		square.color = m.get("colour", Palette.INK)
-		square.custom_minimum_size = Vector2(10, 10)
-		square.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var square := Palette.square(m.get("colour", Palette.INK))
 		square.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		group.add_child(square)
 		var item := _loyalty_item(m, "Party " + Format.signed(float(m["move"])))

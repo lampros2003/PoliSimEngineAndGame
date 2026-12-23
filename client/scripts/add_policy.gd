@@ -262,7 +262,7 @@ func _row(item: Dictionary) -> Button:
 	# stand in the vote's place, as on its card ("✕ 35.0 short"; a tick and the count stood here).
 	if item.has("short"):
 		side.add_child(_vote(0, 0, false, Format.short(float(item["short"]))))
-		said.append("%.1f political capital short" % float(item["short"]))
+		said.append(Format.capital(float(item["short"])) + " short")
 	elif votes.size() == 2:
 		side.add_child(_vote(int(votes[0]), int(votes[1]), bool(item.get("passes", true))))
 		said.append(("The Commons would pass it, %s" if item.get("passes", true) else "The Commons would vote it down, %s") % Format.vote(int(votes[0]), int(votes[1])))
@@ -273,7 +273,7 @@ func _row(item: Dictionary) -> Button:
 	# The row is a button of pictures and labels: a screen reader is told its words.
 	var spoken := PackedStringArray([str(item["label"]), str(item["line"])])
 	# What its button says, the verb and the price.
-	spoken.append("Add" + (", %.1f political capital" % float(item["price"]) if float(item.get("price", -1.0)) >= 0.0 else ""))
+	spoken.append("Add" + (", " + Format.capital(float(item["price"])) if float(item.get("price", -1.0)) >= 0.0 else ""))
 	for part in [["For", cheer], ["Against", boo]]:
 		if not (part[1] as Array).is_empty():
 			spoken.append("%s: %s" % [part[0], ", ".join(part[1])])

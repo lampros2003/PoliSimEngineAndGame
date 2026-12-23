@@ -647,8 +647,8 @@ class Sheet extends VBoxContainer:
 			button.disabled = capital_left >= 0.0 and price > capital_left + 1e-9
 			var number := int(m["number"])
 			button.pressed.connect(func() -> void: appoint.emit(key, number))
-			Focus.tip(button, "Appoint %s as %s: %.1f political capital" % [str(m["name"]), str(p["label"]), price])
-			button.accessibility_name = "Appoint %s, %.1f political capital" % [str(m["name"]), price]
+			Focus.tip(button, "Appoint %s as %s: %s" % [str(m["name"]), str(p["label"]), Format.capital(price)])
+			button.accessibility_name = "Appoint %s, %s" % [str(m["name"]), Format.capital(price)]
 			line.add_child(button)
 			row.add_child(line)
 			add_child(row)

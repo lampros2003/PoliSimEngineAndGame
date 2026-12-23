@@ -94,7 +94,7 @@ static func warning(party: Dictionary) -> String:
 
 ## The chance of losing a vote on your leadership, as a whole percent: "35%".
 static func odds(party: Dictionary) -> String:
-	return "%d%%" % roundi(float(party.get("odds", 0.0)) * 100.0)
+	return Format.whole_percent(float(party.get("odds", 0.0)))
 
 
 ## The party's block on the Parliament sheet, under the government's figures, in two parts that
@@ -135,11 +135,7 @@ class Block extends HFlowContainer:
 		add_child(standing)
 		var head := HBoxContainer.new()
 		head.add_theme_constant_override("separation", 8)
-		var dot := ColorRect.new()
-		dot.color = colour
-		dot.custom_minimum_size = Vector2(10, 10)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(dot)
+		head.add_child(Palette.square(colour))
 		head.add_child(Palette.caps("Your party"))
 		standing.add_child(head)
 		var meter := Cabinet.Words.meter(float(data["standing"]), float(data["was"]), float(data["line"]), coming, "Party")

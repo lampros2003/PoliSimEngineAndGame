@@ -601,6 +601,15 @@ static func _updown() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+## A small block of one flat colour that marks a line or a row as a party's.
+static func square(colour: Color, size := Vector2(10, 10)) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.color = colour
+	rect.custom_minimum_size = size
+	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return rect
+
+
 ## The ground the board and every screen sits on: a full-rect node of one flat colour.
 ## No grain, no vignette, so no shader.
 ## A faint paper grain over it (the owner's decision 5), from the engine's own noise,

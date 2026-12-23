@@ -124,7 +124,7 @@ func build(board: Web) -> void:
 		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 44.0]]), "%d%% to %d%%" % [bad, good]],
 		[_groups([["pensioner", "bad", board.approval_bad - 0.06, 44.0]]), "Under %d%%" % bad],
 		[_groups([["group-patriots", "none", -1.0, 44.0]]), "No figure"],
-		[_groups([["group-young", "good", Web.APPROVAL_FULL, 44.0]]), "Full at %d%%" % roundi(Web.APPROVAL_FULL * 100.0)],
+		[_groups([["group-young", "good", Web.APPROVAL_FULL, 44.0]]), "Full at " + Format.whole_percent(Web.APPROVAL_FULL)],
 		[_groups([["group-parents", "mixed", (board.approval_good + board.approval_bad) / 2.0, 52.0],
 			["pensioner", "mixed", (board.approval_good + board.approval_bad) / 2.0, 30.0]]), "Length: share of voters"],
 	])

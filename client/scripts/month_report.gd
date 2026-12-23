@@ -399,7 +399,7 @@ func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, 
 	var loss: bool = item.get("loss", false)
 	if loss:
 		price = Format.signed(-float(item["price"]), 1)
-	button.accessibility_name = "%s, %s, %s %s political capital" % [button.text, figure, "lost" if loss else "cost", "%.1f" % float(item["price"])]
+	button.accessibility_name = "%s, %s, %s %s" % [button.text, figure, "lost" if loss else "cost", Format.capital(float(item["price"]))]
 	var cost_w := Palette.em(COST_COLUMN)
 	var status_w := wide - 16.0 - cost_w - 16.0
 	var label := Label.new()

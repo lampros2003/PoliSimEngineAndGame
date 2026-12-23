@@ -421,7 +421,7 @@ func _draw_scale(c: Control) -> void:
 	var w := c.size.x
 	var base := c.size.y - 4.0
 	var top := float(c.get_meta("full", BAR_FULL))  # as far as the table must reach
-	var full := "%d%%" % roundi(top * 100.0)
+	var full := Format.whole_percent(top)
 	var full_w := font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var nought_w := font.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	c.draw_string(font, Vector2(0, base), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED)
@@ -748,6 +748,15 @@ func _compare(grid: GridContainer, column: int, on: bool) -> void:
 		(cells[i] as Control).visible = on and (cells[i - column] as Control).visible
 
 
+## A party's name in a table, after a square of its colour.
+func _party_name(bloc: int, label: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(Palette.square(BLOC_COLOURS[bloc % BLOC_COLOURS.size()]))
+	row.add_child(_cell(label, Palette.TEXT, false))
+	return row
+
+
 func _ensure_rows(labels: PackedStringArray) -> void:
 	if _rows.size() == labels.size():
 		return
@@ -756,18 +765,11 @@ func _ensure_rows(labels: PackedStringArray) -> void:
 	for heading in ["", "Approval", "Change", "Seats", "If held now"]:
 		_grid.add_child(_cell(heading, Palette.MUTED, heading != "", "caption"))
 	for i in labels.size():
-		var swatch := HBoxContainer.new()
-		swatch.add_theme_constant_override("separation", 8)
-		var dot := ColorRect.new()
-		dot.color = BLOC_COLOURS[i % BLOC_COLOURS.size()]
-		dot.custom_minimum_size = Vector2(10, 10)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		swatch.add_child(dot)
-		var name := _cell(labels[i], Palette.TEXT, false)
+		var swatch := _party_name(i, labels[i])
+		var name := swatch.get_child(1) as Label
 		# The column's width is the row's, so a scandal's mark stands right after the name.
 		swatch.custom_minimum_size.x = 18.0 + Palette.em(190)
 		name.size_flags_horizontal = Control.SIZE_FILL
-		swatch.add_child(name)
 		var mark := _scandal_mark()
 		swatch.add_child(mark)
 		_grid.add_child(swatch)
@@ -963,15 +965,8 @@ func _show_bases() -> void:
 		for i in _rows.size():
 			if not bases.has(i) or not (_rows[i]["swatch"] as Control).visible:
 				continue
-			var swatch := HBoxContainer.new()
-			swatch.add_theme_constant_override("separation", 8)
+			var swatch := _party_name(i, str((_rows[i]["cells"][0] as Label).text))
 			swatch.custom_minimum_size.x = 18.0 + Palette.em(190)
-			var dot := ColorRect.new()
-			dot.color = BLOC_COLOURS[i % BLOC_COLOURS.size()]
-			dot.custom_minimum_size = Vector2(10, 10)
-			dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			swatch.add_child(dot)
-			swatch.add_child(_cell(str((_rows[i]["cells"][0] as Label).text), Palette.TEXT, false))
 			_bases.add_child(swatch)
 			var names := _cell(" · ".join(PackedStringArray(bases[i])), Palette.TEXT, false)
 			names.name = "base_%d" % i
@@ -1492,11 +1487,8 @@ static func blocs_row(labels: PackedStringArray, seats: PackedFloat64Array, whic
 		bloc.add_theme_constant_override("separation", 8)
 		bloc.mouse_filter = Control.MOUSE_FILTER_STOP
 		Focus.tip(bloc, labels[i] if i < labels.size() else "")
-		var square := ColorRect.new()
-		square.color = BLOC_COLOURS[i % BLOC_COLOURS.size()]
-		var size := Palette.type_size(kind)
-		square.custom_minimum_size = Vector2(roundf(size * 0.64), roundf(size * 0.64))
-		square.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var side := roundf(Palette.type_size(kind) * 0.64)
+		var square := Palette.square(BLOC_COLOURS[i % BLOC_COLOURS.size()], Vector2(side, side))
 		square.mouse_filter = Control.MOUSE_FILTER_PASS
 		bloc.add_child(square)
 		var figure := Label.new()
@@ -1724,16 +1716,8 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 		var was := int(before[i]) if i < before.size() else n
 		if n == 0 and was == 0:
 			continue
-		var swatch := HBoxContainer.new()
-		swatch.add_theme_constant_override("separation", 8)
-		var dot := ColorRect.new()
-		dot.color = BLOC_COLOURS[i % BLOC_COLOURS.size()]
-		dot.custom_minimum_size = Vector2(10, 10)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		swatch.add_child(dot)
-		var name := _cell(labels[i], Palette.TEXT, false)
-		_in_government(name, i in in_government)
-		swatch.add_child(name)
+		var swatch := _party_name(i, labels[i])
+		_in_government(swatch.get_child(1), i in in_government)
 		grid.add_child(swatch)
 		grid.add_child(_cell(fmt.percent(votes[i]) if i < votes.size() else "–"))
 		grid.add_child(_cell("%d" % n))

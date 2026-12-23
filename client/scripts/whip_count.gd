@@ -74,11 +74,7 @@ func show_count(rows: Array, columns := 2) -> void:
 		var a := roundi(float(row["ayes"]))
 		var n := roundi(float(row["noes"]))
 		shown.append([str(row["label"]), a, n])
-		var chip := ColorRect.new()
-		chip.color = row["colour"]
-		chip.custom_minimum_size = Vector2(4, 16)
-		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		grid.add_child(chip)
+		grid.add_child(_chip(row["colour"]))
 		var label := Label.new()
 		label.text = str(row["label"])
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -174,11 +170,7 @@ func _by_party(rows: Array, largest: float, bars := true) -> void:
 
 
 func _chip(colour: Color) -> ColorRect:
-	var chip := ColorRect.new()
-	chip.color = colour
-	chip.custom_minimum_size = Vector2(4, 16)
-	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return chip
+	return Palette.square(colour, Vector2(4, 16))
 
 
 func _figure(a: int, n: int) -> Label:

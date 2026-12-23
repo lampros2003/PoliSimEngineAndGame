@@ -201,8 +201,7 @@ class Brexit(unittest.TestCase):
     def test_a_lost_vote_brings_an_early_election_in_most_terms(self):
         lost = followed = 0
         elections = set()
-        # 80 games. The share is about 0.54, and
-        # half of 17 lost votes is too few to tell either from a half.
+        # Over 80 games: the share is about 0.54, and with only 17 lost votes it cannot be told from a half.
         for side, game in [*self.all_games(), *self.wider]:
             rows = game["rows"]
             first = next((r["step"] for r in rows if r["events_lost_now"]), None)
