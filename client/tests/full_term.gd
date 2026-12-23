@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## A full term of the UK (models/uk/scenarios/2025.toml), played through main.gd's methods as
 ## a player would: a fixed script of decisions over the 60 months (taxes up and down, spending,
 ## three policies introduced in three areas and one refused for want of capital, level
@@ -46,7 +46,6 @@ const COMPARE_AT := 36
 const ELECTION := "July 2029"
 const TERM_SAVE_AT := 59
 
-var main: Control
 var save_file := ""
 var seen := 0  # changes already checked
 var questions := 0
@@ -57,9 +56,7 @@ var term_file := ""
 
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	if main.failed or main.game.steps_done() != 0:
 		return _fail("the game did not start")
 	save_file = ProjectSettings.globalize_path("user://full_term_check.psave")
@@ -209,7 +206,7 @@ func _month() -> bool:
 		return _bad("%s: capital %.3f, spent %.3f (bills %.3f), earned %.3f, now %.3f" % [name, before, spent, cost, earned, after])
 	# The month's report, every month after the base one.
 	# Stage S37: in the election's month it waits under election night (checked below).
-	var night: bool = main.game.latest("election_now") == true and main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible
+	var night: bool = main.game.latest("election_now") == true and _is_up(main._dialog)
 	var told: bool = main.report.visible or main.notice_text().begins_with(name + ":") or night
 	if month > 0 and (main.report.title != name or not told or (put["passed"] + put["refused"] > 0 and not main.report.visible and not night)):
 		return _bad("%s: no report (%s, shown %s, line %s)" % [name, main.report.title, main.report.visible, main.notice_text()])
@@ -219,7 +216,7 @@ func _month() -> bool:
 		return _bad("%s: election %s" % [name, election])
 	if election:
 		election_seats = int(main.game.latest("government_seats"))
-		var title := str(main._dialog.title) if main._dialog != null and is_instance_valid(main._dialog) else ""
+		var title := str(main._dialog.title) if is_instance_valid(main._dialog) else ""
 		if title != "Election night":  # stage S22: the title either way; the verdict says who governs
 			return _bad("%s: the election's sheet reads %s" % [name, title])
 		if main.lost:
@@ -325,7 +322,7 @@ func _headline() -> Dictionary:
 ## Stage S23: the end of the term's figures, each its heading and figure ("BILLS PASSED 24").
 func _term_figures() -> PackedStringArray:
 	var out := PackedStringArray()
-	var tiles: Node = main._dialog.body.find_child("term_figures", true, false) if main._dialog != null and is_instance_valid(main._dialog) else null
+	var tiles: Node = main._dialog.body.find_child("term_figures", true, false) if is_instance_valid(main._dialog) else null
 	if tiles == null:
 		return out
 	for tile in tiles.get_children():
@@ -347,12 +344,3 @@ func _fail(message: String) -> void:
 func _bad(message: String) -> bool:
 	_fail(message)
 	return false
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

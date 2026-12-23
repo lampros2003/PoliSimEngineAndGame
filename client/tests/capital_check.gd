@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S12.5: political capital through the interface (models/uk/scenarios/2025.toml).
 ## After a month the capital shows at the centre of the board; typing a basic rate of
 ## 22% shows what the bill costs (5 + 60 x 2 x 0.02 = 7.4: stage S13.7 weighs the main tax
@@ -14,13 +14,9 @@ extends SceneTree
 ## card (a statistic's card with the coin), with the month's account and the game's.
 ## Add policy's rows say what their button does: "Add", the coin and the price.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	main.advance(1)
 	await _settle()
 	if main.failed:
@@ -166,17 +162,3 @@ func _readable(c: Control, view: Vector2) -> bool:
 		if other.get_index() > bar.get_index():
 			return false
 	return true
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

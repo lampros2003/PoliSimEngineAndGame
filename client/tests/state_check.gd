@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S31: the client's state after input that came at an awkward time, each case a bug found
 ## and fixed in this stage:
 ## 1. a double click on a board node leaves its card open, and on the date the report (the second
@@ -32,14 +32,11 @@ extends SceneTree
 ##     the save: the scenario's is another).
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
-var main: Control
 var _failed := false
 
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	root.size = Vector2i(1366, 768)  # after the first frames (a window made headless is 64 across until then)
 	await _settle()
 	main.save_path = ProjectSettings.globalize_path("user://state_check.psave")
@@ -193,7 +190,7 @@ func _term_after_election() -> void:
 		await _frames(4)
 		if main._dialog == null or not is_instance_valid(main._dialog) or str(main._dialog.title) != "End of term" or not main._dialog.visible:
 			_fail("5. the end of the term did not come once election night closed")
-	if main._dialog != null and is_instance_valid(main._dialog):
+	if is_instance_valid(main._dialog):
 		main._dialog.close()
 	main.term = term_was
 	main.term_announced = false
@@ -212,7 +209,7 @@ func _term_new_game() -> void:
 	var new_button: Button = main._dialog.find_child("new_game", true, false)
 	new_button.pressed.emit()
 	await _frames(3)
-	if not main.started or main.leave_sheet == null or not is_instance_valid(main.leave_sheet) or not main.leave_sheet.visible:
+	if not main.started or not _is_up(main.leave_sheet):
 		_fail("9. New game at the end of the term left a game with months not saved without asking")
 		if not main.started:  # back into a game for the cases after
 			main.start_screen.queue_free()
@@ -226,7 +223,7 @@ func _term_new_game() -> void:
 	else:
 		(main.leave_sheet.find_child("stay", true, false) as Button).pressed.emit()
 		await _frames(3)
-	if main._dialog != null and is_instance_valid(main._dialog):
+	if is_instance_valid(main._dialog):
 		main._dialog.close()
 	main.term = term_was
 	main.term_announced = false
@@ -299,10 +296,10 @@ func _press_at_term_end() -> void:
 	main.advance(1)
 	main._month_key()  # Space, while the engine is busy
 	await _settle()
-	var shown: bool = main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible and str(main._dialog.title) == "End of term"
+	var shown: bool = _is_up(main._dialog) and str(main._dialog.title) == "End of term"
 	if main.game.steps_done() != from + 1 or not (shown or not main.unanswered_dilemmas().is_empty()):
 		_fail("12. a press while the term's last month ran: %d months ran, the end of the term shown %s" % [main.game.steps_done() - from, shown])
-	if main._dialog != null and is_instance_valid(main._dialog):
+	if is_instance_valid(main._dialog):
 		main._dialog.close()
 	main.term = term_was
 	main.term_announced = false
@@ -450,18 +447,6 @@ func _click(at: Vector2, double := false) -> void:
 		e.global_position = at
 		root.push_input(e)
 		await process_frame
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _settle() -> void:
-	await _frames(3)
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	await _frames(5)
 
 
 func _fail(message: String) -> void:

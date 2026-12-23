@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S7.1: the start screen, through the interface. Opens the client without
 ## --scenario, checks that it lists the United Kingdom and Valmora and offers the example
 ## mod (mods/dog_licence) for the UK only, ticks it, starts a new game, and checks that the
@@ -14,10 +14,8 @@ extends SceneTree
 ## --wing=N (from 0) the check presses that wing's row, and the game starts with that wing's values:
 ## its place among the whips' rows, its Brexit aim, and the trust each wing of the party shows.
 
-var main: Control
 const Settings := preload("res://scripts/settings.gd")
 const Sound := preload("res://scripts/sound.gd")
-const Palette := preload("res://scripts/palette.gd")
 ## Stage S29: every key the game keeps in user://settings.cfg, and its default.
 ## (A number with the range the game reads it in.)
 const KEPT := [["ui", "fullscreen", false], ["ui", "letter_keys", true], ["ui", "scale", 0.0, 0.0, 4.0], ["ui", "text_size", 1.0, 1.0, 2.0],
@@ -78,25 +76,19 @@ const WINGS := {
 
 
 func _initialize() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--start="):
-			var wing := -1
-			for other in OS.get_cmdline_user_args():
-				if other.begins_with("--wing="):
-					wing = int(other.substr(7))
-			var started: String = await _start(arg.substr(8).replace("+", " "), wing)
-			if started != "":
-				return _fail(started)
-			return quit(0)
+	var given := _args()
+	if given.has("start"):
+		var started: String = await _start(str(given["start"]).replace("+", " "), int(given.get("wing", -1)))
+		if started != "":
+			return _fail(started)
+		return quit(0)
 	# Stage S29: no settings file, however wrong, stops the game: each key given a word, a list and
 	# an absurd number in turn, the scene started on it, the start screen shows and every setting
 	# is its default. The file is put back as it was.
 	var problem: String = await _broken_settings()
 	if problem != "":
 		return _fail(problem)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	var screen = main.start_screen
 	if screen == null or not screen.visible or main.started:
 		return _fail("the start screen is not shown")
@@ -242,17 +234,3 @@ func _start(title: String, wing := -1) -> String:
 	print("start screen: %s picked from the list, its summary and map shown, started in the 2015 Parliament (%s); your party %s%s" % [
 		title, ",".join(seats), party, told])
 	return ""
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

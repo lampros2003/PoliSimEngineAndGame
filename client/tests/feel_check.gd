@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S13.6: the feel of the game, through the interface (models/uk/scenarios/2025.toml).
 ## At step 0 (a --scenario game) every figure shows the awaiting state, and every popup kind,
 ## the Budget and Parliament open with no "nan"; no change too small to show reads as a
@@ -22,11 +22,7 @@ extends SceneTree
 ## line: "Election in N months", "Election next month" on the waiting yellow (the early election),
 ## "Out of office" once lost; none and no seats line in Valmora, which has no election.
 
-const Format := preload("res://scripts/format.gd")
 const Sound := preload("res://scripts/sound.gd")
-const Palette := preload("res://scripts/palette.gd")
-
-var main: Control
 
 
 func _initialize() -> void:
@@ -96,7 +92,7 @@ func _initialize() -> void:
 	# Stage S31: the guide is gone; a --scenario game opens on the board.
 	# The base month, by the keyboard; then a month with a big change: a VAT rate the capital
 	# cannot pay for, and a basic rate it can.
-	_key(KEY_SPACE)
+	_press(KEY_SPACE, 32)
 	await _settle()
 	if main.game.steps_done() != 1:
 		return _fail("Space did not run the month (%d steps)" % main.game.steps_done())
@@ -107,11 +103,11 @@ func _initialize() -> void:
 	# Stage S25: Space runs a month; Enter never does (it pressed things and ran months by accident).
 	if root.gui_get_focus_owner() != null:
 		root.gui_get_focus_owner().release_focus()
-	_key(KEY_ENTER)
+	_press(KEY_ENTER)
 	await _settle()
 	if main.game.steps_done() != 1:
 		return _fail("Enter with nothing holding the keyboard ran a month (%d steps)" % main.game.steps_done())
-	_key(KEY_SPACE)
+	_press(KEY_SPACE, 32)
 	await _settle()
 	if main.game.steps_done() != 2:
 		return _fail("Space did not run the month (%d steps)" % main.game.steps_done())
@@ -162,7 +158,7 @@ func _initialize() -> void:
 	var centre_rect := Rect2(board.position + board.nodes["centre"]["pos"] - Vector2.ONE * board.nodes["centre"]["r"], Vector2.ONE * 2.0 * board.nodes["centre"]["r"])
 	if main.report.get_rect().intersects(centre_rect):
 		return _fail("the report covers the centre: %s and %s" % [main.report.get_rect(), centre_rect])
-	_key(KEY_ESCAPE)
+	_press(KEY_ESCAPE)
 	if main.report.visible:
 		return _fail("Esc did not close the report")
 	# Stage S27: a report of fifteen lines at 1366x768 stays inside the window: its lines scroll
@@ -218,42 +214,42 @@ func _initialize() -> void:
 	if not loaded_links or main.effects_requests != asked:
 		return _fail("a loaded game: measured links on the first hover %s, the table asked for %d more times" % [loaded_links, main.effects_requests - asked])
 	# Keys.
-	_key(KEY_B)
+	_press(KEY_B)
 	if main.overlay_open() != "budget":
 		return _fail("B did not open the Budget")
-	_key(KEY_ESCAPE)
+	_press(KEY_ESCAPE)
 	if main.overlay_open() != "":
 		return _fail("Esc did not close the Budget")
-	_key(KEY_P)
+	_press(KEY_P)
 	if main.overlay_open() != "parliament":
 		return _fail("P did not open Parliament")
-	_key(KEY_P)
+	_press(KEY_P)
 	main.open_node("indicator:gdp")
-	_key(KEY_ESCAPE)
+	_press(KEY_ESCAPE)
 	if main.popup_kind() != "":
 		return _fail("Esc did not close the popup")
-	_key(KEY_K)
+	_press(KEY_K)
 	await _settle()
 	var page: Node = main.find_child("key_page", true, false)
 	if page == null or not main._key_sheet.visible or page.find_children("*", "Control", true, false).filter(func(c): return c.get("demo") == true).size() < 4:
 		return _fail("K did not open the key with the board's own drawings")
-	_key(KEY_ESCAPE)
+	_press(KEY_ESCAPE)
 	if main._key_sheet.visible:
 		return _fail("Esc did not close the key")
 	# Stage S18.2: F11 takes the whole screen, and the menu shows it ticked; F11 again gives the
 	# window back (without a display there is no window to change: the setting is what is read).
 	var menu: PopupMenu = main._menu.get_popup()
-	_key(KEY_F11)
+	_press(KEY_F11)
 	if not main.fullscreen or not menu.is_item_checked(menu.get_item_index(10)):
 		return _fail("F11 did not take the whole screen")
-	_key(KEY_F11)
+	_press(KEY_F11)
 	if main.fullscreen or menu.is_item_checked(menu.get_item_index(10)):
 		return _fail("F11 did not give the window back")
 	main.open_node("policy:vat")
 	await _settle()
 	var field: LineEdit = main.policy_card().find_child("lever_vat_rate", true, false)
 	field.grab_focus()
-	_key(KEY_SPACE)
+	_press(KEY_SPACE, 32)
 	await _settle()
 	if main.game.steps_done() != 2:
 		return _fail("Space in a field ran a month")
@@ -516,7 +512,7 @@ func _runs_on() -> String:
 						return "Moved most names %s at %s beside the whole country's %+.2f pts" % [line["text"], line.get("figure", ""), whole * 100.0]
 		said.append("%d" % months)
 		main.report.dismiss()
-		if main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible and main.dilemma_title() == "":
+		if _is_up(main._dialog) and main.dilemma_title() == "":
 			main._dialog.close()
 			await _settle()
 	if ran_on < 3 or past_answer < 1:
@@ -538,16 +534,6 @@ func _runs_on() -> String:
 	return ""
 
 
-func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = pressed
-		event.unicode = 32 if code == KEY_SPACE else 0
-		root.push_input(event)
-
-
 ## Every word on labels and buttons under a node.
 func _texts(node: Node) -> String:
 	var out := PackedStringArray()
@@ -563,19 +549,3 @@ func _texts(node: Node) -> String:
 func _has_nan(text: String) -> bool:
 	var word := RegEx.create_from_string("\\b(nan|inf)\\b")
 	return word.search(text) != null
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
-
-

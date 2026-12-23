@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S5.5: the politics panel and election night, through the interface.
 ##   --expect=office  (models/uk/scenarios/2025.toml) after a month the panel shows the 2024
 ##                    House and the next election in July 2029;
@@ -17,22 +17,11 @@ extends SceneTree
 ## parties (--government=A+B) under it; the panel then shows the new House (--house=N,N,...),
 ## and Parliament opens.
 
-const Format := preload("res://scripts/format.gd")
-
-var main: Control
-
 
 func _initialize() -> void:
-	var expect := "office"
-	var given := {}
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--expect="):
-			expect = arg.substr(9)
-		elif arg.begins_with("--") and arg.contains("="):
-			given[arg.substr(2, arg.find("=") - 2)] = arg.substr(arg.find("=") + 1)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	var given := _args()
+	var expect := str(given.get("expect", "office"))
+	await _open_game()
 	if main.failed or main.politics.settings.is_empty():
 		return _fail("no politics panel")
 	main.advance({"office": 1, "lost": 2, "elected": 2}.get(expect, 12))
@@ -236,17 +225,3 @@ func _approval_causes() -> String:
 			or lines.size() > 4:
 		return "the year's report on approval reads %s" % [lines.map(func(l): return l["text"])]
 	return ""
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

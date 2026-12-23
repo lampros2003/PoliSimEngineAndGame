@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S35: the cabinet through the interface (models/uk/scenarios/2025.toml, whose
 ## [play.cabinet] adds the mod models/uk/cabinet). The top bar has a Cabinet button, and C opens
 ## the sheet: a row for each of the seven posts with its minister, their ability, loyalty, side
@@ -18,19 +18,9 @@ extends SceneTree
 ## says a resignation's and a reshuffle's price as a loss ("−10.0") and a month that lost capital
 ## as "Lost 5.6". All six on the back benches show at 1366x768.
 
-const Format := preload("res://scripts/format.gd")
-const Palette := preload("res://scripts/palette.gd")
-const Contrast := preload("res://scripts/contrast.gd")
-
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	main.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	main.size = Vector2(1366, 768)
-	await _settle()
+	await _open_game(Vector2(1366, 768))
 	if main.failed or not main.started:
 		return _fail("the game did not start")
 	main.open_first_month()  # as a player's game opens: the first month in
@@ -58,7 +48,7 @@ func _initialize() -> void:
 	var head: Control = panel.find_child("bills", true, false)
 	if head == null or head.find_children("*", "TextureRect", true, false).is_empty() or (head.get_child(0) as Label).text != "Bills":
 		return _fail("what bills cost is not headed \"Bills\" with the coin")
-	var faults := await _fits("the Cabinet")
+	var faults := await _fits(main._cabinet_sheet.card, "the Cabinet", true)
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
 	# Tab goes through each post's button, and stays in the sheet.
@@ -101,7 +91,7 @@ func _initialize() -> void:
 		return _fail("the policy card's cost line does not name the Chancellor's part: %s" % (part.text if part != null else "none"))
 	# The bill's move to each minister's loyalty next month, as the model will apply it.
 	# The cells held may be from before the bill was typed: wait for the look ahead with the bill in it.
-	if not await _until(func() -> bool: return not main._next_cells.is_empty() and not main._loyalty_moves().is_empty(), 600):
+	if not await _until(func() -> bool: return not main._next_cells.is_empty() and not main._loyalty_moves().is_empty()):
 		return _fail("next month with the bill waiting never came in")
 	await _settle()
 	card = main.policy_card()
@@ -126,7 +116,7 @@ func _initialize() -> void:
 	main.game.cancel_lever(lever)
 	main.close_popup()
 	await _settle()
-	await _until(func() -> bool: return main._loyalty_next().is_empty(), 200)
+	await _until(func() -> bool: return main._loyalty_next().is_empty())
 	# A reshuffle by the keyboard: Work and Pensions, then the back benches.
 	main.open_overlay("cabinet")
 	await _settle()
@@ -148,7 +138,7 @@ func _initialize() -> void:
 	var price: Control = alan.find_child("price", true, false)
 	if _text(alan, "cost") != Format.percent_change(-0.2, 0) or _text(price, "figure") != "6.0" or appoint.disabled:
 		return _fail("Alan Petrie's row reads %s, %s" % [_text(alan, "cost"), _text(price, "figure")])
-	faults = await _fits("the back benches")
+	faults = await _fits(main._cabinet_sheet.card, "the back benches", true)
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
 	var going: Label = panel.find_child("going", true, false)
@@ -182,7 +172,7 @@ func _initialize() -> void:
 	await _settle()
 	main.load_game()
 	await _settle()
-	if not await _until(func() -> bool: return main._cabinet_picks.get("work_secretary", 0) == petrie, 600):
+	if not await _until(func() -> bool: return main._cabinet_picks.get("work_secretary", 0) == petrie):
 		return _fail("after a load the change waiting is gone: %s" % [main._cabinet_picks])
 	await _settle()
 	main.open_overlay("cabinet")
@@ -277,7 +267,7 @@ func _initialize() -> void:
 	var post: Dictionary = main._cabinet["posts"][int(lowest["post"])]
 	var flag := "%s may resign in 3 months" % str(post["label"])
 	var key := "cabinet_" + str(lowest["key"])
-	if not await _until(func() -> bool: return main.strip.flag_text(key).begins_with(flag), 200):
+	if not await _until(func() -> bool: return main.strip.flag_text(key).begins_with(flag)):
 		return _fail("the strip does not say \"%s\": %s" % [flag, main.strip.flag_text(key)])
 	news = _report_lines("Cabinet").map(func(l): return str(l["text"]))
 	if not news.has("%s, %s: may resign in 3 months" % [str(lowest["name"]), str(post["label"])]):
@@ -348,46 +338,6 @@ func _initialize() -> void:
 	quit(0)
 
 
-## The sheet's card inside the window and under the top bar; nothing pokes out of its sides; no
-## label or button narrower than its words, no text under 12 px, no muted note over 72
-## characters; every word against its ground, every pictogram made at its size.
-func _fits(tag: String) -> Array:
-	await _until(func() -> bool: return Contrast.shown(main._cabinet_sheet.card).a >= 0.999, 300)
-	for i in 4:
-		await process_frame
-	var card: Control = main._cabinet_sheet.card
-	var out := []
-	var rect := card.get_global_rect()
-	if rect.position.x < 0.0 or rect.end.x > main.size.x + 0.5 or rect.end.y > main.size.y + 0.5 or rect.position.y < main.BAR_HEIGHT - 0.5:
-		out.append("%s: the card %s is outside the window" % [tag, rect])
-	for c in card.find_children("*", "Control", true, false):
-		var control := c as Control
-		if not control.is_visible_in_tree() or control.size.x <= 0.0 or _scrolled_away(control):
-			continue
-		var r := control.get_global_rect()
-		if r.position.x < rect.position.x - 1.0 or r.end.x > rect.end.x + 1.0:
-			out.append("%s: %s pokes out of the card" % [tag, control.name])
-		if control is Label:
-			var label := control as Label
-			if label.text.strip_edges() == "":
-				continue
-			if label.get_theme_font_size("font_size") < 12:
-				out.append("%s: \"%s\" is under 12 px" % [tag, label.text])
-			if label.get_theme_color("font_color").is_equal_approx(Palette.MUTED) and label.text.length() > 72:
-				out.append("%s: a note of %d characters" % [tag, label.text.length()])
-			if label.size.x + 0.5 < label.get_minimum_size().x:
-				out.append("%s: \"%s\" has %.0f px, its words need %.0f" % [tag, label.text, label.size.x, label.get_minimum_size().x])
-		elif control is Button:
-			var button := control as Button
-			if button.text != "" and button.size.x + 0.5 < button.get_minimum_size().x:
-				out.append("%s: the button \"%s\" is narrower than its words" % [tag, button.text])
-	for line in Contrast.faults(card):
-		out.append("%s: %s" % [tag, line])
-	for line in Palette.unsharp(card):
-		out.append("%s: %s" % [tag, line])
-	return out
-
-
 ## The policy card's line of loyalty moves: each minister the bill moves, by the figure the model
 ## will apply next month (its cabinet_policy, after the cap), with the worse mark for one taken
 ## below the restless line. "" when it holds.
@@ -441,16 +391,6 @@ func _priced(text: String) -> String:
 	return "the report has no priced line \"%s\"" % text
 
 
-func _scrolled_away(control: Control) -> bool:
-	var r := control.get_global_rect()
-	var up := control.get_parent()
-	while up != null and up is Control:
-		if up is ScrollContainer and not (up as Control).get_global_rect().grow(1.0).intersects(r):
-			return true
-		up = up.get_parent()
-	return false
-
-
 func _answer_scandals() -> void:
 	for d in main.unanswered_dilemmas():
 		main.answer_dilemma(str(d["name"]), 2)
@@ -461,44 +401,3 @@ func _text(row: Node, name: String) -> String:
 		return ""
 	var label: Label = row.find_child(name, true, false)
 	return label.text if label != null else ""
-
-
-func _report_lines(section: String) -> Array:
-	for s in main._report_args[1] if main._report_args.size() > 1 else []:
-		if str(s[0]) == section:
-			return s[1]
-	return []
-
-
-func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = pressed
-		root.push_input(event)
-		await process_frame
-
-
-## Waits, by the scene tree's clock, until `ready` holds or `frames` frames have passed.
-func _until(ready: Callable, frames := 1200) -> bool:
-	for i in frames:
-		if ready.call():
-			return true
-		await create_timer(0.01).timeout
-	return ready.call()
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error("cabinet_check: " + message)
-	print("cabinet_check FAILED: " + message)
-	quit(1)

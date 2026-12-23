@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S24: what a screen reader is given, and what the keyboard is shown of a tooltip, on the
 ## real bridge (models/uk/scenarios/2025.toml), with real key events. It walks the start screen,
 ## the top bar and the strip, the month's report, each kind of popup (a policy with its fold
@@ -24,7 +24,6 @@ const Focus := preload("res://scripts/focus.gd")
 ## Drawn by other hands (the board, charts, the map, bars): their names are not walked here.
 const OTHERS := ["res://scripts/web.gd", "res://scripts/chart.gd", "res://scripts/country_map.gd", "res://scripts/bar.gd"]
 
-var main: Control
 var _stops := 0
 var _tips := 0
 var _named := 0
@@ -32,9 +31,7 @@ var _walked := PackedStringArray()
 
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	root.size = Vector2i(1366, 768)
 	await _frames(6)
 	# The start screen, as a player gets back to it (Menu, New game).
@@ -167,7 +164,7 @@ func _initialize() -> void:
 		await _settle()
 		main.report.dismiss()
 	if asked:
-		if main.dilemma_dialog == null or not is_instance_valid(main.dilemma_dialog) or not main.dilemma_dialog.visible:
+		if not _is_up(main.dilemma_dialog):
 			main.ask_dilemma()
 			await _opened()
 		var sheet: Control = main.dilemma_dialog
@@ -188,8 +185,7 @@ func _initialize() -> void:
 			return _fail("while a question waits: " + problem)
 		if _walked.size() > walked:
 			_walked[_walked.size() - 1] += " with a question waiting"
-		for d in main.unanswered_dilemmas():
-			main.answer_dilemma(str(d["name"]), 1)
+		_answer_all()
 		await _settle()
 	while main.effects_running:
 		await process_frame
@@ -397,42 +393,3 @@ func _who(control: Control) -> String:
 	var words := str(control.get("text")) if control.get("text") != null else ""
 	var parent := control.get_parent()
 	return "%s %s \"%s\" (in %s %s)" % [control.get_class(), control.name, words.left(24), parent.get_class() if parent != null else "", parent.name if parent != null else ""]
-
-
-## A key pressed and let go, as from the keyboard.
-func _key(code: Key, shift := false) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = pressed
-		event.shift_pressed = shift
-		root.push_input(event)
-	await process_frame
-
-
-## 400 ms of the scene tree's own time, the clock a card's fade runs on, then two frames. By
-## the wall clock one slow frame could end the wait before the fade had moved (stage S32).
-func _opened() -> void:
-	await _settle()
-	await create_timer(0.4).timeout
-	await _frames(2)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

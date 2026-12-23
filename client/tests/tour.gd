@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/tour_base.gd"
 ## Stage S20: a tour of the first ten minutes, for a person to look at, not a check. It plays a
 ## new game as a first-time player meets it and saves one numbered picture of the whole screen
 ## at each step, named for the step: the start screen; the United Kingdom started from it; the
@@ -29,13 +29,9 @@ extends SceneTree
 ##     --path client --script res://tests/tour.gd -- --shots=DIR [--w=1440 --h=900] \
 ##     [--part=election|term|hung|other|sizes]
 
-var main: Control
-var shots := ""
 var part := "first"
 var view := Vector2i(1440, 900)
-var _n := 0
 var _digits := 2  # a picture's number, in this many figures (the term takes more than 99)
-var _missed := PackedStringArray()
 ## Stage S43.10: --part=2017, a first term of the 2017 game from the start screen. --side=conservative
 ## or labour; --wing=N (the row, from 0); --answers=first, careful or a seed for random answers;
 ## --ending=deal, no_deal or election (what the player aims at the crossroads); --months=N to stop early.
@@ -48,35 +44,15 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _initialize() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shots="):
-			shots = arg.substr(8)
-		elif arg.begins_with("--w="):
-			view.x = int(arg.substr(4))
-		elif arg.begins_with("--h="):
-			view.y = int(arg.substr(4))
-		elif arg.begins_with("--part="):
-			part = arg.substr(7)
-		elif arg.begins_with("--side="):
-			side = arg.substr(7)
-		elif arg.begins_with("--wing="):
-			wing_row = int(arg.substr(7))
-		elif arg.begins_with("--answers="):
-			answers = arg.substr(10)
-		elif arg.begins_with("--ending="):
-			ending = arg.substr(9)
-		elif arg.begins_with("--months="):
-			months_most = int(arg.substr(9))
-	if shots == "":
-		shots = ProjectSettings.globalize_path("user://tour")
-	DirAccess.make_dir_recursive_absolute(shots)
-	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_size(view)
-	root.size = view
-	root.content_scale_factor = 1.0
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _frames(10)
+	var given := _args()
+	view = Vector2i(int(given.get("w", view.x)), int(given.get("h", view.y)))
+	part = str(given.get("part", part))
+	side = str(given.get("side", side))
+	wing_row = int(given.get("wing", wing_row))
+	answers = str(given.get("answers", answers))
+	ending = str(given.get("ending", ending))
+	months_most = int(given.get("months", months_most))
+	await _open_view(view)
 	match part:
 		"election":
 			await _election()
@@ -92,12 +68,9 @@ func _initialize() -> void:
 			await _year_2017()
 		_:
 			await _first_minutes()
-	# The effects table may still be running: let it end before quitting.
-	var until := Time.get_ticks_msec() + 60000
-	while main.effects_running and Time.get_ticks_msec() < until:
-		await process_frame
+	var missed: String = await _finish()
 	print("tour: %d pictures in %s at %dx%d%s" % [_n, shots, view.x, view.y,
-		"" if _missed.is_empty() else "; missed: " + ", ".join(_missed)])
+		missed])
 	quit(0)
 
 
@@ -108,11 +81,7 @@ func _first_minutes() -> void:
 	var screen = main.start_screen
 	await _shot("start-screen", screen != null and screen.visible)
 	if screen != null:
-		for i in screen.scenarios.size():
-			if str(screen.scenarios[i].get("title", "")).contains("United Kingdom"):
-				screen._choice.select(i)
-				screen._choice.item_selected.emit(i)
-		await _frames(4)
+		await _choose_uk(screen)
 		await _shot("start-screen-uk-chosen")
 		screen._new.pressed.emit()
 	else:
@@ -183,7 +152,7 @@ func _first_minutes() -> void:
 	main.search.type_query("tax")
 	await _frames(12)
 	await _shot("search-tax", not main.search.found.is_empty())
-	_key(KEY_ENTER)
+	_press(KEY_ENTER)
 	await _open()
 	if main.search.results.visible and main.search.has_focus():
 		main.search.open_chosen()
@@ -207,7 +176,7 @@ func _first_minutes() -> void:
 	if line != null:
 		line.pressed.emit()
 		await _open()
-		await _wait(func() -> bool: return main.indicator_card() != null, 3000)
+		await _until(func() -> bool: return main.indicator_card() != null, 3.0)
 		await _frames(40)
 	await _shot("report-line-opened", line != null and main.popup.is_open())
 	if main.popup.is_open():
@@ -248,14 +217,14 @@ func _first_minutes() -> void:
 	await _shot("after-answer-strip", asked)
 	main.report.dismiss()
 	# 11. A year in one go: the report of several months.
-	await _answer_all()
+	await _answer_each()
 	main._advance[2].pressed.emit()
 	await _settle()
-	await _answer_all()
+	await _answer_each()
 	await _frames(20)
 	await _shot("year-report", main.report.visible)
 	if main.dilemma_title() != "":
-		await _answer_all()
+		await _answer_each()
 	# 12. Parliament, each of its folds; the pointer on the map.
 	main.report.dismiss()
 	main._parliament_button.pressed.emit()
@@ -308,8 +277,8 @@ func _first_minutes() -> void:
 	await _settle()
 	main.menu_action("help")
 	await _open()
-	await _shot("keys", main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible)
-	if main._dialog != null and is_instance_valid(main._dialog):
+	await _shot("keys", _is_up(main._dialog))
+	if is_instance_valid(main._dialog):
 		main._dialog.close()
 	await _settle()
 	main._menu.show_popup()
@@ -350,7 +319,7 @@ func _election() -> void:
 		if _election_open():
 			night = true
 			break
-		await _answer_all()
+		await _answer_each()
 		main.advance(1)
 		await _settle()
 		await _frames(8)
@@ -373,7 +342,7 @@ func _election() -> void:
 		await _frames(20)
 	await _shot("after-election-night", night)
 	if night:
-		await _answer_all()
+		await _answer_each()
 		main.advance(1)
 		await _settle()
 		await _frames(20)
@@ -407,9 +376,9 @@ func _year_2017() -> void:
 	main.pledges_in_scripts = true
 	screen._new.pressed.emit()
 	await _settle()
-	await _wait(func() -> bool: return main.pledge_sheet != null and is_instance_valid(main.pledge_sheet) and main.pledge_sheet.visible, 30000)
-	var sheet_up: bool = main.pledge_sheet != null and is_instance_valid(main.pledge_sheet)
-	await _wait(func() -> bool: return false, 3000)  # the rows' forecasts
+	await _until(func() -> bool: return _is_up(main.pledge_sheet), 30.0)
+	var sheet_up: bool = is_instance_valid(main.pledge_sheet)
+	await create_timer(3.0).timeout  # the rows' forecasts
 	await _shot("pledges", sheet_up)
 	if sheet_up:
 		var offered: Array = main.offered_pledges()
@@ -419,14 +388,14 @@ func _year_2017() -> void:
 		await _shot("pledges-picked")
 		(main.pledge_sheet.find_child("make_pledges", true, false) as Button).pressed.emit()
 		await _settle()
-		await _wait(func() -> bool: return main.game.steps_done() >= 1 and main.pledge_sheet == null, 60000)
+		await _until(func() -> bool: return main.game.steps_done() >= 1 and main.pledge_sheet == null, 60.0)
 	await _settle()
 	await _shot("board-start")
 	# The Credits sheet, with the note on who in the game is real.
 	main._show_dialog("Credits", main.CREDITS % main.map_credit())
 	await _frames(10)
 	await _shot("credits")
-	if main._dialog != null and is_instance_valid(main._dialog):
+	if is_instance_valid(main._dialog):
 		main._dialog.close()
 	await _settle()
 	var stage := 0
@@ -442,7 +411,7 @@ func _year_2017() -> void:
 			await _shot("clock-" + when, main.popup.is_open())
 			main.close_popup()
 			await _settle()
-		if main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible:
+		if _is_up(main._dialog):
 			main._dialog.close()
 			await _settle()
 		main.advance(1)
@@ -478,7 +447,7 @@ func _year_2017() -> void:
 		await _frames(4)
 	print("tour 2017: month %d, lost %s, brexit stage %s, governs %s, approval %s" % [main.game.steps_done(), main.lost,
 		main.game.latest("events_brexit_stage"), main.game.latest("player_governs"), main.game.latest("government_support")])
-	await _wait(func() -> bool: return _dialog_titled("End of term"), 3000)
+	await _until(func() -> bool: return _dialog_titled("End of term"), 3.0)
 	if _dialog_titled("End of term"):
 		await _open()
 		await _shot("term-end")
@@ -501,7 +470,7 @@ func _ask_and_answer(when: String) -> bool:
 		var name := str(d["name"])
 		main.ask_dilemma()
 		await _settle()
-		await _wait(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60000)
+		await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60.0)
 		await _open()
 		await _shot("q-%s-%s" % [when, name.trim_prefix("events_")])
 		var k := _pick(name, (d["options"] as Array).size())
@@ -509,7 +478,7 @@ func _ask_and_answer(when: String) -> bool:
 		main.answer_dilemma(name, k)
 		await _settle()
 		await _frames(8)
-		if main.dilemma_dialog != null and is_instance_valid(main.dilemma_dialog) and main.dilemma_dialog.visible:
+		if _is_up(main.dilemma_dialog):
 			await _shot("a-%s-%s" % [when, name.trim_prefix("events_")])
 			main.dilemma_dialog.close()
 			await _settle()
@@ -659,7 +628,7 @@ func _term() -> void:
 		await _shot("term-lost-board")
 		return
 	# The end of the term: its sheet, then what the game offers after it.
-	await _wait(func() -> bool: return _dialog_titled("End of term"), 3000)
+	await _until(func() -> bool: return _dialog_titled("End of term"), 3.0)
 	await _open()
 	var ended := _dialog_titled("End of term")
 	await _shot("term-end-sheet", ended)
@@ -681,14 +650,14 @@ func _term() -> void:
 
 ## One month run, every question waiting answered with its first answer, before and after.
 func _run_month() -> void:
-	await _answer_all()
-	if main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible:
+	await _answer_each()
+	if _is_up(main._dialog):
 		main._dialog.close()
 		await _settle()
 	main.advance(1)
 	await _settle()
 	await _frames(8)
-	await _answer_all()
+	await _answer_each()
 	await _frames(6)
 
 
@@ -819,7 +788,7 @@ func _group_tour() -> void:
 	await _shot("term-group-popup", card != null)
 	if card == null:
 		return
-	await _wait(func() -> bool: return not card.records.is_empty(), 20000)
+	await _until(func() -> bool: return not card.records.is_empty(), 20.0)
 	await _frames(10)
 	for box in _fold_boxes(main.popup.card):
 		await _unfold(box)
@@ -872,7 +841,7 @@ func _parliament_tabs(prefix: String) -> void:
 
 
 func _dialog_titled(words: String) -> bool:
-	return main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible \
+	return _is_up(main._dialog) \
 		and str(main._dialog.title).begins_with(words)
 
 
@@ -1039,7 +1008,7 @@ func _other() -> void:
 		await _frames(4)
 	await _open()
 	await _shot("valmora-question", asked)
-	await _answer_all()
+	await _answer_each()
 	main.report.dismiss()
 	await _frames(10)
 	await _shot("valmora-board-month-%d" % main.game.steps_done())
@@ -1109,22 +1078,6 @@ func _sizes() -> void:
 		await _settle()
 
 
-func _election_open() -> bool:
-	return main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible \
-		and str(main._dialog.title).begins_with("Election night")
-
-
-## Answers every question waiting, with its first answer, so a run of months is not held up.
-func _answer_all() -> void:
-	for i in 6:
-		var waiting: Array = main.unanswered_dilemmas()
-		if waiting.is_empty():
-			break
-		main.answer_dilemma(str(waiting[0]["name"]), 1)
-		await _settle()
-	await _frames(4)
-
-
 # ---------------------------------------------------------------------------- the pointer
 
 func _point_node(key: String, name: String) -> void:
@@ -1138,7 +1091,7 @@ func _point_node(key: String, name: String) -> void:
 		main.hover(key)  # the pointer's event did not reach the board: as the pointer would
 	# Long enough for a tooltip to come up and the links to settle (not a fixed wait alone:
 	# the hover is checked above).
-	await _wait(func() -> bool: return false, 1400)
+	await create_timer(1.4).timeout
 	await _shot(name, main.board.hover == key)
 
 
@@ -1166,15 +1119,6 @@ func _pointer(at: Vector2) -> void:
 	move.position = at
 	move.global_position = at
 	root.push_input(move)
-
-
-func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = pressed
-		root.push_input(event)
 
 
 # ---------------------------------------------------------------------------- finding things
@@ -1208,75 +1152,9 @@ func _unfold(box: Control) -> void:
 	await _open()
 
 
-static func _slug(text: String) -> String:
-	var out := ""
-	for c in text.to_lower():
-		out += c if (c >= "a" and c <= "z") or (c >= "0" and c <= "9") else "-"
-	while out.contains("--"):
-		out = out.replace("--", "-")
-	return out.trim_prefix("-").trim_suffix("-").left(40)
-
-
 # ---------------------------------------------------------------------------- pictures
 
-## The whole screen as it stands, numbered, named for the step; "MISSED" when not reached.
+## A picture, numbered and named for the step.
 func _shot(name: String, reached := true, wait := 8) -> void:
 	_n += 1
-	var file := "%0*d-%s%s.png" % [_digits, _n, "" if reached else "MISSED-", name]
-	if not reached:
-		_missed.append(name)
-	if DisplayServer.get_name() == "headless":
-		return
-	if wait > 0:
-		await _frames(wait)
-		await RenderingServer.frame_post_draw
-	var image := root.get_viewport().get_texture().get_image()
-	if image != null:
-		image.save_png(shots.path_join(file))
-	print("tour: ", file)
-
-
-# ---------------------------------------------------------------------------- waiting
-
-func _wait(done: Callable, most_ms: int) -> void:
-	var until := Time.get_ticks_msec() + most_ms
-	while Time.get_ticks_msec() < until and not done.call():
-		await process_frame
-
-
-## Until a popup or sheet just opened has grown and laid itself out.
-func _open() -> void:
-	await _settle()
-	var until := Time.get_ticks_msec() + 3000
-	while Time.get_ticks_msec() < until:
-		var card: Control = main.popup.card
-		if not main.popup.is_open() or (card.scale.is_equal_approx(Vector2.ONE) and card.modulate.a >= 0.999):
-			break
-		await process_frame
-	await _frames(10)
-
-
-## Until the open policy popup's year ahead is in (or 30 seconds).
-func _year() -> void:
-	var card = main.policy_card()
-	if card == null:
-		return
-	card.year_shown = []
-	var until := Time.get_ticks_msec() + 30000
-	while main.policy_card() == card and card.year_shown.is_empty() and Time.get_ticks_msec() < until:
-		await process_frame
-	await _frames(10)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-## Until the engine has finished every month asked for (at most three minutes).
-func _settle() -> void:
-	await _frames(4)
-	var until := Time.get_ticks_msec() + 180000
-	while main.game != null and (main.game.is_busy() or main.advance_queued()) and Time.get_ticks_msec() < until:
-		await process_frame
-	await _frames(4)
+	await _picture("%0*d" % [_digits, _n], name, reached, wait)

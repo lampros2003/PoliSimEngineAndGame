@@ -1,18 +1,15 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S10.5: a lag through the interface. Valmora with the growth-over-the-year mod
 ## (models/valmora/scenarios/year_on_year.toml): the catalogue marks the lag and its twelve
 ## states; the board's search links the lag to output as one lagged input, not the chain;
 ## after fourteen months the lag holds the second month's output; and its popup's "why it
 ## moved" shows it as output twelve months before, and follows it to output's popup.
 
-var main: Control
 const LAG := "yoy_gdp_a_year_before"
 
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	if main.failed or not main.entries.has(LAG):
 		return _fail("the lag is not in the catalogue")
 	if str(main.entries[LAG].get("lag", "")) != LAG or str(main.entries[LAG + "__12"].get("lag", "")) != LAG:
@@ -47,17 +44,3 @@ func _initialize() -> void:
 		return _fail("following the lag's input went to %s, not output" % main.current_trace()._title.text)
 	print("lag: output a year before is month 2's after 14 months, shown and followed as output 12 months before")
 	quit(0)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)

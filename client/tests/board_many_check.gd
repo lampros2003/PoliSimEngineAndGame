@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S50: a board with many more policies. The scenario's board (models/uk/scenarios/2025.toml
 ## unless --scenario names another) as it is, and then with copies of its policies added in
 ## memory, area by area, to 60, 100 and 140 policies in force (no area over OPEN_MOST), at 1366x768
@@ -26,8 +26,6 @@ const SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080)]
 const COUNTS := [0, 60, 100, 140]  # 0: the scenario's own board
 const ARROWS := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 
-var main: Control
-var shots := ""
 var counts: Array = COUNTS
 var extra := 20  # stage S55: made-up entries added to the scenario's own board, as a case of its own
 var _copies: Array = []
@@ -37,24 +35,16 @@ var _gave_way := 0  # stage S50.1: the statistics' names that gave way on the bo
 
 
 func _initialize() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shots="):
-			shots = arg.substr(8)
-		elif arg.begins_with("--counts="):  # to look at some counts only, by hand
-			counts = Array(arg.substr(9).split(",")).map(func(c): return int(c))
-		elif arg.begins_with("--extra="):
-			extra = int(arg.substr(8))
-	if shots != "":
-		DirAccess.make_dir_recursive_absolute(shots)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	var given := _args()
+	if given.has("counts"):  # to look at some counts only, by hand
+		counts = Array(str(given["counts"]).split(",")).map(func(c): return int(c))
+	extra = int(given.get("extra", extra))
+	await _open_game()
 	main.advance(1)
 	await _settle()
 	if main.failed:
 		return _fail("the game did not start")
-	for d in main.unanswered_dilemmas():
-		main.answer_dilemma(str(d["name"]), 1)
+	_answer_all()
 	await _settle()
 	main.report.dismiss()
 	var board = main.board
@@ -401,13 +391,13 @@ func _by_hand(board, name: String) -> String:
 	if board.open_area != "":
 		return "a click on the ground at %s did not shut %s" % [empty, name]
 	board.light_by_key(board.area_key(name))
-	board._gui_input(_key(KEY_ENTER))
+	board._gui_input(_key_event(KEY_ENTER))
 	if board.open_area != name or board.key_lit != board._open_keys[0]:
 		return "Enter on %s's name: open '%s', the keys on '%s'" % [name, board.open_area, board.key_lit]
-	board._gui_input(_key(KEY_ESCAPE))
+	board._gui_input(_key_event(KEY_ESCAPE))
 	if board.open_area != "" or board.key_lit != board.area_key(name):
 		return "Esc in %s: open '%s', the keys on '%s'" % [name, board.open_area, board.key_lit]
-	board._gui_input(_key(KEY_ESCAPE))
+	board._gui_input(_key_event(KEY_ESCAPE))
 	board.set_hover("")
 	var quiet: Array = Array(board.keys_of("policy")).filter(func(k): return not board.nodes[k]["rest"])
 	if not quiet.is_empty():
@@ -438,14 +428,6 @@ func _click(at: Vector2) -> InputEventMouseButton:
 	return e
 
 
-func _key(code: Key) -> InputEventKey:
-	var e := InputEventKey.new()
-	e.keycode = code
-	e.physical_keycode = code
-	e.pressed = true
-	return e
-
-
 func _photograph(board, fullest: String, what: String) -> void:
 	await _shot("%s-rest" % what)
 	board.open_the_area(fullest)
@@ -459,22 +441,3 @@ func _shot(name: String) -> void:
 	await _frames(6)
 	await RenderingServer.frame_post_draw
 	root.get_viewport().get_texture().get_image().save_png(shots.path_join("%s.png" % name))
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

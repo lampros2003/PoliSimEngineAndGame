@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S21: what the month's bills did, in the month's report (models/uk/scenarios/2025.toml).
 ## After a quiet first month, a third off health spending passes and a month runs: once the
 ## bridge has run that month again without the bill (on a thread, after the date and board
@@ -9,13 +9,9 @@ extends SceneTree
 ## against a third game that ran those months with the health cut alone, and the report of the
 ## span keeps its plural heading.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	main.advance(1)
 	await _settle()
 	if main.failed or main.game.steps_done() != 1:
@@ -153,17 +149,3 @@ func _as_main(other: PoliSim) -> void:
 		var parts: PackedStringArray = pair.split("=")
 		if parts.size() == 2 and main.entries.has(parts[0]):
 			other.set_params({parts[0]: float(parts[1])})
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

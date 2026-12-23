@@ -1,23 +1,13 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Hot reload through the interface, on a copy of a model (--model-dir=DIR, with
 ## --scenario pointing into it). A typo must be reported and the game must carry on with
 ## the old model; a real change must take effect the next month; and after a run-time
 ## error, reloading the corrected model must let the game carry on.
 
-var main: Control
-
 
 func _initialize() -> void:
-	var model_dir := ""
-	var shots := ""
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--model-dir="):
-			model_dir = arg.substr(12)
-		if arg.begins_with("--shots="):
-			shots = arg.substr(8)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	var model_dir := str(_args().get("model-dir", ""))
+	await _open_game()
 	main.advance(3)
 	await _settle()
 	var economy := model_dir.path_join("economy.toml")
@@ -80,17 +70,3 @@ func _write(path: String, text: String) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(text)
 	file.close()
-
-
-func _settle() -> void:
-	for i in 3:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 3:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	printerr("reload run failed: " + message)
-	quit(1)

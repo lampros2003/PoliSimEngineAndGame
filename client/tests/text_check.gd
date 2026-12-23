@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S29: the size of the text. The Menu offers "Size of the text" beside the size of the
 ## screen, each size of Palette.TEXT_SIZES, the largest the window holds enabled; choosing one
 ## applies it at once (a card's words, a sheet's, the strip's line and a tooltip grow; the top
@@ -16,11 +16,9 @@ extends SceneTree
 ## palette.gd's one function (Palette.type_size, set on a control by Palette.set_type).
 ## The settings file is put back as it was.
 
-const Palette := preload("res://scripts/palette.gd")
 const Focus := preload("res://scripts/focus.gd")
 const VIEW := Vector2i(1366, 768)
 
-var main: Control
 var _faults := PackedStringArray()
 var _kept_settings := ""
 var _had_settings := false
@@ -132,8 +130,7 @@ func _run() -> void:
 func _states_fit() -> void:
 	main.advance(1)
 	await _settle()
-	for d in main.unanswered_dilemmas():
-		main.answer_dilemma(str(d["name"]), 1)
+	_answer_all()
 	await _settle()
 	main.report.dismiss()
 	main.board.input_enabled = false
@@ -186,7 +183,7 @@ func _states_fit() -> void:
 	# A question's sheet with its figures: the UK's first, a year on.
 	main.advance(12)
 	await _settle()
-	if main.dilemma_dialog == null or not is_instance_valid(main.dilemma_dialog) or not main.dilemma_dialog.visible:
+	if not _is_up(main.dilemma_dialog):
 		for d in main.unanswered_dilemmas():
 			main.ask_dilemma()
 			break
@@ -201,8 +198,7 @@ func _states_fit() -> void:
 		if main.answer_figures.measuring:
 			_faults.append("the question's figures never came")
 		await _state("a question with its figures", main.dilemma_dialog.card)
-		for d in main.unanswered_dilemmas():
-			main.answer_dilemma(str(d["name"]), 1)
+		_answer_all()
 		await _settle()
 	# The month's report.
 	main.report.reopen()
@@ -290,16 +286,6 @@ func _state(name: String, card: Control) -> void:
 		var more := card.find_child("more_below", true, false)
 		if bar.max_value - bar.page > 1.0 and more != null and scroll.scroll_vertical == 0 and not bool(more.call("showing")):
 			_faults.append("%s: it scrolls and shows no sign of it" % tag)
-
-
-func _scrolled_away(control: Control) -> bool:
-	var r := control.get_global_rect()
-	var up := control.get_parent()
-	while up != null and up is Control:
-		if (up is ScrollContainer or (up as Control).clip_contents) and not (up as Control).get_global_rect().grow(1.0).intersects(r):
-			return true
-		up = up.get_parent()
-	return false
 
 
 func _title_px() -> int:
@@ -434,28 +420,3 @@ func _resized() -> void:
 	root.size = VIEW
 	await create_timer(0.4).timeout
 	await _frames(2)
-
-
-func _open() -> void:
-	await _settle()
-	var until := Time.get_ticks_msec() + 3000
-	while Time.get_ticks_msec() < until:
-		var card: Control = main.popup.card
-		if not main.popup.is_open() or (card.scale.is_equal_approx(Vector2.ONE) and card.modulate.a >= 0.999):
-			break
-		await process_frame
-	await _frames(8)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

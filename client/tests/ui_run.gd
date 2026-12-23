@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Plays 60 months of the toy scenario through the real interface: lever changes are
 ## typed into the policy inputs and time is advanced by pressing the buttons. Along the
 ## way it saves, reloads the (unchanged) model, and at the end loads the save. Writes
@@ -11,17 +11,10 @@ const CHANGES := {
 	42: [["personal_allowance", 1100.5]],
 }
 
-var main: Control
-
 
 func _initialize() -> void:
-	var out_path := ""
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--out="):
-			out_path = arg.substr(6)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	var out_path := str(_args().get("out", ""))
+	await _open_game()
 	if main.game.steps_done() != 0 or main.failed:
 		_fail("the game did not start")
 		return
@@ -67,17 +60,3 @@ func _initialize() -> void:
 	file.close()
 	print("interface run: %d months, final hash %s" % [hashes.size(), hashes[hashes.size() - 1]])
 	quit(0)
-
-
-func _settle() -> void:
-	for i in 3:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 3:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	printerr("interface run failed: " + message)
-	quit(1)

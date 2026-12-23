@@ -1,16 +1,12 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S7.3: a situation brought on through the interface. In the UK's 2025 scenario,
 ## after a quiet month (no situation shown), cuts health spending by about a third and plays
 ## a month: a recession begins, the player is told (stage S14.1: once, in the month's report,
 ## which opens for it), and a flag on the strip shows it with the month it began.
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	if main.failed or main.situations.size() < 5:
 		return _fail("the UK's situations are not in the catalogue: %d" % main.situations.size())
 	main.advance(1)
@@ -189,17 +185,3 @@ func _opposition_scandal() -> String:
 	main.close_overlay()
 	print("situations: the Liberal scandal began (good), flies as a good pennant and marks its row: %s" % [marks[0]])
 	return ""
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

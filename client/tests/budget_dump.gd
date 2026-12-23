@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Opens the scenario given by --scenario, plays one month and writes the Budget sheet
 ## as the player sees it, one "label,text" line per row, to --out=PATH. tools/check_client.py
 ## compares the UK's with the published public finances.
@@ -7,20 +7,14 @@ extends SceneTree
 ## every breakdown, as shown in the popups of the figures they break down, to --breakdowns=PATH:
 ## one tab-separated line per row (month, breakdown, group, this month, change, percent).
 
-var main: Control
 var breakdown_path := ""
 
 
 func _initialize() -> void:
-	var out_path := ""
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--out="):
-			out_path = arg.substr(6)
-		if arg.begins_with("--breakdowns="):
-			breakdown_path = arg.substr(13)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	var given := _args()
+	var out_path := str(given.get("out", ""))
+	breakdown_path = str(given.get("breakdowns", ""))
+	await _open_game()
 	if main.failed or main.game.steps_done() != 0:
 		push_error("the game did not start")
 		quit(1)
@@ -106,11 +100,3 @@ func _dump_breakdowns(shown: PackedStringArray, month: int) -> void:
 				var cells: Array = row["cells"]
 				shown.append("\t".join([str(month), choice.get_item_text(i), cells[0].text, cells[1].text, cells[2].text, cells[3].text]))
 		main.close_popup()
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

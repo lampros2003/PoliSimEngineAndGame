@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S49.7: the National Taboos through the interface, for the 2017 scenario given. The model
 ## declares five; each wears its mark on the board, on the policy whose line it has (or, for care,
 ## the statistic it is measured by), and none of the five marks is hollow at the start. Each card
@@ -9,26 +9,10 @@ extends SceneTree
 ## ("taboo-board.png", "taboo-card.png", "taboo-sheet.png"); after the rise passes and a month
 ## runs, the board with the mark hollow ("taboo-crossed.png").
 
-const Contrast := preload("res://scripts/contrast.gd")
-
-var main: Control
-var shots := ""
-
 
 func _initialize() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shots="):
-			shots = arg.substr(8)
-	if shots != "":
-		DirAccess.make_dir_recursive_absolute(shots)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	root.content_scale_factor = 1.0
-	main.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	main.size = Vector2(1366, 768)
-	await _settle()
-	root.size = Vector2i(1366, 768)
-	await _settle()
+	_args()
+	await _open_game_at(Vector2(1366, 768))
 	if main.failed or not main.started:
 		return _fail("the game did not start")
 	# The figures are known once a month has run (May 2017).
@@ -90,7 +74,7 @@ func _initialize() -> void:
 	await _settle()
 	main.open_overlay("parliament")
 	await _settle()
-	await _until(func() -> bool: return main.politics.taboos_shown.size() == 5 and not main.politics.taboos_shown.values().has("–"), 300)
+	await _until(func() -> bool: return main.politics.taboos_shown.size() == 5 and not main.politics.taboos_shown.values().has("–"))
 	var shown: Dictionary = main.politics.taboos_shown
 	if shown.size() != 5 or shown.values().any(func(w): return str(w) == "" or str(w) == "–"):
 		return _fail("Parliament's sheet lists the taboos as %s at month %d" % [shown, main.game.steps_done()])
@@ -118,10 +102,10 @@ func _close_all() -> void:
 			main.answer_dilemma(str(d["name"]), 1)
 			await _settle()
 			break
-		if main.dilemma_dialog != null and is_instance_valid(main.dilemma_dialog) and main.dilemma_dialog.visible:
+		if _is_up(main.dilemma_dialog):
 			main.dilemma_dialog.close()
 			await _settle()
-		if main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible:
+		if _is_up(main._dialog):
 			main._dialog.close()
 			await _settle()
 		if main.report.visible:
@@ -140,42 +124,3 @@ func _cost(said: String) -> float:
 	if at < 0:
 		return -1.0
 	return said.substr(at + 6).get_slice(" ", 0).to_float()
-
-
-func _words(row: Control) -> Array:
-	var out := []
-	for c in row.find_children("*", "Label", true, false):
-		out.append((c as Label).text)
-	return out
-
-
-func _shot(name: String) -> void:
-	if shots == "" or DisplayServer.get_name() == "headless":
-		return
-	for i in 12:
-		await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_viewport().get_texture().get_image().save_png(shots.path_join("%s.png" % name))
-
-
-func _until(ready: Callable, frames := 1200) -> bool:
-	for i in frames:
-		if ready.call():
-			return true
-		await create_timer(0.01).timeout
-	return ready.call()
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error("taboo_check: " + message)
-	print("taboo_check FAILED: " + message)
-	quit(1)

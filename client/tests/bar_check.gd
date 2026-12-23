@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S17.1: the top bar as the window narrows (models/uk/scenarios/2025.toml, three months
 ## in, so every figure carries its change). At 2560 wide everything shows: every headline
 ## figure, the search field open, every button's words. Narrowed ten pixels at a time to the
@@ -23,21 +23,16 @@ const WIDEST := 2560
 const ALL_FIGURES := 1920  # every headline figure shows at this width and wider
 const NARROWEST := 1200  # the smallest window the project allows (window/size/min_width)
 
-var main: Control
-
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	await _settle()
+	await _open_game()
 	root.size = Vector2i(WIDEST, 1440)
 	await _frames(6)
 	var steady := await _same_figures()
 	if steady != "":
 		return _fail(steady)
 	for month in 3:
-		for d in main.unanswered_dilemmas():
-			main.answer_dilemma(str(d["name"]), 1)
+		_answer_all()
 		await _settle()
 		main.advance(1)
 		await _settle()
@@ -109,7 +104,8 @@ func _initialize() -> void:
 	if main.bar_state()["search"] or not main.search.is_button() or main.search.size.x > main.search.BUTTON + 0.5:
 		return _fail("at 1366 wide the search field is not its button: %s, %.0f wide" % [main.bar_state(), main.search.size.x])
 	var shown_before: int = main.bar_state()["hidden"].size()
-	await _key(KEY_SLASH)
+	_press(KEY_SLASH, 47)
+	await process_frame
 	await _frames(6)
 	if not main.search.has_focus() or main.search.is_button() or main.search.size.x < main.search.NARROW - 0.5:
 		return _fail("\"/\" did not open the search field: focus %s, %.0f wide" % [main.search.has_focus(), main.search.size.x])
@@ -117,7 +113,8 @@ func _initialize() -> void:
 	if needs_open > 1366.5:
 		return _fail("with the search field open at 1366 the bar needs %.0f" % needs_open)
 	var gave: int = main.bar_state()["hidden"].size() - shown_before
-	await _key(KEY_ESCAPE)
+	_press(KEY_ESCAPE)
+	await process_frame
 	await _frames(6)
 	if main.search.has_focus() or not main.search.is_button() or main.bar_state()["hidden"].size() != shown_before:
 		return _fail("Esc did not shut the search field to its button: %s" % [main.bar_state()])
@@ -148,8 +145,7 @@ func _initialize() -> void:
 	main.start(main.scenario_path, PackedStringArray([main.find_folder("mods/dog_licence")]))
 	await _settle()
 	for month in 3:
-		for d in main.unanswered_dilemmas():
-			main.answer_dilemma(str(d["name"]), 1)
+		_answer_all()
 		await _settle()
 		main.advance(1)
 		await _settle()
@@ -212,7 +208,7 @@ func _same_figures() -> String:
 					await _settle()
 				if main.unanswered_dilemmas().is_empty():
 					return "no question came in forty months"
-				if main.dilemma_dialog != null and is_instance_valid(main.dilemma_dialog):
+				if is_instance_valid(main.dilemma_dialog):
 					main.dilemma_dialog.close()
 		await _settle()
 		main.report.dismiss()
@@ -230,8 +226,7 @@ func _same_figures() -> String:
 				seen[width] = [state, shown]
 			elif seen[width][1] != shown:
 				return "at %d wide the headline figures are %s in %s and %s with %s" % [width, seen[width][1], seen[width][0], shown, state]
-	for d in main.unanswered_dilemmas():
-		main.answer_dilemma(str(d["name"]), 1)
+	_answer_all()
 	await _settle()
 	_steady = seen.keys().map(func(w): return "%d: %s" % [w, ", ".join(seen[w][1])])
 	# The rest of the check plays from a new game, as before (its bills must still be short).
@@ -264,33 +259,3 @@ func _overlapping() -> String:
 func _width(width: int) -> void:
 	root.size = Vector2i(width, 1440 if width > 1920 else (1080 if width >= 1600 else 768))
 	await _frames(4)
-
-
-func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.unicode = 47 if code == KEY_SLASH and pressed else 0
-		event.pressed = pressed
-		root.push_input(event)
-	await process_frame
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame

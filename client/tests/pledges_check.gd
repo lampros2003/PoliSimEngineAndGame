@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check.gd"
 ## Stage S33: pledges through the interface (models/uk/scenarios/2025.toml). A new game, as from
 ## the start screen, opts in to the pledges (a scripted run plays with none unless it asks): once
 ## its first month is in, a sheet offers eight, each with where its statistic stands, where it is
@@ -13,16 +13,11 @@ extends SceneTree
 ## says which were kept and which broken, as the model measured them; once it is put away a new
 ## term asks for three more, from where each statistic stands, and the game runs with them.
 
-var main: Control
 const PICK := ["waiting_list", "crime_incidents", "homes_built"]
 
 
 func _initialize() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	main.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	main.size = Vector2(1366, 768)
-	await _settle()
+	await _open_game(Vector2(1366, 768))
 	if main.failed or not main.started:
 		return _fail("the game did not start")
 	if main.pledge_tracker.visible or not main.board.pledged.is_empty():
@@ -30,7 +25,7 @@ func _initialize() -> void:
 	main.pledges_in_scripts = true
 	main.start_from_screen(main.scenario_path, PackedStringArray(), false)
 	await _settle()
-	if not await _until(func() -> bool: return main.pledge_sheet != null and is_instance_valid(main.pledge_sheet) and main.pledge_sheet.visible):
+	if not await _until(func() -> bool: return _is_up(main.pledge_sheet)):
 		return _fail("no sheet offered the pledges")
 	var sheet = main.pledge_sheet
 	var choice = main.pledge_choice
@@ -48,10 +43,10 @@ func _initialize() -> void:
 		return _fail("before a pledge is ticked the button is %s and the count reads %s" % [make.disabled if make != null else "missing", count.text if count != null else "?"])
 	# Each row: the statistic, now, heading for (filled by the engine), the target, kept and broken.
 	var row: Button = choice.rows[0]
-	var words := _words(row)
+	var words := _row_words(row)
 	if words.size() != 6 or not words[4].begins_with("+") or not words[5].begins_with("−") or not words[4].ends_with(" pts"):
 		return _fail("a row reads %s" % [words])
-	if not await _until(func() -> bool: return not _words(choice.rows[0])[2].begins_with("…"), 3000):
+	if not await _until(func() -> bool: return not _row_words(choice.rows[0])[2].begins_with("…"), 60.0):
 		return _fail("the rows never say where each statistic is heading")
 	# By the keyboard: the first row has it; Space ticks it.
 	if root.get_viewport().gui_get_focus_owner() != choice.rows[0]:
@@ -112,7 +107,7 @@ func _initialize() -> void:
 	while main.game.steps_done() < 7:
 		main.advance(1)
 		await _settle()
-		await _answer_all()
+		await _answer_each()
 		if main.game.steps_done() < 7:
 			if not _report_lines("Your pledges").is_empty():
 				return _fail("month %d's report judges the pledges" % main.game.steps_done())
@@ -146,7 +141,7 @@ func _initialize() -> void:
 	for i in 12:
 		main.advance(1)
 		await _settle()
-		await _answer_all()
+		await _answer_each()
 		back = _report_lines("Your pledges").filter(func(l): return str(l["text"]).ends_with(": back on course") and str(l["key"]) == "indicator:homes_built")
 		if not back.is_empty():
 			break
@@ -172,8 +167,8 @@ func _initialize() -> void:
 		guard += 1
 		if main.report.visible:
 			main.report.dismiss()
-		await _answer_all()
-		if main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible:
+		await _answer_each()
+		if _is_up(main._dialog):
 			main._dialog.close()
 			await _settle()
 		main.advance(1)
@@ -194,7 +189,7 @@ func _initialize() -> void:
 	# A new term: election night put away, three more, from where each statistic stands.
 	main._dialog.close()
 	await _settle()
-	if not await _until(func() -> bool: return main.pledge_sheet != null and is_instance_valid(main.pledge_sheet) and main.pledge_sheet.visible):
+	if not await _until(func() -> bool: return _is_up(main.pledge_sheet)):
 		return _fail("no new pledges after the election won")
 	var again = main.pledge_choice
 	if main.report.visible or main.popup_kind() != "":
@@ -202,7 +197,7 @@ func _initialize() -> void:
 	var when: Label = main.pledge_sheet.find_child("when", true, false)
 	if when == null or not when.text.ends_with("July 2034"):
 		return _fail("the new term's pledges are judged %s" % (when.text if when != null else "at no election"))
-	if not await _until(func() -> bool: return not _words(again.rows[0])[2].begins_with("…"), 3000):
+	if not await _until(func() -> bool: return not _row_words(again.rows[0])[2].begins_with("…"), 60.0):
 		return _fail("the new term's rows never say where each statistic is heading")
 	var renew := ["poverty_rate", "emissions", "net_migration_annual"]
 	var stood := {}
@@ -215,7 +210,7 @@ func _initialize() -> void:
 		return _fail("the new term's tracker shows %s" % [tracker.shown])
 	main.advance(1)
 	await _settle()
-	await _answer_all()
+	await _answer_each()
 	var renewed: Array = main.pledges_made().map(func(p): return str(p["row"]))
 	if renewed != _sorted_by(order, renew):
 		return _fail("the new term made %s" % [renewed])
@@ -229,17 +224,10 @@ func _initialize() -> void:
 
 
 func _election_shown() -> bool:
-	return main._dialog != null and is_instance_valid(main._dialog) and main._dialog.visible and main._dialog.title == "Election night"
+	return _is_up(main._dialog) and main._dialog.title == "Election night"
 
 
-func _report_lines(section: String) -> Array:
-	for s in main._report_args[1] if main._report_args.size() > 1 else []:
-		if str(s[0]) == section:
-			return s[1]
-	return []
-
-
-func _words(row: Button) -> Array:
+func _row_words(row: Button) -> Array:
 	var out := []
 	for child in row.get_child(0).get_children():
 		if child is Label:
@@ -249,46 +237,3 @@ func _words(row: Button) -> Array:
 
 func _sorted_by(order: Array, picked: Array) -> Array:
 	return order.filter(func(r): return picked.has(r))
-
-
-func _answer_all() -> void:
-	for i in 6:
-		var waiting: Array = main.unanswered_dilemmas()
-		if waiting.is_empty():
-			break
-		main.answer_dilemma(str(waiting[0]["name"]), 1)
-		await _settle()
-
-
-func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.physical_keycode = code
-		event.pressed = pressed
-		root.push_input(event)
-		await process_frame
-
-
-## Waits, by the scene tree's clock, until `ready` holds or `frames` frames have passed.
-func _until(ready: Callable, frames := 1200) -> bool:
-	for i in frames:
-		if ready.call():
-			return true
-		await create_timer(0.01).timeout
-	return ready.call()
-
-
-func _settle() -> void:
-	for i in 4:
-		await process_frame
-	while main.game.is_busy() or main.advance_queued():
-		await process_frame
-	for i in 4:
-		await process_frame
-
-
-func _fail(message: String) -> void:
-	push_error("pledges_check: " + message)
-	print("pledges_check FAILED: " + message)
-	quit(1)
