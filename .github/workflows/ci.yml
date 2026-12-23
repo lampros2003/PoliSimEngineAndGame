@@ -75,8 +75,9 @@ jobs:
       - name: Register the library with Godot
         run: python tools/build_client.py --godot "${{ steps.godot.outputs.exe }}"
       - name: Scripted client run against the runner
-        # Two checks at a time; perf_check measures time, so the tool runs it last and alone.
-        run: python tools/check_client.py --godot "${{ steps.godot.outputs.exe }}" --jobs 2
+        # Two checks at a time, with twice the time to finish (each shares the machine). perf_check
+        # measures time, so the tool runs it last and alone.
+        run: python tools/check_client.py --godot "${{ steps.godot.outputs.exe }}" --jobs 2 --timeout-scale 2
       - name: Keep the engine library for the release job
         uses: actions/upload-artifact@v4
         with:
