@@ -811,9 +811,21 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 	label.add_theme_font_override("font", Palette.text(600))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(label)
+	# What the field is in ("£ a year", "% of national income"), beside the setting's name.
+	label.size_flags_horizontal = Control.SIZE_FILL
+	var in_what := Label.new()
+	in_what.name = "unit"
+	in_what.theme_type_variation = "Muted"
+	in_what.text = fmt.setting_unit(entry)
+	in_what.visible = in_what.text != ""
+	in_what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var now := Label.new()
 	now.theme_type_variation = "Muted"
+	now.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	now.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	top.add_child(now)
+	top.add_child(in_what)
+	top.move_child(in_what, 1)
 	var controls := HBoxContainer.new()
 	controls.add_theme_constant_override("separation", 16)
 	box.add_child(controls)
@@ -918,8 +930,8 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 			_typed(name, spin.value))
 	# A tick on the track at the setting in force (the meta "in_force", in the
 	# slider's own terms): the grabber stands on it until it is moved, and leaves it behind.
-	# And a muted tick at the 2024 setting (the meta "at_2024", set only while the
-	# setting in force stands away from it), captioned "2024" under the track (`caption`).
+	# And a muted tick at the setting the game started with (the meta "at_2024", set only while the
+	# setting in force stands away from it), captioned with its year under the track (`caption`).
 	slider.draw.connect(func() -> void:
 		var held := roundf(slider.ratio * (slider.size.x - _grabber(slider)) + _grabber(slider) / 2.0)
 		var at_2024: Variant = slider.get_meta("at_2024") if slider.has_meta("at_2024") else null
@@ -929,7 +941,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		var x := _tick_x(slider, slider.get_meta("in_force") if slider.has_meta("in_force") else null)
 		if x >= 0.0 and absf(x - held) > _grabber(slider) / 2.0 - 2.0:  # clear of the grabber's own block
 			slider.draw_rect(Rect2(x - 1.0, slider.size.y / 2.0 - 8.0, 2.0, 16.0), Palette.INK))
-	# The caption of the 2024 tick, on a strip under the row of the slider and the field.
+	# The caption of the tick at the start's setting, its year, on a strip under the row of the slider and the field.
 	var caption := Control.new()
 	caption.name = "caption_2024_" + name
 	caption.custom_minimum_size = Vector2(0, Palette.em(12))
@@ -941,18 +953,15 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 			return
 		var face := Palette.text(600)
 		var px := Palette.type_size("caption")
-		var wide := face.get_string_size(CAPTION_2024, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var year: String = fmt.rates_year
+		var wide := face.get_string_size(year, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var left := clampf(slider.position.x + x - wide / 2.0, 0.0, maxf(caption.size.x - wide, 0.0))
-		caption.draw_string(face, Vector2(left, face.get_ascent(px) - 4.0), CAPTION_2024, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED))
+		caption.draw_string(face, Vector2(left, face.get_ascent(px) - 4.0), year, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED))
 	box.add_child(caption)
 	slider.draw.connect(caption.queue_redraw)
 	_finish_row(name, entry, box, spin, slider, [])
 	_rows[name]["caption"] = caption
 	_rows[name]["start"] = start
-
-
-## The words under the tick of the 2024 setting.
-const CAPTION_2024 := "2024"
 
 
 ## The width of a slider's grabber.
@@ -978,7 +987,7 @@ static func _name_slider(slider: HSlider, entry: Dictionary, spin: Field) -> voi
 ## one line with Undo.
 func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Field, slider: HSlider, steps: Array) -> void:
 	var top: HBoxContainer = box.get_child(1)
-	var now: Label = top.get_child(1)
+	var now: Label = top.get_child(2)
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 16)
 	box.add_child(bottom)
@@ -1003,7 +1012,7 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	bottom.add_child(cancel)
 	box.add_child(marks.against)  # who votes against, on a line of its own under the row
 	_holder.add_child(box)
-	_rows[name] = {"entry": entry, "spin": spin, "slider": slider, "steps": steps, "top": top, "label": top.get_child(0), "now": now,
+	_rows[name] = {"entry": entry, "spin": spin, "slider": slider, "steps": steps, "top": top, "label": top.get_child(0), "unit": top.get_child(1), "now": now,
 		"pending": pending, "cancel": cancel, "marks": marks, "cost": marks.cost, "vote": marks.vote, "box": box}
 
 
@@ -1112,7 +1121,11 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 		var moved: bool = not introducing and value != null and shown != null and not is_equal_approx(float(shown), float(value))
 		var said: String = fmt.value(entry, value, false, false) if moved else ""
 		row["now"].text = "now " + said if moved else ""
-		row["top"].visible = row["label"].text != "" or row["now"].text != ""
+		# A long unit stands in the words of the setting in force, and gives way to them.
+		var unit: Label = row["unit"]
+		unit.visible = unit.text != "" and (not moved or unit.text.length() <= 10)
+		row["label"].visible = row["label"].text != ""
+		row["top"].visible = row["label"].visible or unit.visible or row["now"].text != ""
 		var spin: Field = row["spin"]
 		var at: float = (float(shown) - _offset(entry)) * _scale(entry) if shown != null else 0.0
 		if spin != null and shown != null and not spin.has_focus():
@@ -1492,15 +1505,13 @@ func _fill(grid: GridContainer, blocks: Array) -> void:
 			name.theme_type_variation = "LinkRow"
 			name.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			# One width for the names in both tables (what it would do, who would
-			# cheer), so their bars start from one line; a longer name is cut short, whole in its tooltip.
-			# 300 px, for the Budget's lines named as money ("Spending on debt interest to
-			# UK holders") whole.
+			# cheer), so their bars start from one line; a longer name ("Spending on debt interest to UK
+			# holders") takes two lines.
 			# 224 at least (group_card.gd NAME_WIDTH) and the column's share of the card's room beyond, so a card made
 			# narrow to keep clear of the board's centre (popup.gd) still holds its rows.
 			name.custom_minimum_size = Vector2(Palette.em(NAME_COLUMN), 0)  # columns in ems
 			name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			name.clip_text = true
-			name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			Focus.tip(name, str(item[1]))
 			var target := str(item[6]) if item.size() > 6 else str(item[2].get("name", ""))
 			# A group of voters is named after its own pictogram, as the board draws it.

@@ -1565,7 +1565,7 @@ func _backing_words() -> String:
 		var who: Dictionary = held.get("cells", {}).get(str(play.get("politics", {}).get("governing", "")), {})
 		if not who.is_empty() and Array(who["values"]) != Array(who["previous"]):
 			var parties := Array(who["previous"]).filter(func(v): return float(v) >= 0.5).size()
-			return politics.together_word().to_lower() + " approval" if parties > 1 else "approval"
+			return politics.backing_words(parties > 1)
 	return politics.approval_words()
 
 
@@ -5129,8 +5129,8 @@ func _build_report() -> void:
 			bills.append(_report_line(what, ("refused, " + Format.short(lack)) if lack > 0.0 else "refused, it needed " + Format.capital(float(c["cost"])), "notice", key, ": "))
 		elif not passed:
 			bills.append(_report_line(what, "voted down, " + Format.vote(int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])), "notice", key, ": "))
-		elif what.contains(" introduced at "):
-			bills.append(_report_line(what.get_slice(" introduced at ", 0), "introduced at " + what.get_slice(" introduced at ", 1), "good", key))
+		elif what.contains(" introduced"):
+			bills.append(_report_line(what.get_slice(" introduced", 0), "introduced" + what.get_slice(" introduced", 1), "good", key))
 		# One outcome, one colour: a bill that passed is good news however it is worded
 		# ("introduced at £600 a car" was green, "passed" beside it in ink).
 		elif what.ends_with(" repealed"):
@@ -5499,7 +5499,8 @@ func _show_bills_doing(event: Dictionary) -> void:
 		if without == null or now == null or typeof(now) == TYPE_BOOL:
 			continue
 		var said: String = fmt.change(entries.get(str(item["entry"]), {}), float(now) - float(without))
-		if said != "no change":
+		# The months are run twice, so a figure no bill touches may differ by its last digits.
+		if said != "no change" and absf(float(now) - float(without)) > 1e-6 * absf(float(now)):
 			item["aside"] = "from your bills " + said  # "your bills" alone read as bills to pay
 			bills_doing[str(item["name"])] = item["aside"]
 	report.set_report(str(_doing["heading"]), _doing["sections"], bool(_doing.get("span", false)), str(_doing.get("cut", "")))
@@ -5639,7 +5640,8 @@ func _bill_words(lever: String, value: Variant, was: Variant, done: bool) -> Str
 		if Web.is_off(node, value):
 			return label + (" repealed" if done else ", to be repealed")
 		if Web.is_off(node, was):
-			return "%s%s %s" % [label, " introduced at" if done else ", to be introduced at", fmt.value(entry, value, false, false)]
+			# A level by its name ("introduced: Every primary school"), an amount as an amount.
+			return "%s%s%s %s" % [label, " introduced" if done else ", to be introduced", ":" if entry.has("levels") else " at", fmt.value(entry, value, false, false)]
 	return "%s to %s" % [label, fmt.value(entry, value, false, false)]
 
 

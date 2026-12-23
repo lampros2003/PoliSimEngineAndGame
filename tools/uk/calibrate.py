@@ -469,7 +469,8 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     bpu = pounds_and_pence(v.benefit_per_unemployed)
     lever("benefit_per_unemployed", "Benefit per unemployed person", bpu, "GBP/month/person",
           (0, pounds_and_pence(v.benefit_per_unemployed * 2000 / 450)),
-          f"Paid each month for each unemployed person, in {year} prices.")
+          ("Paid for each unemployed person" if year == "2017" else "Paid each month for each unemployed person")
+          + f", in {year} prices.")
     lever("public_investment_bill", "Public investment", monthly(v.public_investment), "GBP/month",
           (0, monthly(v.public_investment) * 3),
           f"Gross public investment: roads, buildings, equipment, in {year} prices. {year}: £%.1fbn a year."

@@ -190,6 +190,15 @@ func counted(entry: Dictionary) -> bool:
 	return top != "" and top != "1" and top != currency and not MEASURES.has(top.to_lower())
 
 
+## Whether a plain number counts things that come whole (people, homes, bags), by the first word
+## of what it is measured in: its change is whole too ("+584 students a year").
+const THINGS := ["people", "households", "students", "days", "bags", "homes"]
+
+
+static func of_things(entry: Dictionary) -> bool:
+	return is_plain(entry) and THINGS.has(str(entry.get("measure", "")).get_slice(" ", 0))
+
+
 ## The unit a measured figure carries after a short form ("tonnes"), or "".
 func measure_noun(entry: Dictionary) -> String:
 	if is_money(entry) or is_rate(entry) or entry.has("show_as") or entry.has("levels"):
@@ -482,6 +491,27 @@ static func _per_words(entry: Dictionary) -> String:
 	return per if per.begins_with("%") else " " + per
 
 
+## What a setting's field is in, for the caption by its name: "£ a year", "£ a tonne", "% of
+## national income", "officers"; "" for one its own figure tells whole (a plain rate, an age, a
+## level, a multiple of a year's rates).
+func setting_unit(entry: Dictionary) -> String:
+	var as_shown := str(entry.get("show_as", ""))
+	if entry.has("levels") or as_shown in ["multiple", "years", "year"]:
+		return ""
+	var per := str(entry.get("per", ""))
+	if as_shown == "pence":
+		return ("pence " + per).strip_edges()
+	var money := is_money(entry)
+	if per != "" and not per.begins_with("for "):  # "for the eldest child": the setting's name says it
+		return (symbol + " " if money else "% " if is_rate(entry) else "") + per
+	var parts := str(entry.get("unit", "1")).split("/")
+	if money and (parts.has("year") or (per_year and parts.has(step_unit))):
+		return symbol + " a year"
+	if not money or parts.size() < 2:
+		return ""
+	return symbol + " a " + (step_unit if parts.has(step_unit) else parts[parts.size() - 1])
+
+
 ## A change, always signed. `beside` is the figure it is shown beside, where it is
 ## shown with one (a plain number's change then keeps the figure's places: plain_change_places).
 func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String:
@@ -516,7 +546,7 @@ func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String
 	elif is_plain(entry) and absf(d) < 1e6:
 		# A plain number's move has no "pts". Its places, plain_change_places.
 		var figure: Variant = null if beside == null or typeof(beside) == TYPE_BOOL else float(beside) * factor(entry)
-		size = grouped(absf(d), plain_change_places(d, figure))
+		size = count_text(absf(d)) if of_things(entry) else grouped(absf(d), plain_change_places(d, figure))
 		# And what the model says it is measured in, as the board gives the
 		# figure ("+0.17 hours", "−0.43 points"); a move with no unit was read as a share.
 		var measure := str(entry.get("measure", ""))
@@ -526,7 +556,7 @@ func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String
 		size = count_text(absf(d))  # a count's change whole and grouped, as the count
 	elif is_plain(entry):
 		size = count_text(absf(d))
-	elif measure_noun(entry) != "" and absf(d) >= 1e4:  # a smaller move too ("−822,506 tonnes"), from 10,000
+	elif measure_noun(entry) != "" and absf(d) >= 1.0:  # a smaller move too ("−822,506 tonnes")
 		size = compact(absf(d)) + " " + measure_noun(entry)  # "−1.0m tonnes"
 	else:
 		size = grouped(absf(d), 3) if absf(d) < 1e4 else compact(absf(d))

@@ -2426,11 +2426,11 @@ next = "select(taboo_crossed_nhs > 0.5, 1.0, max(taboo_blow_nhs - 1.0 / taboo_fa
 
 [var.taboo_points_nhs]
 label = "The NHS: what crossing the line costs"
-doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters"
+doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters. Whoever crosses the line governs, so it is a loss also in the months before you govern"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "0.0 - issue_blow_slope * 0.15 * issue_weight_scale * issue_salience[issue: nhs] * sum(issue_weight[issue: nhs] * issue_taboo[issue: nhs] * own_slope_government, voter_type)"
+expr = "0.0 - abs(issue_blow_slope * 0.15 * issue_weight_scale * issue_salience[issue: nhs] * sum(issue_weight[issue: nhs] * issue_taboo[issue: nhs] * own_slope_government, voter_type))"
 
 [taboo.nhs]
 label = "The NHS"
@@ -2470,11 +2470,11 @@ next = "select(taboo_crossed_pensions > 0.5, 1.0, max(taboo_blow_pensions - 1.0 
 
 [var.taboo_points_pensions]
 label = "The pensions promise: what crossing the line costs"
-doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters"
+doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters. Whoever crosses the line governs, so it is a loss also in the months before you govern"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "0.0 - issue_blow_slope * 1.4999999999999998 * issue_weight_scale * issue_salience[issue: pensions] * sum(issue_weight[issue: pensions] * issue_taboo[issue: pensions] * own_slope_government, voter_type)"
+expr = "0.0 - abs(issue_blow_slope * 1.4999999999999998 * issue_weight_scale * issue_salience[issue: pensions] * sum(issue_weight[issue: pensions] * issue_taboo[issue: pensions] * own_slope_government, voter_type))"
 
 [taboo.pensions]
 label = "The pensions promise"
@@ -2514,11 +2514,11 @@ next = "select(taboo_crossed_fuel_duty > 0.5, 1.0, max(taboo_blow_fuel_duty - 1.
 
 [var.taboo_points_fuel_duty]
 label = "Fuel duty: what crossing the line costs"
-doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters"
+doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters. Whoever crosses the line governs, so it is a loss also in the months before you govern"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "0.0 - issue_blow_slope * 2.0 * issue_weight_scale * issue_salience[issue: fuel] * sum(issue_weight[issue: fuel] * issue_taboo[issue: fuel] * own_slope_government, voter_type)"
+expr = "0.0 - abs(issue_blow_slope * 2.0 * issue_weight_scale * issue_salience[issue: fuel] * sum(issue_weight[issue: fuel] * issue_taboo[issue: fuel] * own_slope_government, voter_type))"
 
 [taboo.fuel_duty]
 label = "Fuel duty"
@@ -2565,11 +2565,11 @@ next = "select(taboo_crossed_green_belt > 0.5, 1.0, max(taboo_blow_green_belt - 
 
 [var.taboo_points_green_belt]
 label = "The green belt: what crossing the line costs"
-doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters"
+doc = "What the taboo's blow at its full size does to your party's approval now: a share of likely voters. Whoever crosses the line governs, so it is a loss also in the months before you govern"
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "0.0 - issue_blow_slope * 2.0 * issue_weight_scale * issue_salience[issue: green_belt] * sum(issue_weight[issue: green_belt] * issue_taboo[issue: green_belt] * own_slope_government, voter_type)"
+expr = "0.0 - abs(issue_blow_slope * 2.0 * issue_weight_scale * issue_salience[issue: green_belt] * sum(issue_weight[issue: green_belt] * issue_taboo[issue: green_belt] * own_slope_government, voter_type))"
 
 [taboo.green_belt]
 label = "The green belt"

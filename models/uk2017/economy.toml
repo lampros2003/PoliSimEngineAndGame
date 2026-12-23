@@ -405,7 +405,7 @@ label = "VAT"
 from = "firms"
 to = "government"
 phase = "spending"
-expr = "round(vat_rate * vat_base_share / (1.0 + vat_rate * vat_base_share) * consumption)"
+expr = "round(vat_rate * vat_base_share / (1.0 + vat_rate * vat_base_share) * consumption) + policy_vat"
 
 [flow.production_taxes]
 label = "Other taxes on production"
@@ -413,7 +413,7 @@ from = "firms"
 to = "government"
 phase = "spending"
 doc = "Business rates, fuel duty, alcohol and tobacco duties, stamp duty and the like"
-expr = "round(production_tax_rate * private_demand) + policy_duties"
+expr = "round(production_tax_rate * private_demand) + policy_duties - policy_vat + policy_stamp_duties"
 
 [var.operating_profit]
 label = "Firms' operating profit"
