@@ -1405,11 +1405,20 @@ value = 20124.0
 
 [var.households_capped]
 label = "Families held back by the benefit cap"
-doc = "Families whose benefits the cap cuts: 68,079 in May 2017, 20,124 under the cap of £26,000 in May 2016 (DWP; read)"
+doc = "Families whose benefits the cap cuts: 68,079 in May 2017, 75,000 in May 2019 and 79,000 in February 2020; 20,124 under the cap of £26,000 in May 2016 (DWP; read)"
 type = "real"
 unit = "household"
 phase = "labour"
-expr = "select(benefit_cap == 2, capped_lower, select(benefit_cap == 1, capped_first, 0.0))"
+expr = "select(benefit_cap == 2, capped_lower, select(benefit_cap == 1, capped_first, 0.0)) * curve(months_elapsed / 12.0, capped_trend)"
+
+[table.capped_trend]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Families capped against May 2017, by years since: 66,000 in February 2019, 75,000 in May 2019 and 79,000 in
+# February 2020 (DWP, benefit cap statistics to February 2019, May 2019 and February 2020; read). The cap itself
+# did not move. Level after that (a judgement: the pandemic is off). The costs do not follow it.
+points = [{ x = 0.0, y = 1.0 }, { x = 1.75, y = 0.97 }, { x = 2.0, y = 1.1 }, { x = 2.75, y = 1.16 }]
 
 # ---- Local Housing Allowance
 # Alma Economics for Crisis, "Local Housing Allowance: options for reform" (2019; read), table B1, scenario 3a:
@@ -1685,11 +1694,20 @@ next = "rail_demand + (pow(rail_fares_level, rail_fare_elasticity) - rail_demand
 
 [var.rail_journeys]
 label = "Rail journeys"
-doc = "Journeys by rail a year in Great Britain: about 1.71bn in 2017-18. They move with fares; nothing else moves them here"
+doc = "Journeys by rail a year in Great Britain: about 1.71bn in 2017-18. They grow as they did to 2019, and move with fares"
 type = "real"
 unit = "journey"
 phase = "labour"
-expr = "rail_journeys_2017 * rail_demand"
+expr = "rail_journeys_2017 * rail_demand * curve(months_elapsed / 12.0, rail_trend)"
+
+[table.rail_trend]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Journeys against 2017-18, by years since May 2017: 1.759bn in 2018-19, 3% more, and 2.8% more again from April to
+# December 2019 than a year before (ORR, rail statistics compendium 2019-20; read). Then 2% a year (a judgement).
+# What fares bring in without a change of policy is in the accounts already, so costs do not follow it.
+points = [{ x = 0.0, y = 0.99 }, { x = 0.4, y = 1.0 }, { x = 1.4, y = 1.03 }, { x = 2.4, y = 1.059 }, { x = 10.0, y = 1.23 }]
 
 [var.rail_fares_cost]
 label = "Rail fares: cost against the start"

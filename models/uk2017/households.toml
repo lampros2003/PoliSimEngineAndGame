@@ -242,7 +242,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 11500
 leaning = "right"
-capital_weight = 544.4
+capital_weight = 544.0
 doc = "The income a person may have each year before paying income tax"
 range = [0, 50000]
 
@@ -253,7 +253,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 100000
 leaning = "right"
-capital_weight = 54.5
+capital_weight = 54.3
 doc = "Income above which the personal allowance is withdrawn, £1 for every £2"
 range = [0, 1000000]
 
@@ -264,7 +264,7 @@ type = "real"
 unit = "1"
 default = 0.2
 leaning = "left"
-capital_weight = 805.3
+capital_weight = 805.6
 doc = "Income tax on taxable income above the personal allowance, outside Scotland"
 range = [0, 1]
 
@@ -275,7 +275,7 @@ type = "real"
 unit = "1"
 default = 0.4
 leaning = "left"
-capital_weight = 277.4
+capital_weight = 277.6
 doc = "Income tax on taxable income above the higher-rate threshold, outside Scotland"
 range = [0, 1]
 
@@ -286,7 +286,7 @@ type = "real"
 unit = "1"
 default = 0.45
 leaning = "left"
-capital_weight = 68.3
+capital_weight = 68.2
 doc = "Income tax on taxable income above the additional-rate threshold, outside Scotland"
 range = [0, 1]
 
@@ -297,7 +297,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 33500
 leaning = "right"
-capital_weight = 1309.0
+capital_weight = 1306.1
 doc = "Taxable income at which the higher rate starts"
 range = [0, 1000000]
 
@@ -308,7 +308,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 150000
 leaning = "right"
-capital_weight = 207.7
+capital_weight = 204.5
 doc = "Taxable income at which the additional rate starts"
 range = [0, 10000000]
 
@@ -440,7 +440,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 8164
 leaning = "right"
-capital_weight = 461.7
+capital_weight = 460.9
 doc = "Employee National Insurance primary threshold: £157 a week x 52"
 range = [0, 100000]
 
@@ -451,7 +451,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 45032
 leaning = "left"
-capital_weight = 415.6
+capital_weight = 416.2
 doc = "Upper earnings limit: £866 a week x 52"
 range = [0, 1000000]
 
@@ -462,7 +462,7 @@ type = "real"
 unit = "1"
 default = 0.12
 leaning = "left"
-capital_weight = 938.6
+capital_weight = 939.0
 doc = "Employee National Insurance main rate"
 range = [0, 1]
 
@@ -473,7 +473,7 @@ type = "real"
 unit = "1"
 default = 0.02
 leaning = "left"
-capital_weight = 226.7
+capital_weight = 228.1
 doc = "Employee National Insurance rate above the upper earnings limit"
 range = [0, 1]
 
@@ -484,7 +484,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 8164
 leaning = "right"
-capital_weight = 554.7
+capital_weight = 553.7
 doc = "Employer National Insurance secondary threshold: £157 a week x 52"
 range = [0, 100000]
 
@@ -495,7 +495,7 @@ type = "real"
 unit = "1"
 default = 0.138
 leaning = "left"
-capital_weight = 1179.7
+capital_weight = 1180.1
 doc = "Employer National Insurance rate"
 range = [0, 1]
 
@@ -506,7 +506,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 8164
 leaning = "right"
-capital_weight = 41.0
+capital_weight = 40.7
 doc = "Self-employed Class 4 lower profits limit"
 range = [0, 100000]
 
@@ -517,7 +517,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 45000
 leaning = "left"
-capital_weight = 18.8
+capital_weight = 19.6
 doc = "Self-employed Class 4 upper profits limit"
 range = [0, 1000000]
 
@@ -528,7 +528,7 @@ type = "real"
 unit = "1"
 default = 0.09
 leaning = "left"
-capital_weight = 258.3
+capital_weight = 258.5
 doc = "Class 4 main rate"
 range = [0, 1]
 
@@ -539,7 +539,7 @@ type = "real"
 unit = "1"
 default = 0.02
 leaning = "left"
-capital_weight = 58.4
+capital_weight = 60.3
 doc = "Class 4 rate above the upper profits limit"
 range = [0, 1]
 
@@ -550,7 +550,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 1076.40
 leaning = "left"
-capital_weight = 367.4
+capital_weight = 366.6
 doc = "Child Benefit for the eldest child: £20.70 a week x 52"
 range = [0, 10000]
 
@@ -561,7 +561,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 712.40
 leaning = "left"
-capital_weight = 99.0
+capital_weight = 98.8
 doc = "Child Benefit for each other child: £13.70 a week x 52"
 range = [0, 10000]
 
@@ -572,7 +572,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 50000
 leaning = "right"
-capital_weight = 87.3
+capital_weight = 87.4
 doc = "Income at which the High Income Child Benefit Charge starts"
 range = [0, 1000000]
 
@@ -583,7 +583,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 10000
 leaning = "right"
-capital_weight = 66.3
+capital_weight = 63.1
 doc = "Income over which the charge rises to the whole benefit"
 range = [1, 1000000]
 
@@ -594,7 +594,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 251.77
 leaning = "left"
-capital_weight = 101.3
+capital_weight = 100.6
 doc = "Means-tested benefits standard allowance, single under 25"
 range = [0, 10000]
 
@@ -605,7 +605,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 317.82
 leaning = "left"
-capital_weight = 1660.0
+capital_weight = 1658.5
 doc = "Means-tested benefits standard allowance, single 25 or over"
 range = [0, 10000]
 
@@ -627,7 +627,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 498.89
 leaning = "left"
-capital_weight = 516.9
+capital_weight = 516.0
 doc = "Means-tested benefits standard allowance, couple one or both 25 or over"
 range = [0, 10000]
 
@@ -638,7 +638,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 231.67
 leaning = "left"
-capital_weight = 389.7
+capital_weight = 387.9
 doc = "Means-tested benefits child element"
 range = [0, 10000]
 
@@ -649,7 +649,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 277.08
 leaning = "left"
-capital_weight = 638.4
+capital_weight = 637.1
 doc = "Means-tested benefits child element for a first child born before April 2017"
 range = [0, 10000]
 
@@ -660,7 +660,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 397.00
 leaning = "left"
-capital_weight = 282.5
+capital_weight = 281.9
 doc = "Means-tested benefits work allowance with children, no housing costs"
 range = [0, 10000]
 
@@ -671,7 +671,7 @@ type = "real"
 unit = "1"
 default = 0.63
 leaning = "right"
-capital_weight = 92.4
+capital_weight = 92.5
 doc = "Means-tested benefits lost for each pound of net earnings above the work allowance"
 range = [0, 1]
 
@@ -741,7 +741,7 @@ type = "int"
 unit = "1"
 default = 65
 leaning = "right"
-capital_weight = 122.5
+capital_weight = 122.6
 doc = "The age from which people can draw the State Pension: 65 for men in 2017, women's rising to it"
 range = [55, 75]
 

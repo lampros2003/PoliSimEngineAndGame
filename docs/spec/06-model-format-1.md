@@ -640,6 +640,7 @@ state, a true/false state and a real parameter respectively, each with one dimen
 with different dimensions. For political capital: some but not all of `capital`, `spent`,
 `bill_cost` and `swing_cost`; any of them not naming a national real state, lever,
 parameter and parameter respectively, or in money, or in another unit than the capital; a
+`bill_most` without them, or not naming a national real parameter in the capital's unit; a
 `spent` lever with a leaning; a `capital_weight` that is not a number of at least 0, or on
 a lever without a leaning; a `capital_factor` without political capital, on a lever without a
 leaning, or naming anything but a national real parameter, var or state of unit `1` that is not

@@ -36,7 +36,7 @@ unit = "1"
 default = 18
 range = [16, 21]
 leaning = "right"
-capital_weight = 14.6
+capital_weight = 14.5
 doc = "The youngest age at which people may buy alcohol, in years: 18 in 2017. Raising it cuts drinking and alcohol-related crime among the young a little; the young resent it."
 
 [lever.sentencing]
@@ -47,7 +47,7 @@ unit = "1"
 default = 2
 range = [0, 4]
 leaning = "right"
-capital_weight = 24.8
+capital_weight = 24.7
 # Levels 0 (lenient) to 4 (tough); 2 is the 2024 practice.
 doc = "How tough sentences are. The scale runs from lenient to tough, with the 2017 practice in the middle. Each step up holds about 8% more prisoners within two years, at about £52,000 a year each, and keeps a little more crime off the streets."
 
@@ -59,9 +59,24 @@ unit = "1"
 default = 0
 range = [0, 2]
 leaning = "left"
-capital_weight = 22.3
+capital_weight = 22.4
 # Levels: 0 illegal, 1 decriminalised, 2 legal and taxed.
 doc = "How the law treats cannabis: illegal, as in 2017; decriminalised for personal use; or legal, sold under licence and taxed. Legal sale raises about £1bn a year and takes some trade from criminal markets; older voters dislike it."
+
+[table.prison_path]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Prisoners against mid-2017, by years since: 83,005 in September 2018 and 82,710 in June 2019, then level.
+points = [{ x = 0.0, y = 1.0 }, { x = 1.33, y = 0.966 }, { x = 2.08, y = 0.962 }]
+
+[var.prison_trend]
+doc = "Prisoners with nothing changed, against 2017, in the month before"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "curve((months_elapsed - 1.0) / 12.0, prison_path)"
 
 [param.prison_population_2024]
 doc = "Prisoners in England and Wales in mid-2017, about 86,000 (Ministry of Justice, Offender management statistics quarterly)"
@@ -94,7 +109,7 @@ type = "real"
 unit = "person"
 phase = "accounts"
 initial = 86000.0
-next = "prison_population + (prison_population_2024 * (1.0 + sentencing_step * (sentencing - 2)) - prison_population) / prison_adjust_months"
+next = "(prison_population / prison_trend + (prison_population_2024 * (1.0 + sentencing_step * (sentencing - 2)) - prison_population / prison_trend) / prison_adjust_months) * curve(months_elapsed / 12.0, prison_path)"
 
 [param.cannabis_tax]
 doc = "What legal, taxed cannabis would raise a month, in 2017 prices: about £1bn a year (a judgement in the range of published estimates)"
@@ -108,7 +123,7 @@ doc = "Prisoners above or below May 2017's, at the average cost of a place"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round((prison_population - prison_population_2024) * prison_cost_per_prisoner * trend_index)"
+expr = "round((prison_population - prison_population_2024 * curve((months_elapsed - 1.0) / 12.0, prison_path)) * prison_cost_per_prisoner * trend_index)"
 
 [var.cannabis_tax_receipts]
 label = "Cannabis tax"
@@ -161,7 +176,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
-expr = "(1.0 - prison_crime_elasticity * (prison_population / prison_population_2024 - 1.0)) * (1.0 + alcohol_crime_elasticity * (alcohol_use - 1.0)) * (1.0 - drinking_age_crime * (drinking_age - 18)) * (1.0 - select(cannabis_law == 1, 0.005, select(cannabis_law == 2, 0.015, 0.0))) * (1.0 - identity_cards_crime * identity_cards)"
+expr = "(1.0 - prison_crime_elasticity * (prison_population / (prison_population_2024 * prison_trend) - 1.0)) * (1.0 + alcohol_crime_elasticity * (alcohol_use - 1.0)) * (1.0 - drinking_age_crime * (drinking_age - 18)) * (1.0 - select(cannabis_law == 1, 0.005, select(cannabis_law == 2, 0.015, 0.0))) * (1.0 - identity_cards_crime * identity_cards)"
 
 [param.identity_cards_crime]
 doc = "Crime falls this share with an identity card for every adult: about a third of the 175,000 identity frauds Cifas recorded in 2017, of 11.0 million crimes (a judgement; Cifas, Fraudscape 2018, remembered)"
@@ -197,7 +212,7 @@ unit = "1"
 default = 1.0
 range = [0.5, 2.0]
 leaning = "left"
-capital_weight = 50.0
+capital_weight = 50.1
 doc = "Duty on beer, wine, cider and spirits, as a multiple of the 2017 rates. It raised £11.4bn in 2017-18. A higher duty raises prices and receipts, and cuts drinking, alcohol deaths and some crime; drinkers dislike it."
 
 [lever.tobacco_duty]
@@ -266,6 +281,13 @@ type = "real"
 unit = "1"
 value = 2.0
 
+[table.alcohol_deaths_path]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Deaths against 2017, by years since: 7,551 in 2018 and 7,565 in 2019 (ONS), then level.
+points = [{ x = 0.0, y = 1.0 }, { x = 1.0, y = 0.981 }, { x = 2.0, y = 0.983 }]
+
 [param.alcohol_deaths_2024]
 doc = "Alcohol-specific deaths registered in the UK in 2017 (ONS, Alcohol-specific deaths in the UK)"
 type = "real"
@@ -305,7 +327,7 @@ doc = "Deaths wholly caused by alcohol in the UK a year: 7,697 in 2017 (ONS, alc
 type = "real"
 unit = "death/year"
 phase = "accounts"
-expr = "alcohol_deaths_2024 * alcohol_harm * mup_deaths_factor"
+expr = "alcohol_deaths_2024 * alcohol_harm * mup_deaths_factor * curve(months_elapsed / 12.0, alcohol_deaths_path)"
 
 [var.alcohol_duty_change]
 label = "Alcohol duty: change from the start"
@@ -340,6 +362,21 @@ type = "real"
 unit = "1"
 value = -0.3
 
+[table.smoking_path]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Adults who smoke against 2017, by years since: 14.7% in 2018 and 14.1% in 2019 (ONS), then half a point a year.
+points = [{ x = 0.0, y = 1.0 }, { x = 1.0, y = 0.974 }, { x = 2.0, y = 0.934 }, { x = 5.0, y = 0.834 }, { x = 10.0, y = 0.67 }]
+
+[var.smoking_trend]
+doc = "Adults who smoke with nothing changed, against 2017, in the month before"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "curve((months_elapsed - 1.0) / 12.0, smoking_path)"
+
 [param.smoking_2024]
 doc = "Adults who smoke cigarettes, UK, 2017 (ONS, Adult smoking habits in the UK)"
 type = "real"
@@ -362,7 +399,7 @@ type = "real"
 unit = "1"
 phase = "accounts"
 initial = 0.151
-next = "smoking_prevalence + (smoking_2024 * max(1.0 + smoking_price_elasticity * tobacco_duty_price_share * (tobacco_duty - 1.0), 0.2) - smoking_prevalence) / 24.0"
+next = "(smoking_prevalence / smoking_trend + (smoking_2024 * max(1.0 + smoking_price_elasticity * tobacco_duty_price_share * (tobacco_duty - 1.0), 0.2) - smoking_prevalence / smoking_trend) / 24.0) * curve(months_elapsed / 12.0, smoking_path)"
 
 [var.tobacco_duty_change]
 label = "Tobacco duty: change from the start"
@@ -472,7 +509,7 @@ doc = "Years a newborn can expect to live in good health, UK: 63.3 in 2015-17 (O
 type = "real"
 unit = "year"
 phase = "accounts"
-expr = "hle_2024 + hle_service_effect * (service_level[function: 0] - 1.0) - hle_smoking_effect * (smoking_prevalence - smoking_2024) - hle_alcohol_effect * (alcohol_harm - 1.0) + hle_other + public_health_life - 0.05 * (air_pollution - air_pollution_2024) * hle_year"
+expr = "hle_2024 + hle_service_effect * (service_level[function: 0] - 1.0) - hle_smoking_effect * (smoking_prevalence - smoking_2024 * smoking_trend) - hle_alcohol_effect * (alcohol_harm - 1.0) + hle_other + public_health_life - 0.05 * (air_pollution - air_pollution_2024) * hle_year"
 
 [var.health_demand_factor]
 doc = "Referrals for treatment against what they would be with 2017's smoking and drinking (judgements: smoking causes about 4% of hospital work and alcohol about 2%)"
@@ -480,7 +517,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
-expr = "1.0 + 0.04 * (smoking_prevalence / smoking_2024 - 1.0) + 0.02 * (alcohol_harm - 1.0)"
+expr = "1.0 + 0.04 * (smoking_prevalence / (smoking_2024 * smoking_trend) - 1.0) + 0.02 * (alcohol_harm - 1.0)"
 
 # ================================================================= transport
 
@@ -492,7 +529,7 @@ unit = "GBP/litre"
 default = 57.95
 range = [0.0, 100.0]
 leaning = "left"
-capital_weight = 166.7
+capital_weight = 166.8
 doc = "Duty on petrol and diesel, in pence a litre: 57.95 since 2011, raising about £28bn in 2017-18. A higher duty raises receipts, prices and motoring costs, and cuts driving and emissions; motorists dislike it."
 
 [lever.ev_grant]
@@ -503,7 +540,7 @@ unit = "GBP/car"
 default = 0
 range = [0, 6000]
 leaning = "left"
-capital_weight = 11.8
+capital_weight = 12.2
 doc = "A grant for each new battery-electric car on top of the £4,500 plug-in car grant, in pounds: none in 2017. It raises the electric share of new cars, and cuts emissions and fuel duty, at a cost of the grant for every electric car sold."
 
 [lever.bus_fare_cap]
@@ -514,7 +551,7 @@ unit = "GBP/journey"
 default = 2.80
 range = [1, 5]
 leaning = "right"
-capital_weight = 7.3
+capital_weight = 7.2
 doc = "The most a single bus fare may cost in England outside London: none in 2017, so it stands at the usual fare of about £2.80. A lower cap costs more in support to bus companies and helps those who ride buses."
 
 [param.fuel_duty_2024]
@@ -575,7 +612,7 @@ unit = "1"
 default = 2040
 range = [2028, 2040]
 leaning = "right"
-capital_weight = 36.6
+capital_weight = 36.7
 doc = "The year from which new cars must be zero-emission or hybrid: 2040, as the government announced in July 2017. An earlier year speeds the switch to electric cars and cuts emissions; motorists dislike it."
 
 [param.petrol_ban_2024]
@@ -601,11 +638,11 @@ kind = "curve"
 x_unit = "1"
 unit = "1"
 # The electric share of new cars against the way from the first month (0) to the year of the
-# ban (1), a judgement shaped like the zero-emission vehicle mandate's targets (28% in 2025,
-# 33% in 2026, 38% in 2027, then 52%, 66% and 80% in 2030) with the ban in 2030: from 2024's
-# 19.1%, a year behind the targets at first, as sales fell short in 2025, and on them from 2027.
-points = [{ x = 0.0, y = 0.005 }, { x = 0.2, y = 0.03 }, { x = 0.4, y = 0.12 }, { x = 0.6, y = 0.3 },
-          { x = 0.8, y = 0.55 }, { x = 1.0, y = 0.8 }]
+# ban (1). With the ban in 2040, a year is about 0.044: the points to 0.226 are the shares of 2018
+# to 2022, 0.7%, 1.6%, 6.6%, 11.6% and 16.6% (SMMT). From there to 80% in the year of the ban is a judgement.
+points = [{ x = 0.0, y = 0.005 }, { x = 0.05, y = 0.007 }, { x = 0.094, y = 0.016 }, { x = 0.138, y = 0.066 },
+          { x = 0.182, y = 0.116 }, { x = 0.226, y = 0.166 }, { x = 0.4, y = 0.3 }, { x = 0.6, y = 0.45 },
+          { x = 0.8, y = 0.62 }, { x = 1.0, y = 0.8 }]
 
 [param.ev_grant_reference]
 doc = "£3,000 a car: the grant at which the effect below is stated"
@@ -970,7 +1007,7 @@ unit = "GBP/month"
 default = 0
 range = [0, 500000000]
 leaning = "left"
-capital_weight = 30.4
+capital_weight = 30.3
 doc = "Public money for new social homes, beyond the programmes of 2017, in 2017 prices: none at the start. About £150,000 builds a home, finished about two years on."
 
 [lever.rent_controls]
@@ -1062,7 +1099,7 @@ unit = "1"
 default = 2
 range = [0, 2]
 leaning = "left"
-capital_weight = 13.8
+capital_weight = 13.9
 # Levels: 0 none, 1 Pension Credit only, 2 every pensioner.
 doc = "A payment of £200 or £300 to pensioners each winter: to none, only to those on Pension Credit, or to every pensioner, as in 2017. Paying only those on Pension Credit saves about £1.4bn a year. Pensioners care about it a great deal."
 
@@ -1692,7 +1729,7 @@ unit = "1"
 default = 1
 range = [0, 2]
 leaning = "right"
-capital_weight = 21.9
+capital_weight = 22.0
 # Levels: 0 stronger, 1 as in 2024, 2 tighter ballots and notice.
 doc = "Unions' rights to organise and strike: made stronger, left as the Trade Union Act 2016 set them, or limited by tighter ballots and notice."
 
@@ -1704,7 +1741,7 @@ unit = "1"
 default = 0.0
 range = [-0.05, 0.05]
 leaning = "left"
-capital_weight = 115.4
+capital_weight = 115.3
 doc = "Public pay rises a year above (or below) what the plans allow: 0 is the plans. Each point is about £1.8bn a year more, and it lasts. In 2017 awards were capped at 1%; the cap ended in 2018."
 
 [state.public_pay_level]
@@ -1767,7 +1804,7 @@ unit = "1"
 default = 0.4
 range = [0.0, 0.6]
 leaning = "left"
-capital_weight = 87.7
+capital_weight = 87.8
 doc = "The rate of inheritance tax on estates above £325,000, with £100,000 more for a home left to children from April 2017: 40%. It raised £5.2bn in 2017-18. Each point raises about £130m a year."
 
 [param.inheritance_tax_2017]
@@ -1835,7 +1872,7 @@ unit = "1"
 default = 1.0
 range = [0.0, 2.0]
 leaning = "left"
-capital_weight = 30.8
+capital_weight = 30.9
 doc = "The tax on each passenger flying from a UK airport, as a multiple of the 2017 rates (£13 for a short flight, £75 for a long one, in economy). It raised £3.4bn in 2017-18. A higher duty means fewer flights and lower emissions."
 
 [param.air_passenger_duty_2017]
@@ -1896,7 +1933,7 @@ unit = "1"
 default = 0.05
 range = [0.0, 0.2]
 leaning = "left"
-capital_weight = 33.7
+capital_weight = 33.8
 doc = "The reduced rate of VAT on gas and electricity for homes: 5% since 1997. Each point adds about 1% to energy bills and raises about £290m a year."
 
 [param.vat_home_energy_2017]
@@ -2012,7 +2049,7 @@ unit = "1"
 default = 0.007
 range = [0.0, 0.015]
 leaning = "left"
-capital_weight = 149.5
+capital_weight = 149.3
 doc = "Overseas aid as a share of national income: 0.7% by law since 2015, about £14bn in 2017. Each tenth of a point is about £2bn a year."
 
 [param.aid_share_gni_2017]
@@ -2212,7 +2249,7 @@ unit = "person"
 default = 123142
 range = [90000, 160000]
 leaning = "left"
-capital_weight = 54.4
+capital_weight = 54.3
 doc = "Police officers in England and Wales: 123,142 on 31 March 2017, 20,000 fewer than in 2010. Each officer more costs about £89,000 a year with the staff and kit behind them, and 10,000 more cut crime about 2%."
 
 [param.police_officers_2017]
@@ -2290,7 +2327,7 @@ unit = "1"
 default = 0
 range = [0, 1]
 leaning = "left"
-capital_weight = 11.3
+capital_weight = 11.2
 # Levels: 0 frozen until April 2019 (the law in 2017), 1 with prices from April 2018.
 doc = "How working-age benefits, tax credits and Child Benefit rise each April: frozen in cash until April 2019, as the law of 2015 set, or with prices. Each point of prices is about £0.9bn a year, and it lasts."
 
@@ -2659,7 +2696,7 @@ unit = "GBP/h"
 default = 7.5
 range = [6.5, 10.0]
 leaning = "left"
-capital_weight = 20.9
+capital_weight = 20.8
 doc = "The least an employer may pay someone of 25 or over for an hour's work: £7.50 from April 2017. It rises with pay after that. £1 more raises pay for about 6 million people and costs about 60,000 jobs."
 
 [param.national_living_wage_2017]
@@ -2956,11 +2993,20 @@ value = 20124.0
 
 [var.households_capped]
 label = "Families held back by the benefit cap"
-doc = "Families whose benefits the cap cuts: 68,079 in May 2017, 20,124 under the cap of £26,000 in May 2016 (DWP; read)"
+doc = "Families whose benefits the cap cuts: 68,079 in May 2017, 75,000 in May 2019 and 79,000 in February 2020; 20,124 under the cap of £26,000 in May 2016 (DWP; read)"
 type = "real"
 unit = "household"
 phase = "labour"
-expr = "select(benefit_cap == 2, capped_lower, select(benefit_cap == 1, capped_first, 0.0))"
+expr = "select(benefit_cap == 2, capped_lower, select(benefit_cap == 1, capped_first, 0.0)) * curve(months_elapsed / 12.0, capped_trend)"
+
+[table.capped_trend]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Families capped against May 2017, by years since: 66,000 in February 2019, 75,000 in May 2019 and 79,000 in
+# February 2020 (DWP, benefit cap statistics to February 2019, May 2019 and February 2020; read). The cap itself
+# did not move. Level after that (a judgement: the pandemic is off). The costs do not follow it.
+points = [{ x = 0.0, y = 1.0 }, { x = 1.75, y = 0.97 }, { x = 2.0, y = 1.1 }, { x = 2.75, y = 1.16 }]
 
 # ---- Local Housing Allowance
 # Alma Economics for Crisis, "Local Housing Allowance: options for reform" (2019; read), table B1, scenario 3a:
@@ -3062,7 +3108,7 @@ unit = "1"
 default = 0.08
 range = [0.0, 0.2]
 leaning = "left"
-capital_weight = 24.2
+capital_weight = 24.3
 doc = "An extra tax on banks' profits above £25m, on top of corporation tax: 8% since January 2016. It raised £1.8bn in 2017-18, so each point is about £225m a year."
 
 [param.bank_surcharge_2017]
@@ -3241,11 +3287,20 @@ next = "rail_demand + (pow(rail_fares_level, rail_fare_elasticity) - rail_demand
 
 [var.rail_journeys]
 label = "Rail journeys"
-doc = "Journeys by rail a year in Great Britain: about 1.71bn in 2017-18. They move with fares; nothing else moves them here"
+doc = "Journeys by rail a year in Great Britain: about 1.71bn in 2017-18. They grow as they did to 2019, and move with fares"
 type = "real"
 unit = "journey"
 phase = "labour"
-expr = "rail_journeys_2017 * rail_demand"
+expr = "rail_journeys_2017 * rail_demand * curve(months_elapsed / 12.0, rail_trend)"
+
+[table.rail_trend]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# Journeys against 2017-18, by years since May 2017: 1.759bn in 2018-19, 3% more, and 2.8% more again from April to
+# December 2019 than a year before (ORR, rail statistics compendium 2019-20; read). Then 2% a year (a judgement).
+# What fares bring in without a change of policy is in the accounts already, so costs do not follow it.
+points = [{ x = 0.0, y = 0.99 }, { x = 0.4, y = 1.0 }, { x = 1.4, y = 1.03 }, { x = 2.4, y = 1.059 }, { x = 10.0, y = 1.23 }]
 
 [var.rail_fares_cost]
 label = "Rail fares: cost against the start"
@@ -3757,7 +3812,7 @@ unit = "1"
 default = 0
 range = [0, 2]
 leaning = "left"
-capital_weight = 3.8
+capital_weight = 3.7
 # Levels: 0 £100, 1 £30, 2 £2.
 doc = "The most a player may stake at a time on a fixed-odds betting terminal: £100 every 20 seconds in 2017. A £2 stake cuts what players lose by £540m a year, and gambling duty by about £220m."
 
@@ -3818,7 +3873,7 @@ unit = "person/year"
 default = 5600
 range = [0, 20000]
 leaning = "left"
-capital_weight = 19.5
+capital_weight = 19.4
 doc = "Refugees brought to the UK from camps abroad a year, most of them from Syria: about 5,600 in the year to June 2017, on the way to 20,000 by 2020. Each costs about £17,300 a year for five years, in councils' help, benefits, schools and health care."
 
 [param.refugees_resettled_2017]

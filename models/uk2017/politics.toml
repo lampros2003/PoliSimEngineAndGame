@@ -331,6 +331,32 @@ dims = ["region"]
 initial = -1.0
 next = "select(regional_unemployment_at_election < 0.0 or election_now, regional_unemployment, regional_unemployment_at_election)"
 
+# ---- poverty as voters judge it (tools/uk/issues.py)
+
+[state.poverty_line_first]
+doc = "The poverty line of the first month, before the rise in prices since (-1 until it is known)"
+type = "real"
+unit = "GBP/month/household"
+phase = "politics"
+initial = -1.0
+next = "select(poverty_line_first < 0.0, poverty_line / consumer_price_index, poverty_line_first)"
+
+[var.poverty_felt]
+label = "People below the 2017 poverty line"
+doc = "Share of people in households below the first month's poverty line, raised only with prices. Voters judge poverty by it"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "max(wsum(household, select(equivalised_income < select(poverty_line_first < 0.0, poverty_line, poverty_line_first * consumer_price_index), people, 0)) / wsum(household, people) - children_share * benefit_cap_child_poverty - pension_credit_poverty_all * pension_credit_paid, 0.0)"
+
+[var.pensioner_poverty_felt]
+label = "Pensioners below the 2017 poverty line"
+doc = "Share of people over State Pension age in households below the first month's poverty line, raised only with prices"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "max(wsum(household, select(equivalised_income < select(poverty_line_first < 0.0, poverty_line, poverty_line_first * consumer_price_index), pensioners, 0)) / wsum(household, pensioners) - pension_credit_poverty * pension_credit_paid, 0.0)"
+
 # ---- stage S49.3: the issues voters weigh, by the state of the country (tools/uk/issues.py).
 # Each a statistic the model has. A voter weighs how far it has moved since the last election,
 # and a little where it stands against May 2017, in spans (a change voters see as large). The
@@ -455,7 +481,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["issue"]
-expr = "select(coord(issue) == 0, 1.0 * waiting_list / issue_base_waiting_list, select(coord(issue) == 1, school_attainment / issue_base_school_attainment, select(coord(issue) == 2, crime_incidents / issue_base_crime_incidents, select(coord(issue) == 3, net_migration_annual / issue_base_net_migration, select(coord(issue) == 4, real_rents, select(coord(issue) == 5, poverty_rate / issue_base_poverty_rate, select(coord(issue) == 6, emissions / net_zero_path, select(coord(issue) == 7, pensioner_poverty_rate / issue_base_pensioner_poverty, select(coord(issue) == 8, care_per_older_person, select(coord(issue) == 9, fuel_duty / issue_base_fuel_duty, green_belt_area / green_belt_2017))))))))))"
+expr = "select(coord(issue) == 0, 1.0 * waiting_list / issue_base_waiting_list, select(coord(issue) == 1, school_attainment / issue_base_school_attainment, select(coord(issue) == 2, crime_incidents / issue_base_crime_incidents, select(coord(issue) == 3, net_migration_annual / issue_base_net_migration, select(coord(issue) == 4, real_rents, select(coord(issue) == 5, poverty_felt / issue_base_poverty_rate, select(coord(issue) == 6, emissions / net_zero_path, select(coord(issue) == 7, pensioner_poverty_felt / issue_base_pensioner_poverty, select(coord(issue) == 8, care_per_older_person, select(coord(issue) == 9, fuel_duty / issue_base_fuel_duty, green_belt_area / green_belt_2017))))))))))"
 
 [state.issue_at_election]
 doc = "Each issue's measure at the last election; the base month's stands in for June 2017's (-1 until it is known)"

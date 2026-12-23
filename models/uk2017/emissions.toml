@@ -50,7 +50,7 @@ unit = "GBP/tonne"
 default = 18
 range = [0, 100]
 leaning = "left"
-capital_weight = 24.8
+capital_weight = 24.9
 doc = "The carbon price support power stations pay on each tonne of carbon dioxide: £18 since 2015. A higher floor cuts power emissions and raises receipts and energy bills."
 
 [param.carbon_price_2017]
