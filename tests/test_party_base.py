@@ -13,18 +13,12 @@ mod is the game as it was.
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import ROOT, UK_SCENARIO as SCENARIO
+from engine import Model, Simulation, load_scenario
+from party_base import BASES, PARAMS, PLACES, PLAYER
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
-from party_base import BASES, PARAMS, PLACES, PLAYER  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
 MODS = [ROOT / "models" / "uk" / "cabinet", ROOT / "models" / "uk" / "party"]
 SIZE = {name: value for name, _, value, _ in PARAMS}
 LINE = SIZE["line"]

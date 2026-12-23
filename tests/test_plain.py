@@ -7,17 +7,14 @@ may run outside what a share or a rate can be, and `plain` is refused where it m
 
 from __future__ import annotations
 
-import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import ROOT
+from engine import ModelError, Simulation, from_scenario, load_model, load_scenario
 
-from engine import ModelError, Simulation, from_scenario, load_model, load_scenario  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
 
 # What a share or a rate, stored as a fraction, can be: a fall of the whole at worst, and at
 # most twice the whole (debt as a share of output is near one; nothing shown as a percentage

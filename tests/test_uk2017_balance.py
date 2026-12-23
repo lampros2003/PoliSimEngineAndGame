@@ -32,19 +32,14 @@ from __future__ import annotations
 
 import random
 import statistics
-import sys
 import tomllib
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tests.support import UK2017
+from engine import Model, Simulation, load_scenario
+from tests.test_uk2017_terms import PLANS
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
-from test_uk2017_terms import PLANS  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
 SCENARIOS = UK2017 / "scenarios"
 SEEDS = (0, 1, 2, 3)
 ELECTION = 60  # the row of the election of May 2022

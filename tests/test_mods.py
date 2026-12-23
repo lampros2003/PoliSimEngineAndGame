@@ -4,17 +4,14 @@ crates/core/tests/mods.rs."""
 
 from __future__ import annotations
 
-import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import ROOT
+from engine import from_scenario, load_model, load_scenario
 
-from engine import from_scenario, load_model, load_scenario  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
 CASES = tomllib.loads((ROOT / "conformance" / "mod_cases.toml").read_text(encoding="utf-8"))
 
 

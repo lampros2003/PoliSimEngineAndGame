@@ -5,31 +5,19 @@ from __future__ import annotations
 
 import csv
 import functools
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import BLOCS, UK, load, table
+from engine import Simulation
 
-from engine import Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK = ROOT / "models" / "uk"
 REGIONS = ["north_east", "north_west", "yorkshire", "east_midlands", "west_midlands", "east", "london", "south_east",
            "south_west", "wales", "scotland", "northern_ireland"]
-BLOCS = ["centre_left", "centre_right", "liberal", "populist_right", "green", "scottish_nationalist",
-         "welsh_nationalist", "northern_ireland", "other"]
 SEED = 2025
 
 
 @functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK)
-
-
-@functools.lru_cache(maxsize=None)
 def first_month():
-    sim = Simulation(model(), seed=SEED)
+    sim = Simulation(load(UK), seed=SEED)
     row = sim.step()
     return sim, row
 
@@ -37,7 +25,7 @@ def first_month():
 def run(steps: int, **levers) -> list[dict]:
     """`steps` months, with the levers changed from the second month on, as a player would:
     the base month is 2024's, and the change registers with voters as a change."""
-    return Simulation(model(), seed=SEED, commands={1: levers} if levers else None).run(steps)
+    return Simulation(load(UK), seed=SEED, commands={1: levers} if levers else None).run(steps)
 
 
 class BaseMonth(unittest.TestCase):
@@ -76,8 +64,7 @@ class Regions(unittest.TestCase):
         # Stage S6.2: the national rate times each region's relative rate in the 2024 survey.
         sim, row = first_month()
         regional = sim.column("regional_unemployment")
-        with open(UK / "data" / "labour_regions.csv", newline="", encoding="utf-8") as handle:
-            survey = list(csv.DictReader(handle))
+        survey = table(UK / "data" / "labour_regions.csv")
         national = sum(int(r["unemployed"]) for r in survey) / sum(int(r["employed"]) + int(r["unemployed"]) for r in survey)
         for r, rate in zip(survey, regional):
             self.assertAlmostEqual(rate, row["unemployment_rate"] * float(r["unemployment_rate"]) / national, places=12)
@@ -114,7 +101,7 @@ class Elections(unittest.TestCase):
         self.assertFalse(row["election_now"])
 
     def test_an_election_when_parliament_ends(self):
-        sim = Simulation(model(), seed=SEED, params={"parliament_months": 7})
+        sim = Simulation(load(UK), seed=SEED, params={"parliament_months": 7})
         rows = sim.run(3)
         self.assertEqual([r["election_now"] for r in rows], [False, True, False])
         self.assertEqual([r["months_since_election"] for r in rows], [7, 1, 2])  # by the start of the next month
@@ -122,7 +109,7 @@ class Elections(unittest.TestCase):
         self.assertGreaterEqual(rows[1]["government_seats"], 326)
 
     def test_a_hung_parliament_makes_a_coalition_of_the_nearest_blocs(self):
-        sim = Simulation(model(), seed=SEED, params={"parliament_months": 7, "vote_tenure_effect": -0.9})
+        sim = Simulation(load(UK), seed=SEED, params={"parliament_months": 7, "vote_tenure_effect": -0.9})
         rows = sim.run(2)
         seats, governing = sim.column("seats"), sim.column("governing")
         self.assertLess(max(seats), 326)

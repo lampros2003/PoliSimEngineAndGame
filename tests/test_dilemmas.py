@@ -3,17 +3,14 @@ cases in conformance/dilemma_cases.toml are run by crates/core/tests/dilemmas.rs
 
 from __future__ import annotations
 
-import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import ROOT
+from engine import ModelError, Simulation, load_model
 
-from engine import ModelError, Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
 CASES = tomllib.loads((ROOT / "conformance" / "dilemma_cases.toml").read_text(encoding="utf-8"))
 
 

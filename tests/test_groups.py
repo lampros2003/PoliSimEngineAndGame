@@ -5,16 +5,11 @@ tools/uk/voters.py into models/uk/politics.toml (models/uk/politics/README.md, G
 from __future__ import annotations
 
 import functools
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import UK, load
+from engine import Simulation
 
-from engine import Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK = ROOT / "models" / "uk"
 SEED = 2025
 GROUPS = ["young", "midlife", "pensioners", "low_income", "middle_income", "high_income", "in_work", "out_of_work",
           "parents", "lone_parents", "self_employed", "scotland", "wales", "northern_ireland", "london", "north",
@@ -35,13 +30,8 @@ YEAR = 13  # the base month and a year after a change made in the second
 
 
 @functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK)
-
-
-@functools.lru_cache(maxsize=None)
 def first_month():
-    sim = Simulation(model(), seed=SEED)
+    sim = Simulation(load(UK), seed=SEED)
     row = sim.step()
     return sim, row
 
@@ -49,7 +39,7 @@ def first_month():
 @functools.lru_cache(maxsize=None)
 def after_a_year(**levers):
     """The simulation and its row a year after the levers change, in the second month."""
-    sim = Simulation(model(), seed=SEED, commands={1: levers} if levers else None)
+    sim = Simulation(load(UK), seed=SEED, commands={1: levers} if levers else None)
     rows = sim.run(YEAR)
     return sim, rows[-1]
 

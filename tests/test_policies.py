@@ -8,20 +8,14 @@ that the doc texts say move it the same way."""
 
 from __future__ import annotations
 
-import csv
 import functools
 import math
-import sys
 import tomllib
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import UK, load, table
+from engine import Simulation, run_side_by_side
 
-from engine import Simulation, load_model, run_side_by_side  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK = ROOT / "models" / "uk"
 SEED = 2025
 YEAR = 13  # the base month and a year
 FIVE_YEARS = 61
@@ -42,14 +36,9 @@ RUNS = {"one": ONE, "two": TWO, "three": THREE, "base": {}}
 
 
 @functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK)
-
-
-@functools.lru_cache(maxsize=None)
 def run(name: str, steps: int = YEAR):
     """The simulation and its rows with a run's policies set from the start."""
-    sim = Simulation(model(), seed=SEED, levers=dict(RUNS[name]) or None)
+    sim = Simulation(load(UK), seed=SEED, levers=dict(RUNS[name]) or None)
     return sim, sim.run(steps)
 
 
@@ -65,9 +54,8 @@ class Neutral(unittest.TestCase):
     def test_every_policy_at_its_default_gives_the_recorded_hashes(self):
         # Stage S13.7: with the scenario's own parameters (its wear of office), as recorded.
         params = tomllib.loads((UK / "scenarios" / "2025.toml").read_text(encoding="utf-8"))["params"]
-        sim = Simulation(model(), seed=SEED, params=params, levers={k: spec["default"] for k, spec in LEVERS.items()})
-        with open(UK / "golden" / "2025.hashes.csv", newline="", encoding="utf-8") as handle:
-            golden = [row["hash"] for row in csv.DictReader(handle)][:3]
+        sim = Simulation(load(UK), seed=SEED, params=params, levers={k: spec["default"] for k, spec in LEVERS.items()})
+        golden = [row["hash"] for row in table(UK / "golden" / "2025.hashes.csv")][:3]
         self.assertEqual([row["hash"] for row in sim.run(3)], golden)
 
     def test_the_hooks_are_nil_at_the_defaults(self):

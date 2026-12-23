@@ -10,25 +10,14 @@ from __future__ import annotations
 
 import functools
 import re
-import sys
 import tomllib
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import CONSERVATIVE as SCENARIO, UK2017, load
+from engine import Simulation
 
-from engine import Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
-SCENARIO = UK2017 / "scenarios" / "2017_conservative.toml"
 SEED = 2017
 PENCE = 100
-
-
-@functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK2017)
 
 
 @functools.lru_cache(maxsize=None)
@@ -43,7 +32,7 @@ def board(kind: str) -> list[dict]:
 
 @functools.lru_cache(maxsize=None)
 def year_on(cap: int) -> dict:
-    return Simulation(model(), seed=SEED, levers={"tuition_fee_cap": cap}).run(13)[-1]
+    return Simulation(load(UK2017), seed=SEED, levers={"tuition_fee_cap": cap}).run(13)[-1]
 
 
 def fault(item: dict, spec: dict) -> str:
@@ -62,7 +51,7 @@ def fault(item: dict, spec: dict) -> str:
 
 class FiguresHaveUnits(unittest.TestCase):
     def test_every_indicator_has_a_unit_and_none_is_a_bare_index(self):
-        symbols = model().symbols
+        symbols = load(UK2017).symbols
         for item in board("indicators"):
             row = item["row"]
             if row not in symbols:
@@ -79,13 +68,13 @@ class FiguresHaveUnits(unittest.TestCase):
         rows = [item["row"] for item in board("indicators")]
         self.assertNotIn("productivity", rows)
         self.assertIn("output_per_hour", rows)
-        first = Simulation(model(), seed=SEED).run(1)[-1]
+        first = Simulation(load(UK2017), seed=SEED).run(1)[-1]
         # ONS: £33.49 an hour in the year to the second quarter of 2017.
         self.assertAlmostEqual(first["output_per_hour"] / PENCE, 33.49, delta=0.5)
 
     def test_no_rate_reads_a_flat_hundred_per_cent_without_saying_of_what(self):
-        symbols = model().symbols
-        first = Simulation(model(), seed=SEED).run(1)[-1]
+        symbols = load(UK2017).symbols
+        first = Simulation(load(UK2017), seed=SEED).run(1)[-1]
         for item in board("indicators"):
             row = item["row"]
             if row in symbols and symbols[row].unit == "1" and row in first and not symbols[row].spec.get("plain"):

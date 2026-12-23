@@ -4,16 +4,10 @@ crates/core/tests/raking.rs."""
 
 from __future__ import annotations
 
-import csv
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-
-from engine import Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
+from tests.support import ROOT, table
+from engine import Simulation, load_model
 
 
 class TestModel(unittest.TestCase):
@@ -25,8 +19,7 @@ class TestModel(unittest.TestCase):
         cls.rows = Simulation(cls.model, seed=1).run(25)
 
     def test_matches_the_recorded_hashes(self):
-        with open(ROOT / "models" / "raking" / "golden" / "base.hashes.csv", newline="", encoding="utf-8") as handle:
-            golden = [row["hash"] for row in csv.DictReader(handle)]
+        golden = [row["hash"] for row in table(ROOT / "models" / "raking" / "golden" / "base.hashes.csv")]
         self.assertEqual([row["hash"] for row in self.rows], golden[:25])
 
     def test_weights_change_only_when_raked(self):

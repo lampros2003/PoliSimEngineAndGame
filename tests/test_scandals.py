@@ -8,18 +8,12 @@ in an opposition party in the second month and one in the government in the four
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import BLOCS, ROOT, played
+from engine import Simulation, from_scenario, load_scenario
 
-from engine import Simulation, from_scenario, load_scenario  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = ROOT / "models" / "uk" / "scenarios"
-BLOCS = ["centre_left", "centre_right", "liberal", "populist_right", "green", "scottish_nationalist",
-         "welsh_nationalist", "northern_ireland", "other"]
 ECONOMY = ["gdp", "unemployment_rate", "consumer_inflation_annual", "budget_balance", "debt_to_gdp", "median_income"]
 NONE = {"scandal_sure_opposition_month": -1, "scandal_sure_government_month": -1}
 
@@ -32,16 +26,10 @@ def run(params: dict | None = None, months: int = 12, answer: int | None = None,
     scenario = load_scenario(SCENARIOS / name)
     sim = Simulation(scenario.model, scenario.seed if seed is None else seed, scenario.preset,
                      {**scenario.params, **(params or {})}, scenario.levers)
-    dilemmas = [d["name"] for d in scenario.model.dilemmas]
     rows, intention = [], []
-    for t in range(months):
-        row = sim.step()
+    for row, _ in played(sim, months, lambda row, d, n: (grows if d == "scandal_grows" else answer if d.startswith("scandal") else 1) or 1):
         rows.append(row)
         intention.append(sim.column("vote_intention"))
-        for d in dilemmas:
-            if row.get(d + "_open"):
-                k = grows if d == "scandal_grows" else answer if d.startswith("scandal") else 1
-                sim.commands[t + 1] = {**sim.commands.get(t + 1, {}), d: k or 1}
     return rows, intention
 
 

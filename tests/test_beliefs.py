@@ -8,14 +8,10 @@ import functools
 import sys
 import tomllib
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import ROOT, UK, load
+from engine import Simulation
 
-from engine import Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK = ROOT / "models" / "uk"
 SEED = 2025
 SCENARIO = tomllib.loads((UK / "scenarios" / "2025.toml").read_text(encoding="utf-8"))
 PARAMS = SCENARIO["params"]
@@ -31,19 +27,14 @@ LEVELS = {"inequality": 0.35, "rents": 132700.0, "house_prices": 26800000.0, "en
           "air_pollution": 7.5, "research_development": 0.0271}
 
 
-@functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK)
-
-
 def default(name):
-    return model().symbols[name].spec["default"]
+    return load(UK).symbols[name].spec["default"]
 
 
 @functools.lru_cache(maxsize=None)
 def run(changes: tuple = (), steps: int = 13):
     """Every month's row and the simulation, with `changes` ((name, value), ...) from the second month."""
-    sim = Simulation(model(), seed=SEED, params=PARAMS, commands={1: dict(changes)} if changes else None)
+    sim = Simulation(load(UK), seed=SEED, params=PARAMS, commands={1: dict(changes)} if changes else None)
     return sim, sim.run(steps)
 
 
@@ -68,7 +59,7 @@ class Groups(unittest.TestCase):
     def test_london_has_no_countryside_and_more_liberals(self):
         sim, _ = run(steps=1)
         voters, member, region = sim.column("voters"), sim.column("group_member"), sim.column("type_region")
-        groups = model().dims["group"].members
+        groups = load(UK).dims["group"].members
         n = len(groups)
 
         def share(key, r):
@@ -115,7 +106,7 @@ class Segments(unittest.TestCase):
     def test_patriots_rise_with_age_as_yougov_found(self):
         sim, _ = run(steps=1)
         voters, member, age = sim.column("voters"), sim.column("group_member"), sim.column("type_age")
-        groups = model().dims["group"].members
+        groups = load(UK).dims["group"].members
         n, g = len(groups), groups.index("patriots")
 
         def share(band):
@@ -156,7 +147,7 @@ class Stances(unittest.TestCase):
         # membership less share, so the mean over the electorate is nil whatever the move.
         # Stage S30: each side counts by its share without its drift, so its mean is its drift.
         # The mean is nil while no group has drifted, and a group's drift less one after.
-        groups = model().dims["group"].members
+        groups = load(UK).dims["group"].members
         sides = {"state": [("socialists", 1.0), ("capitalists", -1.0)],
                  "order": [("conservatives", 1.0), ("liberals", -1.0)],
                  "green": [("environmentalists", 1.0), ("motorists", -1.0)],
@@ -203,7 +194,7 @@ class Policies(unittest.TestCase):
         import beliefs
         for name in NEW_POLICIES + list(IN_FORCE):
             self.assertIn(name, beliefs.STANCES, name)
-            self.assertIn("capital_weight", model().symbols[name].spec, name)
+            self.assertIn("capital_weight", load(UK).symbols[name].spec, name)
 
     def test_the_wealth_tax_raises_receipts_and_the_rich_dislike_it(self):
         _, rows = run((("net_wealth_tax", 0.01),))
@@ -283,7 +274,7 @@ class Statistics(unittest.TestCase):
 
     def test_situations_name_the_statistic_that_sets_them_off(self):
         mapping = SCENARIO["play"]["web"]["situations"]
-        names = [d.name for d in model().symbols.values() if d.spec.get("situation")]
+        names = [d.name for d in load(UK).symbols.values() if d.spec.get("situation")]
         rows = run(steps=1)[1][0]
         for n in names:
             self.assertIn(n, mapping, n)
@@ -302,7 +293,7 @@ class Board(unittest.TestCase):
         for a in web["areas"]:
             for p in a["policies"]:
                 lever = p["levers"][0]
-                if "off" not in p or default(lever) != p["off"] and not (isinstance(default(lever), int) and model().symbols[lever].money and default(lever) == round(p["off"])):
+                if "off" not in p or default(lever) != p["off"] and not (isinstance(default(lever), int) and load(UK).symbols[lever].money and default(lever) == round(p["off"])):
                     in_force += 1
         self.assertEqual(indicators, 41)
         self.assertEqual(in_force, 40)

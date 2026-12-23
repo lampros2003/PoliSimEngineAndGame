@@ -9,18 +9,12 @@ post; and a game without the cabinet is the game as it was.
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import ROOT, UK_SCENARIO as SCENARIO
+from engine import Model, Simulation, load_scenario
+from cabinet import MINISTERS, POSTS
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
-from cabinet import MINISTERS, POSTS  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
 CABINET = ROOT / "models" / "uk" / "cabinet"
 KEYS = [m[0] for m in MINISTERS]
 CHANCELLOR = 0  # the first post; Helen Marsh holds it, ability 4, for the market

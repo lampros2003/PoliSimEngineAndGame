@@ -8,18 +8,12 @@ one broken takes about as much away; and with no pledge made nothing in the run 
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import ROOT, UK_SCENARIO as SCENARIO, played
+from engine import Simulation, load_scenario
+from pledges import PLEDGES
 
-from engine import Simulation, load_scenario  # noqa: E402
-from pledges import PLEDGES  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
 ELECTION = 54  # July 2029, the 55th month of the 2025 scenario
 
 # One determined plan for each pledge: bills in February 2025 (step 1) and a year later. Each
@@ -52,16 +46,7 @@ def run(pledges=(), plan=(), months: int = ELECTION + 1, answer: int | None = 1)
         commands.setdefault(step, {})[lever] = value
     params = {**scenario.params, **{f"pledge_{row}": True for row in pledges}}
     sim = Simulation(scenario.model, scenario.seed, scenario.preset, params, scenario.levers, commands)
-    dilemmas = [d["name"] for d in scenario.model.dilemmas]
-    rows = []
-    for t in range(months):
-        row = sim.step()
-        rows.append(row)
-        if answer is not None:
-            for d in dilemmas:
-                if row.get(d + "_open"):
-                    sim.commands[t + 1] = {**sim.commands.get(t + 1, {}), d: answer}
-    return rows
+    return [row for row, _ in played(sim, months, answer)]
 
 
 def points(rows) -> float:
@@ -122,19 +107,7 @@ class NewTerm(unittest.TestCase):
         scenario = load_scenario(SCENARIO)
         params = {**scenario.params, "pledge_waiting_list": True}
         sim = Simulation(scenario.model, scenario.seed, scenario.preset, params, scenario.levers, {})
-        dilemmas = [d["name"] for d in scenario.model.dilemmas]
-        rows = []
-
-        def go(months):
-            for _ in range(months):
-                t = sim.steps_done
-                row = sim.step()
-                rows.append(row)
-                for d in dilemmas:
-                    if row.get(d + "_open"):
-                        sim.commands[t + 1] = {**sim.commands.get(t + 1, {}), d: 1}
-
-        go(ELECTION + 1)
+        rows = [row for row, _ in played(sim, ELECTION + 1)]
         last = rows[ELECTION]
         cls.start = last["crime_incidents"]
         cls.change = last["pledge_crime_incidents_change"]
@@ -144,7 +117,7 @@ class NewTerm(unittest.TestCase):
         sim.set_param("pledge_crime_incidents", True)
         sim.set_param("pledge_crime_incidents_start", cls.start)
         sim.set_param("pledge_crime_incidents_goal", cls.start + cls.change)
-        go(62)
+        rows += [row for row, _ in played(sim, 62)]
         cls.rows = rows
         cls.next_election = next(t for t in range(ELECTION + 1, len(rows)) if rows[t]["election_now"])
 

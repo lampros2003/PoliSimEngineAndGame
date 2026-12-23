@@ -4,20 +4,16 @@ crates/core/tests/format1.rs."""
 
 from __future__ import annotations
 
-import csv
 import math
 import shutil
-import sys
 import tempfile
 import textwrap
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import ROOT, table
+from engine import FormulaError, SimError, Simulation, load_model
 
-from engine import FormulaError, ModelError, SimError, Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
 COHORT = ROOT / "models" / "cohort"
 
 HEAD = """
@@ -51,8 +47,7 @@ class Loading(unittest.TestCase):
     def test_cells_are_placed_by_their_members_whatever_the_file_order(self):
         sim = Simulation(load_model(COHORT))
         m = sim.model
-        with open(COHORT / "data" / "population.csv", newline="", encoding="utf-8") as handle:
-            rows = list(csv.DictReader(handle))
+        rows = table(COHORT / "data" / "population.csv")
         regions, sexes = m.dims["region"].members, m.dims["sex"].members
         for row in rows[:: 37]:
             flat = (regions.index(row["region"]) * 2 + sexes.index(row["sex"])) * 101 + int(row["age"])
@@ -218,8 +213,7 @@ class CohortModel(unittest.TestCase):
         self.assertEqual(rows[0]["town_rate_total"], expected)
 
     def test_matches_the_recorded_hashes(self):
-        with open(COHORT / "golden" / "base.hashes.csv", newline="", encoding="utf-8") as handle:
-            golden = [row["hash"] for row in csv.DictReader(handle)]
+        golden = [row["hash"] for row in table(COHORT / "golden" / "base.hashes.csv")]
         self.assertEqual(len(golden), 36)
         self.assertEqual([r["hash"] for r in Simulation(load_model(COHORT), seed=1).run(36)], golden)
 

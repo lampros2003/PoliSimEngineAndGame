@@ -37,22 +37,14 @@ from __future__ import annotations
 import csv
 import random
 import statistics
-import sys
 import tomllib
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import MODS_2017 as MODS, UK2017, played
+from engine import Model, Simulation, load_scenario, run_side_by_side
+from brexit import DUP, ECONOMY, EU_SIGNS, LINES, MAR_2019, MONEY_BILL, PARAMS, PARTS, PART_STATE, QUESTIONS, WHIPS
+import voters
 
-from engine import Model, Simulation, load_scenario, run_side_by_side  # noqa: E402
-from brexit import DUP, ECONOMY, EU_SIGNS, LINES, MAR_2019, MONEY_BILL, PARAMS, PARTS, PART_STATE, QUESTIONS, WHIPS  # noqa: E402
-import voters  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
-# Stage S43.5: each side has its own cast.
-MODS = {side: [UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"] for side in ("conservative", "labour")}
 SIDES = ("conservative", "labour")
 BLOC = {"conservative": 1, "labour": 0}  # Stage S43.8: player_bloc, for the questions of one side
 SEEDS = range(1000, 1016)
@@ -70,12 +62,10 @@ KEPT = ["step", "player_governs", "election_now", "events_brexit_stage", "events
 def play(model: Model, scenario, seed: int, months: int = MONTHS) -> dict:
     """A term with every question answered at random as it comes: {asked: {month: [names]}, rows}."""
     rng = random.Random(seed)
-    options = {d["name"]: len(d["options"]) for d in model.dilemmas}
     sim = Simulation(model, seed, scenario.preset, scenario.params, scenario.levers, {})
     asked: dict[int, list[str]] = {}
     rows, whips = [], []
-    for _ in range(months):
-        row = sim.step()
+    for row, put in played(sim, months, lambda row, name, answers: rng.randint(1, answers)):
         rows.append({k: row.get(k) for k in KEPT})
         if row.get("events_deal_vote_open"):  # Stage S43.4: the whips' count the sheet is put with
             whips.append({"step": row["step"], "stated": row["events_deal_vote_majority_1"],
@@ -85,10 +75,8 @@ def play(model: Model, scenario, seed: int, months: int = MONTHS) -> dict:
                           "part": list(sim.rt.S["events_whip_part"]), "against": list(sim.rt.S["events_deal_against"]),
                           "text": list(sim.rt.S["events_deal_text"]), "asked": list(sim.rt.S["events_deal_asked"]),
                           "accept": row["events_deal_accept"], "guarantee": sim.rt.S["events_guarantee"]})
-        for name, n in options.items():
-            if row.get(name + "_open"):
-                asked.setdefault(row["step"] + 1, []).append(name)
-                sim.commands.setdefault(sim.steps_done, {})[name] = rng.randint(1, n)
+        if put:
+            asked[row["step"] + 1] = put
     return {"asked": asked, "rows": rows, "whips": whips}
 
 
@@ -250,17 +238,9 @@ class Brexit(unittest.TestCase):
         after the month's step. Stage S54: a question that comes by itself before then is answered then."""
         s = self.scenarios[side]
         sim = Simulation(model, seed, s.preset, s.params, s.levers, {})
-        names = {d["name"]: len(d["options"]) for d in model.dilemmas}
+        names = [d["name"] for d in model.dilemmas]
         number = [q["name"] for q in QUESTIONS].index(name.removeprefix("events_")) + 1
-        asked = None
-        for _ in range(months):
-            row = sim.step()
-            if row.get(f"{name}_open"):
-                asked = row
-                break
-            for other in names:
-                if row.get(other + "_open"):
-                    sim.commands.setdefault(sim.steps_done, {})[other] = 1
+        asked = next((row for row, put in played(sim, months) if name in put), None)
         if asked is None:
             sim.set_param("events_force", number)
             asked = sim.step()
@@ -353,17 +333,9 @@ class Brexit(unittest.TestCase):
         def game(model, item):
             seed, aim = item
             sim = Simulation(model, seed, s.preset, s.params, s.levers, {})
-            names = {d["name"] for d in model.dilemmas}
             if aim != 3:
                 sim.commands[4] = {"brexit_line": aim}
-            rows = []
-            for _ in range(16):
-                row = sim.step()
-                rows.append(row)
-                for name in names:
-                    if row.get(name + "_open"):
-                        sim.commands.setdefault(sim.steps_done, {})[name] = 1
-            return rows, sim.votes[0] if aim != 3 else None
+            return [row for row, _ in played(sim, 16)], sim.votes[0] if aim != 3 else None
 
         # Stage S54: over four games, where it was one.
         items = [(seed, aim) for seed in FORCED[:4] for aim in aims]

@@ -23,20 +23,13 @@ from __future__ import annotations
 import math
 import random
 import statistics
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import MODS_2017 as MODS, UK2017, played
+from engine import Model, Simulation, load_scenario
+import world
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
-import world  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
 SIDES = ("conservative", "labour")
-MODS = {side: [UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"] for side in SIDES}
 WARNINGS = {"pandemic": "events_virus_warning", "gas": "events_gas_warning", "invasion": "events_war_warning"}
 # Stage S49.10: and the deal passed with MPs promised a say on what follows, so the government is
 # in office when the virus comes, as it was. With the benefit freeze in the 2017 law and every Brexit
@@ -54,23 +47,16 @@ SAVE_AGAIN = {"events_deal_vote", "events_crossroads", "events_deadline"}
 def play(model: Model, scenario, seed: int, months: int, shift: int = 0, answers: dict | None = None) -> dict:
     """A game run `months` months: each question answered as `answers` has it, else at random."""
     rng = random.Random(seed)
-    options = {d["name"]: len(d["options"]) for d in model.dilemmas}
     params = dict(scenario.params, world_shift=shift, world_events=1)
     if answers is not None:
         params["events_force_ending"] = 1
     sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
     rows, asked = [], {}
-    for _ in range(months):
-        row = sim.step()
+    pick = (lambda row, name, n: rng.randint(1, n)) if answers is None else (lambda row, name, n: answers.get(name, 1))
+    for row, put in played(sim, months, pick):
         rows.append({k: row.get(k) for k in KEPT})
-        for name, n in options.items():
-            if row.get(name + "_open"):
-                asked.setdefault(row["step"] + 1, []).append(name)
-                if answers is not None:
-                    pick = answers.get(name, 1)
-                else:
-                    pick = rng.randint(1, n)
-                sim.commands.setdefault(sim.steps_done, {})[name] = pick
+        if put:
+            asked[row["step"] + 1] = put
     return {"rows": rows, "asked": asked}
 
 

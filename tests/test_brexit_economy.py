@@ -11,20 +11,13 @@ does, within half a point. The sources are in docs/S43-PLAN.md, "S43.6, as built
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import CONSERVATIVE as SCENARIO, MODS_2017
+from engine import Model, Simulation, load_scenario
+from brexit import ECONOMY, QUESTIONS
 
-from engine import Model, Simulation, load_scenario  # noqa: E402
-from brexit import ECONOMY, QUESTIONS  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
-SCENARIO = UK2017 / "scenarios" / "2017_conservative.toml"
-MODS = [UK2017 / "cabinet_conservative", UK2017 / "party", UK2017 / "brexit"]
+MODS = MODS_2017["conservative"]
 MONTHS = 180
 SEED = 7
 # The endings forced: (events_force_ending, events_force_place). 1 leaves with a deal at the place,

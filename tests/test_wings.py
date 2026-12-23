@@ -20,20 +20,15 @@ from __future__ import annotations
 
 import random
 import statistics
-import sys
 import tomllib
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "uk"))
+from tests.support import UK2017, played
+from engine import Model, Simulation, load_scenario, run_side_by_side
+from brexit import WHIPS, WINGS
+import cabinet
 
-from engine import Model, Simulation, load_scenario, run_side_by_side  # noqa: E402
-from brexit import WHIPS, WINGS  # noqa: E402
-import cabinet  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
 SCENARIOS = UK2017 / "scenarios"
 # Each side's wings in the order of brexit.WINGS, by scenario file.
 FILES = {
@@ -107,16 +102,11 @@ def route(model: Model, scenario, seed: int, goal: str, months: int = 40) -> str
 def term(model: Model, scenario, seed: int) -> dict:
     """A term with every question answered at random: the counts a player would weigh."""
     rng = random.Random(seed)
-    options = {d["name"]: len(d["options"]) for d in model.dilemmas}
     sim = Simulation(model, seed, scenario.preset, scenario.params, scenario.levers, {})
     first = None
-    for _ in range(MONTHS):
-        row = sim.step()
+    for row, _ in played(sim, MONTHS, lambda row, name, answers: rng.randint(1, answers)):
         if first is None and row.get("events_whip_counted"):
             first = row["events_majority_now"]
-        for name, n in options.items():
-            if row.get(name + "_open"):
-                sim.commands.setdefault(sim.steps_done, {})[name] = rng.randint(1, n)
     return {"first_count": first if first is not None else -650.0, "standing": row["party_standing"],
             "support": row["government_support"]}
 

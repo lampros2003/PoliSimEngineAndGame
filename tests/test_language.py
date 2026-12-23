@@ -12,15 +12,13 @@ from __future__ import annotations
 
 import functools
 import math
-import sys
 import tempfile
 import textwrap
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-
-from engine import FormulaError, ModelError, SimError, Simulation, load_model  # noqa: E402
+import tests.support  # noqa: F401
+from engine import FormulaError, ModelError, SimError, Simulation, load_model
 
 # Money in whole units (minor_units = 1), so values read as they are written.
 SCOPE = """

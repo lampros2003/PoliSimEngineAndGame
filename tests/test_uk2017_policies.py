@@ -86,31 +86,20 @@ Stage S53, the fifth batch (read, and named in tools/uk/new_policies.py, unless 
 from __future__ import annotations
 
 import functools
-import sys
 import tomllib
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from tests.support import CONSERVATIVE as SCENARIO, ROOT, UK2017, load
+from engine import Simulation
 
-from engine import Simulation, load_model  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-UK2017 = ROOT / "models" / "uk2017"
-SCENARIO = UK2017 / "scenarios" / "2017_conservative.toml"
 SEED = 2017
 MONTHS = 13
 PENCE_PER_MILLION = 1e8  # pence in £1m
 
 
 @functools.lru_cache(maxsize=None)
-def model():
-    return load_model(UK2017)
-
-
-@functools.lru_cache(maxsize=None)
 def run(levers: tuple = ()) -> list[dict]:
-    return Simulation(model(), seed=SEED, levers=dict(levers)).run(MONTHS)
+    return Simulation(load(UK2017), seed=SEED, levers=dict(levers)).run(MONTHS)
 
 
 def change(levers: dict, key: str, month: int = 1) -> float:
@@ -123,7 +112,7 @@ LONG = 49  # Stage S49.9: four years and a month
 
 @functools.lru_cache(maxsize=None)
 def run_long(levers: tuple = ()) -> list[dict]:
-    return Simulation(model(), seed=SEED, levers=dict(levers)).run(LONG)
+    return Simulation(load(UK2017), seed=SEED, levers=dict(levers)).run(LONG)
 
 
 def long_run(levers: dict, key: str) -> tuple[float, float]:
@@ -217,14 +206,14 @@ class Yields(unittest.TestCase):
     def test_council_tax(self):
         # Stage S52: a tenth more raises £3.2bn a year, and households pay it: it raised the money and
         # took nothing from anyone, so it cost no approval.
-        base = model().symbols["council_tax_bill"].spec["default"]
+        base = load(UK2017).symbols["council_tax_bill"].spec["default"]
         more = {"council_tax_bill": round(base * 1.1)}
         self.near(a_year(more, "council_tax"), 3170.0, 0.05)
         self.near(a_year(more, "budget_balance"), 3170.0)
         moved, start = run_long(tuple(more.items())), run_long()
         self.assertLess(moved[12]["disposable_income"], start[12]["disposable_income"])
         # Raised in the game's fourth month, about 0.7 points of approval.
-        sim = Simulation(model(), seed=SEED)
+        sim = Simulation(load(UK2017), seed=SEED)
         sim.commands[3] = more
         later = sim.run(MONTHS)
         self.assertAlmostEqual(later[6]["own_support"] - start[6]["own_support"], -0.007, delta=0.003)
@@ -405,7 +394,7 @@ class FourthBatch(unittest.TestCase):
 
 @functools.lru_cache(maxsize=None)
 def seeded(seed: int, levers: tuple = (), months: int = LONG) -> list[dict]:
-    return Simulation(model(), seed=seed, levers=dict(levers)).run(months)
+    return Simulation(load(UK2017), seed=seed, levers=dict(levers)).run(months)
 
 
 class FifthBatch(unittest.TestCase):
@@ -495,7 +484,7 @@ class DisabilityBenefits(unittest.TestCase):
         """DWP, Households Below Average Income 2016/17, tables 5.3db and 5.9db (read): of working-age adults in
         families with disability benefits 20%, 32%, 27%, 14% and 7% are in each fifth of incomes before housing costs,
         and 16% are below the poverty line. IFS WP22/24, table 1 (read): two in ten have children."""
-        sim = Simulation(model(), seed=2017)
+        sim = Simulation(load(UK2017), seed=2017)
         first = sim.step()
         income, weight, people, adults, pensioners, amount = (sim.column(k) for k in (
             "equivalised_income", "household_weight", "people", "adults", "pensioners", "disability_benefits"))
@@ -543,7 +532,7 @@ class Homes(unittest.TestCase):
 
     def test_rents_and_prices_follow_the_stock(self):
         # Eight years on: by then Bank Rate, which moves house prices too, is back where it was.
-        moved, base = (Simulation(model(), seed=2017, levers=levers).run(97)[96] for levers in ({"planning_rules": 3}, {}))
+        moved, base = (Simulation(load(UK2017), seed=2017, levers=levers).run(97)[96] for levers in ({"planning_rules": 3}, {}))
         stock = moved["homes_extra"]
         self.assertGreater(stock, 0.003)
         rents = moved["rents"] / moved["consumer_price_index"] / (base["rents"] / base["consumer_price_index"]) - 1.0
@@ -564,13 +553,13 @@ class Faults(unittest.TestCase):
     def test_unemployment_benefit_raises_unemployment(self):
         # Twice the benefit lengthens spells: unemployment rises within a year, by 0.5 to 2 points
         # (an elasticity of spells to benefits of about 0.4; tools/uk/years/2017.toml).
-        b = model().symbols["benefit_per_unemployed"].spec["default"]
+        b = load(UK2017).symbols["benefit_per_unemployed"].spec["default"]
         rise = change({"benefit_per_unemployed": 2 * b}, "unemployment_rate", 12)
         self.assertGreater(rise, 0.005)
         self.assertLess(rise, 0.02)
 
     def test_the_carbon_price_starts_at_the_floor(self):
-        self.assertEqual(model().symbols["carbon_price"].spec["default"], 18)
+        self.assertEqual(load(UK2017).symbols["carbon_price"].spec["default"], 18)
         # £22 more a tonne on power stations' emissions, about 69 million tonnes a year.
         power = run()[1]["power_emissions"] * 12
         self.assertAlmostEqual(a_year({"carbon_price": 40}, "budget_balance") / (22 * power / 1e6), 1.0, delta=0.2)
@@ -578,7 +567,7 @@ class Faults(unittest.TestCase):
 
     def test_spending_adds_to_debt_at_once(self):
         # More on the NHS adds to the debt's share of output in the first month, not less.
-        h = model().symbols["spending_health"].spec["default"]
+        h = load(UK2017).symbols["spending_health"].spec["default"]
         self.assertGreater(change({"spending_health": round(h * 1.1)}, "debt_to_gdp"), 0.0)
 
     def test_rents_rise_more_slowly_than_prices(self):
@@ -631,7 +620,7 @@ class Board(unittest.TestCase):
         for lever in self.LEVERS:
             with self.subTest(lever=lever):
                 self.assertIn(lever, placed)
-                self.assertIn("leaning", model().symbols[lever].spec)
+                self.assertIn("leaning", load(UK2017).symbols[lever].spec)
         # State Pension uprating's levels are read from the entry it leads, now its own (S49.9).
         self.assertEqual(items["state_pension_uprating"]["levers"][0], "state_pension_uprating")
         self.assertEqual(len(items["state_pension_uprating"]["levels"]), 4)
