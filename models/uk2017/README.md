@@ -301,8 +301,41 @@ Search results only:
 
 - MHCLG: net additional dwellings, 2019-20 (about 243,000).
 
+## Sources of the sixth batch of policies (stage S57)
+
+Read:
+
+- HM Treasury: Budget 2018 and Autumn Budget 2017 policy costings. OBR: Economic and fiscal outlook,
+  October 2018.
+- MHCLG: Social housing sales, England 2016-17; Right to Buy sales, 2016-17 Q4.
+- Department of Health: public health grants to local authorities, 2017 to 2018. Martin, Lomas and
+  Claxton, "Is an ounce of prevention worth a pound of cure?" (BMJ Open, 2020).
+- Health Foundation and King's Fund: Social care funding options (2018).
+- House of Commons Library: CBP 7436 and CBP 8655, on student nurses.
+- YMCA: Out of service (2021). Villa: The effects of youth clubs on education and crime (2024).
+- DCMS: gaming machines and social responsibility measures, final impact assessment (2018).
+- Home Office: immigration statistics to June 2017; impact assessment of the health surcharge (2018).
+- National Audit Office: the Syrian resettlement programme (2016); local bus services in England outside
+  London (2020, its summary).
+- DfT: Annual bus statistics, England 2017/18; Dargay and Hanly, "The demand for local bus services in
+  England" (2002).
+- HMRC: evaluation of the research and development expenditure credit (2020).
+
+Search results only:
+
+- Councils' spending on youth services in 2017/18 in that year's prices, £416m.
+
+Judgements, marked in the model: how fast each effect comes, the change from years of life in full
+health to healthy life expectancy, the duty lost with a £30 stake, and what each group thinks.
+
 ## Known weaknesses
 
+- Stage S57: homes no longer sold under Right to Buy do not lower homelessness, and the rents councils
+  keep on them are not counted. Their tenants would have stayed in them for years.
+- Stage S57: crimes for each £1m of youth services are London's, taken for all of England.
+- Stage S57: more bus miles bring journeys at the average rate. Services that need support may bring fewer.
+- Stage S57: care home places, student nurses, losses on betting machines, bus journeys and council homes
+  sold move only with their own policies. They are off the board, whose rim is full.
 - Stage S53: child poverty does not rise by itself as the two-child limit reaches more children. The
   records already leave out third and later children.
 - Stage S54: the rates of disability benefits are not a policy; the rules on who qualifies are. A cut of a

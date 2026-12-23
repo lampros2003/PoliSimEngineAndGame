@@ -4087,7 +4087,7 @@ func _year_heading(card: LeverPanel) -> String:
 
 
 ## The rows the year-ahead table may list: the budget balance first, then every indicator
-## and group on the board and every line of the budget.
+## and group on the board, what the open policy moves off it, and every line of the budget.
 func _year_rows() -> Array:
 	var out := []
 	var seen := {}
@@ -4098,6 +4098,14 @@ func _year_rows() -> Array:
 		if not seen.has(node["row"]):
 			seen[node["row"]] = true
 			out.append([node["row"], node["label"], entries.get(node["name"], {}), node["kind"], node["tier"], node["better"], key])
+	# Stage S57: a statistic kept off the board (`shelf`), where the open policy is said to move it.
+	var card := policy_card()
+	var moved: PackedStringArray = board.policy_node(card.key).get("moves", PackedStringArray()) if card != null else PackedStringArray()
+	for item in play.get("web", {}).get("shelf", []):
+		var row := str(item.get("row", ""))
+		if moved.has(row) and rows.has(row) and not seen.has(row):
+			seen[row] = true
+			out.append([row, _key_label(row), rows[row], "indicator", 2, ""])
 	for line in budget._lines:
 		if not seen.has(line["row"]):
 			seen[line["row"]] = true

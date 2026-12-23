@@ -1174,6 +1174,9 @@ capital_factor = "cabinet_factor_chancellor"
 [patch.lever.rd_grants]
 capital_factor = "cabinet_factor_chancellor"
 
+[patch.lever.rd_tax_credit]
+capital_factor = "cabinet_factor_chancellor"
+
 [patch.lever.national_living_wage]
 capital_factor = "cabinet_factor_chancellor"
 
@@ -1279,6 +1282,12 @@ capital_factor = "cabinet_factor_foreign_secretary"
 [patch.lever.visa_threshold]
 capital_factor = "cabinet_factor_foreign_secretary"
 
+[patch.lever.refugees_resettled]
+capital_factor = "cabinet_factor_foreign_secretary"
+
+[patch.lever.health_surcharge]
+capital_factor = "cabinet_factor_foreign_secretary"
+
 [patch.lever.spending_public_order]
 capital_factor = "cabinet_factor_home_secretary"
 
@@ -1297,6 +1306,12 @@ capital_factor = "cabinet_factor_home_secretary"
 [patch.lever.identity_cards]
 capital_factor = "cabinet_factor_home_secretary"
 
+[patch.lever.youth_services]
+capital_factor = "cabinet_factor_home_secretary"
+
+[patch.lever.betting_stake]
+capital_factor = "cabinet_factor_home_secretary"
+
 [patch.lever.spending_health]
 capital_factor = "cabinet_factor_health_secretary"
 
@@ -1313,6 +1328,15 @@ capital_factor = "cabinet_factor_health_secretary"
 capital_factor = "cabinet_factor_health_secretary"
 
 [patch.lever.prescription_charge]
+capital_factor = "cabinet_factor_health_secretary"
+
+[patch.lever.public_health_grant]
+capital_factor = "cabinet_factor_health_secretary"
+
+[patch.lever.care_cost_cap]
+capital_factor = "cabinet_factor_health_secretary"
+
+[patch.lever.nurse_bursary]
 capital_factor = "cabinet_factor_health_secretary"
 
 [patch.lever.spending_education]
@@ -1429,6 +1453,9 @@ capital_factor = "cabinet_factor_environment_secretary"
 [patch.lever.strategic_roads]
 capital_factor = "cabinet_factor_environment_secretary"
 
+[patch.lever.bus_services]
+capital_factor = "cabinet_factor_environment_secretary"
+
 [patch.lever.carbon_price]
 capital_factor = "cabinet_factor_environment_secretary"
 
@@ -1466,6 +1493,12 @@ capital_factor = "cabinet_factor_environment_secretary"
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.first_time_buyer_relief]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.council_borrowing]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.right_to_buy]
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.brexit_line]

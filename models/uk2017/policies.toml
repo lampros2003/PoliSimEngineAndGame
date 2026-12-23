@@ -185,7 +185,7 @@ doc = "Crimes against households and adults in England and Wales a year. There w
 type = "real"
 unit = "incident/year"
 phase = "accounts"
-expr = "crime_2024 * (1.0 - police_crime_elasticity * (service_level[function: 3] - 1.0)) * crime_policy_level * police_crime_factor"
+expr = "crime_2024 * (1.0 - police_crime_elasticity * (service_level[function: 3] - 1.0)) * crime_policy_level * police_crime_factor - youth_crimes_fewer"
 
 # ================================================================= health
 
@@ -472,7 +472,7 @@ doc = "Years a newborn can expect to live in good health, UK: 63.3 in 2015-17 (O
 type = "real"
 unit = "year"
 phase = "accounts"
-expr = "hle_2024 + hle_service_effect * (service_level[function: 0] - 1.0) - hle_smoking_effect * (smoking_prevalence - smoking_2024) - hle_alcohol_effect * (alcohol_harm - 1.0) + hle_other - 0.05 * (air_pollution - air_pollution_2024) * hle_year"
+expr = "hle_2024 + hle_service_effect * (service_level[function: 0] - 1.0) - hle_smoking_effect * (smoking_prevalence - smoking_2024) - hle_alcohol_effect * (alcohol_harm - 1.0) + hle_other + public_health_life - 0.05 * (air_pollution - air_pollution_2024) * hle_year"
 
 [var.health_demand_factor]
 doc = "Referrals for treatment against what they would be with 2017's smoking and drinking (judgements: smoking causes about 4% of hospital work and alcohol about 2%)"
@@ -1043,7 +1043,7 @@ doc = "Net additional homes in England a year: 217,350 in 2016-17 (MHCLG, net ad
 type = "real"
 unit = "home/year"
 phase = "accounts"
-expr = "homes_built_2024 * homes_trend * homes_policy_level + social_homes_rate"
+expr = "homes_built_2024 * homes_trend * homes_policy_level + social_homes_rate + council_homes_rate"
 
 [var.social_housing_cost]
 label = "Social housing programme"
@@ -1134,12 +1134,12 @@ value = 0.6
 [state.migration_change]
 label = "Net migration from the policies (a year)"
 # Against what the population model has.
-doc = "Net migration a year above or below what it would be with 2017's policies, following the visa threshold over about a year"
+doc = "Net migration a year above or below what it would be with 2017's policies, following the visa threshold, refugee resettlement and the health surcharge over about a year"
 type = "real"
 unit = "person/year"
 phase = "accounts"
 initial = 0.0
-next = "migration_change + (visa_migration_scale * curve(visa_threshold / visa_threshold_2024, visa_migration) - migration_change) / 12.0"
+next = "migration_change + (visa_migration_scale * curve(visa_threshold / visa_threshold_2024, visa_migration) + refugees_resettled - refugees_resettled_2017 - health_surcharge_visas * (health_surcharge / health_surcharge_2017 - 1.0) - migration_change) / 12.0"
 
 [param.migration_growth]
 doc = "Net migration's growth a year from mid-2017 to mid-2019, of 2017's: 5.9% (204,000, 218,000 and 228,000; ONS, mid-year population estimates)"
@@ -1202,7 +1202,7 @@ label = "Charges: change from the start"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "prescription_charge_change + congestion_charge_receipts + vehicle_excise_duty_change + business_rates_change + apprenticeship_levy_change + tax_inspectors_yield + bank_surcharge_change + bank_levy_change"
+expr = "prescription_charge_change + congestion_charge_receipts + vehicle_excise_duty_change + business_rates_change + apprenticeship_levy_change + tax_inspectors_yield + bank_surcharge_change + bank_levy_change + betting_duty_change + health_surcharge_change"
 
 [var.policy_purchases]
 label = "Policies' purchases"
@@ -1210,21 +1210,21 @@ doc = "Prisons, the public cost of tuition fees and free school meals, against 2
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "prison_cost_change + tuition_cost_change + school_meals_cost + childcare_cost + identity_cards_cost + police_officers_cost + tax_inspectors_cost"
+expr = "prison_cost_change + tuition_cost_change + school_meals_cost + childcare_cost + identity_cards_cost + police_officers_cost + tax_inspectors_cost + public_health_cost + care_cap_cost + nurse_bursary_cost + youth_services_cost + refugees_cost"
 
 [var.policy_investment]
 label = "Policies' investment"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "insulation_cost + social_housing_cost + rail_ownership_investment + flood_defences_cost + strategic_roads_cost"
+expr = "insulation_cost + social_housing_cost + rail_ownership_investment + flood_defences_cost + strategic_roads_cost + council_building_cost + right_to_buy_cost"
 
 [var.policy_subsidies]
 label = "Policies' subsidies"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "ev_grant_cost + bus_fare_cost_change + farm_support_cost + rail_ownership_cost + rd_grants_cost + onshore_wind_cost + rail_fares_cost"
+expr = "ev_grant_cost + bus_fare_cost_change + farm_support_cost + rail_ownership_cost + rd_grants_cost + onshore_wind_cost + rail_fares_cost + bus_services_cost + rd_tax_credit_cost"
 
 [var.policy_benefits]
 label = "Policies' benefits"
@@ -1417,7 +1417,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "standing_drinking_age + standing_sentencing + standing_cannabis + standing_alcohol_duty + standing_tobacco_duty + standing_sugar_levy + standing_prescription_charge + standing_fuel_duty + standing_ev_grant + standing_bus_fare_cap + standing_insulation + standing_petrol_ban + standing_tuition + standing_school_meals + standing_planning + standing_social_housing + standing_rent_controls + standing_winter_fuel + standing_visa_threshold + standing_s15_policies + standing_s49_8 + standing_s49_9 + standing_s49_10 + standing_s49_11 + standing_s53 + standing_s54"
+expr = "standing_drinking_age + standing_sentencing + standing_cannabis + standing_alcohol_duty + standing_tobacco_duty + standing_sugar_levy + standing_prescription_charge + standing_fuel_duty + standing_ev_grant + standing_bus_fare_cap + standing_insulation + standing_petrol_ban + standing_tuition + standing_school_meals + standing_planning + standing_social_housing + standing_rent_controls + standing_winter_fuel + standing_visa_threshold + standing_s15_policies + standing_s49_8 + standing_s49_9 + standing_s49_10 + standing_s49_11 + standing_s53 + standing_s54 + standing_s57"
 
 # ================================================================= stage S15.2: twelve more policies
 #
@@ -3380,6 +3380,632 @@ unit = "1"
 phase = "politics"
 dims = ["voter_type"]
 expr = "(0.01 * group_member[group: low_income] + 0.01 * group_member[group: out_of_work] - 0.002) * (disability_rules - 1)"
+
+# ================================================================= stage S57: the sixth batch
+
+# ---- The council housing borrowing cap
+# HM Treasury, Budget 2018 policy costings (read): lifting the caps on what councils may borrow to build homes costs £385m in
+# 2019-20, £850m, £855m, £1,235m and £1,235m in the years after, net of the rents. OBR, October 2018 outlook (read): homes built
+# rise by 9,000 over the forecast, as councils' building displaces some of other builders'.
+
+[lever.council_borrowing]
+label = "Council housing borrowing cap"
+group = "Housing"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 0.6
+# Levels: 0 capped, as from 2012 to October 2018, 1 no cap.
+doc = "The limit on what councils in England may borrow to build homes, set in 2012. Without it, public borrowing rises by about £1.2bn a year within five years, and 9,000 more homes stand by then."
+
+[param.council_building_cost_full]
+doc = "What councils' extra building adds to borrowing a month once it is in full swing: £1.2bn a year in 2022-23, about £1.08bn at 2017's money income (HM Treasury, Budget 2018 policy costings; read)"
+type = "money"
+unit = "GBP/month"
+value = 89600000
+
+[param.council_homes_full]
+doc = "Homes a year the building adds in the end, net of those it displaces: 9,000 over the forecast to 2023-24 (OBR, October 2018; read) as the money builds up"
+type = "real"
+unit = "home/year"
+value = 2150.0
+
+[state.council_building]
+doc = "Councils' extra building against its full rate. It builds up over about 15 months, so that five years cost what the Treasury has"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "council_building + (council_borrowing - council_building) / 15.0"
+
+[var.council_building_cost]
+label = "Council house building: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(council_building_cost_full * council_building * trend_index)"
+
+[var.council_homes_rate]
+label = "Homes councils add with no borrowing cap"
+doc = "Homes a year, net of other building displaced"
+type = "real"
+unit = "home/year"
+phase = "labour"
+expr = "council_homes_full * council_building"
+
+# ---- Right to Buy
+# Ministry of Housing, Social housing sales 2016-17 (read): councils sold 13,416 homes under Right to Buy, at an average
+# discount of £61,810, 43% of the price. The top discounts rose in April 2012; in 2011-12 the discount was £26,690. Right to Buy
+# sales 2016-17 Q4 (read): £1,093.3m of receipts, and 2,638 sales in 2011-12. At 2016-17's price of about £143,700 a home and the old
+# discount, 2,638 sales bring £309m. A sale's receipts lower public borrowing.
+
+[lever.right_to_buy]
+label = "Right to Buy"
+group = "Housing"
+type = "int"
+unit = "1"
+default = 2
+range = [0, 2]
+leaning = "right"
+capital_weight = 0.8
+# Levels: 0 ended, as in Scotland in 2016, 1 the discounts of 2011, 2 up to £78,600, and £104,900 in London.
+doc = "Council tenants' right to buy their homes at a discount: up to £78,600 in England in 2017, and £104,900 in London. Councils sold 13,416 homes in 2016-17, against 2,638 before the discounts rose in 2012. The sales brought in £1.1bn."
+
+[param.council_homes_sold_2017]
+doc = "Homes councils sold under Right to Buy in England in 2016-17: 13,416 (Ministry of Housing, Social housing sales 2016-17; read)"
+type = "real"
+unit = "home/year"
+value = 13416.0
+
+[param.council_homes_sold_2011]
+doc = "The same in 2011-12, before the discounts rose: 2,638 (Ministry of Housing, Right to Buy sales 2016-17 Q4; read). Sales had also been held down by the slump, so some of the gap is not the discount's"
+type = "real"
+unit = "home/year"
+value = 2638.0
+
+[param.right_to_buy_receipts_2017]
+doc = "What the sales brought in a month: £1,093.3m in 2016-17 (the same; read)"
+type = "money"
+unit = "GBP/month"
+value = 91108333.33
+
+[param.right_to_buy_receipts_2011]
+doc = "What 2,638 sales a year at the old discount would bring in a month: £117,000 each, 2016-17's average price less £26,690 (the same; worked out)"
+type = "money"
+unit = "GBP/month"
+value = 25722000
+
+[state.council_homes_sold]
+label = "Council homes sold"
+doc = "Homes councils in England sell under Right to Buy a year: 13,416 in 2016-17. Sales follow the rules over about half a year (a judgement; a sale takes some months)"
+type = "real"
+unit = "home/year"
+phase = "accounts"
+initial = 13416.0
+next = "council_homes_sold + (select(right_to_buy == 2, council_homes_sold_2017, select(right_to_buy == 1, council_homes_sold_2011, 0.0)) - council_homes_sold) / 6.0"
+
+[state.right_to_buy_receipts_share]
+doc = "Right to Buy receipts against 2016-17's"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "right_to_buy_receipts_share + (select(right_to_buy == 2, 1.0, select(right_to_buy == 1, right_to_buy_receipts_2011 / right_to_buy_receipts_2017, 0.0)) - right_to_buy_receipts_share) / 6.0"
+
+[var.right_to_buy_cost]
+label = "Right to Buy: receipts given up"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(right_to_buy_receipts_2017 * trend_index * (1.0 - right_to_buy_receipts_share))"
+
+# ---- The public health grant
+# Department of Health (read): councils in England had a public health grant of £3.3bn for 2017-18. Martin, Lomas and Claxton, BMJ
+# Open, 2020 (read): £1bn more on public health brings 206,398 years of life in full health at their most cautious, 263,000 at their
+# main estimate. Over 66 million people that is 0.0031 of a year each a year; kept up over a life of 81 years, 0.25 years.
+
+[lever.public_health_grant]
+label = "Public health grant"
+group = "Health"
+type = "money"
+unit = "GBP/month"
+default = 275000000
+range = [0, 550000000]
+leaning = "left"
+capital_weight = 0.5
+doc = "Money for councils in England to help people stop smoking, treat addiction, and run sexual health and children's health services: £3.3bn in 2017-18, and falling since 2015. Each £1bn a year more adds about a quarter of a year to healthy life in time."
+
+[param.public_health_grant_2017]
+doc = "The grant in 2017-18, a month: £3.3bn a year (Department of Health, Public health grants to local authorities 2017 to 2018; read)"
+type = "money"
+unit = "GBP/month"
+value = 275000000
+
+[param.public_health_effect]
+doc = "Years of healthy life for each £1bn a year: 0.25, from 206,398 years in full health a year (Martin, Lomas and Claxton, 2020, the cautious estimate; read) over 66 million people and a life of 81 years (the conversion is a judgement)"
+type = "real"
+unit = "1"
+value = 0.25
+
+[state.public_health_life]
+label = "Healthy life: the public health grant"
+doc = "Years of healthy life the grant has added against 2017's. They come over about three years (a judgement)"
+type = "real"
+unit = "year"
+phase = "accounts"
+initial = 0.0
+next = "public_health_life + (public_health_effect * hle_year * (public_health_grant - public_health_grant_2017) / billion_a_year - public_health_life) / 36.0"
+
+[var.public_health_cost]
+label = "Public health grant: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round((public_health_grant - public_health_grant_2017) * trend_index)"
+
+# ---- A cap on care costs
+# Health Foundation and King's Fund, Social care funding options (2018; read): the Conservatives' offer of 2017, a floor of £100,000 with a lifetime
+# cap taken as £75,000, would have cost £3.2bn more in 2015/16 and £4.0bn in 2020/21, in 2018/19 prices: about £3.4bn in 2017.
+# Care home residents paid for by the public go from 156,840 to 280,437 through the floor. Home care falls by £270m, as
+# homes come into its means test; that is in the £3.2bn.
+
+[lever.care_cost_cap]
+label = "Cap on care costs"
+group = "Health"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 1.0
+# Levels: 0 the means test of 2017, 1 a lifetime cap of £75,000 and a floor of £100,000.
+doc = "What older people pay for care. In 2017 anyone with more than £23,250, their home counted if they go into a care home, pays it all. With a cap nobody pays more than £75,000 in a lifetime, or runs below £100,000. It costs about £3.4bn a year."
+
+[param.care_cap_cost_full]
+doc = "The cost a month: £3.2bn on 2015/16's care and £4.0bn on 2020/21's (Health Foundation and King's Fund, 2018; read), so about £3.4bn a year in 2017"
+type = "money"
+unit = "GBP/month"
+value = 283333333.33
+
+[param.care_home_residents_2017]
+doc = "People over 65 in care homes in England paid for by councils in 2015: 156,840 (the same; read)"
+type = "real"
+unit = "1"
+value = 156840.0
+
+[param.care_home_residents_capped]
+doc = "The same with a floor of £100,000: 280,437 (the same; read)"
+type = "real"
+unit = "1"
+value = 280437.0
+
+[state.care_cap_phased]
+doc = "The care cap's phasing in. The report expects it to come in over time; here over about a year and a half (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "care_cap_phased + (care_cost_cap - care_cap_phased) / 9.0"
+
+[var.care_cap_cost]
+label = "Cap on care costs: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(care_cap_cost_full * care_cap_phased * trend_index)"
+
+[var.care_home_residents_paid]
+label = "Care home places paid for"
+doc = "People over 65 in care homes in England whose place the public pays for: 156,840 in 2015. It moves with the cap on care costs; nothing else moves it here"
+type = "real"
+unit = "1"
+plain = "people"
+phase = "labour"
+expr = "care_home_residents_2017 + (care_home_residents_capped - care_home_residents_2017) * care_cap_phased"
+
+# ---- The nursing bursary
+# House of Commons Library, CBP 7436 (read): the Department of Health spent £826m a year on about 60,000 student nurses in England.
+# New students from August 2017 take loans. CBP 8655 (read): applicants from England fell from 51,840 in 2016 to 40,060 in 2017 and
+# 35,260 in 2018. There had been many more applicants than places, so those accepted fell only from 22,630 to 22,045 and 21,745.
+# The whole fall is put down to the bursary's end (a judgement).
+
+[lever.nurse_bursary]
+label = "Nursing bursary"
+group = "Health"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+capital_weight = 0.6
+# Levels: 0 ends for new students in August 2017, 1 kept.
+doc = "Free tuition and a grant for student nurses in England. It ends for new students in August 2017, who take loans. Keeping it costs £826m a year once every year of students has it. Without it about 900 fewer start each year, 4%."
+
+[param.nurse_bursary_full]
+doc = "What the bursary costs a month with every year of students on it: £826m a year (House of Commons Library, CBP 7436; read)"
+type = "money"
+unit = "GBP/month"
+value = 68833333.33
+
+[param.student_nurses_2016]
+doc = "Applicants from England accepted to study nursing in 2016: 22,630 (House of Commons Library, CBP 8655; read)"
+type = "real"
+unit = "1"
+value = 22630.0
+
+[param.student_nurses_loans]
+doc = "The same in 2018, the second year of loans: 21,745 (the same; read)"
+type = "real"
+unit = "1"
+value = 21745.0
+
+[state.nurse_bursary_paid]
+doc = "The share of student nurses with the bursary kept, over all years of students. It starts with new students each September: half the change the first year, and half of what is left each year after (as for maintenance grants; a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "select(calendar_month == 8, nurse_bursary_paid + (nurse_bursary - nurse_bursary_paid) / 2.0, nurse_bursary_paid)"
+
+[state.student_nurses]
+label = "Student nurses starting"
+doc = "People from England who start to study nursing a year: 22,630 in 2016. It moves each September, two thirds of the way in the first year, as it did in 2017 and 2018"
+type = "real"
+unit = "1"
+plain = "students a year"
+phase = "accounts"
+initial = 22630.0
+next = "select(calendar_month == 8, student_nurses + (select(nurse_bursary == 1, student_nurses_2016, student_nurses_loans) - student_nurses) * 0.66, student_nurses)"
+
+[var.nurse_bursary_cost]
+label = "Nursing bursary: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(nurse_bursary_full * nurse_bursary_paid * trend_index)"
+
+# ---- Youth services
+# Councils in England spent £416m on youth services in 2017/18 (YMCA, search result; YMCA, "Out of service", 2021, read:
+# £424m at 2019/20 prices). Villa, 2024 (read), on the youth clubs that closed
+# in London from 2010 to 2019: £99.6m of running costs saved, and 426 violent and 1,204 other detected crimes more, some
+# 2,240 and 14,430 with those the police do not detect: 167 crimes for each £1m. It puts the losses at £2.85 for each £1 saved.
+
+[lever.youth_services]
+label = "Youth services"
+group = "Law and order"
+type = "money"
+unit = "GBP/month"
+default = 34700000
+range = [0, 100000000]
+leaning = "left"
+capital_weight = 0.4
+doc = "What councils in England spend on youth clubs and youth workers: £416m in 2017/18, down by about two thirds since 2010. Each £100m a year more means about 17,000 fewer crimes a year, from a study of the clubs that closed in London."
+
+[param.youth_services_2017]
+doc = "Councils' spending on youth services in England in 2017/18, a month: £416m a year (YMCA; search result)"
+type = "money"
+unit = "GBP/month"
+value = 34700000
+
+[param.youth_crimes_per_million]
+doc = "Crimes a year for each £1m a year on youth clubs: 167, with those the police do not detect (Villa, 2024: £99.6m and about 16,700 crimes; read). It is London's figure, taken for all of England (a judgement)"
+type = "real"
+unit = "incident/year"
+value = 167.0
+
+[param.million_a_year]
+doc = "£1m a year, a month"
+type = "money"
+unit = "GBP/month"
+value = 83333.33
+
+[state.youth_crimes_fewer]
+label = "Crimes youth services prevent"
+doc = "Crimes a year fewer than with 2017's youth services. They follow the money over about a year and a half (a judgement)"
+type = "real"
+unit = "incident/year"
+phase = "accounts"
+initial = 0.0
+next = "youth_crimes_fewer + (youth_crimes_per_million * (youth_services - youth_services_2017) / million_a_year - youth_crimes_fewer) / 18.0"
+
+[var.youth_services_cost]
+label = "Youth services: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round((youth_services - youth_services_2017) * trend_index)"
+
+# ---- The top stake on betting machines
+# DCMS, final impact assessment, 2018 (read): machines in betting shops took £1.8bn from players in 2016/17. A top stake of £30 takes
+# £400m off the machines' roulette and slots and £2 takes £980m; with what moves to other gambling, players lose £170m and £540m less.
+# HM Treasury, Budget 2018 policy costings (read): the £2 stake costs £245m of duty in 2020-21, a quarter of the £980m, £222m at 2017's money
+# income. The £30 stake is taken at the same quarter (a judgement), £91m.
+
+[lever.betting_stake]
+label = "Top stake on betting machines"
+group = "Law and order"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 2]
+leaning = "left"
+capital_weight = 0.4
+# Levels: 0 £100, 1 £30, 2 £2.
+doc = "The most a player may stake at a time on a fixed-odds betting terminal: £100 every 20 seconds in 2017. A £2 stake cuts what players lose by £540m a year, and gambling duty by about £220m."
+
+[param.betting_duty_lost_30]
+doc = "Duty lost a month with a £30 stake: £91m a year (a quarter of what the machines lose, as for £2; a judgement)"
+type = "money"
+unit = "GBP/month"
+value = 7583333.33
+
+[param.betting_duty_lost_2]
+doc = "Duty lost a month with a £2 stake: £245m in 2020-21, £222m a year at 2017's money income (HM Treasury, Budget 2018 policy costings; read)"
+type = "money"
+unit = "GBP/month"
+value = 18500000
+
+[param.betting_losses_2017]
+doc = "What players lost on machines in betting shops in 2016/17: £1.8bn (DCMS, 2018; read)"
+type = "money"
+unit = "GBP/year"
+value = 1800000000
+
+[var.betting_duty_change]
+label = "Betting machine duty: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "0 - round(select(betting_stake == 2, betting_duty_lost_2, select(betting_stake == 1, betting_duty_lost_30, 0)) * trend_index)"
+
+[param.betting_losses_fall_30]
+doc = "How much less players lose with a £30 stake, net of what moves to other gambling: £170m a year (DCMS, 2018; read)"
+type = "money"
+unit = "GBP/year"
+value = 170000000
+
+[param.betting_losses_fall_2]
+doc = "The same with a £2 stake: £540m a year (DCMS, 2018; read)"
+type = "money"
+unit = "GBP/year"
+value = 540000000
+
+[var.betting_losses]
+label = "Lost on betting machines"
+doc = "What players lose a year on machines in betting shops: £1.8bn in 2016/17, in 2017's prices. It moves with the top stake, net of what moves to other gambling; nothing else moves it here"
+type = "money"
+unit = "GBP/year"
+phase = "labour"
+expr = "betting_losses_2017 - select(betting_stake == 2, betting_losses_fall_2, select(betting_stake == 1, betting_losses_fall_30, 0))"
+
+# ---- Refugee resettlement
+# Home Office, immigration statistics to June 2017 (read): 5,637 people came in a year under the Vulnerable Persons Resettlement
+# Scheme, of a promise of 20,000 by 2020. National Audit Office, 2016 (read): £1,734m for the 20,000 over their first five years, £17,340 a person a year.
+
+[lever.refugees_resettled]
+label = "Refugee resettlement"
+group = "Foreign and trade"
+type = "real"
+unit = "person/year"
+default = 5600
+range = [0, 20000]
+leaning = "left"
+capital_weight = 0.7
+doc = "Refugees brought to the UK from camps abroad a year, most of them from Syria: about 5,600 in the year to June 2017, on the way to 20,000 by 2020. Each costs about £17,300 a year for five years, in councils' help, benefits, schools and health care."
+
+[param.refugees_resettled_2017]
+doc = "People resettled in the year to June 2017 under the Vulnerable Persons Resettlement Scheme: 5,637 (Home Office; read)"
+type = "real"
+unit = "person/year"
+value = 5600.0
+
+[param.refugee_cost]
+doc = "What a refugee costs a month in the first five years: £17,340 a year (National Audit Office, 2016; read)"
+type = "money"
+unit = "GBP/month/person"
+value = 1445
+
+[state.refugees_supported]
+label = "Refugees in their first five years, against the start"
+doc = "People here in their first five years beyond what 2017's plans bring"
+type = "real"
+unit = "person"
+phase = "accounts"
+initial = 0.0
+next = "refugees_supported + times_step((refugees_resettled - refugees_resettled_2017) / year) - refugees_supported / 60.0"
+
+[var.refugees_cost]
+label = "Refugee resettlement: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(refugee_cost * refugees_supported * trend_index)"
+
+# ---- The immigration health surcharge
+# Home Office, impact assessment, 2018 (read): £200 a year since 2015, £150 for students. Doubling it raises about £220m a year; about 1,060 fewer visas a year
+# are granted to people abroad, and universities, visa fees and taxes lose £26m a year. It is far below the £480 a year
+# such a migrant costs the NHS.
+
+[lever.health_surcharge]
+label = "Immigration health surcharge"
+group = "Foreign and trade"
+type = "money"
+unit = "GBP/person"
+default = 200
+range = [0, 1000]
+leaning = "right"
+capital_weight = 0.5
+doc = "What people from outside Europe pay a year for the NHS with a visa of more than six months: £200 since 2015, with £150 for students. Each £200 more raises about £220m a year, less £26m lost in fees and taxes, and keeps about 1,000 people a year away."
+
+[param.health_surcharge_2017]
+doc = "The surcharge in May 2017: £200 a year (Home Office, 2018; read)"
+type = "money"
+unit = "GBP/person"
+value = 200
+
+[param.health_surcharge_yield]
+doc = "What £200 more raises a month: £220m a year, less £26m a year lost to the public and universities, the £131m over five years of the impact assessment (Home Office, 2018; read)"
+type = "money"
+unit = "GBP/month"
+value = 16166666.67
+
+[param.health_surcharge_visas]
+doc = "Visas a year not granted for £200 more: about 1,060 to people abroad (Home Office, 2018, table 3; read)"
+type = "real"
+unit = "person/year"
+value = 1060.0
+
+[var.health_surcharge_change]
+label = "Immigration health surcharge: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(health_surcharge_yield * (health_surcharge / health_surcharge_2017 - 1.0) * trend_index)"
+
+# ---- Bus services
+# National Audit Office, 2020 (read): councils outside London spent £264m on services that do not pay their way in 2018-19, for 112 million miles, down from £425m
+# and 243 million in 2010-11. DfT, 2017/18 (read): 4.36bn journeys in England, 2.13bn of them outside London, on 0.89bn miles there.
+# Dargay and Hanly, 2002 (read): 1% more miles brings 0.48% more journeys within a year and 0.83% in the end.
+
+[lever.bus_services]
+label = "Bus services"
+group = "Transport"
+type = "money"
+unit = "GBP/month"
+default = 22000000
+range = [0, 70000000]
+leaning = "left"
+capital_weight = 0.4
+doc = "What councils in England outside London pay for bus services that do not pay their way: about £264m a year, down by 38% since 2010. Each £100m a year more runs about 42 million more miles, and brings about 80 million more journeys in time."
+
+[param.bus_services_2017]
+doc = "Councils' support for bus services outside London, a month: £264m a year in 2018-19 (National Audit Office, 2020; read)"
+type = "money"
+unit = "GBP/month"
+value = 22000000
+
+[param.bus_miles_share]
+doc = "The supported miles, 112 million (National Audit Office, 2020; read), as a share of the 0.89bn bus miles outside London (DfT, 2017/18; read)"
+type = "real"
+unit = "1"
+value = 0.126
+
+[param.bus_service_elasticity]
+doc = "Journeys for each 1% more bus miles in the long run: 0.83% (Dargay and Hanly, 2002; read)"
+type = "real"
+unit = "1"
+value = 0.83
+
+[param.bus_fare_elasticity]
+doc = "Journeys for each 1% on the fare in the long run: -0.74% (Dargay and Hanly, 2002; read)"
+type = "real"
+unit = "1"
+value = -0.74
+
+[param.bus_journeys_2017]
+doc = "Bus journeys in England in 2017/18: 4.36bn (DfT; read)"
+type = "real"
+unit = "journey"
+value = 4360000000.0
+
+[param.bus_journeys_outside_london]
+doc = "Bus journeys in England outside London in 2017/18: 2.13bn (DfT; read)"
+type = "real"
+unit = "journey"
+value = 2130000000.0
+
+[param.bus_journeys_capped]
+doc = "Journeys a year whose fare a cap lowers: 375 million (as in the fare cap's cost; an estimate)"
+type = "real"
+unit = "journey"
+value = 375000000.0
+
+[state.bus_journeys_change]
+doc = "Journeys a year against the start. They follow services and fares over about 14 months, so that three fifths come in the first year (Dargay and Hanly, 2002)"
+type = "real"
+unit = "journey"
+phase = "accounts"
+initial = 0.0
+next = "bus_journeys_change + (bus_journeys_outside_london * bus_service_elasticity * bus_miles_share * (bus_services / bus_services_2017 - 1.0) + bus_journeys_capped * bus_fare_elasticity * (min(bus_fare_cap / bus_fare_uncapped, 1.0) - 1.0) - bus_journeys_change) / 14.0"
+
+[var.bus_journeys]
+label = "Bus journeys"
+doc = "Journeys by local bus a year in England: 4.36bn in 2017/18. They move with the services councils pay for and with a fare cap; nothing else moves them here"
+type = "real"
+unit = "journey"
+phase = "labour"
+expr = "bus_journeys_2017 + bus_journeys_change"
+
+[var.bus_services_cost]
+label = "Bus services: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round((bus_services - bus_services_2017) * trend_index)"
+
+# ---- The research and development tax credit
+# HM Treasury, Autumn Budget 2017 policy costings (read): a credit of 12%, not 11%, costs £60m in 2018-19, £170m in 2019-20 and £175m in 2020-21,
+# about £160m at 2017's money income. HMRC, 2020 (read): each £1 of the credit brings £2.40 to £2.70 more research and development.
+
+[lever.rd_tax_credit]
+label = "Research tax credit"
+group = "Economy"
+type = "real"
+unit = "1"
+default = 0.11
+range = [0.0, 0.25]
+leaning = "right"
+capital_weight = 0.4
+doc = "What large firms get back on their research and development spending: 11% in 2017. Each point costs about £160m a year, and firms add £2.50 of research for each £1."
+
+[param.rd_tax_credit_2017]
+doc = "The credit in May 2017: 11% (HM Treasury, Autumn Budget 2017 policy costings; read)"
+type = "real"
+unit = "1"
+value = 0.11
+
+[param.rd_tax_credit_point]
+doc = "What a point costs a month: £170m in 2019-20, about £160m a year at 2017's money income (the same; read)"
+type = "money"
+unit = "GBP/month"
+value = 13333333.33
+
+[param.rd_tax_credit_added]
+doc = "Research and development for each £1 of the credit: £2.50, the middle of HMRC's £2.40 to £2.70 (HMRC, 2020; read)"
+type = "real"
+unit = "1"
+value = 2.5
+
+[state.rd_tax_credit_claimed]
+doc = "The credit as firms claim it: a change comes through over about a year (HM Treasury: £60m, then £170m)"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.11
+next = "rd_tax_credit_claimed + (rd_tax_credit - rd_tax_credit_claimed) / 9.0"
+
+[var.rd_tax_credit_cost]
+label = "Research tax credit: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(rd_tax_credit_point * 100.0 * (rd_tax_credit_claimed - rd_tax_credit_2017) * trend_index)"
+
+# ---- What the groups think of the sixth batch (judgements, sized as the terms above).
+
+[var.standing_s57]
+doc = "No borrowing cap for council homes: renters +0.012 and home owners -0.003. Right to Buy, each step cut: renters -0.008, low incomes -0.004, trade unionists +0.006. The public health grant doubled: public sector workers +0.01 and low incomes +0.006. A cap on care costs: pensioners +0.02, home owners +0.008 and the young -0.004. The nursing bursary kept: public sector workers +0.012 and the young +0.006. Youth services doubled: the young +0.008 and parents +0.008. Each step of a lower betting stake: parents +0.005 and low incomes +0.004, the young -0.002. 5,600 more refugees: Remain voters +0.008, Leave voters -0.012. The health surcharge doubled: Leave voters +0.007, Remain voters -0.005. Bus services doubled: low incomes +0.008, pensioners +0.008 and the countryside +0.008. The research tax credit up 5 points: high incomes +0.004 and trade unionists -0.002 (judgements, at the scale of the terms above)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "(0.012 * group_member[group: renters] - 0.003 * group_member[group: home_owners]) * council_borrowing + (0.008 * group_member[group: renters] + 0.004 * group_member[group: low_income] - 0.006 * group_member[group: trade_unionists]) * (right_to_buy - 2) + (0.01 * group_member[group: public_sector] + 0.006 * group_member[group: low_income]) * (public_health_grant / public_health_grant_2017 - 1.0) + (0.02 * group_member[group: pensioner] + 0.008 * group_member[group: home_owners] - 0.004 * group_member[group: young]) * care_cost_cap + (0.012 * group_member[group: public_sector] + 0.006 * group_member[group: young]) * nurse_bursary + (0.008 * group_member[group: young] + 0.008 * group_member[group: parents]) * (youth_services / youth_services_2017 - 1.0) + (0.005 * group_member[group: parents] + 0.004 * group_member[group: low_income] - 0.002 * group_member[group: young]) * betting_stake + (0.008 * group_member[group: remain] - 0.012 * group_member[group: leave]) * (refugees_resettled / refugees_resettled_2017 - 1.0) + (0.007 * group_member[group: leave] - 0.005 * group_member[group: remain]) * (health_surcharge / health_surcharge_2017 - 1.0) + (0.008 * group_member[group: low_income] + 0.008 * group_member[group: pensioner] + 0.008 * group_member[group: countryside]) * (bus_services / bus_services_2017 - 1.0) + (0.004 * group_member[group: high_income] - 0.002 * group_member[group: trade_unionists]) * (rd_tax_credit - rd_tax_credit_2017) / 0.05"
 
 # Stage S43.4: the government's aim in the Brexit talks. GENERATED by tools/uk/brexit.py, added by
 # tools/uk/calibrate.py for 2017; do not edit. The Brexit mod (models/uk2017/brexit) reads it.

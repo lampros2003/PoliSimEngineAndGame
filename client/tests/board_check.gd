@@ -127,6 +127,17 @@ func _initialize() -> void:
 		var scottish := str(entry.get("group", "")) == "Scottish income tax"
 		if on_board.has(name) == scottish:
 			return _fail("%s is %s the board" % [name, "on" if scottish else "neither on nor available to"])
+	# Stage S57: what a policy moves off the board (`shelf`) is among the rows its card may list.
+	for item in main.play["web"].get("shelf", []):
+		var row := str(item["row"])
+		for key in board.keys_of("policy"):
+			if not board.nodes[key].get("moves", PackedStringArray()).has(row):
+				continue
+			main.open_node(key)
+			await process_frame
+			if not main._year_rows().any(func(r): return r[0] == row):
+				return _fail("%s is not among the rows of %s's card" % [row, key])
+			main.close_popup()
 	var own_size: Vector2 = board.size
 	var rested := []
 	for view in [Vector2(1366, 768), Vector2(1920, 1080), Vector2(2560, 1440)]:

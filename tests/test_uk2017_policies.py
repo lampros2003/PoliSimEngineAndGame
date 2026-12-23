@@ -397,8 +397,13 @@ def seeded(seed: int, levers: tuple = (), months: int = LONG) -> list[dict]:
     return Simulation(load(UK2017), seed=seed, levers=dict(levers)).run(months)
 
 
-class FifthBatch(unittest.TestCase):
-    """Stage S53: each cost or yield, and each main effect, in a range about its source over several seeds."""
+# Stage S57: the sixth batch, whose levers, entries and rows of a group's card have the same names.
+SIXTH = ("council_borrowing", "right_to_buy", "public_health_grant", "care_cost_cap", "nurse_bursary", "youth_services",
+         "betting_stake", "refugees_resettled", "health_surcharge", "bus_services", "rd_tax_credit")
+
+
+class Batch(unittest.TestCase):
+    """What a batch's checks share: a run with a policy and without, over several seeds."""
     SEEDS = (2017, 1, 2, 3, 4, 5)
 
     def pairs(self, levers: dict):
@@ -413,6 +418,10 @@ class FifthBatch(unittest.TestCase):
         """What the money figures change in a whole year of the game (0 the first), in £m."""
         months = range(12 * year, 12 * year + 12)
         return sum(moved[m][k] - base[m][k] for m in months for k in keys) / PENCE_PER_MILLION
+
+
+class FifthBatch(Batch):
+    """Stage S53: each cost or yield, and each main effect, in a range about its source over several seeds."""
 
     def test_two_child_limit(self):
         cost = ("universal_credit_total", "two_child_bill_change")
@@ -478,7 +487,7 @@ class FifthBatch(unittest.TestCase):
 
 class DisabilityBenefits(unittest.TestCase):
     """Stage S54: who has disability benefits, and the rules on who qualifies (tools/uk/new_policies.py)."""
-    SEEDS = FifthBatch.SEEDS
+    SEEDS = Batch.SEEDS
 
     def test_who_has_them(self):
         """DWP, Households Below Average Income 2016/17, tables 5.3db and 5.9db (read): of working-age adults in
@@ -523,6 +532,108 @@ class DisabilityBenefits(unittest.TestCase):
             self.assertGreater(cost, 260.0)
             self.assertLess(cost, 400.0)
             self.assertLess(moved[59]["budget_balance"], base[59]["budget_balance"])
+
+
+class SixthBatch(Batch):
+    """Stage S57: each cost or yield, and each main effect, in a range about its source over several seeds."""
+
+    def test_council_borrowing(self):
+        # HM Treasury, Budget 2018: £385m, £850m, £855m, £1,235m and £1,235m. OBR, October 2018: 9,000 homes in five and a half years.
+        for moved, base in self.pairs({"council_borrowing": 1}):
+            spent = [self.year(moved, base, ("council_building_cost",), year) for year in range(4)]
+            for got, source in zip(spent, (385.0, 850.0, 855.0, 1235.0)):
+                self.between(got, 0.8 * source, 1.25 * source)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 3), -700.0)
+            # Four years of the five and a half, the slowest first.
+            self.between(sum(moved[m]["homes_built"] - base[m]["homes_built"] for m in range(48)) / 12, 5000.0, 7500.0)
+            self.assertLess(moved[48]["homelessness"], base[48]["homelessness"])
+
+    def test_right_to_buy(self):
+        for level, receipts, sold in ((0, 1093.3, 0.0), (1, 1093.3 - 308.7, 2638.0)):
+            for moved, base in self.pairs({"right_to_buy": level}):
+                self.between(self.year(moved, base, ("right_to_buy_cost",), 2) / receipts, 0.95, 1.15)
+                self.assertLess(self.year(moved, base, ("budget_balance",), 2), -0.7 * receipts)
+                self.assertAlmostEqual(base[36]["council_homes_sold"], 13416.0, delta=1.0)
+                self.assertAlmostEqual(moved[36]["council_homes_sold"], sold, delta=100.0)
+
+    def test_public_health_grant(self):
+        # £1bn a year more: a quarter of a year of healthy life in the end, over about three years.
+        for moved, base in self.pairs({"public_health_grant": 358_333_333}):
+            self.between(self.year(moved, base, ("public_health_cost",), 0), 980.0, 1060.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -600.0)
+            self.between(moved[48]["healthy_life_expectancy"] - base[48]["healthy_life_expectancy"], 0.12, 0.26)
+
+    def test_care_cost_cap(self):
+        # £3.2bn on 2015/16's care, £4.0bn on 2020/21's.
+        for moved, base in self.pairs({"care_cost_cap": 1}):
+            self.between(self.year(moved, base, ("care_cap_cost",), 3), 3400.0, 4100.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 3), -2800.0)
+            self.between(moved[48]["care_home_residents_paid"] - base[48]["care_home_residents_paid"], 115e3, 125e3)
+
+    def test_nurse_bursary(self):
+        for moved, base in self.pairs({"nurse_bursary": 1}):
+            # Seven eighths of students have it by the fourth year.
+            self.between(self.year(moved, base, ("nurse_bursary_cost",), 3), 700.0, 950.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 3), -550.0)
+            self.assertAlmostEqual(base[12]["student_nurses"], 22045.0, delta=60.0)
+            self.assertAlmostEqual(base[24]["student_nurses"], 21745.0, delta=150.0)
+            self.assertAlmostEqual(moved[24]["student_nurses"], 22630.0, delta=1.0)
+
+    def test_youth_services(self):
+        # £416m a year more, at 167 crimes for each £1m: 69,500 in the end.
+        for moved, base in self.pairs({"youth_services": 69_400_000}):
+            self.between(self.year(moved, base, ("youth_services_cost",), 0), 405.0, 440.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -250.0)
+            self.between(moved[48]["crime_incidents"] - base[48]["crime_incidents"], -80e3, -50e3)
+
+    def test_betting_stake(self):
+        for level, duty, losses in ((1, -91.0, -170.0), (2, -245.0, -540.0)):
+            for moved, base in self.pairs({"betting_stake": level}):
+                self.between(self.year(moved, base, ("betting_duty_change",), 3) / duty, 0.9, 1.15)
+                self.assertLess(self.year(moved, base, ("budget_balance",), 3), 0.7 * duty)
+                self.assertAlmostEqual((moved[12]["betting_losses"] - base[12]["betting_losses"]) / PENCE_PER_MILLION, losses, delta=1.0)
+
+    def test_refugee_resettlement(self):
+        # 5,000 more a year, £17,340 each a year for five years: the third year has about 10,000 to 13,000 of them.
+        for moved, base in self.pairs({"refugees_resettled": 10_600}):
+            self.between(self.year(moved, base, ("refugees_cost",), 2), 150.0, 230.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 2), -50.0)
+            self.between(moved[36]["net_migration_annual"] - base[36]["net_migration_annual"], 4000.0, 5500.0)
+
+    def test_health_surcharge(self):
+        for moved, base in self.pairs({"health_surcharge": 400}):
+            self.between(self.year(moved, base, ("health_surcharge_change",), 1), 190.0, 225.0)
+            self.assertGreater(self.year(moved, base, ("budget_balance",), 1), 140.0)
+            self.between(moved[36]["net_migration_annual"] - base[36]["net_migration_annual"], -1200.0, -800.0)
+
+    def test_bus_services(self):
+        # £100m is 42 million miles, 4.8% of those outside London: 2.3% more journeys there in a year and 3.9% in the end.
+        for moved, base in self.pairs({"bus_services": 30_333_333}):
+            self.between(self.year(moved, base, ("bus_services_cost",), 0), 98.0, 108.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -70.0)
+            self.between((moved[12]["bus_journeys"] - base[12]["bus_journeys"]) / 2.13e9, 0.019, 0.028)
+            self.between((moved[48]["bus_journeys"] - base[48]["bus_journeys"]) / 2.13e9, 0.034, 0.042)
+        for moved, base in self.pairs({"bus_fare_cap": 2}):
+            self.assertGreater(moved[24]["bus_journeys"], base[24]["bus_journeys"])
+
+    def test_research_tax_credit(self):
+        for moved, base in self.pairs({"rd_tax_credit": 0.12}):
+            self.between(self.year(moved, base, ("rd_tax_credit_cost",), 0), 50.0, 90.0)
+            cost = self.year(moved, base, ("rd_tax_credit_cost",), 3)
+            self.between(cost, 160.0, 195.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 1), -80.0)
+            more = sum((moved[m]["research_development"] - base[m]["research_development"]) * base[m]["gdp"] for m in range(36, 48)) / PENCE_PER_MILLION
+            self.between(more / cost, 2.2, 3.0)
+
+    def test_someone_is_for_or_against_each(self):
+        sim = Simulation(load(UK2017), seed=2017, levers={
+            "council_borrowing": 1, "right_to_buy": 0, "public_health_grant": 0, "care_cost_cap": 1, "nurse_bursary": 1,
+            "youth_services": 0, "betting_stake": 2, "refugees_resettled": 20000, "health_surcharge": 1000,
+            "bus_services": 0, "rd_tax_credit": 0.25})
+        sim.run(12)
+        for key in SIXTH:
+            with self.subTest(key=key):
+                self.assertGreater(max(abs(float(x)) for x in sim.column(f"group_law_{key}")), 0.002)
 
 
 class Homes(unittest.TestCase):
@@ -596,14 +707,14 @@ class Board(unittest.TestCase):
            "two_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge", "bank_levy",
            "maintenance_grant", "rail_fares", "strategic_roads",
            # Stage S54.
-           "disability_rules")
+           "disability_rules", *SIXTH)
     LEVERS = ("inheritance_tax_rate", "air_passenger_duty", "vehicle_excise_duty", "vat_home_energy",
               "state_pension_uprating", "aid_share_gni", "uc_taper", "ni_employer_rate", "class4_main_rate",
               "carbon_price", "cgt_higher_rate", "dividend_allowance", "police_officers",
               "working_age_uprating", "minimum_unit_price", "national_living_wage", "apprenticeship_levy",
               "business_rates_multiplier", "tax_inspectors", "energy_price_cap", "flood_defences", "help_to_buy",
               "first_time_buyer_relief", "uc_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge",
-              "bank_levy", "maintenance_grant", "rail_fare_rise", "strategic_roads", "disability_rules")
+              "bank_levy", "maintenance_grant", "rail_fare_rise", "strategic_roads", "disability_rules", *SIXTH)
 
     def test_each_new_policy_is_on_the_board_in_full(self):
         web = tomllib.loads(SCENARIO.read_text())["play"]["web"]
