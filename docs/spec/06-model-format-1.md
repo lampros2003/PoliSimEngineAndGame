@@ -312,8 +312,8 @@ right.
 
 ### Political capital (stage S12.4)
 
-A legislature may make bills cost political capital. The four names come together or not
-at all:
+A legislature may make bills cost political capital. The first four names come together or
+not at all; `bill_most` is optional:
 
 ```toml
 [legislature]
@@ -324,13 +324,14 @@ capital = "political_capital"  # a real state: what the government has to spend
 spent = "capital_spent"        # a real lever the engine sets: what the step's bills spent
 bill_cost = "capital_bill"     # a real parameter: what any bill costs
 swing_cost = "capital_swing"   # a real parameter: what moving a lever across its range costs
+bill_most = "capital_most_bill" # optional, a real parameter: the most any bill costs
 
 [lever.vat_rate]
 leaning = "left"
 capital_weight = 1.5           # optional, a number of at least 0: scales swing_cost
 ```
 
-All four are national (no dimension, no entity), real, not money, and in one unit;
+All of them are national (no dimension, no entity), real, not money, and in one unit;
 `spent` has no leaning. `capital_weight` is allowed only on a lever with a leaning.
 
 Stage S35: a lever with a leaning may also name a **`capital_factor`**: a national real
@@ -345,7 +346,8 @@ computed in real numbers in that order (the multiplications left to right), wher
 and `old` are the values the change would store and the lever holds (whole numbers are
 subtracted exactly, then made real), `max` and `min` its range as stored, and
 `capital_weight` 1 when not given. A lever without a range, or with `max` not above
-`min`, costs `bill_cost`. With a `capital_factor`, the cost is that times the factor.
+`min`, costs `bill_cost`. With a `capital_factor`, the cost is that times the factor. With
+`bill_most`, the cost after every factor (a taboo's too) is at most that.
 
 Stage S49.6: a model may declare **National Taboos**, one table each, `[taboo.<name>]`:
 

@@ -436,6 +436,8 @@ pub struct Capital {
     pub spent: usize,
     pub bill_cost: usize,
     pub swing_cost: usize,
+    /// The most any bill costs, whatever its factors, if the model sets one.
+    pub bill_most: Option<usize>,
 }
 
 impl Model {
@@ -2690,13 +2692,15 @@ fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<(Optio
         return model_err("[legislature] needs format = 1");
     }
     const BASE: [&str; 3] = ["seats", "governing", "position"];
-    const CAPITAL: [&str; 4] = ["capital", "spent", "bill_cost", "swing_cost"];
+    const CAPITAL: [&str; 5] = ["capital", "spent", "bill_cost", "swing_cost", "bill_most"];
     let named = |keys: &[&str]| keys.iter().all(|k| spec.get(*k).is_some_and(Value::is_str));
-    let with_capital = spec.len() == 7 && named(&CAPITAL);
+    // The last, the most a bill may cost, is optional.
+    let with_most = spec.len() == 8 && named(&CAPITAL);
+    let with_capital = with_most || (spec.len() == 7 && named(&CAPITAL[..4]));
     if !named(&BASE) || !(spec.len() == 3 || with_capital) {
         return model_err(
             "[legislature] takes 'seats', 'governing' and 'position', and optionally 'capital', 'spent', \
-             'bill_cost' and 'swing_cost' together, each a name",
+             'bill_cost' and 'swing_cost' together, with an optional 'bill_most', each a name",
         );
     }
     let mut ids = [0usize; 3];
@@ -2728,10 +2732,10 @@ fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<(Optio
     // Stage S12.4: political capital. Bills cost it; the engine sets `spent` each step.
     let mut capital = None;
     if with_capital {
-        let mut found = [0usize; 4];
+        let mut found = [0usize; 5];
         let mut unit: Option<&Unit> = None;
-        for (slot, (key, kind)) in CAPITAL.iter().zip([Kind::State, Kind::Lever, Kind::Param, Kind::Param]).enumerate()
-        {
+        let kinds = [Kind::State, Kind::Lever, Kind::Param, Kind::Param, Kind::Param];
+        for (slot, (key, kind)) in CAPITAL.iter().zip(kinds).take(if with_most { 5 } else { 4 }).enumerate() {
             let name = spec[*key].as_str().expect("checked above");
             let d =
                 loader.sym_index.get(name).map(|&i| &loader.symbols[i]).filter(|d| {
@@ -2749,7 +2753,13 @@ fn check_legislature(spec: &Toml, loader: &Loader, format: i64) -> Result<(Optio
         if loader.symbols[found[1]].spec.get("leaning").is_some() {
             return model_err("[legislature] spent: the engine sets it, so it is no bill");
         }
-        capital = Some(Capital { capital: found[0], spent: found[1], bill_cost: found[2], swing_cost: found[3] });
+        capital = Some(Capital {
+            capital: found[0],
+            spent: found[1],
+            bill_cost: found[2],
+            swing_cost: found[3],
+            bill_most: with_most.then_some(found[4]),
+        });
     }
     // Stage S35: a lever's `capital_factor` names a national real value of unit 1 (a param, a
     // var or a state) that its bills' cost is multiplied by, read as the step starts.
