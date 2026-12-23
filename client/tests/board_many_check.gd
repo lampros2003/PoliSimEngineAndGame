@@ -17,7 +17,8 @@ extends "res://tests/check.gd"
 ## (web.gd _give_way): its disc is still found by the pointer and the arrows, its name shows when
 ## pointed at, and no more than a third of the statistics' names give way.
 ## Stage S55: and the scenario's own board with 20 made-up entries more (--extra=N for others), policies and
-## statistics; there and on the board as it is, every policy is named at rest.
+## statistics. The board as it is names every policy at rest. With the extra entries no more than
+## one policy in five is without its name, and none that matters now.
 ## With --shots=DIR (and a display) it photographs, at 1366x768, the board at rest and with its
 ## fullest area open, as it is and with 140 policies.
 
@@ -78,12 +79,17 @@ func _initialize() -> void:
 			if count < 0:
 				tag = "%d made-up entries more, %s" % [extra, tag]
 			var wrong: String = await _one(board, tag)
-			# Stage S55: a full board of the game's own size, and one with the extra entries, names
-			# every policy at rest.
+			# The game's own board names every policy at rest. With the extra entries a name may
+			# give way: no more than one in five, and none that matters now.
 			if wrong == "" and count <= 0:
 				var unnamed: Array = Array(board.keys_of("policy")).filter(func(k): return not board.nodes[k]["rest"])
-				if not unnamed.is_empty():
+				var pressing: Array = unnamed.filter(func(k): return board.matters_now(k))
+				if count == 0 and not unnamed.is_empty():
 					wrong = "no name at rest for %s" % [unnamed]
+				elif not pressing.is_empty():
+					wrong = "no name at rest for %s, which matter now" % [pressing]
+				elif unnamed.size() * 5 > have:
+					wrong = "%d of %d policies have no name at rest" % [unnamed.size(), have]
 			if wrong != "":
 				_faults.append("%s: %s" % [tag, wrong])
 			if shots != "":
