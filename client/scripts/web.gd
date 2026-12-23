@@ -1173,17 +1173,10 @@ func _lay_out() -> void:
 		if _label_faults == 0 and not _crowded:
 			var short := _flags_short()
 			if short == 0:
-				if _quiet.is_empty():
+				if _unnamed() == 0:
 					return
-				# Stage S55: its policies' names have no room in one row: in two they may.
-				if _lay_full() and _label_faults == 0:
-					return
-				_two_rows = false
-				_layout_from(turn)
-				if _label_faults > 0:
-					_mend(MEND_LOOK)
-					_name_policies()
-				return
+				tight = [[0, 0, turn]]
+				break
 			tight.append([short, tight.size(), turn])
 			continue
 		# Discs too close: worst of all.
@@ -1206,6 +1199,17 @@ func _lay_out() -> void:
 			if left == 0:
 				return
 	_lay_mended(best)
+	# Stage S55: where one row leaves policies without a name, two are taken if they name more.
+	var unnamed := _unnamed()
+	if not tight.is_empty() and unnamed > 0 and not (_lay_full() and _label_faults < unnamed):
+		_two_rows = false
+		_lay_mended(best)
+
+
+## Stage S55: how many policies have no name at rest (the slots kept for policies to add aside).
+func _unnamed() -> int:
+	return keys_of_unordered("policy").filter(func(k: String) -> bool:
+		return (_start_set.is_empty() or _start_set.has(k)) and not nodes[k].get("rest", false)).size()
 
 
 ## Stage S50.1: a beginning ([.., .., beginning]) laid out with its statistics moved to free
@@ -2150,12 +2154,10 @@ func _step_aside() -> void:
 func _name_full(keep := false) -> void:
 	_quiet = {}
 	_place_labels_once(keep)
-	var missing := 0
+	var missing := _unnamed()
 	for key in keys_of_unordered("policy"):
 		if nodes[key].get("rest", false):
 			continue
-		if _start_set.is_empty() or _start_set.has(key):
-			missing += 1
 		if not _plain and matters_now(key):
 			_quiet[area_of(key)] = true
 	if not _quiet.is_empty():

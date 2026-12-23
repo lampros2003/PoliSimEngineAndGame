@@ -17,7 +17,7 @@ extends SceneTree
 ## (web.gd _give_way): its disc is still found by the pointer and the arrows, its name shows when
 ## pointed at, and no more than a third of the statistics' names give way.
 ## Stage S55: and the scenario's own board with 20 made-up entries more (--extra=N for others), policies and
-## statistics; there and on the board as it is, a rim in two rows names every policy at rest.
+## statistics; there and on the board as it is, every policy is named at rest.
 ## With --shots=DIR (and a display) it photographs, at 1366x768, the board at rest and with its
 ## fullest area open, as it is and with 140 policies.
 
@@ -90,7 +90,7 @@ func _initialize() -> void:
 			var wrong: String = await _one(board, tag)
 			# Stage S55: a full board of the game's own size, and one with the extra entries, names
 			# every policy at rest.
-			if wrong == "" and count <= 0 and board._two_rows:
+			if wrong == "" and count <= 0:
 				var unnamed: Array = Array(board.keys_of("policy")).filter(func(k): return not board.nodes[k]["rest"])
 				if not unnamed.is_empty():
 					wrong = "no name at rest for %s" % [unnamed]
