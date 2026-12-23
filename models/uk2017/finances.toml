@@ -210,11 +210,11 @@ next = "select(bank_rate_neutral < -0.5, bank_rate_2024 - bank_rate_inflation_we
 
 [var.bank_rate_rule]
 label = "Bank Rate the rule asks for"
-doc = "The neutral rate, plus 1.5 points for each point consumer inflation runs above 2% and a point for each point unemployment is below its natural rate, within 0.1% and 15%"
+doc = "The neutral rate, plus 1.5 points for each point consumer inflation runs above 2% and a point for each point the economy's jobs run above their usual rate, within 0.1% and 15%"
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "select(bank_rate_neutral < -0.5, bank_rate, clamp(bank_rate_neutral + bank_rate_cut_2016 * min(months_elapsed / bank_rate_cut_months, 1.0) - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal) + bank_rate_slack_weight * (natural_unemployment_now - unemployment_rate), bank_rate_floor, bank_rate_ceiling))"
+expr = "select(bank_rate_neutral < -0.5, bank_rate, clamp(bank_rate_neutral + bank_rate_cut_2016 * min(months_elapsed / bank_rate_cut_months, 1.0) - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal) + bank_rate_slack_weight * jobs_pressure, bank_rate_floor, bank_rate_ceiling))"
 
 [state.bank_rate_wanted]
 label = "Bank Rate the Bank wants"

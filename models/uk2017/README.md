@@ -415,7 +415,8 @@ rises though nobody is poorer.
 - Stage S62: with nothing changed, house prices rise 4% to December 2019 (5% in the Land Registry's index) and about 8%
   to May 2022. The OBR expected 15% in November 2017. The index has 29%, most of it from the pandemic's boom, which
   is off.
-- Stage S62: £6bn a year for the NHS raises Bank Rate by up to about 0.3 points, near the top of what published rules say.
+- Stage S67: £6bn a year for the NHS raises Bank Rate by up to about 0.32 points. HM Treasury's range makes it 0.15 to 0.35
+  (Further detail on HMT analysis of borrowing and interest rates, December 2023; read).
 - Stage S62: families capped, prisoners and rail journeys move with their paths and move no money by them. A path stands
   for what the accounts already hold.
 - Stage S62: the poverty issue is read against 16.6%, the rate before the benefits were placed as published. Poverty

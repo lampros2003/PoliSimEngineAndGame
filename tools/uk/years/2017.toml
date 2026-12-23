@@ -2289,6 +2289,21 @@ file = "finances.toml"
 old = '''clamp(bank_rate_neutral + bank_rate_inflation_weight * (consumer_inflation_annual - inflation_goal)'''
 new = '''clamp(bank_rate_neutral + bank_rate_cut_2016 * min(months_elapsed / bank_rate_cut_months, 1.0) - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal)'''
 
+# The Bank read each point of unemployment as two points of output (Okun), whoever hired. A public job adds four
+# tenths of the output a private one does (public_job_weight), so £6bn for the NHS raised output by 0.2% and the
+# Bank answered as if by 0.6%. It now reads the pressure on the economy, as household spending does. HM Treasury
+# puts the peak answer to a loosening of 1% of GDP at 0.5 to 1.25 points (Further detail on HMT analysis of
+# borrowing and interest rates, 1 December 2023; read).
+[[edit]]
+file = "finances.toml"
+old = '''+ bank_rate_slack_weight * (natural_unemployment_now - unemployment_rate), bank_rate_floor'''
+new = '''+ bank_rate_slack_weight * jobs_pressure, bank_rate_floor'''
+
+[[edit]]
+file = "finances.toml"
+old = '''and a point for each point unemployment is below its natural rate, within'''
+new = '''and a point for each point the economy's jobs run above their usual rate, within'''
+
 [[edit]]
 file = "finances.toml"
 old = '''[param.bank_rate_floor]'''
