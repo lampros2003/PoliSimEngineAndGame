@@ -31,6 +31,8 @@ determined plan reaches, with a margin.
 
 from __future__ import annotations
 
+import re
+
 # (statistic, type, unit, where it stood in January 2025, target, the pledge in words).
 # The starts are the 2025 scenario's first month (tests/test_pledges.py checks them). Money is
 # in pounds, as the model's money parameters are written.
@@ -100,6 +102,10 @@ PLEDGES_2017 = [
 # 0.97m in the five years from May 2017, 0.82m in the next five and 0.65m in the five after, so the first
 # limit, 0.93m, was kept by doing nothing.
 LATER = {"waiting_list": 600000}
+# Net migration's later pledges ask for a fifth less than the figure then. The first's change again, 77,000, came to a
+# target of 15,600 in a third term. The highest visa threshold holds it at 36,000 to 47,000 a year: a fifth less than 146,000
+# (nothing done) is 117,000, which a threshold of £35,000 brings, and a fifth less than 47,000 is 37,000.
+SHARE = {"net_migration_annual": 0.2}
 # The pledges of 2017 to hold a statistic back, not to bring it down (`held`).
 HELD = ("waiting_list",)
 
@@ -325,12 +331,25 @@ def held(text: str, row: str) -> str:
                              "straight line to the target, more when it is better, one at the target at the election")
 
 
+def shared(text: str, row: str, share: float) -> str:
+    """A pledge whose later terms ask for a share off the statistic as it stands then, not the first term's change."""
+    text, n = re.subn(rf'(\[param\.pledge_{row}_stride\]\n)doc = .*\ntype = .*\nunit = .*\nvalue = .*\n',
+                      rf'\1doc = "The share a new term asks off the statistic, from where it stands then"\n'
+                      rf'type = "real"\nunit = "1"\nvalue = {share!r}\n', text)
+    old = f'expr = "pledge_{row}_stride"'
+    if n != 1 or text.count(old) != 1:
+        raise SystemExit(f"pledges: the change of {row} is not there once")
+    return text.replace(old, f'expr = "0.0 - pledge_{row}_stride * {row}"')
+
+
 def write(year: str = "2024") -> str:
     """The text of pledges.toml: 2025's, or the 2017 game's."""
     pledges = PLEDGES if year == "2024" else PLEDGES_2017
     out = HEAD if year == "2024" else head_2017()
     for p in pledges:
         text = pledge(*p) if year == "2024" else pledge(*p, made="May 2017", later=LATER.get(p[0]))
+        if p[0] in SHARE and year != "2024":
+            text = shared(text, p[0], SHARE[p[0]])
         out += held(text, p[0]) if p[0] in HELD and year != "2024" else text
     made = " + ".join(f"select(pledge_{row}, 1, 0)" for row, *_ in pledges)
     total = " + ".join(f"select(pledge_{row}, select(pledge_{row}_on_course, 1.0, -1.0), 0.0)" for row, *_ in pledges)

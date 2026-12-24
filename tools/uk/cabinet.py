@@ -268,6 +268,12 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
         add("param", f"pick_{key}", doc=f"The minister the government has chosen as {title}: their number, or 0"
             + (" (-1: the start's, by your wing)" if wings else ""),
             type="int", unit="1", value=-1 if wings else keys.index(holder) + 1)
+    # The Department for Exiting the European Union closed on 31 January 2020, as the country left
+    # (GOV.UK, the department's own page; read): the post goes once the question is settled, and its minister with it, at
+    # no cost to anyone's loyalty. The deck says when (tools/uk/brexit.py patches cabinet_brexit_done).
+    if wings:
+        add("var", "brexit_done", doc="Whether the country has left the EU or settled that it stays: the Brexit Secretary's department is closed",
+            type="bool", unit="1", phase="politics", expr="false")
 
     def dims(name: str, ty: str, expr: str, dim: str, label: str = "", doc: str = "", plain: bool = False) -> None:
         add("var", name, label=label or None, doc=doc or None, type=ty, unit="1", plain=plain or None,
@@ -316,6 +322,10 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
         dims("pick", "int", by_member([f"cabinet_pick_{p[0]}" for p in POSTS], "cabinet_post"), "post",
              doc="The minister the government has chosen for each post: their number, or 0")
 
+    if wings:
+        dims("closed", "bool", f"cabinet_brexit_done and coord(cabinet_post) == {[p[0] for p in POSTS].index('brexit_secretary')}",
+             "post", doc="Whether each post has been closed")
+
     lines.append("# ---------------------------------------------------------------- the months\n")
     add("state", "begun", doc="Whether the cabinet has run a month", type="bool", unit="1", phase="politics",
         initial=False, next="true")
@@ -341,15 +351,16 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
         phase="politics", initial=0,
         next="select(cabinet_resignations > 0, cabinet_resign_months - 1, max(cabinet_fall_left - 1, 0))")
     n = len(POSTS)
+    count = f"select(cabinet_brexit_done, {n - 1}.0, {n}.0)" if wings else f"{n}.0"  # the closed post is the last
     add("state", "scandal_post", doc="The post a scandal in your party concerns: its number, from 1", type="int",
         unit="1", phase="politics", initial=0,
-        next=f"select(scandal_strikes[bloc: {own}], 1 + floor({n}.0 * rand(cabinet_scandal_pick)), cabinet_scandal_post)")
+        next=f"select(scandal_strikes[bloc: {own}], 1 + floor({count} * rand(cabinet_scandal_pick)), cabinet_scandal_post)")
 
     lines.append("# ---------------------------------------------------------------- who is in post\n")
     dims("in_post", "bool", "sum(select(cabinet_seat == coord(cabinet_minister) + 1, 1, 0), cabinet_post) > 0",
          "minister", doc="Whether each minister held a post as the month began")
     dims("fresh", "bool",
-         "cabinet_pick != cabinet_seen and (cabinet_pick == 0 or not cabinet_out[cabinet_minister: max(cabinet_pick - 1, 0)])",
+         ("not cabinet_closed and " if wings else "") + "cabinet_pick != cabinet_seen and (cabinet_pick == 0 or not cabinet_out[cabinet_minister: max(cabinet_pick - 1, 0)])",
          "post", doc="Whether the government chose a new minister for each post this month")
     gone = " or ".join(f"({d}_choice == 1 and {d}_age == 0)" for d in LET_GO)
     add("var", "scandal_out", doc="Whether the government let a minister go over a scandal this month", type="bool",
@@ -362,7 +373,8 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
          "minister", "Resigns", "Whether each minister resigns this month")
     add("var", "resignations", label="Resignations", doc="Ministers who resigned this month", type="int", unit="1",
         phase="politics", expr="sum(select(cabinet_resigns, 1, 0), cabinet_minister)")
-    dims("chosen", "int", "select(cabinet_begun and not cabinet_fresh, cabinet_seat, cabinet_pick)", "post",
+    chosen = "select(cabinet_begun and not cabinet_fresh, cabinet_seat, cabinet_pick)"
+    dims("chosen", "int", f"select(cabinet_closed, 0, {chosen})" if wings else chosen, "post",
          doc="Each post's minister after the month's reshuffle, before any resignation")
     dims("in_chosen", "bool", "sum(select(cabinet_chosen == coord(cabinet_minister) + 1, 1, 0), cabinet_post) > 0",
          "minister", doc="Whether each minister holds a post after the month's reshuffle")
@@ -373,7 +385,10 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
          "minister", doc="Whether each minister holds a post at the end of the month")
 
     lines.append("# ---------------------------------------------------------------- loyalty\n")
-    dims("dropped", "bool", "cabinet_begun and cabinet_in_post and not cabinet_in_chosen",
+    if wings:
+        dims("wound_up", "bool", "sum(select(cabinet_closed and cabinet_seat == coord(cabinet_minister) + 1, 1, 0), cabinet_post) > 0",
+             "minister", doc="Whether each minister's post was closed this month")
+    dims("dropped", "bool", "cabinet_begun and cabinet_in_post and not cabinet_in_chosen" + (" and not cabinet_wound_up" if wings else ""),
          "minister", doc="Whether each minister was dropped from the cabinet this month")
     add("var", "unfair", doc="Ministers dropped this month who were not restless", type="int", unit="1",
         phase="politics", expr="sum(select(cabinet_dropped and cabinet_loyalty >= cabinet_line, 1, 0), cabinet_minister)")
@@ -397,8 +412,8 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
          "For a restless minister, the months after this one before they resign if still restless")
 
     lines.append("# ---------------------------------------------------------------- what it costs\n")
-    dims("factor", "real",
-         "select(cabinet_holder == 0, cabinet_empty_factor, cabinet_able_factor[cabinet_minister: max(cabinet_holder - 1, 0)])",
+    factor = "select(cabinet_holder == 0, cabinet_empty_factor, cabinet_able_factor[cabinet_minister: max(cabinet_holder - 1, 0)])"
+    dims("factor", "real", f"select(cabinet_closed, 1.0, {factor})" if wings else factor,
          "post", "Bills cost", "What a bill in each post's areas costs next month, times its usual cost", plain=True)
     for key, title, _, _ in POSTS:
         add("var", f"factor_{key}", doc=f"What a bill in the {title}'s areas costs next month, times its usual cost",

@@ -135,6 +135,16 @@ events_conference = { icon = "podium", tone = "blue", beside = ["group-trade-uni
 events_winter = { icon = "hospital", tone = "brick", beside = ["snowflake", "snowflake"] }
 events_rail_strikes = { icon = "train", tone = "brick", beside = ["strikes", "strikes"] }
 events_net_zero = { icon = "emissions", tone = "sage", beside = ["wind", "wind"] }
+# The questions of a second term and after (tools/uk/later.py).
+events_pay_claim = { icon = "money-stack", tone = "brick", beside = ["hospital", "school"] }
+events_nhs_winter = { icon = "hospital", tone = "brick", beside = ["snowflake", "snowflake"] }
+events_steelworks = { icon = "foundry", tone = "brick", beside = ["jobs", "jobs"] }
+events_water_company = { icon = "tap", tone = "blue", beside = ["debt", "debt"] }
+events_defence_summit = { icon = "handshake", tone = "blue", beside = ["defence", "defence"] }
+events_prisons_full = { icon = "handcuffs", tone = "ink", beside = ["prison", "prison"] }
+events_universities = { icon = "education", tone = "sage", beside = ["tuition-fees", "tuition-fees"] }
+events_small_boats = { icon = "sailboat", tone = "blue", beside = ["people", "people"] }
+events_fuel_protest = { icon = "megaphone", tone = "brick", beside = ["fuel-duty", "fuel-duty"] }
 # Stage S43.9: the world's shocks after 2019 (tools/uk/world.py).
 events_lockdown = { icon = "hospital", tone = "brick", beside = ["thermometer", "thermometer"] }
 events_furlough = { icon = "jobs", tone = "brick", beside = ["pay", "pay"] }
@@ -350,6 +360,8 @@ approval_causes = [
 #   places = [{ label, row, share, note, regions }]  Parliament's table of the country by
 #                                  place; `regions` are the place's on the map
 #   map = "path"                   a map of the country beside that table (stage S18.4)
+#   situation_pledges = { situation = pledge }  a situation that is good for a player who
+#                                  made that pledge ("Net migration falling")
 #   situation_figures = { situation = [[words, row, how]] }  figures a situation's card shows
 #                                  under its explanation (stage S41); `how` is "share" (of
 #                                  GDP), "approval" (points), "chance", "month", "count", "seats" or "score" (of 100)
@@ -429,6 +441,7 @@ situations = { events_exit_clock = "events_months_left", events_energy_high = "e
 situation_moves = ["events_left_deal", "events_left_no_deal", "events_new_terms"]
 # Stage S43.3: the exit clock's card shows exit day, the months to it and the whips' count.
 # A situation that waits for a date: the rows of its month and of the months to it, which head its card.
+situation_pledges = { migration_falling = "net_migration_annual" }
 situation_dates = { events_exit_clock = ["events_exit_month", "events_months_left"] }
 situation_figures = { events_virus_warning = [["Expected", "events_pandemic_month", "month"], ["Output at worst", "events_virus_worst", "percent"], ["Deaths at worst", "events_virus_deaths", "count"]], events_gas_warning = [["Expected", "events_gas_month", "month"], ["Bills may rise by", "events_gas_most", "percent"]], events_war_warning = [["Expected", "events_invasion_month", "month"], ["Bills may rise by", "events_war_most", "percent"]], events_exit_clock = [["Majority for the deal", "events_majority_now", "seats", "events_whip_counted"], ["Partners' support", "events_partner_trust", "score"]], events_partner_strain = [["Partners' support", "events_partner_trust", "score"], ["Strained below", "events_partner_strained", "score"]] }
 approval_good = 0.38

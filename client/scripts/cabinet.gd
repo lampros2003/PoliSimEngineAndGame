@@ -12,7 +12,7 @@ const Format := preload("res://scripts/format.gd")
 
 
 ## The cabinet as the model has it after the last month, or {} when the game has none:
-## {posts: [{key, label, holder, factor, price, knock, areas}], ministers: [{number, key, name,
+## {posts: [{key, label, holder, factor, price, knock, closed, areas}], ministers: [{number, key, name,
 ## ability, side, side_label, group, loyalty, restless, months_left, out, factor, post}], line,
 ## resign_cost}. `areas` are the board's area pictograms of each post; `sides` the scenario's
 ## [play.cabinet] sides (side -> group key).
@@ -48,13 +48,14 @@ static func read(game: Object, catalogue: Dictionary, play: Dictionary, capital_
 	var factor: PackedFloat64Array = cell.call("cabinet_factor")
 	var price: PackedFloat64Array = cell.call("cabinet_price")
 	var knock: PackedFloat64Array = cell.call("cabinet_knock_if")
+	var closed: PackedFloat64Array = cell.call("cabinet_closed")  # a post whose department has closed
 	var posts := []
 	var post_of := {}
 	for i in post_keys.size():
 		var number := int(holder["values"][i])
 		posts.append({"key": str(post_keys[i]), "label": str(holder["labels"][i]), "holder": number,
 			"factor": factor[i] if i < factor.size() else 1.0, "price": price[i] if i < price.size() else 0.0,
-			"knock": knock[i] if i < knock.size() else 0.0, "areas": areas.get(str(post_keys[i]), [])})
+			"knock": knock[i] if i < knock.size() else 0.0, "closed": i < closed.size() and closed[i] >= 0.5, "areas": areas.get(str(post_keys[i]), [])})
 		if number > 0:
 			post_of[number] = i
 	var loyalty: Dictionary = game.cells("cabinet_loyalty")
@@ -398,7 +399,8 @@ class Sheet extends VBoxContainer:
 	func _posts() -> void:
 		_head("Minister")
 		for p in data["posts"]:
-			add_child(_post_row(p))
+			if not bool(p.get("closed", false)):
+				add_child(_post_row(p))
 
 	## One post: its minister (or none) with the figures, and what can be done.
 	func _post_row(p: Dictionary) -> Control:

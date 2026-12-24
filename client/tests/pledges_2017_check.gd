@@ -11,7 +11,8 @@ extends "res://tests/check.gd"
 ## There the seats, the pledges and the causes at the next election read as the engine's run to May
 ## 2022 gives them. The board stays still when pledges are made, the first and a new term's. In a new term the
 ## centre gives election night's seats, the top bar says how approval moved, and a chart marks only the bills
-## that move its figure. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
+## that move its figure; a situation over a year old says since when and stands last on the strip, and "Net migration
+## falling" is good for a player who pledged it. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
 ## ("pledges.png", "supply.png", "board-2018.png"), and Parliament ("parliament.png").
 ## Then the term is run out and the election lost: its night fits too ("night-lost.png"). New game
 ## then opens on the scenario just played.
@@ -262,7 +263,38 @@ func _won_night() -> String:
 		return "the new term's first month, %s" % moved
 	if main._chip[main._approval_key()]["button"].get_meta("change").text == "":
 		return "approval moves the month after an election won, and the top bar does not say so"
-	return await _marks()
+	var wrong := await _marks()
+	return wrong if wrong != "" else await _situations()
+
+
+## The strip after five years: a situation over a year old says the year it began and stands behind the rest, and one
+## the player has pledged to bring about is good. "" when so.
+func _situations() -> String:
+	main.close_popup()
+	var flags: Array = main._flags()
+	var old: Array = flags.filter(func(f): return bool(f.get("standing", false)))
+	if old.is_empty():
+		return "no situation is a year old by %s" % main.fmt.month_name(main.game.steps_done())
+	if flags.slice(flags.size() - old.size()) != old:
+		return "the strip's order is %s" % [flags.map(func(f): return f["text"])]
+	for f in flags:
+		if str(f["key"]).begins_with("situation_") and not str(f["name"]).begins_with("events_"):
+			var since: int = main.situation_onset(str(f["row"]))
+			var aged: bool = main.game.steps_done() - since > 12
+			var year := " since %s" % main.fmt.month_name(since).get_slice(" ", 1)
+			if aged != bool(f["standing"]) or aged != str(f["text"]).ends_with(year):
+				return "a situation on since %s reads \"%s\"" % [main.fmt.month_name(since), f["text"]]
+	var falling: Array = main.situations.filter(func(s): return str(s["name"]) == "migration_falling")
+	for pledged in [true, false]:
+		main.game.set_params({"pledge_net_migration_annual": pledged})
+		await _answer_each()
+		main.advance(1)
+		await _settle()
+		if main.game.latest("pledge_net_migration_annual_taken") != pledged:
+			return "the pledge on net migration is not %s" % pledged
+		if falling.is_empty() or main._situation_good(falling[0]) != pledged:
+			return "with the pledge %s, net migration falling is %s" % [pledged, "bad" if pledged else "good"]
+	return ""
 
 
 ## A chart of five years marks the bills that move its figure, not every answer given: the tax bill just

@@ -499,17 +499,17 @@ unit = "person/year"
 value = 125000.0
 
 [param.pledge_net_migration_annual_stride]
-doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
+doc = "The share a new term asks off the statistic, from where it stands then"
 type = "real"
-unit = "person/year"
-value = -77444.0
+unit = "1"
+value = 0.2
 
 [var.pledge_net_migration_annual_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
 type = "real"
 unit = "person/year"
 phase = "politics"
-expr = "pledge_net_migration_annual_stride"
+expr = "0.0 - pledge_net_migration_annual_stride * net_migration_annual"
 
 [var.pledge_net_migration_annual_taken]
 label = "Bring net migration below 125,000"

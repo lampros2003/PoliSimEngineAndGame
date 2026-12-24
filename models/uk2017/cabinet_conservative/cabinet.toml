@@ -690,6 +690,13 @@ type = "int"
 unit = "1"
 value = -1
 
+[var.cabinet_brexit_done]
+doc = "Whether the country has left the EU or settled that it stays: the Brexit Secretary's department is closed"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "false"
+
 # ---------------------------------------------------------------- what each minister is
 
 [var.cabinet_ability]
@@ -774,6 +781,14 @@ unit = "1"
 phase = "politics"
 dims = ["cabinet_post"]
 expr = "select(coord(cabinet_post) == 0, select(cabinet_pick_chancellor >= 0, cabinet_pick_chancellor, select(player_wing == 0, 6, select(player_wing == 1, 6, 6))), select(coord(cabinet_post) == 1, select(cabinet_pick_foreign_secretary >= 0, cabinet_pick_foreign_secretary, select(player_wing == 0, 2, select(player_wing == 1, 1, 13))), select(coord(cabinet_post) == 2, select(cabinet_pick_home_secretary >= 0, cabinet_pick_home_secretary, select(player_wing == 0, 7, select(player_wing == 1, 7, 14))), select(coord(cabinet_post) == 3, select(cabinet_pick_health_secretary >= 0, cabinet_pick_health_secretary, select(player_wing == 0, 12, select(player_wing == 1, 12, 8))), select(coord(cabinet_post) == 4, select(cabinet_pick_education_secretary >= 0, cabinet_pick_education_secretary, select(player_wing == 0, 4, select(player_wing == 1, 4, 7))), select(coord(cabinet_post) == 5, select(cabinet_pick_work_secretary >= 0, cabinet_pick_work_secretary, select(player_wing == 0, 9, select(player_wing == 1, 9, 12))), select(coord(cabinet_post) == 6, select(cabinet_pick_environment_secretary >= 0, cabinet_pick_environment_secretary, select(player_wing == 0, 3, select(player_wing == 1, 13, 3))), select(cabinet_pick_brexit_secretary >= 0, cabinet_pick_brexit_secretary, select(player_wing == 0, 1, select(player_wing == 1, 8, 11))))))))))"
+
+[var.cabinet_closed]
+doc = "Whether each post has been closed"
+type = "bool"
+unit = "1"
+phase = "politics"
+dims = ["cabinet_post"]
+expr = "cabinet_brexit_done and coord(cabinet_post) == 7"
 
 # ---------------------------------------------------------------- the months
 
@@ -867,7 +882,7 @@ type = "int"
 unit = "1"
 phase = "politics"
 initial = 0
-next = "select(scandal_strikes[bloc: player_bloc], 1 + floor(8.0 * rand(cabinet_scandal_pick)), cabinet_scandal_post)"
+next = "select(scandal_strikes[bloc: player_bloc], 1 + floor(select(cabinet_brexit_done, 7.0, 8.0) * rand(cabinet_scandal_pick)), cabinet_scandal_post)"
 
 # ---------------------------------------------------------------- who is in post
 
@@ -885,7 +900,7 @@ type = "bool"
 unit = "1"
 phase = "politics"
 dims = ["cabinet_post"]
-expr = "cabinet_pick != cabinet_seen and (cabinet_pick == 0 or not cabinet_out[cabinet_minister: max(cabinet_pick - 1, 0)])"
+expr = "not cabinet_closed and cabinet_pick != cabinet_seen and (cabinet_pick == 0 or not cabinet_out[cabinet_minister: max(cabinet_pick - 1, 0)])"
 
 [var.cabinet_scandal_out]
 doc = "Whether the government let a minister go over a scandal this month"
@@ -925,7 +940,7 @@ type = "int"
 unit = "1"
 phase = "politics"
 dims = ["cabinet_post"]
-expr = "select(cabinet_begun and not cabinet_fresh, cabinet_seat, cabinet_pick)"
+expr = "select(cabinet_closed, 0, select(cabinet_begun and not cabinet_fresh, cabinet_seat, cabinet_pick))"
 
 [var.cabinet_in_chosen]
 doc = "Whether each minister holds a post after the month's reshuffle"
@@ -954,13 +969,21 @@ expr = "sum(select(cabinet_holder == coord(cabinet_minister) + 1, 1, 0), cabinet
 
 # ---------------------------------------------------------------- loyalty
 
+[var.cabinet_wound_up]
+doc = "Whether each minister's post was closed this month"
+type = "bool"
+unit = "1"
+phase = "politics"
+dims = ["cabinet_minister"]
+expr = "sum(select(cabinet_closed and cabinet_seat == coord(cabinet_minister) + 1, 1, 0), cabinet_post) > 0"
+
 [var.cabinet_dropped]
 doc = "Whether each minister was dropped from the cabinet this month"
 type = "bool"
 unit = "1"
 phase = "politics"
 dims = ["cabinet_minister"]
-expr = "cabinet_begun and cabinet_in_post and not cabinet_in_chosen"
+expr = "cabinet_begun and cabinet_in_post and not cabinet_in_chosen and not cabinet_wound_up"
 
 [var.cabinet_unfair]
 doc = "Ministers dropped this month who were not restless"
@@ -1023,7 +1046,7 @@ unit = "1"
 plain = true
 phase = "politics"
 dims = ["cabinet_post"]
-expr = "select(cabinet_holder == 0, cabinet_empty_factor, cabinet_able_factor[cabinet_minister: max(cabinet_holder - 1, 0)])"
+expr = "select(cabinet_closed, 1.0, select(cabinet_holder == 0, cabinet_empty_factor, cabinet_able_factor[cabinet_minister: max(cabinet_holder - 1, 0)]))"
 
 [var.cabinet_factor_chancellor]
 doc = "What a bill in the Chancellor's areas costs next month, times its usual cost"

@@ -1809,7 +1809,7 @@ func _refresh(stepped := false, first := false) -> void:
 		var name := str(entry["name"])
 		if _situations_on.get(name, false) and _situation_nodes.has(name):
 			var k: String = _situation_nodes[name]
-			flags[k] = Array(flags.get(k, [])) + ["good" if str(entry["situation"]) == "good" else "bad"]
+			flags[k] = Array(flags.get(k, [])) + ["good" if _situation_good(entry) else "bad"]
 	board.node_flags = flags
 	_show_taboos()
 	_show_pledges()
@@ -4933,7 +4933,12 @@ func _flags() -> Array:
 			continue
 		var text := str(entry.get("label", entry["name"]))
 		var since := situation_onset(row)
-		out.append({"key": "situation_" + str(entry["name"]), "text": text, "since": (" · since " + fmt.month_name(since)) if since >= 0 else "", "tone": "good" if str(entry["situation"]) == "good" else "bad",
+		# One a year old is no news: its pennant says since when, and stands behind the rest. A
+		# countdown to a date is never old.
+		var standing: bool = since >= 0 and game.steps_done() - since > SITUATION_NEW and not play.get("web", {}).get("situation_dates", {}).has(str(entry["name"]))
+		if standing:
+			text += " since " + fmt.month_name(since).get_slice(" ", 1)
+		out.append({"key": "situation_" + str(entry["name"]), "text": text, "standing": standing, "since": (" · since " + fmt.month_name(since)) if since >= 0 and not standing else "", "tone": "good" if _situation_good(entry) else "bad",
 			"doc": str(entry.get("doc", "")), "name": str(entry["name"]), "row": row})
 	var pending: Dictionary = game.pending()
 	var waiting := unanswered_dilemmas()
@@ -4987,9 +4992,15 @@ func _flags() -> Array:
 	var warnings := asks + _cabinet_flags() + _party_flags()
 	for f in warnings:
 		f["urgent"] = true
+	var old := out.filter(func(f): return bool(f["standing"]))
+	out = out.filter(func(f): return not bool(f["standing"]))
 	var bad := out.filter(func(f): return str(f["tone"]) == "bad")
 	var good := out.filter(func(f): return str(f["tone"]) != "bad")
-	return warnings + bad + good + answers
+	return warnings + bad + good + answers + old
+
+
+## The months a situation is news: after them its pennant says the year it began and stands last.
+const SITUATION_NEW := 12
 
 
 ## The months an answer given keeps its pennant on the strip, from the month it takes effect.
@@ -5364,6 +5375,16 @@ func answer_dilemma(name: String, answer: int) -> void:
 	ask_dilemma()
 
 
+## Whether a situation is good for the player: the model's word for it, or, where [play.web]
+## `situation_pledges` names a pledge for it, that the player made that pledge ("Net migration
+## falling" with the pledge to bring it down).
+func _situation_good(entry: Dictionary) -> bool:
+	if str(entry["situation"]) == "good":
+		return true
+	var row := str(play.get("web", {}).get("situation_pledges", {}).get(str(entry["name"]), ""))
+	return row != "" and game.latest("pledge_%s_taken" % row) == true
+
+
 ## The step a situation that is on now last came on, from the history; -1 if unknown.
 func situation_onset(row: String) -> int:
 	var values: PackedFloat64Array = game.series(row)
@@ -5532,7 +5553,7 @@ func _build_report() -> void:
 		# A bad situation ending is good news, in the good colour, and a good one ending
 		# the bad ("Recession is over" was in ink while "Recession began" was red).
 		# One that waited for a date is neither: exit day comes with a deal or with none.
-		var good := str(entry["situation"]) == "good"
+		var good := _situation_good(entry)
 		var dated: bool = not now and play.get("web", {}).get("situation_dates", {}).has(name)
 		sits.append(_report_line(str(entry.get("label", name)), "began" if now else "is over",
 			"plain" if dated else ("good" if good == now else "bad"), "situation:" + name))
@@ -6966,7 +6987,7 @@ func _cabinet_flags() -> Array:
 		return out  # out of office, no post waits for the player
 	# An empty post waits for the player until it is filled (a pick waiting fills it).
 	for p in _cabinet.get("posts", []):
-		if int(p["holder"]) == 0 and not _cabinet_picks.has(str(p["key"])):
+		if int(p["holder"]) == 0 and not bool(p.get("closed", false)) and not _cabinet_picks.has(str(p["key"])):
 			out.append({"key": "cabinet_empty_" + str(p["key"]), "text": "%s empty" % str(p["label"]), "tone": "ask",
 				"cabinet": true, "post": str(p["key"])})
 	for m in _cabinet.get("ministers", []):
@@ -7009,6 +7030,11 @@ func _cabinet_turns(was: Dictionary, first_change := 0) -> Array:
 		if had == holder:
 			continue
 		var label := str(post["label"])
+		if bool(post.get("closed", false)):  # the department went, and the minister with it
+			var line := _report_line(label, "post closed", "plain", "cabinet", ": ")
+			line["news"] = true
+			out.append(line)
+			continue
 		if had > 0:
 			var gone: Dictionary = _cabinet["ministers"][had - 1]
 			if bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)) and let_go and scandal_post != null and int(scandal_post) == i + 1:
@@ -7055,6 +7081,8 @@ func minister_for(lever: String) -> Dictionary:
 		return {}
 	for p in _cabinet["posts"]:
 		if "cabinet_factor_" + str(p["key"]) == factor:
+			if bool(p.get("closed", false)):
+				return {}
 			var holder := int(p["holder"])
 			var who := str(_cabinet["ministers"][holder - 1]["name"]) if holder > 0 else "No " + str(p["label"])
 			return {"name": who, "post": str(p["label"]), "factor": float(p["factor"])}

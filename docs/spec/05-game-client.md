@@ -698,8 +698,10 @@ second country were played and read (`docs/S21-PLAN.md`); the bridge's part (a s
 before, a situation's trigger, the month without its bills, a lever's `icon`, how each bloc
 votes) is described where the bridge is. Where an older section says otherwise, this holds.
 
-- **The strip** shows situations in force first, then questions waiting, then answers that
-  have a time limit; an answer with no end leaves after its first month. A row too wide ends
+- **The strip** shows what asks for an answer or warns of a date first, then situations in force, bad before
+  good, then answers that have a time limit; an answer with no end leaves after its first month. A situation over
+  a year old stands last and says since when ("Record NHS waiting list since 2018"); a countdown to a date
+  never does. `[play.web] situation_pledges` names a pledge that makes a situation good for the player who made it. A row too wide ends
   in a "+N" pennant that opens the rest as a list. A pennant is shown whole or not at all.
 - **Election night** opens with a verdict as a figure in the good or bad colour ("307 seats ·
   19 short of 326"), then the House in seats (`politics_panel.gd`, `draw_house`, the one

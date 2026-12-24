@@ -1,0 +1,253 @@
+"""The questions of a second term in the 2017 game (tools/uk/later.py).
+
+Games of ten years on both sides, with each ending of Brexit forced and every question answered at random. The
+player's party is held in office (`side_swing`), so each game has a whole second term, June 2022 to May 2027.
+
+The first term asks 11 to 18 questions beside those on Brexit; the second should ask about as many. Then, from the
+first month of the second term, each answer's cost is held to the pounds its words give.
+"""
+
+from __future__ import annotations
+
+import collections
+import random
+import statistics
+import unittest
+
+from tests.support import MODS_2017, UK2017, played
+from tests.test_uk2017_long_run import ENDINGS
+from brexit import QUESTIONS
+from cabinet import POSTS_2017
+from later import FROM
+from engine import Simulation, load_scenario, run_side_by_side
+
+SEEDS = (1, 2, 3, 4, 5)
+SECOND_TERM = 61  # June 2022, the month after the election
+END = 121
+SWING = {"conservative": -0.4, "labour": 0.4}  # keeps the player's party in office
+LATER = ("pay_claim", "nhs_winter", "steelworks", "water_company", "defence_summit", "prisons_full", "universities",
+         "small_boats", "fuel_protest")
+ON_BREXIT = {f"events_{q['name']}" for q in QUESTIONS if q.get("brexit")}
+NUMBER = {q["name"]: n for n, q in enumerate(QUESTIONS, 1)}
+FEWEST, MOST = 11, 22  # questions a second term, not on Brexit
+SHARE = 0.34  # the most one question may be of them
+
+BILLION = 1e11  # pence
+# Each cost the words give: the question, the answer, the line, the months it is added up over, and the pounds, £bn.
+COSTS = [
+    ("pay_claim", 1, "public_pay", 12, 9.0), ("pay_claim", 2, "public_pay", 12, 4.5),
+    ("nhs_winter", 1, "procurement", 5, 0.7), ("nhs_winter", 2, "procurement", 12, 2.7),
+    ("steelworks", 1, "subsidies", 36, 0.5), ("steelworks", 2, "subsidies", 15, 0.6),
+    ("steelworks", 3, "exports", 12, -1.4),
+    ("water_company", 1, "procurement", 12, 1.1), ("water_company", 1, "procurement", 48, 0.0),
+    ("defence_summit", 1, "procurement", 12, 4.1), ("defence_summit", 2, "procurement", 12, 2.1),
+    ("prisons_full", 2, "public_investment", 24, 0.5), ("prisons_full", 3, "procurement", 12, 0.1),
+    ("universities", 2, "procurement", 12, 0.3), ("universities", 3, "exports", 12, -0.5),
+    ("small_boats", 1, "procurement", 12, 0.2), ("small_boats", 2, "procurement", 24, 0.3),
+    ("fuel_protest", 1, "fuel_duty_change", 12, -2.4), ("fuel_protest", 2, "subsidies", 12, 0.2),
+]
+
+
+def start(model, path, side, ending, seed, swing=True):
+    scenario = load_scenario(path)
+    force, place = ENDINGS[ending]
+    params = scenario.params | {"events_force_ending": force, "events_force_place": place}
+    if swing:
+        params["side_swing"] = SWING[side]
+    return Simulation(model, seed, scenario.preset, params, scenario.levers, {})
+
+
+def game(model, item):
+    path, side, ending, seed = item
+    draw = random.Random(seed)
+    sim = start(model, path, side, ending, seed)
+    return [{"put": put, "governs": bool(row["player_governs"]), "prisoners": row["prison_population"] - row["prison_places_open"],
+             "waiting": row["waiting_list"]}
+            for row, put in played(sim, END, lambda row, name, n: draw.randint(1, n))]
+
+
+class SecondTerm(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.games = {}
+        for side, mods in MODS_2017.items():
+            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+            items = [(path, side, ending, seed) for ending in ENDINGS for seed in SEEDS]
+            for item, rows in zip(items, run_side_by_side(path, items, game, mods=mods)):
+                cls.games[item[1:]] = rows
+
+    def second(self, rows) -> list[str]:
+        return [name for row in rows[SECOND_TERM:] for name in row["put"] if name not in ON_BREXIT]
+
+    def test_a_second_term_asks_about_as_much_as_a_first(self):
+        for side in MODS_2017:
+            first, second = [], []
+            for key, rows in self.games.items():
+                if key[0] != side:
+                    continue
+                with self.subTest(game=key):
+                    self.assertTrue(all(row["governs"] for row in rows[SECOND_TERM:]))
+                    self.assertTrue(FEWEST <= len(self.second(rows)) <= MOST, len(self.second(rows)))
+                first.append(sum(name not in ON_BREXIT for row in rows[1:SECOND_TERM] for name in row["put"]))
+                second.append(len(self.second(rows)))
+            with self.subTest(side=side):
+                self.assertTrue(0.75 <= statistics.mean(second) / statistics.mean(first) <= 1.3, (first, second))
+
+    def test_no_question_crowds_out_the_rest(self):
+        for key, rows in self.games.items():
+            asked = collections.Counter(self.second(rows))
+            with self.subTest(game=key):
+                name, times = asked.most_common(1)[0]
+                self.assertLessEqual(times / asked.total(), SHARE, name)
+                self.assertLessEqual(asked["events_conference"], 3)
+                self.assertGreaterEqual(len(asked), 6)  # different ones
+
+    def test_a_question_waits_before_it_comes_again(self):
+        again = {f"events_{q['name']}": q["again"] for q in QUESTIONS if q["name"] in LATER} | {"events_conference": 23}
+        for key, rows in self.games.items():
+            last: dict[str, int] = {}
+            for month, row in enumerate(rows):
+                for name in row["put"]:
+                    if name in last and name in again and month > SECOND_TERM:
+                        with self.subTest(game=key, question=name, month=month):
+                            self.assertGreaterEqual(month - last[name], again[name])
+                    last[name] = month
+
+    def test_none_comes_before_the_second_term(self):
+        seen = set()
+        for key, rows in self.games.items():
+            for month, row in enumerate(rows):
+                for name in row["put"]:
+                    if name.removeprefix("events_") in LATER:
+                        seen.add(name.removeprefix("events_"))
+                        with self.subTest(game=key, question=name):
+                            self.assertGreaterEqual(month + 1, FROM)  # put as the month before ends
+        # Each comes in some game but the protest, which needs fuel duty raised.
+        self.assertEqual(seen, set(LATER) - {"fuel_protest"})
+
+    def test_the_quiet_runs_are_short(self):
+        """No year and a half of a second term goes by without a question."""
+        for key, rows in self.games.items():
+            quiet = longest = 0
+            for row in rows[SECOND_TERM:]:
+                quiet = 0 if row["put"] else quiet + 1
+                longest = max(longest, quiet)
+            with self.subTest(game=key):
+                self.assertLess(longest, 18)
+
+
+class Conditions(unittest.TestCase):
+    """Three questions follow what the player has done."""
+
+    def asked(self, side: str, levers: dict) -> collections.Counter:
+        path = UK2017 / "scenarios" / f"2017_{side}.toml"
+
+        def play(model, seed):
+            sim = start(model, path, side, "deal", seed)
+            sim.commands.setdefault(40, {}).update(levers)
+            return collections.Counter(name for _, put in played(sim, END) for name in put)
+
+        return sum(run_side_by_side(path, list(SEEDS), play, mods=MODS_2017[side]), collections.Counter())
+
+    def test_the_fuel_protest_follows_a_rise_in_fuel_duty(self):
+        self.assertGreater(self.asked("conservative", {"fuel_duty": 70.0})["events_fuel_protest"], 0)
+
+    def test_universities_ask_only_while_fees_stand_still(self):
+        self.assertEqual(self.asked("labour", {"tuition_fee_cap": 11000})["events_universities"], 0)
+
+
+class Costs(unittest.TestCase):
+    """What an answer costs is what its words say."""
+
+    @classmethod
+    def setUpClass(cls):
+        path = UK2017 / "scenarios" / "2017_conservative.toml"
+        wanted = sorted({(name, k) for name, k, *_ in COSTS} | {("pay_claim", 3)})
+
+        def play(model, seed):
+            sim = start(model, path, "conservative", "deal", seed)
+            for _ in played(sim, 60):
+                pass
+            rest = sim.fork()
+            rest.step()
+            out = {None: rest.run(50)}  # the same game without the question
+            for name, k in wanted:
+                copy = sim.fork()
+                copy.set_param("events_force", NUMBER[name])
+                asked = copy.step()
+                copy.set_param("events_force", 0)
+                copy.commands[copy.steps_done] = {d["name"]: (k if d["name"] == f"events_{name}" else 1)
+                                                  for d in model.dilemmas if asked.get(d["name"] + "_open")}
+                out[name, k] = copy.run(50)
+            return out
+
+        cls.rows = run_side_by_side(path, [3, 4], play, mods=MODS_2017["conservative"])
+
+    def test_the_pounds_in_the_words(self):
+        words = {q["name"]: q["options"] for q in QUESTIONS}
+        for name, k, line, months, stated in COSTS:
+            for rows in self.rows:
+                with self.subTest(question=name, answer=k, line=line):
+                    cost = sum(a[line] - b[line] for a, b in zip(rows[name, k][:months], rows[None][:months])) / BILLION
+                    self.assertAlmostEqual(cost, stated, delta=max(0.06, 0.15 * abs(stated)))
+            if stated:
+                with self.subTest(question=name, answer=k):
+                    self.assertIn(f"£{abs(stated):g}bn", words[name][k - 1]["doc"])
+
+    def test_the_strikes_keep_as_many_from_treatment_as_the_words_say(self):
+        for rows in self.rows:
+            struck, calm = rows["pay_claim", 3][:12], rows[None][:12]
+            fewer = sum(b["treatments"] - a["treatments"] for a, b in zip(struck, calm))
+            self.assertTrue(120_000 <= fewer <= 165_000, fewer)
+            self.assertGreater(struck[8]["waiting_list"], calm[8]["waiting_list"] + 30_000)
+
+
+class AfterTheFirstTerm(unittest.TestCase):
+    """The cabinet once the country has left, and the pledges of a third term."""
+
+    def test_the_brexit_secretarys_post_closes(self):
+        """With the exit, or with Brexit stopped: the post is empty at no cost, and nobody is let go or resigns from it."""
+        for side, mods in MODS_2017.items():
+            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+
+            def play(model, ending):
+                post = [p[0] for p in POSTS_2017].index("brexit_secretary")
+                sim, out = start(model, path, side, ending, 2), []
+                for row, _ in played(sim, 60):
+                    out.append({"stage": row["events_brexit_stage"], "holder": sim.column("cabinet_holder")[post],
+                                "seat": sim.column("cabinet_seat")[post], "cost": row["cabinet_factor_brexit_secretary"],
+                                "dropped": any(sim.column("cabinet_dropped")), "unfair": row["cabinet_unfair"]})
+                return out
+
+            for ending, rows in zip(ENDINGS, run_side_by_side(path, list(ENDINGS), play, mods=mods)):
+                settled = next(t for t, row in enumerate(rows) if row["stage"] != 0)
+                with self.subTest(side=side, ending=ending):
+                    self.assertTrue(any(row["holder"] > 0 for row in rows[:settled]))
+                    self.assertLess(settled, 40)
+                    for row in rows[settled + 1:]:
+                        self.assertEqual((row["holder"], row["seat"], row["cost"]), (0, 0, 1.0))
+                    self.assertFalse(rows[settled + 1]["dropped"])
+                    self.assertEqual(rows[settled + 1]["unfair"], 0)
+
+    def test_a_renewed_migration_pledge_can_be_kept(self):
+        """A second and a third term each ask for a fifth less than the figure then. The visa threshold raised each
+        term keeps both; it was the first term's 77,000 again, and a third term's target was 15,600 a year."""
+        path = UK2017 / "scenarios" / "2017_conservative.toml"
+
+        def play(model, seed):
+            sim = start(model, path, "conservative", "deal", seed)
+            for month, threshold in ((1, 35_000), (62, 40_000), (122, 60_000)):
+                sim.commands.setdefault(month, {})["visa_threshold"] = threshold
+            return [(row["net_migration_annual"], row["pledge_net_migration_annual_change"]) for row, _ in played(sim, 181)]
+
+        for rows in run_side_by_side(path, [1, 2, 3], play, mods=MODS_2017["conservative"]):
+            for made, judged in ((61, 120), (121, 180)):
+                stood, change = rows[made]
+                with self.subTest(made=made):
+                    self.assertAlmostEqual(change, -0.2 * stood, delta=1.0)
+                    self.assertGreater(stood + change, 30_000)
+                    self.assertLessEqual(rows[judged][0], stood + change)
+
+
+if __name__ == "__main__":
+    unittest.main()
