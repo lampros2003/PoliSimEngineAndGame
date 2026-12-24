@@ -304,10 +304,9 @@ func _per_of(e: Dictionary, top: float) -> float:
 		return 0.01
 	var money: bool = fmt.is_money(e)
 	var per := float(fmt.minor) if money else 1.0
-	var whole_to: float = fmt.COUNT_WHOLE_TO if (fmt.counted(e) or fmt.is_plain(e) or e.get("type", "") == "int") and not money else 1e6
-	for unit in [1e12, 1e9, 1e6]:
-		if top / per >= maxf(unit, whole_to):
-			return per * unit
+	for unit in fmt.LARGE:
+		if top / per >= float(unit[0]):
+			return per * float(unit[0])
 	return per
 
 
@@ -369,17 +368,14 @@ func _marks(ticks: PackedFloat64Array, e: Dictionary) -> PackedStringArray:
 	else:
 		if money:
 			per = float(fmt.minor)
-		# A number of people or of things is whole, as value() has it (to a billion,
-		# Format.COUNT_WHOLE_TO, and a plain number with it).
-		var whole_to: float = fmt.COUNT_WHOLE_TO if (fmt.counted(e) or fmt.is_plain(e) or e.get("type", "") == "int") and not money else 1e6
-		var units := [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]]
+		var units: Array = fmt.LARGE
 		for i in units.size():
-			if top / per >= maxf(float(units[i][0]), whole_to):
+			if top / per >= float(units[i][0]):
 				# The next unit down where the largest's would take more than two places
 				# ("£1,122.5bn", not "£1.1225tn" over "£1.1300tn").
 				var at := i
 				while at + 1 < units.size() and _places(ticks, per * float(units[at][0])) > 2 \
-						and top / per >= maxf(float(units[at + 1][0]), whole_to):
+						and top / per >= float(units[at + 1][0]):
 					at += 1
 				per *= float(units[at][0])
 				suffix = str(units[at][1])

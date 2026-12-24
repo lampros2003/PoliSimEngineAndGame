@@ -106,18 +106,37 @@ static func is_nought(text: String) -> bool:
 	return true
 
 
-## A major-unit amount in a short form: 39.12bn, 812.4m, 12,500, 800.50.
-static func compact(amount: float) -> String:
-	var size := absf(amount)
-	if size >= 1e12:
-		return "%.2ftn" % (amount / 1e12)
-	if size >= 1e9:
-		return "%.2fbn" % (amount / 1e9)
-	if size >= 1e6:
-		return "%.1fm" % (amount / 1e6)
-	if size >= 1e4 or is_equal_approx(amount, roundf(amount)):
-		return grouped(roundf(amount))
-	return grouped(amount, 2)
+## How many figures a large number is given to, as a statistics office prints one: "202,000",
+## "3.98m", "49.4bn".
+const FIGURES := 3
+## The units a large number is said in, the largest first.
+const LARGE := [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]]
+
+
+## `size` rounded to `figures` figures from a thousand up; a smaller one as it is.
+static func rounded(size: float, figures := FIGURES) -> float:
+	if absf(size) < 1000.0:
+		return size
+	return snappedf(size, pow(10.0, maxi(0, str(int(absf(size))).length() - figures)))
+
+
+## The one form of a large number, of people, of things or of pounds, wherever a statistic or a
+## setting is shown: FIGURES figures, in millions, billions or trillions from a million up ("3.98m",
+## "11.0m", "566m"), in grouped digits below ("202,000", "4,570"), and in full below a thousand.
+static func compact(amount: float, figures := FIGURES) -> String:
+	var near := rounded(amount, figures)
+	for unit in LARGE:
+		if absf(near) >= float(unit[0]):
+			return grouped(near / float(unit[0]), _large_places(near / float(unit[0]), figures)) + str(unit[1])
+	if absf(near) >= 1000.0 or is_equal_approx(near, roundf(near)):
+		return grouped(roundf(near))
+	return grouped(near, plain_places(absf(near)))
+
+
+## The decimals that give `size`, in its unit, `figures` figures: two below ten, one below a
+## hundred, none from there ("3.98", "49.4", "566").
+static func _large_places(size: float, figures := FIGURES) -> int:
+	return maxi(0, figures - str(int(absf(size))).length())
 
 
 ## A sum given in billions of pounds, whole ("£39bn").
@@ -125,16 +144,19 @@ static func billions(bn: float) -> String:
 	return "£%dbn" % roundi(bn) if roundi(bn) != 0 else "£0"
 
 
-## An amount of money in a short form, in whole pounds below a million ("£1,325");
-## `pence` keeps them for the price of
-## one thing ("£9.90 an item": see keeps_pence).
-static func money_compact(amount: float, pence := false) -> String:
+## An amount of money in its short form, in whole pounds below a million ("£1,330"); `pence` keeps
+## them for the price of one thing ("£9.90 an item": see keeps_pence). `exact` is for a setting: a
+## threshold or a rate for one person is the sum the law names ("£12,570"), not a rounded one.
+static func money_compact(amount: float, pence := false, exact := false, figures := FIGURES) -> String:
 	var size := absf(amount)
-	if size >= 1e6:
-		return compact(amount)
-	if pence and not is_equal_approx(amount, roundf(amount)):
+	if pence and size < 1e6 and not is_equal_approx(amount, roundf(amount)):
 		return grouped(amount, 2)
-	return grouped(roundf(amount))
+	return grouped(roundf(amount)) if exact and size < 1e6 else compact(roundf(amount), figures)
+
+
+## True for a setting the player can change (the catalogue's levers), not a statistic.
+static func is_setting(entry: Dictionary) -> bool:
+	return str(entry.get("kind", "")) == "lever"
 
 
 ## True for money priced in pence: a duty given in pence ("52.95p a litre",
@@ -147,16 +169,9 @@ static func keeps_pence(entry: Dictionary) -> bool:
 	return per != "" and not per.ends_with("year")
 
 
-## One form for a number of things: grouped digits up to the hundreds of millions
-## ("9,200,418"; "+1,300,000", where a change read "+1.3m", which could be money or metres), and
-## above that billions named in words ("1.25 billion").
-const COUNT_WHOLE_TO := 1e9
-
-
+## One form for a number of things, whole ("643 seats", "202,000 people", "1.25bn").
 static func count_text(n: float) -> String:
-	if absf(n) < COUNT_WHOLE_TO:
-		return grouped(roundf(n))
-	return grouped(n / 1e9, 2) + " billion"
+	return compact(roundf(n))
 
 
 ## Units that are measured rather than counted one by one: a figure in one of them
@@ -165,22 +180,13 @@ const MEASURES := ["tonne", "kilogram", "kg", "gram", "litre", "metre", "kilomet
 	"hour", "minute", "day", "week", "month", "quarter", "year", "watt", "kwh", "mwh", "gwh", "twh"]
 
 
-## A measure from a million in a short form, to three figures: "462m", "12.4m",
-## "1.25bn" (at "462.2m tonnes" the board's label for emissions took room enough to move its
-## neighbours when a policy came in).
-static func measure_short(f: float) -> String:
-	if absf(f) >= 1e8 and absf(f) < 1e9:
-		return grouped(f / 1e6) + "m"
-	return compact(f)
-
-
 ## The first part of an entry's unit ("tonne" of "tonne/month").
 static func _top_unit(entry: Dictionary) -> String:
 	return str(entry.get("unit", "1")).split("/")[0]
 
 
 ## True for a number of things counted (people, homes, incidents, deaths, or a figure
-## the scenario says is a count): whole, grouped, never "m" (count_text).
+## the scenario says is a count): whole (count_text).
 func counted(entry: Dictionary) -> bool:
 	if str(entry.get("show_as", "")) == "count":
 		return true
@@ -239,9 +245,9 @@ static func spoken_change(said: String) -> String:
 	return ("up " if up else "down ") + size
 
 
-func money(minor_units: float, pence := false) -> String:
+func money(minor_units: float, pence := false, exact := false, figures := FIGURES) -> String:
 	var amount := minor_units / float(minor)
-	var size := money_compact(absf(amount), pence)  # whole pounds below a million
+	var size := money_compact(absf(amount), pence, exact, figures)
 	return (MINUS if amount < 0.0 and not is_nought(size) else "") + with_symbol(size)
 
 
@@ -433,8 +439,9 @@ func described(entry: Dictionary, v: Variant) -> String:
 
 
 ## A value with its unit, as the entry describes it. `shown` uses the total's unit.
-## `scaled` means `v` has already been multiplied by factor().
-func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scaled := false) -> String:
+## `scaled` means `v` has already been multiplied by factor(). `figures` is how many figures a large
+## number has, where three would say two settings alike (figures_apart).
+func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scaled := false, figures := FIGURES) -> String:
 	if v == null:
 		return "–"
 	var unit: String = entry.get("shown_unit" if shown else "unit", "1")
@@ -448,24 +455,23 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 	if typeof(v) == TYPE_BOOL:
 		text = "yes" if v else "no"
 	elif is_money(entry):
-		text = money(float(v), keeps_pence(entry))
+		text = money(float(v), keeps_pence(entry), is_setting(entry), figures)
 	elif is_rate(entry):
 		# The places the scenario asks for (Bank Rate "0.25%", where "0.3%" was shown), and
 		# with its unit, what the share is of ("37.1% of GDP", "15.1% of adults").
 		var rate := percent(float(v), int(entry.get("places", 1)))
 		return rate + (_per_words(entry) if with_unit else "")
 	elif typeof(v) == TYPE_INT:
-		text = count_text(float(v))
+		text = compact(float(v), figures)
 	else:
 		var f := float(v)
-		# A count whole and grouped to the hundreds of millions (count_text); a plain
-		# number from a million so too; a measure in a short form carries its unit ("462.2m
-		# tonnes": "477.8m" on the board could be read as money or metres).
+		# A measure in a short form carries its unit ("462m tonnes": "478m" on the board could be
+		# read as money or metres).
 		var noun := measure_noun(entry)
 		if counted(entry):
-			text = count_text(f)
+			text = compact(roundf(f), figures)
 		elif is_plain(entry):
-			text = grouped(f, plain_places(absf(f))) if absf(f) < 1e6 else count_text(f)  # "39.0", not "39.00"
+			text = grouped(f, plain_places(absf(f))) if absf(f) < 1000.0 else compact(f)  # "39.0", not "39.00"
 			# What the model says it is measured in stands where a figure's unit words
 			# stand ("now 62.0 hours"); a figure on its own, a column or an axis has none, as a
 			# figure in any other unit has none there ("62.0" over "Hours a driver loses...").
@@ -473,24 +479,31 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 			if with_unit and measure != "" and str(entry.get("per", "")) == "":
 				return text + " " + measure
 		elif noun != "" and absf(f) >= 1e6:
-			return measure_short(f) + (unit_words(unit) if with_unit else " " + noun)
+			return compact(f) + (unit_words(unit) if with_unit else " " + noun)
 		else:
-			text = grouped(f, 2) if absf(f) < 1e4 else compact(f)
+			text = grouped(f, 2) if absf(f) < 1000.0 else compact(f)
 	# An amount the scenario says is for something reads "£2,500 a car".
 	if str(entry.get("per", "")) != "":
 		return text + _per_words(entry)
 	return text + (unit_words(unit) if with_unit else "")
 
 
-## A value as value() writes it, in two: its figure ("9.00", "−£56.17bn", "1.69 billion") and the
+## The figures it takes to tell two values of an entry apart, FIGURES or a few more: a setting of
+## £152bn moved by £0.3bn reads "£152.3bn" beside "now £152.0bn", not the same figure twice.
+func figures_apart(entry: Dictionary, a: Variant, b: Variant) -> int:
+	var figures := FIGURES
+	while figures < 6 and value(entry, a, false, false, false, figures) == value(entry, b, false, false, false, figures):
+		figures += 1
+	return figures
+
+
+## A value as value() writes it, in two: its figure ("9.00", "−£56.2bn", "1.69bn") and the
 ## words of its unit ("micrograms a cubic metre", "a year"), "" where it has none.
 static func apart(text: String) -> PackedStringArray:
 	var at := 0
 	while at < text.length() and not text[at] in "0123456789":
 		at += 1
 	at = text.find(" ", at)
-	if at >= 0 and text.substr(at + 1).begins_with("billion"):
-		at = text.find(" ", at + 1)
 	return PackedStringArray([text, ""]) if at < 0 else PackedStringArray([text.left(at), text.substr(at + 1)])
 
 
@@ -549,13 +562,13 @@ func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String
 	elif as_shown == "pence":
 		size = grouped(absf(d), 2) + "p"
 	elif as_shown == "count":
-		size = count_text(absf(d))  # "+1,300,000" as the figure, not "+1.3m"
+		size = count_text(absf(d))
 	elif is_money(entry):
-		size = with_symbol(money_compact(absf(d) / float(minor), keeps_pence(entry)))  # whole pounds
+		size = with_symbol(money_compact(absf(d) / float(minor), keeps_pence(entry), is_setting(entry)))
 	elif is_rate(entry):
 		# One rule for points (points_places), the places kept ("0.10", not "0.1").
 		size = grouped(absf(d) * 100.0, points_places(absf(d) * 100.0)) + " pts"
-	elif is_plain(entry) and absf(d) < 1e6:
+	elif is_plain(entry) and absf(d) < 1000.0:
 		# A plain number's move has no "pts". Its places, plain_change_places.
 		var figure: Variant = null if beside == null or typeof(beside) == TYPE_BOOL else float(beside) * factor(entry)
 		size = count_text(absf(d)) if of_things(entry) else grouped(absf(d), plain_change_places(d, figure))
@@ -565,13 +578,15 @@ func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String
 		if measure != "" and str(entry.get("per", "")) == "":
 			words = " " + measure
 	elif typeof(delta) == TYPE_INT or counted(entry):
-		size = count_text(absf(d))  # a count's change whole and grouped, as the count
+		size = count_text(absf(d))  # a count's change is whole, as the count
 	elif is_plain(entry):
-		size = count_text(absf(d))
+		size = compact(absf(d))
+		if str(entry.get("per", "")) == "" and str(entry.get("measure", "")) != "":
+			words = " " + str(entry["measure"])
 	elif measure_noun(entry) != "" and absf(d) >= 1.0:  # a smaller move too ("−822,506 tonnes")
-		size = compact(absf(d)) + " " + measure_noun(entry)  # "−1.0m tonnes"
+		size = compact(absf(d)) + " " + measure_noun(entry)  # "−1.02m tonnes"
 	else:
-		size = grouped(absf(d), 3) if absf(d) < 1e4 else compact(absf(d))
+		size = grouped(absf(d), 3) if absf(d) < 1000.0 else compact(absf(d))
 	# A change too small to show at the figure's precision is no change, never
 	# "+0.00 pts" or a negative nought.
 	if is_nought(size):
@@ -593,18 +608,26 @@ func column(entry: Dictionary, biggest: float, shown := true) -> Dictionary:
 	if not is_money(entry):
 		return {}
 	var top := absf(biggest) * factor(entry, shown) / float(minor)
-	if top >= 1e12:
-		return {"per": 1e12, "suffix": "tn", "decimals": 2}
-	if top >= 1e9:
-		return {"per": 1e9, "suffix": "bn", "decimals": 2}
-	if top >= 1e6:
-		return {"per": 1e6, "suffix": "m", "decimals": 1}
+	var large := _large_unit(top)
+	if not large.is_empty():
+		return large
 	# Whole pounds below a million, unless priced in pence (keeps_pence).
 	return {"per": 1.0, "suffix": "", "decimals": 2 if top < 1e4 and keeps_pence(entry) else 0}
 
 
+## The large unit of a column whose largest figure is `top`, with its places: the largest to FIGURES
+## figures, and in billions and trillions never fewer than one place, since the smaller figures under it
+## need it ("£740.3bn" over "£0.8bn"). {} below a million.
+static func _large_unit(top: float) -> Dictionary:
+	var near := rounded(top)
+	for unit in LARGE:
+		if near >= float(unit[0]):
+			return {"per": float(unit[0]), "suffix": str(unit[1]), "decimals": maxi(1 if float(unit[0]) >= 1e9 else 0, _large_places(near / float(unit[0])))}
+	return {}
+
+
 ## The unit a headline figure is shown in (value() of `v`), for its change beside it:
-## "352.7m ▼ −0.6m", not "▼ −562,277"; "−£145.23bn ▲ +£3.33bn"; a rate's change in points to
+## "353m ▼ −0.6m", not "▼ −562,000"; "−£145bn ▲ +£3.3bn"; a rate's change in points to
 ## two places, as the tables under it ("−0.20 pts"). {} for a figure in words of its own (a
 ## level, an age, a year), whose change reads as change() has it.
 func figure_unit(entry: Dictionary, v: Variant, shown := true) -> Dictionary:
@@ -613,23 +636,19 @@ func figure_unit(entry: Dictionary, v: Variant, shown := true) -> Dictionary:
 	if is_rate(entry) or is_money(entry):
 		return column(entry, float(v), shown)
 	var f := absf(float(v) * factor(entry, shown))
-	if is_plain(entry) and f < 1e6:
-		return {"per": 1.0, "suffix": "", "decimals": plain_places(f)}
-	# A count (or a plain number from a million) whole and grouped, as count_text has it.
-	if (typeof(v) == TYPE_INT or counted(entry) or is_plain(entry)) and f < COUNT_WHOLE_TO:
-		return {"per": 1.0, "suffix": "", "decimals": 0}
-	if f < 1e4:
-		return {"per": 1.0, "suffix": "", "decimals": 2}
+	var large := _large_unit(f)
+	if large.is_empty():
+		var places := plain_places(f) if is_plain(entry) else (0 if typeof(v) == TYPE_INT or counted(entry) or f >= 1000.0 else 2)
+		return {"per": 1.0, "suffix": "", "decimals": places}
 	# A measure's short form carries its unit ("−0.8m tonnes").
 	var noun := measure_noun(entry)
-	for size in [[1e12, "tn", 2], [1e9, "bn", 2], [1e6, "m", 1]]:
-		if f >= float(size[0]):
-			return {"per": float(size[0]), "suffix": str(size[1]) + (" " + noun if noun != "" else ""), "decimals": int(size[2])}
-	return {"per": 1.0, "suffix": "", "decimals": 0}
+	if noun != "":
+		large["suffix"] = str(large["suffix"]) + " " + noun
+	return large
 
 
 ## The change `d` of a headline figure `v`, in the figure's unit (figure_unit); one
-## too small to show there is in the unit its own size takes ("£2.91tn ▲ +£2.33bn", where
+## too small to show there is in the unit its own size takes ("£2.91tn ▲ +£2.3bn", where
 ## "+£0.00tn" would hide a move the chart under it shows); "no change" when even that is nought.
 ## And one under a tenth of the figure's unit is said in the unit below ("£3.32tn ▲
 ## +£12.4bn", where "+£0.01tn" rounded a move of £12bn away): in the change's own unit, to one
@@ -648,6 +667,8 @@ func figure_change(entry: Dictionary, v: Variant, d: float, shown := true) -> St
 			unit = below
 			if float(unit["per"]) >= 1e9:
 				unit["decimals"] = 1
+	if float(unit.get("per", 0.0)) == 1e6:
+		unit["decimals"] = maxi(1, int(unit["decimals"]))  # "−0.8m" beside "566m"
 	if too_small(entry, d, unit, shown):
 		unit = figure_unit(entry, d, shown)
 	return "no change" if too_small(entry, d, unit, shown) else change_in(entry, d, unit, shown)
@@ -685,7 +706,7 @@ func nought_in(entry: Dictionary, unit: Dictionary) -> String:
 
 ## The size of a figure in a column's unit, unsigned: "£0.97bn", "0.20 pts".
 func _in_column(entry: Dictionary, size: float, unit: Dictionary) -> String:
-	var text := grouped(size / float(unit["per"]), int(unit["decimals"])) + str(unit["suffix"])
+	var text := grouped(rounded(size) if float(unit["per"]) == 1.0 else size / float(unit["per"]), int(unit["decimals"])) + str(unit["suffix"])
 	return with_symbol(text) if is_money(entry) else text
 
 
@@ -702,7 +723,7 @@ func change_in(entry: Dictionary, delta: Variant, unit: Dictionary, shown := tru
 		unit = column(entry, float(delta), shown)  # a column in millions still says a billion as one
 	var size := _in_column(entry, absf(d), unit)
 	if is_nought(size):
-		return "<" + _in_column(entry, float(unit["per"]) * pow(10.0, -int(unit["decimals"])), unit)
+		return "<" + _smallest(entry, unit)
 	return ("+" if d > 0.0 else MINUS) + size
 
 
@@ -712,11 +733,18 @@ func too_small(entry: Dictionary, delta: Variant, unit: Dictionary, shown := tru
 	return text == "no change" or text.begins_with("<") or text == "–"
 
 
-## An amount of money in its column's unit: "£0.81bn" under "£201.30bn". Anything else, and
-## a column in whole pounds, reads as value() has it.
+## An amount of money in its column's unit: "£0.8bn" under "£201.3bn", and "<£0.1bn" for one the column
+## is too coarse to show. Anything else, and a column in whole pounds, reads as value() has it.
 func amount_in(entry: Dictionary, v: Variant, unit: Dictionary, shown := true) -> String:
 	if v == null or unit.is_empty() or not is_money(entry) or float(unit["per"]) == 1.0:
 		return value(entry, v, shown, false)
 	var amount := float(v) * factor(entry, shown) / float(minor)
 	var size := _in_column(entry, absf(amount), unit)
+	if is_nought(size) and roundf(amount) != 0.0:
+		return "<" + _smallest(entry, unit)
 	return (MINUS if amount < 0.0 and not is_nought(size) else "") + size
+
+
+## The smallest amount a column's unit can show: "£0.1bn".
+func _smallest(entry: Dictionary, unit: Dictionary) -> String:
+	return _in_column(entry, float(unit["per"]) * pow(10.0, -int(unit["decimals"])), unit)

@@ -83,11 +83,33 @@ func _initialize() -> void:
 			return _fail("%s is named \"%s\"" % [name, main.entries[name]["label"]])
 	if main._bills_moved(47_131_402.469, 47_131_402.0) or not main._bills_moved(47_131_402.0, 47_231_402.0):
 		return _fail("the report gives the bills a part of a figure they did not move, or none where they did")
+	fault = _figures_faults()
+	if fault != "":
+		return _fail(fault)
 	main.open_node("policy:nhs")
 	await _settle()
-	main.type_lever("spending_health", float(main.game.latest("spending_health")) * 1.03)
+	main.type_lever("spending_health", _pounds("spending_health") * 1.03)
 	await _settle()
 	await _shot("cards-2017-nhs")
+	# A change waiting stands beside the unit, not in its place, and a small one is not the same figure twice.
+	fault = _waiting_faults("spending_health")
+	if fault != "":
+		return _fail(fault)
+	main.type_lever("spending_health", _pounds("spending_health") + 2.0e8)
+	await _settle()
+	fault = _waiting_faults("spending_health")
+	if fault != "":
+		return _fail(fault)
+	main.policy_card().lever_cancelled.emit("spending_health")
+	main.close_popup()
+	await _settle()
+	main.open_node("policy:income_tax")
+	main.type_lever("basic_rate", 21.0)
+	await _settle()
+	await _shot("cards-2017-income-tax")
+	fault = _waiting_faults("basic_rate")
+	if fault != "":
+		return _fail(fault)
 	main.close_popup()
 	await _settle()
 	# A sheet ends in a gap between its rows, but not where that leaves half its room empty: an
@@ -101,6 +123,61 @@ func _initialize() -> void:
 		return _fail(fault)
 	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money and every other figure say their unit; a policy at none of it is out of force; a long sheet takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
 	quit(0)
+
+
+## The first large figure in `words` with more than three figures that mean something, or "". One below a
+## thousand may have its decimals ("£9.90").
+func _too_exact(words: String) -> String:
+	for found in RegEx.create_from_string("([0-9,.]+)(tn|bn|m)?").search_all(words):
+		var body: String = found.get_string(1).replace(",", "")
+		if found.get_string(2) == "" and body.to_float() < 1000.0:
+			continue
+		var digits := body.replace(".", "").lstrip("0")
+		if (digits if body.contains(".") else digits.rstrip("0")).length() > Format.FIGURES:
+			return found.get_string()
+	return ""
+
+
+## One rule for large numbers: three figures, a unit that fits, the settings of the law as they are set,
+## and a small change never nothing. "" when all is well.
+func _figures_faults() -> String:
+	var fmt = main.fmt
+	var money := {"money": true, "type": "int"}
+	var law := {"money": true, "type": "int", "kind": "lever"}
+	var people := {"type": "int", "unit": "person", "shown_unit": "person"}
+	var pounds: float = fmt.minor
+	var pairs := [
+		[fmt.value(people, 202444), "202,000 people"], [fmt.value(people, 3976438), "3.98m people"],
+		[fmt.value(people, 4900000), "4.90m people"], [fmt.value(people, 999600), "1.00m people"],
+		[fmt.value(people, 643), "643 people"], [Format.compact(1.103e7), "11.0m"], [Format.compact(1.2504e9), "1.25bn"],
+		[fmt.value(money, -4.939e10 * pounds), Format.MINUS + "£49.4bn"], [fmt.value(money, 29412 * pounds), "£29,400"],
+		[fmt.value(law, 12570 * pounds), "£12,570"], [fmt.value(law, 1.5246e11 * pounds), "£152bn"],
+		[fmt.change(people, 47), "+47"], [fmt.figure_change(people, 3976438, 63612), "+63,600"],
+		[fmt.figure_change(money, 7.4e11 * pounds, 3.33e9 * pounds), "+£3.3bn"],
+	]
+	for p in pairs:
+		if p[0] != p[1]:
+			return "a figure reads %s, not %s" % p
+	return ""
+
+
+## A setting as its field takes it, in pounds or in per cent.
+func _pounds(lever: String) -> float:
+	return float(main.game.latest(lever)) * main.fmt.factor(main.entries[lever], false) / main.fmt.minor
+
+
+## The row of a setting with a change waiting: its unit in view, and the setting in force told apart from
+## the one waiting. "" when all is well.
+func _waiting_faults(lever: String) -> String:
+	var row: Dictionary = main.policy_card()._rows[lever]
+	if not row["unit"].is_visible_in_tree() or row["unit"].text == "":
+		return "%s with a change waiting does not say its unit" % lever
+	var now: String = row["now"].text
+	if not now.begins_with("now ") or now.trim_prefix("now ") == row["spin"].text:
+		return "%s, moved, reads %s beside %s" % [lever, row["spin"].text, now]
+	if row["unit"].get_global_rect().intersects(row["now"].get_global_rect()):
+		return "%s's unit and its setting in force overlap" % lever
+	return ""
 
 
 ## Every statistic's card gives its figure with its unit, and the poverty cards the figure voters go
@@ -120,6 +197,11 @@ func _statistics_faults() -> String:
 		var card: Control = main.indicator_card()
 		if card._figure.text != "–":
 			shown.append((card._figure.text + " " + card._unit.text).strip_edges())
+		if main.fmt.counted(entry) or main.fmt.is_money(entry):
+			for words in shown + [str(node["value"])]:
+				var exact := _too_exact(Format.apart(words)[0])
+				if exact != "":
+					return "%s reads %s, more exact than three figures" % [key, exact]
 		for words in shown:
 			if number.sub(words, "").strip_edges() == "":
 				return "%s is a bare number: %s" % [key, words]
@@ -152,15 +234,6 @@ func _statistics_faults() -> String:
 				return "%s moved from %s to %s when the months to exit day %s the board" % [key, places[key], after.get(key), "left" if done else "came back to"]
 	await _settle()
 	return ""
-
-
-## Where each node of the board but `but` stands.
-func _places(but: Array) -> Dictionary:
-	var out := {}
-	for key in main.board.nodes:
-		if not but.has(key):
-			out[key] = (main.board.nodes[key]["pos"] as Vector2).round()
-	return out
 
 
 ## What Parliament, the strip and the shared figures say. "" when all is well.

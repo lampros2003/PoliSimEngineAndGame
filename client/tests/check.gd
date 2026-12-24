@@ -237,3 +237,22 @@ func _fail(message: String) -> void:
 	push_error("%s: %s" % [_check_name(), message])
 	print("%s FAILED: %s" % [_check_name(), message])
 	quit(1)
+
+
+## Where each node of the board but `but` stands.
+func _places(but := []) -> Dictionary:
+	var out := {}
+	for key in main.board.nodes:
+		if not but.has(key):
+			out[key] = (main.board.nodes[key]["pos"] as Vector2).round()
+	return out
+
+
+## The nodes that no longer stand where `places` (from _places) had them, once a move has glided:
+## "" when the board stayed still.
+func _moved_from(places: Dictionary) -> String:
+	await _settle()
+	await _frames(30)
+	var after := _places()
+	var moved := places.keys().filter(func(k): return after.has(k) and after[k] != places[k])
+	return "" if moved.is_empty() else "%d of %d nodes moved, %s among them" % [moved.size(), places.size(), moved[0]]

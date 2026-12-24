@@ -465,6 +465,36 @@ expr = "sum(voter_issue, issue)"
 '''
 
 
+# The part of the NHS issue that is its money, which the NHS policy's own card shows beside the policy's
+# pull on the stances. Without it the card said only what more spending costs with those who want less of
+# the state, and left out what it gains with everyone who weighs the NHS.
+NHS_MONEY_PART = '''
+[var.nhs_state_without_money]
+doc = "What the NHS would count for with voters, per unit of its weight, on its waiting list alone (issue_state)"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "(1.0 - issue_level_share) * curve(select(issue_at_election[issue: nhs] <= 0.0, 0.0, issue_direction[issue: nhs] * (waiting_list / issue_base_waiting_list / issue_at_election[issue: nhs] - 1.0) / issue_span[issue: nhs]), issue_reaction) + issue_level_share * select(issue_at_start[issue: nhs] <= 0.0, 0.0, clamp(issue_direction[issue: nhs] * (waiting_list / issue_base_waiting_list / issue_at_start[issue: nhs] - 1.0) / issue_span[issue: nhs], -1.0, 1.0)) - issue_blow_slope * issue_blow[issue: nhs]"
+
+[var.voter_nhs_money]
+doc = "What the money for the NHS above May 2017's does to the government's utility with each kind of voter: a part of voter_issue"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "issue_weight_scale * issue_weight[issue: nhs] * issue_taboo[issue: nhs] * issue_salience[issue: nhs] * (issue_state[issue: nhs] - nhs_state_without_money)"
+
+[var.group_money_nhs]
+doc = "What the money for the NHS above May 2017's does to the group's approval of the government: a part of group_driver_nhs"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "sum(voters * group_member * voter_nhs_money, voter_type) / group_voters"
+'''
+
+
 def parts() -> str:
     """Each issue as a cause of your party's approval, and as a driver of each group's."""
     out = '''
@@ -486,6 +516,7 @@ phase = "politics"
 dims = ["group", "issue"]
 expr = "sum(voters * group_member * voter_issue, voter_type) / group_voters"
 '''
+    out += NHS_MONEY_PART
     for key, label, *_ in ISSUES:
         out += f'''
 [var.approval_part_{key}]

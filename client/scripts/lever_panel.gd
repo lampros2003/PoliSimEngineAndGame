@@ -135,6 +135,12 @@ class Field extends LineEdit:
 	var signed := false
 	var zero_text := ""
 	var plain := false
+	## How many figures a large number is shown to (Format.figures_apart), and how many the player typed:
+	## what is typed stays as it was typed.
+	var figures := Format.FIGURES
+	var _typed := 0
+	var _typing := 0
+	var _said := ""  # the text as the field last wrote it
 	## The fewest decimals shown, so the field reads as the rest of the screen says
 	## the same setting: a rate "23.0%", a duty "52.95p".
 	var places_min := 0
@@ -152,11 +158,16 @@ class Field extends LineEdit:
 		v = clampf(snappedf(v, step), min_value, max_value)
 		var changed := not is_equal_approx(v, value)
 		value = v
+		if changed:
+			_typed = _typing
+		_typing = 0
 		_show()
 		if notify and changed:
 			value_changed.emit(value)
 
 	func _read() -> void:
+		if text == _said:
+			return  # nothing typed: the value is finer than the text, and stays
 		# The words for nought hold a year ("2024 rates"): they are nought, not 2024.
 		if zero_text != "" and text.strip_edges().to_lower() == zero_text.to_lower():
 			apply(0.0)
@@ -168,6 +179,7 @@ class Field extends LineEdit:
 		if not digits.is_valid_float():
 			_show()
 			return
+		_typing = mini(digits.replace("-", "").replace(".", "").lstrip("0").length(), 6)
 		if money_unit > 0.0:
 			var said := text.to_lower()
 			var times := 1e9 if said.contains("b") else (1e6 if said.contains("m") else (1e3 if said.contains("k") else 1.0))
@@ -176,9 +188,14 @@ class Field extends LineEdit:
 			apply(float(digits))
 
 	func _show() -> void:
+		_write()
+		_said = text
+
+	func _write() -> void:
+		var most := maxi(figures, _typed)
 		if money_unit > 0.0:
 			var amount := value * money_unit
-			text = ("−" if amount < 0.0 else "") + prefix + Format.compact(absf(amount))
+			text = ("−" if amount < 0.0 else "") + prefix + Format.money_compact(absf(amount), absf(amount) < 1e4, true, most)
 			return
 		if zero_text != "" and is_zero_approx(value):
 			text = zero_text
@@ -188,7 +205,7 @@ class Field extends LineEdit:
 			places = d
 			if is_equal_approx(snappedf(value, pow(10.0, -d)), value):
 				break
-		var body := "%d" % int(roundf(value)) if plain else Format.grouped(value, places)
+		var body := "%d" % int(roundf(value)) if plain else Format.grouped(Format.rounded(value, most), places)
 		text = ("+" if signed and value > 0.0 else "") + prefix + body + suffix  # by hand: a field's own text, as it is typed
 
 	func _gui_input(event: InputEvent) -> void:
@@ -1080,15 +1097,17 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 		# No step and no field says "as now" any more ("As in 2024", "2024 rates"), so the
 		# setting in force is said whenever the control has left it ("now 2024 rates").
 		var moved: bool = not introducing and value != null and shown != null and not is_equal_approx(float(shown), float(value))
-		var said: String = fmt.value(entry, value, false, false) if moved else ""
+		var figures: int = fmt.figures_apart(entry, value, shown) if moved else Format.FIGURES
+		var said: String = fmt.value(entry, value, false, false, false, figures) if moved else ""
 		row["now"].text = "now " + said if moved else ""
-		# A long unit stands in the words of the setting in force, and gives way to them.
 		var unit: Label = row["unit"]
-		unit.visible = unit.text != "" and (not moved or unit.text.length() <= 10)
+		unit.visible = unit.text != ""
 		row["label"].visible = row["label"].text != ""
 		row["top"].visible = row["label"].visible or unit.visible or row["now"].text != ""
 		var spin: Field = row["spin"]
 		var at: float = (float(shown) - _offset(entry)) * _scale(entry) if shown != null else 0.0
+		if spin != null:
+			spin.figures = figures
 		if spin != null and shown != null and not spin.has_focus():
 			spin.apply(at, false)
 		if spin != null and shown != null and _dragging != name:

@@ -9,7 +9,7 @@ extends "res://tests/check.gd"
 ## statistic get worse says which side of it to stay on. A pledged statistic's card says its target is due by
 ## May 2022. The game runs on to June 2018 with every question given its first answer.
 ## There the seats, the pledges and the causes at the next election read as the engine's run to May
-## 2022 gives them. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
+## 2022 gives them. The board stays still when pledges are made, the first and a new term's. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
 ## ("pledges.png", "supply.png", "board-2018.png"), and Parliament ("parliament.png").
 ## Then the term is run out and the election lost: its night fits too ("night-lost.png").
 
@@ -63,6 +63,7 @@ func _initialize() -> void:
 	var pick: Array = offered.slice(0, 3).map(func(p): return str(p["row"]))
 	for r in pick:
 		choice.pick(r)
+	var places := _places()
 	(main.pledge_sheet.find_child("make_pledges", true, false) as Button).pressed.emit()
 	await _settle()
 	if not await _until(func() -> bool: return main.game.steps_done() == 1 and main.pledge_sheet == null):
@@ -71,7 +72,9 @@ func _initialize() -> void:
 		return _fail("the game made %d pledges" % main.pledges_made().size())
 	if not await _until(func() -> bool: return main._outlook.get("at", -1) == 1, 60.0):
 		return _fail("the run to May 2022 never came")
-	await _settle()
+	var moved := await _moved_from(places)
+	if moved != "":
+		return _fail("the first pledges made, %s" % moved)
 	if main.board.centre.get("election") != "Election next month" or str(main.board.centre.get("seats", "→")).contains("→"):
 		return _fail("before the election of June 2017 the centre says %s, %s" % [main.board.centre.get("election"), main.board.centre.get("seats")])
 	# Election night, June 2017: no verdict on the pledges and no new ones asked for.
@@ -227,6 +230,20 @@ func _won_night() -> String:
 	await _settle()
 	if not await _until(func() -> bool: return _is_up(main.pledge_sheet), 10.0):
 		return "no pledges for the new term"
+	# Three others made for the new term: the board keeps its places, and the next election is in May too.
+	var places := _places()
+	for p in main.offered_pledges().slice(2, 5):
+		main.pledge_choice.pick(str(p["row"]))
+	(main.pledge_sheet.find_child("make_pledges", true, false) as Button).pressed.emit()
+	var moved := await _moved_from(places)
+	if moved != "":
+		return "the new term's pledges made, %s" % moved
+	if main.board.centre.get("election") != "Election in 60 months":
+		return "after May 2022 the centre says %s" % main.board.centre.get("election")
+	main.advance(1)
+	moved = await _moved_from(places)
+	if moved != "":
+		return "the new term's first month, %s" % moved
 	return ""
 
 

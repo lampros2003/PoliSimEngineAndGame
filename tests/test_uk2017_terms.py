@@ -166,6 +166,16 @@ class Pledges(unittest.TestCase):
             self.assertEqual(alone["events_brexit_stage"], 1)
             self.assertFalse(alone["pledge_budget_balance_on_course"], alone["budget_balance"])
 
+    def test_later_elections_fall_in_may(self):
+        # June 2017, May 2022, May 2027: the first Parliament is 59 months long, the next 60.
+        sim = Simulation(self.model, self.scenario.seed, self.scenario.preset, self.scenario.params, self.scenario.levers, {})
+        rows = sim.run(ELECTION + 61)
+        self.assertEqual([r["step"] for r in rows if r["election_now"]], [1, ELECTION, ELECTION + 60])
+        for held, months in ((1, 59), (ELECTION, 60)):
+            with self.subTest(election=held):
+                self.assertEqual(rows[held]["parliament_next"], months)
+                self.assertEqual(rows[held + 1]["months_to_election"], months - 1)
+
     def test_an_early_election_judges_them_in_full(self):
         # Every question given its first answer: the deal falls and the government calls an election.
         made = run(self.model, self.scenario, months=30, answer=1)

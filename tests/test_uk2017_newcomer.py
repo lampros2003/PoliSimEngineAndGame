@@ -4,7 +4,7 @@ Four plans that a person who follows UK politics would try without knowing the m
 the election of May 2022:
 
 - services: more for the NHS, schools and police, paid for with a penny on income tax;
-- tax_cuts: lower taxes, spending held;
+- tax_cuts: lower taxes, after the plain bill for each pledge that needs money;
 - keep_pledges: change little but what the pledges need; once a year look at where each pledge is
   heading by the election, as the game shows it, and take one more step on those that fall short;
 - manifesto: the main lines of the party's own manifesto of June 2017.
@@ -34,6 +34,8 @@ BY_THE_SHEET = 0.5  # the share of the other questions answered by the figures o
 DEAL = ("events_deal_vote", "events_crossroads", "events_deadline")
 MONTH = 25_000_000  # £300m a year, a month
 
+# Longer sentences alone never kept the crime pledge (0 terms of 32) and 10,000 more police keep it in all,
+# so a plan that pledges crime takes the police.
 # ("x", k) scales the 2017 setting; ("=", v) sets it.
 SERVICES = [("spending_health", "x", 1.05), ("police_officers", "=", 133000), ("planning_rules", "=", 3),
             ("social_housing", "=", MONTH), ("basic_rate", "=", 0.21), ("spending_education", "x", 1.05)]
@@ -41,7 +43,7 @@ PLANS = {
     "conservative": {
         "services": (["waiting_list", "crime_incidents", "homes_built"], SERVICES),
         "tax_cuts": (["budget_balance", "net_migration_annual", "crime_incidents"],
-                     [("corporation_tax_rate", "=", 0.17), ("visa_threshold", "=", 35000), ("sentencing", "=", 3),
+                     [("corporation_tax_rate", "=", 0.17), ("visa_threshold", "=", 35000), ("police_officers", "=", 133000),
                       ("personal_allowance", "=", 12500), ("basic_rate", "=", 0.19)]),
         "keep_pledges": (["net_migration_annual", "budget_balance", "homes_built"], None),
         "manifesto": (["net_migration_annual", "budget_balance", "homes_built"],
@@ -53,8 +55,8 @@ PLANS = {
     "labour": {
         "services": (["waiting_list", "homes_built", "crime_incidents"], SERVICES),
         "tax_cuts": (["crime_incidents", "homes_built", "waiting_list"],
-                     [("sentencing", "=", 3), ("planning_rules", "=", 3), ("personal_allowance", "=", 12500),
-                      ("basic_rate", "=", 0.19), ("vat_rate", "=", 0.19)]),
+                     [("spending_health", "x", 1.05), ("police_officers", "=", 133000), ("planning_rules", "=", 3),
+                      ("personal_allowance", "=", 12500), ("basic_rate", "=", 0.19), ("vat_rate", "=", 0.19)]),
         "keep_pledges": (["waiting_list", "child_poverty_rate", "poverty_rate"], None),
         "manifesto": (["waiting_list", "child_poverty_rate", "homes_built"],
                       [("spending_health", "x", 1.05), ("working_age_uprating", "=", 1), ("social_housing", "=", 83_000_000),
@@ -138,7 +140,7 @@ class Newcomer(unittest.TestCase):
         return sum(held) / len(held)
 
     def test_a_newcomer_holds_office_in_some_terms_and_loses_others(self):
-        # Over 16 seeds a plan, 32 of 64 terms for the Conservatives and 21 of 64 for Labour. A wide
+        # Over 16 seeds a plan, 44 of 64 terms for the Conservatives and 34 of 64 for Labour. A wide
         # band, so a change elsewhere in the model does not fail it by chance.
         self.assertGreaterEqual(self.share(), 0.35)
         self.assertLessEqual(self.share(), 0.85)

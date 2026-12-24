@@ -86,6 +86,21 @@ class Issues(unittest.TestCase):
         self.assertLess(cut, 1.5)
         self.assertGreater(more[-1]["approval_part_nhs"], self.base[-1]["approval_part_nhs"])
 
+    def test_the_nhs_card_counts_what_its_money_wins(self):
+        # The NHS policy's card shows what the policy does to each group: its pull on the stances and what
+        # its money wins with those who weigh the NHS. The two together come nearer to how the groups'
+        # approval moves than the stances alone, and the money's own part is a gain with every group.
+        _, sim = run(self.model, self.scenario, {"spending_health": ("x", 1.05)})
+        law, money, slope = (sim.column(n) for n in ("group_law_nhs", "group_money_nhs", "group_slope"))
+        moved = [a - b for a, b in zip(sim.column("group_approval"), self.base_sim.column("group_approval"))]
+        likely = [i for i, s in enumerate(slope) if s > 0.05]
+        self.assertGreater(len(likely), 25)
+        self.assertTrue(all(money[i] > 0.0 for i in likely))
+        alone = sum(abs(law[i] * slope[i] - moved[i]) for i in likely)
+        whole = sum(abs((law[i] + money[i]) * slope[i] - moved[i]) for i in likely)
+        self.assertLess(whole, alone)
+        self.assertTrue(all(abs(m) < 0.01 for m in self.base_sim.column("group_money_nhs")))
+
     def test_the_issues_add_up_to_their_term(self):
         last = self.base[-1]
         self.assertAlmostEqual(sum(last[f"approval_part_{k}"] for k in KEYS), last["approval_part_services"], places=9)
