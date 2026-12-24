@@ -12,8 +12,9 @@ does, within half a point. The sources are in docs/S43-PLAN.md, "S43.6, as built
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
-from tests.support import CONSERVATIVE as SCENARIO, MODS_2017
+from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, UK2017
 from engine import Model, Simulation, load_scenario, run_side_by_side
 from brexit import ECONOMY, QUESTIONS
 
@@ -47,13 +48,24 @@ FIVE = {
 for ending in ("close", "middle", "trade_deal"):
     FIVE[ending] = {"real_gdp": (-1.0, 1.0)}
 
+# The OBR's no-deal stress test (Fiscal risks report, July 2019, tables 10.7 and 10.12): what no deal does to
+# borrowing and receipts against its forecast with a deal, in £bn a year for 2020-21 to 2023-24. It leaves at the end
+# of October 2019, so its first of these years begins five months after exit. Its figures count tariffs, £6bn to
+# £10bn a year, which the game has not, and no saving of the payments to the EU, which the game has.
+OBR_BORROWING = (30.1, 33.8, 32.0, 23.8)
+OBR_PAY_TAXES = (-14.1, -17.6, -18.2, -16.7)  # income tax and National Insurance
+OBR_CAPITAL_TAXES = (-9.3, -11.1, -10.1, -9.2)  # on property sales, capital gains and estates
+CAPITAL_TAXES = ("policy_stamp_duties", "cgt_change", "inheritance_tax_change")
+SIDES = {side: UK2017 / "scenarios" / f"2017_{side}.toml" for side in MODS_2017}
+EXIT_MONTH = 22
 
-def play(model: Model, force: tuple[int, float]) -> list[dict]:
-    scenario = load_scenario(SCENARIO)
+
+def play(model: Model, force: tuple[int, float], seed: int = SEED, months: int = MONTHS, path: Path = SCENARIO) -> list[dict]:
+    scenario = load_scenario(path)
     params = dict(scenario.params)
     params.update({"events_force_ending": force[0], "events_force_place": force[1]})
-    sim = Simulation(model, SEED, scenario.preset, params, scenario.levers, {})
-    return sim.run(MONTHS)
+    sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
+    return sim.run(months)
 
 
 def effect(rows: list[dict], stay: list[dict], name: str, first: int) -> float:
@@ -123,6 +135,45 @@ class Endings(unittest.TestCase):
             stated = self.rows["no_deal"][12][f"events_crossroads_{kind}_{leave}"]
             done = effect(self.rows["no_deal"], stay, name, FIFTEEN_YEARS) / 100.0
             self.assertAlmostEqual(stated, done, delta=0.005, msg=f"no deal {kind}: the sheet {stated:+.3f}, the model {done:+.3f}")
+
+
+class NoDealFinances(unittest.TestCase):
+    """What no deal does to the public finances, against each deal, on both sides and over seeds."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.games = {}
+        for side, path in SIDES.items():
+            items = [(ENDINGS[e], seed) for seed, e in enumerate(("no_deal", *PLACES))]
+            none, *deals = run_side_by_side(path, items, lambda m, i: play(m, *i, EXIT_MONTH + 53, path), mods=MODS_2017[side])
+            cls.games.update({(side, place): (none, deal) for place, deal in zip(PLACES, deals)})
+
+    def gaps(self, *names: str) -> dict[tuple, list[float]]:
+        """For each side and deal, what no deal adds to these flows in each of the OBR's four years, in £bn."""
+        years = [range(first, first + 12) for first in range(EXIT_MONTH + 5, EXIT_MONTH + 53, 12)]
+        return {game: [sum(none[m][n] - deal[m][n] for m in year for n in names) / 1e11 for year in years]
+                for game, (none, deal) in self.games.items()}
+
+    def test_borrowing_is_near_the_obrs(self):
+        obr = sum(OBR_BORROWING) / 4
+        for game, balance in self.gaps("budget_balance").items():
+            more = [-x for x in balance]
+            self.assertTrue(0.6 * obr <= sum(more) / 4 <= 1.4 * obr, (game, more))
+            self.assertGreater(more[0], 3.0, (game, more))
+            for year, published in zip(more[1:], OBR_BORROWING[1:]):
+                self.assertTrue(published - 15.0 <= year <= published + 15.0, (game, more))
+
+    def test_the_taxes_fall_as_the_obr_has_it(self):
+        capital = self.gaps(*CAPITAL_TAXES)
+        # The game's income tax holds the taxes on capital gains and estates; the OBR's does not.
+        gains = self.gaps("cgt_change", "inheritance_tax_change")
+        pay = {game: [a - b for a, b in zip(both, gains[game])]
+               for game, both in self.gaps("income_tax", "national_insurance").items()}
+        for name, games, obr in (("pay", pay, OBR_PAY_TAXES), ("capital", capital, OBR_CAPITAL_TAXES)):
+            for game, lost in games.items():
+                # The first year is the slowest to come through: a quarter of the OBR's at least.
+                for low, year, published in zip((0.25, 0.5, 0.5, 0.5), lost, obr):
+                    self.assertTrue(1.5 * published <= year <= low * published, (name, game, lost))
 
 
 if __name__ == "__main__":

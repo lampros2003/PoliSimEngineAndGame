@@ -1226,6 +1226,12 @@ unit = "GBP/month"
 phase = "income"
 expr = "net_wealth_tax_receipts + inheritance_tax_change + cgt_change + dividend_tax_change + entrepreneurs_relief_change"
 
+[param.stamp_duty_2017]
+doc = "Stamp duty on homes, land and buildings in 2017-18, a month: £13,049m a year, with the yearly tax on homes held by companies (HMRC, tax and NIC receipts, annual table; read)"
+type = "money"
+unit = "GBP/month"
+value = 1087416666.67
+
 [var.policy_stamp_duties]
 label = "Stamp duty: change from the start"
 doc = "First-time buyers' relief and the surcharge on second homes, against 2017's; it does not reach shop prices"
