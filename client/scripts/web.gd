@@ -1027,11 +1027,12 @@ func lay_in_steps() -> void:
 	await _lay()
 	await _take_later()
 	queue_layers()
-	# Each layer is drawn for the first time in a frame of its own, unseen; then all fade in.
+	# The layers are drawn for the first time unseen, over three frames; then all fade in.
 	for layer in _layers:
 		layer.modulate.a = 0.0
 		layer.visible = true
-		await _next_frame()
+		if layer in [_policy_layer, _node_layer, _fx_layer]:
+			await _next_frame()
 	if not _later.is_empty():
 		await _take_later()
 		queue_layers()
@@ -4776,6 +4777,12 @@ func select(key: String) -> void:
 	_focus_changed()
 
 
+## The table of effects is whole: the links on screen are drawn with it. Nothing else on the board
+## shows it.
+func effects_done() -> void:
+	_link_layer.queue_redraw()
+
+
 ## New measured effects arrived. The links on screen stay steady. The same
 ## links are updated in place; links read from the formulas give way once, fading, to
 ## measured ones; measured links already shown are kept until the pointer moves on (the
@@ -5497,10 +5504,11 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 	# when the board is laid out again.
 	if regroup or refigured or reworth or relayout or rebase or outgrown:
 		queue_layers()
-	elif policies_moved:
-		_redraw_nodes()
 	else:
-		_redraw_figures()
+		if policies_moved:
+			_redraw([_policy_layer, _name_layer])
+		if not in_motion():
+			_redraw_figures()  # else the motion draws them, from as they stand
 
 
 ## All that a refresh sets of what is drawn of a policy (_draw_policy).
@@ -5707,6 +5715,12 @@ func _start_motion() -> void:
 		_moves.clear()
 		_move_k = 1.0
 		_redraw_figures())
+	# From the next frame: this one has the month's own work, and would draw what is shown already.
+	var tween := _move_tween
+	tween.pause()
+	get_tree().process_frame.connect(func() -> void:
+		if tween.is_valid():
+			tween.play(), CONNECT_ONE_SHOT)
 
 
 ## True while a month's change is still moving into place (for the checks).

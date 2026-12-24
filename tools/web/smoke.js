@@ -2,7 +2,7 @@
 // Plays the web build in a browser with no window, as a player would: the 2017 game started, its
 // pledges made, months run, a card opened, a search typed, the game saved, the page loaded again
 // and the save loaded. It fails on any error in the browser's console, on a step that never
-// comes, and on one that takes longer than its budget.
+// comes, and on one that takes longer than its budget or stands the page still for too long.
 //
 //     node tools/web/smoke.js dist/web [--side=Labour] [--shots=DIR] [--year] [--pages]
 //
@@ -33,6 +33,9 @@ const BUDGET = {
 	'page to start screen': 25, 'New game to pledges': 15, 'pledges to board': 10, 'month': 8,
 	'card': 4, 'search': 6, 'save': 6, 'page again to start screen': 25, 'load': 15, 'year': 60,
 };
+// The longest the page may stand still in a step, in seconds: about three times what the slowest
+// takes on such a machine. The page's own loading is left out.
+const STILL = 1;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' };
 
 function serve() {
@@ -122,6 +125,7 @@ async function steps(page, address) {
 		const took = (Date.now() - from) / 1000;
 		console.log(`${label.padEnd(28)} ${took.toFixed(2).padStart(6)} s   longest still ${(longest / 1000).toFixed(2)} s`);
 		if (took > BUDGET[name]) slow.push(`${name}: ${took.toFixed(1)} s, over ${BUDGET[name]}`);
+		if (longest > STILL * 1000 && !name.startsWith('page')) slow.push(`${name}: the page stood still for ${(longest / 1000).toFixed(1)} s, over ${STILL}`);
 		if (shots) {
 			await page.waitForTimeout(600);  // what grows or fades has done so
 			fs.mkdirSync(shots, { recursive: true });

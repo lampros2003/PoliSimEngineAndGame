@@ -6615,7 +6615,7 @@ func _process(_delta: float) -> void:
 			"effects_done":
 				effects_running = false
 				board.measuring = false
-				board.queue_layers()
+				board.effects_done()
 			"saved":
 				# The answer to the oldest save asked; one made for a game since
 				# left or loaded over is not this game's.
