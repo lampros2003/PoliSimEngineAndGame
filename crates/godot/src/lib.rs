@@ -14,6 +14,8 @@
 mod names;
 mod play;
 mod rim;
+#[cfg(any(test, target_family = "wasm"))]
+mod web_alloc;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -27,9 +29,14 @@ use polisim_core::describe::Catalogue;
 use polisim_core::model::Kind;
 use polisim_core::session::{Answers, Change, Effect, Election, Forecast, History, MIRRORED_CELLS, Outlook, Record};
 use polisim_core::{
-    Chamber, Error, Explanation, Levels, Link, Migration, Model, Num, RawValue, Session, Simulation, Ty, Val,
+    Chamber, Error, Explanation, Levels, Link, Migration, Model, Num, RawValue, Scenario, Session, Simulation, Ty, Val,
     check_lever, pyfmt, triggers,
 };
+
+/// Only a browser needs it; the tests run on it so that it is tried where they run.
+#[cfg(any(test, target_family = "wasm"))]
+#[global_allocator]
+static MEMORY: web_alloc::PerThread = web_alloc::PerThread;
 
 struct PoliSimExtension;
 
@@ -100,6 +107,31 @@ fn keep_user_files() {
         let _ = file.store_string("saved\n");
         file.close();
     }
+}
+
+/// The scenario at `path` with the player's `mods`, read from its files.
+#[cfg(not(target_family = "wasm"))]
+fn scenario_read(path: &std::path::Path, mods: &[PathBuf]) -> polisim_core::Result<Scenario> {
+    polisim_core::load_scenario_with_mods(path, mods)
+}
+
+/// In a web browser the game's files never change while the page is open, and a thread that reads
+/// one waits for the page's main thread at every step of it, a frame each: the forty files of the
+/// 2017 game took ten seconds and more. So the last scenario read is kept, and the game opened
+/// again (its pledges made) or loaded takes it from here.
+#[cfg(target_family = "wasm")]
+fn scenario_read(path: &std::path::Path, mods: &[PathBuf]) -> polisim_core::Result<Scenario> {
+    type Read = (PathBuf, Vec<PathBuf>, Arc<Scenario>);
+    static KEPT: Mutex<Option<Read>> = Mutex::new(None);
+    let kept = KEPT.lock().ok().and_then(|k| k.clone());
+    if let Some((_, _, scenario)) = kept.filter(|(p, m, _)| p == path && m == mods) {
+        return Ok((*scenario).clone());
+    }
+    let scenario = polisim_core::load_scenario_with_mods(path, mods)?;
+    if let Ok(mut k) = KEPT.lock() {
+        *k = Some((path.to_path_buf(), mods.to_vec(), Arc::new(scenario.clone())));
+    }
+    Ok(scenario)
 }
 
 /// Stage S14.3: an effects table: generation, months, effects so far, complete.
@@ -735,7 +767,8 @@ fn handle(
                     .map_err(|e| format!("cannot read {}: {e}", path.display()))
                     // Stage S29: a refusal names the saved game's file.
                     .and_then(|bytes| {
-                        Session::load(session.scenario_path(), &bytes).map_err(|e| format!("{}: {e}", path.display()))
+                        Session::load_with(session.scenario_path(), &bytes, scenario_read)
+                            .map_err(|e| format!("{}: {e}", path.display()))
                     });
                 match loaded {
                     Ok(mut next) => {
@@ -1659,7 +1692,8 @@ impl PoliSim {
                 mods.push(dir.clone());
             }
         }
-        let mut session = match Session::open_with_params(&path, &mods, seed, params) {
+        let opened = scenario_read(&path, &mods).and_then(|s| Session::open_loaded(&path, &mods, s, seed, params));
+        let mut session = match opened {
             Ok(s) => s,
             Err(e) => return e.to_string().as_str().into(),
         };

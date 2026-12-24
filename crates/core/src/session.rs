@@ -667,7 +667,17 @@ impl Session {
         seed: Option<u64>,
         params: &[(String, Value)],
     ) -> Result<Session> {
-        let mut scenario = load_scenario_with_mods(path, mods)?;
+        Session::open_loaded(path, mods, load_scenario_with_mods(path, mods)?, seed, params)
+    }
+
+    /// As `open_with_params`, for the scenario at `path` already read with `mods`.
+    pub fn open_loaded(
+        path: &Path,
+        mods: &[PathBuf],
+        mut scenario: Scenario,
+        seed: Option<u64>,
+        params: &[(String, Value)],
+    ) -> Result<Session> {
         if let Some(seed) = seed {
             scenario.seed = seed;
         }
@@ -1307,6 +1317,16 @@ impl Session {
     /// model files have changed since the save, the game continues on the new model with
     /// what still fits (stage S7.0; [`Session::migration`] says what).
     pub fn load(path: &Path, bytes: &[u8]) -> Result<Session> {
+        Session::load_with(path, bytes, load_scenario_with_mods)
+    }
+
+    /// As `load`, with the scenario had from `scenario`, which is given its path and the save's
+    /// mods: a caller that has read those files already can hand over what it read.
+    pub fn load_with(
+        path: &Path,
+        bytes: &[u8],
+        scenario: impl FnOnce(&Path, &[PathBuf]) -> Result<Scenario>,
+    ) -> Result<Session> {
         if bytes.len() < MAGIC.len() || &bytes[..MAGIC.len()] != MAGIC {
             return model_err("this is not a PoliSim saved game");
         }
@@ -1345,7 +1365,7 @@ impl Session {
         }
         let length = usize::try_from(r.u64()?).map_err(|_| damaged())?;
         let engine = r.take(length)?;
-        let scenario = load_scenario_with_mods(path, &extra_mods)?;
+        let scenario = scenario(path, &extra_mods)?;
         let model = Arc::new(scenario.model.clone());
         let (mut sim, migration) =
             Simulation::migrate(Arc::clone(&model), engine, &scenario.preset, scenario.params.clone())?;

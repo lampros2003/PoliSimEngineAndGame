@@ -24,7 +24,7 @@ checks only; built apart, in target/panic-probe).
 The game needs cross-origin isolation (it uses threads, and the engine library is loaded as an
 extension): serve it with "Cross-Origin-Opener-Policy: same-origin" and
 "Cross-Origin-Embedder-Policy: require-corp". On itch.io, tick "SharedArrayBuffer support".
-docs/S45-PLAN.md has the upload steps.
+docs/S45-PLAN.md has the upload steps. tools/web/smoke.js plays the build in a browser.
 """
 
 from __future__ import annotations
