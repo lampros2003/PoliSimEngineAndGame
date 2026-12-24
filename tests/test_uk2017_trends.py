@@ -37,7 +37,9 @@ PUBLISHED = [
     ("house_prices", END_2019, 22_800_000, 24_300_000),  # £231,800 in December 2019 (Land Registry), in pence
 ]
 # The deficit in the years from June to May, £ billion, lowest and highest: £56bn in 2017, £51bn in 2018 and £50bn
-# in 2019 (ONS, public sector net borrowing; models/uk/data/annual.csv). Then on the same course.
+# in 2019 (ONS, public sector net borrowing; models/uk/data/annual.csv). Then on the same course. Those are calendar
+# years. By financial year it was £61bn, £44bn and £59bn, and the last holds £13.6bn of the pandemic, which the game
+# does not have (OBR, Forecast evaluation report, January 2021, table 3.1): about £45bn without it.
 DEFICIT = [(1, 48, 60), (13, 43, 57), (25, 40, 60), (37, 33, 65), (49, 30, 70)]
 
 
@@ -120,12 +122,16 @@ class BothSides(unittest.TestCase):
 
     def test_house_prices_rise_every_year_to_2019(self):
         # 2% to 4% a year in 2017 to 2019 (Land Registry, UK House Price Index: 2.2% in the year to December
-        # 2019; read), and still rising by the next election.
+        # 2019; read), and still rising by the next election, unless the country left with no deal: they fall then
+        # (OBR, Fiscal risks report, July 2019; read).
         for rows in self.each():
             for first, low in ((0, 1.02), (12, 1.01)):
                 self.assertGreater(rows[first + 12]["house_prices"] / rows[first]["house_prices"], low)
                 self.assertLess(rows[first + 12]["house_prices"] / rows[first]["house_prices"], 1.045)
-            self.assertGreater(rows[END]["house_prices"], rows[END_2019]["house_prices"])
+            if rows[END]["events_brexit_stage"] == 2:
+                self.assertLess(rows[END]["house_prices"], 0.97 * rows[END_2019]["house_prices"])
+            else:
+                self.assertGreater(rows[END]["house_prices"], rows[END_2019]["house_prices"])
 
 
 class Growth(unittest.TestCase):

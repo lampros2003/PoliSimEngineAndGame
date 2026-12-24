@@ -318,6 +318,11 @@ PARAMS = [
     ("sterling_uncertainty", "real", 0.10, "How much lower the pound is with uncertainty at 1 than at 0"),
     ("sterling_hardness", "real", 0.06, "How much lower the pound is with no deal expected than with Brexit stopped, for good"),
     ("sterling_no_deal", "real", 0.06, "How much lower the pound is for good after leaving with no deal"),
+    # The OBR's no-deal stress test (Fiscal risks report, July 2019, paragraph 10.15; read): prices fall by almost
+    # 10% from the start of 2019 to mid-2021, about 14% below its forecast with a deal, and stay almost 13% below.
+    # The Bank's worst cases (EU withdrawal scenarios, November 2018, table 3.2.3; read) are 14% and 30%. Lower
+    # incomes take about 4% in the model; this is the rest: dearer and scarcer mortgages, and fewer buyers.
+    ("no_deal_house_prices", "real", 0.12, "How much lower house prices are heading after leaving with no deal, at its full barriers, beside what lower incomes do"),
     ("sterling_months", "real", 2.0, "Months over which the pound follows events, exponentially"),
     ("export_response", "real", 2.5, "How far exports to the EU fall for each unit of barrier"),
     ("import_response", "real", 0.78, "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"),
@@ -1502,6 +1507,8 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append('[patch.var.tax_wedge_target]\nexpr = "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand"\n')
     lines.append('[patch.flow.transfers_abroad]\nexpr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"\n')
     lines.append('[patch.var.policy_migration_factor]\nexpr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"\n')
+    # House prices after no deal fall with the barriers, over a year, and less if talks repair some trade.
+    lines.append('[patch.var.house_price_target]\nexpr = "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))"\n')
     # The economy through the model's own channels (tools/uk/brexit.py, ECONOMY).
     lines.append('[patch.var.policy_labour_force_growth]\nexpr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"\n')
     lines.append('[patch.var.business_investment]\nexpr = "round({base} * prev(events_investment_factor) * events_cut_investment)"\n')

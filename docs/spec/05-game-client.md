@@ -966,7 +966,9 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   columns and the capital column leave an answer that changes nothing empty too (stage S39 pass
   2: and a chance column an answer with no chance, where it showed "0%"). The month's report of
   the sheet's month shows the answer's own part of each
-  figure under the answer's line (`answer_part_lines`), in the sheet's unit. Stage S39 pass 2: a
+  figure under the answer's line (`answer_part_lines`), in the sheet's unit: the sheet's own
+  figure, so a bill or another answer of the same months is not counted as the answer's
+  (stage S77). Stage S39 pass 2: a
   look ahead never lets a chance go wrong (the model's `look_ahead`, [§6 of the engine
   contract](00-engine-contract.md#6-random-numbers)), so an answer with a chance shows on the
   sheet as it is when it works, the chance column gives the odds, and the answer's words say what

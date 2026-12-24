@@ -70,5 +70,7 @@ func _initialize() -> void:
 		return _fail("an answer no better than another anywhere: " + "; ".join(dominated))
 	if answers_given < 50:
 		return _fail("only %d answers were given" % answers_given)
+	if bills_beside < 5:
+		return _fail("only %d answers' parts were read beside a bill" % bills_beside)
 	print("events_check: %d questions put by the deck, each sheet naming its ministers, showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, loyalty, capital and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them (%d with a chance gone wrong, told on a line of its own)" % [questions.size(), answers_given, parts_checked, went_wrong])
 	quit(0)

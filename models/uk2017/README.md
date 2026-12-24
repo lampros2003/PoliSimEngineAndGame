@@ -199,7 +199,7 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 | Crime a year | 11.0 million | 10.9 million |
 | Emissions a year | 566 Mt | 474 Mt |
 | Net migration a year | 202,000 | 125,000 |
-| Budget deficit a year | £56bn | £30bn |
+| Budget deficit a year | £56bn | £35bn |
 
 ## Words
 

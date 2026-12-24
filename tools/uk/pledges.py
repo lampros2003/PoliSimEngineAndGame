@@ -87,11 +87,13 @@ PLEDGES_2017 = [
     # It was 100,000, the "tens of thousands" of 2017, which that threshold never reached.
     ("net_migration_annual", "real", "person/year", 202444.0, 125000.0,
      "Bring net migration below 125,000"),
-    # With nothing done and a deal the deficit is about £38bn in 2022, and more with no deal. A penny more on VAT
-    # brings about £8bn and a penny on the basic rate about £5bn. £25bn was kept by one of eight
-    # newcomers with all three of their tax rises. It was £15bn, when the deficit fell by itself.
-    ("budget_balance", "money", "GBP/month", -4681025239.05, -2500000000.00,
-     "Cut the deficit below £30bn a year"),
+    # The government's own plan when it went to the country, on the measure the game uses: £16.8bn for 2021-22 (OBR,
+    # Economic and fiscal outlook, March 2017, table 1.2; read), and £20.0bn more once student loans, a correction to
+    # corporation tax and public pension funds are counted as the ONS has counted them since September 2019 (OBR,
+    # Restated March 2019 forecast, table 1.9; read): £36.8bn. It was £30bn, which no plan of the time came to.
+    # With nothing done and a deal the deficit is about £38bn in 2022, and more with no deal.
+    ("budget_balance", "money", "GBP/month", -4681025239.05, -2916666666.67,
+     "Cut the deficit below £35bn a year"),
 ]
 
 # The pledges of 2017 to hold a statistic back, not to bring it down (`held`).
