@@ -4,7 +4,9 @@ extends "res://tests/check.gd"
 ## to the pledges: once May 2017 is in, a sheet offers the scenario's own list, judged at the
 ## election of May 2022, and fits 1366x768 with nothing to scroll. Three are made; the game opens
 ## again with them. Election night in June 2017 judges none and asks for none anew. The supply
-## question is then put, and its sheet fits. A pledged statistic's card says its target is due by
+## question is then put, and its sheet fits. Before June 2017 the centre gives no seats for May 2022,
+## and while the whips have no count no sheet gives a majority for the deal. A target that lets a
+## statistic get worse says which side of it to stay on. A pledged statistic's card says its target is due by
 ## May 2022. The game runs on to June 2018 with every question given its first answer.
 ## There the seats, the pledges and the causes at the next election read as the engine's run to May
 ## 2022 gives them. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
@@ -46,6 +48,18 @@ func _initialize() -> void:
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
 	await _shot("pledges")
+	var limits := 0
+	for i in offered.size():
+		var better := str(main.board.nodes[offered[i]["key"]].get("better", ""))
+		var worse: float = float(main.game.latest("pledge_%s_target" % offered[i]["row"])) - float(main.game.latest(str(offered[i]["row"])))
+		var side := "Below " if better == "low" and worse > 0.0 else ("Above " if better == "high" and worse < 0.0 else "")
+		var words: Array = _words(choice.rows[i])
+		limits += 1 if side != "" else 0
+		if words.any(func(w): return str(w).begins_with("Below ") or str(w).begins_with("Above ")) != (side != "") \
+				or side != "" and not words.any(func(w): return str(w).begins_with(side)):
+			return _fail("%s may move by %s and its pledge reads %s" % [offered[i]["label"], worse, words])
+	if limits < 1:
+		return _fail("no pledge offered is a limit")
 	var pick: Array = offered.slice(0, 3).map(func(p): return str(p["row"]))
 	for r in pick:
 		choice.pick(r)
@@ -55,6 +69,11 @@ func _initialize() -> void:
 		return _fail("the pledges were not made")
 	if main.pledges_made().size() != 3 or not main.pledge_tracker.visible:
 		return _fail("the game made %d pledges" % main.pledges_made().size())
+	if not await _until(func() -> bool: return main._outlook.get("at", -1) == 1, 60.0):
+		return _fail("the run to May 2022 never came")
+	await _settle()
+	if main.board.centre.get("election") != "Election next month" or str(main.board.centre.get("seats", "→")).contains("→"):
+		return _fail("before the election of June 2017 the centre says %s, %s" % [main.board.centre.get("election"), main.board.centre.get("seats")])
 	# Election night, June 2017: no verdict on the pledges and no new ones asked for.
 	main.advance(1)
 	await _settle()
@@ -62,8 +81,15 @@ func _initialize() -> void:
 		return _fail("no election night in June 2017")
 	if main._dialog.find_child("pledge_verdicts", true, false) != null:
 		return _fail("the election of June 2017 judges the pledges made for the next")
+	# The seats won or lost stand on the line of the party's seats.
+	var own: Array = main._dialog.find_child("own_party", true, false).find_children("*", "Label", true, false).slice(1)
+	var feet: Array = own.map(func(l): return l.global_position.y + l.get_theme_font("font").get_ascent(l.get_theme_font_size("font_size")))
+	if feet.size() != 2 or absf(feet[0] - feet[1]) > 1.5:
+		return _fail("on election night %s stand at %s" % [own.map(func(l): return l.text), feet])
 	main._dialog.close()
 	await _settle()
+	if main.board.centre.get("election") != "Election in 59 months":
+		return _fail("after June 2017 the centre says %s" % main.board.centre.get("election"))
 	# The vote as cast, or the run to May 2022 once it is in: never a dash.
 	var cast: Array = main.pledge_tracker.vote_shown
 	if cast.is_empty() or not cast[0][0] in ["Vote, June 2017", "Vote, May 2022"]:
@@ -76,6 +102,10 @@ func _initialize() -> void:
 	var said: Array = main.pledge_tracker.shown.map(func(p): return str(p["verdict"]))
 	if said.any(func(v): return v == "Kept" or v == "Broken"):
 		return _fail("after the June 2017 election the tracker says %s" % [said])
+	if main.game.latest("events_whip_counted") != false or main.game.latest("events_talks_open_majority_1") == null:
+		return _fail("the whips have a count in the month of the election")
+	if main._event_kinds("events_talks_open").has("majority"):
+		return _fail("the sheet of the talks gives a majority for the deal while the whips have no count")
 	# The supply question, put after the election.
 	if main.report.visible:
 		main.report.dismiss()
@@ -141,28 +171,33 @@ func _initialize() -> void:
 	if main.pledges_made().size() != 3 or main.pledge_tracker.buttons.size() != 3:
 		return _fail("in June 2018 the tracker shows %d pledges" % main.pledge_tracker.buttons.size())
 	await _shot("board-2018")
+	main.save_path = ProjectSettings.globalize_path("user://pledges_2017_check.psave")
+	main.save_game()
+	if not await _until(func() -> bool: return not main.game.is_busy() and FileAccess.file_exists(main.save_path), 60.0):
+		return _fail("the game was not saved")
 	wrong = await _lost_night()
 	if wrong != "":
 		return _fail(wrong)
-	print("pledges_2017_check: %d pledges offered, judged in May 2022, the sheet fitting 1366x768; three made; none judged or asked for in June 2017; %s put and fitting; the card's target due by May 2022; on to June 2018 with the tracker; an election lost, its night fitting too" % [offered.size(), supply])
+	main._dialog.close()
+	await _settle()
+	if _is_up(main._dialog) or main.pledge_sheet != null:
+		return _fail("after an election lost the game goes on to another term")
+	if not await _load(JUNE_2018):
+		return _fail("the save did not load")
+	wrong = await _won_night()
+	if wrong != "":
+		return _fail(wrong)
+	DirAccess.remove_absolute(main.save_path)
+	print("pledges_2017_check: %d pledges offered, judged in May 2022, the sheet fitting 1366x768; three made; none judged or asked for in June 2017; %s put and fitting; the card's target due by May 2022; on to June 2018 with the tracker; an election lost, its night fitting too; the same one won, with the end of the term and then new pledges" % [offered.size(), supply])
 	quit(0)
 
 
 ## The term run out with the voters set against the player: the night of the election lost, with the
 ## parties, the causes and the pledges, stands whole in the window. "" when all is well.
 func _lost_night() -> String:
-	_params({"side_swing": -0.4 if str(main.scenario_path).contains("labour") else 0.4})
-	var months := 0
-	while not main.lost and months < 60:
-		months += 1
-		await _answer_each()
-		if _is_up(main._dialog):
-			main._dialog.close()
-			await _settle()
-		if main.report.visible:
-			main.report.dismiss()
-		main.advance(1)
-		await _settle()
+	var early := await _run_out(-1.0)
+	if early != "":
+		return early
 	if not main.lost or not _is_up(main._dialog) or main._dialog.title != "Election night":
 		return "no election was lost by month %d" % int(main.game.steps_done())
 	await _open()
@@ -170,6 +205,49 @@ func _lost_night() -> String:
 	if main._dialog.find_child("pledge_verdicts", true, false) == null or main.politics.night_causes.is_empty():
 		return "the night of the election lost leaves out the pledges or the causes"
 	return "\n".join(await _fits(main._dialog.card, "the night of an election lost"))
+
+
+## The same term with the voters for the player: the election won, then the end of the term with that
+## election's result, then the pledges of the next. "" when all is well.
+func _won_night() -> String:
+	var early := await _run_out(1.0)
+	if early != "":
+		return early
+	if main.lost or not _is_up(main._dialog) or main._dialog.title != "Election night":
+		return "no election was won by month %d" % int(main.game.steps_done())
+	main._dialog.close()
+	await _settle()
+	if not _is_up(main._dialog) or main._dialog.title != "End of term" or main.pledge_sheet != null:
+		return "the term does not end after its election"
+	if not _words(main._dialog.body).has("The election, May 2022"):
+		return "the end of the term says %s" % [_words(main._dialog.body)]
+	await _open()
+	await _shot("end-of-term")
+	main._dialog.close()
+	await _settle()
+	if not await _until(func() -> bool: return _is_up(main.pledge_sheet), 10.0):
+		return "no pledges for the new term"
+	return ""
+
+
+## Runs the months on to the night of the next election, the voters moved for the player's side (1)
+## or against it (-1). "" when nothing ends the term before it.
+func _run_out(way: float) -> String:
+	_params({"side_swing": 0.4 * way * (1.0 if str(main.scenario_path).contains("labour") else -1.0)})
+	var months := 0
+	while not (_is_up(main._dialog) and main._dialog.title == "Election night") and months < 60:
+		months += 1
+		await _answer_each()
+		if _is_up(main._dialog):
+			if main._dialog.title == "End of term":
+				return "the term ends in %s, before its election" % main.fmt.month_name(int(main.game.steps_done()) - 1)
+			main._dialog.close()
+			await _settle()
+		if main.report.visible:
+			main.report.dismiss()
+		main.advance(1)
+		await _settle()
+	return ""
 
 
 ## The run on to May 2022 with nothing more decided: the centre's seats, the box under the pledges and

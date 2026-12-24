@@ -151,9 +151,9 @@ var new_government := false
 ## columns of figures in its table of results.
 const PLATE_SIDE := 120.0
 const RESULT_COLUMN := 56.0
-## The caption under a stance's middle: the 2024 settings, from which a stance counts
-## (a stance of [play.web] may name its own, `middle`).
-const MIDDLE := "2024"
+## The caption under a stance's middle: the year of the settings a stance counts from
+## ([play] `rates_year`; a stance of [play.web] may name its own, `middle`).
+var middle := "2024"
 
 
 func _ready() -> void:
@@ -294,6 +294,7 @@ func build(play: Dictionary) -> void:
 ## places the scenario's [play.web] gives (`web`). And the map it names, a path
 ## from the scenario's folder (`folder`).
 func build_groups(board: Control, web := {}, folder := "") -> void:
+	middle = fmt.rates_year
 	_build_stances(web.get("stances", []))
 	# The stances open first where there are any (the House above shows the
 	# parties); else the parties' table.
@@ -446,8 +447,8 @@ func _draw_stance(c: Control, info: Dictionary) -> void:
 	for k in range(-int(span), int(span) + 1):
 		var x := lerpf(x0, x1, (float(k) + span) / (2.0 * span))
 		c.draw_line(Vector2(x, y - (7.0 if k == 0 else 4.0)), Vector2(x, y + (7.0 if k == 0 else 4.0)), Palette.INK if k == 0 else Color(Palette.INK, 0.5), 1.5 if k == 0 else 1.0)
-	# The middle is the 2024 settings, and says so ("0" was read as nothing done).
-	c.draw_string(body, Vector2((x0 + x1) / 2.0 - 40.0, y + roundf(21.0 * em)), str(item.get("middle", MIDDLE)), HORIZONTAL_ALIGNMENT_CENTER, 80.0, caps_px, Palette.MUTED)
+	# The middle is that year's settings, and says so ("0" was read as nothing done).
+	c.draw_string(body, Vector2((x0 + x1) / 2.0 - 40.0, y + roundf(21.0 * em)), str(item.get("middle", middle)), HORIZONTAL_ALIGNMENT_CENTER, 80.0, caps_px, Palette.MUTED)
 	c.draw_string(body, Vector2(x0 - numbered, y + roundf(5.0 * em)), Format.signed(-span), HORIZONTAL_ALIGNMENT_RIGHT, numbered - 8.0, caps_px, Palette.MUTED)
 	c.draw_string(body, Vector2(x1 + 8.0, y + roundf(5.0 * em)), Format.signed(span), HORIZONTAL_ALIGNMENT_LEFT, numbered - 8.0, caps_px, Palette.MUTED)
 	var mx := lerpf(x0, x1, (clampf(value, -span, span) + span) / (2.0 * span))
@@ -1172,7 +1173,8 @@ func causes_grid(rows: Array, at := "", across := 2) -> GridContainer:
 
 
 ## The first `most` causes, then the rest as one row and all of them together, so that the rows
-## shown add up. `totals`: the change in approval now and at the next election, what they add up to.
+## shown add up, to the tenth of a point they are shown to. `totals`: the change
+## in approval now and at the next election, what they add up to.
 const ALL_CAUSES := "All causes"
 const OTHER_CAUSES := "Other causes"
 
@@ -1185,13 +1187,13 @@ static func summed(causes: Array, most: int, totals := []) -> Array:
 	for k in [1, 3]:
 		var named := 0.0
 		for cause in out:
-			named += float(cause[k]) if cause.size() > k else 0.0
+			named += snappedf(float(cause[k]), 0.1) if cause.size() > k else 0.0
 		for cause in causes:
 			whole[k] += float(cause[k]) if cause.size() > k else 0.0
 		var said: float = float(totals[0 if k == 1 else 1]) if totals.size() == 2 else NAN
 		if not is_nan(said) and (k == 1 or (causes[0] as Array).size() > k):
 			whole[k] = said
-		rest[k] = float(whole[k]) - named
+		rest[k] = snappedf(float(whole[k]), 0.1) - named
 	if maxf(absf(rest[1]), absf(rest[3])) >= 0.05:
 		out.append(rest)
 	out.append(whole)
@@ -1290,9 +1292,22 @@ func _tile(key: String, heading: String, words: String, moved: String, moved_ton
 		change.add_theme_font_override("font", Palette.text(600))
 		Palette.set_type(change, "caption")
 		Palette.verdict(change, moved_tone)
-		change.size_flags_vertical = Control.SIZE_SHRINK_END
-		line.add_child(change)
+		line.add_child(_on_baseline(change, figure))
 	return tile
+
+
+## `small` on the baseline of the `figure` it stands beside: at the row's foot it hung under it by
+## the figure's descent.
+static func _on_baseline(small: Label, figure: Label) -> Control:
+	var lift := MarginContainer.new()
+	lift.size_flags_vertical = Control.SIZE_SHRINK_END
+	lift.add_theme_constant_override("margin_bottom", roundi(_descent(figure) - _descent(small)))
+	lift.add_child(small)
+	return lift
+
+
+static func _descent(label: Label) -> float:
+	return label.get_theme_font("font").get_descent(label.get_theme_font_size("font_size"))
 
 
 ## The rule for a row of tiles (a heading over a figure): the figure stands flush under
@@ -1620,8 +1635,7 @@ func election_night(cells_of: Callable, player_governs: bool, plate: Control = n
 			moved.add_theme_font_override("font", Palette.text(600))
 			Palette.set_type(moved, "caption")
 			Palette.verdict(moved, "good" if change > 0 else "bad")  # with its mark
-			moved.size_flags_vertical = Control.SIZE_SHRINK_END
-			line.add_child(moved)
+			line.add_child(_on_baseline(moved, figure))
 		party.add_child(line)
 		head.add_child(party)
 	# The sheet in two bands, so it fits a window of 1366x768 without a scroll (at

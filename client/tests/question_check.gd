@@ -97,6 +97,9 @@ func _sheet_faults(name: String, stated: Array) -> String:
 		# The vote a pledge missed costs is in points of approval, "pts" as everywhere.
 		if label.ends_with("at the election") and Array(texts).any(func(t): return t != "" and not str(t).ends_with(" pts")):
 			return "%s: the column %s reads %s" % [name, label, texts]
+		# A score says what it is out of, as the deal's own gauge does.
+		if label == "EU accepts" and Array(texts).any(func(t): return not str(t).ends_with(" of 100")):
+			return "%s: the column %s reads %s" % [name, label, texts]
 	if main.game.latest(name + "_chance_1") != null:
 		var label := _chance_label(name)
 		for k in shown[label].size():
@@ -190,6 +193,8 @@ func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 	var names := lines.map(func(line): return str(line["name"]))
 	# The answer's own lines end at a chance that went wrong, whose lines follow it.
 	var wrong_at := names.find(str(outcomes[1]))
+	if lines.slice(1).any(func(line): return not line.get("under", false)):
+		return "%s, answer %d: what it did does not stand under it in the report: %s" % [name, answer, lines.slice(1)]
 	var own := {}
 	for line in lines.slice(0, wrong_at if wrong_at >= 0 else lines.size()):
 		own[str(line["name"])] = str(line["figure"])

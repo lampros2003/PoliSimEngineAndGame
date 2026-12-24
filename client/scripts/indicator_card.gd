@@ -446,6 +446,8 @@ var set_off_text := ""
 ## True for a situation's popup; `since` says from when (set by the screen).
 var situation := false
 var since := ""
+## The figure that heads a situation's card in place of "Now", where it waits for a date ("" for none).
+var headline := ""
 
 
 ## Last month's value and change; `value_of` and `before_of` read result rows.
@@ -480,10 +482,12 @@ func refresh(value_of: Callable, before_of: Callable, better: String) -> void:
 		# A situation holds now or does not ("in force" is said of laws), in the
 		# colour of its pennant when it does.
 		_on = now == true
-		_figure.text = "Now" if _on else "Not now"
+		_figure.text = "Not now" if not _on else ("Now" if headline == "" else headline)
 		Palette.set_type(_figure, "figure")
 		# With the verdict's mark before it (Palette.verdict), as every good or bad figure.
-		Palette.verdict(_figure, ("good" if str(entry.get("situation", "")) == "good" else "bad") if _on else "neither")
+		# A date is no verdict: it stands at the card's edge, with no room kept for a mark.
+		if headline == "":
+			Palette.verdict(_figure, ("good" if str(entry.get("situation", "")) == "good" else "bad") if _on else "neither")
 		_change.text = since
 		Palette.verdict(_change, "nothing")
 		if _set_off_caps != null:

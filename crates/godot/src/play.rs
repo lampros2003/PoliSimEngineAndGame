@@ -96,6 +96,7 @@ const WEB: Shape = Table(&[
     ("group_driver_labels", Map(&Text)),
     ("household", HOUSEHOLD),
     ("situations", Map(&Text)),
+    ("situation_dates", Map(&NAMES)),
     ("also", Map(&TEXTS)),
     ("approval_good", Share),
     ("approval_bad", Share),
@@ -147,6 +148,7 @@ const PLAY: Shape = Table(&[
     ("start", Month),
     // A hundred years of months: the client lays out a term month by month.
     ("term", Count(1200)),
+    ("parliament", Count(1200)),
     ("government", Text),
     ("amounts", Text),
     ("labels", Map(&Text)),

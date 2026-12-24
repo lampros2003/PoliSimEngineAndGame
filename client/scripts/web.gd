@@ -625,18 +625,28 @@ func _sync_statistics(value_of: Callable) -> bool:
 	for a in areas:
 		for key in a["indicators"].duplicate():
 			if nodes[key].has("while") and value_of.call(nodes[key]["while"]) == false:
-				_over[key] = [nodes[key], a]
+				_over[key] = [nodes[key], a, (a["indicators"] as Array).find(key)]
 				nodes.erase(key)
 				a["indicators"].erase(key)
 				changed = true
-	for key in _over.keys():
-		var node: Dictionary = _over[key][0]
-		if value_of.call(node["while"]) == true:
-			nodes[key] = node
-			_over[key][1]["indicators"].append(key)
+	for key in _backwards(_over.keys()):
+		if value_of.call(_over[key][0]["while"]) == true:
+			_put_back(key)
 			_over.erase(key)
 			changed = true
 	return changed
+
+
+## A statistic that is over set back on the board, in its place in its area. The last taken off
+## goes back first, so each finds the place it had.
+func _put_back(key: String) -> void:
+	nodes[key] = _over[key][0]
+	(_over[key][1]["indicators"] as Array).insert(int(_over[key][2]), key)
+
+
+static func _backwards(keys: Array) -> Array:
+	keys.reverse()
+	return keys
 
 
 ## A board for a scenario without [play.web]: an area per lever group (in the order the
@@ -952,7 +962,10 @@ func layout() -> void:
 			a["policies"] = (a["all"] as Array).filter(func(k): return nodes.has(k) or available.has(k))
 	for key in spare:
 		nodes[key] = available[key]
-	if not spare.is_empty():
+	# A statistic that is over keeps its place too, so nothing else moves when it goes.
+	for key in _backwards(_over.keys()):
+		_put_back(key)
+	if not spare.is_empty() or not _over.is_empty():
 		_order_nodes()
 	# The same board at the same size is laid out once; laid out again, the places
 	# found are set back (a policy brought in or taken off, a check that lays it out again).
@@ -983,11 +996,13 @@ func layout() -> void:
 		_laid_hidden = _hidden.duplicate()
 		_laid_gone = _gone.duplicate()
 		_laid_faults = _label_faults
-	if not spare.is_empty():
+	if not spare.is_empty() or not _over.is_empty():
 		# Their names go with them; every other name stays where the layout set it.
-		for key in spare:
+		for key in spare + _over.keys():
 			nodes.erase(key)
 			_named.erase(key)
+		for key in _over:
+			(_over[key][1]["indicators"] as Array).erase(key)
 		for i in areas.size():
 			areas[i]["policies"] = present[i]
 		_order_nodes()
@@ -2807,9 +2822,18 @@ func _curved_text(text: String, ring: Ring, f_mid: float, room: float, size_px: 
 func _order_nodes() -> void:
 	order = PackedStringArray()
 	var counts := {}
+	# The statistics in their areas' order, so that one put back on the board (_put_back) stands
+	# where it stood and the same board is laid out the same way.
+	var placed := {}
+	for a in areas:
+		for key in a["indicators"]:
+			placed[key] = true
 	for kind in ["centre", "group", "indicator", "policy"]:
-		for key in nodes:
-			if nodes[key]["kind"] == kind:
+		var keys: Array = nodes.keys()
+		if kind == "indicator":
+			keys = placed.keys() + keys.filter(func(k): return not placed.has(k))
+		for key in keys:
+			if nodes.has(key) and nodes[key]["kind"] == kind:
 				order.append(key)
 				counts[kind] = int(counts.get(kind, 0)) + 1
 	# What the board is, for a screen reader, said again only when its nodes change.

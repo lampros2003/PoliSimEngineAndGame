@@ -698,6 +698,8 @@ func change_in(entry: Dictionary, delta: Variant, unit: Dictionary, shown := tru
 	var d := float(delta) * factor(entry, shown) / (float(minor) if is_money(entry) else 1.0)
 	if d == 0.0:
 		return "no change"
+	if is_money(entry) and float(unit["per"]) == 1e6 and absf(d) >= 1e9:
+		unit = column(entry, float(delta), shown)  # a column in millions still says a billion as one
 	var size := _in_column(entry, absf(d), unit)
 	if is_nought(size):
 		return "<" + _in_column(entry, float(unit["per"]) * pow(10.0, -int(unit["decimals"])), unit)

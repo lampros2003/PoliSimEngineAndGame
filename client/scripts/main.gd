@@ -100,9 +100,13 @@ var entries := {}  # name -> catalogue entry
 var rows := {}  # row name -> catalogue entry
 var play := {}
 var term := 60
+## Months from one election to the next: the term, unless the scenario's `parliament` says.
+var parliament := 60
 var scenario_path := ""
 var save_path := ""
 var term_announced := false
+var _term_waits := false  # the end of the term waits for election night to close
+var _pledges_due := false  # a new term's pledges are to be asked for once those sheets are put away
 ## The month whose election night has been shown (-1 for none).
 var _election_held_at := -1
 var _changes_seen := 0  # policy changes already looked at for defeated bills
@@ -328,6 +332,8 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	lost = false
 	failed = false
 	term_announced = false
+	_term_waits = false
+	_pledges_due = false
 	_election_held_at = -1
 	_saved_at = 0
 	_save_kept = {}
@@ -367,6 +373,7 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())
 	play = game.play_settings()
 	term = int(play.get("term", 60))
+	parliament = int(play.get("parliament", term))
 	fmt.per_year = str(play.get("amounts", "step")) == "year"
 	_model_changed()
 	_refresh()
@@ -2105,9 +2112,12 @@ func _show_centre(_capital: float) -> void:
 		var to_next := int(months)
 		var heading := _seats_ahead()  # where the seats are heading at the election, -1 not known
 		# Once this month's election has been held and shown, the count is to the next
-		# one, a parliament (the scenario's term) away; it read "Election this month" after it.
+		# one, a parliament away; it read "Election this month" after it.
 		if to_next <= 0 and (_election_held_at == game.steps_done() or game.latest(str(settings.get("election", ""))) == true):
-			to_next = term
+			to_next = parliament
+		# The run ahead may be to a later election than the next (May 2017's, to 2022).
+		if to_next != int(_outlook.get("election", -1)) - (game.steps_done() - 1):
+			heading = -1
 		centre["election"] = "Election in %d months" % to_next if to_next > 1 else ("Election next month" if to_next == 1 else "Election this month")
 		centre["months"] = maxi(to_next, 0)  # for the centre's rim, the term gone
 		centre["election_soon"] = to_next <= 1  # the next month holds it; the board marks it
@@ -2324,12 +2334,24 @@ func open_situation(name: String) -> void:
 	if card != null:
 		var onset := situation_onset(str(entry.get("row", "")))
 		card.since = "since " + fmt.month_name(onset) if game.latest(str(entry.get("row", ""))) == true and onset >= 0 else ""
+		_situation_date(card)
 		card.refresh(latest_value, previous_value, "")
-	if card != null and key != "":
+	if card != null and key != "" and card.headline == "":
 		var n: Dictionary = board.nodes[key]
 		card.set_off_by("%s %s" % [n["label"], n["value"]], key)
 	if card != null:
 		_show_trigger(card)
+
+
+## A situation that waits for a date heads its card with the date and the months to it ("March 2019",
+## "in 21 months"), from [play.web] `situation_dates` ({situation: [month row, months left row]}).
+func _situation_date(card: IndicatorCard) -> void:
+	var spec: Array = play.get("web", {}).get("situation_dates", {}).get(card.name_shown, [])
+	if spec.size() != 2 or game.latest(str(spec[0])) == null or game.latest(str(spec[1])) == null:
+		return
+	var left := int(game.latest(str(spec[1])))
+	card.headline = fmt.month_name(int(game.latest(str(spec[0]))))
+	card.since = "this month" if left < 1 else ("next month" if left == 1 else "in %d months" % left)
 
 
 ## A situation that is a threshold on one value shows how near the value is to
@@ -3427,6 +3449,8 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 	var ind := indicator_card()
 	if ind != null:
 		var node: Dictionary = board.nodes.get("indicator:" + ind.row, {})
+		if ind.situation:
+			_situation_date(ind)  # before the card is drawn: a date wears no verdict
 		ind.refresh(latest_value, previous_value, str(node.get("better", "")))
 		if not board.is_known(node, latest_value):  # as the board shows it
 			ind.unknown()
@@ -3741,7 +3765,7 @@ func game_over() -> bool:
 ## True when a sheet is open, or the end of the term is about to be shown: months
 ## pressed for while the engine was busy do not run past it.
 func _month_opened_sheet() -> bool:
-	if game.steps_done() >= term and not term_announced:
+	if game.steps_done() >= term and not term_announced and not lost:
 		return true
 	for sheet in _sheets.get_children():
 		if (sheet as Control).visible:
@@ -4455,13 +4479,17 @@ func _announce_term() -> void:
 	# close, and comes only if the game is still the one at its end (not left, loaded or over).
 	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
 		var at := game.steps_done()
+		_term_waits = true
 		_dialog.closed.connect(func() -> void:
 			(func() -> void:
-				if started and not game.is_busy() and game.steps_done() == at and term_announced:
+				var waited := _term_waits
+				_term_waits = false
+				if waited and started and game.steps_done() == at and term_announced:
 					_announce_term()).call_deferred(), CONNECT_ONE_SHOT)
 		return
 	var last: int = game.steps_done() - 1
 	_show_dialog("End of term", "", plate_for("term", "laurels", "sage"))
+	_dialog.closed.connect(func() -> void: _ask_new_pledges.call_deferred())
 	var tiles := Palette.hbox(32, "term_figures")
 	if politics.last_verdict.size() == 3 and _election_held_at >= 0:
 		# The government's verdict, as election night gave it ("Majority 4"), not the
@@ -4518,8 +4546,17 @@ func _announce_term() -> void:
 	_dialog.add_action("New game", leave_game).name = "new_game"
 	if not saves_held().is_empty():
 		_dialog.add_action("Load", func() -> void:  # the Menu's one name for it
+			_pledges_due = false  # another game's
 			_dialog.close()
 			load_game()).name = "load_save"
+
+
+## Asks for a new term's pledges after an election won, once election night and the end of the term,
+## where both come in one month, are put away.
+func _ask_new_pledges() -> void:
+	if _pledges_due and not _term_waits and started:
+		_pledges_due = false
+		offer_pledges(true)
 
 
 ## What a bill refused for want of political capital lacked: its cost less what the
@@ -4626,7 +4663,8 @@ func _announce_election() -> void:
 	# not where they are judged, and asks for none anew.
 	if not lost and _pledges_wanted and not _election_opens_pledges():
 		# A new term, new pledges, once election night is put away.
-		_dialog.closed.connect(func() -> void: offer_pledges.call_deferred(true))
+		_pledges_due = true
+		_dialog.closed.connect(func() -> void: _ask_new_pledges.call_deferred())
 	# A lost election is not a dead end: a new game, and the save only where there is one.
 	if lost:
 		_dialog.add_action("New game", new_game, true).name = "new_game"
@@ -4899,6 +4937,9 @@ func _event_kinds(name: String) -> Array:
 	if not name.begins_with(EVENTS) or game == null:
 		return []
 	var kinds := EVENT_KINDS.filter(func(kind): return game.latest("%s_%s_1" % [name, kind]) != null)
+	# While the whips have no count, the board gives no majority for the deal and the sheet gives none.
+	if game.latest(str(_whips().get("counted", ""))) == false:
+		kinds.erase("majority")
 	# A column that is nil for every answer says nothing (the partners' column on a side
 	# whose partners an answer does not move); the majority's nil is a tie, and the odds stay as asked.
 	kinds = kinds.filter(func(kind): return kind in ["majority", "chance"] or _event_kind_moves(name, kind))
@@ -5370,7 +5411,7 @@ func _build_report() -> void:
 		_month_news = ""
 		Sound.play("month")
 		# Until the next month or a click.
-		strip.show_line(news, false, 0.0)
+		strip.show_line(news, false, 0.0, true)
 
 
 ## The last report's heading, sections, span and cut, as set_report was given them.
@@ -5482,14 +5523,14 @@ func answer_part_lines() -> Array:
 			var lost_said: String = AnswerFigures.say(fmt, r["entry"], [rest], r["base"], float(r["top"]))[0]
 			if lost_said != "":
 				var lost_tone := Bar.verdict(str(r["better"]), rest)
-				wrong.append(_report_line(str(r["label"]), lost_said, lost_tone if lost_tone in ["good", "bad"] else "plain", key, "  "))
+				wrong.append(_under_line(str(r["label"]), lost_said, lost_tone if lost_tone in ["good", "bad"] else "plain", key, "  "))
 		var said: String = AnswerFigures.say(fmt, r["entry"], [x], r["base"], float(r["top"]))[0]
 		if said == "":
 			continue
 		var tone := Bar.verdict(str(r["better"]), x)
-		out.append(_report_line(str(r["label"]), said, tone if tone in ["good", "bad"] else "plain", key, "  "))
+		out.append(_under_line(str(r["label"]), said, tone if tone in ["good", "bad"] else "plain", key, "  "))
 	if not went.is_empty():
-		out.append(_report_line(str(went["words"]), str(went["chance"]), "bad", key, ": "))
+		out.append(_under_line(str(went["words"]), str(went["chance"]), "bad", key, ": "))
 		out.append_array(wrong)
 	return out
 
@@ -5518,7 +5559,7 @@ func _report_shut() -> void:
 	var news := _month_news
 	_month_news = ""
 	if not strip.line_visible():
-		strip.show_line(news, false, 0.0)
+		strip.show_line(news, false, 0.0, true)
 
 
 ## A line of the month's report in two columns: `name` on the left, what became of
@@ -5693,6 +5734,11 @@ static func _report_line(name: String, figure: String, tone: String, key: String
 	return {"text": name + joined + figure, "name": name, "figure": figure, "tone": tone, "key": key}
 
 
+## A line that belongs to the one above it (what an answer did, a cause of a move), set in under it.
+static func _under_line(name: String, figure: String, tone: String, key: String, joined := " ") -> Dictionary:
+	return _report_line(name, figure, tone, key, joined).merged({"under": true})
+
+
 ## A bill in words: "Fuel duty to 62.95p a litre"; for a policy with an `off`
 ## setting, "Electric car grant introduced at £2,500 a car" or "Electric car grant repealed"
 ## once passed (`done`), "Electric car grant, to be introduced at £2,500 a car" before. `was`
@@ -5767,6 +5813,17 @@ func _pledge_figure(entry: Dictionary, v: Variant) -> String:
 	return fmt.value(entry, v, true, true)
 
 
+## A pledge's target, `goal` as stored. One that lets the statistic get worse up to a limit says
+## which side of it to stay on ("Below 4,900,000 people"): bare, it read as a figure to reach.
+func _pledge_target(p: Dictionary, goal: Variant) -> String:
+	var said := _pledge_figure(p["entry"], goal)
+	var better := str(board.nodes.get(str(p["key"]), {}).get("better", ""))
+	var stride := float(game.latest("pledge_%s_change" % p["row"]))
+	if better == "low" and stride > 0.0:
+		return "Below " + said
+	return "Above " + said if better == "high" and stride < 0.0 else said
+
+
 ## What a pledge kept adds at the election and a broken one takes away, in points.
 func pledge_stake() -> float:
 	var settings: Variant = play.get("pledges", {})
@@ -5806,7 +5863,7 @@ func offer_pledges(renew := false) -> void:
 		var entry: Dictionary = p["entry"]
 		lines.append({"row": p["row"], "label": p["label"], "icon": p["icon"],
 			"now": _pledge_figure(entry, game.latest(str(p["row"]))),
-			"target": _pledge_figure(entry, _renewed_goal(str(p["row"])) if renew else game.latest("pledge_%s_target" % p["row"])),
+			"target": _pledge_target(p, _renewed_goal(str(p["row"])) if renew else game.latest("pledge_%s_target" % p["row"])),
 			"kept": fmt.change(approval, stake) if not approval.is_empty() else "",
 			"broken": fmt.change(approval, -stake - pledge_trust()) if not approval.is_empty() else "",
 			"issue": _pledge_issue(str(p["row"]))})
@@ -5910,7 +5967,7 @@ func _drop_pledge_sheet() -> void:
 
 
 ## The months to the election the pledges are judged at; in the month of an election,
-## to the next one, a term away ([play] `term`). Null when the model has no elections.
+## to the next one, a parliament away. Null when the model has no elections.
 ## A model that says it (`pledge_months_ahead`, the 2017 game's pledges made before the
 ## election of its first month) gives the months itself.
 func _pledge_months() -> Variant:
@@ -5919,7 +5976,7 @@ func _pledge_months() -> Variant:
 		return int(ahead)
 	var months: Variant = game.latest(str(play.get("politics", {}).get("months_to_election", "")))
 	if months != null and int(months) <= 0:
-		return int(play.get("term", 60))
+		return parliament
 	return months
 
 
@@ -5987,7 +6044,7 @@ func _pledge_rows() -> Array:
 		# A new term's pledges, made since the last month: nothing to judge yet.
 		for p in offered_pledges():
 			if _pledges_next.has(str(p["row"])):
-				var target := _pledge_figure(p["entry"], _renewed_goal(str(p["row"])))
+				var target := _pledge_target(p, _renewed_goal(str(p["row"])))
 				out.append({"key": p["key"], "row": str(p["row"]), "label": p["label"], "icon": p["icon"], "progress": 0.0,
 					"line": 0.0, "on_course": true, "judged": false, "verdict": "", "target": target,
 					"tip": "Now %s · target %s" % [_pledge_figure(p["entry"], game.latest(str(p["row"]))), target]})
@@ -6001,7 +6058,7 @@ func _pledge_rows() -> Array:
 	for p in pledges_made():
 		var row := str(p["row"])
 		var entry: Dictionary = p["entry"]
-		var target := _pledge_figure(entry, game.latest("pledge_%s_target" % row))
+		var target := _pledge_target(p, game.latest("pledge_%s_target" % row))
 		var course := _pledge_course(row, at)
 		var verdict := ""
 		var on := course != 0
@@ -6167,8 +6224,9 @@ func taboo_rows() -> Array:
 			var shown := str(board.nodes.get(key, {}).get("value", ""))
 			if shown != "" and shown != "–":
 				words = shown  # as the board says it ("4.0m", "100% of May 2017's level")
-			# A bare share says nothing under a taboo's name: name the figure ("Pensioners in poverty 26.2%").
-			if words.ends_with("%") and str(entry.get("label", "")) != "":
+			# A bare share or count says nothing under a taboo's name: name the figure
+			# ("Pensioners in poverty 26.2%", "NHS waiting list 4,004,340").
+			if (words.ends_with("%") or words.replace(",", "").is_valid_int()) and str(entry.get("label", "")) != "":
 				words = "%s %s" % [str(entry["label"]), words]
 		out.append([str(t["label"]), words, taboo_broken(t), str(t.get("issue", ""))])
 	return out
@@ -6328,7 +6386,7 @@ func _process(_delta: float) -> void:
 				_announce_election()
 				_announce_leadership()
 				_ask_after_month.call_deferred()
-				if game.steps_done() >= term and not term_announced:
+				if game.steps_done() >= term and not term_announced and not lost:
 					_announce_term.call_deferred()
 			"failed":
 				failed = true
@@ -6409,6 +6467,8 @@ func _process(_delta: float) -> void:
 					_save_kept = {}
 					_report_from = {}
 					term_announced = game.steps_done() >= term
+					_term_waits = false
+					_pledges_due = false
 					_changes_seen = game.changes().size()
 					lost = _player_lost()
 					_model_changed()
@@ -6841,7 +6901,7 @@ func _party_turns(was: Dictionary, first_change := 0, first_step := -1) -> Array
 		out.append(moved)
 		if first_step >= 0:
 			for cause in _party_causes(first_step):
-				out.append(_report_line(str(cause[0]), Format.signed(float(cause[1])), "good" if float(cause[1]) > 0.0 else "bad", "party", "  "))
+				out.append(_under_line(str(cause[0]), Format.signed(float(cause[1])), "good" if float(cause[1]) > 0.0 else "bad", "party", "  "))
 	var words := Party.warning(_party)
 	if words != "" and not lost:  # out of office, a challenge to come is no longer news
 		var warn := _report_line(words, "Party %d" % now, "bad", "party", " · ")
@@ -6870,7 +6930,7 @@ func _approval_turns(first: int) -> Array:
 	var out := [_report_line("Your party", "%s → %s" % [fmt.percent(before), fmt.percent(now)], "good" if now > before else "bad", "election", "  ")]
 	for cause in approval_causes(first).slice(0, APPROVAL_CAUSES):
 		var points := float(cause[1])
-		out.append(_report_line(str(cause[0]), Format.signed(points, 1) + " pts", "good" if points > 0.0 else "bad",
+		out.append(_under_line(str(cause[0]), Format.signed(points, 1) + " pts", "good" if points > 0.0 else "bad",
 			str(cause[2]) if str(cause[2]) != "" else "election", "  "))
 	return out
 
@@ -7045,7 +7105,7 @@ static func _event_figure(kind: String, v: float) -> String:
 		"deaths":  # A count, "52,000"
 			return Format.grouped(roundf(v))
 		"accept":  # A score out of 100
-			return Format.grouped(roundf(v))
+			return "%d of 100" % roundi(v)
 		"exit":  # How far an answer moves exit day
 			var months := roundi(v)
 			return Format.signed(months, 0) + (" month" if absi(months) == 1 else " months") if months != 0 else "0"
@@ -7108,15 +7168,15 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 	var key := "answer:%s:%d" % [name, answer]
 	var party: Variant = at.call(name + "_party_done")
 	if party != null and roundf(float(party)) != 0.0:
-		out.append(_report_line("Party", Format.signed(roundf(float(party)), 0), "good" if float(party) > 0.0 else "bad", key, "  "))
+		out.append(_under_line("Party", Format.signed(roundf(float(party)), 0), "good" if float(party) > 0.0 else "bad", key, "  "))
 	for second in [false, true]:
 		var done: Variant = at.call(name + ("_loyalty2_done" if second else "_loyalty_done"))
 		var who := _event_minister(name, second)
 		if done != null and roundf(float(done)) != 0.0 and who != "":
-			out.append(_report_line(who + " loyalty", Format.signed(roundf(float(done)), 0), "good" if float(done) > 0.0 else "bad", key, "  "))
+			out.append(_under_line(who + " loyalty", Format.signed(roundf(float(done)), 0), "good" if float(done) > 0.0 else "bad", key, "  "))
 	var capital: Variant = at.call(name + "_capital_done")
 	if capital != null and roundf(float(capital)) != 0.0:
-		out.append(_report_line("Political capital", Format.signed(roundf(float(capital)), 0), "good" if float(capital) > 0.0 else "bad", key, "  "))
+		out.append(_under_line("Political capital", Format.signed(roundf(float(capital)), 0), "good" if float(capital) > 0.0 else "bad", key, "  "))
 	# A vote on the deal this answer put ("Deal passed  +4"), and exit day where it moved.
 	var vote_words: Array = play.get("events", {}).get("vote", [])
 	var passed: Variant = at.call("events_passed_now")
@@ -7124,24 +7184,24 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 	if game.latest(name + "_majority_1") != null and vote_words.size() == 2 and passed != null and lost_vote != null \
 			and (float(passed) >= 0.5 or float(lost_vote) >= 0.5):
 		var won := float(passed) >= 0.5
-		out.append(_report_line(str(vote_words[0] if won else vote_words[1]), Format.signed(roundf(float(at.call("events_vote_majority"))), 0), "good" if won else "bad", key, "  "))
+		out.append(_under_line(str(vote_words[0] if won else vote_words[1]), Format.signed(roundf(float(at.call("events_vote_majority"))), 0), "good" if won else "bad", key, "  "))
 	# A state's row holds its value after the month: exit day before the answer is the month before's.
 	var exits: PackedFloat64Array = game.series("events_exit_month")
 	var exit_was: Variant = exits[step - 1] if step >= 1 and step - 1 < exits.size() and not is_nan(exits[step - 1]) else null
 	var exit_now: Variant = at.call("events_exit_month")
 	if game.latest(name + "_exit_1") != null and exit_was != null and exit_now != null and int(exit_now) != int(exit_was):
-		out.append(_report_line("Exit day", fmt.month_name(int(exit_now)), "plain", key, "  "))
+		out.append(_under_line("Exit day", fmt.month_name(int(exit_now)), "plain", key, "  "))
 	# A second referendum called, and its month.
 	var vote_at: Variant = at.call("events_referendum_month")
 	var called: Variant = at.call(name + "_remain_done")
 	if called != null and float(called) > 0.0 and vote_at != null and int(vote_at) > 0:
-		out.append(_report_line("Second referendum", fmt.month_name(int(vote_at)), "plain", key, "  "))
+		out.append(_under_line("Second referendum", fmt.month_name(int(vote_at)), "plain", key, "  "))
 	var chance: Variant = at.call(name + "_chance_done")
 	var words: Array = play.get("events", {}).get("outcomes", {}).get(name, [])
 	if chance != null and float(chance) > 0.0 and words.size() == 2:
 		var lost: Variant = at.call(name + "_lost")
 		var bad := lost != null and float(lost) >= 0.5
-		out.append(_report_line(str(words[1] if bad else words[0]), Format.whole_percent(float(chance)) + " chance", "bad" if bad else "good", key, ": "))
+		out.append(_under_line(str(words[1] if bad else words[0]), Format.whole_percent(float(chance)) + " chance", "bad" if bad else "good", key, ": "))
 		out[-1]["chance"] = true  # news, where the rest of an answer was stated before it was given
 	return out
 

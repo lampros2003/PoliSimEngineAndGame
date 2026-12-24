@@ -262,6 +262,8 @@ func _line(item: Dictionary) -> Button:
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size.x = wide
+	# A line that belongs to the one above it is set in under it.
+	var set_in := 16.0 if item.get("under", false) else 0.0
 	# A line that opens something is a link, and looks it; one that opens nothing is plain ink.
 	# A question waiting in the waiting colour that reads as text (Palette.PENDING).
 	for state in ["font_color", "font_focus_color", "font_disabled_color"]:
@@ -346,7 +348,7 @@ func _line(item: Dictionary) -> Button:
 		below = 16.0
 		label.offset_bottom = -4.0 - below
 	var beside := 0.0 if own_line else room + mark + 16.0  # the room the name leaves at its right
-	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - beside - 16.0, Palette.type_size("body")).y
+	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - set_in - beside, Palette.type_size("body")).y
 	var figured := font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_RIGHT, room, Palette.type_size("body")).y
 	var under := 0.0  # the room under the name for an outcome on its own line
 	if own_line:
@@ -366,6 +368,7 @@ func _line(item: Dictionary) -> Button:
 	button.ready.connect(func() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var box := button.get_theme_stylebox(state).duplicate() as StyleBox
+			box.content_margin_left = 8.0 + set_in
 			box.content_margin_right = 8.0 + beside
 			if own_line:
 				box.content_margin_bottom += under + below  # the name keeps to its own line, at the top
