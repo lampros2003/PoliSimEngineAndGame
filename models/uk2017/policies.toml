@@ -5015,7 +5015,7 @@ default = 0
 range = [0, 30]
 leaning = "left"
 capital_weight = 4.1
-doc = "A weekly payment to students aged 16 to 18 from poorer homes. The Education Maintenance Allowance paid up to £30 a week until 2011 in England. It would cost about £410m a year, and about 0.8% more of those aged 16 and 17 would stay in full-time education."
+doc = "A weekly payment to students aged 16 to 18 from poorer homes. It was up to £30 a week in England until 2011. That would cost about £410m a year and keep 0.8% more of those aged 16 and 17 in full-time education."
 
 [param.education_maintenance_full]
 doc = "The allowance until 2011: £30 a week (DfE; read)"
@@ -5402,7 +5402,7 @@ range = [0, 1]
 leaning = "right"
 capital_weight = 4.2
 # Levels: 0 cut 1% a year to 2020 (2017), 1 prices plus 1%.
-doc = "Rents of council and housing association homes were cut by 1% a year from 2016 to 2020. If they rise with prices plus 1%, landlords build about 1,400 more homes a year for each April that passes until 2020, and Housing Benefit costs £400m a year more for each."
+doc = "Social rents were cut by 1% a year from 2016 to 2020. If they rise by prices plus 1%, each April until 2020 adds about 1,400 homes a year and £400m a year of Housing Benefit."
 
 [param.social_rent_step_cost]
 doc = "Housing Benefit for one April's rise in place of a cut, a month: £400m a year at 2017's money income (HM Treasury, scaled; read)"
