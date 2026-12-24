@@ -1668,7 +1668,7 @@ was renamed or is gone. A game saved before format 1 loads only with its own mod
 
 GDScript creates `PoliSim.new()` and calls `open(scenario_path)`. Requests (`advance`,
 `set_lever`, `cancel_lever`, `request_explanation`, `save_game`, `load_game`,
-`reload_model`, and from stage S13.1 `request_forecast`, `request_effects_first` and
+`reload_model`, and from stage S13.1 `request_forecast`, `request_effects` and
 `request_records`) go to a worker thread in order; `poll()` returns what has finished, as
 dictionaries with a `kind` key. Everything the screen reads (`latest`, `previous`,
 `pending`, `series`, `changes`, `hashes`, `catalogue`, `play_settings`, `cells`) comes
@@ -1758,7 +1758,8 @@ Events from these calls carry both `kind` and `type` (the same value).
 | Call | Answer |
 |---|---|
 | `request_forecast(changes, months, tag)` | A `forecast` event: `tag`, `months`, `rows` (every result row, as `latest()` names them, to `[as_is, changed]`), `cells` (every one-dimensional value of at most 64 cells to `{as_is, changed}`, each a `PackedFloat64Array`) and `error` ("" when it ran). "As is" is the game with the changes already waiting; "changed" adds `changes` (lever name to value as typed), replacing any waiting change to the same lever |
-| `request_effects_first(first, levers, months)` | One `effects` event per lever, in the order they finish: `lever`, `step`, `rows`, `cells` and `error`, each against one shared "as is" branch; then `effects_done` with `count`. The levers of `first` that are also in `levers` come first (the policy under the pointer), then the rest in order |
+| `request_effects(levers, months)` | One `effects` event per lever, in the order they finish: `lever`, `step`, `rows`, `cells` and `error`, each against one shared "as is" branch; then `effects_done` with `count` |
+| `request_effects_first(first, levers, months)` | Stage S14.3: as `request_effects`, starting with the levers of `first` that are also in `levers` (the policy under the pointer), then the rest in order |
 | `path(from, to)` | Stage S14.3: at once: a shortest chain from `from` to `to`, both ends included, each reading the one before it, as `{name, lagged}` (`lagged`: the link into it is through a lag). Empty when `to` cannot be reached |
 | `vote_preview(lever, value)` | At once, from the mirror: `bill`, `votes_for`, `seats`, `passes` (the vote would carry), `cost` (-1 without political capital or when the change is no bill) and `affordable` (the capital less what the bills already waiting would spend before it, in the order they were made, covers the cost); stage S21: `blocs`, with a legislature, each bloc's `label` (its member's label in the legislature's dimension), `seats` and `aye` (whether it votes for it; none when the change is no bill), the ayes' seats summing to `votes_for`. Empty when the lever or value is not valid |
 | `request_records(entity, where_row, count, columns, tag)` | A `records` event: `tag`, `records` (each `id`, `weight` and the latest value of each of `columns`) and `error`. Up to `count` records for which `where_row` is true (a per-record true/false value, or a formula of the entity's values; "" for all), every k-th of those that match, so the same request gives the same records. Unknown names give an error naming them |

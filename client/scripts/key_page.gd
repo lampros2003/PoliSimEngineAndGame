@@ -233,8 +233,7 @@ func _groups(specs: Array) -> Control:
 			{"f0": f, "f1": f1, "seg_len": float(specs[i][3]), "state": specs[i][1], "fraction": specs[i][2]})
 		web.nodes[n["key"]] = n
 		web.order.append(n["key"])
-		n["band_poly"] = web._band_polygon(f, f1, web._group_band / 2.0)
-		n["track"] = ring.path(f, f1, web._group_band / 2.0 + (Web.ARC_OFFSET + Web.ARC_WIDTH / 2.0) * unit, 3.0)
+		web._shape_group(n)
 		f = f1 + gap / length
 	return web
 

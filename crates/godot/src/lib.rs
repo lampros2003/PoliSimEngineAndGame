@@ -534,9 +534,15 @@ impl PoliSim {
     }
 
     /// The effects table: one "effects" event per lever of `levers` (each nudged one step, `months`
-    /// ahead), computed off the worker, then "effects_done"; the levers also in `first`, in its order,
-    /// come before the rest (the policy under the pointer). A month, a load, a reload or a new table
+    /// ahead), computed off the worker, then "effects_done". A month, a load, a reload or a new table
     /// makes it stale: what is left of it is dropped.
+    #[func]
+    fn request_effects(&mut self, levers: PackedStringArray, months: i64) -> bool {
+        self.request_effects_first(PackedStringArray::new(), levers, months)
+    }
+
+    /// As `request_effects`, the levers also in `first`, in its order, before the rest (the policy
+    /// under the pointer).
     #[func]
     fn request_effects_first(&mut self, first: PackedStringArray, levers: PackedStringArray, months: i64) -> bool {
         let levers: Vec<String> = levers.as_slice().iter().map(|l| l.to_string()).collect();
