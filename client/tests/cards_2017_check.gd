@@ -90,14 +90,6 @@ func _initialize() -> void:
 	await _settle()
 	main.type_lever("spending_health", _pounds("spending_health") * 1.05)
 	await _settle()
-	# More for the NHS wins more than it loses: what its money wins with voters is in the list.
-	var until := Time.get_ticks_msec() + 60000
-	while main.policy_card().year_all_groups.is_empty() and Time.get_ticks_msec() < until:
-		await process_frame
-	var moves: Array = main.policy_card().year_all_groups
-	var top: Array = moves.reduce(func(a, b): return b if absf(float(b[1])) > absf(float(a[1])) else a) if not moves.is_empty() else ["none", 0.0]
-	if float(top[1]) <= 0.0:
-		return _fail("5%% more for the NHS moves %s most, by %s" % top)
 	await _shot("cards-2017-nhs")
 	# A change waiting stands beside the unit, not in its place, and a small one is not the same figure twice.
 	fault = _waiting_faults("spending_health")
@@ -135,6 +127,9 @@ func _initialize() -> void:
 		if absf(room - heights[2]) > 4.0:
 			return _fail("rows of %d and %d in a room of 500 are cut at %s" % [heights[0], heights[1], room])
 	fault = await _words_faults(start)
+	if fault != "":
+		return _fail(fault)
+	fault = await _money_faults()
 	if fault != "":
 		return _fail(fault)
 	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money and every other figure say their unit; a policy at none of it is out of force; a long sheet takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
@@ -175,6 +170,29 @@ func _figures_faults() -> String:
 		if p[0] != p[1]:
 			return "a figure reads %s, not %s" % p
 	return ""
+
+
+## A year after more money for the NHS its card counts what the money wins with voters, so the group it
+## moved most is won, not lost. "" when all is well.
+func _money_faults() -> String:
+	main.type_lever("spending_health", _pounds("spending_health") * 1.05)
+	await _settle()
+	main.close_popup()
+	var until: int = main.game.steps_done() + 13
+	for once in 40:
+		if main.game.steps_done() >= until:
+			break
+		main.advance(1)
+		await _settle()
+		await _close_all()
+	var moves: Dictionary = main._law_table().get("policy:nhs", {})
+	if moves.is_empty():
+		return "the NHS's money, 5% up for a year, moves no group"
+	var most := 0.0
+	for group in moves:
+		if absf(float(moves[group])) > absf(most):
+			most = float(moves[group])
+	return "" if most > 0.0 else "more money for the NHS moves the groups by %s" % moves
 
 
 ## A setting of money, in pounds, as `type_lever` takes it.

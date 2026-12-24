@@ -34,12 +34,20 @@ func _initialize() -> void:
 	var lines := PackedStringArray(["label,text"])
 	for line in main.budget._lines:
 		var entry: Dictionary = line["entry"]
-		# The text quoted, as a figure may now be grouped ("£1,123.45bn": the Budget's
+		# The text quoted, as a figure may now be grouped ("£1,123.4bn": the Budget's
 		# amount columns are in one unit, the totals in their lines' unit).
 		lines.append("%s,\"%s\"" % [str(entry.get("label", line["name"])), line["cells"][0].text])
-	# The NHS waiting list, as its node on the board shows it.
+	# The NHS waiting list: its node on the board shows millions to three figures ("7.45m"), of the
+	# figure written here in full, which tools/check_client.py compares with the runner's.
 	main.hover("indicator:waiting_list")
-	lines.append("headline waiting_list,\"%s\"" % main.board.nodes["indicator:waiting_list"]["value"])
+	var node: Dictionary = main.board.nodes["indicator:waiting_list"]
+	var waiting: float = main.latest_value(str(node["row"]))
+	var said := str(node["value"])
+	if said.length() != 5 or not said.ends_with("m") or absf(said.trim_suffix("m").to_float() * 1e6 - waiting) > 5000.5:
+		push_error("the board shows a waiting list of %s, and the game has %s" % [said, waiting])
+		quit(1)
+		return
+	lines.append("headline waiting_list,\"%d\"" % roundi(waiting))
 	main.hover("")
 	for key in ["revenue", "spending", "balance"]:
 		var cells: Array = main.budget._totals.get(key, [])
@@ -72,6 +80,25 @@ func _initialize() -> void:
 	quit(0)
 
 
+## The figure behind `said`, whole, where the panel shows it rounded to three figures ("2.56m" of
+## 2,563,750): tools/check_client.py compares it with the model's. "" where the two differ by more than
+## that rounding; `said` itself for what is not money or counted, and below a thousand.
+func _in_full(said: String, entry: Dictionary, had: float) -> String:
+	var full: float = had * main.fmt.factor(entry, false) / (float(main.fmt.minor) if main.fmt.is_money(entry) else 1.0)
+	if not (main.fmt.is_money(entry) or main.fmt.counted(entry)) or absf(full) < 1000.0:
+		return said
+	var body := said.replace(",", "").replace("£", "").replace(Format.MINUS, "-")
+	var by := 1.0
+	for unit in Format.LARGE:
+		if body.ends_with(str(unit[1])):
+			by = float(unit[0])
+			body = body.trim_suffix(str(unit[1]))
+			break
+	if not body.is_valid_float() or absf(body.to_float() * by - full) > 0.0051 * absf(full):
+		return ""
+	return ("£%d" if main.fmt.is_money(entry) else "%d") % roundi(full)
+
+
 func _dump_breakdowns(shown: PackedStringArray, month: int) -> void:
 	var totals: Dictionary = main.play.get("breakdown_totals", {})
 	var opened := {}
@@ -96,7 +123,18 @@ func _dump_breakdowns(shown: PackedStringArray, month: int) -> void:
 			var rows: Array = panel._rows.duplicate()
 			if not panel._all_cells.is_empty():
 				rows.append({"cells": panel._all_cells})
-			for row in rows:
-				var cells: Array = row["cells"]
-				shown.append("\t".join([str(month), choice.get_item_text(i), cells[0].text, cells[1].text, cells[2].text, cells[3].text]))
+			var split: String = panel.selected()
+			var entry: Dictionary = panel._entries[split]
+			var had: Array = Array(main.game.cells(split)["values"])
+			if not panel._all_cells.is_empty():
+				var whole: Dictionary = panel._totals.get(split, {})
+				had.append(main.latest_value(str(whole.get("row", "")) if not whole.is_empty() else str(panel._all)))
+			for r in rows.size():
+				var cells: Array = rows[r]["cells"]
+				var now := _in_full(cells[1].text, entry, float(had[r]))
+				if now == "":
+					push_error("%s, %s: the panel shows %s, and the game has %s" % [split, cells[0].text, cells[1].text, had[r]])
+					quit(1)
+					return
+				shown.append("\t".join([str(month), choice.get_item_text(i), cells[0].text, now, cells[2].text, cells[3].text]))
 		main.close_popup()
