@@ -29,7 +29,7 @@ extends "res://tests/check.gd"
 ## 16. a saved game, loaded, goes on month for month as the game it was saved from (its seed is in
 ##     the save: the scenario's is another);
 ## 17. a game built over several frames, as on a player's screen, has its board, its nodes and
-##     their names where a game built at once has them;
+##     their names where a game built at once has them, and so has one loaded over several frames;
 ## 18. the 2017 game's save, with its whole table of effects, is under SAVE_MOST and loads with it.
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
@@ -67,7 +67,7 @@ func _initialize() -> void:
 	if _failed:
 		quit(1)
 		return
-	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring; two seeds give two games and the same seed the same; a loaded game goes on as the game saved; a board laid out over several frames stands as one laid out at once; the 2017 game's save is small")
+	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring; two seeds give two games and the same seed the same; a loaded game goes on as the game saved; a board laid out over several frames, for a new game or a load, stands as one laid out at once; the 2017 game's save is small")
 	quit(0)
 
 
@@ -408,7 +408,7 @@ func _seeds() -> void:
 		_fail("16. the loaded game parts from the game saved at month %d: questions %s / %s" % [at + 1, loaded["asked"], straight["asked"]])
 
 
-## 17. The 2017 game built at once and in steps.
+## 17. The 2017 game built at once and in steps, and loaded in steps.
 func _in_steps() -> void:
 	var stood := []
 	for steps in [false, true]:
@@ -422,10 +422,35 @@ func _in_steps() -> void:
 		if main.board.layouts != before + 1:
 			_fail("17. the board was laid out %d times" % (main.board.layouts - before))
 		stood.append(_layout())
+	# The game loaded in steps: the same board, taken as it was, and its figures.
+	main.save_path = ProjectSettings.globalize_path("user://state_check.psave")
+	main.save_game()
+	await _settle()
+	var laid: int = main.board.layouts
+	var figures := _figures()
+	var game: int = main._game_serial
+	main.load_game()
+	if not await _until(func() -> bool: return main._game_serial != game and not (main._starting or main.board.laying)):
+		_fail("17. the game does not load in steps")
+	await _settle()
+	stood.append(_layout())
+	if main.board.layouts != laid:
+		_fail("17. a load in steps laid the board out afresh")
+	if _figures() != figures:
+		_fail("17. a load in steps shows other figures on the board")
 	main.in_steps = false
-	if stood[0].is_empty() or stood[0] != stood[1]:
-		var other: Array = stood[0].keys().filter(func(key: String) -> bool: return stood[0][key] != stood[1].get(key))
-		_fail("17. laid out in steps, %d nodes or names stand elsewhere: %s" % [other.size(), other.slice(0, 5)])
+	for i in [1, 2]:
+		if stood[0].is_empty() or stood[0] != stood[i]:
+			var other: Array = stood[0].keys().filter(func(key: String) -> bool: return stood[0][key] != stood[i].get(key))
+			_fail("17. %s in steps, %d nodes or names stand elsewhere: %s" % [["built", "loaded"][i - 1], other.size(), other.slice(0, 5)])
+
+
+## Every node's figure on the board, as its name or its tag gives it.
+func _figures() -> Dictionary:
+	var out := {}
+	for key in main.board.nodes:
+		out[key] = [main.board.nodes[key].get("value"), main.board.nodes[key].get("change")]
+	return out
 
 
 ## 18. The size of the 2017 game's save, its table of effects done.

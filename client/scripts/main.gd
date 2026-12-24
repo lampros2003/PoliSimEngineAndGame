@@ -136,9 +136,9 @@ var _opening := false
 ## True from a game's start until its first month, or the save it goes on from, is in: the board
 ## is shown once, with those figures.
 var _board_waits := false
-## Whether a game started from the start screen (or opened again with its pledges) is built over
-## several frames, so that the page goes on being drawn: a game on a screen. A run without a
-## display or by a script has it built at once, unless it asks.
+## Whether a game started from the start screen (or opened again with its pledges) or loaded is
+## built over several frames, so that the page goes on being drawn: a game on a screen. A run
+## without a display or by a script has it built at once, unless it asks.
 var in_steps := false
 var _starting := false  # a game being built so: nothing is pressed, and no month runs, until it stands
 var _frame_from := 0
@@ -335,22 +335,33 @@ func new_seed() -> int:
 ## Starts a game over several frames where it is played on a screen (`in_steps`).
 func _start_in_steps(path: String, mods: PackedStringArray, language: String, seed: int, params: Dictionary) -> void:
 	if in_steps:
-		_starting = true
+		_begin_steps()
 		started = false  # the game before it, if any
-		get_viewport().gui_disable_input = true
 		await get_tree().process_frame  # what was pressed is seen to be
 		game.prepare(path, mods, null if seed == NO_SEED else seed, params)
 		while not game.is_prepared():
 			await get_tree().process_frame
 		_frame_from = Time.get_ticks_msec()
 	await start(path, mods, language, seed, params)
+	_end_steps()
+
+
+## From here a game is built, started or loaded, a part a frame (_breathe): nothing is pressed, and
+## no month runs, until it stands.
+func _begin_steps() -> void:
+	_starting = true
+	get_viewport().gui_disable_input = true
+	_frame_from = Time.get_ticks_msec()
+
+
+func _end_steps() -> void:
 	if _starting:
 		_starting = false
 		get_viewport().gui_disable_input = false
 
 
-## Between two parts of a game's start: where it is done in steps, and this one has taken as long
-## as the board's may, the next frame is drawn first. Else it goes straight on.
+## Between two parts of a game's start or load: where it is done in steps, and this one has taken as
+## long as the board's may, the next frame is drawn first. Else it goes straight on.
 func _breathe() -> void:
 	if _starting and Time.get_ticks_msec() - _frame_from >= Web.STEP_MS:
 		await get_tree().process_frame
@@ -419,7 +430,7 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	fmt.per_year = str(play.get("amounts", "step")) == "year"
 	await _model_changed()
 	await _breathe()
-	_refresh()
+	await _refresh()
 	var country := str(play.get("country", game.scenario_name()))
 	if DisplayServer.get_name() != "headless":
 		get_window().title = "PoliSim — " + country
@@ -1710,7 +1721,8 @@ func _start_of(lever: String) -> Variant:
 ## What an engine event changed, redrawn: the sheets only while open (they are
 ## refreshed when they open), the board's state without laying it out again.
 ##
-## `first`: the board's first figures are in, and it is laid out: in steps, in a game started so.
+## `first`: the board's first figures are in, and it is laid out: in steps, in a game started or
+## loaded so.
 func _refresh(stepped := false, first := false) -> void:
 	_show_date()
 	var modded := PackedStringArray()
@@ -1741,7 +1753,9 @@ func _refresh(stepped := false, first := false) -> void:
 	if fresh or stepped:
 		for key in _chip:
 			_show_chip(key, stepped)
+	await _breathe()
 	_refresh_sheets(fresh)
+	await _breathe()
 	Web.group_word = politics.approval_word()  # the board's groups and the key say it too
 	var pending: Dictionary = game.pending()
 	for name in _costs.keys():
@@ -1754,6 +1768,7 @@ func _refresh(stepped := false, first := false) -> void:
 	if board.held and not _board_waits and not lays:
 		board.held = false
 	board.refresh(latest_value, previous_value, func(l: String) -> Variant: return game.latest(l), _start_of, pending, stepped)
+	await _breathe()
 	if lays:
 		board.lay_in_steps()
 	# The lines from laws moved to the groups, in points; handed over only when the table
@@ -4307,7 +4322,10 @@ func _take_outlook(event: Dictionary) -> void:
 	_pledges_ahead[game.steps_done()] = kept
 	_show_pledges()
 	_show_centre(0.0)
-	_show_causes()
+	if _parliament_sheet.visible:
+		_show_causes()
+	else:
+		_politics_due = true
 
 
 ## The seats your side is heading for at the election, or -1 while that is not known.
@@ -6527,6 +6545,7 @@ func _process(_delta: float) -> void:
 		return
 	var events := game.poll()
 	var whole := false
+	var loaded := false
 	if not _save_kept.is_empty():
 		_check_kept()
 	for event in events:
@@ -6597,7 +6616,7 @@ func _process(_delta: float) -> void:
 			"effects_done":
 				effects_running = false
 				board.measuring = false
-				board.queue_layers()
+				board.effects_done()
 			"saved":
 				# The answer to the oldest save asked; one made for a game since
 				# left or loaded over is not this game's.
@@ -6627,9 +6646,13 @@ func _process(_delta: float) -> void:
 					_pledges_due = false
 					_changes_seen = game.changes().size()
 					lost = _player_lost()
-					_model_changed()
+					if in_steps:
+						_begin_steps()
+						for timer: Timer in [_forecast_timer, _hover_timer, _effects_timer]:
+							timer.stop()  # they were the game's that is left
+					await _model_changed()
 					_restore_election()
-					ask_dilemma.call_deferred()
+					loaded = true
 					var note := ""
 					var missing: PackedStringArray = event.get("missing_mods", PackedStringArray())
 					if not missing.is_empty():
@@ -6665,7 +6688,10 @@ func _process(_delta: float) -> void:
 		_board_waits = false
 		_month_out = false
 		_note_situations()
-		_refresh(stepped, first)
+		await _refresh(stepped, first or _starting)
+		_end_steps()
+		if loaded:
+			ask_dilemma.call_deferred()  # the loaded game's own question, once its screen stands
 		if stepped:
 			# A run of quiet months goes on only from _build_report.
 			_run_going = _running_on
@@ -6989,9 +7015,9 @@ func _party_next() -> float:
 
 ## The Parliament sheet's party block, each party's base groups and its places, drawn
 ## again only when they or next month's figure change (drawn on every refresh, the block's group
-## links lost the keys' focus).
+## links lost the keys' focus), and only while it is open.
 func _show_party() -> void:
-	if politics == null or politics.party_block == null:
+	if politics == null or politics.party_block == null or not _parliament_sheet.visible:
 		return
 	var now := [_party, _party_next()]
 	if now == _party_shown:

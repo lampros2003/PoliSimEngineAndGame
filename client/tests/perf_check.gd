@@ -2,7 +2,8 @@ extends SceneTree
 ## The speed budget (docs/S14-PLAN.md, "Speed"), measured through the interface
 ## on models/uk/scenarios/2025.toml with the screen at 1920x1080: a click to a popup fully
 ## open (120 ms), a popup closed (80 ms), "Next month" to the board showing the new month
-## (150 ms), twelve months (1 s), pointing at a node to its links (the same frame), and an
+## (150 ms) with the policies and their names left as drawn (a month moves the figures alone, unless
+## a situation or a bill names a policy: the median of three), twelve months (1 s), pointing at a node to its links (the same frame), and an
 ## idle second with a popup open (nothing on the board redrawn). Prints every number, then
 ## fails if one is over its budget. Months are timed while the effects table
 ## runs (they never wait for it); pointing at a policy straight after a month shows measured
@@ -26,7 +27,7 @@ extends SceneTree
 ## written. Opening and closing a popup are timed animations and an idle redraw is a count:
 ## those never stretch. A forecast over its budget is measured once more, as a popup is.
 
-const BUDGET := {"open": 120.0, "close": 80.0, "month": 150.0, "year": 1000.0, "hover": 16.0, "idle_redraws": 0.0, "forecast": 600.0, "keystroke": 4.0, "load": 1500.0, "load_layouts": 0.0}
+const BUDGET := {"open": 120.0, "close": 80.0, "month": 150.0, "month_redraws": 0.0, "year": 1000.0, "hover": 16.0, "idle_redraws": 0.0, "forecast": 600.0, "keystroke": 4.0, "load": 1500.0, "load_layouts": 0.0}
 ## What the reference machine (four cores, where the budgets were set) takes over the two
 ## yardsticks, in milliseconds, best of three; and the budgets that stretch with them.
 const REFERENCE := {"look_ahead": 255.0, "script": 85.0}
@@ -98,10 +99,14 @@ func _initialize() -> void:
 	# A month, three times: from "Next month" to the date and board showing it, while the
 	# table of the month before is still being measured.
 	var months := []
+	var redraws := []
 	for i in 3:
+		var drawn := int(_draws["policies"]) + int(_draws["names"])
 		months.append(await _advance(1))
 		await _frames(10)
+		redraws.append(int(_draws["policies"]) + int(_draws["names"]) - drawn)
 	got["month"] = _median(months)
+	got["month_redraws"] = _median(redraws)
 	got["year"] = await _advance(12)
 	# Pointing at a policy straight after the year: measured links from the table held, in the
 	# same call, while this month's table comes in.
