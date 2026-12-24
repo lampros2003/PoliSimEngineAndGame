@@ -6523,7 +6523,7 @@ func _pledge_verdicts() -> Control:
 ## (while a run of months goes on, only the date follows it, and the rest once it ends); the
 ## effects table, a forecast, an explanation or households touch only their own panel.
 func _process(_delta: float) -> void:
-	if game == null or not started or _starting:
+	if game == null or not started or _starting or board.laying:  # what comes in waits for the board
 		return
 	var events := game.poll()
 	var whole := false
