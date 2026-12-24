@@ -8021,7 +8021,7 @@ effect = { prison_population = "{base} * select(events_prisons_full_age == 0, 0.
 [[dilemma.events_prisons_full.option]]
 name = "build"
 label = "Order 1,000 more places"
-doc = "About £0.5bn over two years. The places open when they are built, two years from now"
+doc = "About £0.5bn over two years, and then they open"
 effect = { public_investment = "round({base} * select(events_prisons_full_age < 24, 1.0019, 1.0))", prison_places_open = "{base} + events_new_cells * select(events_prisons_full_age == 24, 1.0, 0.0)" }
 
 [[dilemma.events_prisons_full.option]]

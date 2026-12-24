@@ -124,7 +124,7 @@ def later(O, side, standing) -> list[dict]:
             O("release", "Release some prisoners early", "About 2,500 leave weeks or months early, 3% of all prisoners. Voters of 50 and over are angry for a year",
               {"prison_population": "{base} * select({age} == 0, 0.97, 1.0)",
                "government_standing": standing(12, other="select(type_age >= 3, -0.025, 0.0)")}, party=side(-8.0, -3.0)),
-            O("build", "Order 1,000 more places", "About £0.5bn over two years. The places open when they are built, two years from now",
+            O("build", "Order 1,000 more places", "About £0.5bn over two years, and then they open",
               {"public_investment": "round({base} * select({age} < 24, 1.0019, 1.0))",
                "prison_places_open": "{base} + events_new_cells * select({age} == 24, 1.0, 0.0)"}, capital=5.0, party=side(3.0, -1.0)),
             O("cells", "Hold prisoners in police stations", "Some 400 at £688 a night, about £0.1bn over a year. Officers guard them. Police, courts and prisons work 1% worse for a year",
