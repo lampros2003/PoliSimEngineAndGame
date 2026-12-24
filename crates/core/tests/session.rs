@@ -129,6 +129,24 @@ fn a_seed_of_its_own_gives_another_game_and_its_save_keeps_it() {
     assert_eq!(loaded.history().series("gdp"), other.history().series("gdp"));
 }
 
+/// A saved game as the versions before 10 laid it out, given as version `version`: the run a month
+/// before stands after the effects table, `tail` bytes before the end, not after the run. With it,
+/// where that part (its flag, its length and the run) begins.
+fn laid_out_as_before(bytes: &[u8], version: u32, tail: usize) -> (Vec<u8>, usize) {
+    let length = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap()) as usize;
+    assert_eq!(bytes[12..16], [0; 4], "no mods");
+    let start = 24 + length(16);
+    assert_eq!(bytes[start], 1, "the run a month before is in the save");
+    let end = start + 9 + length(start + 1);
+    let mut older = bytes[..start].to_vec();
+    older[8..12].copy_from_slice(&version.to_le_bytes());
+    older.extend_from_slice(&bytes[end..bytes.len() - tail]);
+    let at = older.len();
+    older.extend_from_slice(&bytes[start..end]);
+    older.extend_from_slice(&bytes[bytes.len() - tail..]);
+    (older, at)
+}
+
 /// Stage S21: a loaded game has every per-record result of the month it was saved in (a
 /// household's disposable income, which no state keeps), as the game had before the save; a
 /// save of an older version still loads, and has them once a month has run.
@@ -147,11 +165,9 @@ fn a_loaded_game_has_the_last_months_records() {
     assert_eq!(second.save(), bytes, "loading then saving gives the same file");
 
     // The same game as version 5 wrote it: no run a month before, at the end of the file.
-    let mut older = bytes.clone();
-    older[8..12].copy_from_slice(&5u32.to_le_bytes());
-    let start = bytes.windows(8).rposition(|w| w == b"PSIMSAVE").unwrap();
-    assert!(start > 12, "the run a month before is in the save");
-    older.truncate(start - 9); // the flag and the length before it
+    let tail = 1 + 8 * first.changes().len() + 32; // the election's flag, the rebels and the checksum
+    let (mut older, start) = laid_out_as_before(&bytes, 5, tail);
+    older.truncate(start);
     let mut third = Session::load(&baseline(), &older).unwrap();
     assert!(third.records("household", "", 5, &columns).is_err(), "an older save has no month's records");
     third.step().unwrap();
@@ -403,10 +419,10 @@ fn a_save_keeps_the_last_election() {
 
     // The same game as version 6 wrote it: no election at the end of the file.
     let kept: usize = election.cells.iter().map(|(name, (a, b))| 2 + name.len() + 16 + 8 * (a.len() + b.len())).sum();
-    let mut older = bytes.clone();
-    older[8..12].copy_from_slice(&6u32.to_le_bytes());
     // Stage S29: and without the checksum of version 8 after it.
-    older.truncate(bytes.len() - 32 - (1 + 8 + 4 + kept));
+    let tail = 1 + 8 + 4 + kept + 8 * session.changes().len() + 32;
+    let (mut older, _) = laid_out_as_before(&bytes, 6, tail);
+    older.truncate(bytes.len() - tail);
     let old = Session::load(&early_election(), &older).unwrap();
     assert!(old.last_election().is_none(), "a version 6 save has no election");
     assert_eq!(old.history().hashes, session.history().hashes);

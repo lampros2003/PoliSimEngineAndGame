@@ -769,6 +769,37 @@ impl NamePlacer {
         }
         PackedInt32Array::from(faults(unit, shown.as_slice()))
     }
+
+    /// Where disc `i` of those that stand at `at` steps to when it stands in the box `out` (which
+    /// already has the disc's own `reach` round it): the nearest place along the box's foot or up
+    /// its right side that is in the room `inside` and clear of the other discs, each with its reach
+    /// in `reaches`. Where it stands when there is none.
+    #[func]
+    fn beside(
+        i: i64,
+        reach: f64,
+        out: Rect2,
+        inside: Rect2,
+        at: PackedVector2Array,
+        reaches: PackedFloat64Array,
+    ) -> Vector2 {
+        let (at, reaches, i) = (at.as_slice(), reaches.as_slice(), i as usize);
+        let Some(&home) = at.get(i) else { return Vector2::ZERO };
+        let (from, to) = (out.position, out.end());
+        let along = |from: f32, to: f32, k: i32| {
+            (f64::from(from) + (f64::from(to) - f64::from(from)) * (f64::from(k) / 100.0)) as f32
+        };
+        let foot = (0..100).map(|k| Vector2::new(along(from.x, to.x, k), to.y));
+        let side = (0..100).map(|k| Vector2::new(to.x, along(to.y, from.y, k)));
+        let mut spots: Vec<(f32, Vector2)> =
+            foot.chain(side).filter(|p| inside.contains_point(*p)).map(|p| (p.distance_to(home), p)).collect();
+        spots.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let clear = |p: Vector2| {
+            let near = |(k, (&q, &r)): (usize, (&Vector2, &f64))| k != i && f64::from(p.distance_to(q)) <= reach + r;
+            !at.iter().zip(reaches).enumerate().any(near)
+        };
+        spots.into_iter().map(|(_, p)| p).find(|&p| clear(p)).unwrap_or(home)
+    }
 }
 
 const SHOWN_IN: usize = 13;

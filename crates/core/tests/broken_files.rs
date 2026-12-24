@@ -86,9 +86,9 @@ fn a_save_from_a_newer_version_is_refused_in_words() {
     let Err(e) = Simulation::resume(Arc::clone(&model), &bytes) else { panic!("a newer engine save loaded") };
     assert!(e.message().contains("newer version"), "{e}");
     let mut game = saved_game();
-    game[8..12].copy_from_slice(&10u32.to_le_bytes());
+    game[8..12].copy_from_slice(&11u32.to_le_bytes());
     let Err(e) = Session::load(&baseline(), &sealed(game)) else { panic!("a newer saved game loaded") };
-    assert!(e.message().contains("made by a newer version of the game (version 10"), "{e}");
+    assert!(e.message().contains("made by a newer version of the game (version 11"), "{e}");
 }
 
 /// The offset of the first per-record value's count in an engine save (save.rs's layout).

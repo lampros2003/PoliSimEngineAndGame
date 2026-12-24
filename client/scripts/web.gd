@@ -183,7 +183,7 @@ var lit := ""
 ## The statistics the player has pledged on (key -> true): each wears a ring of the main colour.
 var pledged := {}:
 	set(value):
-		if value != pledged:
+		if not _set_later("pledged", value) and value != pledged:
 			pledged = value
 			if _node_layer != null:
 				_node_layer.queue_redraw()
@@ -193,14 +193,15 @@ var pledged := {}:
 ## wears the taboo's mark at its top left, and a policy's gauge a short red tick at its line.
 var taboo := {}:
 	set(value):
-		if value != taboo:
+		if not _set_later("taboo", value) and value != taboo:
 			var others: bool = value.keys() != taboo.keys()
 			taboo = value
 			if _node_layer != null:
 				_node_layer.queue_redraw()
 			if others and not _gone.is_empty():
 				_laid_sig = ""  # its policies come first in the order of names (keeps_before)
-				layout()
+				if not _unplaceable():
+					_lay()
 			_renamed()  # a National Taboo's policy is named at rest
 ## Situations on nodes: key -> [tone ("good", "bad", "plain")], a small flag each.
 ## The names stand clear of the flags (a flag over Debt to GDP's figure overprinted
@@ -208,6 +209,8 @@ var taboo := {}:
 ## those that need not move; never by the frame.
 var node_flags := {}:
 	set(value):
+		if _set_later("node_flags", value):
+			return
 		var was := _flag_counts(node_flags)
 		node_flags = value
 		if _flag_counts(node_flags) != was and not _unplaceable():
@@ -220,21 +223,11 @@ var node_flags := {}:
 ## pledge tracker in the corner. Changed a few times a game; the names are placed again then.
 var keep_clear: Array = []:
 	set(value):
-		if value == keep_clear:
+		if _set_later("keep_clear", value) or value == keep_clear:
 			return
 		keep_clear = value
 		if not _unplaceable():
-			if _two_rows and _rim_ring != null:
-				_set_rim()
-				if _covered_names() > 0:
-					_laid_sig = ""  # laid out again, the rim beginning where the box covers no area's name
-					layout()
-			if _rim_ring != null:
-				_set_rim()  # the areas' names keep clear of it too
-			if open_area == "":
-				_step_aside()
-			_relabel()
-			queue_layers()
+			_clear_boxes()
 
 var _entries := {}
 var _consumers := {}
@@ -288,9 +281,19 @@ var _web_hash := 0
 var held := false:
 	set(value):
 		held = value
-		for layer in [_base, _link_layer, _node_layer, _fx_layer]:
-			if layer != null:
-				layer.visible = not held
+		_show_layers()
+## True while the board is being laid out a step a frame (lay_in_steps): it is not shown, takes no
+## clicks, and is not laid out again until it stands. `finish_laying` ends it at once.
+var laying := false:
+	set(value):
+		laying = value
+		_show_layers()
+## The most work, in milliseconds, before the next frame is drawn while the board is laid out so.
+const STEP_MS := 60
+var _step_from := 0
+signal _step_taken
+var _later := {}  # what is set while the board is being laid out, and waits for that to be done
+var _taking := false
 ## The statistics whose names give way at rest on a crowded board (key -> true), set
 ## once from the layout (_give_way), so the same board shows the same names every month.
 var _hidden := {}
@@ -345,6 +348,27 @@ var _node_layer: Control
 var _fx_layer: Control
 
 
+## The names, and the discs in the way, moved clear of the boxes over the board (keep_clear).
+func _clear_boxes() -> void:
+	if _two_rows and _rim_ring != null:
+		_set_rim()
+		if _covered_names() > 0:
+			_laid_sig = ""  # laid out again, the rim beginning where the box covers no area's name
+			await _lay()
+	if _rim_ring != null:
+		_set_rim()  # the areas' names keep clear of it too
+	if open_area == "":
+		_step_aside()
+	_relabel()
+	queue_layers()
+
+
+func _show_layers() -> void:
+	for layer in [_base, _link_layer, _node_layer, _fx_layer]:
+		if layer != null:
+			layer.visible = not held and not laying
+
+
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -381,6 +405,7 @@ func _ready() -> void:
 ## player's levers. `label_of` gives a result row's label as the screen shows it.
 ## `lever_of` and `pending` (as for refresh) decide which policies are in force.
 func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Callable, lever_of := Callable(), pending := {}) -> void:
+	finish_laying()
 	_entries = entries
 	_consumers.clear()
 	for name in entries:
@@ -965,7 +990,7 @@ class Ring:
 
 ## Whether there is nothing to lay out yet, or no room to do it in.
 func _unplaceable() -> bool:
-	return demo or held or nodes.is_empty() or size.x < 10.0 or size.y < 10.0
+	return demo or held or laying or nodes.is_empty() or size.x < 10.0 or size.y < 10.0
 
 
 ## Places every node for the board's current size: the board fills the room it is given.
@@ -975,8 +1000,87 @@ func _unplaceable() -> bool:
 ## with room for the first month's figures and without the flags; the names are then placed
 ## again for the figures and flags now shown (_relabel).
 func layout() -> void:
+	finish_laying()
+	if not _unplaceable():
+		_lay()
+
+
+## The board held so far laid out over several frames, so that the page goes on being drawn, and
+## then shown. The places it finds are those of `layout`.
+func lay_in_steps() -> void:
+	held = false
 	if _unplaceable():
 		return
+	laying = true
+	_step_from = 0  # the first step in a frame of its own
+	await _breathe()
+	await _lay()
+	await _take_later()
+	laying = false
+	_speak()
+	_renamed()
+	queue_layers()
+	if DisplayServer.get_name() != "headless":
+		for layer: Control in [_base, _link_layer, _node_layer, _fx_layer]:
+			layer.modulate.a = 0.0
+			layer.create_tween().tween_property(layer, "modulate:a", 1.0, 0.2)
+
+
+## Whether `value` waits until the board stands (lay_in_steps).
+func _set_later(setting: String, value: Variant) -> bool:
+	if not laying or _taking:
+		return false
+	_later[setting] = value
+	return true
+
+
+## What was set while the board was being laid out, set now, in its order. It moves names as it does
+## on a board that stands, so the places come out the same.
+func _take_later() -> void:
+	if _pressing_now() != _named_for:
+		_relabel()
+	while not _later.is_empty():
+		await _breathe()
+		var setting: String = _later.keys()[0]
+		var value: Variant = _later[setting]
+		var was: Variant = get(setting)
+		_later.erase(setting)
+		_taking = true
+		set(setting, value)  # nothing is laid out by it while `laying`
+		_taking = false
+		if setting == "keep_clear" and value != was:
+			await _clear_boxes()
+		elif setting == "taboo" and value.keys() != was.keys() and not _gone.is_empty():
+			await _lay()
+		elif setting == "node_flags" and _flag_counts(value) != _flag_counts(was):
+			_relabel()
+		if _pressing_now() != _named_for:
+			_relabel()
+
+
+## A board being laid out in steps laid out to the end now.
+func finish_laying() -> void:
+	if laying:
+		_step_from = 1 << 60  # no more steps
+		_step_taken.emit()
+
+
+## Between two parts of the layout: where it is done in steps and this one has taken its time, the
+## next frame is drawn first. Else it goes straight on.
+func _breathe() -> void:
+	if not laying or Time.get_ticks_msec() - _step_from < STEP_MS:
+		return
+	if not get_tree().process_frame.is_connected(_next_step):
+		get_tree().process_frame.connect(_next_step, CONNECT_ONE_SHOT)
+	await _step_taken
+
+
+func _next_step() -> void:
+	_step_from = Time.get_ticks_msec()
+	_step_taken.emit()
+
+
+func _lay() -> void:
 	if _glide_tween != null and _glide_tween.is_valid():
 		_glide_tween.kill()
 	var reopen := _shut_for_layout()  # laid out at rest, the open area opened again after
@@ -1031,7 +1135,8 @@ func layout() -> void:
 		_widths.clear()
 		_shaped.clear()
 		_wraps.clear()
-		_lay_out()
+		await _lay_out()
+		await _breathe()
 		_give_way()
 		_hold_order()
 		if _draft:
@@ -1073,6 +1178,7 @@ func layout() -> void:
 	_laid.clear()
 	for key in nodes:
 		_laid[key] = true
+	await _breathe()
 	if not node_flags.is_empty() or not _named_now().is_empty() or nodes.keys().any(func(k): return nodes[k].get("figured", false) and _figure_room(nodes[k]) != float(nodes[k].get("figure_room", 0.0))):
 		_relabel()
 	else:
@@ -1307,6 +1413,7 @@ func _lay_out() -> void:
 	for turn in START_TURNS:
 		if tight.size() >= TIGHT_MOST:
 			break
+		await _breathe()
 		_quick = true
 		var holds := _layout_from(turn)
 		_quick = false
@@ -1328,7 +1435,7 @@ func _lay_out() -> void:
 			continue
 		# Discs too close: worst of all.
 		looked.append([_label_faults + (100 if _crowded else 0), looked.size(), turn])
-	if tight.is_empty() and (_lay_full() or looked.is_empty()):
+	if tight.is_empty() and (await _lay_full() or looked.is_empty()):
 		return
 	_two_rows = false
 	var by_score := func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1])
@@ -1338,6 +1445,7 @@ func _lay_out() -> void:
 	if tight.is_empty():
 		var fewest := 1 << 30
 		for start in looked.slice(0, MEND_STARTS):
+			await _breathe()
 			_lay_mended(start)
 			var left := _label_faults + (100 if _crowded else 0)
 			if left < fewest:
@@ -1345,10 +1453,11 @@ func _lay_out() -> void:
 				best = start
 			if left == 0:
 				return
+	await _breathe()
 	_lay_mended(best)
 	# Where one row leaves policies without a name, two are taken if they name more.
 	var unnamed := _unnamed()
-	if not tight.is_empty() and unnamed > 0 and not (_lay_full() and _label_faults + _unnamed() < unnamed):
+	if not tight.is_empty() and unnamed > 0 and not (await _lay_full() and _label_faults + _unnamed() < unnamed):
 		_two_rows = false
 		_lay_mended(best)
 
@@ -2046,7 +2155,7 @@ func _lay_full() -> bool:
 	_area_gap = 14.0 * _unit
 	_mark_figured()
 	_gone = {}
-	_full_rings()
+	await _full_rings()
 	# First with every name; then, where no beginning has a place for each, with fewer and fewer.
 	var wants: Array = CUTS.filter(func(share: float) -> bool: return share > _fit.share())
 	if _fit.share() >= NAME_SHARE_LEAST:
@@ -2067,10 +2176,11 @@ func _lay_full() -> bool:
 			starts.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 			var here: Array = []
 			for start in starts.slice(0, CUT_TRIES if want > 0.0 or wants.size() == CUTS.size() + 1 else FULL_TRIES):
+				await _breathe()
 				_place_full(start[2], -start[0])
 				var score := float(_label_faults) + (1000.0 if _crowded else 0.0) + COVERED * _covered_names()
 				if score == 0.0:
-					_name_more()
+					await _name_more()
 					return true
 				if here.is_empty() or score < float(here[0]):
 					here = [score, start[2], _unplaced()]
@@ -2087,13 +2197,14 @@ func _lay_full() -> bool:
 					_wants_more[key] = float(_wants_more.get(key, 1.0)) * 1.35
 					_fit.callv("change", [_fit_at[key]] + _fit_need(key))
 				var room := _fit.room(here[1])
+				await _breathe()
 				_place_full(here[1], room)
 				here[2] = _unplaced()
 				if _crowded:
 					break
 				var covered := COVERED * _covered_names()
 				if _label_faults == 0 and covered == 0.0:
-					_name_more()
+					await _name_more()
 					return true
 				if _label_faults + covered + _gone.size() * 0.5 < float(best[0]):
 					best = [_label_faults + covered + _gone.size() * 0.5, here[1], room, _gone.duplicate(), _wants_more.duplicate()]
@@ -2101,14 +2212,14 @@ func _lay_full() -> bool:
 		if not finds.is_empty():
 			finds.sort_custom(func(a, b): return a[0] < b[0])
 			# The best is finished; where it leaves many without a name, the next is tried too.
-			var first := _finish_full(finds[0])
-			if finds.size() > 1 and first < FINISH_WELL * (first + _unnamed()) and _finish_full(finds[1]) < first:
-				_finish_full(finds[0])
+			var first: int = await _finish_full(finds[0])
+			if finds.size() > 1 and first < FINISH_WELL * (first + _unnamed()) and await _finish_full(finds[1]) < first:
+				await _finish_full(finds[0])
 			return true
 		_gone = {}
 		_disc_step *= 1.05  # the rim bends: its inner row wants a little more
 		_fit_all()
-	_finish_full(crowded)
+	await _finish_full(crowded)
 	return false
 
 
@@ -2119,11 +2230,13 @@ func _finish_full(find: Array) -> int:
 	_hidden = {}
 	_wants_more = find[4]
 	_fit_all()
+	await _breathe()
 	_place_full(find[1], find[2])
 	_mend(MEND_FULL)
 	_give_way()
+	await _breathe()
 	_settle_names(true)
-	_name_more()
+	await _name_more()
 	return _named.size()
 
 
@@ -2156,6 +2269,7 @@ func _full_rings() -> void:
 	var widths: Array = []
 	var wide_of := {}
 	for key in keys_of_unordered("policy") + keys_of_unordered("indicator"):
+		await _breathe()  # each name is measured for the first time
 		var n: Dictionary = nodes[key]
 		var px := node_label_size(n)
 		var text := str(n["label"])
@@ -2347,26 +2461,18 @@ func _step_aside() -> void:
 	if keep_clear.is_empty():
 		return
 	var discs := keys_of_unordered("policy") + keys_of_unordered("indicator")
+	var at := PackedVector2Array(discs.map(func(k: String) -> Vector2: return nodes[k]["pos"]))
+	var reaches := PackedFloat64Array(discs.map(func(k: String) -> float: return node_reach(nodes[k])))
 	var inside := Rect2(Vector2.ZERO, size)
-	for key in keys_of_unordered("policy"):
-		var n: Dictionary = nodes[key]
-		var reach := node_reach(n) + 3.0
+	for i in discs.size():  # the policies come first
+		if nodes[discs[i]]["kind"] != "policy":
+			break
+		var reach := reaches[i] + 3.0
 		for box: Rect2 in keep_clear:
 			var out := box.grow(reach)
-			if not out.has_point(n["pos"]):
-				continue
-			# Along its foot, then up its right side: the nearest spot first.
-			var spots: Array = []
-			for i in 200:
-				var spot := Vector2(lerpf(out.position.x, out.end.x, i / 100.0), out.end.y) if i < 100 else Vector2(out.end.x, lerpf(out.end.y, out.position.y, (i - 100) / 100.0))
-				if inside.grow(-reach).has_point(spot):
-					spots.append([spot.distance_to(n["pos"]), i, spot])
-			spots.sort()
-			for found in spots:
-				var spot: Vector2 = found[2]
-				if discs.all(func(k: String) -> bool: return k == key or spot.distance_to(nodes[k]["pos"]) > reach + node_reach(nodes[k])):
-					n["pos"] = spot
-					break
+			if out.has_point(at[i]):
+				at[i] = NamePlacer.beside(i, reach, out, inside.grow(-reach), at, reaches)
+				nodes[discs[i]]["pos"] = at[i]
 
 
 ## The names of a full rim: every statistic's, and every policy's but those that gave way.
@@ -2523,6 +2629,7 @@ func _name_more() -> void:
 		back.sort_custom(keeps_before)
 		var moved := 0
 		for key in back:
+			await _breathe()
 			var before := _places_now()
 			var faults := _label_faults
 			var hard := _hard
@@ -4236,7 +4343,7 @@ func _on_arc(n: Dictionary, point: Vector2) -> bool:
 ## The board cannot be moved: the pointer points and clicks, the wheel and a
 ## drag do nothing.
 func _gui_input(event: InputEvent) -> void:
-	if not input_enabled or demo:
+	if not input_enabled or demo or laying:
 		return
 	if event is InputEventKey:
 		_key_input(event as InputEventKey)
@@ -5170,6 +5277,7 @@ func _curve(a: Dictionary, b: Dictionary, control: Vector2) -> PackedVector2Arra
 ## began, `pending` the changes waiting. Nodes that moved notably pulse. A
 ## group's "state" is its approval's "good", "mixed" or "bad", or "none".
 func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_of: Callable, pending: Dictionary, pulse := false) -> void:
+	finish_laying()
 	# Policies come onto the board and leave it as bills pass.
 	var relayout := _sync(lever_of, pending, value_of)
 	var regroup := false

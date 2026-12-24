@@ -12,13 +12,14 @@
 //! pence). Lever settings are written as a person types them (money in major units).
 
 mod names;
+mod pack;
 mod play;
 mod rim;
 #[cfg(any(test, target_family = "wasm"))]
 mod web_alloc;
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
@@ -53,7 +54,7 @@ enum Request {
     SetParams(Vec<(String, RawValue)>),
     Explain(String),
     Save(PathBuf),
-    Load(PathBuf),
+    Load(PathBuf, Held),
     Reload,
     /// Stage S13.1: lever changes (as typed), months, tag.
     Forecast(Vec<(String, RawValue)>, u64, String),
@@ -65,6 +66,14 @@ enum Request {
     Answers(String, u64, String),
     /// Stage S35: next month as the game stands, with the changes waiting: tag.
     NextMonth(String),
+}
+
+/// Where a game to load is.
+enum Held {
+    /// Its bytes, or why the file could not be read.
+    Read(Result<Vec<u8>, String>),
+    /// With the worker: the game was saved a moment ago and its file is not written yet.
+    JustSaved,
 }
 
 /// Stage S14.3: how many levers of the effects table are computed at a time: every core
@@ -95,6 +104,16 @@ fn lower_priority() {
     }
 }
 
+/// A line of the effects table as the interface reads it: each row's change. The dimensioned
+/// values' cells, six times as many, are used by no one, so they are neither sent nor saved.
+fn rows_only(mut effect: Effect) -> Effect {
+    if let Ok(forecast) = &mut effect.forecast {
+        forecast.as_is.cells = Vec::new();
+        forecast.changed.cells = Vec::new();
+    }
+    effect
+}
+
 /// Stage S45: in a web browser, user:// is a folder in memory that Godot copies to the
 /// browser's storage (IndexedDB) after it has closed a file it wrote there. The engine writes
 /// its saves with std::fs, which Godot does not see, so a small file written through Godot
@@ -111,7 +130,7 @@ fn keep_user_files() {
 
 /// The scenario at `path` with the player's `mods`, read from its files.
 #[cfg(not(target_family = "wasm"))]
-fn scenario_read(path: &std::path::Path, mods: &[PathBuf]) -> polisim_core::Result<Scenario> {
+fn scenario_read(path: &Path, mods: &[PathBuf]) -> polisim_core::Result<Scenario> {
     polisim_core::load_scenario_with_mods(path, mods)
 }
 
@@ -120,7 +139,7 @@ fn scenario_read(path: &std::path::Path, mods: &[PathBuf]) -> polisim_core::Resu
 /// 2017 game took ten seconds and more. So the last scenario read is kept, and the game opened
 /// again (its pledges made) or loaded takes it from here.
 #[cfg(target_family = "wasm")]
-fn scenario_read(path: &std::path::Path, mods: &[PathBuf]) -> polisim_core::Result<Scenario> {
+fn scenario_read(path: &Path, mods: &[PathBuf]) -> polisim_core::Result<Scenario> {
     type Read = (PathBuf, Vec<PathBuf>, Arc<Scenario>);
     static KEPT: Mutex<Option<Read>> = Mutex::new(None);
     let kept = KEPT.lock().ok().and_then(|k| k.clone());
@@ -132,6 +151,11 @@ fn scenario_read(path: &std::path::Path, mods: &[PathBuf]) -> polisim_core::Resu
         *k = Some((path.to_path_buf(), mods.to_vec(), Arc::new(scenario.clone())));
     }
     Ok(scenario)
+}
+
+/// What tells one game to open from another.
+fn game_key(path: &Path, mods: &[PathBuf], seed: Option<u64>, params: &[(String, RawValue)]) -> String {
+    format!("{path:?} {mods:?} {seed:?} {params:?}")
 }
 
 /// Stage S14.3: an effects table: generation, months, effects so far, complete.
@@ -398,9 +422,10 @@ enum EventData {
         name: String,
         result: Result<Box<Explanation>, String>,
     },
+    /// A game to save: the interface thread packs it and writes the file (pack.rs).
     Saved {
-        path: String,
-        error: Option<String>,
+        path: PathBuf,
+        bytes: Arc<Vec<u8>>,
     },
     Loaded {
         migration: Option<Migration>,
@@ -637,9 +662,10 @@ fn worker(
         without_bills: false,
         before_run: None,
         restart: false,
+        just_saved: BTreeMap::new(),
     };
     for request in requests {
-        let mut reset = matches!(request, Request::Load(_) | Request::Reload);
+        let mut reset = matches!(request, Request::Load(..) | Request::Reload);
         // Stage S10: a panic in the engine must not leave the game waiting for a thread that
         // has died. It is caught, the run is marked failed (loading a save or reloading the
         // model recovers), and the player is told.
@@ -759,13 +785,21 @@ fn handle(
             }
             Request::Save(path) => {
                 work.keep_table(session);
-                let error = std::fs::write(&path, session.save()).err().map(|e| e.to_string());
-                Some(EventData::Saved { path: path.display().to_string(), error })
+                let bytes = Arc::new(session.save());
+                work.just_saved.retain(|_, kept| Arc::strong_count(kept) > 1); // the rest are written
+                work.just_saved.insert(path.clone(), Arc::clone(&bytes));
+                Some(EventData::Saved { path, bytes })
             }
-            Request::Load(path) => {
-                let loaded = std::fs::read(&path)
-                    .map_err(|e| format!("cannot read {}: {e}", path.display()))
+            Request::Load(path, held) => {
+                let bytes = match held {
+                    Held::Read(bytes) => bytes.map(Arc::new),
+                    Held::JustSaved => {
+                        work.just_saved.get(&path).cloned().ok_or_else(|| "the game was not saved".to_string())
+                    }
+                };
+                let loaded = bytes
                     // Stage S29: a refusal names the saved game's file.
+                    .map_err(|e| format!("cannot read {}: {e}", path.display()))
                     .and_then(|bytes| {
                         Session::load_with(session.scenario_path(), &bytes, scenario_read)
                             .map_err(|e| format!("{}: {e}", path.display()))
@@ -833,6 +867,9 @@ struct Work {
     /// Stage S31: a lever change stopped the effects table asked for this month; it starts
     /// again from `table` when no request waits.
     restart: bool,
+    /// The games just saved, by file: a load asked for before the file is written takes them
+    /// from here ([`Held::JustSaved`]).
+    just_saved: BTreeMap<PathBuf, Arc<Vec<u8>>>,
 }
 
 impl Work {
@@ -906,6 +943,7 @@ impl Work {
             };
             let sent = AtomicU64::new(0);
             let each = |effect: Effect| {
+                let effect = rows_only(effect);
                 if !stale() {
                     if let Ok(mut table) = looks.table.lock()
                         && let Some((g, _, found, _)) = table.as_mut()
@@ -1102,11 +1140,12 @@ impl Work {
     /// Stage S14.3: a loaded game's saved effects table, sent as if just computed.
     fn saved_table(&mut self, session: &Session) {
         let Some((months, effects)) = session.effects_kept() else { return };
+        let effects: Vec<Effect> = effects.iter().cloned().map(rows_only).collect();
         let mine = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         if let Ok(mut table) = self.looks.table.lock() {
             *table = Some((mine, *months, effects.clone(), true));
         }
-        for effect in effects {
+        for effect in &effects {
             let event = EventData::Effect { generation: mine, effect: Box::new(effect.clone()) };
             let _ = self.replies.send(Reply::Event(event));
         }
@@ -1379,10 +1418,17 @@ fn event_dict(event: EventData) -> VarDictionary {
                 Err(message) => d.set("error", message.as_str()),
             }
         }
-        EventData::Saved { path, error } => {
+        EventData::Saved { path, bytes } => {
+            let error = pack::write(&path, &bytes).err().unwrap_or_default();
+            // Stage S45: in a web browser, a save written by the engine reaches the browser's
+            // storage only when Godot next writes a file there itself.
+            #[cfg(target_family = "wasm")]
+            if error.is_empty() {
+                keep_user_files();
+            }
             d.set("kind", "saved");
-            d.set("path", path.as_str());
-            d.set("error", error.unwrap_or_default().as_str());
+            d.set("path", path.to_string_lossy().as_ref());
+            d.set("error", error.as_str());
         }
         EventData::Loaded { migration, missing_mods, error } => {
             d.set("kind", "loaded");
@@ -1551,6 +1597,10 @@ pub struct PoliSim {
     view: View,
     /// Lever changes shown in the mirror that the worker has yet to confirm.
     unseen: Unseen,
+    /// The saves asked for whose files are not written yet: [`PoliSim::poll`] writes them.
+    unwritten: Vec<PathBuf>,
+    /// The game being made ready ([`PoliSim::prepare`]), with what it is ([`game_key`]).
+    prepared: Option<(String, JoinHandle<polisim_core::Result<Session>>)>,
     base: Base<RefCounted>,
 }
 
@@ -1572,6 +1622,8 @@ impl IRefCounted for PoliSim {
             scenario_name: String::new(),
             view: View::default(),
             unseen: Unseen::default(),
+            unwritten: Vec::new(),
+            prepared: None,
             base,
         }
     }
@@ -1597,7 +1649,13 @@ impl PoliSim {
         self.generation.fetch_add(1, Ordering::SeqCst);
         self.looks.month.fetch_add(1, Ordering::SeqCst);
         wait_for_looks(&self.looks, std::time::Duration::from_secs(10));
-        self.replies = None;
+        // A save asked for just before the game closed is written all the same.
+        for reply in self.replies.take().iter().flat_map(|r| r.try_iter()) {
+            if let Reply::Event(e @ EventData::Saved { .. }) = reply {
+                event_dict(e);
+            }
+        }
+        self.unwritten.clear();
     }
 
     fn send(&mut self, request: Request) -> bool {
@@ -1671,6 +1729,45 @@ impl PoliSim {
         self.start_game(scenario_path, mods, language, seed, &given)
     }
 
+    /// The mods a game of the scenario at `path` runs with: the player's `mods`, then (stage S35)
+    /// those its `[play]` adds (the cabinet, `[play.cabinet] mod`). A scripted run of the
+    /// scenario has none.
+    fn mods_with(&mut self, path: &Path, mods: &PackedStringArray) -> Vec<PathBuf> {
+        let mut mods: Vec<PathBuf> = mods.as_slice().iter().map(|m| PathBuf::from(m.to_string())).collect();
+        self.play_mods = play_mods(path);
+        for dir in &self.play_mods {
+            if !mods.iter().any(|m| m.canonicalize().is_ok_and(|m| &m == dir)) {
+                mods.push(dir.clone());
+            }
+        }
+        mods
+    }
+
+    /// Makes ready the game that `open_with_params` with the same arguments then opens at once:
+    /// its files are read now, and the rest is done on a thread while the interface goes on
+    /// (`is_prepared`). What is wrong with it is said when it is opened.
+    #[func]
+    fn prepare(&mut self, scenario_path: GString, mods: PackedStringArray, seed: Variant, params: VarDictionary) {
+        let path = PathBuf::from(scenario_path.to_string());
+        let mods = self.mods_with(&path, &mods);
+        let seed = (!seed.is_nil()).then(|| seed.to::<i64>() as u64);
+        let params = raw_params(&params).unwrap_or_default();
+        let wanted = game_key(&path, &mods, seed, &params);
+        self.prepared = None;
+        let Ok(scenario) = scenario_read(&path, &mods) else { return };
+        self.prepared = std::thread::Builder::new()
+            .name("polisim-open".to_string())
+            .spawn(move || Session::open_loaded(&path, &mods, scenario, seed, &params))
+            .ok()
+            .map(|thread| (wanted, thread));
+    }
+
+    /// Whether the game `prepare` was asked for can be opened without a wait.
+    #[func]
+    fn is_prepared(&self) -> bool {
+        self.prepared.as_ref().is_none_or(|(_, thread)| thread.is_finished())
+    }
+
     /// Starts a game: the scenario's seed when `seed` is `None`, and its parameters with
     /// `params` laid over them.
     fn start_game(
@@ -1683,16 +1780,12 @@ impl PoliSim {
     ) -> GString {
         self.close();
         let path = PathBuf::from(scenario_path.to_string());
-        let mut mods: Vec<PathBuf> = mods.as_slice().iter().map(|m| PathBuf::from(m.to_string())).collect();
-        // Stage S35: a game of the scenario runs with the mods its `[play]` adds (the cabinet,
-        // `[play.cabinet] mod`), after the player's. A scripted run of the scenario has none.
-        self.play_mods = play_mods(&path);
-        for dir in &self.play_mods {
-            if !mods.iter().any(|m| m.canonicalize().is_ok_and(|m| &m == dir)) {
-                mods.push(dir.clone());
-            }
-        }
-        let opened = scenario_read(&path, &mods).and_then(|s| Session::open_loaded(&path, &mods, s, seed, params));
+        let mods = self.mods_with(&path, &mods);
+        let wanted = game_key(&path, &mods, seed, params);
+        let prepared = self.prepared.take().filter(|(key, _)| *key == wanted).and_then(|(_, t)| t.join().ok());
+        let opened = prepared.unwrap_or_else(|| {
+            scenario_read(&path, &mods).and_then(|s| Session::open_loaded(&path, &mods, s, seed, params))
+        });
         let mut session = match opened {
             Ok(s) => s,
             Err(e) => return e.to_string().as_str().into(),
@@ -1785,11 +1878,14 @@ impl PoliSim {
             {
                 continue;
             }
-            // Stage S45: in a web browser, a save written by the engine reaches the browser's
-            // storage only when Godot next writes a file there itself.
-            #[cfg(target_family = "wasm")]
-            if let EventData::Saved { error: None, .. } = &e {
-                keep_user_files();
+            match &e {
+                EventData::Saved { path, .. } => {
+                    if let Some(i) = self.unwritten.iter().position(|p| p == path) {
+                        self.unwritten.remove(i);
+                    }
+                }
+                EventData::Failed(_) => self.unwritten.clear(), // a save may be what failed
+                _ => {}
             }
             events.push(&event_dict(e).to_variant());
         }
@@ -2050,12 +2146,19 @@ impl PoliSim {
 
     #[func]
     fn save_game(&mut self, path: GString) -> bool {
-        self.send(Request::Save(PathBuf::from(path.to_string())))
+        let path = PathBuf::from(path.to_string());
+        let asked = self.send(Request::Save(path.clone()));
+        if asked {
+            self.unwritten.push(path);
+        }
+        asked
     }
 
     #[func]
     fn load_game(&mut self, path: GString) -> bool {
-        self.send(Request::Load(PathBuf::from(path.to_string())))
+        let path = PathBuf::from(path.to_string());
+        let held = if self.unwritten.contains(&path) { Held::JustSaved } else { Held::Read(pack::read(&path)) };
+        self.send(Request::Load(path, held))
     }
 
     /// Reads the model files again and continues on the changed model.

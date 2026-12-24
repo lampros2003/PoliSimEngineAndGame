@@ -303,8 +303,8 @@ def engine_save_fields(data: bytes, start: int = 0) -> list:
 
 
 def session_fields(data: bytes) -> list:
-    """(offset, size, what) of every count and length in a saved game (session.rs, version 7,
-    8 or 9), and those of the engine saves inside it."""
+    """(offset, size, what) of every count and length in a saved game (session.rs, version 7
+    to 10), and those of the engine saves inside it."""
     fields = [(8, 4, "version")]
     pos = 12
     version = int.from_bytes(data[8:12], "little")
@@ -336,6 +336,18 @@ def session_fields(data: bytes) -> list:
     n = u(8)
     fields += engine_save_fields(data, pos)
     pos += n
+
+    def month_before():
+        nonlocal pos
+        fields.append((pos, 1, "month before flag"))
+        if u(1) == 1:
+            fields.append((pos, 8, "month before length"))
+            n = u(8)
+            fields.extend(engine_save_fields(data, pos))
+            pos += n
+
+    if version >= 10:
+        month_before()
     fields.append((pos, 4, "command count"))
     for i in range(u(4)):
         pos += 8
@@ -369,16 +381,20 @@ def session_fields(data: bytes) -> list:
     fields.append((pos, 1, "effects flag"))
     if u(1) == 1:
         return fields  # the effects table is not walked; none of the saves made here has one
-    fields.append((pos, 1, "month before flag"))
-    if u(1) == 1:
-        fields.append((pos, 8, "month before length"))
-        n = u(8)
-        fields += engine_save_fields(data, pos)
-        pos += n
+    if version < 10:
+        month_before()
     fields.append((pos, 1, "election flag"))
     if version >= 8 and u(1) == 1:
         pass
     return fields
+
+
+def as_version_7(data: bytes) -> bytes:
+    """A saved game of version 10 as version 7 wrote it: the run a month before stands after the
+    effects table, and there is no checksum."""
+    at = {what: offset for offset, _, what in session_fields(data)}
+    start, end, election = at["month before flag"], at["command count"], at["election flag"]
+    return data[:8] + (7).to_bytes(4, "little") + data[12:start] + data[end:election] + data[start:end] + data[election:-32]
 
 
 def sealed(data: bytes) -> bytes:
@@ -829,7 +845,7 @@ def make_save_cases(shop: Workshop, seed: int, quick: bool, good_outputs: dict) 
             # The same game as version 7 wrote it (no checksum), whose reader must hold every
             # count to the file by itself. Without the checksum a turned bit in a figure cannot
             # be seen, so these need only end cleanly.
-            old = data[:8] + (7).to_bytes(4, "little") + data[12:-32]
+            old = as_version_7(data)
             for c in save_cases(tree, "v7" + file, old, kind + " of version 7", rng, n, load):
                 c.must_refuse, c.compare = False, ""
                 cases.append(c)

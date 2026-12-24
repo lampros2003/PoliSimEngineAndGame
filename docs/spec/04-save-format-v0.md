@@ -110,3 +110,26 @@ already followed (engine contract), now shared by both.
 
 Compression, a command log (so that a save can also be replayed from the start), and mod
 lists (the model hash covers the mods' files, stage S7.1).
+
+## The client's file
+
+What the interface saves is a session: the engine's save above, the same a month earlier, the
+player's decisions, the history, the figures of the last two months and the table of effects
+(`Session::save` in `crates/core/src/session.rs`, version 10; versions 0 to 9 still load). In
+version 10 the engine's save of a month earlier stands right after the last one, as most of the
+two is the same and they pack well side by side.
+
+The client packs it (`crates/godot/src/pack.rs`):
+
+| Field | Encoding |
+|---|---|
+| magic | the 8 bytes `PSIMPACK` |
+| version | `u32`, currently 1 |
+| length | `u64`, of the session before it was packed, at most 256 MiB |
+| the session | its bytes, packed with ZSTD (Godot's `PackedByteArray.compress`) |
+| checksum | the session's own last 32 bytes, its SHA-256 |
+
+A file that does not begin with the magic is read as a session that is not packed, as the client
+wrote it before. The effects table keeps each row's change; the cells of the dimensioned values
+are left out, as nothing shows them. The command line (`polisim game --load`) writes and reads
+sessions that are not packed, and does not read the client's packed file.

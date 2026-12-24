@@ -27,8 +27,14 @@ extends "res://tests/check.gd"
 ##     the investor's question in month 3, seed 34 the floods' in month 2), and the same seed gives
 ##     the same game again;
 ## 16. a saved game, loaded, goes on month for month as the game it was saved from (its seed is in
-##     the save: the scenario's is another).
+##     the save: the scenario's is another);
+## 17. a game built over several frames, as on a player's screen, has its board, its nodes and
+##     their names where a game built at once has them;
+## 18. the 2017 game's save, with its whole table of effects, is under SAVE_MOST and loads with it.
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
+
+const SAVE_MOST := 2000000  # bytes; it is about 1.65 million in the second month
+const GAME_2017 := "models/uk2017/scenarios/2017_conservative.toml"
 
 var _failed := false
 
@@ -55,11 +61,13 @@ func _initialize() -> void:
 	await _scales()
 	await _layout_after_load()
 	await _seeds()
+	await _in_steps()
+	await _save_size()
 	DirAccess.remove_absolute(main.save_path)
 	if _failed:
 		quit(1)
 		return
-	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring; two seeds give two games and the same seed the same; a loaded game goes on as the game saved")
+	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring; two seeds give two games and the same seed the same; a loaded game goes on as the game saved; a board laid out over several frames stands as one laid out at once; the 2017 game's save is small")
 	quit(0)
 
 
@@ -398,6 +406,46 @@ func _seeds() -> void:
 		while at < mini(l.size(), t.size()) and l[at] == t[at]:
 			at += 1
 		_fail("16. the loaded game parts from the game saved at month %d: questions %s / %s" % [at + 1, loaded["asked"], straight["asked"]])
+
+
+## 17. The 2017 game built at once and in steps.
+func _in_steps() -> void:
+	var stood := []
+	for steps in [false, true]:
+		main.in_steps = steps
+		var before: int = main.board.layouts
+		main.board._kept_for = ""  # laid out afresh, not taken from the game before
+		main.start_from_screen(main.find_file(GAME_2017), PackedStringArray(), false)
+		if not await _until(func() -> bool: return main.started and not (main._starting or main._board_waits or main.board.laying)):
+			_fail("17. the game does not come up %s" % ("in steps" if steps else "at once"))
+		await _settle()
+		if main.board.layouts != before + 1:
+			_fail("17. the board was laid out %d times" % (main.board.layouts - before))
+		stood.append(_layout())
+	main.in_steps = false
+	if stood[0].is_empty() or stood[0] != stood[1]:
+		var other: Array = stood[0].keys().filter(func(key: String) -> bool: return stood[0][key] != stood[1].get(key))
+		_fail("17. laid out in steps, %d nodes or names stand elsewhere: %s" % [other.size(), other.slice(0, 5)])
+
+
+## 18. The size of the 2017 game's save, its table of effects done.
+func _save_size() -> void:
+	main.save_path = ProjectSettings.globalize_path("user://state_check.psave")
+	main.advance(1)
+	await _settle()
+	main._want_effects()
+	if not await _until(func() -> bool: return not main._measured.is_empty() and not main.effects_running and main._effects_timer.is_stopped(), 60.0):
+		_fail("18. the table of effects is not done")
+	await _settle()
+	var lines: int = main._measured.size()
+	main.save_game()
+	await _settle()
+	var bytes := FileAccess.get_file_as_bytes(main.save_path).size()
+	if bytes == 0 or bytes > SAVE_MOST:
+		_fail("18. the save takes %d bytes, over %d" % [bytes, SAVE_MOST])
+	var at: int = main.game.steps_done()
+	if not await _load(at) or main._measured.size() != lines:
+		_fail("18. the loaded game has %d lines of the table at month %d, not %d at %d" % [main._measured.size(), main.game.steps_done(), lines, at])
 
 
 ## A new game of `path` with `seed`, run to month `months` (each question answered with

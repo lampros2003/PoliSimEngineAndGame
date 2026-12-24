@@ -71,8 +71,10 @@ const MAGIC: &[u8; 8] = b"PSIMSESS";
 /// 6 the run a month before the save (S21; older games load without the last month's
 /// per-record results until a month has run); 7 the legislature as the last election left it
 /// (S23; older games load without it); 8 a checksum of the file at its end (S29); 9 each
-/// change's rebels (S36; older games load with none).
-const SAVE_VERSION: u32 = 9;
+/// change's rebels (S36; older games load with none); 10 the run a month before right after the
+/// run: the two are much alike, and a file packed (the client packs its saves) holds the second
+/// in little room only when it stands near the first.
+const SAVE_VERSION: u32 = 10;
 
 /// Stage S23: the last election, for what the end of a term says of it after a load: the
 /// month it was held in (as steps done after it) and the legislature's seats and who governs,
@@ -1213,6 +1215,17 @@ impl Session {
         let engine = self.sim.save();
         out.extend_from_slice(&(engine.len() as u64).to_le_bytes());
         out.extend_from_slice(&engine);
+        // Version 10 (from version 6 it stood after the effects table): the run as it stood a
+        // month earlier, so that a loaded game can run its last month again and have every
+        // value of it, not only the lasting ones.
+        match self.sim.save_before() {
+            Some(before) => {
+                out.push(1);
+                out.extend_from_slice(&(before.len() as u64).to_le_bytes());
+                out.extend_from_slice(&before);
+            }
+            None => out.push(0),
+        }
 
         let commands = self.sim.commands();
         out.extend_from_slice(&(commands.len() as u32).to_le_bytes());
@@ -1272,16 +1285,6 @@ impl Session {
             Some(table) => {
                 out.push(1);
                 out.extend_from_slice(&table);
-            }
-            None => out.push(0),
-        }
-        // Version 6 (stage S21): the run as it stood a month earlier, so that a loaded game
-        // can run its last month again and have every value of it, not only the lasting ones.
-        match self.sim.save_before() {
-            Some(before) => {
-                out.push(1);
-                out.extend_from_slice(&(before.len() as u64).to_le_bytes());
-                out.extend_from_slice(&before);
             }
             None => out.push(0),
         }
@@ -1365,6 +1368,7 @@ impl Session {
         }
         let length = usize::try_from(r.u64()?).map_err(|_| damaged())?;
         let engine = r.take(length)?;
+        let mut before = if version >= 10 { r.saved_before()? } else { None };
         let scenario = scenario(path, &extra_mods)?;
         let model = Arc::new(scenario.model.clone());
         let (mut sim, migration) =
@@ -1454,10 +1458,8 @@ impl Session {
         if version >= 5 && r.take(1)?[0] == 1 {
             session.effects = Some(read_table(&mut r)?);
         }
-        let mut before = None;
-        if version >= 6 && r.take(1)?[0] == 1 {
-            let length = usize::try_from(r.u64()?).map_err(|_| damaged())?;
-            before = Some(r.take(length)?);
+        if (6..10).contains(&version) {
+            before = r.saved_before()?;
         }
         if version >= 7 && r.take(1)?[0] == 1 {
             let steps_done = r.u64()?;
@@ -1692,6 +1694,15 @@ impl<'a> Reader<'a> {
         let slice = &self.bytes[self.pos..end];
         self.pos = end;
         Ok(slice)
+    }
+
+    /// The run as it stood a month before the save, if the game has one.
+    fn saved_before(&mut self) -> Result<Option<&'a [u8]>> {
+        if self.take(1)?[0] != 1 {
+            return Ok(None);
+        }
+        let length = usize::try_from(self.u64()?).map_err(|_| damaged())?;
+        self.take(length).map(Some)
     }
 
     /// Stage S29: whether `count` items of `size` bytes each fit in what is left of the file.

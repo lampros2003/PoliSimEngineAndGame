@@ -136,6 +136,12 @@ var _opening := false
 ## True from a game's start until its first month, or the save it goes on from, is in: the board
 ## is shown once, with those figures.
 var _board_waits := false
+## Whether a game started from the start screen (or opened again with its pledges) is built over
+## several frames, so that the page goes on being drawn: a game on a screen. A run without a
+## display or by a script has it built at once, unless it asks.
+var in_steps := false
+var _starting := false  # a game being built so: nothing is pressed, and no month runs, until it stands
+var _frame_from := 0
 ## The month's report and what the screen stood at before the months it covers.
 var report: MonthReport
 var _report_from := {}
@@ -228,6 +234,7 @@ func advance_queued() -> bool:
 
 
 func _ready() -> void:
+	in_steps = in_steps or not (DisplayServer.get_name() == "headless" or get_tree().get_script() != null)
 	# A short game with no screen, to check a build made for players (release_run.gd).
 	if _argument("release-run", "") != "":
 		var code := ReleaseRun.play(OS.get_cmdline_user_args())
@@ -325,6 +332,31 @@ func new_seed() -> int:
 	return (randi() << 31) ^ randi()  # 63 bits, never negative
 
 
+## Starts a game over several frames where it is played on a screen (`in_steps`).
+func _start_in_steps(path: String, mods: PackedStringArray, language: String, seed: int, params: Dictionary) -> void:
+	if in_steps:
+		_starting = true
+		started = false  # the game before it, if any
+		get_viewport().gui_disable_input = true
+		await get_tree().process_frame  # what was pressed is seen to be
+		game.prepare(path, mods, null if seed == NO_SEED else seed, params)
+		while not game.is_prepared():
+			await get_tree().process_frame
+		_frame_from = Time.get_ticks_msec()
+	await start(path, mods, language, seed, params)
+	if _starting:
+		_starting = false
+		get_viewport().gui_disable_input = false
+
+
+## Between two parts of a game's start: where it is done in steps, and this one has taken as long
+## as the board's may, the next frame is drawn first. Else it goes straight on.
+func _breathe() -> void:
+	if _starting and Time.get_ticks_msec() - _frame_from >= Web.STEP_MS:
+		await get_tree().process_frame
+		_frame_from = Time.get_ticks_msec()
+
+
 ## Opens a scenario with the mods chosen beyond its own, in a language from the model's
 ## text ("" for its own words), and shows its board. With `seed` (not NO_SEED) the
 ## game's chances are its own; the save keeps the seed.
@@ -353,6 +385,7 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	_forget_answer_looks()
 	report.title = ""
 	report.visible = false
+	await _breathe()
 	var error := ""
 	if not params.is_empty():
 		# The pledges made, as the model's parameters; the save keeps them.
@@ -361,6 +394,7 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 		error = game.open_game(scenario_path, mods, language)
 	else:
 		error = game.open_seeded(scenario_path, mods, language, seed)
+	await _breathe()
 	started = error == ""
 	if error != "":
 		_show_message("[b]Could not start the game[/b]\n%s\n\nScenario: %s" % [error, scenario_path], true)
@@ -383,7 +417,8 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	term = int(play.get("term", 60))
 	parliament = int(play.get("parliament", term))
 	fmt.per_year = str(play.get("amounts", "step")) == "year"
-	_model_changed()
+	await _model_changed()
+	await _breathe()
 	_refresh()
 	var country := str(play.get("country", game.scenario_name()))
 	if DisplayServer.get_name() != "headless":
@@ -455,7 +490,7 @@ func start_from_screen(path: String, mods: PackedStringArray, resume: bool, lang
 	var scripted := DisplayServer.get_name() == "headless" or get_tree().get_script() != null
 	_pledges_wanted = pledges_in_scripts or not scripted
 	_board_waits = true
-	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()), _start_params)
+	await _start_in_steps(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()), _start_params)
 	_pledges_wanted = _pledges_wanted and started and not offered_pledges().is_empty()
 	if resume and started:
 		# Continue takes the newest save (Load gives the choice).
@@ -1482,6 +1517,7 @@ func _save_setting(section: String, key: String, value: Variant) -> void:
 func _model_changed() -> void:
 	_model_version += 1  # the panels are built again: the next refresh fills them
 	catalogue = game.catalogue()
+	await _breathe()
 	fmt.configure(catalogue, play)
 	entries.clear()
 	rows.clear()
@@ -1499,12 +1535,16 @@ func _model_changed() -> void:
 		var figure: Dictionary = entries.get(str(name).get_slice("_before_", 0), {})
 		if str(name).contains("_before_") and figure.has("label"):
 			entries[name]["label"] = str(figure["label"]) + ", your decisions apart"
+	await _breathe()
 	close_popup()
 	budget.build(catalogue, entries, str(play.get("government", "government")))
 	politics.build(play)
+	await _breathe()
 	board.held = true  # it is laid out by the refresh that follows, with its figures
 	board.build(entries, play, lever_entries, _key_label, func(l: String) -> Variant: return game.latest(l), game.pending())
+	await _breathe()
 	politics.build_groups(board, play.get("web", {}), scenario_path.get_base_dir())
+	await _breathe()
 	_build_headline()
 	# The situations, as they stand now (nothing is announced for a game just
 	# opened, loaded or reloaded).
@@ -1669,7 +1709,9 @@ func _start_of(lever: String) -> Variant:
 
 ## What an engine event changed, redrawn: the sheets only while open (they are
 ## refreshed when they open), the board's state without laying it out again.
-func _refresh(stepped := false) -> void:
+##
+## `first`: the board's first figures are in, and it is laid out: in steps, in a game started so.
+func _refresh(stepped := false, first := false) -> void:
 	_show_date()
 	var modded := PackedStringArray()
 	for mod in game.active_mods():
@@ -1708,9 +1750,12 @@ func _refresh(stepped := false) -> void:
 	_note_falls()
 	var capital := _show_capital()
 	_show_centre(capital)
-	if board.held and not _board_waits:
+	var lays := first and in_steps and board.held
+	if board.held and not _board_waits and not lays:
 		board.held = false
 	board.refresh(latest_value, previous_value, func(l: String) -> Variant: return game.latest(l), _start_of, pending, stepped)
+	if lays:
+		board.lay_in_steps()
 	# The lines from laws moved to the groups, in points; handed over only when the table
 	# changes (handed on every refresh, it redrew the links while the effects table arrived).
 	var standing := [_law_table(), _model_version]
@@ -2211,6 +2256,7 @@ func _set_controls(enabled: bool) -> void:
 ## Opens the popup of a board node: "policy:<key>", "indicator:<row>", "group:<key>",
 ## "flag:<key>" or "centre" (Parliament).
 func open_node(key: String, from := Rect2()) -> void:
+	board.finish_laying()
 	if board.available.has(key):
 		_open_to_introduce(key)  # its popup, to be introduced (the sheet's own choice presets it)
 		return
@@ -3762,6 +3808,8 @@ func _typing() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if _starting:
+		return
 	Focus.note_key(event)  # a key that moves the keyboard brings the tooltip with it
 	# Esc while a tooltip shows puts the tooltip away and nothing else (it closed
 	# the card under it too).
@@ -3884,6 +3932,8 @@ func _press_while_busy(button: Button, count: int, event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _starting:
+		return
 	if event is InputEventKey and event.pressed and event.ctrl_pressed and not (event.alt_pressed or event.meta_pressed):
 		var handled := true
 		match event.keycode:
@@ -6039,7 +6089,7 @@ func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 	for row in chosen:
 		opening["pledge_" + row] = true
 	_board_waits = true
-	start(_opened_with[0], _opened_with[1], _opened_with[2], _opened_with[3], opening)
+	await _start_in_steps(_opened_with[0], _opened_with[1], _opened_with[2], _opened_with[3], opening)
 	if started:
 		open_first_month()
 	else:
@@ -6473,7 +6523,7 @@ func _pledge_verdicts() -> Control:
 ## (while a run of months goes on, only the date follows it, and the rest once it ends); the
 ## effects table, a forecast, an explanation or households touch only their own panel.
 func _process(_delta: float) -> void:
-	if game == null or not started:
+	if game == null or not started or _starting:
 		return
 	var events := game.poll()
 	var whole := false
@@ -6611,10 +6661,11 @@ func _process(_delta: float) -> void:
 	if _stepped_waiting or whole:
 		var stepped := _stepped_waiting
 		_stepped_waiting = false
+		var first := _board_waits
 		_board_waits = false
 		_month_out = false
 		_note_situations()
-		_refresh(stepped)
+		_refresh(stepped, first)
 		if stepped:
 			# A run of quiet months goes on only from _build_report.
 			_run_going = _running_on
