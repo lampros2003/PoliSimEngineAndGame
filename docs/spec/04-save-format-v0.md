@@ -111,8 +111,8 @@ already followed (engine contract), now shared by both.
 
 ## Not in the engine's save
 
-Compression (the client's file has it, below), a command log (so that a save can also be replayed from the start), and mod
-lists (the model hash covers the mods' files, stage S7.1).
+Compression (the client's file has it, below), a command log (so that a save can also be replayed
+from the start), and mod lists (the model hash covers the mods' files, stage S7.1).
 
 ## The client's file
 

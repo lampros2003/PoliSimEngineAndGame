@@ -29,10 +29,11 @@ Each file says at its top what it holds. By subject:
 | `test_generated` | Every generated file under `models/uk` is what its generator writes. Change the source under `tools/uk`, never the file. Linux only: the last digits of exp and log differ between platforms |
 | `test_break_files` | Broken saves, models, scenarios and mods are refused in words, with no panic and no hang. `python3 tools/break_files.py` runs every case; `--keep DIR` keeps the files of any that end badly |
 
-`tests/support.py` has what the files share. `opened` starts a scenario's game, `played` runs its months and
-answers its questions, and `ENDINGS_2017` forces how Brexit ends. A test that plays long games plays each once, for
-all its tests: in `setUpClass`, or behind `functools.lru_cache`, with `run_side_by_side` for games that do not
-depend on each other. `tools/run_tests.py` starts the slowest files first (`SLOWEST`). `python3 tools/uk/strategies.py` plays the strategies of
+`tests/support.py` has what the files share. `opened` starts a scenario's game, `played` runs its
+months and answers its questions, and `ENDINGS_2017` forces how Brexit ends. A test that plays long
+games plays each once, for all its tests: in `setUpClass`, or behind `functools.lru_cache`, with
+`run_side_by_side` for games that do not depend on each other. `tools/run_tests.py` starts the
+slowest files first (`SLOWEST`). `python3 tools/uk/strategies.py` plays the strategies of
 `docs/S13-BALANCE.md`, and `python3 tools/uk/audit.py` writes `models/uk/STATISTICS.md`.
 
 ## Where the reference implementation's tests went
