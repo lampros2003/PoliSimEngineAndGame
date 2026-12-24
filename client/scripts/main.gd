@@ -292,6 +292,7 @@ func _show_start_screen() -> void:
 	add_child(start_screen)
 	var base := find_folder("models").get_base_dir()
 	start_screen.fill(game.scenarios(base), game.mods(PackedStringArray([find_folder("mods"), start_screen.user_mods])))
+	start_screen.open_on(scenario_path)  # the game just played, if any
 	start_screen.chosen.connect(func(path: String, mods: PackedStringArray, resume: bool, language: String) -> void:
 		var params := start_screen.selected_params()  # the shift tick
 		start_screen.queue_free()
@@ -1623,7 +1624,14 @@ func government_changed_since(from_step: int) -> bool:
 	if at < from_step or at > game.steps_done() - 1:
 		return false
 	var who: Dictionary = held.get("cells", {}).get(str(play.get("politics", {}).get("governing", "")), {})
-	return not who.is_empty() and Array(who["values"]) != Array(who["previous"])
+	if who.is_empty():
+		return false
+	# Partners that back it from outside (`supply`) may come and go: the government is your own party's still.
+	# Its approval fell 2.3 points the month after it won a majority without them, and nothing said so.
+	var own := _own_bloc()
+	if play.get("politics", {}).get("supply") == true and own >= 0:
+		return float(who["values"][own]) != float(who["previous"][own])
+	return Array(who["values"]) != Array(who["previous"])
 
 
 ## A group's share as the month's report names it (PoliticsPanel.approval_words). In the
@@ -2562,6 +2570,37 @@ func _referendum_lines(months: int) -> Array:
 		var won := remain[i] > 0.5
 		var share := remain[i] if won else 1.0 - remain[i]
 		out.append(_report_line("Second referendum", "%s %s" % ["Remain" if won else "Leave", Format.percent(share, 1)], "plain", "", ": "))
+	return out
+
+
+## The causes the scenario knows ([play.events] `causes`) that began in these months: {the statistic's
+## row: [its line for the report]}. Payments to the EU stop in one month, and the budget balance jumped by
+## £9bn a year with nothing said. A statistic so moved joins the month's `top`, if it is not there.
+func _known_causes(moves: Array, top: Array, months: int) -> Dictionary:
+	var out := {}
+	for cause in play.get("events", {}).get("causes", []):
+		var values: PackedFloat64Array = game.series(str(cause["row"]))
+		var end := values.size() - int(cause.get("after", 0))
+		for i in range(maxi(1, end - months), end):
+			if is_nan(values[i]) or values[i] == 0.0 or values[i - 1] != 0.0:
+				continue
+			var row := str(cause["moves"])
+			var line: Array = moves.filter(func(m): return str(m[1]["row"]) == row)
+			if line.is_empty():
+				continue
+			var said: String = fmt.change(entries.get(str(line[0][1]["entry"]), {}), values[i] * float(cause.get("sign", 1.0)))
+			out[row] = out.get(row, []) + [_under_line(str(cause["label"]), said, "plain", str(line[0][1]["key"]), "  ")]
+			if not top.has(line[0][1]):
+				top.append(line[0][1])
+	return out
+
+
+## The figures that moved most, each with what is known to have moved it under it.
+func _with_causes(top: Array, known: Dictionary) -> Array:
+	var out := []
+	for line in top:
+		out.append(line)
+		out.append_array(known.get(str(line["row"]), []))
 	return out
 
 
@@ -3615,18 +3654,31 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 			ind.set_felt(str(rows[felt].get("label", felt)), str(rows[felt]["name"]), fmt.value(rows[felt], game.latest(felt), true, false))
 		if ind.situation:
 			_show_trigger(ind)
-		ind.show_history(game.history_steps(), _change_markers(), game.series)
+		ind.show_history(game.history_steps(), _change_markers(_levers_moving("indicator:" + ind.row)), game.series)
 		if ind.breakdown != null:
 			ind.breakdown.refresh(game.cells,
 				game.latest, game.previous)
 	popup.relayout()
 
 
-## The changes passed so far, as a chart marks them: those of `levers`, or all.
-func _change_markers(levers := PackedStringArray()) -> Array:
+## The levers changed whose policy the board links to the node `key`, from either end. A statistic's chart
+## marked every bill and every answer to a question, some forty lines in two terms.
+func _levers_moving(key: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var movers := board.linked(key)
+	for c in game.changes():
+		var lever := str(c["lever"])
+		var policy := board.holds(lever)
+		if policy != "" and not out.has(lever) and (movers.has(policy) or board.linked(policy).has(key)):
+			out.append(lever)
+	return out
+
+
+## The changes of `levers` passed so far, as a chart marks them.
+func _change_markers(levers: PackedStringArray) -> Array:
 	var markers := []
 	for c in game.changes():
-		if c.get("passed", true) and (levers.is_empty() or levers.has(str(c["lever"]))):
+		if c.get("passed", true) and levers.has(str(c["lever"])):
 			var entry: Dictionary = entries.get(c["lever"], {})
 			markers.append({"step": c["step"], "text": "%s → %s" % [entry.get("label", c["lever"]), fmt.value(entry, c["value"], false, false)]})
 	return markers
@@ -5496,7 +5548,6 @@ func _build_report() -> void:
 	var last := game.steps_done() - 1
 	# A title names its months in full ("July 2025 to November 2025").
 	var heading := fmt.month_name(last) if months == 1 else "%s to %s" % [fmt.month_name(int(from["step"])), fmt.month_name(last)]
-	var top: Array = moves.slice(0, 4).map(func(m): return m[1])
 	# A run of months stopped short by a question ends with it, in the waiting colour, and the
 	# line opens it: the report of five months asked for as a year said nothing of why.
 	var stopped := []
@@ -5517,7 +5568,9 @@ func _build_report() -> void:
 	var pledged := _pledge_turns(from.get("pledges", {}))
 	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))
 	var party_news := _party_turns(from.get("party", {}), int(from["changes"]), int(from["step"]))
-	var others := not (bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and stopped.is_empty()
+	var top: Array = moves.slice(0, 4).map(func(m): return m[1])
+	var known := _known_causes(moves, top, months)
+	var others := not (known.is_empty() and bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and stopped.is_empty()
 			and not cabinet_news.any(func(line): return line.get("news", false))
 			and not party_news.any(func(line): return line.get("news", false)))
 	var told := others or not decisions.is_empty()
@@ -5539,7 +5592,7 @@ func _build_report() -> void:
 	# under the fold at 1366x768.
 	var sections := [["Election", elections], ["Approval", _approval_turns(int(from["step"]))], ["Bills", bills],
 		["Your decisions", _with_answer_part(decisions)], ["Your pledges", pledged], ["Party", party_news], ["Cabinet", cabinet_news],
-		["Situations", sits], ["Political capital", _capital_account(from)], ["Most affected", top], ["Awaiting your decision", stopped]]
+		["Situations", sits], ["Political capital", _capital_account(from)], ["Most affected", _with_causes(top, known)], ["Awaiting your decision", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
 		sections.push_front(["Awaiting your decision", stopped])
@@ -6619,6 +6672,8 @@ func _process(_delta: float) -> void:
 				effects_running = false
 				board.measuring = false
 				board.effects_done()
+				if indicator_card() != null:
+					_refresh_popup(game.pending(), float(game.latest(_capital_row()))) # its chart marks the bills that move it
 			"saved":
 				# The answer to the oldest save asked; one made for a game since
 				# left or loaded over is not this game's.

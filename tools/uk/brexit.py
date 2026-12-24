@@ -325,7 +325,7 @@ PARAMS = [
     # The questions a term holds. The scandals, the model's own questions and those that
     # come from the state of the country give way once it is nearly full; the deck's dated questions
     # and the Brexit votes do not.
-    ("term_questions", "int", 26, "The most questions put in a game; the scandals, the model's own questions and those from the state of the country give way to keep within it"),
+    ("term_questions", "int", 26, "The most questions put in five years; the scandals, the model's own questions and those from the state of the country give way to keep within it"),
     ("strike_line", "real", 1.0, "Days lost to strikes, against 2017's, above which rail workers strike"),
     ("rival_room", "real", 0.5, "How far from their place the main opposition's wings still back the deal"),
     ("rival_most", "real", 0.1, "The most of each of the main opposition's wings who vote with the government"),
@@ -838,6 +838,9 @@ QUESTIONS = [
 ]
 
 
+# The months the limit on questions is counted over, from May 2017.
+QUESTION_YEARS = 60
+
 # The model's own questions that do not fit 2017 to 2019 (docs/S43-PLAN.md, 6.1): no fuel protests in
 # the period, and the jump in energy prices came in 2021 (stage S43.9 dates it).
 OFF = ["fuel_protest", "energy_shock"]
@@ -1133,12 +1136,15 @@ def write(out_dir: Path) -> tuple[str, str]:
     shown = [f"select({name}_open, 1, 0)" for name, _s, _a, _r in other_questions(out_dir)]
     shown += [f"select(events_{q['name']}_open, 1, 0)" for q in QUESTIONS]
     var("events_open_now", "int", " + ".join(shown), doc="How many questions are put this month")
-    state("events_asked", "int", 0, "events_asked + events_open_now", doc="How many questions were put before this month")
+    # The count starts again every five years, a Parliament's length: a game goes on past its first term,
+    # and a limit counted from May 2017 left its second with one question or none.
+    state("events_asked", "int", 0, f"select(mod(events_month + 1, {QUESTION_YEARS}) == 0, 0, events_asked + events_open_now)",
+          doc="How many questions were put before this month, counted afresh every five years")
     # Before exit, four more are kept for the votes on the deal and what follows a lost one; after it,
     # two for the talks that follow, until the transition's last month to extend it.
     var("events_room_left", "bool", "events_asked + events_open_now + 2 + select(events_brexit_stage == 0, 4, select(events_brexit_stage == 1 and "
         f"(events_future_talks_choice == 0 or events_month < {JUN_2020}) or events_brexit_stage == 2 and events_repair_talks_choice == 0, 2, 0)) <= events_term_questions",
-        doc="Whether the game has room for two more questions that can give way (scandals, the model's own and those from the state of the country), with four kept for the votes on the deal before exit and two for the talks after it")
+        doc="Whether these five years have room for two more questions that can give way (scandals, the model's own and those from the state of the country), with four kept for the votes on the deal before exit and two for the talks after it")
 
     # ------------------------------------------------------------------ each question
     party_terms, capital_terms, partner_terms = [], [], []

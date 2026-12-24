@@ -146,6 +146,18 @@ class Pledges(unittest.TestCase):
             with self.subTest(pledge=row):
                 self.assertFalse(last[f"pledge_{row}_on_course"], last[row])
 
+    def test_a_later_limit_on_the_waiting_list_takes_money(self):
+        """A term of doing nothing keeps no pledge made for the next term either: the first term's limit, asked for
+        again, was kept by doing nothing. More for the NHS keeps it."""
+        scenario = load_scenario(CONSERVATIVE)
+        scenario.params["side_swing"] = -0.4  # the party wins in 2022
+        for plan, kept in ((None, False), (PLANS["waiting_list"], True)):
+            with self.subTest(kept=kept):
+                rows = run(self.model, scenario, plan, pledges=[], months=ELECTION + 61, answer=careful, since=ELECTION + 3)
+                self.assertTrue(rows[ELECTION + 1]["player_governs"] and rows[-1]["election_now"])
+                grown = rows[-1]["waiting_list"] - rows[ELECTION]["waiting_list"]
+                self.assertEqual(grown <= rows[-1]["pledge_waiting_list_change"], kept, grown)
+
     def test_a_determined_plan_keeps_each(self):
         together = {k: v for r in TOGETHER for k, v in PLANS[r].items()}
         last = run(self.model, self.scenario, together)[ELECTION]

@@ -27,6 +27,7 @@ from engine import Simulation, load_scenario, run_side_by_side
 ENDINGS = {"deal": (1, 2.0), "stay": (4, -1.0), "no_deal": (2, -1.0)}
 SEEDS = (1, 2, 3, 4)
 YEARS = 10
+SECOND_TERM = 61  # the month after the election of May 2022
 # The lowest and highest a figure may stand at, in per cent: any one year from the fifth to the tenth, and the last
 # three together. Stopping Brexit lifts the pound, so prices rise slowly and jobs are fewer for a few years.
 # Bank Rate then stays near its floor of 0.1%, below what markets had: a known gap, so it has a band of its own.
@@ -43,7 +44,8 @@ def game(model, item):
     draw = random.Random(seed)
     sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
     months = 12 * YEARS if ending != "no_deal" else 72
-    return [{k: row[k] for k in ANY_YEAR} for row, _ in played(sim, months, lambda row, name, n: draw.randint(1, n))]
+    return [{"asked": len(put), "governs": bool(row["player_governs"])} | {k: row[k] for k in ANY_YEAR}
+            for row, put in played(sim, months, lambda row, name, n: draw.randint(1, n))]
 
 
 def mean(rows: list[dict], name: str, first: int, last: int) -> float:
@@ -73,6 +75,19 @@ class LongRun(unittest.TestCase):
                     low, high = (LAST_YEARS_STAY if ending == "stay" else LAST_YEARS)[name]
                     last = mean(rows, name, YEARS - 2, YEARS)
                     self.assertTrue(low <= last <= high, last)
+
+    def test_a_second_term_still_brings_questions(self):
+        """The limit on questions counts afresh every five years: counted over the whole game, it left a second
+        term with one or none. At least one for each year in office here, and at most the 26 of a term."""
+        asked = months = 0
+        for (side, ending, seed), rows in self.games.items():
+            second = [row for row in rows[SECOND_TERM:] if row["governs"]]
+            with self.subTest(side=side, ending=ending, seed=seed):
+                self.assertLessEqual(sum(row["asked"] for row in second), 26)
+            asked += sum(row["asked"] for row in second)
+            months += len(second)
+        self.assertGreater(months, 120)
+        self.assertGreaterEqual(asked, months / 12)
 
     def test_no_deal_costs_jobs_for_three_years(self):
         for side in MODS_2017:

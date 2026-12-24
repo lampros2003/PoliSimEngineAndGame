@@ -1,6 +1,6 @@
 extends "res://tests/check.gd"
 ## The policy cards of the 2017 game (or the scenario given), each opened in turn, as a new player reads
-## them. Every sum in pounds says what it is a sum of ("£ a year"), beside the setting's name. No word
+## them. Every sum in pounds says what it is a sum of ("£ a year"), beside the setting's name, and in which year's prices. No word
 ## on a card is cut short, and a card lies inside the window. A setting moved from its start has the
 ## start's own year under its tick. A policy introduced at a level is named by the level, and a change
 ## in a count of whole things is whole. A long sheet uses the window's height. With --shots=DIR a card with a change waiting is photographed.
@@ -78,6 +78,9 @@ func _initialize() -> void:
 				var unit: String = main.fmt.setting_unit(entry)
 				if not (unit.contains(" a ") or unit.contains(" an ") or unit.contains("pence") or unit.contains(" per ") or str(entry.get("show_as", "")) == "multiple"):
 					return _fail("%s's setting %s does not say what its pounds are for: \"%s\"" % [key, lever, unit])
+				# Set in one year's prices, it says which.
+				if str(entry.get("doc", "")).contains("in 2017 prices") and not unit.ends_with(", 2017 prices"):
+					return _fail("%s's setting %s does not say whose prices it is in: \"%s\"" % [key, lever, unit])
 				sums += 1
 			main.close_popup()
 			await _settle()

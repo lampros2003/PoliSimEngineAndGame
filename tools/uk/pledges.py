@@ -96,6 +96,10 @@ PLEDGES_2017 = [
      "Cut the deficit below £35bn a year"),
 ]
 
+# The change a later term asks for, where the first's would not do. With nothing done the waiting list grows
+# 0.97m in the five years from May 2017, 0.82m in the next five and 0.65m in the five after, so the first
+# limit, 0.93m, was kept by doing nothing.
+LATER = {"waiting_list": 600000}
 # The pledges of 2017 to hold a statistic back, not to bring it down (`held`).
 HELD = ("waiting_list",)
 
@@ -231,8 +235,10 @@ expr = "select(pledge_term, clamp((pledge_months - months_to_election) / pledge_
 '''
 
 
-def pledge(row: str, ty: str, unit: str, start, target, words: str, made: str = "January 2025") -> str:
-    """The parameters and values of one pledge."""
+def pledge(row: str, ty: str, unit: str, start, target, words: str, made: str = "January 2025", later=None) -> str:
+    """The parameters and values of one pledge. `later`: the change a later term asks for, where it is not the first's."""
+    stride = ("The change the first term's pledge asks for, from start to target: a new term asks for it again" if later is None
+              else "The change a later term's pledge asks for, from where the statistic stands then")
     def number(x) -> str:
         if ty == "int":
             return str(int(x))
@@ -261,10 +267,10 @@ unit = "{unit}"
 value = {number(target)}
 
 [param.pledge_{row}_stride]
-doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
+doc = "{stride}"
 type = "{ty}"
 unit = "{unit}"
-value = {number(target - start)}
+value = {number(target - start if later is None else later)}
 
 [var.pledge_{row}_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
@@ -324,7 +330,7 @@ def write(year: str = "2024") -> str:
     pledges = PLEDGES if year == "2024" else PLEDGES_2017
     out = HEAD if year == "2024" else head_2017()
     for p in pledges:
-        text = pledge(*p) if year == "2024" else pledge(*p, made="May 2017")
+        text = pledge(*p) if year == "2024" else pledge(*p, made="May 2017", later=LATER.get(p[0]))
         out += held(text, p[0]) if p[0] in HELD and year != "2024" else text
     made = " + ".join(f"select(pledge_{row}, 1, 0)" for row, *_ in pledges)
     total = " + ".join(f"select(pledge_{row}, select(pledge_{row}_on_course, 1.0, -1.0), 0.0)" for row, *_ in pledges)

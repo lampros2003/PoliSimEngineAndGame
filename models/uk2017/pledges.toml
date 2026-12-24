@@ -109,10 +109,10 @@ unit = "person"
 value = 4900000
 
 [param.pledge_waiting_list_stride]
-doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
+doc = "The change a later term's pledge asks for, from where the statistic stands then"
 type = "int"
 unit = "person"
-value = 926264
+value = 600000
 
 [var.pledge_waiting_list_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"

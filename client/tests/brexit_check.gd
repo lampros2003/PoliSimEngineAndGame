@@ -144,7 +144,8 @@ func _initialize() -> void:
 
 ## The country leaves with no deal: the sheet put when exit day is close gives the months to it as the
 ## clock has them; the report of exit day calls its coming neither good nor bad; the card says what no
-## deal moves, not what set it off; and why exports fell names its causes, not exports again ("" when so).
+## deal moves, not what set it off; the report of the month payments to the EU stop says so under the budget
+## balance; and why exports fell names its causes, not exports again ("" when so).
 func _no_deal_faults() -> String:
 	if not await _load(SAVE_AT):
 		return "no deal: the save did not load"
@@ -182,6 +183,14 @@ func _no_deal_faults() -> String:
 		_answer_all()
 		await _settle()
 		await _run_month()
+		# Payments stop the month after exit day, and the budget balance jumps the month after that: the report
+		# says what moved it, under it.
+		if i == 1:
+			var told: Array = _report_lines("Most affected").map(func(line): return str(line["name"]))
+			var at := told.find("Budget balance")
+			if at < 0 or told.find("Payments to the EU end") != at + 1 or not main.report.visible:
+				return "no deal: payments to the EU have stopped and the report says %s" % [told]
+			await _shot("payments-end")
 	for d in main.unanswered_dilemmas():
 		if str(d["name"]) == "events_repair_talks" and str(d["doc"]).contains("months after"):
 			return "no deal: two months after exit day the sheet says \"%s\"" % d["doc"]  # it can wait: no count of months

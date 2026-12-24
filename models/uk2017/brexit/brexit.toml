@@ -97,7 +97,7 @@ unit = "1"
 value = 35.0
 
 [param.events_term_questions]
-doc = "The most questions put in a game; the scandals, the model's own questions and those from the state of the country give way to keep within it"
+doc = "The most questions put in five years; the scandals, the model's own questions and those from the state of the country give way to keep within it"
 type = "int"
 unit = "1"
 value = 26
@@ -808,15 +808,15 @@ phase = "politics"
 expr = "select(scandal_expenses_open, 1, 0) + select(scandal_contract_open, 1, 0) + select(scandal_messages_open, 1, 0) + select(scandal_conduct_open, 1, 0) + select(scandal_grows_open, 1, 0) + select(party_challenge_open, 1, 0) + select(pay_claim_open, 1, 0) + select(nhs_winter_open, 1, 0) + select(bank_rescue_open, 1, 0) + select(steelworks_open, 1, 0) + select(investor_open, 1, 0) + select(energy_shock_open, 1, 0) + select(water_company_open, 1, 0) + select(defence_summit_open, 1, 0) + select(prisons_full_open, 1, 0) + select(universities_open, 1, 0) + select(floods_open, 1, 0) + select(net_zero_warning_open, 1, 0) + select(fuel_protest_open, 1, 0) + select(small_boats_open, 1, 0) + select(gilt_crisis_open, 1, 0) + select(events_supply_dup_open, 1, 0) + select(events_supply_partners_open, 1, 0) + select(events_talks_open_open, 1, 0) + select(events_cladding_open, 1, 0) + select(events_credit_wait_open, 1, 0) + select(events_money_border_open, 1, 0) + select(events_contractor_open, 1, 0) + select(events_transition_open, 1, 0) + select(events_nhs_birthday_open, 1, 0) + select(events_building_safety_open, 1, 0) + select(events_budget_2018_open, 1, 0) + select(events_final_text_open, 1, 0) + select(events_deal_vote_open, 1, 0) + select(events_crossroads_open, 1, 0) + select(events_deadline_open, 1, 0) + select(events_future_talks_open, 1, 0) + select(events_repair_talks_open, 1, 0) + select(events_transition_ends_open, 1, 0) + select(events_conference_open, 1, 0) + select(events_winter_open, 1, 0) + select(events_rail_strikes_open, 1, 0) + select(events_net_zero_open, 1, 0) + select(events_lockdown_open, 1, 0) + select(events_furlough_open, 1, 0) + select(events_way_out_open, 1, 0) + select(events_ukraine_open, 1, 0) + select(events_energy_bills_open, 1, 0)"
 
 [state.events_asked]
-doc = "How many questions were put before this month"
+doc = "How many questions were put before this month, counted afresh every five years"
 type = "int"
 unit = "1"
 phase = "politics"
 initial = 0
-next = "events_asked + events_open_now"
+next = "select(mod(events_month + 1, 60) == 0, 0, events_asked + events_open_now)"
 
 [var.events_room_left]
-doc = "Whether the game has room for two more questions that can give way (scandals, the model's own and those from the state of the country), with four kept for the votes on the deal before exit and two for the talks after it"
+doc = "Whether these five years have room for two more questions that can give way (scandals, the model's own and those from the state of the country), with four kept for the votes on the deal before exit and two for the talks after it"
 type = "bool"
 unit = "1"
 phase = "politics"

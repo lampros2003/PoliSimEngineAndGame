@@ -238,6 +238,22 @@ func fill(found_scenarios: Array, found_mods: Array) -> void:
 	_show_choice()
 
 
+## Opens on this scenario and its wing: a game lost led back to the first in the list, another country's or year's.
+func open_on(path: String) -> void:
+	var wanted := _plain(path)
+	for k in _choices.size():
+		var row: int = (_choices[k]["members"] as Array).find_custom(func(i: int) -> bool: return _plain(str(scenarios[i]["path"])) == wanted)
+		if row >= 0:
+			_choice.select(k)
+			_show_choice()
+			choose_wing(row)
+
+
+## A path as one spelling: Windows gives the same file with either slash.
+static func _plain(path: String) -> String:
+	return path.replace("\\", "/").simplify_path()
+
+
 func _order(i: int) -> float:
 	return float((scenarios[i].get("wing", {}) as Dictionary).get("order", 0))
 

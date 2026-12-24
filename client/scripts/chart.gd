@@ -511,7 +511,7 @@ func _draw() -> void:
 		if index < 0:
 			continue
 		var x := _x(index, rect)
-		draw_dashed_line(Vector2(x, rect.position.y), Vector2(x, rect.end.y), Palette.PENDING.darkened(0.2), 1.0, 4.0)
+		draw_dashed_line(Vector2(x, rect.position.y), Vector2(x, rect.end.y), Palette.LINE, 1.0, 4.0)  # quiet: the line is what the chart is for
 	# Lines.
 	for n in series.size():
 		var s: Dictionary = series[n]

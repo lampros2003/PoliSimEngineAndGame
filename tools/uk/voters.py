@@ -1837,12 +1837,14 @@ phase = "politics"
 expr = "player_bloc"
 
 [var.player_side_seats]
+# Its partners' seats count only while your own fall short: with a majority of its own it governs alone, and
+# election night, Parliament and the board then give the same seats.
 label = "Your seats and your partners'"
-doc = "The seats your party and its named partners would win if an election were held now"
+doc = "The seats your party would win if an election were held now, and its named partners' where its own fall short of a majority"
 type = "int"
 unit = "seat"
 phase = "politics"
-expr = "sum(select(coord(bloc) == player_bloc or coord(bloc) == partner_first or coord(bloc) == partner_second, projected_seats, 0), bloc)"
+expr = "sum(select(coord(bloc) == player_bloc or (coord(bloc) == partner_first or coord(bloc) == partner_second) and sum(select(coord(rival) == player_bloc, projected_seats[bloc: coord(rival)], 0), rival) < majority, projected_seats, 0), bloc)"
 
 [var.player_leads]
 # In the election of June 2017, a month into the game, the largest party governs, as it did: a first bill
