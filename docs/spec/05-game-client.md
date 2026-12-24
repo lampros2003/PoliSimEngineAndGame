@@ -933,8 +933,8 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
 - **Charts** (`chart.gd`). The first series is the card's subject in its own colour; every
   later one is a comparison in `Chart.COMPARE` (the grey of a thinned rule), thinner, its
   scale muted. A history is drawn from three points (`FEWEST`); a level's scale spans at
-  least a tenth of the line's size. A dashed line, in a quiet grey, marks a bill or an answer. A
-  statistic's chart marks those on policies the board links to it (stage S81), not every one.
+  least a tenth of the line's size. A dashed line, in a quiet grey, marks a bill passed. A
+  statistic's chart marks those of the policies the board links to it (stage S81), and no answer.
 - **The House** (`house_layout`). Each bloc has columns of its own with a gap before the
   next (a wider one between the government and the rest) and its count under or over its
   band. The blocs' colours keep Tol's hues at a lightness that holds every pair 20 apart for

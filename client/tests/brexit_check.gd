@@ -183,8 +183,9 @@ func _no_deal_faults() -> String:
 		_answer_all()
 		await _settle()
 		await _run_month()
-		# The budget balance jumps the month after: the report says what moved it, under it.
-		if i == 0:
+		# Payments stop the month after exit day, and the budget balance jumps the month after that: the report
+		# says what moved it, under it.
+		if i == 1:
 			var told: Array = _report_lines("Most affected").map(func(line): return str(line["name"]))
 			var at := told.find("Budget balance")
 			if at < 0 or told.find("Payments to the EU end") != at + 1 or not main.report.visible:
