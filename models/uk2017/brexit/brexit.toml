@@ -258,6 +258,24 @@ type = "real"
 unit = "1"
 value = 0.12
 
+[param.events_no_deal_stamp_response]
+doc = "How far stamp duty falls with house prices after no deal: its share kept is that of house prices to this power, as thresholds stay the same in cash and offices and shops fall further in price"
+type = "real"
+unit = "1"
+value = 2.5
+
+[param.events_no_deal_gains_response]
+doc = "How far capital gains tax falls with house prices after no deal, the same way: homes and shares both sell for less"
+type = "real"
+unit = "1"
+value = 2.2
+
+[param.events_no_deal_estates_response]
+doc = "How far inheritance tax falls with house prices after no deal, the same way: homes are about half of what estates are worth"
+type = "real"
+unit = "1"
+value = 1.1
+
 [param.events_sterling_months]
 doc = "Months over which the pound follows events, exponentially"
 type = "real"
@@ -5813,6 +5831,23 @@ phase = "politics"
 initial = 1.0
 expr = "1.0 - events_sterling_uncertainty * (events_uncertainty - events_uncertainty_start) - events_sterling_hardness * (events_hardness - events_barrier_most * (0.25 + 0.75 * (2.0) / 4.0) / events_barrier_most) - select(events_brexit_stage == 2, events_sterling_no_deal, 0.0)"
 
+[state.events_pound_prices_held]
+doc = "What the pound's fall had added to prices when the country left with no deal"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+next = "select(events_brexit_stage == 2, events_pound_prices_held, sterling_wedge)"
+
+[var.events_spending_kept]
+doc = "What households spend after no deal, against drawing on savings to pay for dearer imports"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 1.0
+expr = "select(events_brexit_stage == 2, 1.0 - (1.0 - pound_volume_response) * max(sterling_wedge - events_pound_prices_held, 0.0), 1.0)"
+
 [var.events_productivity_loss]
 doc = "How much lower output per job is heading, for the barriers to trade with the EU"
 type = "real"
@@ -5821,6 +5856,30 @@ plain = true
 phase = "politics"
 initial = 0.0
 expr = "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra, 1.0)"
+
+[state.events_house_fall]
+label = "House prices lost to no deal"
+doc = "How much lower house prices are after leaving with no deal, beside what lower incomes do"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+next = "events_house_fall + (select(events_brexit_stage == 2, events_no_deal_house_prices * events_barrier / events_barrier_most, 0.0) - events_house_fall) / 12.0"
+
+[table.events_no_deal_sales]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.14 }, { x = 11.0, y = 0.25 }, { x = 23.0, y = 0.23 }, { x = 35.0, y = 0.16 }, { x = 47.0, y = 0.12 }, { x = 53.0, y = 0.11 }]
+
+[var.events_homes_sold]
+doc = "Homes, offices and shops sold after leaving with no deal, against those sold with a deal"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 1.0
+expr = "select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_sales) * events_barrier_most * (0.25 + 0.75 * (events_deal_place) / 4.0) / events_barrier_most, 1.0)"
 
 [state.events_stage_age]
 doc = "Months since Brexit last changed stage (99 at most)"
@@ -7092,6 +7151,15 @@ expr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migrat
 [patch.var.house_price_target]
 expr = "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))"
 
+[patch.var.policy_stamp_duties]
+expr = "{base} - round((stamp_duty_2017 * trend_index + {base}) * (1.0 - prev(events_homes_sold) * pow(1.0 - prev(events_house_fall), events_no_deal_stamp_response)))"
+
+[patch.var.cgt_change]
+expr = "{base} - round((cgt_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_gains_response)))"
+
+[patch.var.inheritance_tax_change]
+expr = "{base} - round((inheritance_tax_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_estates_response)))"
+
 [patch.var.policy_labour_force_growth]
 expr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"
 
@@ -7105,7 +7173,7 @@ next = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_m
 expr = "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring"
 
 [patch.flow.consumption]
-expr = "select(world_events == 1, round({base} * events_cut_consumption), {base})"
+expr = "round({base} * prev(events_spending_kept) * select(world_events == 1, events_cut_consumption, 1.0))"
 
 [patch.flow.dwellings]
 expr = "select(world_events == 1, round({base} * events_cut_dwellings), {base})"

@@ -41,6 +41,9 @@ PUBLISHED = [
 # years. By financial year it was £61bn, £44bn and £59bn, and the last holds £13.6bn of the pandemic, which the game
 # does not have (OBR, Forecast evaluation report, January 2021, table 3.1): about £45bn without it.
 DEFICIT = [(1, 48, 60), (13, 43, 57), (25, 40, 60), (37, 33, 65), (49, 30, 70)]
+# A game that leaves with no deal borrows more after it: up to £33.8bn a year against a deal (OBR, Fiscal risks
+# report, July 2019, table 10.12; read).
+NO_DEAL_MOST = 33.8
 
 
 @functools.lru_cache(maxsize=None)
@@ -103,9 +106,10 @@ class BothSides(unittest.TestCase):
     def test_the_deficit_does_not_melt_away(self):
         for rows in self.each():
             for first, low, high in DEFICIT:
+                left_no_deal = rows[first + 11]["events_brexit_stage"] == 2
                 deficit = -sum(row["budget_balance"] for row in rows[first:first + 12]) / 1e11
                 self.assertGreater(deficit, low, first)
-                self.assertLess(deficit, high, first)
+                self.assertLess(deficit, high + (NO_DEAL_MOST if left_no_deal else 0.0), first)
 
     def test_bank_rate_moves_in_quarter_points_at_meetings(self):
         # The Bank's committee does not meet in January, April, July and October. The floor is 0.1%.

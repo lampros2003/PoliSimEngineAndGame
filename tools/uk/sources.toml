@@ -444,7 +444,7 @@ licence = "Open Government Licence v3.0"
 attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Fiscal risks report, July 2019"
 format = "pdf"
 file = "obr_fiscal_risks_2019.pdf"
-note = "Read by hand for tools/uk/brexit.py: house prices after no deal (paragraph 10.15); no generator reads it"
+note = "Read by hand for tools/uk/brexit.py: house prices (paragraph 10.15), homes sold and household spending (table 10.4), taxes on homes and capital (tables 10.6 and 10.7) and borrowing (table 10.12) after no deal; no generator reads it"
 
 [dataset.boe_withdrawal_scenarios]
 title = "EU withdrawal scenarios and monetary and financial stability, November 2018"

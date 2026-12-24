@@ -264,6 +264,16 @@ ECONOMY = {
     "prices": {"deal": [0.005, 0.016, 0.021, 0.025, 0.029], "no_deal": 0.067},
 }
 
+# How far fewer homes are sold after no deal, by months since exit (OBR, Fiscal risks report, July 2019, table
+# 10.4, against sales of about 1.2 to 1.4 million a year; read): 7% in its first five months, then 25%, 23%, 16%
+# and 12% a year. Offices and shops sell about as many fewer (paragraph 10.15).
+NO_DEAL_SALES = """[table.events_no_deal_sales]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.14 }, { x = 11.0, y = 0.25 }, { x = 23.0, y = 0.23 }, { x = 35.0, y = 0.16 }, { x = 47.0, y = 0.12 }, { x = 53.0, y = 0.11 }]
+"""
+
 # Uncertainty over Brexit in mid-2017 (the state's first value and the level business
 # investment and the pound are measured from).
 UNCERTAINTY_START = 0.4
@@ -323,6 +333,10 @@ PARAMS = [
     # The Bank's worst cases (EU withdrawal scenarios, November 2018, table 3.2.3; read) are 14% and 30%. Lower
     # incomes take about 4% in the model; this is the rest: dearer and scarcer mortgages, and fewer buyers.
     ("no_deal_house_prices", "real", 0.12, "How much lower house prices are heading after leaving with no deal, at its full barriers, beside what lower incomes do"),
+    # The taxes on homes and capital after no deal (the same report, tables 10.4, 10.7 and 10.10; read).
+    ("no_deal_stamp_response", "real", 2.5, "How far stamp duty falls with house prices after no deal: its share kept is that of house prices to this power, as thresholds stay the same in cash and offices and shops fall further in price"),
+    ("no_deal_gains_response", "real", 2.2, "How far capital gains tax falls with house prices after no deal, the same way: homes and shares both sell for less"),
+    ("no_deal_estates_response", "real", 1.1, "How far inheritance tax falls with house prices after no deal, the same way: homes are about half of what estates are worth"),
     ("sterling_months", "real", 2.0, "Months over which the pound follows events, exponentially"),
     ("export_response", "real", 2.5, "How far exports to the EU fall for each unit of barrier"),
     ("import_response", "real", 0.78, "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"),
@@ -1414,9 +1428,25 @@ def write(out_dir: Path) -> tuple[str, str]:
         f"1.0 - events_sterling_uncertainty * (events_uncertainty - events_uncertainty_start) - events_sterling_hardness * (events_hardness - {BARRIER.format(place='2.0')} / events_barrier_most)"
         " - select(events_brexit_stage == 2, events_sterling_no_deal, 0.0)",
         initial=1.0, doc="Where the pound is heading: lower with uncertainty over Brexit and the harder the Brexit expected, and lower again after no deal")
+    # Households drew on savings when the pound fell in 2016 (pound_volume_response). After no deal they do not: the
+    # OBR's stress test has them spend 2.7% less in cash in 2020 and 3.5% less in 2021 with prices up to 1% higher
+    # (table 10.4). Without this they spent more in cash after no deal, and VAT rose.
+    state("events_pound_prices_held", "real", 0.0, "select(events_brexit_stage == 2, events_pound_prices_held, sterling_wedge)",
+          doc="What the pound's fall had added to prices when the country left with no deal")
+    var("events_spending_kept", "real", "select(events_brexit_stage == 2, 1.0 - (1.0 - pound_volume_response) * max(sterling_wedge - events_pound_prices_held, 0.0), 1.0)", plain=True, initial=1.0,
+        doc="What households spend after no deal, against drawing on savings to pay for dearer imports")
     var("events_productivity_loss", "real", "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra, 1.0)", plain=True, initial=0.0,
         doc="How much lower output per job is heading, for the barriers to trade with the EU")
 
+    # Homes and capital after no deal: what the barriers take off house prices, as they follow (statistics.toml),
+    # and the homes sold. Stamp duty, capital gains tax and inheritance tax fall with them.
+    state("events_house_fall", "real", 0.0,
+          "events_house_fall + (select(events_brexit_stage == 2, events_no_deal_house_prices * events_barrier / events_barrier_most, 0.0) - events_house_fall) / 12.0",
+          label="House prices lost to no deal", doc="How much lower house prices are after leaving with no deal, beside what lower incomes do")
+    lines.append(NO_DEAL_SALES)
+    var("events_homes_sold", "real",
+        f"select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_sales) * {BARRIER.format(place='events_deal_place')} / events_barrier_most, 1.0)", plain=True, initial=1.0,
+        doc="Homes, offices and shops sold after leaving with no deal, against those sold with a deal")
     # Leave and Remain voters judge the Brexit aim for as long as it stands, and what
     # happens for a year or two: leaving with a deal, with no deal, Brexit stopped, a second
     # referendum that Leave wins.
@@ -1509,11 +1539,16 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append('[patch.var.policy_migration_factor]\nexpr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"\n')
     # House prices after no deal fall with the barriers, over a year, and less if talks repair some trade.
     lines.append('[patch.var.house_price_target]\nexpr = "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))"\n')
+    # The taxes on homes and capital fall after no deal with prices and sales.
+    lines.append('[patch.var.policy_stamp_duties]\nexpr = "{base} - round((stamp_duty_2017 * trend_index + {base}) * (1.0 - prev(events_homes_sold) * pow(1.0 - prev(events_house_fall), events_no_deal_stamp_response)))"\n')
+    lines.append('[patch.var.cgt_change]\nexpr = "{base} - round((cgt_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_gains_response)))"\n')
+    lines.append('[patch.var.inheritance_tax_change]\nexpr = "{base} - round((inheritance_tax_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_estates_response)))"\n')
     # The economy through the model's own channels (tools/uk/brexit.py, ECONOMY).
     lines.append('[patch.var.policy_labour_force_growth]\nexpr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"\n')
     lines.append('[patch.var.business_investment]\nexpr = "round({base} * prev(events_investment_factor) * events_cut_investment)"\n')
     lines.append('[patch.state.sterling]\nnext = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months"\n')
     lines.append('[patch.var.productivity_target]\nexpr = "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring"\n')
+    lines.append('[patch.flow.consumption]\nexpr = "round({base} * prev(events_spending_kept) * select(world_events == 1, events_cut_consumption, 1.0))"\n')
     # The world's shocks through the model's own channels (shocks(), below). With the
     # switch off (`world_events` 0) each formula is the model's own, so the game is as it was.
     for kind, name, expr in WORLD_PATCHES:
@@ -1529,7 +1564,6 @@ def write(out_dir: Path) -> tuple[str, str]:
 
 # What the world's shocks do, through the model's own channels: (kind, name, formula).
 WORLD_PATCHES = [
-    ("flow", "consumption", "round({base} * events_cut_consumption)"),
     ("flow", "dwellings", "round({base} * events_cut_dwellings)"),
     ("flow", "exports", "round({base} * events_cut_exports)"),
     ("var", "service_target", "{base} * events_cut_services"),

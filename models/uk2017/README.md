@@ -125,6 +125,12 @@ elements are `events_...` and the client states their figures as it does the 202
   further 6% with no deal. A quarter of its fall reaches consumer prices over about a year; it
   also lifts exports. The pound moves prices and exports only: there is no exchange rate in the
   trade block.
+- After no deal households do not draw on savings to pay for the pound's further fall, as they did
+  after 2016 (`events_spending_kept`), and stamp duty, capital gains tax and inheritance tax fall
+  with house prices and sales (`events_house_fall`, `events_homes_sold`). Against a deal, borrowing
+  is £8bn higher in the first full year and £24bn to £29bn a year after. The OBR's stress test of
+  July 2019 has £30bn, then £34bn to £24bn. It counts tariffs of £6bn to £10bn a year, which the
+  game has not, and no saving of the payments to the EU, which the game has.
 - Net payments of £750m a month stop at exit, half of them kept at the close end of the line.
   A deal pays the settlement, £200m a month for eight years (about £19bn). Free movement ends
   with any deal past the line's 0 and with no deal; EU net migration then falls by 80,000 a
