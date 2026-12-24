@@ -5,6 +5,7 @@ extends LineEdit
 ## no engine call. A small list under the field shows the matches by kind; the arrows move,
 ## Enter opens the one chosen, Esc clears and leaves. The screen (main.gd) dims the board to
 ## the matches and lights the chosen one's node.
+## A policy's further settings are found each by its own name, among the policies.
 ## A match found by words other than its name shows them beside it, in grey ("tax"
 ## listed Inflation with no reason to be seen); every match can be reached (the list ended
 ## "and 1 more on the board", unnamed): a few more than a list's length are all shown, and
@@ -25,7 +26,7 @@ const WIDE := 190.0
 const NARROW := 150.0
 const BUTTON := 40.0
 
-const KINDS := {"policy": "Policies", "statistic": "Statistics", "group": "Groups", "situation": "Situations", "add": "Policies not in force",
+const KINDS := {"policy": "Policies", "setting": "Policies", "statistic": "Statistics", "group": "Groups", "situation": "Situations", "add": "Policies not in force",
 	"shelf": "Other statistics"}
 ## The matches listed at first; up to SPARE more are listed with them sooner than hidden
 ## behind a row that says only how many they are.
@@ -98,6 +99,10 @@ func set_index(items: Array) -> void:
 		var words: Array = item["words"]
 		item["said"] = words.map(func(w): return str(w))
 		item["words"] = words.map(func(w): return str(w).to_lower())
+		var run := " " + " ".join(item["words"])
+		for mark in ["\n", "-", "("]:
+			run = run.replace(mark, " ")
+		item["run"] = run
 	if text != "":
 		_query(text)
 
@@ -195,7 +200,7 @@ func open_chosen() -> void:
 
 
 ## Matches for a query: every word of it found in a thing's label, other words, name or doc;
-## ranked by where the words were found (the label first), then by kind.
+## ranked by where the words were found (the start of a word first, then the label first), then by kind.
 func find(query: String) -> Array:
 	var terms := query.to_lower().strip_edges().split(" ", false)
 	if terms.is_empty():
@@ -223,7 +228,9 @@ func find(query: String) -> Array:
 			why[item["key"]] = by
 		if ok:
 			var starts := 0 if str(words[0]).begins_with(terms[0]) else 1
-			scored.append([worst * 2 + starts, KINDS.keys().find(item["kind"]), item])
+			# A thing found only by the middle of a word comes last ("ema" in "remain").
+			var inside := 0 if Array(terms).all(func(t): return str(item["run"]).contains(" " + t)) else 100
+			scored.append([worst * 2 + starts + inside, KINDS.keys().find(item["kind"]), item])
 	scored.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 	return scored.map(func(s): return s[2])
 
@@ -232,7 +239,10 @@ func find(query: String) -> Array:
 ## its other words and its names (each a line), the one the term is in; of its description
 ## (the last of `words`), the word the term is in with the word before and the word after,
 ## cut where a clause ends ("…what taxes on…", "…corporation tax…").
+## A policy's further setting always says the policy whose card it is on.
 func found_by(item: Dictionary) -> String:
+	if item.has("on"):
+		return str(item["on"])
 	var by: Array = why.get(item["key"], [])
 	if by.is_empty():
 		return ""
@@ -286,15 +296,15 @@ func _fill() -> void:
 	# were asked for, or when they are only a few more than the list's length.
 	listed = found.size() if _all or found.size() <= SHOWN + SPARE else SHOWN
 	var shown: Array = found.slice(0, listed)
-	var kinds: Array = []
+	var heads: Array = []
 	for item in shown:
-		if not kinds.has(item["kind"]):
-			kinds.append(item["kind"])
+		if not heads.has(KINDS[item["kind"]]):
+			heads.append(KINDS[item["kind"]])
 	var order: Array = []
-	for kind in kinds:
-		_rows.add_child(Palette.caps(KINDS[kind]))
+	for head in heads:
+		_rows.add_child(Palette.caps(head))
 		for item in shown:
-			if item["kind"] == kind:
+			if KINDS[item["kind"]] == head:
 				order.append(item)
 				_rows.add_child(_row(item, found.find(item)))
 	# The list's order is the arrows' order.
