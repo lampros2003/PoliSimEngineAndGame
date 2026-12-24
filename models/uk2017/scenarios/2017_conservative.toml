@@ -455,6 +455,9 @@ shelf = [
   { row = "prisoners_crowded", see = "prison_population" },
   { row = "roadside_no2", see = "air_pollution" },
   { row = "carrier_bags", see = "emissions" },
+  { row = "students_16_17", see = "school_attainment" },
+  { row = "infant_lunches", see = "school_attainment" },
+  { row = "legal_aid_cases", see = "crime_incidents" },
 ]
 # Stage S18.4: the map beside that table (a path from this file's folder), and the regions of
 # it each place is made of, by the codes the map gives them (models/uk/map/README.md).
@@ -474,7 +477,7 @@ name = "Economy"
 icon = "economy"
 policies = [
   # Stage S47: `moves` lists the statistics a policy links to on the board, by row.
-  # `per` says what its first setting's figure is of or for, `pers` that of its others, by name.
+  # `per` says what its first setting's figure is of or for, `pers` that of its others, by name, or their `levels`.
   { key = "public_investment", label = "Public investment", icon = "public-investment", size = 2, levers = ["public_investment_bill"], moves = ["gdp", "output_growth", "output_per_hour", "unemployment_rate", "budget_balance"] },
   { key = "subsidies", label = "Subsidies to business", icon = "subsidies", size = 1, levers = ["subsidies_bill"], moves = ["budget_balance"] },
   { key = "government", label = "Running the government", icon = "government", size = 1, levers = ["spending_general"], moves = ["budget_balance", "service_level_overall"] },
@@ -515,16 +518,16 @@ policies = [
   { key = "income_tax", label = "Income tax", icon = "income-tax", size = 3, levers = ["basic_rate", "higher_rate", "additional_rate", "personal_allowance", "higher_threshold", "additional_threshold", "allowance_taper_start"], per = "of taxable income", pers = { higher_rate = "of taxable income", additional_rate = "of taxable income" }, moves = ["budget_balance", "median_income", "tax_burden", "inequality"] },
   # Stage S49.9: National Insurance as three policies, employees', employers' and the self-employed's.
   { key = "national_insurance", label = "Employee National Insurance", icon = "national-insurance", size = 3, levers = ["ni_main_rate", "ni_upper_rate", "ni_primary_threshold", "ni_upper_limit"], per = "of pay", pers = { ni_upper_rate = "of pay" }, line = "Paid by employees on their pay above £8,164 a year.", moves = ["budget_balance", "median_income", "tax_burden", "inequality"] },
-  { key = "employer_ni", label = "Employer National Insurance", icon = "jobs", size = 2, levers = ["ni_employer_rate", "ni_secondary_threshold"], per = "of pay", line = "Paid by employers on each worker's pay above £8,164 a year.", moves = ["budget_balance", "unemployment_rate", "tax_burden"] },
+  { key = "employer_ni", label = "Employer National Insurance", icon = "jobs", size = 2, levers = ["ni_employer_rate", "ni_secondary_threshold", "employment_allowance"], pers = { employment_allowance = "a year" }, per = "of pay", line = "Paid by employers on each worker's pay above £8,164 a year.", moves = ["budget_balance", "unemployment_rate", "tax_burden"] },
   { key = "self_employed_ni", label = "Self-employed National Insurance", icon = "group-self-employed", size = 1, levers = ["class4_main_rate", "class4_upper_rate", "class4_lower", "class4_upper"], per = "of profits", pers = { class4_upper_rate = "of profits" }, line = "Paid by the self-employed on profits above £8,164 a year.", moves = ["budget_balance", "tax_burden"] },
-  { key = "vat", label = "VAT", icon = "vat", size = 3, levers = ["vat_rate", "school_fees_vat"], per = "of the price", pers = { school_fees_vat = "of the fees" }, moves = ["private_pupils", "budget_balance", "consumer_inflation_annual", "tax_burden"] },
+  { key = "vat", label = "VAT", icon = "vat", size = 3, levers = ["vat_rate", "school_fees_vat", "insurance_premium_tax"], per = "of the price", pers = { insurance_premium_tax = "of the premium", school_fees_vat = "of the fees" }, moves = ["private_pupils", "budget_balance", "consumer_inflation_annual", "tax_burden"] },
   # Stage S49.9: VAT on home energy, capital gains tax and the dividend allowance as policies of their own.
   { key = "vat_home_energy", label = "VAT on home energy", icon = "energy-bills", size = 1, levers = ["vat_home_energy"], per = "of the price", line = "The reduced rate of VAT on gas and electricity for homes.", moves = ["energy_bills", "poverty_rate", "budget_balance"] },
-  { key = "capital_gains_tax", label = "Capital gains tax", icon = "investment", size = 1, levers = ["cgt_higher_rate"], per = "of the gain", line = "Tax on the gain when shares, a second home or a business are sold.", moves = ["budget_balance", "tax_burden"] },
+  { key = "capital_gains_tax", label = "Capital gains tax", icon = "investment", size = 1, levers = ["cgt_higher_rate", "entrepreneurs_relief"], pers = { entrepreneurs_relief = "in a lifetime" }, per = "of the gain", line = "Tax on the gain when shares, a second home or a business are sold.", moves = ["budget_balance", "tax_burden"] },
   { key = "dividend_allowance", label = "Dividend allowance", icon = "bank", size = 1, levers = ["dividend_allowance"], per = "a year", line = "Dividends a person may receive each year before dividend tax.", moves = ["budget_balance", "tax_burden"] },
   { key = "business_rates", label = "Business rates", icon = "government", size = 2, levers = ["business_rates_multiplier"], per = "of a property's yearly rent", line = "The tax on shops, offices and factories.", moves = ["budget_balance", "tax_burden"] },
   { key = "tax_inspectors", label = "Tax inspectors", icon = "money-stack", size = 1, levers = ["tax_inspectors"], unit = "count", per = "against 2017", line = "HMRC staff who check returns and chase unpaid tax.", moves = ["budget_balance"] },
-  { key = "corporation_tax", label = "Corporation tax", icon = "corporation-tax", size = 2, levers = ["corporation_tax_rate", "investment_allowance"], per = "of profits", moves = ["budget_balance", "business_investment", "business_confidence", "tax_burden"] },
+  { key = "corporation_tax", label = "Corporation tax", icon = "corporation-tax", size = 2, levers = ["corporation_tax_rate", "investment_allowance", "digital_services_tax"], pers = { digital_services_tax = "of UK sales" }, per = "of profits", moves = ["budget_balance", "business_investment", "business_confidence", "tax_burden"] },
   # Stage S53
   { key = "bank_surcharge", label = "Bank surcharge", icon = "bank", size = 1, levers = ["bank_surcharge"], per = "of profits", off = 0, line = "Extra tax on banks' profits above £25m, on top of corporation tax.", moves = ["budget_balance", "business_confidence", "tax_burden"] },
   { key = "bank_levy", label = "Bank levy", icon = "bank-rate", size = 1, levers = ["bank_levy"], unit = "multiple", off = 0, line = "A yearly tax on what the largest banks owe.", moves = ["budget_balance", "business_confidence", "tax_burden"] },
@@ -559,9 +562,9 @@ policies = [
   # Stage S53
   { key = "two_child_limit", label = "Two-child limit", icon = "child", size = 2, levers = ["uc_child_limit"], levels = ["One child", "Two children", "Three children", "No limit"], line = "How many children benefits pay for, among those born since April 2017.", moves = ["child_poverty_rate", "poverty_rate", "budget_balance"] },
   { key = "benefit_cap", label = "Benefit cap", icon = "money-stack", size = 1, levers = ["benefit_cap"], levels = ["None", "£26,000 a year", "£20,000, £23,000 in London"], off = 0, line = "The most a family out of work may get in benefits.", moves = ["households_capped", "child_poverty_rate", "budget_balance"] },
-  { key = "local_housing_allowance", label = "Local Housing Allowance", icon = "rents", size = 2, levers = ["local_housing_allowance"], levels = ["Frozen, as in 2017", "Follows local rents"], line = "The most rent that benefits pay for a private tenant.", moves = ["homelessness", "poverty_rate", "budget_balance"] },
+  { key = "local_housing_allowance", label = "Local Housing Allowance", icon = "rents", size = 2, levers = ["local_housing_allowance", "spare_room_rule"], pers = { spare_room_rule = { levels = ["Cut, as in 2017", "No cut"] } }, levels = ["Frozen, as in 2017", "Follows local rents"], line = "The most rent that benefits pay for a private tenant.", moves = ["homelessness", "poverty_rate", "budget_balance"] },
   # Stage S54
-  { key = "disability_rules", label = "Disability benefit rules", icon = "social-care", size = 2, levers = ["disability_rules"], levels = ["Stricter test", "As in 2017", "Distress counts too"], line = "Who qualifies for help with the costs of a disability.", moves = ["poverty_rate", "budget_balance"] },
+  { key = "disability_rules", label = "Disability benefit rules", icon = "social-care", size = 2, levers = ["disability_rules", "sickness_top_up", "carers_allowance"], pers = { sickness_top_up = { levels = ["Ended, as in 2017", "Paid again"] }, carers_allowance = "a week" }, levels = ["Stricter test", "As in 2017", "Distress counts too"], line = "Who qualifies for help with the costs of a disability.", moves = ["poverty_rate", "budget_balance"] },
   { key = "tv_licences", label = "Free TV licences", icon = "megaphone", size = 1, levers = ["tv_licences"], levels = ["Nobody", "Pension Credit only", "Everyone over 75"], off = 0, line = "Who has a TV licence without paying.", moves = ["pensioner_poverty_rate", "budget_balance"] },
   { key = "pension_credit_claims", label = "Automatic Pension Credit", icon = "pensioner", size = 1, levers = ["pension_credit_claims"], levels = ["Must be claimed", "Paid without a claim"], off = 0, line = "How poorer pensioners get their top-up.", moves = ["pensioner_poverty_rate", "poverty_rate", "budget_balance"] },
 ]
@@ -605,12 +608,12 @@ indicators = [
 name = "Education"
 icon = "education"
 policies = [
-  { key = "schools", label = "Schools and universities", icon = "school", size = 3, levers = ["spending_education"], moves = ["school_attainment", "service_level_overall", "budget_balance"] },
+  { key = "schools", label = "Schools and universities", icon = "school", size = 3, levers = ["spending_education", "pupil_premium", "education_maintenance"], pers = { pupil_premium = "a primary pupil a year", education_maintenance = "a week" }, moves = ["students_16_17", "school_attainment", "service_level_overall", "budget_balance"] },
   { key = "culture", label = "Culture and sport", icon = "culture", size = 1, levers = ["spending_culture"], moves = ["budget_balance", "service_level_overall"] },
-  { key = "tuition_fee_cap", label = "Tuition fee cap", icon = "tuition-fees", size = 2, levers = ["tuition_fee_cap"], per = "a year", off = 0, line = "University tuition fees, paid with student loans.", moves = ["university_funding", "graduate_debt", "budget_balance"] },
+  { key = "tuition_fee_cap", label = "Tuition fee cap", icon = "tuition-fees", size = 2, levers = ["tuition_fee_cap", "loan_repayment_threshold"], pers = { loan_repayment_threshold = "a year" }, per = "a year", off = 0, line = "University tuition fees, paid with student loans.", moves = ["university_funding", "graduate_debt", "budget_balance"] },
   # Stage S53
   { key = "maintenance_grant", label = "Student maintenance grant", icon = "money-stack", size = 1, levers = ["maintenance_grant"], per = "a year at most", off = 0, line = "Living costs for students from poorer homes, in place of a loan.", moves = ["graduate_debt", "budget_balance"] },
-  { key = "free_school_meals", label = "Free school meals", icon = "school-meals", size = 2, levers = ["free_school_meals"], levels = ["Means-tested, as in 2017", "All on Universal Credit", "All pupils"], moves = ["school_attainment", "budget_balance"] },
+  { key = "free_school_meals", label = "Free school meals", icon = "school-meals", size = 2, levers = ["free_school_meals", "infant_meals"], pers = { infant_meals = { levels = ["Poorer homes only", "Every infant"] } }, levels = ["Means-tested, as in 2017", "All on Universal Credit", "All pupils"], moves = ["infant_lunches", "school_attainment", "budget_balance"] },
   # Stage S15.2
   { key = "free_childcare", label = "More free childcare", icon = "childcare", size = 2, levers = ["free_childcare"], levels = ["Working parents, as in 2017", "30 hours for all", "Full days for all under fives"], off = 0, line = "Free childcare for every young child, so more parents can work.", moves = ["unemployment_rate", "budget_balance"] },
   { key = "school_breakfasts", label = "School breakfasts", icon = "school-meals", size = 1, levers = ["school_breakfasts"], levels = ["None", "Every primary school"], off = 0, line = "A free breakfast for pupils in primary schools.", moves = ["primary_absence", "budget_balance"] },
@@ -627,7 +630,7 @@ indicators = [
 name = "Law and order"
 icon = "law"
 policies = [
-  { key = "policing", label = "Police, courts and prisons", icon = "police", size = 3, levers = ["spending_public_order", "prison_places"], moves = ["prisoners_crowded", "crime_incidents", "service_level_overall", "budget_balance"] },
+  { key = "policing", label = "Police, courts and prisons", icon = "police", size = 3, levers = ["spending_public_order", "prison_places", "legal_aid"], pers = { legal_aid = { levels = ["As cut in 2013", "As before 2013"] } }, moves = ["legal_aid_cases", "prisoners_crowded", "crime_incidents", "service_level_overall", "budget_balance"] },
   # Stage S49.9: police officers, paid beside the budget above.
   { key = "police_officers", label = "Police officers", icon = "handcuffs", size = 2, levers = ["police_officers"], unit = "count", per = "officers", line = "Police officers in England and Wales.", moves = ["crime_incidents", "budget_balance"] },
   { key = "sentencing", label = "Sentencing", icon = "sentencing", size = 2, levers = ["sentencing"], levels = ["Much lighter", "Lighter", "As in 2017", "Tougher", "Much tougher"], moves = ["prison_population", "crime_incidents", "budget_balance"] },
@@ -648,7 +651,7 @@ indicators = [
 name = "Transport"
 icon = "transport"
 policies = [
-  { key = "transport", label = "Roads and railways", icon = "train", size = 2, levers = ["spending_transport"], moves = ["congestion", "service_level_overall", "budget_balance"] },
+  { key = "transport", label = "Roads and railways", icon = "train", size = 2, levers = ["spending_transport", "high_speed_2"], pers = { high_speed_2 = { levels = ["Stopped", "Going ahead"] } }, moves = ["congestion", "service_level_overall", "budget_balance"] },
   { key = "fuel_duty", label = "Fuel duty", icon = "fuel-duty", size = 3, levers = ["fuel_duty"], unit = "pence", per = "a litre", off = 0, line = "Duty on petrol and diesel, a fixed amount a litre.", moves = ["budget_balance", "emissions", "consumer_inflation_annual", "ev_share", "congestion"] },
   { key = "ev_grant", label = "Extra electric car grant", icon = "ev-grant", size = 2, levers = ["ev_grant"], per = "a car", off = 0, line = "More on top of the £4,500 grant for a new battery-electric car.", moves = ["ev_share", "emissions", "budget_balance"] },
   { key = "bus_fare_cap", label = "Bus fare cap", icon = "bus-fare", size = 1, levers = ["bus_fare_cap"], per = "a journey", moves = ["congestion", "budget_balance"] },
@@ -700,7 +703,7 @@ indicators = [
 name = "Housing"
 icon = "housing"
 policies = [
-  { key = "housing", label = "Housing and local environment", icon = "homes", size = 2, levers = ["spending_environment_housing", "rough_sleeping_help"], moves = ["rough_sleepers", "service_level_overall", "homelessness", "budget_balance"] },
+  { key = "housing", label = "Housing and local environment", icon = "homes", size = 2, levers = ["spending_environment_housing", "rough_sleeping_help", "social_rents"], pers = { social_rents = { levels = ["Cut 1% a year", "Up with prices"] } }, moves = ["homes_built", "rough_sleepers", "service_level_overall", "homelessness", "budget_balance"] },
   { key = "planning_rules", label = "Planning rules", icon = "planning", size = 3, levers = ["planning_rules"], levels = ["Very restrictive", "Restrictive", "As in 2017", "Liberal", "Green belt released"], moves = ["homes_built", "house_prices", "rents", "homelessness", "green_belt_area"] },
   { key = "social_housing", label = "Social housing", icon = "social-housing", size = 2, levers = ["social_housing"], per = "a year", off = 0, line = "Public money to build new social homes.", moves = ["homes_built", "homelessness", "rents", "budget_balance"] },
   { key = "rent_controls", label = "Rent controls", icon = "rent-controls", size = 2, levers = ["rent_controls"], levels = ["None", "Capped rises", "Strict"], off = 0, line = "Cap private rent rises each year, or set strict limits.", moves = ["rents", "homes_built", "homelessness"] },
@@ -731,7 +734,7 @@ policies = [
   { key = "trade_barriers", label = "Trade barriers", icon = "trade-barriers", size = 2, levers = ["trade_barrier_eu", "trade_barrier_united_states", "trade_barrier_china", "trade_barrier_rest_of_world"], per = "added to import prices", pers = { trade_barrier_united_states = "added to import prices", trade_barrier_china = "added to import prices", trade_barrier_rest_of_world = "added to import prices" }, moves = ["trade_balance", "gdp", "budget_balance", "business_confidence"] },
   # Stage S49.8: aid as a share of national income; the other payments abroad as its second setting.
   { key = "aid", label = "Overseas aid", icon = "aid", size = 1, levers = ["aid_share_gni", "transfers_abroad_bill"], per = "of national income", line = "Aid to poorer countries, and other payments abroad.", moves = ["budget_balance"] },
-  { key = "visa_threshold", label = "Visa salary threshold", icon = "visa", size = 2, levers = ["visa_threshold", "family_visa_income"], per = "a year", moves = ["net_migration_annual"] },
+  { key = "visa_threshold", label = "Visa salary threshold", icon = "visa", size = 2, levers = ["visa_threshold", "family_visa_income", "post_study_visa"], pers = { post_study_visa = { levels = ["Closed", "Two years"] } }, per = "a year", moves = ["budget_balance", "net_migration_annual"] },
   # Stage S57
   { key = "refugees_resettled", label = "Refugees", icon = "migration", size = 1, levers = ["refugees_resettled"], unit = "count", per = "people a year", line = "Refugees brought to the UK from camps abroad.", moves = ["net_migration_annual", "budget_balance"] },
   { key = "health_surcharge", label = "NHS surcharge", icon = "health", size = 1, levers = ["health_surcharge"], per = "a year", line = "What people with a visa pay a year for the NHS.", moves = ["budget_balance", "net_migration_annual"] },

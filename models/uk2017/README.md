@@ -363,6 +363,34 @@ its rate; three quarters of those who do not claim Pension Credit reached by aut
 allowance's share of the OBR's effect on investment, and its cost in proportion between the published figures; the curve of the family visa income; and what each
 group thinks.
 
+## Sources of the eighth batch of policies (stage S70)
+
+Read:
+
+- HM Treasury policy costings: Summer Budget 2015 (Employment Allowance, sickness benefit, social rents), Autumn
+  Statement 2016 (insurance premium tax), Budget 2018 (digital services tax, Employment Allowance), Budget 2020
+  (entrepreneurs' relief, Employment Allowance). HMRC: non-structural tax relief statistics. OBR: Economic and
+  fiscal outlook, July 2015.
+- IFS: Higher education finance (BN217, 2017); working paper 25/06 on Education Maintenance Allowance.
+- DfE: evaluation of the 16 to 19 bursary fund (RR346); participation in education, 2016 (SFR29/2017); pupil
+  premium allocations 2017 to 2018; conditions of grant for infant free school meals. ISER, University of Essex: the
+  take-up of infant meals.
+- DWP: statistical summary, November 2017; proposed benefit rates 2018 to 2019; evaluation of the spare room
+  subsidy's removal (2015).
+- Ministry of Justice: review of Part 1 of LASPO (2019). Legal Aid Practitioners Group: summary of the legal aid
+  statistics of December 2018.
+- Home Office: impact assessment of the Graduate Route (2021). DfT: core expenditure tables, 2018-19.
+
+Search results only:
+
+- Infant meals cost £649m in 2017/18 (DfE, a written answer). 414,000 homes with the cut for a spare room in May
+  2017, at £15.21 a week (DWP). 810,000 people paid Carer's Allowance (DWP, a written answer).
+
+Judgements, marked in the model: how fast each effect comes; costs in proportion away from the published setting; the
+yield of an entrepreneurs' relief limit between £1m and £10m; what £1,000 more on the Employment Allowance costs, from
+three costings; the pupil premium's money counting as other school money; High Speed 2's cost level after 2018-19;
+and what each group thinks.
+
 ## What a bill costs, and paths with nothing changed (stage S62)
 
 A bill costs 3 points of political capital, plus 2 for each £1bn a year it moves, plus 1.5 for each point
@@ -430,6 +458,17 @@ rises though nobody is poorer.
   fees with VAT, the second-home surcharge with capital gains tax, the investment allowance with corporation
   tax, prison places with police and courts, violence reduction units with youth services, rough sleeping
   with local services, and the family visa income with the visa threshold.
+- Stage S70: all fifteen policies are set on the card of an older one, as the board's rim is full.
+- Stage S70: the loans that a higher repayment threshold leaves unpaid are a cost when they are lent, as for
+  tuition fees. Graduates gain only years later, so no income moves in the game.
+- Stage S70: the records do not hold spare rooms, sickness benefit or who is a carer. Homes with Housing Benefit or
+  disability benefits share the money, so poverty hardly moves. The real money goes to fewer homes.
+- Stage S70: infant school meals do not move GCSE results or parents' incomes. The sixth form allowance does not move
+  GCSE results: it comes after them.
+- Stage S70: entrepreneurs' relief and the digital services tax do not move investment. No study read gives a size.
+- Stage S70: the higher social rents do not lower tenants' incomes. Only Housing Benefit and homes built move.
+- Stage S70: stopping High Speed 2 counts no cost for ending contracts and no loss of later journeys. Its yearly cost
+  is held at 2018-19's, though the budget was to rise.
 - Stage S60: violence reduction units do not lower crime. The Home Office found no sure effect on it.
 - Stage S60: school breakfasts lower absence as much as in a trial in poorer areas, and do not move GCSE results.
 - Stage S60: new prison places cost only their building. Prisoners cost the same in a new place as in an old one.

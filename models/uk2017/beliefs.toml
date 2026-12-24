@@ -1082,6 +1082,156 @@ type = "money"
 unit = "GBP/year"
 value = 10000
 
+[param.stance_base_loan_repayment_threshold]
+type = "money"
+unit = "GBP/year"
+value = 21000
+
+[param.stance_step_loan_repayment_threshold]
+type = "money"
+unit = "GBP/year"
+value = 4000
+
+[param.stance_base_education_maintenance]
+type = "money"
+unit = "GBP/person"
+value = 0
+
+[param.stance_step_education_maintenance]
+type = "money"
+unit = "GBP/person"
+value = 30
+
+[param.stance_base_pupil_premium]
+type = "money"
+unit = "GBP/year"
+value = 1320
+
+[param.stance_step_pupil_premium]
+type = "money"
+unit = "GBP/year"
+value = 660
+
+[param.stance_base_infant_meals]
+type = "int"
+unit = "1"
+value = 1
+
+[param.stance_step_infant_meals]
+type = "int"
+unit = "1"
+value = 1
+
+[param.stance_base_entrepreneurs_relief]
+type = "money"
+unit = "GBP/person"
+value = 10000000
+
+[param.stance_step_entrepreneurs_relief]
+type = "money"
+unit = "GBP/person"
+value = 4500000
+
+[param.stance_base_insurance_premium_tax]
+type = "real"
+unit = "1"
+value = 0.12
+
+[param.stance_step_insurance_premium_tax]
+type = "real"
+unit = "1"
+value = 0.02
+
+[param.stance_base_digital_services_tax]
+type = "real"
+unit = "1"
+value = 0.0
+
+[param.stance_step_digital_services_tax]
+type = "real"
+unit = "1"
+value = 0.02
+
+[param.stance_base_employment_allowance]
+type = "money"
+unit = "GBP/firm"
+value = 3000
+
+[param.stance_step_employment_allowance]
+type = "money"
+unit = "GBP/firm"
+value = 1000
+
+[param.stance_base_spare_room_rule]
+type = "int"
+unit = "1"
+value = 0
+
+[param.stance_step_spare_room_rule]
+type = "int"
+unit = "1"
+value = 1
+
+[param.stance_base_sickness_top_up]
+type = "int"
+unit = "1"
+value = 0
+
+[param.stance_step_sickness_top_up]
+type = "int"
+unit = "1"
+value = 1
+
+[param.stance_base_carers_allowance]
+type = "money"
+unit = "GBP/person"
+value = 62.7
+
+[param.stance_step_carers_allowance]
+type = "money"
+unit = "GBP/person"
+value = 10
+
+[param.stance_base_social_rents]
+type = "int"
+unit = "1"
+value = 0
+
+[param.stance_step_social_rents]
+type = "int"
+unit = "1"
+value = 1
+
+[param.stance_base_legal_aid]
+type = "int"
+unit = "1"
+value = 0
+
+[param.stance_step_legal_aid]
+type = "int"
+unit = "1"
+value = 1
+
+[param.stance_base_post_study_visa]
+type = "int"
+unit = "1"
+value = 0
+
+[param.stance_step_post_study_visa]
+type = "int"
+unit = "1"
+value = 1
+
+[param.stance_base_high_speed_2]
+type = "int"
+unit = "1"
+value = 1
+
+[param.stance_step_high_speed_2]
+type = "int"
+unit = "1"
+value = 1
+
 [var.stance_state]
 label = "State or market"
 doc = "Clear moves of policy since May 2017, net, positive toward the state, negative toward the market"
@@ -1089,7 +1239,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "1.0 * (basic_rate - stance_base_basic_rate) / stance_step_basic_rate + 0.5 * (higher_rate - stance_base_higher_rate) / stance_step_higher_rate + 0.5 * (additional_rate - stance_base_additional_rate) / stance_step_additional_rate + 0.7 * (ni_main_rate - stance_base_ni_main_rate) / stance_step_ni_main_rate + 1.0 * (corporation_tax_rate - stance_base_corporation_tax_rate) / stance_step_corporation_tax_rate + 0.5 * (vat_rate - stance_base_vat_rate) / stance_step_vat_rate + 1.0 * (spending_health - stance_base_spending_health) / stance_step_spending_health + 1.0 * (spending_education - stance_base_spending_education) / stance_step_spending_education + 0.5 * (spending_social_care - stance_base_spending_social_care) / stance_step_spending_social_care + 0.3 * (spending_general - stance_base_spending_general) / stance_step_spending_general + 0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + 0.3 * (spending_transport - stance_base_spending_transport) / stance_step_spending_transport + 0.2 * (spending_culture - stance_base_spending_culture) / stance_step_spending_culture + 1.0 * (public_investment_bill - stance_base_public_investment_bill) / stance_step_public_investment_bill + 0.3 * (subsidies_bill - stance_base_subsidies_bill) / stance_step_subsidies_bill + 1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + 0.7 * (uc_single - stance_base_uc_single) / stance_step_uc_single + 0.3 * (child_benefit_eldest - stance_base_child_benefit_eldest) / stance_step_child_benefit_eldest + 1.0 * (social_housing - stance_base_social_housing) / stance_step_social_housing + 1.0 * (rent_controls - stance_base_rent_controls) / stance_step_rent_controls + 0.5 * (free_school_meals - stance_base_free_school_meals) / stance_step_free_school_meals + -0.5 * (tuition_fee_cap - stance_base_tuition_fee_cap) / stance_step_tuition_fee_cap + -0.3 * (prescription_charge - stance_base_prescription_charge) / stance_step_prescription_charge + 0.5 * (winter_fuel_payment - stance_base_winter_fuel_payment) / stance_step_winter_fuel_payment + -0.3 * (planning_rules - stance_base_planning_rules) / stance_step_planning_rules + 1.5 * (net_wealth_tax - stance_base_net_wealth_tax) / stance_step_net_wealth_tax + 1.5 * (rail_ownership - stance_base_rail_ownership) / stance_step_rail_ownership + 0.3 * (rd_grants - stance_base_rd_grants) / stance_step_rd_grants + 0.5 * (energy_bill_help - stance_base_energy_bill_help) / stance_step_energy_bill_help + 0.7 * (free_childcare - stance_base_free_childcare) / stance_step_free_childcare + 0.3 * (farm_support - stance_base_farm_support) / stance_step_farm_support + 0.7 * (public_pay_settlement - stance_base_public_pay_settlement) / stance_step_public_pay_settlement + -1.0 * (trade_union_law - stance_base_trade_union_law) / stance_step_trade_union_law + -0.5 * (strike_limits - stance_base_strike_limits) / stance_step_strike_limits + 0.7 * (ni_employer_rate - stance_base_ni_employer_rate) / stance_step_ni_employer_rate + 0.3 * (class4_main_rate - stance_base_class4_main_rate) / stance_step_class4_main_rate + -0.5 * (uc_taper - stance_base_uc_taper) / stance_step_uc_taper + 0.7 * (inheritance_tax_rate - stance_base_inheritance_tax_rate) / stance_step_inheritance_tax_rate + 0.3 * (state_pension_uprating - stance_base_state_pension_uprating) / stance_step_state_pension_uprating + 0.5 * (cgt_higher_rate - stance_base_cgt_higher_rate) / stance_step_cgt_higher_rate + -0.3 * (dividend_allowance - stance_base_dividend_allowance) / stance_step_dividend_allowance + 0.3 * (working_age_uprating - stance_base_working_age_uprating) / stance_step_working_age_uprating + -0.2 * (first_time_buyer_relief - stance_base_first_time_buyer_relief) / stance_step_first_time_buyer_relief + 0.4 * (business_rates_multiplier - stance_base_business_rates_multiplier) / stance_step_business_rates_multiplier + 0.3 * (apprenticeship_levy - stance_base_apprenticeship_levy) / stance_step_apprenticeship_levy + 0.3 * (tax_inspectors - stance_base_tax_inspectors) / stance_step_tax_inspectors + 0.5 * (energy_price_cap - stance_base_energy_price_cap) / stance_step_energy_price_cap + 0.5 * (national_living_wage - stance_base_national_living_wage) / stance_step_national_living_wage + 0.2 * (help_to_buy - stance_base_help_to_buy) / stance_step_help_to_buy + 0.2 * (uc_child_limit - stance_base_uc_child_limit) / stance_step_uc_child_limit + -0.2 * (benefit_cap - stance_base_benefit_cap) / stance_step_benefit_cap + 0.2 * (local_housing_allowance - stance_base_local_housing_allowance) / stance_step_local_housing_allowance + 0.3 * (bank_surcharge - stance_base_bank_surcharge) / stance_step_bank_surcharge + 0.3 * (bank_levy - stance_base_bank_levy) / stance_step_bank_levy + 0.3 * (maintenance_grant - stance_base_maintenance_grant) / stance_step_maintenance_grant + -0.2 * (rail_fare_rise - stance_base_rail_fare_rise) / stance_step_rail_fare_rise + 0.3 * (disability_rules - stance_base_disability_rules) / stance_step_disability_rules + 0.4 * (council_borrowing - stance_base_council_borrowing) / stance_step_council_borrowing + -0.4 * (right_to_buy - stance_base_right_to_buy) / stance_step_right_to_buy + 0.3 * (public_health_grant - stance_base_public_health_grant) / stance_step_public_health_grant + 0.4 * (care_cost_cap - stance_base_care_cost_cap) / stance_step_care_cost_cap + 0.3 * (nurse_bursary - stance_base_nurse_bursary) / stance_step_nurse_bursary + 0.2 * (youth_services - stance_base_youth_services) / stance_step_youth_services + -0.2 * (rd_tax_credit - stance_base_rd_tax_credit) / stance_step_rd_tax_credit + 0.2 * (rough_sleeping_help - stance_base_rough_sleeping_help) / stance_step_rough_sleeping_help + 0.3 * (second_home_surcharge - stance_base_second_home_surcharge) / stance_step_second_home_surcharge + 0.7 * (school_fees_vat - stance_base_school_fees_vat) / stance_step_school_fees_vat + 0.3 * (school_breakfasts - stance_base_school_breakfasts) / stance_step_school_breakfasts + 0.2 * (tv_licences - stance_base_tv_licences) / stance_step_tv_licences + 0.3 * (pension_credit_claims - stance_base_pension_credit_claims) / stance_step_pension_credit_claims + -0.1 * (investment_allowance - stance_base_investment_allowance) / stance_step_investment_allowance"
+expr = "1.0 * (basic_rate - stance_base_basic_rate) / stance_step_basic_rate + 0.5 * (higher_rate - stance_base_higher_rate) / stance_step_higher_rate + 0.5 * (additional_rate - stance_base_additional_rate) / stance_step_additional_rate + 0.7 * (ni_main_rate - stance_base_ni_main_rate) / stance_step_ni_main_rate + 1.0 * (corporation_tax_rate - stance_base_corporation_tax_rate) / stance_step_corporation_tax_rate + 0.5 * (vat_rate - stance_base_vat_rate) / stance_step_vat_rate + 1.0 * (spending_health - stance_base_spending_health) / stance_step_spending_health + 1.0 * (spending_education - stance_base_spending_education) / stance_step_spending_education + 0.5 * (spending_social_care - stance_base_spending_social_care) / stance_step_spending_social_care + 0.3 * (spending_general - stance_base_spending_general) / stance_step_spending_general + 0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing + 0.3 * (spending_transport - stance_base_spending_transport) / stance_step_spending_transport + 0.2 * (spending_culture - stance_base_spending_culture) / stance_step_spending_culture + 1.0 * (public_investment_bill - stance_base_public_investment_bill) / stance_step_public_investment_bill + 0.3 * (subsidies_bill - stance_base_subsidies_bill) / stance_step_subsidies_bill + 1.0 * (benefits_bill - stance_base_benefits_bill) / stance_step_benefits_bill + 0.7 * (uc_single - stance_base_uc_single) / stance_step_uc_single + 0.3 * (child_benefit_eldest - stance_base_child_benefit_eldest) / stance_step_child_benefit_eldest + 1.0 * (social_housing - stance_base_social_housing) / stance_step_social_housing + 1.0 * (rent_controls - stance_base_rent_controls) / stance_step_rent_controls + 0.5 * (free_school_meals - stance_base_free_school_meals) / stance_step_free_school_meals + -0.5 * (tuition_fee_cap - stance_base_tuition_fee_cap) / stance_step_tuition_fee_cap + -0.3 * (prescription_charge - stance_base_prescription_charge) / stance_step_prescription_charge + 0.5 * (winter_fuel_payment - stance_base_winter_fuel_payment) / stance_step_winter_fuel_payment + -0.3 * (planning_rules - stance_base_planning_rules) / stance_step_planning_rules + 1.5 * (net_wealth_tax - stance_base_net_wealth_tax) / stance_step_net_wealth_tax + 1.5 * (rail_ownership - stance_base_rail_ownership) / stance_step_rail_ownership + 0.3 * (rd_grants - stance_base_rd_grants) / stance_step_rd_grants + 0.5 * (energy_bill_help - stance_base_energy_bill_help) / stance_step_energy_bill_help + 0.7 * (free_childcare - stance_base_free_childcare) / stance_step_free_childcare + 0.3 * (farm_support - stance_base_farm_support) / stance_step_farm_support + 0.7 * (public_pay_settlement - stance_base_public_pay_settlement) / stance_step_public_pay_settlement + -1.0 * (trade_union_law - stance_base_trade_union_law) / stance_step_trade_union_law + -0.5 * (strike_limits - stance_base_strike_limits) / stance_step_strike_limits + 0.7 * (ni_employer_rate - stance_base_ni_employer_rate) / stance_step_ni_employer_rate + 0.3 * (class4_main_rate - stance_base_class4_main_rate) / stance_step_class4_main_rate + -0.5 * (uc_taper - stance_base_uc_taper) / stance_step_uc_taper + 0.7 * (inheritance_tax_rate - stance_base_inheritance_tax_rate) / stance_step_inheritance_tax_rate + 0.3 * (state_pension_uprating - stance_base_state_pension_uprating) / stance_step_state_pension_uprating + 0.5 * (cgt_higher_rate - stance_base_cgt_higher_rate) / stance_step_cgt_higher_rate + -0.3 * (dividend_allowance - stance_base_dividend_allowance) / stance_step_dividend_allowance + 0.3 * (working_age_uprating - stance_base_working_age_uprating) / stance_step_working_age_uprating + -0.2 * (first_time_buyer_relief - stance_base_first_time_buyer_relief) / stance_step_first_time_buyer_relief + 0.4 * (business_rates_multiplier - stance_base_business_rates_multiplier) / stance_step_business_rates_multiplier + 0.3 * (apprenticeship_levy - stance_base_apprenticeship_levy) / stance_step_apprenticeship_levy + 0.3 * (tax_inspectors - stance_base_tax_inspectors) / stance_step_tax_inspectors + 0.5 * (energy_price_cap - stance_base_energy_price_cap) / stance_step_energy_price_cap + 0.5 * (national_living_wage - stance_base_national_living_wage) / stance_step_national_living_wage + 0.2 * (help_to_buy - stance_base_help_to_buy) / stance_step_help_to_buy + 0.2 * (uc_child_limit - stance_base_uc_child_limit) / stance_step_uc_child_limit + -0.2 * (benefit_cap - stance_base_benefit_cap) / stance_step_benefit_cap + 0.2 * (local_housing_allowance - stance_base_local_housing_allowance) / stance_step_local_housing_allowance + 0.3 * (bank_surcharge - stance_base_bank_surcharge) / stance_step_bank_surcharge + 0.3 * (bank_levy - stance_base_bank_levy) / stance_step_bank_levy + 0.3 * (maintenance_grant - stance_base_maintenance_grant) / stance_step_maintenance_grant + -0.2 * (rail_fare_rise - stance_base_rail_fare_rise) / stance_step_rail_fare_rise + 0.3 * (disability_rules - stance_base_disability_rules) / stance_step_disability_rules + 0.4 * (council_borrowing - stance_base_council_borrowing) / stance_step_council_borrowing + -0.4 * (right_to_buy - stance_base_right_to_buy) / stance_step_right_to_buy + 0.3 * (public_health_grant - stance_base_public_health_grant) / stance_step_public_health_grant + 0.4 * (care_cost_cap - stance_base_care_cost_cap) / stance_step_care_cost_cap + 0.3 * (nurse_bursary - stance_base_nurse_bursary) / stance_step_nurse_bursary + 0.2 * (youth_services - stance_base_youth_services) / stance_step_youth_services + -0.2 * (rd_tax_credit - stance_base_rd_tax_credit) / stance_step_rd_tax_credit + 0.2 * (rough_sleeping_help - stance_base_rough_sleeping_help) / stance_step_rough_sleeping_help + 0.3 * (second_home_surcharge - stance_base_second_home_surcharge) / stance_step_second_home_surcharge + 0.7 * (school_fees_vat - stance_base_school_fees_vat) / stance_step_school_fees_vat + 0.3 * (school_breakfasts - stance_base_school_breakfasts) / stance_step_school_breakfasts + 0.2 * (tv_licences - stance_base_tv_licences) / stance_step_tv_licences + 0.3 * (pension_credit_claims - stance_base_pension_credit_claims) / stance_step_pension_credit_claims + -0.1 * (investment_allowance - stance_base_investment_allowance) / stance_step_investment_allowance + 0.2 * (loan_repayment_threshold - stance_base_loan_repayment_threshold) / stance_step_loan_repayment_threshold + 0.3 * (education_maintenance - stance_base_education_maintenance) / stance_step_education_maintenance + 0.3 * (pupil_premium - stance_base_pupil_premium) / stance_step_pupil_premium + 0.3 * (infant_meals - stance_base_infant_meals) / stance_step_infant_meals + -0.3 * (entrepreneurs_relief - stance_base_entrepreneurs_relief) / stance_step_entrepreneurs_relief + 0.3 * (insurance_premium_tax - stance_base_insurance_premium_tax) / stance_step_insurance_premium_tax + 0.3 * (digital_services_tax - stance_base_digital_services_tax) / stance_step_digital_services_tax + -0.2 * (employment_allowance - stance_base_employment_allowance) / stance_step_employment_allowance + 0.3 * (spare_room_rule - stance_base_spare_room_rule) / stance_step_spare_room_rule + 0.3 * (sickness_top_up - stance_base_sickness_top_up) / stance_step_sickness_top_up + 0.2 * (carers_allowance - stance_base_carers_allowance) / stance_step_carers_allowance + -0.2 * (social_rents - stance_base_social_rents) / stance_step_social_rents + 0.2 * (legal_aid - stance_base_legal_aid) / stance_step_legal_aid + 0.2 * (high_speed_2 - stance_base_high_speed_2) / stance_step_high_speed_2"
 
 [var.stance_order]
 label = "Liberty or order"
@@ -1098,7 +1248,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "0.5 * (trade_union_law - stance_base_trade_union_law) / stance_step_trade_union_law + 0.7 * (strike_limits - stance_base_strike_limits) / stance_step_strike_limits + 1.0 * (sentencing - stance_base_sentencing) / stance_step_sentencing + 0.5 * (drinking_age - stance_base_drinking_age) / stance_step_drinking_age + -1.0 * (cannabis_law - stance_base_cannabis_law) / stance_step_cannabis_law + 0.7 * (spending_public_order - stance_base_spending_public_order) / stance_step_spending_public_order + 0.5 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold + 1.5 * (identity_cards - stance_base_identity_cards) / stance_step_identity_cards + 0.5 * (police_officers - stance_base_police_officers) / stance_step_police_officers + 0.2 * (minimum_unit_price - stance_base_minimum_unit_price) / stance_step_minimum_unit_price + 0.1 * (betting_stake - stance_base_betting_stake) / stance_step_betting_stake + 0.2 * (violence_reduction - stance_base_violence_reduction) / stance_step_violence_reduction + 0.4 * (prison_places - stance_base_prison_places) / stance_step_prison_places"
+expr = "0.5 * (trade_union_law - stance_base_trade_union_law) / stance_step_trade_union_law + 0.7 * (strike_limits - stance_base_strike_limits) / stance_step_strike_limits + 1.0 * (sentencing - stance_base_sentencing) / stance_step_sentencing + 0.5 * (drinking_age - stance_base_drinking_age) / stance_step_drinking_age + -1.0 * (cannabis_law - stance_base_cannabis_law) / stance_step_cannabis_law + 0.7 * (spending_public_order - stance_base_spending_public_order) / stance_step_spending_public_order + 0.5 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold + 1.5 * (identity_cards - stance_base_identity_cards) / stance_step_identity_cards + 0.5 * (police_officers - stance_base_police_officers) / stance_step_police_officers + 0.2 * (minimum_unit_price - stance_base_minimum_unit_price) / stance_step_minimum_unit_price + 0.1 * (betting_stake - stance_base_betting_stake) / stance_step_betting_stake + 0.2 * (violence_reduction - stance_base_violence_reduction) / stance_step_violence_reduction + 0.4 * (prison_places - stance_base_prison_places) / stance_step_prison_places + -0.2 * (legal_aid - stance_base_legal_aid) / stance_step_legal_aid"
 
 [var.stance_green]
 label = "Green"
@@ -1116,7 +1266,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "0.3 * (farm_support - stance_base_farm_support) / stance_step_farm_support + 0.7 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold + 0.5 * (identity_cards - stance_base_identity_cards) / stance_step_identity_cards + 0.4 * (trade_barrier_eu - stance_base_trade_barrier_eu) / stance_step_trade_barrier_eu + 0.4 * (trade_barrier_united_states - stance_base_trade_barrier_united_states) / stance_step_trade_barrier_united_states + 0.4 * (trade_barrier_china - stance_base_trade_barrier_china) / stance_step_trade_barrier_china + 0.4 * (trade_barrier_rest_of_world - stance_base_trade_barrier_rest_of_world) / stance_step_trade_barrier_rest_of_world + -0.7 * (transfers_abroad_bill - stance_base_transfers_abroad_bill) / stance_step_transfers_abroad_bill + 0.7 * (spending_defence - stance_base_spending_defence) / stance_step_spending_defence + -0.7 * (aid_share_gni - stance_base_aid_share_gni) / stance_step_aid_share_gni + -0.4 * (refugees_resettled - stance_base_refugees_resettled) / stance_step_refugees_resettled + 0.3 * (health_surcharge - stance_base_health_surcharge) / stance_step_health_surcharge + 0.4 * (family_visa_income - stance_base_family_visa_income) / stance_step_family_visa_income"
+expr = "0.3 * (farm_support - stance_base_farm_support) / stance_step_farm_support + 0.7 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold + 0.5 * (identity_cards - stance_base_identity_cards) / stance_step_identity_cards + 0.4 * (trade_barrier_eu - stance_base_trade_barrier_eu) / stance_step_trade_barrier_eu + 0.4 * (trade_barrier_united_states - stance_base_trade_barrier_united_states) / stance_step_trade_barrier_united_states + 0.4 * (trade_barrier_china - stance_base_trade_barrier_china) / stance_step_trade_barrier_china + 0.4 * (trade_barrier_rest_of_world - stance_base_trade_barrier_rest_of_world) / stance_step_trade_barrier_rest_of_world + -0.7 * (transfers_abroad_bill - stance_base_transfers_abroad_bill) / stance_step_transfers_abroad_bill + 0.7 * (spending_defence - stance_base_spending_defence) / stance_step_spending_defence + -0.7 * (aid_share_gni - stance_base_aid_share_gni) / stance_step_aid_share_gni + -0.4 * (refugees_resettled - stance_base_refugees_resettled) / stance_step_refugees_resettled + 0.3 * (health_surcharge - stance_base_health_surcharge) / stance_step_health_surcharge + 0.4 * (family_visa_income - stance_base_family_visa_income) / stance_step_family_visa_income + -0.5 * (post_study_visa - stance_base_post_study_visa) / stance_step_post_study_visa"
 
 [param.belief_effect]
 doc = "Utility a voter of a belief group gains for each clear move of policy toward its stance (a judgement, sized so a clear move of two policies shifts the group two to five points and the country under one)"

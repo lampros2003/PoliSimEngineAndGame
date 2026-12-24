@@ -1222,6 +1222,9 @@ capital_factor = "cabinet_factor_chancellor"
 [patch.lever.ni_secondary_threshold]
 capital_factor = "cabinet_factor_chancellor"
 
+[patch.lever.employment_allowance]
+capital_factor = "cabinet_factor_chancellor"
+
 [patch.lever.class4_main_rate]
 capital_factor = "cabinet_factor_chancellor"
 
@@ -1240,10 +1243,16 @@ capital_factor = "cabinet_factor_chancellor"
 [patch.lever.school_fees_vat]
 capital_factor = "cabinet_factor_chancellor"
 
+[patch.lever.insurance_premium_tax]
+capital_factor = "cabinet_factor_chancellor"
+
 [patch.lever.vat_home_energy]
 capital_factor = "cabinet_factor_chancellor"
 
 [patch.lever.cgt_higher_rate]
+capital_factor = "cabinet_factor_chancellor"
+
+[patch.lever.entrepreneurs_relief]
 capital_factor = "cabinet_factor_chancellor"
 
 [patch.lever.dividend_allowance]
@@ -1259,6 +1268,9 @@ capital_factor = "cabinet_factor_chancellor"
 capital_factor = "cabinet_factor_chancellor"
 
 [patch.lever.investment_allowance]
+capital_factor = "cabinet_factor_chancellor"
+
+[patch.lever.digital_services_tax]
 capital_factor = "cabinet_factor_chancellor"
 
 [patch.lever.bank_surcharge]
@@ -1291,6 +1303,9 @@ capital_factor = "cabinet_factor_foreign_secretary"
 [patch.lever.family_visa_income]
 capital_factor = "cabinet_factor_foreign_secretary"
 
+[patch.lever.post_study_visa]
+capital_factor = "cabinet_factor_foreign_secretary"
+
 [patch.lever.refugees_resettled]
 capital_factor = "cabinet_factor_foreign_secretary"
 
@@ -1301,6 +1316,9 @@ capital_factor = "cabinet_factor_foreign_secretary"
 capital_factor = "cabinet_factor_home_secretary"
 
 [patch.lever.prison_places]
+capital_factor = "cabinet_factor_home_secretary"
+
+[patch.lever.legal_aid]
 capital_factor = "cabinet_factor_home_secretary"
 
 [patch.lever.police_officers]
@@ -1357,16 +1375,28 @@ capital_factor = "cabinet_factor_health_secretary"
 [patch.lever.spending_education]
 capital_factor = "cabinet_factor_education_secretary"
 
+[patch.lever.pupil_premium]
+capital_factor = "cabinet_factor_education_secretary"
+
+[patch.lever.education_maintenance]
+capital_factor = "cabinet_factor_education_secretary"
+
 [patch.lever.spending_culture]
 capital_factor = "cabinet_factor_education_secretary"
 
 [patch.lever.tuition_fee_cap]
 capital_factor = "cabinet_factor_education_secretary"
 
+[patch.lever.loan_repayment_threshold]
+capital_factor = "cabinet_factor_education_secretary"
+
 [patch.lever.maintenance_grant]
 capital_factor = "cabinet_factor_education_secretary"
 
 [patch.lever.free_school_meals]
+capital_factor = "cabinet_factor_education_secretary"
+
+[patch.lever.infant_meals]
 capital_factor = "cabinet_factor_education_secretary"
 
 [patch.lever.free_childcare]
@@ -1441,7 +1471,16 @@ capital_factor = "cabinet_factor_work_secretary"
 [patch.lever.local_housing_allowance]
 capital_factor = "cabinet_factor_work_secretary"
 
+[patch.lever.spare_room_rule]
+capital_factor = "cabinet_factor_work_secretary"
+
 [patch.lever.disability_rules]
+capital_factor = "cabinet_factor_work_secretary"
+
+[patch.lever.sickness_top_up]
+capital_factor = "cabinet_factor_work_secretary"
+
+[patch.lever.carers_allowance]
 capital_factor = "cabinet_factor_work_secretary"
 
 [patch.lever.tv_licences]
@@ -1451,6 +1490,9 @@ capital_factor = "cabinet_factor_work_secretary"
 capital_factor = "cabinet_factor_work_secretary"
 
 [patch.lever.spending_transport]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.high_speed_2]
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.fuel_duty]
@@ -1514,6 +1556,9 @@ capital_factor = "cabinet_factor_environment_secretary"
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.rough_sleeping_help]
+capital_factor = "cabinet_factor_environment_secretary"
+
+[patch.lever.social_rents]
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.planning_rules]
