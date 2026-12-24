@@ -259,9 +259,13 @@ BARRIER = "events_barrier_most * (0.25 + 0.75 * ({place}) / 4.0)"
 # per job about 4% (the OBR's figure), and no deal 7.9% of GDP (HM Government: 7.7% to 9.3%).
 # With a dearer pound's worth of imports in the trade figures from the start, they are 0.06
 # and 0.78, for the same figures; prices end up 6.7% higher with no deal (5.5% before).
+# Stage S80: firms at home take workers to make what the barriers keep out, as they did under a tariff, and imports
+# fall as much as exports do: the OBR has "the UK's export market share and the import intensity of demand hit by
+# similar amounts" (Fiscal risks report, July 2019, paragraph 10.11; read). Exports alone took jobs before, so a deal
+# raised unemployment to 5.7%. They are now 0.052 and 1.2, for the same GDP; prices end up as the figures below say.
 ECONOMY = {
     "gdp": {"deal": [-0.010, -0.032, -0.040, -0.048, -0.056], "no_deal": -0.079},
-    "prices": {"deal": [0.005, 0.016, 0.021, 0.025, 0.029], "no_deal": 0.067},
+    "prices": {"deal": [0.007, 0.017, 0.023, 0.029, 0.034], "no_deal": 0.062},
 }
 
 # How far fewer homes are sold after no deal, by months since exit (OBR, Fiscal risks report, July 2019, table
@@ -272,6 +276,27 @@ kind = "curve"
 x_unit = "1"
 unit = "1"
 points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.14 }, { x = 11.0, y = 0.25 }, { x = 23.0, y = 0.23 }, { x = 35.0, y = 0.16 }, { x = 47.0, y = 0.12 }, { x = 53.0, y = 0.11 }]
+"""
+
+# How much lower business investment is after no deal beside what uncertainty and lower sales do, by months since exit.
+# The OBR has it 11% below its forecast with a deal in 2020, 14% in 2021, 12% in 2022 and 8% in 2023 (Fiscal risks
+# report, July 2019, table 10.2; read). The game had it 9%, 7%, 3% and 3% lower, so jobs came back in two years.
+# With this it is about 12%, 13%, 10% and 8.5% lower.
+NO_DEAL_INVESTMENT = """[table.events_no_deal_investment]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+points = [{ x = 0.0, y = 0.0 }, { x = 8.0, y = 0.02 }, { x = 20.0, y = 0.042 }, { x = 32.0, y = 0.046 }, { x = 44.0, y = 0.025 }, { x = 72.0, y = 0.0 }]
+"""
+
+# How much less households spend after no deal beside what lower incomes do. The OBR has them spend 2.7% less in cash
+# in 2020-21, 3.5% in 2021-22, 3.3% in 2022-23 and 2.1% in 2023-24 (table 10.4; read). The game had them spend up to
+# 1% more. With this it is 2.7%, 2.7%, 2.5% and 2.4% less.
+NO_DEAL_SPENDING = """[table.events_no_deal_spending]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.018 }, { x = 11.0, y = 0.026 }, { x = 23.0, y = 0.024 }, { x = 35.0, y = 0.032 }, { x = 47.0, y = 0.04 }, { x = 84.0, y = 0.0 }]
 """
 
 # Uncertainty over Brexit in mid-2017 (the state's first value and the level business
@@ -339,9 +364,15 @@ PARAMS = [
     ("no_deal_estates_response", "real", 1.1, "How far inheritance tax falls with house prices after no deal, the same way: homes are about half of what estates are worth"),
     ("sterling_months", "real", 2.0, "Months over which the pound follows events, exponentially"),
     ("export_response", "real", 2.5, "How far exports to the EU fall for each unit of barrier"),
-    ("import_response", "real", 0.78, "How far imports from the EU fall for each unit of barrier: less than exports, as many have no home substitute"),
-    ("productivity_most", "real", 0.06, "How much lower output per job is heading at the barriers of no deal"),
-    ("no_deal_extra", "real", 1.2, "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"),
+    ("import_response", "real", 1.2, "How far imports from the EU fall for each unit of barrier: set so that imports and exports fall by about as much (OBR, Fiscal risks report, July 2019, paragraph 10.11)"),
+    ("productivity_most", "real", 0.052, "How much lower output per job is heading at the barriers of no deal"),
+    # The loss after no deal builds slowly: the OBR's stress test has output per hour 1.1% lower than with a deal by
+    # early 2024, four years and five months after exit, and the loss building "well beyond" (Fiscal risks report, July
+    # 2019, paragraphs 10.12 and 10.19; read). It came at the pace of the barriers, about 4% by then, so firms needed
+    # more workers for the same output and unemployment fell below that with a deal. `no_deal_extra` was 1.2; with
+    # the slower path 1.38 gives the same loss fifteen years on.
+    ("no_deal_loss_months", "real", 120.0, "Months over which what no deal takes off output per job builds up"),
+    ("no_deal_extra", "real", 1.64, "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"),
     ("kept_share", "real", 0.5, "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"),
     ("settlement_months", "int", 96, "Months over which the rest of the settlement is paid after a deal's transition"),
     ("force_ending", "int", 0, "For the checks and the measures: the ending on exit day whatever the Commons does (1 a deal, 2 no deal, 4 stayed); 0 for none"),
@@ -1434,9 +1465,9 @@ def write(out_dir: Path) -> tuple[str, str]:
     # (table 10.4). Without this they spent more in cash after no deal, and VAT rose.
     state("events_pound_prices_held", "real", 0.0, "select(events_brexit_stage == 2, events_pound_prices_held, sterling_wedge)",
           doc="What the pound's fall had added to prices when the country left with no deal")
-    var("events_spending_kept", "real", "select(events_brexit_stage == 2, 1.0 - (1.0 - pound_volume_response) * max(sterling_wedge - events_pound_prices_held, 0.0), 1.0)", plain=True, initial=1.0,
+    var("events_spending_kept", "real", "select(events_brexit_stage == 2, 1.0 - (1.0 - pound_volume_response) * max(sterling_wedge - events_pound_prices_held, 0.0) - curve(events_out_months, events_no_deal_spending), 1.0)", plain=True, initial=1.0,
         doc="What households spend after no deal, against drawing on savings to pay for dearer imports")
-    var("events_productivity_loss", "real", "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra, 1.0)", plain=True, initial=0.0,
+    var("events_productivity_loss", "real", "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra * clamp(events_out_months / events_no_deal_loss_months, 0.0, 1.0), 1.0)", plain=True, initial=0.0,
         doc="How much lower output per job is heading, for the barriers to trade with the EU")
 
     # Homes and capital after no deal: what the barriers take off house prices, as they follow (statistics.toml),
@@ -1445,6 +1476,10 @@ def write(out_dir: Path) -> tuple[str, str]:
           "events_house_fall + (select(events_brexit_stage == 2, events_no_deal_house_prices * events_barrier / events_barrier_most, 0.0) - events_house_fall) / 12.0",
           label="House prices lost to no deal", doc="How much lower house prices are after leaving with no deal, beside what lower incomes do")
     lines.append(NO_DEAL_SALES)
+    lines.append(NO_DEAL_INVESTMENT)
+    lines.append(NO_DEAL_SPENDING)
+    var("events_investment_kept", "real", "select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_investment), 1.0)", plain=True, initial=1.0,
+        doc="Business investment after leaving with no deal, beside what uncertainty and lower sales do to it")
     var("events_homes_sold", "real",
         f"select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_sales) * {BARRIER.format(place='events_deal_place')} / events_barrier_most, 1.0)", plain=True, initial=1.0,
         doc="Homes, offices and shops sold after leaving with no deal, against those sold with a deal")
@@ -1535,6 +1570,8 @@ def write(out_dir: Path) -> tuple[str, str]:
     # not tariffs: they cut trade with the EU each way and raise import prices, and raise no revenue.
     lines.append('[patch.var.exports_by_partner]\nexpr = "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)"\n')
     lines.append('[patch.var.imports_by_partner]\nexpr = "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * prev(events_barrier), 0.0), 1.0)"\n')
+    # Firms at home sell in place of the imports the barriers keep out, and take workers for it, as under a tariff.
+    lines.append('[patch.var.tariff_home_goods]\nexpr = "{base} + imports_by_partner[partner: 0] * (1.0 / max(1.0 - events_import_response * prev(events_barrier), 0.1) - 1.0)"\n')
     lines.append('[patch.var.tax_wedge_target]\nexpr = "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand"\n')
     lines.append('[patch.flow.transfers_abroad]\nexpr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"\n')
     lines.append('[patch.var.policy_migration_factor]\nexpr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"\n')
@@ -1546,7 +1583,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append('[patch.var.inheritance_tax_change]\nexpr = "{base} - round((inheritance_tax_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_estates_response)))"\n')
     # The economy through the model's own channels (tools/uk/brexit.py, ECONOMY).
     lines.append('[patch.var.policy_labour_force_growth]\nexpr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"\n')
-    lines.append('[patch.var.business_investment]\nexpr = "round({base} * prev(events_investment_factor) * events_cut_investment)"\n')
+    lines.append('[patch.var.business_investment]\nexpr = "round({base} * prev(events_investment_factor) * prev(events_investment_kept) * events_cut_investment)"\n')
     lines.append('[patch.state.sterling]\nnext = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months"\n')
     lines.append('[patch.var.productivity_target]\nexpr = "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring"\n')
     lines.append('[patch.flow.consumption]\nexpr = "round({base} * prev(events_spending_kept) * select(world_events == 1, events_cut_consumption, 1.0))"\n')

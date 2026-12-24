@@ -2642,7 +2642,7 @@ old = '''(private_demand - vat_new) * import_share_by_partner * max(1.0 - trade_
 new = '''(private_demand - vat_new) * import_share_by_partner * max(1.0 - tariff_import_response * partner_barrier, 0.0)"
 
 [param.tariff_import_response]
-doc = "How much less is bought from a partner for each 1% a tariff adds to the price: 0.78%, as for barriers after leaving the EU (a judgement)"
+doc = "How much less is bought from a partner for each 1% a tariff adds to the price: 0.78% (a judgement)"
 type = "real"
 unit = "1"
 value = 0.78
@@ -3393,3 +3393,42 @@ phase = "income"
 expr = "round(employment_allowance_per_job_2017 * (1.0 + employment_allowance_share_2017 * (employment_allowance / employment_allowance_2017 - 1.0) * select(employment_allowance > employment_allowance_2017, employment_allowance_more, 1.0)))"
 
 [param.employment_allowance_per_job_2017]'''
+
+# ---- Stage S80: what let the economy sink over a long game with nothing done.
+# The labour force. It grew 0.8% to 1.0% a year in 2018 and 2019 and was held at 0.9% for good, so output had to grow
+# ever faster than the state's plans and pensions had it, and jobs fell behind. The Bank of England has labour supply
+# grow 0.5% a year from 2020 to early 2023, and output per head of it 0.5% (Monetary Policy Report, January 2020, table
+# 1.B; read); the OBR has 0.4% to 0.5% (Economic and fiscal outlook, March 2019, table 3.1; read).
+[[edit]]
+file = "model.toml"
+old = '''[state.trend_index]'''
+new = '''[param.labour_force_growth_later]
+doc = "Monthly growth of the labour force from January 2020: 0.5% a year (Bank of England, Monetary Policy Report, January 2020)"
+type = "real"
+unit = "1"
+value = 0.000415714845
+
+[param.labour_force_growth_until]
+doc = "Months from the start of the game to the end of 2019"
+type = "int"
+unit = "1"
+value = 32
+
+[var.labour_force_growth_now]
+doc = "The labour force's growth this month, with policies unchanged"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "select(months_elapsed < labour_force_growth_until, labour_force_growth, labour_force_growth_later)"
+
+[state.trend_index]'''
+
+[[edit]]
+file = "model.toml"
+old = '''inflation_target + productivity_growth + labour_force_growth)"'''
+new = '''inflation_target + productivity_growth + labour_force_growth_now)"'''
+
+[[edit]]
+file = "model.toml"
+old = '''labour_force * (1.0 + labour_force_growth + labour_force_shock'''
+new = '''labour_force * (1.0 + labour_force_growth_now + labour_force_shock'''

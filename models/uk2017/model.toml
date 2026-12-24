@@ -235,6 +235,25 @@ unit = "1"
 phase = "accounts"
 expr = "private_pay_per_worker / (private_pay_first * price_index * productivity / 100.0 * productivity_trend * pay_from_law_last) - 1.0"
 
+[param.labour_force_growth_later]
+doc = "Monthly growth of the labour force from January 2020: 0.5% a year (Bank of England, Monetary Policy Report, January 2020)"
+type = "real"
+unit = "1"
+value = 0.000415714845
+
+[param.labour_force_growth_until]
+doc = "Months from the start of the game to the end of 2019"
+type = "int"
+unit = "1"
+value = 32
+
+[var.labour_force_growth_now]
+doc = "The labour force's growth this month, with policies unchanged"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "select(months_elapsed < labour_force_growth_until, labour_force_growth, labour_force_growth_later)"
+
 [state.trend_index]
 label = "Trend size of the economy (2017 = 1)"
 type = "real"
@@ -243,7 +262,7 @@ plain = true
 phase = "accounts"
 doc = "Grows at target inflation plus trend real growth; amounts set by policy are scaled by it"
 initial = 1.0
-next = "trend_index * (1.0 + inflation_target + productivity_growth + labour_force_growth)"
+next = "trend_index * (1.0 + inflation_target + productivity_growth + labour_force_growth_now)"
 
 [state.world_index]
 label = "World demand (first month = 1)"
@@ -260,7 +279,7 @@ type = "real"
 unit = "person"
 phase = "accounts"
 initial = 33607000.0
-next = "labour_force * (1.0 + labour_force_growth + labour_force_shock + policy_labour_force_growth)"
+next = "labour_force * (1.0 + labour_force_growth_now + labour_force_shock + policy_labour_force_growth)"
 
 [state.effective_rate]
 label = "Average interest rate on public debt"

@@ -106,7 +106,7 @@ dims = ["partner"]
 expr = "import_share * import_propensity * (1.0 + sterling_import_lift) * (private_demand - vat_new) * import_share_by_partner * max(1.0 - tariff_import_response * partner_barrier, 0.0)"
 
 [param.tariff_import_response]
-doc = "How much less is bought from a partner for each 1% a tariff adds to the price: 0.78%, as for barriers after leaving the EU (a judgement)"
+doc = "How much less is bought from a partner for each 1% a tariff adds to the price: 0.78% (a judgement)"
 type = "real"
 unit = "1"
 value = 0.78
