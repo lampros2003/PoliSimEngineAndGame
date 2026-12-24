@@ -192,6 +192,12 @@ whips = { seats = "events_whip_seats", ayes = "events_whip_ayes", noes = "events
 deal = { asked = "events_deal_asked", text = "events_deal_text", most = "events_deal_text_most", against = "events_deal_against", part = "events_whip_part", levels = [["Single market", "Customs union", "Close partnership", "Free trade deal", "World trade terms"], [], ["Free movement", "Easy work visas", "EU workers first", "Free movement ends", "Free movement ends"], ["EU rules and court", "EU rules on goods", "EU court on EU law", "Arbitration", "No EU role"]], bill = "events_deal_bill", irish = { row = "events_guarantee", part = 2, words = "Irish border guarantee" }, accept = "events_deal_accept", signs = 50, gdp = "events_deal_gdp", no_deal = -0.079, ticks = [["Trade deal", -0.048]], questions = ["events_final_text", "events_deal_vote"], situation = "events_exit_clock" }
 # Stage S43.4: a second referendum held: Remain's share of the vote, over a half when it wins.
 referendum = { held = "events_referendum_now", remain = "events_remain_share" }
+# What begins to move a statistic in one month, for that month's report: `row` turns from nought, `after`
+# months before the statistic moves (an account paid the month after).
+causes = [
+  { row = "events_payments_saved", after = 1, moves = "budget_balance", label = "Payments to the EU end" },
+  { row = "events_settlement_now", after = 1, moves = "budget_balance", sign = -1, label = "The settlement with the EU" },
+]
 
 # Stage S5.5: the politics panel and election night.
 [play.politics]

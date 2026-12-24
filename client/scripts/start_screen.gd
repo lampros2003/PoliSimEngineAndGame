@@ -238,6 +238,16 @@ func fill(found_scenarios: Array, found_mods: Array) -> void:
 	_show_choice()
 
 
+## Opens on this scenario and its wing: a game lost led back to the first in the list, another country's or year's.
+func open_on(path: String) -> void:
+	for k in _choices.size():
+		var row: int = (_choices[k]["members"] as Array).find_custom(func(i: int) -> bool: return str(scenarios[i]["path"]) == path)
+		if row >= 0:
+			_choice.select(k)
+			_show_choice()
+			choose_wing(row)
+
+
 func _order(i: int) -> float:
 	return float((scenarios[i].get("wing", {}) as Dictionary).get("order", 0))
 

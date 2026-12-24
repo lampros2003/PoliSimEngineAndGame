@@ -9,9 +9,12 @@ extends "res://tests/check.gd"
 ## statistic get worse says which side of it to stay on. A pledged statistic's card says its target is due by
 ## May 2022. The game runs on to June 2018 with every question given its first answer.
 ## There the seats, the pledges and the causes at the next election read as the engine's run to May
-## 2022 gives them. The board stays still when pledges are made, the first and a new term's. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
+## 2022 gives them. The board stays still when pledges are made, the first and a new term's. In a new term the
+## centre gives election night's seats, the top bar says how approval moved, and a chart marks only the bills
+## that move its figure. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
 ## ("pledges.png", "supply.png", "board-2018.png"), and Parliament ("parliament.png").
-## Then the term is run out and the election lost: its night fits too ("night-lost.png").
+## Then the term is run out and the election lost: its night fits too ("night-lost.png"). New game
+## then opens on the scenario just played.
 
 
 const JUNE_2018 := 14  # months done: May 2017 is the first
@@ -191,6 +194,10 @@ func _initialize() -> void:
 	if wrong != "":
 		return _fail(wrong)
 	DirAccess.remove_absolute(main.save_path)
+	main.new_game()
+	await _settle()
+	if main.start_screen.selected_path() != main.scenario_path:
+		return _fail("New game opens on %s, not the game just played" % main.start_screen.selected_path())
 	print("pledges_2017_check: %d pledges offered, judged in May 2022, the sheet fitting 1366x768; three made; none judged or asked for in June 2017; %s put and fitting; the card's target due by May 2022; on to June 2018 with the tracker; an election lost, its night fitting too; the same one won, with the end of the term and then new pledges" % [offered.size(), supply])
 	quit(0)
 
@@ -240,10 +247,41 @@ func _won_night() -> String:
 		return "the new term's pledges made, %s" % moved
 	if main.board.centre.get("election") != "Election in 60 months":
 		return "after May 2022 the centre says %s" % main.board.centre.get("election")
+	# The seats the centre gives are those of election night, which left out partners no longer needed.
+	var won := 0.0
+	var seats: PackedFloat64Array = main.game.cells("seats")["values"]
+	var governing: PackedFloat64Array = main.game.cells("governing")["values"]
+	for i in seats.size():
+		won += seats[i] * governing[i]
+	if not str(main.board.centre.get("seats")).begins_with("%d seats" % roundi(won)):
+		return "election night gave the government %d seats, the centre %s" % [roundi(won), main.board.centre.get("seats")]
+	main.game.set_lever("basic_rate", 0.21)
 	main.advance(1)
 	moved = await _moved_from(places)
 	if moved != "":
 		return "the new term's first month, %s" % moved
+	if main._chip[main._approval_key()]["button"].get_meta("change").text == "":
+		return "approval moves the month after an election won, and the top bar does not say so"
+	return await _marks()
+
+
+## A chart of five years marks the bills that move its figure, not every answer given: the tax bill just
+## passed on the budget balance, and nothing on the waiting list. "" when so.
+func _marks() -> String:
+	if not await _until(func() -> bool: return not main.effects_running and main.board.effects.has("basic_rate"), 240.0):
+		return "the effects table never came"
+	var bills: Array = main.game.changes().filter(func(c): return c["passed"] and main.board.holds(str(c["lever"])) != "")
+	if bills.size() != 1 or main.game.changes().size() < 15:
+		return "%d bills passed among %d changes" % [bills.size(), main.game.changes().size()]
+	for row: String in ["budget_balance", "waiting_list"]:
+		main.open_indicator(row)
+		await _open()
+		var marked: Array = main.indicator_card().chart.markers.map(func(m): return m["text"])
+		if marked.size() != (1 if row == "budget_balance" else 0):
+			return "the chart of %s marks %s" % [row, marked]
+		await _shot("chart-" + row)
+		main.close_popup()
+		await _settle()
 	return ""
 
 

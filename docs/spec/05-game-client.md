@@ -497,7 +497,7 @@ click outside when `closable`. Opening one closes the popup and any other sheet.
   among the levers the stance's formula reads, from the catalogue); and **Approval by place** ("The country by place" until stage S22): a row for each of `[play.web] places`, with
   its share of adults, its backing for the government (or the `note` and a dash) and last
   month's change. In a month with an election a sheet gives the results (votes, seats,
-  change) and the new government. In the month after a change of government, Approval and Coalition show no change and the Change column of the parties, groups and places reads a dash (`politics.new_government`). When the player's bloc is out of government the game is
+  change) and the new government. In the month after a change of government, Approval and Coalition show no change and the Change column of the parties, groups and places reads a dash (`politics.new_government`). With `[play.politics] supply = true` partners may come and go, and it is a change of government only when the player's own bloc comes in or goes out (stage S81). When the player's bloc is out of government the game is
   over: time stops, and a saved game can still be loaded.
 - <a id="the-add-policy-sheet"></a>**Add policy** (`add_policy.gd`, stage S15.1), opened by
   the top bar's button, A, a search result for a policy not in force or a report line
@@ -933,7 +933,8 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
 - **Charts** (`chart.gd`). The first series is the card's subject in its own colour; every
   later one is a comparison in `Chart.COMPARE` (the grey of a thinned rule), thinner, its
   scale muted. A history is drawn from three points (`FEWEST`); a level's scale spans at
-  least a tenth of the line's size.
+  least a tenth of the line's size. A dashed line, in a quiet grey, marks a bill or an answer. A
+  statistic's chart marks those on policies the board links to it (stage S81), not every one.
 - **The House** (`house_layout`). Each bloc has columns of its own with a gap before the
   next (a wider one between the government and the rest) and its count under or over its
   band. The blocs' colours keep Tol's hues at a lightness that holds every pair 20 apart for
@@ -1349,6 +1350,10 @@ adds to the client:
   how far an answer moves the support of the parties that keep the government in office. A
   situation figure of the kind `score` reads "55 of 100"; the exit clock's card shows the
   partners' support with it, and so does the card of `events_partner_strain`.
+- **Known causes** (stage S81, `[play.events] causes`, each `{row, moves, label, after, sign}`): in the
+  month a `row` first leaves nought, the report's "Most affected" gives the statistic it `moves`, and
+  under it the cause's `label` and size. `after`: the months from the row to what it moves. The 2017 games
+  name the end of payments to the EU and the settlement, which move the budget balance.
 - **A supply arrangement.** `[play.politics] supply = true`: the governing parties together are
   the "Government side" (in place of "Coalition") and election night heads them "Government,
   with the support of the DUP". The 2025 game has no such key and reads as before.

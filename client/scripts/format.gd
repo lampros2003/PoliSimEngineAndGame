@@ -528,13 +528,23 @@ func setting_unit(entry: Dictionary) -> String:
 		return ("pence " + per).strip_edges()
 	var money := is_money(entry)
 	if per != "" and not per.begins_with("for "):  # "for the eldest child": the setting's name says it
-		return (symbol + " " if money else "% " if is_rate(entry) else "") + per
+		return (symbol + " " if money else "% " if is_rate(entry) else "") + per + (_prices_of(entry) if money else "")
 	var parts := str(entry.get("unit", "1")).split("/")
 	if money and (parts.has("year") or (per_year and parts.has(step_unit))):
-		return symbol + " a year"
+		return symbol + " a year" + _prices_of(entry)
 	if not money or parts.size() < 2:
 		return ""
 	return symbol + " a " + (step_unit if parts.has(step_unit) else parts[parts.size() - 1])
+
+
+## The year whose prices an amount is set in, where the model's words for it name one: ", 2017 prices". A
+## health budget still "£157bn a year" in 2025 read as frozen while the Budget's lines grew.
+func _prices_of(entry: Dictionary) -> String:
+	var found := _prices.search(str(entry.get("doc", "")))
+	return ", %s prices" % found.get_string(1) if found != null else ""
+
+
+var _prices := RegEx.create_from_string("\\bin (20[0-9]{2}) prices\\b")
 
 
 ## A change, always signed. `beside` is the figure it is shown beside, where it is
