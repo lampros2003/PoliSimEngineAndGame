@@ -27,7 +27,7 @@ static func look(main: Control) -> Dictionary:
 	if main.started:
 		out["month"] = main.game.steps_done()
 		out["date"] = main._date.text
-		out["busy"] = main.game.is_busy() or main.advance_queued() or main._month_out or main._board_waits
+		out["busy"] = main.game.is_busy() or main.advance_queued() or main._month_out or main._board_waits or main._starting or main.board.laying
 		out["ahead"] = main._outlook_in  # the run to the next election is in
 		out["table"] = not main.effects_running and main._effects_timer.is_stopped()  # and what each policy moves
 		out["popup"] = main.popup_kind()
