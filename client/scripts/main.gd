@@ -26,6 +26,7 @@ const GroupCard := preload("res://scripts/group_card.gd")
 const BudgetPanel := preload("res://scripts/budget_panel.gd")
 const PoliticsPanel := preload("res://scripts/politics_panel.gd")
 const WebSaves := preload("res://scripts/web_saves.gd")
+const WebProbe := preload("res://scripts/web_probe.gd")
 const ReleaseRun := preload("res://scripts/release_run.gd")
 const StartScreen := preload("res://scripts/start_screen.gd")
 const MonthReport := preload("res://scripts/month_report.gd")
@@ -262,6 +263,10 @@ func _ready() -> void:
 	Focus.screen_order = _tip_stops
 	_build_layout()
 	game = PoliSim.new()
+	WebProbe.install(self)  # for the browser's test only
+	# In a web browser a frame is drawn only when something on it has changed. Drawn all the time,
+	# a page without a graphics card had no processor left for the engine's threads.
+	OS.low_processor_usage_mode = OS.low_processor_usage_mode or OS.has_feature("web")
 	var given := _argument("scenario", "")
 	if given == "":
 		_show_start_screen()

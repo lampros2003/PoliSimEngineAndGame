@@ -227,6 +227,24 @@ jobs:
             dist/web/
             dist/PoliSim-web.zip
           retention-days: 30
+      # The build played in a browser (tools/web/smoke.js): the 2017 game started, a month run,
+      # saved, and loaded after the page is loaded again. It fails on an error in the console and
+      # on a step over its time.
+      - name: Get Playwright and its Chromium
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/playwright" playwright@1.63.0
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Play the web build in a browser
+        timeout-minutes: 5
+        run: NODE_PATH="$RUNNER_TEMP/playwright/node_modules" node tools/web/smoke.js dist/web --shots="$RUNNER_TEMP/web-shots"
+      - name: Keep the pictures of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-shots
+          path: ${{ runner.temp }}/web-shots
+          if-no-files-found: ignore
+          retention-days: 7
       # The play link: on main, the same build goes to GitHub Pages (tools/web/make_site.py).
       - name: Make the Pages site
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
