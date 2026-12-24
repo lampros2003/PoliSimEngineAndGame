@@ -137,8 +137,8 @@ var _opening := false
 ## is shown once, with those figures.
 var _board_waits := false
 ## Whether a game started from the start screen (or opened again with its pledges) or loaded is
-## built over several frames, so that the page goes on being drawn: a game on a screen. A run without a
-## display or by a script has it built at once, unless it asks.
+## built over several frames, so that the page goes on being drawn: a game on a screen. A run
+## without a display or by a script has it built at once, unless it asks.
 var in_steps := false
 var _starting := false  # a game being built so: nothing is pressed, and no month runs, until it stands
 var _frame_from := 0
@@ -360,8 +360,8 @@ func _end_steps() -> void:
 		get_viewport().gui_disable_input = false
 
 
-## Between two parts of a game's start or load: where it is done in steps, and this one has taken as long
-## as the board's may, the next frame is drawn first. Else it goes straight on.
+## Between two parts of a game's start or load: where it is done in steps, and this one has taken as
+## long as the board's may, the next frame is drawn first. Else it goes straight on.
 func _breathe() -> void:
 	if _starting and Time.get_ticks_msec() - _frame_from >= Web.STEP_MS:
 		await get_tree().process_frame
@@ -6545,6 +6545,7 @@ func _process(_delta: float) -> void:
 		return
 	var events := game.poll()
 	var whole := false
+	var loaded := false
 	if not _save_kept.is_empty():
 		_check_kept()
 	for event in events:
@@ -6651,7 +6652,7 @@ func _process(_delta: float) -> void:
 							timer.stop()  # they were the game's that is left
 					await _model_changed()
 					_restore_election()
-					ask_dilemma.call_deferred()
+					loaded = true
 					var note := ""
 					var missing: PackedStringArray = event.get("missing_mods", PackedStringArray())
 					if not missing.is_empty():
@@ -6689,6 +6690,8 @@ func _process(_delta: float) -> void:
 		_note_situations()
 		await _refresh(stepped, first or _starting)
 		_end_steps()
+		if loaded:
+			ask_dilemma.call_deferred()  # the loaded game's own question, once its screen stands
 		if stepped:
 			# A run of quiet months goes on only from _build_report.
 			_run_going = _running_on
