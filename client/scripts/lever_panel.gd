@@ -91,6 +91,10 @@ var _more: VBoxContainer
 ## a change to one of them waiting, or a call that reaches one), and what to show in them then.
 var _rest: Array = []
 var _start_of: Callable
+## The folded settings the fold has been opened for: one with a bill waiting, or moved from its start.
+var _unfolded := {}
+## The settings that can be none of what they set, each with the value it then has (set before build).
+var offs := {}
 var _last_refresh: Array = []
 var _last_votes := {}  # name -> [preview, left], for a row not built yet
 var _history: VBoxContainer
@@ -532,10 +536,10 @@ func popup_width() -> float:
 	return 640.0
 
 
-## The levers a policy opens with: its first, and any rate among its first three
-## (Income tax's three rates, not its thresholds); the rest wait under "More".
+## The levers a policy opens with: its first, and any rate among its first three (Income tax's three
+## rates, not its thresholds) but one that began out of force; the rest wait under "More".
 func _is_main(index: int, entry: Dictionary) -> bool:
-	return index == 0 or (index < 3 and fmt.is_rate(entry))
+	return index == 0 or (index < 3 and fmt.is_rate(entry) and not offs.has(str(entry["name"])))
 
 
 ## `node` is the board's policy node; `entries` the levers' catalogue entries in order;
@@ -581,7 +585,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		more.name = "more"
 		more.theme_type_variation = "Link"
 		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var words := "More: %s" % ", ".join(rest.map(func(e): return str(e.get("label", e["name"])).to_lower()))
+		var words := "More: %s" % ", ".join(rest.map(func(e): return str(e.get("label", e["name"]))))
 		more.text = "▶  " + (words if words.length() <= 70 else "%d more settings" % rest.size())
 		more.accessibility_name = more.text.trim_prefix("▶  ") + ", collapsed"  # its state in words
 		_controls.add_child(more)
@@ -589,12 +593,13 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		_more.visible = false
 		_controls.add_child(_more)
 		var shown_words := more.text.trim_prefix("▶  ")
-		more.pressed.connect(func() -> void:
+		_turn_more = func(open: bool) -> void:
 			_build_more()
-			_more.visible = not _more.visible
-			more.text = ("▼  " if _more.visible else "▶  ") + shown_words  # the folds' own triangles
-			more.accessibility_name = shown_words + (", expanded" if _more.visible else ", collapsed")
-			more_toggled.emit())
+			_more.visible = open
+			more.text = ("▼  " if open else "▶  ") + shown_words  # the folds' own triangles
+			more.accessibility_name = shown_words + (", expanded" if open else ", collapsed")
+			more_toggled.emit()
+		more.pressed.connect(func() -> void: _turn_more.call(not _more.visible))
 		# The rows themselves are built when first needed (_build_more): they were
 		# most of a card's nodes, and entering the tree hidden still cost time on every opening.
 		_rest = rest
@@ -1042,6 +1047,27 @@ func _row_of(name: String) -> Dictionary:
 	return _rows.get(name, {})
 
 
+var _turn_more: Callable  # opens the fold (true) or shuts it
+
+
+## Brings a setting into view with the keyboard on it, its fold opened.
+func show_setting(name: String) -> void:
+	var row := _row_of(name)
+	if row.is_empty():
+		return
+	if _is_rest(name) and not _more.visible:
+		_turn_more.call(true)
+	var steps: Array = row["steps"]
+	var at: Control = row["slider"] if steps.is_empty() else steps[0]
+	for step: Button in steps:
+		if step.button_pressed:
+			at = step
+	await get_tree().process_frame
+	await get_tree().process_frame  # the card has laid itself out, and has the keyboard
+	if is_instance_valid(at) and at.is_visible_in_tree():
+		at.grab_focus()
+
+
 ## Builds the rows under "More", once, and shows in them what the card was last told.
 func _build_more() -> void:
 	if _more == null or _rest.is_empty() or _more.get_child_count() > 0:
@@ -1076,8 +1102,17 @@ func preset(name: String, raw: String) -> void:
 func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.0) -> void:
 	# A change waiting to a lever under "More" needs its row.
 	_last_refresh = [current, pending, costs, capital]
-	if not _rest.is_empty() and _rest.any(func(e): return pending.has(str(e["name"])) or draft.has(str(e["name"]))):
-		_build_more()
+	for entry in _rest:
+		var folded := str(entry["name"])
+		if draft.has(folded):
+			_build_more()
+		# A bill waiting under the fold, or a setting moved from its start, opens it, once.
+		var now: Variant = current.call(folded)
+		var start: Variant = _start_of.call(folded)
+		if not _unfolded.has(folded) and (pending.has(folded) or now != null and start != null and not is_equal_approx(float(now), float(start))):
+			_unfolded[folded] = true
+			if not _more.visible:
+				_turn_more.call(true)
 	# The bills in the order they are voted (the changes waiting keep it).
 	_capital = capital
 	_bills.clear()
@@ -1102,7 +1137,10 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 		var unit: Label = row["unit"]
 		if unit.text != "" and Format.apart(said)[1] == unit.text:
 			said = Format.apart(said)[0]  # the unit stands beside the name already
-		row["now"].text = "now " + said if moved else ""
+		# A setting that is none of what it sets says so, as a policy's head does.
+		if value != null and offs.has(name) and is_equal_approx(float(value), float(offs[name])):
+			said = "not in force"
+		row["now"].text = ("now " + said if moved else said) if said != "" else ""
 		unit.visible = unit.text != ""
 		row["label"].visible = row["label"].text != ""
 		row["top"].visible = row["label"].visible or unit.visible or row["now"].text != ""

@@ -26,7 +26,7 @@ import statistics
 import unittest
 
 from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO, played
-from engine import Model, Simulation, load_scenario
+from engine import Model, Simulation, load_scenario, run_side_by_side
 from events import AGAIN_IN_TERM, PLEDGES, QUESTIONS, subject_of
 
 SEEDS = range(1000, 1024)
@@ -74,11 +74,11 @@ class Events(unittest.TestCase):
                 "months_to_election", "events_close_vote", "events_bill_spend", "events_weak_post", "events_asking"]
         kept += [f"events_{q['name']}_open" for q in QUESTIONS]
         kept += [f"pledge_{k}_on_course" for k in PLEDGE_KEYS] + ["pledge_judged"]
-        cls.games = [play(cls.model, cls.scenario, seed, kept) for seed in SEEDS]
+        cls.games, cls.busy = (run_side_by_side(SCENARIO, SEEDS, lambda model, seed, extra=extra: play(
+            model, cls.scenario, seed, kept, extra), mods=MODS) for extra in (None, BUSY))
         cls.paces = [pace(g) for g in cls.games]
-        cls.busy = [play(cls.model, cls.scenario, seed, kept, BUSY) for seed in SEEDS]
-        before = Model(SCENARIO, mods=MODS[:2])
-        cls.before = [pace(play(before, cls.scenario, seed)) for seed in SEEDS]
+        cls.before = [pace(game) for game in run_side_by_side(SCENARIO, SEEDS, lambda model, seed: play(
+            model, cls.scenario, seed), mods=MODS[:2])]
 
     # ------------------------------------------------------------------ the pace
 

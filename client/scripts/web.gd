@@ -436,14 +436,19 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 				# is not in force, held as the engine stores it.
 				_describe(entries.get(own[0], {}), p)
 				var pers: Dictionary = p.get("pers", {})
+				nodes[key]["settings_off"] = {}
 				for lever in pers:
 					var words: Variant = pers[lever]
-					_describe(entries.get(str(lever), {}), words if words is Dictionary else {"per": words})
+					var said: Dictionary = words if words is Dictionary else {"per": words}
+					_describe(entries.get(str(lever), {}), said)
+					if said.has("off") and own.has(str(lever)):
+						nodes[key]["settings_off"][str(lever)] = {"off": _stored(str(lever), float(said["off"])),
+							"line": str(said.get("line", "")), "first": said.get("first")}
 				nodes[key]["line"] = str(p.get("line", ""))
 				if p.has("off") and own.size() == 1:
 					var off := float(p["off"])
 					nodes[key]["off"] = off
-					nodes[key]["off_stored"] = off * (fmt.minor if fmt != null and entries[own[0]].get("money", false) else 1)
+					nodes[key]["off_stored"] = _stored(own[0], off)
 			for i in area.get("indicators", []):
 				var row := str(i.get("row", ""))
 				if not rows.has(row.trim_prefix("-")):
@@ -530,6 +535,23 @@ static func _describe(entry: Dictionary, item: Dictionary) -> void:
 		entry["per"] = str(item["per"])
 	if item.has("places"):
 		entry["places"] = int(item["places"])  # a rate's places ("0.25%")
+
+
+## A setting as typed (pounds for money), as the engine stores it.
+func _stored(lever: String, typed: float) -> float:
+	return typed * (fmt.minor if fmt != null and _entries.get(lever, {}).get("money", false) else 1)
+
+
+## An area's further settings that stand at none of it, `now` giving each lever's value and `pending`
+## the changes waiting: [policy key, lever], in the scenario's order.
+func settings_available(area: String, now: Callable, pending: Dictionary) -> Array:
+	var out := []
+	for key in area_named(area).get("policies", []):
+		var off: Dictionary = policy_node(key).get("settings_off", {})
+		for lever in policy_node(key)["levers"]:
+			if off.has(lever) and not pending.has(lever) and is_equal_approx(float(now.call(lever)), float(off[lever]["off"])):
+				out.append([key, lever])
+	return out
 
 
 ## The policy nodes, on the board or not.
@@ -5143,6 +5165,13 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 				n["value"] = "to be introduced: %s" % fmt.value(entry, pending[lever], false, false) if fmt != null else ""
 			elif pending.has(lever) and is_off(n, pending[lever]):
 				n["value"] += " · to be repealed"
+			# Its further settings that stand away from the start or have a bill waiting: the one, or how many.
+			var moved := Array(n["levers"]).slice(1).filter(func(l): return away.has(l) or ahead.has(l))
+			if moved.size() == 1 and fmt != null:
+				var further: Dictionary = _entries.get(moved[0], {})
+				n["value"] += " · %s: %s" % [further.get("label", moved[0]), fmt.value(further, pending.get(moved[0], lever_of.call(moved[0])), false, false)]
+			elif moved.size() > 1:
+				n["value"] += " · %d more settings moved" % moved.size()
 		elif n["kind"] in ["indicator", "group"]:
 			var entry: Dictionary = _entries.get(n["name"], {})
 			var now: Variant = value_of.call(n["row"])
@@ -6061,9 +6090,12 @@ func _draw_nodes() -> void:
 	# figure of a tag set over its own node (Fuel duty's at 1366x768), which names it as well.
 	if not _open_set.has(key_lit):
 		_draw_key_ring()
+	# The tag of the node pointed at last, so no name lies over it.
 	for key in order:
-		if not _open_set.has(key):
+		if not _open_set.has(key) and key != hover:
 			_draw_label(nodes[key])
+	if nodes.has(hover) and not _open_set.has(hover):
+		_draw_label(nodes[hover])
 	if _open_set.is_empty():
 		return
 	# The open area's card over the board, its policies on it with their names.

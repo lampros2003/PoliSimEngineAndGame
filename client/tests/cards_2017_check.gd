@@ -86,6 +86,9 @@ func _initialize() -> void:
 	fault = _figures_faults()
 	if fault != "":
 		return _fail(fault)
+	fault = await _settings_faults()
+	if fault != "":
+		return _fail(fault)
 	main.open_node("policy:nhs")
 	await _settle()
 	main.type_lever("spending_health", _pounds("spending_health") * 1.05)
@@ -321,6 +324,91 @@ func _words_faults(start: String) -> String:
 	if wide > line.size.x or not line.text.ends_with(",000") or line.text.length() < 40:
 		return "the strip's news is cut: \"%s\"" % line.text
 	main.strip.hide_line()
+	return ""
+
+
+## The further settings of a card. Each is found by its name and by its plain words, and opens its card
+## with its control in view and holding the keyboard. One at none of it says so, and stands on the Add
+## policy sheet, whose button puts it to the Commons. A card with a change waiting under its fold opens
+## with the change in view, and its node names the setting. "" when all is well.
+func _settings_faults() -> String:
+	var found := 0
+	var none: Array = []
+	for area in main.play["web"]["areas"]:
+		for policy in area.get("policies", []):
+			for lever in Array(policy["levers"]).slice(1):
+				var pers: Variant = policy.get("pers", {}).get(lever, {})
+				var said: Dictionary = pers if pers is Dictionary else {}
+				if said.has("off"):
+					none.append([str(area["name"]), str(policy["key"]), str(lever)])
+				var hit := {}
+				for words in [str(main.entries[lever]["label"])] + Array(said.get("also", [])):
+					var results: Array = main.search_for(str(words)).filter(func(r): return r["key"] == "setting:" + lever)
+					if results.is_empty():
+						return "\"%s\" does not find %s" % [words, lever]
+					hit = results[0]
+				main._open_result(hit)
+				await _settle()
+				await _frames(3)
+				var card = main.policy_card()
+				if card == null or card.key != "policy:" + str(policy["key"]):
+					return "%s, found, does not open %s" % [lever, policy["key"]]
+				var row: Dictionary = card._rows.get(lever, {})
+				var held := root.gui_get_focus_owner()
+				if row.is_empty() or held == null or not (held == row["slider"] or (row["steps"] as Array).has(held)):
+					return "%s, found, has not the keyboard: %s" % [lever, held]
+				if not main.popup._scroll.get_global_rect().grow(1.0).encloses(held.get_global_rect()):
+					return "%s, found, is out of view: %s in %s" % [lever, held.get_global_rect(), main.popup._scroll.get_global_rect()]
+				if said.has("off") and row["now"].text != "not in force":
+					return "%s, at none of it, reads \"%s\"" % [lever, row["now"].text]
+				found += 1
+				main.close_popup()
+				main.search.clear_search()
+				await _settle()
+	# What a player types first finds the thing meant first.
+	for pair in [["HS2", "high_speed_2"], ["EMA", "education_maintenance"], ["bedroom tax", "spare_room_rule"], ["legal aid", "legal_aid"], ["student loans", "loan_repayment_threshold"], ["carers", "carers_allowance"]]:
+		var results: Array = main.search_for(pair[0])
+		if results.is_empty() or results[0]["key"] != "setting:" + pair[1]:
+			return "\"%s\" finds first %s" % [pair[0], results.map(func(r): return r["key"])]
+	main.search.clear_search()
+	if none.size() < 5:
+		return "%d further settings can be at none of it" % none.size()
+	for item in none:
+		var key: String = "setting:" + item[2]
+		main.open_add_policy(key)
+		await _settle()
+		if not main.add_list.rows.has(key):
+			return "%s is not on the Add policy sheet" % item[2]
+		var last: bool = item == none[-1]
+		if last:
+			main.add_list.rows[key].pressed.emit()
+			await _settle()
+			if main.add_sheet_open() or not main.game.pending().has(item[2]):
+				return "%s, added, is not put to the Commons" % item[2]
+			if main.board.settings_available(item[0], func(l: String) -> Variant: return main.game.latest(l), main.game.pending()).has(["policy:" + item[1], item[2]]):
+				return "%s waits and is still offered" % item[2]
+			main.policy_card().lever_cancelled.emit(item[2])
+			main.close_popup()
+		else:
+			main._add_sheet.close()
+		await _settle()
+	main.open_node("policy:transport")
+	main.type_lever("high_speed_2", 0.0)
+	await _settle()
+	main.close_popup()
+	await _settle()
+	var node: Dictionary = main.board.nodes["policy:transport"]
+	if not str(node["value"]).contains(str(main.entries["high_speed_2"]["label"])):
+		return "the node of Roads and railways, its railway's bill waiting, reads \"%s\"" % node["value"]
+	main.open_node("policy:transport")
+	await _settle()
+	var waiting: Dictionary = main.policy_card()._rows.get("high_speed_2", {})
+	if waiting.is_empty() or not waiting["cancel"].is_visible_in_tree():
+		return "the railway's bill waits under a shut fold"
+	main.policy_card().lever_cancelled.emit("high_speed_2")
+	main.close_popup()
+	await _settle()
+	print("cards_2017_check: %d further settings found and opened in view; %d can be added" % [found, none.size()])
 	return ""
 
 

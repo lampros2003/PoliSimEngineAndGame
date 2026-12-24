@@ -2597,6 +2597,10 @@ func _build_index() -> void:
 		if kind == "":
 			continue
 		items.append(_index_item(key, kind, n, also, key))
+		for lever in (n["levers"] as PackedStringArray).slice(1) if kind == "policy" else PackedStringArray():
+			var entry: Dictionary = entries.get(lever, {})
+			items.append({"key": "setting:" + lever, "kind": "setting", "label": str(entry.get("label", lever)), "icon": n["icon"], "node": key, "on": str(n["label"]),
+				"words": [str(entry.get("label", lever)), "\n".join(also.get(lever, [])), lever.replace("_", " "), str(entry.get("doc", ""))]})
 	for key in board.available:
 		items.append(_index_item(key, "add", board.available[key], also, ""))
 	# The statistics kept off the board ([play.web] `shelf`), opened as any value's.
@@ -2629,9 +2633,13 @@ func _index_item(key: String, kind: String, n: Dictionary, also: Dictionary, nod
 	# The labels a player reads before the model's own names, so the search shows a
 	# match was found by "Basic rate of income tax" sooner than by "basic rate".
 	var words := PackedStringArray([str(n.get("long_label", ""))])
-	for lever in n.get("levers", PackedStringArray()):
+	# On the board its further settings are found by themselves.
+	var own: PackedStringArray = n.get("levers", PackedStringArray())
+	if kind == "policy":
+		own = own.slice(0, 1)
+	for lever in own:
 		words.append(str(entries.get(lever, {}).get("label", "")))
-	for lever in n.get("levers", PackedStringArray()):
+	for lever in own:
 		words.append(str(lever).replace("_", " "))
 	var name := str(n.get("name", ""))
 	words.append(name.replace("_", " "))
@@ -2644,15 +2652,19 @@ func _index_item(key: String, kind: String, n: Dictionary, also: Dictionary, nod
 
 
 ## `also = [...]` wherever a [play.web] entry gives it (an area's policies and
-## indicators, the groups), by its key, row and levers; and [play.web] `also` = { name =
-## [...] } for anything else (a situation, say).
+## indicators, the groups), by its key, row and first lever; a further lever's own from `pers`; and
+## [play.web] `also` = { name = [...] } for anything else (a situation, say).
 func _also_words() -> Dictionary:
 	var out := {}
 	var web: Dictionary = play.get("web", {})
 	var take := func(item: Dictionary) -> void:
+		var pers: Dictionary = item.get("pers", {})
+		for lever in pers:
+			if pers[lever] is Dictionary and pers[lever].has("also"):
+				out[str(lever)] = Array(pers[lever]["also"])
 		if not item.has("also"):
 			return
-		for k in [item.get("key", ""), item.get("row", "")] + Array(item.get("levers", [])):
+		for k in [item.get("key", ""), item.get("row", "")] + Array(item.get("levers", [])).slice(0, 1):
 			if str(k) != "":
 				out[str(k)] = Array(out.get(str(k), [])) + Array(item["also"])
 	for area in web.get("areas", []):
@@ -2702,11 +2714,22 @@ func _open_result(result: Dictionary) -> void:
 			open_situation(key.trim_prefix("situation:"))
 		"add":
 			open_add_policy(key)
+		"setting":
+			board.light(str(result["node"]))
+			open_setting(key.trim_prefix("setting:"))
 		"shelf":
 			open_indicator(key.trim_prefix("entry:"), str(result.get("row", "")))
 		_:
 			board.light(key)
 			open_node(key)
+
+
+## Opens the card that holds a lever, at its setting.
+func open_setting(lever: String) -> void:
+	open_node(board.policy_of(lever))
+	var card := policy_card()
+	if card != null:
+		card.show_setting(lever)
 
 
 ## For the checks: types into the search field, as a player would after "/".
@@ -2741,6 +2764,9 @@ func _node_content(key: String) -> Control:
 		# A policy not in force opens to be introduced; one that can be ended
 		# offers its repeal.
 		card.introducing = board.available.has(key)
+		var settings: Dictionary = node.get("settings_off", {})
+		for lever in settings:
+			card.offs[lever] = settings[lever]["off"]
 		card.off_stored = node.get("off_stored") if not node.get("ghost", false) else null
 		# The groups' pictograms from the board, told rather than searched for.
 		card.icon_of = func(k: String) -> Texture2D: return board.nodes[k].get("icon") as Texture2D if board.nodes.has(k) else null
@@ -2904,6 +2930,8 @@ func open_add_policy(key := "") -> void:
 		var list := []
 		for k in board.available_in(str(a["name"])):
 			list.append(_add_item(k))
+		for found in board.settings_available(str(a["name"]), func(l: String) -> Variant: return game.latest(l), game.pending()):
+			list.append(_add_setting(found[0], found[1]))
 		by_area[str(a["name"])] = list
 	_add_prices.clear()
 	for list in by_area.values():
@@ -2913,7 +2941,10 @@ func open_add_policy(key := "") -> void:
 	add_list.fit(get_viewport_rect().size.y - BAR_HEIGHT - 260.0)
 	add_list.chosen.connect(func(k: String) -> void:
 		_add_sheet.close()
-		_open_to_introduce(k, true))
+		if k.begins_with("setting:"):
+			_open_to_set(k.trim_prefix("setting:"))
+		else:
+			_open_to_introduce(k, true))
 	_add_sheet.open()
 	if key != "":
 		add_list.show_policy(key)
@@ -2927,9 +2958,18 @@ func add_sheet_open() -> bool:
 
 ## One policy not in force, as the sheet lists it.
 func _add_item(key: String) -> Dictionary:
-	var node: Dictionary = board.available[key]
-	var lever: String = node["levers"][0]
-	var raw := _first_step(key)
+	return _add_row(key, board.available[key], board.available[key]["levers"][0], _first_step(key))
+
+
+## A further setting at none of it, on the card of the policy `key`, as the sheet lists it.
+func _add_setting(key: String, lever: String) -> Dictionary:
+	var node: Dictionary = board.policy_node(key)
+	var off: Dictionary = node["settings_off"][lever]
+	return _add_row("setting:" + lever, {"label": str(entries[lever].get("label", lever)), "icon": node["icon"], "line": off["line"],
+		"off_stored": off["off"]}, lever, _first_setting(lever))
+
+
+func _add_row(key: String, node: Dictionary, lever: String, raw: String) -> Dictionary:
 	var cost: float = game.bill_cost(lever, raw)
 	var line := str(node.get("line", ""))
 	if line == "":
@@ -3038,6 +3078,19 @@ func _open_to_introduce(key: String, preset := false) -> void:
 	_after_open()
 
 
+## Puts a further setting at none of it to the Commons at its first step, and opens its card there: the
+## bill waits in view, with its Undo.
+func _open_to_set(lever: String) -> void:
+	_lever_typed(lever, _first_setting(lever))
+	open_setting(lever)
+
+
+## The first step of a further setting at none of it: the scenario's (`first`), else a small one.
+func _first_setting(lever: String) -> String:
+	var off: Dictionary = board.policy_node(board.policy_of(lever))["settings_off"][lever]
+	return _step_from(lever, float(off["off"])) if off["first"] == null else _raw(lever, float(off["first"]))
+
+
 ## A policy's `off` setting as a person types it (the raw a bill takes).
 func _typed_off(key: String) -> String:
 	var node: Dictionary = board.policy_node(key)
@@ -3056,14 +3109,17 @@ func _raw(lever: String, typed: float) -> String:
 ## next level; otherwise a tenth of its range.
 func _first_step(key: String) -> String:
 	var node: Dictionary = board.policy_node(key)
-	var entry: Dictionary = entries.get(node["levers"][0], {})
-	var off := float(node.get("off_stored", 0.0))
+	return _step_from(str(node["levers"][0]), float(node.get("off_stored", 0.0)))
+
+
+func _step_from(lever: String, off: float) -> String:
+	var entry: Dictionary = entries.get(lever, {})
 	var lo := float(entry.get("min", 0.0))
 	var hi := float(entry.get("max", 1.0))
 	var step := 1.0 if entry.has("levels") else (hi - lo) / 10.0
 	var to := off + step if off + step <= hi else off - step
 	var money: bool = entry.get("money", false)
-	return _raw(str(node["levers"][0]), to / fmt.minor if money else to)
+	return _raw(lever, to / fmt.minor if money else to)
 
 
 ## The value of a stored lever setting as a bill or a look-ahead takes it.

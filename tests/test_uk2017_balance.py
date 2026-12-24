@@ -151,9 +151,10 @@ class Balance(unittest.TestCase):
             path = SCENARIOS / f"{wing}.toml"
             side = "labour" if "labour" in wing else "conservative"
             scenario = load_scenario(path)
-            for way, seeds in (("careful", CAREFUL_SEEDS), ("random", SEEDS), ("nothing", SEEDS)):
-                cls.rows[wing, way] = run_side_by_side(
-                    path, seeds, lambda model, seed: term(model, scenario, wing, seed, way), mods=MODS_2017[side])
+            games = [(seed, way) for way, seeds in (("careful", CAREFUL_SEEDS), ("random", SEEDS), ("nothing", SEEDS)) for seed in seeds]
+            for (_, way), rows in zip(games, run_side_by_side(
+                    path, games, lambda model, item: term(model, scenario, wing, *item), mods=MODS_2017[side])):
+                cls.rows.setdefault((wing, way), []).append(rows)
 
     def office(self, wing: str, way: str) -> int:
         return sum(bool(rows[ELECTION]["player_governs"]) for rows in self.rows[wing, way])

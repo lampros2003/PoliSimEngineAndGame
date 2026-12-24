@@ -88,32 +88,23 @@ import functools
 import tomllib
 import unittest
 
-from tests.support import CONSERVATIVE as SCENARIO, ROOT, UK2017, load
-from engine import Simulation
+from tests.support import CONSERVATIVE as SCENARIO, PENCE_PER_MILLION, ROOT, UK2017, Months, load
+from engine import Simulation, run_side_by_side
 
 SEED = 2017
-MONTHS = 13
 LONG = 49  # four years and a month
-LONGEST = 60
-PENCE_PER_MILLION = 1e8  # pence in £1m
 
 
 @functools.lru_cache(maxsize=None)
-def game(seed: int, levers: tuple, months: int) -> list[dict]:
-    return Simulation(load(UK2017), seed=seed, levers=dict(levers)).run(months)
+def side_by_side(seeds: tuple, levers: tuple = ()) -> list[Months]:
+    """A game for each seed with the levers, once each, played as far as the tests read it."""
+    return Months.side_by_side(UK2017, seeds, dict(levers))
 
 
-def seeded(seed: int, levers: tuple = (), months: int = LONG) -> list[dict]:
-    """The rows of a game with the levers. The game without any is played once a seed, to LONGEST."""
-    return game(seed, levers, months if levers else LONGEST)
-
-
-def run(levers: tuple = ()) -> list[dict]:
-    return seeded(SEED, levers, MONTHS)
-
-
-def run_long(levers: tuple = ()) -> list[dict]:
-    return seeded(SEED, levers)
+@functools.lru_cache(maxsize=None)
+def run(levers: tuple = ()) -> Months:
+    """The game of one seed with the levers."""
+    return Months(UK2017, SEED, dict(levers))
 
 
 def change(levers: dict, key: str, month: int = 1) -> float:
@@ -124,7 +115,7 @@ def change(levers: dict, key: str, month: int = 1) -> float:
 def long_run(levers: dict, key: str) -> tuple[float, float]:
     """A figure four years on with the levers and without, over the economy's trend."""
     month = LONG - 1
-    moved, base = run_long(tuple(sorted(levers.items())))[month], run_long()[month]
+    moved, base = run(tuple(sorted(levers.items())))[month], run()[month]
     return moved[key] / moved["trend_index"], base[key] / base["trend_index"]
 
 
@@ -187,7 +178,7 @@ class Yields(unittest.TestCase):
         # April 2018 is the twelfth month (row 11). Prices set it, at 3.0% (September 2017's
         # rise; ONS), under the triple lock too, so the two rules part in April 2019 (row 23), when the
         # lock gave 2.6% on earnings and prices would have given 2.4% (DWP, benefit and pension rates 2019 to 2020; read).
-        prices, triple = run_long((("state_pension_uprating", 0),)), run_long()
+        prices, triple = run((("state_pension_uprating", 0),)), run()
         self.assertAlmostEqual(triple[11]["state_pension_rise"], 0.030, delta=0.003)
         self.assertAlmostEqual(prices[11]["state_pension_rise"], 0.030, delta=0.003)
         self.assertAlmostEqual(triple[23]["state_pension_rise"], 0.026, delta=0.003)
@@ -216,27 +207,27 @@ class Yields(unittest.TestCase):
         more = {"council_tax_bill": round(base * 1.1)}
         self.near(a_year(more, "council_tax"), 3170.0, 0.05)
         self.near(a_year(more, "budget_balance"), 3170.0)
-        moved, start = run_long(tuple(more.items())), run_long()
+        moved, start = run(tuple(more.items())), run()
         self.assertLess(moved[12]["disposable_income"], start[12]["disposable_income"])
         # Raised in the game's fourth month, about 0.7 points of approval.
         sim = Simulation(load(UK2017), seed=SEED)
         sim.commands[3] = more
-        later = sim.run(MONTHS)
+        later = sim.run(7)
         self.assertAlmostEqual(later[6]["own_support"] - start[6]["own_support"], -0.007, delta=0.003)
 
     def test_a_tariff_raises_prices(self):
         # A tariff on the EU raised unemployment by two points, raised output and lowered
         # prices after a year.
-        tariff, start = run_long((("trade_barrier_eu", 0.1),)), run_long()
+        tariff, start = run((("trade_barrier_eu", 0.1),)), run()
         for month in (6, 12, 24):
             self.assertGreater(tariff[month]["consumer_price_index"], start[month]["consumer_price_index"] * 1.003)
             self.assertLess(tariff[month]["real_gdp"], start[month]["real_gdp"])
 
     def test_rent_controls_lower_rents_and_wind_lowers_emissions(self):
         # Neither did anything.
-        self.near(change({"rent_controls": 1}, "rents", 12) / run_long()[12]["rents"], -0.0098, 0.2)
-        start = run_long()
-        wind = run_long((("onshore_wind", 83333333),))
+        self.near(change({"rent_controls": 1}, "rents", 12) / run()[12]["rents"], -0.0098, 0.2)
+        start = run()
+        wind = run((("onshore_wind", 83333333),))
         self.assertLess(wind[24]["emissions"], start[24]["emissions"] * 0.992)
 
     def test_the_carbon_price_may_fall_below_its_start(self):
@@ -260,14 +251,14 @@ class SecondBatch(unittest.TestCase):
         moved, base = long_run({"cgt_higher_rate": 0.3}, "cgt_change")
         self.near((moved - base) * 12 / PENCE_PER_MILLION, -1143.0)
         # Its main effect: gains realised fall, by more than a third for 10 points.
-        self.assertLess(run_long((("cgt_higher_rate", 0.3),))[LONG - 1]["capital_gains_realised"], 0.67)
+        self.assertLess(run((("cgt_higher_rate", 0.3),))[LONG - 1]["capital_gains_realised"], 0.67)
         # A rise loses money from the first year, as HMRC's reckoner has it (-£540m in its first year).
         self.assertLess(change({"cgt_higher_rate": 0.3}, "cgt_change", 12), 0.0)
 
     def test_dividend_allowance(self):
         moved, base = long_run({"dividend_allowance": 2000}, "dividend_tax_change")
         self.near((moved - base) * 12 / PENCE_PER_MILLION, 810.0)
-        self.near(run_long((("dividend_allowance", 2000),))[LONG - 1]["dividend_payers_hit"], 2.27e6)
+        self.near(run((("dividend_allowance", 2000),))[LONG - 1]["dividend_payers_hit"], 2.27e6)
         # A higher allowance costs money.
         self.assertLess(change({"dividend_allowance": 8000}, "dividend_tax_change", 12), 0.0)
 
@@ -332,7 +323,7 @@ class FourthBatch(unittest.TestCase):
 
     def over(self, levers: dict, key: str, year: int) -> float:
         """A money figure's change in a whole year of the game (0 the first), in £m."""
-        moved, base = run_long(tuple(sorted(levers.items()))), run_long()
+        moved, base = run(tuple(sorted(levers.items()))), run()
         return sum(moved[m][key] - base[m][key] for m in range(12 * year, 12 * year + 12)) / PENCE_PER_MILLION
 
     def in_the_end(self, levers: dict, key: str) -> float:
@@ -382,13 +373,13 @@ class FourthBatch(unittest.TestCase):
     def test_flood_defences(self):
         none = {"flood_defences": 0}
         self.near(self.over(none, "flood_defences_cost", 0), -433.0)
-        base = run_long()
+        base = run()
         self.near(base[48]["flood_homes_protected"] - base[36]["flood_homes_protected"], 50000.0)
         self.assertLess(self.in_the_end(none, "flood_homes_protected"), -0.4)
 
     def test_help_to_buy(self):
         closed = {"help_to_buy": 0}
-        moved, base = run_long(tuple(closed.items())), run_long()
+        moved, base = run(tuple(closed.items())), run()
         self.near(-(moved[12]["help_to_buy_unlent"] - moved[0]["help_to_buy_unlent"]) / PENCE_PER_MILLION, -3300.0)
         built = moved[48]["homes_built"] / base[48]["homes_built"] - 1.0
         self.assertLess(built, -0.08)  # 10.7% in the end, over about two years
@@ -420,7 +411,7 @@ class Batch(unittest.TestCase):
 
     def pairs(self, levers: dict):
         """Each seed's run with the levers and without."""
-        return [(seeded(seed, tuple(sorted(levers.items()))), seeded(seed)) for seed in self.SEEDS]
+        return list(zip(side_by_side(self.SEEDS, tuple(sorted(levers.items()))), side_by_side(self.SEEDS)))
 
     def between(self, got: float, low: float, high: float):
         self.assertGreaterEqual(got, low)
@@ -497,9 +488,8 @@ class FifthBatch(Batch):
             self.between(moved[48]["congestion"] / base[48]["congestion"] - 1.0, -0.019, -0.006)
 
 
-class DisabilityBenefits(unittest.TestCase):
+class DisabilityBenefits(Batch):
     """Who has disability benefits, and the rules on who qualifies (tools/uk/new_policies.py)."""
-    SEEDS = Batch.SEEDS
 
     def test_who_has_them(self):
         """DWP, Households Below Average Income 2016/17, tables 5.3db and 5.9db (read): of working-age adults in
@@ -524,8 +514,7 @@ class DisabilityBenefits(unittest.TestCase):
     def test_a_stricter_test(self):
         # DWP (2025; read): 200,000 more people in poverty before housing costs, to the nearest 50,000. £3.5bn in
         # 2029-30 is £2.2bn at 2017's pay, nine tenths of it by the fourth year.
-        for seed in self.SEEDS:
-            moved, base = seeded(seed, (("disability_rules", 0),), 60), seeded(seed, (), 60)
+        for moved, base in self.pairs({"disability_rules": 0}):
             saved = -sum(moved[m]["disability_benefits_total"] - base[m]["disability_benefits_total"] for m in range(48, 60)) / PENCE_PER_MILLION
             self.assertGreater(saved, 1800.0)
             self.assertLess(saved, 2500.0)
@@ -538,8 +527,7 @@ class DisabilityBenefits(unittest.TestCase):
 
     def test_the_wider_rule(self):
         # DWP's equality analysis of 2017 (in Mind, 2020; read): 164,000 people, £39 a week: £334m a year.
-        for seed in self.SEEDS:
-            moved, base = seeded(seed, (("disability_rules", 2),), 60), seeded(seed, (), 60)
+        for moved, base in self.pairs({"disability_rules": 2}):
             cost = sum(moved[m]["disability_benefits_total"] - base[m]["disability_benefits_total"] for m in range(48, 60)) / PENCE_PER_MILLION
             self.assertGreater(cost, 260.0)
             self.assertLess(cost, 400.0)
@@ -841,7 +829,7 @@ class EighthBatch(Batch):
                 self.assertGreater(self.year(moved, base, ("budget_balance",), 0) / (low + high), 0.25)
 
     def test_spare_room_rule(self):
-        # 414,000 homes at £15.21 a week: £330m a year (DWP).
+        # £320m in 2017-18 from 414,000 homes (DWP, written answers of October 2017 and April 2019; read).
         for moved, base in self.pairs({"spare_room_rule": 1}):
             self.between(self.year(moved, base, ("housing_benefit_total",), 0), 300.0, 360.0)
             self.assertLess(self.year(moved, base, ("budget_balance",), 0), -100.0)
@@ -854,7 +842,7 @@ class EighthBatch(Batch):
             self.assertLess(self.year(moved, base, ("budget_balance",), 3), -200.0)
 
     def test_carers_allowance(self):
-        # £42m a year for each £1 a week: 810,000 people (DWP).
+        # £43m a year for each £1 a week: 826,000 people in 2017-18 (DWP, benefit tables of 2019; read).
         for level, sign in ((72.7, 1), (52.7, -1)):
             for moved, base in self.pairs({"carers_allowance": level}):
                 self.between(sign * self.year(moved, base, ("disability_benefits_total",), 0), 380.0, 460.0)
@@ -896,14 +884,19 @@ class EighthBatch(Batch):
 
     def test_someone_is_for_or_against_each(self):
         # Several share a card, whose row adds them up: each is moved alone.
-        for lever, level in {"loan_repayment_threshold": 25_000, "pupil_premium": 2640, "education_maintenance": 30, "infant_meals": 0,
+        levels = {"loan_repayment_threshold": 25_000, "pupil_premium": 2640, "education_maintenance": 30, "infant_meals": 0,
                              "entrepreneurs_relief": 1_000_000, "insurance_premium_tax": 0.2, "digital_services_tax": 0.06,
                              "employment_allowance": 6000, "spare_room_rule": 1, "sickness_top_up": 1, "carers_allowance": 100,
-                             "social_rents": 1, "legal_aid": 1, "post_study_visa": 1, "high_speed_2": 0}.items():
+                             "social_rents": 1, "legal_aid": 1, "post_study_visa": 1, "high_speed_2": 0}
+
+        def law(model, lever: str) -> float:
+            sim = Simulation(model, seed=2017, levers={lever: levels[lever]})
+            sim.run(12)
+            return max(abs(float(x)) for x in sim.column(f"group_law_{EIGHTH[lever]}"))
+        laws = dict(zip(levels, run_side_by_side(UK2017, levels, law)))
+        for lever in levels:
             with self.subTest(lever=lever):
-                sim = Simulation(load(UK2017), seed=2017, levers={lever: level})
-                sim.run(12)
-                self.assertGreater(max(abs(float(x)) for x in sim.column(f"group_law_{EIGHTH[lever]}")), 0.002)
+                self.assertGreater(laws[lever], 0.002)
 
     def test_each_starts_as_it_was_in_june_2017(self):
         start = {"loan_repayment_threshold": 21_000, "pupil_premium": 1320, "education_maintenance": 0, "infant_meals": 1,
@@ -921,13 +914,19 @@ class ChildPoverty(Batch):
     def test_it_rises_as_the_two_child_limit_reaches_more_children(self):
         # DWP, November 2025: 1.7 points of child poverty in the limit's tenth year, some 0.8 in its fifth.
         poor = "wsum(household, select(({}) / equivalence < poverty_line, children, 0)) / wsum(household, children)"
-        for seed in self.SEEDS:
-            sim = Simulation(load(UK2017), seed=seed)
-            rows = sim.run(1)
-            self.assertAlmostEqual(rows[0]["child_poverty_rate"], sim.evaluate(poor.format("net_income")), delta=0.0005)
-            rows = sim.run(53)
-            self.between(rows[-1]["child_poverty_rate"] - sim.evaluate(poor.format("net_income")), 0.004, 0.013)
-            self.assertGreater(rows[-1]["child_poverty_rate"], rows[0]["child_poverty_rate"] + 0.01)
+
+        def rates(model, seed: int) -> list[float]:
+            """The rate, and the rate of the records alone: in the first month, and in the 54th against the second."""
+            sim = Simulation(model, seed=seed)
+            out = []
+            for months in (1, 53):
+                rows = sim.run(months)
+                out += [rows[0]["child_poverty_rate"], rows[-1]["child_poverty_rate"], sim.evaluate(poor.format("net_income"))]
+            return out
+        for _, first, first_records, second, last, last_records in run_side_by_side(UK2017, self.SEEDS, rates):
+            self.assertAlmostEqual(first, first_records, delta=0.0005)
+            self.between(last - last_records, 0.004, 0.013)
+            self.assertGreater(last, second + 0.01)
 
     def test_a_looser_benefit_cap_lowers_it(self):
         # A DWP memo of 2015: 40,000 children under the lower cap, on top of 50,000 under the first, of about 13.8 million.
@@ -945,7 +944,7 @@ class Homes(unittest.TestCase):
 
     def test_rents_and_prices_follow_the_stock(self):
         # Eight years on: by then Bank Rate, which moves house prices too, is back where it was.
-        moved, base = (Simulation(load(UK2017), seed=2017, levers=levers).run(97)[96] for levers in ({"planning_rules": 3}, {}))
+        moved, base = (run(levers)[96] for levers in ((("planning_rules", 3),), ()))
         stock = moved["homes_extra"]
         self.assertGreater(stock, 0.003)
         rents = moved["rents"] / moved["consumer_price_index"] / (base["rents"] / base["consumer_price_index"]) - 1.0

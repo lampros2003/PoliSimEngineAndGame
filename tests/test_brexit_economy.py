@@ -14,7 +14,7 @@ from __future__ import annotations
 import unittest
 
 from tests.support import CONSERVATIVE as SCENARIO, MODS_2017
-from engine import Model, Simulation, load_scenario
+from engine import Model, Simulation, load_scenario, run_side_by_side
 from brexit import ECONOMY, QUESTIONS
 
 MODS = MODS_2017["conservative"]
@@ -48,11 +48,11 @@ for ending in ("close", "middle", "trade_deal"):
     FIVE[ending] = {"real_gdp": (-1.0, 1.0)}
 
 
-def play(force: tuple[int, float]) -> list[dict]:
+def play(model: Model, force: tuple[int, float]) -> list[dict]:
     scenario = load_scenario(SCENARIO)
     params = dict(scenario.params)
     params.update({"events_force_ending": force[0], "events_force_place": force[1]})
-    sim = Simulation(Model(SCENARIO, mods=MODS), SEED, scenario.preset, params, scenario.levers, {})
+    sim = Simulation(model, SEED, scenario.preset, params, scenario.levers, {})
     return sim.run(MONTHS)
 
 
@@ -68,7 +68,7 @@ class Endings(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.rows = {name: play(force) for name, force in ENDINGS.items()}
+        cls.rows = dict(zip(ENDINGS, run_side_by_side(SCENARIO, ENDINGS.values(), play, mods=MODS)))
 
     def test_each_ending_lowers_output_and_trade_and_raises_prices_in_the_end(self):
         stay = self.rows["stay"]

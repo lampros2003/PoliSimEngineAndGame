@@ -22,12 +22,14 @@ import atexit
 import io
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "target" / "release" / ("polisim.exe" if sys.platform == "win32" else "polisim")
+CORES = min(4, os.cpu_count() or 1)  # the games played side by side
 
 
 class EngineError(Exception):
@@ -73,15 +75,16 @@ def toml(value) -> str:
 
 
 class Server:
-    """One `polisim serve` process."""
+    """One `polisim serve` process, on every core or on `threads` of them."""
 
-    def __init__(self, path: Path, mods=()):
+    def __init__(self, path: Path, mods=(), threads: int | None = None):
         if not EXE.exists():
             raise SystemExit(f"the engine is not built: {EXE} is missing; run `cargo build --release` first")
         args = [str(EXE), "serve", str(path)]
         for m in mods:
             args += ["--mod", str(m)]
-        self.process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+        env = None if threads is None else {**os.environ, "RAYON_NUM_THREADS": str(threads)}
+        self.process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0, env=env)
         # Replies are read through a buffer. Unbuffered, a line was read a byte at a time.
         self.replies = io.BufferedReader(self.process.stdout, 1 << 16)
         self.closing: list[int] = []  # runs to close before the next request
@@ -156,9 +159,9 @@ class ModInfo:
 class Model:
     """A loaded model (a model folder, or a scenario file and its model): one served process."""
 
-    def __init__(self, path, mods=()):
+    def __init__(self, path, mods=(), threads: int | None = None):
         self.path = Path(path)
-        self.server = Server(self.path, mods)
+        self.server = Server(self.path, mods, threads)
         self.model_hash = self.server.hello["model_hash"]
         self._info: dict | None = None
         self._symbols: dict[str, Symbol] | None = None
@@ -207,15 +210,17 @@ class Model:
             pass
 
 
-def load_model(path, mods=()) -> Model:
+def load_model(path, mods=(), threads: int | None = None) -> Model:
     """Loads a model folder (with mods, in order); ModelError or FormulaError if it is refused."""
-    return Model(path, mods)
+    return Model(path, mods, threads)
 
 
-def run_side_by_side(path, items, work, workers: int = 3, mods=()) -> list:
+def run_side_by_side(path, items, work, workers: int = CORES, mods=()) -> list:
     """`[work(model, item) for item in items]`, with the items shared among up to
     `workers` threads. Each thread has a model, so a served process, of its own: one process
-    runs one request at a time, and the threads wait in the pipe, not in Python. The results
+    runs one request at a time, and the threads wait in the pipe, not in Python. Each process
+    keeps to one core: four runs side by side take about as long as two in turn on every core, and
+    a run is the same on one core as on all (crates/core/tests/threads.rs). The results
     come back in the order of `items`; an error in `work` is raised here. Use it for runs
     that do not depend on each other."""
     import queue
@@ -225,7 +230,7 @@ def run_side_by_side(path, items, work, workers: int = 3, mods=()) -> list:
     count = max(1, min(workers, len(items)))
     models: queue.Queue = queue.Queue()
     for _ in range(count):
-        models.put(load_model(path, mods))
+        models.put(load_model(path, mods, threads=1 if count > 1 else None))
 
     def one(item):
         model = models.get()
