@@ -3325,7 +3325,8 @@ func figure_size(n: Dictionary) -> int:
 	return maxi(12, int(roundf(node_label_size(n) * 0.86)))
 
 
-## The width kept for a statistic's figure: its own and two figures more, and never
+## The width kept for a statistic's figure: its own and one figure more (a large number
+## has three figures, so "£998bn" grows to no more than "£1.01tn"), and never
 ## less than seven figures, so a figure that grows month by month seldom needs the names placed
 ## again.
 ## Measured with every digit taken as a nought, so the room changes only when the
@@ -3336,7 +3337,7 @@ func _figure_room(n: Dictionary) -> float:
 	var px := figure_size(n)
 	var least := _text_w(body, "0000000", px)
 	var shape := _digits.sub(str(n.get("start_figure" if _plain else "value", "")), "0", true)
-	return ceilf(maxf(_text_w(body, shape, px) + _text_w(body, "00", px), least))
+	return ceilf(maxf(_text_w(body, shape, px) + _text_w(body, "0", px), least))
 
 
 ## The placing of names (see _place_labels). Worked out by the engine's
